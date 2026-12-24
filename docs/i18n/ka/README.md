@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute-ის საინფორმაციო დაფა" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — უფასო AI Gateway
 
 **შექმნა [Diego Souza-მ](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — არასდროს შეწყვიტო კოდირება. ყველა AI ინსტრუმენტი → 412 პროვაიდერი — 130+-ზე მეტი უფასო შეთავაზებით — ერთი endpoint-ის მეშვეობით. Claude Code, Codex, Cursor, Cline, Copilot და Antigravity — უფასო Claude / GPT / Gemini-ში ავტომატური fallback-ით. RTK + Caveman-ის კომბინირებული შეკუმშვა ზოგავს ტოკენების 15–95%-ს (საშუალოდ ~89%) — ლიმიტებს არასდროს გადააჭარბებ. 412 AI პროვაიდერი · 130+-ზე მეტი უფასო შეთავაზებით · მარშრუტიზაციის 22 სტრატეგია · დასაწყებად $0. თვეში ~11.7B უფასო ტოკენი, კატალოგის ყველა სტრიქონის შეჯამებით, დასრულებული შეთავაზებების ჩათვლით; ~111M თვეში, თითოეული გაზიარებული კვოტის ერთხელ დათვლით."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — არასოდეს შეწყვიტოთ კოდის წერა. ყოველი AI ინსტრუმენტი → 541 პროვაიდერი — 140+-ს უფასო შეთავაზებით — ერთი endpoint-ის მეშვეობით. Claude Code, Codex, Cursor, Cline, Copilot და Antigravity → FREE Claude / GPT / Gemini-ზე ავტომატური fallback-ით. RTK + Caveman-ის საფეხუროვანი შეკუმშვა ზოგავს 15–95% ტოკენებს (საშუალოდ ~89%) — ლიმიტებს არასოდეს გადააჭარბებთ. 541 AI პროვაიდერი · 140+-ს უფასო შეთავაზებით · მარშრუტიზაციის 22 სტრატეგია · დასაწყებად $0. თვეში ~11.8B უფასო ტოკენი, კატალოგის ყოველი მწკრივის ჯამის მიხედვით, დასრულებული შეთავაზებების ჩათვლით"/>
+
+<br/>
+
+**თვეში ~11.8B\* უფასო ტოკენი. 541 პროვაიდერი, 78 უფასო წვდომით. 311 განსხვავებული უფასო მოდელი.**
+
+OmniRoute ათობით AI პროვაიდერის უფასო ტარიფებს ერთი `/v1` API-ის მიღმა ათავსებს, თქვენს ფასიან გასაღებებთან და ნებისმიერ მორგებულ OpenAI-თავსებად ან Anthropic endpoint-თან ერთად. ის თითოეული მოთხოვნისთვის მარშრუტს არჩევს და შემდეგ პროვაიდერზე გადადის, როდესაც რომელიმე მათგანი ლიმიტს მიაღწევს. სისტემა ყოველ კვოტას აკონტროლებს, რათა იცოდეთ, რამდენი დაგრჩათ, ხოლო prompt-ის შეკუმშვა თითოეულ კვოტას უფრო დიდხანს ჰყოფნის. ეს ყველაფერი უფასო და ღია კოდითაა.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute-ის საინფორმაციო დაფა" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="ნახეთ OmniRoute-ის ვიდეო" width="820"/>
+</a>
+
+[![npm-ის ვერსია](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![npm-ის ჩამოტვირთვები თვეში](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker-ის ჩამოტვირთვები](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![უახლესი გამოშვება](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![გამოშვების არტეფაქტების ჩამოტვირთვები](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![ვარსკვლავები](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![ლიცენზია: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="დააინსტალირეთ OmniRoute npm-ით"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="გაუშვით OmniRoute Docker-ით"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="ჩამოტვირთეთ OmniRoute macOS-ისთვის"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="ჩამოტვირთეთ OmniRoute Windows-ისთვის"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="ჩამოტვირთეთ OmniRoute Linux-ისთვის"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* უფასო ტოკენი / თვეში მესამე მხარის უფასო ტარიფებში
+## ~11.8B\* უფასო ტოკენი / თვეში მესამე მხარის უფასო ტარიფებში
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-ის უფასო ტარიფების ბიუჯეტის ბარათი. თვეში ~11.8B უფასო ტოკენი, კატალოგის ყოველი მწკრივის ჯამის მიხედვით, დასრულებული შეთავაზებების ჩათვლით; ~135M თვეში, თითოეული გაზიარებული კვოტის მხოლოდ ერთხელ დათვლით. პირველ თვეში ერთჯერადი რეგისტრაციის კრედიტებით — მაქსიმუმ ~266M. გამოქვეყნებული კვოტით 34 pool და უფასო წვდომით კატალოგის 369 მწკრივი ერთი endpoint-ის მიღმა; კატალოგი აუდიტირებულია 2026-12-16. ზოლი აჩვენებს, საიდან მოდის რეალური მაჩვენებელი — თითო სეგმენტი თითო pool-ს შეესაბამება. რეგისტრაციის კრედიტები და უფასო პროვაიდერები ტოკენების ლიმიტის გარეშე ცალკეა ჩამოთვლილი და არასოდეს ემატება ამ მაჩვენებელს. გამოყენებული და დარჩენილი ტოკენები რეალურ დროში `/dashboard/free-tiers`-ზე."/>
 
 </div>
 
-> **აქ ყველაფერი უფასოა. ფასიანი კედელი არ არსებობს.**<br/>
-> ★ [მოგწონს? დაგვესტარე GitHub-ზე](https://github.com/cheaper-inference/OmniRoute)
-
-სხვა კატალოგები ცოცხალ მონაცემებზე წვდომისთვის წლიურად US$ 19-დან ან უვადოდ US$ 49-მდე საფასურს ითხოვენ. აქ ყველაფერი უფასოა. <sub>ფასები შემოწმებულია 2026-11-18.</sub>
-
-> **გამოიყენე საკუთარი პროვაიდერის ანგარიშები.** ეს არის მესამე მხარის უფასო ტარიფები და არა OmniRoute-ის მიერ გაცემული ტოკენები. დარეგისტრირდი, მიიღე ავტორიზაციის მონაცემები იქ, სადაც პროვაიდერი ამას ითხოვს, და დააკავშირე ის ანგარიშები, რომელთა გამოყენებაც შეგიძლია. თითოეული პროვაიდერი თავად განსაზღვრავს ლიმიტებს, ხელმისაწვდომობასა და პირობებს.
->
-> უფასო ტარიფების ხელით გაერთიანება ნიშნავს ათობით SDK-ს, ათობით rate limit-ს და გაურკვევლობას, თუ რამდენი რესურსი დაგრჩა. OmniRoute ინარჩუნებს 296 კატალოგის სტრიქონს უფასო წვდომით და რეალურ მაჩვენებელს ითვლის გამოქვეყნებული კვოტის მქონე 26 pool-იდან, თითოეული გაზიარებული pool-ის ერთხელ დათვლით. კვოტები, რომლებიც მხოლოდ რეგიონული იდენტობის შემოწმების შემდეგ იხსნება (დღეს — ModelScope), ცალკეა ნაჩვენები — +~7M რეგიონული იდენტობის დადასტურების შემდეგ — და რეალურ მაჩვენებელში არასდროს შედის. დარჩენილი ინფორმაცია ნაჩვენებია საინფორმაციო დაფაზე (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-ის უფასო ტარიფების ბიუჯეტის ბარათი. თვეში ~11.7B უფასო ტოკენი, კატალოგის ყველა სტრიქონის შეჯამებით, დასრულებული შეთავაზებების ჩათვლით; ~111M თვეში, თითოეული გაზიარებული კვოტის ერთხელ დათვლით. გამოქვეყნებული კვოტის მქონე 26 pool და უფასო წვდომის მქონე 296 კატალოგის სტრიქონი ერთი endpoint-ის უკან, კატალოგი შემოწმებულია 2026-12-04. ზოლი აჩვენებს, საიდან მოდის რეალური მაჩვენებელი — თითო სეგმენტი თითო pool-ს შეესაბამება. რეგისტრაციის კრედიტები და უფასო პროვაიდერები ტოკენების ლიმიტის გარეშე ცალკეა ჩამოთვლილი და ამ მაჩვენებელში არასდროს შედის. გამოყენებული და დარჩენილი ტოკენების ცოცხალი მონაცემები /dashboard/free-tiers-ზე."/>
-
-<sub>\* კატალოგის თითოეული სტრიქონის ჯამი, დასრულებული შეთავაზებების ჩათვლით — ისე, როგორც უფასო ტარიფების კატალოგები ითვლიან. თითოეული გაზიარებული კვოტის ერთხელ დათვლით, დღეს თითო პროვაიდერზე ერთი ანგარიში დაახლოებით ~111M ტოკენს იღებს თვეში. [როგორ ვითვლით →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **აქ ყველაფერი უფასოა. ცოცხალი კატალოგი მხოლოდ ერთ GitHub ვარსკვლავს ითხოვს. სხვა კატალოგები ცოცხალ მონაცემებზე წვდომისთვის წელიწადში 19 აშშ დოლარიდან სიცოცხლის ბოლომდე წვდომისთვის 49 აშშ დოლარამდე ღირს.**
+> <br/>
+> <br/> **მოიტანეთ თქვენი პროვაიდერის ანგარიშები.** ეს მესამე მხარის უფასო ტარიფებია და არა OmniRoute-ის მიერ გაცემული ტოკენები. დარეგისტრირდით, მიიღეთ ავტორიზაციის მონაცემები იქ, სადაც ამას პროვაიდერი მოითხოვს, და დააკავშირეთ ის ანგარიშები, რომელთა გამოყენებაც შეგიძლიათ. თითოეული პროვაიდერი თავად განსაზღვრავს ლიმიტებს, ხელმისაწვდომობასა და პირობებს.
 > `/dashboard/free-tiers` გვერდის ცოცხალი ანიმაციური შეჯამება. როგორ ითვლება თითოეული მაჩვენებელი: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>კატალოგი ბოლოს შემოწმდა 2026-12-04. მაჩვენებლები ორივე მიმართულებით იცვლება. პროვაიდერი უფასო ტარიფს წყვეტს და რეალური რიცხვი მცირდება. ახალი პროვაიდერი ემატება და მაჩვენებელი იზრდება. ჩვენ ვაქვეყნებთ იმას, რასაც კატალოგი ითვლის და არა ზედა ზღვრამდე დამრგვალებულ საუკეთესო სცენარს.</sub>
+> <br/> <sub>კატალოგის ბოლო აუდიტი ჩატარდა 2026-12-16-ს. მაჩვენებლები ორივე მიმართულებით იცვლება. პროვაიდერი წყვეტს უფასო ტარიფს და რეალური რიცხვი მცირდება. ახალი პროვაიდერი ემატება და ის იზრდება. ჩვენ ვაქვეყნებთ იმას, რასაც კატალოგი ითვლის, და არა ზემოთ დამრგვალებულ საუკეთესო შემთხვევას.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 67 ენაზე</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
+  <a href="README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### შემოუერთდი საზოგადოებას
 
@@ -78,41 +175,64 @@
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway იზრდება
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute-ის გამოშვების რელსი. მომზადების ფანჯარა: v3.8.50-დან v3.8.53-მდე (რეესტრი, დეკომპოზიცია, უთავო რეჟიმი) და v3.8.54 (გამოშვების ინფრასტრუქტურა, ბოლო მომზადების გამოშვება). ვალიდაციის ფანჯარა, მხოლოდ შესწორებები, დოკუმენტაცია, თარგმანები და პროვაიდერების განახლებები: v3.8.55-ის დახასიათების ტესტები და საზღვრები, v3.8.56-ის კანარული ტესტირება და წარმადობის საბაზისო მაჩვენებელი, v3.8.57-ის უსაფრთხოებისა და შესაბამისობის შემოწმება, v3.8.58-ის 3.9.0-ის გამოშვების საცდელი გაშვება, v3.8.59-ის საბოლოო გაყინვა და GO/NO-GO. შემდეგ v3.9.0 LTS: stable/v3 ხაზი, ხოლო v4 იხსნება develop-ში. v3.8.60 არ არსებობს."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute-ის რელიზების ხაზი. მომზადების ფანჯარა: v3.8.50-დან v3.8.53-მდე (registry, decomposition, headless mode) და v3.8.54 (რელიზის ინფრასტრუქტურა, ბოლო მოსამზადებელი რელიზი). ვალიდაციის ფანჯარა — ჯერ შესწორებები, გაუმჯობესებები კი კვლავ ემატება: v3.8.55-ის characterization ტესტები და საზღვრები, v3.8.56-ის canary და წარმადობის baseline, v3.8.57-ის უსაფრთხოებისა და შესაბამისობის შემოწმება, v3.8.58-ის 3.9.0-ის cut-ის საცდელი გაშვება, v3.8.59-ის საბოლოო freeze და GO/NO-GO. შემდეგ v3.9.0 LTS: stable/v3 ხაზი, ხოლო v4 იხსნება develop-ში. v3.8.60 არ არსებობს."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>პროვაიდერი</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>ჩატის მოდელების უნიკალური ID-ები</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>უფასო შეთავაზებით მონიშნული პროვაიდერი</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>საჯარო მარშრუტიზაციის სტრატეგია</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>ჩატების რაოდენობა გაზომილია v3.8.55-ში (5 დეკემბერი 2026): 3,335 პროვაიდერი/მოდელის წყვილში 1,614 ID. უფასო შეთავაზების იარლიყი ეფუძნება ქვემოთ მოცემულ კატალოგის აუდიტს.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">გზამკვლევი</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">გამოშვების სტრატეგია</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO საკონტროლო სია</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-ის მხარდაჭერის ფანჯარა</a></p>
 
-v3.8.55-დან v3.8.59-მდე პროვაიდერებისა და მოდელების ჯამური რაოდენობა იზომება თითოეული გამოშვების მომენტში. სამიზნე მაჩვენებლები არ არსებობს.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">გზამკვლევი</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">გამოშვების სტრატეგია</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO საკონტროლო სია</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-ის მხარდაჭერის ფანჯარა</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## დააინსტალირეთ, დააკავშირეთ პროვაიდერი და შემდეგ გაატარეთ მოთხოვნები ერთი endpoint-ის გავლით
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="OmniRoute-ის გამოყენების ოთხი ნაბიჯი. დააინსტალირეთ npm install -g omniroute-ის გამოყენებით, გაუშვით omniroute, დააკავშირეთ პროვაიდერი და შექმენით API გასაღები dashboard-ში, შემდეგ კი გამოიძახეთ http://localhost:20128/v1 მოდელით auto."/>
+
+```bash
+# პროვაიდერის დაკავშირების შემდეგ შექმენით თქვენი OmniRoute გასაღები Dashboard → API Keys-ში:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto`-ს სჭირდება შესაბამისი route. ახალ ინსტალაციას შეიძლება არ ჰქონდეს შესაბამისი keyless სამიზნეები, ხოლო keyless პროვაიდერმა შესაძლოა მესამე მხარის კლიენტები უარყოს. `tos: avoid`-ით მონიშნული პროვაიდერები, მათ შორის Kiro, ნაგულისხმევად გამორიცხულია ავტომატური routing-იდან; ანგარიშის დაკავშირება ამ პარამეტრს არ ცვლის. პროვაიდერის არჩევამდე იხილეთ [უფასო ტარიფების გზამკვლევი](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+
+<sub>Python-ის, Node.js-ის, PHP-ისა და **cURL**-ის copy-paste quickstart სკრიპტები: [`examples/quickstart/`](../../../examples/quickstart/). ნაბიჯ-ნაბიჯ ვერსია: [სწრაფი დაწყება](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# დაპირება
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="დაპირება — ერთი endpoint და 541 პროვაიდერი. ავტომატური fallback routing-ს აგრძელებს, სანამ სხვა ჯანსაღი სამიზნე ხელმისაწვდომია. ექვსი საყრდენი: მდგრადი fallback 541 პროვაიდერს შორის · შესაბამის სამუშაო დატვირთვებზე ტოკენების დაზოგვა 95%-მდე · დასაწყებად $0, 140+ პროვაიდერით, რომლებსაც აქვთ უფასო შეთავაზება, და 59 განმეორებადი/keyless უფასო-სამუდამო პროვაიდერით · 39 CLI/agent ინტეგრაცია ერთი კონფიგურაციის საშუალებით · OpenAI, Claude, Gemini და Responses API-ებთან თავსებადობა /v1-ზე · production კონტროლები, მათ შორის circuit breaker-ები, TLS stealth, MCP-ის 129 ხელსაწყო, A2A, memory, guardrails, evals და 65,000+ სტატიკური ტესტის დეკლარაცია 9,500+ თვალყურის დევნებულ სატესტო ფაილში."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# რატომ OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="რატომ OmniRoute — შეწყვიტეთ 10 dashboard-ის, გაუქმებული API გასაღებებისა და მოულოდნელი გადასახადების მართვა. ყოველდღიური ათი პრობლემა და მათი გადაწყვეტა: გამოუყენებელი quota იწურება → გამოწერების მაქსიმალური გამოყენება; rate limit-ები კოდირებისას → 4-დონიანი ავტომატური fallback (Subscription → API → Cheap → Free); ხელსაწყოების output-ები ტოკენებს ხარჯავს → RTK + Caveman compression (15–95%); ძვირი API-ები → ხარჯზე ოპტიმიზებული routing, რომელიც ჯერ უფრო დაბალი input-token ფასების მქონე ვარიანტებს ცდილობს; თითოეულ ხელსაწყოს საკუთარი setup აქვს → ერთი endpoint, ერთი dashboard; AI დაბლოკილია → 3-დონიანი proxy + TLS stealth; გაუქმებული გასაღებები → 3-ფენიანი მდგრადობა (circuit breaker-ები, key cooldown, model lockout); გუნდი ერთ გამოწერას იყენებს → key pool-ები სამართლიანი quota-ების განაწილებით; prompt-ები სხვის cloud-ში გადის → local-first მიდგომა AES-256-GCM-ით დაშიფრული გასაღებებით; ხარჯვის ხილვადობა არ არსებობს → live analytics (გამოყენება, quota, დაზოგვა, p95 latency)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="OmniRoute-ის მოთხოვნის ნაკადი: თქვენი IDE ან CLI (Claude Code, Cursor, Cline…) იძახებს ერთ ადგილობრივ endpoint-ს (http://localhost:20128/v1); OmniRoute Smart Router-ს (RTK + Caveman compression, 22 routing strategy, circuit breaker-ები, TLS stealth, MCP, A2A, guardrails) შეუძლია fallback 4 პროვაიდერის tier-ს შორის, სანამ შესაბამისი ჯანსაღი სამიზნე არსებობს — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap და Tier 4 Free."/>
+
+</div>
 
 <br/>
 
 ## ხელმისაწვდომია
-
-<div align="center">
-
-[![npm-ის ვერსია](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![npm-ის ჩამოტვირთვები თვეში](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![უახლესი გამოშვება](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Docker-ის ჩამოტვირთვები](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![გამოშვების არტეფაქტების ჩამოტვირთვები](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![ლიცენზია: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 ამ README-ის ყველა სექცია დაჯგუფებულია იმის მიხედვით, რისი გაკეთებაც გსურთ.
 
@@ -131,202 +251,9 @@ v3.8.55-დან v3.8.59-მდე პროვაიდერებისა �
 | **მხარდაჭერა და ავტორები**      | [OmniRoute-ის მხარდაჭერა](#support-omniroute) · [სპონსორები](#sponsors) · [ღია კოდის მეგობრები](#supported-by-our-open-source-friends) · [ლიცენზია](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **მადლობები**                   | [მიმოხილვა](#acknowledgments) · [წარმომავლობა და გეითვეი](#lineage--gateway) · [კომპრესიის ძრავები](#context--token-compression--engines) · [კომპაქტური ფორმატები და კოდზე ორიენტირებული ხელსაწყოები](#compact-formats-token-research--code-aware-tooling) · [მეხსიერება და RAG](#memory--rag) · [ტრაფიკის ინსპექტირება, MITM და გამჭვირვალე პროქსი](#traffic-inspection-mitm--transparent-proxy) · [მოდელის მონაცემები, დაკვირვებადობა და UI](#model-data-observability--ui) · [უსაფრთხოება](#security) · [დამატებითი ხელსაწყოები](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 67 ენაზე</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="English (en)" title="English (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## დააინსტალირეთ, დააკავშირეთ პროვაიდერი და შემდეგ გაატარეთ მოთხოვნები ერთი endpoint-ის გავლით
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute-ის გამოყენების ოთხი ნაბიჯი. დააინსტალირეთ npm install -g omniroute-ის გამოყენებით, გაუშვით omniroute, დააკავშირეთ პროვაიდერი და შექმენით API გასაღები dashboard-ში, შემდეგ კი გამოიძახეთ http://localhost:20128/v1 მოდელით auto."/>
-
-```bash
-# პროვაიდერის დაკავშირების შემდეგ შექმენით თქვენი OmniRoute გასაღები Dashboard → API Keys-ში:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto`-ს სჭირდება შესაბამისი route. ახალ ინსტალაციას შეიძლება არ ჰქონდეს შესაბამისი keyless სამიზნეები, ხოლო keyless პროვაიდერმა შესაძლოა მესამე მხარის კლიენტები უარყოს. `tos: avoid`-ით მონიშნული პროვაიდერები, მათ შორის Kiro, ნაგულისხმევად გამორიცხულია ავტომატური routing-იდან; ანგარიშის დაკავშირება ამ პარამეტრს არ ცვლის. პროვაიდერის არჩევამდე იხილეთ [უფასო ტარიფების გზამკვლევი](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
-
-<sub>Python-ის, Node.js-ის, PHP-ისა და **cURL**-ის copy-paste quickstart სკრიპტები: [`examples/quickstart/`](examples/quickstart/). ნაბიჯ-ნაბიჯ ვერსია: [სწრაფი დაწყება](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# დაპირება
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="დაპირება — ერთი endpoint და 412 პროვაიდერი. ავტომატური fallback routing-ს აგრძელებს, სანამ სხვა ჯანსაღი სამიზნე ხელმისაწვდომია. ექვსი საყრდენი: მდგრადი fallback 412 პროვაიდერს შორის · შესაბამის სამუშაო დატვირთვებზე ტოკენების დაზოგვა 95%-მდე · დასაწყებად $0, 130+ პროვაიდერით, რომლებსაც აქვთ უფასო შეთავაზება, და 40 განმეორებადი/keyless უფასო-სამუდამო პროვაიდერით · 39 CLI/agent ინტეგრაცია ერთი კონფიგურაციის საშუალებით · OpenAI, Claude, Gemini და Responses API-ებთან თავსებადობა /v1-ზე · production კონტროლები, მათ შორის circuit breaker-ები, TLS stealth, MCP-ის 110 ხელსაწყო, A2A, memory, guardrails, evals და 65,000+ სტატიკური ტესტის დეკლარაცია 9,500+ თვალყურის დევნებულ სატესტო ფაილში."/>
-
-<br/>
-<br/>
-
-# რატომ OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="რატომ OmniRoute — შეწყვიტეთ 10 dashboard-ის, გაუქმებული API გასაღებებისა და მოულოდნელი გადასახადების მართვა. ყოველდღიური ათი პრობლემა და მათი გადაწყვეტა: გამოუყენებელი quota იწურება → გამოწერების მაქსიმალური გამოყენება; rate limit-ები კოდირებისას → 4-დონიანი ავტომატური fallback (Subscription → API → Cheap → Free); ხელსაწყოების output-ები ტოკენებს ხარჯავს → RTK + Caveman compression (15–95%); ძვირი API-ები → ხარჯზე ოპტიმიზებული routing, რომელიც ჯერ უფრო დაბალი input-token ფასების მქონე ვარიანტებს ცდილობს; თითოეულ ხელსაწყოს საკუთარი setup აქვს → ერთი endpoint, ერთი dashboard; AI დაბლოკილია → 3-დონიანი proxy + TLS stealth; გაუქმებული გასაღებები → 3-ფენიანი მდგრადობა (circuit breaker-ები, key cooldown, model lockout); გუნდი ერთ გამოწერას იყენებს → key pool-ები სამართლიანი quota-ების განაწილებით; prompt-ები სხვის cloud-ში გადის → local-first მიდგომა AES-256-GCM-ით დაშიფრული გასაღებებით; ხარჯვის ხილვადობა არ არსებობს → live analytics (გამოყენება, quota, დაზოგვა, p95 latency)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute-ის მოთხოვნის ნაკადი: თქვენი IDE ან CLI (Claude Code, Cursor, Cline…) იძახებს ერთ ადგილობრივ endpoint-ს (http://localhost:20128/v1); OmniRoute Smart Router-ს (RTK + Caveman compression, 22 routing strategy, circuit breaker-ები, TLS stealth, MCP, A2A, guardrails) შეუძლია fallback 4 პროვაიდერის tier-ს შორის, სანამ შესაბამისი ჯანსაღი სამიზნე არსებობს — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap და Tier 4 Free."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## მხარდაჭერილი ჩვენი Open Source მეგობრების მიერ
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ღია საზღვრის ინტელექტი · 2.8T პარამეტრი · 1M-ტოკენიანი კონტექსტი"/>
-  </a>
-</p>
-
-> **გსურთ შემოგვიერთდეთ, როგორც Open Source მეგობარი?** ეს ის კომპანიებია, რომლებიც მხარს უჭერენ open source-ს და OmniRoute-ის განვითარებაში გვეხმარებიან — ჩვენ კი საჯაროდ ვაცხადებთ, თუ რაში იხარჯება მათ მიერ გაღებული თითოეული ტოკენი. დაგვიკავშირდით: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Open Source-ის დამფუძნებელი მეგობარი"/>
-    </td>
-    <td>
-      მადლობა <b>Kimi-ს (Moonshot AI)</b>, ჩვენს Open Source-ის დამფუძნებელ მეგობარს, ამ პროექტის მხარდაჭერისთვის! Kimi არის AI ლაბორატორია, რომელიც ქმნის ღია წონების მქონე K2 და K3 მოდელების ოჯახებს — <b>Kimi K3</b> უზრუნველყოფს 1M-ტოკენიან კონტექსტის ფანჯარას, მშობლიურ ხედვასა და frontier-დონის კოდირებას დახურულ მოდელებთან შედარებით მცირე ფასად და პირდაპირ მუშაობს Claude Code-თან, Codex-თან და ყველა იმ კოდირების ხელსაწყოსთან, რომელსაც OmniRoute ემსახურება.
-      <br/><br/>
-      <b>რას უზრუნველყოფს Kimi-ს მხარდაჭერა:</b> Kimi-ს API კრედიტები აფინანსებს OmniRoute-ის AI-ის მიერ ვალიდირებულ რელიზების პროცესს — <i>merge validation powered by Kimi K3</i> ეტაპს, რომელიც თითოეულ pull request-ს ამოწმებს მის გამოქვეყნებამდე — და ასევე ყოველდღიურ ფუნქციების განვითარებას. Kimi-ს სრულფასოვანი მხარდაჭერა ორივე გზით არის ხელმისაწვდომი: პირდაპირი <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) და <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code-ის კოდირების გეგმა</a> (OAuth და API key). OmniRoute ასევე პირველი ბრაზილიური open-source პროექტია Kimi-ს მხარდაჭერის პროგრამაში. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>მიიღეთ Kimi API-ის გასაღები 15%-ით მეტი კრედიტით →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source-ის მეგობარი"/>
-    </td>
-    <td>
-      მადლობა <b>Cheaper Inference-ს</b>, OmniRoute-ის Open Source მეგობარს, ამ პროექტის მხარდაჭერისთვის! Cheaper Inference არის ღირებულების მიხედვით დალაგებული gateway, რომელიც ხელახლა ყიდის 42 frontier მოდელს — Claude-ს, GPT-5.x-ს, Gemini-ს, Kimi K3-ს, GLM-ს, DeepSeek-ს, Grok-სა და MiniMax-ს — ერთი OpenAI-სთან თავსებადი endpoint-ის მიღმა და თითოეულ მოთხოვნას ყველაზე იაფ შესაბამის პროვაიდერთან გადაამისამართებს ისე, რომ არასდროს ჩამოგაჭრით მოდელის შემქმნელის საჯარო ფასზე მეტს.
-      <br/><br/>
-      <b>OmniRoute-ში სრულფასოვანი მხარდაჭერა:</b> Chat Completions, native <code>/v1/responses</code> endpoint, ხედვა, ხელსაწყოების გამოძახება და 3 გამოსახულების მოდელი (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, რომლებზეც წვდომა მიიღება როგორც <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>მიიღეთ API-ის გასაღები →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub><code>aff=omniroute</code>-ით მონიშნული ბმულები პარტნიორული ბმულებია. ისინი პროექტს აფინანსებს თქვენთვის დამატებითი ხარჯის გარეშე.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ პარტნიორების აქციები</b> — უფასო რეგისტრაციის კუპონები იმ პროვაიდერებისგან, რომლებსაც ჩვენ არ ვაფინანსებთ (გასაშლელად დააწკაპუნეთ)</sub></summary>
-
-<sub><i>ეს განყოფილება მხოლოდ referral/coupon კოდებისთვისაა. დაფინანსებული პარტნიორობები ზემოთ, განყოფილებაში <b>🤝 მხარდაჭერილი ჩვენი Open Source მეგობრების მიერ</b>, არის წარმოდგენილი. OmniRoute-ს აქ ჩამოთვლილ პროვაიდერებთან არც სპონსორობა და არც პარტნიორობა არ აქვს — ეს საჯარო კუპონებია, რომელთა გამოყენება ნებისმიერ მსურველს შეუძლია.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — სარეფერალო ბმული (ოფიციალური საიტი: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>ყოველდღიურად $25 კრედიტი check-in-ისთვის</b>, ხოლო მოწვევის კოდით დარეგისტრირებულ მომხმარებლებს დამატებით $50 ეძლევათ (შემოწმებულია 2026-11-28; უფასო სერვერი, მოსალოდნელია უფრო მაღალი დაყოვნება — საუკეთესოა ტესტირებისთვის და არა production-ისთვის). OmniRoute-ში სრულფასოვანი მხარდაჭერა ხელმისაწვდომია <b>v3.8.50</b>-იდან: Chat Completions, Anthropic-თან თავსებადი wire format და OpenAI-თან თავსებადი path. მისი საჯარო მოდელების სია ამჟამად აჩვენებს <code>gpt-6.1-sol</code>-სა და <code>gpt-5.6-sol</code>-ს. <b><a href="https://agentrouter.org/register?aff=70LM">დარეგისტრირდით →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>პარტნიორული ბმული — OmniRoute-ს ამ პროვაიდერთან არც სპონსორობა და არც პარტნიორობა არ აქვს.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>იცნობთ სხვა პროვაიდერს, რომელსაც აქვს გულუხვი უფასო რეგისტრაციის კუპონი და რომელიც OmniRoute-ის მომხმარებლებს სარგებელს მოუტანს? გახსენით issue და აქ დავამატებთ.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## კომბოები: მთავარი შესაძლებლობა
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **მეტი კონტროლისთვის შეინახეთ კომბო.** აირჩიეთ სახელი, სამიზნე სია და სტრატეგია, შემდეგ კი ეს სახელი მოდელად გამოიყენეთ. სტრატეგია განსაზღვრავს, რომელი სამიზნე იქნება პირველი და როგორ მოხდება დანარჩენების ცდა.
 
 კომბო მოდელებს შორის ავტომატურად ანაწილებს მარშრუტიზაციას. კვოტის ამოწურვის, პროვაიდერის წარუმატებლობის ან მოდელის დაბლოკვის შემთხვევაში ის ცდის შემდეგ შესაბამის, ჯანსაღ სამიზნეს.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### ნულოვანი კონფიგურაცია: უბრალოდ გამოიყენეთ `auto`
 
@@ -401,17 +330,19 @@ CLI იღებს 22 სტრატეგიიდან 15-ს. საინ
 
 16-ფაქტორიანი შემფასებელი იყენებს კვოტას, ჯანმრთელობის მდგომარეობას, ღირებულებას, დაყოვნებას, ამოცანის შესაბამისობას, სტაბილურობას, ტიერის პრიორიტეტს, ტიერისადმი აფინურობას, სპეციფიკურობის შესაბამისობას, კონტექსტისადმი აფინურობას, ქეშისადმი აფინურობას, სესიის ხელმისაწვდომობას, განულების ფანჯრისადმი აფინურობას, კავშირის სიმჭიდროვეს, ხარისხსა და საიმედოობას. წონები პროფილის მიხედვით იცვლება. ქეშისადმი აფინურობას, განულების ფანჯრისადმი აფინურობასა და საიმედოობას ნაგულისხმევად ნულოვანი წონა აქვს. [შეფასების ფაქტორები](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="ანიმაციური ბადე, რომელიც აჩვენებს, თუ როგორ ირჩევს, აწყობს ან აერთიანებს სამიზნეებს OmniRoute-ის 22-ვე საჯარო კომბინირებული მარშრუტიზაციის სტრატეგია."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="ანიმაციური ბადე, რომელიც აჩვენებს, თუ როგორ ირჩევს, აწყობს ან აერთიანებს სამიზნეებს OmniRoute-ის 22-ვე საჯარო კომბინირებული მარშრუტიზაციის სტრატეგია."/>
 
 შენახულ კომბოში `strategy: "auto"` მნიშვნელობა, `config.routerStrategy` ირჩევს `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` ან `decision` სტრატეგიას. [ავტომატური როუტერის სტრატეგიები](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="ავტომატური როუტერის რვა სტრატეგია მაგალითის არჩევანებითა და დაჯგუფებული მეტსახელებით. როდესაც მათი გადაწყვეტილების მიმღებები მიუწვდომელია, nadir და decision სტრატეგიები rules-ზე გადადიან."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="ავტომატური როუტერის რვა სტრატეგია მაგალითის არჩევანებითა და დაჯგუფებული მეტსახელებით. როდესაც მათი გადაწყვეტილების მიმღებები მიუწვდომელია, nadir და decision სტრატეგიები rules-ზე გადადიან."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### მდგრადობა ჩაშენებულია: 3 დამოუკიდებელი ფენა
 
 შეცდომები სამ სხვადასხვა მასშტაბზე მუშავდება, ამიტომ ერთი გაუმართავი მოდელი მის ანგარიშს არ გათიშავს, ხოლო ერთი გაუმართავი ანგარიში — მის პროვაიდერს.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="OmniRoute-ის მდგრადობა: 3 დამოუკიდებელი თვითაღდგენის ფენა — თითოეული გაუმართაობისთვის შესაბამისი ფენა. ფენა 1, პროვაიდერის circuit breaker (მთელი პროვაიდერი): ირთვება მხოლოდ 408/500/502/503/504 შეცდომებზე, იხსნება OAuth პროვაიდერებისთვის 8, ხოლო API-გასაღების პროვაიდერებისთვის 12 შეცდომის შემდეგ, 60 წამის შემდეგ ან 30 წამში გადადის HALF-OPEN შემოწმებაზე, აღდგენა ზარმაცია; OPEN მდგომარეობაში ყოფნისას combo შემდეგ პროვაიდერზე გადაამისამართებს მოთხოვნას. ფენა 2, კავშირის cooldown (ერთი გასაღები ან ანგარიში): საწყისი დაყოვნებაა OAuth-ისთვის 5 წამი, ხოლო API-გასაღებისთვის 3 წამი; ექსპონენციური backoff ანტი-თაიმინგ-ჰერდის დამცავით, წარმატება შეცდომის მდგომარეობას ასუფთავებს; გაგრილების რეჟიმში მყოფი ერთი გასაღები გამოტოვებულია, სანამ სხვა თანამოძმე გასაღებები მომსახურებას აგრძელებენ. ფენა 3, მოდელის lockout (ერთი მოდელი): თითოეული მოდელის 429, 404 ან წვდომის უარყოფა მხოლოდ ამ მოდელს კეტავს და არასდროს — მთელ კავშირს. ტერმინალური მდგომარეობები (დაბლოკილი, ვადაგასული, კრედიტები ამოწურულია) ოპერატორის ჩარევას ელოდება; ისინი cooldown-ები არ არის."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="OmniRoute-ის მდგრადობა: 3 დამოუკიდებელი თვითაღდგენის ფენა — თითოეული გაუმართაობისთვის შესაბამისი ფენა. ფენა 1, პროვაიდერის circuit breaker (მთელი პროვაიდერი): ირთვება მხოლოდ 408/500/502/503/504 შეცდომებზე, იხსნება OAuth პროვაიდერებისთვის 8, ხოლო API-გასაღების პროვაიდერებისთვის 12 შეცდომის შემდეგ, 60 წამის შემდეგ ან 30 წამში გადადის HALF-OPEN შემოწმებაზე, აღდგენა ზარმაცია; OPEN მდგომარეობაში ყოფნისას combo შემდეგ პროვაიდერზე გადაამისამართებს მოთხოვნას. ფენა 2, კავშირის cooldown (ერთი გასაღები ან ანგარიში): საწყისი დაყოვნებაა OAuth-ისთვის 5 წამი, ხოლო API-გასაღებისთვის 3 წამი; ექსპონენციური backoff ანტი-თაიმინგ-ჰერდის დამცავით, წარმატება შეცდომის მდგომარეობას ასუფთავებს; გაგრილების რეჟიმში მყოფი ერთი გასაღები გამოტოვებულია, სანამ სხვა თანამოძმე გასაღებები მომსახურებას აგრძელებენ. ფენა 3, მოდელის lockout (ერთი მოდელი): თითოეული მოდელის 429, 404 ან წვდომის უარყოფა მხოლოდ ამ მოდელს კეტავს და არასდროს — მთელ კავშირს. ტერმინალური მდგომარეობები (დაბლოკილი, ვადაგასული, კრედიტები ამოწურულია) ოპერატორის ჩარევას ელოდება; ისინი cooldown-ები არ არის."/>
 
 #### თუ მთელი პროვაიდერი გათიშულია
 
@@ -431,16 +362,101 @@ CLI იღებს 22 სტრატეგიიდან 15-ს. საინ
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## რა განასხვავებს OmniRoute-ს
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="რა განასხვავებს OmniRoute-ს — ფუნქციების დათარიღებული სურათი 9router-თან, OpenRouter-თან, CLIProxyAPI-სა და LiteLLM-თან შედარებით 13 შესაძლებლობის მიხედვით. OmniRoute: 412 პროვაიდერი, 130-ზე მეტი პროვაიდერი უფასო შეთავაზებით, მარშრუტიზაციის 22 სტრატეგია, ტოკენების შეკუმშვის 13-ძრავიანი სისტემა, ჩაშენებული MCP სერვერი 110 ხელსაწყოთი, A2A აგენტების პროტოკოლი, მუდმივი მეხსიერება, დამცავი მექანიზმები, ღრუბლოვანი აგენტები, TLS fingerprint-ის ფარული რეჟიმი, Desktop/Termux/PWA და i18n UI-ის 67 ლოკალი. OmniRoute ლიცენზირებულია MIT ლიცენზიით და შესაძლებელია მისი თვითმასპინძლობა. კონკურენტების შესაძლებლობები და რაოდენობები შეიძლება შეიცვალოს; იხილეთ მეთოდოლოგიის ბმული."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="რა განასხვავებს OmniRoute-ს — ფუნქციების დათარიღებული სურათი 9router-თან, OpenRouter-თან, CLIProxyAPI-სა და LiteLLM-თან შედარებით 13 შესაძლებლობის მიხედვით. OmniRoute: 541 პროვაიდერი, 140-ზე მეტი პროვაიდერი უფასო შეთავაზებით, მარშრუტიზაციის 22 სტრატეგია, ტოკენების შეკუმშვის 13 ძრავა, ჩაშენებული MCP სერვერი 129 ხელსაწყოთი, A2A აგენტების პროტოკოლი, მუდმივი მეხსიერება, დაცვის მექანიზმები, ღრუბლოვანი აგენტები, TLS fingerprint-ის ფარული რეჟიმი, Desktop/Termux/PWA და ინტერფეისის 67 i18n ლოკალი. OmniRoute ლიცენზირებულია MIT-ით და შესაძლებელია მისი საკუთარ ინფრასტრუქტურაზე განთავსება. კონკურენტების შესაძლებლობები და რაოდენობები შეიძლება შეიცვალოს; იხილეთ მეთოდოლოგიის ბმული."/>
 
 <sub>📊 სრული მეთოდოლოგია და თითოეული ფუნქციის დეტალები 9router-თან, OpenRouter-თან, CLIProxyAPI-სა და LiteLLM-თან შედარებით → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## მხარდაჭერილი ჩვენი Open Source მეგობრების მიერ
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — ღია საზღვრის ინტელექტი · 2.8T პარამეტრი · 1M-ტოკენიანი კონტექსტი"/>
+  </a>
+</p>
+
+> **გსურთ შემოგვიერთდეთ, როგორც Open Source მეგობარი?** ეს ის კომპანიებია, რომლებიც მხარს უჭერენ open source-ს და OmniRoute-ის განვითარებაში გვეხმარებიან — ჩვენ კი საჯაროდ ვაცხადებთ, თუ რაში იხარჯება მათ მიერ გაღებული თითოეული ტოკენი. დაგვიკავშირდით: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Open Source-ის დამფუძნებელი მეგობარი"/>
+    </td>
+    <td>
+      მადლობა <b>Kimi-ს (Moonshot AI)</b>, ჩვენს Open Source-ის დამფუძნებელ მეგობარს, ამ პროექტის მხარდაჭერისთვის! Kimi არის AI ლაბორატორია, რომელიც ქმნის ღია წონების მქონე K2 და K3 მოდელების ოჯახებს — <b>Kimi K3</b> უზრუნველყოფს 1M-ტოკენიან კონტექსტის ფანჯარას, მშობლიურ ხედვასა და frontier-დონის კოდირებას დახურულ მოდელებთან შედარებით მცირე ფასად და პირდაპირ მუშაობს Claude Code-თან, Codex-თან და ყველა იმ კოდირების ხელსაწყოსთან, რომელსაც OmniRoute ემსახურება.
+      <br/><br/>
+      <b>რას უზრუნველყოფს Kimi-ს მხარდაჭერა:</b> Kimi-ს API კრედიტები აფინანსებს OmniRoute-ის AI-ის მიერ ვალიდირებულ რელიზების პროცესს — <i>merge validation powered by Kimi K3</i> ეტაპს, რომელიც თითოეულ pull request-ს ამოწმებს მის გამოქვეყნებამდე — და ასევე ყოველდღიურ ფუნქციების განვითარებას. Kimi-ს სრულფასოვანი მხარდაჭერა ორივე გზით არის ხელმისაწვდომი: პირდაპირი <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) და <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code-ის კოდირების გეგმა</a> (OAuth და API key). OmniRoute ასევე პირველი ბრაზილიური open-source პროექტია Kimi-ს მხარდაჭერის პროგრამაში. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>მიიღეთ Kimi API-ის გასაღები 15%-ით მეტი კრედიტით →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Open Source-ის მეგობარი"/>
+    </td>
+    <td>
+      მადლობა <b>Cheaper Inference-ს</b>, OmniRoute-ის Open Source მეგობარს, ამ პროექტის მხარდაჭერისთვის! Cheaper Inference არის ღირებულების მიხედვით დალაგებული gateway, რომელიც ხელახლა ყიდის 42 frontier მოდელს — Claude-ს, GPT-5.x-ს, Gemini-ს, Kimi K3-ს, GLM-ს, DeepSeek-ს, Grok-სა და MiniMax-ს — ერთი OpenAI-სთან თავსებადი endpoint-ის მიღმა და თითოეულ მოთხოვნას ყველაზე იაფ შესაბამის პროვაიდერთან გადაამისამართებს ისე, რომ არასდროს ჩამოგაჭრით მოდელის შემქმნელის საჯარო ფასზე მეტს.
+      <br/><br/>
+      <b>OmniRoute-ში სრულფასოვანი მხარდაჭერა:</b> Chat Completions, native <code>/v1/responses</code> endpoint, ხედვა, ხელსაწყოების გამოძახება და 3 გამოსახულების მოდელი (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, რომლებზეც წვდომა მიიღება როგორც <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>მიიღეთ API-ის გასაღები →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub><code>aff=omniroute</code>-ით მონიშნული ბმულები პარტნიორული ბმულებია. ისინი პროექტს აფინანსებს თქვენთვის დამატებითი ხარჯის გარეშე.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ პარტნიორების აქციები</b> — უფასო რეგისტრაციის კუპონები იმ პროვაიდერებისგან, რომლებსაც ჩვენ არ ვაფინანსებთ (გასაშლელად დააწკაპუნეთ)</sub></summary>
+
+<sub><i>ეს განყოფილება მხოლოდ referral/coupon კოდებისთვისაა. დაფინანსებული პარტნიორობები ზემოთ, განყოფილებაში <b>🤝 მხარდაჭერილი ჩვენი Open Source მეგობრების მიერ</b>, არის წარმოდგენილი. OmniRoute-ს აქ ჩამოთვლილ პროვაიდერებთან არც სპონსორობა და არც პარტნიორობა არ აქვს — ეს საჯარო კუპონებია, რომელთა გამოყენება ნებისმიერ მსურველს შეუძლია.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — სარეფერალო ბმული (ოფიციალური საიტი: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>ყოველდღიურად $25 კრედიტი check-in-ისთვის</b>, ხოლო მოწვევის კოდით დარეგისტრირებულ მომხმარებლებს დამატებით $50 ეძლევათ (შემოწმებულია 2026-11-28; უფასო სერვერი, მოსალოდნელია უფრო მაღალი დაყოვნება — საუკეთესოა ტესტირებისთვის და არა production-ისთვის). OmniRoute-ში სრულფასოვანი მხარდაჭერა ხელმისაწვდომია <b>v3.8.50</b>-იდან: Chat Completions, Anthropic-თან თავსებადი wire format და OpenAI-თან თავსებადი path. მისი საჯარო მოდელების სია ამჟამად აჩვენებს <code>gpt-6.1-sol</code>-სა და <code>gpt-5.6-sol</code>-ს. <b><a href="https://agentrouter.org/register?aff=70LM">დარეგისტრირდით →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>პარტნიორული ბმული — OmniRoute-ს ამ პროვაიდერთან არც სპონსორობა და არც პარტნიორობა არ აქვს.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>იცნობთ სხვა პროვაიდერს, რომელსაც აქვს გულუხვი უფასო რეგისტრაციის კუპონი და რომელიც OmniRoute-ის მომხმარებლებს სარგებელს მოუტანს? გახსენით issue და აქ დავამატებთ.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## OmniRoute-ის მხარდაჭერა
 
@@ -464,7 +480,7 @@ OmniRoute ლიცენზირებულია MIT ლიცენზი�
 
 ### PIX (ბრაზილია)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute-ის PIX QR-კოდი"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute-ის PIX QR-კოდი"/>
 
 გასაღები (შემთხვევითი): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Pix-ის კოპირება-ჩასმა:
 
 ## OmniRoute Radar
 
-Radar ზემოთ მოცემული უფასო ტარიფის კატალოგის ცოცხალი, ხელმოწერილი ასლია და ის ყველასთვის უფასოა. ფასიანი წვდომა არ არსებობს და ლოდინის პერიოდი არ არის. ის ჩასართავია სურვილისამებრ და მხოლოდ GET-მოთხოვნებს იყენებს. OmniRoute-ის კლიენტი Radar-ს არაფერს უგზავნის: არც პრომპტებს, არც ტრაფიკს, არც პროვაიდერის კონფიგურაციას და არც გამოყენების ტელემეტრიას.
+Radar გამოშვებებს შორის ხელმოწერით დაცულ უფასო პაკეტების კატალოგს განახლებულ მდგომარეობაში ინარჩუნებს. Radar-ის ცოცხალი კატალოგი და შეთავაზებების კლუბი უფასოა. სანაცვლოდ, GitHub-ზე ვარსკვლავის დასმას გთხოვთ. სინქრონიზაცია ნებაყოფლობითია. ჩართვის შემდეგ OmniRoute ჩამოტვირთავს ხელმოწერით დაცულ არხებს, ხოლო არხების სერვისი დაინახავს თქვენს IP-მისამართს. OmniRoute თქვენი GitHub-ის ტოკენს ერთხელ აგზავნის თქვენი ვარსკვლავის დასადასტურებლად, შემდეგ კი ყოველი სინქრონიზაციისას აგზავნის პასს თქვენი GitHub-ის მომხმარებლის ID-ითა და login-ით. აქციისთვის ხმის მიცემისას იგზავნება შემთხვევითი ინსტალაციის ID. Radar არასოდეს იღებს prompt-ებს, პასუხებს, მოდელის ტრაფიკს, პროვაიდერის ავტორიზაციის მონაცემებს ან პროვაიდერის კონფიგურაციას ([რას იღებს Radar](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 ზემოთ მოცემული რიცხვები ამ რელიზთან ერთად მოწოდებული კატალოგიდან მოდის. Radar-ს რელიზებს შორის უფრო ახალი მონაცემების ჩვენება შეუძლია. ახალი უფასო შეთავაზებები და აქციები ყოველ კვირას ემატება. Radar-ზე რეალურ რიცხვს თვალი ადევნეთ.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[გახსენით Radar-ის გვერდი →](https://radar.omniroute.online/)** · **[როგორ მუშაობს Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## რა არის ახალი
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+უახლესი რელიზი. [რელიზის შენიშვნები](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **ბიუჯეტის წესები.** დააყენეთ ხარჯვის ლიმიტები თითოეული პირისთვის API-გასაღებების ჯგუფებზე, გაზიარებული ფონდებითა და პირადი გადაფარვებით. არაფერი შეიცვლება, სანამ წესს არ შექმნით. [ბიუჯეტის წესები](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6-ის მოდელები.** Claude Opus 5.6 და Claude Sonnet 5.6 ხელმისაწვდომია Anthropic-ზე, Claude Code-ში, Amazon Bedrock-სა და Vertex AI-ში. ნაგულისხმევი მოდელები იგივე რჩება. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **მუდმივი მსჯელობა.** ჩართეთ Persistent რეჟიმი `/v1/responses`-ზე Codex app-server-ისა და OpenAI API-key კავშირებისთვის, რათა ერთმა მოთხოვნამ მსჯელობა 24 საათამდე ხნით შეინარჩუნოს. ამ ვერსიაში გამოიყენეთ სტრიმინგი. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** CLI-დან დააყენეთ და გაუშვით `omp`, ხოლო დაფაზე მისი თითოეული როლისთვის აირჩიეთ მოდელი. [CLI ინტეგრაციები](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **ძიება და OCR.** გამოიყენეთ DeepSeek Search-ისა და Fetch-ის API-ები, ან გაუგზავნეთ დოკუმენტები OCR.space-ს, LlamaParse-ს, Datalab-ს, Unstructured-სა და Nutrient-ს. [ძიების ხელსაწყოების სტუდია](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **ხმა და ლოკალური მოდელები.** ტექსტიდან მეტყველებაში დაემატა Azure AI Speech, Vercel AI Gateway და ლოკალური Ollama. Jan, KoboldCpp, GPT4All, SGLang და TabbyAPI ლოკალური ჩატ-გაშვების გარემოების სახით შეუერთდნენ. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **ოპერაციები.** ვებჰუკი ასახელებს ანგარიშს, რომლის ავთენტიკაციაც ვერ მოხერხდა. როდესაც სერვერს რესურსები აკლია, ფონური მოთხოვნები ინტერაქტიულ მოთხოვნებამდე უარყოფილია. [ვებჰუკები](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` კოდირების ხელსაწყოებისთვის, ხარჯისა და ტოკენების ლიმიტები თითოეულ API-გასაღებზე, პაროლგასაღებით შესვლის ნებაყოფლობითი მხარდაჭერა, გასაღებების მფლობელებისთვის კვოტების ნებაყოფლობითი გვერდი, დროზე დაფუძნებული კომბინაციების განრიგები და Radar, რომელსაც მხარდამჭერის გასაღები აღარ სჭირდება. [გამოშვების შენიშვნები](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-უახლესი რელიზი. [რელიზის შენიშვნები](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **ანგარიშების მარშრუტიზაცია.** Auto-ს კომბოს ანგარიშებს მიანიჭეთ სტატუსები: პრიორიტეტული, ნორმალური, სარეზერვო ან გამორიცხული. ჩართეთ თანამოსახელე ანგარიშზე გადართვა, როდესაც პრიორიტეტული ანგარიში პასუხს ნელა აბრუნებს. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **კომბოების ახალი სტრატეგიები.** `expiry-first` პრიორიტეტს ანიჭებს ვადასთან ახლოს მყოფ კვოტას. `jev` სამიზნისა და მისი სარეზერვო ვარიანტების შესარჩევად System One-ს იყენებს. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **კომბოები ენდფოინთების მიხედვით.** ცალკე სამიზნეები და სტრატეგიები დააყენეთ ჩატისთვის, ძიებისა და მიღებისთვის, ემბედინგებისთვის, რერენკინგისთვის, სურათებისთვის, ვიდეოსთვის, მუსიკისთვის, OCR-ისა და აუდიოსთვის. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **აგენტური პაიპლაინები.** ინსტრუმენტების განმეორებითი რაუნდები უცვლელი შედეგებით ან ზედიზედ წარუმატებლობებით კონტროლს კვლავ დამგეგმავს უბრუნებს. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API-გასაღებების მართვა.** შეინახეთ ხელახლა გამოსაყენებელი პოლიტიკები საიდუმლოებების გარეშე და დააყენეთ მოძრავი ხუთსაათიანი ხარჯვის ლიმიტები თითოეული გასაღებისთვის. [გასაღებების შაბლონები](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **პროვაიდერში შესვლა.** საჯარო Responses API-სთვის გამოიყენეთ ChatGPT-ით შესვლა, ან შედით Microsoft 365 Copilot-ში სამუშაო ან სასკოლო ანგარიშით. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **ახალი პროვაიდერები.** Replicate ამატებს ჩატის მხარდაჭერას, ხოლო Cerebrium-ისთვის, Hetzner Inference-ისთვის და Grokified-ისთვის ახალი კონექტორები ემატება. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+ანგარიშის პარამეტრები Auto კომბინაციებისთვის, `expiry-first` და `jev` სტრატეგიები, კომბინაციები endpoint-ების მიხედვით, მრავალჯერადი გამოყენების API-გასაღების პოლიტიკები და ChatGPT-ით ან Microsoft 365 Copilot-ით შესვლა. [გამოშვების შენიშვნები](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Headless რეჟიმი, მოდელების აღმოჩენ�
 
 Modality Bridge, ჩასართავი Radar-ის კატალოგი, OmniConductor-ის ფლოტის დელეგირება და დესკტოპის აპის გაშვებულ სერვერთან დაკავშირების მხარდაჭერა. [რელიზის შენიშვნები](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-ყველა ცვლილებისთვის იხილეთ [CHANGELOG.md](CHANGELOG.md), ხოლო დაგეგმილი სამუშაოებისთვის — [ROADMAP.md](ROADMAP.md).
+ყველა ცვლილებისთვის იხილეთ [CHANGELOG.md](CHANGELOG.md), ხოლო დაგეგმილი სამუშაოებისთვის — [ROADMAP.md](../../../ROADMAP.md).
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## თავსებადი CLI-ები და კოდირების აგენტები
 
@@ -560,14 +592,14 @@ Modality Bridge, ჩასართავი Radar-ის კატალოგ�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # ან ინტერაქტიულად აირჩიეთ პროვაიდერი და მოდელი და ჩაწერეთ ხელსაწყოს საკუთარი კონფიგურაცია:
-omniroute configure codex   # ასევე: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-ყველა ბრძანება ითვალისწინებს აქტიურ დისტანციურ კონტექსტს (`omniroute connect <host>`). `--dry-run` გაშვების გარეშე ბეჭდავს ზუსტ გარემოსა და არგუმენტებს, ხოლო `--api-key-env NAME` გასაღებს თქვენი shell-ის ისტორიიდან გამორიცხავს. Qwen Code და Gemini CLI დროებით home-დირექტორიაში ეშვება, რომელიც გასვლისას იშლება. WhyCodes პროვაიდერს მხოლოდ `config.toml`-იდან კითხულობს, ამიტომ `run whycodes`-ის გამოყენებამდე ერთხელ გაუშვით `setup-whycodes`. → [CLI ინტეგრაციები](docs/guides/CLI-INTEGRATIONS.md)
+ყველა ბრძანება ითვალისწინებს აქტიურ დისტანციურ კონტექსტს (`omniroute connect <host>`). `--dry-run` ბეჭდავს ზუსტ env-სა და არგუმენტებს რაიმეს გაშვების გარეშე, ხოლო `--api-key-env NAME` გასაღებს shell-ის ისტორიიდან მალულად ინახავს. Qwen Code, Gemini CLI და Oh My Pi დროებით home-ში მუშაობენ, რომელიც გამოსვლისას იშლება. WhyCodes პროვაიდერის კონფიგურაციას მხოლოდ `config.toml`-დან კითხულობს, ამიტომ `run whycodes`-ის გაშვებამდე ერთხელ შეასრულეთ `setup-whycodes`. → [CLI ინტეგრაციები](docs/guides/CLI-INTEGRATIONS.md)
 
 ### თუ გსურთ, რომ OmniRoute-მა ხელსაწყოს კონფიგურაცია ჩაწეროს
 
@@ -594,13 +627,13 @@ omniroute configure codex   # ასევე: claude opencode qwen aider goose 
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ omniroute configure codex   # ასევე: claude opencode qwen aider goose 
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 
 <a id="ai-providers"></a>
 
-## 412 AI პროვაიდერი, 50 უფასო წვდომით
+## 541 AI პროვაიდერი, 78 უფასო წვდომით
 
 თითოეული რიცხვი განსხვავებულ რამეს ითვლის. არცერთი მათგანი არ ემატება მეორეს.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="რას ითვლის თითოეული რიცხვი. 412 რეგისტრირებული პროვაიდერი. 130+-ს მონიშნული აქვს უფასო შეთავაზება. 50-ს აქვს უფასო წვდომა: 47-ს API გასაღებით, 2-ს გასაღების გარეშე, 1-ს ხელსაწყოს ანგარიშის მეშვეობით და 0-ს ვებჩატის მეშვეობით. კატალოგის 296 ჩანაწერს აქვს უფასო წვდომა, 262 განსხვავებული უფასო მოდელი, 40 განმეორებადი ან გასაღების გარეშე მომუშავე პროვაიდერი და 26 პული გამოქვეყნებული კვოტით. თვეში დაახლოებით 11.7B უფასო ტოკენი, თითოეული კატალოგის ჩანაწერის შეკრებით, დასრულებული შეთავაზებების ჩათვლით; თვეში დაახლოებით 111M, თითოეული გაზიარებული კვოტის ერთხელ დათვლით."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="რას ითვლის თითოეული რიცხვი. 541 რეგისტრირებული პროვაიდერი. 140+-ს მონიშნული აქვს უფასო შეთავაზება. 78-ს აქვს უფასო წვდომა: 75-ს API გასაღებით, 1-ს გასაღების გარეშე, 2-ს ხელსაწყოს ანგარიშის მეშვეობით და 0-ს ვებჩატის მეშვეობით. კატალოგის 369 ჩანაწერს აქვს უფასო წვდომა, 311 განსხვავებული უფასო მოდელი, 40 განმეორებადი ან გასაღების გარეშე მომუშავე პროვაიდერი და 34 პული გამოქვეყნებული კვოტით. თვეში დაახლოებით 11.8B უფასო ტოკენი, თითოეული კატალოგის ჩანაწერის შეკრებით, დასრულებული შეთავაზებების ჩათვლით; თვეში დაახლოებით 135M, თითოეული გაზიარებული კვოტის ერთხელ დათვლით."/>
 
 <sub>ჩატის კატალოგი: მოდელების სტატიკური სიები 255 პროვაიდერისგან, 3,335 პროვაიდერი/მოდელის წყვილი, 1,614 განსხვავებული ნედლი მოდელის ID.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### ყველა ძირითადი ლაბორატორია — ერთი endpoint-ის მეშვეობით
 
@@ -734,9 +769,11 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
   </tr>
 </table>
 
-<sub>412 რეგისტრირებული პროვაიდერიდან ნაჩვენებია 18. იხილეთ ყველა მათგანი [პროვაიდერების ცნობარში](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>541 რეგისტრირებული პროვაიდერიდან ნაჩვენებია 18. იხილეთ ყველა მათგანი [პროვაიდერების ცნობარში](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### უფასოდ ყოველდღე ან ყოველთვიურად
 
@@ -744,22 +781,24 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>განმეორებადი<br/>Kilo Auto Free, Tencent Hy3<br/>12 უფასო მოდელი, გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>განმეორებადი<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>დაახლოებით 200 მოთხოვნა/დღე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>განმეორებადი<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>განმეორებადი<br/>ERNIE 4.0 8K<br/>გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>გასაღების გარეშე<br/>24 მოდელი, გასაღების გარეშე<br/>ანონიმური წვდომა საუკეთესო ძალისხმევით არის უზრუნველყოფილი</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ყოველდღიური<br/>9 მოდელი<br/>10K Neurons/დღე</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>განმეორებადი<br/>Kilo Auto Free, Tencent Hy3<br/>12 უფასო მოდელი, გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>განმეორებადი<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>დაახლოებით 200 მოთხოვნა/დღე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>განმეორებადი<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>განმეორებადი<br/>ERNIE 4.0 8K<br/>გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>გასაღების გარეშე<br/>24 მოდელი, გასაღების გარეშე<br/>ანონიმური წვდომა საუკეთესო ძალისხმევით არის უზრუნველყოფილი</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>ყოველდღიური<br/>9 მოდელი<br/>10K Neurons/დღე</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>განმეორებადი<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>დაახლოებით 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ყოველდღიური<br/><code>:free</code> მოდელები<br/>ერთჯერადი $10-იანი შევსება ლიმიტს 1,000 მოთხოვნამდე ზრდის დღეში</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>განმეორებადი<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>სიჩქარის შეზღუდვით, გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ყოველდღიური<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ყოველდღიური ლიმიტი თითოეულ მოდელზე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ყოველთვიური<br/>Command A-ის ოჯახი<br/>დაახლოებით 800K ტოკენი/თვე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ყოველთვიური<br/>morph-v3-large, morph-v3-fast<br/>200 მოთხოვნა/თვე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>განმეორებადი<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>დაახლოებით 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ყოველდღიური<br/><code>:free</code> მოდელები<br/>ერთჯერადი $10-იანი შევსება ლიმიტს 1,000 მოთხოვნამდე ზრდის დღეში</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>განმეორებადი<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>სიჩქარის შეზღუდვით, გამოქვეყნებული ტოკენების ლიმიტის გარეშე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ყოველდღიური<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ყოველდღიური ლიმიტი თითოეულ მოდელზე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>ყოველთვიური<br/>Command A-ის ოჯახი<br/>დაახლოებით 800K ტოკენი/თვე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>ყოველთვიური<br/>morph-v3-large, morph-v3-fast<br/>200 მოთხოვნა/თვე</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### საცდელი და რეგისტრაციის კრედიტები
 
@@ -767,16 +806,18 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ერთჯერადი $5-იანი კრედიტი, მოქმედებს 30 დღის განმავლობაში. საჭიროა ბარათი.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ერთჯერადი $5-იანი კრედიტი, მოქმედებს 30 დღის განმავლობაში. საჭიროა ბარათი.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>რეგისტრაციის კრედიტები 9 მოდელზე</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0-იანი მოდელები, რომლებიც SiliconFlow-ის მიერ არის ჩამოთვლილი<br/>$1-იანი კრედიტი, ასევე $0-იანი მოდელები პირადობის დადასტურების შემდეგ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M ტოკენი რეგისტრაციისას, ბარათის გარეშე</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1-იანი საწყისი კრედიტი</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5-იანი საცდელი კრედიტი</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M ტოკენი რეგისტრაციისას, ბარათის გარეშე</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1-იანი საწყისი კრედიტი</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5-იანი საცდელი კრედიტი</sub></td>
   </tr>
 </table>
 
 პროვაიდერების ლიმიტები და შესაბამისობის პირობები იცვლება; კვოტაზე დაყრდნობამდე გადაამოწმეთ პროვაიდერი. სრული კატალოგი → [პროვაიდერების ცნობარი](docs/reference/PROVIDER_REFERENCE.md) · ლიმიტები, აუზები და ბიუჯეტის გამოთვლა → [უფასო ტარიფები](docs/reference/FREE_TIERS.md) · მიმდინარე გამოყენება → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## სად მუშაობს OmniRoute
 
@@ -796,11 +837,12 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
   <tr><th align="left">პლატფორმა</th><th align="left">ინსტალაცია</th><th align="left">შენიშვნები</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS და Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> ან <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> და <code>linux/arm64</code>. ძველი იმიჯები და <code>next</code> არხი კვლავ <code>diegosouzapw/omniroute</code>-ზე რჩება</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ან Quadlet</td><td align="left">მზა ერთეულები იხილეთ აქ: <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Headless სერვერი / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">მხოლოდ API, dashboard გამორთულია. გამაგრებული Compose-პაკეტი იხილეთ აქ: <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ან Quadlet</td><td align="left">მზა ერთეულები იხილეთ აქ: <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Headless სერვერი / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">მხოლოდ API, dashboard გამორთულია. გამაგრებული Compose-პაკეტი იხილეთ აქ: <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>დესკტოპის აპი (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">ჩამოტვირთეთ Releases-იდან</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel და Apple Silicon), Linux <code>.AppImage</code> და <code>.deb</code> (x64 და arm64)</td></tr>
   <tr><td align="left" nowrap><b>სისტემის tray CLI-დან</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows და გრაფიკული Linux. Tray-ის მენიუ ხსნის dashboard-სა და ჟურნალებს, რთავს/თიშავს ავტომატურ გაშვებას და აჩერებს სერვერს</td></tr>
   <tr><td align="left" nowrap><b>macOS-ის მენიუს ზოლი (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">საზოგადოების მიერ შექმნილი აპი. ზედამხედველობას უწევს სერვერს და ავტომატურად აახლებს მას. Apple Silicon, macOS 13+. <a href="#omniroutetray">დეტალები ქვემოთ</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux tray (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">დააინსტალირეთ მისი რეპოზიტორიიდან</a></td><td align="left">საზოგადოების მიერ შექმნილი აპი. KDE Plasma 6-ის ვიჯეტი, ასევე Qt tray GNOME-ისთვის, XFCE-ისთვის და მოზაიკური ფანჯრების მმართველებისთვის. აკონტროლებს სერვერს და აჩვენებს კვოტებსა და ჟურნალებს. ავტორის მიერ გამოცდილია KDE Plasma 6-ზე</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root არ არის საჭირო. საჭიროა Node 22.x ან 24.x+ და native მოდულებისთვის build-ინსტრუმენტები. მუშაობის გასაგრძელებლად გამორთეთ ბატარეის ოპტიმიზაცია</td></tr>
   <tr><td align="left" nowrap><b>წყაროდან</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">შეიტანეთ ცვლილებები და წვლილი შეიტანეთ პროექტში</td></tr>
 </table>
@@ -819,13 +861,16 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 
 ### დისტრიბუციის მიმოხილვა
 
-შეგროვებულია 2026-12-04-ზე.
+შეგროვებულია 2026-12-23-ზე.
 
 | საზომი                                       |  რაოდენობა | მოცულობა                                                                                                                |
 | -------------------------------------------- | ---------: | ----------------------------------------------------------------------------------------------------------------------- |
-| npm-ის ჩამოტვირთვები, ბოლო 30 დღე            |   312,000+ | `omniroute`, შეგროვების თარიღამდე წინა 30 დღე                                                                           |
-| Docker-ის pull-ები, ორივე image              | 2,284,000+ | `diegosouzapw/omniroute` და `cheaperinference/omniroute`, 2026 წლის თებერვლიდან                                         |
-| GitHub-ის ყველა release asset-ის ჩამოტვირთვა |   668,000+ | ინსტალერები, განახლების მანიფესტები, წყაროს არქივები, SBOM-ები და არასავალდებულო პაკეტები                               |
+| npm-ის ჩამოტვირთვები, ბოლო 30 დღე            |   249,000+ | `omniroute`, შეგროვების თარიღამდე წინა 30 დღე                                                                           |
+| Docker-ის pull-ები, ორივე image              | 2,688,000+ | `diegosouzapw/omniroute` და `cheaperinference/omniroute`, 2026 წლის თებერვლიდან                                         |
+| GitHub-ის ყველა release asset-ის ჩამოტვირთვა |   775,000+ | ინსტალერები, განახლების მანიფესტები, წყაროს არქივები, SBOM-ები და არასავალდებულო პაკეტები                               |
+| Discord-ის წევრები                           |      2,572 | პროექტის Discord სერვერის წევრები                                                                                       |
+| Telegram-ის წევრები                          |      2,410 | პროექტის Telegram ჯგუფის წევრები                                                                                        |
+| WhatsApp-ის გამომწერები                      |        379 | პროექტის WhatsApp არხის გამომწერები                                                                                     |
 | npm-ის ჩამოტვირთვები პირველი გამოქვეყნებიდან | 1,450,000+ | `omniroute`, 14 თებერვალი – 15 ნოემბერი 2026                                                                            |
 | Docker-ის pull-ები, ისტორიული image          |  2,167,893 | `diegosouzapw/omniroute`, თებერვალი – 29 ნოემბერი 2026                                                                  |
 | Docker-ის pull-ები, ორგანიზაციის image       |      7,906 | `cheaperinference/omniroute`, ოფიციალური image, 16 – 29 ნოემბერი 2026                                                   |
@@ -834,13 +879,15 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 | OmniCopilot, Open VSX                        |    23,800+ | Open VSX-ის `downloadCount`, 2026 წლის 2 დეკემბრის მდგომარეობით                                                         |
 | OmniRouteTray DMG-ის ჩამოტვირთვები           |     1,600+ | `zoispag/omniroute-tray`-ის ყველა release, 2026 წლის 16 ნოემბრის მდგომარეობით                                           |
 
-<sub>შემგროვებელი ყოველდღიურად აახლებს პირველ სამ სტრიქონს, ხოლო თითოეული დარჩენილი სტრიქონი წარმოადგენს ხელით ჩატარებულ, Scope უჯრაში მითითებული თარიღის მქონე კვლევას. ჩამოტვირთვები, ინსტალაციები და pull-ები უნიკალურ მომხმარებლებს არ წარმოადგენს და თითოეულ სტრიქონს საკუთარი მოცულობა აქვს, ამიტომ სტრიქონები არ უნდა დაჯამდეს. წყაროები: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. ზემოთ მოცემული ბეიჯები პირდაპირ ეთერში ახლდება.</sub>
+<sub>შემგროვებელი ყოველდღიურად ანახლებს პირველ ექვს სტრიქონს, ხოლო თითოეული დარჩენილი სტრიქონი წარმოადგენს ხელით ჩატარებულ გამოკითხვას, რომლის თარიღიც მის Scope უჯრაშია მითითებული. ჩამოტვირთვები, ინსტალაციები და pull-ები უნიკალურ მომხმარებლებს არ წარმოადგენს, ხოლო წევრები და გამომწერები თითოეული არხის მიხედვით ითვლება. თითოეული სტრიქონი საკუთარ scope-ს ინარჩუნებს, ამიტომ სტრიქონები ერთმანეთთან არ ჯამდება. წყაროები: npm downloads API, Docker Hub API, GitHub Releases API, Discord-ის, Telegram-ისა და WhatsApp-ის წევრთა რაოდენობები, Visual Studio Marketplace gallery API, Open VSX API. ზემოთ მოცემული badges პირდაპირ ეთერში ახლდება.</sub>
 
-<sub>სახელმძღვანელოები: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless რეჟიმი](docs/guides/HEADLESS.md) · [დესკტოპი](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [მენიუს ზოლის tray](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>სახელმძღვანელოები: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless რეჟიმი](../../guides/HEADLESS.md) · [დესკტოპი](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [მენიუს ზოლის tray](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute VS Code-ის ჩაშენებულ Copilot Chat-ში
 
@@ -854,7 +901,7 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ ჩამოტვირთვა</td></tr>
 </table>
 
-<sub>ორივე მაღაზიაში მიმდინარე release: <b>1.5.3</b> (გამოქვეყნდა 2026 წლის 29 ნოემბერს). Marketplace-ის ინსტალაციები და Open VSX-ის ჩამოტვირთვები სხვადასხვა საზომია და არ უნდა დაჯამდეს. იმისთვის, რომ მოდელები გამოჩნდეს, fork-მა უნდა განახორციელოს VS Code-ის chat-provider API.</sub>
+<sub>ორივე მაღაზიაში მიმდინარე რელიზი: <b>1.5.5</b> (გამოქვეყნდა 13 დეკემბერს, 2026). Marketplace-ის ინსტალაციები და Open VSX-ის ჩამოტვირთვები სხვადასხვა მეტრიკაა და ერთმანეთთან არ ჯამდება. fork-მა უნდა განახორციელოს VS Code-ის chat-provider API, რათა მოდელები გამოჩნდეს.</sub>
 
 <table>
   <tr><th align="left">შესაძლებლობა</th><th align="left">რას იღებთ</th></tr>
@@ -877,6 +924,8 @@ deyin.ai და Zoo Code კატალოგში ან CLI მანიფ�
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute macOS-ის მენიუს ზოლში
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## პირადი და ლოკალურზე ორიენტირებული
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="პირადი და ლოკალურზე ორიენტირებული — OmniRoute-ის gateway და control plane თქვენს კომპიუტერზე მუშაობს. პრომპტები იგზავნება თითოეული მოთხოვნისთვის არჩეულ upstream პროვაიდერთან; OmniRoute არ ამატებს პრომპტების დამუშავების ჰოსტირებულ შუალედურ საფეხურს და ტელემეტრია ნაგულისხმევად გამორთულია. სერტიფიკატები დასვენების მდგომარეობაში AES-256-GCM-ით არის დაშიფრული; კონტროლები მოიცავს API-გასაღებების ფარგლების განსაზღვრას, IP-ფილტრაციას, სიჩქარის ლიმიტებს, პრომპტ-ინექციის დამცავ მექანიზმებს, upstream-ჰედერების გასუფთავებას, სურვილისამებრ PII-ის რედაქტირებას, გასუფთავებულ შეცდომებსა და ლოკალურ SQLite აუდიტის კვალს. OmniRoute MIT-ლიცენზირებულია და შესაძლებელია მისი საკუთარ ინფრასტრუქტურაზე განთავსება."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="პრივატული და ლოკალურზე ორიენტირებული — OmniRoute-ის gateway და control plane თქვენს კომპიუტერზე მუშაობს. პრომპტები იგზავნება თითოეული მოთხოვნისთვის არჩეულ upstream პროვაიდერთან; OmniRoute არ ამატებს პრომპტების ჰოსტინგზე დამუშავების დამატებით საფეხურს და ტელემეტრია ნაგულისხმევად გამორთულია; ნაგულისხმევი განახლებისა და კატალოგის შემოწმებები მხოლოდ წაკითხვადია. ავტორიზაციის მონაცემები AES-256-GCM-ით დაშიფრულად ინახება, როდესაც STORAGE_ENCRYPTION_KEY მითითებულია (CLI, გაშვების სკრიპტები, Docker image და desktop app მას პირველი გაშვებისას ქმნის); გასაღების გარეშე ისინი ღია ტექსტის სახით ინახება; კონტროლები მოიცავს API-გასაღების scope-ებს, IP-ფილტრაციას, სიჩქარის ლიმიტებს, prompt-injection-ის დამცავებს, upstream-ჰედერების გასუფთავებას, ჩართვის შემთხვევაში PII-ის რედაქციას, გაწმენდილ შეცდომებს და ლოკალურ SQLite აუდიტის კვალს. OmniRoute ლიცენზირებულია MIT-ით და მისი ჰოსტინგი თავად შეგიძლიათ."/>
 
 <sub>📖 [ავტორიზაცია](docs/architecture/AUTHZ_GUIDE.md) · [დამცავი მექანიზმები](docs/security/GUARDRAILS.md) · [შესაბამისობა](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## სრულფასოვანი CLI, MCP და A2A
 
-> OmniRoute მოიცავს ბრძანების ხაზის კლიენტს **91 ზედა დონის ბრძანებითა და ბრძანებების ჯგუფით** (ქვებრძანებების ჩათვლით სულ 754 ბრძანება), **MCP სერვერს 110 ხელსაწყოთი და 33 ფარგლით** და **A2A აგენტს 6 უნარით**. სკრიპტებს, ტერმინალებსა და AI აგენტებს შეუძლიათ ერთი და იმავე gateway-ის მართვა.
+> OmniRoute მოიცავს ბრძანების ხაზის კლიენტს **91 ზედა დონის ბრძანებითა და ბრძანებების ჯგუფით** (ქვებრძანებების ჩათვლით სულ 754 ბრძანება), **MCP სერვერს 129 ხელსაწყოთი და 34 ფარგლით** და **A2A აგენტს 6 უნარით**. სკრიპტებს, ტერმინალებსა და AI აგენტებს შეუძლიათ ერთი და იმავე gateway-ის მართვა.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### ნამდვილი CLI და არა მხოლოდ `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # კონფიგურაციის, მონ�
 ```
 
 გლობალური `--output table|json|jsonl|csv` დროშა ერთი და იმავე ბრძანებების გამოყენებას შესაძლებელს ხდის სკრიპტებიდან და CI-დან.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### დისტანციური რეჟიმი: CLI თქვენს ლეპტოპზე, OmniRoute კი სერვერზე
 
@@ -951,9 +1008,11 @@ omniroute contexts use default                   # ლოკალურ სე�
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="OmniRoute CLI-ის ანიმაციური ტერმინალის დემო, სადაც ნიმუშის მონაცემებით სრულდება omniroute providers list, omniroute combo list და omniroute health, ხოლო ფონად მიედინება 91 ზედა დონის ბრძანებისა და ჯგუფის ჩამონათვალი: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate და სხვა."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="OmniRoute CLI-ის ანიმაციური ტერმინალის დემო, სადაც ნიმუშის მონაცემებით სრულდება omniroute providers list, omniroute combo list და omniroute health, ხოლო ფონად მიედინება 91 ზედა დონის ბრძანებისა და ჯგუფის ჩამონათვალი: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate და სხვა."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### აგენტის დაკავშირება
 
@@ -962,7 +1021,7 @@ omniroute contexts use default                   # ლოკალურ სე�
 | ინტერფეისი             | Endpoint ან ბრძანება       | რისთვის გამოიყენება                                                                             |
 | ---------------------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
 | MCP stdio-ით           | `omniroute --mcp`          | Claude Desktop, Cursor და სხვა ლოკალური MCP კლიენტები                                           |
-| MCP Streamable HTTP-ით | `/api/mcp/stream`          | დისტანციური MCP კლიენტები: 110 ხელსაწყო, 33 ფარგალი, ყოველი გამოძახება აუდიტის ჟურნალში იწერება |
+| MCP Streamable HTTP-ით | `/api/mcp/stream`          | დისტანციური MCP კლიენტები: 129 ხელსაწყო, 34 ფარგალი, ყოველი გამოძახება აუდიტის ჟურნალში იწერება |
 | MCP SSE-ით             | `/api/mcp/sse`             | კლიენტები, რომლებიც კვლავ SSE ტრანსპორტს იყენებენ                                               |
 | A2A აღმოჩენა           | `/.well-known/agent.json`  | Agent Card: სხვა აგენტებს ეუბნება, რისი გაკეთება შეუძლია OmniRoute-ს                            |
 | A2A შესრულება          | `POST /a2a`                | JSON-RPC 2.0 ამოცანები, სინქრონული ან SSE-ით სტრიმინგის სახით, 6 უნარზე გადანაწილებით           |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## დაზოგეთ ტოკენების 15–95% — ავტომატურად
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### როგორ მუშაობს — pipeline, არქიტექტურა და დანაზოგის მათემატიკა
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute-ის compression pipeline: ილუსტრაციული 10,000-ტოკენიანი კლიენტის მოთხოვნა გადის 13 კომპოზირებად engine-ში — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra და OmniGlyph — და დოკუმენტირებულ stacked მაგალითში provider-მდე დაახლოებით 1,080 ტოკენით აღწევს. სტრუქტურირებული კონტენტი დაცულია preservation guard-ებითა და თითოეული ნაბიჯის fidelity gate-ებით; explicit lossy ან experimental რეჟიმებმა შეიძლება გარდაქმნას შესაბამისი კონტენტი."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute-ის compression pipeline: ილუსტრაციული 10,000-ტოკენიანი კლიენტის მოთხოვნა გადის 13 კომპოზირებად engine-ში — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra და OmniGlyph — და დოკუმენტირებულ stacked მაგალითში provider-მდე დაახლოებით 1,080 ტოკენით აღწევს. სტრუქტურირებული კონტენტი დაცულია preservation guard-ებითა და თითოეული ნაბიჯის fidelity gate-ებით; explicit lossy ან experimental რეჟიმებმა შეიძლება გარდაქმნას შესაბამისი კონტენტი."/>
 
 ნაგულისხმევი stacked კომბინაცია უშვებს `RTK → Caveman`-ს. როდესაც ორივე ერთსა და იმავე tool/context payload-ზე მოქმედებს, დანაზოგი მრავლდება:
 
@@ -1059,6 +1122,8 @@ Engine-ები pipeline-ის თანმიმდევრობით მ�
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### ძრავებს მიღმა — გამოტანის სტილები, ადაპტური ციფერბლატი და მოთხოვნის მიხედვით კონტროლი
 
 შეცვალეთ პასუხის ფორმა, დაუმიზნეთ მოდელის კონტექსტის ფანჯარას ან აირჩიეთ შეკუმშვის გეგმა თითოეული მოთხოვნისთვის.
@@ -1105,9 +1170,9 @@ Engine-ები pipeline-ის თანმიმდევრობით მ�
 
 # სწრაფი დაწყება
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute-ის სწრაფი დაწყება ექვს ნაბიჯში. შეამოწმეთ node --version-ით, რომ Node.js არის 22.22.2 ან უფრო ახალი 22.x-ში, ან 24.x, 25.x ან 26.x. გაუშვით npm install -g omniroute, შემდეგ კი omniroute. გახსენით პანელი მისამართზე http://localhost:20128, დააყენეთ პაროლი და დააკავშირეთ პროვაიდერი. API Keys-ში შექმენით OmniRoute-ის გასაღები და მისი ჩვენებისთანავე შეინახეთ. გაგზავნეთ POST მოთხოვნა /v1/chat/completions-ზე model auto-თი. GET /v1/models ჩამოთვლის, რასთან წვდომა აქვს თქვენს გასაღებს. გაუშვით omniroute configure codex ან omniroute run claude --model auto თქვენი კოდირების ხელსაწყოს დასაკავშირებლად.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="OmniRoute-ის სწრაფი დაწყება ექვს ნაბიჯში. შეამოწმეთ node --version-ით, რომ Node.js არის 22.22.2 ან უფრო ახალი 22.x-ში, ან 24.x, 25.x ან 26.x. გაუშვით npm install -g omniroute, შემდეგ კი omniroute. გახსენით პანელი მისამართზე http://localhost:20128, დააყენეთ პაროლი და დააკავშირეთ პროვაიდერი. API Keys-ში შექმენით OmniRoute-ის გასაღები და მისი ჩვენებისთანავე შეინახეთ. გაგზავნეთ POST მოთხოვნა /v1/chat/completions-ზე model auto-თი. GET /v1/models ჩამოთვლის, რასთან წვდომა აქვს თქვენს გასაღებს. გაუშვით omniroute configure codex ან omniroute run claude --model auto თქვენი კოდირების ხელსაწყოს დასაკავშირებლად.">
 
-<sub>Node.js-ის დიაპაზონი <code>engines.node</code>-დან <a href="package.json">package.json</a>-ში. პანელის პაროლის გარეშე დაყენებისას პროვაიდერებს ვერ დაამატებთ. ხელსაწყოს ხელით დაყენება: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI ინტეგრაციები</a>.</sub>
+<sub>Node.js-ის დიაპაზონი <code>engines.node</code>-დან <a href="../../../package.json">package.json</a>-ში. პანელის პაროლის გარეშე დაყენებისას პროვაიდერებს ვერ დაამატებთ. ხელსაწყოს ხელით დაყენება: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI ინტეგრაციები</a>.</sub>
 
 **პირველი მოთხოვნა**
 
@@ -1184,6 +1249,8 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## ინსტალაციის დამატებითი მეთოდები — Docker, წყაროდან, pnpm, Arch
 
@@ -1277,9 +1344,9 @@ podman compose --profile base up -d --build
 ```
 
 macOS-ზე ან Windows-ზე Podman დისტანციურ Podman Machine-ს იყენებს: გამოტოვეთ
-`podman unshare` და მიჰყევით [ტოპოლოგიისთვის სპეციფიკურ მონაცემების დირექტორიის მითითებებს](contrib/podman/README.md#data-directory-permissions-by-topology).
+`podman unshare` და მიჰყევით [ტოპოლოგიისთვის სპეციფიკურ მონაცემების დირექტორიის მითითებებს](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Podman-ის სახელმძღვანელო](contrib/podman/README.md) — Compose-ის ბილდები, Podman Machine და
+📖 [Podman-ის სახელმძღვანელო](../../../contrib/podman/README.md) — Compose-ის ბილდები, Podman Machine და
 Linux/systemd Quadlet-ის დაყენება.
 
 **ლოკალური დეველოპმენტი**
@@ -1294,7 +1361,11 @@ Linux/systemd Quadlet-ის დაყენება.
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute მოქმედებაში
+
+<a id="video-guides"></a>
 
 ## ვიდეოგაიდები
 
@@ -1356,12 +1427,12 @@ Linux/systemd Quadlet-ის დაყენება.
 
 | <img width="2000" height="0" alt=""> პლატფორმა |  ვიდეოები | ცნობილი ნახვები |
 | ---------------------------------------------- | --------: | --------------: |
-| YouTube                                        |     2,221 |      15,629,909 |
-| Instagram                                      |       613 |      17,481,636 |
-| TikTok                                         |       687 |      11,554,438 |
-| **სულ**                                        | **3,521** |  **44,665,983** |
+| YouTube                                        |     2,528 |      17,527,377 |
+| Instagram                                      |       675 |      18,210,203 |
+| TikTok                                         |       825 |      13,668,846 |
+| **სულ**                                        | **4,028** |  **49,406,426** |
 
-2026-12-04-ის მდგომარეობის ამონაწერი: **3,521 უნიკალური ვიდეო** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 ცნობილი ნახვა**, **2,129 არხი და პროფილი**. დუბლიკატები გაერთიანებულია კანონიკური URL-ით და შენარჩუნებულია ყველაზე მაღალი რაოდენობა; ვიდეოები, რომლებსაც ჯერ ნახვების რაოდენობა არ აქვთ, არ ითვლება. შეგროვების დრო პლატფორმების მიხედვით განსხვავდება.
+2026-12-23-ის მდგომარეობის ამონაწერი: **4,028 უნიკალური ვიდეო** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ცნობილი ნახვა**, **2,481 არხი და პროფილი**. დუბლიკატები გაერთიანებულია კანონიკური URL-ით და შენარჩუნებულია ყველაზე მაღალი რაოდენობა; ვიდეოები, რომლებსაც ჯერ ნახვების რაოდენობა არ აქვთ, არ ითვლება. შეგროვების დრო პლატფორმების მიხედვით განსხვავდება.
 
 ### თუ ვიდეო გადაიღეთ
 
@@ -1372,6 +1443,8 @@ Linux/systemd Quadlet-ის დაყენება.
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # საზოგადოება და დახმარება
 
@@ -1399,19 +1472,21 @@ Linux/systemd Quadlet-ის დაყენება.
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## ტექნოლოგიური სტეკი
 
-რის საფუძველზეა აგებული OmniRoute, როგორც მითითებულია [`package.json`](package.json)-ში `release/v3.8.55`-ზე.
+რის საფუძველზეა აგებული OmniRoute, როგორც მითითებულია [`package.json`](../../../package.json)-ში `release/v3.8.56`-ზე.
 
 <table>
   <tr><th align="left">ფენა</th><th align="left">ტექნოლოგია</th></tr>
-  <tr><td nowrap><b>გაშვების გარემო</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2-დან, ხოლო 24.x — 26.x-მდე). Bun 1.4.2 ფიქსირებულია მხოლოდ რამდენიმე build-სკრიპტისა და მაქსიმალურად თავსებადი გზის გასაშვებად; ის მხარდაჭერილი გაშვების გარემო არ არის</td></tr>
+  <tr><td nowrap><b>გაშვების გარემო</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x — 22.22.2-დან, ხოლო 24.x — 26.x-მდე). Bun 1.4.5 ფიქსირებულია მხოლოდ რამდენიმე build-სკრიპტისა და მაქსიმალურად თავსებადი გზის გასაშვებად; ის მხარდაჭერილი გაშვების გარემო არ არის</td></tr>
   <tr><td nowrap><b>ენა</b></td><td>TypeScript 6 აპლიკაციისა და სტრიმინგის ძრავისთვის (<code>src/</code> და <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-ში არის ES-მოდულის JavaScript</td></tr>
   <tr><td nowrap><b>ფრეიმვორკი</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, ვენდორირებული Keak CI UI Kit-ით (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL-ჟურნალირებით better-sqlite3-ის მეშვეობით, დრაივერის სარეზერვო ჯაჭვით — 178 მოდული <code>src/lib/db/</code>-ში, 281 მიგრაცია</td></tr>
+  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>SQLite WAL journaling-ით better-sqlite3-ის მეშვეობით, driver-ის fallback chain-ით — 178 მოდული <code>src/lib/db/</code>-ში, 281 მიგრაცია</td></tr>
   <tr><td nowrap><b>მეხსიერება</b></td><td>SQLite FTS5 სრული ტექსტის ძიება + int8-კვანტიზებული ვექტორული ემბედინგები ტიპიზებული დეგრადაციით; Qdrant — არასავალდებულო</td></tr>
   <tr><td nowrap><b>სქემები</b></td><td>Zod 4 — API-ის კონტრაქტები და MCP ხელსაწყოების შემავალი/გამომავალი მონაცემების ვალიდაცია</td></tr>
-  <tr><td nowrap><b>პროტოკოლები</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ხელსაწყო) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 კლიენტთან თავსებადობით</td></tr>
+  <tr><td nowrap><b>პროტოკოლები</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 ხელსაწყო) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 კლიენტთან თავსებადობით</td></tr>
   <tr><td nowrap><b>სტრიმინგი</b></td><td>Server-Sent Events (SSE) + WebSocket ხიდი (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>კომპრესია</b></td><td>15 ჩაშენებული ძრავა, მათ შორის RTK, Caveman, LLMLingua-2 (ONNX, ნაგულისხმევად TinyBERT), headroom და OmniGlyph</td></tr>
   <tr><td nowrap><b>ავთენტიფიკაცია &amp; უსაფრთხოება</b></td><td>OAuth 2.0 (PKCE) + JWT + API გასაღებები + MCP-ის სკოპირებული ავთენტიფიკაცია · Entra ID, OIDC და TOTP-ით შესვლა — არასავალდებულო · AES-256-GCM მონაცემთა შენახვისას · DOMPurify</td></tr>
@@ -1426,13 +1501,15 @@ Linux/systemd Quadlet-ის დაყენება.
 
 <br/>
 
+<a id="documentation"></a>
+
 ## დოკუმენტაცია
 
-[`docs/`](docs/) დირექტორიაში არსებული ყველა Markdown ფაილი, თარგმანების გარდა, ქვემოთ არის მითითებული, ისევე როგორც საცავის სხვა ადგილებში განთავსებული დოკუმენტები (კონტრიბუციის სახელმძღვანელო, ცვლილებების ჟურნალი, პაკეტების README-ები და OpenAPI ფაილი). საძიებო ინდექსია [`docs/README.md`](docs/README.md). 66 ენაზე თარგმანები განთავსებულია [`docs/i18n/`](docs/i18n/README.md)-ში.
+[`docs/`](docs/) დირექტორიაში არსებული ყველა Markdown ფაილი, თარგმანების გარდა, ქვემოთ არის მითითებული, ისევე როგორც საცავის სხვა ადგილებში განთავსებული დოკუმენტები (კონტრიბუციის სახელმძღვანელო, ცვლილებების ჟურნალი, პაკეტების README-ები და OpenAPI ფაილი). საძიებო ინდექსია [`docs/README.md`](../../README.md). 66 ენაზე თარგმანები განთავსებულია [`docs/i18n/`](../README.md)-ში.
 
 | თუ თქვენ…                                                   | <img width="2000" height="0" alt=""> ჯერ წაიკითხეთ                          | შემდეგ იხილეთ                     |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------- |
-| OmniRoute-ის ახალი მომხმარებელი ხართ                        | [დოკუმენტაციის ინდექსი](docs/README.md)                                     | [13 დოკუმენტი](#docs-start)       |
+| OmniRoute-ის ახალი მომხმარებელი ხართ                        | [დოკუმენტაციის ინდექსი](../../README.md)                                    | [13 დოკუმენტი](#docs-start)       |
 | სერვერს აინსტალირებთ ან მართავთ                             | [Docker-ის სახელმძღვანელო](docs/guides/DOCKER_GUIDE.md)                     | [24 დოკუმენტი](#docs-deploy)      |
 | გსურთ აკონტროლოთ, როგორ ხდება მოთხოვნების მარშრუტიზაცია     | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                             | [20 დოკუმენტი](#docs-routing)     |
 | გსურთ ხარჯებისა და კვოტის თვალყურის დევნება                 | [ხარჯებისა და დანახარჯების თვალყურის დევნება](docs/guides/COST_TRACKING.md) | [10 დოკუმენტი](#docs-usage)       |
@@ -1445,9 +1522,11 @@ Linux/systemd Quadlet-ის დაყენება.
 | უსაფრთხოებას ამოწმებთ                                       | [უსაფრთხოების პოლიტიკა](SECURITY.md)                                        | [17 დოკუმენტი](#docs-security)    |
 | გსურთ კოდის გაგება                                          | [არქიტექტურა](docs/architecture/ARCHITECTURE.md)                            | [10 დოკუმენტი](#docs-internals)   |
 | გსურთ წვლილის შეტანა                                        | [კონტრიბუცია](CONTRIBUTING.md)                                              | [25 დოკუმენტი](#docs-project)     |
-| აქტივებთან დაკავშირებულ შენიშვნებს ეძებთ                    | [დროშების ხატულები](docs/assets/flags/README.md)                            | [1 დოკუმენტი](#docs-records)      |
+| აქტივებთან დაკავშირებულ შენიშვნებს ეძებთ                    | [დროშების ხატულები](../../assets/flags/README.md)                           | [1 დოკუმენტი](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### თუ OmniRoute-ის ახალი მომხმარებელი ხართ
 
@@ -1455,13 +1534,13 @@ Linux/systemd Quadlet-ის დაყენება.
 
 | დოკუმენტი                                                                  | <img width="2000" height="0" alt=""> რას პასუხობს                                               | ფაილი                                      |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [დოკუმენტაციის ინდექსი](docs/README.md)                                    | მთელი დოკუმენტაციის ნაკრების ნავიგირებადი ინდექსი, დაჯგუფებული მიზნის მიხედვით                  | `docs/README.md`                           |
+| [დოკუმენტაციის ინდექსი](../../README.md)                                   | მთელი დოკუმენტაციის ნაკრების ნავიგირებადი ინდექსი, დაჯგუფებული მიზნის მიხედვით                  | `docs/README.md`                           |
 | [სწრაფი დაწყების სახელმძღვანელო](docs/getting-started/QUICK-START.md)      | დააინსტალირეთ, დააკავშირეთ შესაბამისი პროვაიდერი და მიუთითეთ თქვენი IDE OmniRoute-ზე            | `docs/getting-started/QUICK-START.md`      |
 | [პროვაიდერების სახელმძღვანელო](docs/getting-started/PROVIDERS-GUIDE.md)    | რა არის პროვაიდერი და როგორ დაუკავშიროთ AI მოდელები OmniRoute-ს                                 | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [უფასო ტარიფების სახელმძღვანელო](docs/getting-started/FREE-TIERS-GUIDE.md) | როგორ მუშაობს პროვაიდერის უფასო წვდომა და როგორ გააერთიანოთ ის პასუხისმგებლიანად                | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Auto-Combo-ის სახელმძღვანელო](docs/getting-started/AUTO-COMBO-GUIDE.md)   | დამწყებთათვის შესავალი OmniRoute-ისთვის თითოეული მოთხოვნის შესაბამისი მოდელის არჩევის მინდობაში | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [ვებ-ქუქიების პროვაიდერები](docs/getting-started/WEB-COOKIE-GUIDE.md)      | გამოიყენეთ AI სერვისი არსებული ბრაუზერის სესიის მეშვეობით API გასაღების ნაცვლად                 | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [თვითჰოსტინგის სახელმძღვანელო](docs/getting-started/SELF_HOST_GUIDE.md)    | ხუთწუთიანი თვითჰოსტინგის განთავსება Docker Compose-ით                                           | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [თვითჰოსტინგის სახელმძღვანელო](../../getting-started/SELF_HOST_GUIDE.md)   | ხუთწუთიანი თვითჰოსტინგის განთავსება Docker Compose-ით                                           | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [მომხმარებლის სახელმძღვანელო](docs/guides/USER_GUIDE.md)                   | პროვაიდერები, კომბოები, CLI ინტეგრაცია და განთავსება                                            | `docs/guides/USER_GUIDE.md`                |
 | [გამართვის სახელმძღვანელო](docs/guides/SETUP_GUIDE.md)                     | ინსტალაციის ყველა მეთოდი, CLI ხელსაწყოს კონფიგურაცია, MCP/A2A-ის გამართვა და ტაიმაუტის მორგება  | `docs/guides/SETUP_GUIDE.md`               |
 | [ფუნქციების გალერეა](docs/guides/FEATURES.md)                              | საინფორმაციო დაფის ყველა განყოფილების ვიზუალური მიმოხილვა                                       | `docs/guides/FEATURES.md`                  |
@@ -1471,6 +1550,8 @@ Linux/systemd Quadlet-ის დაყენება.
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### თუ სერვერს აინსტალირებთ ან მართავთ
 
 გაუშვით OmniRoute ლეპტოპზე, VPS-ზე, კონტეინერების პლატფორმაზე ან ტელეფონზე და მოახდინეთ მისი კონფიგურაცია. თემა: **ინსტალაცია, განთავსება და კონფიგურაცია**.
@@ -1478,20 +1559,20 @@ Linux/systemd Quadlet-ის დაყენება.
 | <img width="2000" height="0" alt=""> დოკუმენტი                        | რას პასუხობს                                                                               | ფაილი                                     |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | [Docker-ის სახელმძღვანელო](docs/guides/DOCKER_GUIDE.md)               | Docker-ის გაშვება, Compose-ის პროფილები, Caddy HTTPS, ტუნელები და იმიჯის ტეგები            | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman-ის სახელმძღვანელო](contrib/podman/README.md)                  | Podman compose და Quadlet systemd-თან ინტეგრაცია, SELinux-ის შენიშვნები                    | `contrib/podman/README.md`                |
-| [Headless Linux VPS-ის პაკეტი](contrib/vps/README.md)                 | გამოქვეყნებული სერვერის იმიჯის გაშვება Linux VPS-ზე დესკტოპის გარეშე                       | `contrib/vps/README.md`                   |
-| [Windows-ის დამხმარე საშუალებები](contrib/windows/README.md)          | ორმაგი დაწკაპუნებით გასაშვები სკრიპტები OmniRoute-ის Windows-ის საწყისი კოდიდან გასაშვებად | `contrib/windows/README.md`               |
+| [Podman-ის სახელმძღვანელო](../../../contrib/podman/README.md)         | Podman compose და Quadlet systemd-თან ინტეგრაცია, SELinux-ის შენიშვნები                    | `contrib/podman/README.md`                |
+| [Headless Linux VPS-ის პაკეტი](../../../contrib/vps/README.md)        | გამოქვეყნებული სერვერის იმიჯის გაშვება Linux VPS-ზე დესკტოპის გარეშე                       | `contrib/vps/README.md`                   |
+| [Windows-ის დამხმარე საშუალებები](../../../contrib/windows/README.md) | ორმაგი დაწკაპუნებით გასაშვები სკრიპტები OmniRoute-ის Windows-ის საწყისი კოდიდან გასაშვებად | `contrib/windows/README.md`               |
 | [VM-ის განთავსება](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | VM + nginx + Cloudflare-ის განთავსება, თავიდან ბოლომდე                                     | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
 | [Fly.io-ზე განთავსება](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)           | Fly.io-ზე განთავსება მუდმივი საცავით                                                       | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes-ზე განთავსება](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)   | Kustomize-ის overlay-ები k3s-სა და k8s-ისთვის, აგრეთვე Helm-ის ჩარტი                       | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless რეჟიმი](docs/guides/HEADLESS.md)                            | მხოლოდ `/v1/*` პროქსის გაშვება დეშბორდის გარეშე                                            | `docs/guides/HEADLESS.md`                 |
+| [Kubernetes-ზე განთავსება](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | Kustomize-ის overlay-ები k3s-სა და k8s-ისთვის, აგრეთვე Helm-ის ჩარტი                       | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless რეჟიმი](../../guides/HEADLESS.md)                           | მხოლოდ `/v1/*` პროქსის გაშვება დეშბორდის გარეშე                                            | `docs/guides/HEADLESS.md`                 |
 | [Electron-ის დესკტოპის სახელმძღვანელო](docs/guides/ELECTRON_GUIDE.md) | დესკტოპის აპი Windows-ისთვის, macOS-ისთვის და Linux-ისთვის                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron-ის აპის საწყისი კოდი](electron/README.md)                   | როგორ იგება და იფუთება დესკტოპის wrapper-ი                                                 | `electron/README.md`                      |
+| [Electron-ის აპის საწყისი კოდი](../../../electron/README.md)          | როგორ იგება და იფუთება დესკტოპის wrapper-ი                                                 | `electron/README.md`                      |
 | [Termux-ის სახელმძღვანელო](docs/guides/TERMUX_GUIDE.md)               | OmniRoute-ის Headless სერვერად გაშვება Android-ზე                                          | `docs/guides/TERMUX_GUIDE.md`             |
 | [PWA-ის სახელმძღვანელო](docs/guides/PWA_GUIDE.md)                     | დეშბორდის Progressive Web App-ად ინსტალაცია                                                | `docs/guides/PWA_GUIDE.md`                |
-| [ლოკალური Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | OmniRoute Docker-ში, ხოლო Ollama ჰოსტზე გაშვებული                                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Docker Model Runner-ის ლოკალურ პროვაიდერად გამოყენება                                      | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [ბრაუზერში შესვლის კონტეინერი](docker/vnc-browser/README.md)          | იზოლირებული ბრაუზერი იმ პროვაიდერებისთვის, რომლებსაც ინტერაქტიული ვებ-შესვლა სჭირდებათ     | `docker/vnc-browser/README.md`            |
+| [ლოკალური Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)       | OmniRoute Docker-ში, ხოლო Ollama ჰოსტზე გაშვებული                                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)            | Docker Model Runner-ის ლოკალურ პროვაიდერად გამოყენება                                      | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [ბრაუზერში შესვლის კონტეინერი](../../../docker/vnc-browser/README.md) | იზოლირებული ბრაუზერი იმ პროვაიდერებისთვის, რომლებსაც ინტერაქტიული ვებ-შესვლა სჭირდებათ     | `docker/vnc-browser/README.md`            |
 | [დისტანციური რეჟიმი](docs/guides/REMOTE-MODE.md)                      | დისტანციური OmniRoute-ის მართვა ლეპტოპის CLI-დან შეზღუდული წვდომის ტოკენებით               | `docs/guides/REMOTE-MODE.md`              |
 | [ტუნელების სახელმძღვანელო](docs/ops/TUNNELS_GUIDE.md)                 | ლოკალური სერვერის საჯაროდ გამოქვეყნება ტუნელების მეშვეობით                                 | `docs/ops/TUNNELS_GUIDE.md`               |
 | [Redis-ის საწარმოო კონფიგურაცია](docs/ops/REDIS_PRODUCTION_CONFIG.md) | არასავალდებულო Redis ქეშებისთვის, affinity-სა და მრავალინსტანციური განთავსებებისთვის       | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
@@ -1500,38 +1581,42 @@ Linux/systemd Quadlet-ის დაყენება.
 | [გარემოს ცვლადები](docs/reference/ENVIRONMENT.md)                     | ყველა `.env` ცვლადი და მისი ნაგულისხმევი მნიშვნელობა                                       | `docs/reference/ENVIRONMENT.md`           |
 | [ფუნქციების ალმები](docs/reference/FEATURE_FLAGS.md)                  | გაშვების დროის გადამრთველები და მათი შეცვლის მეთოდი                                        | `docs/reference/FEATURE_FLAGS.md`         |
 | [მართვის ავთენტიფიკაცია](docs/guides/MANAGEMENT-AUTH.md)              | ავტორიზაციისთვის მართვის მარშრუტებზე გამოყენებული ოთხი სააღრიცხვო მონაცემების ოჯახი        | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n-ის სახელმძღვანელო](docs/guides/I18N.md)                         | 67 ენის მხარდაჭერა, თარგმნის სამუშაო პროცესი და RTL                                        | `docs/guides/I18N.md`                     |
+| [i18n-ის სახელმძღვანელო](../../guides/I18N.md)                        | 67 ენის მხარდაჭერა, თარგმნის სამუშაო პროცესი და RTL                                        | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### თუ გსურთ აკონტროლოთ, როგორ მარშრუტდება მოთხოვნები
 
 კომბინაციები, სტრატეგიები, fallback-ები და მდგრადობის სამი მექანიზმი. თემა: **მარშრუტიზაცია, კომბინაციები და მდგრადობა**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                                      | რაზე იძლევა პასუხს                                                                                  | ფაილი                                           |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [ავტომატური კომბინაციების ძრავა](docs/routing/AUTO-COMBO.md)                        | შეფასების ფაქტორები, სტრატეგიები, რეჟიმების პაკეტები და თვითაღდგენა                                 | `docs/routing/AUTO-COMBO.md`                    |
-| [გამოწერაზე დაფუძნებული მარშრუტიზაცია](docs/routing/SUBSCRIPTION_LADDER.md)         | ფასიან კავშირებზე ადრე გეგმაში ჩართული კავშირების უპირატესად გამოყენება                             | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                | ნებისმიერი სამიზნის უარყოფა, რომელიც დადასტურებულად უფასო არ არის                                   | `docs/routing/STRICT_ZERO_COST.md`              |
-| [კვოტის გაზიარების ძრავა](docs/routing/QUOTA_SHARE.md)                              | გაზიარებული ანგარიშის დროზე დაფუძნებული კვოტის გასაღებებს შორის გაყოფა                              | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-გასაღების კავშირის უპირატესობა](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | თითოეული პროექტის საკუთარ ძირითად ანგარიშზე მარშრუტიზაცია სათადარიგო ვარიანტით                      | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [მოდელების ხილვადობის დაშვებისა/აკრძალვის სია](docs/routing/MODEL_EXPOSURE_LIST.md) | იმ მოდელების შერჩევა, რომლებსაც `/v1/models` აქვეყნებს                                              | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [მოდელების ინტელექტი](docs/routing/MODEL_INTELLIGENCE.md)                           | ხალხმრავალი ELO-ის ხარისხის სიგნალი, რომელსაც მარშრუტიზაცია იყენებს                                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [მსჯელობის მარშრუტიზაცია](docs/routing/REASONING_ROUTING.md)                        | წესები, რომლებიც მარშრუტს მსჯელობის საჭიროებების მიხედვით განსაზღვრავს                              | `docs/routing/REASONING_ROUTING.md`             |
-| [მსჯელობის გამეორება](docs/routing/REASONING_REPLAY.md)                             | მსჯელობის შინაარსის ხელახლა გადაცემა იმ პროვაიდერებისთვის, რომლებიც ამას შემდგომ ბრუნებზე მოითხოვენ | `docs/routing/REASONING_REPLAY.md`              |
-| [დეტერმინისტული მარშრუტიზაცია](docs/routing/DETERMINISTIC_ROUTING.md)               | დეტერმინისტული სტრატეგიები თვითჰოსტინგის შესასვლელისთვის                                            | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [თვითჰოსტინგის OpenAI შესასვლელი](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)         | `/v1/chat/completions`-ის მარშრუტიზაცია თქვენს საკუთარ, OpenAI-სთან თავსებად სერვერებზე             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [დასაშვები ცარიელი ბრუნები](docs/routing/EMPTY_TURNS.md)                            | როგორ ინახება ასისტენტის ხილული ტექსტის გარეშე შესრულებული ბრუნები                                  | `docs/routing/EMPTY_TURNS.md`                   |
-| [ქაოსის რეჟიმი](docs/guides/CHAOS-MODE.md)                                          | ერთი დავალების ერთდროულად რამდენიმე პროვაიდერთან გაგზავნა                                           | `docs/guides/CHAOS-MODE.md`                     |
-| [აზროვნების ბიუჯეტი](docs/guides/THINKING_BUDGET.md)                                | პროვაიდერებთან გაგზავნისას კლიენტის აზროვნებისა და მსჯელობის პარამეტრების გადაწერა                  | `docs/guides/THINKING_BUDGET.md`                |
-| [მედეგობის სახელმძღვანელო](docs/architecture/RESILIENCE_GUIDE.md)                   | წრიული ამომრთველი, კავშირის გაგრილების პერიოდი და მოდელის დაბლოკვა                                  | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [ადაპტური მარშრუტიზაცია](docs/architecture/ADAPTIVE_ROUTING.md)                     | მარშრუტიზაციის მოვლენები, ხარისხის უკუკავშირი და ახსნადობა                                          | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [დაშვების ზოლები](docs/architecture/admission-lanes.md)                             | ორი ზოლის სისტემა, თითოეულის მაკონტროლებელი პირობები და მათი ანგარიშგების ადგილი                    | `docs/architecture/admission-lanes.md`          |
-| [მარშრუტიზაციის პოლიტიკა](docs/OMNIROUTE_ROUTING_POLICY.md)                         | თანმიმდევრობა, რომლითაც განაწილების, სიჯანსაღის, კვოტისა და დაყოვნების წესები გამოიყენება           | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [პროვაიდერის გადართვა ავარიისას](docs/OMNIROUTE_PROVIDER_FAILOVER.md)               | როგორ კლასიფიცირდება შეცდომები განმეორებითი მცდელობის გადაწყვეტილებამდე                             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [განაწილების გადაბარება](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | განსხვავება განაწილებასა და პროვაიდერის კვოტას შორის                                                | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> დოკუმენტი                                       | რაზე იძლევა პასუხს                                                                                  | ფაილი                                           |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [ავტომატური კომბინაციების ძრავა](docs/routing/AUTO-COMBO.md)                         | შეფასების ფაქტორები, სტრატეგიები, რეჟიმების პაკეტები და თვითაღდგენა                                 | `docs/routing/AUTO-COMBO.md`                    |
+| [გამოწერაზე დაფუძნებული მარშრუტიზაცია](docs/routing/SUBSCRIPTION_LADDER.md)          | ფასიან კავშირებზე ადრე გეგმაში ჩართული კავშირების უპირატესად გამოყენება                             | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                 | ნებისმიერი სამიზნის უარყოფა, რომელიც დადასტურებულად უფასო არ არის                                   | `docs/routing/STRICT_ZERO_COST.md`              |
+| [კვოტის გაზიარების ძრავა](docs/routing/QUOTA_SHARE.md)                               | გაზიარებული ანგარიშის დროზე დაფუძნებული კვოტის გასაღებებს შორის გაყოფა                              | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-გასაღების კავშირის უპირატესობა](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | თითოეული პროექტის საკუთარ ძირითად ანგარიშზე მარშრუტიზაცია სათადარიგო ვარიანტით                      | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [მოდელების ხილვადობის დაშვებისა/აკრძალვის სია](docs/routing/MODEL_EXPOSURE_LIST.md)  | იმ მოდელების შერჩევა, რომლებსაც `/v1/models` აქვეყნებს                                              | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [მოდელების ინტელექტი](../../routing/MODEL_INTELLIGENCE.md)                           | ხალხმრავალი ELO-ის ხარისხის სიგნალი, რომელსაც მარშრუტიზაცია იყენებს                                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [მსჯელობის მარშრუტიზაცია](docs/routing/REASONING_ROUTING.md)                         | წესები, რომლებიც მარშრუტს მსჯელობის საჭიროებების მიხედვით განსაზღვრავს                              | `docs/routing/REASONING_ROUTING.md`             |
+| [მსჯელობის გამეორება](docs/routing/REASONING_REPLAY.md)                              | მსჯელობის შინაარსის ხელახლა გადაცემა იმ პროვაიდერებისთვის, რომლებიც ამას შემდგომ ბრუნებზე მოითხოვენ | `docs/routing/REASONING_REPLAY.md`              |
+| [დეტერმინისტული მარშრუტიზაცია](../../routing/DETERMINISTIC_ROUTING.md)               | დეტერმინისტული სტრატეგიები თვითჰოსტინგის შესასვლელისთვის                                            | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [თვითჰოსტინგის OpenAI შესასვლელი](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)         | `/v1/chat/completions`-ის მარშრუტიზაცია თქვენს საკუთარ, OpenAI-სთან თავსებად სერვერებზე             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [დასაშვები ცარიელი ბრუნები](../../routing/EMPTY_TURNS.md)                            | როგორ ინახება ასისტენტის ხილული ტექსტის გარეშე შესრულებული ბრუნები                                  | `docs/routing/EMPTY_TURNS.md`                   |
+| [ქაოსის რეჟიმი](docs/guides/CHAOS-MODE.md)                                           | ერთი დავალების ერთდროულად რამდენიმე პროვაიდერთან გაგზავნა                                           | `docs/guides/CHAOS-MODE.md`                     |
+| [აზროვნების ბიუჯეტი](docs/guides/THINKING_BUDGET.md)                                 | პროვაიდერებთან გაგზავნისას კლიენტის აზროვნებისა და მსჯელობის პარამეტრების გადაწერა                  | `docs/guides/THINKING_BUDGET.md`                |
+| [მედეგობის სახელმძღვანელო](docs/architecture/RESILIENCE_GUIDE.md)                    | წრიული ამომრთველი, კავშირის გაგრილების პერიოდი და მოდელის დაბლოკვა                                  | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [ადაპტური მარშრუტიზაცია](docs/architecture/ADAPTIVE_ROUTING.md)                      | მარშრუტიზაციის მოვლენები, ხარისხის უკუკავშირი და ახსნადობა                                          | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [დაშვების ზოლები](docs/architecture/admission-lanes.md)                              | ორი ზოლის სისტემა, თითოეულის მაკონტროლებელი პირობები და მათი ანგარიშგების ადგილი                    | `docs/architecture/admission-lanes.md`          |
+| [მარშრუტიზაციის პოლიტიკა](docs/OMNIROUTE_ROUTING_POLICY.md)                          | თანმიმდევრობა, რომლითაც განაწილების, სიჯანსაღის, კვოტისა და დაყოვნების წესები გამოიყენება           | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [პროვაიდერის გადართვა ავარიისას](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                | როგორ კლასიფიცირდება შეცდომები განმეორებითი მცდელობის გადაწყვეტილებამდე                             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [განაწილების გადაბარება](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                       | განსხვავება განაწილებასა და პროვაიდერის კვოტას შორის                                                | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### თუ გსურთ ხარჯებისა და კვოტის თვალყურის დევნება
 
@@ -1541,16 +1626,18 @@ Linux/systemd Quadlet-ის დაყენება.
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [ხარჯებისა და დანახარჯების თვალყურის დევნება](docs/guides/COST_TRACKING.md)     | როგორ ფასდება, იწერება და ანგარიშდება მოთხოვნის ღირებულება                             | `docs/guides/COST_TRACKING.md`             |
 | [გამოყენება, კვოტა და დანახარჯები](docs/guides/USAGE_QUOTA_GUIDE.md)            | გამოყენების ანალიტიკა, კვოტის ბარათები და თითოეული გასაღების ლიმიტები                  | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [გუნდის ხარჯების ცენტრები](docs/guides/TEAM_COST_CENTERS.md)                    | გასაღებების დაჯგუფება ერთი ბილინგის მფლობელის ქვეშ გაზიარებული ბიუჯეტებით              | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [გასაღებების შაბლონები](docs/guides/KEY-TEMPLATES.md)                           | API გასაღების პარამეტრების ხელახლა გამოსაყენებელი, საიდუმლოებებისგან თავისუფალი ასლები | `docs/guides/KEY-TEMPLATES.md`             |
-| [ქეშირებული შეყვანის ანგარიშგება](docs/ops/CACHED_INPUT_REPORTING.md)           | როგორ აისახება ქეშიდან წაკითხული ტოკენები ანალიტიკაში                                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [გუნდის ხარჯების ცენტრები](../../guides/TEAM_COST_CENTERS.md)                   | გასაღებების დაჯგუფება ერთი ბილინგის მფლობელის ქვეშ გაზიარებული ბიუჯეტებით              | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [გასაღებების შაბლონები](../../guides/KEY-TEMPLATES.md)                          | API გასაღების პარამეტრების ხელახლა გამოსაყენებელი, საიდუმლოებებისგან თავისუფალი ასლები | `docs/guides/KEY-TEMPLATES.md`             |
+| [ქეშირებული შეყვანის ანგარიშგება](../../ops/CACHED_INPUT_REPORTING.md)          | როგორ აისახება ქეშიდან წაკითხული ტოკენები ანალიტიკაში                                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [კვოტის ტელემეტრია](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                          | პროვაიდერის კვოტის ტელემეტრია აღრიცხვასთან შედარებით                                   | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [უფასო ტარიფები და უფასო ტოკენების ბიუჯეტი](docs/reference/FREE_TIERS.md)       | 26 პული გამოქვეყნებული კვოტით და კატალოგის 296 ჩანაწერი უფასო წვდომით                  | `docs/reference/FREE_TIERS.md`             |
+| [უფასო ტარიფები და უფასო ტოკენების ბიუჯეტი](docs/reference/FREE_TIERS.md)       | 34 პული გამოქვეყნებული კვოტით და კატალოგის 369 ჩანაწერი უფასო წვდომით                  | `docs/reference/FREE_TIERS.md`             |
 | [უფასო პროვაიდერების რეიტინგები](docs/guides/FREE_PROVIDER_RANKINGS.md)         | Arena-ს ELO რეიტინგები და უფასო პროვაიდერების რეალურ ტრაფიკზე დაფუძნებული სანდოობა     | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [მონიტორინგი და დაკვირვებადობა](docs/ops/MONITORING_GUIDE.md)                   | ჯანმრთელობის მდგომარეობის ენდპოინტები, მეტრიკები და ლოგები                             | `docs/ops/MONITORING_GUIDE.md`             |
 | [მონიტორინგისა და ხარჯების ნავიგაცია](docs/architecture/MONITORING_SECTIONS.md) | მონიტორინგისა და ხარჯების გვერდების სტრუქტურა                                          | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
+
+<a id="if-you-are-connecting-a-specific-provider"></a>
 
 ### თუ კონკრეტულ პროვაიდერს აკავშირებთ
 
@@ -1561,13 +1648,13 @@ Linux/systemd Quadlet-ის დაყენება.
 | [პროვაიდერების ცნობარი](docs/reference/PROVIDER_REFERENCE.md)                     | ყველა რეგისტრირებული პროვაიდერის გენერირებული კატალოგი                                  | `docs/reference/PROVIDER_REFERENCE.md`             |
 | [წაშლილი პროვაიდერები](docs/reference/REMOVED_PROVIDERS.md)                       | პროვაიდერები, რომლებიც მათი ოპერატორის მოთხოვნით წაიშალა                                | `docs/reference/REMOVED_PROVIDERS.md`              |
 | [პროვაიდერის პლაგინის მანიფესტი](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)      | JSON-თან თავსებადი პროვაიდერის შესაძლებლობების მანიფესტი                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                              | Claude-ის მოდელების მიწოდება Claude Code-ის ანგარიშის მეშვეობით                         | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code-ის დაყენების ტოკენი](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)      | დაკავშირება `claude setup-token` ტოკენით                                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                             | Claude-ის მოდელების მიწოდება Claude Code-ის ანგარიშის მეშვეობით                         | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code-ის დაყენების ტოკენი](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)     | დაკავშირება `claude setup-token` ტოკენით                                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
 | [Claude Web](docs/providers/CLAUDE_WEB.md)                                        | OpenAI-ის ფორმატის მოთხოვნები ავთენტიფიცირებული claude.ai სესიის მეშვეობით              | `docs/providers/CLAUDE_WEB.md`                     |
 | [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                              | Codex-ის Responses ციკლების გადამისამართება ChatGPT Web-ის მეშვეობით                    | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web-ის მუდმივი CDP პროფილი](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | მუდმივი Chrome DevTools პროფილის ხელახლა გამოყენება                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [ChatGPT Web-ის მუდმივი CDP პროფილი](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md)  | მუდმივი Chrome DevTools პროფილის ხელახლა გამოყენება                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
 | [Codex App-Server-ის პროვაიდერი](docs/guides/CODEX-APP-SERVER-PROVIDER.md)        | OpenAI Codex-ის OmniRoute-ის მეშვეობით გამოყენების ორი გზა                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                | ექსპერიმენტული Copilot-ის პროვაიდერი და მისი პოლიტიკასთან დაკავშირებული შეზღუდვები      | `docs/providers/GITHUB-COPILOT.md`                 |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                               | ექსპერიმენტული Copilot-ის პროვაიდერი და მისი პოლიტიკასთან დაკავშირებული შეზღუდვები      | `docs/providers/GITHUB-COPILOT.md`                 |
 | [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                           | OpenAI-ის ფორმატის მოთხოვნები Microsoft 365 Copilot-ის მეშვეობით                        | `docs/providers/COPILOT-M365.md`                   |
 | [Cursor-ის API გასაღები და CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)         | Cursor-ის OmniRoute-ის უკან განთავსება IDE სესიის გარეშე                                | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
 | [Cursor Docker-ში](docs/providers/CURSOR-DOCKER.md)                               | Cursor-ის პროვაიდერის დაყენება, როდესაც OmniRoute კონტეინერში მუშაობს                   | `docs/providers/CURSOR-DOCKER.md`                  |
@@ -1577,22 +1664,24 @@ Linux/systemd Quadlet-ის დაყენება.
 | [Kiro-ს დაყენება](docs/guides/KIRO_SETUP.md)                                      | Kiro-ს (AWS-ის მიერ ჰოსტირებული კოდირების ასისტენტის) ანგარიშების დამატება              | `docs/guides/KIRO_SETUP.md`                        |
 | [AgentRouter](docs/providers/AGENTROUTER.md)                                      | AgentRouter-ის Anthropic-თან თავსებადი რელეს დაყენება                                   | `docs/providers/AGENTROUTER.md`                    |
 | [Alibaba-სა და Qwen-ის ოჯახები](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | როგორ იყოფა Alibaba-სა და Qwen-ის პროვაიდერების ოჯახები                                 | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                | ChatPlayground-ის Azure, LMSYS და Perplexity-ის ენდპოინტების მეშვეობით გადამისამართება  | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                      | გარედან ჰოსტირებული, OpenAI-სთან თავსებადი გეიტვეი                                      | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                    | ჩატის გადამისამართება MiniMax-ის მართული გამოწერის გეიტვეის მეშვეობით                   | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate და Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                   | Free-LLM დირექტორიიდან დამატებული ჩატის პროვაიდერები                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build-ის OAuth მედია](docs/providers/grok-cli-media.md)                     | სურათები, ვიდეო და მეტყველება Grok Build-თან დაკავშირების მეშვეობით                     | `docs/providers/grok-cli-media.md`                 |
-| [Grok-ის სურათების გენერაცია](docs/guides/GROK_IMAGES.md)                         | Grok-ის სურათები `/v1/images/generations`-ზე                                            | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode-ის სურათის შეყვანა](docs/ops/ZCODE_IMAGES.md)                              | სურათების მშობლიური ბლოკები ZCode-ის შემსრულებლისთვის                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                               | ChatPlayground-ის Azure, LMSYS და Perplexity-ის ენდპოინტების მეშვეობით გადამისამართება  | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                     | გარედან ჰოსტირებული, OpenAI-სთან თავსებადი გეიტვეი                                      | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                   | ჩატის გადამისამართება MiniMax-ის მართული გამოწერის გეიტვეის მეშვეობით                   | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate და Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                  | Free-LLM დირექტორიიდან დამატებული ჩატის პროვაიდერები                                    | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build-ის OAuth მედია](../../providers/grok-cli-media.md)                    | სურათები, ვიდეო და მეტყველება Grok Build-თან დაკავშირების მეშვეობით                     | `docs/providers/grok-cli-media.md`                 |
+| [Grok-ის სურათების გენერაცია](../../guides/GROK_IMAGES.md)                        | Grok-ის სურათები `/v1/images/generations`-ზე                                            | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode-ის სურათის შეყვანა](../../ops/ZCODE_IMAGES.md)                             | სურათების მშობლიური ბლოკები ZCode-ის შემსრულებლისთვის                                   | `docs/ops/ZCODE_IMAGES.md`                         |
 | [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                | Claude Code-ის რეალური runtime-ის გაშვება OmniRoute-ის Anthropic endpoint-ის მეშვეობით  | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                | fal-ის მულტიმოდალური მოდელების API-ები, ჩართვა სურვილისამებრ                            | `docs/integrations/FAL_NATIVE.md`                  |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                               | fal-ის მულტიმოდალური მოდელების API-ები, ჩართვა სურვილისამებრ                            | `docs/integrations/FAL_NATIVE.md`                  |
 | [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                           | JSON endpoint-ებთან დაკავშირება, რომლებიც OpenAI-ის ფორმატს არ იყენებენ                 | `docs/guides/CUSTOM_JSON_API.md`                   |
 | [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                 | ერთი ფაილიდან მრავალი API-გასაღების კავშირის შექმნა                                     | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)           | ვებ-პროვაიდერების სესიების სინქრონიზებულ მდგომარეობაში შენარჩუნება                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                   | Chrome-ის გაფართოება და loopback bridge, რომელიც სესიის cookies-ს სინქრონიზაციას ახდენს | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                        | `omniroute models test-add` მოდელის დამატებამდე                                         | `docs/guides/MODEL-VALIDATION.md`                  |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)          | ვებ-პროვაიდერების სესიების სინქრონიზებულ მდგომარეობაში შენარჩუნება                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)          | Chrome-ის გაფართოება და loopback bridge, რომელიც სესიის cookies-ს სინქრონიზაციას ახდენს | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                       | `omniroute models test-add` მოდელის დამატებამდე                                         | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### თუ გსურთ ტოკენების დაზოგვა ან კონტექსტის დამატება
 
@@ -1614,31 +1703,35 @@ Prompt-ის შეკუმშვის ძრავები, კონტე
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### თუ იყენებთ კოდირების ხელსაწყოს ან omniroute CLI-ს
 
 კოდირების CLI-ებისა და რედაქტორების კონფიგურაცია და `omniroute` ბრძანების გამოყენება. თემა: **CLI ხელსაწყოები და კოდირების აგენტები**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                               | რა კითხვას პასუხობს                                                             | ფაილი                                         |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI ინტეგრაციები](docs/guides/CLI-INTEGRATIONS.md)                          | `setup-*`, `configure` და `run` თითოეული მხარდაჭერილი ხელსაწყოსთვის             | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI ხელსაწყოების ცნობარი](docs/reference/CLI-TOOLS.md)                      | ცალკეული ხელსაწყოს დაყენების შენიშვნები კოდირების CLI-ებისა და რედაქტორებისთვის | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code-ის კონფიგურაცია](docs/guides/CLAUDE-CODE-CONFIGURATION.md)      | Claude Code-ის მითითება ლოკალურ ან დისტანციურ OmniRoute-ზე                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI-ის კონფიგურაცია](docs/guides/CODEX-CLI-CONFIGURATION.md)          | Codex CLI-ის გამოყენება OmniRoute-ით, როგორც მის ბექენდით                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode-ის ინტეგრაცია](docs/frameworks/OPENCODE.md)                        | როგორ კითხულობს OpenCode OmniRoute-ის კატალოგს                                  | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2-ის პლაგინი](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2`-ის ინსტალაცია და კონფიგურაცია                   | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 პაკეტი](@omniroute/opencode-plugin-v2/README.md)         | OpenCode v2-ის პლაგინის პაკეტის README                                          | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin პაკეტი](@omniroute/opencode-plugin/README.md)               | OpenCode v1-ის პლაგინის პაკეტის README                                          | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider პაკეტი](@omniroute/opencode-provider/README.md)           | OpenCode-ის მემკვიდრეობითი კონფიგურაციის გენერატორი                             | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode-ის სესიის იდენტურობა](docs/reference/OPENCODE-SESSION-IDENTITY.md) | როგორ ინახება OpenCode-ის საუბრის იდენტიფიკატორები სვლებს შორის                 | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)          | OmniRoute-ის მოდელები VS Code-ის მშობლიურ Copilot Chat-ის ამომრჩეველში          | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI-ის დამხმარე](docs/guides/CLI-COMPANION.md)                              | მხოლოდ კოპირებისთვის განკუთვნილი საინფორმაციო დაფის დამხმარე CLI-სთვის          | `docs/guides/CLI-COMPANION.md`                |
-| [CLI-ის მოდელების კატალოგი](docs/guides/CLI-MANUAL-MODELS.md)                | კატალოგის წაკითხვა და მოდელების მეტამონაცემების ხელით მართვა CLI-დან            | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI-ის გაშვების კონტრაქტები](docs/guides/CLI-LAUNCH-CONTRACTS.md)           | CLI-ის იდენტიფიკატორების, გაშვებისა და კონფიგურაციის საერთო მანიფესტი           | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI-ის smoke-ტესტები](docs/guides/CLI-SMOKE-TESTS.md)                       | იზოლირებული ჰარნესი დაინსტალირებული კოდირების CLI-ებისთვის                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI-ის კონფიგურაციის გადახედვები](docs/security/CLI-CONFIGURATION.md)       | როგორ ხდება კონფიგურაციის გადახედვებისა და ჩაწერების ავტორიზაცია                | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI-ის machine-ID ტოკენი](docs/security/CLI_TOKEN.md)                       | როგორ ახდენს CLI-ის ბრძანებები ავტორიზაციას ლოკალურ მართვის API-ში              | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> დოკუმენტი                                | რა კითხვას პასუხობს                                                             | ფაილი                                         |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI ინტეგრაციები](docs/guides/CLI-INTEGRATIONS.md)                           | `setup-*`, `configure` და `run` თითოეული მხარდაჭერილი ხელსაწყოსთვის             | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI ხელსაწყოების ცნობარი](docs/reference/CLI-TOOLS.md)                       | ცალკეული ხელსაწყოს დაყენების შენიშვნები კოდირების CLI-ებისა და რედაქტორებისთვის | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code-ის კონფიგურაცია](docs/guides/CLAUDE-CODE-CONFIGURATION.md)       | Claude Code-ის მითითება ლოკალურ ან დისტანციურ OmniRoute-ზე                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI-ის კონფიგურაცია](docs/guides/CODEX-CLI-CONFIGURATION.md)           | Codex CLI-ის გამოყენება OmniRoute-ით, როგორც მის ბექენდით                       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode-ის ინტეგრაცია](docs/frameworks/OPENCODE.md)                         | როგორ კითხულობს OpenCode OmniRoute-ის კატალოგს                                  | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2-ის პლაგინი](docs/guides/OPENCODE-V2-PLUGIN.md)                   | `@omniroute/opencode-plugin-v2`-ის ინსტალაცია და კონფიგურაცია                   | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 პაკეტი](../../../@omniroute/opencode-plugin-v2/README.md) | OpenCode v2-ის პლაგინის პაკეტის README                                          | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin პაკეტი](../../../@omniroute/opencode-plugin/README.md)       | OpenCode v1-ის პლაგინის პაკეტის README                                          | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider პაკეტი](../../../@omniroute/opencode-provider/README.md)   | OpenCode-ის მემკვიდრეობითი კონფიგურაციის გენერატორი                             | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode-ის სესიის იდენტურობა](../../reference/OPENCODE-SESSION-IDENTITY.md) | როგორ ინახება OpenCode-ის საუბრის იდენტიფიკატორები სვლებს შორის                 | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | OmniRoute-ის მოდელები VS Code-ის მშობლიურ Copilot Chat-ის ამომრჩეველში          | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI-ის დამხმარე](../../guides/CLI-COMPANION.md)                              | მხოლოდ კოპირებისთვის განკუთვნილი საინფორმაციო დაფის დამხმარე CLI-სთვის          | `docs/guides/CLI-COMPANION.md`                |
+| [CLI-ის მოდელების კატალოგი](../../guides/CLI-MANUAL-MODELS.md)                | კატალოგის წაკითხვა და მოდელების მეტამონაცემების ხელით მართვა CLI-დან            | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI-ის გაშვების კონტრაქტები](docs/guides/CLI-LAUNCH-CONTRACTS.md)            | CLI-ის იდენტიფიკატორების, გაშვებისა და კონფიგურაციის საერთო მანიფესტი           | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI-ის smoke-ტესტები](../../guides/CLI-SMOKE-TESTS.md)                       | იზოლირებული ჰარნესი დაინსტალირებული კოდირების CLI-ებისთვის                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI-ის კონფიგურაციის გადახედვები](../../security/CLI-CONFIGURATION.md)       | როგორ ხდება კონფიგურაციის გადახედვებისა და ჩაწერების ავტორიზაცია                | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI-ის machine-ID ტოკენი](docs/security/CLI_TOKEN.md)                        | როგორ ახდენს CLI-ის ბრძანებები ავტორიზაციას ლოკალურ მართვის API-ში              | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### თუ API-ის გამოყენებით ქმნით
 
@@ -1647,18 +1740,18 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 | <img width="2000" height="0" alt=""> დოკუმენტი                                  | რაზე იძლევა პასუხს                                                        | ფაილი                                      |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
 | [API Reference](docs/reference/API_REFERENCE.md)                                | საჯარო `/v1` ზედაპირი და ყველაზე ხშირად გამოყენებული მართვის endpoint-ები | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI სპეციფიკაცია](docs/openapi.yaml)                                       | მანქანისთვის წაკითხვადი OpenAPI 3.1 სპეციფიკაცია                          | `docs/openapi.yaml`                        |
-| [OpenAI-თან თავსებადობა](docs/reference/OPENAI_COMPATIBILITY.md)                | OpenAI-ს მსგავსი კლიენტის API `/v1`-ზე                                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [OpenAPI სპეციფიკაცია](../../openapi.yaml)                                      | მანქანისთვის წაკითხვადი OpenAPI 3.1 სპეციფიკაცია                          | `docs/openapi.yaml`                        |
+| [OpenAI-თან თავსებადობა](../../reference/OPENAI_COMPATIBILITY.md)               | OpenAI-ს მსგავსი კლიენტის API `/v1`-ზე                                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
 | [Embeddings-ის სახელმძღვანელო](docs/reference/EMBEDDINGS.md)                    | ოპერატორის შენიშვნები `POST /v1/embeddings`-ისთვის                        | `docs/reference/EMBEDDINGS.md`             |
-| [სწრაფი დაწყების კოდის მაგალითები](examples/quickstart/README.md)               | Python, Node.js, PHP და cURL-ის დასაკოპირებელი სკრიპტები                  | `examples/quickstart/README.md`            |
+| [სწრაფი დაწყების კოდის მაგალითები](../../../examples/quickstart/README.md)      | Python, Node.js, PHP და cURL-ის დასაკოპირებელი სკრიპტები                  | `examples/quickstart/README.md`            |
 | [Relay-ის backend სტრატეგია](docs/reference/RELAY_BACKEND_STRATEGY.md)          | `/api/v1/relay/chat/completions`-ის relay-ის სამი რეჟიმი                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
 | [Relay-ის პრობლემების აღმოფხვრა](docs/reference/RELAY_TROUBLESHOOTING.md)       | Vercel-ის, Deno-სა და Cloudflare-ის relay-ის პრობლემები                   | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server-ის სახელმძღვანელო](docs/frameworks/MCP-SERVER.md)                   | ინსტალაცია, ტრანსპორტები და 110 ხელსაწყოს მითითება                        | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server-ის README](open-sse/mcp-server/README.md)                           | 110 MCP ხელსაწყო, IDE-ის კონფიგურაციები, Python/TS/Go კლიენტები           | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                           | დოკუმენტიდან Markdown-ში გარდაქმნის MCP Server-ის ინტეგრაცია              | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [ინტეგრაციების ინდექსი](docs/integrations/README.md)                            | გარე სერვისები და ხელსაწყოები, რომლებიც OmniRoute-თან ინტეგრირდება        | `docs/integrations/README.md`              |
+| [MCP Server-ის სახელმძღვანელო](docs/frameworks/MCP-SERVER.md)                   | ინსტალაცია, ტრანსპორტები და 129 ხელსაწყოს მითითება                        | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](../../../open-sse/mcp-server/README.md)                     | MCP ხელსაწყოები, IDE-ის კონფიგურაციები, Python/TS/Go კლიენტები            | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                          | დოკუმენტიდან Markdown-ში გარდაქმნის MCP Server-ის ინტეგრაცია              | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [ინტეგრაციების ინდექსი](../../integrations/README.md)                           | გარე სერვისები და ხელსაწყოები, რომლებიც OmniRoute-თან ინტეგრირდება        | `docs/integrations/README.md`              |
 | [A2A Server-ის სახელმძღვანელო](docs/frameworks/A2A-SERVER.md)                   | აგენტის ბარათი, ამოცანები, უნარები და სტრიმინგი                           | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server-ის README](src/lib/a2a/README.md)                                   | JSON-RPC 2.0 პროტოკოლი, უნარები და ამოცანების მართვა                      | `src/lib/a2a/README.md`                    |
+| [A2A Server-ის README](../../../src/lib/a2a/README.md)                          | JSON-RPC 2.0 პროტოკოლი, უნარები და ამოცანების მართვა                      | `src/lib/a2a/README.md`                    |
 | [აგენტის პროტოკოლების სახელმძღვანელო](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | როდის გამოვიყენოთ A2A, ACP ან cloud აგენტები                              | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
 | [ACP](docs/frameworks/ACP.md)                                                   | Agent Client Protocol-ის რეესტრი და CLI-ის გამშვებები                     | `docs/frameworks/ACP.md`                   |
 | [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                                  | Codex Cloud-ის, Cursor-ის, Devin-ისა და Jules-ის ორკესტრირება             | `docs/frameworks/CLOUD_AGENT.md`           |
@@ -1666,71 +1759,79 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 
 <a id="docs-extend"></a>
 
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
+
 ### თუ გსურთ OmniRoute-ის გაფართოება ან მისი ტრაფიკის თვალყურის დევნება
 
 პლაგინები, უნარები, ჩაშენებული სერვისები, webhook-ები, ექსპორტები და სტუდიები. თემა: **გაფართოება და დაკვირვება**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                 | რაზე პასუხობს                                                              | ფაილი                                    |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
-| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | დამოუკიდებელი სერვერის პლაგინები და მათი ინსტალაცია                        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Plugin System](docs/frameworks/PLUGINS.md)                | `omniroute` CLI-ის გაფართოება `omniroute-cmd-*` პლაგინებით                 | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                    | პლაგინის API-ის ცნობარი                                                    | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugin example](examples/plugins/langfuse/README.md) | Langfuse-ის ტრეისების გენერირება თითოეული მარშრუტირებული completion-ისთვის | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                  | მოდელებისა და ოპერატორებისთვის ხელახლა გამოყენებადი შესაძლებლობები         | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)        | SKILL.md ფაილები, რომლებიც აგენტებს OmniRoute-ის გამოყენებას ასწავლიან     | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)      | დამხმარე ინსტრუმენტები, რომლებსაც OmniRoute აყენებს და ზედამხედველობს      | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)        | native, Bifrost, CLIProxy და სხვა ბექენდების კონტრაქტი                     | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                        | HTTP ვებჰუკები პლატფორმის მოვლენებზე                                       | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                    | გამოძახებების ჟურნალების უწყვეტი ექსპორტი ანალიტიკის საცავებში             | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | მარშრუტიზაციისა და მოდელის ხარისხის ბენჩმარკინგი                           | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)      | LLM-aware HTTPS ტრაფიკის დებაგერი                                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | დაფის playground                                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | ვებძიებისა და fetch-ის პროვაიდერები ერთ სტუდიაში                           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | არჩევითი, ხელმოწერილი უფასო მოდელების კატალოგის overlay                    | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                | ლოკალური XP, სერიები და ლიდერბორდები                                       | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> დოკუმენტი                          | რაზე პასუხობს                                                              | ფაილი                                    |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)             | დამოუკიდებელი სერვერის პლაგინები და მათი ინსტალაცია                        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)                         | `omniroute` CLI-ის გაფართოება `omniroute-cmd-*` პლაგინებით                 | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                             | პლაგინის API-ის ცნობარი                                                    | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse plugin example](../../../examples/plugins/langfuse/README.md) | Langfuse-ის ტრეისების გენერირება თითოეული მარშრუტირებული completion-ისთვის | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                           | მოდელებისა და ოპერატორებისთვის ხელახლა გამოყენებადი შესაძლებლობები         | `docs/frameworks/SKILLS.md`              |
+| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)                 | SKILL.md ფაილები, რომლებიც აგენტებს OmniRoute-ის გამოყენებას ასწავლიან     | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)               | დამხმარე ინსტრუმენტები, რომლებსაც OmniRoute აყენებს და ზედამხედველობს      | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router backends](docs/architecture/ROUTER_BACKENDS.md)                 | native, Bifrost, CLIProxy და სხვა ბექენდების კონტრაქტი                     | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                 | HTTP ვებჰუკები პლატფორმის მოვლენებზე                                       | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Export](docs/frameworks/LOG-EXPORT.md)                             | გამოძახებების ჟურნალების უწყვეტი ექსპორტი ანალიტიკის საცავებში             | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                       | მარშრუტიზაციისა და მოდელის ხარისხის ბენჩმარკინგი                           | `docs/frameworks/EVALS.md`               |
+| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)               | LLM-aware HTTPS ტრაფიკის დებაგერი                                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)               | დაფის playground                                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)           | ვებძიებისა და fetch-ის პროვაიდერები ერთ სტუდიაში                           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                       | არჩევითი, ხელმოწერილი უფასო მოდელების კატალოგის overlay                    | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                         | ლოკალური XP, სერიები და ლიდერბორდები                                       | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### თუ upstream ტრაფიკს პროქსების გავლით მარშრუტიზებთ
 
 გამავალი პროქსები, პროქსების პულები და egress-კონტროლები. თემა: **პროქსები და ქსელი**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                      | რაზე პასუხობს                                                      | ფაილი                                |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | HTTP, HTTPS და SOCKS5 პროქსები upstream ტრაფიკისთვის               | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | მრავალი სახელდებული პროქსის ერთდროულად ჩასმა                       | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | თითოეული პროქსის ატვირთვისა და ჩამოტვირთვის payload-ების მთვლელები | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | subscription-იდან ლოკალური core-ის კონფიგურაციის გენერირება        | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | შერჩეული უფასო პროქსების პული და მისი API                          | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | თითოეული პროქსისთვის IPv4-ის ან IPv6-ის იძულებით გამოყენება        | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> დოკუმენტი                       | რაზე პასუხობს                                                      | ფაილი                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------ |
+| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                               | HTTP, HTTPS და SOCKS5 პროქსები upstream ტრაფიკისთვის               | `docs/ops/PROXY_GUIDE.md`            |
+| [Named bulk proxy import](../../ops/PROXY_BULK_IMPORT.md)            | მრავალი სახელდებული პროქსის ერთდროულად ჩასმა                       | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy payload traffic](../../ops/PROXY_PAYLOAD_TRAFFIC.md)          | თითოეული პროქსის ატვირთვისა და ჩამოტვირთვის payload-ების მთვლელები | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Local proxy-core configuration](../../routing/PROXY_CORE_CONFIG.md) | subscription-იდან ლოკალური core-ის კონფიგურაციის გენერირება        | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)               | შერჩეული უფასო პროქსების პული და მისი API                          | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP family policy](docs/security/EGRESS_POLICY.md)            | თითოეული პროქსისთვის IPv4-ის ან IPv6-ის იძულებით გამოყენება        | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### თუ უსაფრთხოებას ამოწმებთ
 
 ავთენტიკაცია, დამცავი მექანიზმები, გამაგრება და მიწოდების ჯაჭვი. თემა: **უსაფრთხოება და შესაბამისობა**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                              | რას პასუხობს                                                                  | ფაილი                                     |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
-| [უსაფრთხოების პოლიტიკა](SECURITY.md)                                        | მოწყვლადობის შესახებ შეტყობინება და მხარდაჭერილი ვერსიები                     | `SECURITY.md`                             |
-| [დამცავი წესები](docs/security/GUARDRAILS.md)                               | PII, prompt-injection და მოდალობის დამცავი წესები                             | `docs/security/GUARDRAILS.md`             |
-| [Inference auth posture](docs/security/INFERENCE_AUTH_POSTURE.md)           | როგორ კონტროლდება `/v1/models` და inference-ის endpoint-ები                   | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [ავტორიზაციის სახელმძღვანელო](docs/architecture/AUTHZ_GUIDE.md)             | მარშრუტზე გათვითცნობიერებული, fail-closed ავტორიზაციის pipeline               | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [მარშრუტების დამცავი დონეები](docs/security/ROUTE_GUARD_TIERS.md)           | მართვის მარშრუტების დაცვის სამი დონე                                          | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                  | Microsoft Entra ID-ის ტოკენები client API-სთვის                               | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                               | ბრაუზერის რომელ origin-ებს შეუძლიათ პასუხების წაკითხვა                        | `docs/security/CORS.md`                   |
-| [შესაბამისობა და აუდიტი](docs/security/COMPLIANCE.md)                       | ადმინისტრაციული და provider-ის მოქმედებების აუდიტის ჩანაწერები                | `docs/security/COMPLIANCE.md`             |
-| [Stealth-ის სახელმძღვანელო](docs/security/STEALTH_GUIDE.md)                 | TLS-ისა და header-ის fingerprint-ების დამუშავება                              | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)                 | გამჭვირვალე capture CLI-ებისთვის, რომლებიც proxy-ის პარამეტრებს უგულებელყოფენ | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [ბანის აღმოჩენა](docs/security/BAN_DETECTION.md)                            | ანგარიშის ბანების აღმოჩენა upstream-ის შეცდომებიდან                           | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                         | keyword-ზე დაფუძნებული content filter agentrouter upstream-ზე                 | `docs/security/AGENTROUTER_WAF.md`        |
-| [შეცდომების გასუფთავება](docs/security/ERROR_SANITIZATION.md)               | stack trace-ების პასუხებიდან ამოღება                                          | `docs/security/ERROR_SANITIZATION.md`     |
-| [საჯარო credential-ები](docs/security/PUBLIC_CREDS.md)                      | როგორ არის ჩაშენებული საჯარო upstream OAuth-ის მნიშვნელობები                  | `docs/security/PUBLIC_CREDS.md`           |
-| [მიწოდების ჯაჭვი](docs/security/SUPPLY_CHAIN.md)                            | წარმოშობისა და მთლიანობის შემოწმებები npm-სა და Docker-ისთვის                 | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev-ის აღმოჩენები](docs/security/SOCKET_DEV_FINDINGS.md)            | maintainer-ის დადასტურება მიწოდების ჯაჭვში აღმოჩენებისთვის                    | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS-ის უსაფრთხოების საბაზისო დონე](docs/security/LTS_SECURITY_BASELINE.md) | უსაფრთხოების მომზადება v3.9.x LTS ხაზისთვის                                   | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> დოკუმენტი                               | რას პასუხობს                                                                  | ფაილი                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| [უსაფრთხოების პოლიტიკა](SECURITY.md)                                         | მოწყვლადობის შესახებ შეტყობინება და მხარდაჭერილი ვერსიები                     | `SECURITY.md`                             |
+| [დამცავი წესები](docs/security/GUARDRAILS.md)                                | PII, prompt-injection და მოდალობის დამცავი წესები                             | `docs/security/GUARDRAILS.md`             |
+| [Inference auth posture](../../security/INFERENCE_AUTH_POSTURE.md)           | როგორ კონტროლდება `/v1/models` და inference-ის endpoint-ები                   | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [ავტორიზაციის სახელმძღვანელო](docs/architecture/AUTHZ_GUIDE.md)              | მარშრუტზე გათვითცნობიერებული, fail-closed ავტორიზაციის pipeline               | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [მარშრუტების დამცავი დონეები](docs/security/ROUTE_GUARD_TIERS.md)            | მართვის მარშრუტების დაცვის სამი დონე                                          | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                                  | Microsoft Entra ID-ის ტოკენები client API-სთვის                               | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                                | ბრაუზერის რომელ origin-ებს შეუძლიათ პასუხების წაკითხვა                        | `docs/security/CORS.md`                   |
+| [შესაბამისობა და აუდიტი](docs/security/COMPLIANCE.md)                        | ადმინისტრაციული და provider-ის მოქმედებების აუდიტის ჩანაწერები                | `docs/security/COMPLIANCE.md`             |
+| [Stealth-ის სახელმძღვანელო](docs/security/STEALTH_GUIDE.md)                  | TLS-ისა და header-ის fingerprint-ების დამუშავება                              | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)                  | გამჭვირვალე capture CLI-ებისთვის, რომლებიც proxy-ის პარამეტრებს უგულებელყოფენ | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [ბანის აღმოჩენა](docs/security/BAN_DETECTION.md)                             | ანგარიშის ბანების აღმოჩენა upstream-ის შეცდომებიდან                           | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                          | keyword-ზე დაფუძნებული content filter agentrouter upstream-ზე                 | `docs/security/AGENTROUTER_WAF.md`        |
+| [შეცდომების გასუფთავება](docs/security/ERROR_SANITIZATION.md)                | stack trace-ების პასუხებიდან ამოღება                                          | `docs/security/ERROR_SANITIZATION.md`     |
+| [საჯარო credential-ები](docs/security/PUBLIC_CREDS.md)                       | როგორ არის ჩაშენებული საჯარო upstream OAuth-ის მნიშვნელობები                  | `docs/security/PUBLIC_CREDS.md`           |
+| [მიწოდების ჯაჭვი](docs/security/SUPPLY_CHAIN.md)                             | წარმოშობისა და მთლიანობის შემოწმებები npm-სა და Docker-ისთვის                 | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev-ის აღმოჩენები](docs/security/SOCKET_DEV_FINDINGS.md)             | maintainer-ის დადასტურება მიწოდების ჯაჭვში აღმოჩენებისთვის                    | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS-ის უსაფრთხოების საბაზისო დონე](../../security/LTS_SECURITY_BASELINE.md) | უსაფრთხოების მომზადება v3.9.x LTS ხაზისთვის                                   | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### თუ გსურთ კოდის გაგება
 
@@ -1742,56 +1843,60 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 | [კოდბეისის დოკუმენტაცია](docs/architecture/CODEBASE_DOCUMENTATION.md)               | რეპოზიტორიაში არსებული კომპონენტების მიმოხილვა              | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [რეპოზიტორიის რუკა](docs/architecture/REPOSITORY_MAP.md)                            | სად მდებარეობს კოდის თითოეული ნაწილი                        | `docs/architecture/REPOSITORY_MAP.md`               |
 | [open-sse-ის არქიტექტურა](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                 | streaming engine-ის workspace                               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [მოდიფიკაციის სცენარები](docs/architecture/MODIFICATION_SCENARIOS.md)               | გავრცელებული ცვლილებების ნაბიჯ-ნაბიჯ რეცეპტები              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [მოდიფიკაციის სცენარები](../../architecture/MODIFICATION_SCENARIOS.md)              | გავრცელებული ცვლილებების ნაბიჯ-ნაბიჯ რეცეპტები              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [დიზაინის სისტემა](docs/architecture/DESIGN_SYSTEM.md)                              | ვიზუალური იდენტობა და vendored UI kit                       | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md)       | პლაგინური persistence `src/lib/db/`-ის მიღმა                | `docs/architecture/persistence-backend-boundary.md` |
 | [კლასტერის გადაწყვეტილებები](docs/architecture/cluster-decisions.md)                | optional sidecar პროფილების წინადადება                      | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute ალტერნატივების წინააღმდეგ](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | ფუნქციების შედარება სხვა open-source router-ებთან           | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [დიაგრამები](docs/diagrams/README.md)                                               | Mermaid-ის წყაროები და ექსპორტირებული SVG-ები               | `docs/diagrams/README.md`                           |
+| [დიაგრამები](../../diagrams/README.md)                                              | Mermaid-ის წყაროები და ექსპორტირებული SVG-ები               | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### თუ გსურთ წვლილის შეტანა
 
 როგორ ხვდება ნამუშევარი პროექტში და როგორ იქმნება რელიზები. თემა: **წვლილის შეტანა, ხარისხი და რელიზები**.
 
-| <img width="2000" height="0" alt=""> დოკუმენტი                                     | რას პასუხობს                                                                    | ფაილი                                            |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [კონტრიბუცია](CONTRIBUTING.md)                                                     | განვითარების დაყენება და სახელმძღვანელო მითითებები                              | `CONTRIBUTING.md`                                |
-| [ქცევის კოდექსი](CODE_OF_CONDUCT.md)                                               | Contributor Covenant                                                            | `CODE_OF_CONDUCT.md`                             |
-| [ცვლილებების ჟურნალი](CHANGELOG.md)                                                | თითოეული ვერსიის რელიზების ისტორია                                              | `CHANGELOG.md`                                   |
-| [სამოქმედო გეგმა](ROADMAP.md)                                                      | დაგეგმილი ეტაპები v3.9.0 LTS-მდე და მის შემდეგ                                  | `ROADMAP.md`                                     |
-| [დეველოპერის გარემო](docs/DEVELOPER-ENVIRONMENT.md)                                | ლოკალური `.env`-ის ქცევა და სეკრეტები განვითარებისას                            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [კონტრიბუციის ოქროს გზა](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                     | PR-ისთვის განვითარების ყველაზე მცირე საიმედო ციკლი                              | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [ბრენჩინგისა და რელიზის მოდელი](docs/ops/BRANCHING_MODEL.md)                       | სად უნდა იყოს მიმართული PR-ები და რას ნიშნავს `main` და ტეგები                  | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree-ის იზოლაცია](docs/ops/WORKTREE_ISOLATION.md)                             | თითო worktree და ბრენჩი თითოეული ამოცანისთვის                                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [მკაცრი წესები](docs/ops/HARD_RULES_DETAIL.md)                                     | პროექტის მკაცრი წესების სრული ტექსტი და დასაბუთება                              | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main-ის ბრენჩის დაცვა](docs/ops/BRANCH_PROTECTION_MAIN.md)                        | დაცვის აუცილებელი პარამეტრები                                                   | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                               | პროექტის საკუთარი merge queue                                                   | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train-ის პროცედურა](docs/ops/MERGE_TRAIN.md)                                | Merge queue-სა და ხელით merge train-ის პროცედურა                                | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay-ის ინტეგრაციის queue](docs/ops/RELAY_INTEGRATION_QUEUE.md)                  | წინასწარ შედგენილი ინტეგრაციებისთვის ჩართვის სურვილზე დაფუძნებული queue-ის წესი | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [ხარისხის კარიბჭეები](docs/architecture/QUALITY_GATES.md)                          | CI-ის ხარისხის ყველა კარიბჭე                                                    | `docs/architecture/QUALITY_GATES.md`             |
-| [ხარისხის კარიბჭის სახელმძღვანელო](docs/ops/QUALITY_GATE_PLAYBOOK.md)              | კარიბჭის სისტემის შეფასებისა და გამეორების სახელმძღვანელო                       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [ხარისხის მტკიცებულების კონტრაქტი](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | რელიზის მიღების ანგარიშის ვერსიონირებული ფორმატი                                | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Coverage-ის გეგმა](docs/ops/COVERAGE_PLAN.md)                                     | ტესტების Coverage-ის სტრატეგია                                                  | `docs/ops/COVERAGE_PLAN.md`                      |
-| [ბილდის გაფრთხილებები](docs/ops/BUILD_WARNINGS.md)                                 | მოსალოდნელი ბილდის გაფრთხილებები და Bun-ის პრობლემების აღმოფხვრა                | `docs/ops/BUILD_WARNINGS.md`                     |
-| [რელიზის საკონტროლო სია](docs/ops/RELEASE_CHECKLIST.md)                            | რელიზამდე ვალიდაციის ეტაპები                                                    | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                         | queue-ისა და რელიზის ბრენჩის მწვანე მდგომარეობის შენარჩუნება                    | `docs/ops/RELEASE_GREEN.md`                      |
-| [რელიზის სტრატეგია](docs/ops/RELEASE_STRATEGY.md)                                  | LTS-ის ხაზი, არხები და იარლიყები                                                | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                     | maintainer-ის გადაწყვეტილების საკონტროლო სია v3.8.59-ის ბოლოს                   | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [წარმადობის საბაზისო მაჩვენებელი](docs/ops/PERF_BASELINE.md)                       | LTS-ის ხაზისთვის წარმადობის რეპროდუცირებადი საბაზისო მაჩვენებელი                | `docs/ops/PERF_BASELINE.md`                      |
-| [ჰომოლოგაციის სუიტი](docs/ops/HOMOLOGATION.md)                                     | რეალურ გარემოში E2E ვალიდაცია                                                   | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner-ის ყუთის ოპერაციები](docs/ops/RUNNER_BOX.md)                               | თვითჰოსტინგიანი CI runner-ის ოპერაციები                                         | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> დოკუმენტი                                      | რას პასუხობს                                                                    | ფაილი                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [კონტრიბუცია](CONTRIBUTING.md)                                                      | განვითარების დაყენება და სახელმძღვანელო მითითებები                              | `CONTRIBUTING.md`                                |
+| [ქცევის კოდექსი](CODE_OF_CONDUCT.md)                                                | Contributor Covenant                                                            | `CODE_OF_CONDUCT.md`                             |
+| [ცვლილებების ჟურნალი](CHANGELOG.md)                                                 | თითოეული ვერსიის რელიზების ისტორია                                              | `CHANGELOG.md`                                   |
+| [სამოქმედო გეგმა](../../../ROADMAP.md)                                              | დაგეგმილი ეტაპები v3.9.0 LTS-მდე და მის შემდეგ                                  | `ROADMAP.md`                                     |
+| [დეველოპერის გარემო](docs/DEVELOPER-ENVIRONMENT.md)                                 | ლოკალური `.env`-ის ქცევა და სეკრეტები განვითარებისას                            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [კონტრიბუციის ოქროს გზა](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                      | PR-ისთვის განვითარების ყველაზე მცირე საიმედო ციკლი                              | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [ბრენჩინგისა და რელიზის მოდელი](docs/ops/BRANCHING_MODEL.md)                        | სად უნდა იყოს მიმართული PR-ები და რას ნიშნავს `main` და ტეგები                  | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Worktree-ის იზოლაცია](../../ops/WORKTREE_ISOLATION.md)                             | თითო worktree და ბრენჩი თითოეული ამოცანისთვის                                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [მკაცრი წესები](../../ops/HARD_RULES_DETAIL.md)                                     | პროექტის მკაცრი წესების სრული ტექსტი და დასაბუთება                              | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [main-ის ბრენჩის დაცვა](docs/ops/BRANCH_PROTECTION_MAIN.md)                         | დაცვის აუცილებელი პარამეტრები                                                   | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                               | პროექტის საკუთარი merge queue                                                   | `docs/ops/OMNI_QUEUE.md`                         |
+| [Merge train-ის პროცედურა](docs/ops/MERGE_TRAIN.md)                                 | Merge queue-სა და ხელით merge train-ის პროცედურა                                | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay-ის ინტეგრაციის queue](../../ops/RELAY_INTEGRATION_QUEUE.md)                  | წინასწარ შედგენილი ინტეგრაციებისთვის ჩართვის სურვილზე დაფუძნებული queue-ის წესი | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [ხარისხის კარიბჭეები](docs/architecture/QUALITY_GATES.md)                           | CI-ის ხარისხის ყველა კარიბჭე                                                    | `docs/architecture/QUALITY_GATES.md`             |
+| [ხარისხის კარიბჭის სახელმძღვანელო](docs/ops/QUALITY_GATE_PLAYBOOK.md)               | კარიბჭის სისტემის შეფასებისა და გამეორების სახელმძღვანელო                       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [ხარისხის მტკიცებულების კონტრაქტი](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | რელიზის მიღების ანგარიშის ვერსიონირებული ფორმატი                                | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Coverage-ის გეგმა](docs/ops/COVERAGE_PLAN.md)                                      | ტესტების Coverage-ის სტრატეგია                                                  | `docs/ops/COVERAGE_PLAN.md`                      |
+| [ბილდის გაფრთხილებები](../../ops/BUILD_WARNINGS.md)                                 | მოსალოდნელი ბილდის გაფრთხილებები და Bun-ის პრობლემების აღმოფხვრა                | `docs/ops/BUILD_WARNINGS.md`                     |
+| [რელიზის საკონტროლო სია](docs/ops/RELEASE_CHECKLIST.md)                             | რელიზამდე ვალიდაციის ეტაპები                                                    | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                          | queue-ისა და რელიზის ბრენჩის მწვანე მდგომარეობის შენარჩუნება                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [რელიზის სტრატეგია](../../ops/RELEASE_STRATEGY.md)                                  | LTS-ის ხაზი, არხები და იარლიყები                                                | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                                     | maintainer-ის გადაწყვეტილების საკონტროლო სია v3.8.59-ის ბოლოს                   | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [წარმადობის საბაზისო მაჩვენებელი](../../ops/PERF_BASELINE.md)                       | LTS-ის ხაზისთვის წარმადობის რეპროდუცირებადი საბაზისო მაჩვენებელი                | `docs/ops/PERF_BASELINE.md`                      |
+| [ჰომოლოგაციის სუიტი](docs/ops/HOMOLOGATION.md)                                      | რეალურ გარემოში E2E ვალიდაცია                                                   | `docs/ops/HOMOLOGATION.md`                       |
+| [Runner-ის ყუთის ოპერაციები](docs/ops/RUNNER_BOX.md)                                | თვითჰოსტინგიანი CI runner-ის ოპერაციები                                         | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### თუ აქტივების შესახებ ჩანაწერებს ეძებთ
 
 `docs/`-ში შენახული გამოსახულების აქტივების შესახებ ჩანაწერები. თემა: **სამუშაო ჩანაწერები**.
 
-| დოკუმენტი                                        | <img width="2000" height="0" alt=""> რას პასუხობს      | ფაილი                         |
-| ------------------------------------------------ | ------------------------------------------------------ | ----------------------------- |
-| [დროშების ხატულები](docs/assets/flags/README.md) | ენების ამომრჩევლის მიერ გამოყენებული ქვეყნების დროშები | `docs/assets/flags/README.md` |
+| დოკუმენტი                                         | <img width="2000" height="0" alt=""> რას პასუხობს      | ფაილი                         |
+| ------------------------------------------------- | ------------------------------------------------------ | ----------------------------- |
+| [დროშების ხატულები](../../assets/flags/README.md) | ენების ამომრჩევლის მიერ გამოყენებული ქვეყნების დროშები | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1799,9 +1904,13 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # მთავარი კონტრიბუტორები
 
 > OmniRoute-ს ქმნის ვნებით სავსე ღია კოდის საზოგადოება. ამ ადამიანებმა განსაკუთრებული წვლილი შეიტანეს, რაც პირდაპირ აისახება პროექტის ხარისხზე, სტაბილურობასა და გავრცელებაზე. **გმადლობთ.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### გარე კონტრიბუტორები გაერთიანებული pull request-ების მიხედვით
 
@@ -1830,6 +1939,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 </table>
 
 <sub>აღწერა ჩატარდა 2026-11-16 15:55:12 UTC-ზე, <code>release/v3.8.54</code>-ზე, ხოლო მოგვიანებით გაერთიანებებზე ხელახლა შემოწმდა 2026-11-17 00:12 UTC-ზე. გვერდებად დაყოფილი GitHub GraphQL-ის აღწერა შეიცავს 10,685 გაერთიანებულ PR-ს: 4,399 რეპოზიტორიის მფლობელისგან, 249 Dependabot-ისგან, 6 სხვა ბოტებისა და აპებისგან და <b>6,031 გარე PR-ს 922 განსხვავებული კონტრიბუტორისგან</b>. „შეცვლილი ხაზები“ არის GitHub-ის დამატებებისა და წაშლებების ჯამი, რომელიც 2026-11-17-ს წაიკითხეს ამ ცხრილში დათვლილი თითოეული PR-ისთვის; ის მოიცავს გენერირებულ ფაილებს, lockfile-ებს, კატალოგებს, თარგმანებსა და დოკუმენტაციას — ეს არის ცვლილებების რაოდენობა და არა ავტორის მიერ დაწერილი LOC. ამ ცხრილში მოცემული 2,716 PR-იდან 46-ში GitHub-ის დიფები 500,000 ხაზზე მეტს აჩვენებს (მაგალითად, #13399-ში, რომელიც ერთი პროვაიდერის დამატებას წარმოადგენს, ჩამოთვლილია 2,347 შეცვლილი ფაილი), რაც ზემოთ მოცემულ რამდენიმე ჯამს ზრდის. თანაბარი შედეგების მქონე პირები ერთობლივად არიან რანჟირებული.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### GitHub-ისთვის მიკუთვნებული კომიტები
 
@@ -1978,6 +2089,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## სპონსორები
 
 <div align="center">
@@ -2099,6 +2212,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1,200+ კონტრიბუტორი
 
 </div>
@@ -2106,6 +2221,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 [![კონტრიბუტორები](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>აუდიტი ჩატარდა 2026-11-17-ს, <code>release/v3.8.54</code> კომიტზე <code>a9539085bd</code> (13,520 კომიტი, სრული ისტორია): <b>1,317 ნორმალიზებული ადამიანური Git-იდენტობა</b> — 943 ჩანს კომიტების ავტორებად (მაინტეინერის ჩათვლით), ხოლო 374 მხოლოდ მითითებულია <code>Co-authored-by</code> თრეილერებში. აღწერა იყენებს <code>.mailmap</code>-ს, ელფოსტის მისამართებს ადარებს რეგისტრის გაუთვალისწინებლად, აერთიანებს ციფრულ და ჩვეულებრივ GitHub noreply მისამართებს მხოლოდ მაშინ, როცა ისინი ერთსა და იმავე ჰენდლს კოდირებს, გამორიცხავს 138 ბოტის/აგენტის/სერვისის/შაბლონის იდენტობასა და თრეილერის მნიშვნელობებს, რომლებიც ელფოსტის მისამართები არ არის, და ჩვეულებრივ ელფოსტის მისამართებს არ აერთიანებს მხოლოდ იმიტომ, რომ მათი საჩვენებელი სახელები ემთხვევა. წინა მაჩვენებელი (1,074 <code>1c7135e0fb</code>-ზე) დათვლილი იყო ისტორიაზე, რომელიც ამ კომიტის 12,041 კომიტიდან მხოლოდ 7,972-ს შეიცავდა; ამ მეთოდის ხელახლა გაშვება <code>1c7135e0fb</code>-ის სრულ ისტორიაზე იძლევა 1,235-ს, ამიტომ მას შემდეგ ზრდა ახალი კონტრიბუტორებითაა განპირობებული და არა უფრო ლიბერალური მეთოდით. ზემოთ მოცემული სურათი შექმნილია GitHub Contributors API-დან (944 იდენტობა) და Git-ის აღწერაზე ნაკლებ სახეს აჩვენებს.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### როგორ შევიტანოთ წვლილი
 
@@ -2118,6 +2235,8 @@ HTTP API, OpenAPI, MCP, A2A, ACP და ღრუბლოვანი აგე
 
 დეტალური მითითებებისთვის იხილეთ [CONTRIBUTING.md](CONTRIBUTING.md).
 
+<a id="releasing-a-new-version"></a>
+
 ### ახალი ვერსიის გამოშვება
 
 ```bash
@@ -2129,6 +2248,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## ვარსკვლავები
 
@@ -2159,11 +2280,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## მადლობები
 
 OmniRoute გიგანტების მხრებზე დგას. ის დაიწყო **[9router](https://github.com/decolua/9router)**-ის ფორკად და Go პროექტის **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** TypeScript-პორტად — შემდეგ კი ქვემოთ ჩამოთვლილი ყველა ქვესისტემა შთაგონებული იყო ღია კოდის პროექტით, რომელმაც ეს გზა პირველმა გაიარა. თითოეულმა მათგანმა OmniRoute-ის კონკრეტული ნაწილი ჩამოაყალიბა. ეს ჩვენი მადლობაა თითოეული მათგანისადმი. 🙏
 
 > ⭐ ვარსკვლავების რაოდენობა გადამოწმებულია GitHub-ის REST API-დან 2026 წლის 16 ნოემბერს — ეწვიეთ ამ პროექტებს და დაუტოვეთ ვარსკვლავი. რაოდენობები კონკრეტული თარიღის ზუსტი ანაბეჭდია და ბუნებრივად შეიცვლება. იმ თარიღში GrokBridge-მა HTTP 404 დააბრუნა; მისი ატრიბუცია შენარჩუნებულია.
+
+<a id="lineage--gateway"></a>
 
 ### წარმომავლობა და gateway
 
@@ -2185,6 +2310,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>მისი ორიგინალი Grok Web implementation გამოყენებული იქნა HTTP/browser upstream დიზაინის შესწავლისას; მისი პირდაპირი HTTP path მომდინარეობს GrokProxy-დან, ამიტომ დამოუკიდებელი კოდის პორტირება არ არის ნავარაუდევი.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### კონტექსტი და ტოკენების შეკუმშვა — ძრავები
 
 <table>
@@ -2198,6 +2325,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>ვირუსულმა „ზარმაცი უფროსი დეველოპერის“ YAGNI-კოდერის უნარმა შთააგონა ჩვენი <b>less-code</b> Output Style: უმცირესი მოქმედი ცვლილების მართვა, რომელიც ამცირებს _გენერირებულ_ კოდს (გამოსავლის მიმართულების თანამგზავრი Caveman-ის მოკლე პროზისთვის).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>მისი მოქმედებაზე ორიენტირებული, ADHD-სთვის მოსახერხებელი პასუხის სტილი ადაპტირდა OmniRoute-ის მოკლე გამოსავლის სტილად ხუთ ენაზე.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### კომპაქტური ფორმატები, ტოკენების კვლევა და კოდზე ორიენტირებული ხელსაწყოები
 
@@ -2218,6 +2347,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScript Compiler API-ის ხელსაწყოთა ნაკრებმა შთააგონა ჩვენი პარსერზე დაფუძნებული კომენტარების მოცილება, რომელიც ინარჩუნებს სტრიქონებს, შაბლონებსა და რეგულარული გამოსახულების ლიტერალებს.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### მეხსიერება და RAG
 
 <table>
@@ -2227,6 +2358,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>ProblemMap-ის 16 განმეორებადი RAG/LLM წარუმატებლობის რეჟიმის ტაქსონომია — ჩვენი პრობლემების აღმოფხვრის სახელმძღვანელოს საერთო ლექსიკა.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### ტრაფიკის ინსპექტირება, MITM და გამჭვირვალე პროქსი
 
 <table>
@@ -2234,6 +2367,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>კოდირების ასისტენტსა და LLM-ს შორის ტრაფიკის MITM-ინტერსეფციამ/ანალიზმა ჩამოაყალიბა Traffic Inspector-ის ადრეული მოთხოვნები. ადრე მიღებული ოთხი მოდული — SSE-ის გაერთიანება, საუბრების ნორმალიზაცია, საიდუმლოებების დაფარვა და ჰედერების სანიტარიზაცია — ჩანაცვლებულია დამოუკიდებელი, clean-room იმპლემენტაციებით, რომლებიც საჯარო პროტოკოლის სტანდარტებს ეფუძნება. ჰოსტზე გადამისამართების ორი ზედაპირი (<code>passthrough.ts</code> და <code>_internal/bypass.cjs</code>) OmniRoute-ის შიდა იმპლემენტაციებად რჩება და დამოუკიდებლად არის კლასიფიცირებული; ამ ჩანაცვლების ფარგლებში ისინი თავიდან არ გადაწერილა.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>პროცესების მიხედვით გამჭვირვალე პროქსის მარშრუტიზაცია — შთააგონა ჩვენი ავარიებისადმი მდგრადი MITM-ის გათიშვა, სოკეტების უმოქმედობის ტაიმაუტები, <code>/proc</code>-ის პროცესების ატრიბუცია და TPROXY-ით დაჭერა.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### მოდელის მონაცემები, დაკვირვებადობა და UI
 
@@ -2248,6 +2383,8 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>უზრუნველყოფს MIT-ლიცენზირებულ SVG დროშებს, რომლებსაც README-ის ენის ამომრჩეველი იყენებს.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### უსაფრთხოება
 
 <table>
@@ -2255,20 +2392,24 @@ OmniRoute გიგანტების მხრებზე დგას. ი
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>უსაფრთხო ნაგულისხმევი პარამეტრებით შემუშავებული ბიბლიოთეკების შერჩეული სია, რომელიც ჩვენს უსაფრთხოების არჩევანს წარმართავს (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
 
+<a id="complementary-tools"></a>
+
 ### დამხმარე ხელსაწყოები
 
 <table>
   <tr><th align="left">პროექტი</th><th align="center">⭐</th><th align="left">როგორ შთააგონა OmniRoute-ს</th></tr>
   <tr><td nowrap><b><a href="https://github.com/BlockRunAI/ClawRouter">ClawRouter</a></b></td><td align="center">6,666</td><td>შთააგონა მოთხოვნების დუბლიკატების აღმოფხვრა, საგანგებო ნულოვანი ღირებულების fallback, Auto-Combo-ის ჩასართავი სტრატეგიები და მრავალენოვანი ინტენტის კლასიფიკაცია.</td></tr>
-  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>მისმა ანგარიშზე დამოკიდებულმა მოდელების გადამ映ებამ, შესრულებადი ფაილის ბილიკის ვალიდაციამ და გეგმის იარლიყების ქცევამ გავლენა მოახდინა OmniRoute-ის Antigravity runtime-ზე.</td></tr>
+  <tr><td nowrap><b><a href="https://github.com/lbjlaq/Antigravity-Manager">Antigravity-Manager</a></b></td><td align="center">33,173</td><td>მისმა ანგარიშზე დამოკიდებულმა მოდელების გადამისამართებამ, შესრულებადი ფაილის ბილიკის ვალიდაციამ და გეგმის იარლიყების ქცევამ გავლენა მოახდინა OmniRoute-ის Antigravity runtime-ზე.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/jlcodes99/vscode-antigravity-cockpit">vscode-antigravity-cockpit</a></b></td><td align="center">4,852</td><td>მისმა კვოტის განულებამდე დარჩენილი დროის კომპაქტურმა ათვლის ფორმატმა შთააგონა შესაბამისი პროვაიდერის ლიმიტის ჩვენება OmniRoute-ში.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/iOfficeAI/AionUi">AionUi</a></b></td><td align="center">34,320</td><td>მისმა ACP ინტეგრაციებმა შთააგონა OmniRoute-ის მიერ დაინსტალირებული CLI აგენტების ავტომატური აღმოჩენა.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>გამოავლინა Grok Build-ის კვოტის ზედაპირი; შემდეგ OmniRoute-მა დამოუკიდებლად გადაამოწმა და შეასწორა ცოცხალი wire ფორმატი.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## ლიცენზია
 
-MIT ლიცენზია — დეტალებისთვის იხილეთ [LICENSE](LICENSE).
+MIT ლიცენზია — დეტალებისთვის იხილეთ [LICENSE](../../../LICENSE).
 
 ---
 
@@ -2276,7 +2417,7 @@ MIT ლიცენზია — დეტალებისთვის იხ�
 
 **[⬆ ზემოთ დაბრუნება](#omniroute--the-free-ai-gateway)** · შექმნილია ❤️-ით ღია კოდის AI-საზოგადოებისთვის.
 
-<sub>შექმნა <a href="https://github.com/diegosouzapw">Diego Souza</a>-მ · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT ლიცენზია · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>შექმნა <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions ჩართულია საზოგადოებისთვის კითხვა-პასუხის მიზნით -->

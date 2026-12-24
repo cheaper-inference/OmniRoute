@@ -1,1 +1,0 @@
-- **docs:** The API reference speech example no longer names `openai/tts-1`, and the user guide says that OpenAI shuts down its speech models on 2027-01-06. The codebase guide drops its outdated MCP tool and scope counts, the README documentation table drops its outdated tool count, and the MCP server guide points to the command that prints the current tool count. (#23852)

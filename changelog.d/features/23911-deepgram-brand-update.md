@@ -1,1 +1,0 @@
-- **feat(providers):** update the Deepgram provider icon to the current serif mark and its brand color to `#E042FF`.

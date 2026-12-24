@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Jiri ndenye ọpụpụ nwere osisi ndabere nke ya maka nrụnye. Iji dakọọ ụdị npm nke CI, jiri pin na [config/ci/toolchain.json](config/ci/toolchain.json).
+Jiri ndenye ọpụpụ nwere osisi ndabere nke ya maka nrụnye. Iji dakọọ ụdị npm nke CI, jiri pin na [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` na-akwadebe Bun akpọchiri akpọchi, na-enyocha oge ịgba ọsọ arụnyere arụnyere, mekọrịta `.env`, wee tinye nko Husky. Kwadebe OpenCode executable tupu ị na-agba ọsọ nke mwekota suite na mpaghara.
 
@@ -48,13 +48,13 @@ Gbaa `npm run env:sync` ka imepụta `.env` site na ndebiri ma ọ bụ tinye nd
 
 Isi mgbanwe maka mmepe:
 
-| Na-agbanwe agbanwe     | Nkwalite mmepe           | Nkọwa                   |
-| ---------------------- | ------------------------ | ----------------------- |
-| `PORT`                 | `20128`                  | ọdụ ụgbọ mmiri sava     |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL maka ihu ihu   |
-| `JWT_SECRET`           | (emebere na mmalite)     | JWT mbinye aka nzuzo    |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Paswọdu nbanye mbụ      |
-| `APP_LOG_LEVEL`        | `info`                   | Debanye ọkwa n'okwu ọnụ |
+| Na-agbanwe agbanwe     | Nkwalite mmepe           | Nkọwa                                                                                                                 |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | ọdụ ụgbọ mmiri sava                                                                                                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL maka ihu ihu                                                                                                 |
+| `JWT_SECRET`           | (emebere na mmalite)     | JWT mbinye aka nzuzo                                                                                                  |
+| `INITIAL_PASSWORD`     | _(Edobeghi)_             | Okwuntughe mbido mbụ nke nhọrọ; hapụ onye na-ahụ maka ịbanye n'ụgbọelu (token bootstrap otu oge na logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Debanye ọkwa n'okwu ọnụ                                                                                               |
 
 ### Ntọala dashboard
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -215,16 +215,19 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ndetu mkpuchi:
 
-- `npm run test:coverage` na-ekpochapụ `coverage/` tupu ịgba ọsọ `c8`. Ọ na-atụ mkpuchi isi iyi maka ụlọ nyocha nke isi, ewepu `tests/**`, yana gụnye `open-sse/**`.
-- Arịrịọ ịdọrọ aghaghị idobe ọnụ ụzọ mkpuchi na** 60%+** statements/lines/functions/branches
+- `npm run test:coverage` na-ekpochapụ `coverage/` tupu ịgba ọsọ `c8`. Ọ na-atụ mkpuchi isi iyi maka ụlọ nyocha nke isi, ewepu `tests/**`, yana gụnyere `open-sse/**`.
+- Ọkọlọtọ `--check-coverage` ya na-amanye 60% statements/lines/functions/branches. Nke ahụ bụ ala zuru oke nke Iwu siri ike 9 na [`AGENTS.md`](../../../AGENTS.md), ọ bụghị mmanya na-ekpebi arịrịọ ịdọrọ.
+- Ogwe mgbochi bụ mkpuchi mkpuchi: metrik `coverage.*` na [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), nke CI kpere** Mkpuchi** lelee. Gụọ ụkpụrụ dị ugbu a site na faịlụ ahụ, ọ bụghị site na doc: ntọhapụ na-eji `npm run quality:ratchet -- --update` mee ka ha sie ike. Ọsọ na-agafe n'ala 60% ka nwere ike ịdaba na oke.
+- Na igwe mmepe a na-ahụkarị, monolithic `npm run test:coverage` nwere ike ọ gaghị emecha. Ụlọ niile ahụ na-ede iri iri gigabytes nke raw V8 mkpuchi, na `c8` na-apịaji ya niile na njedebe nke ọsọ ahụ. CI anaghị agba ya otu ahụ. Shard nke ọ bụla na-apịaji mkpuchi nke ya, na ọrụ mkpuchi na-ejikọta nsonaazụ shard n'ime otu akụkọ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ngalaba "Unit mkpuchi: merged per shard" na "Ratchet mkpuchi na-agba ọsọ na `test-coverage`").
+- Iji gụọ nsonaazụ na-ekpebi arịrịọ ndọpụta, mepee ya** Mkpuchi** lelee. Nchịkọta ọrụ na-ebu akụkọ mkpuchi na nsonaazụ ratchet, na ihe `coverage-report` na-ejide `coverage-summary.json` na `coverage-report.md`. A na-arụ ọrụ ahụ naanị mgbe akụkụ ọ bụla na-agba ọsọ ma gafere. Na arịrịọ dọkpụrụ, na arịrịọ ịdọrọ, CI na-ekewa dị ka enweghị mgbanwe koodu, ma ọ bụ mgbe shard na-acha uhie uhie gachara,** Mkpuchi** na-egosi dị ka amafere, na-enweghị nchịkọta ma ọ bụ artifact. Na arịrịọ ịdọrọ na-abụghị nke nke gbanwere koodu wee meghee ya site na ngalaba nke ebe nchekwa a, nke**PR Coverage Comment** ọrụ na-ebipụta akụkọ ahụ dị ka nkwupụta. Mgbe mkpuchi anaghị agba ọsọ, nkwupụta ahụ na-ekwu na ihe mkpuchi ahụ adịghị.
 - Ọ bụrụ na PR gbanwere koodu mmepụta na `src/`, `open-sse/`, `electron/`, ma ọ bụ `bin/`, ọ ga-agbakwunye ma ọ bụ melite ule akpaghị aka n'otu PR
 - `npm run coverage:report` na-ebipụta akụkọ faịlụ-site-faịlụ zuru ezu site na usoro mkpuchi kachasị ọhụrụ
 - `npm run test:coverage:legacy` na-echekwa metric ochie maka ntụnyere akụkọ ihe mere eme
 - Hụ `docs/ops/COVERAGE_PLAN.md` maka maapụ nkwalite mkpuchi agbaziri agbaziri
 
-### Ịdọrọ arịrịọ chọrọ
+### Mkpa chọrọ ịdọrọ
 
-Tupu imepe PR, jiri [enyemaka Ọlaedo Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) iji mee akaghị anya maka ihe ị gbanwere. Ụlọ nke zuru oke (4 CI shards), Vitest, na** 60%+** Ọnụ ụzọ mkpuchi, na mmepụta mmepụta bụ ọrụ CI— na-agba ha na mpaghara agbakwunyeghị akara ngosi PR agaghị enye gị, na obere igwe ọ nwere ike imeju onye ọbịa (#8084):
+Tupu imepe PR, jiri [enyemaka Ọlaedo Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) iji mee akaghị anya maka ihe ị gbanwere. Ụlọ ọrụ zuru ezu (sharded na CI, lee [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, mkpuchi mkpuchi na ratchet (lee "Ihe mkpuchi mkpuchi" n'elu), na mmepụta mmepụta bụ ọrụ CI na- — ọsọ ha na mpaghara na-agbakwụnye ọ dịghị ihe mgbaàmà PR checks agaghị enye gị, na na obere ígwè ọrụ ọ nwere ike saturate onye ọbịa (#8084):
 
 - Gbaa faịlụ ule na-ekpuchi mgbanwe gị: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Gbaa `npm run lint`
@@ -235,7 +238,7 @@ Tupu imepe PR, jiri [enyemaka Ọlaedo Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.m
 
 Ọkwa ule ugbu a:** 122 unit ule faịlụ** mkpuchi:
 
-- Ndị ntụgharị asụsụ na ntụgharị usoro
+- Ndị ntụgharị na ntụgharị usoro ihe
 - Mmachi ọnụego, ihe mgbaji sekit, na nkwụghachi
 - cache semantic, idempotency, nleba anya ọganihu
 - Ọrụ nchekwa data na schema (modul 21 DB )
@@ -425,7 +428,7 @@ Dee unit tests na `tests/unit/` nke ga-ekpuchi ma ọ dịkarịa ala:
 - [ ] Nzaghachi njehie na-agafe na `buildErrorBody()` / `sanitizeErrorMessage()` — enweghị raw stack traces n'ime response bodies (lee [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Iwu shell (`exec` / `spawn`) na-ebufe runtime values site na `env`, ọ bụghị site na string interpolation
 - [ ] E jiri Zod schemas nyochaa inputs niile
-- [ ] Agbakwunyere **fragment** nke changelog n'okpuru `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` maka mgbanwe ndị ọrụ ga-ahụ (lee [`changelog.d/README.md`](./changelog.d/README.md)) — **edezila** `CHANGELOG.md` ozugbo; a na-achịkọta fragments n'oge release, ha anaghịkwa enwe esemokwu n'etiti PR dị iche iche
+- [ ] Agbakwunyere **fragment** nke changelog n'okpuru `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` maka mgbanwe ndị ọrụ ga-ahụ (lee [`changelog.d/README.md`](../../../changelog.d/README.md)) — **edezila** `CHANGELOG.md` ozugbo; a na-achịkọta fragments n'oge release, ha anaghịkwa enwe esemokwu n'etiti PR dị iche iche
 - [ ] Emelitere documentation (ma ọ bụrụ na ọ dị mkpa)
 - [ ] Enweghị alerts ọhụrụ nke CodeQL / Secret-Scanning e mepere, ma ọ bụ a kagburu nke ọ bụla site na technical justification nke na-arụtụ aka na doc kwesịrị ekwesị dị na `docs/security/`
 - [ ] E kọwara routes ndị na-amalite child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) dị ka `isLocalOnlyPath()` n'ime `src/server/authz/routeGuard.ts` — lee [Iwu Siri Ike #15](docs/security/ROUTE_GUARD_TIERS.md)

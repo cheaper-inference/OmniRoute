@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashboard ng OmniRoute" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Ang Libreng AI Gateway
 
 **Ginawa ni [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Huwag kailanman tumigil sa pagko-code. Bawat AI tool → 412 provider — 130+ na may libreng alok — sa pamamagitan ng isang endpoint. Claude Code, Codex, Cursor, Cline, Copilot at Antigravity tungo sa LIBRENG Claude / GPT / Gemini na may auto-fallback. Ang RTK + Caveman na magkakapatong na compression ay nakakatipid ng 15–95% na token (~89% ang average) — hindi kailanman tatama sa mga limitasyon. 412 AI provider · 130+ na may libreng alok · 22 routing strategy · $0 para magsimula. ~11.7B libreng token bawat buwan kapag pinagsama ang bawat row ng catalog, kabilang ang mga natapos nang alok; ~111M bawat buwan kapag binilang ang bawat shared quota nang isang beses."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Huwag tumigil sa pag-code. Bawat AI tool → 541 provider — 140+ na may libreng alok — sa pamamagitan ng isang endpoint. Claude Code, Codex, Cursor, Cline, Copilot at Antigravity patungo sa LIBRENG Claude / GPT / Gemini na may awtomatikong fallback. Ang pinagsamang compression ng RTK + Caveman ay nakakatipid ng 15–95% ng mga token (~89% karaniwan) — hindi kailanman maaabot ang mga limitasyon. 541 AI provider · 140+ na may libreng alok · 22 routing strategy · $0 para magsimula. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok"/>
+
+<br/>
+
+**~11.8B\* libreng token bawat buwan. 541 provider, 78 na may libreng access. 311 magkakaibang libreng modelo.**
+
+Inilalagay ng OmniRoute ang mga libreng tier ng dose-dosenang AI provider sa likod ng iisang `/v1` API, kasama ang iyong mga bayad na key at anumang custom na OpenAI-compatible o Anthropic endpoint. Pumipili ito ng route para sa bawat request at lumilipat sa susunod na provider kapag naabot ng isa ang limitasyon nito. Sinusubaybayan nito ang bawat quota para malaman mo kung ano ang natitira, at pinatatagal ng prompt compression ang bawat quota. Libre at open source ang lahat ng ito.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="Dashboard ng OmniRoute" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Panoorin ang Video ng OmniRoute" width="820"/>
+</a>
+
+[![bersyon ng npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![mga download ng npm bawat buwan](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![mga Docker pull](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Pinakabagong release](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![mga download ng asset ng release](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Mga Bituin](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Lisensya: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="I-install ang OmniRoute gamit ang npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Patakbuhin ang OmniRoute gamit ang Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="I-download ang OmniRoute para sa macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="I-download ang OmniRoute para sa Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="I-download ang OmniRoute para sa Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Libreng Token / Buwan sa Mga Libreng Tier ng Third-Party
+## ~11.8B\* Libreng Token / Buwan sa Mga Libreng Tier ng Third-Party
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="Card ng libreng-tier budget ng OmniRoute. ~11.8B libreng token bawat buwan na pinagsasama-sama ang bawat row ng catalog, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binibilang ang bawat shared quota nang isang beses. Hanggang ~266M sa iyong unang buwan gamit ang isang beses na signup credit. 34 pool na may inilathalang quota at 369 catalog row na may libreng access sa likod ng isang endpoint, na-audit ang catalog noong 2026-12-16. Ipinapakita ng bar kung saan nanggagaling ang aktuwal na bilang, isang segment para sa bawat pool. Nakalista nang hiwalay ang mga signup credit at mga libreng provider na walang limitasyon sa token, at hindi kailanman isinasama sa bilang. Mga token na kasalukuyang nagamit at natitira sa /dashboard/free-tiers."/>
 
 </div>
 
-> **Libre ang lahat dito. Walang paywall.**<br/>
-> ★ [Nagustuhan mo? I-star kami sa GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Naniningil ang ibang catalog ng mula US$ 19 bawat taon hanggang US$ 49 para sa lifetime access sa live na data. Dito, libre ang lahat. <sub>Sinuri ang mga presyo noong 2026-11-18.</sub>
-
-> **Gamitin ang sarili mong mga account ng provider.** Mga libreng tier ito ng third-party, hindi token grant mula sa OmniRoute. Mag-sign up, kumuha ng mga credential kung hinihingi iyon ng provider, at ikonekta ang mga magagamit mo. Sariling mga limitasyon, availability at tuntunin ang itinatalaga ng bawat provider.
->
-> Kapag mano-manong pinagsasama ang mga libreng tier, nangangahulugan ito ng dose-dosenang SDK, dose-dosenang rate limit at walang malinaw na ideya kung gaano pa ang natitira sa iyo. Pinananatili ng OmniRoute ang 296 na row ng catalog na may libreng access at kinakalkula ang aktuwal na halaga mula sa 26 pool na may inilathalang quota, kung saan binibilang nang isang beses ang bawat shared pool. Ang mga quota na bumubukas lamang pagkatapos ng regional identity check (sa kasalukuyan, ModelScope) ay ipinapakita nang hiwalay, +~7M matapos ang regional identity verification, at hindi kailanman isinasama sa aktuwal na halaga. Makikita ang natitira sa dashboard (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Libreng-tier budget card ng OmniRoute. ~11.7B libreng token bawat buwan kapag pinagsama ang bawat row ng catalog, kabilang ang mga natapos nang alok; ~111M bawat buwan kapag binilang ang bawat shared quota nang isang beses. 26 pool na may inilathalang quota at 296 na row ng catalog na may libreng access sa pamamagitan ng isang endpoint, huling sinuri ang catalog noong 2026-12-04. Ipinapakita ng bar kung saan nagmumula ang aktuwal na halaga, isang segment bawat pool. Ang signup credit at mga libreng provider na walang token cap ay nakalista nang hiwalay at hindi kailanman isinasama rito. Mga live na nagamit at natitirang token sa /dashboard/free-tiers."/>
-
-<sub>\* Kabuuan ng bawat row sa catalog, kabilang ang mga natapos nang alok, ayon sa paraan ng pagbibilang ng mga catalog ng libreng tier. Kapag binilang nang isang beses ang bawat shared quota, umaabot sa humigit-kumulang ~111M bawat buwan sa kasalukuyan ang isang account bawat provider. [Paano namin binibilang →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Libre ang lahat dito. Humihingi ng isang GitHub star ang live catalog. Ang ibang catalog ay naniningil mula US$ 19 bawat taon hanggang US$ 49 para sa panghabambuhay na access sa live data.**
+> <br/>
+> <br/> **Gamitin ang sarili mong mga account ng provider.** Mga libreng tier ito ng third party, hindi grant ng token mula sa OmniRoute. Mag-sign up, kumuha ng mga credential kung hinihingi iyon ng provider, at ikonekta ang mga magagamit mo. Ang bawat provider ang nagtatakda ng sarili nitong mga limitasyon, availability at tuntunin.
 > Animated na buod ng live na pahina ng `/dashboard/free-tiers`. Kung paano binibilang ang bawat halaga: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Huling sinuri ang catalog noong 2026-12-04. Maaaring tumaas o bumaba ang mga halaga. Maaaring wakasan ng isang provider ang isang libreng tier at bababa ang aktuwal na bilang. May bagong maidagdag at tataas ito. Inilalathala namin ang kinakalkula ng catalog, hindi ang isang kasong pinalaki at pinakamainam lamang.</sub>
+> <br/> <sub>Huling na-audit ang catalog noong 2026-12-16. Gumagalaw sa dalawang direksiyon ang mga bilang. Kapag tinapos ng isang provider ang libreng tier nito, bumababa ang aktuwal na bilang. Kapag may bagong dumating, tumataas ito. Inilalathala namin ang kinukuwenta ng catalog, hindi ang isang best case na ni-round up.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 Sa 67 wika</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Ingles (en)" title="Ingles (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
+  <a href="README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
+  <a href="../lt/README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Sumali sa komunidad
 
@@ -78,41 +175,64 @@ Naniningil ang ibang catalog ng mula US$ 19 bawat taon hanggang US$ 49 para sa l
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Patuloy na Lumalaki ang Gateway
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="Ang release rail ng OmniRoute. Window ng paghahanda: v3.8.50 hanggang v3.8.53 (registry, decomposition, headless mode) at v3.8.54 (imprastraktura ng release, huling release ng paghahanda). Window ng validation, mga pag-aayos, dokumentasyon, mga salin at mga update ng provider lamang: v3.8.55 mga characterization test at boundary, v3.8.56 canary at baseline ng performance, v3.8.57 pagsusuri sa seguridad at pagsunod, v3.8.58 dry run ng pag-cut ng 3.9.0, v3.8.59 huling freeze at GO/NO-GO. Pagkatapos ay v3.9.0 LTS: ang stable/v3 line, habang bubukas ang v4 sa develop. Walang v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Ang release rail ng OmniRoute. Prepare window: v3.8.50 hanggang v3.8.53 (registry, decomposition, headless mode) at v3.8.54 (release infrastructure, huling prepare release). Validate window, mga fix muna habang patuloy na dumarating ang mga improvement: v3.8.55 mga characterization test at boundary, v3.8.56 canary at performance baseline, v3.8.57 security at compliance sweep, v3.8.58 dry run ng 3.9.0 cut, v3.8.59 final freeze at GO/NO-GO. Pagkatapos, v3.9.0 LTS: ang stable/v3 line, habang nagbubukas ang v4 sa develop. Walang v3.8.60."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>mga provider</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>mga natatanging chat model ID</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>mga provider na may markang libreng alok</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>mga pampublikong routing strategy</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Sinukat ang bilang ng chat sa v3.8.55 (5 Disyembre 2026): 1,614 ID sa 3,335 pares ng provider/model. Ang label ng libreng alok ay batay sa pag-audit ng catalog sa ibaba.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Roadmap</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Diskarte sa release</a> · <a href="../../ops/LTS_GO_NO_GO.md">Checklist ng LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Window ng suporta para sa LTS</a></p>
 
-Sinusukat ang kabuuan ng mga provider at modelo para sa v3.8.55 hanggang v3.8.59 kapag ginagawa ang bawat release. Walang mga target.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Roadmap</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Diskarte sa release</a> · <a href="docs/ops/LTS_GO_NO_GO.md">Checklist ng LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Window ng suporta para sa LTS</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Mag-install, kumonekta ng provider, pagkatapos ay mag-route sa pamamagitan ng isang endpoint
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Apat na hakbang para gamitin ang OmniRoute. Mag-install gamit ang npm install -g omniroute, patakbuhin ang omniroute, kumonekta ng provider at gumawa ng API key sa dashboard, pagkatapos ay tumawag sa http://localhost:20128/v1 gamit ang model na auto."/>
+
+```bash
+# Pagkatapos kumonekta ng provider, gawin ang iyong OmniRoute key sa Dashboard → API Keys:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>Kailangan ng `auto` ng kwalipikadong route. Maaaring walang kwalipikadong keyless target ang bagong installation, at maaaring tanggihan ng isang keyless provider ang mga third-party client. Ang mga provider na may markang `tos: avoid`, kabilang ang Kiro, ay hindi isinasama sa awtomatikong routing bilang default; hindi binabago ng pagkonekta ng account ang setting na iyon. Tingnan ang [Gabay sa Mga Libreng Tier](docs/getting-started/FREE-TIERS-GUIDE.md) bago pumili ng provider.</sub>
+
+<sub>Mga quickstart script na maaaring i-copy-paste para sa **Python, Node.js, PHP at cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Step-by-step na bersyon: [Mabilis na Pagsisimula](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Ang Pangako
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="Ang Pangako — Isang endpoint at 541 provider. Pinananatili ng awtomatikong fallback ang routing habang may isa pang malusog na target na available. Anim na haligi: matatag na fallback sa 541 provider · hanggang 95% pagtitipid sa token para sa mga kwalipikadong workload · $0 para magsimula na may mahigit 140 provider na may libreng alok at 59 umuulit/keyless na libreng provider magpakailanman · 39 CLI/agent integration sa pamamagitan ng isang config · compatibility sa OpenAI, Claude, Gemini at Responses API sa /v1 · mga production control kabilang ang circuit breaker, TLS stealth, MCP na may 129 tool, A2A, memory, guardrail, eval at mahigit 65,000 static test declaration sa mahigit 9,500 sinusubaybayang test file."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Bakit OmniRoute?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Bakit OmniRoute — tigilan ang pag-aasikaso sa 10 dashboard, patay na API key at hindi inaasahang singil. Sampung pang-araw-araw na problema at mga solusyon: quota na nag-e-expire nang hindi nagagamit → sulitin ang mga subscription; rate limit sa kalagitnaan ng coding → 4-tier na awtomatikong fallback (Subscription → API → Mura → Libre); tool output na umuubos ng token → RTK + Caveman compression (15–95%); mamahaling API → cost-optimized routing na inuuna ang mas mababang presyo ng input-token; bawat tool ay may sariling setup → isang endpoint, isang dashboard; naka-block ang AI → 3-level proxy + TLS stealth; patay na key → 3-layer resilience (circuit breaker, key cooldown, model lockout); isang subscription na pinaghahatian ng team → mga key pool na may patas na quota sa bawat bahagi; dumaraan ang prompt sa cloud ng ibang tao → local-first na may mga key na naka-encrypt gamit ang AES-256-GCM; walang visibility sa gastos → live analytics (paggamit, quota, pagtitipid, p95 latency)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="Daloy ng request sa OmniRoute: tumatawag ang iyong IDE o CLI (Claude Code, Cursor, Cline…) sa isang lokal na endpoint (http://localhost:20128/v1); maaaring mag-fallback ang OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategy, circuit breaker, TLS stealth, MCP, A2A, guardrail) sa 4 na tier ng provider habang may kwalipikado at malusog na target na available — Tier 1 Subscription, Tier 2 API Key, Tier 3 Mura at Tier 4 Libre."/>
+
+</div>
 
 <br/>
 
 ## Available
-
-<div align="center">
-
-[![bersyon ng npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![mga download ng npm bawat buwan](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![Pinakabagong release](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![mga Docker pull](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![mga download ng asset ng release](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Lisensya: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Narito ang bawat seksyon ng README na inayos ayon sa nais mong gawin.
 
@@ -131,202 +251,9 @@ Narito ang bawat seksyon ng README na inayos ayon sa nais mong gawin.
 | **Suporta at mga kredito** | [Suportahan ang OmniRoute](#support-omniroute) · [Mga Sponsor](#sponsors) · [Mga Kaibigang Open Source](#supported-by-our-open-source-friends) · [Lisensya](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Mga pagkilala**          | [Pangkalahatang-ideya](#acknowledgments) · [Pinagmulan at gateway](#lineage--gateway) · [Mga engine ng compression](#context--token-compression--engines) · [Mga compact na format at tooling na may kamalayan sa code](#compact-formats-token-research--code-aware-tooling) · [Memorya at RAG](#memory--rag) · [Pagsusuri ng trapiko at MITM](#traffic-inspection-mitm--transparent-proxy) · [Data ng modelo, observability at UI](#model-data-observability--ui) · [Seguridad](#security) · [Mga pantulong na tool](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 Sa 67 wika</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Ingles (en)" title="Ingles (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Português — Brasil (pt-BR)" title="Português — Brasil (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Português (pt)" title="Português (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Español (es)" title="Español (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Français (fr)" title="Français (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italiano (it)" title="Italiano (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Deutsch (de)" title="Deutsch (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Nederlands (nl)" title="Nederlands (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Русский (ru)" title="Русский (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Українська (uk-UA)" title="Українська (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Polski (pl)" title="Polski (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čeština (cs)" title="Čeština (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovenčina (sk)" title="Slovenčina (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Română (ro)" title="Română (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Magyar (hu)" title="Magyar (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Български (bg)" title="Български (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Dansk (da)" title="Dansk (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomi (fi)" title="Suomi (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norsk (no)" title="Norsk (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Svenska (sv)" title="Svenska (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="中文 — 简体 (zh-CN)" title="中文 — 简体 (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="中文 — 繁體 (zh-TW)" title="中文 — 繁體 (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="日本語 (ja)" title="日本語 (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="한국어 (ko)" title="한국어 (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="ไทย (th)" title="ไทย (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Tiếng Việt (vi)" title="Tiếng Việt (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Bahasa Indonesia (id)" title="Bahasa Indonesia (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Bahasa Melayu (ms)" title="Bahasa Melayu (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipino (phi)" title="Filipino (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="हिन्दी (hi)" title="हिन्दी (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ગુજરાતી (gu)" title="ગુજરાતી (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="मराठी (mr)" title="मराठी (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="தமிழ் (ta)" title="தமிழ் (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="తెలుగు (te)" title="తెలుగు (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="বাংলা (bn)" title="বাংলা (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="اردو (ur)" title="اردو (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="فارسی (fa)" title="فارسی (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="العربية (ar)" title="العربية (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="עברית (he)" title="עברית (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Türkçe (tr)" title="Türkçe (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azərbaycan (az)" title="Azərbaycan (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Kiswahili (sw)" title="Kiswahili (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Ελληνικά (el)" title="Ελληνικά (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Hrvatski (hr)" title="Hrvatski (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Српски (sr)" title="Српски (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Eesti (et)" title="Eesti (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latviešu (lv)" title="Latviešu (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovenščina (sl)" title="Slovenščina (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Malti (mt)" title="Malti (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Gaeilge (ga)" title="Gaeilge (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ಕನ್ನಡ (kn)" title="ಕನ್ನಡ (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="മലയാളം (ml)" title="മലയാളം (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ଓଡ଼ିଆ (or)" title="ଓଡ଼ିଆ (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="ਪੰਜਾਬੀ (pa)" title="ਪੰਜਾਬੀ (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="नेपाली (ne)" title="नेपाली (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="සිංහල (si)" title="සිංහල (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="မြန်မာ (my)" title="မြန်မာ (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="ខ្មែរ (km)" title="ខ្មែរ (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausa (ha)" title="Hausa (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Yorùbá (yo)" title="Yorùbá (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="አማርኛ (am)" title="አማርኛ (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Oʻzbekcha (uz)" title="Oʻzbekcha (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="ქართული (ka)" title="ქართული (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Հայերեն (hy)" title="Հայերեն (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosanski (bs)" title="Bosanski (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Mag-install, kumonekta ng provider, pagkatapos ay mag-route sa pamamagitan ng isang endpoint
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Apat na hakbang para gamitin ang OmniRoute. Mag-install gamit ang npm install -g omniroute, patakbuhin ang omniroute, kumonekta ng provider at gumawa ng API key sa dashboard, pagkatapos ay tumawag sa http://localhost:20128/v1 gamit ang model na auto."/>
-
-```bash
-# Pagkatapos kumonekta ng provider, gawin ang iyong OmniRoute key sa Dashboard → API Keys:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>Kailangan ng `auto` ng kwalipikadong route. Maaaring walang kwalipikadong keyless target ang bagong installation, at maaaring tanggihan ng isang keyless provider ang mga third-party client. Ang mga provider na may markang `tos: avoid`, kabilang ang Kiro, ay hindi isinasama sa awtomatikong routing bilang default; hindi binabago ng pagkonekta ng account ang setting na iyon. Tingnan ang [Gabay sa Mga Libreng Tier](docs/getting-started/FREE-TIERS-GUIDE.md) bago pumili ng provider.</sub>
-
-<sub>Mga quickstart script na maaaring i-copy-paste para sa **Python, Node.js, PHP at cURL**: [`examples/quickstart/`](examples/quickstart/). Step-by-step na bersyon: [Mabilis na Pagsisimula](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Ang Pangako
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Ang Pangako — Isang endpoint at 412 provider. Pinananatili ng awtomatikong fallback ang routing habang may isa pang malusog na target na available. Anim na haligi: matatag na fallback sa 412 provider · hanggang 95% pagtitipid sa token para sa mga kwalipikadong workload · $0 para magsimula na may mahigit 130 provider na may libreng alok at 40 umuulit/keyless na libreng provider magpakailanman · 39 CLI/agent integration sa pamamagitan ng isang config · compatibility sa OpenAI, Claude, Gemini at Responses API sa /v1 · mga production control kabilang ang circuit breaker, TLS stealth, MCP na may 110 tool, A2A, memory, guardrail, eval at mahigit 65,000 static test declaration sa mahigit 9,500 sinusubaybayang test file."/>
-
-<br/>
-<br/>
-
-# Bakit OmniRoute?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Bakit OmniRoute — tigilan ang pag-aasikaso sa 10 dashboard, patay na API key at hindi inaasahang singil. Sampung pang-araw-araw na problema at mga solusyon: quota na nag-e-expire nang hindi nagagamit → sulitin ang mga subscription; rate limit sa kalagitnaan ng coding → 4-tier na awtomatikong fallback (Subscription → API → Mura → Libre); tool output na umuubos ng token → RTK + Caveman compression (15–95%); mamahaling API → cost-optimized routing na inuuna ang mas mababang presyo ng input-token; bawat tool ay may sariling setup → isang endpoint, isang dashboard; naka-block ang AI → 3-level proxy + TLS stealth; patay na key → 3-layer resilience (circuit breaker, key cooldown, model lockout); isang subscription na pinaghahatian ng team → mga key pool na may patas na quota sa bawat bahagi; dumaraan ang prompt sa cloud ng ibang tao → local-first na may mga key na naka-encrypt gamit ang AES-256-GCM; walang visibility sa gastos → live analytics (paggamit, quota, pagtitipid, p95 latency)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Daloy ng request sa OmniRoute: tumatawag ang iyong IDE o CLI (Claude Code, Cursor, Cline…) sa isang lokal na endpoint (http://localhost:20128/v1); maaaring mag-fallback ang OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategy, circuit breaker, TLS stealth, MCP, A2A, guardrail) sa 4 na tier ng provider habang may kwalipikado at malusog na target na available — Tier 1 Subscription, Tier 2 API Key, Tier 3 Mura at Tier 4 Libre."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Sinusuportahan ng aming mga Kaibigang Open Source
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Open Frontier Intelligence · 2.8T parameter · 1M-token na context"/>
-  </a>
-</p>
-
-> **Gusto mo bang sumali bilang isang Kaibigang Open Source?** Ito ang mga kumpanyang sumusuporta sa open source at tumutulong na mapanatiling umuusad ang OmniRoute — at ipinapahayag namin sa publiko kung saan napupunta ang bawat token na ibinibigay nila sa amin. Makipag-ugnayan: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Nagtatag na Kaibigang Open Source"/>
-    </td>
-    <td>
-      Salamat sa <b>Kimi (Moonshot AI)</b>, ang aming founding Open Source Friend, sa pagsuporta sa proyektong ito! Ang Kimi ang AI lab sa likod ng mga open-weight na pamilya ng modelong K2 at K3 — ang <b>Kimi K3</b> ay naghahatid ng 1M-token na context window, native vision at coding na antas ng frontier sa maliit na bahagi ng presyo ng mga closed model, at gumagana agad sa Claude Code, Codex at lahat ng coding tool na pinaglilingkuran ng OmniRoute.
-      <br/><br/>
-      <b>Ang pinapagana ng suporta ng Kimi:</b> Pinapagana ng mga API credit ng Kimi ang AI-validated release pipeline ng OmniRoute — ang yugtong <i>merge validation powered by Kimi K3</i> na nagsusuri sa bawat pull request bago ito i-release — pati ang pang-araw-araw na pagbuo ng mga feature. May first-class na suporta sa Kimi sa parehong rail: ang direktang <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) at ang <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code coding plan</a> (OAuth at API key). Ang OmniRoute din ang unang Brazilian open-source project sa support program ng Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Kumuha ng Kimi API key na may dagdag na 15% credit →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Kaibigang Open Source"/>
-    </td>
-    <td>
-      Salamat sa <b>Cheaper Inference</b>, isang Open Source Friend ng OmniRoute, sa pagsuporta sa proyektong ito! Ang Cheaper Inference ay isang gateway na niraranggo ayon sa gastos na muling nagbebenta ng 42 frontier model — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok at MiniMax — sa iisang endpoint na tugma sa OpenAI, na niruruta ang bawat request sa pinakamurang kwalipikadong provider nang hindi kailanman naniningil nang higit sa list price ng gumawa ng modelo.
-      <br/><br/>
-      <b>First-class na suporta sa OmniRoute:</b> Chat Completions, ang native na <code>/v1/responses</code> endpoint, vision, tool calling at 3 image model (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, na maaabot bilang <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Kumuha ng API key →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Ang mga link na may tag na <code>aff=omniroute</code> ay mga partner link. Pinopondohan ng mga ito ang proyekto nang walang dagdag na gastos para sa iyo.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Mga Promo ng Affiliate</b> — mga libreng signup coupon mula sa mga provider na hindi namin sponsor (i-click upang palawakin)</sub></summary>
-
-<sub><i>Ang seksyong ito ay para lamang sa mga referral/coupon code. Ang mga sponsored partnership ay nasa itaas sa <b>🤝 Sinusuportahan ng aming mga Kaibigang Open Source</b>. Walang sponsorship o partnership ang OmniRoute sa mga provider na nakalista rito — mga pampublikong coupon ito na maaaring gamitin ng kahit sino.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Referral link (opisyal na site: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>$25 na credit sa pag-check in araw-araw</b>, at ang mga nag-sign up gamit ang invite code ay makakakuha ng dagdag na $50 (sinuri noong 2026-11-28; libreng server, asahang mas mataas ang latency — pinakamainam para sa pagsubok, hindi para sa production). May first-class na suporta sa OmniRoute mula pa noong <b>v3.8.50</b>: Chat Completions, ang wire format na tugma sa Anthropic at ang path na tugma sa OpenAI. Kasalukuyang ipinapakita ng pampublikong listahan ng modelo nito ang <code>gpt-6.1-sol</code> at <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Mag-sign up →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Affiliate link — walang sponsorship o partnership ang OmniRoute sa provider na ito.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>May alam ka bang ibang provider na may masaganang libreng signup coupon na makikinabang ang mga user ng OmniRoute? Magbukas ng issue at idaragdag namin ito rito.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Mga combo: ang pangunahing tampok
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Mag-save ng combo para sa higit na kontrol.** Pumili ng pangalan, listahan ng target at estratehiya, pagkatapos ay gamitin ang pangalang iyon bilang modelo. Tinutukoy ng estratehiya kung aling target ang mauuna at kung paano susubukan ang iba.
 
 Awtomatikong nagra-route ang isang combo sa iba’t ibang modelo. Kapag naubos ang quota, nagkaaberya ang provider o na-lock ang modelo, susubukan nito ang susunod na kwalipikado at maayos na target.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Zero-config: gamitin lang ang `auto`
 
@@ -401,17 +330,19 @@ Gumagamit ang mga quota strategy ng live na data kung iniuulat ito ng mga provid
 
 Gumagamit ang 16-factor scorer ng quota, kalusugan, gastos, latency, pagiging angkop sa gawain, katatagan, priyoridad ng tier, affinity sa tier, pagtutugma ng specificity, affinity sa context, affinity sa cache, availability ng session, affinity sa reset window, densidad ng koneksyon, kalidad, at pagiging maaasahan. Nagkakaiba ang mga timbang ayon sa profile. Ang affinity sa cache, affinity sa reset window, at pagiging maaasahan ay may zero na timbang bilang default. [Mga factor sa pag-score](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animated na grid na nagpapakita kung paano pumipili, nag-aayos, o nagkakadena ng mga target ang lahat ng 22 pampublikong OmniRoute combo routing strategy."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Animated na grid na nagpapakita kung paano pumipili, nag-aayos, o nagkakadena ng mga target ang lahat ng 22 pampublikong OmniRoute combo routing strategy."/>
 
 Sa isang naka-save na combo na may `strategy: "auto"`, pinipili ng `config.routerStrategy` ang `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` o `decision`. [Mga auto router strategy](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Walong auto router strategy na may mga halimbawang pagpili at nakagrupong alias. Ang nadir at decision ay bumabalik sa rules kapag hindi available ang kanilang mga decider."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Walong auto router strategy na may mga halimbawang pagpili at nakagrupong alias. Ang nadir at decision ay bumabalik sa rules kapag hindi available ang kanilang mga decider."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### May built-in na resilience: 3 independiyenteng layer
 
 Hinahawakan ang mga failure sa tatlong saklaw, kaya hindi pinapabagsak ng isang sirang modelo ang account nito, at hindi pinapabagsak ng isang sirang account ang provider nito.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="Resilience ng OmniRoute: 3 independiyenteng self-healing layer, ang tamang layer para sa tamang failure. Layer 1, provider circuit breaker (buong provider): nagti-trip lamang sa 408/500/502/503/504, nagbubukas pagkatapos ng 8 failure para sa mga OAuth provider o 12 para sa mga API-key provider, nagre-reset pagkatapos ng 60s o 30s patungo sa isang HALF-OPEN probe, lazy ang recovery; habang OPEN, nire-reroute ng combo sa susunod na provider. Layer 2, connection cooldown (isang key o account): base na 5s para sa OAuth o 3s para sa API-key, exponential backoff na may anti-thundering-herd guard, inaalis ng tagumpay ang error state; nilalaktawan ang isang cooling key habang patuloy na nagsisilbi ang mga sibling key. Layer 3, model lockout (isang modelo): bina-block ng bawat-modelong 429, 404 o access denial ang modelong iyon lamang, hindi kailanman ang buong connection. Ang mga terminal state (banned, expired, ubos ang credits) ay naghihintay sa operator; hindi mga cooldown ang mga ito."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="Resilience ng OmniRoute: 3 independiyenteng self-healing layer, ang tamang layer para sa tamang failure. Layer 1, provider circuit breaker (buong provider): nagti-trip lamang sa 408/500/502/503/504, nagbubukas pagkatapos ng 8 failure para sa mga OAuth provider o 12 para sa mga API-key provider, nagre-reset pagkatapos ng 60s o 30s patungo sa isang HALF-OPEN probe, lazy ang recovery; habang OPEN, nire-reroute ng combo sa susunod na provider. Layer 2, connection cooldown (isang key o account): base na 5s para sa OAuth o 3s para sa API-key, exponential backoff na may anti-thundering-herd guard, inaalis ng tagumpay ang error state; nilalaktawan ang isang cooling key habang patuloy na nagsisilbi ang mga sibling key. Layer 3, model lockout (isang modelo): bina-block ng bawat-modelong 429, 404 o access denial ang modelong iyon lamang, hindi kailanman ang buong connection. Ang mga terminal state (banned, expired, ubos ang credits) ay naghihintay sa operator; hindi mga cooldown ang mga ito."/>
 
 #### Kapag down ang buong provider
 
@@ -431,16 +362,101 @@ Ang mga koneksyong banned, expired at ubos ang credit ay mga terminal state, hin
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Ano ang Nagpapaiba sa OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ano ang nagpapaiba sa OmniRoute — isang snapshot ng mga feature na may petsa kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM sa 13 kakayahan. OmniRoute: 412 provider, 130+ provider na may libreng alok, 22 estratehiya sa pagruruta, 13-engine na compression ng token, built-in na MCP server na may 110 tool, A2A agent protocol, persistent memory, guardrails, cloud agent, stealth para sa TLS fingerprint, Desktop/Termux/PWA at 67 i18n UI locale. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-self-host. Maaaring magbago ang mga kakayahan at bilang ng mga kalaban; tingnan ang naka-link na methodology."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ano ang nagtatangi sa OmniRoute — isang snapshot ng mga feature ayon sa petsa kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM sa 13 kakayahan. OmniRoute: 541 provider, 140+ provider na may libreng alok, 22 estratehiya sa routing, 13-engine na compression ng token, built-in na MCP server na may 129 tool, A2A agent protocol, persistent memory, guardrail, cloud agent, stealth na TLS fingerprint, Desktop/Termux/PWA at 67 i18n UI locale. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-self-host. Maaaring magbago ang mga kakayahan at bilang ng mga competitor; tingnan ang naka-link na methodology."/>
 
 <sub>📊 Buong methodology at detalye sa bawat feature kumpara sa 9router, OpenRouter, CLIProxyAPI at LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Sinusuportahan ng aming mga Kaibigang Open Source
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — Open Frontier Intelligence · 2.8T parameter · 1M-token na context"/>
+  </a>
+</p>
+
+> **Gusto mo bang sumali bilang isang Kaibigang Open Source?** Ito ang mga kumpanyang sumusuporta sa open source at tumutulong na mapanatiling umuusad ang OmniRoute — at ipinapahayag namin sa publiko kung saan napupunta ang bawat token na ibinibigay nila sa amin. Makipag-ugnayan: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi (Moonshot AI)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Nagtatag na Kaibigang Open Source"/>
+    </td>
+    <td>
+      Salamat sa <b>Kimi (Moonshot AI)</b>, ang aming founding Open Source Friend, sa pagsuporta sa proyektong ito! Ang Kimi ang AI lab sa likod ng mga open-weight na pamilya ng modelong K2 at K3 — ang <b>Kimi K3</b> ay naghahatid ng 1M-token na context window, native vision at coding na antas ng frontier sa maliit na bahagi ng presyo ng mga closed model, at gumagana agad sa Claude Code, Codex at lahat ng coding tool na pinaglilingkuran ng OmniRoute.
+      <br/><br/>
+      <b>Ang pinapagana ng suporta ng Kimi:</b> Pinapagana ng mga API credit ng Kimi ang AI-validated release pipeline ng OmniRoute — ang yugtong <i>merge validation powered by Kimi K3</i> na nagsusuri sa bawat pull request bago ito i-release — pati ang pang-araw-araw na pagbuo ng mga feature. May first-class na suporta sa Kimi sa parehong rail: ang direktang <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) at ang <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code coding plan</a> (OAuth at API key). Ang OmniRoute din ang unang Brazilian open-source project sa support program ng Kimi. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Kumuha ng Kimi API key na may dagdag na 15% credit →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Kaibigang Open Source"/>
+    </td>
+    <td>
+      Salamat sa <b>Cheaper Inference</b>, isang Open Source Friend ng OmniRoute, sa pagsuporta sa proyektong ito! Ang Cheaper Inference ay isang gateway na niraranggo ayon sa gastos na muling nagbebenta ng 42 frontier model — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok at MiniMax — sa iisang endpoint na tugma sa OpenAI, na niruruta ang bawat request sa pinakamurang kwalipikadong provider nang hindi kailanman naniningil nang higit sa list price ng gumawa ng modelo.
+      <br/><br/>
+      <b>First-class na suporta sa OmniRoute:</b> Chat Completions, ang native na <code>/v1/responses</code> endpoint, vision, tool calling at 3 image model (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, na maaabot bilang <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Kumuha ng API key →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Ang mga link na may tag na <code>aff=omniroute</code> ay mga partner link. Pinopondohan ng mga ito ang proyekto nang walang dagdag na gastos para sa iyo.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Mga Promo ng Affiliate</b> — mga libreng signup coupon mula sa mga provider na hindi namin sponsor (i-click upang palawakin)</sub></summary>
+
+<sub><i>Ang seksyong ito ay para lamang sa mga referral/coupon code. Ang mga sponsored partnership ay nasa itaas sa <b>🤝 Sinusuportahan ng aming mga Kaibigang Open Source</b>. Walang sponsorship o partnership ang OmniRoute sa mga provider na nakalista rito — mga pampublikong coupon ito na maaaring gamitin ng kahit sino.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — Referral link (opisyal na site: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>$25 na credit sa pag-check in araw-araw</b>, at ang mga nag-sign up gamit ang invite code ay makakakuha ng dagdag na $50 (sinuri noong 2026-11-28; libreng server, asahang mas mataas ang latency — pinakamainam para sa pagsubok, hindi para sa production). May first-class na suporta sa OmniRoute mula pa noong <b>v3.8.50</b>: Chat Completions, ang wire format na tugma sa Anthropic at ang path na tugma sa OpenAI. Kasalukuyang ipinapakita ng pampublikong listahan ng modelo nito ang <code>gpt-6.1-sol</code> at <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Mag-sign up →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Affiliate link — walang sponsorship o partnership ang OmniRoute sa provider na ito.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>May alam ka bang ibang provider na may masaganang libreng signup coupon na makikinabang ang mga user ng OmniRoute? Magbukas ng issue at idaragdag namin ito rito.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Suportahan ang OmniRoute
 
@@ -464,7 +480,7 @@ Maaaring mag-sponsor ang mga kumpanya ngayon mula sa isang GitHub organization a
 
 ### PIX (Brazil)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR code"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="OmniRoute PIX QR code"/>
 
 Key (random): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ May nakita ka bang bug o may feedback? Magbukas ng [Discussion](https://github.c
 
 ## OmniRoute Radar
 
-Ang Radar ay ang live at pirmadong kopya ng katalogo ng free-tier sa itaas, at libre ito para sa lahat. Walang paywall at walang panahon ng paghihintay. Opt-in ito at GET-only. Walang ipinapadala ang OmniRoute client sa Radar: walang prompt, trapiko, configuration ng provider o telemetry ng paggamit.
+Pinananatiling napapanahon ng Radar ang signed free-tier catalog sa pagitan ng mga release. Libre ang live Radar catalog at ang offers club. Bilang kapalit, hinihiling namin ang isang star sa GitHub. Opt-in ang pag-sync. Kapag naka-on na ito, dina-download ng OmniRoute ang mga signed feed at nakikita ng feed service ang iyong IP address. Isang beses ipinapadala ng OmniRoute ang iyong GitHub token upang i-verify ang iyong star, pagkatapos ay isang pass na may iyong GitHub user ID at login sa bawat pag-sync. Ang pagboto sa isang promotion ay nagpapadala ng random na installation ID. Hindi kailanman nakatatanggap ang Radar ng mga prompt, response, model traffic, credential ng provider o configuration ng provider ([ano ang natatanggap ng Radar](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Ang mga numero sa itaas ay mula sa katalogong kasama sa release na ito. Maaaring magpakita ang Radar ng mas bagong datos sa pagitan ng mga release. May mga bagong libreng alok at promosyon na idinadagdag bawat linggo. Subaybayan ang paglaki ng aktuwal na bilang sa Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Buksan ang pahina ng Radar →](https://radar.omniroute.online/)** · **[Paano gumagana ang Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Ano ang Bago
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Pinakabagong release. [Mga tala ng release](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Mga panuntunan sa badyet.** Magtakda ng mga limitasyon sa gastos bawat tao sa mga grupo ng API key, na may mga shared pool at personal override. Walang magbabago hangga't hindi ka gumagawa ng panuntunan. [Mga Panuntunan sa Badyet](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Mga modelong Claude 5.6.** Available ang Claude Opus 5.6 at Claude Sonnet 5.6 sa Anthropic, Claude Code, Amazon Bedrock at Vertex AI. Nanatiling pareho ang mga default na modelo. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Persistent reasoning.** Mag-opt in sa Persistent mode sa `/v1/responses` para sa mga koneksyon ng Codex app-server at OpenAI API-key, upang mapanatili ng isang request ang reasoning nang hanggang 24 na oras. Gamitin ang streaming sa bersyong ito. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** I-set up at ilunsad ang `omp` mula sa CLI, at pumili ng modelo para sa bawat role nito sa dashboard. [Mga CLI Integration](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Search at OCR.** Gamitin ang DeepSeek Search at Fetch API, o magpadala ng mga dokumento sa OCR.space, LlamaParse, Datalab, Unstructured at Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Speech at mga lokal na modelo.** Nagdaragdag ang text-to-speech ng Azure AI Speech, Vercel AI Gateway at lokal na Ollama. Sumasali ang Jan, KoboldCpp, GPT4All, SGLang at TabbyAPI bilang mga lokal na chat runtime. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Mga operasyon.** Tinutukoy ng isang webhook ang account na nabigong mag-authenticate. Kapag kapos sa resource ang server, tinatanggihan ang mga background request bago ang mga interactive request. [Mga Webhook](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch` para sa mga coding tool, mga limitasyon sa gastos at token bawat API key, opsyonal na pag-sign in gamit ang passkey, isang opt-in na quota page para sa mga may key, mga combo schedule na nakabatay sa oras at isang Radar na hindi na nangangailangan ng supporter key. [Mga release note](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Pinakabagong release. [Mga tala ng release](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Pagruruta ng account.** Markahan ang mga Auto combo account bilang Preferred, Normal, Reserve o Excluded. Paganahin ang failover patungo sa kapatid na account kapag mabagal tumugon ang preferred na account. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Mga bagong combo strategy.** Inuuna ng `expiry-first` ang quota na malapit nang mag-expire. Ginagamit ng `jev` ang System One upang pumili ng target at mga fallback nito. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Mga combo ayon sa endpoint.** Magtakda ng magkakahiwalay na target at strategy para sa chat, search at fetch, embeddings, rerank, mga larawan, video, musika, OCR at audio. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Mga agentic pipeline.** Ibinabalik sa planner ang kontrol kapag paulit-ulit ang mga tool round na hindi nagbabago ang mga resulta o kapag magkakasunod ang mga pagkabigo. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **Mga kontrol sa API key.** Mag-save ng mga reusable policy nang walang mga secret at magtakda ng rolling na limitasyon sa gastos na limang oras bawat key. [Mga Template ng Key](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Pag-sign in sa provider.** Gamitin ang Sign in with ChatGPT para sa pampublikong Responses API o mag-sign in sa Microsoft 365 Copilot gamit ang work o school account. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Mga bagong provider.** Nagdaragdag ang Replicate ng chat, kasabay ng mga bagong connector para sa Cerebrium, Hetzner Inference at Grokified. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Mga preference ng account para sa Auto combo, ang mga estratehiyang `expiry-first` at `jev`, mga combo ayon sa endpoint, mga reusable na patakaran sa API key at pag-sign in gamit ang ChatGPT o Microsoft 365 Copilot. [Mga release note](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Subscription-first na pagruruta, ang `quota-weighted` na strategy, ang orchestra
 
 Modality Bridge, ang opt-in na katalogo ng Radar, delegasyon ng OmniConductor fleet at suporta sa pagkonekta ng desktop app sa isang tumatakbong server. [Mga tala ng release](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Tingnan ang [CHANGELOG.md](CHANGELOG.md) para sa lahat ng pagbabago at ang [ROADMAP.md](ROADMAP.md) para sa mga planong gawain.
+Tingnan ang [CHANGELOG.md](CHANGELOG.md) para sa lahat ng pagbabago at ang [ROADMAP.md](../../../ROADMAP.md) para sa mga planong gawain.
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## Mga Compatible na CLI at Coding Agent
 
@@ -560,14 +592,14 @@ Sinisimulan ng `omniroute run` ang tool gamit ang URL at key ng OmniRoute sa env
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # O pumili ng provider at model nang interactive at isulat ang sariling config ng tool:
-omniroute configure codex   # kasama rin: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Iginagalang ng bawat command ang aktibong remote context (`omniroute connect <host>`). Ipi-print ng `--dry-run` ang eksaktong env at args nang hindi nagpapatakbo ng anuman, at inilalayo ng `--api-key-env NAME` ang key sa shell history mo. Tumatakbo ang Qwen Code at Gemini CLI sa isang pansamantalang home na binubura paglabas. Binabasa ng WhyCodes ang provider nito mula lamang sa `config.toml`, kaya minsan munang patakbuhin ang `setup-whycodes` bago ang `run whycodes`. → [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)
+Ang bawat command ay sumusunod sa aktibong remote context (`omniroute connect <host>`). Ipinapakita ng `--dry-run` ang eksaktong env at args nang hindi nagpapatakbo ng anuman, at pinananatili ng `--api-key-env NAME` ang key na hindi napupunta sa history ng iyong shell. Gumagana ang Qwen Code, Gemini CLI at Oh My Pi sa isang pansamantalang home na binubura kapag lumabas. Kinukuha ng WhyCodes ang provider nito mula lamang sa `config.toml`, kaya patakbuhin ang `setup-whycodes` nang isang beses bago ang `run whycodes`. → [Mga Integrasyon ng CLI](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Kung gusto mong isulat ng OmniRoute ang config ng tool
 
@@ -594,13 +627,13 @@ Hinahayaan ka ng `omniroute configure <tool>` na pumili ng provider at model, pa
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ May gabay para sa bawat tool ang mga entry na ito sa catalog sa dashboard. Itakd
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ Hindi tumatanggap ng custom na base URL ang mga tool na ito. Kumokonekta ang ZCo
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ Ang deyin.ai at Zoo Code ay wala sa katalogo o manifest ng CLI. I-configure ang 
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ Ang deyin.ai at Zoo Code ay wala sa katalogo o manifest ng CLI. I-configure ang 
 
 <a id="ai-providers"></a>
 
-## 412 AI Provider, 50 May Libreng Access
+## 541 AI Provider, 78 May Libreng Access
 
 Magkakaiba ang binibilang ng bawat numero. Walang idinadagdag sa isa pang numero.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Kung ano ang binibilang ng bawat numero. 412 nakarehistrong provider. 130+ na may alok na libre. 50 na may libreng access: 47 na may API key, 2 na walang key, 1 sa pamamagitan ng tool account at 0 sa pamamagitan ng web chat. 296 na catalog row na may libreng access, 262 natatanging libreng modelo, 40 umuulit o walang-key na provider, at 26 pool na may nailathalang quota. ~11.7B libreng token bawat buwan kapag pinagsama ang bawat catalog row, kasama ang mga natapos nang alok; ~111M bawat buwan kapag binilang ang bawat shared quota nang isang beses."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Kung ano ang binibilang ng bawat numero. 541 nakarehistrong provider. 140+ na may alok na libre. 78 na may libreng access: 75 na may API key, 1 na walang key, 2 sa pamamagitan ng tool account at 0 sa pamamagitan ng web chat. 369 na catalog row na may libreng access, 311 natatanging libreng modelo, 40 umuulit o walang-key na provider, at 34 pool na may nailathalang quota. ~11.8B libreng token bawat buwan kapag pinagsama ang bawat catalog row, kasama ang mga natapos nang alok; ~135M bawat buwan kapag binilang ang bawat shared quota nang isang beses."/>
 
 <sub>Chat catalog: mga static na listahan ng modelo mula sa 255 sa mga provider, 3,335 pares ng provider/modelo, 1,614 natatanging raw model ID.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Bawat pangunahing lab — sa pamamagitan ng iisang endpoint
 
@@ -734,9 +769,11 @@ Magkakaiba ang binibilang ng bawat numero. Walang idinadagdag sa isa pang numero
   </tr>
 </table>
 
-<sub>18 sa 412 nakarehistrong provider ang ipinapakita. Tingnan silang lahat sa [Sanggunian ng Provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 sa 541 nakarehistrong provider ang ipinapakita. Tingnan silang lahat sa [Sanggunian ng Provider](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Libre araw-araw o buwan-buwan
 
@@ -744,22 +781,24 @@ Nag-aalok ang mga provider na ito ng umuulit o walang-key na libreng access.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Paulit-ulit<br/>Kilo Auto Free, Tencent Hy3<br/>12 libreng modelo, walang inilathalang limitasyon sa token</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Paulit-ulit<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Humigit-kumulang 200 request/araw</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Paulit-ulit<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Walang inilathalang limitasyon sa token</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Paulit-ulit<br/>ERNIE 4.0 8K<br/>Walang inilathalang limitasyon sa token</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Walang key<br/>24 na modelo, walang key<br/>Ang anonymous na access ay batay sa pinakamainam na pagsisikap</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Araw-araw<br/>9 na modelo<br/>10K Neurons/araw</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Paulit-ulit<br/>Kilo Auto Free, Tencent Hy3<br/>12 libreng modelo, walang inilathalang limitasyon sa token</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Paulit-ulit<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Humigit-kumulang 200 request/araw</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Paulit-ulit<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Walang inilathalang limitasyon sa token</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Paulit-ulit<br/>ERNIE 4.0 8K<br/>Walang inilathalang limitasyon sa token</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Walang key<br/>24 na modelo, walang key<br/>Ang anonymous na access ay batay sa pinakamainam na pagsisikap</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Araw-araw<br/>9 na modelo<br/>10K Neurons/araw</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Paulit-ulit<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Humigit-kumulang 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Araw-araw<br/><code>:free</code> na mga modelo<br/>Ang isang beses na $10 na top-up ay nagtataas ng limitasyon sa 1,000 request/araw</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Paulit-ulit<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>May limitasyon sa rate, walang inilathalang limitasyon sa token</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Araw-araw<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Araw-araw na limitasyon bawat modelo</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Buwanan<br/>Command A family<br/>Humigit-kumulang 800K token/buwan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Buwanan<br/>morph-v3-large, morph-v3-fast<br/>200 request/buwan</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Paulit-ulit<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Humigit-kumulang 40 RPM</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Araw-araw<br/><code>:free</code> na mga modelo<br/>Ang isang beses na $10 na top-up ay nagtataas ng limitasyon sa 1,000 request/araw</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Paulit-ulit<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>May limitasyon sa rate, walang inilathalang limitasyon sa token</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Araw-araw<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Araw-araw na limitasyon bawat modelo</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Buwanan<br/>Command A family<br/>Humigit-kumulang 800K token/buwan</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Buwanan<br/>morph-v3-large, morph-v3-fast<br/>200 request/buwan</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Mga credit para sa pagsubok at pag-sign up
 
@@ -767,16 +806,18 @@ Ang mga pagsubok at credit para sa pag-sign up na ito ay mga alok na isang beses
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Isang beses na $5 credit, valid sa loob ng 30 araw. Kailangan ng card.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Isang beses na $5 credit, valid sa loob ng 30 araw. Kailangan ng card.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Mga credit para sa pag-sign up sa 9 na modelo</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0 na mga modelong inilista ng SiliconFlow<br/>$1 credit, dagdag pa ang mga $0 na modelo pagkatapos ng pag-verify ng pagkakakilanlan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M token sa pag-sign up, walang card</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 panimulang credit</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 credit para sa pagsubok</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M token sa pag-sign up, walang card</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 panimulang credit</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 credit para sa pagsubok</sub></td>
   </tr>
 </table>
 
 Nagbabago ang mga limitasyon at pagiging kwalipikado ng provider; suriin ang provider bago umasa sa isang quota. Buong katalogo → [Sanggunian ng Provider](docs/reference/PROVIDER_REFERENCE.md) · Mga limitasyon, pool at kalkulasyon ng budget → [Mga Libreng Tier](docs/reference/FREE_TIERS.md) · Live na paggamit → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Kung Saan Tumatakbo ang OmniRoute
 
@@ -796,11 +837,12 @@ Nagbabago ang mga limitasyon at pagiging kwalipikado ng provider; suriin ang pro
   <tr><th align="left">Platform</th><th align="left">Pag-install</th><th align="left">Mga tala</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS at Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> o <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> at <code>linux/arm64</code>. Nananatili sa <code>diegosouzapw/omniroute</code> ang mga naunang image at ang <code>next</code> channel</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> o Quadlet</td><td align="left">Mga handang unit sa <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API lamang, naka-off ang dashboard. Pinatibay na Compose bundle sa <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> o Quadlet</td><td align="left">Mga handang unit sa <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API lamang, naka-off ang dashboard. Pinatibay na Compose bundle sa <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Desktop app (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Mag-download mula sa Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel at Apple Silicon), Linux <code>.AppImage</code> at <code>.deb</code> (x64 at arm64)</td></tr>
   <tr><td align="left" nowrap><b>System tray mula sa CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows at graphical Linux. Binubuksan ng tray menu ang dashboard at mga log, ipinapagana o hindi pinapagana ang auto-start, at pinahihinto ang server</td></tr>
   <tr><td align="left" nowrap><b>Menu bar ng macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">App ng komunidad. Sinusubaybayan at awtomatikong ina-update ang server. Apple Silicon, macOS 13+. <a href="#omniroutetray">Mga detalye sa ibaba</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux tray (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">I-install mula sa repository nito</a></td><td align="left">Community app. Widget para sa KDE Plasma 6, kasama ang Qt tray para sa GNOME, XFCE at mga tiling window manager. Sinusubaybayan nito ang server at ipinapakita ang mga quota at log. Sinubukan ng may-akda nito sa KDE Plasma 6</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Hindi kailangan ng root. Kailangan ang Node 22.x o 24.x+ at mga build tool para sa mga native module. Huwag paganahin ang battery optimization para patuloy itong tumakbo</td></tr>
   <tr><td align="left" nowrap><b>Mula sa source</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Baguhin ito at mag-ambag</td></tr>
 </table>
@@ -819,13 +861,16 @@ Nagbabago ang mga limitasyon at pagiging kwalipikado ng provider; suriin ang pro
 
 ### Snapshot ng pamamahagi
 
-Nakolekta noong 2026-12-04.
+Nakolekta noong 2026-12-23.
 
 | Sukatan                                             |     Bilang | Saklaw                                                                                                        |
 | --------------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------- |
-| Mga pag-download sa npm, nakaraang 30 araw          |   312,000+ | `omniroute`, ang 30 araw bago ang petsa ng pangongolekta                                                      |
-| Mga Docker pull, parehong image                     | 2,284,000+ | `diegosouzapw/omniroute` at `cheaperinference/omniroute`, mula Pebrero 2026                                   |
-| Lahat ng pag-download ng asset ng release sa GitHub |   668,000+ | Mga installer kasama ang mga manifest ng update, source archive, SBOM at opsyonal na pack                     |
+| Mga pag-download sa npm, nakaraang 30 araw          |   249,000+ | `omniroute`, ang 30 araw bago ang petsa ng pangongolekta                                                      |
+| Mga Docker pull, parehong image                     | 2,688,000+ | `diegosouzapw/omniroute` at `cheaperinference/omniroute`, mula Pebrero 2026                                   |
+| Lahat ng pag-download ng asset ng release sa GitHub |   775,000+ | Mga installer kasama ang mga manifest ng update, source archive, SBOM at opsyonal na pack                     |
+| Mga miyembro sa Discord                             |      2,572 | Mga miyembro ng Discord server ng proyekto                                                                    |
+| Mga miyembro sa Telegram                            |      2,410 | Mga miyembro ng Telegram group ng proyekto                                                                    |
+| Mga follower sa WhatsApp                            |        379 | Mga follower ng WhatsApp channel ng proyekto                                                                  |
 | Mga pag-download sa npm mula sa unang pag-publish   | 1,450,000+ | `omniroute`, 14 Pebrero – 15 Nobyembre 2026                                                                   |
 | Mga Docker pull, makasaysayang image                |  2,167,893 | `diegosouzapw/omniroute`, Pebrero – 29 Nobyembre 2026                                                         |
 | Mga Docker pull, image ng organisasyon              |      7,906 | `cheaperinference/omniroute`, ang opisyal na image, 16 – 29 Nobyembre 2026                                    |
@@ -834,13 +879,15 @@ Nakolekta noong 2026-12-04.
 | OmniCopilot, Open VSX                               |    23,800+ | `downloadCount` ng Open VSX, noong 2 Disyembre 2026                                                           |
 | Mga pag-download ng OmniRouteTray DMG               |     1,600+ | Lahat ng release ng `zoispag/omniroute-tray`, noong 16 Nobyembre 2026                                         |
 
-<sub>Araw-araw na ina-update ng collector ang unang tatlong row, at ang bawat natitirang row ay isang manu-manong survey na may petsa sa cell nitong Saklaw. Ang mga pag-download, pag-install at pull ay hindi kumakatawan sa mga natatanging user, at may sarili nitong saklaw ang bawat row, kaya hindi pinagdaragdag ang mga row. Mga pinagmulan: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Live na nag-a-update ang mga badge sa itaas.</sub>
+<sub>Araw-araw ina-update ng collector ang unang anim na row, at ang bawat natitirang row ay isang manu-manong survey na may petsa sa cell na Scope nito. Hindi kumakatawan sa mga natatanging user ang downloads, installs at pulls, at binibilang ang mga miyembro at follower ayon sa bawat channel. May sarili nitong scope ang bawat row, kaya hindi pinagsasama-sama ang mga row. Mga source: npm downloads API, Docker Hub API, GitHub Releases API, bilang ng mga miyembro mula sa Discord, Telegram at WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. Live na ina-update ang mga badge sa itaas.</sub>
 
-<sub>Mga gabay: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray sa menu bar](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Mga gabay: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](../../guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tray sa menu bar](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### OmniCopilot: OmniRoute sa native na Copilot Chat ng VS Code
 
@@ -854,7 +901,7 @@ I-install ang **OmniCopilot**, simulan ang iyong OmniRoute server (naka-default 
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ pag-download</td></tr>
 </table>
 
-<sub>Kasalukuyang release sa parehong tindahan: <b>1.5.3</b> (na-publish noong 29 Nobyembre 2026). Magkaibang sukatan ang mga pag-install sa Marketplace at mga pag-download sa Open VSX, at hindi pinagdaragdag ang mga ito. Kailangang magpatupad ng VS Code chat-provider API ang isang fork upang lumitaw ang mga model.</sub>
+<sub>Kasalukuyang release sa parehong store: <b>1.5.5</b> (na-publish noong 13 Disyembre 2026). Magkaibang metric ang Marketplace installs at Open VSX downloads at hindi pinagsasama-sama. Dapat ipatupad ng isang fork ang chat-provider API ng VS Code upang lumitaw ang mga modelo.</sub>
 
 <table>
   <tr><th align="left">Kakayahan</th><th align="left">Makukuha mo</th></tr>
@@ -877,6 +924,8 @@ I-install ang **OmniCopilot**, simulan ang iyong OmniRoute server (naka-default 
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute sa menu bar ng macOS
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Pribado at Local-First
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Pribado at local-first — tumatakbo sa iyong makina ang gateway at control plane ng OmniRoute. Ipinapadala ang mga prompt sa upstream provider na pinili para sa bawat request; walang idinadagdag na naka-host na prompt-processing hop ang OmniRoute at naka-disable bilang default ang telemetry. Ine-encrypt ang mga credential habang nakaimbak gamit ang AES-256-GCM; kabilang sa mga control ang pag-scope ng API key, pag-filter ng IP, mga limitasyon sa rate, mga panangga laban sa prompt injection, pag-aalis ng upstream header, opt-in na redaction ng PII, mga nilinis na error at isang lokal na SQLite audit trail. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-host nang sarili."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Pribado at local-first — Gumagana sa iyong machine ang gateway at control plane ng OmniRoute. Ipinapadala ang mga prompt sa upstream provider na pinili para sa bawat request; walang idinadagdag na hosted prompt-processing hop ang OmniRoute at naka-disable bilang default ang telemetry; read-only ang mga default na update at catalog check. Ine-encrypt ang credentials habang nakaimbak gamit ang AES-256-GCM kapag nakatakda ang STORAGE_ENCRYPTION_KEY (awtomatikong ginagawa ito ng CLI, mga start script, Docker image at desktop app sa unang pag-run); kung wala ang key, plaintext na iniimbak ang mga ito; kabilang sa mga control ang API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, mga na-sanitize na error at isang lokal na SQLite audit trail. Lisensyado ang OmniRoute sa ilalim ng MIT at maaaring i-self-host."/>
 
 <sub>📖 [Awtorisasyon](docs/architecture/AUTHZ_GUIDE.md) · [Mga Guardrail](docs/security/GUARDRAILS.md) · [Pagsunod](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## Kumpletong CLI, MCP at A2A
 
-> May kasamang command-line client ang OmniRoute na may **91 top-level command at command group** (754 na command kapag isinama ang mga subcommand), isang **MCP server na may 110 tool at 33 scope**, at isang **A2A agent na may 6 na skill**. Maaaring gamitin ng mga script, terminal at AI agent ang parehong gateway.
+> May kasamang command-line client ang OmniRoute na may **91 top-level command at command group** (754 na command kapag isinama ang mga subcommand), isang **MCP server na may 129 tool at 34 scope**, at isang **A2A agent na may 6 na skill**. Maaaring gamitin ng mga script, terminal at AI agent ang parehong gateway.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### Tunay na CLI, hindi `start` lang
 
@@ -927,6 +982,8 @@ omniroute doctor          # suriin ang config, database, port, Node runtime at n
 ```
 
 Ginagawang magagamit ang parehong mga command mula sa mga script at CI ng global na `--output table|json|jsonl|csv` flag.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Remote mode: ang CLI sa iyong laptop, ang OmniRoute sa isang server
 
@@ -951,9 +1008,11 @@ Ang isang host na walang scheme ay tatanggap ng `http://` at port 20128; magpasa
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animated na terminal demo ng OmniRoute CLI na nagpapatakbo ng omniroute providers list, omniroute combo list at omniroute health na may sample data, sa ibabaw ng ticker ng 91 top-level command at group: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate at marami pa."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Animated na terminal demo ng OmniRoute CLI na nagpapatakbo ng omniroute providers list, omniroute combo list at omniroute health na may sample data, sa ibabaw ng ticker ng 91 top-level command at group: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate at marami pa."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Mag-connect ng agent
 
@@ -962,7 +1021,7 @@ Maaaring gamitin ng isang agent, o ng sarili mong code, ang routing, mga provide
 | Interface              | Endpoint o command         | Gamit nito                                                                       |
 | ---------------------- | -------------------------- | -------------------------------------------------------------------------------- |
 | MCP sa stdio           | `omniroute --mcp`          | Claude Desktop, Cursor at iba pang lokal na MCP client                           |
-| MCP sa Streamable HTTP | `/api/mcp/stream`          | Mga remote MCP client: 110 tool, 33 scope, bawat call ay isinusulat sa audit log |
+| MCP sa Streamable HTTP | `/api/mcp/stream`          | Mga remote MCP client: 129 tool, 34 scope, bawat call ay isinusulat sa audit log |
 | MCP sa SSE             | `/api/mcp/sse`             | Mga client na gumagamit pa rin ng SSE transport                                  |
 | A2A discovery          | `/.well-known/agent.json`  | Agent Card: ipinapaalam sa ibang agent kung ano ang kayang gawin ng OmniRoute    |
 | A2A execution          | `POST /a2a`                | Mga JSON-RPC 2.0 task, synchronous o naka-stream sa SSE, sa 6 na skill           |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Makatipid ng 15–95% na Token — Awtomatiko
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Paano ito gumagana — pipeline, arkitektura at matematika ng pagtitipid
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: isang ilustratibong 10,000-token na kahilingan ng kliyente ang dumadaan sa 13 composable engine — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra at OmniGlyph — at maaaring makarating sa provider na humigit-kumulang 1,080 token sa nakadokumentong stacked example. Pinoprotektahan ang structured content ng preservation guard at mga fidelity gate sa bawat hakbang; maaaring baguhin ng tahasang lossy o experimental mode ang eligible na content."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: isang ilustratibong 10,000-token na kahilingan ng kliyente ang dumadaan sa 13 composable engine — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra at OmniGlyph — at maaaring makarating sa provider na humigit-kumulang 1,080 token sa nakadokumentong stacked example. Pinoprotektahan ang structured content ng preservation guard at mga fidelity gate sa bawat hakbang; maaaring baguhin ng tahasang lossy o experimental mode ang eligible na content."/>
 
 Ang default na stacked combo ay nagpapatakbo ng `RTK → Caveman`. Kapag parehong kumilos sa iisang tool/context payload, nag-iipon ang pagtitipid:
 
@@ -1059,6 +1122,8 @@ Ang mga code block, URL at structured data ay **palaging pinananatiling** byte-p
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Higit pa sa mga engine — mga istilo ng output, adaptive dial at kontrol sa bawat request
 
 Ihubog ang sagot, i-target ang context window ng modelo, o pumili ng compression plan para sa bawat request.
@@ -1105,9 +1170,9 @@ Inihahambing ng opt-in eval harness (`npm run eval:compression`) ang fidelity ng
 
 # Mabilis na Pagsisimula
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="Mabilis na pagsisimula ng OmniRoute sa anim na hakbang. Suriin gamit ang node --version kung Node.js 22.22.2 o mas bago sa 22.x, o 24.x, 25.x o 26.x. Patakbuhin ang npm install -g omniroute, pagkatapos ay omniroute. Buksan ang dashboard sa http://localhost:20128, magtakda ng password at magkonekta ng provider. Sa API Keys, lumikha ng OmniRoute key at i-save ito kapag ipinakita. Magpadala ng POST sa /v1/chat/completions na may model na auto. Inililista ng GET /v1/models kung ano ang maaaring maabot ng iyong key. Patakbuhin ang omniroute configure codex o omniroute run claude --model auto upang ikonekta ang iyong coding tool.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="Mabilis na pagsisimula ng OmniRoute sa anim na hakbang. Suriin gamit ang node --version kung Node.js 22.22.2 o mas bago sa 22.x, o 24.x, 25.x o 26.x. Patakbuhin ang npm install -g omniroute, pagkatapos ay omniroute. Buksan ang dashboard sa http://localhost:20128, magtakda ng password at magkonekta ng provider. Sa API Keys, lumikha ng OmniRoute key at i-save ito kapag ipinakita. Magpadala ng POST sa /v1/chat/completions na may model na auto. Inililista ng GET /v1/models kung ano ang maaaring maabot ng iyong key. Patakbuhin ang omniroute configure codex o omniroute run claude --model auto upang ikonekta ang iyong coding tool.">
 
-<sub>Saklaw ng Node.js mula sa <code>engines.node</code> sa <a href="package.json">package.json</a>. Kung walang password ang dashboard, hindi ka makakapagdagdag ng mga provider habang nagse-setup. Manu-manong pagse-setup ng tool: <a href="docs/guides/CLI-INTEGRATIONS.md">Mga CLI Integration</a>.</sub>
+<sub>Saklaw ng Node.js mula sa <code>engines.node</code> sa <a href="../../../package.json">package.json</a>. Kung walang password ang dashboard, hindi ka makakapagdagdag ng mga provider habang nagse-setup. Manu-manong pagse-setup ng tool: <a href="docs/guides/CLI-INTEGRATIONS.md">Mga CLI Integration</a>.</sub>
 
 **Unang request**
 
@@ -1185,6 +1250,8 @@ Gamitin lamang ang mga ito para sa mga client na hindi makapaglakip ng `Authoriz
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Higit pang paraan ng pag-install — Docker, source, pnpm, Arch
 
@@ -1278,9 +1345,9 @@ podman compose --profile base up -d --build
 ```
 
 Sa macOS o Windows, gumagamit ang Podman ng remote Podman Machine: laktawan ang `podman unshare` at
-sundin ang [gabay sa direktoryo ng data na partikular sa topology](contrib/podman/README.md#data-directory-permissions-by-topology).
+sundin ang [gabay sa direktoryo ng data na partikular sa topology](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Gabay sa Podman](contrib/podman/README.md) — Mga Compose build, Podman Machine, at
+📖 [Gabay sa Podman](../../../contrib/podman/README.md) — Mga Compose build, Podman Machine, at
 Linux/systemd Quadlet setup.
 
 **Lokal na development**
@@ -1295,7 +1362,11 @@ parehong proseso sa iisang port, kaya wala pang hiwalay na CLI-only package sa n
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # Ang OmniRoute sa Aktuwal na Paggamit
+
+<a id="video-guides"></a>
 
 ## Mga Gabay sa Video
 
@@ -1357,12 +1428,12 @@ Ang mga pamagat at caption ng tagalikha ay sa kanila. May ilan na nangangako ng 
 
 | <img width="2000" height="0" alt=""> Platform | Mga video | Mga kilalang view |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,221 |        15,629,909 |
-| Instagram                                     |       613 |        17,481,636 |
-| TikTok                                        |       687 |        11,554,438 |
-| **Kabuuan**                                   | **3,521** |    **44,665,983** |
+| YouTube                                       |     2,528 |        17,527,377 |
+| Instagram                                     |       675 |        18,210,203 |
+| TikTok                                        |       825 |        13,668,846 |
+| **Kabuuan**                                   | **4,028** |    **49,406,426** |
 
-Snapshot noong 2026-12-04: **3,521 natatanging video** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 kilalang view**, **2,129 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
+Snapshot noong 2026-12-23: **4,028 natatanging video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 kilalang view**, **2,481 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
 
 ### Kung gumawa ka ng video
 
@@ -1373,6 +1444,8 @@ Snapshot noong 2026-12-04: **3,521 natatanging video** (YouTube 2,221 · TikTok 
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Komunidad at Tulong
 
@@ -1402,17 +1475,17 @@ Snapshot noong 2026-12-04: **3,521 natatanging video** (YouTube 2,221 · TikTok 
 
 ## Tech Stack
 
-Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`package.json`](package.json) sa `release/v3.8.55`.
+Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`package.json`](../../../package.json) sa `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Layer</th><th align="left">Teknolohiya</th></tr>
-  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mula 22.22.2, at 24.x hanggang 26.x). Naka-pin ang Bun 1.4.2 para lamang magpatakbo ng ilang build script at isang best-effort na compatibility path; hindi ito suportadong runtime</td></tr>
+  <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mula 22.22.2, at 24.x hanggang 26.x). Naka-pin ang Bun 1.4.5 para lamang magpatakbo ng ilang build script at isang best-effort na compatibility path; hindi ito suportadong runtime</td></tr>
   <tr><td nowrap><b>Wika</b></td><td>TypeScript 6 para sa app at streaming engine (<code>src/</code> at <code>open-sse/</code>); ang <code>omniroute</code> CLI sa <code>bin/</code> ay ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, kasama ang vendored na Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may fallback chain ng driver — 178 module sa <code>src/lib/db/</code>, 281 migration</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may driver fallback chain — 178 module sa <code>src/lib/db/</code>, 281 migration</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>Full-text search na SQLite FTS5 + int8-quantized vector embedding na may typed decay; opsyonal ang Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mga kontrata ng API at validation ng input/output ng MCP tool</td></tr>
-  <tr><td nowrap><b>Protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tool) + A2A v0.3 (JSON-RPC 2.0 + SSE) na may compatibility ng A2A v1.0 client</td></tr>
+  <tr><td nowrap><b>Protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 tool) + A2A v0.3 (JSON-RPC 2.0 + SSE) na may compatibility ng A2A v1.0 client</td></tr>
   <tr><td nowrap><b>Streaming</b></td><td>Server-Sent Events (SSE) + WebSocket bridge (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Compression</b></td><td>15 built-in na engine, kabilang ang RTK, Caveman, LLMLingua-2 (ONNX, TinyBERT bilang default), headroom at OmniGlyph</td></tr>
   <tr><td nowrap><b>Auth &amp; seguridad</b></td><td>OAuth 2.0 (PKCE) + JWT + API key + MCP scoped auth · opsyonal na Entra ID, OIDC at TOTP sign-in · AES-256-GCM habang nakaimbak · DOMPurify</td></tr>
@@ -1427,13 +1500,15 @@ Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`pack
 
 <br/>
 
+<a id="documentation"></a>
+
 ## Dokumentasyon
 
-Ang bawat Markdown file sa [`docs/`](docs/) maliban sa mga salin ay nakalista sa ibaba, kasama ang mga dokumentong nasa ibang bahagi ng repository (gabay sa pag-aambag, changelog, mga README ng package, at OpenAPI file). Ang searchable index ay [`docs/README.md`](docs/README.md). Ang mga salin sa 66 na wika ay nasa [`docs/i18n/`](docs/i18n/README.md).
+Ang bawat Markdown file sa [`docs/`](docs/) maliban sa mga salin ay nakalista sa ibaba, kasama ang mga dokumentong nasa ibang bahagi ng repository (gabay sa pag-aambag, changelog, mga README ng package, at OpenAPI file). Ang searchable index ay [`docs/README.md`](../../README.md). Ang mga salin sa 66 na wika ay nasa [`docs/i18n/`](../README.md).
 
 | Kung ikaw ay…                                                 | <img width="2000" height="0" alt=""> Basahin muna                 | Pagkatapos ay tingnan             |
 | ------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
-| bago sa OmniRoute                                             | [Index ng dokumentasyon](docs/README.md)                          | [13 dokumento](#docs-start)       |
+| bago sa OmniRoute                                             | [Index ng dokumentasyon](../../README.md)                         | [13 dokumento](#docs-start)       |
 | nagde-deploy o nagpapatakbo ng server                         | [Gabay sa Docker](docs/guides/DOCKER_GUIDE.md)                    | [24 na dokumento](#docs-deploy)   |
 | gustong kontrolin kung paano niruruta ang mga request         | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                   | [20 dokumento](#docs-routing)     |
 | gustong subaybayan ang gastos at quota                        | [Pagsubaybay sa Gastos at Spending](docs/guides/COST_TRACKING.md) | [10 dokumento](#docs-usage)       |
@@ -1446,9 +1521,11 @@ Ang bawat Markdown file sa [`docs/`](docs/) maliban sa mga salin ay nakalista sa
 | nagsusuri ng seguridad                                        | [Patakaran sa Seguridad](SECURITY.md)                             | [17 dokumento](#docs-security)    |
 | gustong maunawaan ang code                                    | [Arkitektura](docs/architecture/ARCHITECTURE.md)                  | [10 dokumento](#docs-internals)   |
 | gustong mag-ambag                                             | [Pag-aambag](CONTRIBUTING.md)                                     | [25 dokumento](#docs-project)     |
-| naghahanap ng mga tala tungkol sa asset                       | [Mga icon ng flag](docs/assets/flags/README.md)                   | [1 dokumento](#docs-records)      |
+| naghahanap ng mga tala tungkol sa asset                       | [Mga icon ng flag](../../assets/flags/README.md)                  | [1 dokumento](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Kung bago ka sa OmniRoute
 
@@ -1456,13 +1533,13 @@ Mag-install, kumonekta ng unang provider, at alamin ang dashboard. Paksa: **Pags
 
 | Dokumento                                                              | <img width="2000" height="0" alt=""> Mga sinasagot nito                                                | File                                       |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Index ng dokumentasyon](docs/README.md)                               | Navigable index ng buong set ng dokumentasyon, na nakagrupo ayon sa layunin                            | `docs/README.md`                           |
+| [Index ng dokumentasyon](../../README.md)                              | Navigable index ng buong set ng dokumentasyon, na nakagrupo ayon sa layunin                            | `docs/README.md`                           |
 | [Gabay sa mabilis na pagsisimula](docs/getting-started/QUICK-START.md) | Mag-install, kumonekta ng kwalipikadong provider, at ituro ang iyong IDE sa OmniRoute                  | `docs/getting-started/QUICK-START.md`      |
 | [Gabay sa mga Provider](docs/getting-started/PROVIDERS-GUIDE.md)       | Ano ang provider at kung paano ikonekta ang mga AI model sa OmniRoute                                  | `docs/getting-started/PROVIDERS-GUIDE.md`  |
 | [Gabay sa mga Libreng Tier](docs/getting-started/FREE-TIERS-GUIDE.md)  | Paano gumagana ang libreng access ng provider at kung paano ito responsableng pagsamahin               | `docs/getting-started/FREE-TIERS-GUIDE.md` |
 | [Gabay sa Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)        | Panimulang pagpapakilala sa pagpapahintulot sa OmniRoute na pumili ng model para sa bawat request      | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
 | [Mga Web Cookie Provider](docs/getting-started/WEB-COOKIE-GUIDE.md)    | Gumamit ng AI service sa pamamagitan ng iyong kasalukuyang browser session sa halip na API key         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Gabay sa Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)          | Self-hosted na deployment sa loob ng limang minuto gamit ang Docker Compose                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Gabay sa Self-Host](../../getting-started/SELF_HOST_GUIDE.md)         | Self-hosted na deployment sa loob ng limang minuto gamit ang Docker Compose                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
 | [Gabay ng User](docs/guides/USER_GUIDE.md)                             | Mga provider, combo, integrasyon ng CLI, at deployment                                                 | `docs/guides/USER_GUIDE.md`                |
 | [Gabay sa Setup](docs/guides/SETUP_GUIDE.md)                           | Lahat ng paraan ng pag-install, configuration ng CLI tool, setup ng MCP/A2A, at pagsasaayos ng timeout | `docs/guides/SETUP_GUIDE.md`               |
 | [Gallery ng mga Feature](docs/guides/FEATURES.md)                      | Visual na paglilibot sa bawat seksyon ng dashboard                                                     | `docs/guides/FEATURES.md`                  |
@@ -1472,6 +1549,8 @@ Mag-install, kumonekta ng unang provider, at alamin ang dashboard. Paksa: **Pags
 
 <a id="docs-deploy"></a>
 
+<a id="if-you-are-deploying-or-operating-a-server"></a>
+
 ### Kung nagde-deploy o nagpapatakbo ka ng server
 
 Patakbuhin ang OmniRoute sa laptop, VPS, container platform o telepono, at i-configure ito. Paksa: **Pag-install, pag-deploy at pag-configure**.
@@ -1479,20 +1558,20 @@ Patakbuhin ang OmniRoute sa laptop, VPS, container platform o telepono, at i-con
 | <img width="2000" height="0" alt=""> Dokumento                           | Sinasagot nito                                                                                                                 | File                                      |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | [Gabay sa Docker](docs/guides/DOCKER_GUIDE.md)                           | Pagpapatakbo ng Docker, mga profile ng Compose, Caddy HTTPS, mga tunnel at mga tag ng image                                    | `docs/guides/DOCKER_GUIDE.md`             |
-| [Gabay sa Podman](contrib/podman/README.md)                              | Podman compose at integrasyon ng Quadlet sa systemd, mga tala tungkol sa SELinux                                               | `contrib/podman/README.md`                |
-| [Headless Linux VPS bundle](contrib/vps/README.md)                       | Patakbuhin ang inilabas na server image sa Linux VPS nang walang desktop                                                       | `contrib/vps/README.md`                   |
-| [Mga helper para sa Windows](contrib/windows/README.md)                  | Mga script na pinapatakbo sa pamamagitan ng pag-double-click upang patakbuhin ang OmniRoute mula sa source checkout ng Windows | `contrib/windows/README.md`               |
+| [Gabay sa Podman](../../../contrib/podman/README.md)                     | Podman compose at integrasyon ng Quadlet sa systemd, mga tala tungkol sa SELinux                                               | `contrib/podman/README.md`                |
+| [Headless Linux VPS bundle](../../../contrib/vps/README.md)              | Patakbuhin ang inilabas na server image sa Linux VPS nang walang desktop                                                       | `contrib/vps/README.md`                   |
+| [Mga helper para sa Windows](../../../contrib/windows/README.md)         | Mga script na pinapatakbo sa pamamagitan ng pag-double-click upang patakbuhin ang OmniRoute mula sa source checkout ng Windows | `contrib/windows/README.md`               |
 | [Pag-deploy sa VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                      | Pag-deploy ng VM + nginx + Cloudflare, mula simula hanggang wakas                                                              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
 | [Pag-deploy sa Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)              | Mag-deploy sa Fly.io gamit ang persistent storage                                                                              | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Pag-deploy sa Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)      | Mga overlay ng Kustomize para sa k3s at k8s, pati isang Helm chart                                                             | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless Mode](docs/guides/HEADLESS.md)                                 | Patakbuhin lamang ang proxy na `/v1/*` nang walang dashboard                                                                   | `docs/guides/HEADLESS.md`                 |
+| [Pag-deploy sa Kubernetes](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | Mga overlay ng Kustomize para sa k3s at k8s, pati isang Helm chart                                                             | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Headless Mode](../../guides/HEADLESS.md)                                | Patakbuhin lamang ang proxy na `/v1/*` nang walang dashboard                                                                   | `docs/guides/HEADLESS.md`                 |
 | [Gabay sa Electron Desktop](docs/guides/ELECTRON_GUIDE.md)               | Desktop app para sa Windows, macOS at Linux                                                                                    | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Source ng Electron app](electron/README.md)                             | Kung paano binubuo at pini-package ang desktop wrapper                                                                         | `electron/README.md`                      |
+| [Source ng Electron app](../../../electron/README.md)                    | Kung paano binubuo at pini-package ang desktop wrapper                                                                         | `electron/README.md`                      |
 | [Gabay sa Termux](docs/guides/TERMUX_GUIDE.md)                           | Patakbuhin ang OmniRoute bilang headless server sa Android                                                                     | `docs/guides/TERMUX_GUIDE.md`             |
 | [Gabay sa PWA](docs/guides/PWA_GUIDE.md)                                 | I-install ang dashboard bilang Progressive Web App                                                                             | `docs/guides/PWA_GUIDE.md`                |
-| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)              | OmniRoute sa Docker na may Ollama na tumatakbo sa host                                                                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                | Gamitin ang Docker Model Runner bilang lokal na provider                                                                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Container para sa browser login](docker/vnc-browser/README.md)          | Nakahiwalay na browser para sa mga provider na nangangailangan ng interactive na web login                                     | `docker/vnc-browser/README.md`            |
+| [Local Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)             | OmniRoute sa Docker na may Ollama na tumatakbo sa host                                                                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)               | Gamitin ang Docker Model Runner bilang lokal na provider                                                                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Container para sa browser login](../../../docker/vnc-browser/README.md) | Nakahiwalay na browser para sa mga provider na nangangailangan ng interactive na web login                                     | `docker/vnc-browser/README.md`            |
 | [Remote Mode](docs/guides/REMOTE-MODE.md)                                | Kontrolin ang remote na OmniRoute mula sa CLI ng iyong laptop gamit ang mga token na may saklaw                                | `docs/guides/REMOTE-MODE.md`              |
 | [Gabay sa mga Tunnel](docs/ops/TUNNELS_GUIDE.md)                         | Gawing pampubliko ang lokal na server sa pamamagitan ng mga tunnel                                                             | `docs/ops/TUNNELS_GUIDE.md`               |
 | [Production Configuration ng Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Opsyonal na Redis para sa mga cache, affinity at mga setup na may maraming instance                                            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
@@ -1505,34 +1584,38 @@ Patakbuhin ang OmniRoute sa laptop, VPS, container platform o telepono, at i-con
 
 <a id="docs-routing"></a>
 
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
+
 ### Kung nais mong kontrolin kung paano niruruta ang mga request
 
 Mga combo, strategy, fallback at ang tatlong mekanismo ng resilience. Paksa: **Routing, mga combo at resilience**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                 | Ano ang sinasagot nito                                                                                  | File                                            |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | Mga salik sa pagmamarka, estratehiya, mode pack at awtomatikong pag-aayos                               | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | Unahin ang mga koneksiyong kasama sa plan bago ang mga bayad na koneksiyon                              | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | Tanggihan ang anumang target na hindi mapatutunayang libre                                              | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | Hatiin ang quota na nakabatay sa oras ng isang shared account sa mga key                                | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | I-route ang bawat proyekto sa sarili nitong pangunahing account na may fallback                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | Piliin kung aling mga modelo ang inaanunsiyo ng `/v1/models`                                            | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | Signal ng kalidad mula sa ELO na ambag ng komunidad na ginagamit ng routing                             | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | Mga panuntunang nagro-route batay sa mga pangangailangan sa reasoning                                   | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | I-replay ang content ng reasoning sa mga provider na nangangailangan nito sa mga kasunod na turn        | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | Mga deterministic na estratehiya para sa self-hosted entry                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | I-route ang `/v1/chat/completions` sa sarili mong mga server na compatible sa OpenAI                    | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | Paano pinananatili ang mga turn ng assistant na walang nakikitang text                                  | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | Magpadala ng isang task sa ilang provider nang sabay-sabay                                              | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | Baguhin ang mga parameter ng thinking at reasoning ng client habang ipinapadala sa mga provider         | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | Circuit breaker, cooldown ng koneksiyon at lockout ng modelo                                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | Mga event ng routing, feedback sa kalidad at explainability                                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | Ang dalawang sistema ng lane, kung ano ang nagga-gate sa bawat isa at kung saan nagrereport ang mga ito | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | Pagkakasunod-sunod ng paglalapat ng mga panuntunan sa allocation, health, quota at latency              | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | Paano kino-classify ang mga failure bago magpasya sa retry                                              | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | Allocation kumpara sa quota ng provider                                                                 | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Dokumento                                  | Ano ang sinasagot nito                                                                                  | File                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                 | Mga salik sa pagmamarka, estratehiya, mode pack at awtomatikong pag-aayos                               | `docs/routing/AUTO-COMBO.md`                    |
+| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)               | Unahin ang mga koneksiyong kasama sa plan bago ang mga bayad na koneksiyon                              | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | Tanggihan ang anumang target na hindi mapatutunayang libre                                              | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                             | Hatiin ang quota na nakabatay sa oras ng isang shared account sa mga key                                | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-key connection preference](../../routing/API_KEY_CONNECTION_PREFERENCE.md) | I-route ang bawat proyekto sa sarili nitong pangunahing account na may fallback                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)           | Piliin kung aling mga modelo ang inaanunsiyo ng `/v1/models`                                            | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model Intelligence](../../routing/MODEL_INTELLIGENCE.md)                       | Signal ng kalidad mula sa ELO na ambag ng komunidad na ginagamit ng routing                             | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                          | Mga panuntunang nagro-route batay sa mga pangangailangan sa reasoning                                   | `docs/routing/REASONING_ROUTING.md`             |
+| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                            | I-replay ang content ng reasoning sa mga provider na nangangailangan nito sa mga kasunod na turn        | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministic routing](../../routing/DETERMINISTIC_ROUTING.md)                 | Mga deterministic na estratehiya para sa self-hosted entry                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Self-hosted OpenAI entry](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)           | I-route ang `/v1/chat/completions` sa sarili mong mga server na compatible sa OpenAI                    | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Valid empty turns](../../routing/EMPTY_TURNS.md)                               | Paano pinananatili ang mga turn ng assistant na walang nakikitang text                                  | `docs/routing/EMPTY_TURNS.md`                   |
+| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                         | Magpadala ng isang task sa ilang provider nang sabay-sabay                                              | `docs/guides/CHAOS-MODE.md`                     |
+| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                               | Baguhin ang mga parameter ng thinking at reasoning ng client habang ipinapadala sa mga provider         | `docs/guides/THINKING_BUDGET.md`                |
+| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                       | Circuit breaker, cooldown ng koneksiyon at lockout ng modelo                                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                       | Mga event ng routing, feedback sa kalidad at explainability                                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Admission lanes](docs/architecture/admission-lanes.md)                         | Ang dalawang sistema ng lane, kung ano ang nagga-gate sa bawat isa at kung saan nagrereport ang mga ito | `docs/architecture/admission-lanes.md`          |
+| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                              | Pagkakasunod-sunod ng paglalapat ng mga panuntunan sa allocation, health, quota at latency              | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | Paano kino-classify ang mga failure bago magpasya sa retry                                              | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | Allocation kumpara sa quota ng provider                                                                 | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
+
+<a id="if-you-want-to-track-spend-and-quota"></a>
 
 ### Kung gusto mong subaybayan ang gastos at quota
 
@@ -1542,58 +1625,62 @@ Pagtatantiya ng gastos, pagsubaybay sa quota, mga budget ng team at data ng free
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [Pagsubaybay sa Gastos at Paggastos](docs/guides/COST_TRACKING.md)                     | Paano tinatantiya, itinatala, at iniuulat ang gastos ng kahilingan                                      | `docs/guides/COST_TRACKING.md`             |
 | [Paggamit, Quota at Paggastos](docs/guides/USAGE_QUOTA_GUIDE.md)                       | Analytics ng paggamit, mga quota card, at mga limitasyon bawat key                                      | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Mga Cost Center ng Team](docs/guides/TEAM_COST_CENTERS.md)                            | Pagpapangkat ng mga key sa ilalim ng isang may-ari ng pagsingil na may magkakaparehong budget           | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Mga Template ng Key](docs/guides/KEY-TEMPLATES.md)                                    | Mga magagamit muli at walang lihim na snapshot ng mga setting ng API key                                | `docs/guides/KEY-TEMPLATES.md`             |
-| [Pag-uulat ng naka-cache na input](docs/ops/CACHED_INPUT_REPORTING.md)                 | Paano ipinapakita sa analytics ang mga token na nabasa mula sa cache                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Mga Cost Center ng Team](../../guides/TEAM_COST_CENTERS.md)                           | Pagpapangkat ng mga key sa ilalim ng isang may-ari ng pagsingil na may magkakaparehong budget           | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Mga Template ng Key](../../guides/KEY-TEMPLATES.md)                                   | Mga magagamit muli at walang lihim na snapshot ng mga setting ng API key                                | `docs/guides/KEY-TEMPLATES.md`             |
+| [Pag-uulat ng naka-cache na input](../../ops/CACHED_INPUT_REPORTING.md)                | Paano ipinapakita sa analytics ang mga token na nabasa mula sa cache                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Telemetry ng Quota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                | Telemetry ng quota ng provider kumpara sa accounting                                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Mga Libreng Tier at Budget para sa Libreng Token](docs/reference/FREE_TIERS.md)       | 26 pool na may inilathalang quota at 296 row sa catalog na may libreng access                           | `docs/reference/FREE_TIERS.md`             |
+| [Mga Libreng Tier at Budget para sa Libreng Token](docs/reference/FREE_TIERS.md)       | 34 pool na may inilathalang quota at 369 row sa catalog na may libreng access                           | `docs/reference/FREE_TIERS.md`             |
 | [Mga Ranking ng Libreng Provider](docs/guides/FREE_PROVIDER_RANKINGS.md)               | Mga ranking ng Arena ELO at pagiging maaasahan batay sa aktuwal na trapiko para sa mga libreng provider | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Pagmomonitor at Observability](docs/ops/MONITORING_GUIDE.md)                          | Mga health endpoint, metric, at log                                                                     | `docs/ops/MONITORING_GUIDE.md`             |
 | [Pag-navigate sa Pagmomonitor at mga Gastos](docs/architecture/MONITORING_SECTIONS.md) | Estruktura ng mga pahina para sa pagmomonitor at gastos                                                 | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Kung kumokonekta ka sa isang partikular na provider
 
 Catalog ng mga provider kasama ang mga gabay para sa mga provider na may espesyal na setup. Paksa: **Mga Provider**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                        | Sinasagot nito                                                                                  | File                                               |
-| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                            | Binuong katalogo ng bawat nakarehistrong provider                                               | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Mga inalis na provider](docs/reference/REMOVED_PROVIDERS.md)                         | Mga provider na inalis sa kahilingan ng kanilang operator                                       | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifest ng plugin ng provider](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON-safe na manifest ng mga kakayahan ng provider                                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                  | Maghatid ng mga Claude model gamit ang isang Claude Code account                                | `docs/providers/CLAUDE_CODE.md`                    |
-| [Setup token ng Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)               | Kumonekta gamit ang isang `claude setup-token` token                                            | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                            | Mga request na nasa format ng OpenAI sa pamamagitan ng authenticated na claude.ai session       | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                  | I-bridge ang mga Codex Responses turn sa pamamagitan ng ChatGPT Web                             | `docs/providers/CHATGPT_WEB.md`                    |
-| [Persistent na CDP profile ng ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Muling gamitin ang persistent na Chrome DevTools profile                                        | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                 | Ang dalawang paraan ng paggamit ng OpenAI Codex sa pamamagitan ng OmniRoute                     | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                    | Eksperimental na Copilot provider at mga limitasyon ng patakaran nito                           | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                               | Mga request na nasa format ng OpenAI sa pamamagitan ng Microsoft 365 Copilot                    | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key at CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                     | Ilagay ang Cursor sa likod ng OmniRoute nang walang IDE session                                 | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor sa Docker](docs/providers/CURSOR-DOCKER.md)                                   | Setup ng Cursor provider kapag tumatakbo ang OmniRoute sa isang container                       | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Pagbuo ng larawan sa Cursor](docs/providers/CURSOR_IMAGE.md)                         | Mga larawan ng Cursor plan sa `/v1/images/generations`                                          | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed sa Docker](docs/providers/ZED-DOCKER.md)                                         | Pag-import ng Zed account kapag tumatakbo ang OmniRoute sa isang container                      | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                       | Ikonekta ang mga Google One AI (Antigravity) account                                            | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                               | Magdagdag ng mga Kiro account (coding assistant na naka-host sa AWS)                            | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                          | I-setup ang AgentRouter relay na compatible sa Anthropic                                        | `docs/providers/AGENTROUTER.md`                    |
-| [Mga pamilya ng Alibaba at Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Paano hinahati ang mga pamilya ng provider ng Alibaba at Qwen                                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                    | Mag-route sa mga Azure, LMSYS at Perplexity endpoint ng ChatPlayground                          | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                          | Externally hosted na gateway na compatible sa OpenAI                                            | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                        | I-route ang chat sa pamamagitan ng managed na MiniMax subscription gateway                      | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate at Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                       | Mga chat provider na idinagdag mula sa Free-LLM directory                                       | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                            | Mga larawan, video at speech sa pamamagitan ng koneksyon sa Grok Build                          | `docs/providers/grok-cli-media.md`                 |
-| [Pagbuo ng larawan sa Grok](docs/guides/GROK_IMAGES.md)                               | Mga larawan ng Grok sa `/v1/images/generations`                                                 | `docs/guides/GROK_IMAGES.md`                       |
-| [Input ng larawan sa ZCode](docs/ops/ZCODE_IMAGES.md)                                 | Mga native na image block para sa ZCode executor                                                | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                    | Patakbuhin ang aktuwal na Claude Code runtime sa pamamagitan ng Anthropic endpoint ng OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                    | Mga opt-in na multimodal model API ng fal                                                       | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                               | Ikonekta ang mga JSON endpoint na hindi gumagamit ng format ng OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                     | Lumikha ng maraming koneksyon ng API key mula sa isang file                                     | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)               | Panatilihing naka-sync ang mga session ng web provider                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                       | Chrome extension at loopback bridge na nagsi-sync ng mga cookie ng session                      | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                            | `omniroute models test-add` bago magdagdag ng modelo                                            | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Dokumento                                         | Sinasagot nito                                                                                  | File                                               |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                             | Binuong katalogo ng bawat nakarehistrong provider                                               | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Mga inalis na provider](docs/reference/REMOVED_PROVIDERS.md)                          | Mga provider na inalis sa kahilingan ng kanilang operator                                       | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifest ng plugin ng provider](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)           | JSON-safe na manifest ng mga kakayahan ng provider                                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                                  | Maghatid ng mga Claude model gamit ang isang Claude Code account                                | `docs/providers/CLAUDE_CODE.md`                    |
+| [Setup token ng Claude Code](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)               | Kumonekta gamit ang isang `claude setup-token` token                                            | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                             | Mga request na nasa format ng OpenAI sa pamamagitan ng authenticated na claude.ai session       | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                   | I-bridge ang mga Codex Responses turn sa pamamagitan ng ChatGPT Web                             | `docs/providers/CHATGPT_WEB.md`                    |
+| [Persistent na CDP profile ng ChatGPT Web](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Muling gamitin ang persistent na Chrome DevTools profile                                        | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                  | Ang dalawang paraan ng paggamit ng OpenAI Codex sa pamamagitan ng OmniRoute                     | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                    | Eksperimental na Copilot provider at mga limitasyon ng patakaran nito                           | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                | Mga request na nasa format ng OpenAI sa pamamagitan ng Microsoft 365 Copilot                    | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API key at CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                      | Ilagay ang Cursor sa likod ng OmniRoute nang walang IDE session                                 | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor sa Docker](docs/providers/CURSOR-DOCKER.md)                                    | Setup ng Cursor provider kapag tumatakbo ang OmniRoute sa isang container                       | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Pagbuo ng larawan sa Cursor](docs/providers/CURSOR_IMAGE.md)                          | Mga larawan ng Cursor plan sa `/v1/images/generations`                                          | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed sa Docker](docs/providers/ZED-DOCKER.md)                                          | Pag-import ng Zed account kapag tumatakbo ang OmniRoute sa isang container                      | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                        | Ikonekta ang mga Google One AI (Antigravity) account                                            | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro setup](docs/guides/KIRO_SETUP.md)                                                | Magdagdag ng mga Kiro account (coding assistant na naka-host sa AWS)                            | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                           | I-setup ang AgentRouter relay na compatible sa Anthropic                                        | `docs/providers/AGENTROUTER.md`                    |
+| [Mga pamilya ng Alibaba at Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)     | Paano hinahati ang mga pamilya ng provider ng Alibaba at Qwen                                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                    | Mag-route sa mga Azure, LMSYS at Perplexity endpoint ng ChatPlayground                          | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                          | Externally hosted na gateway na compatible sa OpenAI                                            | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                        | I-route ang chat sa pamamagitan ng managed na MiniMax subscription gateway                      | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate at Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                       | Mga chat provider na idinagdag mula sa Free-LLM directory                                       | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth media](../../providers/grok-cli-media.md)                            | Mga larawan, video at speech sa pamamagitan ng koneksyon sa Grok Build                          | `docs/providers/grok-cli-media.md`                 |
+| [Pagbuo ng larawan sa Grok](../../guides/GROK_IMAGES.md)                               | Mga larawan ng Grok sa `/v1/images/generations`                                                 | `docs/guides/GROK_IMAGES.md`                       |
+| [Input ng larawan sa ZCode](../../ops/ZCODE_IMAGES.md)                                 | Mga native na image block para sa ZCode executor                                                | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                     | Patakbuhin ang aktuwal na Claude Code runtime sa pamamagitan ng Anthropic endpoint ng OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal native APIs](../../integrations/FAL_NATIVE.md)                                    | Mga opt-in na multimodal model API ng fal                                                       | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                                | Ikonekta ang mga JSON endpoint na hindi gumagamit ng format ng OpenAI                           | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                      | Lumikha ng maraming koneksyon ng API key mula sa isang file                                     | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync extension](../../guides/SESSION-SYNC-EXTENSION.md)               | Panatilihing naka-sync ang mga session ng web provider                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync extension source](../../../contrib/session-sync/README.md)               | Chrome extension at loopback bridge na nagsi-sync ng mga cookie ng session                      | `contrib/session-sync/README.md`                   |
+| [Validate a custom model](../../guides/MODEL-VALIDATION.md)                            | `omniroute models test-add` bago magdagdag ng modelo                                            | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Kung gusto mong makatipid ng mga token o magdagdag ng konteksto
 
@@ -1615,123 +1702,135 @@ Mga engine para sa compression ng prompt, mga pinagmumulan ng konteksto, at pers
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Kung gumagamit ka ng coding tool o ng omniroute CLI
 
 I-configure ang mga coding CLI at editor, at gamitin ang command na `omniroute`. Paksa: **Mga CLI tool at coding agent**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                        | Mga sinasagot nito                                                                   | File                                          |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
-| [Mga integrasyon ng CLI](docs/guides/CLI-INTEGRATIONS.md)                             | `setup-*`, `configure` at `run` para sa bawat sinusuportahang tool                   | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Sanggunian ng mga CLI tool](docs/reference/CLI-TOOLS.md)                             | Mga tala sa pag-set up para sa bawat tool sa coding at editor                        | `docs/reference/CLI-TOOLS.md`                 |
-| [Configuration ng Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)              | Ituro ang Claude Code sa lokal o remote na OmniRoute                                 | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Configuration ng Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                  | Gamitin ang Codex CLI sa OmniRoute bilang backend                                    | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Integrasyon ng OpenCode](docs/frameworks/OPENCODE.md)                                | Paano binabasa ng OpenCode ang catalog ng OmniRoute                                  | `docs/frameworks/OPENCODE.md`                 |
-| [Plugin ng OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                            | I-install at i-configure ang `@omniroute/opencode-plugin-v2`                         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [package ng opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)              | README ng package para sa plugin ng OpenCode v2                                      | `@omniroute/opencode-plugin-v2/README.md`     |
-| [package ng opencode-plugin](@omniroute/opencode-plugin/README.md)                    | README ng package para sa plugin ng OpenCode v1                                      | `@omniroute/opencode-plugin/README.md`        |
-| [package ng opencode-provider](@omniroute/opencode-provider/README.md)                | Legacy na generator ng configuration para sa OpenCode                                | `@omniroute/opencode-provider/README.md`      |
-| [Pagkakakilanlan ng session ng OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Paano pinananatili ang mga conversation id ng OpenCode sa magkakasunod na turn       | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)                   | Mga modelo ng OmniRoute sa native na picker ng Copilot Chat ng VS Code               | `docs/guides/VSCODE-COPILOT.md`               |
-| [Kasamang CLI](docs/guides/CLI-COMPANION.md)                                          | Dashboard companion para sa CLI na pangkopya lamang                                  | `docs/guides/CLI-COMPANION.md`                |
-| [Catalog ng mga modelo ng CLI](docs/guides/CLI-MANUAL-MODELS.md)                      | Basahin ang catalog at pamahalaan ang metadata ng mga manual na modelo mula sa CLI   | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Mga launch contract ng CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                     | Ibinabahaging manifest para sa mga CLI id, launch at configuration                   | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Mga smoke test ng CLI](docs/guides/CLI-SMOKE-TESTS.md)                               | Nakahiwalay na harness para sa mga naka-install na coding CLI                        | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Mga preview ng configuration ng CLI](docs/security/CLI-CONFIGURATION.md)             | Paano ina-authorize ang mga preview at pagsulat ng configuration                     | `docs/security/CLI-CONFIGURATION.md`          |
-| [Token ng machine-ID ng CLI](docs/security/CLI_TOKEN.md)                              | Paano nagpapatunay ng pagkakakilanlan ang mga CLI command sa lokal na management API | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Dokumento                                         | Mga sinasagot nito                                                                   | File                                          |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
+| [Mga integrasyon ng CLI](docs/guides/CLI-INTEGRATIONS.md)                              | `setup-*`, `configure` at `run` para sa bawat sinusuportahang tool                   | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [Sanggunian ng mga CLI tool](docs/reference/CLI-TOOLS.md)                              | Mga tala sa pag-set up para sa bawat tool sa coding at editor                        | `docs/reference/CLI-TOOLS.md`                 |
+| [Configuration ng Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)               | Ituro ang Claude Code sa lokal o remote na OmniRoute                                 | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Configuration ng Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                   | Gamitin ang Codex CLI sa OmniRoute bilang backend                                    | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [Integrasyon ng OpenCode](docs/frameworks/OPENCODE.md)                                 | Paano binabasa ng OpenCode ang catalog ng OmniRoute                                  | `docs/frameworks/OPENCODE.md`                 |
+| [Plugin ng OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                             | I-install at i-configure ang `@omniroute/opencode-plugin-v2`                         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [package ng opencode-plugin-v2](../../../@omniroute/opencode-plugin-v2/README.md)      | README ng package para sa plugin ng OpenCode v2                                      | `@omniroute/opencode-plugin-v2/README.md`     |
+| [package ng opencode-plugin](../../../@omniroute/opencode-plugin/README.md)            | README ng package para sa plugin ng OpenCode v1                                      | `@omniroute/opencode-plugin/README.md`        |
+| [package ng opencode-provider](../../../@omniroute/opencode-provider/README.md)        | Legacy na generator ng configuration para sa OpenCode                                | `@omniroute/opencode-provider/README.md`      |
+| [Pagkakakilanlan ng session ng OpenCode](../../reference/OPENCODE-SESSION-IDENTITY.md) | Paano pinananatili ang mga conversation id ng OpenCode sa magkakasunod na turn       | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)                    | Mga modelo ng OmniRoute sa native na picker ng Copilot Chat ng VS Code               | `docs/guides/VSCODE-COPILOT.md`               |
+| [Kasamang CLI](../../guides/CLI-COMPANION.md)                                          | Dashboard companion para sa CLI na pangkopya lamang                                  | `docs/guides/CLI-COMPANION.md`                |
+| [Catalog ng mga modelo ng CLI](../../guides/CLI-MANUAL-MODELS.md)                      | Basahin ang catalog at pamahalaan ang metadata ng mga manual na modelo mula sa CLI   | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [Mga launch contract ng CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                      | Ibinabahaging manifest para sa mga CLI id, launch at configuration                   | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [Mga smoke test ng CLI](../../guides/CLI-SMOKE-TESTS.md)                               | Nakahiwalay na harness para sa mga naka-install na coding CLI                        | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [Mga preview ng configuration ng CLI](../../security/CLI-CONFIGURATION.md)             | Paano ina-authorize ang mga preview at pagsulat ng configuration                     | `docs/security/CLI-CONFIGURATION.md`          |
+| [Token ng machine-ID ng CLI](docs/security/CLI_TOKEN.md)                               | Paano nagpapatunay ng pagkakakilanlan ang mga CLI command sa lokal na management API | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Kung gumagawa ka gamit ang API
 
 HTTP API, OpenAPI, MCP, A2A, ACP at mga cloud agent. Paksa: **Mga API at protocol ng agent**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                        | Mga sinasagot nito                                                       | File                                       |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
-| [Sanggunian ng API](docs/reference/API_REFERENCE.md)                                  | Pampublikong `/v1` surface at mga pinakaginagamit na management endpoint | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI spec](docs/openapi.yaml)                                                     | OpenAPI 3.1 specification na nababasa ng makina                          | `docs/openapi.yaml`                        |
-| [Compatibility sa OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)                     | Client API na may anyong OpenAI sa `/v1`                                 | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Runbook ng Embeddings](docs/reference/EMBEDDINGS.md)                                 | Mga tala para sa operator tungkol sa `POST /v1/embeddings`               | `docs/reference/EMBEDDINGS.md`             |
-| [Mga halimbawa ng code para sa mabilis na pagsisimula](examples/quickstart/README.md) | Mga Python, Node.js, PHP at cURL script na maaaring kopyahin at i-paste  | `examples/quickstart/README.md`            |
-| [Estratehiya ng relay backend](docs/reference/RELAY_BACKEND_STRATEGY.md)              | Ang tatlong relay mode para sa `/api/v1/relay/chat/completions`          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Pag-troubleshoot ng relay](docs/reference/RELAY_TROUBLESHOOTING.md)                  | Mga isyu sa Vercel, Deno at Cloudflare relay                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Gabay sa MCP Server](docs/frameworks/MCP-SERVER.md)                                  | Instalasyon, mga transport at sanggunian ng 110 tool                     | `docs/frameworks/MCP-SERVER.md`            |
-| [README ng MCP Server](open-sse/mcp-server/README.md)                                 | 110 MCP tool, mga IDE config, mga Python/TS/Go client                    | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                                 | Integrasyon ng MCP server para sa pag-convert ng dokumento sa Markdown   | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Indeks ng mga integrasyon](docs/integrations/README.md)                              | Mga external na serbisyo at tool na sumasama sa OmniRoute                | `docs/integrations/README.md`              |
-| [Gabay sa A2A Server](docs/frameworks/A2A-SERVER.md)                                  | Agent card, mga task, kasanayan at streaming                             | `docs/frameworks/A2A-SERVER.md`            |
-| [README ng A2A Server](src/lib/a2a/README.md)                                         | JSON-RPC 2.0 protocol, mga kasanayan at pamamahala ng task               | `src/lib/a2a/README.md`                    |
-| [Gabay sa mga Agent Protocol](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)               | Kailan gagamit ng A2A, ACP o mga cloud agent                             | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                         | Registry ng Agent Client Protocol at mga CLI launcher                    | `docs/frameworks/ACP.md`                   |
-| [Mga Cloud Agent](docs/frameworks/CLOUD_AGENT.md)                                     | I-orchestrate ang Codex Cloud, Cursor, Devin at Jules                    | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                         | I-reroute ang HTTPS traffic ng IDE agent sa pamamagitan ng OmniRoute     | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Dokumento                                                 | Mga sinasagot nito                                                       | File                                       |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| [Sanggunian ng API](docs/reference/API_REFERENCE.md)                                           | Pampublikong `/v1` surface at mga pinakaginagamit na management endpoint | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spec](../../openapi.yaml)                                                             | OpenAPI 3.1 specification na nababasa ng makina                          | `docs/openapi.yaml`                        |
+| [Compatibility sa OpenAI](../../reference/OPENAI_COMPATIBILITY.md)                             | Client API na may anyong OpenAI sa `/v1`                                 | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Runbook ng Embeddings](docs/reference/EMBEDDINGS.md)                                          | Mga tala para sa operator tungkol sa `POST /v1/embeddings`               | `docs/reference/EMBEDDINGS.md`             |
+| [Mga halimbawa ng code para sa mabilis na pagsisimula](../../../examples/quickstart/README.md) | Mga Python, Node.js, PHP at cURL script na maaaring kopyahin at i-paste  | `examples/quickstart/README.md`            |
+| [Estratehiya ng relay backend](docs/reference/RELAY_BACKEND_STRATEGY.md)                       | Ang tatlong relay mode para sa `/api/v1/relay/chat/completions`          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Pag-troubleshoot ng relay](docs/reference/RELAY_TROUBLESHOOTING.md)                           | Mga isyu sa Vercel, Deno at Cloudflare relay                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Gabay sa MCP Server](docs/frameworks/MCP-SERVER.md)                                           | Instalasyon, mga transport at sanggunian ng 129 tool                     | `docs/frameworks/MCP-SERVER.md`            |
+| [README ng MCP Server](../../../open-sse/mcp-server/README.md)                                 | Mga MCP tool, IDE config, Python/TS/Go client                            | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                                         | Integrasyon ng MCP server para sa pag-convert ng dokumento sa Markdown   | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indeks ng mga integrasyon](../../integrations/README.md)                                      | Mga external na serbisyo at tool na sumasama sa OmniRoute                | `docs/integrations/README.md`              |
+| [Gabay sa A2A Server](docs/frameworks/A2A-SERVER.md)                                           | Agent card, mga task, kasanayan at streaming                             | `docs/frameworks/A2A-SERVER.md`            |
+| [README ng A2A Server](../../../src/lib/a2a/README.md)                                         | JSON-RPC 2.0 protocol, mga kasanayan at pamamahala ng task               | `src/lib/a2a/README.md`                    |
+| [Gabay sa mga Agent Protocol](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)                        | Kailan gagamit ng A2A, ACP o mga cloud agent                             | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                                  | Registry ng Agent Client Protocol at mga CLI launcher                    | `docs/frameworks/ACP.md`                   |
+| [Mga Cloud Agent](docs/frameworks/CLOUD_AGENT.md)                                              | I-orchestrate ang Codex Cloud, Cursor, Devin at Jules                    | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                                  | I-reroute ang HTTPS traffic ng IDE agent sa pamamagitan ng OmniRoute     | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Kung gusto mong i-extend ang OmniRoute o subaybayan ang traffic nito
 
 Mga plugin, kasanayan, naka-embed na serbisyo, webhook, export at studio. Paksa: **Mag-extend at mag-obserba**.
 
-| <img width="2000" height="0" alt=""> Dokumento                         | Sinasagot nito                                                               | File                                     |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------- |
-| [Marketplace ng Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)         | Mga self-contained na server plugin at kung paano i-install ang mga ito      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistema ng CLI Plugin](docs/frameworks/PLUGINS.md)                    | Palawakin ang `omniroute` CLI gamit ang mga `omniroute-cmd-*` plugin         | `docs/frameworks/PLUGINS.md`             |
-| [SDK ng Plugin](docs/frameworks/PLUGIN_SDK.md)                         | Sanggunian ng API ng plugin                                                  | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Halimbawa ng plugin ng Langfuse](examples/plugins/langfuse/README.md) | Maglabas ng mga trace ng Langfuse para sa bawat niruruta na completion       | `examples/plugins/langfuse/README.md`    |
-| [Framework ng Skills](docs/frameworks/SKILLS.md)                       | Mga magagamit muli na kakayahan para sa mga modelo at operator               | `docs/frameworks/SKILLS.md`              |
-| [Catalog ng Agent Skills](docs/frameworks/AGENT-SKILLS.md)             | Mga SKILL.md file na nagtuturo sa mga agent kung paano gamitin ang OmniRoute | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Mga Naka-embed na Serbisyo](docs/frameworks/EMBEDDED-SERVICES.md)     | Mga sidecar tool na ini-install at pinangangasiwaan ng OmniRoute             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Mga backend ng Router](docs/architecture/ROUTER_BACKENDS.md)          | Kontrata para sa native, Bifrost, CLIProxy at iba pang backend               | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Mga Webhook](docs/frameworks/WEBHOOKS.md)                             | Mga HTTP webhook sa mga event ng platform                                    | `docs/frameworks/WEBHOOKS.md`            |
-| [Pag-export ng Log](docs/frameworks/LOG-EXPORT.md)                     | Tuloy-tuloy na pag-export ng mga log ng tawag sa mga analytics store         | `docs/frameworks/LOG-EXPORT.md`          |
-| [Mga Evals](docs/frameworks/EVALS.md)                                  | Pag-benchmark ng routing at kalidad ng modelo                                | `docs/frameworks/EVALS.md`               |
-| [Inspektor ng Trapiko](docs/frameworks/TRAFFIC_INSPECTOR.md)           | LLM-aware na debugger ng trapikong HTTPS                                     | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)              | Playground ng dashboard                                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)          | Mga provider ng paghahanap at pagkuha sa web sa iisang studio                | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                      | Opsyonal na overlay ng catalog ng mga libreng modelong nilagdaan             | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                        | Lokal na XP, streak at leaderboard                                           | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Dokumento                                  | Sinasagot nito                                                               | File                                     |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------- |
+| [Marketplace ng Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)                  | Mga self-contained na server plugin at kung paano i-install ang mga ito      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistema ng CLI Plugin](docs/frameworks/PLUGINS.md)                             | Palawakin ang `omniroute` CLI gamit ang mga `omniroute-cmd-*` plugin         | `docs/frameworks/PLUGINS.md`             |
+| [SDK ng Plugin](docs/frameworks/PLUGIN_SDK.md)                                  | Sanggunian ng API ng plugin                                                  | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Halimbawa ng plugin ng Langfuse](../../../examples/plugins/langfuse/README.md) | Maglabas ng mga trace ng Langfuse para sa bawat niruruta na completion       | `examples/plugins/langfuse/README.md`    |
+| [Framework ng Skills](docs/frameworks/SKILLS.md)                                | Mga magagamit muli na kakayahan para sa mga modelo at operator               | `docs/frameworks/SKILLS.md`              |
+| [Catalog ng Agent Skills](docs/frameworks/AGENT-SKILLS.md)                      | Mga SKILL.md file na nagtuturo sa mga agent kung paano gamitin ang OmniRoute | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Mga Naka-embed na Serbisyo](docs/frameworks/EMBEDDED-SERVICES.md)              | Mga sidecar tool na ini-install at pinangangasiwaan ng OmniRoute             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Mga backend ng Router](docs/architecture/ROUTER_BACKENDS.md)                   | Kontrata para sa native, Bifrost, CLIProxy at iba pang backend               | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Mga Webhook](docs/frameworks/WEBHOOKS.md)                                      | Mga HTTP webhook sa mga event ng platform                                    | `docs/frameworks/WEBHOOKS.md`            |
+| [Pag-export ng Log](docs/frameworks/LOG-EXPORT.md)                              | Tuloy-tuloy na pag-export ng mga log ng tawag sa mga analytics store         | `docs/frameworks/LOG-EXPORT.md`          |
+| [Mga Evals](docs/frameworks/EVALS.md)                                           | Pag-benchmark ng routing at kalidad ng modelo                                | `docs/frameworks/EVALS.md`               |
+| [Inspektor ng Trapiko](docs/frameworks/TRAFFIC_INSPECTOR.md)                    | LLM-aware na debugger ng trapikong HTTPS                                     | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                       | Playground ng dashboard                                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)                   | Mga provider ng paghahanap at pagkuha sa web sa iisang studio                | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                               | Opsyonal na overlay ng catalog ng mga libreng modelong nilagdaan             | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                                 | Lokal na XP, streak at leaderboard                                           | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Kung niruruta mo ang upstream traffic sa pamamagitan ng mga proxy
 
 Mga outbound proxy, pool ng proxy at mga kontrol sa egress. Paksa: **Mga Proxy at network**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                | Sinasagot nito                                                            | File                                 |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------ |
-| [Gabay sa Proxy](docs/ops/PROXY_GUIDE.md)                                     | Mga HTTP, HTTPS at SOCKS5 proxy para sa upstream traffic                  | `docs/ops/PROXY_GUIDE.md`            |
-| [Pag-import ng maramihang pinangalanang proxy](docs/ops/PROXY_BULK_IMPORT.md) | Mag-paste ng maraming pinangalanang proxy nang sabay-sabay                | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Trapiko ng payload ng Proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)              | Mga counter ng payload na ina-upload at dina-download para sa bawat proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Configuration ng lokal na proxy-core](docs/routing/PROXY_CORE_CONFIG.md)     | Bumuo ng lokal na core config mula sa isang subscription                  | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API ng Libreng Proxy](docs/reference/FREE_PROXIES_API.md)                    | Ang piniling pool ng mga libreng proxy at ang API nito                    | `docs/reference/FREE_PROXIES_API.md` |
-| [Patakaran sa pamilya ng Egress IP](docs/security/EGRESS_POLICY.md)           | Piliting gumamit ng IPv4 o IPv6 para sa bawat proxy                       | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Dokumento                                 | Sinasagot nito                                                            | File                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------ |
+| [Gabay sa Proxy](docs/ops/PROXY_GUIDE.md)                                      | Mga HTTP, HTTPS at SOCKS5 proxy para sa upstream traffic                  | `docs/ops/PROXY_GUIDE.md`            |
+| [Pag-import ng maramihang pinangalanang proxy](../../ops/PROXY_BULK_IMPORT.md) | Mag-paste ng maraming pinangalanang proxy nang sabay-sabay                | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Trapiko ng payload ng Proxy](../../ops/PROXY_PAYLOAD_TRAFFIC.md)              | Mga counter ng payload na ina-upload at dina-download para sa bawat proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Configuration ng lokal na proxy-core](../../routing/PROXY_CORE_CONFIG.md)     | Bumuo ng lokal na core config mula sa isang subscription                  | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [API ng Libreng Proxy](docs/reference/FREE_PROXIES_API.md)                     | Ang piniling pool ng mga libreng proxy at ang API nito                    | `docs/reference/FREE_PROXIES_API.md` |
+| [Patakaran sa pamilya ng Egress IP](docs/security/EGRESS_POLICY.md)            | Piliting gumamit ng IPv4 o IPv6 para sa bawat proxy                       | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Kung nagsusuri ka ng seguridad
 
 Authentication, mga guardrail, hardening at supply chain. Paksa: **Seguridad at pagsunod sa regulasyon**.
 
-| <img width="2000" height="0" alt=""> Dokumento                          | Mga sinasagot nito                                                                 | File                                      |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Patakaran sa Seguridad](SECURITY.md)                                   | Pag-uulat ng mga kahinaan at mga sinusuportahang bersyon                           | `SECURITY.md`                             |
-| [Mga Guardrail](docs/security/GUARDRAILS.md)                            | Mga guardrail para sa PII, prompt-injection at modality                            | `docs/security/GUARDRAILS.md`             |
-| [Pananaw sa auth ng inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Paano nililimitahan ang `/v1/models` at mga endpoint ng inference                  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Gabay sa Authorization](docs/architecture/AUTHZ_GUIDE.md)              | Pipeline ng authorization na nakabatay sa route at fail-closed                     | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Mga tier ng route guard](docs/security/ROUTE_GUARD_TIERS.md)           | Ang tatlong tier ng proteksyon para sa mga route ng pamamahala                     | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [SSO ng Entra ID](docs/security/ENTRA_SSO.md)                           | Mga token ng Microsoft Entra ID para sa client API                                 | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                           | Aling mga origin ng browser ang maaaring bumasa ng mga response                    | `docs/security/CORS.md`                   |
-| [Pagsunod at Audit](docs/security/COMPLIANCE.md)                        | Mga tala ng audit para sa mga aksyong administratibo at provider                   | `docs/security/COMPLIANCE.md`             |
-| [Gabay sa Stealth](docs/security/STEALTH_GUIDE.md)                      | Pangangasiwa sa fingerprint ng TLS at header                                       | `docs/security/STEALTH_GUIDE.md`          |
-| [Pag-decrypt ng MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)      | Transparent na pagkuha para sa mga CLI na hindi pumapansin sa mga setting ng proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Pag-detect ng ban](docs/security/BAN_DETECTION.md)                     | Pag-detect ng mga ban sa account mula sa mga error ng upstream                     | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                     | Ang content filter na nakabatay sa keyword sa upstream ng agentrouter              | `docs/security/AGENTROUTER_WAF.md`        |
-| [Paglilinis ng error](docs/security/ERROR_SANITIZATION.md)              | Panatilihing wala sa mga response ang mga stack trace                              | `docs/security/ERROR_SANITIZATION.md`     |
-| [Mga pampublikong credential](docs/security/PUBLIC_CREDS.md)            | Paano naka-embed ang mga pampublikong upstream OAuth value                         | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                           | Mga gate para sa provenance at integridad ng npm at Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
-| [Mga finding ng Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)       | Attestation ng maintainer para sa mga finding ng supply chain                      | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Security baseline ng LTS](docs/security/LTS_SECURITY_BASELINE.md)      | Paghahanda sa seguridad para sa linya ng v3.9.x LTS                                | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Dokumento                           | Mga sinasagot nito                                                                 | File                                      |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Patakaran sa Seguridad](SECURITY.md)                                    | Pag-uulat ng mga kahinaan at mga sinusuportahang bersyon                           | `SECURITY.md`                             |
+| [Mga Guardrail](docs/security/GUARDRAILS.md)                             | Mga guardrail para sa PII, prompt-injection at modality                            | `docs/security/GUARDRAILS.md`             |
+| [Pananaw sa auth ng inference](../../security/INFERENCE_AUTH_POSTURE.md) | Paano nililimitahan ang `/v1/models` at mga endpoint ng inference                  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Gabay sa Authorization](docs/architecture/AUTHZ_GUIDE.md)               | Pipeline ng authorization na nakabatay sa route at fail-closed                     | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Mga tier ng route guard](docs/security/ROUTE_GUARD_TIERS.md)            | Ang tatlong tier ng proteksyon para sa mga route ng pamamahala                     | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [SSO ng Entra ID](../../security/ENTRA_SSO.md)                           | Mga token ng Microsoft Entra ID para sa client API                                 | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                            | Aling mga origin ng browser ang maaaring bumasa ng mga response                    | `docs/security/CORS.md`                   |
+| [Pagsunod at Audit](docs/security/COMPLIANCE.md)                         | Mga tala ng audit para sa mga aksyong administratibo at provider                   | `docs/security/COMPLIANCE.md`             |
+| [Gabay sa Stealth](docs/security/STEALTH_GUIDE.md)                       | Pangangasiwa sa fingerprint ng TLS at header                                       | `docs/security/STEALTH_GUIDE.md`          |
+| [Pag-decrypt ng MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)       | Transparent na pagkuha para sa mga CLI na hindi pumapansin sa mga setting ng proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Pag-detect ng ban](docs/security/BAN_DETECTION.md)                      | Pag-detect ng mga ban sa account mula sa mga error ng upstream                     | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | Ang content filter na nakabatay sa keyword sa upstream ng agentrouter              | `docs/security/AGENTROUTER_WAF.md`        |
+| [Paglilinis ng error](docs/security/ERROR_SANITIZATION.md)               | Panatilihing wala sa mga response ang mga stack trace                              | `docs/security/ERROR_SANITIZATION.md`     |
+| [Mga pampublikong credential](docs/security/PUBLIC_CREDS.md)             | Paano naka-embed ang mga pampublikong upstream OAuth value                         | `docs/security/PUBLIC_CREDS.md`           |
+| [Supply chain](docs/security/SUPPLY_CHAIN.md)                            | Mga gate para sa provenance at integridad ng npm at Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
+| [Mga finding ng Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)        | Attestation ng maintainer para sa mga finding ng supply chain                      | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [Security baseline ng LTS](../../security/LTS_SECURITY_BASELINE.md)      | Paghahanda sa seguridad para sa linya ng v3.9.x LTS                                | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Kung gusto mong maunawaan ang code
 
@@ -1743,56 +1842,60 @@ Kung paano binuo ang system at kung paano ito baguhin. Paksa: **Arkitektura at m
 | [Dokumentasyon ng Codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)             | Pangkalahatang paglalakad sa mga nasa repository            | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Mapa ng Repository](docs/architecture/REPOSITORY_MAP.md)                            | Kung saan matatagpuan ang bawat bahagi ng code              | `docs/architecture/REPOSITORY_MAP.md`               |
 | [Arkitektura ng open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                  | Workspace ng streaming engine                               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Mga senaryo ng pagbabago](docs/architecture/MODIFICATION_SCENARIOS.md)              | Mga step-by-step na recipe para sa mga karaniwang pagbabago | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Mga senaryo ng pagbabago](../../architecture/MODIFICATION_SCENARIOS.md)             | Mga step-by-step na recipe para sa mga karaniwang pagbabago | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Design System](docs/architecture/DESIGN_SYSTEM.md)                                  | Visual identity at ang vendored UI kit                      | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [ADR sa boundary ng persistence](docs/architecture/persistence-backend-boundary.md)  | Pluggable persistence sa likod ng `src/lib/db/`             | `docs/architecture/persistence-backend-boundary.md` |
 | [Mga desisyon sa cluster](docs/architecture/cluster-decisions.md)                    | Panukala para sa mga opsyonal na sidecar profile            | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute kumpara sa mga alternatibo](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Paghahambing ng feature sa iba pang open-source router      | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Mga diagram](docs/diagrams/README.md)                                               | Mga source ng Mermaid at mga na-export na SVG               | `docs/diagrams/README.md`                           |
+| [Mga diagram](../../diagrams/README.md)                                              | Mga source ng Mermaid at mga na-export na SVG               | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Kung gusto mong mag-ambag
 
 Kung paano napapasok ang mga gawain sa proyekto at kung paano ginagawa ang mga release. Paksa: **Pag-aambag, kalidad at mga release**.
 
-| <img width="2000" height="0" alt=""> Dokumento                                      | Ano ang sinasagot nito                                                             | File                                             |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Pag-aambag](CONTRIBUTING.md)                                                       | Setup at mga alituntunin sa pag-develop                                            | `CONTRIBUTING.md`                                |
-| [Code of Conduct](CODE_OF_CONDUCT.md)                                               | Kasunduan ng mga contributor                                                       | `CODE_OF_CONDUCT.md`                             |
-| [Changelog](CHANGELOG.md)                                                           | Kasaysayan ng release ayon sa bersyon                                              | `CHANGELOG.md`                                   |
-| [Roadmap](ROADMAP.md)                                                               | Mga planong milestone hanggang v3.9.0 LTS at higit pa                              | `ROADMAP.md`                                     |
-| [Kapaligiran ng developer](docs/DEVELOPER-ENVIRONMENT.md)                           | Gawi ng lokal na `.env` at mga lihim habang nagde-develop                          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Golden path ng kontribusyon](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                 | Pinakamaliit na maaasahang development loop para sa isang PR                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Modelo ng branching at release](docs/ops/BRANCHING_MODEL.md)                       | Kung saan tina-target ang mga PR at kung ano ang ibig sabihin ng `main` at mga tag | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Paghihiwalay ng worktree](docs/ops/WORKTREE_ISOLATION.md)                          | Isang worktree at branch para sa bawat gawain                                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Mahigpit na Panuntunan](docs/ops/HARD_RULES_DETAIL.md)                             | Buong teksto at katwiran ng mahihigpit na panuntunan ng proyekto                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Proteksiyon ng branch para sa main](docs/ops/BRANCH_PROTECTION_MAIN.md)            | Mga kinakailangang setting ng proteksiyon                                          | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                                | Sariling merge queue ng proyekto                                                   | `docs/ops/OMNI_QUEUE.md`                         |
-| [Runbook ng merge train](docs/ops/MERGE_TRAIN.md)                                   | Pamamaraan ng merge queue at manu-manong merge-train                               | `docs/ops/MERGE_TRAIN.md`                        |
-| [Integration queue ng Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                   | Patakaran sa opt-in queue para sa mga paunang binuong integration                  | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Mga Quality Gate](docs/architecture/QUALITY_GATES.md)                              | Bawat quality gate ng CI                                                           | `docs/architecture/QUALITY_GATES.md`             |
-| [Playbook ng quality gate](docs/ops/QUALITY_GATE_PLAYBOOK.md)                       | Gabay sa pagtatasa at pag-replicate ng sistema ng gate                             | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kontrata ng ebidensiya sa kalidad](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | May-bersyong format ng ulat sa pagtanggap ng release                               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Plano sa coverage](docs/ops/COVERAGE_PLAN.md)                                      | Estratehiya sa test coverage                                                       | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Mga babala sa build](docs/ops/BUILD_WARNINGS.md)                                   | Mga inaasahang babala sa build at pag-troubleshoot ng Bun                          | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Checklist ng release](docs/ops/RELEASE_CHECKLIST.md)                               | Mga hakbang sa pagpapatunay bago ang release                                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                          | Panatilihing green ang queue at release branch                                     | `docs/ops/RELEASE_GREEN.md`                      |
-| [Estratehiya sa release](docs/ops/RELEASE_STRATEGY.md)                              | LTS rail, mga channel at label                                                     | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                      | Checklist ng desisyon ng maintainer sa pagtatapos ng v3.8.59                       | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Baseline ng performance](docs/ops/PERF_BASELINE.md)                                | Nare-reproduce na baseline ng performance para sa LTS rail                         | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologation suite](docs/ops/HOMOLOGATION.md)                                      | E2E validation sa totoong kapaligiran                                              | `docs/ops/HOMOLOGATION.md`                       |
-| [Mga operasyon ng runner box](docs/ops/RUNNER_BOX.md)                               | Mga operasyon ng self-hosted CI runner                                             | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Dokumento                                       | Ano ang sinasagot nito                                                             | File                                             |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Pag-aambag](CONTRIBUTING.md)                                                        | Setup at mga alituntunin sa pag-develop                                            | `CONTRIBUTING.md`                                |
+| [Code of Conduct](CODE_OF_CONDUCT.md)                                                | Kasunduan ng mga contributor                                                       | `CODE_OF_CONDUCT.md`                             |
+| [Changelog](CHANGELOG.md)                                                            | Kasaysayan ng release ayon sa bersyon                                              | `CHANGELOG.md`                                   |
+| [Roadmap](../../../ROADMAP.md)                                                       | Mga planong milestone hanggang v3.9.0 LTS at higit pa                              | `ROADMAP.md`                                     |
+| [Kapaligiran ng developer](docs/DEVELOPER-ENVIRONMENT.md)                            | Gawi ng lokal na `.env` at mga lihim habang nagde-develop                          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Golden path ng kontribusyon](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | Pinakamaliit na maaasahang development loop para sa isang PR                       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Modelo ng branching at release](docs/ops/BRANCHING_MODEL.md)                        | Kung saan tina-target ang mga PR at kung ano ang ibig sabihin ng `main` at mga tag | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Paghihiwalay ng worktree](../../ops/WORKTREE_ISOLATION.md)                          | Isang worktree at branch para sa bawat gawain                                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Mahigpit na Panuntunan](../../ops/HARD_RULES_DETAIL.md)                             | Buong teksto at katwiran ng mahihigpit na panuntunan ng proyekto                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Proteksiyon ng branch para sa main](docs/ops/BRANCH_PROTECTION_MAIN.md)             | Mga kinakailangang setting ng proteksiyon                                          | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                                | Sariling merge queue ng proyekto                                                   | `docs/ops/OMNI_QUEUE.md`                         |
+| [Runbook ng merge train](docs/ops/MERGE_TRAIN.md)                                    | Pamamaraan ng merge queue at manu-manong merge-train                               | `docs/ops/MERGE_TRAIN.md`                        |
+| [Integration queue ng Relay](../../ops/RELAY_INTEGRATION_QUEUE.md)                   | Patakaran sa opt-in queue para sa mga paunang binuong integration                  | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Mga Quality Gate](docs/architecture/QUALITY_GATES.md)                               | Bawat quality gate ng CI                                                           | `docs/architecture/QUALITY_GATES.md`             |
+| [Playbook ng quality gate](docs/ops/QUALITY_GATE_PLAYBOOK.md)                        | Gabay sa pagtatasa at pag-replicate ng sistema ng gate                             | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kontrata ng ebidensiya sa kalidad](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | May-bersyong format ng ulat sa pagtanggap ng release                               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Plano sa coverage](docs/ops/COVERAGE_PLAN.md)                                       | Estratehiya sa test coverage                                                       | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Mga babala sa build](../../ops/BUILD_WARNINGS.md)                                   | Mga inaasahang babala sa build at pag-troubleshoot ng Bun                          | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Checklist ng release](docs/ops/RELEASE_CHECKLIST.md)                                | Mga hakbang sa pagpapatunay bago ang release                                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                           | Panatilihing green ang queue at release branch                                     | `docs/ops/RELEASE_GREEN.md`                      |
+| [Estratehiya sa release](../../ops/RELEASE_STRATEGY.md)                              | LTS rail, mga channel at label                                                     | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                                      | Checklist ng desisyon ng maintainer sa pagtatapos ng v3.8.59                       | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Baseline ng performance](../../ops/PERF_BASELINE.md)                                | Nare-reproduce na baseline ng performance para sa LTS rail                         | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologation suite](docs/ops/HOMOLOGATION.md)                                       | E2E validation sa totoong kapaligiran                                              | `docs/ops/HOMOLOGATION.md`                       |
+| [Mga operasyon ng runner box](docs/ops/RUNNER_BOX.md)                                | Mga operasyon ng self-hosted CI runner                                             | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Kung naghahanap ka ng mga tala tungkol sa asset
 
 Mga tala tungkol sa mga image asset na nakaimbak sa `docs/`. Paksa: **Mga gumaganang tala**.
 
-| Dokumento                                          | <img width="2000" height="0" alt=""> Ano ang sinasagot nito | File                          |
-| -------------------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
-| [Mga icon ng bandila](docs/assets/flags/README.md) | Mga bandila ng bansa na ginagamit ng language selector      | `docs/assets/flags/README.md` |
+| Dokumento                                           | <img width="2000" height="0" alt=""> Ano ang sinasagot nito | File                          |
+| --------------------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
+| [Mga icon ng bandila](../../assets/flags/README.md) | Mga bandila ng bansa na ginagamit ng language selector      | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,9 +1903,13 @@ Mga tala tungkol sa mga image asset na nakaimbak sa `docs/`. Paksa: **Mga gumaga
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Mga Nangungunang Contributor
 
 > Ang OmniRoute ay hinuhubog ng isang masigasig na open-source na komunidad. Ang mga indibidwal na ito ay nakapagbigay ng pambihirang mga kontribusyon na direktang nakaaapekto sa kalidad, katatagan, at abot ng proyekto. **Salamat.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Mga external contributor ayon sa mga na-merge na pull request
 
@@ -1831,6 +1938,8 @@ Mga tala tungkol sa mga image asset na nakaimbak sa `docs/`. Paksa: **Mga gumaga
 </table>
 
 <sub>Isinagawa ang census noong 2026-11-16 15:55:12 UTC sa <code>release/v3.8.54</code> at muling sinuri para sa mga susunod na merge noong 2026-11-17 00:12 UTC. Naglalaman ang naka-page na GitHub GraphQL census ng 10,685 na na-merge na PR: 4,399 mula sa may-ari ng repository, 249 mula sa Dependabot, 6 mula sa iba pang bot/app, at <b>6,031 external PR mula sa 922 natatanging contributor</b>. Ang “Mga binagong linya” ay ang mga addition + deletion ng GitHub, binasa noong 2026-11-17 para sa bawat PR na kasama sa talahang ito, at kabilang ang mga nabuong file, lockfile, catalog, salin at dokumentasyon; ito ay churn, hindi authored LOC. 46 sa 2,716 PR sa talahang ito ang nag-uulat ng mga GitHub diff na higit sa 500,000 linya (halimbawa, ang #13399, isang pagdaragdag lamang ng provider, ay naglilista ng 2,347 binagong file), na nagpapalaki sa ilang kabuuan sa itaas. Pinagsama-sama ang pagraranggo ng magkakapantay.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### Mga commit na iniugnay ng GitHub
 
@@ -1979,6 +2088,8 @@ Mga tala tungkol sa mga image asset na nakaimbak sa `docs/`. Paksa: **Mga gumaga
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Mga Sponsor
 
 <div align="center">
@@ -2100,6 +2211,8 @@ Taos-pusong pasasalamat sa mga taong sariling bulsa ang ginagamit upang pondohan
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1,200+ Mga Contributor
 
 </div>
@@ -2107,6 +2220,8 @@ Taos-pusong pasasalamat sa mga taong sariling bulsa ang ginagamit upang pondohan
 [![Mga Contributor](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Sinuri noong 2026-11-17 sa <code>release/v3.8.54</code> commit na <code>a9539085bd</code> (13,520 commit, buong history): <b>1,317 na na-normalize na Git identity ng tao</b> — 943 ang lumilitaw bilang mga author ng commit (kabilang ang maintainer) at 374 ang nasa mga tahasang <code>Co-authored-by</code> trailer lamang. Inilalapat ng census ang <code>.mailmap</code>, hindi isinasaalang-alang ang pagkakaiba ng malalaki at maliliit na titik sa paghahambing ng mga e-mail address, pinagsasama lamang ang numeric at plain na GitHub noreply address kapag nag-e-encode ang mga ito ng parehong handle, inaalis ang 138 bot/agent/service/placeholder identity at mga trailer value na hindi mga e-mail address, at hindi pinagsasama ang mga karaniwang e-mail address dahil lamang magkapareho ang kanilang display name. Ang dating bilang (1,074 sa <code>1c7135e0fb</code>) ay sinukat sa isang history na naglalaman lamang ng 7,972 sa 12,041 commit ng commit na iyon; ang muling pagpapatakbo ng pamamaraang ito sa buong history ng <code>1c7135e0fb</code> ay nagbigay ng 1,235, kaya ang pagtaas mula noon ay nagmula sa mga bagong contributor, hindi sa mas maluwag na pamamaraan. Ang larawan sa itaas ay kinuha mula sa GitHub Contributors API (944 identity) at nagpapakita ng mas kaunting mukha kaysa sa Git census.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Paano Mag-ambag
 
@@ -2119,6 +2234,8 @@ Taos-pusong pasasalamat sa mga taong sariling bulsa ang ginagamit upang pondohan
 
 Tingnan ang [CONTRIBUTING.md](CONTRIBUTING.md) para sa mga detalyadong alituntunin.
 
+<a id="releasing-a-new-version"></a>
+
 ### Pagre-release ng Bagong Bersyon
 
 ```bash
@@ -2130,6 +2247,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Mga Star
 
@@ -2160,11 +2279,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Mga Pagkilala
 
 Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang fork ng **[9router](https://github.com/decolua/9router)** at isang TypeScript port ng Go project na **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** — at mula roon, bawat subsystem sa ibaba ay hinango mula sa isang open-source project na nauna nang nakagawa nito. Bawat isa ay humubog sa isang kongkretong bahagi ng OmniRoute. Ito ang aming pasasalamat sa kanilang lahat. 🙏
 
 > ⭐ mga bilang ng star na na-verify mula sa GitHub REST API noong Nobyembre 16, 2026 — bigyan ninyo ng star ang mga project na ito. Eksaktong snapshot ayon sa petsa ang mga bilang at natural na magbabago ang mga ito. Nagbalik ang GrokBridge ng HTTP 404 sa petsang iyon; pinanatili ang attribution nito.
+
+<a id="lineage--gateway"></a>
 
 ### Linya ng pinagmulan at gateway
 
@@ -2186,6 +2309,8 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Ang orihinal nitong implementasyon ng Grok Web ang sinangguni para sa disenyo ng HTTP/browser upstream nito; nagmula sa GrokProxy ang direktang HTTP path nito, kaya walang inaangking hiwalay na pag-port ng code.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Konteksto at compression ng token — mga engine
 
 <table>
@@ -2199,6 +2324,8 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Ang viral na kasanayan ng "tamad na senior dev" na YAGNI-coder — nagbigay-inspirasyon sa aming <b>less-code</b> Output Style: pag-gabay sa pinakamaliit na gumaganang pagbabago na nagbabawas ng _nabubuong_ code (ang katapat sa output-axis ng maikling prose ng Caveman).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Ang action-first at ADHD-friendly nitong estilo ng pagtugon ay iniangkop sa maigsi at malinaw na output style ng OmniRoute sa limang wika.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Mga compact format, pananaliksik sa token at code-aware na tooling
 
@@ -2219,6 +2346,8 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>Toolkit para sa TypeScript Compiler API — nagbigay-inspirasyon sa aming parser-based na pag-aalis ng komento na nagpapanatili sa string, template at regex literal.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Memorya at RAG
 
 <table>
@@ -2228,6 +2357,8 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>Ang taxonomy ng ProblemMap para sa 16 na paulit-ulit na failure mode ng RAG/LLM — ang pinag-isang bokabularyo sa aming troubleshooting guide.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Pagsusuri ng trapiko, MITM at transparent proxy
 
 <table>
@@ -2235,6 +2366,8 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Ang MITM interception/pagsusuri ng trapiko sa pagitan ng coding-assistant ↔ LLM ang nagbigay-alam sa mga unang requirement ng Traffic Inspector. Ang apat na dating derived module — SSE merging, conversation normalization, secret masking at header sanitization — ay pinalitan ng mga independiyenteng clean-room implementation batay sa mga pampublikong protocol standard. Ang dalawang host-passthrough surface (<code>passthrough.ts</code> at <code>_internal/bypass.cjs</code>) ay nananatiling mga internal na implementation ng OmniRoute na hiwalay na inuri; hindi sila muling isinulat bilang bahagi ng pagpapalit na iyon.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Transparent na per-process proxy routing — nagbigay-inspirasyon sa aming crash-safe MITM teardown, socket idle-timeout, attribution ng proseso gamit ang <code>/proc</code> at TPROXY capture.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Data ng modelo, observability at UI
 
@@ -2249,12 +2382,16 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Nagbibigay ng mga SVG flag na lisensyado sa ilalim ng MIT na ginagamit ng language selector ng README.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Seguridad
 
 <table>
   <tr><th align="left">Proyekto</th><th align="center">⭐</th><th align="left">Kung paano nito binigyang-inspirasyon ang OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Isang piniling listahan ng mga library na secure-by-default na gumagabay sa aming mga pagpili sa seguridad (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Mga pantulong na tool
 
@@ -2267,9 +2404,11 @@ Nakatayo ang OmniRoute sa mga balikat ng mga higante. Nagsimula ito bilang isang
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Tinukoy nito ang Grok Build quota surface; pagkatapos ay independiyenteng bineripika at itinama ng OmniRoute ang live wire format.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Lisensya
 
-Lisensyang MIT - tingnan ang [LICENSE](LICENSE) para sa mga detalye.
+Lisensyang MIT - tingnan ang [LICENSE](../../../LICENSE) para sa mga detalye.
 
 ---
 
@@ -2277,7 +2416,7 @@ Lisensyang MIT - tingnan ang [LICENSE](LICENSE) para sa mga detalye.
 
 **[⬆ Bumalik sa itaas](#omniroute--the-free-ai-gateway)** · Binuo nang may ❤️ para sa open-source na komunidad ng AI.
 
-<sub>Nilikha ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Lisensyang MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ginawa ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · Lisensya ng MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Pinagana ang GitHub Discussions para sa Q&A ng komunidad -->

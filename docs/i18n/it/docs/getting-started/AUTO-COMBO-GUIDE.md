@@ -164,38 +164,38 @@ Questo consente a OmniRoute di determinare quali provider funzionano meglio per 
 
 ---
 
-## Domande frequenti
+## Domande comuni
 
 ### "Sceglierà sempre il modello più costoso?"
 
-**No.** Per impostazione predefinita, il costo rappresenta solo il 15% del punteggio. Un provider economico, veloce e affidabile può superarne uno costoso. Usa `auto/cheap` se vuoi dare ancora più priorità al costo.
+**NO.** Per impostazione predefinita, il costo è solo il 15% del punteggio. Un fornitore economico, veloce e sano può batterne uno costoso. Usa `auto/cheap` se vuoi dare ancora più priorità ai costi.
 
-### "Cosa succede se un provider non è disponibile?"
+### "E se un fornitore fallisce?"
 
-OmniRoute lo ignora automaticamente e prova quello successivo. Se un provider continua a non rispondere, viene escluso temporaneamente (per 5-30 minuti). Non devi fare nulla.
+OmniRoute lo salta automaticamente e prova quello successivo. Se un fornitore continua a non funzionare, viene escluso temporaneamente (5-30 minuti). Non devi fare nulla.
 
 ### "Posso vedere quale provider è stato utilizzato?"
 
-Controlla gli header della risposta: OmniRoute include in ogni risposta il provider e il modello utilizzati.
+Controlla le intestazioni della risposta — OmniRoute include il provider e il modello utilizzato in ogni risposta.
 
 ### "Impara dal mio utilizzo?"
 
-Sì! Il sistema di assegnazione del punteggio usa i dati storici (latenza, tassi di errore e percentuali di successo) per prendere decisioni migliori nel tempo.
+SÌ! Il sistema di punteggio utilizza dati storici (latenza, tassi di errore, tassi di successo) per prendere decisioni migliori nel tempo.
 
 ### "Qual è la differenza tra `auto` e `auto/smart`?"
 
-- `auto` — Bilanciato, 5% di esplorazione
-- `auto/smart` — Priorità alla qualità (stessi pesi di `auto/coding`), 10% di esplorazione
+- `auto` — Equilibrato, 5% di esplorazione
+- `auto/smart` — Qualità prioritaria (stessi pesi di `auto/coding`), esplorazione del 10%.
 
-Usa `auto/smart` quando desideri la qualità migliore e accetti esplorazioni occasionali.
+Usa `auto/smart` quando desideri la migliore qualità e sei d'accordo con l'esplorazione occasionale.
 
-### "Posso imporre un provider specifico?"
+### "Posso forzare un provider specifico?"
 
-Sì! Usa una combinazione con strategia `priority` anziché `auto`, quindi invia il **nome esatto** della combinazione come campo `model` (ad esempio, `model: "my-combo"` — non `auto`). Per maggiori dettagli, consulta il [Riferimento tecnico](../routing/AUTO-COMBO.md).
+SÌ! Usa una combo con la strategia `priority` invece di `auto`, quindi invia la combo** nome esatto** come campo `model` (ad esempio `model: "my-combo"` — non `auto`). L'ordine salvato è il punto di partenza; [la compatibilità delle richieste](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) può cambiare quale destinazione viene provata per prima.
 
-### "In cosa differisce dal round-robin?"
+### "In cosa differisce dal girone all'italiana?"
 
-Il round-robin alterna ciclicamente i provider in ordine. Auto-combo **assegna un punteggio a ogni provider** e sceglie quello migliore. È più intelligente: considera stato, velocità, costo e qualità.
+Il round robin scorre attraverso i fornitori in ordine. Combinazione automatica** assegna un punteggio a ciascun fornitore** e sceglie il migliore. È più intelligente — considera salute, velocità, costi e qualità.
 
 ---
 
