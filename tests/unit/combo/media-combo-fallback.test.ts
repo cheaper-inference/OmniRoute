@@ -390,6 +390,70 @@ for (const [label, failure, expected] of [
     "terminal",
   ],
   [
+    "raw nonaffirmative rate limit mention",
+    { status: 429, error: "This failure is not caused by a rate limit." },
+    "terminal",
+  ],
+  [
+    "rate limit reached mentioned but disclaimed",
+    { status: 429, error: { message: "Rate limit reached is not the reason for this failure" } },
+    "terminal",
+  ],
+  [
+    "known quota code contradicted by diagnostic text",
+    {
+      status: 429,
+      error: {
+        code: "rate_limit_exceeded",
+        message: "This failure is not caused by a rate limit.",
+      },
+    },
+    "terminal",
+  ],
+  [
+    "unknown structured diagnostic alongside quota",
+    { status: 429, error: { code: "rate_limit_exceeded", blocked_reason: "SAFETY" } },
+    "terminal",
+  ],
+  [
+    "unknown envelope beside quota",
+    { status: 429, error: { code: "rate_limit_exceeded", metadata: { denial: "SAFETY" } } },
+    "terminal",
+  ],
+  [
+    "unsupported diagnostic type alongside quota",
+    { status: 429, error: { code: "rate_limit_exceeded", reason: true } },
+    "terminal",
+  ],
+  [
+    "affirmative native Antigravity quota message",
+    {
+      status: 429,
+      error: {
+        status: "RESOURCE_EXHAUSTED",
+        message:
+          "Individual quota reached. Contact your administrator to enable overages. Resets in 164h27m24s.",
+      },
+    },
+    "success",
+  ],
+  [
+    "confirmed Codex structured quota with known reset metadata",
+    {
+      status: 429,
+      error: {
+        error: {
+          type: "usage_limit_reached",
+          message: "limit reached",
+          plan_type: "plus",
+          resets_at: 1700000000,
+          resets_in_seconds: 45,
+        },
+      },
+    },
+    "success",
+  ],
+  [
     "unknown 429",
     { status: 429, error: { error: { code: "unknown_error", message: "Rejected" } } },
     "terminal",

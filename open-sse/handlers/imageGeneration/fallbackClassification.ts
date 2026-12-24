@@ -11,11 +11,16 @@ const QUOTA_CODES = new Set([
   "usage_limit_reached",
 ]);
 
-/** RESOURCE_EXHAUSTED alone can mean capacity or malformed input, not a rejected quota. */
-const IMAGE_QUOTA_REJECTION =
-  /rate.?limit|usage.?limit|too many requests|insufficient[ _-]+quota|quota[ _-]+(?:has[ _-]+been[ _-]+)?(?:reached|exceed(?:ed)?|exhaust(?:ed|ion)?|deplet(?:ed|ion)?|limit[ _-]+(?:reached|exceeded))/i;
+/**
+ * A 429 alone is insufficient. Only whole affirmative messages known from the
+ * provider protocol (including Antigravity's documented reset suffix) count.
+ */
+const AFFIRMATIVE_QUOTA_MESSAGE =
+  /^(?:(?:(?:individual|monthly|weekly|daily|account|organization) )?quota (?:has been )?(?:reached|exceeded|exhausted|depleted)|(?:rate|usage) limit (?:reached|exceeded)(?: for requests)?|too many requests|insufficient quota)[.!]?(?: (?:contact your administrator(?: to enable overages)?|please upgrade your subscription to increase your limits)\.)?(?: resets in (?:\d+[dhms])+\.?)?$/i;
 const IMAGE_POLICY_REFUSAL =
   /moderation|safety|policy.?(?:violation|block|reject|refus)|content.?policy|content.?filter|unsafe|cyber.?policy|guardrail|prompt.?injection/i;
+const QUOTA_MENTION = /quota|(?:rate|usage)[ _-]?limit/i;
+const NEGATING_DIAGNOSTIC = /\b(?:not|never|unrelated|whether)\b/i;
 const DIAGNOSTIC_IDENTIFIERS = new Set([
   "code",
   "errorcode",
@@ -30,7 +35,24 @@ const DIAGNOSTIC_IDENTIFIERS = new Set([
   "errorstatuscode",
 ]);
 const DIAGNOSTIC_MESSAGES = new Set(["message", "detail", "name"]);
-const DIAGNOSTIC_ENVELOPES = new Set(["error", "errors", "details", "warning", "warnings"]);
+const DIAGNOSTIC_ENVELOPES = new Set([
+  "error",
+  "errors",
+  "details",
+  "warning",
+  "warnings",
+  "response",
+]);
+// Known scalar provider fields (Codex reset hints, OpenAI error param, request id)
+// are not quota evidence. Unknown keys could carry a refusal: fail closed.
+const NON_DIAGNOSTIC_SCALARS = new Set([
+  "requestid",
+  "param",
+  "plantype",
+  "resetsat",
+  "resetsinseconds",
+  "retryafter",
+]);
 
 function diagnosticRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -46,7 +68,22 @@ function normalizeKey(key: string): string {
 function blocksText(text: string): boolean {
   // The public sanitizer truncates at 4096 characters and can insert [truncated] in
   // nested details. A marker or text at its cap is insufficient evidence to replay.
-  return text.length >= 4096 || text === "[truncated]" || IMAGE_POLICY_REFUSAL.test(text);
+  return (
+    text.length >= 4096 ||
+    text === "[truncated]" ||
+    IMAGE_POLICY_REFUSAL.test(text) ||
+    (QUOTA_MENTION.test(text) && NEGATING_DIAGNOSTIC.test(text))
+  );
+}
+
+function blocksScalar(value: unknown, key: string): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "number")
+    return (
+      !Number.isFinite(value) ||
+      !(key.endsWith("code") || key.endsWith("status") || NON_DIAGNOSTIC_SCALARS.has(key))
+    );
+  return typeof value !== "string" || blocksText(value);
 }
 
 function blocksFallback(value: unknown, depth = 0): boolean {
@@ -57,35 +94,41 @@ function blocksFallback(value: unknown, depth = 0): boolean {
     return value.length > 32 || value.some((entry) => blocksFallback(entry, depth + 1));
   }
   const record = diagnosticRecord(value);
-  if (!record) return false;
+  if (!record) return true;
   return Object.entries(record).some(([key, entry]) => {
     const normalized = normalizeKey(key);
+    // Explicit request echoes are not provider diagnostics, and never supply
+    // quota evidence. Other unknown envelope keys cannot prove safety.
+    if (normalized === "request") return false;
     if (DIAGNOSTIC_ENVELOPES.has(normalized)) return blocksFallback(entry, depth + 1);
-    if (normalized === "response") return blocksFallback(diagnosticRecord(entry)?.error, depth + 1);
-    if (!DIAGNOSTIC_IDENTIFIERS.has(normalized) && !DIAGNOSTIC_MESSAGES.has(normalized))
-      return false;
-    // Structured/invalid diagnostic scalar fields also cannot prove no policy refusal.
-    return (
-      diagnosticRecord(entry) !== null ||
-      Array.isArray(entry) ||
-      (typeof entry === "string" && blocksText(entry))
-    );
+    if (
+      DIAGNOSTIC_IDENTIFIERS.has(normalized) ||
+      DIAGNOSTIC_MESSAGES.has(normalized) ||
+      NON_DIAGNOSTIC_SCALARS.has(normalized)
+    )
+      return blocksScalar(entry, normalized);
+    return true;
   });
+}
+
+function affirmativeQuotaMessage(value: string): boolean {
+  const text = value.trim();
+  return QUOTA_CODES.has(text.toLowerCase()) || AFFIRMATIVE_QUOTA_MESSAGE.test(text);
 }
 
 /** Only an exact known identifier or actual diagnostic message can establish quota. */
 function hasQuotaEvidence(value: unknown): boolean {
-  if (typeof value === "string") return IMAGE_QUOTA_REJECTION.test(value);
+  if (typeof value === "string") return affirmativeQuotaMessage(value);
   const envelope = diagnosticRecord(value);
   if (!envelope) return false;
-  if (typeof envelope.error === "string") return IMAGE_QUOTA_REJECTION.test(envelope.error);
+  if (typeof envelope.error === "string") return affirmativeQuotaMessage(envelope.error);
   const error = diagnosticRecord(envelope.error) ?? envelope;
   return Object.entries(error).some(([key, entry]) => {
     if (typeof entry !== "string") return false;
     const normalized = normalizeKey(key);
     return DIAGNOSTIC_IDENTIFIERS.has(normalized)
       ? QUOTA_CODES.has(entry.toLowerCase())
-      : DIAGNOSTIC_MESSAGES.has(normalized) && IMAGE_QUOTA_REJECTION.test(entry);
+      : (normalized === "message" || normalized === "detail") && affirmativeQuotaMessage(entry);
   });
 }
 
@@ -107,9 +150,9 @@ function classify(raw: unknown): FallbackClassification {
 
 /** Store only a fixed classification, never raw values or request metadata. */
 export function rememberImageFallbackClassification(raw: unknown, sanitized: unknown): unknown {
-  const classification = classify(raw);
+  const classification = classify(raw) ?? "blocked";
   const safeError = diagnosticRecord(sanitized);
-  if (safeError && classification) fallbackClassifications.set(safeError, classification);
+  if (safeError) fallbackClassifications.set(safeError, classification);
   // A scalar cannot carry a WeakMap entry. If sanitization erased a refusal or
   // incomplete diagnostic but left apparent quota text, retain the same public
   // message in a record so the private terminal classification survives.

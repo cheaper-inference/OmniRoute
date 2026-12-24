@@ -11,7 +11,7 @@ const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.t
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { createProviderConnection, updateProviderConnection } =
   await import("../../src/lib/db/providers.ts");
-const { createProxy, createProxyAndAssign, updateProxy } =
+const { createProxy, createProxyAndAssign, deleteProxyById, updateProxy } =
   await import("../../src/lib/db/proxies.ts");
 const { createApiKey, updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
@@ -281,3 +281,160 @@ for (const preDispatchFailure of [true, false]) {
     if (preDispatchFailure) assert.equal((await response.json()).data[0].b64_json, "backup-image");
   });
 }
+
+for (const combo of [false, true]) {
+  for (const failure of [
+    "deleted",
+    "inactive",
+    "key lookup",
+    "registry lookup",
+    "connection missing",
+    "global policy lookup",
+    "per-key policy lookup",
+  ] as const) {
+    const name = `agnes-${combo ? "combo" : "direct"}-key-proxy-${failure.replace(" ", "-")}`;
+    test(`${name}: enabled but unavailable key proxy never uses lower-priority egress`, async (t) => {
+      const model = combo ? `${name}-model` : AGNES_MODEL;
+      const { connection, caller, request } = await scopedAgnesCaller(name, model);
+      getDbInstance()
+        .prepare(
+          "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'perKeyProxyEnabled', 'true')"
+        )
+        .run();
+      await updateProviderConnection(connection.id, { perKeyProxyEnabled: true });
+      const accountPort = await proxyListener(t);
+      await createProxyAndAssign(
+        { name: `${name}-account`, type: "http", host: "127.0.0.1", port: accountPort },
+        { scope: "account", scopeId: connection.id }
+      );
+      const keyProxy = await createProxy({
+        name: `${name}-key`,
+        type: "http",
+        host: "127.0.0.1",
+        port: await proxyListener(t),
+      });
+      await updateApiKeyPermissions(caller.id, { proxyId: keyProxy.id });
+      if (failure === "deleted") {
+        await deleteProxyById(keyProxy.id, { force: true });
+        const binding = getDbInstance()
+          .prepare("SELECT proxy_id FROM api_keys WHERE id = ?")
+          .get(caller.id) as { proxy_id: string };
+        assert.equal(binding.proxy_id, keyProxy.id, "deleted proxy leaves a required binding");
+      } else if (failure === "inactive") {
+        await updateProxy(keyProxy.id, { status: "inactive" });
+      } else {
+        const db = getDbInstance();
+        const prepare = db.prepare.bind(db);
+        t.mock.method(db, "prepare", (sql: string) => {
+          if (
+            failure === "connection missing" &&
+            sql.includes(
+              "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
+            )
+          )
+            return { get: () => undefined };
+          if (
+            (failure === "key lookup" &&
+              sql.includes("SELECT proxy_id FROM api_keys WHERE id = ?")) ||
+            (failure === "registry lookup" &&
+              sql.includes("FROM proxy_registry p WHERE p.id = ?")) ||
+            (failure === "global policy lookup" &&
+              sql.includes("namespace = 'settings' AND key = 'proxyEnabled'")) ||
+            (failure === "per-key policy lookup" &&
+              sql.includes("namespace = 'settings' AND key = 'perKeyProxyEnabled'"))
+          ) {
+            throw new Error("synthetic key-proxy database lookup failure");
+          }
+          return prepare(sql);
+        });
+      }
+      const fetch = t.mock.method(globalThis, "fetch", async () =>
+        Response.json({ created: 123, data: [{ b64_json: "must-not-dispatch" }] })
+      );
+      const response = await POST(request);
+      assert.equal(response.status, 503);
+      assert.equal(fetch.mock.callCount(), 0);
+      const text = await response.text();
+      assert.ok(!text.includes(PRIVATE_PROMPT));
+      assert.ok(!text.includes(REF));
+      assert.ok(!text.includes("synthetic key-proxy database lookup failure"));
+    });
+  }
+}
+
+for (const enabled of [false, true]) {
+  const name = `agnes-key-proxy-${enabled ? "unassigned" : "disabled"}`;
+  test(`${name}: account proxy remains eligible without an enforced key assignment`, async (t) => {
+    const { connection, caller, request } = await scopedAgnesCaller(name, AGNES_MODEL);
+    getDbInstance()
+      .prepare(
+        "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'perKeyProxyEnabled', ?)"
+      )
+      .run(JSON.stringify(enabled));
+    await updateProviderConnection(connection.id, { perKeyProxyEnabled: true });
+    const accountPort = await proxyListener(t);
+    await createProxyAndAssign(
+      { name: `${name}-account`, type: "http", host: "127.0.0.1", port: accountPort },
+      { scope: "account", scopeId: connection.id }
+    );
+    if (!enabled) {
+      const keyProxy = await createProxy({
+        name: `${name}-key`,
+        type: "http",
+        host: "127.0.0.1",
+        port: await proxyListener(t),
+      });
+      await updateApiKeyPermissions(caller.id, { proxyId: keyProxy.id });
+      await deleteProxyById(keyProxy.id, { force: true });
+    }
+    const calls: Array<{ source: string; proxyUrl: string | null }> = [];
+    const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      calls.push(resolveProxyForRequest(String(input)));
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    });
+    const response = await POST(request);
+    assert.equal(response.status, 200);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.deepEqual(calls, [{ source: "context", proxyUrl: `http://127.0.0.1:${accountPort}` }]);
+  });
+}
+
+test("a warm keyed-proxy cache cannot bypass a newly assigned missing proxy", async (t) => {
+  const name = "agnes-key-proxy-cache-reassignment";
+  const { connection, caller, request } = await scopedAgnesCaller(name, AGNES_MODEL);
+  const nextRequest = request.clone();
+  getDbInstance()
+    .prepare(
+      "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'perKeyProxyEnabled', 'true')"
+    )
+    .run();
+  await updateProviderConnection(connection.id, { perKeyProxyEnabled: true });
+  const oldPort = await proxyListener(t);
+  const oldProxy = await createProxy({
+    name: `${name}-old`,
+    type: "http",
+    host: "127.0.0.1",
+    port: oldPort,
+  });
+  const missingProxy = await createProxy({
+    name: `${name}-missing`,
+    type: "http",
+    host: "127.0.0.1",
+    port: await proxyListener(t),
+  });
+  await deleteProxyById(missingProxy.id, { force: true });
+  await updateApiKeyPermissions(caller.id, { proxyId: oldProxy.id });
+  const calls: Array<{ source: string; proxyUrl: string | null }> = [];
+  const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    calls.push(resolveProxyForRequest(String(input)));
+    return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+  });
+  const first = await POST(request);
+  assert.equal(first.status, 200);
+  assert.deepEqual(calls, [{ source: "context", proxyUrl: `http://127.0.0.1:${oldPort}` }]);
+  // No registry deletion/update after warming the cache; only the key binding changes.
+  await updateApiKeyPermissions(caller.id, { proxyId: missingProxy.id });
+  const next = await POST(nextRequest);
+  assert.equal(next.status, 503);
+  assert.equal(fetch.mock.callCount(), 1, "stale prior egress must not dispatch again");
+});

@@ -22,6 +22,7 @@ import {
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
+import { isProxyRegistryStatusAlive } from "./proxies/guards";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
 import {
@@ -736,20 +737,72 @@ export async function resolveAssignedConnectionProxy(
   connectionId: string,
   apiKeyId?: string
 ): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId, apiKeyId);
+  const { proxy } = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
+    strictPerKeyProxy: true,
+  });
   if (!proxy && hasBlockingProxyAssignment(connectionId)) {
     throw new Error("The assigned proxy is unavailable");
   }
   return proxy;
 }
 
+/** In strict assigned-proxy mode, an enabled key binding is required, not a preference. */
+function resolveApiKeyProxy(
+  db: ReturnType<typeof getDbInstance>,
+  apiKeyId: string,
+  strict: boolean
+): ProxyResolutionResult | null {
+  try {
+    const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
+      { proxy_id?: string | null } | undefined;
+    if (strict && !apiKeyRow) throw new Error("Missing API key");
+    if (!apiKeyRow?.proxy_id) return null;
+    const proxyRow = db
+      .prepare(
+        "SELECT p.type, p.host, p.port, p.username, p.password, p.family, p.status FROM proxy_registry p WHERE p.id = ?"
+      )
+      .get(apiKeyRow.proxy_id) as
+      | {
+          type: string;
+          host: string;
+          port: number;
+          username: string;
+          password: string;
+          family?: string;
+          status?: string | null;
+        }
+      | undefined;
+    if (strict && (!proxyRow || !isProxyRegistryStatusAlive(proxyRow.status))) {
+      throw new Error("Unavailable API key proxy");
+    }
+    if (!proxyRow) return null;
+    return {
+      proxy: {
+        type: proxyRow.type,
+        host: proxyRow.host,
+        port: proxyRow.port,
+        username: proxyRow.username,
+        password: decryptSecretColumn(proxyRow.password) ?? "",
+        family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
+      },
+      level: "apiKey",
+      levelId: apiKeyId,
+      source: "api_key",
+    };
+  } catch {
+    if (strict) throw new Error("The assigned API key proxy is unavailable");
+    return null;
+  }
+}
+
 export async function resolveProxyForConnection(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  options?: { sessionKey?: string | null }
+  options?: { sessionKey?: string | null; strictPerKeyProxy?: boolean }
 ) {
   const sessionKey = options?.sessionKey ?? null;
+  const strictPerKeyProxy = Boolean(apiKeyId) && options?.strictPerKeyProxy === true;
   const cacheKey = providerId
     ? `${connectionId}:${apiKeyId || ""}:${providerId}`
     : apiKeyId
@@ -762,7 +815,9 @@ export async function resolveProxyForConnection(
   };
   const db = getDbInstance();
   syncRotatingEgressExemptions();
-  const cached = proxyResolutionCache.get(cacheKey);
+  // Required key bindings must be read fresh after a key edit: a cached prior
+  // egress is not proof that the currently assigned key proxy is still valid.
+  const cached = strictPerKeyProxy ? undefined : proxyResolutionCache.get(cacheKey);
   if (
     cached &&
     cached.generation === stamp.generation &&
@@ -784,7 +839,8 @@ export async function resolveProxyForConnection(
       globalProxyEnabled = JSON.parse(proxyEnabledRow.value) !== false;
     }
   } catch {
-    // Default to true on read error
+    if (strictPerKeyProxy) throw new Error("The global proxy policy is unavailable");
+    // Default to true on read error for legacy callers.
   }
 
   if (!globalProxyEnabled) {
@@ -809,6 +865,7 @@ export async function resolveProxyForConnection(
       "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections WHERE id = ?"
     )
     .get(connectionId);
+  if (!row && strictPerKeyProxy) throw new Error("The connection proxy policy is unavailable");
   if (row) {
     connectionRecord = toRecord(row);
     connectionProvider =
@@ -845,7 +902,10 @@ export async function resolveProxyForConnection(
       globalPerKeyProxyEnabled = JSON.parse(perKeyRow.value) !== false;
     }
   } catch {
-    // Default to false on read error
+    if (strictPerKeyProxy && connectionPerKeyProxyEnabled) {
+      throw new Error("The API key proxy policy is unavailable");
+    }
+    // Default to false on read error for legacy callers.
   }
 
   const config = await getProxyConfig();
@@ -858,44 +918,10 @@ export async function resolveProxyForConnection(
     const perKeyEnabled = globalPerKeyProxyEnabled && connectionPerKeyProxyEnabled;
 
     if (perKeyEnabled) {
-      try {
-        const apiKeyRow = db.prepare("SELECT proxy_id FROM api_keys WHERE id = ?").get(apiKeyId) as
-          { proxy_id?: string | null } | undefined;
-        if (apiKeyRow?.proxy_id) {
-          const proxyRow = db
-            .prepare(
-              "SELECT p.type, p.host, p.port, p.username, p.password, p.family FROM proxy_registry p WHERE p.id = ?"
-            )
-            .get(apiKeyRow.proxy_id) as
-            | {
-                type: string;
-                host: string;
-                port: number;
-                username: string;
-                password: string;
-                family?: string;
-              }
-            | undefined;
-          if (proxyRow) {
-            const result = {
-              proxy: {
-                type: proxyRow.type,
-                host: proxyRow.host,
-                port: proxyRow.port,
-                username: proxyRow.username,
-                password: decryptSecretColumn(proxyRow.password) ?? "",
-                family: typeof proxyRow.family === "string" ? proxyRow.family : "auto",
-              },
-              level: "apiKey" as const,
-              levelId: apiKeyId,
-              source: "api_key" as const,
-            };
-            cacheProxyResolution(cacheKey, stamp, result);
-            return result;
-          }
-        }
-      } catch {
-        // Fall through to existing resolution
+      const result = resolveApiKeyProxy(db, apiKeyId, strictPerKeyProxy);
+      if (result) {
+        cacheProxyResolution(cacheKey, stamp, result);
+        return result;
       }
     }
   }

@@ -44,8 +44,34 @@ export function agnesEditValidationError(
   return null;
 }
 
+function agnesNestedInlineFlag(value: unknown): boolean | null | undefined {
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return typeof value === "boolean" || value === null ? value : undefined;
+}
+
+/** Only native output controls are allowed: never forward extra references or other request fields. */
+function agnesEditNestedOutputOptions(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const extra = value as Record<string, unknown>;
+  const format = Object.hasOwn(extra, "response_format") ? extra.response_format : undefined;
+  const flag = Object.hasOwn(extra, "return_base64") ? extra.return_base64 : undefined;
+  return {
+    response_format: typeof format === "string" || format === null ? format : undefined,
+    return_base64: agnesNestedInlineFlag(flag),
+  };
+}
+
 /** The native builder selects ratio over aspect_ratio, preserving explicit null. */
 function agnesEditBody(modelStr: string, ctx: AgnesEditInput) {
+  const extraBody = agnesEditNestedOutputOptions(ctx.options?.extra_body);
+  const output = prepareAgnesOutputOptions({
+    response_format: ctx.responseFormat || undefined,
+    return_base64: ctx.options?.return_base64,
+    extra_body: extraBody,
+  });
+  // Avoid contradictory duplicate flags. The native builder overwrites nested response_format.
+  if (output.return_base64 !== undefined) delete extraBody.return_base64;
   return {
     model: modelStr,
     prompt: ctx.prompt,
@@ -55,10 +81,8 @@ function agnesEditBody(modelStr: string, ctx: AgnesEditInput) {
     image_urls: ctx.images.map(
       ({ mime, bytes }) => `data:${mime};base64,${bytes.toString("base64")}`
     ),
-    ...prepareAgnesOutputOptions({
-      response_format: ctx.responseFormat || undefined,
-      return_base64: ctx.options?.return_base64,
-    }),
+    extra_body: extraBody,
+    ...output,
     n: resolveRequestedImageCount(ctx.options?.n),
   };
 }

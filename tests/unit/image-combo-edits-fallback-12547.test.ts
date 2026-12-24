@@ -699,6 +699,93 @@ test("Agnes fallback generation sets inline response flags for an ordinary clien
   );
 });
 
+test("Agnes direct and combo edits preserve nested output options without arbitrary native-body overrides", async () => {
+  await seedAgnesConnection();
+  await combosDb.createCombo({
+    name: "agnes-nested-edit-output",
+    strategy: "priority",
+    models: [AGNES_MODEL],
+  });
+  const calls = captureAgnesRequests();
+  const cases: Array<{
+    options: Record<string, unknown>;
+    expectedInline?: boolean;
+    expectedExtra: Record<string, unknown>;
+  }> = [
+    {
+      options: { extra_body: { response_format: "url" } },
+      expectedExtra: { response_format: "url" },
+    },
+    {
+      options: { extra_body: { response_format: "b64_json" } },
+      expectedExtra: { response_format: "b64_json" },
+    },
+    {
+      options: { extra_body: { response_format: null } },
+      expectedExtra: { response_format: null },
+    },
+    { options: { extra_body: { return_base64: false } }, expectedExtra: { return_base64: false } },
+    { options: { extra_body: { return_base64: "true" } }, expectedExtra: { return_base64: true } },
+    {
+      options: {
+        response_format: "b64_json",
+        extra_body: { response_format: "url", return_base64: false },
+      },
+      expectedInline: true,
+      expectedExtra: { response_format: "b64_json" },
+    },
+    {
+      options: {
+        return_base64: false,
+        extra_body: { response_format: "url", return_base64: true },
+      },
+      expectedInline: false,
+      expectedExtra: { response_format: "url" },
+    },
+    {
+      options: {
+        extra_body: {
+          response_format: { unsafe: "value" },
+          return_base64: [false],
+          model: "wrong",
+          prompt: "wrong",
+          image: ["wrong"],
+          mask: "wrong",
+          n: 9,
+          workflow_hint: "wrong",
+        },
+      },
+      expectedInline: true,
+      expectedExtra: { response_format: "b64_json" },
+    },
+    {
+      options: {
+        extra_body: {
+          response_format: "url",
+          image: ["wrong"],
+          mask: "wrong",
+          prompt: "wrong",
+          model: "wrong",
+          n: 9,
+        },
+      },
+      expectedExtra: { response_format: "url" },
+    },
+  ];
+  for (const model of [AGNES_MODEL, "agnes-nested-edit-output"]) {
+    for (const { options, expectedInline, expectedExtra } of cases) {
+      const response = await imageEditRoute.POST(editRequest(model, [REF_A, REF_B], options));
+      assert.equal(response.status, 200, await response.text());
+      const body = calls.at(-1)?.body;
+      assert.equal(body?.return_base64, expectedInline);
+      assert.deepEqual(body?.extra_body, { ...expectedExtra, image: [REF_A, REF_B] });
+      assert.equal(body?.model, "agnes-image-2.5-flash");
+      assert.equal(body?.prompt, "add a red hat");
+    }
+  }
+  assert.equal(calls.length, 2 * cases.length);
+});
+
 for (const [label, output, expected] of [
   ["explicit false", { return_base64: false }, false],
   ["explicit b64 overrides false", { response_format: "b64_json", return_base64: false }, true],
