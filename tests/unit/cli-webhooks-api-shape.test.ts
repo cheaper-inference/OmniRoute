@@ -6,7 +6,14 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { Command } from "commander";
+
+// Set before the imports below, so an explicit DATA_DIR never receives the fixtures.
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-webhooks-"));
+process.env.DATA_DIR = dataDir;
 
 const { registerWebhooks } = await import("../../bin/cli/commands/webhooks.mjs");
 const collection = await import("../../src/app/api/webhooks/route.ts");
@@ -59,7 +66,10 @@ async function tableRows(...args: string[]): Promise<string[][]> {
   );
 }
 
-test.after(() => resetDbInstance());
+test.after(() => {
+  resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 test("the webhook tables show the webhooks that the API returns", async (t) => {
   // Away from UTC, so a delivery time read in the wrong zone shows.
