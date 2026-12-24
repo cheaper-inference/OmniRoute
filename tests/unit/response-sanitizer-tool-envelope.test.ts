@@ -40,6 +40,7 @@ const ORDINARY = {
   "keyword argument on its own line": 'send(\n    to=user,\n    body={"a": 1},\n)',
   "assignment before a block that is not JSON": "to=dest {\n  cp a b\n}",
   "assignment before an object literal that is not JSON": 'to=dest {"path": value}',
+  "a block that never closes, marker by marker": 'to=bash {"x":\nto=bash {"x":\nto=bash {"x":',
   "example in the middle of a sentence": 'Write to=bash {"a":1} at the top.',
   "prose between the name and the JSON": 'to=alice is the default. Example: {"a":1}',
   "bare marker without arguments": "Set to=bash json and retry",
@@ -61,6 +62,7 @@ const LEAKED = {
   "bare tool name with header words": `to=shell commentary json\n${ARGS}`,
   "dotted built-in tool": `to=web.run json${ARGS}`,
   "special tokens": `to=bash<|constrain|>json<|message|>${ARGS}`,
+  "a marker inside its own arguments": 'to=functions.run json{"note":"to=bash {} to=functions.b"}',
   "two in a row": `to=bash ${ARGS} to=functions.read json${ARGS}`,
 };
 
@@ -72,6 +74,19 @@ for (const [name, envelope] of Object.entries(LEAKED)) {
     assert.equal(responsesText(text), expected);
   });
 }
+
+test("envelopes that follow each other in the middle of a line are all removed", () => {
+  for (const next of ["functions.b", "multi_tool_use.b", "bash"]) {
+    const text = `Before to=functions.a ${ARGS} to=${next} ${ARGS}\nAfter`;
+    assert.equal(chatText(text), "Before\nAfter");
+    assert.equal(responsesText(text), "Before\nAfter");
+  }
+});
+
+test("spaces around a removed envelope go with it", () => {
+  assert.equal(chatText(`Before:  \nto=bash ${ARGS}  After`), "Before:  \nAfter");
+  assert.equal(chatText(`Before  to=functions.a ${ARGS}\nAfter`), "Before\nAfter");
+});
 
 test("a bare tool name is still recognised after a role or channel name", () => {
   assert.equal(chatText(`assistant commentary to=bash json${ARGS}\nDone.`).includes("to="), false);
