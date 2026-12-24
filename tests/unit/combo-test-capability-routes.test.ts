@@ -305,6 +305,46 @@ test("combo test rejects a probe answered by a different provider", async () => 
   assert.match(String(body.results[2].error), /answered by jina-reader, not firecrawl/);
 });
 
+test("combo test answers 503 when a schedule excludes every route target", async () => {
+  // A one-minute window twelve hours from now: configured, but never active at test time.
+  const hour = String((new Date().getUTCHours() + 12) % 24).padStart(2, "0");
+  await combosDb.createCombo({
+    name: "scheduled-search",
+    models: [],
+    strategy: "priority",
+    routes: {
+      search: {
+        strategy: "priority",
+        models: [
+          {
+            id: "sched-s1",
+            kind: "model",
+            model: "keenable-search/web",
+            providerId: "keenable-search",
+            weight: 0,
+            schedule: {
+              timezone: "UTC",
+              windows: [
+                {
+                  days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+                  start: `${hour}:00`,
+                  end: `${hour}:01`,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  });
+
+  const response = await route.POST(makeRequest("scheduled-search"));
+  const body = (await response.json()) as { error: string };
+
+  assert.equal(response.status, 503);
+  assert.equal(body.error, "Combo has no active targets at this time");
+});
+
 test("a probe answered by the canonical id of an aliased provider is still healthy", async () => {
   // A stored step may keep an alias (`keenable`) that /v1/search answers as its catalog id
   // (`keenable-search`). That is the same provider, not a mismatch.
