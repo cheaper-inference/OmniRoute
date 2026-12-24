@@ -6,20 +6,21 @@
 
 Lai uzzinātu par koplietoto izpildāmo manifestu, ierobežotām bērnu vidēm un pastāvīgu Gemini iestatīšanu, skatiet [CLI palaišanas līgumus](./CLI-LAUNCH-CONTRACTS.md).
 
-OmniRoute piegādā `setup-*` komandu saimi, kas konfigurē kodēšanu CLI (Codex, Claude Code, OpenCode, Cline, …), lai izmantotu OmniRoute kā savu aizmugurprogrammu —, lai rīks sarunātos ar** viens** galapunkts un OmniRoute maršruti uz pareizo pakalpojumu sniedzēju ar automātisku atkāpšanos. Iestatīšanas komandas izmanto jūsu aktīvo lokālo vai attālo OmniRoute kontekstu un konfigurē rīku** jūsu** mašīna. Kataloga receptes ienes modeļus no servera; viena modeļa receptēs tiek pieņemts `--model` vai uzvedne uz modeli ID. Uz API taustiņu atsaucas vides mainīgais visur, kur rīks to atbalsta. Tālāk ir norādītas komandas, kas saglabājas rīka lokālās vides failā.
+OmniRoute piegādā `setup-*` komandu saimi, kas konfigurē kodēšanu CLI (Codex, Claude Code, OpenCode, Cline, …), lai izmantotu OmniRoute kā savu aizmugurprogrammu —, lai rīks sarunātos ar** viens** galapunkts un OmniRoute maršruti uz pareizo pakalpojumu sniedzēju ar automātisku atkāpšanos. Iestatīšanas komandas izmanto jūsu aktīvo lokālo vai attālo OmniRoute kontekstu un konfigurē rīku** jūsu** mašīna. Kataloga receptes ienes modeļus no servera; viena modeļa receptēs tiek pieņemts `--model` vai uzvedne uz modeli ID. Uz API taustiņu atsaucas vides mainīgais visur, kur rīks to atbalsta. Tālāk ir norādītas komandas, kas saglabā rīka lokālās vides failu.
 
 Katalogs un automatizācijas komandas aptver dažādus rīku komplektus:
 
-| Virsma                         | Skaitīt | Ko tas nozīmē                                                                      |
-| ------------------------------ | ------- | ---------------------------------------------------------------------------------- |
-| Instrumentu katalogs           | 39      | Dokumentēti kodēšanas rīki un aģenti, tostarp manuāla un IDE integrācija           |
-| `omniroute run <target>`       | 8       | Palaidiet adapterus, kas nodrošina mērķa galapunktu, akreditācijas datus un modeli |
-| `omniroute configure <target>` | 12      | Interaktīvas konfigurācijas receptes, ko atbalsta `setup-*` komandas               |
-| `setup-*` komandas             | 16      | Reģistrētas iestatīšanas komandas, tostarp guided/manual redaktora iestatīšana     |
+| Virsma                         | Skaitīt             | Ko tas nozīmē                                                                                                                               |
+| ------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instrumentu katalogs           | 39                  | Dokumentēti kodēšanas rīki un aģenti, tostarp manuāla un IDE integrācija                                                                    |
+| `omniroute setup-omp`          | Ak, mans Pi (`omp`) | `~/.omp/agent/models.yml` (`providers.omniroute`, atslēga caur env-var NAME) + izvēles `modelRoles` sapludināšana `~/.omp/agent/config.yml` | `--remote` `--api-key` `--model` `--role` `--roles-all` `--yes` `--dry-run` `--port` `--config-path` `--settings-path` `--backup` | Abi |
+| `omniroute run <target>`       | 8                   | Palaidiet adapterus, kas nodrošina mērķa galapunktu, akreditācijas datus un modeli                                                          |
+| `omniroute configure <target>` | 12                  | Interaktīvas konfigurācijas receptes, ko atbalsta `setup-*` komandas                                                                        |
+| `setup-*` komandas             | 16                  | Reģistrētas iestatīšanas komandas, tostarp guided/manual redaktora iestatīšana                                                              |
 
-Skaitļi atspoguļo [rīka manifestu](../../config/cli-tools-manifest.json) un [komandu reģistru](../../bin/cli/commands/registry.mjs) 2026-11-17. Kataloga ieraksts nenozīmē palaišanas adapteri. Pilnu inventāru skatiet [CLI instrumentu katalogā](../reference/CLI-TOOLS.md).
+Skaitļi atspoguļo [rīka manifestu](../../config/cli-tools-manifest.json) un [komandu reģistru](../../bin/cli/commands/registry.mjs) 2026.11.17. Kataloga ieraksts nenozīmē palaišanas adapteri. Pilnu inventāru skatiet [CLI instrumentu katalogā](../reference/CLI-TOOLS.md).
 
-Ir arī vispārējs palaidējs — `omniroute run <target>` —, kas ģenerē `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` vai `whycodes` ar ievadītu pareizo env, nerakstot nekādu konfigurāciju. Mērķi un to aizstājvārdi nāk no kanoniskā manifesta `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`), un `omniroute completion` piedāvā tos pašus manifesta atvasinātos mērķa vārdus. `omniroute launch <tool>` palaiž atbalstītu kodēšanas rīku ar katras palaišanas sesijas pilnvaru un modeļu sarakstu, kas izveidots no jūsu savienotajiem pakalpojumu sniedzējiem, un automātiski palaiž vietējo vārteju, ja neviens nedarbojas (skatiet [LAUNCH.md](./LAUNCH.md) ). Mantotās katra rīka palaišanas ierīces — `omniroute launch` bez rīka nosaukuma (Claude Code) un `omniroute launch-codex` (Codex) — joprojām ir pieejamas.
+Ir arī vispārējs palaidējs — `omniroute run <target>` —, kas ģenerē `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`, `whycodes` vai `omp` ar ievadītu pareizo env, nerakstot nekādu konfigurāciju. Mērķi un to aizstājvārdi nāk no kanoniskā manifesta `bin/cli/cli-manifest.mjs` (`claude-code|cc|anthropic`, `codex-cli|openai-codex|openai`, `goose-cli`, `open-code`, `qwen-code`, `gemini-cli`, `why-codes|why`, `oh-my-pi|ohmypi`), un `omniroute completion` piedāvā tos pašus manifesta atvasinātos mērķa vārdus. `omniroute launch <tool>` palaiž atbalstītu kodēšanas rīku ar katras palaišanas sesijas pilnvaru un modeļu sarakstu, kas izveidots no jūsu savienotajiem pakalpojumu sniedzējiem, un automātiski palaiž vietējo vārteju, ja neviens nedarbojas (skatiet [LAUNCH.md](./LAUNCH.md) ). Mantotās katra rīka palaišanas programmas — `omniroute launch` bez rīka nosaukuma (Claude Code) un `omniroute launch-codex` (Codex) — joprojām ir pieejamas.
 
 Pakalpojumu sniedzēju pievienošana ir pieejama tajā pašā local/remote kontekstā. Tālāk norādītās API first komandas nodala pārvaldības autentifikāciju no pakalpojumu sniedzēja akreditācijas datiem un nekad nedrukā akreditācijas datus strukturētajā izvadē.
 
@@ -61,7 +62,7 @@ Katra komanda godina** aktīvajā kontekstā** (iestatīts ar `omniroute connect
 | `omniroute setup-crush`    | Sasmalciniet                      | `~/.config/crush/crush.json` — `openai-compat` nodrošinātājs, atslēga, izmantojot `$OMNIROUTE_API_KEY`                                                                               | `--remote` `--api-key` `--only` `--dry-run` `--port` `--config-path`                                                                       | Abi                   |
 | `omniroute setup-zed`      | Zed                               | `~/.config/zed/settings.json` — `openai_compatible.omniroute` nodrošinātājs (≤ 25 modeļi ar rīkiem), atslēga caur `$OMNIROUTE_API_KEY`                                               | `--remote` `--api-key` `--only` `--reset` `--dry-run` `--port` `--config-path`                                                             | Abi                   |
 | `omniroute setup-goose`    | Zoss                              | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER`/`OPENAI_HOST`/`GOOSE_MODEL`) + prints env recepte                                                                                    | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Abi                   |
-| `omniroute setup-aider`    | Palīdzētājs                       | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env recepte                                                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Abi                   |
+| `omniroute setup-aider`    | palīgs                            | `~/.aider.conf.yml` (`openai-api-base` + `model: openai/<id>`) + prints env recepte                                                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path`                                                              | Abi                   |
 | `omniroute setup-qwen`     | Qwen kods                         | `~/.qwen/settings.json` — V4 `modelProviders.openai` masīvs + `OMNIROUTE_API_KEY` in `~/.qwen/.env`                                                                                  | `--remote` `--api-key` `--model` `--yes` `--dry-run` `--port` `--config-path` `--env-path`                                                 | Abi                   |
 | `omniroute setup-gemini`   | Gemini CLI (vietējā Gemini API)   | `~/.gemini/settings.json` — autentifikācijas atlase un modelis; `~/.gemini/.env` — atslēga, servera sakne un Gemini vide                                                             | `--remote` `--context` `--api-key` `--model` `--yes` `--dry-run` `--port` `--gemini-home` `--settings-path` `--env-path`                   | Abi                   |
 | `omniroute setup-5dive`    | 5 niršana (aģentu flote)          | Nekas zem `$HOME` — neraksta 5dive** autorizācijas profils** (`/var/lib/5dive/auth-profiles/<name>/`), izmantojot `5dive agent auth set`; tikai saknes, darbojas flotes resursdatorā | `--remote` `--api-key` `--model` `--auth-profile` `--agent` `--byo-provider` `--fivedive-bin` `--no-sudo` `--yes` `--dry-run` `--port`     | Abi                   |
@@ -76,8 +77,8 @@ Piezīmes par karodziņiem (pārbaudīts komandu avotā):
 - `--remote <url>` — izmantojiet attālo OmniRoute (ignorē `--port` un aktīvo kontekstu). `--api-key <key>` nodrošina šī servera akreditācijas datus (noklusējums ir `OMNIROUTE_API_KEY` env var vai aktīvā konteksta marķieris).
 - `--only <patterns>` — ar komatu atdalītas apakšvirknes; Saglabājiet tikai atbilstošo IDs modeli (piemēram, `--only glm,kimi`). Pieejams uz `setup-codex`, `setup-claude`, `setup-opencode`, `setup-continue`, `setup-cursor`, `setup-crush`, `setup-zed`.
 - `--dry-run` — izdrukā tieši to, kas būtu rakstīts, nepieskaroties failu sistēmai. Pieejams katrā `setup-*` komandā** izņemot** `setup-cursor` (kas nekad neieraksta failu).
-- `--model <id>` — ir nepieciešams (vai izvēlēts interaktīvi) rīkiem, kuriem nav pieejama modeļa automātiskā atklāšana: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Šie rīki pieņem arī `--yes` neinteraktīvām darbībām (kam pēc tam ir nepieciešams `--model`). `setup-opencode` izmanto `--model`, lai iestatītu noklusējuma augstākā līmeņa modeli.
-- `--model <id>` uz `omniroute run` ievēro manifesta katra mērķa vadu (`bin/cli/cli-manifest.mjs`):** palīgs** saņem `--model openai/<id>` un** atvērtais kods** `--model omniroute/<id>` (priedēklis tiek pievienots tikai tad, ja id to vēl nenes);** qwen** un** dvīņi** saņemt id burtiski;** Klauds** saņem to, izmantojot `ANTHROPIC_MODEL`,** zoss** izmantojot `GOOSE_MODEL`,** kāpēc kodi** izmantojot `-P omniroute -m <id>`, un** kodekss** izmantojot `-c model_providers.omniroute.*` args.**Qwen ir vienīgais palaišanas mērķis, kam ļoti nepieciešams `--model`** — `omniroute run qwen` bez tā iziet `2` ar nepārprotamu kļūdu.
+- `--model <id>` — ir nepieciešams (vai izvēlēts interaktīvi) rīkiem, kuriem nav pieejama modeļa automātiskā atklāšana: Cline, Kilo, Roo, Goose, Qwen, Gemini, Aider, 5dive, WhyCodes. Šie rīki pieņem arī `--yes` neinteraktīvām darbībām (kam pēc tam ir nepieciešams `--model`). `setup-opencode` izmanto `--model`, lai iestatītu noklusējuma augstākā līmeņa modeli. `setup-omp` ir modeļa automātiskā atklāšana, tāpēc karodziņš nav nepieciešams: `--model` piesprauž `default` lomu un `--role <name>=<id[:thinking]>` (atkārtojams vai `--roles-all`) apvieno katras lomas tapas `modelRoles`; `@alias` vērtības ir norādītas rakstītajā YAML.
+- `--model <id>` uz `omniroute run` ievēro manifesta katra mērķa vadu (`bin/cli/cli-manifest.mjs`):** palīgs** saņem `--model openai/<id>`, un** atvērtais kods** un** omp** saņemt `--model omniroute/<id>` (prefikss tiek pievienots tikai tad, ja id to vēl nenes);** qwen** un** dvīņi** saņemt id burtiski;** Klauds** saņem to, izmantojot `ANTHROPIC_MODEL`,** zoss** izmantojot `GOOSE_MODEL`,** kāpēc kodi** izmantojot `-P omniroute -m <id>`, un** kodekss** izmantojot `-c model_providers.omniroute.*` args.**Qwen ir vienīgais palaišanas mērķis, kam ļoti nepieciešams `--model`** — `omniroute run qwen` bez tā iziet `2` ar nepārprotamu kļūdu.
 - `--port <port>` — lokālais OmniRoute ports (noklusējuma `20128`, tiek ignorēts, kad ir iestatīts `--remote` ). Klāt visās `setup-*` un abās palaišanas ierīcēs.
 - `omniroute run` izejas kodi: bērna CLI izejas kods tiek izplatīts burtiski; `2` = nederīgi argumenti (neatbalstīts mērķis, trūkst obligātā `--model`, konteinera aizsargs); `127` = mērķa binārais fails nav `PATH`; `130`/`143`/`129`, kad palaišanu beidz `SIGINT`/`SIGTERM`/`SIGHUP`; `1` = cita izpildlaika palaišanas kļūme.
 - Divas palaišanas programmas (`launch`, `launch-codex`) pieņem `--profile <name>`, lai atlasītu profilu, ko uzrakstījis `setup-claude` / `setup-codex`, kā arī pārejas parametrus pamatā esošajam `claude` / `codex` binārajam failam.
@@ -91,9 +92,10 @@ omniroute configure opencode --provider glm
 omniroute configure qwen --model qwen/qwen3.8-max-preview --yes
 omniroute configure gemini
 omniroute configure whycodes
+omniroute configure omp          # per-role model picker, then delegates to setup-omp
 ```
 
-`configure` pašlaik ir deleģēts uz pārbaudītajām `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive` un `whycodes` receptēm. Tikai IDE, MITM un tikai rokasgrāmatas kataloga ieraksti joprojām ir nepārprotami `setup-*`/manual plūsmas un netiek parādīti kā palaišanas mērķi.
+`configure` pašlaik ir deleģēta pārbaudītajām receptēm `codex`, `claude`, `opencode`, `qwen`, `gemini`, `aider`, `goose`, `cline`, `continue`, `kilo`, `5dive`, `whycodes` un `omp`. Tikai IDE, MITM un tikai rokasgrāmatas kataloga ieraksti joprojām ir `setup-*`/manuālās plūsmas, un tie netiek parādīti kā palaišanas mērķi.
 
 > `setup-opencode` ir** viegls openai saderīgs** OpenCode integrācija. Ir arī bagātāka spraudņu integrācija — `omniroute setup opencode` —, kas instalē `@omniroute/opencode-plugin`. Tās ir dažādas komandas; augstāk esošajā tabulā ir dokumentēti `setup-opencode`.
 >
@@ -101,38 +103,81 @@ omniroute configure whycodes
 
 ---
 
-## Lokāla lietošana
+## OpenCode 2.x: modeļa saderības iestatījumi
 
-Kamēr OmniRoute darbojas vietnē `localhost:20128`, vienkārši palaidiet savai
-lietotnei paredzēto iestatīšanas komandu. Katalogs tiek iegūts no lokālā servera.
+OpenCode 2.x (pārbaudīts 2.4.5) katrā modelī nolasa izvēles `compatibility` bloku. Tas stāsta OpenCode par API dīvainībām aiz šī modeļa. `setup-opencode` neraksta nevienu. Bloks pastāv tikai 2.x `providers` kartē. `provider` ierakstam, ko raksta `setup-opencode` tā modeļos nav `compatibility` lauka, tāpēc pievienojiet otru nodrošinātāju zem jauna ID, piemēram, `omniroute-compat`.
+
+| Iestatījums                           | Iestatiet to                                                                     | Ko OmniRoute ar to dara                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | Domāšanas modeļi, kuriem ir jānosūta atpakaļ pamatojums, piemēram DeepSeek, Kimi | OpenCode nosūta argumentācijas lauku katrā iepriekšējā asistenta ziņojumā. Tas arī ieslēdz `requireReasoning`, ko OpenCode jau ieslēdz DeepSeek modeļa ID. OmniRoute saglabā `reasoning_content` iepriekšējos rīku izsaukšanas pagriezienos pakalpojumu sniedzējiem, kuriem tas ir nepieciešams.                                                           |
+| `supportsPromptCacheKey: true`        | Modeļi, kuru augšpus pieņem `prompt_cache_key`                                   | OpenCode pēc tam nosūta stabilu `prompt_cache_key`. OmniRoute saglabā klienta nosūtīto atslēgu, nevis izveido savu, izmanto to kā radniecības atslēgu, kad kombinācija nosaka kešatmiņas trāpījumu mērķus, un saglabā to OpenAI formāta pamattekstā. Tas pamet NVIDIA NIM atslēgu. Atstājiet to neiestatītu, ja augšpuse noraida nezināmus ķermeņa laukus. |
+
+`cacheFormat` neietekmē Claude modeļus, kurus OmniRoute apkalpo noklusējuma režīmā. OmniRoute ievieto savus kešatmiņas pārtraukuma punktus Claude pieprasījumiem un atmet `cache_control` marķierus, ko OpenCode pievieno, jo tas saglabā klienta marķierus tikai Claude kodam (un skaidriem marķieriem uz DigitalOcean mērķiem). `Always Preserve Client Cache` iestatījums maina pakalpojumu sniedzējiem, kuri pieņem OpenAI formāta marķierus.
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+Izmantojiet modeļu ID no `/v1/models`. Izvēlieties vienu ar `opencode -m omniroute-compat/<model id>`. Skatiet [pamatojumu atkārtošanas kešatmiņu,](../routing/REASONING_REPLAY.md) lai uzzinātu, kā OmniRoute atjauno argumentāciju, ko klients atmet.
+
+---
+
+## Vietējais lietojums
+
+Ja OmniRoute darbojas uz `localhost:20128`, vienkārši palaidiet sava rīka iestatīšanas komandu. Katalogs tiek ielādēts no vietējā servera.
 
 ```bash
-# Codex: ierakstīt profilu katram atbilstošajam modelim mapē ~/.codex/
+# Codex: write a profile per matched model into ~/.codex/
 omniroute setup-codex
-codex --profile glm52            # izmantot ģenerētu profilu
+codex --profile glm52            # use a generated profile
 
-# Claude Code: ierakstīt profilus katram modelim un pēc tam palaist vienu
+# Claude Code: write per-model profiles, then launch one
 omniroute setup-claude
 omniroute launch --profile glm52
 
-# OpenCode: ierakstīt ar OpenAI saderīgu nodrošinātāju ar visiem kataloga modeļiem
+# OpenCode: write the openai-compatible provider with all catalog models
 omniroute setup-opencode
-export OMNIROUTE_API_KEY=sk-...  # atsauce, izmantojot {env:OMNIROUTE_API_KEY}; nekad netiek saglabāta diskā
+export OMNIROUTE_API_KEY=sk-...  # referenced via {env:OMNIROUTE_API_KEY}, never on disk
 opencode -m omniroute/glm/glm-5.2 "..."
 
-# Rīkiem bez automātiskas atklāšanas nepieciešams norādīt modeli:
+# Oh My Pi: write providers.omniroute into ~/.omp/agent/models.yml (+ optional role pins)
+omniroute setup-omp --model glm/glm-5.2
+omp -p "..."                   # key read from $OMNIROUTE_API_KEY, never on disk
+# omp's /model picker mirrors /v1/models one-to-one (combos, image and free-tier
+# catalogs included) — narrow with `omp models find <pattern>` or pin roles.
+
+# Tools without auto-discovery need an explicit model:
 omniroute setup-aider --model glm/glm-5.2
 omniroute setup-qwen --model qwen/qwen3.8-max-preview
 
-# Priekšskatījums, neko neierakstot:
+# Preview without writing anything:
 omniroute setup-continue --dry-run
 ```
 
-Palaidiet, vispār neierakstot konfigurāciju (tikai vides mainīgo ievade):
+Palaidiet, nerakstot nekādu konfigurāciju (tikai env-injection):
 
 ```bash
-omniroute launch                 # Claude Code → lokālais OmniRoute
-omniroute launch-codex           # Codex CLI → lokālais OmniRoute
+omniroute launch                 # Claude Code → local OmniRoute
+omniroute launch-codex           # Codex CLI → local OmniRoute
 omniroute launch-codex --profile glm52
 omniroute run claude --model openai/gpt-5.4
 omniroute run codex --model openai/gpt-5.4 --dry-run --json
@@ -141,8 +186,9 @@ omniroute run goose --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp --model glm/glm-5.2 -- -p "reply OK"
 
-# Precīzs komandas ceļš: nodot visu, kas atrodas aiz --
+# Explicit command path: pass through whatever comes after --
 omniroute run claude -- --print-system-prompt "review this diff"
 ```
 
@@ -204,23 +250,122 @@ Profila pavēršana uz OmniRoute** kombinācija** Flotes nodrošinātāja kļūm
 
 ---
 
+## Qoder CLI kā pielāgots pakalpojumu sniedzējs (ar roku)
+
+Qoder CLI (`qodercli`) var nosūtīt savus pieprasījumus ar OpenAI saderīgam galapunktam, kuru jūs deklarējat kā pielāgotu nodrošinātāju. Tam nav `setup-*` komandas un informācijas paneļa kartes, tāpēc jūs pats rediģējat iestatījumu failu. Šī sadaļa ir par Qoder CLI kā OmniRoute klientu. Qoder pakalpojumu sniedzējs, kuram OmniRoute zvana, ir aprakstīts [pakalpojumu sniedzēju rokasgrāmatā](../getting-started/PROVIDERS-GUIDE.md).
+
+Pievienojiet pakalpojumu sniedzēju `~/.qoder/settings.json` un saglabājiet jau esošās atslēgas:
+
+```json
+{
+  "providers": {
+    "omniroute": {
+      "protocol": "openai",
+      "authType": "bearer",
+      "baseUrl": "http://localhost:20128/v1",
+      "apiKey": "$OMNIROUTE_API_KEY",
+      "model": "<OmniRoute model id>",
+      "models": [{ "model": "<OmniRoute model id>", "contextWindow": 200000 }]
+    }
+  }
+}
+```
+
+Pēc tam eksportējiet atslēgu un izvēlieties modeli ar `-m <provider id>/<model id>`. Pievienojiet `-p` vienreizējai skrējienam:
+
+```bash
+export OMNIROUTE_API_KEY=<your OmniRoute key>
+qodercli -m omniroute/<OmniRoute model id> -p "Reply with exactly OK"
+```
+
+- **Pamatne URL.** Izmantojiet OpenAI formu ar `/v1`, kā norādīts iepriekš. Qoder pievieno `/chat/completions` ceļam `baseUrl`. Vērtībai ir jābūt HTTP(S) URL bez akreditācijas datiem, vaicājuma vai fragmenta.
+- **Atslēga.** `apiKey` ir nepieciešama, un klients iesaka vides atsauci, piemēram `$OMNIROUTE_API_KEY` lai atslēga nepaliktu failā. Nosūtiet to kā nesēja marķieri (`authType: "bearer"`, noklusējuma vērtība).
+- **Pakalpojumu sniedzēja ID un modeļa atslēga.** ID (`omniroute` iepriekš) sākas ar burtu vai ciparu, un tajā ir tikai burti, cipari, punkts, pasvītra un domuzīme. `qoder` un `qwen-subscription` ir rezervēti. Qoder sadala `-m` vērtību pirmajā `/`: kreisā daļa izvēlas nodrošinātāju, bet labā daļa ir modeļa ID, tāpēc `-m omniroute/glm/glm-5.2` atlasa modeli `glm/glm-5.2`.
+- **Konteksta logs.** Modelis bez `models` ieraksta iegūst klienta konservatīvos noklusējuma iestatījumus. Uzskaitiet katru izmantoto modeli un iestatiet `contextWindow` uz tā `context_length` no `GET /v1/models`.
+- **Konta prasība.** Qoder ļauj pielāgotu pakalpojumu sniedzēja modeli darboties tikai pieteicies kontā, kuram ir `allow_byok` funkcijas slēdzis 2. vai augstākā līmenī. Citi konti un pakalpojumu konti tiek noraidīti, pirms jebkurš pieprasījums sasniedz OmniRoute. Pielāgotie pakalpojumu sniedzēji ir izslēgti arī `--bare` palaišanā. Tas tiek nolasīts no klienta avota un netiek pārbaudīts, izmantojot tiešsaistes kontu.
+
+---
+
 ## Pamata URL konvencijas (kuriem rīkiem nepieciešams `/v1`)
 
 OmniRoute eksponē OpenAI virsmu pie `/v1`, Anthropic virsmu pie saknes un native Gemini virsmu pie `/v1beta`. Katra integrācija ir savienota ar rīka paredzēto formu (pārbaudīts komandas avotā):
 
-| Integrācija                                                                | Pamata URL rakstīts | `/v1`?                                       |
-| -------------------------------------------------------------------------- | ------------------- | -------------------------------------------- |
-| `setup-cline` (`openAiBaseUrl`)                                            | sakne               | Nē — Cline pievieno `/v1/chat/completions`   |
-| `setup-goose` (`OPENAI_HOST`)                                              | sakne               | Nē — Zoss pievieno ceļu                      |
-| `setup-aider` (`OPENAI_API_BASE`)                                          | sakne               | Nē — LiteLLM pievieno `/v1/chat/completions` |
-| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | ar `/v1`            | Jā                                           |
-| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | ar `/v1`            | Jā                                           |
-| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | sakne               | Nē — Claude kods pievieno `/v1/messages`     |
-| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | ar `/v1`            | Jā                                           |
-| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | ar `/v1`            | Jā                                           |
-| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | sakne               | Nē — SDK pievieno `/v1beta/models/…`         |
-| `setup-5dive` (`ANTHROPIC_BASE_URL` autentifikācijas profilā)              | sakne               | Nē — Claude kods pievieno `/v1/messages`     |
-| `setup-whycodes` (`[providers.omniroute].base_url`)                        | ar `/v1`            | Jā — WhyCodes publicē `/chat/completions`    |
+| Integrācija                                                                | Pamata URL rakstīts | `/v1`?                                        |
+| -------------------------------------------------------------------------- | ------------------- | --------------------------------------------- |
+| `setup-cline` (`openAiBaseUrl`)                                            | sakne               | Nav — Cline pievieno `/v1/chat/completions`   |
+| `setup-goose` (`OPENAI_HOST`)                                              | sakne               | Neviena — Goose nepievieno ceļu               |
+| `setup-aider` (`OPENAI_API_BASE`)                                          | sakne               | Nav — LiteLLM pievieno `/v1/chat/completions` |
+| `setup-kilo`, `setup-roo`, `setup-continue`, `setup-crush`, `setup-cursor` | ar `/v1`            | Jā                                            |
+| Crush, ar rokām izgatavots `anthropic` sniedzējs (`base_url`)              | sakne               | Nav — Crush pievieno `/v1/messages`           |
+| `setup-zed` (`language_models.openai_compatible.omniroute.api_url`)        | ar `/v1`            | Jā                                            |
+| `setup-claude` (`ANTHROPIC_BASE_URL`), `launch`                            | sakne               | Nav — Claude Kods pievieno `/v1/messages`     |
+| `setup-codex`, `launch-codex` (`model_providers.omniroute.base_url`)       | ar `/v1`            | Jā                                            |
+| `setup-qwen` (`modelProviders.openai[].baseUrl`)                           | ar `/v1`            | Jā                                            |
+| `setup-omp` (`providers.omniroute.baseUrl` in `~/.omp/agent/models.yml`)   | ar `/v1`            | Jā                                            |
+| `run gemini` (`GOOGLE_GEMINI_BASE_URL`)                                    | sakne               | Nē — SDK pievieno `/v1beta/models/…`          |
+| `setup-5dive` (`ANTHROPIC_BASE_URL` autentifikācijas profilā)              | sakne               | Nav — Claude Kods pievieno `/v1/messages`     |
+| `setup-whycodes` (`[providers.omniroute].base_url`)                        | ar `/v1`            | Jā — WhyCodes posts `/chat/completions`       |
+
+Sasmalcināšanas piezīme: `anthropic` (vai `messages`) tipa Crush nodrošinātājs neatdala `/v1` no tā `base_url`, tāpēc pamata URL, kas beidzas ar `/v1` padara Crush post `/v1/v1/messages`. OmniRoute izmanto arī šo dubulto ceļu (tas tiek pārrakstīts uz `/v1/messages`), bet sakne URL ir tīrā forma. `openai-compat` nodrošinātājs, ko `setup-crush` raksta, ir cita veida un saglabā `/v1`.
+
+---
+
+## Anthropic ziņojumu formāts pielāgotiem pakalpojumu sniedzējiem
+
+Cline, jcode un OpenCode var arī sazināties ar OmniRoute Anthropic ziņojumu formātā. Neviena komanda `setup-*` neieraksta šo formu, tāpēc jūs to iestatāt ar roku. Uz tiem visiem attiecas divi noteikumi:
+
+- **Pamata URL jābeidzas ar `/v1`.** Šie klienti pievieno `/messages` pamata URL, un OmniRoute apkalpo tikai `/v1/messages`. Tam nav tukša `/messages` maršruta vai pārrakstīšanas, tāpēc `http://localhost:20128` bez `/v1` nedarbojas.
+- **Nosūtiet OmniRoute atslēgu kā `x-api-key`** kopā ar `anthropic-version` galveni. Visi trīs klienti sūta abus. Tiek pieņemts arī `Authorization: Bearer`.
+
+| Klients          | Kur to iestatīt                                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `anthropic` nodrošinātāja `baseUrl` (skatiet tālāk)                      |
+| jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API atslēgas režīms ( OAuth pieteikšanās to ignorē) |
+| OpenCode 2.4.5   | `options.baseURL` pakalpojumu sniedzējam, kurš izmanto `@ai-sdk/anthropic` (skatiet tālāk)          |
+
+**Cline.** `cline auth` noraida `--baseurl` `anthropic` nodrošinātājam, tāpēc ierakstiet bāzes URL `settings/providers.json` failā Cline datu direktorijā. Saglabājiet visus citus pakalpojumu sniedzējus, kas jau ir failā:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+Cline ar OpenAI saderīgais ceļš, ko uzrakstījis `setup-cline` paliek noklusējuma ceļš. Izmantojiet iepriekš esošo veidlapu tikai tad, ja vēlaties izmantot ziņojumu formātu.
+
+**jcode.** API atslēgas režīmā jcode ievieto `$ANTHROPIC_BASE_URL/messages` ar `x-api-key` un `anthropic-version`. Iestatiet atslēgu tā, kā jcode sagaida Anthropic API taustiņam ( `ANTHROPIC_API_KEY` mainīgajam), un ievietojiet tur OmniRoute atslēgu. Ja `ANTHROPIC_AUTH_TOKEN` ir iestatīts, jcode tā vietā izmanto šo vērtību un nosūta to kā `Authorization: Bearer`.
+
+**OpenCode.** Pievienojiet otru pakalpojumu sniedzēju blakus tam, ko raksta `setup-opencode`. Saglabājiet `{env:OMNIROUTE_API_KEY}` atsauci, lai atslēga nepaliktu failā:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+OpenCode atdala beigu `/` no pamata URL un pievieno `/messages`. Tas nepievieno `/v1`, tāpēc rakstiet to pats. Izvēlieties modeli ar `opencode -m omniroute-anthropic/<model>`.
 
 ---
 
@@ -293,17 +438,57 @@ to apzināti neapej. Šis palaidējs atšķiras no **ACP reģistrācijas**
 
 ---
 
-## Reāla smoke pārbaude (pēc izvēles)
+## Atjauniniet instalēto Antigravity CLI
 
-Deterministiskas palaišanas plāna regresijas pārbaudes CI vidē (`tests/unit/cli/run-command.test.ts`,
-`tests/unit/cli/run-execution.test.ts`). Lai validētu REĀLOS bināros failus pret REĀLU
-OmniRoute serveri, ir pieejams izvēles režīma palaidējs
-`tests/integration/upstream-cli-smoke.int.test.ts`. Tas nekad netiek palaists automātiski
-(ikviens apakštests tiek izlaists, ja vien nav iestatīts `RUN_CLI_SMOKE=1`), nodod
-akreditācijas datus ar vides mainīgā NOSAUKUMU (nekad ne tā vērtību), noņem atslēgām
-līdzīgas virknes no jebkādas reģistrētās izvades, izlaiž mērķus, kuru binārais fails nav
-instalēts, un klasificē kļūmes kā autentifikācijas / augšupējā servera / konfigurācijas kļūmes,
-nevis kā vienkāršu Būla vērtību:
+Iekārtā, kurā palaižat Antigravity CLI, izmantojiet:
+
+```bash
+omniroute runtime update-agy
+agy --version
+```
+
+Komanda atrod `agy` jūsu termināļa PATH (`agy.exe` uz Windows) un palaiž Google[sākotnējo atjauninātāju](https://antigravity.google/docs/cli/reference#command-line-subcommands). Atjauninātājs atlasa jaunāko versiju un ziņo par rezultātu jūsu terminālī. Tam nepieciešama tīkla piekļuve Google un rakstīšanas atļauja instalēšanai. Pirms komandas palaišanas terminālī iestatiet `HTTPS_PROXY`, ja tīklam ir nepieciešams starpniekserveris. Restartējiet visas darbojošās Antigravity sesijas pēc atjaunināšanas pabeigšanas.
+
+---
+
+## DeepSeek zirglietas (`dsh`) ar roku
+
+`omniroute launch deepseek` konfigurē DeepSeek Harness vienai sesijai, nepieskaroties jūsu failiem (skatiet [LAUNCH.md](./LAUNCH.md) ). Lai tā vietā izmantotu pastāvīgu iestatīšanu, pavērsiet siksnu uz OmniRoute pats. Tam nav `setup-*` komandas un informācijas paneļa kartes.
+
+DeepSeek Harness sazinās ar DeepSeek Messages API ( Anthropic ziņojumu formāts) un izliek ziņas vietnē `<base>/v1/messages`. OmniRoute apkalpo šo maršrutu.
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **Pamatne URL.** Izmantojiet OmniRoute sakni bez `/v1`, kā norādīts iepriekš. Siksnas pievieno `/v1/messages`. Tas atkārtoti izmanto precīzu galīgo `/v1` segmentu, tāpēc `http://127.0.0.1:20128/v1` nodrošina to pašu URL. Jebkurš cits ceļa prefikss paliek `/v1/messages` priekšā: `http://host/api` ievieto `/api/v1/messages`. Vērtībai ir jābūt HTTP(S) URL bez akreditācijas datiem, vaicājuma vai fragmenta.
+- **Kur tas tiek lasīts.** Iejūgs nolasa šo mainīgo no vides, kas sākas `dsh` vai no `$DSH_HOME/.env`. `.env` projekta direktorijā tiek tīši ignorēts.
+- **Atslēga.** `DEEPSEEK_API_KEY` tiek nosūtīts kā `x-api-key` kopā ar `anthropic-version`. OmniRoute pieņem šo pāri kā API atslēgu, tāpēc ievietojiet tur OmniRoute atslēgu.
+- **Modeļu saraksts.** Zirglieta prasa `/models` tikai oficiālajā DeepSeek izcelsmē. Izmantojot OmniRoute tas neuzskaita modeļus, tāpēc norādiet vajadzīgos `llm-deepseek` ierakstā `$DSH_HOME/profiles/<profile>/cordis.patch.yml` un atkārtojiet saglabātos laukus:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  Aizstājot `models` tiek aizstāts viss saraksts. Modeļa ID tiek mainīts uz OmniRoute.
+
+- **Sesijas id.** Instalācija nosūta savu sesijas ID `x-deepseek-harness-session-id` formātā. OmniRoute nelasa šo galveni, tāpēc konta piespraušana pēc sesijas attiecas uz sarunas pirmo ziņojumu.
+
+---
+
+## Īsta dūmu slaucīšana (izvēlēties)
+
+Deterministiskā palaišanas plāna regresija tiek veikta CI (`tests/unit/cli/run-command.test.ts`, `tests/unit/cli/run-execution.test.ts`). Lai pārbaudītu REAL bināros failus pret REAL OmniRoute serveri, vietnē `tests/integration/upstream-cli-smoke.int.test.ts` ir izvēles instalācija. Tas nekad nedarbojas automātiski (katrs apakštests tiek izlaists, ja vien `RUN_CLI_SMOKE=1`), nodod akreditācijas datus, izmantojot env-var NAME (nekad pēc vērtības), rediģē atslēgas formas virknes no jebkura ierakstītā izvada, izlaiž mērķus, kuru binārais fails nav instalēts, un kļūmes klasificē kā autentifikāciju/augšupējo/konfigurāciju, nevis tukšu Būla vērtību:
 
 ```bash
 RUN_CLI_SMOKE=1 \
@@ -313,15 +498,24 @@ OMNIROUTE_SMOKE_API_KEY_ENV="OMNIROUTE_API_KEY" \
 node --import tsx/esm --test tests/integration/upstream-cli-smoke.int.test.ts
 ```
 
-Pēc izvēles: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen"` ierobežo pārbaudi tikai
-uz norādītajiem mērķiem; `OMNIROUTE_SMOKE_TIMEOUT_MS` pārraksta 120 s taimautu katram mērķim.
+Pēc izvēles: `OMNIROUTE_SMOKE_TARGETS="codex,opencode,qwen,omp"` ierobežo slaucīšanu; `OMNIROUTE_SMOKE_TIMEOUT_MS` ignorē 120 s viena mērķa taimautu.
 
 ---
 
-## Skatiet arī
+## Atvienojiet, atkārtoti pievienojiet vai atinstalējiet
 
-- [Claude Code konfigurācija](./CLAUDE-CODE-CONFIGURATION.md) — padziļināta Claude Code rokasgrāmata
-- [Codex CLI konfigurācija](./CODEX-CLI-CONFIGURATION.md) — vienreizēja `[model_providers.omniroute]` pamata iestatīšana
-- [Attālais režīms](./REMOTE-MODE.md) — konteksti, tvērumā ierobežoti piekļuves marķieri, attālā servera vadīšana
-- [CLI rīku uzziņas materiāls](../reference/CLI-TOOLS.md) — pilns atbalstīto rīku un informācijas paneļa lapu katalogs
-- [Iestatīšanas rokasgrāmata](./SETUP_GUIDE.md) — instalēšanas metodes un pirmreizējā ieviešana
+`omniroute config disconnect <tool>` izņem OmniRoute no Claude koda (`claude`) vai Codex (`codex`). Ja pastāv dublējums no pirms OmniRoute, tas atgriež vērtības, kas bija šiem iestatījumiem. Codex `OPENAI_API_KEY` `~/.codex/auth.json` ir izņēmums: tas tiek tikai noņemts, nekad netiek atjaunots, tāpēc ievietojiet atpakaļ savu atslēgu, ja jums tāda bija. `omniroute config reconnect <tool>` kopē OmniRoute iestatījumus atpakaļ no jaunākās dublēšanas, kas tika izveidota, kamēr rīks bija pievienots. Abi darbojas ar OmniRoute pārtrauktu: viņi rediģē paša rīka failus un atkārtoti izmanto dublējumus `<DATA_DIR>/backups/<tool>/`. Skatiet sadaļu [Kad pats OmniRoute nav sasniedzams](../architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).
+
+Claude kods tiek uzskatīts par savienotu ar OmniRoute ja tā `env.ANTHROPIC_BASE_URL` ir vietējā resursdatora adrese OmniRoute portā vai URL OmniRoute pats tur ir ierakstījis: informācijas panelis Apply un `omniroute config set claude` ieraksta katru URL ko tie raksta `<DATA_DIR>/cli-tools/claude-gateway-urls.json`. Jebkurš cits URL ir jūsu nodrošinātājs, ko `disconnect` atjauno un `reconnect` aizstāj. Informācijas paneļa karte izmanto to pašu testu. Tālvadības vai tuneļa URL ko ievadījāt `settings.json` ar roku, tiek skaitīts, kad to lietojat no OmniRoute.
+
+`omniroute uninstall` noņem globālo npm pakotni un saglabā datu direktoriju. `omniroute uninstall --full` arī izdzēš datu direktoriju pēc klienta konfigurācijas dublējumkopiju kopēšanas no tā. Skatiet [atinstalēšanas rokasgrāmatu](./UNINSTALL.md).
+
+## Skatīt arī
+
+- [Claude koda konfigurācija](./CLAUDE-CODE-CONFIGURATION.md) — dziļāka Claude koda rokasgrāmata
+- [Codex CLI konfigurācija](./CODEX-CLI-CONFIGURATION.md) — vienreizējā `[model_providers.omniroute]` bāzes iestatīšana
+- [Attālā režīma](./REMOTE-MODE.md) — konteksti, tvēruma piekļuves pilnvaras, attālā servera vadīšana
+- [CLI Tools atsauce uz](../reference/CLI-TOOLS.md) — pilnu atbalstīto rīku katalogu + informācijas paneļa lapām
+- [Iestatīšanas rokasgrāmata](./SETUP_GUIDE.md) — instalēšanas metodes un pirmā palaišana
+- [Sesijas radniecība](./CODEX-CLI-CONFIGURATION.md#1-session-affinity--pin-one-conversation-to-one-account) — `sessionAffinityTtlMs` saglabā vienu kontu sesijā jebkuram pakalpojumu sniedzējam, tostarp Qoder; noklusējuma `0` atstāj to izslēgtu
+- [Atinstalēšanas rokasgrāmata](./UNINSTALL.md) — atjaunot klienta konfigurāciju un noņemt OmniRoute

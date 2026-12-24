@@ -6,112 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` šalje zahtjeve za razgovor u OpenAI formatu putem autentificirane sesije preglednika `claude.ai`. Izvršitelj normalizira navedeni kolačić, pronalazi jednu autentificiranu organizaciju, priprema stanje razgovora, odabire izravni ili preglednički prijenos i strogo prevodi uzvodni SSE odgovor. Orkestracija se nalazi u `open-sse/executors/claude-web.ts:320`.
+`claude-web` šalje zahtjeve za chat u formatu OpenAI kroz autentificiranu sesiju preglednika `claude.ai`. Izvršitelj normalizira isporučeni kolačić, rješava jednu autentificiranu organizaciju, priprema stanje razgovora, odabire izravan prijenos ili prijenos preglednika i striktno prevodi uzvodni SSE odgovor. Orkestracija je u `open-sse/executors/claude-web.ts:320`.
 
-> **Prvi se put susrećete s pružateljima koji koriste web-kolačiće?**
+> **Novi ste s pružateljima web-kolačića?**
 >
-> Prije nego što slijedite ovaj vodič specifičan za pružatelja, pročitajte **`docs/getting-started/WEB-COOKIE-GUIDE.md`** za opći postupak postavljanja, smjernice za autentifikaciju, ograničenja i rješavanje problema.
+> čitati**`docs/getting-started/WEB-COOKIE-GUIDE.md`** za opći postupak postavljanja, smjernice za provjeru autentičnosti, ograničenja i rješavanje problema prije nego što slijedite ovaj vodič specifičan za pružatelja usluga.
 
 ### Katalog modela
 
-Registar pružatelja trenutačno izlaže točno ovih sedam statičkih ID-jeva modela (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Registar pružatelja izlaže točno ova četiri statička modela IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID modela                   | Naziv za prikaz         |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Ime za prikaz           |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude sonet 5 (web)    |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Dinamičko otkrivanje modela nije implementirano za ovog pružatelja. Gornji je popis katalog dostupan tijekom izvođenja.
+Bilo koji drugi model ID odbija se s 400 prije nego što se bilo što pošalje `claude.ai`.
 
-### Vjerodajnice i pronalaženje organizacije
+> **Umirovljeni model:** `claude-sonnet-4-6` više ne nudi besplatni alat za odabir claude.ai (bio je naveden kao povučen u hvatanju 2026-12-07 i uklonjen do 2026-12-15), tako da nije u registru. Zahtjevi prikvačeni na `cw/claude-sonnet-4-6` sada vraćaju 400; umjesto toga koristite navedeni model (`claude-haiku-5-5` je zadani).
 
-Navedite cijelo zaglavlje Cookie za `claude.ai` ili samo vrijednost sesije. Samostalne vrijednosti normaliziraju se u `sessionKey`; ostali se kolačići zadržavaju ako su navedeni. Izvršitelj prihvaća kolačić putem `cookie` ili `apiKey` i čita neobavezne vrijednosti `deviceId` i `orgId` iz podataka o vezi (`open-sse/executors/claude-web.ts:72`).
+Dinamičko otkrivanje modela nije implementirano za ovog pružatelja usluga. Gornji popis je katalog vremena izvođenja.
 
-Ako `orgId` nije prisutan, izvršitelj poziva `GET https://claude.ai/api/organizations` i koristi prvu organizaciju koju vrati autentificirana sesija Claude Weba (`open-sse/executors/claude-web.ts:141`). Zahtjev se obustavlja ako nije vraćena valjana organizacija, odbijena autorizacija sesije prijavljuje se statusom 401, a Cloudflareov se izazov razlikuje od neuspješne autentifikacije.
+> [!WARNING]
+> **Claude Web je način na koji besplatni claude.ai korisnici mogu doći do Claude, a ne način na koji plaćaju korisnici.** Plaćeni račun koji ga koristi vrlo će vjerojatno biti trajno zabranjen zbog kršenja Uvjeta usluge. Iz tog razloga popis modela ovog pružatelja sadrži samo modele koje besplatni račun može koristiti, plus Opus 3, koji Claude Code ne nudi.** Korisnicima koji plaćaju se jako savjetuje da umjesto toga koriste Claude kod ili Anthropic API** , osim ako im ne treba Opus 3.
+
+### Vjerodajnice i rješenje organizacije
+
+Navedite ili puno zaglavlje `claude.ai` kolačića ili golu vrijednost sesije. Gole vrijednosti su normalizirane na `sessionKey`; ostali kolačići se čuvaju ako su isporučeni. Izvršitelj prihvaća kolačić putem `cookie` ili `apiKey` i čita neobavezne `deviceId` i `orgId` vrijednosti iz podataka veze (`open-sse/executors/claude-web.ts:72`).
+
+Ako `orgId` nema, izvršitelj poziva `GET https://claude.ai/api/organizations` i koristi prvu organizaciju koju je vratila autentificirana Claude web sesija (`open-sse/executors/claude-web.ts:141`). Ne zatvara se kada se ne vrati valjana organizacija, prijavljuje odbijenu autorizaciju sesije kao 401 i razlikuje Cloudflare izazov od neuspjeha autentifikacije.
 
 ### Operacije razgovora
 
-Neobavezni objekt najviše razine `claude_web` strog je. Nepoznata se polja odbijaju. Prihvaćena polja definirana su u `open-sse/executors/claude-web/session.ts:50`:
+Neobavezni `claude_web` objekt najviše razine je strog. Nepoznata polja su odbijena. Njegova prihvaćena polja definirana su u `open-sse/executors/claude-web/session.ts:50`:
 
-| Polje                 | Značenje                                                            |
-| --------------------- | ------------------------------------------------------------------- |
-| `operation`           | Zadano je `completion`; za ponovni pokušaj poteza koristite `retry` |
-| `conversation_id`     | Eksplicitni UUID postojećeg razgovora                               |
-| `parent_message_uuid` | Eksplicitni UUID nadređene poruke asistenta                         |
-| `timezone`            | Valjani IANA naziv vremenske zone                                   |
-| `locale`              | Strukturno valjana lokalizacija                                     |
-| `tool_states`         | Neobavezni niz stanja alata računa, ograničen na 128 unosa          |
+| Polje                 | Značenje                                                                    |
+| --------------------- | --------------------------------------------------------------------------- |
+| `operation`           | `completion` prema zadanim postavkama; koristite `retry` za ponovni pokušaj |
+| `conversation_id`     | Eksplicitni UUID za postojeći razgovor                                      |
+| `parent_message_uuid` | Eksplicitni UUID za poruku pomoćnika roditelja                              |
+| `timezone`            | Važeći naziv vremenske zone IANA                                            |
+| `locale`              | Strukturno valjana lokalizacija                                             |
+| `tool_states`         | Izborni niz stanja alata računa, ograničen na 128 unosa                     |
 
 Pripremljeni zahtjevi koriste jednu od dvije uzvodne krajnje točke (`open-sse/executors/claude-web.ts:203`):
 
-- Novi ili naknadni potez šalje se na
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Ponovni pokušaj šalje se na
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- Novi ili naknadni red objave na `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Ponovni pokušaj objave na `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-Novi potez uključuje `create_conversation_params`. Nastavak povezan putem predmemorije ili eksplicitno uključuje `parent_message_uuid`, a izostavlja `create_conversation_params`. Ponovni pokušaj zahtijeva i stanje razgovora i stanje nadređene poruke te ne šalje upit (`open-sse/executors/claude-web/session.ts:254`). Novi razgovori otvaraju autentificirano korisničko sučelje na `/new`; nastavci povezani putem predmemorije ili eksplicitno otvaraju točnu stranicu razgovora (`open-sse/executors/claude-web/session.ts:324`).
+Novi red uključuje `create_conversation_params`. Predmemorirano ili eksplicitno povezano praćenje uključuje `parent_message_uuid` i izostavlja `create_conversation_params`. Ponovni pokušaj zahtijeva i stanje razgovora i nadređene poruke i ne šalje upit (`open-sse/executors/claude-web/session.ts:254`). Novi razgovori otvaraju autentificirani UI na `/new`; predmemorirana ili eksplicitno povezana praćenja otvaraju točnu stranicu razgovora (`open-sse/executors/claude-web/session.ts:324`).
 
-Stanje razgovora pohranjuje se u memorijskoj predmemoriji čiji je ključ opseg računa obrađen algoritmom SHA-256 i kanonski transkript pozivatelja. Unosi istječu nakon 30 minuta, a predmemorija je ograničena na 5.000 unosa (`open-sse/executors/claude-web/session.ts:12`). Stanje se potvrđuje tek nakon što strogi parser toka uoči `message_stop`; ponovna pokretanja procesa odbacuju ga. Pri promašaju predmemorije zahtjev s više poruka serijalizira se u jedan upit za oporavak umjesto da se ranije poruke neprimjetno odbace.
+Stanje razgovora je predmemorija u memoriji ključana opsegom SHA-256 računa i kanonskim prijepisom pozivatelja. Unosi istječu nakon 30 minuta, a predmemorija je ograničena na 5000 unosa (`open-sse/executors/claude-web/session.ts:12`). Stanje je predano tek nakon što striktni parser toka promatra `message_stop`; proces se ponovno pokreće odbacite ga. U slučaju promašaja predmemorije, zahtjev za više poruka serijalizira se u jedan upit za oporavak umjesto tihog ispuštanja ranijih poruka.
 
-Za lokalizaciju i vremensku zonu primjenjuje se sljedeći redoslijed prioriteta: vrijednost `claude_web` iz zahtjeva, vrijednost veze, vrijednost okruženja za izvođenje, a zatim `en-US` za lokalizaciju ili `UTC` za vremensku zonu (`open-sse/executors/claude-web/session.ts:218`).
+Lokalitet i vremenska zona koriste ovo prvenstvo: zahtijevajte `claude_web` vrijednost, vrijednost veze, vrijednost vremena izvođenja, zatim `en-US` za lokalitet ili `UTC` za vremensku zonu (`open-sse/executors/claude-web/session.ts:218`).
 
-### Alati i sadržaj zahtjeva
+### Alati i korisni tereti zahtjeva
 
-Izravni zahtjevi transformiraju samo strukturno valjane OpenAI funkcijske alate koje navede pozivatelj. Ne postoji izmišljeni statički popis zadanih alata (`open-sse/executors/claude-web/payload.ts:102`).
+Izravni zahtjevi transformiraju samo strukturno važeće OpenAI funkcionalne alate koje je dostavio pozivatelj. Ne postoji izmišljeni statički zadani popis alata (`open-sse/executors/claude-web/payload.ts:102`).
 
-Zahtjevi iz preglednika umjesto toga zahvaćaju zahtjev autentificiranog korisničkog sučelja i zadržavaju njegove alate računa, stanja alata i personalizirane stilove. Pripremljeni razgovor, model, zaključivanje, upit i polja UUID-ja poruka i dalje nadjačavaju zahvaćeni zahtjev (`open-sse/executors/claude-web/browserTransport.ts:175`). Predlošci preglednika ograničeni su na opseg određen sažetkom računa, organizacije, kolačića, lokalizacije i vremenske zone te istječu nakon 30 minuta (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Kada izravni zahtjev nema alate koje je naveo pozivatelj, može ponovno upotrijebiti taj predložak ograničenog opsega; eksplicitni alati pozivatelja imaju prednost (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Zahtjevi preglednika umjesto toga hvataju autentificirani UI zahtjev i zadržavaju njegove alate računa, stanja alata i personalizirane stilove. Pripremljeni razgovor, model, obrazloženje, upit i UUID polja i dalje nadjačavaju snimljeni zahtjev (`open-sse/executors/claude-web/browserTransport.ts:175`). Predlošci preglednika definirani su hashom računa, organizacije, kolačića, lokaliteta i vremenske zone i ističu nakon 30 minuta (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Kada izravni zahtjev nema alate pozivatelja, može ponovno upotrijebiti taj predložak s opsegom; eksplicitni alati pozivatelja imaju prednost (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### Odabir prijenosa
+### Izbor prijevoza
 
-Zadani je put `sendClaudeWebDirect()`, koji poziva `tlsFetchClaude()` s konfiguriranim profilom Chrome 146 i navedenim kolačićem (`open-sse/services/claudeTlsClient.ts:23`). Ne pokreće rješavač niti izrađuje zamjenski kolačić.
+Zadana staza je `sendClaudeWebDirect()`, koja poziva `tlsFetchClaude()` s konfiguriranim Chrome 146 profilom i isporučenim kolačićem (`open-sse/services/claudeTlsClient.ts:23`). Ne pokreće rješavač niti proizvodi zamjenski kolačić.
 
-Postavite `WEB_COOKIE_USE_BROWSER` na `1`, `true` ili `on` kako bi preglednički adapter ograničen na račun postao primarni transport. Postavite `OMNIROUTE_BROWSER_POOL` na jednu od istih vrijednosti kako biste omogućili da se prepoznati Cloudflareov 403 izazov prebaci s izravnog transporta na preglednički adapter (`open-sse/executors/claude-web.ts:195`). Drugi HTTP kvarovi ne pokreću taj rezervni mehanizam.
+Postavite `WEB_COOKIE_USE_BROWSER` na `1`, `true` ili `on` da bi adapter preglednika s opsegom računa bio primarni prijenos. Postavite `OMNIROUTE_BROWSER_POOL` na jednu od istih vrijednosti kako biste omogućili prepoznatom izazovu Cloudflare 403 da se vrati s izravnog prijenosa na adapter preglednika (`open-sse/executors/claude-web.ts:195`). Drugi kvarovi HTTP ne pokreću taj povrat.
 
-Preglednički adapter zadržava kolačiće unutar istog objedinjenog Playwright konteksta, koristi prethodno opisani sažeti ključ ograničenog opsega i šalje dovršetak iz tog konteksta (`open-sse/executors/claude-web/browserTransport.ts:444`). Nikada ne izvozi kolačić koji je preglednik dobio rješavanjem izazova u izravni TLS klijent. Ponovni pokušaji u pregledniku zahtijevaju UI predložak koji nije istekao i povezan je s istim stvarnim Playwright kontekstom (`open-sse/executors/claude-web/browserTransport.ts:467`). Odgovori preglednika čitaju se inkrementalno na autentificiranoj stranici, poštuju otkazivanje zahtjeva i otkazuju uzvodno tijelo čim premaši 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+Adapter preglednika čuva kolačiće unutar istog skupnog Playwright konteksta, koristi gore opisani raspršeni ključ s opsegom i šalje dovršetak iz tog konteksta (`open-sse/executors/claude-web/browserTransport.ts:444`). Nikada ne izvozi kolačić koji rješava preglednik u izravni TLS klijent. Ponovni pokušaji preglednika zahtijevaju UI predložak koji nije istekao vezan za isti stvarni Playwright kontekst (`open-sse/executors/claude-web/browserTransport.ts:467`). Čitanja odgovora preglednika pokreću se postupno na autentificiranoj stranici, poštuju otkazivanje zahtjeva i poništavaju uzvodno tijelo čim prijeđe 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Izvršitelj vraća redigiranu projekciju revizijskih podataka zajedničkom zapisivaču zahtjeva: organizacija, UUID-ovi razgovora i poruka, tekst upita, definicije alata, kolačići i identifikatori uređaja isključeni su (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Iznimke transporta također vraćaju generičku pogrešku veze umjesto poruke izbačene iznimke.
+Izvršitelj vraća redigiranu revizijsku projekciju zajedničkom zapisivaču zahtjeva: organizacija, razgovor i poruka UUIDs, tekst upita, definicije alata, kolačići i identifikatori uređaja su isključeni (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Prijenosne iznimke također vraćaju generičku pogrešku veze umjesto bačene poruke.
 
-### Ponašanje SSE-a
+### SSE ponašanje
 
-`createClaudeWebResponse()` obrađuje uokvirivanje s LF-om ili CRLF-om i višeredna polja `data:`. Tekstualne delte preslikava u `content`, delte razmišljanja u `reasoning_content`, a poznate događaje metapodataka u proširenje odgovora `claude_web`. Svaki događaj metapodataka projicira se kroz vlastiti popis dopuštenih polja (`open-sse/executors/claude-web/stream.ts:37`). Metapodaci razgovora, nadređene poruke, poruke asistenta i operacije također se vraćaju u zaglavljima `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` rukuje LF ili CRLF okvirima i višelinijskim `data:` poljima. Preslikava delte teksta u `content`, delte razmišljanja u `reasoning_content` i poznate događaje metapodataka u proširenje odgovora `claude_web`. Svaki događaj metapodataka projicira se kroz vlastiti popis dopuštenih polja (`open-sse/executors/claude-web/stream.ts:37`). Metapodaci o razgovoru, roditeljskoj poruci, pomoćnoj poruci i operaciji također se vraćaju u `X-OmniRoute-Claude-Web-*` zaglavljima (`open-sse/executors/claude-web/stream.ts:364`).
 
-Parser prekida obradu na siguran način pri neispravnom JSON-u, uzvodnim događajima `error`, nepoznatim vrstama događaja, nevaljanom redoslijedu, nepodudaranjima blokova sadržaja ili EOF-u prije `message_stop`. Izlaz strujanja emitira jedan završni fragment i jedan `[DONE]`; međuspremnički izlaz koristi isti parser. Parser tretira `message_stop` kao trenutačni završetak, otkazuje preostale uzvodne podatke i prosljeđuje nizvodno otkazivanje uzvodnom čitaču (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Nezavršeni SSE redci i akumulirani događaji ograničeni su na 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Parser se ne zatvara zbog neispravnog JSON, uzvodnih `error` događaja, nepoznatih vrsta događaja, nevažećeg redoslijeda, nepodudaranja blokova sadržaja ili EOF prije `message_stop`. Streaming izlaz emitira jedan završni komad i jedan `[DONE]`; puferirani izlaz koristi isti parser. Parser odmah tretira `message_stop` kao terminal, poništava prateće uzvodne podatke i prenosi nizvodno otkazivanje na uzvodni čitač (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Neprekinuti SSE redovi i akumulirani događaji ograničeni su na 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Datoteke
 
-| Datoteka                                                 | Namjena                                  |
-| -------------------------------------------------------- | ---------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statički registar modela pružatelja      |
-| `open-sse/executors/claude-web.ts`                       | Orkestracija izvršitelja                 |
-| `open-sse/executors/claude-web/payload.ts`               | Transformacija korisnog tereta i alata   |
-| `open-sse/executors/claude-web/session.ts`               | Stanje poteza i predmemorija transkripta |
-| `open-sse/executors/claude-web/transport.ts`             | Adapter izravnog transporta              |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Preglednički adapter ograničen na račun  |
-| `open-sse/executors/claude-web/stream.ts`                | Strogo prevođenje SSE-a                  |
-| `open-sse/services/claudeTlsClient.ts`                   | Izvorni TLS transport                    |
-| `open-sse/services/browserPool.ts`                       | Objedinjeni Playwright konteksti         |
+| File                                                     | Svrha                                       |
+| -------------------------------------------------------- | ------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Registar modela statičkog pružatelja usluga |
+| `open-sse/executors/claude-web.ts`                       | Orkestracija izvršitelja                    |
+| `open-sse/executors/claude-web/payload.ts`               | Korisno opterećenje i transformacija alata  |
+| `open-sse/executors/claude-web/session.ts`               | Uključi predmemoriju stanja i prijepisa     |
+| `open-sse/executors/claude-web/transport.ts`             | Adapter za izravni transport                |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter preglednika s opsegom računa        |
+| `open-sse/executors/claude-web/stream.ts`                | Strogi SSE prijevod                         |
+| `open-sse/services/claudeTlsClient.ts`                   | Izvorni TLS prijevoz                        |
+| `open-sse/services/browserPool.ts`                       | Udruženi Playwright konteksti               |
 
 ### Testiranje
 
-Pokrenite deterministički paket testova za Claude Web bez stvarnih vjerodajnica:
+Pokrenite deterministički Claude web paket bez pravih vjerodajnica:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Slučajevi koji ovise o Playwrightu u `tests/unit/claude-web-auto-refresh.test.ts` izričito su preskočeni. Ovo spremište trenutačno ne definira skriptu za testiranje Claude Weba uživo s vjerodajnicama, pa ti preskočeni slučajevi nisu dokaz ponašanja tijekom izvođenja.
+Slučajevi ovisni o dramaturgu u `tests/unit/claude-web-auto-refresh.test.ts` su izričito preskočeni. Ovo spremište trenutno ne definira skriptu Claude Web live-test s vjerodajnicama, tako da ti preskočeni slučajevi nisu dokaz vremena izvođenja.
 
 ### Postavljanje
 
-1. Pokrenite OmniRoute pomoću `npm run dev` ili iz izgrađene instalacije.
-2. Otvorite Nadzornu ploču → Pružatelji → Dodaj pružatelja.
+1. Pokrenite OmniRoute sa `npm run dev` ili ugrađenom instalacijom.
+2. Otvorite nadzornu ploču → pružatelji → dodajte pružatelja.
 3. Odaberite kategoriju Web Cookie i Claude Web.
-4. Zalijepite cijelo zaglavlje Cookie kopirano iz autentificiranog zahtjeva prema `claude.ai`.
+4. Zalijepite cijelo zaglavlje Cookie kopirano iz provjerenog `claude.ai` zahtjeva.

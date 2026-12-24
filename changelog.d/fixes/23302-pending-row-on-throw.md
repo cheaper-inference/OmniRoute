@@ -1,1 +1,0 @@
-- **fix(sse):** an exception thrown inside the chat handler after a request was registered as pending no longer leaves the pending row and the dashboard counter until the hourly sweep; the row is released once, also when the client disconnected first, and the error is rethrown unchanged. ([#23302](https://github.com/cheaper-inference/OmniRoute/pull/23302))

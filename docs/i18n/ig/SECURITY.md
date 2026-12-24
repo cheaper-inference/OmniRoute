@@ -31,12 +31,12 @@
 
 ## windo nkwado LTS (v3.9.x)
 
-Mgbe 3.8.59 ọzọ version bụ** 3.9.0** , nke na-emepe ahịrị nkwado ogologo oge na ngalaba `stable/v3` (lee [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Mgbe 3.8.59 ọzọ version bụ** 3.9.0** , nke na-emepe ahịrị nkwado ogologo oge na ngalaba `stable/v3` (lee [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Ihe `stable/v3` na-enweta:** ndozi ahụhụ, patches nche na mmelite ndị na-eweta. Ihe ọhụrụ na-aga na ọwa v4; ahịrị LTS bụ nkwụsi ike-mbụ. `npm install omniroute` (mkpado `latest` dist) na-anọ na v3 n'oge okirikiri v4 dum.
-- **Ogologo oge windo:** `stable/v3` na-anata** ndozi nchekwa na ntughari dị egwu maka ọnwa 12 ka ebipụchara 3.9.0, ma ọ bụ ruo ụbọchị 90 ka ebipụtara v4.0.0 dị ka `latest` — nke ọ bụla mechara.** . A na-edekọ ụbọchị ngwụcha arụpụta na ndetu ntọhapụ 3.9.0 yana na [`ROADMAP.md`](ROADMAP.md) mgbe mbelata ahụ mere.
+- **Ogologo oge windo:** `stable/v3` na-anata** ndozi nchekwa na ntughari dị egwu maka ọnwa 12 ka ebipụchara 3.9.0, ma ọ bụ ruo ụbọchị 90 ka ebipụtara v4.0.0 dị ka `latest` — nke ọ bụla mechara.** . A na-edekọ ụbọchị ngwụcha arụpụta na ndetu ntọhapụ 3.9.0 yana na [`ROADMAP.md`](../../../ROADMAP.md) mgbe mbelata ahụ mere.
 - **Na-ekwupụta adịghị ike na ahịrị LTS :** otu ọwa dị ka ụdị ọ bụla ọzọ — [ndụmọdụ nchekwa GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) nkeonwe, ọ nweghị nsogbu ọhaneze. Kwuo ụdị nke ị nwalere (dịka ọmụmaatụ `3.9.2`); na-edozi ala na `stable/v3` ma na-ebugharị ya na v4.
-- **Ntọala nchekwa na mbelata LTS :** steeti nyocha tụrụ atụ, ndị nche ụzọ na ihe akaebe ọha na-edekọ na [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Ntọala nchekwa na mbelata LTS :** steeti nyocha tụrụ atụ, ndị nche ụzọ na ihe akaebe ọha na-edekọ na [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ akwụkwọ maka ha (MITM, mbubata Zed, Cloud Sync, onye nlekọta ọrụ agbak
 na-abanye na chunks `.next/server/*.js` e wedatara nha. Ndị nyocha agbụ-ọkọnọ
 na-eji usoro heuristic na-ejikarị ụkpụrụ ndị ahụ atụnyere chunks ahụ na akara malware.
 
-Nhazi nyocha anyị na-eji dị na [`socket.yml`](socket.yml) n'ime mgbọrọgwụ
+Nhazi nyocha anyị na-eji dị na [`socket.yml`](../../../socket.yml) n'ime mgbọrọgwụ
 ebe nchekwa ahụ (usoro Socket.dev GitHub App v2 — lee
 <https://docs.socket.dev/docs/socket-yml>). Ọ na-ewepụ n'ụzọ doro anya
 directories ndị anaghị eso na mbipụta (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

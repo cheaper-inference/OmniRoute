@@ -491,9 +491,8 @@ Inventarju tal-bieb u policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Soppressjoni ESLint iffriżata applikata minn `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Manifest tal-bieb iċċekkjat minn `scripts/quality/gate-manifest.mjs`                                                                      |
 | `quality/vitest-exclusions.json`         | Inventarju ta' kwarantina ghaz `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Mudelli SKILL.md kanoniċi kkontrollati minn `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Rilaxx-aċċettazzjoni evidenza schema — ara [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                   |
-| `release/`                               | Rikonċiljazzjoni tal-bidliet fil-log u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
+| `release/`                               | Rikonċiljazzjoni tal-log tal-bidliet u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
 
 ## `changelog.d/` — frammenti changelog
 

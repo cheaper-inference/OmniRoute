@@ -29,6 +29,7 @@ import {
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
+import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -728,6 +729,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        baseUrl: asRecord(connection.providerSpecificData).baseUrl,
       })
     );
 
@@ -903,6 +905,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // synced list and the imported custom rows.
     const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
     const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
+    const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
 
     return NextResponse.json({
       ok: true,
@@ -911,7 +914,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       source: modelSource,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
-      addedModelIds: modelIdsMissingFrom(catalogBefore, catalogAfter),
+      addedModelIds,
+      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,

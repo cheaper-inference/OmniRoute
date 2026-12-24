@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.56
+  version: 3.8.57
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -1627,7 +1627,8 @@ paths:
               description: >-
                 Routing decision trace: `strategy=<name>; provider=<alias>; latency_ms=<n>`.
                 `<name>` is the combo strategy (e.g. `priority`, `weighted`, `fusion`) or
-                `single` for a non-combo request. Emitted on every completion response.
+                `single` for a non-combo request. Sent on completion responses, unless the
+                response opens before the upstream answers.
             X-OmniRoute-Request-Id:
               schema:
                 type: string
@@ -12171,6 +12172,21 @@ paths:
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/exportAll:
     get:
       tags:
@@ -12185,6 +12201,21 @@ paths:
             Machine credential refused. Exports carry every stored credential, so they require
             the dashboard session or the local CLI (or login disabled); API keys of any scope
             and `oma_` access tokens get 403.
+        "429":
+          description: >-
+            Another database export is being prepared. The server prepares one copy at a time,
+            shared by `/api/db-backups/export` and `/api/db-backups/exportAll`.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying (always 60)
+              schema: { type: integer, enum: [60] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
   /api/db-backups/import:
     post:
       x-agent-skill-excluded: true

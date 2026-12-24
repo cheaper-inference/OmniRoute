@@ -103,7 +103,7 @@ Di bawah ambang batas penyedianya** bukan** dianggap pendinginan; kesuksesan mem
 
 **Konten streaming terhenti tidak mendinginkan akun.** Ketika pengawas kios konten (`open-sse/utils/streamHandler.ts`) menyerah pada aliran yang tidak mengirimkan keluaran model tepat waktu, `markAccountUnavailable()` mencatat kesalahan pada koneksi tetapi tidak menyetel cooldown: kios tersebut termasuk dalam permintaan tersebut, paling sering merupakan putaran penalaran yang panjang tanpa keluaran. Operator dapat ikut serta kembali dengan `resilienceSettings.streamStallCooldown.enabled` (default `false`).
 
-**Sinyal latensi ikut serta untuk pemilihan akun `p2c`.** Setiap upaya yang dikirim mencatat waktu hingga byte pertama dan hasil per koneksi (dan model + per koneksi) di jendela bergulir dalam memori: 20 sampel terakhir dalam waktu 15 menit (`open-sse/services/connectionLatencyTracker.ts`, direkam dari `safeLogEvents()` di `src/sse/handlers/chatHelpers.ts`). Ketika `resilienceSettings.p2cLatency.weight` berada di atas `0` (kisaran 0-20, `0` = nonaktif secara default), `compareP2CConnections()` di `src/sse/services/auth.ts` menambahkan hingga `weight` poin ke setiap kandidat pasangan. Setengahnya berasal dari latensi sebagai rasio terhadap kandidat yang lebih cepat (dua kali lebih lambat berarti setengahnya) dan setengahnya lagi dari tingkat kesalahan bergulir. Istilah ini hanya berlaku jika kedua kandidat memiliki setidaknya 3 sampel, sehingga akun baru tidak dikenakan sanksi, dan batas maksimumnya tetap di bawah hukuman pemblokiran kuota dan kuota habis. Ia tidak menambahkan sirkuitnya sendiri: akun yang gagal masih ditangani oleh lapisan cooldown, lockout, dan breaker. Atur dengan `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Sinyal latensi ikut serta untuk pemilihan akun `p2c`.** Setiap upaya yang dikirim mencatat waktu hingga byte pertama dan hasil per koneksi (dan model + per koneksi) dalam jendela bergulir dalam memori: 20 sampel terakhir dalam waktu 15 menit (`open-sse/services/connectionLatencyTracker.ts`, direkam dari `safeLogEvents()` di `src/sse/handlers/chatHelpers.ts`). Ketika `resilienceSettings.p2cLatency.weight` berada di atas `0` (kisaran 0-20, `0` = nonaktif secara default), `compareP2CConnections()` di `src/sse/services/auth.ts` menambahkan hingga `weight` poin ke setiap kandidat pasangan. Setengahnya berasal dari latensi sebagai rasio terhadap kandidat yang lebih cepat (dua kali lebih lambat berarti setengahnya) dan setengahnya lagi dari tingkat kesalahan bergulir. Istilah ini hanya berlaku jika kedua kandidat memiliki setidaknya 3 sampel, sehingga akun baru tidak dikenakan sanksi, dan batas maksimumnya tetap di bawah hukuman pemblokiran kuota dan kuota habis. Aturan itu berarti akun yang lambat akan terus memenangkan perbandingan dengan akun yang belum pernah dicoba, sehingga akun yang belum pernah dicoba tidak akan pernah mendapatkan sampel pertamanya. `p2cLatency.oneSidedFloorMs` (rentang 0-600000, default `0` = off) memilih untuk melakukan perbandingan satu sisi: jika hanya satu kandidat yang memiliki 3 sampel, dibutuhkan penalti latensi jika rata-rata TTFB berada di atas nilai minimum, diukur terhadap nilai minimum (dua kali nilai minimum mengambil setengah penuh), ditambah tingkat kesalahannya setengah. Kandidat yang belum diadili tidak pernah dihukum. Ia tidak menambahkan sirkuitnya sendiri: akun yang gagal masih ditangani oleh lapisan cooldown, lockout, dan breaker. Atur dengan `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, atau `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` untuk menambahkan lantai satu sisi.
 
 **Kerangka penalaran memulai kembali anggaran kios konten.** Model penalaran dapat berpikir selama beberapa menit sebelum token pertamanya terlihat: Claude mengalirkan bingkai `thinking_delta` yang teks pemikirannya mungkin kosong, dan Responses API mengalirkan item penalaran satu demi satu. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) mengenali frame-frame ini, dan pengawas memulai kembali anggarannya pada masing-masing frame alih-alih membatalkan giliran. Mereka masih bukan keluaran model, sehingga giliran yang berakhir dengan penalaran saja masih dilaporkan sebagai kosong, dan giliran yang menghentikan penalaran dan hanya mengirimkan detak jantung masih membuat pengawas tersandung.
 
@@ -118,6 +118,16 @@ Bingkai `reasoningContentEvent` biner Kiro dengan tanda tangan yang tidak kosong
 Ini bertahan sampai kredensial berubah atau operator meresetnya. Jangan menimpa status terminal dengan status cooldown sementara.
 
 **Pemulihan yang lambat:** ketika `rateLimitedUntil` sudah lewat, koneksi menjadi memenuhi syarat lagi. Jika penggunaan berhasil, `clearAccountError()` menghapus semua bidang kesalahan.
+
+### Penyisihan pendinginan per koneksi (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` menjaga koneksi tetap dapat dirutekan melalui setiap kegagalan sementara. Kesalahan masih tercatat (`lastError`, `errorCode`), tetapi:
+
+- pendinginan yang bertahan tidak pernah melekat: `buildMergedConnectionUpdate()` di `src/lib/db/providers.ts` menjatuhkan masa depan `rateLimitedUntil`, `testStatus` sementara (`unavailable` / `rate_limited`) dan `backoffLevel` melalui `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), penulis mana pun yang memproduksinya; `setConnectionRateLimitUntil()` adalah larangan;
+- mengaktifkan bendera menghapus apa yang sudah ada, dan `clearCoolingForOptedOutConnections()` menyapu baris tersebut saat startup;
+- penguncian model (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), cooldown anak Codex (codex/spark), pemutus sirkuit cakupan koneksi, pelacak cooldown kombo per koneksi, blok semafor akun, dan jeda upstream pengelola batas kecepatan semuanya membaca `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, cache 2 detik).
+
+Status terminal (`banned`, `expired`, `credits_exhausted`, `deactivated`) masih memutus koneksi, begitu pula penjaga pengeluaran "blok penggunaan ekstra" Claude (`lastErrorSource: "extra_usage"`), yang merupakan kebijakan operator dan bukan pendinginan. Mekanisme seluruh penyedia (pemutus sirkuit penyedia, jendela cooldown penyedia) tidak terpengaruh.
 
 ### dinding penggunaan Claude OAuth : jalur prioritas lebih rendah pengaturan ulang batas sesi +
 
@@ -204,6 +214,18 @@ Penjaga regresi: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-re
 Sebelum #7274, `resolveSessionAffinityTtlMs()` melakukan hard-baid ke `0` untuk setiap penyedia kecuali `codex`, sehingga pengaturan TTL (dan header sesi) tidak berpengaruh di tempat lain meskipun mekanisme penyematan dan ekstraksi header sudah bersifat agnostik penyedia. Perbaikan ini menghapus pengembalian awal itu; TTL sekarang berlaku secara seragam untuk setiap penyedia setelah ditetapkan secara global di atas `0`.
 
 Tiga header afinitas sesi tidak pernah diteruskan ke hulu — pelaksana membuat header upstream mereka sendiri dari awal daripada meneruskan header klien, jadi ini tetap menjadi id korelasi internal saja.
+
+### Failover setelah kredensial dicabut (`revokedCredentialFailover`)
+
+**Cakupan:** satu permintaan klien (setiap target permintaan kombo membagikannya). Ikut serta; absen atau `any-account` mempertahankan failover default.
+
+**Tujuan:** ketika sebuah akun menjawab dengan kelas pencabutan 401 (`token_invalidated`, `token_revoked`, token penyegaran yang ditolak, akun yang dinonaktifkan), router default memutar ulang permintaan pada akun berikutnya. Untuk kursi OAuth yang berbagi satu ruang kerja upstream (misalnya beberapa kursi ChatGPT Business/Team ), yang memutar ulang percakapan yang dimulai pada kursi yang dicabut pada kursi saudara di ruang kerja yang sama. Operator yang lebih memilih menampilkan 401 dapat membatasi atau mematikan failover tersebut.
+
+- Setelan: `revokedCredentialFailover: { mode, providers }` — `mode` adalah `any-account` (default), `other-workspace` (lewati akun dengan `providerSpecificData.workspaceId` yang sama, nilai Codex dikirimkan sebagai `chatgpt-account-id`) atau `none` (tidak ada akun penyedia lain; klien mendapatkan 401). `providers` menimpa `mode` per id penyedia. Skema: `src/shared/validation/settingsSchemas.ts`; resolusi: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Penegakan: `src/sse/handlers/chat/revokedCredentialFailover.ts` (pengklasifikasi dan penjaga cakupan permintaan), dihubungkan ke `handleSingleModelChat` di `src/sse/handlers/chat.ts`. Target kombo yang diblokir penjaga dijawab secara lokal dengan `revoked_credential_failover_blocked`, kode cakupan permintaan, sehingga akun yang tidak pernah dihubungi tidak akan didinginkan.
+- Hanya failover dalam permintaan yang berubah. Akun yang dicabut masih ditandai dengan `markAccountUnavailable` dan jalur penyegaran seperti sebelumnya, dan permintaan selanjutnya disalurkan secara normal. Akun tanpa id ruang kerja tidak pernah diperlakukan sebagai akun berbagi; gunakan `none` jika itu terlalu permisif.
+
+Penjaga regresi: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Sewa koneksi sesi terkelola eksklusif
 
@@ -329,6 +351,25 @@ Pada target combo yang berhasil, `open-sse/services/combo.ts` memanggil `decayMo
 Pasangannya, `recordModelLockoutFailure()`, menambah jumlah tersebut (dan meningkatkan
 cooldown) pada kegagalan dalam window peningkatan. Success-decay ini merupakan tambahan
 dari berakhirnya timer biasa — kedua jalur tersebut dapat mengaktifkan kembali model.
+
+### Cooldown Model Cross-Key (ikut serta, nonaktif secara default)
+
+**Cakupan:** model penyedia +, di setiap connection/key penyedia itu.
+
+**Tujuan:** menghentikan satu pemadaman hulu sementara agar tidak dikalikan dengan ukuran kumpulan kunci. Ketika beberapa kunci berbeda dari penyedia menjawab model yang sama dengan kesalahan server sementara, memutar kunci yang tersisa hanya akan membakar setiap upaya pada kegagalan yang sama. Setelah penjaga tersandung, ia mendinginkan model pada tombol ALL untuk waktu yang singkat sehingga perutean dilanjutkan ke model saudara atau target dengan segera; model lain di penyedia yang sama tetap memenuhi syarat.
+
+**Pelaksanaan:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), dicatat dari `markAccountUnavailable()` di `src/sse/services/auth.ts`, dikonsultasikan oleh `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` di `open-sse/services/accountFallback.ts`, dan diselesaikan oleh `clearModelLock()`, `decayModelFailureCount()` (respon sehat) dan `clearAllModelLockouts()`. `scanTransientModelLock()` dan pembantu cooldown kombo mengklasifikasikan alasan `cross_key_model_cooldown` sebagai sementara untuk menunggu percobaan ulang kombo singkat.
+
+**Invarian:**
+
+- Mati kecuali `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (default `false`).
+- Perjalanan hanya setelah >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (default `2`)** berbeda** `connectionId` s gagal dalam `(provider, model)` yang sama dengan status kualifikasi dalam `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (default `120000`).
+- Satu kunci yang gagal berulang kali tidak pernah membuatnya tersandung; jendela kegagalan direset ketika cooldown habis.
+- `429` tidak pernah dihitung, meskipun terdaftar; hanya kode 5xx sementara yang diterima (default `502,503,504`).
+- Durasi cooldown adalah `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (default `45000`); kadaluarsa malas dan basi failures/entries dipangkas saat membaca dan menulis, dengan peta terbatas sehingga negara tidak dapat membocorkan memori.
+- Filter penyedia opsional: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (id kanonik yang dipisahkan koma, hapus = semua penyedia).
+
+Penjaga regresi: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Status:** lockout disimpan **di dalam memori** (`Map`s per proses dari
 `ModelLockoutEntry` yang dikunci berdasarkan `provider:connectionId:model`, kunci dengan cakupan exact berdasarkan
@@ -541,10 +582,7 @@ sebagai peristiwa kuota.
 
 **Implementasi:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — daftar
-  aturan per penyedia (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), yang dicocokkan melalui
-  `applyStatusRestatement()`.
+- Pencocokan + registri: `open-sse/config/upstreamStatusRestatement.ts` — daftar aturan per penyedia (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), dicocokkan melalui `applyStatusRestatement()`.
 - Call site: blok `providerFailure:` di `open-sse/handlers/chatCore.ts`
   (sekitar baris 3654), tepat setelah `parseUpstreamError()` mengurai respons
   upstream dengan status HTTP error (`!providerResponse.ok`), dan sebelum
@@ -612,42 +650,8 @@ sebagai perlindungan terhadap kemungkinan aturan di masa mendatang yang
 memasangkan scope `"connection"` dengan status akun permanen). Dua konsumen
 memanggilnya:
 
-- **Persistensi** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  alih-alih masuk ke cabang penguncian **per-model** passthrough-provider
-  (`agentrouter` memiliki `passthroughModels: true` → `hasPerModelQuota()`
-  mengembalikan `true`), mekanisme ini menerapkan **cooldown koneksi sementara** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, tidak pernah menjadi status
-  terminal (`credits_exhausted`/`banned`/`expired`) — sehingga koneksi pulih
-  sendiri setelah cooldown berakhir, tanpa memerlukan reset kredensial manual.
-  Dilewati untuk koneksi dengan `disableCooling: true` (#2997): opt-out tersebut
-  justru diteruskan ke penguncian per-model (trade-off yang telah
-  didokumentasikan — lihat komentar kode di atas cabang tersebut).
-- **Perutean combo dalam permintaan yang sama** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): guard yang sama menandai
-  koneksi ke dalam set `exhaustedConnections` di memori, dengan kunci
-  `${provider}:${connectionId}`. Ini hanya melewati target SAME-REQUEST yang
-  tersisa dan _target itu sendiri sudah membawa `connectionId` yang persis sama_
-  pada objek targetnya sendiri (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` sebelum pencarian `exhaustedConnections`) — combo daftar-model
-  biasa, yang target saudaranya tidak membawa `connectionId` tersemat miliknya
-  sendiri dan hanya diselesaikan per-dispatch dari header
-  `X-OmniRoute-Selected-Connection-Id` pada respons, tidak pernah menemukan
-  kecocokan kunci tersebut. Untuk kasus umum itu, perlindungan sebenarnya
-  terhadap leg yang tersisa agar tidak menggunakan kembali akun yang baru saja
-  kehabisan kuota BUKAN set ini — melainkan lapisan persistensi di atas
-  (`rateLimitedUntil` koneksi kini berada di masa mendatang), yang digabungkan
-  dengan guard yang sama untuk menekan `transientRateLimitedProviders` pada
-  kegagalan (lihat "Desain dua tahap" dan komentar kode pada cabang
-  `isAgentrouterConnectionQuotaScope` di `targetExhaustion.ts`): karena set
-  tersebut tidak ditandai, force-allow `allowRateLimitedConnection` milik
-  `combo.ts` (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) TIDAK
-  aktif untuk leg penyedia yang tersisa, sehingga filter
-  `rateLimitedUntil` pada pemilihan kredensial (`src/sse/services/auth.ts:1238`)
-  dipatuhi secara normal dan leg yang tersisa akan memilih koneksi agentrouter
-  lain yang masih memenuhi syarat atau gagal karena tidak ada kredensial yang
-  tersedia — leg tersebut tidak memaksa kembali ke koneksi yang baru saja
-  didinginkan oleh cabang ini.
+- **Kegigihan** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): alih-alih masuk ke penyedia passthrough** per model** cabang lockout (agentrouter adalah `passthroughModels: true` → `hasPerModelQuota()` mengembalikan `true`), ini berlaku a** cooldown koneksi sementara** — `testStatus: "unavailable"` + `rateLimitedUntil`, tidak pernah berstatus terminal (`credits_exhausted`/`banned`/`expired`) — sehingga koneksi pulih dengan sendirinya setelah cooldown berakhir alih-alih memerlukan pengaturan ulang kredensial manual. Dilewati untuk koneksi dengan `disableCooling: true` (#2997): penyisihan tersebut juga melewatkan penguncian per model, sehingga koneksi tetap dapat dirutekan (lihat "Penyisihan pendinginan per koneksi" di bawah).
+- **Perutean kombo permintaan yang sama** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): penjaga yang sama menandai koneksi ke kumpulan `exhaustedConnections` dalam memori, dengan kunci `${provider}:${connectionId}`. Ini hanya melewatkan target SAME-REQUEST yang tersisa yang _itu sendiri sudah membawa `connectionId`_ yang sama persis pada objek targetnya sendiri (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` sebelum pencarian `exhaustedConnections` ) — kombo daftar model biasa, di mana target saudara tidak membawa `connectionId` yang disematkan dan satu hanya diselesaikan per pengiriman dari header `X-OmniRoute-Selected-Connection-Id` respons, tidak pernah mencapai kecocokan kunci itu. Untuk kasus umum tersebut, perlindungan nyata terhadap sisa kaki yang menggunakan kembali akun yang baru saja habis adalah NOT Set ini — itu adalah lapisan persistensi di atas (koneksi `rateLimitedUntil` sekarang di masa depan) dikombinasikan dengan penjaga yang sama yang menekan `transientRateLimitedProviders` untuk kegagalan (lihat "Desain dua tahap" dan komentar kode pada cabang `isAgentrouterConnectionQuotaScope` di `targetExhaustion.ts`): dengan Set itu dibiarkan tidak bertanda, `combo.ts`'s `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) apakah NOT berlaku untuk sisa kaki penyedia, jadi filter `rateLimitedUntil` pilihan kredensial (`src/sse/services/auth.ts:1238`) diterapkan secara normal dan bagian yang tersisa memilih koneksi agenrouter yang berbeda dan masih memenuhi syarat atau gagal tanpa kredensial tersedia — itu tidak memaksa jalan kembali ke koneksi cabang ini baru saja didinginkan.
 
 ### Desain dua tahap: penyataan ulang status, lalu klasifikasi
 
@@ -778,74 +782,20 @@ provider.
 
 Tidak diperlukan perubahan pada `chatCore.ts`, `classifyError`, atau combo.
 
-#### Lock berbasis bucket egress (#10880)
+#### Kunci dengan pintu keluar (#10880)
 
-Provider dalam `EGRESS_BUCKETED_LOCK_PROVIDERS` (keluarga opencode) diperlakukan
-sebagai upstream berbasis bucket IP (free tier opencode berbasis IP, bukan berbasis
-akun — lihat #9611): status-429 yang diklasifikasikan sebagai `quota_exhausted`
-**atau** `rate_limit_exceeded` mendinginkan setiap koneksi dari keluarga yang
-diizinkan yang IP egress terakhirnya diketahui cocok dengan IP koneksi yang gagal,
-sebelum rotasi dapat mencoba koneksi tersebut
-— sehingga menghindari pemanggilan upstream yang dijamin gagal sebanyak N-1
-(bentuk yang sama seperti #10460/#10525).
-`rate_limit_exceeded` disertakan secara sengaja: pada jalur
-`markAccountUnavailable`, aturan khusus opencode tidak pernah cocok (tidak ada
-headers/body yang diberikan ke `checkFallbackError`, opencode tidak termasuk dalam
-`FULL_TEXT_RULE_PROVIDERS`), sehingga 429 yang body-nya memuat teks kuota
-langganan ("monthly usage limit reached") diklasifikasikan sebagai
-`quota_exhausted` oleh fallback teks kuota
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown 1 jam) sebelum
-aturan `status_429` tercapai — sementara 429 tanpa teks kuota (pembatasan laju
-biasa) diklasifikasikan melalui aturan `status_429` sebagai
-`rate_limit_exceeded` dan tetap mendinginkan keluarga IP tersebut. Untuk provider
-yang diizinkan, rate limit berbasis IP merupakan sinyal yang sama dengan kuota yang
-habis. Batasan yang wajar:
+Penyedia di `EGRESS_BUCKETED_LOCK_PROVIDERS` (keluarga opencode) diperlakukan sebagai IP-bucket upstream (tingkat gratis opencode adalah IP-bucket, bukan akun-bucket — lihat #9611): a status-429 diklasifikasikan `quota_exhausted`** atau** `rate_limit_exceeded` mendinginkan setiap koneksi keluarga yang diizinkan yang IP jalan keluar terakhirnya cocok dengan koneksi yang gagal, sebelum rotasi dapat mencobanya — menghindari N-1 panggilan upstream yang dijamin gagal (bentuknya sama dengan #10460/#10525). `rate_limit_exceeded` disertakan dengan sengaja: pada jalur `markAccountUnavailable` aturan spesifik kode terbuka tidak pernah cocok (tidak ada headers/body yang diserahkan ke `checkFallbackError`, kode terbuka tidak ada di `FULL_TEXT_RULE_PROVIDERS`), jadi 429 yang tubuhnya membawa teks kuota berlangganan ("batas penggunaan bulanan tercapai") diklasifikasikan `quota_exhausted` oleh fallback teks kuota (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown 1 jam) sebelum aturan `status_429` tercapai — sementara bebas teks kuota 429 (pembatasan tarif biasa) mengklasifikasikan melalui aturan `status_429` sebagai `rate_limit_exceeded` dan masih mendinginkan keluarga IP. Untuk penyedia yang diizinkan, batas tarif yang dimasukkan ke dalam keranjang IP adalah sinyal yang sama dengan kuota yang telah habis. Batasan jujur:
 
-- **Upaya terbaik**: lock menyelesaikan `egress_ip` terakhir yang diketahui dari koneksi
-  melalui `proxy_logs` (jendela 24 jam, sinkron, tanpa cache). Cache dingin (IP
-  egress belum pernah diproba) atau tidak ada baris → koneksi yang gagal tetap
-  didinginkan oleh branch (dicatat seperti saat ini), hanya sibling yang tidak
-  di-lock.
-- **Tidak pernah terminal**: cooldown adalah jendela kuota yang diperbarui
-  (`testStatus: "unavailable"`); state permanen tidak pernah diturunkan dari
-  sinyal tingkat IP. Koneksi `disableCooling` melewati branch sepenuhnya.
-- **Granularitas lock berubah untuk keluarga yang di-allowlist**: ini adalah
-  perubahan scope, bukan hanya optimasi sibling. opencode adalah provider
-  `passthroughModels`, sehingga sebelum branch ini, 429 menghasilkan lockout
-  per-MODEL; sekarang 429 menghasilkan cooldown koneksi — termasuk bagi operator
-  yang menjalankan satu koneksi tanpa sibling sama sekali. Itulah granularitas
-  yang sudah dinyatakan benar oleh tabel aturan opencode (`scope: "connection"`,
-  `providerErrorRules.ts`), tetapi sejauh ini tidak pernah dipatuhi karena opencode
-  tidak ada di `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Branch ini menulis cooldown
-  koneksi yang gagal + `backoffLevel` itu sendiri, meniru branch
-  agentrouter dengan scope koneksi, lalu mengembalikan hasil — blok per-model dan
-  jalur generik di bawahnya tidak pernah tercapai.
-- **Combo disertakan**: seperti branch agentrouter, scope ini sengaja
-  mengabaikan downgrade `persistUnavailableState`/`isCombo` yang diterapkan
-  caller combo pada 429. Lockout per-model bukan bentuk yang lebih lemah dari
-  scope ini, melainkan unit yang keliru: ia tidak memberi informasi apa pun
-  tentang IP yang telah kehabisan kuota, sehingga rotasi combo akan terus
-  menghabiskan satu panggilan yang dijamin gagal pada setiap sibling.
-- **Keamanan sibling**: sibling yang sudah terminal (banned/credits_exhausted)
-  atau sudah berada dalam cooldown yang lebih lama tidak pernah ditimpa.
-- **Allowlist eksklusif**: memperluas `EGRESS_BUCKETED_LOCK_PROVIDERS` adalah
-  keputusan eksplisit pemilik; tidak ada wiring generik (pattern #10334/#10419).
-  Query sibling menggunakan allowlist yang sama tersebut, bukan mengulanginya
-  sebagai literal SQL, sehingga perluasan tetap menjadi perubahan satu baris.
-- **Rotasi IP egress, kedua arah**: jendela pencarian (24 jam) jauh lebih lebar
-  daripada TTL cache IP egress (5 menit), sehingga "IP terakhir yang diketahui"
-  adalah riwayat, bukan state saat ini. Jika proxy suatu koneksi berotasi dalam
-  jendela tersebut, lock dapat **melewatkan** IP yang benar-benar digunakan
-  bersama (IP yang tercatat adalah IP baru yang belum kehabisan kuota) — dan
-  secara simetris dapat **mendinginkan sibling yang sejak itu telah berotasi
-  menjauh** dari IP yang kehabisan kuota. Kasus kedua membebani sibling tersebut
-  dengan satu jendela cooldown; keduanya diterima sebagai batasan best-effort
-  dari pencarian berbasis riwayat.
-- **Biaya**: dua pemindaian terbatas pada `proxy_logs` (difilter berdasarkan
-  jendela melalui `idx_pl_timestamp`), hanya pada frekuensi 429. Tidak ada indeks
-  baru (migrasi 134 YAGNI). Diukur pada salinan DB dengan lalu lintas nyata
-  berukuran sedang; instance dengan throughput tinggi menyimpan lebih banyak
-  baris secara proporsional dalam jendela yang sama.
+- **Upaya terbaik** : kunci menyelesaikan `egress_ip` koneksi yang terakhir diketahui dari `proxy_logs` (jendela 24 jam, sinkron, tanpa cache). Cache dingin (egress IP tidak pernah diperiksa) atau tidak ada baris → koneksi yang gagal masih didinginkan oleh cabang (dicatat seperti hari ini), hanya saja tidak ada saudara yang dikunci.
+- **Tidak pernah terminal** : cooldownnya adalah jendela kuota yang diperbarui (`testStatus: "unavailable"`); keadaan permanen tidak pernah berasal dari sinyal tingkat IP. koneksi `disableCooling` melewati cabang sepenuhnya.
+- **Kunci perubahan perincian untuk keluarga yang diizinkan** : ini adalah perubahan cakupan, bukan hanya pengoptimalan saudara kandung. opencode adalah penyedia `passthroughModels`, jadi sebelum cabang ini 429 menghasilkan penguncian per-MODEL; sekarang menghasilkan cooldown koneksi — termasuk untuk operator yang menjalankan koneksi tunggal tanpa saudara kandung sama sekali. Itu adalah perincian yang sudah dinyatakan benar oleh tabel aturan opencode (`scope: "connection"`, `providerErrorRules.ts`), sejauh ini tidak pernah dihormati karena opencode tidak ada di `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Cabang menulis cooldown koneksi yang gagal + `backoffLevel` itu sendiri, mencerminkan cabang agentrouter dengan cakupan koneksi, dan mengembalikan — blok per model dan jalur umum di bawah ini tidak pernah tercapai.
+- **Termasuk kombo** : seperti cabang agentrouter, cakupannya dengan sengaja mengabaikan penurunan versi `persistUnavailableState`/`isCombo` penelepon kombo berlaku untuk 429. Penguncian per model bukanlah bentuk yang lebih lemah dari cakupan ini, ini adalah unit yang salah: ia tidak mengatakan apa pun tentang IP yang habis, sehingga rotasi kombo akan terus membakar satu panggilan yang dijamin gagal per saudara.
+- **Keamanan saudara** : saudara yang sudah terminal (banned/credits_exhausted) atau sudah dalam cooldown yang lebih lama tidak pernah ditimpa.
+- **Daftar yang diizinkan eksklusif** : pelebaran `EGRESS_BUCKETED_LOCK_PROVIDERS` merupakan keputusan pemilik yang eksplisit; tidak ada kabel umum (pola #10334/#10419). Kueri saudara mengikat daftar yang diizinkan yang sama daripada mengulanginya sebagai literal SQL, jadi pelebarannya tetap berupa perubahan satu baris.
+- **Rotasi IP jalan keluar, kedua arah** : jendela pencarian (24 jam) jauh lebih lebar daripada cache IP egress TTL (5 menit), jadi " IP terakhir yang diketahui" adalah riwayat, bukan status saat ini. Jika proxy koneksi diputar di dalam jendela, kuncinya mungkin** merindukan** IP yang benar-benar dibagikan ( IP yang direkam adalah yang baru, tidak habis-habisnya) — dan secara simetris mungkin** keren saudara kandung yang telah dirotasi** dari IP yang habis. Kasus kedua membutuhkan satu jendela cooldown; keduanya menerima batasan upaya terbaik dari pencarian berbasis riwayat.
+- **Biaya** : dua pemindaian `proxy_logs` yang dibatasi (difilter melalui jendela `idx_pl_timestamp`), hanya pada frekuensi 429. Tidak ada indeks baru (migrasi 134 YAGNI). Diukur pada salinan DB lalu lintas nyata dengan ukuran sedang; instance dengan throughput tinggi menampung lebih banyak baris secara proporsional di jendela yang sama.
+
+---
 
 ## Fitur Ketahanan Lainnya
 
@@ -853,7 +803,7 @@ habis. Batasan yang wajar:
 - **Perutean yang sadar akan pengaturan ulang** (v3.8.0) — memprioritaskan koneksi berdasarkan waktu reset kuota.
 - **Degradasi mode latar belakang** — Responses API `background: true` terdegradasi untuk disinkronkan dengan peringatan.
 - **Deteksi batas alat dinamis** — mundur dari penyedia ketika batas jumlah alat tercapai.
-- **Penggantian darurat** — dikendalikan oleh `OMNIROUTE_EMERGENCY_FALLBACK`; operator dapat menimpanya dari halaman Feature Flags tanpa memulai ulang.
+- **Penggantian darurat** — dikendalikan oleh `OMNIROUTE_EMERGENCY_FALLBACK`; operator dapat menimpanya dari halaman Feature Flags tanpa memulai ulang. Target kombo dan pemeriksaan otomatis (pengujian akun dasbor, pengujian langsung kombo, penilaian) tidak pernah dilakukan, sehingga pengujian melaporkan kesalahan akun yang diuji itu sendiri.
 
 ---
 
@@ -861,7 +811,10 @@ habis. Batasan yang wajar:
 
 Pemutus sirkuit penyedia, cooldown koneksi, dan penguncian model semuanya berjalan di dalam gateway. Jika klien tidak dapat mencapai gateway, maka akan terjadi kesalahan koneksi. OmniRoute tidak dapat mencegat kegagalan itu. Klien memutuskan apakah akan mencoba lagi dan pesan apa yang akan ditampilkan.
 
-OmniRoute saat ini tidak menyediakan fallback sisi klien dan tidak menentukan kebijakan untuk itu. Konfigurasikan rute alternatif apa pun di klien atau di depan gateway.
+OmniRoute gagal dengan cepat dan tidak mengirimkan fallback sisi klien otomatis. Mengirim permintaan langsung ke penyedia saat gateway tidak aktif akan mengabaikan anggaran, kebijakan utama, pagar pembatas, dan log permintaan, serta akan menagih akun penyedia pengguna tanpa pemberitahuan. Untuk menggunakan klien tanpa OmniRoute, alihkan secara eksplisit:
+
+- `omniroute config disconnect claude` (atau `codex`) mengarahkan klien kembali ke penyedianya sendiri. Ia bekerja dengan gateway dihentikan: ia hanya mengedit file konfigurasi klien dan menggunakan kembali cadangan di `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (atau `codex`) mengarahkan klien kembali ke OmniRoute dengan pengaturan disimpan saat terhubung.
 
 - `GET /api/health` memeriksa keaktifan tanpa otentikasi.
 - `GET /api/health/ping` memeriksa kesiapan, termasuk apakah database merespons.

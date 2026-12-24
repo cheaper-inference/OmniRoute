@@ -124,47 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` ប្រើ **`@ngrok/ngrok` SDK** (ដំណើរការនៅក្នុង process ដោយមិនមាន CLI subprocess)។ native module ត្រូវបាន import តាមតម្រូវការនៅពេលចាប់ផ្ដើមលើកដំបូង ដូច្នេះ platform ដែលមិនមាន binary ដែលបាន build ទុកជាមុន នឹងមិនធ្វើឱ្យកម្មវិធីខូចនៅពេល boot ឡើយ។
+`src/lib/ngrokTunnel.ts` ប្រើ**`@ngrok/ngrok` SDK** (កំពុងដំណើរការ គ្មានដំណើរការរង CLI )។ ម៉ូឌុលដើមត្រូវបាននាំចូលដោយខ្ជិលនៅពេលចាប់ផ្តើមដំបូង ដូច្នេះវេទិកាដែលមិនមានប្រព័ន្ធគោលពីរដែលបានបង្កើតជាមុនមិនធ្វើឱ្យខូចកម្មវិធីនៅពេលចាប់ផ្ដើមទេ។
 
 ### តម្រូវការជាមុន
 
 1. ចុះឈ្មោះនៅ <https://ngrok.com>។
-2. ចម្លង authtoken របស់អ្នកពី dashboard របស់ ngrok។
-3. ផ្ដល់វាតាមវិធីណាមួយខាងក្រោម៖
+2. ចម្លងសញ្ញាសម្ងាត់របស់អ្នកពីផ្ទាំងគ្រប់គ្រង ngrok ។
+3. ផ្តល់វាតាមរយៈ៖
    - `.env`: `NGROK_AUTHTOKEN=<token>` ឬ
-   - Dashboard: **Settings → Tunnels → ngrok** ឬ
-   - REST body (ប្រើតែម្ដង): `{"action":"enable","authToken":"<token>"}`។
+   - ផ្ទាំងគ្រប់គ្រង៖** ការកំណត់ → ផ្លូវរូងក្រោមដី → ngrok** , ឬ
+   - REST body (ថតតែមួយដង)៖ `{"action":"enable","authToken":"<token>"}` ទទួលយកតែពីម៉ាស៊ីននេះ ឬបណ្តាញមូលដ្ឋានរបស់វា (loopback ឬ LAN ឯកជន មិនដែលតាមរយៈប្រូកស៊ីបញ្ច្រាស)។ ផ្ទាំងគ្រប់គ្រងពីចម្ងាយបើកផ្លូវរូងក្រោមដីជាមួយ `NGROK_AUTHTOKEN` របស់ម៉ាស៊ីនមេ។
 
-ប្រសិនបើមិនបានកំណត់រចនាសម្ព័ន្ធទាំងពីរទេ ស្ថានភាពនឹងត្រឡប់ `phase: "needs_auth"`។
+ប្រសិនបើទាំងពីរមិនត្រូវបានកំណត់ ស្ថានភាពនឹងត្រឡប់ `phase: "needs_auth"`។
 
-### បើក / បិទតាម REST
+### បើក / បិទតាមរយៈ REST
 
 ```bash
-# បើក (ប្រើ NGROK_AUTHTOKEN ពី env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# បើកដោយប្រើ token ក្នុងសំណើផ្ទាល់
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# ស្ថានភាព
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# បិទ
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-ចម្លើយតបរួមបញ្ចូល `publicUrl` ដែលបានកំណត់ (ឧ.
-`https://abcd-1234.ngrok-free.app`)។ domain ផ្ទាល់ខ្លួន តំបន់ និងច្បាប់គោលការណ៍ ត្រូវតែកំណត់រចនាសម្ព័ន្ធនៅក្នុង dashboard របស់ ngrok — OmniRoute ខ្លួនវាគ្រាន់តែបញ្ជូនបន្ត URL គោលដៅ local ទៅ SDK ប៉ុណ្ណោះ។
+ការឆ្លើយតបរួមមាន `publicUrl` ដែលបានកំណត់ (ឧទាហរណ៍ `https://abcd-1234.ngrok-free.app`) ។ ដែនផ្ទាល់ខ្លួន តំបន់ និងច្បាប់គោលការណ៍ត្រូវតែកំណត់រចនាសម្ព័ន្ធនៅក្នុងផ្ទាំងគ្រប់គ្រង ngrok — OmniRoute ខ្លួនវាផ្ទាល់បញ្ជូនតែ URL គោលដៅមូលដ្ឋានទៅ SDK។
 
 ## 3. Tailscale Funnel
 
@@ -215,24 +214,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | --------------------------------------- |
 | `TAILSCALE_BIN` | កំណត់ជំនួស path របស់ binary `tailscale` |
 
-## សេចក្តីសង្ខេប Endpoint
+## សង្ខេបចំណុចបញ្ចប់
 
-| Endpoint                              | វិធីសាស្ត្រ | Body                                | ការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ |
-| ------------------------------------- | ----------- | ----------------------------------- | ------------------------ |
-| `/api/tunnels/cloudflared`            | `GET`       | —                                   | ការគ្រប់គ្រង             |
-| `/api/tunnels/cloudflared`            | `POST`      | `{action: "enable" \| "disable"}`   | ការគ្រប់គ្រង             |
-| `/api/tunnels/ngrok`                  | `GET`       | —                                   | ការគ្រប់គ្រង             |
-| `/api/tunnels/ngrok`                  | `POST`      | `{action, authToken?}`              | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale`              | `GET`       | —                                   | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/check`        | `GET`       | —                                   | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/install`      | `POST`      | `{sudoPassword?}` (SSE)             | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/start-daemon` | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/login`        | `POST`      | `{hostname?}`                       | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/enable`       | `POST`      | `{sudoPassword?, hostname?, port?}` | ការគ្រប់គ្រង             |
-| `/api/tunnels/tailscale/disable`      | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង             |
+| ចំណុចបញ្ចប់                           | វិធីសាស្រ្ត | រាងកាយ                              | សិទ្ធិ       |
+| ------------------------------------- | ----------- | ----------------------------------- | ------------ |
+| `/api/tunnels/cloudflared`            | `GET`       | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/cloudflared`            | `POST`      | `{action: "enable" \| "disable"}`   | ការគ្រប់គ្រង |
+| `/api/tunnels/ngrok`                  | `GET`       | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/ngrok`                  | `POST`      | `{action, authToken?}`              | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale`              | `GET`       | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/check`        | `GET`       | —                                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/install`      | `POST`      | `{sudoPassword?}` (SSE)             | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/start-daemon` | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/login`        | `POST`      | `{hostname?}`                       | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/enable`       | `POST`      | `{sudoPassword?, hostname?, port?}` | ការគ្រប់គ្រង |
+| `/api/tunnels/tailscale/disable`      | `POST`      | `{sudoPassword?}`                   | ការគ្រប់គ្រង |
 
-មិនមាន endpoint កណ្ដាល `/api/settings/tunnels` ទេ — backend នីមួយៗដំណើរការ
-ដោយឯករាជ្យ។
+មិនមានចំណុចបញ្ចប់ `/api/settings/tunnels` កណ្តាល — ផ្នែកខាងក្រោយនីមួយៗឯករាជ្យទេ។
+
+ngrok `POST` ទទួលយក `authToken` នៅក្នុងតួតែពី loopback ឬ LAN ឯកជនប៉ុណ្ណោះ។ អ្នកហៅពីចម្ងាយទទួលបាន `403` និងបើកផ្លូវរូងក្រោមដីជាមួយ `NGROK_AUTHTOKEN` របស់ម៉ាស៊ីនមេ។
 
 ## ចំណុចដែលត្រូវពិចារណាសម្រាប់ OAuth callback
 
@@ -272,35 +272,27 @@ Tunnel ដែលមានលក្ខណៈបណ្ដោះអាសន្ន 
 
 ## ការដោះស្រាយបញ្ហា
 
-### "រកមិនឃើញ binary របស់ cloudflared"
+### "រកមិនឃើញ cloudflareed binary"
 
-OmniRoute ព្យាយាមដំឡើងដោយស្វ័យប្រវត្តិនៅពេលប្រើប្រាស់លើកដំបូង។ ប្រសិនបើការដំឡើងត្រូវបានរារាំង
-(បណ្ដាញមានការរឹតត្បិត ឬមិនអាចចូលប្រើ GitHub) សូមទាញយក `cloudflared` ដោយដៃពី
-<https://github.com/cloudflare/cloudflared/releases> ហើយកំណត់
-`CLOUDFLARED_BIN=/path/to/cloudflared`។
+OmniRoute ព្យាយាមដំឡើងដោយស្វ័យប្រវត្តិនៅពេលប្រើលើកដំបូង។ ប្រសិនបើការដំឡើងត្រូវបានរារាំង (បណ្តាញដាក់កម្រិត គ្មានការចូលប្រើ GitHub ) ទាញយក `cloudflared` ដោយដៃពី
+<https://github.com/cloudflare/cloudflared/releases> និងកំណត់
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok៖ តម្រូវឱ្យមាន authtoken"
+### "ngrok: តម្រូវឱ្យមានការទទួលស្គាល់"
 
-`phase: "needs_auth"` មានន័យថា រកមិនឃើញ authtoken។ កំណត់ `NGROK_AUTHTOKEN` ក្នុង
-`.env` កំណត់រចនាសម្ព័ន្ធវាតាមរយៈផ្ទាំងគ្រប់គ្រង ឬបញ្ជូន `authToken` ក្នុង enable POST
-body។
+`phase: "needs_auth"` មានន័យថារកមិនឃើញការផ្ទៀងផ្ទាត់ភាពត្រឹមត្រូវ។ កំណត់ `NGROK_AUTHTOKEN` ក្នុង `.env` កំណត់រចនាសម្ព័ន្ធវាតាមរយៈផ្ទាំងគ្រប់គ្រង ឬពីម៉ាស៊ីននេះ ឬបណ្តាញមូលដ្ឋានរបស់វា ឆ្លងកាត់ `authToken` នៅក្នុងតួ POST បើក។
 
-### "tailscale៖ funnel មិនត្រូវបានបើក"
+### "មាត្រដ្ឋានកន្ទុយ៖ ចីវលោមិនត្រូវបានបើកទេ"
 
-នៅពេល response ពី enable រួមមាន `funnelNotEnabled: true` នោះ Funnel ត្រូវបានបិទ
-សម្រាប់ tailnet របស់អ្នក។ បើក `enableUrl` ដែលបានត្រឡប់មកវិញ (ឬទំព័រមុខងារក្នុង admin console)
-ហើយបើក Funnel។
+នៅពេលដែលការឆ្លើយតបដែលអាចអនុញ្ញាតបានរួមបញ្ចូល `funnelNotEnabled: true` Funnel ត្រូវបានបិទសម្រាប់ tailnet របស់អ្នក។ បើក `enableUrl` ត្រឡប់មកវិញ (ឬទំព័រមុខងារកុងសូលអ្នកគ្រប់គ្រង) ហើយបិទបើក Funnel ។
 
-### ការផ្លាស់ប្ដូរ URL របស់ tunnel ធ្វើឱ្យ OAuth ខូច
+### ផ្លូវរូងក្រោមដី URL ផ្លាស់ប្តូរបំបែក OAuth
 
-ប្រើ ngrok ជាមួយ domain ដែលបានកក់ទុក ឬ Tailscale Funnel (ទាំងពីរមានស្ថិរភាពសម្រាប់ node នីមួយៗ)។
-Cloudflare Quick Tunnel មានលក្ខណៈបណ្ដោះអាសន្នតាមការរចនា និងមិនត្រូវបានណែនាំសម្រាប់
-OAuth callback ដែលប្រើប្រាស់រយៈពេលវែងទេ។
+ប្រើ ngrok ជាមួយដែនដែលបានបម្រុងទុក ឬ Tailscale Funnel (ទាំងពីរមានស្ថេរភាពក្នុងមួយថ្នាំង)។ Cloudflare Quick Tunnels គឺមានលក្ខណៈស្មុគ្រស្មាញដោយការរចនា ហើយមិនត្រូវបានណែនាំសម្រាប់ការហៅត្រឡប់ OAuth ដែលមានអាយុកាលយូរនោះទេ។
 
-### ការអនុញ្ញាតត្រូវបានបដិសេធលើ Linux/macOS សម្រាប់ Tailscale
+### ការអនុញ្ញាតត្រូវបានបដិសេធនៅលើ Linux/macOS សម្រាប់ Tailscale
 
-`tailscaled` ត្រូវការសិទ្ធិ root។ ផ្ដល់ `sudoPassword` ទៅ endpoint POST ដែលពាក់ព័ន្ធ
-ឬដំណើរការ daemon ដោយខ្លួនឯង (`sudo systemctl start tailscaled`)។
+`tailscaled` ត្រូវការជា root ។ ផ្តល់ `sudoPassword` ដល់ចំណុចបញ្ចប់ POST ដែលពាក់ព័ន្ធ ឬដំណើរការដេមិនដោយខ្លួនឯង (`sudo systemctl start tailscaled`) ។
 
 ## សូមមើលផងដែរ
 
