@@ -10,7 +10,6 @@
  * calls, and decide at the end of the turn which calls become `function_call` items and which
  * go back to the client as text.
  */
-import { isDeepStrictEqual } from "node:util";
 import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
 import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
 
@@ -151,23 +150,50 @@ type PublishedCall = (name: string, rawArgs: string) => { tool: string; args: st
 
 const isScalar = (value: unknown): boolean => value === null || typeof value !== "object";
 
+const asText = (value: unknown): string =>
+  isScalar(value) ? String(value) : JSON.stringify(value);
+
 /**
- * Whether two argument values are the same apart from their type: textual markup carries every
- * value as a string, so `5` and `"5"` match, and so do `1` and `"1.0"`. Objects and arrays are
- * compared by their content.
+ * Whether two JSON values have the same content. The order of object keys does not matter. It
+ * does not recurse, so arguments nested thousands of levels deep cannot overflow the stack.
+ *
+ * @param a - A JSON value.
+ * @param b - A JSON value.
+ * @returns True when they are equal.
+ */
+function sameJson(a: unknown, b: unknown): boolean {
+  const open: Array<[unknown, unknown]> = [[a, b]];
+  for (let pair = open.pop(); pair; pair = open.pop()) {
+    const [x, y] = pair;
+    if (x === y) continue;
+    if (isScalar(x) || isScalar(y) || Array.isArray(x) !== Array.isArray(y)) return false;
+    const entries = Object.entries(x as object);
+    if (entries.length !== Object.keys(y as object).length) return false;
+    for (const [key, value] of entries) {
+      if (!Object.hasOwn(y as object, key)) return false;
+      open.push([value, (y as Record<string, unknown>)[key]]);
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether two argument values are the same apart from their type, so `5` and `"5"` match. Markup
+ * carries every value as a string, so for a call without types `1` and `"1.0"` match as well.
  *
  * @param textual - A value of the textual call.
  * @param structured - The value of the structured call.
+ * @param isTyped - Whether the textual call was JSON, where a string is meant as a string.
  * @returns True when the string form of one is the other.
  */
-function sameValueUntyped(textual: unknown, structured: unknown): boolean {
-  if (isDeepStrictEqual(textual, structured)) return true;
-  if (isScalar(textual) && isScalar(structured) && String(textual) === String(structured)) {
-    return true;
-  }
-  if (typeof textual !== "string" || typeof structured === "string") return false;
+function sameValueUntyped(textual: unknown, structured: unknown, isTyped: boolean): boolean {
+  if (sameJson(textual, structured)) return true;
+  if (!isScalar(textual) && !isScalar(structured)) return false;
   try {
-    return isDeepStrictEqual(JSON.parse(textual), structured);
+    if (!isTyped && typeof textual === "string" && typeof structured !== "string") {
+      return textual === String(structured) || sameJson(JSON.parse(textual), structured);
+    }
+    return asText(textual) === asText(structured);
   } catch {
     return false;
   }
@@ -178,17 +204,19 @@ function sameValueUntyped(textual: unknown, structured: unknown): boolean {
  *
  * @param a - Arguments of the textual call.
  * @param b - Arguments of the structured call.
+ * @param isTyped - Whether the textual call was JSON.
  * @returns "same", "untyped" when they differ only in the type of a value, or "different".
  */
 function compareArgs(
   a: Record<string, unknown>,
-  b: Record<string, unknown>
+  b: Record<string, unknown>,
+  isTyped: boolean
 ): "same" | "untyped" | "different" {
-  if (isDeepStrictEqual(a, b)) return "same";
+  if (sameJson(a, b)) return "same";
   const keys = Object.keys(a);
   const isUntypedCopy =
     keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && sameValueUntyped(a[key], b[key]));
+    keys.every((key) => Object.hasOwn(b, key) && sameValueUntyped(a[key], b[key], isTyped));
   return isUntypedCopy ? "untyped" : "different";
 }
 
@@ -237,7 +265,7 @@ function matchStructuredCall(
     const structured = publish(String(name ?? ""), String(rawArgs || "{}"));
     if (structured.tool !== textual.tool) continue;
     const args = parseStructuredArgs(structured.args);
-    const result = args ? compareArgs(textualArgs, args) : "untyped";
+    const result = args ? compareArgs(textualArgs, args, !!call.typedArgs) : "untyped";
     if (result === "same" || (args && result === "untyped" && !call.typedArgs)) return "copy";
     if (result === "untyped") match = "uncomparable";
   }

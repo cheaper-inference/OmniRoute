@@ -441,6 +441,43 @@ test("a JSON call that differs only in the type of a value is neither run nor lo
   assert.match(text, /functions\.control_probe/);
 });
 
+/** One JSON call written as text next to a structured call, each with raw argument JSON. */
+function runJsonNextTo(textual: string, structured: string) {
+  const fn = { name: "control_probe", arguments: structured };
+  return run([`<tool_call>{"name":"control_probe","arguments":${textual}}</tool_call>`], {
+    toolCalls: [{ index: 0, id: "call_1", type: "function", function: fn }],
+    finish: "tool_calls",
+  });
+}
+
+test("a JSON call whose string only parses to the same number still runs (#23845)", () => {
+  const { text, calls } = runJsonNextTo('{"marker":"1.0"}', '{"marker":1}');
+  assert.equal(text, "");
+  assert.deepEqual(
+    calls.map((call) => call.args),
+    [{ marker: 1 }, { marker: "1.0" }]
+  );
+});
+
+test("an object and the same object as a string are not run twice (#23845)", () => {
+  const asObject = '{"marker":{"a":1}}';
+  const asString = JSON.stringify({ marker: '{"a":1}' });
+  for (const [textual, structured] of [
+    [asObject, asString],
+    [asString, asObject],
+  ]) {
+    const { text, calls } = runJsonNextTo(textual, structured);
+    assert.equal(calls.length, 1);
+    assert.match(text, /control_probe/);
+  }
+});
+
+test("deeply nested arguments can be compared with a structured call (#23845)", () => {
+  const nested = (value: number) => `{"marker":${"[".repeat(2048)}${value}${"]".repeat(2048)}}`;
+  assert.equal(runJsonNextTo(nested(1), nested(1)).calls.length, 1);
+  assert.equal(runJsonNextTo(nested(1), nested(2)).calls.length, 2);
+});
+
 test("a line that only starts like a closing fence keeps the fence open in any chunks (#23845)", () => {
   const long = "~".repeat(256);
   const source = `${long}\n${long} ~\n${COMPACT}\n${long}\n`;
