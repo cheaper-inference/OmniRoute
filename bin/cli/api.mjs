@@ -2,13 +2,15 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   closeSync,
   fchmodSync,
+  lstatSync,
   openSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { basename, extname } from "node:path";
+import { basename, dirname, extname } from "node:path";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import {
   contextCredentialForRequest,
@@ -411,6 +413,55 @@ function tempOutFilePath(file) {
 }
 
 /**
+ * Fail before any request is sent when `--out-file` cannot be replaced safely:
+ * the target already exists as a directory or a symbolic link (the
+ * temp-sibling rename would fail, or replace the link itself instead of its
+ * target, after the request has already run), or its parent directory does
+ * not exist for the temp sibling to be created in.
+ */
+function assertOutFileTarget(outFile) {
+  let targetStat = null;
+  try {
+    targetStat = lstatSync(outFile);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  if (targetStat?.isDirectory()) {
+    throw new Error(`--out-file target is a directory: ${outFile}`);
+  }
+  if (targetStat?.isSymbolicLink()) {
+    throw new Error(`--out-file target is a symbolic link: ${outFile}`);
+  }
+  const parent = dirname(outFile);
+  let parentStat;
+  try {
+    parentStat = statSync(parent);
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      throw new Error(`--out-file parent directory does not exist: ${parent}`);
+    }
+    throw error;
+  }
+  if (!parentStat.isDirectory()) {
+    throw new Error(`--out-file parent is not a directory: ${parent}`);
+  }
+}
+
+/** Rename a completed temp sibling into place; never leak it on failure. */
+function renamePrivateTempFile(tmpFile, target) {
+  try {
+    renameSync(tmpFile, target);
+  } catch (error) {
+    try {
+      unlinkSync(tmpFile);
+    } catch {
+      // Best-effort cleanup; the rename error is what matters.
+    }
+    throw error;
+  }
+}
+
+/**
  * Stream a response body into a private temp sibling of `outFile`, then rename
  * it into place only after the stream completes. A mid-stream failure removes
  * the temp file and leaves any previous output untouched.
@@ -430,7 +481,7 @@ async function streamToPrivateOutFile(outFile, writeChunk) {
     throw error;
   }
   closeSync(fd);
-  renameSync(tmpFile, outFile);
+  renamePrivateTempFile(tmpFile, outFile);
 }
 
 function writeAllFd(fd, buffer) {
@@ -457,7 +508,7 @@ function writePrivateFile(file, data) {
     throw error;
   }
   closeSync(fd);
-  renameSync(tmpFile, file);
+  renamePrivateTempFile(tmpFile, file);
 }
 
 /** Write to stdout and wait for drain when the pipe/terminal applies backpressure. */
@@ -535,6 +586,7 @@ async function emitStreamedResponse(res, outFile, emitFn, gOpts) {
  * issue; the generator passes `emit` from output.mjs).
  */
 export async function runApiCommand(url, opts, gOpts, emitFn) {
+  if (opts.outFile) assertOutFileTarget(opts.outFile);
   const timeout = resolveRunApiTimeout(gOpts);
   const res = await apiFetch(url, {
     method: opts.method,

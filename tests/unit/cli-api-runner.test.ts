@@ -2,11 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   chmodSync,
+  lstatSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
   readFileSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -101,6 +104,114 @@ test("runApiCommand creates empty --out-file for 204 responses", async (t) => {
     status: 204,
     contentType: "",
   });
+});
+
+test("runApiCommand rejects a directory --out-file target before sending the request", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "target-dir");
+  mkdirSync(outFile);
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response('{"ok":true}', {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await assert.rejects(
+    runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn),
+    /--out-file target is a directory/
+  );
+
+  assert.equal(fetchCalls, 0);
+  assert.deepEqual(emitted, []);
+  assert.deepEqual(readdirSync(workDir), ["target-dir"]);
+});
+
+test("runApiCommand rejects a symbolic-link --out-file target before sending the request", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const targetFile = join(workDir, "real.json");
+  writeFileSync(targetFile, "original");
+  const outFile = join(workDir, "link.json");
+  symlinkSync(targetFile, outFile);
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response('{"ok":true}', {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await assert.rejects(
+    runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn),
+    /--out-file target is a symbolic link/
+  );
+
+  assert.equal(fetchCalls, 0);
+  assert.deepEqual(emitted, []);
+  assert.equal(lstatSync(outFile).isSymbolicLink(), true);
+  assert.equal(readFileSync(targetFile, "utf8"), "original");
+  assert.deepEqual(readdirSync(workDir).sort(), ["link.json", "real.json"]);
+});
+
+test("runApiCommand rejects --out-file in a missing parent directory before sending the request", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "missing", "out.json");
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return new Response('{"ok":true}', {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await assert.rejects(
+    runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn),
+    /--out-file parent directory does not exist/
+  );
+
+  assert.equal(fetchCalls, 0);
+  assert.deepEqual(emitted, []);
+  assert.deepEqual(readdirSync(workDir), []);
+});
+
+test("runApiCommand removes the temp sibling when the final rename fails", async (t) => {
+  const workDir = mkdtempSync(join(tmpdir(), "omniroute-cli-runner-"));
+  t.after(() => rmSync(workDir, { recursive: true, force: true }));
+  const outFile = join(workDir, "out.bin");
+  const stream = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new TextEncoder().encode("chunk"));
+      // The target becomes a directory after the preflight (pull runs while
+      // the body is being consumed) but before the temp sibling is renamed
+      // into place.
+      mkdirSync(outFile);
+      controller.close();
+    },
+  });
+  globalThis.fetch = (async () =>
+    new Response(stream, {
+      status: 200,
+      headers: { "content-type": "application/octet-stream" },
+    })) as typeof fetch;
+  const { emitted, emitFn } = captureEmitted();
+
+  await assert.rejects(
+    runApiCommand("/api/items", { method: "GET", outFile }, GLOBAL_OPTS, emitFn),
+    /EISDIR|ENOTDIR|EPERM/
+  );
+
+  assert.deepEqual(emitted, []);
+  assert.deepEqual(readdirSync(workDir), ["out.bin"]);
 });
 
 test("runApiCommand preserves whitespace-only bodies and uses owner-only output files", async (t) => {
