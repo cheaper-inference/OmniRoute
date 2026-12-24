@@ -1,9 +1,8 @@
 import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
 import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
-import { resolveAssignedConnectionProxy } from "@/lib/db/settings";
+import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import type { ImageComboDispatchResult } from "@omniroute/open-sse/services/imageCombo.ts";
-import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import * as log from "@/sse/utils/logger";
 import type {
   parseImageModel,
@@ -107,43 +106,9 @@ export async function dispatchAgnesEdit(
       logPath: "/v1/images/edits",
     })) as ImageComboDispatchResult;
   const connectionId = (credentials as { connectionId?: unknown } | null)?.connectionId;
-  let proxy: Awaited<ReturnType<typeof resolveAssignedConnectionProxy>>;
-  try {
-    if (typeof connectionId !== "string" || !connectionId.trim()) {
-      throw new Error("Missing Agnes edit connection");
-    }
-    proxy = await resolveAssignedConnectionProxy(connectionId, apiKeyId, comboId);
-  } catch {
-    // This refusal happened before any provider I/O. An independent combo target can run.
-    log.debug("PROXY", "Agnes image edit proxy lookup error");
-    return {
-      success: false,
-      status: 503,
-      error: "Agnes image edit proxy unavailable",
-      submissionState: "not-submitted",
-    };
-  }
-  let dispatchStarted = false;
-  try {
-    // A committed edit may already be billed. Do not let an independent TCP probe
-    // discard its real response; assignment and transport still fail closed.
-    return await runWithProxyContext(
-      proxy,
-      () => {
-        dispatchStarted = true;
-        return editImage();
-      },
-      { noFastFail: true, requireAssignedProxy: Boolean(proxy) }
-    );
-  } catch {
-    log.debug("PROXY", "Agnes image edit proxy error");
-    // A family pre-check can reject before the callback runs; after entry, the
-    // provider may have accepted the request and a replay is not safe.
-    return {
-      success: false,
-      status: 503,
-      error: "Agnes image edit proxy error",
-      ...(dispatchStarted ? {} : { submissionState: "not-submitted" as const }),
-    };
-  }
+  return resolveAndRunImageEditWithProxy(
+    typeof connectionId === "string" ? connectionId : null,
+    editImage,
+    { apiKeyId, strictComboId: comboId, errorLabel: "Agnes image edit" }
+  );
 }

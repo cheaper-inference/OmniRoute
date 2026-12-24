@@ -979,3 +979,134 @@ for (const [provider, model, apiKey, message, status = 401] of [
     assert.equal(calls.length, provider === "syntx" ? 3 : 1);
   });
 }
+
+for (const [provider, model, stage] of [
+  ["syntx", "syntx/sora-images/gpt-image-2", "create-chat"],
+  ["syntx", "syntx/sora-images/gpt-image-2", "submit"],
+  ["lunaroute", "lunaroute/qwen-image-edit-2511", "upload"],
+  ["lunaroute", "lunaroute/qwen-image-edit-2511", "submit"],
+] as const) {
+  for (const [label, raw, expected] of [
+    [
+      "explicit quota",
+      JSON.stringify({
+        error: { code: "usage_limit_reached", message: "Image request unavailable" },
+      }),
+      200,
+    ],
+    [
+      "policy code with affirmative quota message",
+      JSON.stringify({ error: { code: "content_policy_violation", message: "Quota exceeded" } }),
+      429,
+    ],
+    [
+      "unknown diagnostic beside quota",
+      JSON.stringify({
+        error: {
+          code: "quota_exceeded",
+          message: "Quota exceeded",
+          metadata: { reason: "unknown" },
+        },
+      }),
+      429,
+    ],
+    ["malformed quota-like text", "Quota exceeded: malformed response", 429],
+  ] as const) {
+    test(`Actual ${provider} ${stage} 429 before Agnes: ${label}`, async () => {
+      await seedAgnesConnection();
+      await providersDb.createProviderConnection({
+        provider,
+        authType: "apikey",
+        name: "primary-quota-fixture",
+        apiKey:
+          provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+        isActive: true,
+        testStatus: "active",
+      });
+      const comboName = "provider-structured-quota-then-agnes";
+      await combosDb.createCombo({
+        name: comboName,
+        strategy: "priority",
+        models: [model, AGNES_MODEL],
+      });
+      const calls: string[] = [];
+      const rejection = () =>
+        new Response(raw, { status: 429, headers: { "content-type": "application/json" } });
+      globalThis.fetch = async (url) => {
+        const address = String(url);
+        calls.push(address);
+        if (address.includes("apihub.agnes-ai.com")) {
+          return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+        }
+        if (provider === "syntx") {
+          assert.match(address, /syntx\.ai\//);
+          if (address.endsWith("/api/v1/chats/upload-files")) {
+            return Response.json({ files: [{ url: "https://r2.syntx.ai/ref.png" }] });
+          }
+          if (address.endsWith("/api/v1/chats")) {
+            return stage === "create-chat" ? rejection() : Response.json({ uuid: "fixture-chat" });
+          }
+          assert.match(address, /api\/v1\/design\/generate/);
+          return rejection();
+        }
+        assert.match(address, /gw\.lunaroute\.com\//);
+        if (address.endsWith("/v1/images/uploads")) {
+          return stage === "upload" ? rejection() : Response.json({ id: "fixture-image-id" });
+        }
+        assert.match(address, /v1\/images\/edits$/);
+        return rejection();
+      };
+      const response = await imageEditRoute.POST(editRequest(comboName));
+      assert.equal(response.status, expected, await response.text());
+      const primaryAttempts =
+        provider === "syntx" ? (stage === "create-chat" ? 2 : 3) : stage === "upload" ? 1 : 2;
+      assert.equal(calls.length, primaryAttempts + (expected === 200 ? 1 : 0));
+      assert.equal(
+        calls.some((address) => address.includes("apihub.agnes-ai.com")),
+        expected === 200
+      );
+    });
+  }
+}
+
+test("SYNTX poll quota after accepted image job is not pre-submission quota evidence", async () => {
+  const { runSyntxImageGeneration } = await import("../../open-sse/services/syntxMedia.ts");
+  const { inheritImageDispatchFallbackClassification, imageDispatchFallbackClassification } =
+    await import("../../open-sse/handlers/imageGeneration/fallbackClassification.ts");
+  let submissions = 0;
+  let polls = 0;
+  const fetchImpl: typeof fetch = async (url) => {
+    const address = String(url);
+    assert.match(address, /syntx\.ai\//);
+    if (address.endsWith("/api/v1/chats")) return Response.json({ uuid: "fixture-chat" });
+    if (address.includes("/api/v1/design/generate")) {
+      submissions++;
+      return Response.json({});
+    }
+    assert.match(address, /api\/v1\/chats\/fixture-chat\/messages/);
+    polls++;
+    return Response.json(
+      { error: { code: "quota_exceeded", message: "Quota exceeded" } },
+      { status: 429 }
+    );
+  };
+  await assert.rejects(
+    () =>
+      runSyntxImageGeneration({
+        token: "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture",
+        model: "syntx/sora-images/gpt-image-2",
+        prompt: "add a red hat",
+        fetchImpl,
+        pollIntervalMs: 1,
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal((error as Error & { status: number }).status, 429);
+      const carrier = inheritImageDispatchFallbackClassification(error, { error: error.message });
+      assert.notEqual(imageDispatchFallbackClassification(carrier), "quota");
+      return true;
+    }
+  );
+  assert.equal(submissions, 1);
+  assert.equal(polls, 5);
+});

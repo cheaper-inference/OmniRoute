@@ -175,3 +175,34 @@ export function imageFallbackClassification(error: unknown): FallbackClassificat
   if (remembered === "blocked" || current === "blocked") return "blocked";
   return remembered ?? current;
 }
+
+/** Attach only a fixed classification to an internal dispatch result or adapter exception.
+ * This preserves the public error string even when an adapter selects or prefixes a diagnostic. */
+export function rememberImageDispatchFallbackClassification<T extends object>(
+  carrier: T,
+  raw: unknown
+): T {
+  fallbackClassifications.set(carrier, classify(raw) ?? "blocked");
+  return carrier;
+}
+
+/** Propagate private evidence through an adapter exception without retaining the raw response. */
+export function inheritImageDispatchFallbackClassification<T extends object>(
+  source: unknown,
+  carrier: T
+): T {
+  const record = diagnosticRecord(source);
+  const classification = record ? fallbackClassifications.get(record) : undefined;
+  if (classification) fallbackClassifications.set(carrier, classification);
+  return carrier;
+}
+
+/** Policy or incomplete evidence must win over quota on either representation. */
+export function imageDispatchFallbackClassification(carrier: {
+  error?: unknown;
+}): FallbackClassification {
+  const remembered = fallbackClassifications.get(carrier);
+  const current = imageFallbackClassification(carrier.error);
+  if (remembered === "blocked" || current === "blocked") return "blocked";
+  return remembered ?? current;
+}

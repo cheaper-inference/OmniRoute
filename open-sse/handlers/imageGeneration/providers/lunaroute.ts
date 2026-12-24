@@ -1,4 +1,5 @@
 import { sanitizeErrorMessage } from "../../../utils/error.ts";
+import { rememberImageDispatchFallbackClassification } from "../fallbackClassification.ts";
 
 export const LUNAROUTE_IMAGE_UPLOAD_URL = "https://gw.lunaroute.com/v1/images/uploads";
 export const LUNAROUTE_IMAGE_EDIT_URL = "https://gw.lunaroute.com/v1/images/edits";
@@ -38,8 +39,7 @@ function bearerHeaders(token: string, contentType: string): Record<string, strin
 }
 
 /** Extract a safe, user-facing error message from a failed LunaRoute response. */
-async function upstreamError(response: Response, fallback: string): Promise<string> {
-  const text = await response.text().catch(() => "");
+function upstreamError(text: string, fallback: string): string {
   if (!text) return fallback;
   try {
     const parsed = JSON.parse(text) as {
@@ -58,6 +58,15 @@ async function upstreamError(response: Response, fallback: string): Promise<stri
   } catch {
     return sanitizeErrorMessage(text);
   }
+}
+
+/** Preserve the public error string while retaining raw diagnostic verdict privately. */
+async function upstreamFailure(response: Response, fallback: string) {
+  const text = await response.text().catch(() => "");
+  return rememberImageDispatchFallbackClassification(
+    { success: false as const, status: response.status, error: upstreamError(text, fallback) },
+    text
+  );
 }
 
 /**
@@ -83,7 +92,7 @@ async function uploadImage(
   image: LunaRouteImageReference,
   token: string,
   signal?: AbortSignal | null
-): Promise<{ id: string } | { status: number; error: string }> {
+): Promise<{ id: string } | Extract<LunaRouteImageEditResult, { success: false }>> {
   let response: Response;
   try {
     response = await fetch(LUNAROUTE_IMAGE_UPLOAD_URL, {
@@ -93,18 +102,15 @@ async function uploadImage(
       signal: signal ?? undefined,
     });
   } catch (error) {
-    return transportFailure(error, signal, "LunaRoute image upload");
+    return { success: false, ...transportFailure(error, signal, "LunaRoute image upload") };
   }
   if (!response.ok) {
-    return {
-      status: response.status,
-      error: await upstreamError(response, "LunaRoute image upload failed"),
-    };
+    return upstreamFailure(response, "LunaRoute image upload failed");
   }
 
   const payload = (await response.json().catch(() => null)) as { id?: unknown } | null;
   if (typeof payload?.id !== "string" || !payload.id) {
-    return { status: 502, error: "LunaRoute image upload returned no image id" };
+    return { success: false, status: 502, error: "LunaRoute image upload returned no image id" };
   }
   return { id: payload.id };
 }
@@ -155,7 +161,7 @@ export async function handleLunaRouteImageEdit(
   const imageIds: string[] = [];
   for (const image of input.images) {
     const uploaded = await uploadImage(image, token, input.signal);
-    if (!("id" in uploaded)) return { success: false, ...uploaded };
+    if (!("id" in uploaded)) return uploaded;
     imageIds.push(uploaded.id);
   }
 
@@ -171,11 +177,7 @@ export async function handleLunaRouteImageEdit(
     return { success: false, ...transportFailure(error, input.signal, "LunaRoute image edit") };
   }
   if (!response.ok) {
-    return {
-      success: false,
-      status: response.status,
-      error: await upstreamError(response, "LunaRoute image edit failed"),
-    };
+    return upstreamFailure(response, "LunaRoute image edit failed");
   }
 
   const data = await response.json().catch(() => null);

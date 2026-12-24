@@ -23,7 +23,7 @@ import {
   scopeComboTargetsForKey,
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
-import { imageFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
+import { imageDispatchFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { prepareAgnesOutputOptions } from "@omniroute/open-sse/handlers/imageGeneration/providerOutputOptions.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
@@ -142,7 +142,7 @@ function isQuotaOnlyFallbackTerminal(
     result.submissionState !== "definitive-failure"
   )
     return true;
-  const classification = imageFallbackClassification(result.error);
+  const classification = imageDispatchFallbackClassification(result);
   if (classification === "blocked") return true;
   return !localRejection && classification !== "quota";
 }

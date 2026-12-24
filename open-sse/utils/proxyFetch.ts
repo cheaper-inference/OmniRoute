@@ -41,6 +41,7 @@ type PatchState = {
   originalFetch: typeof globalThis.fetch;
   proxyContext: AsyncLocalStorage<unknown>;
   requiredProxyContext?: AsyncLocalStorage<boolean>;
+  scopedProxyContext?: AsyncLocalStorage<boolean>;
   tlsFingerprintContext?: AsyncLocalStorage<TlsFingerprintStore>;
   isPatched: boolean;
 };
@@ -67,6 +68,8 @@ function getPatchState(): PatchState {
 const patchState = getPatchState();
 patchState.requiredProxyContext ??= new AsyncLocalStorage<boolean>();
 const requiredProxyContext = patchState.requiredProxyContext;
+patchState.scopedProxyContext ??= new AsyncLocalStorage<boolean>();
+const scopedProxyContext = patchState.scopedProxyContext;
 patchState.tlsFingerprintContext ??= new AsyncLocalStorage<TlsFingerprintStore>();
 const originalFetch = patchState.originalFetch;
 const originalFetchWithDispatcher = originalFetch as FetchWithDispatcher;
@@ -120,6 +123,8 @@ export async function runWithProxyContext(
     directFallbackOnUnreachable?: boolean;
     noFastFail?: boolean;
     requireAssignedProxy?: boolean;
+    /** Ignore unrelated ambient proxies and disable automatic discovery for scoped edits. */
+    scopedProxyOnly?: boolean;
   }
 ) {
   if (typeof fn !== "function") {
@@ -130,7 +135,9 @@ export async function runWithProxyContext(
   // sentinel must remain direct without being mistaken for a proxy config.
   const currentContext = proxyContext.getStore();
   const inheritsDirect = currentContext === DIRECT_PROXY_CONTEXT && !proxyConfig;
-  const effectiveProxyConfig = proxyConfig || (inheritsDirect ? null : currentContext) || null;
+  const scopedOnly = opts?.scopedProxyOnly === true;
+  const effectiveProxyConfig =
+    proxyConfig || (inheritsDirect || scopedOnly ? null : currentContext) || null;
   const contextValue = inheritsDirect ? DIRECT_PROXY_CONTEXT : effectiveProxyConfig;
 
   const resolvedProxyUrl = effectiveProxyConfig ? proxyConfigToUrl(effectiveProxyConfig) : null;
@@ -237,7 +244,9 @@ export async function runWithProxyContext(
     }
 
     const requestPromise = Promise.resolve().then(() =>
-      requiredProxyContext.run(requireAssignedProxy, () => fn())
+      scopedProxyContext.run(scopedOnly || scopedProxyContext.getStore() === true, () =>
+        requiredProxyContext.run(requireAssignedProxy, () => fn())
+      )
     );
     if (!unreachableProbe) return requestPromise;
 
@@ -335,6 +344,9 @@ function patchedFetchUnrecorded(
     (proxyContext.getStore() === DIRECT_PROXY_CONTEXT || options?.dispatcher)
   ) {
     throw new Error("Required proxy cannot use an alternate dispatcher");
+  }
+  if (scopedProxyContext.getStore()) {
+    deps = { ...deps, findWorkingProxy: async () => null };
   }
   // Preserve upstream header cleanup before every extracted transport path.
   const cleanHeaders = options?.headers ? sanitizeHeaderValues(options.headers) : undefined;

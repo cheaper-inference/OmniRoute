@@ -10,7 +10,12 @@ import {
 } from "../../../open-sse/services/mediaComboFallback.ts";
 import { runImageComboTargets } from "../../../open-sse/services/imageCombo.ts";
 import { sanitizeImageProviderError } from "../../../open-sse/handlers/imageGeneration.ts";
-import { imageFallbackClassification } from "../../../open-sse/handlers/imageGeneration/fallbackClassification.ts";
+import {
+  imageFallbackClassification,
+  imageDispatchFallbackClassification,
+  rememberImageDispatchFallbackClassification,
+  inheritImageDispatchFallbackClassification,
+} from "../../../open-sse/handlers/imageGeneration/fallbackClassification.ts";
 
 test("private classification preserves discarded policy evidence in truncated arrays", () => {
   const safe = sanitizeImageProviderError(
@@ -802,5 +807,72 @@ for (const [label, submissionState, error, expected] of [
       dispatched,
       expected === "success" ? ["firefly/model-a", "firefly/model-b"] : ["firefly/model-a"]
     );
+  });
+}
+
+for (const [label, raw, message, expected] of [
+  [
+    "quota behind an adapter prefix",
+    { error: { code: "quota_exceeded" } },
+    "Provider HTTP 429: quota response",
+    "success",
+  ],
+  [
+    "quota-looking message with policy code",
+    { error: { message: "Quota exceeded", code: "content_policy_violation" } },
+    "Quota exceeded",
+    "terminal",
+  ],
+  [
+    "unknown raw diagnosis cannot become quota",
+    { error: { code: "unknown" } },
+    "Quota exceeded",
+    "terminal",
+  ],
+  [
+    "public policy wins over raw quota",
+    { error: { code: "quota_exceeded" } },
+    "Safety policy refusal",
+    "terminal",
+  ],
+  [
+    "truncated raw section fails closed",
+    { error: { message: "Quota exceeded", details: Array(33).fill("ok") } },
+    "Quota exceeded",
+    "terminal",
+  ],
+] as const) {
+  test(`Private dispatch evidence: ${label}`, async () => {
+    const exception = rememberImageDispatchFallbackClassification(new Error(message), raw);
+    const result = inheritImageDispatchFallbackClassification(exception, {
+      success: false,
+      status: 429,
+      error: message,
+    });
+    assert.deepEqual(result, { success: false, status: 429, error: message });
+    assert.equal(
+      imageDispatchFallbackClassification(result),
+      expected === "success" ? "quota" : "blocked"
+    );
+    const called: string[] = [];
+    const run = await runImageComboTargets(
+      [{ modelStr: "one/primary" }, { modelStr: "agnes/backup" }],
+      {
+        quotaOnlyFallback: true,
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr,
+        }),
+        resolveCredentials: async () => ({ connectionId: "account" }),
+        isRateLimited: () => false,
+        dispatch: async ({ provider }) => {
+          called.push(provider);
+          return provider === "one" ? result : { success: true, data: {} };
+        },
+      }
+    );
+    assert.equal(run.outcome, expected);
+    assert.deepEqual(called, expected === "success" ? ["one", "agnes"] : ["one"]);
+    if (run.outcome === "terminal") assert.equal(run.error, message);
   });
 }

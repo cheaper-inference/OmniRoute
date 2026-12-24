@@ -1,29 +1,41 @@
-import { resolveAssignedConnectionProxy, resolveProxyForConnection } from "@/lib/db/settings";
+import {
+  resolveAssignedConnectionProxyDecision,
+  resolveProxyForConnection,
+  type AssignedProxyDecision,
+} from "@/lib/db/settings";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import {
+  runWithDirectFetchContext,
+  runWithProxyContext,
+} from "@omniroute/open-sse/utils/proxyFetch.ts";
 
 /** Family/configuration refusals before callback entry prove no upstream edit was submitted. */
 export async function runImageEditWithProxy<T>(
   proxy: unknown,
   edit: () => Promise<T>,
-  strict = false
+  strict = false,
+  explicitDirect = false,
+  errorLabel = "Image edit"
 ) {
   let entered = false;
+  const dispatch = () => {
+    entered = true;
+    return edit();
+  };
   try {
+    if (explicitDirect) return await runWithDirectFetchContext(dispatch);
     return (await runWithProxyContext(
       proxy,
-      () => {
-        entered = true;
-        return edit();
-      },
+      dispatch,
+      // Scoped null can still honor the operator environment proxy, but not unrelated ambient/discovered proxies.
       // A paid edit may complete even when an independent reachability probe fails.
-      { noFastFail: true, requireAssignedProxy: strict && Boolean(proxy) }
+      { noFastFail: true, requireAssignedProxy: strict && Boolean(proxy), scopedProxyOnly: strict }
     )) as T;
   } catch {
     return {
       success: false as const,
       status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-      error: "Image edit proxy error",
+      error: `${errorLabel} proxy error`,
       ...(entered ? {} : { submissionState: "not-submitted" as const }),
     };
   }
@@ -33,23 +45,44 @@ export async function runImageEditWithProxy<T>(
 export async function resolveAndRunImageEditWithProxy<T>(
   connectionId: string | null | undefined,
   edit: () => Promise<T>,
-  options: { apiKeyId?: string; strictComboId?: string | null } = {}
+  options: { apiKeyId?: string; strictComboId?: string | null; errorLabel?: string } = {}
 ) {
   const strict = options.strictComboId !== undefined;
   if (!connectionId && !strict) return edit();
-  let proxy: unknown;
+  let decision: AssignedProxyDecision;
+  const errorLabel = options.errorLabel ?? "Image edit";
   try {
     if (!connectionId?.trim()) throw new Error("Missing image edit connection");
-    proxy = strict
-      ? await resolveAssignedConnectionProxy(connectionId, options.apiKeyId, options.strictComboId)
-      : (await resolveProxyForConnection(connectionId, options.apiKeyId)).proxy;
+    if (strict) {
+      decision = await resolveAssignedConnectionProxyDecision(
+        connectionId,
+        options.apiKeyId,
+        options.strictComboId
+      );
+    } else {
+      const legacy = await resolveProxyForConnection(connectionId, options.apiKeyId);
+      decision = {
+        proxy: legacy.proxy,
+        directBy:
+          "directBy" in legacy &&
+          (legacy.directBy === "global-disabled" || legacy.directBy === "connection-disabled")
+            ? legacy.directBy
+            : undefined,
+      };
+    }
   } catch {
     return {
       success: false as const,
       status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-      error: "Image edit proxy unavailable",
+      error: `${errorLabel} proxy unavailable`,
       submissionState: "not-submitted" as const,
     };
   }
-  return runImageEditWithProxy(proxy, edit, strict);
+  return runImageEditWithProxy(
+    decision.proxy,
+    edit,
+    strict,
+    Boolean(decision.directBy),
+    errorLabel
+  );
 }

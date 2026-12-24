@@ -1154,3 +1154,220 @@ for (const provider of ["codex", "openai"] as const) {
     });
   }
 }
+
+for (const mode of ["connection-off", "global-off", "ordinary-null"] as const) {
+  test(`Agnes proxy decision: ${mode} respects policy over ambient and environment proxy`, async (t) => {
+    const { connection, request } = await scopedAgnesCaller(
+      `agnes-direct-decision-${mode}`,
+      AGNES_MODEL
+    );
+    const copy = request.clone();
+    const previous = process.env.HTTPS_PROXY;
+    const previousLower = process.env.https_proxy;
+    const proxyUrl = `http://127.0.0.1:${await proxyListener(t)}`;
+    const ambientUrl = `http://127.0.0.1:${await proxyListener(t)}`;
+    process.env.HTTPS_PROXY = proxyUrl;
+    delete process.env.https_proxy;
+    t.after(() => {
+      if (previous === undefined) delete process.env.HTTPS_PROXY;
+      else process.env.HTTPS_PROXY = previous;
+      if (previousLower === undefined) delete process.env.https_proxy;
+      else process.env.https_proxy = previousLower;
+    });
+    if (mode === "connection-off")
+      await updateProviderConnection(connection.id, { proxyEnabled: false });
+    if (mode === "global-off") {
+      const db = getDbInstance();
+      db.prepare(
+        "INSERT OR REPLACE INTO key_value(namespace,key,value) VALUES ('settings','proxyEnabled','false')"
+      ).run();
+      t.after(() =>
+        db.prepare("DELETE FROM key_value WHERE namespace='settings' AND key='proxyEnabled'").run()
+      );
+    }
+    const routes: unknown[] = [];
+    t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      routes.push(resolveProxyForRequest(String(input)));
+      return Response.json({ created: 123, data: [{ b64_json: "result" }] });
+    });
+    assert.equal((await POST(request)).status, 200);
+    const { runWithProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
+    assert.equal(
+      (await runWithProxyContext(ambientUrl, () => POST(copy), { noFastFail: true })).status,
+      200
+    );
+    const route =
+      mode === "ordinary-null" ? { source: "env", proxyUrl } : { source: "direct", proxyUrl: null };
+    assert.deepEqual(routes, [route, route]);
+  });
+}
+
+test("strict unassigned Agnes never uses global automatic proxy selection", async (t) => {
+  const name = "agnes-no-unassigned-auto-selector";
+  const { request } = await scopedAgnesCaller(name, AGNES_MODEL);
+  const port = await proxyListener(t);
+  const proxyUrl = `http://127.0.0.1:${port}`;
+  const proxy = await createProxy({ name, type: "http", host: "127.0.0.1", port });
+  t.after(async () => {
+    await deleteProxyById(proxy.id, { force: true });
+  });
+  const { __setProxyFallbackTestHooks, clearProxyFallbackCache } =
+    await import("../../open-sse/utils/proxyFallback.ts");
+  let probes = 0;
+  clearProxyFallbackCache();
+  __setProxyFallbackTestHooks({
+    getProxyCandidates: async () => [proxyUrl],
+    testSingleProxy: async () => {
+      probes++;
+      return { ok: true, latencyMs: 1 };
+    },
+  });
+  const old = process.env.PROXY_AUTO_SELECT_ENABLED;
+  process.env.PROXY_AUTO_SELECT_ENABLED = "true";
+  t.after(() => {
+    __setProxyFallbackTestHooks(null);
+    clearProxyFallbackCache();
+    if (old === undefined) delete process.env.PROXY_AUTO_SELECT_ENABLED;
+    else process.env.PROXY_AUTO_SELECT_ENABLED = old;
+  });
+  const routes: unknown[] = [];
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    routes.push(resolveProxyForRequest(String(input)));
+    return Response.json({ created: 123, data: [{ b64_json: "result" }] });
+  });
+  assert.equal((await POST(request)).status, 200);
+  assert.equal(probes, 0);
+  assert.notEqual((routes[0] as { source: string }).source, "context");
+});
+
+test("strict unassigned edit transport suppresses automatic proxy fallback even after a pre-send failure", async (t) => {
+  const { runImageEditWithProxy } = await import("../../src/app/api/v1/images/edits/editProxy.ts");
+  const { proxyFetch } = await import("../../open-sse/utils/proxyFetch.ts");
+  const { PROXY_FETCH_NO_REPLAY } =
+    await import("../../open-sse/utils/proxyFetchTransportSupport.ts");
+  const env = [
+    "HTTPS_PROXY",
+    "https_proxy",
+    "HTTP_PROXY",
+    "http_proxy",
+    "ALL_PROXY",
+    "all_proxy",
+    "ENABLE_TLS_FINGERPRINT",
+    "PROXY_AUTO_SELECT_ENABLED",
+  ] as const;
+  const old = Object.fromEntries(env.map((key) => [key, process.env[key]]));
+  for (const key of env) delete process.env[key];
+  process.env.PROXY_AUTO_SELECT_ENABLED = "true";
+  process.env.ENABLE_TLS_FINGERPRINT = "false";
+  t.after(() => {
+    for (const key of env) {
+      if (old[key] === undefined) delete process.env[key];
+      else process.env[key] = old[key];
+    }
+  });
+  let looked = 0,
+    attempts = 0;
+  const result = await runImageEditWithProxy(
+    null,
+    () =>
+      proxyFetch(
+        "https://apihub.agnes-ai.com/v1/images/generations",
+        {
+          method: "POST",
+          body: "test",
+          [PROXY_FETCH_NO_REPLAY]: true,
+        } as RequestInit,
+        {
+          undiciFetch: async () => {
+            attempts++;
+            if (attempts <= 2)
+              throw Object.assign(new TypeError("fetch failed"), {
+                cause: Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }),
+              });
+            return new Response("unexpected automatic proxy");
+          },
+          nativeFetch: async () => new Response("native"),
+          findWorkingProxy: async () => {
+            looked++;
+            return "http://127.0.0.1:9";
+          },
+        }
+      ),
+    true
+  );
+  assert.ok(result instanceof Response);
+  assert.equal(await result.text(), "native");
+  assert.equal(looked, 0);
+  assert.equal(attempts, 2);
+});
+
+for (const provider of ["codex", "openai"] as const) {
+  for (const strict of [false, true]) {
+    const name = `${provider}-explicit-off-${strict ? "strict" : "legacy"}`;
+    test(`${name}: shared adapter preserves explicit direct decision`, async (t) => {
+      const primaryModel =
+        provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
+      const conn = await createProviderConnection({
+        provider,
+        authType: "apikey",
+        name,
+        apiKey: `${name}-key`,
+        isActive: true,
+        testStatus: "active",
+        providerSpecificData: {},
+      });
+      await updateProviderConnection(conn.id, { proxyEnabled: false });
+      const agnes = await createProviderConnection({
+        provider: "agnes",
+        authType: "apikey",
+        name: `${name}-agnes`,
+        apiKey: `${name}-agnes-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const combo = `${name}-combo`;
+      await createCombo({
+        name: combo,
+        strategy: "priority",
+        models: [
+          { model: primaryModel, connectionId: conn.id },
+          ...(strict ? [{ model: AGNES_MODEL, connectionId: agnes.id }] : []),
+        ],
+      });
+      const caller = await createApiKey(name, "test-machine", [], {
+        allowedConnections: [conn.id, agnes.id],
+      });
+      const proxyUrl = `http://127.0.0.1:${await proxyListener(t)}`;
+      const routes: unknown[] = [];
+      const primaryUrl =
+        provider === "codex"
+          ? "https://chatgpt.com/backend-api/codex/images/edits"
+          : "https://api.openai.com/v1/images/edits";
+      t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        assert.equal(String(input), primaryUrl);
+        routes.push(resolveProxyForRequest(String(input)));
+        return Response.json({ created: 123, data: [{ b64_json: "result" }] });
+      });
+      const send = (model: string) =>
+        POST(
+          new Request("http://localhost/v1/images/edits", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${caller.key}` },
+            body: JSON.stringify({ model, prompt: PRIVATE_PROMPT, images: [REF] }),
+          })
+        );
+      const { runWithProxyContext } = await import("../../open-sse/utils/proxyFetch.ts");
+      const res = await runWithProxyContext(proxyUrl, () => send(combo), { noFastFail: true });
+      assert.equal(res.status, 200);
+      assert.deepEqual(routes, [{ source: "direct", proxyUrl: null }]);
+      if (provider === "openai" && !strict) {
+        routes.length = 0;
+        const direct = await runWithProxyContext(proxyUrl, () => send(primaryModel), {
+          noFastFail: true,
+        });
+        assert.equal(direct.status, 200);
+        assert.deepEqual(routes, [{ source: "direct", proxyUrl: null }]);
+      }
+    });
+  }
+}

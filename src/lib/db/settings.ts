@@ -732,19 +732,25 @@ function isCachedPoolMemberDue(
   );
 }
 
-/** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(
+export type AssignedProxyDecision = Pick<ProxyResolutionResult, "proxy" | "directBy">;
+
+/** Preserve explicit direct policy as distinct from the absence of an assigned proxy. */
+export async function resolveAssignedConnectionProxyDecision(
   connectionId: string,
   apiKeyId?: string,
   comboId?: string | null
-): Promise<ProxyValue> {
+): Promise<AssignedProxyDecision> {
   const strict = comboId !== undefined || Boolean(apiKeyId);
   const resolution = await resolveProxyForConnection(connectionId, apiKeyId, undefined, {
     strictPerKeyProxy: strict,
     comboId,
   });
   const { proxy } = resolution;
-  const directBy = "directBy" in resolution ? resolution.directBy : undefined;
+  const directBy =
+    "directBy" in resolution &&
+    (resolution.directBy === "global-disabled" || resolution.directBy === "connection-disabled")
+      ? resolution.directBy
+      : undefined;
   if (
     !proxy &&
     (!strict || !directBy) &&
@@ -752,7 +758,16 @@ export async function resolveAssignedConnectionProxy(
   ) {
     throw new Error("The assigned proxy is unavailable");
   }
-  return proxy;
+  return { proxy, directBy };
+}
+
+/** Keep the existing proxy-only API for callers that don't need the egress decision. */
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string,
+  comboId?: string | null
+): Promise<ProxyValue> {
+  return (await resolveAssignedConnectionProxyDecision(connectionId, apiKeyId, comboId)).proxy;
 }
 
 /** In strict assigned-proxy mode, an enabled key binding is required, not a preference. */
@@ -1113,6 +1128,9 @@ export async function resolveProxyForConnection(
     cacheProxyResolution(cacheKey, stamp, result);
     return result;
   }
+
+  // Strict assigned scopes never discover an unrelated registry/marketplace proxy.
+  if (strictAssigned) return { proxy: null, level: "direct", levelId: null };
 
   // Step 11: Auto-selection fallback (only when global proxy is enabled)
   try {
