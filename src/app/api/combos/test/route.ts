@@ -29,6 +29,7 @@ import {
   capabilityProbeResponseText,
   resolveCapabilityRouteProbe,
   type CapabilityProbeEndpoint,
+  type CapabilityRouteProbeResolution,
   type CapabilityRouteTarget,
 } from "@/lib/combos/capabilityRouteProbe";
 import {
@@ -368,7 +369,7 @@ async function capabilityProbeHttpError(
 
 /** Settle a capability probe response: ok answer, wrong-provider attribution, or empty body. */
 async function settleCapabilityProbeResponse(
-  res: { ok: boolean; status: number; json(): Promise<unknown> },
+  res: { ok: boolean; status: number; statusText: string; json(): Promise<unknown> },
   endpoint: CapabilityProbeEndpoint,
   target: ResolvedComboTarget,
   startTime: number,
