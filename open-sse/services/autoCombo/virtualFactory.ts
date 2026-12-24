@@ -47,6 +47,7 @@ import {
   allowsUnfilteredAutoPool,
   failClosedAutoConfig,
   resolveAutoPoolFilter,
+  settingsCloseAutoPool,
 } from "./failClosedPool";
 import { explainEmptyPool, type EmptyPoolReason } from "./emptyPoolReason";
 import {
@@ -185,6 +186,8 @@ export type VirtualAutoCombo = AutoComboConfig & {
     weights: ScoringWeights;
     explorationRate: number;
     routerStrategy: string;
+    /** An empty pool stays empty: the active catalog must not fill it. */
+    failClosedWhenEmpty?: true;
   };
   config: {
     auto: {
@@ -225,6 +228,7 @@ export interface PreparedVirtualAutoComboInputs {
     readonly family: readonly VirtualAutoComboCandidate[];
     readonly connectionsById: Map<string, ConnectionResilienceView>;
     readonly settings: Record<string, unknown>;
+    readonly closedBySettings: () => boolean;
   };
 }
 
@@ -890,12 +894,16 @@ export async function prepareVirtualAutoComboInputs(
     return pool;
   };
 
+  const regularPool = connectedPool(false);
+  let closedBySettings: boolean | undefined;
   const emptyPoolFacts = {
-    regular: connectedPool(false),
+    regular: regularPool,
     // #6453/#8183: family selectors bypass the reliability-curated no-auth allowlist.
     family: connectedPool(true),
     connectionsById,
     settings,
+    // Worked out for the first empty route and kept: a listing builds dozens of them.
+    closedBySettings: () => (closedBySettings ??= settingsCloseAutoPool(settings, regularPool)),
   };
   const regularCandidates = buildPreparedPool(emptyPoolFacts.regular);
   const familyCandidates = buildPreparedPool(emptyPoolFacts.family);
@@ -1207,6 +1215,16 @@ function whyEmpty(
   };
 }
 
+/** An empty pool must stay empty when an exclusion of the key or a setting may be the reason. */
+function isClosedByOperator(
+  prepared: PreparedVirtualAutoComboInputs,
+  effectivePool: VirtualAutoComboCandidate[],
+  excludedConnectionIds: Set<string>
+): boolean {
+  if (effectivePool.length > 0) return false;
+  return excludedConnectionIds.size > 0 || prepared.emptyPoolFacts?.closedBySettings() === true;
+}
+
 export async function createVirtualAutoComboFromPrepared(
   prepared: PreparedVirtualAutoComboInputs,
   variant: AutoVariant | undefined,
@@ -1218,6 +1236,10 @@ export async function createVirtualAutoComboFromPrepared(
   const { candidatePool, effectivePool, excludedConnectionIds } =
     await selectVirtualAutoCandidatePool(prepared, spec, apiKeyId, autoChannel, traceInvocationId);
   const emptyRoute = whyEmpty(prepared, spec, effectivePool, excludedConnectionIds);
+  const closing = failClosedAutoConfig(
+    spec,
+    isClosedByOperator(prepared, effectivePool, excludedConnectionIds)
+  );
   if (candidatePool.length === 0) {
     log.warn("AUTO", "No connected providers with valid credentials for virtual auto-combo");
     const emptyPool: string[] = [];
@@ -1226,7 +1248,7 @@ export async function createVirtualAutoComboFromPrepared(
       weights: { ...DEFAULT_WEIGHTS },
       explorationRate: 0.05,
       routerStrategy: "lkgp",
-      ...failClosedAutoConfig(spec),
+      ...closing,
     };
     return {
       id: `virtual-auto-${variant || "default"}`,
@@ -1323,7 +1345,7 @@ export async function createVirtualAutoComboFromPrepared(
     weights,
     explorationRate,
     routerStrategy,
-    ...failClosedAutoConfig(spec),
+    ...closing,
   };
   // Chaos mode fans out to the top-N most stable models in parallel. Panel size
   // is capped to keep a single IDE request from fanning out to dozens of providers;

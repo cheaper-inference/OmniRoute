@@ -14,6 +14,7 @@ const h = await createComboRoutingHarness("auto-empty-route");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { setModelAlias } = await import("../../src/lib/db/models.ts");
+const { setExcluded } = await import("../../src/lib/db/autoCandidateOverrides.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
 const { __testing: quota } = await import("../../open-sse/services/autoCombo/freeAccessQuota.ts");
 const { resolveModelOrError } = await import("../../src/sse/handlers/chatHelpers.ts");
@@ -35,6 +36,7 @@ const TOOLS = [
   },
 ];
 const HOUR = 3_600;
+let openaiId = "";
 
 type PostHandler = (request: Request, context?: unknown) => Promise<Response>;
 
@@ -85,7 +87,7 @@ test.beforeEach(async () => {
   quota.cache.clear();
   // Keyless providers join these routes on their own; without them the routes are really empty.
   await h.settingsDb.updateSettings({ blockedProviders: Object.keys(NOAUTH_PROVIDERS) });
-  await h.seedConnection("openai");
+  openaiId = String((await h.seedConnection("openai")).id);
 });
 
 test.after(async () => {
@@ -151,6 +153,17 @@ const REFUSALS: Array<{
     reason: /"Include providers marked ToS: avoid in auto" on the Combos page/,
     wait: null,
     shouldRetry: "false",
+  },
+  {
+    name: "a paused account is reported before a skipped one",
+    route: "auto",
+    prepare: async () => {
+      await providersDb.updateProviderConnection(openaiId, { rateLimitedUntil: after(30) });
+      await h.seedConnection("fireworks");
+    },
+    reason: /are paused/,
+    wait: 30,
+    shouldRetry: null,
   },
 ];
 
@@ -262,4 +275,16 @@ test("a paused account empties the route only while it is paused", async () => {
   const recovered = await chat(OPUS);
   assert.equal(recovered.status, 200, recovered.text);
   assert.match(String(h.calls[0]?.model), /opus/i);
+});
+
+test("an account excluded for the key does not come back when the others are paused", async () => {
+  const key = await h.seedApiKey();
+  await h.seedConnection("openai", { name: "second", rateLimitedUntil: after(600) });
+  const before = await chat("auto", {}, key.key);
+  assert.equal(before.status, 200, "without the exclusion the first account serves");
+
+  await setExcluded(key.id, "auto", openaiId, true);
+  const { status, text } = await chat("auto", {}, key.key);
+  assert.deepEqual(h.calls, [], "the excluded account must not be called");
+  assert.equal(status, 503, text);
 });
