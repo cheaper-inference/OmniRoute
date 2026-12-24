@@ -1,6 +1,7 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
 import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   decayModelFailureCount,
@@ -1390,6 +1391,9 @@ export async function handleRoundRobinCombo({
           const isTransient =
             !isStreamReadinessFailure &&
             !isTokenLimitBreach &&
+            // A failover-only custom node already had its connection excluded (#23766); a
+            // same-target retry would dial that connection again.
+            !isNoSameConnectionReplayResponse(result) &&
             (!scopedFailure || isAccountSemaphoreCapacityFailure(structuredError)) &&
             [408, 429, 500, 502, 503, 504].includes(result.status);
           // Explicit failover preference applies only while a sibling target remains.

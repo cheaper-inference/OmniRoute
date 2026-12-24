@@ -660,8 +660,18 @@ type RetryCredentialSelector = (
   provider: string,
   excludeConnectionId: string | null,
   allowedConnections: string[] | null,
-  requestedModel: string | null
+  requestedModel: string | null,
+  options?: { excludeConnectionIds?: string[] | null }
 ) => Promise<unknown>;
+
+type RetryConnectionList = ReadonlySet<string> | readonly string[] | null;
+
+function normalizedConnectionIds(value: RetryConnectionList | undefined): string[] {
+  if (!value) return [];
+  return Array.from(value)
+    .filter((id) => id.trim().length > 0)
+    .map((id) => id.trim());
+}
 
 /** The routing constraints of the original selection that the retry has to keep. */
 export type RetryRouting = {
@@ -683,8 +693,9 @@ function nonEmptyIds(value: unknown): string[] | null {
  * connection that served the turn: the lease fence refuses any other connection,
  * and the others are routing constraints the retry must not escape. Otherwise
  * the connection that just returned the empty turn is excluded first, inside the
- * key's connection allowlist; when nothing else is eligible the normal selection
- * runs again, so a single slot still replays itself.
+ * key's connection allowlist; connections already marked failover-only for this
+ * request stay excluded from both picks. When nothing else is eligible the
+ * normal selection runs again, so a single untouched slot still replays itself.
  */
 export async function pickEmptyTurnRetryCredentials(
   select: RetryCredentialSelector,
@@ -692,17 +703,24 @@ export async function pickEmptyTurnRetryCredentials(
     provider: string;
     model: string | null;
     current: Record<string, unknown>;
+    usedConnectionIds?: RetryConnectionList;
   }
 ): Promise<Record<string, unknown> | null> {
   if (input.leased || input.forcedConnectionId || nonEmptyIds(input.apiKey?.allowedQuotas)) {
     return input.current;
   }
   const allowed = nonEmptyIds(input.apiKey?.allowedConnections);
+  const usedIds = normalizedConnectionIds(input.usedConnectionIds);
+  const used = new Set(usedIds);
   const pick = async (excludeConnectionId: string | null) => {
     const creds = asRecord(
-      await select(input.provider, excludeConnectionId, allowed, input.model).catch(() => null)
+      await select(input.provider, excludeConnectionId, allowed, input.model, {
+        excludeConnectionIds: usedIds,
+      }).catch(() => null)
     );
-    return creds?.connectionId ? creds : null;
+    const connectionId = typeof creds?.connectionId === "string" ? creds.connectionId : null;
+    if (!connectionId || used.has(connectionId)) return null;
+    return creds;
   };
   const currentId =
     typeof input.current.connectionId === "string" ? input.current.connectionId : null;

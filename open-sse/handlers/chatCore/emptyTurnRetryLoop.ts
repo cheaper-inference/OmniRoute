@@ -67,6 +67,8 @@ export interface EmptyTurnRetryDeps {
    * still excluded first).
    */
   routing?: RetryRouting;
+  /** Connections already marked failover-only in this request; never replay them (#23766). */
+  usedConnectionIds?: ReadonlySet<string> | readonly string[] | null;
   executeProviderRequest: (model: string, allowDedup: boolean) => Promise<unknown>;
   noteOutcome?: typeof noteBufferedVerdictOutcome;
   logTargetRequest: (url: string, headers: Record<string, string>, body: unknown) => void;
@@ -188,13 +190,22 @@ async function attemptRetry(
     provider: string,
     excludeConnectionId: string | null,
     allowedConnections: string[] | null,
-    requestedModel: string | null
-  ) => getProviderCredentials(provider, excludeConnectionId, allowedConnections, requestedModel);
+    requestedModel: string | null,
+    options?: { excludeConnectionIds?: string[] | null }
+  ) =>
+    getProviderCredentials(
+      provider,
+      excludeConnectionId,
+      allowedConnections,
+      requestedModel,
+      options
+    );
   const nextCreds = (await pickEmptyTurnRetryCredentials(selectRetryCredentials, {
     ...(deps.routing ?? { leased: false, forcedConnectionId: null, apiKey: null }),
     provider: deps.provider,
     model: deps.currentModel,
     current: deps.credentials,
+    usedConnectionIds: deps.usedConnectionIds,
   })) as { connectionId?: string; providerSpecificData?: unknown } | null;
   if (!nextCreds?.connectionId) return null;
   if (deps.automaticOpenAIResponses && !isPublicOpenAIConnection(nextCreds.providerSpecificData))

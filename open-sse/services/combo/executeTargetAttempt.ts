@@ -7,6 +7,7 @@
  */
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { noteResilienceAction } from "../../utils/resilienceActionsContext.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   classifyLockoutReason,
@@ -21,6 +22,7 @@ import {
   selectLockoutCooldownMs,
 } from "../accountFallback.ts";
 import { isCodexChatgptUnsupportedModelRejection } from "../codexChatgptModelRejections.ts";
+import { isModelRefused400 } from "../modelRefused400.ts";
 import { errorResponse, isContentPolicyRefusalComboStopEnabled } from "../../utils/error.ts";
 import { recordComboFailure, clearComboFailureTracking } from "./failureTracker.ts";
 import { isContentPolicyRefusal } from "../../utils/contentPolicyError.ts";
@@ -73,7 +75,6 @@ import {
   isLocalProcessPressureResponse,
   toRecordedTarget,
   resolveDelayMs,
-  isModelScoped400,
   isContextOverflowFailure,
   requestScopedReplayKey,
   clampDeadlineFailureBudget,
@@ -1187,7 +1188,7 @@ export async function executeTargetAttempt(
       // that reaches the combo means no other account did, and Codex can return it between
       // successful calls on the same account, so a lock here would answer later requests locally.
     } else if (
-      // A model-scoped 400 ("The requested model is not supported" / "not
+      // A 400 that refuses the model ("The requested model is not supported" / "not
       // available for integrator") is permanent for THIS connection — the
       // account/integration will not gain support for the model mid-session.
       // Combo still advances to the next target immediately (unchanged,
@@ -1201,14 +1202,14 @@ export async function executeTargetAttempt(
       // only turn every later request into a local refusal for the whole hour, even after
       // the upstream serves the model again. Lock only when another target can take over.
       result.status === 400 &&
-      isModelScoped400(errorText) &&
+      isModelRefused400(errorText, rawModel) &&
       provider &&
       rawModel &&
       state.orderedTargets.length > 1 &&
       // #20266: once every codex account learned the exact-model rejection, the account loop
       // answers with credentialCooldownResponse()'s synthesized
       // `400 {"error":{...,"code":"model_not_supported"}}` ("The requested model is not
-      // supported."). That text matches isModelScoped400(), so without this guard we would
+      // supported."). That text matches isModelRefused400(), so without this guard we would
       // re-read our own summary as upstream evidence and take the whole `codex` quota family
       // down for an hour — the exact trap the codex branch above removes. The structured code
       // is only ever produced by credentialCooldownResponse() (codexChatgptRejectionFlag /
@@ -1291,9 +1292,14 @@ export async function executeTargetAttempt(
 
     // Check if this is a transient error worth retrying on same model.
     // A token-limit 429 is terminal for the client — never retry it.
+    if (isNoSameConnectionReplayResponse(result)) state.failoverOnlyFailureSeen = true;
     const isTransient =
       !isStreamReadinessFailure &&
       !isTokenLimitBreach &&
+      // A custom node that gave no usable answer already had its connection excluded by the
+      // account loop (#23766): retrying the same target would dial that connection again, so
+      // move straight to the next key/target instead.
+      !isNoSameConnectionReplayResponse(result) &&
       (!scopedFailure || isAccountSemaphoreCapacityFailure(structuredError)) &&
       [408, 429, 500, 502, 503, 504].includes(result.status);
     // failoverBeforeRetry means what it says: prefer the next sibling
