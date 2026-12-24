@@ -41,3 +41,10 @@ for (const model of ["claude-sonnet-4-6", "claude-opus-4-6", "claude-haiku-4-5"]
 test("a small caller limit keeps its answer room on top of the budget", () => {
   assert.deepEqual(translate("claude-sonnet-4-6", "medium", 8000), { max: 18240, budget: 10240 });
 });
+
+for (const model of ["claude-haiku-4-5-20251001", "claude-sonnet-4-5-20250929"]) {
+  test(`${model}: its own 64000 cap is below the provider cap, so its budgets stay as they were`, () => {
+    assert.deepEqual(translate(model, "medium"), { max: 64000, budget: 10240 });
+    assert.deepEqual(translate(model, "high"), { max: 64000, budget: 62976 });
+  });
+}

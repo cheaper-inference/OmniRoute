@@ -75,11 +75,12 @@ export function fitThinkingToMaxTokens(
   }
 
   // A provider cap (65536 for Anthropic) sits just above the default max_tokens (64000). Reserving
-  // all of that for the answer left 1536 thinking tokens for every effort above low.
+  // all of that for the answer left 1536 thinking tokens for every effort above low. A model whose
+  // own cap is lower keeps the fallback below.
   const wantedRoom = Math.max(callerMaxTokens, MIN_RESPONSE_ROOM);
-  const hasProviderCap = provider ? PROVIDER_MAX_TOKENS[provider] !== undefined : false;
+  const providerCap = provider ? PROVIDER_MAX_TOKENS[provider] : undefined;
   const responseRoom =
-    hasProviderCap && modelCap !== null
+    modelCap !== null && modelCap === providerCap
       ? Math.min(wantedRoom, Math.max(modelCap - requestedBudget, PROVIDER_CAP_RESPONSE_ROOM))
       : wantedRoom;
   const target =
