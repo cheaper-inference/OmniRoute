@@ -406,7 +406,7 @@ test("OPENAI_RESPONSES_ERROR_FRAME is a plain data: line discriminated by type, 
   const payload = JSON.parse(decoded.replace(/^data: /, "").trim());
   assert.equal(
     payload.type,
-    "error",
+    "response.failed",
     "Responses API events are discriminated by a `type` field inside the JSON payload"
   );
 });
@@ -674,8 +674,9 @@ test("late Anthropic and Responses errors retain their existing terminal framing
     .find((line) => line.startsWith("data: {") && line.includes("late failure"));
   assert.ok(responsesData);
   const payload = JSON.parse(responsesData.slice("data: ".length));
-  assert.equal(payload.status_code, 503);
-  assert.equal(payload.retry_after_seconds, 5);
+  assert.equal(payload.type, "response.failed");
+  assert.equal(payload.response.error.status_code, 503);
+  assert.equal(payload.response.error.retry_after_seconds, 5);
   assert.doesNotMatch(responsesBody, /data: \[DONE\]/);
 });
 

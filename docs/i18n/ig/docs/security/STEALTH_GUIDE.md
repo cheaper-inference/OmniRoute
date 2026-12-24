@@ -123,9 +123,9 @@ Tinyere na: ngọngọ `system`, `messages[].content` niile, na `tools[].descrip
 
 Maka ndị ọzọ Anthropic relays nke na-anabata naanị okporo ụzọ "ezigbo koodu Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` na ndabara
 - Njikọ nke ọ bụla "Kwado beta echiche redact" na-agbakwunye `redact-thinking-2026-02-12` mgbe CC dakọtara na mgbago elu chọrọ kpọmkwem iyi egwu echegharịrị
 - Njikọ nke ọ bụla "Kwado ngosipụta echiche nchịkọta" gbanwee `providerSpecificData.requestDefaults.summarizeThinking` wee gbakwunye `display: "summarized"` na CC Arịrịọ echiche dakọtara nke edobebeghị ụdị ngosi.
@@ -157,7 +157,7 @@ Mmanye nke dị n'elu agbanyere** akụkụ Google** , ọ bụghị ihe ọ b�
 **Ihe kpatara nke a ji adọta nchọpụta mmetọ nke ukwuu karịa iji naanị ọkwa efu:**
 
 - Emefu akpaaka na-adịgide adịgide na ọkọlọtọ akaụntụ Google dị iche karịa ọkwa hits-oke-na-nkwụsị n'efu.
-- Overages kredit enweghị ọnụego elu ụlọ, yabụ onye ahịa na-ahazi ezighi ezi nwere ike ịgba ọkụ n'ime narị narị USD n'ime nkeji wee yie ka ire ere API-igodo ma ọ bụ okporo ụzọ bot.
+- Overages kredit enweghị ọnụego elu ụlọ, yabụ onye ahịa na-ahazi ezighi ezi nwere ike ịgba ọkụ n'ime narị USD n'ime nkeji wee yie ka ire ere API-igodo ma ọ bụ okporo ụzọ bot.
 - Ọtụtụ ndị ọrụ OmniRoute na-akụ kredit overage n'otu n'otu site na otu mpụta IP na-eme ka mgbama ahụ.
 
 **Ndokwa akwadoro:**
@@ -197,6 +197,30 @@ Isi ihe emetụ aka:
 - `open-sse/executors/antigravity.ts` — na-agụ `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — nzere plumbing
 - Akụkọ mbụ merenụ: Mkparịta ụka [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Nhọrọ Go TLS sidecar maka profaịlụ `cli`
+
+Ọkọlọtọ atụmatụ `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (ndabere `false`) na-eziga arịrịọ HTTP na-apụ apụ nke profaịlụ ndị ahịa `cli` nke `antigravity` na ndị na-enye `agy` site na obere enyemaka Go, ya mere aka TLS na HTTP/1.1 framing sitere na ọba akwụkwọ ọkọlọtọ Go, dị ka ha na-eme maka Antigravity CLI n'onwe ya. Profaịlụ ndị ahịa ndị ọzọ na ndị na-enye ndị ọzọ anaghị eji ya. E bugara ya na #21477 dị ka ụgbọ njem Nwepu (ntụle nkwado: #22565), ọ naghị agbanwe ndetu ihe egwu akaụntụ dị n'elu.
+
+**gburugburu akwadoro**
+
+- Onye inyeaka bụ ọnụọgụ abụọ nke e wuru site na `open-sse/native/antigravity-go-tls/` nwere Go 1.22 ma ọ bụ nke ọhụrụ, maka ikpo okwu nke onye ọbịa mgbe nke ahụ bụ Linux, macOS ma ọ bụ Windows na x64 ma ọ bụ arm64. `npm run build` na-ewu ya mgbe `go` nọ na PATH wee depụta ya n'ime ngwugwu kwụ ọtọ; na-enweghị Go, wuo ndekọ `Antigravity Go TLS sidecar skipped` na-aga n'ihu. N'ebe nlele isi iyi, `npm run build:native:antigravity-go-tls` na-ewu ya n'ebe.
+- Na mbido, OmniRoute na-achọ `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) n'okpuru mgbọrọgwụ ngwa: mgbọrọgwụ oru ngo edobere na `next.config.mjs`, ma ọ bụ akwụkwọ ndekọ aha `server.js` n'ime ụlọ kwụ ọtọ.
+- Foto ndị e wuru site na ebe nchekwa `Dockerfile` enweghị onye inyeaka, n'ihi na ogbo ụlọ enweghị Go toolchain. N'ebe ahụ ọkọlọtọ enweghị mmetụta.
+
+**Amaghị oke**
+
+- Onye inyeaka na-amalite naanị mgbe akpụkpọ ụkwụ nkesa, ya mere ịgbanye ọkọlọtọ kwesịrị ịmalitegharị.
+- Ọ bụrụ na ọnụọgụ abụọ na-efu, anaghị akọpụta njikere n'ime 5 sekọnd, ma ọ bụ pụọ ma emechaa, arịrịọ na-eji usoro `fetch` ọkọlọtọ. OmniRoute anaghị ebido onye inyeaka ahụ ruo mgbe ihe nkesa maliteghachiri.
+- Arịrịọ na-ejikwa ụzọ `fetch` ọkọlọtọ mgbe ọ na-aga site na relay proxy ma ọ bụ onye nnọchiteanya nke atụmatụ ya na-abụghị `http`, `https`, `socks5` ma ọ bụ `socks5h`, mgbe ahụ ya bụ iyi ma ọ bụ `FormData`, ma ọ bụ mgbe ọ chọrọ onye na-ezipụ omenala ma ọ bụ DNS pinning.
+- Arịrịọ na-adaghachi n'ụzọ `fetch` ọkọlọtọ mgbe ọ na-eruteghị onye inyeaka, ma ọ bụ mgbe onye inyeaka na-akọ njehie na-egosi na ọ dịghị ihe ezitere elu: njikọ jụrụ, onye ọbịa ahụghị, akwụkwọ TLS jụrụ, ntọala proxy na-adịghị, ma ọ bụ rịọ metadata ọ nweghị ike ịgụ. Arịrịọ kagburu onye na-akpọ oku, onye nche na-apụ apụ gbochiri ebe ọ na-aga, yana redirect arịrịọ a anaghị ekwe ka ọ daa kama. Mgbe njehie ọ bụla ọzọ gasịrị, oge nkwụsị gụnyere, naanị `GET`, `HEAD` na `OPTIONS` arịrịọ ka a na-anwale; arịrịọ ọ bụla ọzọ, dị ka nkata `POST`, ada ada kama ezipụ ya ugboro abụọ.
+- Onye inyeaka na-ege ntị naanị na `127.0.0.1`, n'ọdụ ụgbọ mmiri OS na-ekenye, ma na-anabata naanị arịrịọ ndị na-ebu akara OmniRoute na-agafe na ya na mmalite.
+
+Isi ihe emetụ aka:
+
+- `open-sse/utils/antigravityGoFetch.ts` — nke na-arịọ na-eji onye inyeaka, na iwu ọdịda
+- `open-sse/utils/antigravityGoTlsStartup.ts` — nyocha ọnụọgụ abụọ na mmalite
+- `scripts/build/build-antigravity-go-tls.mjs` — ihe nrụpụta nhọrọ
 
 ---
 
@@ -267,14 +291,16 @@ Endpoint MITM niile chọrọ nyocha ikike njikwa (`requireCliToolsAuth`). A na-
 
 | Na-agbanwe agbanwe  | Ọdabara                                       |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(Edobeghị; lee ndetu n'okpuru)_              |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Eji `open-sse/executors/base.ts::buildHeaders()` eri ya site na nchọcha ike.** Kpochapụ ndị a mgbe ndị na-eweta ha wepụtara ụdị CLI ọhụrụ** eriri — stale UA na-amalite ịjụ dị ka ndị ahịa emechiela.
+`open-sse/executors/base.ts::buildHeaders()` na-eri ya site na nchọgharị ike.** Kpochapụ ndị a mgbe ndị na-eweta ha wepụtara ụdị CLI ọhụrụ** eriri — stale UA na-amalite ịjụ dị ka ndị ahịa emechiela.
+
+Kiro na-ewulite njirimara ya na `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId a hash nke njirimara akaụntụ) wee tinye `KIRO_USER_AGENT` na `open-sse/executors/kiro.ts` naanị mgbe ọ na-akpọ ụdị Kiro IDE ọhụrụ karịa pin. Iji soro ụdị mkpọ-ala ụdị Kiro, tọọ `KIRO_IDE_VERSION` kama.
 
 ## Ihe Mgbanwe Ọnọdụ Ndakọrịta CLI (`.env.example` ngalaba 13)
 

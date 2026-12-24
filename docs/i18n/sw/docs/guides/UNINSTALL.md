@@ -10,122 +10,118 @@ Mwongozo huu unaeleza jinsi ya kuondoa OmniRoute kabisa kwenye mfumo wako.
 
 ## Rejesha usanidi wa mteja
 
-Kiondoa husimamisha mchakato wa OmniRoute unaodhibitiwa na PM2, ikiwa upo, na huacha
-usanidi wa mteja mahali pake. Wateja ambao bado wanaelekeza kwenye OmniRoute hupoteza
-muunganisho mara tu mchakato huo unaposimama. Kuondoa kabisa pia hufuta saraka ya data,
-`~/.omniroute` kwa chaguo-msingi, pamoja na nakala rudufu za usanidi wa mteja.
+Kiondoaji husimamisha mchakato wa OmniRoute unaosimamiwa na PM2, ikiwa iko, na kuacha usanidi wa mteja mahali pake. Wateja ambao bado wanaelekeza OmniRoute hupoteza muunganisho wao mara tu inaposimama. Uondoaji kamili hufuta saraka ya data inayotumiwa na OmniRoute (angalia [Saraka za Data](#data-directories) ). Kwanza hunakili chelezo za usanidi wa mteja kutoka `<DATA_DIR>/backups/<tool>/` hadi folda iliyo karibu nayo, kama vile `~/.omniroute-client-backups-<timestamp>`, na kuchapisha njia hiyo. Haiwarejeshi. Nakala inaweza kushikilia funguo na ishara za API na mtumiaji wako pekee ndiye anayeweza kuisoma; ifute mara tu usipoihitaji tena.
 
-### 1. Tumia dashibodi wakati OmniRoute inaendelea
+### 1. Tumia CLI, hata ikiwa OmniRoute imesimamishwa
 
-Fungua **CLI Code** (`/dashboard/cli-code`) kwenye dashibodi na utafute kadi ya **Claude Code**.
-**Apply** huandika kwenye faili ya mipangilio ya Claude Code ya mwenyeji wa OmniRoute,
-`~/.claude/settings.json` kwa chaguo-msingi. Ikiwa una nakala rudufu kutoka kabla ya kutumia
-mipangilio ya OmniRoute, fungua **Backups** na uirejeshe. Vinginevyo, chagua **Reset** ili
-kuondoa mipangilio ya lango kutoka kwenye `env`. **Apply** na **Reset** huhifadhi nakala
-rudufu ya faili iliyopo kwanza. Nakala rudufu huhifadhiwa chini ya `<DATA_DIR>/backups`.
+Kwa Claude Code na Codex, endesha amri kwenye mashine ambayo mteja anaendesha:
 
-Ikiwa `CLI_ALLOW_CONFIG_WRITES=false` au dashibodi haipatikani, rejesha faili hiyo wewe mwenyewe.
-Ikiwa OmniRoute inaendeshwa kwenye Docker na mteja anaendeshwa kwenye mwenyeji, rejesha usanidi
-wa mwenyeji. Faili zilizo kwenye saraka ya nyumbani ya kontena ambayo haijaunganishwa hazina
-athari kwa mteja wa mwenyeji.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Rejesha mabadiliko yaliyosalia wewe mwenyewe
+Amri haihitaji lango. Inahariri faili ya usanidi wa mteja na huweka kila mpangilio mwingine kama ulivyo:
 
-Kwa Claude Code, angalia `~/.claude/settings.json`, `settings.json` iliyo kwenye
-`CLAUDE_CONFIG_DIR` ikiwa imewekwa, na `.claude/settings.json` ya mradi. Reset huondoa funguo
-zifuatazo kutoka kwenye `env`. Ondoa thamani ulizoongeza kwa OmniRoute au rejesha thamani zako
-za awali.
+- Msimbo wa Claude : vitufe vya `env` vilivyoorodheshwa katika hatua ya 3 vinarejea kwa thamani walizokuwa nazo kwenye hifadhi rudufu mpya zaidi iliyochukuliwa kabla ya OmniRoute kutumika. Vifunguo ambavyo chelezo hazina huondolewa.
+- Codex: `model_provider`, `model` na `model_context_window` hurudi nyuma kwa njia ile ile, na `[model_providers.omniroute]` huondolewa. Ikiwa OmniRoute iliandika `OPENAI_API_KEY` kuwa `~/.codex/auth.json`, ufunguo huondolewa. ChatGPT ishara za kuingia hukaa.
+
+Kabla ya kuandika, amri huhifadhi nakala ya faili kwa `<DATA_DIR>/backups/<tool>/`. Baadaye mteja hutuma maombi yake moja kwa moja kwa mtoa huduma wake, kwenye akaunti yako mwenyewe, nje ya bajeti za OmniRoute, sera muhimu na kumbukumbu za maombi. Ili kurudi nyuma, endesha `omniroute config reconnect claude` au `omniroute config reconnect codex`. Hunakili mipangilio OmniRoute nyuma kutoka kwa nakala mpya zaidi iliyochukuliwa wakati mteja alikuwa ameunganishwa. Kuendesha aidha amri tena haibadilishi chochote.
+
+Dashibodi huhifadhi nakala tano kwa kila faili. Baada ya duru nyingi za Tumia na Kuweka Upya, nakala rudufu kutoka kabla ya OmniRoute inaweza kuwa imetoweka, na `disconnect` kisha huondoa mipangilio OmniRoute badala ya kurejesha maadili ya zamani. Ikiwa `auth.json` ilishikilia `OPENAI_API_KEY` yako mwenyewe kabla ya kuunganisha Codex, iongeze kwa mkono.
+
+### 2. Tumia dashibodi wakati OmniRoute inafanya kazi
+
+Fungua** nambari CLI** (`/dashboard/cli-code`) kwenye dashibodi na utafute** nambari Claude** kadi.** Omba** huandika kwa faili ya mipangilio ya Msimbo wa Claude mwenyeji wa OmniRoute, `~/.claude/settings.json` kwa chaguo-msingi. Ikiwa unayo nakala rudufu kabla ya kutumia mipangilio OmniRoute, fungua** Hifadhi rudufu** na kuirejesha. Vinginevyo, chagua** Weka upya** kuondoa mipangilio ya lango kutoka `env`. Tekeleza na Uweke upya nakala ya faili iliyopo kwanza. Hifadhi rudufu zimehifadhiwa chini ya `<DATA_DIR>/backups`.
+
+Ikiwa `CLI_ALLOW_CONFIG_WRITES=false` au dashibodi haipatikani, tumia CLI kutoka hatua ya 1 au rudisha faili kwa mkono. Ikiwa OmniRoute itaendesha Docker na mteja anaendesha seva pangishi, rudisha usanidi wa seva pangishi. Faili zilizo katika nyumba ya kontena isiyopandishwa hazina athari kwa mteja mwenyeji.
+
+### 3. Rudisha mabadiliko yaliyobaki kwa mkono
+
+Kwa Msimbo wa Claude, angalia `~/.claude/settings.json`, `settings.json` katika `CLAUDE_CONFIG_DIR` ikiwa imewekwa, na `.claude/settings.json` ya mradi. Kuweka upya huondoa funguo zifuatazo kutoka `env`. Ondoa maadili uliyoongeza kwa OmniRoute au urejeshe maadili yako ya awali.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"`, na `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, na
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, na `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset huacha `ANTHROPIC_MODEL` ndani ya `env` na mipangilio ya kiwango cha juu ya `model` na
-`apiKeyHelper` ikiwa mahali pake. Ondoa au rejesha hizo wewe mwenyewe ikiwa zinachagua modeli
-au kitambulisho cha OmniRoute. Acha kutumia wasifu wowote wa OmniRoute ulioundwa na
-`omniroute setup-claude` chini ya `~/.claude/profiles/<name>/`, au rejesha `settings.json`
-yake. Amri ya usanidi huandika wasifu bila kubadilisha faili ya mipangilio chaguo-msingi au
-kuhifadhi tokeni. Ondoa au rejesha exports zinazolingana katika faili zako za kuanzisha ganda
-na uondoe thamani za zamani kutoka kwenye ganda la sasa. `omniroute launch` na
-`omniroute run claude` huweka URL ya lango na tokeni kwa mchakato mtoto pekee.
+Weka upya majani `ANTHROPIC_MODEL` katika `env` na mipangilio ya kiwango cha juu `model` na `apiKeyHelper` mahali pake. Ondoa au urejeshe hizo kwa mkono ikiwa watachagua muundo OmniRoute au kitambulisho. Acha kutumia wasifu wowote OmniRoute ulioundwa na `omniroute setup-claude` chini ya `~/.claude/profiles/<name>/`, au rudisha `settings.json` yake . Amri ya usanidi huandika wasifu bila kubadilisha faili ya mipangilio chaguo-msingi au kuhifadhi tokeni. Ondoa au urejeshe bidhaa zinazolingana katika faili zako za kuanzisha ganda na ufute thamani za zamani kutoka kwa ganda la sasa. `omniroute launch` na `omniroute run claude` huweka lango URL na ishara kwa mchakato wa mtoto pekee.
 
-Kwa Codex, rejesha mtoa huduma na modeli ya awali katika `~/.codex/config.toml` ikiwa ina
-`model_provider = "omniroute"`. Ondoa `[model_providers.omniroute]` ikiwa iliongezwa kwa
-lango hili. Rejesha au ondoa `openai_base_url` ikiwa inaelekeza kwenye OmniRoute.
-Kwa wateja wanaooana na OpenAI, rejesha au futa `OPENAI_BASE_URL` popote ulipoiweka kwa
-OmniRoute.
+Kwa Codex, rejesha mtoa huduma na modeli ya awali katika `~/.codex/config.toml` ikiwa ina `model_provider = "omniroute"`. Ondoa `[model_providers.omniroute]` ikiwa iliongezwa kwa lango hili. Rejesha au ondoa `openai_base_url` ikiwa inaelekeza OmniRoute. Kwa wateja wanaotumia OpenAI, rejesha au ufute `OPENAI_BASE_URL` popote ulipoiweka kwa OmniRoute.
 
-### 3. Thibitisha kuwa mteja anafanya kazi OmniRoute ikiwa imesimamishwa
+### 4. Thibitisha kuwa mteja anafanya kazi na OmniRoute imesimamishwa
 
-Angalia mipangilio chaguo-msingi ya Claude Code na mazingira ya ganda la sasa.
+Angalia mipangilio chaguo-msingi ya Msimbo Claude na mazingira ya sasa ya ganda.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Hakuna ukaguzi kati ya hiyo miwili unaopaswa kuonyesha `ANTHROPIC_BASE_URL` inayoelekeza
-kwenye OmniRoute. Ikiwa unatumia wasifu au mipangilio ya mradi, angalia faili hizo pia.
-OmniRoute ikiwa imesimamishwa na uthibitishaji wako wa kawaida ukiwa umerejeshwa, endesha
-Claude Code moja kwa moja.
+Wala cheki haipaswi kuonyesha `ANTHROPIC_BASE_URL` ikielekeza kwa OmniRoute. Ikiwa unatumia wasifu au mipangilio ya mradi, angalia faili hizo pia. Na OmniRoute imesimamishwa na uthibitishaji wako wa kawaida umerejeshwa, endesha Msimbo Claude moja kwa moja.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code inapaswa kujibu kwa kutumia usanidi uliorejeshwa. Ikiwa bado inaelekeza kwenye
-lango lililosimamishwa, ombi litashindikana kwa hitilafu ya muunganisho.
+Claude Code inapaswa kujibu kwa kutumia usanidi uliorejeshwa. Ikiwa bado inaelekeza lango lililosimamishwa, ombi litashindwa na hitilafu ya muunganisho.
 
 ---
 
-## Kuondoa Haraka (v3.6.2+)
+## Sanidua Haraka (v3.6.2 +)
 
-> [Rejesha usanidi wa mteja](#revert-client-configuration) kwanza, wakati OmniRoute bado inaendelea kufanya kazi.
+> [Rejesha usanidi wa mteja](#revert-client-configuration) kwanza, wakati OmniRoute bado inafanya kazi.
 
-OmniRoute hutoa hati mbili zilizojengewa ndani kwa ajili ya kuondoa programu kikamilifu:
+Usakinishaji wa npm wa kimataifa una `omniroute uninstall` amri (v3.8.56 +). Inafuta mchakato wa `omniroute` PM2, ikiwa kuna moja, na kuondoa kifurushi cha npm cha kimataifa. Kutoka kwa malipo ya chanzo, kiondoaji sawa kinafanya kazi kama `npm run uninstall` na `npm run uninstall:full`. `npm run uninstall` inaruka kifurushi cha kimataifa, kwa hivyo ondoa moja na `npm uninstall -g omniroute`.
 
-### Hifadhi Data Yako
+### Weka Data yako
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Hii huondoa programu ya OmniRoute lakini **huhifadhi** hifadhidata yako, usanidi, funguo za API, na mipangilio ya watoa huduma katika `~/.omniroute/`. Tumia hii ikiwa unapanga kusakinisha tena baadaye na ungependa kuhifadhi usanidi wako.
+Hii inaondoa programu OmniRoute lakini** huhifadhi** hifadhidata yako, usanidi, funguo za API, na mipangilio ya mtoaji katika saraka ya data, na kuchapisha saraka hiyo ilipo. Tumia hii ikiwa unapanga kusakinisha tena baadaye na ungependa kuweka mipangilio yako.
 
-### Kuondoa Kila Kitu
+### Kuondolewa Kamili
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Hii huondoa programu **na kufuta kabisa** data yote:
+`omniroute uninstall --full` inauliza kabla ya kufuta saraka ya data. Ongeza `--yes` ili kuruka swali; bila terminal, kama katika hati, amri inasimama isipokuwa `--yes` imetolewa. Kiondoaji kinakataa kufuta mzizi wa mfumo wa faili, saraka ya nyumbani au saraka iliyo nayo ( `DATA_DIR` iliyowekwa `/` au `$HOME`, kwa mfano) na inasimama kabla ya kubadilisha chochote.
+
+Hii inaondoa programu** na kufuta kabisa** data zote:
 
 - Hifadhidata (`storage.sqlite`)
-- Mipangilio ya watoa huduma na funguo za API
-- Faili za chelezo
+- Mipangilio ya mtoaji na funguo za API
+- Hifadhidata ya hifadhidata (chelezo za usanidi wa mteja zinakiliwa kwanza, kama ilivyoelezewa katika [Rejesha usanidi wa mteja](#revert-client-configuration) )
 - Faili za kumbukumbu
-- Faili zote katika saraka ya `~/.omniroute/`
+- Faili zingine zote kwenye saraka ya data. Kiondoaji huipata jinsi programu inavyofanya (angalia [Saraka za Data](#data-directories) ).
 
-> ⚠️ **Onyo:** `npm run uninstall:full` haiwezi kutenduliwa. Miunganisho yote ya watoa huduma, michanganyiko, funguo za API, na historia ya matumizi itafutwa kabisa.
+> ⚠️** Onyo:** `omniroute uninstall --full` na `npm run uninstall:full` haziwezi kutenduliwa. Miunganisho yako yote ya watoa huduma, michanganyiko, funguo za API na historia ya matumizi itafutwa kabisa.
 
 ---
 
-## Kuondoa Usakinishaji Mwenyewe
+## Kuondoa kwa Mwongozo
 
-> [Rejesha usanidi wa mteja](#revert-client-configuration) kwanza, wakati OmniRoute bado inaendelea.
+> [Rejesha usanidi wa mteja](#revert-client-configuration) kwanza, wakati OmniRoute bado inafanya kazi.
 
-### Usakinishaji wa Kimataifa wa NPM
+### NPM Usakinishaji wa Global
+
+`omniroute uninstall --full` hufanya hatua zote mbili hapa chini na huweka chelezo za usanidi wa mteja (angalia [Uondoaji Kamili](#full-removal) ). Kwa mkono:
 
 ```bash
-# Ondoa kifurushi cha kimataifa
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Si lazima) Ondoa saraka ya data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Usakinishaji wa Kimataifa wa pnpm
+### pnpm Usakinishaji wa Global
 
 ```bash
 pnpm uninstall -g omniroute
@@ -135,53 +131,53 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Simamisha na uondoe kontena
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Ondoa volume (inafuta data yote)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Si lazima) Ondoa image
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Usakinishaji wa zamani ulitumia jina la zamani:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Tunga
 
 ```bash
-# Simamisha na uondoe makontena
+# Stop and remove containers
 docker compose down
 
-# Pia ondoa volumes (inafuta data yote)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Programu ya Desktop ya Electron
+### Electron Programu ya Desktop
 
 **Windows:**
 
 - Fungua `Settings → Apps → OmniRoute → Uninstall`
-- Au endesha kiondoa usakinishaji cha NSIS kutoka kwenye saraka ya usakinishaji
+- Au endesha kiondoa NSIS kutoka kwa saraka ya kusakinisha
 
 **macOS:**
 
-- Buruta `OmniRoute.app` kutoka `/Applications` hadi kwenye Tupio
+- Buruta `OmniRoute.app` kutoka `/Applications` hadi Tupio
 - Ondoa data: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- Ondoa faili ya AppImage
+- Ondoa faili AppImage
 - Ondoa data: `rm -rf ~/.omniroute`
 
-### Usakinishaji kutoka kwenye Chanzo (git clone)
+### Chanzo Sakinisha (git clone)
 
 ```bash
-# Ondoa saraka iliyoklonwa
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Si lazima) Ondoa saraka ya data
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -189,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Saraka za Data
 
-Kwa chaguomsingi, OmniRoute huhifadhi data katika maeneo yafuatayo:
+OmniRoute huhifadhi data katika maeneo yafuatayo kwa chaguo-msingi:
 
-| Mfumo        | Njia Chaguomsingi                 | Ubatilishaji                              |
-| ------------ | --------------------------------- | ----------------------------------------- |
-| Linux        | `~/.omniroute/`                   | Kigeu cha mazingira cha `DATA_DIR`        |
-| macOS        | `~/.omniroute/`                   | Kigeu cha mazingira cha `DATA_DIR`        |
-| Windows      | `%APPDATA%/omniroute/`            | Kigeu cha mazingira cha `DATA_DIR`        |
-| Docker       | `/app/data/` (ujazo uliopachikwa) | Kigeu cha mazingira cha `DATA_DIR`        |
-| Inayotii XDG | `$XDG_CONFIG_HOME/omniroute/`     | Kigeu cha mazingira cha `XDG_CONFIG_HOME` |
+| Jukwaa           | Njia Chaguomsingi                 | Batilisha                 |
+| ---------------- | --------------------------------- | ------------------------- |
+| Linux            | `~/.omniroute/`                   | `DATA_DIR` env var        |
+| macOS            | `~/.omniroute/`                   | `DATA_DIR` env var        |
+| Windows          | `%APPDATA%/omniroute/`            | `DATA_DIR` env var        |
+| Docker           | `/app/data/` (kiasi kilichowekwa) | `DATA_DIR` env var        |
+| XDG-inavyoendana | `$XDG_CONFIG_HOME/omniroute/`     | `XDG_CONFIG_HOME` env var |
 
-### Faili katika saraka ya data
+### Faili kwenye saraka ya data
 
-| Faili/Saraka         | Maelezo                                                         |
-| -------------------- | --------------------------------------------------------------- |
-| `storage.sqlite`     | Hifadhidata kuu (watoa huduma, mikusanyiko, mipangilio, funguo) |
-| `storage.sqlite-wal` | Kumbukumbu ya SQLite ya kuandika mapema (ya muda)               |
-| `storage.sqlite-shm` | Kumbukumbu ya pamoja ya SQLite (ya muda)                        |
-| `call_logs/`         | Kumbukumbu za maudhui ya maombi                                 |
-| `backups/`           | Nakala rudufu za hifadhidata zinazotengenezwa kiotomatiki       |
-| `log.txt`            | Kumbukumbu ya zamani ya maombi (si lazima)                      |
+| File/Directory       | Maelezo                                                          |
+| -------------------- | ---------------------------------------------------------------- |
+| `storage.sqlite`     | Hifadhidata kuu (watoa huduma, mchanganyiko, mipangilio, funguo) |
+| `storage.sqlite-wal` | SQLite kuandika-mbele logi (ya muda)                             |
+| `storage.sqlite-shm` | SQLite kumbukumbu iliyoshirikiwa (ya muda)                       |
+| `call_logs/`         | Omba kumbukumbu za upakiaji                                      |
+| `backups/`           | Hifadhi hifadhidata na chelezo za usanidi wa mteja               |
+| `log.txt`            | Kumbukumbu ya ombi la urithi (si lazima)                         |
 
 ---
 

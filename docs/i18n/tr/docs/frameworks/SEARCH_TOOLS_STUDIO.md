@@ -99,6 +99,20 @@ Aynı query/URL şu ana kadar çalıştırır:** Paralel olarak 4 sağlayıcı**
 
 ## Sağlayıcı Kataloğu
 
+### DeepSeek Ara ve Getir
+
+**DeepSeek Arama** kart şuna aittir:** Arama Sağlayıcıları** `/dashboard/providers` hem Arama hem de Getirme yetenekleriyle. DeepSeek sohbet modelinden bağımsız olarak APIs bağımsız DeepSeek araçlarını kullanır. `deepseek-search` bir DeepSeek API anahtarı ekleyin veya rotaları arama ve getirme işlemlerinin etkin bir `deepseek` sohbet bağlantısını yeniden kullanmasına izin verin. Bu geri dönüş için API anahtarı bağlantı kısıtlamaları hâlâ geçerlidir.
+
+`POST /v1/search` yalnızca istek onu adlandırdığında DeepSeek Aramasını kullanır. `provider` içermeyen bir istek, DeepSeek bağlantısı etkin olsa bile diğer arama sağlayıcıları arasından seçim yapmaya devam eder.
+
+`provider: "deepseek-search"` `POST /v1/search` veya `POST /v1/web/fetch` ile kullanın (ayrıca mevcut MCP web araçları aracılığıyla da kullanılabilir). Arama ayrıca `deepseek` isteği takma adını da kabul eder. Arama, web sonuçlarını, 1-50 sonucu ve filtreler dahil 1-128 Unicode karakterden oluşan sorguları destekler. operatörleri sorgulamak için `domain_filter`, `language` ve day/week/month/year `time_range` eşlemesi. Mevcut sorgu işleçleri korunur. `provider_options`, `need_content`, `ori_question` ve IP tabanlı `localization` destekler; `content_options.full_page` ayrıca `need_content` da etkinleştirir.
+
+Ülke, sayfalandırma farkı, saatlik aralıklar ve `content_options.max_characters` sessizce göz ardı edilmek yerine reddedilir. Getirme, yerleşik kimlik bilgileri olmadan HTTP(S) URLs kabul eder, yalnızca Markdown'ı döndürür, döndürülen içeriği 100.000 karakterle sınırlar ve tarama derinliğini veya seçicileri beklemeyi desteklemez. Her iki yukarı akış uç noktası da sabittir ve API anahtarını korumak için yönlendirmeler devre dışı bırakılır.
+
+Boş olmayan her başarılı yukarı akış isteğinin maliyeti** 0,00075$** , sonuç sayısından bağımsız olarak. Boş arama sonuçları ve başarısızlıkların maliyeti sıfırdır; önbelleğe alınmış arama yanıtları başka bir yukarı yönlü çağrı yapmaz. Bu, bağımsız API fiyatlandırmasıdır: DeepSeek sunucu tarafı araçları aracılığıyla yapılan model aramaları, istek başına faturalandırılmaz (yalnızca model belirteçleri). [Resmi Ara ve Getir kılavuzuna](https://api-docs.deepseek.com/guides/search/) bakın.
+
+### Katalog yanıtı
+
 `ProviderCatalog.tsx` `GET /api/search/providers` tam sağlayıcı listesini gösterir (F4'te getirme sağlayıcılarını içerecek şekilde genişletilmiştir):
 
 | `kind` | `"search"` (24 sağlayıcı) veya `"fetch"` (firecrawl, jina-okuyucu, tavily-arama, minik balık, çevik arama, herhangi bir arama-arama, paralel arama, keskinleştirilebilir arama) |

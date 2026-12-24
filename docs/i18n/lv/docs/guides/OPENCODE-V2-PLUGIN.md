@@ -117,14 +117,20 @@ Lai to izslēgtu, iestatiet `"geminiSanitization": false`.
 
 ## Problēmu novēršana
 
-| Simptoms                                                       | Cēlonis                                                                                                                                           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Picker nerāda OmniRoute modeli                                 | Neviena atslēga nav atrisināta (pārbaudiet startēšanas brīdinājumu), vai vārteja nav sasniedzama                                                  |
-| Neapstrādāti modeļu ID, bez kombinācijām, bez cenu noteikšanas | Pārvaldības galapunkti atteicās no marķiera — kopas `managementReadToken`                                                                         |
-| Īss vai tukšs `freeOnly` katalogs                              | Neviena pārvaldības pilnvara vai atteikta pilnvara — nelasa atsvaidzināšanas kopsavilkuma rindiņu (`unmatched-free` count) saimniekdatora žurnālā |
-| Sesija ir piesprausta `opencode-<id>/...`                      | Spraudnis v1 publicēja `opencode-<id>`; v2 publicē `<id>` tukšu, tāpēc atkārtoti atlasiet modeli sadaļā `<id>/...`                                |
+| Simptoms                                                       | Cēlonis                                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Picker nerāda OmniRoute modeli                                 | Neviena atslēga nav atrisināta (pārbaudiet startēšanas brīdinājumu), vai vārteja nav sasniedzama                                                |
+| Neapstrādāti modeļu ID, bez kombinācijām, bez cenu noteikšanas | Pārvaldības galapunkti atteicās no marķiera — kopas `managementReadToken`                                                                       |
+| Īss vai tukšs `freeOnly` katalogs                              | Neviena pārvaldības pilnvara vai atteikta pilnvara — nelasa atsvaidzināšanas kopsavilkuma rindiņu (`unmatched-free` count) resursdatora žurnālā |
+| Sesija ir piesprausta `opencode-<id>/...`                      | Spraudnis v1 publicēja `opencode-<id>`; v2 publicē `<id>` tukšu, tāpēc atkārtoti atlasiet modeli sadaļā `<id>/...`                              |
 
 Vides mainīgajiem ir jāsasniedz atvērtā koda servera process: kad resursdators darbojas kā pakalpojums, apvalks, kurā darbojas `opencode models`, un servera vide atšķiras, tāpēc eksportējiet atslēgu, kur serveris to nolasa.
+
+### PDF pielikumi Codex OAuth modeļiem
+
+OpenCode v2 izmanto ievades modalitātes, ko reklamē jūsu OmniRoute vārteja. Tiešajam OpenAI savienojumam ir savs katalogs, tāpēc viens un tas pats modeļa nosaukums var parādīt dažādas iespējas. Prefikss `cx/` atlasa OmniRouteCodex OAuth nodrošinātāju, nevis tiešo OpenAI API.
+
+Ja `cx/` ierakstā jūsu vārtejas `GET /v1/models` ir norādīti tikai `text` un `image` `input_modalities`, spraudnis nereklamē PDF ievadi šim ierakstam. Attēla pielikuma karodziņš nenozīmē PDF atbalstu. Ja vārtejā jau ir norādīts `pdf`, bet OpenCode nav, ļaujiet spraudnim atsvaidzināt kešatmiņā saglabāto katalogu un pēc tam restartējiet OpenCode ja atlasītājs joprojām ir novecojis. Izmaiņas tikai ievades modalitātēs var atjaunināt kešatmiņā saglabāto katalogu, neizraisot atkārtotu ielādi darbošajā resursdatorā. Ja vārtejā nav norādīts `pdf`, ne atsvaidzināšana, ne restartēšana to nepievienos. Izmantojiet maršrutu, kas skaidri reklamē PDF ievadi, kad nepieciešami PDF pielikumi.
 
 ## Skatiet arī
 

@@ -16,11 +16,13 @@ const SUPPORTED = [
   "claude-fable-5-1",
   "claude-fable-5",
   "claude-opus-5-5",
+  "claude-opus-5-6",
   "claude-opus-5",
   "claude-opus-4-8",
   "claude-opus-4-7",
   "claude-opus-4-6",
   "claude-sonnet-5-5",
+  "claude-sonnet-5-6",
   "claude-sonnet-5",
   "claude-sonnet-4-6",
   "claude-haiku-5-5",
@@ -79,7 +81,10 @@ test("anthropic prices follow the pricing page", async () => {
     [["claude-fable-5-2"], [8, 40, 0.2, 10]],
     [["claude-fable-5-1"], [10, 50, 0.25, 12.5]],
     [["claude-fable-5"], [10, 50, 1, 12.5]],
-    [["claude-opus-5-5"], [4, 20, 0.2, 5]],
+    [
+      ["claude-opus-5-5", "claude-opus-5-6"],
+      [4, 20, 0.2, 5],
+    ],
     [
       [
         "claude-opus-5",
@@ -92,7 +97,10 @@ test("anthropic prices follow the pricing page", async () => {
       ],
       [5, 25, 0.5, 6.25],
     ],
-    [["claude-sonnet-5-5"], [2, 10, 0.1, 2.5]],
+    [
+      ["claude-sonnet-5-5", "claude-sonnet-5-6"],
+      [2, 10, 0.1, 2.5],
+    ],
     [["claude-sonnet-5"], [2, 10, 0.2, 2.5]],
     [
       ["claude-sonnet-4-6", "claude-sonnet-4.6", "claude-sonnet-4-6-20251031"],

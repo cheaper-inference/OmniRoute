@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Gebruik een kassa met een eigen afhankelijkheidsboom voor installatie. Om de npm-versie van CI te matchen, gebruikt u de pin in [config/ci/toolchain.json](config/ci/toolchain.json).
+Gebruik een kassa met een eigen afhankelijkheidsboom voor installatie. Om de npm-versie van CI te matchen, gebruikt u de pin in [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` bereidt het vergrendelde uitvoerbare Bun bestand voor, verifieert de geïnstalleerde native runtimes, synchroniseert `.env` en installeert Husky-hooks. Bereid het uitvoerbare bestand OpenCode voor voordat u de integratiesuite lokaal uitvoert.
 
@@ -43,13 +43,13 @@ Voer `npm run env:sync` uit om `.env` te maken op basis van de sjabloon of om on
 
 Belangrijkste variabelen voor ontwikkeling:
 
-| Variabel               | Ontwikkeling standaard      | Beschrijving                            |
-| ---------------------- | --------------------------- | --------------------------------------- |
-| `PORT`                 | `20128`                     | Serverpoort                             |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Basis URL voor frontend                 |
-| `JWT_SECRET`           | (gegenereerd bij opstarten) | JWT ondertekeningsgeheim                |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | Eerste inlogwachtwoord                  |
-| `APP_LOG_LEVEL`        | `info`                      | Niveau van breedsprakigheid registreren |
+| Variabel               | Ontwikkeling standaard      | Beschrijving                                                                                                                                        |
+| ---------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Serverpoort                                                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Basis URL voor frontend                                                                                                                             |
+| `JWT_SECRET`           | (gegenereerd bij opstarten) | JWT ondertekeningsgeheim                                                                                                                            |
+| `INITIAL_PASSWORD`     | _(uitgeschakeld)_           | Optioneel wachtwoord voor eerste keer opstarten; laat deze niet ingesteld voor de onboarding-wizard (eenmalig bootstrap-token in logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                      | Niveau van breedsprakigheid registreren                                                                                                             |
 
 ### Dashboardinstellingen
 
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Dekkingsopmerkingen:
 
 - `npm run test:coverage` wist `coverage/` voordat `c8` wordt uitgevoerd. Het meet de brondekking voor de testsuite van de hoofdeenheid, sluit `tests/**` uit en omvat `open-sse/**`.
-- Pull-verzoeken moeten de dekkingspoort openhouden** 60%+** statements/lines/functions/branches
+- De `--check-coverage` vlaggen dwingen 60% statements/lines/functions/branches. af. Dat is de absolute bodem van Hard Rule 9 in [`AGENTS.md`](../../../AGENTS.md), niet de balk die beslist over een pull-verzoek.
+- De blokkeerbalk is de dekkingsratel: de `coverage.*` statistieken in [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), beoordeeld door de CI** Dekking** rekening. Lees de huidige waarden uit dat bestand, niet uit een document: de release scherpt ze aan met `npm run quality:ratchet -- --update`. Een run die de 60%-vloer passeert, kan nog steeds mislukken.
+- Op een typische ontwikkelingsmachine eindigt de monolithische `npm run test:coverage` mogelijk niet. De hele suite schrijft tientallen gigabytes aan onbewerkte V8-dekking, en `c8` vouwt alles aan het einde van de run op. CI voert het niet op die manier uit. Elke eenheidsscherf vouwt zijn eigen dekking op, en de taak Coverage combineert de shardresultaten in één rapport ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), secties "Eenheidsdekking: samengevoegd per scherf" en "De dekkingsratel draait in `test-coverage`").
+- Als u het resultaat wilt lezen dat een pull-aanvraag beslist, opent u het bestand** Dekking** rekening. Het taakoverzicht bevat het dekkingsrapport en het ratelresultaat, en het `coverage-report` artefact bevat `coverage-summary.json` en `coverage-report.md`. De taak wordt alleen uitgevoerd als elke eenheidshard is uitgevoerd en geslaagd. Bij een concept-pull-verzoek classificeert de CI bij een pull-verzoek dat er geen codewijzigingen zijn, of na een rode scherf:** Dekking** wordt weergegeven als overgeslagen, zonder samenvatting of artefact. Op een niet-concept pull-verzoek dat de code verandert en werd geopend vanuit een vertakking van deze repository, werd het**PR dekkingsopmerking** job plaatst het rapport als commentaar. Toen de dekking niet werd uitgevoerd, zegt die opmerking dat het dekkingsartefact niet beschikbaar was.
 - Als een PR de productiecode in `src/`, `open-sse/`, `electron/` of `bin/` wijzigt, moet deze geautomatiseerde tests in dezelfde PR toevoegen of bijwerken
 - `npm run coverage:report` drukt het gedetailleerde rapport per bestand af van de laatste dekkingsrun
 - `npm run test:coverage:legacy` behoudt de oudere metriek voor historische vergelijking
@@ -219,7 +222,7 @@ Dekkingsopmerkingen:
 
 ### Vereisten voor pull-aanvragen
 
-Voordat u een PR opent, gebruikt u het [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte lus uit te voeren voor wat u hebt gewijzigd. De volledige unitsuite (4 CI scherven), Vitest, de** 60%+** dekkingspoort, en de productie-build zijn de verantwoordelijkheid van CI— het lokaal uitvoeren ervan voegt geen signaal toe dat de PR -controles je nog niet zullen geven, en op kleinere machines kan het de host (#8084) verzadigen:
+Voordat u een PR opent, gebruikt u het [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte lus uit te voeren voor wat u hebt gewijzigd. De volledige unitsuite (opgedeeld in CI, zie [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, de dekkingsvloer en ratel (zie "Coverage notes" hierboven), en de productiebuild zijn de verantwoordelijkheid van CI— ze lokaal uitvoeren voegt geen signaal toe dat de PR -controles je niet al zullen geven, en op kleinere machines kan het de host (#8084) verzadigen:
 
 - Voer de testbestanden uit die betrekking hebben op uw wijziging: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Voer `npm run lint` uit
@@ -420,7 +423,7 @@ Schrijf unittests in `tests/unit/` die minimaal het volgende afdekken:
 - [ ] Foutreacties worden verwerkt via `buildErrorBody()` / `sanitizeErrorMessage()` — geen onbewerkte stacktraces in responsbody's (zie [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Shell-opdrachten (`exec` / `spawn`) geven runtimewaarden door via `env`, niet via tekenreeksinterpolatie
 - [ ] Alle invoer gevalideerd met Zod-schema's
-- [ ] **Fragment** voor de changelog toegevoegd onder `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` voor gebruikersgerichte wijzigingen (zie [`changelog.d/README.md`](./changelog.d/README.md)) — bewerk `CHANGELOG.md` **niet** rechtstreeks; fragmenten worden bij een release samengevoegd en veroorzaken nooit conflicten tussen pull requests
+- [ ] **Fragment** voor de changelog toegevoegd onder `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` voor gebruikersgerichte wijzigingen (zie [`changelog.d/README.md`](../../../changelog.d/README.md)) — bewerk `CHANGELOG.md` **niet** rechtstreeks; fragmenten worden bij een release samengevoegd en veroorzaken nooit conflicten tussen pull requests
 - [ ] Documentatie bijgewerkt (indien van toepassing)
 - [ ] Geen nieuwe CodeQL- of Secret-Scanning-meldingen geopend, of elke melding afgewezen met een technische onderbouwing die verwijst naar het relevante document in `docs/security/`
 - [ ] Routes die onderliggende processen starten (`/api/mcp/`, `/api/cli-tools/runtime/`) geclassificeerd als `isLocalOnlyPath()` in `src/server/authz/routeGuard.ts` — zie [harde regel #15](docs/security/ROUTE_GUARD_TIERS.md)

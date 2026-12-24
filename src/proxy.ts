@@ -2,6 +2,10 @@ import type { NextRequest } from "next/server";
 import { runAuthzPipeline } from "./server/authz/pipeline";
 import { headlessGateResponse } from "./lib/system/headless";
 import { quotaPanelGateResponse } from "./server/selfService/panelRoute";
+import { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_ROUTE_CLASS } from "./server/authz/headers";
+import { APP_CONFIG } from "./shared/constants/appConfig";
+import { OMNIROUTE_RESPONSE_HEADERS } from "./shared/constants/headers";
+import { isRequireApiKeyEnabled } from "./shared/utils/featureFlags";
 
 // #10627: the proxy runs in its own Next.js runtime and never executes
 // instrumentation-node.ts's startup warm-ups, so its FIRST request used to
@@ -22,6 +26,23 @@ void import("./lib/db/readCache")
     );
   });
 
+/**
+ * The answer to an admitted client API request names the build, also when the route never gets
+ * to set its own headers (a stream whose 200 opens before the handler settles). Refusals and
+ * preflights leave as the pipeline wrote them, and so does the answer to an anonymous caller
+ * while an API key is required (the WebSocket handshake is admitted that way).
+ */
+function answerNamesBuild(response: Response): boolean {
+  const { headers } = response;
+  // Set by NextResponse.next(): the request goes on to its route.
+  if (headers.get("x-middleware-next") !== "1") return false;
+  if (headers.get(AUTHZ_HEADER_ROUTE_CLASS) !== "CLIENT_API") return false;
+  // The subject the pipeline stamped on the request it forwards, never the one the caller sent.
+  const subjectKind = headers.get(`x-middleware-request-${AUTHZ_HEADER_AUTH_KIND}`);
+  const identified = subjectKind !== null && subjectKind !== "anonymous";
+  return identified || !isRequireApiKeyEnabled();
+}
+
 export async function proxy(request: NextRequest) {
   // Headless mode (R0.1, OMNIROUTE_HEADLESS=1): dashboard pages answer 404 JSON
   // before the pipeline runs; every other route is untouched. See
@@ -33,7 +54,11 @@ export async function proxy(request: NextRequest) {
   // a real 404 (the root loading.tsx would otherwise stream a 200 first).
   const panelGate = quotaPanelGateResponse(request);
   if (panelGate) return panelGate;
-  return runAuthzPipeline(request, { enforce: true });
+  const response = await runAuthzPipeline(request, { enforce: true });
+  if (answerNamesBuild(response)) {
+    response.headers.set(OMNIROUTE_RESPONSE_HEADERS.version, APP_CONFIG.version);
+  }
+  return response;
 }
 
 // Next compiles the middleware/proxy matcher from `regexp.source` only, dropping

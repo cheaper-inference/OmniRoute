@@ -6,12 +6,20 @@ import type { CodexFenceStore } from "../services/codexAccount/fenceTypes.ts";
 
 const CONNECTION_STORE_KEY = Symbol.for("omniroute.providerConnectionStore");
 
+type MetadataPatch = (current: Record<string, unknown>) => Record<string, unknown> | null;
+export type DispatchHealthMerge = "stale" | "unchanged" | "written";
+
 export type RegisteredConnectionStore = {
+  mergeDispatchedApiKeyHealth?: (
+    id: string,
+    slot: { keyId: string; material: string; provider: unknown },
+    patch: MetadataPatch
+  ) => DispatchHealthMerge;
   codexFences?: CodexFenceStore;
   getProviderConnectionById: (id: string) => Promise<unknown>;
   mergeConnectionProviderSpecificData: (
     id: string,
-    patch: Record<string, unknown>
+    patch: Record<string, unknown> | MetadataPatch
   ) => Promise<void>;
 };
 

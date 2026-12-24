@@ -56,7 +56,7 @@ function lastAssistantIndex(messages: ClaudeMessage[]): number {
   return -1;
 }
 
-function dropClearThinkingEdits(body: ClaudeRequestBody): void {
+export function dropClearThinkingEdits(body: ClaudeRequestBody): void {
   const cm = body.context_management as { edits?: Array<{ type?: unknown }> } | undefined;
   if (!cm || !Array.isArray(cm.edits)) return;
   const edits = cm.edits.filter((e) => !String(e?.type || "").startsWith("clear_thinking"));

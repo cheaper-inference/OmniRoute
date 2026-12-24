@@ -12,7 +12,7 @@
 | **Įdiegti (atidaryti VSX)** | [Atidaryti VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — reikia suderinamo kalbos modelio teikėjo ir pokalbių APIs |
 | **Šaltinis / problemos**    | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Reikalauja**              | VS kodas 1.104 + (1.122 + jei norite jį naudoti be GitHub prisijungimo ar Copilot plano)                                             |
-| **Dabartinis leidimas**     | OmniCopilot v1.5.3 abiejose parduotuvėse (išleista 2026-11-29)                                                                       |
+| **Dabartinis leidimas**     | OmniCopilot v1.5.5 abiejose parduotuvėse (išleista 2026-12-13)                                                                       |
 
 Išsaugoti momentinę nuotrauką** 2026-12-02 (13:25 UTC)** , dabartinis leidimas:** 54 469 Marketplace diegimai** ir** 23 856 Open VSX atsisiuntimai** . Tai skirtinga parduotuvių metrika, o ne bendras vartotojų skaičius. Šaltiniai: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ir [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

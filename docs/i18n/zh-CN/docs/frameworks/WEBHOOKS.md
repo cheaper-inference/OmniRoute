@@ -23,12 +23,36 @@ OmniRoute可以在平台事件上触发HTTP webhook。使用它们与Slack、 Pa
 | `proxy.pool.exhausted`    | 代理池范围的每个成员都被预留                                 |
 | `provider.reset_redeemed` | 自动应用银行重置已兑换重置积分或Claude每周会话重置           |
 | `provider.exhausted`      | 提供者的每个帐户正在冷却（每个提供者每 10 分钟最多冷却一次） |
+| `connection.auth_failed`  | 1个账户认证失败或需要重新认证（需要显式订阅）                |
 | `token.refresh_failed`    | 提供者连接的OAuth令牌刷新失败（需要显式订阅）                |
 | `test.ping`               | 测试端点使用的综合事件                                       |
 
 订阅接受标准事件的`"*"` 。显式添加`"token.refresh_failed"`以接收OAuth刷新警报，包括使用`"*"`订阅时。刷新警报带有提供者、连接ID和固定`refresh_failed`分类。凭证和上游错误详细信息被排除在外。
 
 > 注意：调度程序API已连接，但某些非`test.ping`事件的生产调用站点仍在登陆。检查`grep dispatchEvent`以查看当前在您的版本中哪些路径调用调度程序。
+
+### `connection.auth_failed`
+
+命名未通过身份验证的提供者池的一个帐户（连接），以便操作员了解已撤销的登录，同时路由器继续为其他帐户的客户端提供服务。有两个来源发送它：
+
+- `stage: "request"`：实时请求获得了该帐户的401/403身份验证判决，并且路由器继续前进。每个账户每 10 分钟最多一次。令牌及时刷新且重试成功的请求不发送任何内容。
+- `needsReauth: true`: the account's status moved to `expired` (a rejected refresh token, a missing refresh token, a revoked login). Sent once per episode, never deduped; `stage` is `"request"` when a live request parked the account and `"refresh"` for background refreshes and health checks. A retired provider is not reported.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account`是连接的显示名称或其屏蔽电子邮件。 `code`是一个短机器代码（上游错误代码或OmniRoute的错误类别）；自由文本被删除。有效负载从不携带令牌、刷新令牌或上游响应主体。
+
+与`token.refresh_failed`一样， `*`订阅不涵盖此事件：Webhook 仅当其事件列表名为`connection.auth_failed`时才会接收该事件。
 
 ## 建筑学
 

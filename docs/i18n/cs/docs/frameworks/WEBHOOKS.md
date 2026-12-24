@@ -23,12 +23,36 @@ Typ `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definuje podporovan
 | `proxy.pool.exhausted`    | Každý člen oboru proxy fondu je vyčleněn                                                                         |
 | `provider.reset_redeemed` | Při automatickém použití bankovaných resetů byl uplatněn resetovaný kredit nebo resetování týdenní relace Claude |
 | `provider.exhausted`      | Každý účet poskytovatele se ochlazuje (maximálně jednou za poskytovatele každých 10 minut)                       |
+| `connection.auth_failed`  | Ověření jednoho účtu se nezdařilo nebo vyžaduje opětovné ověření (vyžaduje se explicitní předplatné)             |
 | `token.refresh_failed`    | Obnovení tokenu OAuth se nezdaří pro připojení poskytovatele (vyžaduje se explicitní předplatné)                 |
 | `test.ping`               | Syntetická událost používaná koncovým bodem testu                                                                |
 
 Předplatné akceptuje `"*"` pro standardní události. Explicitně přidejte `"token.refresh_failed"`, chcete-li přijímat upozornění na aktualizaci OAuth, včetně přihlášení k odběru s `"*"`. Obnovovací výstrahy obsahují klasifikaci poskytovatele, připojení ID a pevnou `refresh_failed`. Přihlašovací údaje a podrobnosti o chybách proti proudu jsou vyloučeny.
 
 > Poznámka: Dispečer API je připojen, ale produkční volací místa pro některé události mimo `test.ping` stále přistávají. Zkontrolujte `grep dispatchEvent`, abyste viděli, které cesty aktuálně vyvolávají dispečera ve vašem vydání.
+
+### `connection.auth_failed`
+
+Pojmenuje jeden účet (připojení) fondu poskytovatelů, u kterého selhala autentizace, takže operátor se dozví o odvolaném přihlášení, zatímco router nadále obsluhuje klienty z ostatních účtů. Odesílají to dva zdroje:
+
+- `stage: "request"`: živý požadavek získal pro tento účet verdikt 401/403 auth a router se posunul dál. Maximálně jednou na účet každých 10 minut. Požadavek, jehož token byl včas obnoven a jehož opakovaný pokus byl úspěšný, nic neodešle.
+- `needsReauth: true`: stav účtu se přesunul do `expired` (odmítnutý obnovovací token, chybějící obnovovací token, odvolané přihlášení). Odesláno jednou za epizodu, nikdy nededuptováno; `stage` je `"request"`, když živý požadavek zaparkoval účet a `"refresh"` pro obnovení na pozadí a kontroly stavu. Vysloužilý poskytovatel není hlášen.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` je zobrazovaný název připojení nebo jeho maskovaný e-mail. `code` je krátký strojový kód (předchozí chybový kód nebo chybová třída OmniRoute); volný text je vynechán. Užitná zátěž nikdy nepřenáší tokeny, obnovovací tokeny ani těla odezvy proti proudu.
+
+Stejně jako `token.refresh_failed` se na tuto událost nevztahuje předplatné `*` : webhook ji obdrží pouze tehdy, když jeho seznam událostí pojmenuje `connection.auth_failed`.
 
 ## Architektura
 
