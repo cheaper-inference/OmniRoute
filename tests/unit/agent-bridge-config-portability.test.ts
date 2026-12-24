@@ -7,8 +7,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const routing = require("../../src/mitm/_internal/standaloneRouting.cjs");
+const aliasConfigShim = require("../../src/mitm/_internal/aliasConfig.cjs");
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-agentbridge-config-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -97,4 +102,23 @@ test("import then export roundtrips bypass + custom hosts + mappings", () => {
     config.agentMappings.cursor,
     "agent mappings must roundtrip"
   );
+});
+
+test("imported mappings are the ones the MITM proxy resolves", () => {
+  portability.importConfig({
+    version: 1,
+    bypassPatterns: [],
+    customHosts: [],
+    agentMappings: { antigravity: [{ source: "gemini-3-pro", target: "openai/gpt-5.5" }] },
+  });
+
+  // The proxy's own resolver on the same database: it reads the mitmAlias rows,
+  // never agent_bridge_mappings.
+  const resolved = routing.resolveMappedOverride("gemini-3-pro", "antigravity", {
+    fs: { existsSync: () => false },
+    dbFile: "/unused/db.json",
+    getSqliteDb: () => core.getDbInstance(),
+    aliasConfigShim,
+  });
+  assert.deepEqual(resolved, { model: "openai/gpt-5.5" });
 });
