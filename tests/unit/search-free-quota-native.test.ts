@@ -54,7 +54,7 @@ test("search summary explains the countable quotas in descending order", () => {
     .reduce((sum, { freeMonthlyQuota }) => sum + freeMonthlyQuota, 0);
 
   assert.equal(total, expectedTotal);
-  assert.equal(total, 104_500);
+  assert.equal(total, 104_700);
   assert.deepEqual(list.split(", "), [
     "Keenable Search (100,000/mo)",
     "Exa Search (1,000/mo)",
@@ -62,6 +62,7 @@ test("search summary explains the countable quotas in descending order", () => {
     "Ollama Search (1,000/mo)",
     "SerpSearch (1,000/mo)",
     "Firecrawl (500/mo)",
+    "Outcrawl (200/mo)",
   ]);
   for (const id of [...SEARCH_OUT_OF_SUMMARY, "duckduckgo-free", "searxng-search", "context7"]) {
     assert.equal(list.includes(SEARCH_REGISTRY[id].name), false, id);

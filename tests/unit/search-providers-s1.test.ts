@@ -30,8 +30,17 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 1_000, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "outcrawl",
+    alias: "outcrawl",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: { webSearch: { url: "https://api.outcrawl.ai/v1/search", authHeader: "bearer" } },
+    hasFree: true,
+    quota: { amount: 200, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
-const WAVE_MONTHLY_QUERIES = 1_000;
+const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
 test.after(async () => {
   // Call logs are saved in the background; one landing after the reset reopens the database.
@@ -151,6 +160,59 @@ test("a serpsearch answer without organic results is an empty page", async (t) =
 test("the serpsearch key check calls the search endpoint with the key", () => {
   const { url, init } = SEARCH_VALIDATOR_CONFIGS["serpsearch-search"]("probe-key");
   assert.equal(url, "https://api.serpsearch.com/api/v1/search?query=test");
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer probe-key");
+});
+
+test("outcrawl posts the query and bills started blocks of ten hits", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "outcrawl",
+    () =>
+      Response.json({
+        hits: [
+          { rank: 1, title: "First", url: "https://example.com/1", snippet: "One" },
+          { rank: 2, title: "Excluded", url: "https://ads.example.com/2", snippet: "" },
+          ...Array.from({ length: 10 }, (_, index) => ({
+            url: `https://example.com/more/${index}`,
+          })),
+        ],
+        usage: { credits: "6" },
+      }),
+    {
+      max_results: 20,
+      country: "br",
+      language: "pt-BR",
+      filters: { exclude_domains: ["ads.example.com"] },
+    }
+  );
+
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.equal(data.results.length, 11);
+  assert.deepEqual(found(data)[0], ["First", "https://example.com/1", "One"]);
+  assert.equal(data.usage.search_cost_usd, 0.049);
+  assert.equal(url.href, "https://api.outcrawl.ai/v1/search");
+  assert.equal(init.method, "POST");
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("Authorization"), `Bearer ${keyFor("outcrawl")}`);
+  assert.deepEqual(JSON.parse(String(init.body)), {
+    query: t.name,
+    limit: 20,
+    country: "BR",
+    lang: "pt",
+  });
+});
+
+test("an outcrawl search without hits costs nothing", async (t) => {
+  const { status, data } = await search(t, "outcrawl", () => Response.json({ hits: [] }));
+  assert.equal(status, 200);
+  assert.deepEqual(data.results, []);
+  assert.equal(data.usage.search_cost_usd, 0);
+});
+
+test("the outcrawl key check reads the credit balance", () => {
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS.outcrawl("probe-key");
+  assert.equal(url, "https://api.outcrawl.ai/v1/credits");
+  assert.equal(init.method, "GET");
   assert.equal(new Headers(init.headers).get("Authorization"), "Bearer probe-key");
 });
 

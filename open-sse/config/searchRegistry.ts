@@ -646,6 +646,30 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  outcrawl: {
+    id: "outcrawl",
+    name: "Outcrawl",
+    baseUrl: "https://api.outcrawl.ai/v1/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://outcrawl.ai/pricing: ten results cost 5 credits, and 10,000 credits cost $49.
+    // Outcrawl bills pro rata; the estimate rounds up to a started block of ten.
+    costPerQuery: 0.0245,
+    resultBlockSize: 10,
+    chargeForEmptyResults: false,
+    // 1,000 credits a month / 5 per ten-result search. Every Outcrawl tool draws on the same
+    // credits, so they are counted once, here.
+    freeMonthlyQuota: 200,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */

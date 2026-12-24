@@ -1921,6 +1921,19 @@
         "url": "https://serpsearch.com/terms",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "outcrawl",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://outcrawl.ai/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "1,000 credits a month No card needed. Search: 5 credits per 10 results",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://outcrawl.ai/legal/terms",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12464,6 +12477,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "outcrawl": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/legal/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://outcrawl.ai/docs/search/overview",
           "checkedAt": "2026-12-24"
         }
       ],

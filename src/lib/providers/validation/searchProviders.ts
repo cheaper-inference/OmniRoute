@@ -330,6 +330,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
     },
   }),
+  // Reads the credit balance, so the check never spends credits.
+  outcrawl: (apiKey) => ({
+    url: "https://api.outcrawl.ai/v1/credits",
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    },
+  }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
   // own executors but no validator, so the dashboard "Validate" step returned

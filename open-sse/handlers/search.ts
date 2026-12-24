@@ -44,6 +44,7 @@ import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
 import * as serpsearchSearch from "./search/serpsearchSearch.ts";
+import * as outcrawlSearch from "./search/outcrawlSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -811,6 +812,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
   "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
+  outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
 };
 
 function buildRequest(
@@ -1468,6 +1470,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
   "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
+  outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
 };
 
 function normalizeResponse(

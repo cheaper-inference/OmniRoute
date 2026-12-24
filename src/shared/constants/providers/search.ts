@@ -321,4 +321,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key (gt_live_...) from the SerpSearch dashboard",
     serviceKinds: ["webSearch"],
   },
+  outcrawl: {
+    id: "outcrawl",
+    alias: "outcrawl",
+    name: "Outcrawl",
+    icon: "travel_explore",
+    color: "#4B1BF3",
+    textIcon: "OC",
+    website: "https://outcrawl.ai",
+    hasFree: true,
+    // https://outcrawl.ai/pricing
+    freeNote:
+      "1,000 credits a month, with no credit card: about 200 searches of 10 results. Other Outcrawl tools spend the same credits.",
+    authHint: "API key (ock_...) from the Outcrawl console",
+    serviceKinds: ["webSearch"],
+  },
 };
