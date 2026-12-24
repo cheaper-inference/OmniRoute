@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Ang lahat ng mga patakaran ng proyekto ay nakatira sa [`AGENTS.md`](AGENTS.md)** — ang nag-iisang pinagmumulan ng katotohanan para sa bawat katulong AI ; nilo-load na ito ng import sa itaas. Huwag muling magdagdag ng mga panuntunan ng proyekto dito. Lahat ng nasa ibaba ay nalalapat ONLY sa Claude Code — operational refinements ng mga panuntunang tinukoy na sa `AGENTS.md`.
-
-## Worktree isolation — Claude Mga detalye ng code
-
-- Kumpirmahin ang base branch sa operator sa pamamagitan ng `AskUserQuestion` (Hard Rule #19) maliban kung sinabi na nila sa iyo.
-- Gawin ang worktree na may `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (ito ay dumarating sa ilalim `.claude/worktrees/`, mga hard-link `node_modules` at mga kopya `.husky/_`), pagkatapos ay tawagan `EnterWorktree` gamit ang `path` nito. Palaging ipasa ang base: kung wala ito, pinipili ng script ang pinakamataas na `release/*`, na maaaring hindi ang kinumpirma ng operator. Ang worktree na mismong nililikha `EnterWorktree` ay walang hard link o hook, kaya walang pre-commit gate na tumatakbo dito.
+Ang mga panuntunang ibinabahagi ng lahat ng nag-aambag ay nasa [AGENTS.md](../../../AGENTS.md). Ang pag-import sa itaas ay naglo-load sa kanila.
 
 ## Mga subagents at git
 
-Ang bawat subagent na pumipindot sa git (Agent tool o Workflow script) ay nakakakuha ng Hard Rule #22 a's `git stash` ban verbatim sa prompt nito — ang naitalang pag-ulit ng insidente ng pagtatago ay dumating sa pamamagitan ng isang subagent.
-
-## Pagpaplano ng mga artifact — superpowers path overrides
-
-Ang mga kasanayan sa superpower ay nag-aanunsyo ng mga default sa ilalim ng `docs/superpowers/plans/`, `docs/superpowers/specs/` at `docs/research/`. Isulat muli ang bawat isa sa katumbas nitong `_tasks/` sa `AGENTS.md` → "Mga Artifact sa Pagpaplano at Pananaliksik" bago isulat, at i-commit ito sa `git -C _tasks …`, hindi kailanman sa pangunahing repo.
-
-## Scratch file — `_artifacts/`, hindi `/tmp`
-
-Ino-override ng proyektong ito ang scratchpad ng session ng harness (`/tmp/claude-*/…`). Sumulat ng mga pansamantalang file — export, nabuong mga zip, one-off intermediate na output — hanggang `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: isang gitignored root `_*` path, para mahanap at matanggal ng operator ang lahat ng scratch sa isang lugar. Ang mga matibay na plano, spec, pananaliksik at hand-off ay napupunta sa `_tasks/` sa halip (Hard Rule #23).
-
-## Pulang base
-
-Para maubos ang naipon na pulang estado (base tip + red PRs), gamitin ang `/sweep-reds` skill.
+Kapag binigyan mo ng trabaho ang Git sa isang subagent, isama sa mga tagubilin nito ang pagbabawal sa `git stash` mula sa hard rule #22a.

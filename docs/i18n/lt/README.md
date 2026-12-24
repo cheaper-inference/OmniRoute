@@ -6,49 +6,146 @@
 
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute skydelis" width="820"/>
-</picture>
-
-<br/>
-<br/>
+<a id="omniroute--the-free-ai-gateway"></a>
 
 # OmniRoute — Nemokamas AI šliuzas
 
 **Sukūrė [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Niekada nenustokite programuoti. Kiekvienas AI įrankis → 412 teikėjų — daugiau nei 130 su nemokamu pasiūlymu — per vieną galinį punktą. Claude Code, Codex, Cursor, Cline, Copilot ir Antigravity į NEMOKAMĄ Claude / GPT / Gemini su automatiniu atsarginiu perjungimu. RTK + Caveman sluoksniuotas glaudinimas sutaupo 15–95 % žetonų (~89 % vidutiniškai) — niekada nepasiekite limitų. 412 AI teikėjų · daugiau nei 130 su nemokamu pasiūlymu · 22 maršrutizavimo strategijos · pradžia nuo 0 USD. ~11,7 mlrd. nemokamų žetonų per mėnesį, sudėjus kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus; ~111 mln. per mėnesį, kiekvieną bendrą kvotą skaičiuojant vieną kartą."/>
+<img src="../../diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Niekada nenustokite programuoti. Kiekvienas DI įrankis → 541 teikėjas — daugiau nei 140 su nemokamu pasiūlymu — per vieną galinį tašką. Claude Code, Codex, Cursor, Cline, Copilot ir Antigravity į NEMOKAMĄ Claude / GPT / Gemini su automatiniu perjungimu. RTK + Caveman pakopinis glaudinimas sutaupo 15–95 % žetonų (~89 % vidutiniškai) — niekada nepasiekite limitų. 541 DI teikėjas · daugiau nei 140 su nemokamu pasiūlymu · 22 maršrutizavimo strategijos · pradėkite už 0 USD. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus"/>
+
+<br/>
+
+**~11,8 mlrd.\* nemokamų žetonų per mėnesį. 541 teikėjas, 78 su nemokama prieiga. 311 skirtingų nemokamų modelių.**
+
+OmniRoute suteikia prieigą prie dešimčių DI teikėjų nemokamų planų per vieną `/v1` API, taip pat prie jūsų mokamų raktų ir bet kurio pasirinktinio su OpenAI suderinamo arba Anthropic galinio taško. Kiekvienai užklausai parenkamas maršrutas, o vienam teikėjui pasiekus limitą, pereinama prie kito. Sekami visi limitai, todėl žinote, kiek liko, o užklausų glaudinimas leidžia ilgiau naudoti kiekvieną limitą. Visa tai yra nemokama ir atvirojo kodo.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../screenshots/MainOmniRoute-dark.png">
+  <img src="../../screenshots/MainOmniRoute.png" alt="OmniRoute skydelis" width="820"/>
+</picture>
+
+<a href="https://youtu.be/rBZS48ftpuY" target="_blank">
+  <img src="../../../public/images/omniroute-video.jpg" alt="Žiūrėti OmniRoute vaizdo įrašą" width="820"/>
+</a>
+
+[![npm versija](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![npm atsisiuntimai per mėnesį](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Docker atsisiuntimai](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Naujausias leidimas](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Leidimo išteklių atsisiuntimai](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
+[![Žvaigždutės](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Licencija: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](../../../LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="../../assets/badges/npm.svg" height="48" alt="Įdiegti OmniRoute naudojant npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="../../assets/badges/docker.svg" height="48" alt="Paleisti OmniRoute naudojant Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/macos.svg" height="48" alt="Atsisiųsti OmniRoute, skirtą macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/windows.svg" height="48" alt="Atsisiųsti OmniRoute, skirtą Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="../../assets/badges/linux.svg" height="48" alt="Atsisiųsti OmniRoute, skirtą Linux"/></a>
+</p>
+
+<br/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7 mlrd.\* nemokamų žetonų per mėnesį trečiųjų šalių nemokamuose lygiuose
+## ~11,8 mlrd.\* nemokamų žetonų per mėnesį iš trečiųjų šalių nemokamų planų
+
+<img src="../../diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute nemokamų planų biudžeto kortelė. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumuojant kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrą limitą skaičiuojant vieną kartą. Iki ~266 mln. pirmąjį mėnesį su vienkartiniais registracijos kreditais. 34 telkiniai su paskelbtu limitu ir 369 katalogo eilutės su nemokama prieiga per vieną galinį tašką, katalogas patikrintas 2026-12-16. Juosta rodo, iš kur gaunamas tikrasis skaičius — vienas segmentas kiekvienam telkiniui. Registracijos kreditai ir nemokami teikėjai be žetonų limito pateikiami atskirai ir į šį skaičių neįtraukiami. Tiesiogiai panaudoti ir likę žetonai pateikiami adresu /dashboard/free-tiers."/>
 
 </div>
 
-> **Čia viskas nemokama. Jokios mokamos prieigos.**<br/>
-> ★ [Patinka? Pažymėkite mus žvaigždute GitHub](https://github.com/cheaper-inference/OmniRoute)
-
-Kiti katalogai už tiesioginius duomenis ima nuo 19 JAV dolerių per metus iki 49 JAV dolerių už prieigą visam gyvenimui. Čia viskas nemokama. <sub>Kainos patikrintos 2026-11-18.</sub>
-
-> **Naudokite savo teikėjų paskyras.** Tai trečiųjų šalių nemokami lygiai, o ne OmniRoute suteikiama žetonų dotacija. Užsiregistruokite, gaukite prisijungimo duomenis ten, kur jų prašo teikėjas, ir prijunkite tuos, kuriuos galite naudoti. Kiekvienas teikėjas nustato savo limitus, pasiekiamumą ir sąlygas.
->
-> Rankiniu būdu kaupiant nemokamus lygius, tenka naudoti dešimtis SDK, stebėti dešimtis dažnio limitų ir vis tiek neaišku, kiek dar liko. OmniRoute saugo 296 katalogo eilutes su nemokama prieiga ir apskaičiuoja tikrąjį skaičių iš 26 telkinių su paskelbta kvota, kiekvieną bendrą telkinį skaičiuodama vieną kartą. Kvotos, kurios atsiveria tik patikrinus tapatybę regione (šiuo metu ModelScope), rodomos atskirai, +~7 mln. po regioninio tapatybės patvirtinimo, ir niekada nepridedamos prie tikrojo skaičiaus. Tai, kas liko, rodoma skydelyje (`/dashboard/free-tiers`).
-
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute nemokamo lygio biudžeto kortelė. ~11,7 mlrd. nemokamų žetonų per mėnesį, sudėjus kiekvieną katalogo eilutę, įskaitant pasibaigusius pasiūlymus; ~111 mln. per mėnesį, kiekvieną bendrą kvotą skaičiuojant vieną kartą. 26 telkiniai su paskelbta kvota ir 296 katalogo eilutės su nemokama prieiga per vieną galinį punktą, katalogas patikrintas 2026-12-04. Juosta rodo, iš kur gaunamas tikrasis skaičius — po vieną segmentą kiekvienam telkiniui. Registracijos kreditai ir nemokami teikėjai be žetonų limito pateikiami atskirai ir niekada į jį neįtraukiami. Realiu laiku panaudoti ir likę žetonai puslapyje /dashboard/free-tiers."/>
-
-<sub>\* Visų katalogo eilučių suma, įskaitant pasibaigusius pasiūlymus, taip, kaip nemokamų lygių katalogai skaičiuoja. Kiekvieną bendrą kvotą skaičiuojant vieną kartą, viena paskyra kiekvienam teikėjui šiandien pasiekia apie ~111 mln. per mėnesį. [Kaip skaičiuojame →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
-
+> **Visa tai čia nemokama. Tiesioginis katalogas prašo vienos GitHub žvaigždutės. Kiti katalogai ima nuo 19 JAV dolerių per metus iki 49 JAV dolerių už viso gyvenimo prieigą prie tiesioginių duomenų.**
+> <br/>
+> <br/> **Naudokite savo teikėjų paskyras.** Tai trečiųjų šalių nemokami planai, o ne OmniRoute suteikiamas žetonų kreditas. Užsiregistruokite, gaukite prisijungimo duomenis, jei teikėjas jų prašo, ir prijunkite tuos, kuriuos galite naudoti. Kiekvienas teikėjas pats nustato savo limitus, prieinamumą ir sąlygas.
 > Tiesiogiai atnaujinamo `/dashboard/free-tiers` puslapio animuota santrauka. Kaip skaičiuojamas kiekvienas skaičius: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
->
-> <sub>Katalogas paskutinį kartą patikrintas 2026-12-04. Skaičiai gali ir didėti, ir mažėti. Teikėjui nutraukus nemokamą lygį, tikrasis skaičius sumažėja. Atsiradus naujam, jis padidėja. Skelbiame tai, ką apskaičiuoja katalogas, o ne suapvalintą geriausio atvejo scenarijų.</sub>
+> <br/> <sub>Katalogas paskutinį kartą patikrintas 2026-12-16. Skaičiai gali kisti abiem kryptimis. Teikėjui nutraukus nemokamą planą, tikrasis skaičius sumažėja. Atsiradus naujam, jis padidėja. Skelbiame tai, ką apskaičiuoja katalogas, o ne suapvalintą į didesnę pusę geriausio atvejo įvertį.</sub>
+
+<br/>
+
+<a id="languages"></a>
+
+<div align="center">
+  <b>🌐 67 kalbomis</b>
+  <br/><br/>
+  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
+  <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalų — Brazilija (pt-BR)" title="Portugalų — Brazilija (pt-BR)"></a>
+  <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalų (pt)" title="Portugalų (pt)"></a>
+  <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ispanų (es)" title="Ispanų (es)"></a>
+  <a href="../fr/README.md"><img src="../../assets/flags/fr.svg" width="30" alt="Prancūzų (fr)" title="Prancūzų (fr)"></a>
+  <a href="../it/README.md"><img src="../../assets/flags/it.svg" width="30" alt="Italų (it)" title="Italų (it)"></a>
+  <a href="../de/README.md"><img src="../../assets/flags/de.svg" width="30" alt="Vokiečių (de)" title="Vokiečių (de)"></a>
+  <a href="../nl/README.md"><img src="../../assets/flags/nl.svg" width="30" alt="Olandų (nl)" title="Olandų (nl)"></a>
+  <a href="../ru/README.md"><img src="../../assets/flags/ru.svg" width="30" alt="Rusų (ru)" title="Rusų (ru)"></a>
+  <a href="../uk-UA/README.md"><img src="../../assets/flags/ua.svg" width="30" alt="Ukrainiečių (uk-UA)" title="Ukrainiečių (uk-UA)"></a>
+  <a href="../pl/README.md"><img src="../../assets/flags/pl.svg" width="30" alt="Lenkų (pl)" title="Lenkų (pl)"></a>
+  <a href="../cs/README.md"><img src="../../assets/flags/cz.svg" width="30" alt="Čekų (cs)" title="Čekų (cs)"></a>
+  <a href="../sk/README.md"><img src="../../assets/flags/sk.svg" width="30" alt="Slovakų (sk)" title="Slovakų (sk)"></a>
+  <a href="../ro/README.md"><img src="../../assets/flags/ro.svg" width="30" alt="Rumunų (ro)" title="Rumunų (ro)"></a>
+  <a href="../hu/README.md"><img src="../../assets/flags/hu.svg" width="30" alt="Vengrų (hu)" title="Vengrų (hu)"></a>
+  <a href="../bg/README.md"><img src="../../assets/flags/bg.svg" width="30" alt="Bulgarų (bg)" title="Bulgarų (bg)"></a>
+  <a href="../da/README.md"><img src="../../assets/flags/dk.svg" width="30" alt="Danų (da)" title="Danų (da)"></a>
+  <a href="../fi/README.md"><img src="../../assets/flags/fi.svg" width="30" alt="Suomių (fi)" title="Suomių (fi)"></a>
+  <a href="../no/README.md"><img src="../../assets/flags/no.svg" width="30" alt="Norvegų (no)" title="Norvegų (no)"></a>
+  <a href="../sv/README.md"><img src="../../assets/flags/se.svg" width="30" alt="Švedų (sv)" title="Švedų (sv)"></a>
+  <a href="../zh-CN/README.md"><img src="../../assets/flags/cn.svg" width="30" alt="Kinų — supaprastintoji (zh-CN)" title="Kinų — supaprastintoji (zh-CN)"></a>
+  <a href="../zh-TW/README.md"><img src="../../assets/flags/tw.svg" width="30" alt="Kinų — tradicinė (zh-TW)" title="Kinų — tradicinė (zh-TW)"></a>
+  <a href="../ja/README.md"><img src="../../assets/flags/jp.svg" width="30" alt="Japonų (ja)" title="Japonų (ja)"></a>
+  <a href="../ko/README.md"><img src="../../assets/flags/kr.svg" width="30" alt="Korėjiečių (ko)" title="Korėjiečių (ko)"></a>
+  <a href="../th/README.md"><img src="../../assets/flags/th.svg" width="30" alt="Tajų (th)" title="Tajų (th)"></a>
+  <a href="../vi/README.md"><img src="../../assets/flags/vn.svg" width="30" alt="Vietnamiečių (vi)" title="Vietnamiečių (vi)"></a>
+  <a href="../id/README.md"><img src="../../assets/flags/id.svg" width="30" alt="Indoneziečių (id)" title="Indoneziečių (id)"></a>
+  <a href="../ms/README.md"><img src="../../assets/flags/my.svg" width="30" alt="Malajiečių (ms)" title="Malajiečių (ms)"></a>
+  <a href="../phi/README.md"><img src="../../assets/flags/ph.svg" width="30" alt="Filipiniečių (phi)" title="Filipiniečių (phi)"></a>
+  <a href="../hi/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
+  <a href="../gu/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Gudžaratų (gu)" title="Gudžaratų (gu)"></a>
+  <a href="../mr/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Maratų (mr)" title="Maratų (mr)"></a>
+  <a href="../ta/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Tamilų (ta)" title="Tamilų (ta)"></a>
+  <a href="../te/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Telugų (te)" title="Telugų (te)"></a>
+  <a href="../bn/README.md"><img src="../../assets/flags/bd.svg" width="30" alt="Bengalų (bn)" title="Bengalų (bn)"></a>
+  <a href="../ur/README.md"><img src="../../assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
+  <a href="../fa/README.md"><img src="../../assets/flags/ir.svg" width="30" alt="Persų (fa)" title="Persų (fa)"></a>
+  <a href="../ar/README.md"><img src="../../assets/flags/sa.svg" width="30" alt="Arabų (ar)" title="Arabų (ar)"></a>
+  <a href="../he/README.md"><img src="../../assets/flags/il.svg" width="30" alt="Hebrajų (he)" title="Hebrajų (he)"></a>
+  <a href="../tr/README.md"><img src="../../assets/flags/tr.svg" width="30" alt="Turkų (tr)" title="Turkų (tr)"></a>
+  <a href="../az/README.md"><img src="../../assets/flags/az.svg" width="30" alt="Azerbaidžaniečių (az)" title="Azerbaidžaniečių (az)"></a>
+  <a href="../sw/README.md"><img src="../../assets/flags/tz.svg" width="30" alt="Svahilių (sw)" title="Svahilių (sw)"></a>
+  <a href="../el/README.md"><img src="../../assets/flags/gr.svg" width="30" alt="Graikų (el)" title="Graikų (el)"></a>
+  <a href="../hr/README.md"><img src="../../assets/flags/hr.svg" width="30" alt="Kroatų (hr)" title="Kroatų (hr)"></a>
+  <a href="../sr/README.md"><img src="../../assets/flags/rs.svg" width="30" alt="Serbų (sr)" title="Serbų (sr)"></a>
+  <a href="README.md"><img src="../../assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
+  <a href="../et/README.md"><img src="../../assets/flags/ee.svg" width="30" alt="Estų (et)" title="Estų (et)"></a>
+  <a href="../lv/README.md"><img src="../../assets/flags/lv.svg" width="30" alt="Latvių (lv)" title="Latvių (lv)"></a>
+  <a href="../sl/README.md"><img src="../../assets/flags/si.svg" width="30" alt="Slovėnų (sl)" title="Slovėnų (sl)"></a>
+  <a href="../mt/README.md"><img src="../../assets/flags/mt.svg" width="30" alt="Maltiečių (mt)" title="Maltiečių (mt)"></a>
+  <a href="../ga/README.md"><img src="../../assets/flags/ie.svg" width="30" alt="Airių (ga)" title="Airių (ga)"></a>
+  <a href="../kn/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Kanadų (kn)" title="Kanadų (kn)"></a>
+  <a href="../ml/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Malajalių (ml)" title="Malajalių (ml)"></a>
+  <a href="../or/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Odijų (or)" title="Odijų (or)"></a>
+  <a href="../pa/README.md"><img src="../../assets/flags/in.svg" width="30" alt="Pandžabų (pa)" title="Pandžabų (pa)"></a>
+  <a href="../ne/README.md"><img src="../../assets/flags/np.svg" width="30" alt="Nepaliečių (ne)" title="Nepaliečių (ne)"></a>
+  <a href="../si/README.md"><img src="../../assets/flags/lk.svg" width="30" alt="Sinhalų (si)" title="Sinhalų (si)"></a>
+  <a href="../my/README.md"><img src="../../assets/flags/mm.svg" width="30" alt="Birmiečių (my)" title="Birmiečių (my)"></a>
+  <a href="../km/README.md"><img src="../../assets/flags/kh.svg" width="30" alt="Khmerų (km)" title="Khmerų (km)"></a>
+  <a href="../ha/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Hausų (ha)" title="Hausų (ha)"></a>
+  <a href="../yo/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Jorubų (yo)" title="Jorubų (yo)"></a>
+  <a href="../ig/README.md"><img src="../../assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
+  <a href="../am/README.md"><img src="../../assets/flags/et.svg" width="30" alt="Amharų (am)" title="Amharų (am)"></a>
+  <a href="../uz/README.md"><img src="../../assets/flags/uz.svg" width="30" alt="Uzbekų (uz)" title="Uzbekų (uz)"></a>
+  <a href="../ka/README.md"><img src="../../assets/flags/ge.svg" width="30" alt="Gruzinų (ka)" title="Gruzinų (ka)"></a>
+  <a href="../hy/README.md"><img src="../../assets/flags/am.svg" width="30" alt="Armėnų (hy)" title="Armėnų (hy)"></a>
+  <a href="../bs/README.md"><img src="../../assets/flags/ba.svg" width="30" alt="Bosnių (bs)" title="Bosnių (bs)"></a>
+</div>
 
 <br/>
 
 <div align="center">
+
+<a id="join-the-community"></a>
 
 ### Prisijunkite prie bendruomenės
 
@@ -78,41 +175,64 @@ Kiti katalogai už tiesioginius duomenis ima nuo 19 JAV dolerių per metus iki 4
 
 <br/>
 
+<a id="the-gateway-keeps-growing"></a>
+
 ## Gateway toliau auga
 
-<img src="./docs/diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute leidimų juosta. Parengimo langas: v3.8.50–v3.8.53 (registras, dekompozicija, begalvė veiksena) ir v3.8.54 (leidimų infrastruktūra, paskutinis parengiamasis leidimas). Validavimo langas, tik pataisos, dokumentacija, vertimai ir teikėjų atnaujinimai: v3.8.55 apibūdinimo testai ir ribos, v3.8.56 kanarėlė ir našumo bazinė linija, v3.8.57 saugumo ir atitikties patikra, v3.8.58 3.9.0 leidimo parengimo bandymas, v3.8.59 galutinis įšaldymas ir GO/NO-GO. Tada v3.9.0 LTS: stabili/v3 linija, o v4 atveriama develop šakoje. v3.8.60 nėra."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute leidimų kelias. Paruošimo laikotarpis: v3.8.50–v3.8.53 (registras, dekompozicija, begalvis režimas) ir v3.8.54 (leidimų infrastruktūra, paskutinis paruošiamasis leidimas). Tikrinimo laikotarpis, pirmiausia taisymai, o patobulinimai vis dar diegiami: v3.8.55 apibūdinimo testai ir ribos, v3.8.56 kanarų leidimas ir našumo bazinis matavimas, v3.8.57 saugumo ir atitikties patikra, v3.8.58 bandomasis 3.9.0 leidimo parengimas, v3.8.59 galutinis užšaldymas ir GO/NO-GO. Tada v3.9.0 LTS: stable/v3 šaka, o v4 pradedama develop šakoje. v3.8.60 nebus."/>
 
-<table>
-  <tr>
-    <td align="center" width="25%"><b>412</b><br/><sub>teikėjai</sub></td>
-    <td align="center" width="25%"><b>1,614</b><br/><sub>unikalūs pokalbių modelių ID</sub></td>
-    <td align="center" width="25%"><b>130+</b><br/><sub>teikėjai, pažymėti kaip siūlantys nemokamą pasiūlymą</sub></td>
-    <td align="center" width="25%"><b>22</b><br/><sub>viešosios maršrutizavimo strategijos</sub></td>
-  </tr>
-  <tr>
-    <td colspan="4" align="center"><sub>Pokalbių skaičiai išmatuoti v3.8.55 leidime (2026 m. gruodžio 5 d.): 1,614 ID 3,335 teikėjo / modelio porose. Nemokamo pasiūlymo žyma nustatoma pagal toliau pateiktą katalogo auditą.</sub></td>
-  </tr>
-</table>
+<p align="center"><b><a href="../../../ROADMAP.md">Veiksmų planas</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Leidimų strategija</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontrolinis sąrašas</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS palaikymo laikotarpis</a></p>
 
-Teikėjų ir modelių bendras skaičius leidimuose nuo v3.8.55 iki v3.8.59 išmatuojamas kiekvieno leidimo parengimo metu. Tikslinių reikšmių nėra.
+<br/>
 
-<p align="center"><b><a href="ROADMAP.md">Veiksmų planas</a></b> · <a href="docs/ops/RELEASE_STRATEGY.md">Leidimų strategija</a> · <a href="docs/ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontrolinis sąrašas</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS palaikymo laikotarpis</a></p>
+<a id="first-run"></a>
+
+<a id="install-connect-a-provider-then-route-through-one-endpoint"></a>
+
+## Įdiekite, prijunkite teikėją ir nukreipkite per vieną galinį tašką
+
+<img src="../../diagrams/works-zero-config.svg" width="100%" alt="Keturi „OmniRoute“ naudojimo veiksmai. Įdiekite naudodami npm install -g omniroute, paleiskite omniroute, prijunkite teikėją ir valdymo skydelyje sukurkite API raktą, tada iškvieskite http://localhost:20128/v1 naudodami modelį auto."/>
+
+```bash
+# Prijungę teikėją, sukurkite savo „OmniRoute“ raktą skiltyje Valdymo skydas → API raktai:
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
+```
+
+<sub>`auto` reikia tinkamo maršruto. Naujai įdiegtoje sistemoje gali nebūti tinkamų tikslų be rakto, o teikėjas be rakto gali atmesti trečiųjų šalių klientus. Teikėjai, pažymėti `tos: avoid`, įskaitant Kiro, pagal numatytuosius nustatymus neįtraukiami į automatinį maršrutizavimą; paskyros prijungimas šio nustatymo nepakeičia. Prieš rinkdamiesi teikėją, peržiūrėkite [Nemokamų planų vadovą](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+
+<sub>Greitojo paleidimo scenarijai, kuriuos galima nukopijuoti ir įklijuoti, skirti **Python, Node.js, PHP ir cURL**: [`examples/quickstart/`](../../../examples/quickstart/). Versija su nuosekliais veiksmais: [Greitasis paleidimas](#quick-start).</sub>
+
+<br/>
+
+<br/>
+
+<a id="the-promise"></a>
+
+# Pažadas
+
+<img src="../../diagrams/promise-pillars.svg" width="100%" alt="The Promise — vienas galinis taškas ir 541 teikėjas. Automatinis atsarginis perjungimas išlaiko maršrutizavimą, kol pasiekiamas kitas sveikas tikslas. Šeši ramsčiai: atsparus atsarginis perjungimas tarp 541 teikėjo · iki 95 % žetonų sutaupymas tinkamiems darbo krūviams · nuo 0 USD pradžiai su 140+ teikėjų, siūlančių nemokamą naudojimą, ir 59 pasikartojančiai / be rakto nemokamų visam laikui teikėjais · 39 CLI / agentų integracijos per vieną konfigūraciją · OpenAI, Claude, Gemini ir Responses API suderinamumas adresu /v1 · gamybinės valdymo priemonės, įskaitant grandinės pertraukiklius, TLS slėpimą, MCP su 129 įrankiais, A2A, atmintį, apsaugos taisykles, vertinimus ir daugiau nei 65 000 statinių testų deklaracijų daugiau nei 9 500 stebimų testų failų."/>
+
+<br/>
+<br/>
+
+<a id="why-omniroute"></a>
+
+# Kodėl „OmniRoute“?
+
+<img src="../../diagrams/why-pain-fix.svg" width="100%" alt="Kodėl „OmniRoute“ — nebesinaudokite 10 valdymo skydų, neveikiančiais API raktais ir netikėtomis sąskaitomis. Dešimt kasdienių problemų ir sprendimai: nepanaudota pasibaigianti kvota → maksimaliai išnaudokite prenumeratas; greičio ribojimai viduryje programavimo → automatinis 4 lygių atsarginis perjungimas (Prenumerata → API → Nebrangus → Nemokamas); įrankių išvestys eikvoja žetonus → RTK + Caveman glaudinimas (15–95 %); brangios API → sąnaudas optimizuojantis maršrutizavimas, pirmiausia bandantis mažesnes įvesties žetonų kainas; kiekvienam įrankiui reikia atskiros sąrankos → vienas galinis taškas, vienas valdymo skydas; AI užblokuotas → 3 lygių tarpinis serveris + TLS slėpimas; neveikiantys raktai → 3 sluoksnių atsparumas (grandinės pertraukikliai, rakto atvėsimo laikotarpis, modelio blokavimas); komanda dalijasi viena prenumerata → raktų telkiniai su sąžiningai paskirstomomis kvotomis; raginimai siunčiami per kito asmens debesiją → vietinis naudojimas pirmiausia, naudojant AES-256-GCM užšifruotus raktus; nėra išlaidų matomumo → tiesioginė analizė (naudojimas, kvota, sutaupyta suma, p95 delsa)."/>
+
+<div align="center">
+
+<img src="../../diagrams/tier-cascade.svg" width="100%" alt="„OmniRoute“ užklausos srautas: jūsų IDE arba CLI (Claude Code, Cursor, Cline…) iškviečia vieną vietinį galinį tašką (http://localhost:20128/v1); „OmniRoute“ išmanusis maršrutizatorius (RTK + Caveman glaudinimas, 22 maršrutizavimo strategijos, grandinės pertraukikliai, TLS slėpimas, MCP, A2A, apsaugos priemonės) gali perjungti į kitus iš 4 teikėjų lygių, kol išlieka tinkamas sveikas tikslas — 1 lygis – Prenumerata, 2 lygis – API raktas, 3 lygis – Nebrangus ir 4 lygis – Nemokamas."/>
+
+</div>
 
 <br/>
 
 ## Pasiekiama
-
-<div align="center">
-
-[![npm versija](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![npm atsisiuntimai per mėnesį](https://img.shields.io/npm/dm/omniroute?label=npm%2Fmonth&logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
-[![Naujausias leidimas](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
-[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Docker atsisiuntimai](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
-[![Leidimo išteklių atsisiuntimai](https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?style=flat&label=release%20asset%20downloads&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases)
-[![Licencija: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
-
-</div>
 
 Kiekvienas šio README skyrius sugrupuotas pagal tai, ką norite daryti.
 
@@ -131,202 +251,9 @@ Kiekvienas šio README skyrius sugrupuotas pagal tai, ką norite daryti.
 | **Palaikymas ir kredito nurodymai** | [Palaikyti OmniRoute](#support-omniroute) · [Rėmėjai](#sponsors) · [Atvirojo kodo draugai](#supported-by-our-open-source-friends) · [Licencija](#license)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Padėkos**                         | [Apžvalga](#acknowledgments) · [Kilmė ir šliuzas](#lineage--gateway) · [Suglaudinimo varikliai](#context--token-compression--engines) · [Kompaktiški formatai ir kodą atpažįstantys įrankiai](#compact-formats-token-research--code-aware-tooling) · [Atmintis ir RAG](#memory--rag) · [Srauto tikrinimas ir MITM](#traffic-inspection-mitm--transparent-proxy) · [Modelio duomenys, stebimumas ir naudotojo sąsaja](#model-data-observability--ui) · [Sauga](#security) · [Papildomi įrankiai](#complementary-tools)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-<a id="languages"></a>
-
-<div align="center">
-  <b>🌐 67 kalbomis</b>
-  <br/><br/>
-  <a href="README.md"><img src="docs/assets/flags/us.svg" width="30" alt="Anglų (en)" title="Anglų (en)"></a>
-  <a href="docs/i18n/pt-BR/README.md"><img src="docs/assets/flags/br.svg" width="30" alt="Portugalų — Brazilija (pt-BR)" title="Portugalų — Brazilija (pt-BR)"></a>
-  <a href="docs/i18n/pt/README.md"><img src="docs/assets/flags/pt.svg" width="30" alt="Portugalų (pt)" title="Portugalų (pt)"></a>
-  <a href="docs/i18n/es/README.md"><img src="docs/assets/flags/es.svg" width="30" alt="Ispanų (es)" title="Ispanų (es)"></a>
-  <a href="docs/i18n/fr/README.md"><img src="docs/assets/flags/fr.svg" width="30" alt="Prancūzų (fr)" title="Prancūzų (fr)"></a>
-  <a href="docs/i18n/it/README.md"><img src="docs/assets/flags/it.svg" width="30" alt="Italų (it)" title="Italų (it)"></a>
-  <a href="docs/i18n/de/README.md"><img src="docs/assets/flags/de.svg" width="30" alt="Vokiečių (de)" title="Vokiečių (de)"></a>
-  <a href="docs/i18n/nl/README.md"><img src="docs/assets/flags/nl.svg" width="30" alt="Olandų (nl)" title="Olandų (nl)"></a>
-  <a href="docs/i18n/ru/README.md"><img src="docs/assets/flags/ru.svg" width="30" alt="Rusų (ru)" title="Rusų (ru)"></a>
-  <a href="docs/i18n/uk-UA/README.md"><img src="docs/assets/flags/ua.svg" width="30" alt="Ukrainiečių (uk-UA)" title="Ukrainiečių (uk-UA)"></a>
-  <a href="docs/i18n/pl/README.md"><img src="docs/assets/flags/pl.svg" width="30" alt="Lenkų (pl)" title="Lenkų (pl)"></a>
-  <a href="docs/i18n/cs/README.md"><img src="docs/assets/flags/cz.svg" width="30" alt="Čekų (cs)" title="Čekų (cs)"></a>
-  <a href="docs/i18n/sk/README.md"><img src="docs/assets/flags/sk.svg" width="30" alt="Slovakų (sk)" title="Slovakų (sk)"></a>
-  <a href="docs/i18n/ro/README.md"><img src="docs/assets/flags/ro.svg" width="30" alt="Rumunų (ro)" title="Rumunų (ro)"></a>
-  <a href="docs/i18n/hu/README.md"><img src="docs/assets/flags/hu.svg" width="30" alt="Vengrų (hu)" title="Vengrų (hu)"></a>
-  <a href="docs/i18n/bg/README.md"><img src="docs/assets/flags/bg.svg" width="30" alt="Bulgarų (bg)" title="Bulgarų (bg)"></a>
-  <a href="docs/i18n/da/README.md"><img src="docs/assets/flags/dk.svg" width="30" alt="Danų (da)" title="Danų (da)"></a>
-  <a href="docs/i18n/fi/README.md"><img src="docs/assets/flags/fi.svg" width="30" alt="Suomių (fi)" title="Suomių (fi)"></a>
-  <a href="docs/i18n/no/README.md"><img src="docs/assets/flags/no.svg" width="30" alt="Norvegų (no)" title="Norvegų (no)"></a>
-  <a href="docs/i18n/sv/README.md"><img src="docs/assets/flags/se.svg" width="30" alt="Švedų (sv)" title="Švedų (sv)"></a>
-  <a href="docs/i18n/zh-CN/README.md"><img src="docs/assets/flags/cn.svg" width="30" alt="Kinų — supaprastintoji (zh-CN)" title="Kinų — supaprastintoji (zh-CN)"></a>
-  <a href="docs/i18n/zh-TW/README.md"><img src="docs/assets/flags/tw.svg" width="30" alt="Kinų — tradicinė (zh-TW)" title="Kinų — tradicinė (zh-TW)"></a>
-  <a href="docs/i18n/ja/README.md"><img src="docs/assets/flags/jp.svg" width="30" alt="Japonų (ja)" title="Japonų (ja)"></a>
-  <a href="docs/i18n/ko/README.md"><img src="docs/assets/flags/kr.svg" width="30" alt="Korėjiečių (ko)" title="Korėjiečių (ko)"></a>
-  <a href="docs/i18n/th/README.md"><img src="docs/assets/flags/th.svg" width="30" alt="Tajų (th)" title="Tajų (th)"></a>
-  <a href="docs/i18n/vi/README.md"><img src="docs/assets/flags/vn.svg" width="30" alt="Vietnamiečių (vi)" title="Vietnamiečių (vi)"></a>
-  <a href="docs/i18n/id/README.md"><img src="docs/assets/flags/id.svg" width="30" alt="Indoneziečių (id)" title="Indoneziečių (id)"></a>
-  <a href="docs/i18n/ms/README.md"><img src="docs/assets/flags/my.svg" width="30" alt="Malajiečių (ms)" title="Malajiečių (ms)"></a>
-  <a href="docs/i18n/phi/README.md"><img src="docs/assets/flags/ph.svg" width="30" alt="Filipiniečių (phi)" title="Filipiniečių (phi)"></a>
-  <a href="docs/i18n/hi/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Hindi (hi)" title="Hindi (hi)"></a>
-  <a href="docs/i18n/gu/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Gudžaratų (gu)" title="Gudžaratų (gu)"></a>
-  <a href="docs/i18n/mr/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Maratų (mr)" title="Maratų (mr)"></a>
-  <a href="docs/i18n/ta/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Tamilų (ta)" title="Tamilų (ta)"></a>
-  <a href="docs/i18n/te/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Telugų (te)" title="Telugų (te)"></a>
-  <a href="docs/i18n/bn/README.md"><img src="docs/assets/flags/bd.svg" width="30" alt="Bengalų (bn)" title="Bengalų (bn)"></a>
-  <a href="docs/i18n/ur/README.md"><img src="docs/assets/flags/pk.svg" width="30" alt="Urdu (ur)" title="Urdu (ur)"></a>
-  <a href="docs/i18n/fa/README.md"><img src="docs/assets/flags/ir.svg" width="30" alt="Persų (fa)" title="Persų (fa)"></a>
-  <a href="docs/i18n/ar/README.md"><img src="docs/assets/flags/sa.svg" width="30" alt="Arabų (ar)" title="Arabų (ar)"></a>
-  <a href="docs/i18n/he/README.md"><img src="docs/assets/flags/il.svg" width="30" alt="Hebrajų (he)" title="Hebrajų (he)"></a>
-  <a href="docs/i18n/tr/README.md"><img src="docs/assets/flags/tr.svg" width="30" alt="Turkų (tr)" title="Turkų (tr)"></a>
-  <a href="docs/i18n/az/README.md"><img src="docs/assets/flags/az.svg" width="30" alt="Azerbaidžaniečių (az)" title="Azerbaidžaniečių (az)"></a>
-  <a href="docs/i18n/sw/README.md"><img src="docs/assets/flags/tz.svg" width="30" alt="Svahilių (sw)" title="Svahilių (sw)"></a>
-  <a href="docs/i18n/el/README.md"><img src="docs/assets/flags/gr.svg" width="30" alt="Graikų (el)" title="Graikų (el)"></a>
-  <a href="docs/i18n/hr/README.md"><img src="docs/assets/flags/hr.svg" width="30" alt="Kroatų (hr)" title="Kroatų (hr)"></a>
-  <a href="docs/i18n/sr/README.md"><img src="docs/assets/flags/rs.svg" width="30" alt="Serbų (sr)" title="Serbų (sr)"></a>
-  <a href="docs/i18n/lt/README.md"><img src="docs/assets/flags/lt.svg" width="30" alt="Lietuvių (lt)" title="Lietuvių (lt)"></a>
-  <a href="docs/i18n/et/README.md"><img src="docs/assets/flags/ee.svg" width="30" alt="Estų (et)" title="Estų (et)"></a>
-  <a href="docs/i18n/lv/README.md"><img src="docs/assets/flags/lv.svg" width="30" alt="Latvių (lv)" title="Latvių (lv)"></a>
-  <a href="docs/i18n/sl/README.md"><img src="docs/assets/flags/si.svg" width="30" alt="Slovėnų (sl)" title="Slovėnų (sl)"></a>
-  <a href="docs/i18n/mt/README.md"><img src="docs/assets/flags/mt.svg" width="30" alt="Maltiečių (mt)" title="Maltiečių (mt)"></a>
-  <a href="docs/i18n/ga/README.md"><img src="docs/assets/flags/ie.svg" width="30" alt="Airių (ga)" title="Airių (ga)"></a>
-  <a href="docs/i18n/kn/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Kanadų (kn)" title="Kanadų (kn)"></a>
-  <a href="docs/i18n/ml/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Malajalių (ml)" title="Malajalių (ml)"></a>
-  <a href="docs/i18n/or/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Odijų (or)" title="Odijų (or)"></a>
-  <a href="docs/i18n/pa/README.md"><img src="docs/assets/flags/in.svg" width="30" alt="Pandžabų (pa)" title="Pandžabų (pa)"></a>
-  <a href="docs/i18n/ne/README.md"><img src="docs/assets/flags/np.svg" width="30" alt="Nepaliečių (ne)" title="Nepaliečių (ne)"></a>
-  <a href="docs/i18n/si/README.md"><img src="docs/assets/flags/lk.svg" width="30" alt="Sinhalų (si)" title="Sinhalų (si)"></a>
-  <a href="docs/i18n/my/README.md"><img src="docs/assets/flags/mm.svg" width="30" alt="Birmiečių (my)" title="Birmiečių (my)"></a>
-  <a href="docs/i18n/km/README.md"><img src="docs/assets/flags/kh.svg" width="30" alt="Khmerų (km)" title="Khmerų (km)"></a>
-  <a href="docs/i18n/ha/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Hausų (ha)" title="Hausų (ha)"></a>
-  <a href="docs/i18n/yo/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Jorubų (yo)" title="Jorubų (yo)"></a>
-  <a href="docs/i18n/ig/README.md"><img src="docs/assets/flags/ng.svg" width="30" alt="Igbo (ig)" title="Igbo (ig)"></a>
-  <a href="docs/i18n/am/README.md"><img src="docs/assets/flags/et.svg" width="30" alt="Amharų (am)" title="Amharų (am)"></a>
-  <a href="docs/i18n/uz/README.md"><img src="docs/assets/flags/uz.svg" width="30" alt="Uzbekų (uz)" title="Uzbekų (uz)"></a>
-  <a href="docs/i18n/ka/README.md"><img src="docs/assets/flags/ge.svg" width="30" alt="Gruzinų (ka)" title="Gruzinų (ka)"></a>
-  <a href="docs/i18n/hy/README.md"><img src="docs/assets/flags/am.svg" width="30" alt="Armėnų (hy)" title="Armėnų (hy)"></a>
-  <a href="docs/i18n/bs/README.md"><img src="docs/assets/flags/ba.svg" width="30" alt="Bosnių (bs)" title="Bosnių (bs)"></a>
-</div>
-
-<br/>
 <br/>
 
-<a id="first-run"></a>
-
-## Įdiekite, prijunkite teikėją ir nukreipkite per vieną galinį tašką
-
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Keturi „OmniRoute“ naudojimo veiksmai. Įdiekite naudodami npm install -g omniroute, paleiskite omniroute, prijunkite teikėją ir valdymo skydelyje sukurkite API raktą, tada iškvieskite http://localhost:20128/v1 naudodami modelį auto."/>
-
-```bash
-# Prijungę teikėją, sukurkite savo „OmniRoute“ raktą skiltyje Valdymo skydas → API raktai:
-curl http://localhost:20128/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
-```
-
-<sub>`auto` reikia tinkamo maršruto. Naujai įdiegtoje sistemoje gali nebūti tinkamų tikslų be rakto, o teikėjas be rakto gali atmesti trečiųjų šalių klientus. Teikėjai, pažymėti `tos: avoid`, įskaitant Kiro, pagal numatytuosius nustatymus neįtraukiami į automatinį maršrutizavimą; paskyros prijungimas šio nustatymo nepakeičia. Prieš rinkdamiesi teikėją, peržiūrėkite [Nemokamų planų vadovą](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
-
-<sub>Greitojo paleidimo scenarijai, kuriuos galima nukopijuoti ir įklijuoti, skirti **Python, Node.js, PHP ir cURL**: [`examples/quickstart/`](examples/quickstart/). Versija su nuosekliais veiksmais: [Greitasis paleidimas](#quick-start).</sub>
-
-<br/>
-
-<br/>
-
-# Pažadas
-
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Pažadas — vienas galinis taškas ir 412 teikėjų. Automatinis atsarginis perjungimas užtikrina maršrutizavimą, kol yra kitas sveikas tinkamas tikslas. Šeši principai: atsparus atsarginis perjungimas tarp 412 teikėjų · iki 95 % žetonų sutaupymas tinkamiems darbo krūviams · pradėkite už 0 USD, naudodami daugiau nei 130 teikėjų, siūlančių nemokamą paslaugą, ir 40 nuolatinių / visada nemokamų teikėjų be rakto · 39 CLI / agentų integracijos naudojant vieną konfigūraciją · OpenAI, Claude, Gemini ir Responses API suderinamumas per /v1 · gamybinės aplinkos valdikliai, įskaitant grandinės pertraukiklius, TLS slėpimą, MCP su 110 įrankių, A2A, atmintį, apsaugos priemones, vertinimus ir daugiau nei 65 000 statinių testų deklaracijų daugiau nei 9 500 stebimų testų failų."/>
-
-<br/>
-<br/>
-
-# Kodėl „OmniRoute“?
-
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Kodėl „OmniRoute“ — nebesinaudokite 10 valdymo skydų, neveikiančiais API raktais ir netikėtomis sąskaitomis. Dešimt kasdienių problemų ir sprendimai: nepanaudota pasibaigianti kvota → maksimaliai išnaudokite prenumeratas; greičio ribojimai viduryje programavimo → automatinis 4 lygių atsarginis perjungimas (Prenumerata → API → Nebrangus → Nemokamas); įrankių išvestys eikvoja žetonus → RTK + Caveman glaudinimas (15–95 %); brangios API → sąnaudas optimizuojantis maršrutizavimas, pirmiausia bandantis mažesnes įvesties žetonų kainas; kiekvienam įrankiui reikia atskiros sąrankos → vienas galinis taškas, vienas valdymo skydas; AI užblokuotas → 3 lygių tarpinis serveris + TLS slėpimas; neveikiantys raktai → 3 sluoksnių atsparumas (grandinės pertraukikliai, rakto atvėsimo laikotarpis, modelio blokavimas); komanda dalijasi viena prenumerata → raktų telkiniai su sąžiningai paskirstomomis kvotomis; raginimai siunčiami per kito asmens debesiją → vietinis naudojimas pirmiausia, naudojant AES-256-GCM užšifruotus raktus; nėra išlaidų matomumo → tiesioginė analizė (naudojimas, kvota, sutaupyta suma, p95 delsa)."/>
-
-<div align="center">
-
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="„OmniRoute“ užklausos srautas: jūsų IDE arba CLI (Claude Code, Cursor, Cline…) iškviečia vieną vietinį galinį tašką (http://localhost:20128/v1); „OmniRoute“ išmanusis maršrutizatorius (RTK + Caveman glaudinimas, 22 maršrutizavimo strategijos, grandinės pertraukikliai, TLS slėpimas, MCP, A2A, apsaugos priemonės) gali perjungti į kitus iš 4 teikėjų lygių, kol išlieka tinkamas sveikas tikslas — 1 lygis – Prenumerata, 2 lygis – API raktas, 3 lygis – Nebrangus ir 4 lygis – Nemokamas."/>
-
-</div>
-
-<br/>
-
-<div align="center">
-
-## Remia mūsų atvirojo kodo draugai
-
-</div>
-
-<p align="center">
-  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-    <img src="public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — atvirojo pasaulio intelektas · 2,8 trln. parametrų · 1 mln. žetonų kontekstas"/>
-  </a>
-</p>
-
-> **Norite tapti atvirojo kodo draugu?** Tai įmonės, kurios remia atvirąjį kodą ir padeda „OmniRoute“ veikti — viešai nurodome, kam panaudojamas kiekvienas jų skirtas žetonas. Susisiekite: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
-
-<table>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="public/providers/kimi-logomark-dark.svg">
-          <img src="public/providers/kimi-logomark-light.svg" width="64" alt="Kimi („Moonshot AI“)"/>
-        </picture>
-      </a>
-      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Steigiamasis atvirojo kodo draugas"/>
-    </td>
-    <td>
-      Dėkojame <b>Kimi („Moonshot AI“)</b>, mūsų steigiamajam atvirojo kodo draugui, už šio projekto rėmimą! Kimi yra dirbtinio intelekto laboratorija, kurianti atviro svorio K2 ir K3 modelių šeimas — <b>Kimi K3</b> suteikia 1 mln. žetonų konteksto langą, vietinį vaizdų atpažinimą ir pažangaus lygio programavimo galimybes už dalį uždarų modelių kainos, be to, veikia iš karto su Claude Code, Codex ir visais programavimo įrankiais, kuriuos aptarnauja „OmniRoute“.
-      <br/><br/>
-      <b>Ką įgalina Kimi parama:</b> Kimi API kreditai finansuoja „OmniRoute“ dirbtinio intelekto patvirtinamą leidimų pipeline — etapą <i>merge validation powered by Kimi K3</i>, kuris peržiūri kiekvieną pull request prieš jam patenkant į leidimą — ir kasdienį funkcijų kūrimą. Visavertis Kimi palaikymas teikiamas abiem būdais: tiesioginėje <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) ir <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code programavimo plane</a> (OAuth ir API raktas). „OmniRoute“ taip pat yra pirmasis Brazilijos atvirojo kodo projektas Kimi paramos programoje. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Gaukite Kimi API raktą su 15 % papildomų kreditų →</b></a>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="150">
-      <a href="https://cheaperinference.com/?utm_source=omniroute">
-        <img src="./public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
-      </a>
-      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
-      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Atvirojo kodo draugas"/>
-    </td>
-    <td>
-      Dėkojame <b>Cheaper Inference</b>, „OmniRoute“ atvirojo kodo draugui, už šio projekto rėmimą! Cheaper Inference yra pagal kainą reitinguojamas šliuzas, perparduodantis 42 pažangiausius modelius — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok ir MiniMax — per vieną su OpenAI suderinamą galinį tašką, nukreipiantis kiekvieną užklausą pigiausiam tinkamam teikėjui ir niekada netaikantis didesnės kainos nei modelio kūrėjo nurodyta kaina.
-      <br/><br/>
-      <b>Visavertis palaikymas „OmniRoute“:</b> Chat Completions, vietinis <code>/v1/responses</code> galinis taškas, vaizdai, įrankių iškvietimas ir 3 vaizdų modeliai (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, pasiekiami kaip <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Gaukite API raktą →</b></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Nuorodos su žyma <code>aff=omniroute</code> yra partnerių nuorodos. Jos finansuoja projektą jums nepatiriant jokių papildomų išlaidų.</sub>
-
-<br/>
-
-<details open>
-<summary><sub><b>🎟️ Partnerių akcijos</b> — nemokami registracijos kuponai iš mūsų neremiamų teikėjų (spustelėkite, kad išskleistumėte)</sub></summary>
-
-<sub><i>Šis skyrius skirtas tik rekomendacijų ir kuponų kodams. Remiamos partnerystės pateiktos aukščiau esančiame skyriuje <b>🤝 Remia mūsų atvirojo kodo draugai</b>. „OmniRoute“ neturi jokios rėmimo ar partnerystės sutarties su čia išvardytais teikėjais — tai vieši kuponai, kuriais gali pasinaudoti visi.</i></sub>
-
-<table>
-  <tr>
-    <td align="center" width="120">
-      <a href="https://agentrouter.org/register?aff=70LM">
-        <img src="./public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
-      </a>
-      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
-    </td>
-    <td>
-      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — rekomendacijos nuoroda (oficiali svetainė: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>25 USD kasdienis prisijungimo kreditas</b>, o užsiregistravus su kvietimo kodu suteikiama dar 50 USD (patikrinta 2026-11-28; nemokamas serveris, tikėtina didesnė delsa — geriausiai tinka testavimui, ne produkcijai). Visavertis palaikymas „OmniRoute“ nuo <b>v3.8.50</b>: Chat Completions, su Anthropic suderinamas perdavimo formatas ir su OpenAI suderinamas kelias. Jo viešame modelių sąraše šiuo metu rodomi <code>gpt-6.1-sol</code> ir <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registruotis →</a></b></sub>
-      <br/><br/>
-      <sub>⚠️ <i>Partnerių nuoroda — „OmniRoute“ neturi jokios rėmimo ar partnerystės sutarties su šiuo teikėju.</i></sub>
-    </td>
-  </tr>
-</table>
-
-<sub>Žinote kitą teikėją, siūlantį dosnų nemokamą registracijos kuponą, kuris būtų naudingas „OmniRoute“ naudotojams? Sukurkite issue ir mes jį čia pridėsime.</sub>
-
-</details>
-
-<br/>
+<a id="combos-the-flagship"></a>
 
 ## Deriniai: pagrindinė funkcija
 
@@ -334,6 +261,8 @@ curl http://localhost:20128/v1/chat/completions \
 2. **Išsaugokite derinį, kad galėtumėte jį labiau valdyti.** Pasirinkite pavadinimą, tikslinių modelių sąrašą ir strategiją, tada naudokite tą pavadinimą kaip modelį. Strategija nustato, kuris tikslas naudojamas pirmiausia ir kaip bandomi kiti.
 
 Derinys automatiškai nukreipia užklausas per modelius. Išeikvojus kvotą, sutrikus teikėjo veikimui arba užblokavus modelį, bandomas kitas tinkamas ir veikiantis tikslas.
+
+<a id="zero-config-just-use-auto"></a>
 
 ### Be konfigūracijos: tiesiog naudokite `auto`
 
@@ -401,17 +330,19 @@ Kvotų strategijos naudoja tiesioginius duomenis, kai teikėjai juos pateikia, �
 
 16 veiksnių vertinimo mechanizmas naudoja kvotą, būklę, kainą, delsą, užduoties tinkamumą, stabilumą, lygio prioritetą, lygio sąryšį, konkretumo atitiktį, konteksto sąryšį, talpyklos sąryšį, seanso pasiekiamumą, atkūrimo lango sąryšį, ryšio tankį, kokybę ir patikimumą. Svariniai koeficientai priklauso nuo profilio. Talpyklos sąryšio, atkūrimo lango sąryšio ir patikimumo svoris pagal numatytuosius nustatymus yra nulinis. [Vertinimo veiksniai](./docs/routing/AUTO-COMBO.md#how-it-works-persisted-auto-combos)
 
-<img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animuotas tinklelis, rodantis, kaip visos 22 viešosios „OmniRoute“ derinių maršrutizavimo strategijos pasirenka, rikiuoja arba grandine susieja tikslus."/>
+<img src="../../diagrams/strategies-grid.svg" width="100%" alt="Animuotas tinklelis, rodantis, kaip visos 22 viešosios „OmniRoute“ derinių maršrutizavimo strategijos pasirenka, rikiuoja arba grandine susieja tikslus."/>
 
 Išsaugotame combo su `strategy: "auto"` `config.routerStrategy` pasirenka `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` arba `decision`. [Automatinio maršrutizatoriaus strategijos](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
-<img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Aštuonios automatinio maršrutizatoriaus strategijos su pavyzdiniais pasirinkimais ir sugrupuotais slapyvardžiais. Kai jų sprendimų priėmėjai nepasiekiami, „nadir“ ir „decision“ grįžta prie „rules“."/>
+<img src="../../diagrams/auto-router-strategies.svg" width="100%" alt="Aštuonios automatinio maršrutizatoriaus strategijos su pavyzdiniais pasirinkimais ir sugrupuotais slapyvardžiais. Kai jų sprendimų priėmėjai nepasiekiami, „nadir“ ir „decision“ grįžta prie „rules“."/>
+
+<a id="resilience-is-built-in-3-independent-layers"></a>
 
 ### Atsparumas integruotas: 3 nepriklausomi sluoksniai
 
 Klaidos apdorojamos trimis lygiais, todėl vienas sugedęs modelis nesustabdo jo paskyros, o viena sugedusi paskyra nesustabdo jos teikėjo.
 
-<img src="./docs/diagrams/resilience-layers.svg" width="100%" alt="„OmniRoute“ atsparumas: 3 nepriklausomi savaime atsistatantys sluoksniai – tinkamas sluoksnis tinkamai klaidai. 1 sluoksnis, teikėjo grandinės pertraukiklis (visam teikėjui): suveikia tik dėl 408/500/502/503/504, atsidaro po 8 nesėkmių OAuth teikėjams arba 12 API rakto teikėjams, po 60 s arba 30 s pereina į HALF-OPEN tikrinimą, atsistato tingiai; kol būsena OPEN, combo nukreipia užklausą kitam teikėjui. 2 sluoksnis, ryšio atvėsimo laikotarpis (vienam raktui arba paskyrai): bazinis laikas – 5 s OAuth arba 3 s API raktui, eksponentinis laukimo didinimas su apsauga nuo vienalaikių bandymų antplūdžio, sėkminga užklausa išvalo klaidos būseną; vienas vėstantis raktas praleidžiamas, o kiti raktai toliau aptarnauja užklausas. 3 sluoksnis, modelio blokavimas (vienam modeliui): konkretaus modelio 429, 404 arba prieigos atsisakymas užblokuoja tik tą modelį, o ne visą ryšį. Galinės būsenos (uždrausta, pasibaigęs galiojimas, išnaudoti kreditai) laukia operatoriaus; tai nėra atvėsimo laikotarpiai."/>
+<img src="../../diagrams/resilience-layers.svg" width="100%" alt="„OmniRoute“ atsparumas: 3 nepriklausomi savaime atsistatantys sluoksniai – tinkamas sluoksnis tinkamai klaidai. 1 sluoksnis, teikėjo grandinės pertraukiklis (visam teikėjui): suveikia tik dėl 408/500/502/503/504, atsidaro po 8 nesėkmių OAuth teikėjams arba 12 API rakto teikėjams, po 60 s arba 30 s pereina į HALF-OPEN tikrinimą, atsistato tingiai; kol būsena OPEN, combo nukreipia užklausą kitam teikėjui. 2 sluoksnis, ryšio atvėsimo laikotarpis (vienam raktui arba paskyrai): bazinis laikas – 5 s OAuth arba 3 s API raktui, eksponentinis laukimo didinimas su apsauga nuo vienalaikių bandymų antplūdžio, sėkminga užklausa išvalo klaidos būseną; vienas vėstantis raktas praleidžiamas, o kiti raktai toliau aptarnauja užklausas. 3 sluoksnis, modelio blokavimas (vienam modeliui): konkretaus modelio 429, 404 arba prieigos atsisakymas užblokuoja tik tą modelį, o ne visą ryšį. Galinės būsenos (uždrausta, pasibaigęs galiojimas, išnaudoti kreditai) laukia operatoriaus; tai nėra atvėsimo laikotarpiai."/>
 
 #### Jei neveikia visas teikėjas
 
@@ -431,16 +362,101 @@ Uždrausti, pasibaigusio galiojimo ir kreditų nebeturintys ryšiai yra galinės
 
 <br/>
 
+<a id="what-sets-omniroute-apart"></a>
+
 ## Kuo „OmniRoute“ išsiskiria
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Kuo „OmniRoute“ išsiskiria — konkrečios datos funkcijų apžvalga, palyginanti 9router, OpenRouter, CLIProxyAPI ir LiteLLM pagal 13 galimybių. „OmniRoute“: 412 teikėjų, daugiau nei 130 teikėjų su nemokamu pasiūlymu, 22 maršrutizavimo strategijos, 13 variklių žetonų glaudinimas, integruotas MCP serveris su 110 įrankių, A2A agentų protokolas, nuolatinė atmintis, apsaugos taisyklės, debesijos agentai, TLS piršto atspaudo slėpimas, Desktop/Termux/PWA ir 67 i18n naudotojo sąsajos lokalės. „OmniRoute“ licencijuojama pagal MIT licenciją ir gali būti priglobta savarankiškai. Konkurentų galimybės ir skaičiai gali keistis; žr. susietą metodiką."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Kuo OmniRoute išsiskiria — pagal datą pateikiama funkcijų momentinė nuotrauka, lyginanti su 9router, OpenRouter, CLIProxyAPI ir LiteLLM pagal 13 galimybių. OmniRoute: 541 teikėjas, daugiau nei 140 teikėjų su nemokamu pasiūlymu, 22 maršrutizavimo strategijos, 13 variklių žetonų glaudinimas, integruotas MCP serveris su 129 įrankiais, A2A agentų protokolas, nuolatinė atmintis, apsaugos taisyklės, debesijos agentai, TLS pirštų atspaudų slėpimas, Desktop/Termux/PWA ir 67 i18n sąsajos lokalės. OmniRoute licencijuojamas pagal MIT licenciją ir gali būti talpinamas savarankiškai. Konkurentų galimybės ir skaičiai gali keistis; žr. susietą metodiką."/>
 
 <sub>📊 Visa metodika ir išsami informacija apie kiekvieną funkciją, palyginti su 9router, OpenRouter, CLIProxyAPI ir LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
+<div align="center">
+
+<a id="supported-by-our-open-source-friends"></a>
+
+## Remia mūsų atvirojo kodo draugai
+
+</div>
+
+<p align="center">
+  <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+    <img src="../../../public/sponsors/kimi-k3-banner.png" width="100%" alt="Kimi K3 — atvirojo pasaulio intelektas · 2,8 trln. parametrų · 1 mln. žetonų kontekstas"/>
+  </a>
+</p>
+
+> **Norite tapti atvirojo kodo draugu?** Tai įmonės, kurios remia atvirąjį kodą ir padeda „OmniRoute“ veikti — viešai nurodome, kam panaudojamas kiekvienas jų skirtas žetonas. Susisiekite: [diegosouza.pw@outlook.com](mailto:diegosouza.pw@outlook.com)
+
+<table>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../../public/providers/kimi-logomark-dark.svg">
+          <img src="../../../public/providers/kimi-logomark-light.svg" width="64" alt="Kimi („Moonshot AI“)"/>
+        </picture>
+      </a>
+      <br/><b>Kimi</b><br/><sub>Moonshot AI</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Founding_Friend-1783FF?style=flat-square" alt="Steigiamasis atvirojo kodo draugas"/>
+    </td>
+    <td>
+      Dėkojame <b>Kimi („Moonshot AI“)</b>, mūsų steigiamajam atvirojo kodo draugui, už šio projekto rėmimą! Kimi yra dirbtinio intelekto laboratorija, kurianti atviro svorio K2 ir K3 modelių šeimas — <b>Kimi K3</b> suteikia 1 mln. žetonų konteksto langą, vietinį vaizdų atpažinimą ir pažangaus lygio programavimo galimybes už dalį uždarų modelių kainos, be to, veikia iš karto su Claude Code, Codex ir visais programavimo įrankiais, kuriuos aptarnauja „OmniRoute“.
+      <br/><br/>
+      <b>Ką įgalina Kimi parama:</b> Kimi API kreditai finansuoja „OmniRoute“ dirbtinio intelekto patvirtinamą leidimų pipeline — etapą <i>merge validation powered by Kimi K3</i>, kuris peržiūri kiekvieną pull request prieš jam patenkant į leidimą — ir kasdienį funkcijų kūrimą. Visavertis Kimi palaikymas teikiamas abiem būdais: tiesioginėje <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute">Kimi API</a> (<code>kimi-k3</code>) ir <a href="https://www.kimi.ai/code?aff=omniroute">Kimi Code programavimo plane</a> (OAuth ir API raktas). „OmniRoute“ taip pat yra pirmasis Brazilijos atvirojo kodo projektas Kimi paramos programoje. <a href="https://platform.kimi.ai?track_id=track-8197581fdd7d4139a0f562e4a03c3798&aff=omniroute"><b>Gaukite Kimi API raktą su 15 % papildomų kreditų →</b></a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="150">
+      <a href="https://cheaperinference.com/?utm_source=omniroute">
+        <img src="../../../public/providers/cli-generic.svg" width="64" alt="Cheaper Inference"/>
+      </a>
+      <br/><b>Cheaper Inference</b><br/><sub>cheaperinference.com</sub><br/><br/>
+      <img src="https://img.shields.io/badge/Open_Source_Friend-31f889?style=flat-square&labelColor=04170d" alt="Atvirojo kodo draugas"/>
+    </td>
+    <td>
+      Dėkojame <b>Cheaper Inference</b>, „OmniRoute“ atvirojo kodo draugui, už šio projekto rėmimą! Cheaper Inference yra pagal kainą reitinguojamas šliuzas, perparduodantis 42 pažangiausius modelius — Claude, GPT-5.x, Gemini, Kimi K3, GLM, DeepSeek, Grok ir MiniMax — per vieną su OpenAI suderinamą galinį tašką, nukreipiantis kiekvieną užklausą pigiausiam tinkamam teikėjui ir niekada netaikantis didesnės kainos nei modelio kūrėjo nurodyta kaina.
+      <br/><br/>
+      <b>Visavertis palaikymas „OmniRoute“:</b> Chat Completions, vietinis <code>/v1/responses</code> galinis taškas, vaizdai, įrankių iškvietimas ir 3 vaizdų modeliai (<code>grok-imagine</code>, <code>nano-banana-pro</code>, <code>nano-banana-2</code>, pasiekiami kaip <code>cheaperinference/&lt;model&gt;</code>). <a href="https://cheaperinference.com/?utm_source=omniroute"><b>Gaukite API raktą →</b></a>
+    </td>
+  </tr>
+</table>
+
+<sub>Nuorodos su žyma <code>aff=omniroute</code> yra partnerių nuorodos. Jos finansuoja projektą jums nepatiriant jokių papildomų išlaidų.</sub>
+
+<br/>
+
+<details open>
+<summary><sub><b>🎟️ Partnerių akcijos</b> — nemokami registracijos kuponai iš mūsų neremiamų teikėjų (spustelėkite, kad išskleistumėte)</sub></summary>
+
+<sub><i>Šis skyrius skirtas tik rekomendacijų ir kuponų kodams. Remiamos partnerystės pateiktos aukščiau esančiame skyriuje <b>🤝 Remia mūsų atvirojo kodo draugai</b>. „OmniRoute“ neturi jokios rėmimo ar partnerystės sutarties su čia išvardytais teikėjais — tai vieši kuponai, kuriais gali pasinaudoti visi.</i></sub>
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://agentrouter.org/register?aff=70LM">
+        <img src="../../../public/providers/cli-generic.svg" width="32" alt="AgentRouter"/>
+      </a>
+      <br/><sub><b>AgentRouter</b></sub><br/><sub>agentrouter.org</sub>
+    </td>
+    <td>
+      <sub><b><a href="https://agentrouter.org/register?aff=70LM">AgentRouter</a></b> — rekomendacijos nuoroda (oficiali svetainė: <a href="https://agentrouter.org">agentrouter.org</a>) · <b>25 USD kasdienis prisijungimo kreditas</b>, o užsiregistravus su kvietimo kodu suteikiama dar 50 USD (patikrinta 2026-11-28; nemokamas serveris, tikėtina didesnė delsa — geriausiai tinka testavimui, ne produkcijai). Visavertis palaikymas „OmniRoute“ nuo <b>v3.8.50</b>: Chat Completions, su Anthropic suderinamas perdavimo formatas ir su OpenAI suderinamas kelias. Jo viešame modelių sąraše šiuo metu rodomi <code>gpt-6.1-sol</code> ir <code>gpt-5.6-sol</code>. <b><a href="https://agentrouter.org/register?aff=70LM">Registruotis →</a></b></sub>
+      <br/><br/>
+      <sub>⚠️ <i>Partnerių nuoroda — „OmniRoute“ neturi jokios rėmimo ar partnerystės sutarties su šiuo teikėju.</i></sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Žinote kitą teikėją, siūlantį dosnų nemokamą registracijos kuponą, kuris būtų naudingas „OmniRoute“ naudotojams? Sukurkite issue ir mes jį čia pridėsime.</sub>
+
+</details>
+
+<br/>
+
 <a id="-support-omniroute"></a>
 <a id="support"></a>
+
+<a id="support-omniroute"></a>
 
 ## Paremkite „OmniRoute“
 
@@ -464,7 +480,7 @@ Uždrausti, pasibaigusio galiojimo ir kreditų nebeturintys ryšiai yra galinės
 
 ### PIX (Brazilija)
 
-<img src="docs/assets/pix-qr.png" width="140" align="right" alt="„OmniRoute“ PIX QR kodas"/>
+<img src="../../assets/pix-qr.png" width="140" align="right" alt="„OmniRoute“ PIX QR kodas"/>
 
 Raktas (atsitiktinis): `5d865059-bc44-483a-962d-43ceb80126eb`
 
@@ -498,29 +514,43 @@ Radote klaidą arba turite atsiliepimų? Atidarykite [diskusiją](https://github
 
 ## OmniRoute Radar
 
-Radar yra tiesioginė, pasirašyta pirmiau pateikto nemokamo plano katalogo kopija, ir jis nemokamas visiems. Nėra mokamos sienos ir laukimo laikotarpio. Naudojimasis yra pasirinktinis, o užklausos siunčiamos tik naudojant GET. OmniRoute klientas nesiunčia į Radar jokių duomenų: nei raginimų, nei srauto, nei teikėjo konfigūracijos ar naudojimo telemetrijos.
+Radar nuolat atnaujina pasirašytą nemokamų planų katalogą tarp leidimų. Tiesioginis Radar katalogas ir pasiūlymų klubas yra nemokami. Mainais prašome pažymėti projektą žvaigždute GitHub. Sinchronizavimas pasirenkamas. Jį įjungus, OmniRoute atsisiunčia pasirašytus sklaidos kanalus, o sklaidos kanalo paslauga mato jūsų IP adresą. OmniRoute vieną kartą išsiunčia jūsų GitHub prieigos raktą, kad patikrintų jūsų žvaigždutę, tada kiekvieno sinchronizavimo metu išsiunčia jūsų GitHub naudotojo ID ir prisijungimo vardą. Balsuojant už akciją išsiunčiamas atsitiktinis diegimo ID. Radar niekada negauna raginimų, atsakymų, modelio srauto, teikėjų prisijungimo duomenų ar teikėjų konfigūracijos ([ką gauna Radar](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 Pirmiau pateikti skaičiai gaunami iš katalogo, pateikto kartu su šiuo leidimu. Tarp leidimų Radar gali rodyti naujesnius duomenis. Kiekvieną savaitę pridedama naujų nemokamų pasiūlymų ir akcijų. Stebėkite, kaip tikrasis skaičius auga Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Atidaryti Radar puslapį →](https://radar.omniroute.online/)** · **[Kaip veikia Radar →](docs/frameworks/RADAR.md)**
 
 <br/>
 
+<a id="whats-new"></a>
+
 ## Kas naujo
+
+<a id="v3856"></a>
+
+### v3.8.56 (2026-12-24)
+
+Naujausias leidimas. [Leidimo pastabos](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.56).
+
+- **Biudžeto taisyklės.** Nustatykite išlaidų limitus kiekvienam asmeniui pagal API rakto grupes, naudodami bendrus fondus ir asmenines išimtis. Kol nesukursite taisyklės, niekas nesikeis. [Biudžeto taisyklės](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
+- **Claude 5.6 modeliai.** Claude Opus 5.6 ir Claude Sonnet 5.6 pasiekiami per Anthropic, Claude Code, Amazon Bedrock ir Vertex AI. Numatytieji modeliai nesikeičia. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
+- **Nuolatinis samprotavimas.** Įjunkite „Persistent“ režimą naudodami `/v1/responses`, skirtą Codex app-server ir OpenAI API rakto ryšiams, kad viena užklausa galėtų tęsti samprotavimą iki 24 valandų. Šioje versijoje naudokite srautinį perdavimą. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Oh My Pi.** Nustatykite ir paleiskite `omp` iš CLI, o valdymo skydelyje pasirinkite modelį kiekvienam jo vaidmeniui. [CLI integracijos](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
+- **Paieška ir OCR.** Naudokite DeepSeek Search ir Fetch API arba siųskite dokumentus į OCR.space, LlamaParse, Datalab, Unstructured ir Nutrient. [Paieškos įrankių studija](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
+- **Kalba ir vietiniai modeliai.** Teksto vertimas į kalbą papildytas Azure AI Speech, Vercel AI Gateway ir vietiniu Ollama. Jan, KoboldCpp, GPT4All, SGLang ir TabbyAPI prisijungia kaip vietinės pokalbių vykdymo aplinkos. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
+- **Operacijos.** Webhook nurodo paskyrą, kuriai nepavyko autentifikuotis. Kai serveriui trūksta išteklių, foninės užklausos atmetamos anksčiau nei interaktyviosios. [Webhook](docs/frameworks/WEBHOOKS.md#connectionauth_failed) · [PR #22647](https://github.com/cheaper-inference/OmniRoute/pull/22647)
+
+<a id="v3855"></a>
+
+### v3.8.55 (2026-12-06)
+
+`omniroute launch`, skirta programavimo įrankiams, išlaidų ir žetonų limitai kiekvienam API raktui, pasirinktinis prisijungimas naudojant prieigos raktą, pasirenkamas kvotų puslapis raktų turėtojams, pagal laiką sudaromi derinių tvarkaraščiai ir „Radar“, kuriam nebereikia rėmėjo rakto. [Leidimo pastabos](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55).
 
 <a id="v3854"></a>
 
 ### v3.8.54 (2026-11-17)
 
-Naujausias leidimas. [Leidimo pastabos](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
-
-- **Paskyrų maršrutizavimas.** Pažymėkite „Auto combo“ paskyras kaip pageidaujamas, įprastas, rezervines arba neįtrauktas. Įjunkite perjungimą į susietą paskyrą, kai pageidaujama paskyra atsako lėtai. [Auto-Combo](docs/routing/AUTO-COMBO.md#account-preferences-for-saved-auto-combos) · [PR #19259](https://github.com/cheaper-inference/OmniRoute/pull/19259)
-- **Naujos derinių strategijos.** `expiry-first` teikia pirmenybę kvotai, kurios galiojimas baigiasi netrukus. `jev` naudoja System One tikslui ir jo atsarginėms parinktims pasirinkti. [Auto-Combo](docs/routing/AUTO-COMBO.md)
-- **Deriniai pagal galinį punktą.** Nustatykite atskirus tikslus ir strategijas pokalbiams, paieškai ir gavimui, įterpiniams, perrikiavimui, vaizdams, vaizdo įrašams, muzikai, OCR ir garsui. [PR #18731](https://github.com/cheaper-inference/OmniRoute/pull/18731)
-- **Agentinės konvejerinės sekos.** Kai įrankių ciklai kartojasi nepakitus rezultatams arba įvyksta kelios nesėkmės iš eilės, valdymas grąžinamas planuotojui. [PR #19318](https://github.com/cheaper-inference/OmniRoute/pull/19318)
-- **API raktų valdikliai.** Išsaugokite pakartotinai naudojamas strategijas be paslapčių ir nustatykite slenkančius penkių valandų išlaidų limitus kiekvienam raktui. [Raktų šablonai](docs/guides/KEY-TEMPLATES.md) · [PR #18362](https://github.com/cheaper-inference/OmniRoute/pull/18362)
-- **Prisijungimas prie teikėjų.** Naudokite „Sign in with ChatGPT“, skirtą viešai Responses API, arba prisijunkite prie Microsoft 365 Copilot naudodami darbo ar mokyklos paskyrą. [PR #15201](https://github.com/cheaper-inference/OmniRoute/pull/15201) · [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)
-- **Nauji teikėjai.** Replicate papildo pokalbių funkciją, taip pat pridedamos naujos Cerebrium, Hetzner Inference ir Grokified jungtys. [PR #19206](https://github.com/cheaper-inference/OmniRoute/pull/19206)
+Paskyros nuostatos, skirtos „Auto“ deriniams, strategijos `expiry-first` ir `jev`, deriniai pagal galinį tašką, pakartotinai naudojamos API raktų strategijos ir prisijungimas naudojant „ChatGPT“ arba „Microsoft 365 Copilot“. [Leidimo pastabos](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54).
 
 <a id="v3853"></a>
 
@@ -546,9 +576,11 @@ Pirmenybinis prenumeratos maršrutizavimas, `quota-weighted` strategija, orkestr
 
 Modality Bridge, pasirenkamas Radar katalogas, OmniConductor parko delegavimas ir palaikymas, skirtas darbalaukio programai prijungti prie veikiančio serverio. [Leidimo pastabos](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.50).
 
-Visus pakeitimus rasite faile [CHANGELOG.md](CHANGELOG.md), o planuojamus darbus – faile [ROADMAP.md](ROADMAP.md).
+Visus pakeitimus rasite faile [CHANGELOG.md](CHANGELOG.md), o planuojamus darbus – faile [ROADMAP.md](../../../ROADMAP.md).
 
 <br/>
+
+<a id="compatible-clis--coding-agents"></a>
 
 ## Suderinamos CLI ir kodavimo agentai
 
@@ -560,14 +592,14 @@ Prietaisų skydelio kataloge pateiktos **39 integracijos** (28 kodavimo įrankia
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="./public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="./public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/anthropics/claude-code"><img src="../../../public/providers/claude.svg" width="40" height="40" alt="Claude Code"/><br/><sub><b>Claude Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/openai/codex"><img src="../../../public/providers/codex.svg" width="40" height="40" alt="Codex CLI"/><br/><sub><b>Codex CLI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/gemini.svg" width="40" height="40" alt="Gemini CLI"/><br/><sub><b>Gemini CLI</b></sub></td>
     <td align="center" width="96"><a href="https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" height="40" alt="Qwen Code"/><br/><sub><b>Qwen Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="./docs/assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="./docs/assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/anomalyco/opencode"><img src="../../assets/cli-icons/opencode-tile.svg" width="40" height="40" alt="OpenCode"/><br/><sub><b>OpenCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://aider.chat/docs/config/options.html"><img src="../../assets/cli-icons/aider-tile.svg" width="40" height="40" alt="Aider"/><br/><sub><b>Aider</b></sub></a></td>
     <td align="center" width="96"><a href="https://block.github.io/goose/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/goose.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/goose.svg" width="40" height="40" alt="Goose"/></picture><br/><sub><b>Goose</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="./docs/assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/whycorporation/whycodes"><img src="../../assets/cli-icons/whycodes-tile.svg" width="40" height="40" alt="WhyCodes"/><br/><sub><b>WhyCodes</b></sub></a></td>
   </tr>
 </table>
 
@@ -579,13 +611,14 @@ omniroute run goose    --model glm/glm-5.2
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 omniroute run qwen     --model glm/glm-5.2 -- -p "reply OK"
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "reply OK"
+omniroute run omp      --model gemini/gemini-3.7-flash -- -p "reply OK"
 omniroute setup-whycodes && omniroute run whycodes --model glm/glm-5.2
 
 # Arba interaktyviai pasirinkite teikėją ir modelį bei įrašykite paties įrankio konfigūraciją:
-omniroute configure codex   # taip pat: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive
+omniroute configure codex   # also: claude opencode qwen aider goose gemini whycodes cline continue kilo 5dive omp
 ```
 
-Kiekviena komanda naudoja aktyvų nuotolinį kontekstą (`omniroute connect <host>`). `--dry-run` išspausdina tikslią aplinką ir argumentus nieko nepaleisdama, o `--api-key-env NAME` neleidžia raktui patekti į apvalkalo istoriją. Qwen Code ir Gemini CLI veikia laikinuose namų kataloguose, kurie ištrinami baigus darbą. WhyCodes teikėją nuskaito tik iš `config.toml`, todėl prieš `run whycodes` vieną kartą paleiskite `setup-whycodes`. → [CLI integracijos](docs/guides/CLI-INTEGRATIONS.md)
+Kiekviena komanda naudoja aktyvų nuotolinį kontekstą (`omniroute connect <host>`). `--dry-run` išspausdina tikslią aplinką ir argumentus nieko nepaleisdama, o `--api-key-env NAME` neleidžia raktui patekti į jūsų apvalkalo istoriją. „Qwen Code“, „Gemini CLI“ ir „Oh My Pi“ veikia laikinuose namų kataloguose, kurie ištrinami baigus darbą. „WhyCodes“ teikėją nuskaito tik iš `config.toml`, todėl prieš `run whycodes` vieną kartą paleiskite `setup-whycodes`. → [CLI integracijos](docs/guides/CLI-INTEGRATIONS.md)
 
 ### Jei norite, kad „OmniRoute“ įrašytų įrankio konfigūraciją
 
@@ -594,13 +627,13 @@ Kiekviena komanda naudoja aktyvų nuotolinį kontekstą (`omniroute connect <hos
 <table>
   <tr>
     <td align="center" width="96"><a href="https://docs.cline.bot/"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/cline.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cline.svg" width="40" height="40" alt="Cline"/></picture><br/><sub><b>Cline</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="./public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="./docs/assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://5dive.ai"><img src="./docs/assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="./docs/assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="./docs/assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
-    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="./public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.continue.dev/"><img src="../../../public/providers/continue.svg" width="40" height="40" alt="Continue"/><br/><sub><b>Continue</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Kilo-Org/kilocode"><img src="../../assets/cli-icons/kilo-tile.svg" width="40" height="40" alt="Kilo Code"/><br/><sub><b>Kilo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://5dive.ai"><img src="../../assets/cli-icons/5dive-tile.svg" width="40" height="40" alt="5dive"/><br/><sub><b>5dive</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/settings/models"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor"/><br/><sub><b>Cursor</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.roocode.com/"><img src="../../assets/cli-icons/roocode-themed.svg" width="40" height="40" alt="Roo Code"/><br/><sub><b>Roo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/charmbracelet/crush"><img src="../../assets/cli-icons/crush-tile.svg" width="40" height="40" alt="Crush"/><br/><sub><b>Crush</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zed.dev/docs/ai/llm-providers#openai-api-compatible"><img src="../../../public/providers/zed-hosted.svg" width="40" height="40" alt="Zed"/><br/><sub><b>Zed</b></sub></a></td>
   </tr>
 </table>
 
@@ -629,32 +662,32 @@ Kiekviena komanda naudoja aktyvų nuotolinį kontekstą (`omniroute connect <hos
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="./docs/assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="./public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="./docs/assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://x.ai/cli"><img src="./public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Hmbown/CodeWhale"><img src="../../assets/cli-icons/codewhale-tile.svg" width="40" height="40" alt="CodeWhale"/><br/><sub><b>CodeWhale</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/hunterbown/deepseek-tui"><img src="../../../public/providers/deepseek.svg" width="40" height="40" alt="DeepSeek TUI"/><br/><sub><b>DeepSeek TUI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/factory.svg" width="40" height="40" alt="Factory Droid"/><br/><sub><b>Factory Droid</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/antinomyhq/forge"><img src="../../assets/cli-icons/forge-tile.svg" width="40" height="40" alt="ForgeCode"/><br/><sub><b>ForgeCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://x.ai/cli"><img src="../../../public/providers/grok.svg" width="40" height="40" alt="Grok Build"/><br/><sub><b>Grok Build</b></sub></a></td>
   </tr>
   <tr>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes Agent"/></picture><br/><sub><b>Hermes Agent</b></sub></td>
-    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="./docs/assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.letta.com"><img src="./docs/assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="./docs/assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
+    <td align="center" width="96"><a href="https://github.com/1jehuang/jcode"><img src="../../assets/cli-icons/jcode-tile.svg" width="40" height="40" alt="jcode"/><br/><sub><b>jcode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.letta.com"><img src="../../assets/cli-icons/letta-tile.svg" width="40" height="40" alt="Letta CLI"/><br/><sub><b>Letta CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/can1357/oh-my-pi"><img src="../../assets/cli-icons/omp-tile.svg" width="40" height="40" alt="Oh My Pi"/><br/><sub><b>Oh My Pi</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/openclaw.svg" width="40" height="40" alt="OpenClaw"/><br/><sub><b>OpenClaw</b></sub></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="./docs/assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="./docs/assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="./docs/assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="./docs/assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
-    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="./public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/badlogic/pi"><img src="../../assets/cli-icons/pi-tile.svg" width="40" height="40" alt="Pi"/><br/><sub><b>Pi</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/PrimeIntellect-ai/prime-agent"><img src="../../assets/cli-icons/prime-agent-tile.svg" width="40" height="40" alt="Prime Agent"/><br/><sub><b>Prime Agent</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/leonardcser/smelt"><img src="../../assets/cli-icons/smelt-tile.svg" width="40" height="40" alt="Smelt"/><br/><sub><b>Smelt</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/asheshgoplani/agent-deck"><img src="../../assets/cli-icons/agent-deck-tile.svg" width="40" height="40" alt="Agent Deck"/><br/><sub><b>Agent Deck</b></sub></a></td>
+    <td align="center" width="96"><a href="https://code.visualstudio.com/docs/copilot/overview"><img src="../../../public/providers/copilot.svg" width="40" height="40" alt="GitHub Copilot"/><br/><sub><b>GitHub Copilot</b></sub></a></td>
   </tr>
   <tr>
-    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="./public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="./docs/assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="./docs/assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
-    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="./docs/assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
-    <td align="center" width="96"><img src="./public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
+    <td align="center" width="96"><a href="https://docs.cursor.com/advanced/api"><img src="../../../public/providers/cursor.svg" width="40" height="40" alt="Cursor Agent CLI"/><br/><sub><b>Cursor Agent CLI</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.openinterpreter.com/"><img src="../../assets/cli-icons/interpreter-tile.svg" width="40" height="40" alt="Open Interpreter"/><br/><sub><b>Open Interpreter</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Gitlawb/openclaude"><img src="../../assets/cli-icons/openclaude-tile.svg" width="40" height="40" alt="OpenClaude"/><br/><sub><b>OpenClaude</b></sub></a></td>
+    <td align="center" width="96"><a href="https://docs.warp.dev/"><img src="../../assets/cli-icons/warp-tile.svg" width="40" height="40" alt="Warp AI"/><br/><sub><b>Warp AI</b></sub></a></td>
+    <td align="center" width="96"><img src="../../../public/providers/cli-generic.svg" width="40" height="40" alt="Custom CLI"/><br/><sub><b>Custom CLI</b></sub></td>
   </tr>
 </table>
 
@@ -669,14 +702,14 @@ export OPENAI_API_KEY=<your OmniRoute API key>
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="./public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
+    <td align="center" width="96"><a href="https://zcode.z.ai"><img src="../../../public/providers/zhipu.svg" width="40" height="40" alt="ZCode"/><br/><sub><b>ZCode</b></sub></a></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/nousresearch.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nousresearch.svg" width="40" height="40" alt="Hermes"/></picture><br/><sub><b>Hermes</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
-    <td align="center" width="96"><img src="./docs/assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/antigravity-tile.svg" width="40" height="40" alt="Antigravity"/><br/><sub><b>Antigravity</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/kiro.svg" width="40" height="40" alt="Kiro"/><br/><sub><b>Kiro</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/amp-tile.svg" width="40" height="40" alt="Amp"/><br/><sub><b>Amp</b></sub></td>
+    <td align="center" width="96"><img src="../../assets/cli-icons/devin-tile.svg" width="40" height="40" alt="Devin CLI"/><br/><sub><b>Devin CLI</b></sub></td>
     <td align="center" width="96"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="40" height="40" alt="Qoder CLI"/></picture><br/><sub><b>Qoder CLI</b></sub></td>
-    <td align="center" width="96"><img src="./public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
+    <td align="center" width="96"><img src="../../../public/providers/windsurf.svg" width="40" height="40" alt="Windsurf"/><br/><sub><b>Windsurf</b></sub></td>
   </tr>
 </table>
 
@@ -686,8 +719,8 @@ deyin.ai ir Zoo Code nėra kataloge arba CLI manifeste. Sukonfigūruokite juos k
 
 <table>
   <tr>
-    <td align="center" width="96"><a href="https://deyin.ai"><img src="./public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
-    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="./docs/assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
+    <td align="center" width="96"><a href="https://deyin.ai"><img src="../../../public/deyin.svg" width="40" height="40" alt="deyin.ai"/><br/><sub><b>deyin.ai</b></sub></a></td>
+    <td align="center" width="96"><a href="https://github.com/Zoo-Code-Org/Zoo-Code"><img src="../../assets/cli-icons/zoo-code-tile.svg" width="40" height="40" alt="Zoo Code"/><br/><sub><b>Zoo Code</b></sub></a></td>
   </tr>
 </table>
 
@@ -695,13 +728,15 @@ deyin.ai ir Zoo Code nėra kataloge arba CLI manifeste. Sukonfigūruokite juos k
 
 <a id="ai-providers"></a>
 
-## 412 DI teikėjų, 50 su nemokama prieiga
+## 541 DI teikėjų, 78 su nemokama prieiga
 
 Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų nepridedamas prie kito.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ką skaičiuoja kiekvienas skaičius. 412 registruotų teikėjų. Daugiau nei 130 pažymėti kaip siūlantys nemokamą pasiūlymą. 50 su nemokama prieiga: 47 su API raktu, 2 be rakto, 1 per įrankio paskyrą ir 0 per internetinį pokalbį. 296 katalogo įrašai su nemokama prieiga, 262 skirtingi nemokami modeliai, 40 pasikartojančių arba be rakto veikiančių teikėjų ir 26 telkiniai su paskelbta kvota. ~11,7 mlrd. nemokamų žetonų per mėnesį, sudėjus kiekvieną katalogo įrašą, įskaitant pasibaigusius pasiūlymus; ~111 mln. per mėnesį, kiekvieną bendrinamą kvotą skaičiuojant tik kartą."/>
+<img src="../../diagrams/provider-numbers.svg" width="100%" alt="Ką skaičiuoja kiekvienas skaičius. 541 užregistruotas teikėjas. Daugiau nei 140 pažymėti kaip siūlantys nemokamą prieigą. 78 suteikia nemokamą prieigą: 75 naudojant API raktą, 1 be rakto, 2 per įrankio paskyrą ir 0 per žiniatinklio pokalbį. 369 katalogo įrašai su nemokama prieiga, 311 unikalių nemokamų modelių, 40 pasikartojančių arba be rakto veikiančių teikėjų ir 34 telkiniai su paskelbta kvota. ~11,8 mlrd. nemokamų žetonų per mėnesį, susumavus kiekvieną katalogo įrašą, įskaitant pasibaigusius pasiūlymus; ~135 mln. per mėnesį, kiekvieną bendrinamą kvotą skaičiuojant tik kartą."/>
 
 <sub>Pokalbių katalogas: statiniai modelių sąrašai iš 255 teikėjų, 3 335 teikėjo / modelio poros, 1 614 skirtingų neapdorotų modelių ID.</sub>
+
+<a id="every-major-lab--through-one-endpoint"></a>
 
 ### Kiekviena pagrindinė laboratorija — per vieną galinį tašką
 
@@ -734,9 +769,11 @@ Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų neprided
   </tr>
 </table>
 
-<sub>Rodomi 18 iš 412 registruotų teikėjų. Peržiūrėkite juos visus [teikėjų žinyne](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Rodomi 18 iš 541 registruotų teikėjų. Peržiūrėkite juos visus [teikėjų žinyne](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
+
+<a id="free-every-day-or-month"></a>
 
 ### Nemokamai kasdien arba kas mėnesį
 
@@ -744,22 +781,24 @@ Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų neprided
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Pasikartojantis<br/>Kilo Auto Free, Tencent Hy3<br/>12 nemokamų modelių, viešai nenurodytas žetonų limitas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Pasikartojantis<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Apie 200 užklausų per dieną</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Pasikartojantis<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Viešai nenurodytas žetonų limitas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Pasikartojantis<br/>ERNIE 4.0 8K<br/>Viešai nenurodytas žetonų limitas</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Be rakto<br/>24 modeliai, rakto nereikia<br/>Anoniminė prieiga teikiama pagal galimybes</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kasdienis<br/>9 modeliai<br/>10 tūkst. neuronų per dieną</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Pasikartojantis<br/>Kilo Auto Free, Tencent Hy3<br/>12 nemokamų modelių, viešai nenurodytas žetonų limitas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Pasikartojantis<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Apie 200 užklausų per dieną</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Pasikartojantis<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Viešai nenurodytas žetonų limitas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Pasikartojantis<br/>ERNIE 4.0 8K<br/>Viešai nenurodytas žetonų limitas</sub></td>
+    <td align="center" width="150"><img src="../../assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Be rakto<br/>24 modeliai, rakto nereikia<br/>Anoniminė prieiga teikiama pagal galimybes</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kasdienis<br/>9 modeliai<br/>10 tūkst. neuronų per dieną</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Pasikartojantis<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Apie 40 užklausų per minutę</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kasdienis<br/><code>:free</code> modeliai<br/>Vienkartinis 10 USD papildymas padidina limitą iki 1 000 užklausų per dieną</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Pasikartojantis<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Ribojamas užklausų dažnis, viešai nenurodytas žetonų limitas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kasdienis<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Kasdienis kiekvieno modelio limitas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Mėnesinis<br/>Command A šeima<br/>Apie 800 tūkst. žetonų per mėnesį</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Mėnesinis<br/>morph-v3-large, morph-v3-fast<br/>200 užklausų per mėnesį</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Pasikartojantis<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Apie 40 užklausų per minutę</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kasdienis<br/><code>:free</code> modeliai<br/>Vienkartinis 10 USD papildymas padidina limitą iki 1 000 užklausų per dieną</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Pasikartojantis<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Ribojamas užklausų dažnis, viešai nenurodytas žetonų limitas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kasdienis<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Kasdienis kiekvieno modelio limitas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Mėnesinis<br/>Command A šeima<br/>Apie 800 tūkst. žetonų per mėnesį</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Mėnesinis<br/>morph-v3-large, morph-v3-fast<br/>200 užklausų per mėnesį</sub></td>
   </tr>
 </table>
+
+<a id="trial-and-signup-credits"></a>
 
 ### Bandomieji ir registracijos kreditai
 
@@ -767,16 +806,18 @@ Kiekvienas skaičius skaičiuoja skirtingą dalyką. Nė vienas iš jų neprided
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Vienkartinis 5 USD kreditas, galiojantis 30 dienų. Reikalinga kortelė.</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Vienkartinis 5 USD kreditas, galiojantis 30 dienų. Reikalinga kortelė.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Registracijos kreditai 9 modeliams</sub></td>
     <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow pateikiami modeliai, kainuojantys 0 USD<br/>1 USD kreditas ir modeliai, kainuojantys 0 USD, patvirtinus tapatybę</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 mln. žetonų užsiregistravus, kortelės nereikia</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 USD pradinis kreditas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 USD bandomasis kreditas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 mln. žetonų užsiregistravus, kortelės nereikia</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 USD pradinis kreditas</sub></td>
+    <td align="center" width="150"><img src="../../../public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 USD bandomasis kreditas</sub></td>
   </tr>
 </table>
 
 Teikėjų limitai ir tinkamumo sąlygos keičiasi; prieš pasikliaudami kvota patikrinkite teikėją. Visas katalogas → [Teikėjų žinynas](docs/reference/PROVIDER_REFERENCE.md) · Limitai, telkiniai ir biudžeto skaičiavimas → [Nemokami planai](docs/reference/FREE_TIERS.md) · Naudojimas realiuoju laiku → <code>/dashboard/free-tiers</code>
+
+<a id="where-omniroute-runs"></a>
 
 ## Kur veikia OmniRoute
 
@@ -796,11 +837,12 @@ Teikėjų limitai ir tinkamumo sąlygos keičiasi; prieš pasikliaudami kvota pa
   <tr><th align="left">Platforma</th><th align="left">Diegimas</th><th align="left">Pastabos</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ir Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> arba <code>&gt;=24 &lt;27</code></td></tr>
   <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ir <code>linux/arm64</code>. Ankstesni atvaizdai ir <code>next</code> kanalas lieka adresu <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> arba Quadlet</td><td align="left">Paruošti vienetai pateikiami adresu <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Be sąsajos veikiantis serveris / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Tik API, valdymo skydas išjungtas. Sustiprintas Compose paketas pateikiamas adresu <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> arba Quadlet</td><td align="left">Paruošti vienetai pateikiami adresu <a href="../../../contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Be sąsajos veikiantis serveris / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Tik API, valdymo skydas išjungtas. Sustiprintas Compose paketas pateikiamas adresu <a href="../../../contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
   <tr><td align="left" nowrap><b>Darbalaukio programa (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Atsisiųsti iš leidimų puslapio</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ir Apple Silicon), Linux <code>.AppImage</code> ir <code>.deb</code> (x64 ir arm64)</td></tr>
   <tr><td align="left" nowrap><b>Sistemos dėklas iš CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ir grafinė Linux aplinka. Dėklo meniu atveria valdymo skydą ir žurnalus, įjungia arba išjungia automatinį paleidimą, sustabdo serverį</td></tr>
   <tr><td align="left" nowrap><b>macOS meniu juosta (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Bendruomenės programa. Prižiūri serverį ir automatiškai jį atnaujina. Apple Silicon, macOS 13+. <a href="#omniroutetray">Daugiau informacijos toliau</a></td></tr>
+  <tr><td align="left" nowrap><b>Linux dėklas (omniroute-tray-linux)</b></td><td align="left" nowrap><a href="https://github.com/Susanthakuri92/omniroute-tray-linux">Įdiegti iš jo saugyklos</a></td><td align="left">Bendruomenės programa. „KDE Plasma 6“ valdiklis ir Qt dėklo programa, skirta „GNOME“, „XFCE“ bei plytelinėms langų tvarkyklėms. Prižiūri serverį ir rodo kvotas bei žurnalus. Autorius ją išbandė naudodamas „KDE Plasma 6“</td></tr>
   <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Nereikia root prieigos. Reikalinga Node 22.x arba 24.x+ ir kūrimo įrankiai saviesiems moduliams. Išjunkite akumuliatoriaus optimizavimą, kad programa veiktų toliau</td></tr>
   <tr><td align="left" nowrap><b>Iš pradinio kodo</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Tobulinkite programą ir prisidėkite</td></tr>
 </table>
@@ -819,13 +861,16 @@ Teikėjų limitai ir tinkamumo sąlygos keičiasi; prieš pasikliaudami kvota pa
 
 ### Platinimo suvestinė
 
-Surinkta 2026-12-04.
+Surinkta 2026-12-23.
 
 | Rodiklis                                     |   Skaičius | Apimtis                                                                                                                     |
 | -------------------------------------------- | ---------: | --------------------------------------------------------------------------------------------------------------------------- |
-| npm atsisiuntimai per pastarąsias 30 dienų   |   312,000+ | `omniroute`, 30 dienų iki surinkimo datos                                                                                   |
-| Docker ištraukimai, abu atvaizdai            | 2,284,000+ | `diegosouzapw/omniroute` ir `cheaperinference/omniroute`, nuo 2026 m. vasario                                               |
-| Visi „GitHub“ leidimų išteklių atsisiuntimai |   668,000+ | Diegimo programos ir naujinimo manifestai, šaltinio archyvai, SBOM bei pasirenkami paketai                                  |
+| npm atsisiuntimai per pastarąsias 30 dienų   |   249,000+ | `omniroute`, 30 dienų iki surinkimo datos                                                                                   |
+| Docker ištraukimai, abu atvaizdai            | 2,688,000+ | `diegosouzapw/omniroute` ir `cheaperinference/omniroute`, nuo 2026 m. vasario                                               |
+| Visi „GitHub“ leidimų išteklių atsisiuntimai |   775,000+ | Diegimo programos ir naujinimo manifestai, šaltinio archyvai, SBOM bei pasirenkami paketai                                  |
+| „Discord“ nariai                             |      2,572 | Projekto „Discord“ serverio nariai                                                                                          |
+| „Telegram“ nariai                            |      2,410 | Projekto „Telegram“ grupės nariai                                                                                           |
+| „WhatsApp“ sekėjai                           |        379 | Projekto „WhatsApp“ kanalo sekėjai                                                                                          |
 | npm atsisiuntimai nuo pirmojo paskelbimo     | 1,450,000+ | `omniroute`, 2026 m. vasario 14 d. – lapkričio 15 d.                                                                        |
 | Docker ištraukimai, istorinis atvaizdas      |  2,167,893 | `diegosouzapw/omniroute`, 2026 m. vasaris – lapkričio 29 d.                                                                 |
 | Docker ištraukimai, organizacijos atvaizdas  |      7,906 | `cheaperinference/omniroute`, oficialus atvaizdas, 2026 m. lapkričio 16–29 d.                                               |
@@ -834,13 +879,15 @@ Surinkta 2026-12-04.
 | „OmniCopilot“, Open VSX                      |    23,800+ | Open VSX `downloadCount`, 2026 m. gruodžio 2 d. duomenimis                                                                  |
 | „OmniRouteTray“ DMG atsisiuntimai            |     1,600+ | Visi `zoispag/omniroute-tray` leidimai, 2026 m. lapkričio 16 d. duomenimis                                                  |
 
-<sub>Surinkimo programa kasdien atnaujina pirmąsias tris eilutes, o kiekviena likusi eilutė yra rankiniu būdu atlikta apklausa, kurios data nurodyta jos apimties langelyje. Atsisiuntimai, įdiegimai ir ištraukimai nereiškia unikalių naudotojų, be to, kiekviena eilutė turi savo apimtį, todėl eilučių negalima sudėti. Šaltiniai: npm atsisiuntimų API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace galerijos API, Open VSX API. Aukščiau pateikti ženkleliai atnaujinami tiesiogiai.</sub>
+<sub>Rinkiklis pirmas šešias eilutes atnaujina kasdien, o kiekviena likusi eilutė yra rankiniu būdu atlikta apklausa, kurios data nurodyta jos Scope langelyje. Atsisiuntimai, įdiegimai ir ištraukimai nėra unikalūs naudotojai, o nariai ir sekėjai skaičiuojami kiekviename kanale atskirai. Kiekviena eilutė išlaiko savo aprėptį, todėl eilutės nesumuojamos. Šaltiniai: npm atsisiuntimų API, Docker Hub API, GitHub Releases API, narių skaičius iš „Discord“, „Telegram“ ir „WhatsApp“, Visual Studio Marketplace galerijos API, Open VSX API. Aukščiau pateiktos ženklelių reikšmės atnaujinamos tiesiogiai.</sub>
 
-<sub>Instrukcijos: [Docker](docs/guides/DOCKER_GUIDE.md) · [Be sąsajos veikiantis režimas](docs/guides/HEADLESS.md) · [Darbalaukis](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Dėklo piktograma meniu juostoje](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Instrukcijos: [Docker](docs/guides/DOCKER_GUIDE.md) · [Be sąsajos veikiantis režimas](../../guides/HEADLESS.md) · [Darbalaukis](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Dėklo piktograma meniu juostoje](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
+
+<a id="omnicopilot-omniroute-inside-vs-codes-native-copilot-chat"></a>
 
 ### „OmniCopilot“: „OmniRoute“ programoje VS Code naudojant savąjį Copilot pokalbį
 
@@ -854,7 +901,7 @@ Surinkta 2026-12-04.
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ atsisiuntimų</td></tr>
 </table>
 
-<sub>Dabartinis leidimas abiejose parduotuvėse: <b>1.5.3</b> (paskelbtas 2026 m. lapkričio 29 d.). Marketplace įdiegimai ir Open VSX atsisiuntimai yra skirtingi rodikliai ir nėra sudedami. Atšaka turi įgyvendinti VS Code pokalbių teikėjo API, kad modeliai būtų rodomi.</sub>
+<sub>Dabartinis leidimas abiejose parduotuvėse: <b>1.5.5</b> (paskelbtas 2026 m. gruodžio 13 d.). Marketplace įdiegimai ir Open VSX atsisiuntimai yra skirtingi rodikliai ir nesumuojami. Kad modeliai būtų rodomi, šakutė turi įgyvendinti VS Code pokalbių teikėjo API.</sub>
 
 <table>
   <tr><th align="left">Galimybė</th><th align="left">Ką gaunate</th></tr>
@@ -877,6 +924,8 @@ Surinkta 2026-12-04.
 <br/>
 
 <a id="omniroutetray"></a>
+
+<a id="omniroutetray-omniroute-in-the-macos-menu-bar"></a>
 
 ### OmniRouteTray: OmniRoute macOS meniu juostoje
 
@@ -901,9 +950,11 @@ brew install --cask zoispag/tap/omniroute-tray
 
 <br/>
 
+<a id="private--local-first"></a>
+
 ## Privatus ir vietinis pagal numatytuosius nustatymus
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Privatumas ir vietinis veikimas pagal numatytuosius nustatymus — OmniRoute tinklų sietuvas ir valdymo plokštuma veikia jūsų kompiuteryje. Užklausos siunčiamos kiekvienai užklausai pasirinktam tiekėjui; OmniRoute neprideda jokio priglobto užklausų apdorojimo tarpinio sluoksnio, o telemetrija pagal numatytuosius nustatymus išjungta. Prisijungimo duomenys ramybės būsenoje šifruojami naudojant AES-256-GCM; valdikliai apima API raktų aprėpties ribojimą, IP filtravimą, spartos ribojimus, apsaugas nuo užklausų injekcijų, pradinės paslaugos antraščių valymą, pasirinktinį PII redagavimą, nuasmenintas klaidas ir vietinį SQLite audito žurnalą. OmniRoute licencijuojamas pagal MIT licenciją ir gali būti talpinamas savarankiškai."/>
+<img src="../../diagrams/privacy-local.svg" width="100%" alt="Privatu ir orientuota į vietinį veikimą — OmniRoute vartai ir valdymo plokštuma veikia jūsų kompiuteryje. Raginimai siunčiami kiekvienai užklausai pasirinktam aukštesnio lygio teikėjui; OmniRoute neprideda jokio priglobto raginimų apdorojimo tarpinio etapo, o telemetrija pagal numatytuosius nustatymus išjungta; numatytieji atnaujinimų ir katalogo tikrinimai yra tik skaitomi. Kredencialai ramybės būsenoje šifruojami naudojant AES-256-GCM, kai nustatytas STORAGE_ENCRYPTION_KEY (CLI, paleidimo scenarijai, Docker atvaizdas ir darbalaukio programa jį sugeneruoja pirmojo paleidimo metu); be rakto jie saugomi paprastu tekstu; valdikliai apima API raktų aprėpties nustatymą, IP filtravimą, spartos ribojimus, apsaugas nuo raginimų įterpimo, aukštesnio lygio antraščių valymą, pasirenkamą asmens duomenų redagavimą, išvalytas klaidas ir vietinį SQLite audito žurnalą. OmniRoute licencijuota pagal MIT licenciją ir gali būti priglobta savarankiškai."/>
 
 <sub>📖 [Autorizavimas](docs/architecture/AUTHZ_GUIDE.md) · [Apsaugos priemonės](docs/security/GUARDRAILS.md) · [Atitiktis](docs/security/COMPLIANCE.md)</sub>
 
@@ -912,9 +963,13 @@ brew install --cask zoispag/tap/omniroute-tray
 <a id="-full-cli--a2a--mcp"></a>
 <a id="cli-protocols"></a>
 
+<a id="full-cli-mcp-and-a2a"></a>
+
 ## Visavertis CLI, MCP ir A2A
 
-> OmniRoute pateikiamas su komandų eilutės klientu, turinčiu **91 aukščiausio lygio komandą ir komandų grupę** (754 komandas skaičiuojant subkomandas), **MCP serveriu su 110 įrankių ir 33 aprėptimis** bei **A2A agentu su 6 gebėjimais**. Skriptai, terminalai ir DI agentai gali valdyti tą patį tinklų sietuvą.
+> OmniRoute pateikiamas su komandų eilutės klientu, turinčiu **91 aukščiausio lygio komandą ir komandų grupę** (754 komandas skaičiuojant subkomandas), **MCP serveriu su 129 įrankių ir 34 aprėptimis** bei **A2A agentu su 6 gebėjimais**. Skriptai, terminalai ir DI agentai gali valdyti tą patį tinklų sietuvą.
+
+<a id="a-real-cli-not-just-start"></a>
 
 ### Tikras CLI, ne vien `start`
 
@@ -927,6 +982,8 @@ omniroute doctor          # tikrina konfigūraciją, duomenų bazę, prievadus, 
 ```
 
 Visuotinis `--output table|json|jsonl|csv` vėliavėlės parametras leidžia tas pačias komandas naudoti skriptuose ir CI aplinkoje.
+
+<a id="remote-mode-the-cli-on-your-laptop-omniroute-on-a-server"></a>
 
 ### Nuotolinis režimas: CLI jūsų nešiojamajame kompiuteryje, OmniRoute serveryje
 
@@ -951,9 +1008,11 @@ Nurodžius tik pagrindinį kompiuterį, naudojami `http://` ir 20128 prievadas; 
 
 <div align="left">
 
-<img src="./docs/diagrams/cli-terminal.svg" width="50%" alt="Animuota OmniRoute CLI terminalo demonstracija, kurioje vykdomos omniroute providers list, omniroute combo list ir omniroute health komandos su pavyzdiniais duomenimis, o fone rodomas 91 aukščiausio lygio komandos ir grupės: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ir kitos."/>
+<img src="../../diagrams/cli-terminal.svg" width="50%" alt="Animuota OmniRoute CLI terminalo demonstracija, kurioje vykdomos omniroute providers list, omniroute combo list ir omniroute health komandos su pavyzdiniais duomenimis, o fone rodomas 91 aukščiausio lygio komandos ir grupės: providers, oauth, keys, combo, nodes, models, cache, compression, cost, usage, quota, health, resilience, telemetry, logs, audit, mcp, a2a, cloud, memory, skills, eval, doctor, repl, tunnel, backup, sync, webhooks, policy, pricing, translator, simulate ir kitos."/>
 
 </div>
+
+<a id="connect-an-agent"></a>
 
 ### Prijunkite agentą
 
@@ -962,7 +1021,7 @@ Agentas arba jūsų kodas gali valdyti maršrutizavimą, tiekėjus, derinius, po
 | Sąsaja                  | Galinis taškas arba komanda | Naudokite šiam tikslui                                                                               |
 | ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
 | MCP per stdio           | `omniroute --mcp`           | Claude Desktop, Cursor ir kiti vietiniai MCP klientai                                                |
-| MCP per Streamable HTTP | `/api/mcp/stream`           | Nuotoliniai MCP klientai: 110 įrankių, 33 aprėptys, kiekvienas iškvietimas įrašomas į audito žurnalą |
+| MCP per Streamable HTTP | `/api/mcp/stream`           | Nuotoliniai MCP klientai: 129 įrankių, 34 aprėptys, kiekvienas iškvietimas įrašomas į audito žurnalą |
 | MCP per SSE             | `/api/mcp/sse`              | Klientai, kurie vis dar naudoja SSE transportą                                                       |
 | A2A aptikimas           | `/.well-known/agent.json`   | Agent Card: nurodo kitiems agentams, ką gali OmniRoute                                               |
 | A2A vykdymas            | `POST /a2a`                 | JSON-RPC 2.0 užduotys, sinchroninės arba perduodamos srautu per SSE, naudojant 6 gebėjimus           |
@@ -989,11 +1048,15 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 <br/>
 
+<a id="save-1595-tokens--automatically"></a>
+
 ## Sutaupykite 15–95 % žetonų — automatiškai
+
+<a id="how-it-works--pipeline-architecture--savings-math"></a>
 
 ### Kaip tai veikia — konvejeris, architektūra ir sutaupymo matematika
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute glaudinimo konvejeris: iliustracinė 10 000 žetonų kliento užklausa pereina per 13 komponuojamų variklių — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ir OmniGlyph — ir dokumentuotame sujungtame pavyzdyje tiekėją gali pasiekti su maždaug 1 080 žetonų. Struktūrinį turinį saugo išsaugojimo apsaugos mechanizmai ir kiekvieno žingsnio tikslumo vartai; aiškiai nuostolingi arba eksperimentiniai režimai gali transformuoti tinkamą turinį."/>
+<img src="../../diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute glaudinimo konvejeris: iliustracinė 10 000 žetonų kliento užklausa pereina per 13 komponuojamų variklių — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra ir OmniGlyph — ir dokumentuotame sujungtame pavyzdyje tiekėją gali pasiekti su maždaug 1 080 žetonų. Struktūrinį turinį saugo išsaugojimo apsaugos mechanizmai ir kiekvieno žingsnio tikslumo vartai; aiškiai nuostolingi arba eksperimentiniai režimai gali transformuoti tinkamą turinį."/>
 
 Numatytasis sujungtas derinys paleidžia `RTK → Caveman`. Kai abu veikia tą pačią įrankio / konteksto naudingąją apkrovą, sutaupymai kaupiasi:
 
@@ -1059,6 +1122,8 @@ Kodo blokai, URL ir struktūriniai duomenys yra **visada išsaugomi baitų tiksl
 
 <br/>
 
+<a id="beyond-the-engines--output-styles-the-adaptive-dial--per-request-control"></a>
+
 ### Be variklių — išvesties stiliai, adaptyvusis valdiklis ir kiekvienos užklausos valdymas
 
 Suformuokite atsakymą, pritaikykite jį prie modelio konteksto lango arba pasirinkite glaudinimo planą kiekvienai užklausai.
@@ -1105,9 +1170,9 @@ Pasirenkamas vertinimo įrankis (`npm run eval:compression`) lygina atsakymų ti
 
 # Greitoji pradžia
 
-<img src="./docs/diagrams/quick-start-steps.svg" width="100%" alt="„OmniRoute“ greitoji pradžia šešiais veiksmais. Patikrinkite naudodami node --version, ar naudojate Node.js 22.22.2 arba naujesnę 22.x versiją, taip pat 24.x, 25.x arba 26.x. Paleiskite npm install -g omniroute, tada omniroute. Atidarykite valdymo skydelį adresu http://localhost:20128, nustatykite slaptažodį ir prijunkite teikėją. Skiltyje „API Keys“ sukurkite „OmniRoute“ raktą ir jį išsaugokite, kai jis bus parodytas. Išsiųskite POST užklausą į /v1/chat/completions su modeliu auto. GET /v1/models pateikia sąrašą, ką gali pasiekti jūsų raktas. Paleiskite omniroute configure codex arba omniroute run claude --model auto, kad prijungtumėte savo programavimo įrankį.">
+<img src="../../diagrams/quick-start-steps.svg" width="100%" alt="„OmniRoute“ greitoji pradžia šešiais veiksmais. Patikrinkite naudodami node --version, ar naudojate Node.js 22.22.2 arba naujesnę 22.x versiją, taip pat 24.x, 25.x arba 26.x. Paleiskite npm install -g omniroute, tada omniroute. Atidarykite valdymo skydelį adresu http://localhost:20128, nustatykite slaptažodį ir prijunkite teikėją. Skiltyje „API Keys“ sukurkite „OmniRoute“ raktą ir jį išsaugokite, kai jis bus parodytas. Išsiųskite POST užklausą į /v1/chat/completions su modeliu auto. GET /v1/models pateikia sąrašą, ką gali pasiekti jūsų raktas. Paleiskite omniroute configure codex arba omniroute run claude --model auto, kad prijungtumėte savo programavimo įrankį.">
 
-<sub>Node.js diapazonas iš <code>engines.node</code> faile <a href="package.json">package.json</a>. Neturėdami valdymo skydelio slaptažodžio, sąrankos metu negalėsite pridėti teikėjų. Įrankio sąranka rankiniu būdu: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI integracijos</a>.</sub>
+<sub>Node.js diapazonas iš <code>engines.node</code> faile <a href="../../../package.json">package.json</a>. Neturėdami valdymo skydelio slaptažodžio, sąrankos metu negalėsite pridėti teikėjų. Įrankio sąranka rankiniu būdu: <a href="docs/guides/CLI-INTEGRATIONS.md">CLI integracijos</a>.</sub>
 
 **Pirmoji užklausa**
 
@@ -1183,6 +1248,8 @@ Naudokite juos tik su klientais, kurie negali pridėti `Authorization: Bearer ..
 <br/>
 
 <br/>
+
+<a id="more-install-methods--docker-source-pnpm-arch"></a>
 
 ## Daugiau diegimo būdų — Docker, iš kodo, pnpm, Arch
 
@@ -1276,9 +1343,9 @@ podman compose --profile base up -d --build
 ```
 
 Naudojant macOS arba Windows, Podman naudoja nuotolinį Podman Machine: praleiskite
-`podman unshare` ir vadovaukitės [topologijai pritaikytomis duomenų katalogo gairėmis](contrib/podman/README.md#data-directory-permissions-by-topology).
+`podman unshare` ir vadovaukitės [topologijai pritaikytomis duomenų katalogo gairėmis](../../../contrib/podman/README.md#data-directory-permissions-by-topology).
 
-📖 [Podman vadovas](contrib/podman/README.md) — Compose kūrimas, Podman Machine ir
+📖 [Podman vadovas](../../../contrib/podman/README.md) — Compose kūrimas, Podman Machine ir
 Linux/systemd Quadlet sąranka.
 
 **Vietinis kūrimas**
@@ -1293,7 +1360,11 @@ procesas viename prievade, todėl šiuo metu nėra atskiro tik CLI skirto paketo
 
 <br/>
 
+<a id="omniroute-in-action"></a>
+
 # OmniRoute praktikoje
+
+<a id="video-guides"></a>
 
 ## Vaizdo įrašų vadovai
 
@@ -1355,12 +1426,12 @@ Kūrėjų pavadinimai ir antraštės yra jų pačių. Kai kurie žada daugiau, n
 
 | <img width="2000" height="0" alt=""> Platforma | Vaizdo įrašai | Žinomos peržiūros |
 | ---------------------------------------------- | ------------: | ----------------: |
-| YouTube                                        |         2,221 |        15,629,909 |
-| Instagram                                      |           613 |        17,481,636 |
-| TikTok                                         |           687 |        11,554,438 |
-| **Iš viso**                                    |     **3,521** |    **44,665,983** |
+| YouTube                                        |         2,528 |        17,527,377 |
+| Instagram                                      |           675 |        18,210,203 |
+| TikTok                                         |           825 |        13,668,846 |
+| **Iš viso**                                    |     **4,028** |    **49,406,426** |
 
-2026-12-04 momentinė suvestinė: **3,521 unikalus vaizdo įrašas** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 žinomos peržiūros**, **2,129 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
+2026-12-23 momentinė suvestinė: **4,028 unikalus vaizdo įrašas** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 žinomos peržiūros**, **2,481 kanalai ir profiliai**. Dublikatai sujungiami pagal kanoninį URL, išlaikant didžiausią skaičių; vaizdo įrašai, kurių peržiūrų skaičius dar nežinomas, neįtraukiami. Surinkimo laikas skirtingose platformose gali skirtis.
 
 ### Jei sukūrėte vaizdo įrašą
 
@@ -1371,6 +1442,8 @@ Kūrėjų pavadinimai ir antraštės yra jų pačių. Kai kurie žada daugiau, n
 <br/>
 
 <div align="center">
+
+<a id="community--help"></a>
 
 # Bendruomenė ir pagalba
 
@@ -1398,19 +1471,21 @@ Kūrėjų pavadinimai ir antraštės yra jų pačių. Kai kurie žada daugiau, n
 <br/>
 <br/>
 
+<a id="tech-stack"></a>
+
 ## Technologijų stekas
 
-Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](package.json) faile, esančiame `release/v3.8.55`.
+Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](../../../package.json) faile, esančiame `release/v3.8.56`.
 
 <table>
   <tr><th align="left">Sluoksnis</th><th align="left">Technologija</th></tr>
-  <tr><td nowrap><b>Vykdymo aplinka</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x nuo 22.22.2 ir 24.x–26.x). Bun 1.4.2 yra fiksuotas tik keliems kūrimo scenarijams paleisti ir atsarginiam suderinamumo keliui; tai nėra palaikoma vykdymo aplinka</td></tr>
+  <tr><td nowrap><b>Vykdymo aplinka</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x nuo 22.22.2 ir 24.x–26.x). Bun 1.4.5 yra fiksuotas tik keliems kūrimo scenarijams paleisti ir atsarginiam suderinamumo keliui; tai nėra palaikoma vykdymo aplinka</td></tr>
   <tr><td nowrap><b>Kalba</b></td><td>TypeScript 6 programai ir srautinio perdavimo varikliui (<code>src/</code> ir <code>open-sse/</code>); <code>omniroute</code> CLI faile <code>bin/</code> yra ES modulio JavaScript</td></tr>
   <tr><td nowrap><b>Struktūra</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 su įtrauktu Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalų rašymu per better-sqlite3 ir tvarkyklių atsarginio pasirinkimo grandine — 178 moduliai faile <code>src/lib/db/</code>, 281 migracijos</td></tr>
+  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalavimu per better-sqlite3, naudojant atsarginių tvarkyklių grandinę — 178 modulių kataloge <code>src/lib/db/</code>, 281 migracija</td></tr>
   <tr><td nowrap><b>Atmintis</b></td><td>SQLite FTS5 viso teksto paieška + int8 kvantuoti vektoriniai įterpiniai su tipiniu nykimu; pasirinktinai Qdrant</td></tr>
   <tr><td nowrap><b>Schemos</b></td><td>Zod 4 — API sutartys ir MCP įrankių įvesties bei išvesties tikrinimas</td></tr>
-  <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
+  <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
   <tr><td nowrap><b>Srautinis perdavimas</b></td><td>Serverio siunčiami įvykiai (SSE) + WebSocket tiltas (<code>/v1/ws</code>)</td></tr>
   <tr><td nowrap><b>Glaudinimas</b></td><td>15 integruotų variklių, įskaitant RTK, Caveman, LLMLingua-2 (ONNX, pagal numatytuosius nustatymus TinyBERT), headroom ir OmniGlyph</td></tr>
   <tr><td nowrap><b>Autentifikavimas ir sauga</b></td><td>OAuth 2.0 (PKCE) + JWT + API raktai + MCP aprėpties autentifikavimas · pasirinktinai Entra ID, OIDC ir TOTP prisijungimas · AES-256-GCM ramybės būsenoje · DOMPurify</td></tr>
@@ -1427,11 +1502,11 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](package.json)
 
 ## Dokumentacija
 
-Kiekvienas Markdown failas kataloge [`docs/`](docs/), išskyrus vertimus, pateikiamas toliau, taip pat kitose saugyklos vietose esantys dokumentai (dalyvavimo vadovas, pakeitimų žurnalas, paketų README failai ir OpenAPI failas). Paieškos indeksas yra [`docs/README.md`](docs/README.md). Vertimai į 66 kalbas pateikiami kataloge [`docs/i18n/`](docs/i18n/README.md).
+Kiekvienas Markdown failas kataloge [`docs/`](docs/), išskyrus vertimus, pateikiamas toliau, taip pat kitose saugyklos vietose esantys dokumentai (dalyvavimo vadovas, pakeitimų žurnalas, paketų README failai ir OpenAPI failas). Paieškos indeksas yra [`docs/README.md`](../../README.md). Vertimai į 66 kalbas pateikiami kataloge [`docs/i18n/`](../README.md).
 
 | Jei jūs…                                                    | <img width="2000" height="0" alt=""> Pirmiausia perskaitykite | Tada peržiūrėkite                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
-| esate nauji „OmniRoute“                                     | [Dokumentacijos indeksą](docs/README.md)                      | [13 dokumentų](#docs-start)       |
+| esate nauji „OmniRoute“                                     | [Dokumentacijos indeksą](../../README.md)                     | [13 dokumentų](#docs-start)       |
 | diegiate arba administruojate serverį                       | [Docker vadovą](docs/guides/DOCKER_GUIDE.md)                  | [24 dokumentus](#docs-deploy)     |
 | norite valdyti užklausų maršrutizavimą                      | [„Auto-Combo“ variklį](docs/routing/AUTO-COMBO.md)            | [20 dokumentų](#docs-routing)     |
 | norite sekti išlaidas ir kvotą                              | [Išlaidų ir sąnaudų sekimą](docs/guides/COST_TRACKING.md)     | [10 dokumentų](#docs-usage)       |
@@ -1444,64 +1519,70 @@ Kiekvienas Markdown failas kataloge [`docs/`](docs/), išskyrus vertimus, pateik
 | peržiūrite saugumą                                          | [Saugumo politiką](SECURITY.md)                               | [17 dokumentų](#docs-security)    |
 | norite suprasti kodą                                        | [Architektūrą](docs/architecture/ARCHITECTURE.md)             | [10 dokumentų](#docs-internals)   |
 | norite prisidėti                                            | [Dalyvavimo vadovą](CONTRIBUTING.md)                          | [25 dokumentus](#docs-project)    |
-| ieškote informacijos apie išteklius                         | [Vėliavėlių piktogramas](docs/assets/flags/README.md)         | [1 dokumentą](#docs-records)      |
+| ieškote informacijos apie išteklius                         | [Vėliavėlių piktogramas](../../assets/flags/README.md)        | [1 dokumentą](#docs-records)      |
 
 <a id="docs-start"></a>
+
+<a id="if-you-are-new-to-omniroute"></a>
 
 ### Jei esate nauji „OmniRoute“
 
 Įdiekite, prijunkite pirmąjį teikėją ir susipažinkite su valdymo skydeliu. Tema: **Darbo pradžia**.
 
-| Dokumentas                                                                 | <img width="2000" height="0" alt=""> Į kokį klausimą atsako                                | Failas                                     |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Dokumentacijos indeksas](docs/README.md)                                  | Naršomas viso dokumentų rinkinio indeksas, sugrupuotas pagal paskirtį                      | `docs/README.md`                           |
-| [Greitosios pradžios vadovas](docs/getting-started/QUICK-START.md)         | Įdiekite, prijunkite tinkamą teikėją ir nukreipkite savo IDE į „OmniRoute“                 | `docs/getting-started/QUICK-START.md`      |
-| [Teikėjų vadovas](docs/getting-started/PROVIDERS-GUIDE.md)                 | Kas yra teikėjas ir kaip prijungti AI modelius prie „OmniRoute“                            | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Nemokamų planų vadovas](docs/getting-started/FREE-TIERS-GUIDE.md)         | Kaip veikia nemokama teikėjų prieiga ir kaip atsakingai ją derinti                         | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [„Auto-Combo“ vadovas](docs/getting-started/AUTO-COMBO-GUIDE.md)           | Įvadinis paaiškinimas, kaip leisti „OmniRoute“ pasirinkti modelį kiekvienai užklausai      | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Žiniatinklio slapukų teikėjai](docs/getting-started/WEB-COOKIE-GUIDE.md)  | Naudokite AI paslaugą per esamą naršyklės seansą vietoje API rakto                         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Savarankiško prieglobos vadovas](docs/getting-started/SELF_HOST_GUIDE.md) | Per penkias minutes įdiekite savarankiškai talpinamą sistemą naudodami Docker Compose      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Naudotojo vadovas](docs/guides/USER_GUIDE.md)                             | Teikėjai, deriniai, CLI integracija ir diegimas                                            | `docs/guides/USER_GUIDE.md`                |
-| [Sąrankos vadovas](docs/guides/SETUP_GUIDE.md)                             | Visi diegimo būdai, CLI įrankio konfigūracija, MCP/A2A sąranka ir skirtųjų laikų derinimas | `docs/guides/SETUP_GUIDE.md`               |
-| [Funkcijų galerija](docs/guides/FEATURES.md)                               | Vaizdinė kiekvienos valdymo skydelio skilties apžvalga                                     | `docs/guides/FEATURES.md`                  |
-| [Planai](docs/guides/TIERS.md)                                             | Kaip teikėjai maršrutizavimo tikslais suskirstomi į tris ekonominius planus                | `docs/guides/TIERS.md`                     |
-| [Trikčių šalinimas](docs/guides/TROUBLESHOOTING.md)                        | Dažniausios problemos ir jų sprendimai, įskaitant įspėjimus diegiant                       | `docs/guides/TROUBLESHOOTING.md`           |
-| [Pašalinimo vadovas](docs/guides/UNINSTALL.md)                             | Švarus pašalinimas naudojant bet kurį diegimo būdą                                         | `docs/guides/UNINSTALL.md`                 |
+| Dokumentas                                                                  | <img width="2000" height="0" alt=""> Į kokį klausimą atsako                                | Failas                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Dokumentacijos indeksas](../../README.md)                                  | Naršomas viso dokumentų rinkinio indeksas, sugrupuotas pagal paskirtį                      | `docs/README.md`                           |
+| [Greitosios pradžios vadovas](docs/getting-started/QUICK-START.md)          | Įdiekite, prijunkite tinkamą teikėją ir nukreipkite savo IDE į „OmniRoute“                 | `docs/getting-started/QUICK-START.md`      |
+| [Teikėjų vadovas](docs/getting-started/PROVIDERS-GUIDE.md)                  | Kas yra teikėjas ir kaip prijungti AI modelius prie „OmniRoute“                            | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Nemokamų planų vadovas](docs/getting-started/FREE-TIERS-GUIDE.md)          | Kaip veikia nemokama teikėjų prieiga ir kaip atsakingai ją derinti                         | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [„Auto-Combo“ vadovas](docs/getting-started/AUTO-COMBO-GUIDE.md)            | Įvadinis paaiškinimas, kaip leisti „OmniRoute“ pasirinkti modelį kiekvienai užklausai      | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Žiniatinklio slapukų teikėjai](docs/getting-started/WEB-COOKIE-GUIDE.md)   | Naudokite AI paslaugą per esamą naršyklės seansą vietoje API rakto                         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Savarankiško prieglobos vadovas](../../getting-started/SELF_HOST_GUIDE.md) | Per penkias minutes įdiekite savarankiškai talpinamą sistemą naudodami Docker Compose      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Naudotojo vadovas](docs/guides/USER_GUIDE.md)                              | Teikėjai, deriniai, CLI integracija ir diegimas                                            | `docs/guides/USER_GUIDE.md`                |
+| [Sąrankos vadovas](docs/guides/SETUP_GUIDE.md)                              | Visi diegimo būdai, CLI įrankio konfigūracija, MCP/A2A sąranka ir skirtųjų laikų derinimas | `docs/guides/SETUP_GUIDE.md`               |
+| [Funkcijų galerija](docs/guides/FEATURES.md)                                | Vaizdinė kiekvienos valdymo skydelio skilties apžvalga                                     | `docs/guides/FEATURES.md`                  |
+| [Planai](docs/guides/TIERS.md)                                              | Kaip teikėjai maršrutizavimo tikslais suskirstomi į tris ekonominius planus                | `docs/guides/TIERS.md`                     |
+| [Trikčių šalinimas](docs/guides/TROUBLESHOOTING.md)                         | Dažniausios problemos ir jų sprendimai, įskaitant įspėjimus diegiant                       | `docs/guides/TROUBLESHOOTING.md`           |
+| [Pašalinimo vadovas](docs/guides/UNINSTALL.md)                              | Švarus pašalinimas naudojant bet kurį diegimo būdą                                         | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
+
+<a id="if-you-are-deploying-or-operating-a-server"></a>
 
 ### Jei diegiate arba administruojate serverį
 
 Paleiskite OmniRoute nešiojamajame kompiuteryje, VPS, konteinerių platformoje arba telefone ir sukonfigūruokite jį. Tema: **Diegimas, paleidimas ir konfigūravimas**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                          | Į ką atsako                                                                                              | Failas                                    |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker vadovas](docs/guides/DOCKER_GUIDE.md)                            | Docker paleidimas, Compose profiliai, Caddy HTTPS, tuneliai ir atvaizdų žymos                            | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman vadovas](contrib/podman/README.md)                               | Podman Compose ir Quadlet systemd integracija, SELinux pastabos                                          | `contrib/podman/README.md`                |
-| [Linux VPS paketas be grafinės sąsajos](contrib/vps/README.md)           | Paskelbto serverio atvaizdo paleidimas Linux VPS be darbalaukio                                          | `contrib/vps/README.md`                   |
-| [Windows pagalbinės priemonės](contrib/windows/README.md)                | Scenarijai, paleidžiami dukart spustelėjus, skirti OmniRoute paleisti iš Windows šaltinio kodo kopijos   | `contrib/windows/README.md`               |
-| [Diegimas virtualiojoje mašinoje](docs/ops/VM_DEPLOYMENT_GUIDE.md)       | Išsamus VM + nginx + Cloudflare diegimas                                                                 | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io diegimas](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                   | Diegimas į Fly.io su nuolatine saugykla                                                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes diegimas](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)           | Kustomize perdangos, skirtos k3s ir k8s, taip pat Helm diagrama                                          | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Režimas be grafinės sąsajos](docs/guides/HEADLESS.md)                   | Tik `/v1/*` tarpinio serverio paleidimas be skydelio                                                     | `docs/guides/HEADLESS.md`                 |
-| [Electron darbalaukio vadovas](docs/guides/ELECTRON_GUIDE.md)            | Darbalaukio programa, skirta Windows, macOS ir Linux                                                     | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron programos šaltinis](electron/README.md)                        | Kaip sukuriamas ir supakuojamas darbalaukio apvalkalas                                                   | `electron/README.md`                      |
-| [Termux vadovas](docs/guides/TERMUX_GUIDE.md)                            | OmniRoute paleidimas kaip serverio be grafinės sąsajos Android sistemoje                                 | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA vadovas](docs/guides/PWA_GUIDE.md)                                  | Skydelio įdiegimas kaip progresyvioji žiniatinklio programa                                              | `docs/guides/PWA_GUIDE.md`                |
-| [Vietinis Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | OmniRoute Docker aplinkoje, kai Ollama veikia pagrindiniame kompiuteryje                                 | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                | Docker Model Runner naudojimas kaip vietinio teikėjo                                                     | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Konteineris su prisijungimu per naršyklę](docker/vnc-browser/README.md) | Izoliuota naršyklė teikėjams, kuriems reikalingas interaktyvus prisijungimas žiniatinklyje               | `docker/vnc-browser/README.md`            |
-| [Nuotolinis režimas](docs/guides/REMOTE-MODE.md)                         | Nuotolinio OmniRoute valdymas iš nešiojamojo kompiuterio CLI naudojant ribotos aprėpties prieigos raktus | `docs/guides/REMOTE-MODE.md`              |
-| [Tunelių vadovas](docs/ops/TUNNELS_GUIDE.md)                             | Vietinio serverio viešas pasiekiamumas per tunelius                                                      | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis gamybinė konfigūracija](docs/ops/REDIS_PRODUCTION_CONFIG.md)      | Pasirinktinis Redis talpykloms, afinitetui ir kelių egzempliorių sąrankoms                               | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Duomenų bazės vadovas](docs/ops/DATABASE_GUIDE.md)                      | Schema, migracijos ir duomenų bazės operacijos                                                           | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite vykdymo aplinka](docs/ops/SQLITE_RUNTIME.md)                     | Kaip paleidimo metu nustatoma SQLite tvarkyklė                                                           | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Aplinkos kintamieji](docs/reference/ENVIRONMENT.md)                     | Kiekvienas `.env` kintamasis ir jo numatytoji reikšmė                                                    | `docs/reference/ENVIRONMENT.md`           |
-| [Funkcijų vėliavėlės](docs/reference/FEATURE_FLAGS.md)                   | Vykdymo metu keičiami jungikliai ir kaip juos pakeisti                                                   | `docs/reference/FEATURE_FLAGS.md`         |
-| [Valdymo autentifikavimas](docs/guides/MANAGEMENT-AUTH.md)               | Keturios kredencialų šeimos, galinčios autorizuoti valdymo maršrutus                                     | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n vadovas](docs/guides/I18N.md)                                      | 67 kalbų palaikymas, vertimo eiga ir RTL                                                                 | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Dokumentas                                   | Į ką atsako                                                                                              | Failas                                    |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker vadovas](docs/guides/DOCKER_GUIDE.md)                                     | Docker paleidimas, Compose profiliai, Caddy HTTPS, tuneliai ir atvaizdų žymos                            | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman vadovas](../../../contrib/podman/README.md)                               | Podman Compose ir Quadlet systemd integracija, SELinux pastabos                                          | `contrib/podman/README.md`                |
+| [Linux VPS paketas be grafinės sąsajos](../../../contrib/vps/README.md)           | Paskelbto serverio atvaizdo paleidimas Linux VPS be darbalaukio                                          | `contrib/vps/README.md`                   |
+| [Windows pagalbinės priemonės](../../../contrib/windows/README.md)                | Scenarijai, paleidžiami dukart spustelėjus, skirti OmniRoute paleisti iš Windows šaltinio kodo kopijos   | `contrib/windows/README.md`               |
+| [Diegimas virtualiojoje mašinoje](docs/ops/VM_DEPLOYMENT_GUIDE.md)                | Išsamus VM + nginx + Cloudflare diegimas                                                                 | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io diegimas](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                            | Diegimas į Fly.io su nuolatine saugykla                                                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes diegimas](../../ops/KUBERNETES_DEPLOYMENT_GUIDE.md)                   | Kustomize perdangos, skirtos k3s ir k8s, taip pat Helm diagrama                                          | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Režimas be grafinės sąsajos](../../guides/HEADLESS.md)                           | Tik `/v1/*` tarpinio serverio paleidimas be skydelio                                                     | `docs/guides/HEADLESS.md`                 |
+| [Electron darbalaukio vadovas](docs/guides/ELECTRON_GUIDE.md)                     | Darbalaukio programa, skirta Windows, macOS ir Linux                                                     | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron programos šaltinis](../../../electron/README.md)                        | Kaip sukuriamas ir supakuojamas darbalaukio apvalkalas                                                   | `electron/README.md`                      |
+| [Termux vadovas](docs/guides/TERMUX_GUIDE.md)                                     | OmniRoute paleidimas kaip serverio be grafinės sąsajos Android sistemoje                                 | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA vadovas](docs/guides/PWA_GUIDE.md)                                           | Skydelio įdiegimas kaip progresyvioji žiniatinklio programa                                              | `docs/guides/PWA_GUIDE.md`                |
+| [Vietinis Ollama + Docker](../../guides/LOCAL_OLLAMA_DOCKER.md)                   | OmniRoute Docker aplinkoje, kai Ollama veikia pagrindiniame kompiuteryje                                 | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](../../guides/DOCKER_MODEL_RUNNER.md)                        | Docker Model Runner naudojimas kaip vietinio teikėjo                                                     | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Konteineris su prisijungimu per naršyklę](../../../docker/vnc-browser/README.md) | Izoliuota naršyklė teikėjams, kuriems reikalingas interaktyvus prisijungimas žiniatinklyje               | `docker/vnc-browser/README.md`            |
+| [Nuotolinis režimas](docs/guides/REMOTE-MODE.md)                                  | Nuotolinio OmniRoute valdymas iš nešiojamojo kompiuterio CLI naudojant ribotos aprėpties prieigos raktus | `docs/guides/REMOTE-MODE.md`              |
+| [Tunelių vadovas](docs/ops/TUNNELS_GUIDE.md)                                      | Vietinio serverio viešas pasiekiamumas per tunelius                                                      | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis gamybinė konfigūracija](docs/ops/REDIS_PRODUCTION_CONFIG.md)               | Pasirinktinis Redis talpykloms, afinitetui ir kelių egzempliorių sąrankoms                               | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Duomenų bazės vadovas](docs/ops/DATABASE_GUIDE.md)                               | Schema, migracijos ir duomenų bazės operacijos                                                           | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite vykdymo aplinka](docs/ops/SQLITE_RUNTIME.md)                              | Kaip paleidimo metu nustatoma SQLite tvarkyklė                                                           | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Aplinkos kintamieji](docs/reference/ENVIRONMENT.md)                              | Kiekvienas `.env` kintamasis ir jo numatytoji reikšmė                                                    | `docs/reference/ENVIRONMENT.md`           |
+| [Funkcijų vėliavėlės](docs/reference/FEATURE_FLAGS.md)                            | Vykdymo metu keičiami jungikliai ir kaip juos pakeisti                                                   | `docs/reference/FEATURE_FLAGS.md`         |
+| [Valdymo autentifikavimas](docs/guides/MANAGEMENT-AUTH.md)                        | Keturios kredencialų šeimos, galinčios autorizuoti valdymo maršrutus                                     | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n vadovas](../../guides/I18N.md)                                              | 67 kalbų palaikymas, vertimo eiga ir RTL                                                                 | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
+
+<a id="if-you-want-to-control-how-requests-are-routed"></a>
 
 ### Jei norite valdyti, kaip nukreipiamos užklausos
 
@@ -1513,14 +1594,14 @@ Deriniai, strategijos, atsarginiai variantai ir trys atsparumo mechanizmai. Tema
 | [Maršrutizavimas pirmiausia pagal prenumeratą](docs/routing/SUBSCRIPTION_LADDER.md)             | Pirmenybė plane įtrauktiems ryšiams, o ne mokamiems                                                   | `docs/routing/SUBSCRIPTION_LADDER.md`           |
 | [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                            | Atmetamas bet koks tikslas, kurio nemokamumo negalima patikimai patikrinti                            | `docs/routing/STRICT_ZERO_COST.md`              |
 | [Kvotos bendrinimo modulis](docs/routing/QUOTA_SHARE.md)                                        | Bendrinamos paskyros laiko kvotos paskirstymas raktams                                                | `docs/routing/QUOTA_SHARE.md`                   |
-| [API rakto ryšio pasirinkimas](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)                   | Kiekvieno projekto maršrutizavimas į jo pagrindinę paskyrą su atsarginiu variantu                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [API rakto ryšio pasirinkimas](../../routing/API_KEY_CONNECTION_PREFERENCE.md)                  | Kiekvieno projekto maršrutizavimas į jo pagrindinę paskyrą su atsarginiu variantu                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
 | [Modelių pateikimo leidžiamų / draudžiamų modelių sąrašas](docs/routing/MODEL_EXPOSURE_LIST.md) | Atrinkimas, kuriuos modelius reklamuoja `/v1/models`                                                  | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Modelių intelektas](docs/routing/MODEL_INTELLIGENCE.md)                                        | Bendruomenės teikiamas ELO kokybės signalas, naudojamas maršrutizavimui                               | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Modelių intelektas](../../routing/MODEL_INTELLIGENCE.md)                                       | Bendruomenės teikiamas ELO kokybės signalas, naudojamas maršrutizavimui                               | `docs/routing/MODEL_INTELLIGENCE.md`            |
 | [Samprotavimo maršrutizavimas](docs/routing/REASONING_ROUTING.md)                               | Taisyklės, pagal kurias maršrutizuojama atsižvelgiant į samprotavimo poreikius                        | `docs/routing/REASONING_ROUTING.md`             |
 | [Samprotavimo atkūrimas](docs/routing/REASONING_REPLAY.md)                                      | Samprotavimo turinio pakartotinis siuntimas teikėjams, kuriems jo reikia atliekant tolesnius veiksmus | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministinis maršrutizavimas](docs/routing/DETERMINISTIC_ROUTING.md)                        | Deterministinės strategijos savarankiškai talpinamam įėjimo taškui                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Savarankiškai talpinamas OpenAI įėjimo taškas](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)       | `/v1/chat/completions` maršrutizavimas į jūsų nuosavus su OpenAI suderinamus serverius                | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Galiojantys tušti veiksmai](docs/routing/EMPTY_TURNS.md)                                       | Kaip išsaugomi asistento veiksmai be matomo teksto                                                    | `docs/routing/EMPTY_TURNS.md`                   |
+| [Deterministinis maršrutizavimas](../../routing/DETERMINISTIC_ROUTING.md)                       | Deterministinės strategijos savarankiškai talpinamam įėjimo taškui                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Savarankiškai talpinamas OpenAI įėjimo taškas](../../routing/SELF_HOSTED_OPENAI_ENTRY.md)      | `/v1/chat/completions` maršrutizavimas į jūsų nuosavus su OpenAI suderinamus serverius                | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Galiojantys tušti veiksmai](../../routing/EMPTY_TURNS.md)                                      | Kaip išsaugomi asistento veiksmai be matomo teksto                                                    | `docs/routing/EMPTY_TURNS.md`                   |
 | [Chaoso režimas](docs/guides/CHAOS-MODE.md)                                                     | Vienos užduoties siuntimas keliems teikėjams vienu metu                                               | `docs/guides/CHAOS-MODE.md`                     |
 | [Samprotavimo biudžetas](docs/guides/THINKING_BUDGET.md)                                        | Kliento mąstymo ir samprotavimo parametrų perrašymas siunčiant juos teikėjams                         | `docs/guides/THINKING_BUDGET.md`                |
 | [Atsparumo vadovas](docs/architecture/RESILIENCE_GUIDE.md)                                      | Grandinės pertraukiklis, ryšio atvėsimo laikotarpis ir modelio blokavimas                             | `docs/architecture/RESILIENCE_GUIDE.md`         |
@@ -1532,6 +1613,8 @@ Deriniai, strategijos, atsarginiai variantai ir trys atsparumo mechanizmai. Tema
 
 <a id="docs-usage"></a>
 
+<a id="if-you-want-to-track-spend-and-quota"></a>
+
 ### Jei norite stebėti išlaidas ir kvotą
 
 Išlaidų įvertinimas, kvotos stebėjimas, komandos biudžetai ir nemokamos pakopos duomenys. Tema: **Naudojimas, kvota ir išlaidos**.
@@ -1540,58 +1623,62 @@ Išlaidų įvertinimas, kvotos stebėjimas, komandos biudžetai ir nemokamos pak
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [Išlaidų ir sąnaudų sekimas](docs/guides/COST_TRACKING.md)                   | Kaip apskaičiuojamos, registruojamos ir pateikiamos užklausų sąnaudos                 | `docs/guides/COST_TRACKING.md`             |
 | [Naudojimas, kvota ir sąnaudos](docs/guides/USAGE_QUOTA_GUIDE.md)            | Naudojimo analizė, kvotų kortelės ir kiekvieno rakto limitai                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Komandos sąnaudų centrai](docs/guides/TEAM_COST_CENTERS.md)                 | Kaip sugrupuoti raktus pagal vieną atsiskaitymo savininką su bendrais biudžetais      | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Raktų šablonai](docs/guides/KEY-TEMPLATES.md)                               | Pakartotinai naudojamos, paslapčių neturinčios API rakto nustatymų momentinės kopijos | `docs/guides/KEY-TEMPLATES.md`             |
-| [Talpyklinių įvesčių ataskaitos](docs/ops/CACHED_INPUT_REPORTING.md)         | Kaip talpyklos nuskaitymo žetonai rodomi analizėje                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Komandos sąnaudų centrai](../../guides/TEAM_COST_CENTERS.md)                | Kaip sugrupuoti raktus pagal vieną atsiskaitymo savininką su bendrais biudžetais      | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Raktų šablonai](../../guides/KEY-TEMPLATES.md)                              | Pakartotinai naudojamos, paslapčių neturinčios API rakto nustatymų momentinės kopijos | `docs/guides/KEY-TEMPLATES.md`             |
+| [Talpyklinių įvesčių ataskaitos](../../ops/CACHED_INPUT_REPORTING.md)        | Kaip talpyklos nuskaitymo žetonai rodomi analizėje                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Kvotų telemetrija](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                       | Teikėjo kvotų telemetrija ir apskaita                                                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Nemokami lygiai ir nemokamų žetonų biudžetas](docs/reference/FREE_TIERS.md) | 26 telkiniai su paskelbta kvota ir 296 katalogo eilutės su nemokama prieiga           | `docs/reference/FREE_TIERS.md`             |
+| [Nemokami lygiai ir nemokamų žetonų biudžetas](docs/reference/FREE_TIERS.md) | 34 telkiniai su paskelbta kvota ir 369 katalogo eilutės su nemokama prieiga           | `docs/reference/FREE_TIERS.md`             |
 | [Nemokamų teikėjų reitingai](docs/guides/FREE_PROVIDER_RANKINGS.md)          | „Arena ELO“ reitingai ir nemokamų teikėjų patikimumas naudojant realų srautą          | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Stebėjimas ir stebimumas](docs/ops/MONITORING_GUIDE.md)                     | Būklės galiniai taškai, metrikos ir žurnalai                                          | `docs/ops/MONITORING_GUIDE.md`             |
 | [Stebėjimo ir sąnaudų naršymas](docs/architecture/MONITORING_SECTIONS.md)    | Stebėjimo ir sąnaudų puslapių struktūra                                               | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
+<a id="if-you-are-connecting-a-specific-provider"></a>
+
 ### Jei jungiatės prie konkretaus teikėjo
 
 Teikėjų katalogas ir vadovai, skirti teikėjams, kuriems reikalinga speciali sąranka. Tema: **Teikėjai**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                                    | Į ką atsako                                                                         | Failas                                             |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                         | Sugeneruotas kiekvieno užregistruoto teikėjo katalogas                              | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Pašalinti teikėjai](docs/reference/REMOVED_PROVIDERS.md)                          | Teikėjai, pašalinti jų operatoriaus prašymu                                         | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)             | JSON saugus teikėjo galimybių manifestas                                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                               | Claude modelių teikimas per Claude Code paskyrą                                     | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code sąrankos prieigos raktas](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)  | Prisijungimas naudojant `claude setup-token` prieigos raktą                         | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                         | OpenAI formato užklausos per autentifikuotą claude.ai seansą                        | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                               | Codex Responses užklausų perdavimas per ChatGPT Web                                 | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web nuolatinis CDP profilis](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | Pakartotinis nuolatinio Chrome DevTools profilio naudojimas                         | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server teikėjas](docs/guides/CODEX-APP-SERVER-PROVIDER.md)              | Du būdai naudoti OpenAI Codex per OmniRoute                                         | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                 | Eksperimentinis Copilot teikėjas ir jo politikos apribojimai                        | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                            | OpenAI formato užklausos per Microsoft 365 Copilot                                  | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API raktas ir CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)               | Cursor naudojimas per OmniRoute be IDE seanso                                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor Docker aplinkoje](docs/providers/CURSOR-DOCKER.md)                         | Cursor teikėjo sąranka, kai OmniRoute veikia konteineryje                           | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor vaizdų generavimas](docs/providers/CURSOR_IMAGE.md)                        | Cursor plano vaizdai naudojant `/v1/images/generations`                             | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed Docker aplinkoje](docs/providers/ZED-DOCKER.md)                               | Zed paskyros importavimas, kai OmniRoute veikia konteineryje                        | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity įtraukimas](docs/guides/ANTIGRAVITY-ONBOARDING.md)                    | Google One AI (Antigravity) paskyrų prijungimas                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro sąranka](docs/guides/KIRO_SETUP.md)                                          | Kiro (AWS priglobto programavimo asistento) paskyrų pridėjimas                      | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                       | AgentRouter su Anthropic suderinamos perdavimo sistemos sąranka                     | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba ir Qwen šeimos](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)         | Kaip atskirtos Alibaba ir Qwen teikėjų šeimos                                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                 | Maršrutizavimas per ChatPlayground Azure, LMSYS ir Perplexity galinius taškus       | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                       | Išoriškai priglobtas su OpenAI suderinamas šliuzas                                  | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                     | Pokalbių maršrutizavimas per valdomą MiniMax prenumeratos šliuzą                    | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate ir Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                    | Pokalbių teikėjai, pridėti iš Free-LLM katalogo                                     | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth medija](docs/providers/grok-cli-media.md)                        | Vaizdai, vaizdo įrašai ir kalba per Grok Build ryšį                                 | `docs/providers/grok-cli-media.md`                 |
-| [Grok vaizdų generavimas](docs/guides/GROK_IMAGES.md)                              | Grok vaizdai naudojant `/v1/images/generations`                                     | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode vaizdo įvestis](docs/ops/ZCODE_IMAGES.md)                                   | Gimtųjų vaizdų blokai ZCode vykdyklei                                               | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | Paleiskite tikrąją Claude Code vykdymo aplinką per OmniRoute Anthropic galinį tašką | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal savosios API](docs/integrations/FAL_NATIVE.md)                                | Pasirinktinai naudojamos fal daugiarūšio modelio API                                | `docs/integrations/FAL_NATIVE.md`                  |
-| [Pasirinktiniai JSON API mazgai](docs/guides/CUSTOM_JSON_API.md)                   | Prijunkite JSON galinius taškus, kurie nenaudoja OpenAI formato                     | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Teikėjų importavimas iš CSV arba JSON](docs/providers/CSV-IMPORT.md)              | Sukurkite daug API rakto jungčių iš vieno failo                                     | `docs/providers/CSV-IMPORT.md`                     |
-| [Naršyklės seanso sinchronizavimo plėtinys](docs/guides/SESSION-SYNC-EXTENSION.md) | Sinchronizuokite žiniatinklio teikėjų seansus                                       | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Seanso sinchronizavimo plėtinio šaltinis](contrib/session-sync/README.md)         | Chrome plėtinys ir ciklinio ryšio tiltas, sinchronizuojantis seansų slapukus        | `contrib/session-sync/README.md`                   |
-| [Pasirinktinio modelio tikrinimas](docs/guides/MODEL-VALIDATION.md)                | `omniroute models test-add` prieš pridedant modelį                                  | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Dokumentas                                     | Į ką atsako                                                                         | Failas                                             |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                          | Sugeneruotas kiekvieno užregistruoto teikėjo katalogas                              | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Pašalinti teikėjai](docs/reference/REMOVED_PROVIDERS.md)                           | Teikėjai, pašalinti jų operatoriaus prašymu                                         | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)              | JSON saugus teikėjo galimybių manifestas                                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](../../providers/CLAUDE_CODE.md)                               | Claude modelių teikimas per Claude Code paskyrą                                     | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code sąrankos prieigos raktas](../../providers/CLAUDE_CODE_SETUP_TOKEN.md)  | Prisijungimas naudojant `claude setup-token` prieigos raktą                         | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | OpenAI formato užklausos per autentifikuotą claude.ai seansą                        | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                | Codex Responses užklausų perdavimas per ChatGPT Web                                 | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web nuolatinis CDP profilis](../../guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | Pakartotinis nuolatinio Chrome DevTools profilio naudojimas                         | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server teikėjas](docs/guides/CODEX-APP-SERVER-PROVIDER.md)               | Du būdai naudoti OpenAI Codex per OmniRoute                                         | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](../../providers/GITHUB-COPILOT.md)                                 | Eksperimentinis Copilot teikėjas ir jo politikos apribojimai                        | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | OpenAI formato užklausos per Microsoft 365 Copilot                                  | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API raktas ir CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                | Cursor naudojimas per OmniRoute be IDE seanso                                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor Docker aplinkoje](docs/providers/CURSOR-DOCKER.md)                          | Cursor teikėjo sąranka, kai OmniRoute veikia konteineryje                           | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor vaizdų generavimas](docs/providers/CURSOR_IMAGE.md)                         | Cursor plano vaizdai naudojant `/v1/images/generations`                             | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed Docker aplinkoje](docs/providers/ZED-DOCKER.md)                                | Zed paskyros importavimas, kai OmniRoute veikia konteineryje                        | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity įtraukimas](docs/guides/ANTIGRAVITY-ONBOARDING.md)                     | Google One AI (Antigravity) paskyrų prijungimas                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro sąranka](docs/guides/KIRO_SETUP.md)                                           | Kiro (AWS priglobto programavimo asistento) paskyrų pridėjimas                      | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | AgentRouter su Anthropic suderinamos perdavimo sistemos sąranka                     | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba ir Qwen šeimos](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)          | Kaip atskirtos Alibaba ir Qwen teikėjų šeimos                                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](../../providers/CHATPLAYGROUND.md)                                 | Maršrutizavimas per ChatPlayground Azure, LMSYS ir Perplexity galinius taškus       | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](../../providers/DEMON_ROUTE.md)                                       | Išoriškai priglobtas su OpenAI suderinamas šliuzas                                  | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](../../providers/MINIMAX_CODE.md)                                     | Pokalbių maršrutizavimas per valdomą MiniMax prenumeratos šliuzą                    | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate ir Cerebrium](../../providers/REPLICATE-CEREBRIUM.md)                    | Pokalbių teikėjai, pridėti iš Free-LLM katalogo                                     | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Build OAuth medija](../../providers/grok-cli-media.md)                        | Vaizdai, vaizdo įrašai ir kalba per Grok Build ryšį                                 | `docs/providers/grok-cli-media.md`                 |
+| [Grok vaizdų generavimas](../../guides/GROK_IMAGES.md)                              | Grok vaizdai naudojant `/v1/images/generations`                                     | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode vaizdo įvestis](../../ops/ZCODE_IMAGES.md)                                   | Gimtųjų vaizdų blokai ZCode vykdyklei                                               | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | Paleiskite tikrąją Claude Code vykdymo aplinką per OmniRoute Anthropic galinį tašką | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal savosios API](../../integrations/FAL_NATIVE.md)                                | Pasirinktinai naudojamos fal daugiarūšio modelio API                                | `docs/integrations/FAL_NATIVE.md`                  |
+| [Pasirinktiniai JSON API mazgai](docs/guides/CUSTOM_JSON_API.md)                    | Prijunkite JSON galinius taškus, kurie nenaudoja OpenAI formato                     | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Teikėjų importavimas iš CSV arba JSON](docs/providers/CSV-IMPORT.md)               | Sukurkite daug API rakto jungčių iš vieno failo                                     | `docs/providers/CSV-IMPORT.md`                     |
+| [Naršyklės seanso sinchronizavimo plėtinys](../../guides/SESSION-SYNC-EXTENSION.md) | Sinchronizuokite žiniatinklio teikėjų seansus                                       | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Seanso sinchronizavimo plėtinio šaltinis](../../../contrib/session-sync/README.md) | Chrome plėtinys ir ciklinio ryšio tiltas, sinchronizuojantis seansų slapukus        | `contrib/session-sync/README.md`                   |
+| [Pasirinktinio modelio tikrinimas](../../guides/MODEL-VALIDATION.md)                | `omniroute models test-add` prieš pridedant modelį                                  | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
+
+<a id="if-you-want-to-save-tokens-or-add-context"></a>
 
 ### Jei norite sutaupyti žetonų arba pridėti konteksto
 
@@ -1613,123 +1700,135 @@ Užklausų glaudinimo varikliai, konteksto šaltiniai ir nuolatinė atmintis. Te
 
 <a id="docs-cli"></a>
 
+<a id="if-you-use-a-coding-tool-or-the-omniroute-cli"></a>
+
 ### Jei naudojate programavimo įrankį arba omniroute CLI
 
 Konfigūruokite programavimo CLI ir redaktorius bei naudokite komandą `omniroute`. Tema: **CLI įrankiai ir programavimo agentai**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                          | Į ką atsako                                                         | Failas                                        |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI integracijos](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` ir `run` kiekvienam palaikomam įrankiui      | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI įrankių žinynas](docs/reference/CLI-TOOLS.md)                       | Atskirų įrankių sąrankos pastabos kodavimo CLI ir redaktoriams      | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code konfigūracija](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Kaip nurodyti Claude Code vietinį arba nuotolinį OmniRoute          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI konfigūracija](docs/guides/CODEX-CLI-CONFIGURATION.md)        | Kaip naudoti Codex CLI su OmniRoute kaip jo vidine sistema          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integracija](docs/frameworks/OPENCODE.md)                      | Kaip OpenCode nuskaito OmniRoute katalogą                           | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 papildinys](docs/guides/OPENCODE-V2-PLUGIN.md)              | Kaip įdiegti ir sukonfigūruoti `@omniroute/opencode-plugin-v2`      | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 paketas](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 papildinio paketo README                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin paketas](@omniroute/opencode-plugin/README.md)          | OpenCode v1 papildinio paketo README                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider paketas](@omniroute/opencode-provider/README.md)      | Pasenęs OpenCode konfigūracijos generatorius                        | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode sesijos tapatybė](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Kaip OpenCode pokalbių ID išsaugomi tarp apsikeitimų                | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | OmniRoute modeliai VS Code savitajame Copilot Chat parinkiklyje     | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI pagalbinė priemonė](docs/guides/CLI-COMPANION.md)                   | Tik kopijavimui skirta CLI prietaisų skydelio pagalbinė priemonė    | `docs/guides/CLI-COMPANION.md`                |
-| [CLI modelių katalogas](docs/guides/CLI-MANUAL-MODELS.md)                | Katalogo skaitymas ir rankinių modelių metaduomenų tvarkymas iš CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI paleidimo sutartys](docs/guides/CLI-LAUNCH-CONTRACTS.md)            | Bendras CLI ID, paleidimo ir konfigūracijos manifestas              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI dūmų testai](docs/guides/CLI-SMOKE-TESTS.md)                        | Izoliuota įdiegtiems kodavimo CLI skirta testavimo aplinka          | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI konfigūracijos peržiūros](docs/security/CLI-CONFIGURATION.md)       | Kaip autorizuojamos konfigūracijos peržiūros ir įrašymai            | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI įrenginio ID prieigos raktas](docs/security/CLI_TOKEN.md)           | Kaip CLI komandos autentifikuojamos vietinėje valdymo API           | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Dokumentas                                | Į ką atsako                                                         | Failas                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI integracijos](docs/guides/CLI-INTEGRATIONS.md)                            | `setup-*`, `configure` ir `run` kiekvienam palaikomam įrankiui      | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI įrankių žinynas](docs/reference/CLI-TOOLS.md)                             | Atskirų įrankių sąrankos pastabos kodavimo CLI ir redaktoriams      | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Code konfigūracija](docs/guides/CLAUDE-CODE-CONFIGURATION.md)          | Kaip nurodyti Claude Code vietinį arba nuotolinį OmniRoute          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI konfigūracija](docs/guides/CODEX-CLI-CONFIGURATION.md)              | Kaip naudoti Codex CLI su OmniRoute kaip jo vidine sistema          | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integracija](docs/frameworks/OPENCODE.md)                            | Kaip OpenCode nuskaito OmniRoute katalogą                           | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 papildinys](docs/guides/OPENCODE-V2-PLUGIN.md)                    | Kaip įdiegti ir sukonfigūruoti `@omniroute/opencode-plugin-v2`      | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 paketas](../../../@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 papildinio paketo README                                | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin paketas](../../../@omniroute/opencode-plugin/README.md)       | OpenCode v1 papildinio paketo README                                | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider paketas](../../../@omniroute/opencode-provider/README.md)   | Pasenęs OpenCode konfigūracijos generatorius                        | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode sesijos tapatybė](../../reference/OPENCODE-SESSION-IDENTITY.md)      | Kaip OpenCode pokalbių ID išsaugomi tarp apsikeitimų                | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)            | OmniRoute modeliai VS Code savitajame Copilot Chat parinkiklyje     | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI pagalbinė priemonė](../../guides/CLI-COMPANION.md)                        | Tik kopijavimui skirta CLI prietaisų skydelio pagalbinė priemonė    | `docs/guides/CLI-COMPANION.md`                |
+| [CLI modelių katalogas](../../guides/CLI-MANUAL-MODELS.md)                     | Katalogo skaitymas ir rankinių modelių metaduomenų tvarkymas iš CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI paleidimo sutartys](docs/guides/CLI-LAUNCH-CONTRACTS.md)                  | Bendras CLI ID, paleidimo ir konfigūracijos manifestas              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI dūmų testai](../../guides/CLI-SMOKE-TESTS.md)                             | Izoliuota įdiegtiems kodavimo CLI skirta testavimo aplinka          | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI konfigūracijos peržiūros](../../security/CLI-CONFIGURATION.md)            | Kaip autorizuojamos konfigūracijos peržiūros ir įrašymai            | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI įrenginio ID prieigos raktas](docs/security/CLI_TOKEN.md)                 | Kaip CLI komandos autentifikuojamos vietinėje valdymo API           | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
+
+<a id="if-you-are-building-against-the-api"></a>
 
 ### Jei kuriate naudodami API
 
 HTTP API, OpenAPI, MCP, A2A, ACP ir debesijos agentai. Tema: **API ir agentų protokolai**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                         | Į ką atsako                                                             | Failas                                     |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| [API informacinis žinynas](docs/reference/API_REFERENCE.md)             | Viešoji `/v1` sąsaja ir dažniausiai naudojami valdymo galiniai taškai   | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI specifikacija](docs/openapi.yaml)                              | Mašininiu būdu nuskaitoma OpenAPI 3.1 specifikacija                     | `docs/openapi.yaml`                        |
-| [OpenAI suderinamumas](docs/reference/OPENAI_COMPATIBILITY.md)          | OpenAI struktūros kliento API adresu `/v1`                              | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Įterpinių naudojimo vadovas](docs/reference/EMBEDDINGS.md)             | Operatoriaus pastabos apie `POST /v1/embeddings`                        | `docs/reference/EMBEDDINGS.md`             |
-| [Greitosios pradžios kodo pavyzdžiai](examples/quickstart/README.md)    | Paruošti kopijuoti ir įklijuoti Python, Node.js, PHP ir cURL scenarijai | `examples/quickstart/README.md`            |
-| [Relay posistemės strategija](docs/reference/RELAY_BACKEND_STRATEGY.md) | Trys relay režimai adresu `/api/v1/relay/chat/completions`              | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay trikčių šalinimas](docs/reference/RELAY_TROUBLESHOOTING.md)      | Vercel, Deno ir Cloudflare relay problemos                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP serverio vadovas](docs/frameworks/MCP-SERVER.md)                   | Diegimas, perdavimo būdai ir 110 įrankių informacinis žinynas           | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP serverio README](open-sse/mcp-server/README.md)                    | 110 MCP įrankių, IDE konfigūracijos, Python/TS/Go klientai              | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                   | Dokumentų konvertavimo į Markdown MCP serverio integracija              | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integracijų rodyklė](docs/integrations/README.md)                      | Išorinės paslaugos ir įrankiai, integruojami su OmniRoute               | `docs/integrations/README.md`              |
-| [A2A serverio vadovas](docs/frameworks/A2A-SERVER.md)                   | Agento kortelė, užduotys, gebėjimai ir srautinis perdavimas             | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A serverio README](src/lib/a2a/README.md)                            | JSON-RPC 2.0 protokolas, gebėjimai ir užduočių valdymas                 | `src/lib/a2a/README.md`                    |
-| [Agentų protokolų vadovas](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)    | Kada naudoti A2A, ACP arba debesijos agentus                            | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                           | Agent Client Protocol registras ir CLI paleidimo priemonės              | `docs/frameworks/ACP.md`                   |
-| [Debesijos agentai](docs/frameworks/CLOUD_AGENT.md)                     | Codex Cloud, Cursor, Devin ir Jules orkestravimas                       | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                           | IDE agentų HTTPS srauto nukreipimas per OmniRoute                       | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Dokumentas                               | Į ką atsako                                                             | Failas                                     |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| [API informacinis žinynas](docs/reference/API_REFERENCE.md)                   | Viešoji `/v1` sąsaja ir dažniausiai naudojami valdymo galiniai taškai   | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI specifikacija](../../openapi.yaml)                                   | Mašininiu būdu nuskaitoma OpenAPI 3.1 specifikacija                     | `docs/openapi.yaml`                        |
+| [OpenAI suderinamumas](../../reference/OPENAI_COMPATIBILITY.md)               | OpenAI struktūros kliento API adresu `/v1`                              | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Įterpinių naudojimo vadovas](docs/reference/EMBEDDINGS.md)                   | Operatoriaus pastabos apie `POST /v1/embeddings`                        | `docs/reference/EMBEDDINGS.md`             |
+| [Greitosios pradžios kodo pavyzdžiai](../../../examples/quickstart/README.md) | Paruošti kopijuoti ir įklijuoti Python, Node.js, PHP ir cURL scenarijai | `examples/quickstart/README.md`            |
+| [Relay posistemės strategija](docs/reference/RELAY_BACKEND_STRATEGY.md)       | Trys relay režimai adresu `/api/v1/relay/chat/completions`              | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relay trikčių šalinimas](docs/reference/RELAY_TROUBLESHOOTING.md)            | Vercel, Deno ir Cloudflare relay problemos                              | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP serverio vadovas](docs/frameworks/MCP-SERVER.md)                         | Diegimas, perdavimo būdai ir 129 įrankių informacinis žinynas           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP serverio README](../../../open-sse/mcp-server/README.md)                 | MCP įrankiai, IDE konfigūracijos, Python/TS/Go klientai                 | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](../../integrations/MARKITDOWN_MCP.md)                        | Dokumentų konvertavimo į Markdown MCP serverio integracija              | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integracijų rodyklė](../../integrations/README.md)                           | Išorinės paslaugos ir įrankiai, integruojami su OmniRoute               | `docs/integrations/README.md`              |
+| [A2A serverio vadovas](docs/frameworks/A2A-SERVER.md)                         | Agento kortelė, užduotys, gebėjimai ir srautinis perdavimas             | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A serverio README](../../../src/lib/a2a/README.md)                         | JSON-RPC 2.0 protokolas, gebėjimai ir užduočių valdymas                 | `src/lib/a2a/README.md`                    |
+| [Agentų protokolų vadovas](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)          | Kada naudoti A2A, ACP arba debesijos agentus                            | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                 | Agent Client Protocol registras ir CLI paleidimo priemonės              | `docs/frameworks/ACP.md`                   |
+| [Debesijos agentai](docs/frameworks/CLOUD_AGENT.md)                           | Codex Cloud, Cursor, Devin ir Jules orkestravimas                       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | IDE agentų HTTPS srauto nukreipimas per OmniRoute                       | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
+
+<a id="if-you-want-to-extend-omniroute-or-watch-its-traffic"></a>
 
 ### Jei norite išplėsti OmniRoute arba stebėti jo srautą
 
 Įskiepiai, gebėjimai, įterptosios paslaugos, saityno kabliai, eksportai ir studijos. Tema: **Plėskite ir stebėkite**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                      | Į ką atsako                                                           | Failas                                   |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------- |
-| [Papildinių prekyvietė](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Savarankiški serverio papildiniai ir kaip juos įdiegti                | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI papildinių sistema](docs/frameworks/PLUGINS.md)                 | Kaip išplėsti `omniroute` CLI naudojant `omniroute-cmd-*` papildinius | `docs/frameworks/PLUGINS.md`             |
-| [Papildinių SDK](docs/frameworks/PLUGIN_SDK.md)                      | Papildinių API informacija                                            | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse papildinio pavyzdys](examples/plugins/langfuse/README.md)  | Generuoti Langfuse sekimo duomenis kiekvienam nukreiptam užbaigimui   | `examples/plugins/langfuse/README.md`    |
-| [Įgūdžių sistema](docs/frameworks/SKILLS.md)                         | Pakartotinai naudojamos modelių ir operatorių galimybės               | `docs/frameworks/SKILLS.md`              |
-| [Agentų įgūdžių katalogas](docs/frameworks/AGENT-SKILLS.md)          | SKILL.md failai, mokantys agentus naudoti OmniRoute                   | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Įterptosios paslaugos](docs/frameworks/EMBEDDED-SERVICES.md)        | Pagalbiniai įrankiai, kuriuos OmniRoute įdiegia ir prižiūri           | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Maršrutizatoriaus posistemės](docs/architecture/ROUTER_BACKENDS.md) | Savųjų, Bifrost, CLIProxy ir kitų posistemių sutartis                 | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Saityno kabliukai](docs/frameworks/WEBHOOKS.md)                     | HTTP saityno kabliukai platformos įvykiams                            | `docs/frameworks/WEBHOOKS.md`            |
-| [Žurnalų eksportavimas](docs/frameworks/LOG-EXPORT.md)               | Nuolatinis iškvietimų žurnalų eksportavimas į analitines saugyklas    | `docs/frameworks/LOG-EXPORT.md`          |
-| [Vertinimai](docs/frameworks/EVALS.md)                               | Maršrutizavimo ir modelio kokybės lyginamoji analizė                  | `docs/frameworks/EVALS.md`               |
-| [Srauto inspektorius](docs/frameworks/TRAFFIC_INSPECTOR.md)          | LLM pritaikytas HTTPS srauto derintuvas                               | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)            | Valdymo skydelio „playground“                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Paieškos įrankių studija](docs/frameworks/SEARCH_TOOLS_STUDIO.md)   | Saityno paieškos ir gavimo teikėjai vienoje studijoje                 | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radaras](docs/frameworks/RADAR.md)                                  | Pasirenkamas pasirašytų nemokamų modelių katalogo sluoksnis           | `docs/frameworks/RADAR.md`               |
-| [Žaidybinimas](docs/frameworks/GAMIFICATION.md)                      | Vietiniai XP, serijos ir lyderių lentelės                             | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Dokumentas                              | Į ką atsako                                                           | Failas                                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------- |
+| [Papildinių prekyvietė](docs/frameworks/PLUGIN_MARKETPLACE.md)               | Savarankiški serverio papildiniai ir kaip juos įdiegti                | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI papildinių sistema](docs/frameworks/PLUGINS.md)                         | Kaip išplėsti `omniroute` CLI naudojant `omniroute-cmd-*` papildinius | `docs/frameworks/PLUGINS.md`             |
+| [Papildinių SDK](docs/frameworks/PLUGIN_SDK.md)                              | Papildinių API informacija                                            | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse papildinio pavyzdys](../../../examples/plugins/langfuse/README.md) | Generuoti Langfuse sekimo duomenis kiekvienam nukreiptam užbaigimui   | `examples/plugins/langfuse/README.md`    |
+| [Įgūdžių sistema](docs/frameworks/SKILLS.md)                                 | Pakartotinai naudojamos modelių ir operatorių galimybės               | `docs/frameworks/SKILLS.md`              |
+| [Agentų įgūdžių katalogas](docs/frameworks/AGENT-SKILLS.md)                  | SKILL.md failai, mokantys agentus naudoti OmniRoute                   | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Įterptosios paslaugos](docs/frameworks/EMBEDDED-SERVICES.md)                | Pagalbiniai įrankiai, kuriuos OmniRoute įdiegia ir prižiūri           | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Maršrutizatoriaus posistemės](docs/architecture/ROUTER_BACKENDS.md)         | Savųjų, Bifrost, CLIProxy ir kitų posistemių sutartis                 | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Saityno kabliukai](docs/frameworks/WEBHOOKS.md)                             | HTTP saityno kabliukai platformos įvykiams                            | `docs/frameworks/WEBHOOKS.md`            |
+| [Žurnalų eksportavimas](docs/frameworks/LOG-EXPORT.md)                       | Nuolatinis iškvietimų žurnalų eksportavimas į analitines saugyklas    | `docs/frameworks/LOG-EXPORT.md`          |
+| [Vertinimai](docs/frameworks/EVALS.md)                                       | Maršrutizavimo ir modelio kokybės lyginamoji analizė                  | `docs/frameworks/EVALS.md`               |
+| [Srauto inspektorius](docs/frameworks/TRAFFIC_INSPECTOR.md)                  | LLM pritaikytas HTTPS srauto derintuvas                               | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)                    | Valdymo skydelio „playground“                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Paieškos įrankių studija](docs/frameworks/SEARCH_TOOLS_STUDIO.md)           | Saityno paieškos ir gavimo teikėjai vienoje studijoje                 | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radaras](docs/frameworks/RADAR.md)                                          | Pasirenkamas pasirašytų nemokamų modelių katalogo sluoksnis           | `docs/frameworks/RADAR.md`               |
+| [Žaidybinimas](docs/frameworks/GAMIFICATION.md)                              | Vietiniai XP, serijos ir lyderių lentelės                             | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
+
+<a id="if-you-route-upstream-traffic-through-proxies"></a>
 
 ### Jei siunčiate srautą į aukštesnio lygio serverius per tarpinius serverius
 
 Išeinantys tarpiniai serveriai, tarpinių serverių telkiniai ir išėjimo srauto valdikliai. Tema: **Tarpiniai serveriai ir tinklas**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                                     | Į ką atsako                                                                    | Failas                               |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------ |
-| [Tarpinių serverių vadovas](docs/ops/PROXY_GUIDE.md)                                | HTTP, HTTPS ir SOCKS5 tarpiniai serveriai srautui į aukštesnio lygio serverius | `docs/ops/PROXY_GUIDE.md`            |
-| [Pavadintų tarpinių serverių masinis importavimas](docs/ops/PROXY_BULK_IMPORT.md)   | Įklijuoti daug pavadintų tarpinių serverių vienu metu                          | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Tarpinių serverių naudingojo srauto statistika](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | Kiekvieno tarpinio serverio įkelto ir atsisiųsto naudingojo srauto skaitikliai | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Vietinio proxy-core konfigūravimas](docs/routing/PROXY_CORE_CONFIG.md)             | Generuoti vietinę branduolio konfigūraciją iš prenumeratos                     | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Nemokamų tarpinių serverių API](docs/reference/FREE_PROXIES_API.md)                | Atrinktas nemokamų tarpinių serverių telkinys ir jo API                        | `docs/reference/FREE_PROXIES_API.md` |
-| [Išeinančio srauto IP šeimos politika](docs/security/EGRESS_POLICY.md)              | Priverstinai naudoti IPv4 arba IPv6 kiekvienam tarpiniam serveriui             | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Dokumentas                                      | Į ką atsako                                                                    | Failas                               |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------ |
+| [Tarpinių serverių vadovas](docs/ops/PROXY_GUIDE.md)                                 | HTTP, HTTPS ir SOCKS5 tarpiniai serveriai srautui į aukštesnio lygio serverius | `docs/ops/PROXY_GUIDE.md`            |
+| [Pavadintų tarpinių serverių masinis importavimas](../../ops/PROXY_BULK_IMPORT.md)   | Įklijuoti daug pavadintų tarpinių serverių vienu metu                          | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Tarpinių serverių naudingojo srauto statistika](../../ops/PROXY_PAYLOAD_TRAFFIC.md) | Kiekvieno tarpinio serverio įkelto ir atsisiųsto naudingojo srauto skaitikliai | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Vietinio proxy-core konfigūravimas](../../routing/PROXY_CORE_CONFIG.md)             | Generuoti vietinę branduolio konfigūraciją iš prenumeratos                     | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Nemokamų tarpinių serverių API](docs/reference/FREE_PROXIES_API.md)                 | Atrinktas nemokamų tarpinių serverių telkinys ir jo API                        | `docs/reference/FREE_PROXIES_API.md` |
+| [Išeinančio srauto IP šeimos politika](docs/security/EGRESS_POLICY.md)               | Priverstinai naudoti IPv4 arba IPv6 kiekvienam tarpiniam serveriui             | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
+
+<a id="if-you-are-reviewing-security"></a>
 
 ### Jei peržiūrite saugą
 
 Autentifikavimas, apsaugos priemonės, sustiprinimas ir tiekimo grandinė. Tema: **Sauga ir atitiktis**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                           | Į ką jis atsako                                                                      | Failas                                    |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Saugumo politika](SECURITY.md)                                           | Pranešimas apie pažeidžiamumus ir palaikomos versijos                                | `SECURITY.md`                             |
-| [Apsaugos priemonės](docs/security/GUARDRAILS.md)                         | PII, komandų injekcijos ir modalumo apsaugos priemonės                               | `docs/security/GUARDRAILS.md`             |
-| [Išvadų autentifikavimo padėtis](docs/security/INFERENCE_AUTH_POSTURE.md) | Kaip apsaugomi `/v1/models` ir išvadų galiniai taškai                                | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Autorizacijos vadovas](docs/architecture/AUTHZ_GUIDE.md)                 | Su maršrutais susietas, saugiai užsidarantis autorizacijos procesas                  | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Maršrutų apsaugos lygiai](docs/security/ROUTE_GUARD_TIERS.md)            | Trys valdymo maršrutų apsaugos lygiai                                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                | Microsoft Entra ID prieigos raktai kliento API                                       | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                             | Kurių naršyklių šaltiniai gali skaityti atsakymus                                    | `docs/security/CORS.md`                   |
-| [Atitiktis ir auditas](docs/security/COMPLIANCE.md)                       | Administravimo ir teikėjų veiksmų audito įrašai                                      | `docs/security/COMPLIANCE.md`             |
-| [Slapto veikimo vadovas](docs/security/STEALTH_GUIDE.md)                  | TLS ir antraščių pirštų atspaudų tvarkymas                                           | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY iššifravimas](docs/security/MITM-TPROXY-DECRYPT.md)          | Skaidrus CLI, nepaisančių tarpinio serverio nustatymų, fiksavimas                    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Draudimo aptikimas](docs/security/BAN_DETECTION.md)                      | Paskyrų draudimų aptikimas pagal aukštesnio lygio klaidas                            | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                       | Raktiniais žodžiais pagrįstas turinio filtras agentrouter aukštesnio lygio sistemoje | `docs/security/AGENTROUTER_WAF.md`        |
-| [Klaidų sanitarizavimas](docs/security/ERROR_SANITIZATION.md)             | Neįtraukti steko pėdsakų į atsakymus                                                 | `docs/security/ERROR_SANITIZATION.md`     |
-| [Viešieji kredencialai](docs/security/PUBLIC_CREDS.md)                    | Kaip įterpiamos viešos aukštesnio lygio sistemos OAuth reikšmės                      | `docs/security/PUBLIC_CREDS.md`           |
-| [Tiekimo grandinė](docs/security/SUPPLY_CHAIN.md)                         | Kilmės ir vientisumo patikros, skirtos npm ir Docker                                 | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev išvados](docs/security/SOCKET_DEV_FINDINGS.md)                | Prižiūrėtojo patvirtinimas dėl tiekimo grandinės išvadų                              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS saugumo bazinė linija](docs/security/LTS_SECURITY_BASELINE.md)       | Pasirengimas saugumui v3.9.x LTS šakai                                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Dokumentas                            | Į ką jis atsako                                                                      | Failas                                    |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Saugumo politika](SECURITY.md)                                            | Pranešimas apie pažeidžiamumus ir palaikomos versijos                                | `SECURITY.md`                             |
+| [Apsaugos priemonės](docs/security/GUARDRAILS.md)                          | PII, komandų injekcijos ir modalumo apsaugos priemonės                               | `docs/security/GUARDRAILS.md`             |
+| [Išvadų autentifikavimo padėtis](../../security/INFERENCE_AUTH_POSTURE.md) | Kaip apsaugomi `/v1/models` ir išvadų galiniai taškai                                | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Autorizacijos vadovas](docs/architecture/AUTHZ_GUIDE.md)                  | Su maršrutais susietas, saugiai užsidarantis autorizacijos procesas                  | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Maršrutų apsaugos lygiai](docs/security/ROUTE_GUARD_TIERS.md)             | Trys valdymo maršrutų apsaugos lygiai                                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](../../security/ENTRA_SSO.md)                                | Microsoft Entra ID prieigos raktai kliento API                                       | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                              | Kurių naršyklių šaltiniai gali skaityti atsakymus                                    | `docs/security/CORS.md`                   |
+| [Atitiktis ir auditas](docs/security/COMPLIANCE.md)                        | Administravimo ir teikėjų veiksmų audito įrašai                                      | `docs/security/COMPLIANCE.md`             |
+| [Slapto veikimo vadovas](docs/security/STEALTH_GUIDE.md)                   | TLS ir antraščių pirštų atspaudų tvarkymas                                           | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY iššifravimas](docs/security/MITM-TPROXY-DECRYPT.md)           | Skaidrus CLI, nepaisančių tarpinio serverio nustatymų, fiksavimas                    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Draudimo aptikimas](docs/security/BAN_DETECTION.md)                       | Paskyrų draudimų aptikimas pagal aukštesnio lygio klaidas                            | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                        | Raktiniais žodžiais pagrįstas turinio filtras agentrouter aukštesnio lygio sistemoje | `docs/security/AGENTROUTER_WAF.md`        |
+| [Klaidų sanitarizavimas](docs/security/ERROR_SANITIZATION.md)              | Neįtraukti steko pėdsakų į atsakymus                                                 | `docs/security/ERROR_SANITIZATION.md`     |
+| [Viešieji kredencialai](docs/security/PUBLIC_CREDS.md)                     | Kaip įterpiamos viešos aukštesnio lygio sistemos OAuth reikšmės                      | `docs/security/PUBLIC_CREDS.md`           |
+| [Tiekimo grandinė](docs/security/SUPPLY_CHAIN.md)                          | Kilmės ir vientisumo patikros, skirtos npm ir Docker                                 | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev išvados](docs/security/SOCKET_DEV_FINDINGS.md)                 | Prižiūrėtojo patvirtinimas dėl tiekimo grandinės išvadų                              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS saugumo bazinė linija](../../security/LTS_SECURITY_BASELINE.md)       | Pasirengimas saugumui v3.9.x LTS šakai                                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
+
+<a id="if-you-want-to-understand-the-code"></a>
 
 ### Jei norite suprasti kodą
 
@@ -1741,56 +1840,60 @@ Kaip sukurta sistema ir kaip ją keisti. Tema: **Architektūra ir vidinės detal
 | [Kodo bazės dokumentacija](docs/architecture/CODEBASE_DOCUMENTATION.md)   | Esamos saugyklos apžvalga                                                | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
 | [Saugyklos žemėlapis](docs/architecture/REPOSITORY_MAP.md)                | Kurioje vietoje yra kiekviena kodo dalis                                 | `docs/architecture/REPOSITORY_MAP.md`               |
 | [open-sse architektūra](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)         | Srautinio perdavimo variklio darbo sritis                                | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modifikavimo scenarijai](docs/architecture/MODIFICATION_SCENARIOS.md)    | Žingsnis po žingsnio pateikiami dažniausių pakeitimų receptai            | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Modifikavimo scenarijai](../../architecture/MODIFICATION_SCENARIOS.md)   | Žingsnis po žingsnio pateikiami dažniausių pakeitimų receptai            | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
 | [Projektavimo sistema](docs/architecture/DESIGN_SYSTEM.md)                | Vizualinis identitetas ir įtrauktas vartotojo sąsajos priemonių rinkinys | `docs/architecture/DESIGN_SYSTEM.md`                |
 | [Patvarumo ribos ADR](docs/architecture/persistence-backend-boundary.md)  | Įskiepiama patvarumo sistema už `src/lib/db/`                            | `docs/architecture/persistence-backend-boundary.md` |
 | [Klasterio sprendimai](docs/architecture/cluster-decisions.md)            | Pasirinktinių papildomo proceso profilių pasiūlymas                      | `docs/architecture/cluster-decisions.md`            |
 | [OmniRoute ir alternatyvos](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Funkcijų palyginimas su kitais atvirojo kodo maršrutizatoriais           | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagramos](docs/diagrams/README.md)                                      | Mermaid šaltiniai ir eksportuoti SVG failai                              | `docs/diagrams/README.md`                           |
+| [Diagramos](../../diagrams/README.md)                                     | Mermaid šaltiniai ir eksportuoti SVG failai                              | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
+
+<a id="if-you-want-to-contribute"></a>
 
 ### Jei norite prisidėti
 
 Kaip darbas patenka į projektą ir kaip kuriami leidimai. Tema: **Prisidėjimas, kokybė ir leidimai**.
 
-| <img width="2000" height="0" alt=""> Dokumentas                            | Į ką jis atsako                                              | Failas                                           |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
-| [Dalyvavimas](CONTRIBUTING.md)                                             | Kūrimo aplinka ir gairės                                     | `CONTRIBUTING.md`                                |
-| [Elgesio kodeksas](CODE_OF_CONDUCT.md)                                     | Dalyvių paktas                                               | `CODE_OF_CONDUCT.md`                             |
-| [Pakeitimų žurnalas](CHANGELOG.md)                                         | Leidimų istorija pagal versijas                              | `CHANGELOG.md`                                   |
-| [Veiksmų planas](ROADMAP.md)                                               | Suplanuoti etapai iki v3.9.0 LTS ir vėliau                   | `ROADMAP.md`                                     |
-| [Kūrėjo aplinka](docs/DEVELOPER-ENVIRONMENT.md)                            | Vietinio `.env` veikimas ir paslaptys kūrimo metu            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Auksinis dalyvavimo kelias](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)         | Mažiausias patikimas kūrimo ciklas PR parengti               | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Šakojimo ir leidimų modelis](docs/ops/BRANCHING_MODEL.md)                 | Kur skirti PR ir ką reiškia `main` bei žymos                 | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Darbinės kopijos izoliavimas](docs/ops/WORKTREE_ISOLATION.md)             | Kiekvienai užduočiai – atskira darbinė kopija ir šaka        | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Griežtosios taisyklės](docs/ops/HARD_RULES_DETAIL.md)                     | Visas projekto griežtųjų taisyklių tekstas ir pagrindimas    | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Pagrindinės šakos apsauga](docs/ops/BRANCH_PROTECTION_MAIN.md)            | Privalomi apsaugos nustatymai                                | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                       | Projekto nuosava suliejimo eilė                              | `docs/ops/OMNI_QUEUE.md`                         |
-| [Suliejimo traukinio veiksmų vadovas](docs/ops/MERGE_TRAIN.md)             | Suliejimo eilės ir rankinės suliejimo traukinio procedūra    | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay integracijos eilė](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | Pasirenkama iš anksto sudarytų integracijų eilės taisyklė    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Kokybės vartai](docs/architecture/QUALITY_GATES.md)                       | Kiekvienas CI kokybės vartas                                 | `docs/architecture/QUALITY_GATES.md`             |
-| [Kokybės vartų veiksmų vadovas](docs/ops/QUALITY_GATE_PLAYBOOK.md)         | Vartų sistemos vertinimo ir atkūrimo vadovas                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kokybės įrodymų sutartis](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Leidimo priėmimo ataskaitos versijuojamas formatas           | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Aprėpties planas](docs/ops/COVERAGE_PLAN.md)                              | Testų aprėpties strategija                                   | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Kūrimo įspėjimai](docs/ops/BUILD_WARNINGS.md)                             | Tikėtini kūrimo įspėjimai ir Bun trikčių šalinimas           | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Leidimo kontrolinis sąrašas](docs/ops/RELEASE_CHECKLIST.md)               | Veiksmai prieš leidimą                                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                 | Kaip išlaikyti eilę ir leidimo šaką veikiančias              | `docs/ops/RELEASE_GREEN.md`                      |
-| [Leidimų strategija](docs/ops/RELEASE_STRATEGY.md)                         | LTS kryptis, kanalai ir žymos                                | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                             | Prižiūrėtojo sprendimo kontrolinis sąrašas v3.8.59 pabaigoje | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Našumo bazinis rodiklis](docs/ops/PERF_BASELINE.md)                       | Atkuriamas LTS krypties našumo bazinis rodiklis              | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologacijos rinkinys](docs/ops/HOMOLOGATION.md)                         | E2E tikrinimas tikroje aplinkoje                             | `docs/ops/HOMOLOGATION.md`                       |
-| [Vykdyklės dėžės operacijos](docs/ops/RUNNER_BOX.md)                       | Savarankiškai talpinamos CI vykdyklės operacijos             | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Dokumentas                             | Į ką jis atsako                                              | Failas                                           |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| [Dalyvavimas](CONTRIBUTING.md)                                              | Kūrimo aplinka ir gairės                                     | `CONTRIBUTING.md`                                |
+| [Elgesio kodeksas](CODE_OF_CONDUCT.md)                                      | Dalyvių paktas                                               | `CODE_OF_CONDUCT.md`                             |
+| [Pakeitimų žurnalas](CHANGELOG.md)                                          | Leidimų istorija pagal versijas                              | `CHANGELOG.md`                                   |
+| [Veiksmų planas](../../../ROADMAP.md)                                       | Suplanuoti etapai iki v3.9.0 LTS ir vėliau                   | `ROADMAP.md`                                     |
+| [Kūrėjo aplinka](docs/DEVELOPER-ENVIRONMENT.md)                             | Vietinio `.env` veikimas ir paslaptys kūrimo metu            | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Auksinis dalyvavimo kelias](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)          | Mažiausias patikimas kūrimo ciklas PR parengti               | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Šakojimo ir leidimų modelis](docs/ops/BRANCHING_MODEL.md)                  | Kur skirti PR ir ką reiškia `main` bei žymos                 | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Darbinės kopijos izoliavimas](../../ops/WORKTREE_ISOLATION.md)             | Kiekvienai užduočiai – atskira darbinė kopija ir šaka        | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Griežtosios taisyklės](../../ops/HARD_RULES_DETAIL.md)                     | Visas projekto griežtųjų taisyklių tekstas ir pagrindimas    | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Pagrindinės šakos apsauga](docs/ops/BRANCH_PROTECTION_MAIN.md)             | Privalomi apsaugos nustatymai                                | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](../../ops/OMNI_QUEUE.md)                                       | Projekto nuosava suliejimo eilė                              | `docs/ops/OMNI_QUEUE.md`                         |
+| [Suliejimo traukinio veiksmų vadovas](docs/ops/MERGE_TRAIN.md)              | Suliejimo eilės ir rankinės suliejimo traukinio procedūra    | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay integracijos eilė](../../ops/RELAY_INTEGRATION_QUEUE.md)             | Pasirenkama iš anksto sudarytų integracijų eilės taisyklė    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kokybės vartai](docs/architecture/QUALITY_GATES.md)                        | Kiekvienas CI kokybės vartas                                 | `docs/architecture/QUALITY_GATES.md`             |
+| [Kokybės vartų veiksmų vadovas](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Vartų sistemos vertinimo ir atkūrimo vadovas                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kokybės įrodymų sutartis](../../architecture/QUALITY_EVIDENCE_CONTRACT.md) | Leidimo priėmimo ataskaitos versijuojamas formatas           | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Aprėpties planas](docs/ops/COVERAGE_PLAN.md)                               | Testų aprėpties strategija                                   | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Kūrimo įspėjimai](../../ops/BUILD_WARNINGS.md)                             | Tikėtini kūrimo įspėjimai ir Bun trikčių šalinimas           | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Leidimo kontrolinis sąrašas](docs/ops/RELEASE_CHECKLIST.md)                | Veiksmai prieš leidimą                                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                  | Kaip išlaikyti eilę ir leidimo šaką veikiančias              | `docs/ops/RELEASE_GREEN.md`                      |
+| [Leidimų strategija](../../ops/RELEASE_STRATEGY.md)                         | LTS kryptis, kanalai ir žymos                                | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](../../ops/LTS_GO_NO_GO.md)                             | Prižiūrėtojo sprendimo kontrolinis sąrašas v3.8.59 pabaigoje | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Našumo bazinis rodiklis](../../ops/PERF_BASELINE.md)                       | Atkuriamas LTS krypties našumo bazinis rodiklis              | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologacijos rinkinys](docs/ops/HOMOLOGATION.md)                          | E2E tikrinimas tikroje aplinkoje                             | `docs/ops/HOMOLOGATION.md`                       |
+| [Vykdyklės dėžės operacijos](docs/ops/RUNNER_BOX.md)                        | Savarankiškai talpinamos CI vykdyklės operacijos             | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
+
+<a id="if-you-are-looking-for-asset-notes"></a>
 
 ### Jei ieškote išteklių pastabų
 
 Pastabos apie `docs/` saugomus vaizdų išteklius. Tema: **Darbiniai įrašai**.
 
-| Dokumentas                                         | <img width="2000" height="0" alt=""> Į ką jis atsako | Failas                        |
-| -------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| [Vėliavų piktogramos](docs/assets/flags/README.md) | Kalbų parinkiklio naudojamos šalių vėliavos          | `docs/assets/flags/README.md` |
+| Dokumentas                                          | <img width="2000" height="0" alt=""> Į ką jis atsako | Failas                        |
+| --------------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
+| [Vėliavų piktogramos](../../assets/flags/README.md) | Kalbų parinkiklio naudojamos šalių vėliavos          | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1798,9 +1901,13 @@ Pastabos apie `docs/` saugomus vaizdų išteklius. Tema: **Darbiniai įrašai**.
 
 <div align="center">
 
+<a id="top-contributors"></a>
+
 # Pagrindiniai dalyviai
 
 > OmniRoute kuria aistringa atvirojo kodo bendruomenė. Šie žmonės nepaprastai prisidėjo prie projekto ir tiesiogiai paveikė jo kokybę, stabilumą bei pasiekiamumą. **Ačiū.**
+
+<a id="external-contributors-by-merged-pull-requests"></a>
 
 ### Išoriniai autoriai pagal sulietus užklausų pakeitimus
 
@@ -1829,6 +1936,8 @@ Pastabos apie `docs/` saugomus vaizdų išteklius. Tema: **Darbiniai įrašai**.
 </table>
 
 <sub>Surašymas atliktas 2026-11-16 15:55:12 UTC pagal <code>release/v3.8.54</code> ir 2026-11-17 00:12 UTC dar kartą patikrintas, ar vėliau nebuvo suliejimų. Puslapiuose pateikiamas GitHub GraphQL surašymas apima 10,685 sulietus PR: 4,399 iš jų pateikė saugyklos savininkas, 249 – Dependabot, 6 – kiti robotai / programėlės, o <b>6,031 išorinį PR pateikė 922 skirtingi autoriai</b>. „Pakeistos eilutės“ reiškia GitHub papildymų ir ištrynimų sumą, nuskaitytą 2026-11-17 kiekvienam į šią lentelę įtrauktam PR; į ją įtraukiami sugeneruoti failai, užrakinimo failai, katalogai, vertimai ir dokumentacija; tai yra keitimų apimtis, o ne autoriaus parašytos kodo eilutės. 46 iš 2,716 šioje lentelėje pateiktų PR nurodo daugiau nei 500,000 GitHub pakeistų eilučių (pavyzdžiui, #13399, vienas tiekėjo papildymas, nurodo 2,347 pakeistus failus), todėl keli pirmiau pateikti skaičiai yra išpūsti. Vienodą rezultatą turintys autoriai reitinguojami kartu.</sub>
+
+<a id="github-attributed-commits"></a>
 
 ### GitHub priskirti commitai
 
@@ -1977,6 +2086,8 @@ Pastabos apie `docs/` saugomus vaizdų išteklius. Tema: **Darbiniai įrašai**.
 
 <br/>
 
+<a id="sponsors"></a>
+
 ## Rėmėjai
 
 <div align="center">
@@ -2098,6 +2209,8 @@ Nuoširdžiai dėkojame žmonėms, kurie finansuoja OmniRoute iš savo kišenės
 
 <div align="center">
 
+<a id="1200-contributors"></a>
+
 ## 1 200+ pagalbininkų
 
 </div>
@@ -2105,6 +2218,8 @@ Nuoširdžiai dėkojame žmonėms, kurie finansuoja OmniRoute iš savo kišenės
 [![Contributors](https://contrib.rocks/image?repo=cheaper-inference/OmniRoute&max=1317&columns=20&anon=1)](https://github.com/cheaper-inference/OmniRoute/graphs/contributors)
 
 <sub>Audituota 2026-11-17, ties <code>release/v3.8.54</code> įrašu <code>a9539085bd</code> (13 520 įrašų, visa istorija): <b>1 317 normalizuotų žmonių Git tapatybių</b> — 943 nurodyti kaip įrašų autoriai (įskaitant prižiūrėtoją), o 374 paminėti tik aiškiose <code>Co-authored-by</code> priekabose. Surašant taikomas <code>.mailmap</code>, el. pašto adresai lyginami neatsižvelgiant į raidžių registrą, skaitiniai ir paprasti GitHub noreply adresai sujungiami tik tada, kai juose užkoduotas tas pats naudotojo vardas, pašalinamos 138 botų, agentų, paslaugų ir vietos rezervavimo tapatybės bei priekabų reikšmės, kurios nėra el. pašto adresai, o įprasti el. pašto adresai nesujungiami vien todėl, kad sutampa jų rodomi vardai. Ankstesnis skaičius (1 074 ties <code>1c7135e0fb</code>) buvo apskaičiuotas pagal istoriją, kurioje buvo tik 7 972 iš 12 041 to įrašo įrašų; pakartotinai pritaikius šį metodą visai <code>1c7135e0fb</code> istorijai gaunamas 1 235 skaičius, todėl padidėjimą nuo tada lėmė nauji pagalbininkai, o ne negriežtesnis metodas. Aukščiau pateiktas vaizdas sugeneruotas naudojant GitHub Contributors API (944 tapatybės) ir jame pavaizduota mažiau veidų nei Git surašyme.</sub>
+
+<a id="how-to-contribute"></a>
 
 ### Kaip prisidėti
 
@@ -2117,6 +2232,8 @@ Nuoširdžiai dėkojame žmonėms, kurie finansuoja OmniRoute iš savo kišenės
 
 Išsamias gaires rasite faile [CONTRIBUTING.md](CONTRIBUTING.md).
 
+<a id="releasing-a-new-version"></a>
+
 ### Naujos versijos išleidimas
 
 ```bash
@@ -2128,6 +2245,8 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 <br/>
 
 <div align="center">
+
+<a id="stars"></a>
 
 ## Žvaigždutės
 
@@ -2158,11 +2277,15 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 <br/>
 
+<a id="acknowledgments"></a>
+
 ## Padėkos
 
 OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://github.com/decolua/9router)** šakutė ir Go projekto **[CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)** perkėlimas į TypeScript — o toliau kiekvienas iš toliau nurodytų posistemių buvo įkvėptas atvirojo kodo projekto, kuris tai įgyvendino pirmasis. Kiekvienas jų suformavo konkrečią OmniRoute dalį. Tai mūsų padėka jiems visiems. 🙏
 
 > ⭐ žvaigždučių skaičius patikrintas naudojant GitHub REST API 2026 m. lapkričio 16 d. — suteikite šiems projektams žvaigždutę. Skaičiai yra tikslus konkrečios datos momentinis vaizdas ir natūraliai keisis. Tą dieną GrokBridge grąžino HTTP 404; jo autorystės nurodymas išlaikytas.
+
+<a id="lineage--gateway"></a>
 
 ### Kilmė ir šliuzas
 
@@ -2184,6 +2307,8 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/lianying1716/GrokBridge">GrokBridge</a></b></td><td align="center">—</td><td>Su jo pradine Grok Web realizacija buvo konsultuojamasi dėl HTTP / naršyklės aukštesniojo lygmens projekto; jo tiesioginis HTTP kelias kildinamas iš GrokProxy, todėl nepriskiriamas joks nepriklausomas kodo perkėlimas.</td></tr>
 </table>
 
+<a id="context--token-compression--engines"></a>
+
 ### Kontekstas ir žetonų glaudinimas — varikliai
 
 <table>
@@ -2197,6 +2322,8 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/DietrichGebert/ponytail">ponytail</a></b></td><td align="center">191,931</td><td>Virusiniu tapęs „tingaus vyresniojo programuotojo“ YAGNI kodo rašymo įgūdis — įkvėpė mūsų <b>less-code</b> išvesties stilių: mažiausio veikiančio pakeitimo kryptingumą, mažinantį _generuojamą_ kodą (išvesties ašies atitikmuo trumpai Caveman būdingai prozai).</td></tr>
   <tr><td nowrap><b><a href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a></b></td><td align="center">61,370</td><td>Jo veiksmais grindžiamas, ADHD turintiems žmonėms pritaikytas atsakymų stilius buvo pritaikytas prie glausto OmniRoute išvesties stiliaus penkiomis kalbomis.</td></tr>
 </table>
+
+<a id="compact-formats-token-research--code-aware-tooling"></a>
 
 ### Kompaktiški formatai, žetonų tyrimai ir kodą suprantantys įrankiai
 
@@ -2217,6 +2344,8 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/dsherret/ts-morph">ts-morph</a></b></td><td align="center">6,229</td><td>TypeScript kompiliatoriaus API įrankių rinkinys — įkvėpė mūsų analizatoriumi grindžiamą komentarų šalinimą, išsaugant eilučių, šablonų ir reguliariųjų reiškinių literalius.</td></tr>
 </table>
 
+<a id="memory--rag"></a>
+
 ### Atmintis ir RAG
 
 <table>
@@ -2226,6 +2355,8 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/onestardao/WFGY">WFGY</a></b></td><td align="center">1,805</td><td>ProblemMap 16 pasikartojančių RAG / LLM trikčių taksonomija — bendras žodynas mūsų trikčių šalinimo vadove.</td></tr>
 </table>
 
+<a id="traffic-inspection-mitm--transparent-proxy"></a>
+
 ### Srauto tikrinimas, MITM ir skaidrusis tarpinis serveris
 
 <table>
@@ -2233,6 +2364,8 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/chouzz/llm-interceptor">llm-interceptor</a></b></td><td align="center">83</td><td>Kodavimo asistento ↔ LLM srauto MITM perėmimas ir analizė suformavo ankstyvuosius Traffic Inspector reikalavimus. Keturi anksčiau išvesti moduliai — SSE suliejimas, pokalbių normalizavimas, paslapčių maskavimas ir antraščių sanitarizavimas — pakeisti nepriklausomomis, švariojo kambario principu sukurtomis realizacijomis, paremtomis viešaisiais protokolų standartais. Du pagrindinio kompiuterio persiuntimo paviršiai (<code>passthrough.ts</code> ir <code>_internal/bypass.cjs</code>) lieka OmniRoute vidinėmis realizacijomis, klasifikuojamomis nepriklausomai; jie nebuvo perrašyti atliekant šį pakeitimą.</td></tr>
   <tr><td nowrap><b><a href="https://github.com/InterceptSuite/ProxyBridge">ProxyBridge</a></b></td><td align="center">7,138</td><td>Skaidrus tarpinio serverio maršrutizavimas kiekvienam procesui — įkvėpė nuo strigčių apsaugotą MITM uždarymą, lizdų neveikos skirtuosius, procesų priskyrimą naudojant <code>/proc</code> ir TPROXY perėmimą.</td></tr>
 </table>
+
+<a id="model-data-observability--ui"></a>
 
 ### Modelių duomenys, stebimumas ir UI
 
@@ -2247,12 +2380,16 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/lipis/flag-icons">flag-icons</a></b></td><td align="center">12,532</td><td>Teikia MIT licencijuotas SVG vėliavėles, naudojamas README kalbos parinkiklyje.</td></tr>
 </table>
 
+<a id="security"></a>
+
 ### Saugumas
 
 <table>
   <tr><th align="left">Projektas</th><th align="center">⭐</th><th align="left">Kaip tai įkvėpė OmniRoute</th></tr>
   <tr><td nowrap><b><a href="https://github.com/tldrsec/awesome-secure-defaults">awesome-secure-defaults</a></b></td><td align="center">724</td><td>Kruopščiai atrinktas saugių numatytųjų reikšmių bibliotekų sąrašas, kuriuo grindžiami mūsų saugumo pasirinkimai (Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink).</td></tr>
 </table>
+
+<a id="complementary-tools"></a>
 
 ### Papildomi įrankiai
 
@@ -2265,9 +2402,11 @@ OmniRoute remiasi milžinų pečiais. Jis prasidėjo kaip **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Nustatė Grok Build kvotos paviršių; vėliau OmniRoute nepriklausomai patikrino ir pataisė realų perdavimo formatą.</td></tr>
 </table>
 
+<a id="license"></a>
+
 ## Licencija
 
-MIT licencija – išsamią informaciją rasite [LICENSE](LICENSE).
+MIT licencija – išsamią informaciją rasite [LICENSE](../../../LICENSE).
 
 ---
 

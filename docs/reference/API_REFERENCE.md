@@ -597,8 +597,7 @@ show a per-token price.
   service-tier multipliers (for example Codex fast or flex) do not change `prompt` or
   `completion`.
 - The object is the same for every authentication style, including an Anthropic-style
-  request with `x-api-key` and `anthropic-version` (the response stays `{ "object": "list",
-"data": [...] }`). Implementation: `src/app/api/v1/models/catalogPricing.ts`.
+  request with `x-api-key` and `anthropic-version` (the response stays `{ "object": "list", "data": [...] }`). Implementation: `src/app/api/v1/models/catalogPricing.ts`.
 
 ### Model id prefixes (`?prefix=`)
 

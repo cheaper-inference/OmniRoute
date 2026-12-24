@@ -6,7 +6,9 @@
 
 ## 개요
 
-모든 OmniRoute 관리 API 경로는 세 가지 보호 계층 중 하나로 분류됩니다. 분류는 정적이며 `src/server/authz/routeGuard.ts`에 정의되어 있고, 다른 모든 인증 분기가 실행되기 전에 평가됩니다.
+모든 OmniRoute 관리 API 경로는 세 가지 보호 계층 중 하나로 분류됩니다. 분류는 정적이며 `src/server/authz/routeGuard.ts` 에 정의되어 있으며 다른 인증 분기가 실행되기 전에 평가됩니다.
+
+Microsoft Store 에디션에서는 관리 정책이 `LOCAL_ONLY` 먼저 적용한 다음 제한된 경로에 대해 `403 STORE_EDITION_DISABLED` 반환합니다. 이는 상태 및 모델 읽기를 포함하여 `/api/services` 아래에 내장된 서비스 핸들러와 `/api/version-manager/check-update` 아래에 있는 CLIProxyAPI 업데이트 조회에서 모든 메서드를 차단합니다. 또한 제한된 MITM, 트래픽 검사, 터널 바이너리 및 버전 관리자 작업과 함께 `/api/local` (로컬 서비스 실행 프로그램), `/api/vnc-session`, `/api/system/version` (대시보드 업데이트) 및 `/api/plugins/marketplace/install` 에서 변형을 차단합니다. 인증 파이프라인은 CORS 프리플라이트에 직접 응답합니다. 내장 기술 `eval_code` 및 `execute_command` 샌드박스 실행기를 호출하기 전에 에디션 제한을 적용합니다.
 
 ## 계층
 
@@ -16,9 +18,9 @@
 
 이러한 경로는 하위 프로세스를 생성하거나 런타임 코드를 실행합니다. 이를 비루프백 트래픽에 노출시키면 유효한 JWT (예: Cloudflared/Ngrok 터널을 통해)를 획득한 공격자가 — 알려진 CVE 클래스( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) )로 생성하는 프로세스를 트리거할 수 있습니다.
 
-**GHSA-fhh6-4qxv-rpqj 는 무엇입니까(공격 클래스):** management/agent 서버는 하위 프로세스(`npm install`, `node`, 브라우저, 프록시, `git`, `tar`, ...)를 시작하는 엔드포인트를 노출합니다. 운영자가 nginx/Cloudflare/Tailscale 터널 뒤에 OmniRoute 배치하고 JWT 유출되었거나 인증이 — 잘못 구성되어 오프 호스트 — 에서 해당 엔드포인트에 도달할 수 있는 경우 공격자는 " API 호출"을 "호스트에서 명령 실행"(원격 코드 실행)으로 전환합니다. OmniRoute 다음을 시행하여 이를 종료합니다.** 인증 확인 전에 무조건 루프백 호스트 확인** , 모든 스폰 가능 경로에서: 터널을 통해 유출된 토큰은 여전히 스폰 지점에 도달할 수 없습니다.
+**GHSA-fhh6-4qxv-rpqj 는 무엇입니까(공격 클래스):** management/agent 서버는 하위 프로세스(`npm install`, `node`, 브라우저, 프록시, `git`, `tar`, …)를 시작하는 엔드포인트를 노출합니다. 운영자가 nginx/Cloudflare/Tailscale 터널 뒤에 OmniRoute 배치하고 JWT 유출되었거나 인증이 — 잘못 구성되어 오프 호스트 — 에서 해당 엔드포인트에 도달할 수 있는 경우 공격자는 " API 호출"을 "호스트에서 명령 실행"(원격 코드 실행)으로 전환합니다. OmniRoute 다음을 시행하여 이를 종료합니다.** 인증 확인 전에 무조건 루프백 호스트 확인** , 모든 스폰 가능 경로에서: 터널을 통해 유출된 토큰은 여전히 스폰 지점에 도달할 수 없습니다.
 
-**전체 LOCAL_ONLY 세트.** 신뢰할 수 있는 소스는 `src/server/authz/routeGuard.ts` 의 `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` 입니다. 아래 표는 현재 상태를 반영합니다. `check-route-guard-membership` 게이트는 생성 가능 접두사 아래의 모든 `route.ts` 열거하고 로컬 전용으로 분류되지 않은 경우 CI 에 실패합니다.
+**전체 LOCAL_ONLY 세트.** 신뢰할 수 있는 소스는 `src/server/authz/routeGuard.ts` 의 `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` 입니다. 아래 표는 현재 상태를 반영합니다. `check-route-guard-membership` 게이트는 생성 가능 접두사 아래의 모든 `route.ts` 열거하고 로컬 전용으로 분류되지 않은 것이 있으면 CI 에 실패합니다.
 
 | 접두사/패턴                                                                                              | 왜 로컬 전용인가요?                                                                                |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -47,6 +49,7 @@
 | `/api/jobs`, `/api/jobs/`                                                                                | 작업 실행자 제어 — 예약된 호스트 측 작업을 실행합니다.                                             |
 | `/api/oauth/cursor/auto-import`                                                                          | 자격 증명을 가져오기 전 `execFile("which", ["cursor"])`                                            |
 | `/api/oauth/kiro/auto-import`                                                                            | 호스트에서 Kiro CLI 자격 증명 파일을 읽습니다.                                                     |
+| `/api/oauth/cliproxy-import`                                                                             | 호스트에서 CLIProxyAPI 인증 파일을 읽고 연결로 가져옵니다.                                         |
 | `/api/skills/collect/`                                                                                   | 기술 수집 — detects/installs 로컬 툴링                                                             |
 | `/api/skills/install`, `/api/skills/executions`                                                          | 스킬 핸들러 등록 + 실행 — 샌드박스 컨테이너 생성에 도달합니다(GHSA-jx89).                          |
 | `/api/discovery/`                                                                                        | 로컬 network/provider 검색 프로브                                                                  |
@@ -67,34 +70,35 @@
 
 기본 우회 가능한 접두사는 `/api/mcp/` 및 `/api/resilience/connections` 입니다. 두 번째는 아무것도 생성하지 않는 읽기 전용 JSON 입니다. 이는 인증된 대시보드 세션 또는 `manage` 키에 대해 복원력 > 연결이 원격 대시보드(관리형 인스턴스, 터널, 역방향 프록시)에 로드되는 반면 익명의 원격 호출자는 `requireLogin=false` 시에도 여전히 `403 LOCAL_ONLY` — 얻도록 목록에 있습니다. 자체 목록을 저장한 설치는 해당 목록을 유지합니다. `/api/cli-tools/runtime/` 및 `/api/services/` 임의의 하위 프로세스(`npm install`, `node`)를 생성할 수 있기 때문에 의도적으로 제외됩니다. 이는 LOCAL_ONLY 계층이 방지하기 위해 존재하는 정확한 CVE 클래스입니다.
 
-#### 읽기 방법 예외
+#### 읽기 메서드 예외
 
 몇 가지 LOCAL_ONLY 경로는 정확한 경로(`LOCAL_ONLY_API_GET_EXEMPTIONS`)에 따라 `GET`/`HEAD`/`OPTIONS` 에 대해서만 면제됩니다. 읽기는 생성을 수행하지 않고 쓰기 메소드는 수행합니다. `GET /api/skills/executions` 는 그 중 하나입니다 — 는 저장된 실행 행(두 개의 SQLite 읽기)을 나열하므로 Skills > Executions가 원격 대시보드에 로드되는 반면, 기술을 실행하고 샌드박스 컨테이너 생성에 도달하는 `POST /api/skills/executions` 루프백 전용으로 유지됩니다. 면제된 읽기는 MANAGEMENT 계층에 속합니다.
 
-**#7895 — `mcp:connect` 좁은 범위:** `/api/mcp/` 분할 ALSO `src/server/authz/policies/management.ts` 의 `hasMcpConnectOrManageScope()` 를 통해 확인된 좁은 `mcp:connect` 범위(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`)를 보유하는 Bearer 키를 허용합니다. 이는 `/api/mcp/` 로 범위가 지정됩니다. ONLY — `mcp:connect` 다른 관리 경로(다른 모든 LOCAL_ONLY 우회 접두사 포함, 추가해야 하는 경우 포함)에 대해 아무것도 부여하지 않으며 의도적으로 `MANAGEMENT_API_KEY_SCOPES` 에서 제외됩니다. `manage`/`admin` 를 보유한 키는 여전히 이전과 똑같이 분할을 통과합니다. `mcp:connect` 광범위한 관리 액세스가 필요하지 않은 원격 MCP 전용 호출자를 위한 낮은 권한의 대안입니다.
+**#7895 — `mcp:connect` 좁은 범위:** `/api/mcp/` 분할 ALSO `src/server/authz/policies/management.ts` 의 `hasMcpConnectOrManageScope()` 를 통해 확인된 좁은 `mcp:connect` 범위(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`)를 보유하는 Bearer 키를 허용합니다. 이는 MCP 전송 경로 ONLY (정책의 `/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`, `MCP_CONNECT_PATHS` )로 범위가 지정되며 `/api/mcp/restart` — 다른 모든 `/api/mcp/*` 경로에는 `manage`/`admin` 필요합니다. `mcp:connect` 다른 관리 경로(추가되는 모든 LOCAL_ONLY 우회 접두사 포함)에 대해서는 아무것도 부여하지 않으며 의도적으로 `MANAGEMENT_API_KEY_SCOPES` 에서 제외됩니다. `manage`/`admin` 를 보유한 키는 여전히 이전과 똑같이 분할을 통과합니다. `mcp:connect` 는 광범위한 관리 액세스가 필요하지 않은 원격 MCP 전용 호출자를 위한 낮은 권한의 대안입니다.
 
-| 요구                                         | 길                         | 결과              |
-| -------------------------------------------- | -------------------------- | ----------------- |
-| 비루프백, 전달자 없음                        | `/api/mcp/*`               | 403 LOCAL_ONLY    |
-| 비루프백, `manage` 범위의 전달자             | `/api/mcp/*`               | 허용하다          |
-| 비루프백, `mcp:connect` 범위의 전달자        | `/api/mcp/*`               | 허용하다          |
-| 비루프백, `manage`/`mcp:connect` 없는 베어러 | `/api/mcp/*`               | 403 LOCAL_ONLY    |
-| 비루프백, `mcp:connect` 범위의 전달자        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY    |
-| 비루프백, `manage` 범위의 전달자             | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY    |
-| 루프백, any/no 베어러                        | 어떤 LOCAL_ONLY            | 허용(게이트 패스) |
+| 요구                                         | 길                                   | 결과              |
+| -------------------------------------------- | ------------------------------------ | ----------------- |
+| 비루프백, 전달자 없음                        | `/api/mcp/*`                         | 403 LOCAL_ONLY    |
+| 비루프백, `manage` 범위의 전달자             | `/api/mcp/*`                         | 허용하다          |
+| 비루프백, `mcp:connect` 범위의 전달자        | `/api/mcp/{stream,sse,status,tools}` | 허용하다          |
+| 비루프백, `mcp:connect` 범위의 전달자        | 기타 `/api/mcp/*` (예: `restart`)    | 403 LOCAL_ONLY    |
+| 비루프백, `manage`/`mcp:connect` 없는 베어러 | `/api/mcp/*`                         | 403 LOCAL_ONLY    |
+| 비루프백, `mcp:connect` 범위의 전달자        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY    |
+| 비루프백, `manage` 범위의 전달자             | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY    |
+| 루프백, any/no 베어러                        | 어떤 LOCAL_ONLY                      | 허용(게이트 패스) |
 
 #### 운영자 안내 및 감사
 
 역방향 프록시 또는 터널(nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok) 뒤에서 OmniRoute 실행하는 경우 루프백 검사는 — 위의 생성 가능 경로를 계속 보호합니다. 클라이언트 주소가 루프백이 아닌 요청은 `403 LOCAL_ONLY` 로 거부됩니다.** 인증이 실행되기 전에** , 따라서 유출된 JWT 스폰에 도달할 수 없습니다. 두 가지 운영자 책임이 남아 있습니다.
 
 - **클라이언트 IP 루프백으로 위조하여 403을 "수정"하지 마십시오.** `X-Forwarded-For: 127.0.0.1` 또는 소스 주소를 루프백으로 다시 쓰는 프록시를 설정하면 이 계층이 닫은 RCE 클래스가 정확히 다시 열립니다. 생성 가능한 경로가 아닌 프록시 — 통해 dashboard/API 노출합니다.
-- **관리 범위 우회를 최소화하십시오.** 기본적으로 `/api/mcp/` 및 읽기 전용 `/api/resilience/connections` 만 우회 가능하며 `manage` -scoped API 키 또는 인증된 대시보드 세션을 통해서만 우회 가능합니다. `SPAWN_CAPABLE_PREFIXES` 우회 목록에 추가될 수 없습니다 — zod 스키마는 이를 거부하고 `isLocalOnlyBypassableByManageScope` 런타임에 이를 거부합니다(심층 방어). 이는 대시보드가 "우회할 수 없음"을 의미하는 것입니다. 동일한 거부 목록에는 생성되지 않지만 — `/api/oauth/kiro/auto-import` (호스트-로컬 Kiro 자격 증명 파일 읽기), `/api/discovery/` 및 `/api/issue-agent/` 중 하나로 원격으로 연결할 수 없어야 하는 몇 가지 LOCAL_ONLY 경로도 포함되어 있습니다. 또한 런타임 스냅샷 로더는 저장된 설정 행에서 이러한 항목을 삭제하며 레거시 JSON 가져오기(`/api/settings/import-json`)는 바이패스 키를 절대 쓰지 않습니다. 모든 `LOCAL_ONLY_API_PREFIXES` 항목은 거부 목록에 있거나 우회 적격(`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)으로 검토되어야 합니다. `/api/providers/` (예: `/login`, `/refresh-cursor`) 아래의 동적 세그먼트 및 정적 경로 생성 가능 경로는 플랫 `SPAWN_CAPABLE_PREFIXES` 배열 zqz가 아닌 `src/shared/constants/spawnCapablePrefixes.ts` 의 정규식 기반 `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` 동반으로 포함됩니다. 플랫 배열은 이를 포착하기 위해 전체 `/api/providers/` 접두사를 포함해야 하며, — CRUD 제공자에 대해 합법적으로 사용하는 경로 트리 원격 대시보드를 과도하게 확장합니다.
+- **관리 범위 우회를 최소화하십시오.** 기본적으로 `/api/mcp/` 및 읽기 전용 `/api/resilience/connections` 만 우회 가능하며 `manage` -scoped API 키 또는 인증된 대시보드 세션을 통해서만 우회 가능합니다. `SPAWN_CAPABLE_PREFIXES` 우회 목록에 추가될 수 없습니다 — zod 스키마는 이를 거부하고 `isLocalOnlyBypassableByManageScope` 런타임에 이를 거부합니다(심층 방어). 이는 대시보드가 "우회할 수 없음"을 의미하는 것입니다. 동일한 거부 목록에는 생성되지는 않지만 — `/api/oauth/kiro/auto-import` (호스트-로컬 Kiro 자격 증명 파일 읽기), `/api/oauth/cliproxy-import` (호스트에서 CLIProxyAPI 인증 디렉터리 읽기), `/api/discovery/` 및 `/api/issue-agent/` 중 하나로 원격으로 연결할 수 없어야 하는 몇 가지 LOCAL_ONLY 경로도 포함되어 있습니다. 또한 런타임 스냅샷 로더는 저장된 설정 행에서 이러한 항목을 삭제하며 레거시 JSON 가져오기(`/api/settings/import-json`)는 바이패스 키를 절대 쓰지 않습니다. 모든 `LOCAL_ONLY_API_PREFIXES` 항목은 거부 목록에 있거나 우회 적격(`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)으로 검토되어야 합니다. `/api/providers/` (예: `/login`, `/refresh-cursor`) 아래의 동적 세그먼트 및 정적 경로 생성 가능 경로는 플랫 `SPAWN_CAPABLE_PREFIXES` 배열 — 가 아닌 `src/shared/constants/spawnCapablePrefixes.ts` 의 정규식 기반 `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` 동반 항목으로 덮여 있습니다. 플랫 배열은 이를 포착하기 위해 전체 `/api/providers/` 접두사를 다루어야 하며, 이는 CRUD 공급자에 대해 합법적으로 사용하는 경로 트리 원격 대시보드를 과도하게 확장합니다.
 
 **액세스 감사** 호스트 외부에서 다음 경로에 도달하는 것이 없는지 확인하기 위한 — :
 
 - 열기** 승인 인벤토리** `/dashboard/settings/security` 에서: 접두사가 우회 가능한 라이브 LOCAL_ONLY 접두사 목록과 컴파일 시간 생성 가능("우회할 수 없음") 세트를 렌더링합니다.
-- 루프백이 아닌 클라이언트 주소와 쌍을 이루는 위의 접두사에 대한 역방향 프록시/액세스 로그를 작성하세요. `403 LOCAL_ONLY` 대신 `200` 반환하는 히트는 프록시가 실제 클라이언트를 마스킹하고 있음을 의미합니다. IP — 프록시를 수정합니다.
-- 이러한 경로 중 하나에 대한 OmniRoute 로그의 `403 LOCAL_ONLY` 가드가 의도한 대로 작동하는 것이며 억제할 오류가 아닙니다.
+- 루프백이 아닌 클라이언트 주소와 쌍을 이루는 위의 접두사에 대한 역방향 프록시/액세스 로그를 작성하세요. `403 LOCAL_ONLY` 대신 `200` 반환하는 히트는 프록시가 실제 클라이언트 IP — 마스킹하여 프록시를 수정한다는 의미입니다.
+- 이러한 경로 중 하나에 대한 OmniRoute 로그의 `403 LOCAL_ONLY` 억제할 오류가 아니라 의도한 대로 작동하는 가드입니다.
 
 #### 호출 사이트 프로브 게이트를 사용하여 원격 연결 가능한 경로
 
@@ -103,6 +107,8 @@
 | 노선                                                             | 원격 호출자에 대한 프로브 건너뛰기                                |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI 런타임 프로브(`allowLocalRuntimeProbe`) 및 CLI 대체 생성      |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI 카탈로그 검색; 원격 발신자가 403을 받음               |
+| `POST /api/v1/images/generations`                                | 로즈버드 CLI 세대; 원격 호출자는 작업 전에 403을 받습니다.        |
 | `GET /api/headroom/status`                                       | `which headroom` 및 Python `--version` 프로브                     |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` ( LOCAL_ONLY 에서 GET 면제)       | `which cloudflared` PATH 조회                                     |
@@ -199,30 +205,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | 계층 헬퍼의 단위 테스트  |
 | `tests/unit/authz/management-policy.test.ts` | evaluate()의 단위 테스트 |
 
-## OpenAPI에서 보안 계층 문서화
+## OpenAPI 의 보안 계층 문서화
 
-`docs/openapi.yaml`에 새 경로를 추가할 때, 해당 경로가 `routeGuard.ts`에 의해 분류되는 경우 그에 해당하는 벤더 확장을 적용하세요.
+`docs/openapi.yaml` 에 새 경로를 추가할 때 경로가 `routeGuard.ts` 로 분류된 경우 해당 공급업체 확장을 적용합니다.
 
-| routeGuard.ts 분류           | YAML 주석                  | 적용 방식                                    |
-| ---------------------------- | -------------------------- | -------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | 비루프백에서 무조건 차단                     |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | `requireLogin=false`인 경우에도 인증 필요    |
-| 내부 관리자/디버그 경로      | `x-internal: true`         | 기본적으로 /dashboard/api-endpoints에서 숨김 |
-| 없음(공개/표준 인증)         | (주석 불필요)              | 표준 `requireLogin` 제어 접근                |
+| routeGuard.ts 분류              | YAML 주석                  | 시행                                                                       |
+| ------------------------------- | -------------------------- | -------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | 면제되지 않는 한 지역 등급이 적용됩니다.                                   |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | 면제된 작업에는 없음       | 해당 경로에서는 안전한 메소드(GET/HEAD/OPTIONS)에 계속 접근할 수 있습니다. |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | `requireLogin=false` 사용해도 인증이 필요합니다                            |
+| 내부 admin/debug 경로           | `x-internal: true`         | 기본적으로 /dashboard/api-endpoints에서 숨겨집니다.                        |
+| 없음(공개/표준 인증)            | (주석이 필요하지 않음)     | 표준 `requireLogin` -controlled 액세스                                     |
 
-### 검증
+### 확인
 
-두 스크립트가 YAML 주석과 `routeGuard.ts` 간의 일관성을 강제합니다.
+두 스크립트는 YAML 주석과 `routeGuard.ts` 간의 일관성을 강화합니다.
 
-- `scripts/check/check-openapi-coverage.mjs` — 커버리지가 99% 미만이면 실패
-- `scripts/check/check-openapi-security-tiers.mjs` — `x-loopback-only` 또는
-  `x-always-protected` 주석이 컴파일 타임 상수와 일치하지 않으면 실패
+- 적용 범위 < 99%인 경우 `scripts/check/check-openapi-coverage.mjs` — 실패합니다.
+- `x-loopback-only` 또는 `x-always-protected` 주석이 컴파일 타임 상수에서 벗어나면 `scripts/check/check-openapi-security-tiers.mjs` — 실패합니다.
 
-두 스크립트 모두 pre-commit 훅과 CI에서 실행됩니다.
+두 스크립트 모두 사전 커밋 후크와 CI 에서 실행됩니다.
 
-### 오탐 규칙
+### 거짓 긍정 규칙
 
-`routeGuard.ts` 상수에 포함되지 않은 경로에 `x-always-protected` 또는 `x-loopback-only`가 지정되어 있으면 커버리지 스크립트가 실패합니다. 해결 방법은 항상 YAML을 `routeGuard.ts`에서 실제로 적용하는 내용에 맞추는 것입니다. 적용 로직도 구현하지 않은 채 경로를 `routeGuard.ts`에 추가해서는 안 됩니다.
+`LOCAL_ONLY_API_GET_EXEMPTIONS` 에 나열된 경로는 안전 메서드 작업에서 `x-loopback-only` 전달해서는 안 됩니다. 런타임은 의도적으로 경로에 도달할 수 있도록 유지하므로(터널 제공 대시보드가 이를 폴링하므로) 주석이 과도하게 표시됩니다. 검사기는 이 방향도 적용합니다.
+
+`routeGuard.ts` 상수에서 NOT 경로에 `x-always-protected` 또는 `x-loopback-only` 주석 처리된 경우 적용 범위 스크립트가 실패합니다. 수정 사항은 항상 `routeGuard.ts` 실제로 — 적용하여 적용 논리를 구현하지 않고 `routeGuard.ts` 에 경로를 추가하지 않도록 YAML 를 정렬하는 것입니다.
 
 ---
 

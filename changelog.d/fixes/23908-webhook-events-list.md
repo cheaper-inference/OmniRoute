@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute webhooks events` now lists the events that the API accepts. Before, 11 of its 13 names made `omniroute webhooks add` fail with a 400, and eight real events were missing. ([#23908](https://github.com/cheaper-inference/OmniRoute/pull/23908))

@@ -125,24 +125,23 @@ palveluntarjoajien tapaan.
 
 ---
 
-## Wire image -tiedot
+## Lankakuvan tiedot
 
-Viitteeksi cc-yhteensopiva silta lähettää seuraavat tiedot jokaisessa ylävirran
-pyynnössä (katso `open-sse/services/claudeCodeCompatible.ts`):
+Viitteeksi cc-yhteensopiva silta lähettää seuraavan jokaisessa ylävirran pyynnössä (katso `open-sse/services/claudeCodeCompatible.ts`):
 
-| Otsake                                       | Arvo                                                                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                              | `Bearer <api-key>`                                                                                                    |
-| `User-Agent`                                 | `claude-cli/2.1.280 (external, sdk-cli)`                                                                              |
-| `anthropic-version`                          | `2023-06-01`                                                                                                          |
-| `anthropic-beta`                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                              |
-| Yhteyskohtainen redact-thinking-beeta-asetus | Lisää arvon `redact-thinking-2026-02-12` ylävirroille, jotka nimenomaisesti edellyttävät sensuroituja päättelyvirtoja |
-| Yhteyskohtainen tiivistetyn päättelyn asetus | Lisää asetuksen `display: "summarized"` CC Compatible -päättelypyyntöihin, joissa näyttötilaa ei ole vielä asetettu   |
-| `anthropic-dangerous-direct-browser-access`  | `true`                                                                                                                |
-| `x-app`                                      | `cli`                                                                                                                 |
-| `X-Stainless-*`                              | Erilaisia Stainless SDK -otsakkeita (kieli, pakettiversio, käyttöjärjestelmä, arkkitehtuuri jne.)                     |
+| Otsikko                                     | Arvo                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                          |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                    |
+| `anthropic-version`                         | `2023-06-01`                                                                                                |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                    |
+| Yhteyskohtainen redaktoiva beta-kytkin      | Lisää `redact-thinking-2026-02-12` n ylävirtaan, joka vaatii erityisesti redaktoituja ajatteluvirtoja       |
+| Yhteyskohtainen ajattelun yhteenvetokytkin  | Lisää `display: "summarized"` CC :hen Yhteensopivia ajattelupyyntöjä, joissa ei ole jo asetettu näyttötilaa |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                      |
+| `x-app`                                     | `cli`                                                                                                       |
+| `X-Stainless-*`                             | Erilaisia ruostumattomia SDK -otsikoita (lang, pakettiversio, OS, arch jne.)                                |
 
-Tämän ansiosta pyynnöt läpäisevät ylävirran WAF:n / asiakasohjelmien sallittujen luettelon.
+Tämä sallii pyyntöjen kulkea alkupään WAF /client sallittujen luettelon kautta.
 
 ---
 

@@ -229,34 +229,34 @@ Susiję aplinkos kintamieji:
 docker compose up -d --scale redis=0
 ```
 
-## Gamybinė Compose konfigūracija
+## Produkcija Sukurti
 
-Norėdami kartu su kūrimo aplinka paleisti izoliuotą gamybinę momentinę kopiją, naudokite `docker-compose.prod.yml`.
+Jei norite sukurti atskirą gamybos momentinę nuotrauką, veikiančią kartu su dev, naudokite `docker-compose.prod.yml`.
 
-| Išsami informacija                     | Reikšmė                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| Failas                                 | `docker-compose.prod.yml`                                                             |
-| Numatytasis valdymo skydelio prievadas | `PROD_DASHBOARD_PORT=20130` (susietas su vidiniu `${DASHBOARD_PORT:-20128}`)          |
-| Numatytasis API prievadas              | `PROD_API_PORT=20131`                                                                 |
-| Atvaizdas                              | `omniroute:prod` (sukurtas iš `runner-cli` tikslo)                                    |
-| Redis konteineris                      | `omniroute-redis-prod` (`redis:8.6.2`, atskiras `redis-prod-data` tomas)              |
-| Duomenų tomas                          | `omniroute-prod-data` (vardinis, išsaugomas tarp pakartotinių komponavimų)            |
-| Veikimo patikros                       | `node healthcheck.mjs` + `redis-cli ping`, o `depends_on` priklauso nuo Redis būsenos |
+| Detalė                                   | Vertė                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Failas                                   | `docker-compose.prod.yml`                                                          |
+| Numatytasis prietaisų skydelio prievadas | `PROD_DASHBOARD_PORT=20130` (priskirtas vidiniam `${DASHBOARD_PORT:-20128}`)       |
+| Numatytasis API prievadas                | `PROD_API_PORT=20131`                                                              |
+| Vaizdas                                  | `omniroute:prod` (sukurta iš `runner-cli` taikinio)                                |
+| Redis konteineris                        | `omniroute-redis-prod` (`redis:8.8.5`, skirtas `redis-prod-data` tomas)            |
+| Duomenų apimtis                          | `omniroute-prod-data` (pavadintas, išliko per visą perstatymą)                     |
+| Sveikatos patikrinimai                   | `node healthcheck.mjs` + `redis-cli ping`, su `depends_on` ribojama Redis sveikata |
 
-Naudojimas:
+Kaip naudoti:
 
 ```bash
-# Sukurti ir paleisti gamybinį rinkinį
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Tiesiogiai stebėti žurnalus
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Sustabdyti ir pašalinti (išsaugant tomus)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Gamybinis rinkinys veikia lygiagrečiai su kūrimo compose konfigūracija (naudojami skirtingi konteinerių pavadinimai, prievadai ir tomai), todėl galite toliau vykdyti vietinį kūrimą, kol gamybinė aplinka lieka paleista.
+Gamybos rinkinys veikia lygiagrečiai su kūrėjo kūrimu (skirtingi konteinerių pavadinimai, prievadai ir apimtis), todėl galite tęsti kartojimą vietoje, kol gamyba nenutrūksta.
 
 ## Dockerfile etapai
 
@@ -459,10 +459,10 @@ Galinių taškų tunelių skydelius (Cloudflare, Tailscale, ngrok) galima rodyti
 
 ## Vaizdo žymos
 
-| Vaizdas                      | Žyma     | Dydis    | Aprašymas                                                  |
-| ---------------------------- | -------- | -------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Aukščiausias** paskelbta** stabilus SemVer (ne git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Prisekite šios klasės GitOps žymą                          |
+| Vaizdas                      | Žyma     | Dydis               | Aprašymas                                                  |
+| ---------------------------- | -------- | ------------------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB suspaustas | Aukščiausias** paskelbta** stabilus SemVer (ne git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB suspaustas | Prisekite šios klasės GitOps žymą                          |
 
 Tie patys vaizdai skelbiami trijose saugyklose su tomis pačiomis architektūrinėmis santraukomis: `cheaperinference/omniroute` (Docker Hub, pigesnių išvadų organizacija, nuo 3.8.53), `ghcr.io/cheaper-inference/omniroute` ir senoji `diegosouzapw/omniroute`, kuri saugo savo ištraukimo istoriją ir vis tiek gauna kiekvieną leidimą. Esami `diegosouzapw/omniroute` diegimai nuolat atnaujinami; pakeisti vaizdo pavadinimą yra neprivaloma. Toliau pateiktas `:next` / `:next-web` išankstinio leidimo kanalas skelbiamas tik `diegosouzapw/omniroute` ir GHCR.
 
@@ -476,7 +476,7 @@ OmniRoute skelbia atskirus Docker kanalus, skirtus stabiliems leidimams, aktyvia
 | ------------------------------- | -------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `:<version>` / `:<version>-web` | Signed/versioned išleidimas                  | Nekintama                               | Gamybos diegimas, pririšantis tikslų leidimą                                                                                         |
 | `:latest` / `:latest-web`       | Aukščiausias** paskelbta** stabilus SemVer   | Kintama stabili rodyklė                 | Seka stabilius leidimus** po to** SemVer publikavimo darbas — daro** ne** sekti `main` arba neišleistus `release/v*` įsipareigojimus |
-| `:next` / `:next-web`           | Dabartinis numatytasis `release/v*` filialas | Keičiamas išankstinio išleidimo rodyklė | Tikrinamos pataisos, kurios buvo aktyvios leidimo šakoje, bet dar nėra stabilios                                                     |
+| `:next` / `:next-web`           | Dabartinis numatytasis `release/v*` filialas | Keičiamas išankstinio išleidimo rodyklė | Tikrinamos pataisos, kurios atsidūrė aktyvaus leidimo šakoje, bet dar nėra stabilios                                                 |
 | `:main` / `:main-web`           | `main` filialas                              | Kintamos plėtros rodyklė                | Tik kūrimo ir integravimo testavimas                                                                                                 |
 
 #### Interneto seansų teikėjai: `-web` vaizdai
@@ -516,14 +516,14 @@ docker compose up -d
 
 #### Saugumas ir atsukimas
 
-`next` yra plaukiojantis išankstinio leidimo kanalas. Jis gali pasikeisti bet kuriuo paspaudimu į aktyvaus atleidimo šaką ir yra** nepalaikomas gamybiniam naudojimui** . Prisekite vaizdo santrauką vertindami konkrečią versiją:
+`next` yra plaukiojantis išankstinio leidimo kanalas. Jis gali pasikeisti bet kuriuo paspaudus aktyvaus atleidimo šaką ir yra** nepalaikomas gamybiniam naudojimui** . Prisekite vaizdo santrauką vertindami konkrečią versiją:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Prieš testuodami sukurkite atsarginę OmniRoute duomenų apimties arba įrišimo būdu prijungtų duomenų katalogo kopiją. Norėdami atšaukti, atkurkite anksčiau naudotą stabilią versiją arba sutraukite ir iš naujo sukurkite sudėtinį rodinį:
+Prieš bandydami sukurkite atsarginę OmniRoute duomenų apimties arba įrišimo būdu prijungtų duomenų katalogo kopiją. Norėdami atšaukti, atkurkite anksčiau naudotą stabilią versiją arba sutraukite ir iš naujo sukurkite sudėtinį rodinį:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>
@@ -534,12 +534,12 @@ Atleidimo šakos konstrukcija niekada negali perkelti `latest`; stabilią žymek
 
 **`latest` nėra valiutos garantija git.** Sujungti `main` arba aktyvios `release/v*` šakos pataisymai yra** ne** `:latest` kol bus paskelbtas stabilus SemVer vaizdas ir paskelbimo užduotis reklamuos `:latest` (tas pats santrauka kaip ir SemVer). Jei `latest` atrodo sustingęs, o GitHub jau rodo pataisymą, patraukite `:next`, kad patikrintumėte išleidimo šaką arba palaukite SemVer žymos.
 
-| Tu nori                                                               | Naudokite                                 |
-| --------------------------------------------------------------------- | ----------------------------------------- |
-| GitOps / gamyba, kuri neturi dreifuoti                                | Prisegti `:X.Y.Z` (arba vaizdo santrauką) |
-| Stebėkite paskelbtas arklides ir priimkite kiekvieno leidimo atkūrimą | `:latest`                                 |
-| Išbandyti neišleistus `release/v*` įsipareigojimus                    | `:next` (ne gamyba)                       |
-| Išbandyk `main`                                                       | `:main` (ne gamyba)                       |
+| Tu nori                                                                    | Naudokite                                 |
+| -------------------------------------------------------------------------- | ----------------------------------------- |
+| GitOps / gamyba, kuri neturi dreifuoti                                     | Prisegti `:X.Y.Z` (arba vaizdo santrauką) |
+| Stebėkite paskelbtas arklides ir sutikite su kiekvieno leidimo atnaujinimu | `:latest`                                 |
+| Išbandyti neišleistus `release/v*` įsipareigojimus                         | `:next` (ne gamyba)                       |
+| Išbandyk `main`                                                            | `:main` (ne gamyba)                       |
 
 ## Valdymo skydelio naujinimai Docker aplinkoje
 

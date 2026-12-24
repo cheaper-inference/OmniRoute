@@ -96,30 +96,22 @@ São criados índices em `timestamp`, `action`, `actor`, `resource_type`,
 `status` e `request_id`. Colunas ausentes em bancos de dados legados são adicionadas via
 `ALTER TABLE` conforme necessário.
 
-## Retenção e limpeza
+## Retenção e Limpeza
 
-Duas janelas de retenção distintas são respeitadas:
+Duas janelas de retenção separadas são respeitadas:
 
-| Variável de ambiente        | Padrão   | Aplica-se a                                                       |
+| Variável ambiente           | Padrão   | Aplica-se a                                                       |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Limite de linhas para redução de `call_logs`                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Limite de linhas para redução de `proxy_logs`                     |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Acabamento de linha para `call_logs`                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Acabamento de linha para `proxy_logs`                             |
 
-`cleanupExpiredLogs()` executa o processo de retenção. Ela é chamada na inicialização
-do servidor a partir de `src/instrumentation-node.ts`. Cada execução registra um evento
-de auditoria `compliance.cleanup` com as contagens de exclusões por tabela. A redução dos
-logs de proxy/chamadas é feita em lotes (`BATCH_SIZE = 5000`) para evitar bloqueios
-prolongados de escrita.
+`cleanupExpiredLogs()` executa a passagem de retenção. Ele é agendado após a inicialização do servidor a partir `src/instrumentation-node.ts` sem ser aguardado, portanto, a inicialização não espera que um grande backlog expirado `usage_history` seja acumulado e excluído. A passagem é executada em segundo plano um UTC dia por instrução e produz entre dias (o rollup e a exclusão de cada dia ainda são executados de forma síncrona em SQLite), e a passagem de retenção agendada serializa atrás dela em vez de se sobrepor. Cada execução registra um evento de auditoria `compliance.cleanup` com as contagens de exclusão por tabela, e a passagem do histórico de uso registra uma linha de progresso por dia excluído. O corte do log do proxy é feito em lote (`BATCH_SIZE = 5000`) para evitar longos bloqueios de gravação. As linhas `call_logs` expiradas e as linhas acima do limite `call_logs` são excluídas 500 por vez. A passagem retorna ao loop de eventos após cada um desses lotes, de modo que as solicitações são atendidas entre eles.
 
-A limpeza manual do histórico de solicitações é separada da retenção. A página Request Logs
-chama `POST /api/settings/purge-request-history`, que exclui `call_logs`,
-o legado `request_detail_logs` e os artefatos locais de solicitações em
-`${DATA_DIR}/call_logs/`.
+A limpeza manual do histórico de solicitações é separada da retenção. A página Logs de solicitação chama `POST /api/settings/purge-request-history`, que exclui `call_logs`, `request_detail_logs` herdado e artefatos de solicitação local em `${DATA_DIR}/call_logs/`.
 
-Os valores padrão são definidos em `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Os padrões são definidos em `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## Desativação `noLog` (por chave API )
 

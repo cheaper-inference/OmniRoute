@@ -101,13 +101,13 @@ Eşiğin altında sağlayıcı** Olumsuz** soğutma olarak kabul edilir; bir ba�
 
 **Eşzamanlılık sınırı 429'lar geri çekilme merdivenini tırmanmaz.** Bünyesinde bir eşzamanlılık sınırı rapor eden bir `429` ("çok fazla eşzamanlı istek", "eşzamanlılık sınırı", "paralel istek sınırı", GLM `并发数过高`) hesabın sağlıklı ancak meşgul olduğu anlamına gelir. `checkFallbackError()` `concurrency_limited` nedenini döndürür: şimdi bir sonraki bağlantıya geçin, bunu sabit bir `CONCURRENCY_LIMIT_COOLDOWN_MS` (1'ler) veya yukarı akış yeniden deneme ipucu için soğutun, `backoffLevel` değiştirmeden tutun ve `skipProviderBreaker` ayarlayın. Açık bir kota gövdesi yine de kazanır, dolayısıyla kota modeliyle de eşleşen bir gövde kota kararı olarak kalır. Algılama: `src/shared/utils/classify429.ts` `looksLikeConcurrencyLimit()` ; karar: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (kırıcının `FailureKind`) değişmemiştir ve bu gövdeler için hâlâ `rate_limit` okur.
 
-**Akış içeriği duraklamaları hesabı soğutmaz.** İçerik duraklaması gözlemcisi (`open-sse/utils/streamHandler.ts`) zamanında hiçbir model çıkışı göndermeyen bir akıştan vazgeçtiğinde, `markAccountUnavailable()` bağlantıdaki hatayı kaydeder ancak bekleme süresi belirlemez: duraklama bu isteğe aittir, çoğunlukla henüz çıktısı olmayan uzun bir akıl yürütme dönüşüdür. Operatörler `resilienceSettings.streamStallCooldown.enabled` (varsayılan `false`) ile tekrar kaydolabilirler.
+**Akış içeriği duraklamaları hesabı soğutmaz.** İçerik duraklaması gözlemcisi (`open-sse/utils/streamHandler.ts`) zamanında hiçbir model çıkışı göndermeyen bir akıştan vazgeçtiğinde, `markAccountUnavailable()` bağlantıdaki hatayı kaydeder ancak bekleme süresini ayarlamaz: duraklama bu isteğe aittir, çoğunlukla henüz çıktısı olmayan uzun bir akıl yürütme dönüşüdür. Operatörler `resilienceSettings.streamStallCooldown.enabled` (varsayılan `false`) ile tekrar kaydolabilirler.
 
-**`p2c` hesap seçimi için gecikme sinyalini etkinleştirin.** Gönderilen her deneme, ilk bayta kadar geçen süreyi ve bağlantı başına (ve bağlantı + modeli başına) sonucunu bir bellek içi geçiş penceresinde kaydeder: 15 dakika içindeki son 20 örnek (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` `src/sse/handlers/chatHelpers.ts` kaydedilir). `resilienceSettings.p2cLatency.weight` `0` üzerinde olduğunda (0-20 aralığı, varsayılan `0` = kapalı), `src/sse/services/auth.ts` `compareP2CConnections()` çiftin her adayına `weight` puanı ekler. Bunun yarısı, daha hızlı olan adaya oranla gecikmeden (iki kat daha yavaş, tam yarıyı alır) ve yarısı da yuvarlanma hatası oranından gelir. Bu terim yalnızca her iki adayın da en az 3 örneğe sahip olması durumunda geçerlidir; dolayısıyla yeni hesaplar cezalandırılmaz ve tavanı, kota bloke edilen ve kotası tükenen cezaların altında kalır. Kendine ait bir devre eklemez: Arızalı hesaplar hâlâ bekleme süresi, kilitleme ve devre dışı bırakma katmanları tarafından yönetilir. `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ile ayarlayın.
+**`p2c` hesap seçimi için gecikme sinyalini etkinleştirin.** Gönderilen her deneme, ilk bayta kadar geçen süreyi ve bağlantı başına (ve bağlantı + modeli başına) sonucunu bir bellek içi geçiş penceresinde kaydeder: 15 dakika içindeki son 20 örnek (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` `src/sse/handlers/chatHelpers.ts` kaydedilir). `resilienceSettings.p2cLatency.weight` `0` üzerinde olduğunda (0-20 aralığı, varsayılan `0` = kapalı), `src/sse/services/auth.ts` `compareP2CConnections()` çiftin her adayına `weight` puanı ekler. Bunun yarısı, daha hızlı olan adaya oranla gecikmeden (iki kat daha yavaş, tam yarıyı alır) ve yarısı da yuvarlanma hatası oranından gelir. Bu terim yalnızca her iki adayın da en az 3 örneğe sahip olması durumunda geçerlidir; dolayısıyla yeni hesaplar cezalandırılmaz ve tavanı, kota bloke edilen ve kotası tükenen cezaların altında kalır. Bu kural, yavaş bir hesabın daha önce denenmemiş bir hesaba karşı beraberlik kazanmaya devam ettiği, dolayısıyla denenmemiş olanın ilk örneklerini asla alamadığı anlamına gelir. `p2cLatency.oneSidedFloorMs` (0-600000 aralığı, varsayılan `0` = kapalı) tek taraflı bir karşılaştırmayı tercih eder: yalnızca bir adayın 3 örneği olduğunda, tabana göre ölçülen ortalama TTFB tabanın üzerindeyse (zemin iki katı tam yarıyı alır) artı hata oranının yarısını alırsa gecikme cezasını alır. Denenmeyen aday asla cezalandırılmaz. Kendine ait bir devre eklemez: Arızalı hesaplar hâlâ bekleme süresi, kilitleme ve devre dışı bırakma katmanları tarafından yönetilir. Tek taraflı zemini eklemek için `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` veya `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ile ayarlayın.
 
 **Akıl yürütme çerçeveleri içerik duraklama bütçesini yeniden başlatır.** Bir akıl yürütme modeli, ilk görünür belirtecinden önce dakikalarca düşünebilir: Claude düşünme metni boş olabilecek `thinking_delta` çerçevelerini akıtır ve Yanıtlar API bir akıl yürütme öğesini birbiri ardına akıtır. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) bu kareleri tanır ve gözlemci, dönüşü iptal etmek yerine her biri için bütçesini yeniden başlatır. Bunlar hala model çıktısı değil, dolayısıyla yalnızca akıl yürütmeyle biten bir dönüş hala boş olarak bildiriliyor ve akıl yürütmeyi durduran ve yalnızca kalp atışı gönderen bir dönüş yine de bekçi köpeğini şaşırtıyor.
 
-Kiro boş olmayan imzaya sahip ikili `reasoningContentEvent` çerçeveleri, bu muhakeme faaliyetini yürütücü aracılığıyla boş bir `reasoning_content` deltası olarak korur. İmza iletilmiyor. Meta veriler, eksik çerçeveler ve boş imzalar içerik bütçesini yeniden başlatmaz; bağımsız aktif akış zaman aşımı ve istemci iptali hala geçerlidir (`open-sse/executors/kiro/reasoning.ts`).
+Kiro boş olmayan imzaya sahip ikili `reasoningContentEvent` çerçeveleri, yürütücü aracılığıyla bu muhakeme faaliyetini boş bir `reasoning_content` deltası olarak korur. İmza iletilmiyor. Meta veriler, eksik çerçeveler ve boş imzalar içerik bütçesini yeniden başlatmaz; bağımsız aktif akış zaman aşımı ve istemci iptali hala geçerlidir (`open-sse/executors/kiro/reasoning.ts`).
 
 **Terminal durumları (NOT bekleme süreleri):**
 
@@ -118,6 +118,16 @@ Kiro boş olmayan imzaya sahip ikili `reasoningContentEvent` çerçeveleri, bu m
 Bunlar, kimlik bilgileri değişene veya operatör bunları sıfırlayana kadar devam eder. Geçici soğuma durumuyla terminal durumlarının üzerine yazmayın.
 
 **Tembel iyileşme:** `rateLimitedUntil` sona erdiğinde bağlantı tekrar uygun hale gelir. Başarılı kullanımda `clearAccountError()` tüm hata alanlarını temizler.
+
+### Bağlantı başına soğutmayı devre dışı bırakma (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` her geçici arızada bağlantıyı yönlendirilebilir tutar. Hata hala kaydediliyor (`lastError`, `errorCode`), ancak:
+
+- ısrarlı soğutma asla yapışmaz: `src/lib/db/providers.ts` `buildMergedConnectionUpdate()` hangi yazar onları ürettiyse, gelecekteki bir `rateLimitedUntil`, geçici bir `testStatus` (`unavailable` / `rate_limited`) ve `stripTransientCoolingForOptOut()` `backoffLevel` `src/lib/db/providers/coolingOptOut.ts`) bırakır; `setConnectionRateLimitUntil()` işlem dışıdır;
+- bayrağın etkinleştirilmesi halihazırda devam edenleri temizler ve `clearCoolingForOptedOutConnections()` başlangıçta bu tür satırları tarar;
+- model kilitlemeleri (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex alt (codex/spark) bekleme süreleri, bağlantı kapsamlı devre kesici, bağlantı başına birleşik soğuma izleyicisi, hesap semafor bloğu ve hız sınırı yöneticisinin yukarı akış duraklatmalarının tümü okunan `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s önbellek).
+
+Terminal durumları (`banned`, `expired`, `credits_exhausted`, `deactivated`) hala bağlantıyı keser ve aynı şekilde soğutma yerine operatör politikası olan Claude "ekstra kullanımı engelle" harcama koruması (`lastErrorSource: "extra_usage"`) da yapar. Sağlayıcı çapındaki mekanizmalar (sağlayıcı devre kesici, sağlayıcı bekleme süresi penceresi) etkilenmez.
 
 ### Claude OAuth kullanım duvarı: düşük öncelikli şerit + oturum sınırı sıfırlama
 
@@ -203,7 +213,19 @@ Regresyon korumaları: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/ban
 
 #7274 önce, `resolveSessionAffinityTtlMs()`, `codex` dışındaki tüm sağlayıcılar için `0` sabit bir şekilde bağlanıyordu; bu nedenle, sabitleme mekanizması ve başlık çıkarma zaten sağlayıcıdan bağımsız olmasına rağmen TTL ayarının (ve oturum başlıklarının) başka hiçbir yerde etkisi yoktu. Düzeltme bu erken dönüşü ortadan kaldırdı; TTL artık genel olarak `0` üzerinde ayarlandığında her sağlayıcı için aynı şekilde geçerlidir.
 
-Üç oturum benzeşimi başlığı hiçbir zaman yukarı akışa iletilmez — uygulayıcıları, istemci üstbilgilerini aktarmak yerine kendi yukarı akış başlıklarını sıfırdan oluşturur, dolayısıyla bu yalnızca dahili bir korelasyon kimliği olarak kalır.
+Üç oturum benzeşimi başlığı hiçbir zaman yukarı akışa iletilmez — uygulayıcıları, istemci üstbilgilerini aktarmak yerine sıfırdan kendi yukarı akış başlıklarını oluştururlar, dolayısıyla bu yalnızca dahili bir korelasyon kimliği olarak kalır.
+
+### İptal edilen bir kimlik bilgisinin ardından yük devretme (`revokedCredentialFailover`)
+
+**Kapsam:** bir istemci isteği (birleşik isteğin her hedefi onu paylaşır). Katılım; yok veya `any-account` varsayılan yük devretmeyi korur.
+
+**Amaç:** bir hesap iptal sınıfı 401 (`token_invalidated`, `token_revoked`, reddedilen yenileme belirteci, devre dışı bırakılmış hesap) ile yanıt verdiğinde, varsayılan yönlendirici isteği bir sonraki hesapta yeniden oynatır. Bir üst çalışma alanını paylaşan OAuth lisansları için (örneğin birkaç ChatGPT Business/Team koltuğu), aynı çalışma alanının kardeş koltuğunda iptal edilen koltukta başlayan bir konuşmayı tekrar oynatır. 401'i yüzeye çıkarmayı tercih eden operatörler bu yük devretmeyi sınırlayabilir veya kapatabilir.
+
+- Ayar: `revokedCredentialFailover: { mode, providers }` — `mode` `any-account` (varsayılan), `other-workspace` (aynı `providerSpecificData.workspaceId` sahip hesapları atla, Codex `chatgpt-account-id` olarak gönderdiği değer) veya `none` (sağlayıcının başka bir hesabı yok; istemci 401'i alır). `providers` sağlayıcı kimliği başına `mode` geçersiz kılar. Şema: `src/shared/validation/settingsSchemas.ts`; çözünürlük: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Uygulama: `src/sse/handlers/chat/revokedCredentialFailover.ts` (sınıflandırıcı ve istek kapsamlı koruma), `src/sse/handlers/chat.ts` `handleSingleModelChat` bağlanmıştır. Koruma bloklarındaki birleşik hedef, istek kapsamlı bir kod olan `revoked_credential_failover_blocked` ile yerel olarak yanıtlanır, böylece hiçbir zaman çevrilmeyen hesap soğutulmaz.
+- Yalnızca istek üzerine yük devretme değişir. İptal edilen hesap, daha önce olduğu gibi `markAccountUnavailable` ve yenileme yolu ile işaretlenmeye devam ediyor ve daha sonraki bir istek normal şekilde yönlendiriliyor. Çalışma alanı kimliği olmayan hesaplar hiçbir zaman bir çalışma alanı kimliği paylaşan hesaplar olarak değerlendirilmez; çok hoşgörülü olduğunda `none` kullanın.
+
+Regresyon koruması: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Özel yönetilen oturum bağlantı kiralamaları
 
@@ -227,115 +249,88 @@ Sıradan yönlendirmede uygun yönetilen adaylar varsa ancak her ücretsiz aday 
 
 ## 3. Model Kilitleme
 
-**Kapsam:** sağlayıcı + bağlantı + model üçlüsü.
+**Kapsam:** sağlayıcı + bağlantısı + modeli üçlü.
 
-**Duruma göre kapsam:** başarısız durum, kilitlemenin hangi anahtara yazılacağını belirler
-(`open-sse/services/accountFallback/exactModelLock.ts` içindeki `resolveLockoutScope()`):
+**Duruma göre temel kapsam:** Başarısızlık durumu, kilitlemenin hangi anahtara yazacağına karar verir ( `open-sse/services/accountFallback/exactModelLock.ts` `resolveLockoutScope()` ):
 
-- `429` / `403` / `402` — kota veya yetkilendirme sinyali — **kota ailesini** kilitler:
-  codex için bağlantının tamamındaki `codex` / `spark` kapsamı (her `gpt-5*` modeli), diğer
-  sağlayıcılar için `getQuotaScopedModelForProvider()`.
-- `404`, yalın modeli kilitler (`getModelLockKey()` `not_found` kapsamını daraltır).
-- Diğer tüm durumlar — `5xx` aktarım/sunucu hataları ve OmniRoute'un kalite doğrulamasından
-  sentezlediği `502` — yalnızca **tam** sağlayıcı/bağlantı/model üçlüsünü kilitler. Bir modeldeki
-  hatalı akış, hesabın kotası hakkında kanıt oluşturmaz; bu kuraldan önce
-  `codex/gpt-5.6-luna` üzerinde alınan tek bir boş yanıt, kotası etkilenmemişken bu bağlantının
-  tüm `gpt-5*` modellerini 2–30 dakika boyunca (kademeli olarak artarak) yönlendirmeden
-  çıkarıyordu.
-- Çağıranın açık `scope` seçeneği her zaman önceliklidir (Antigravity `"exact"` iletir).
+- `429` / `403` / `402` — bir kota veya yetki sinyali — kilitleme** kota ailesi** : kodeks için tüm `codex` / `spark` kapsamı (bağlantının her `gpt-5*` modeli), diğer sağlayıcılar için `getQuotaScopedModelForProvider()`.
+- `404` çıplak modeli kilitler (`getModelLockKey()` `not_found` daraltır).
+- Diğer herhangi bir durum — `5xx` transport/server hataları ve OmniRoute kalite doğrulamasından kendi sentezlediği `502` — kilitler** bire bir aynı** yalnızca provider/connection/model tuple. Bir modeldeki kötü akış, hesabın kotası hakkında kanıt değildir; bu kuraldan önce, `codex/gpt-5.6-luna` boş bir yanıt, bu bağlantının her `gpt-5*` modelini, kotasına dokunulmadan 2-30 dakika boyunca (artan) yönlendirmeden kaldırıyordu.
+- Arayanın açık `scope` seçeneği her zaman kazanır (Antigravity `"exact"` geçer).
 
-**Amaç:** yalnızca bir model kullanılamadığında veya kota sınırına ulaştığında tüm bağlantının
-devre dışı bırakılmasını önlemek.
+**Amaç:** Yalnızca bir model kullanılamadığında veya kota sınırlı olduğunda tüm bağlantıyı devre dışı bırakmaktan kaçının.
 
 **Örnekler:**
 
-- 429 döndüren model başına kota uygulayan sağlayıcılar
-- Eksik bir model için 404 döndüren yerel sağlayıcılar
-- Sağlayıcıya özgü mod/model izin hataları (ör. Grok modları)
+- Model başına kota sağlayıcıları 429 değerini döndürüyor
+- Yerel sağlayıcılar eksik bir model için 404'ü döndürüyor
+- Sağlayıcıya özgü mode/model izin hataları (ör. Grok modları)
 
 **Uygulama:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### Model Bekleme Süreleri Panosu (v3.8.0)
+### Model Bekleme Süreleri Kontrol Paneli (v3.8.0)
 
-Arayüz: Settings → Model Cooldowns (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: Ayarlar → Model Bekleme Süreleri (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-Etkin kilitlemeleri şu bilgilerle listeler: sağlayıcı, bağlantı, model, neden, expiresAt.
-Operatörler kart üzerinden bir modeli manuel olarak yeniden etkinleştirebilir.
+Etkin kilitlemeleri şununla listeler: sağlayıcı, bağlantı, model, neden, expiresAt. Operatörler bir modeli karttan manuel olarak yeniden etkinleştirebilir.
 
 **REST API:**
 
-- `GET /api/resilience/model-cooldowns` — etkin kilitlemeleri listeler
-- `DELETE /api/resilience/model-cooldowns` — manuel olarak yeniden etkinleştirir. Gövde: `{provider, connection, model}`. Kimlik doğrulama: management.
+- `GET /api/resilience/model-cooldowns` — aktif kilitlemeleri listele
+- `DELETE /api/resilience/model-cooldowns` — manuel olarak yeniden etkinleştirildi. Gövde: `{provider, connection, model}`. Yazar: yönetim.
 
-### Bekleme Süresi Yöneticisi
+### Bekleme Yöneticisi
 
-Arayüz: Monitoring → Cooldown Manager (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
+UI: → Bekleme Yöneticisinin (`src/app/(dashboard)/dashboard/resilience/cooldowns/`) izlenmesi.
 
-Geçici bir nedenle yönlendirme dışı kalan her bağlantı için, her sağlayıcı sayfasını
-ayrı ayrı açmak yerine tek bir sayfa sunar. Bağlantı bekleme sürelerini, model kilitlemelerini ve
-terminal durumlarını listeler; bunları bağlantı başına, seçilenler için veya bir sağlayıcının
-tüm bağlantıları için temizler ve en sık ayarlanan bekleme süresi kurallarını düzenler:
-`streamStallCooldown.enabled` ile OAuth / API anahtarı `connectionCooldown` temel bekleme süresi
-ve azami geri çekilme adımı sayısı (`PATCH /api/resilience` üzerinden kaydedilir). Terminal
-durumlar (`banned`, `expired`, `credits_exhausted`) listelenir ancak burada hiçbir zaman
-temizlenmez.
+Her sağlayıcı sayfasını açmak yerine, geçici bir nedenden dolayı yönlendirmesi bozulan her bağlantı için bir sayfa. Bağlantı bekleme sürelerini, model kilitlemelerini ve terminal durumlarını listeler, bunları bağlantı başına, bir seçim için veya bir sağlayıcının tüm bağlantıları için temizler ve en çok ayarlanan bekleme süresi kurallarını düzenler: `streamStallCooldown.enabled` ve OAuth / API-anahtarı `connectionCooldown` temel bekleme süresi ve maksimum geri çekilme adımları ( `PATCH /api/resilience` aracılığıyla kaydedilir). Terminal durumları (`banned`, `expired`, `credits_exhausted`) listelenir ancak burada hiçbir zaman temizlenmez.
 
-Aynı sayfadaki **Error cooldown rules** kartı, operatör hata kurallarını
-(`settings.providerErrorRules`) ve sağlayıcı başına tüm durumları kapsayan varsayılanları
-(`settings.providerErrorDefaults`) `PATCH /api/settings` üzerinden düzenler — eşleştirme
-biçimleri için §7 altındaki "Operator-declared rules" bölümüne bakın. Süreler Default
-(açık bir bekleme süresi yok), 30 min, 1 h, 5 h, 24 h veya 1–43.200 dakika (30 gün)
-aralığında özel bir değer olabilir.
+**Hata bekleme süresi kuralları** aynı sayfadaki kart, operatör hatası kurallarını (`settings.providerErrorRules`) ve sağlayıcı başına tümünü yakalama varsayılanlarını (`settings.providerErrorDefaults`) `PATCH /api/settings` — kadar düzenler, bunların nasıl eşleştiğini öğrenmek için §7'nin altındaki "Operatör tarafından bildirilen kurallar"a bakın. Süreler Varsayılandır (açık bir bekleme süresi yoktur), 30 dakika, 1 saat, 5 saat, 24 saat veya özel 1 ila 43.200 dakika (30 gün).
 
-**REST API** (`src/lib/resilience/cooldownManager.ts`, kimlik doğrulama: management):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, yetki: yönetim):
 
-- `GET /api/resilience/cooldowns[?provider=]` — durum, kalan bekleme süresi, geri çekilme
-  seviyesi, son hata türü ve model kilitlemeleriyle birlikte bağlantıları döndürür
-  (kimlik bilgileri dahil değildir)
-- `POST /api/resilience/cooldowns` — gövde `{connectionIds: string[]}` veya
-  `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` döndürür
+- durumu, kalan bekleme süresini, geri çekilme düzeyini, son hata türünü ve model kilitlemelerini içeren `GET /api/resilience/cooldowns[?provider=]` — bağlantıları (kimlik bilgisi yok)
+- `POST /api/resilience/cooldowns` — gövdesi `{connectionIds: string[]}` veya `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}` döndürür
 
-### Kilitleme ayarları arayüzü + başarıyla azalan kurtarma (v3.8.23)
+### Kilitleme ayarları UI + başarı-düşüş kurtarma (v3.8.23)
 
-Model kilitleme, her zaman etkin ve sabit kodlanmış bir davranış olmaktan çıkarılarak, kendi
-ayar kartına ve kendini iyileştiren bir kurtarma yoluna sahip, tamamen yapılandırılabilir
-ve isteğe bağlı bir özellik hâline getirildi.
+Model kilitleme, her zaman açık olan sabit kodlu davranıştan, kendi ayar kartına ve kendi kendini onaran bir kurtarma yoluna sahip, tamamen yapılandırılabilir, isteğe bağlı bir özelliğe dönüştü.
 
-**Ayar kartı:** Settings → Model Lockout
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Bu kart, yalnızca etkin kilitlemeleri _listeleyen_ yukarıdaki salt okunur
-`ModelCooldownsCard`'dan **farklıdır** — yeni kart _parametreleri yapılandırır_. Varsayılanlar
-`DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) içinde bulunur:
+**Ayarlar kartı:** Ayarlar → Model Kilitleme (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Bu** belirgin** yukarıdaki salt okunur `ModelCooldownsCard` (yalnızca aktif kilitlemeleri listeler_) — yeni kart _parametreleri yapılandırır_. Varsayılanlar `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) yayınlanır:
 
-| Ayar                    | Varsayılan                       | Anlam                                                                    |
-| ----------------------- | -------------------------------- | ------------------------------------------------------------------------ |
-| `enabled`               | `false`                          | Ana anahtar — model kilitleme **varsayılan olarak kapalıdır**.           |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Model kapsamındaki hata olarak sayılan üst akış durumları.               |
-| `baseCooldownMs`        | `120_000` (120 s)                | İlk hata için başlangıç kilitleme süresi.                                |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Kademeli olarak artırılan bekleme süresinin üst sınırı.                  |
-| `maxBackoffSteps`       | `10`                             | Üstel geri çekilme artış adımlarının azami sayısı.                       |
-| `useExponentialBackoff` | `true`                           | Yinelenen hataların bekleme süresini üstel olarak artırıp artırmayacağı. |
+| Ayar                    | Varsayılan                       | Anlam                                                                          |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| `enabled`               | `false`                          | Ana geçiş — modeli kilitlemesi** varsayılan olarak kapalı** .                  |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Model kapsamlı bir hata olarak sayılan yukarı akış durumları.                  |
+| `baseCooldownMs`        | `120_000` (120 sn)               | İlk arıza için başlangıç kilitleme süresi.                                     |
+| `maxCooldownMs`         | `1_800_000` (30 dk)              | Artan bekleme süresinin sınırı.                                                |
+| `maxBackoffSteps`       | `10`                             | Maksimum üstel geri çekilme yükseltme adımları.                                |
+| `useExponentialBackoff` | `true`                           | Tekrarlanan başarısızlıkların bekleme süresini katlanarak artırıp artırmadığı. |
 
-Ayarlar normal ayar deposu üzerinden kalıcı hâle getirilir ve resilience ayar şemasıyla
-doğrulanır; kart `baseCooldownMs`/`maxCooldownMs` değerlerini
-(`maxCooldownMs ≥ baseCooldownMs` olacak şekilde) ve `maxBackoffSteps` değerini sınırlar.
+Ayarlar, normal ayarlar deposunda kalır ve esneklik ayarları şeması aracılığıyla doğrulanır; kart `baseCooldownMs`/`maxCooldownMs` ( `maxCooldownMs ≥ baseCooldownMs` ile) ve `maxBackoffSteps` sıkıştırır.
 
-**Başarıyla azalan kurtarma:** kurtarma yalnızca zamanlayıcının sona ermesine bağlı değildir.
-Sağlıklı bir yanıt, modelin hata sayısını azaltır; böylece kurtarma süresi içinde iyileşen bir
-model, zamanlayıcısı dolmadan kademeli artışı durdurur (ve kilidi kaldırır). Başarılı bir
-combo hedefinde `open-sse/services/combo.ts`,
-`decayModelFailureCount()` (`open-sse/services/accountFallback.ts`) işlevini çağırır; bu işlev
-kaydedilmiş `failureCount` değerini yarıya indirir (`Math.floor(failureCount / 2)`); değer
-`0` olduğunda kilitleme girdisi tamamen silinir. Bunun karşılığı olan
-`recordModelLockoutFailure()`, kademeli artış penceresi içindeki hatalarda sayıyı artırır
-(ve bekleme süresini yükseltir). Bu başarıyla azalan kurtarma, normal zamanlayıcı süresinin
-dolmasına ek olarak çalışır — iki yoldan biri modeli yeniden etkinleştirebilir.
+**Başarı-düşüş kurtarma:** iyileşme** Olumsuz** tamamen zamanlayıcının sona ermesi. Sağlıklı bir yanıt, modelin başarısızlık geri sayımını geriye doğru yürütür, böylece pencerenin ortasında iyileşen bir model, zamanlayıcısından önce yükselmeyi durdurur (ve temizler). Başarılı bir kombo hedefte `open-sse/services/combo.ts`, `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`) çağırır;** yarımlar** saklanan `failureCount` (`Math.floor(failureCount / 2)`); `0` ulaştığında kilitleme girişi tamamen silinir. `recordModelLockoutFailure()` karşılığı, yükseltme penceresi içindeki arızalarda sayımı artırır (ve bekleme süresini artırır). Bu başarı düşüşü, düz zamanlayıcının sona — ek olarak her iki yol da bir modeli yeniden etkinleştirebilir.
 
-**Durum:** kilitlenmeler **bellek içinde** tutulur (process başına `Map`'ler içinde, anahtarı
-`provider:connectionId:model` olan `ModelLockoutEntry` değerleri; tam kapsamlı kilitlerin anahtarları
-`provider:connectionId:exact:model`), veritabanına
-kalıcı olarak yazılmaz — yeniden başlatma sonrasında kaybolurlar. _Ayarlar_ kalıcı olarak saklanır; etkin
-kilitlenme _durumu_ geçicidir.
+### Çapraz Anahtar Modeli Bekleme Süresi (etkin, varsayılan olarak kapalı)
+
+**Kapsam:** sağlayıcının her connection/key sağlayıcı + modeli.
+
+**Amaç:** Tek bir geçici yukarı akış kesintisinin anahtar havuzunun boyutuyla çarpılmasını önleyin. Bir sağlayıcının birkaç farklı anahtarı aynı modele geçici bir sunucu hatasıyla yanıt verdiğinde, kalan anahtarlar arasında geçiş yapmak aynı hatayla ilgili tüm girişimleri boşa çıkarır. Koruma devreye girdiğinde modeli ALL tuşları üzerinde kısa bir süreliğine soğutur, böylece yönlendirme hemen kardeş modele veya hedefe ilerler; aynı sağlayıcıdaki diğer modeller uygun olmaya devam eder.
+
+**Uygulama:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), `src/sse/services/auth.ts` `markAccountUnavailable()` kaydedildi, `open-sse/services/accountFallback.ts` `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` tarafından danışıldı ve `clearModelLock()`, `decayModelFailureCount()` (sağlıklı yanıt) ve `clearAllModelLockouts()` tarafından temizlendi. `scanTransientModelLock()` ve kombo bekleme süresi yardımcısı, `cross_key_model_cooldown` nedenini kısa kombo yeniden deneme beklemeleri için geçici olarak sınıflandırır.
+
+**Değişmezler:**
+
+- `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` olmadığı sürece kapalıdır (varsayılan `false`).
+- Yalnızca >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` sonra açılır (varsayılan `2`)** belirgin** `connectionId` aynı `(provider, model)` `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (varsayılan `120000`) içinde uygun bir durumla başarısız olur.
+- Bir anahtarın sürekli arızalanması onu asla tetiklemez; soğuma süresi dolduğunda arıza penceresi sıfırlanır.
+- `429` listelenmiş olsa bile asla sayılmaz; yalnızca geçici 5xx kodları kabul edilir (varsayılan `502,503,504`).
+- Bekleme süresi `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (varsayılan `45000`); sona erme tembeldir ve eski failures/entries sınırlı bir harita ile okuma ve yazma sırasında budanır, böylece durum bellek sızdırmaz.
+- İsteğe bağlı sağlayıcı filtresi: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (virgülle ayrılmış standart kimlikler, = tüm sağlayıcıların ayarını kaldırın).
+
+Regresyon koruması: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Durum:** lokavtlar yapılıyor** bellek içi** ( `ModelLockoutEntry` `provider:connectionId:model` tarafından anahtarlanan işlem başına `Map`, `provider:connectionId:exact:model` tarafından tam kapsam kilitleri), DB — kalıcı değiller, yeniden başlatıldığında kaybolurlar. _settings_ kalıcıdır; aktif kilitleme _state_ geçicidir.
 
 ---
 
@@ -536,174 +531,66 @@ Etkinleştirildiğinde, gözlemci iptali yalnızca etkin yukarı akış girişim
 
 ---
 
-## 7. Upstream Durumunun Yeniden Belirlenmesi (yanlış bildirilen kota hataları)
+## 7. Yukarı Akış Durumunun Yeniden Bildirilmesi (Yanlış beyan edilen kota hataları)
 
-**Kapsam:** geçici kota tükenmesini yanlış HTTP durumuyla bildiren tek bir upstream gateway.
+**Kapsam:** Yanlış HTTP durumuyla geçici kota tükenmesini bildiren bir yukarı akış ağ geçidi.
 
-**Amaç:** yanıltıcı durumu SINIFLANDIRMADAN ÖNCE düzeltmek; böylece downstream tüketiciler (fallback engine, combo aggregation, istemciye gönderilen yanıt) hatanın gerçek yeniden denenebilir niteliğini görür.
+**Amaç:** yanıltıcı durum BEFORE sınıflandırmasını düzeltin; böylece alt tüketiciler (geri dönüş motoru, birleşik toplama, istemciye yönelik yanıt) hatanın gerçek yeniden denenebilir doğasını görebilir.
 
-Bazı gateway'ler GEÇİCİ kota tükenmesini yeniden denenemez bir HTTP
-durumuyla bildirir. `agentrouter.org`, standart `429` yerine Çince bir gövdeyle
-(`用户额度不足` / `额度不足`) `403` (bazen `400`) döndürür. Claude
-Code gibi istemciler `403` durumunu kalıcı kabul edip oturumu sonlandırır ve düzeltme
-olmadan fallback engine bunu bir kota olayı yerine `AUTH_ERROR` olarak sınıflandırır.
+Bazı ağ geçitleri, yeniden denenemeyen bir HTTP durumuyla TEMPORARY kotasının tükendiğini bildirir. `agentrouter.org` standart `429` yerine Çince gövdeyle (`用户额度不足` / `额度不足`) `403` (bazen `400`) döndürür. Claude Code gibi istemciler `403` kalıcı olarak ele alır ve oturumu iptal eder ve düzeltme yapılmadan geri dönüş motoru bunu bir kota olayı yerine `AUTH_ERROR` olarak sınıflandırır.
 
 **Uygulama:**
 
-- Kayıt defteri + eşleştirici: `open-sse/config/upstreamStatusRestatement.ts` — sağlayıcı başına bir kural listesi (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`); `applyStatusRestatement()` aracılığıyla eşleştirilir.
-- Çağrı noktası: `open-sse/handlers/chatCore.ts` içindeki `providerFailure:` bloğu (yaklaşık 3654. satır); `parseUpstreamError()` bir upstream yanıtını hata HTTP durumuyla (`!providerResponse.ok`) ayrıştırdıktan hemen sonra ve herhangi bir sınıflandırma çalışmadan önce çağrılır. Böylece tüm downstream tüketiciler düzeltilmiş durumu görür. `200` SSE akışı içine gömülü hatalar ayrı ve daha sonraki bir akış ayrıştırma yolunu izler; bugün bu hook tarafından **kapsanmaz** — bu bilinen bir sınırlamadır ve şu an için agentrouter'ın hata HTTP durumu olarak ortaya çıkan yanlış durumu için gerekli değildir.
-- Yeniden deneme uygunluğu: `429`, `RETRY_AFTER_ELIGIBLE_STATUSES` içinde yer alır (`open-sse/services/combo/unavailableRetryGate.ts`); bu nedenle yeniden belirlenen hata, ölü bir `403` olarak sunulmak yerine gerçek bir yeniden deneme penceresi taşır.
-- Sentetik `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) yalnızca yeniden belirlenen yanıtın **istemciye** bildirdiği değerdir; bağlantının dahili soğuma/kilitlenme süresinin kendisi değildir — bu süre, yeniden belirlenen hatayı fiilen ele alan mekanizma tarafından ayrı olarak yönetilir (Connection Cooldown'un §2'de açıklanan kademeli backoff'u; API anahtarı sağlayıcıları için temel değer `3s`; veya agentrouter gibi model başına kota kullanan sağlayıcılar için §3'teki Model Lockout). Router'ın dahili olarak yeniden denemeye, istemciye bildirdiği 60 saniyelik pencereden daha önce uygun hale gelmesi mümkündür — bu kasıtlı bir paydır, hata değildir.
+- Kayıt defteri + eşleştiricisi: `open-sse/config/upstreamStatusRestatement.ts` — `applyStatusRestatement()` aracılığıyla eşleştirilen, sağlayıcı başına kuralların (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`) listesi.
+- Çağrı sitesi: `open-sse/handlers/chatCore.ts` `providerFailure:` bloğu (3654 satırı civarında), `parseUpstreamError()` HTTP durumu (`!providerResponse.ok`) hatasıyla bir yukarı akış yanıtını ayrıştırmasından hemen sonra ve herhangi bir sınıflandırma çalıştırılmadan önce, böylece her aşağı akış tüketicisi düzeltilmiş durumu görür. Bir `200` SSE akışının içine yerleştirilmiş hatalar ayrı, daha sonraki bir akış ayrıştırma yolunu izler ve** Olumsuz** bugün bu kancanın kapsamına giren — aracı yönlendiricinin yanlış durumu ( HTTP durumu hatası olarak ortaya çıkan) için henüz gerekli olmayan, bilinen bir sınırlamadır.
+- Yeniden deneme uygunluğu: `429` `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`) içindedir, dolayısıyla yeniden düzenlenen bir hata, ölü bir `403` olarak ortaya çıkmak yerine gerçek bir yeniden deneme penceresi taşır.
+- Sentetik `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) yalnızca yeniden ifade edilen yanıtın bize söylediği şeydir.** müşteri** ; yeniden ifade edilen hatayı gerçekte hangi mekanizma ele alırsa alsın, ayrı olarak yönetilen bağlantının dahili cooldown/lockout süresi — değildir (API anahtarı sağlayıcıları için Bağlantı Bekleme Süresinin artan gerilemesi, §2, temel `3s` ; veya aracı yönlendirici gibi model başına kota sağlayıcıları için Model Kilitleme, §3). Yönlendirici, istemciye — boşluk payı bildirdiği 60'lı yıllardan daha kısa sürede dahili olarak yeniden denemeye uygun hale gelebilir, bu bir hata değil.
 
-Kalıcı hatalar (agentrouter'ın `无权访问模型` — bu modele erişim yok) ASLA yeniden
-belirlenmez: `excludeMarkers`, `textMarkers` eşleşse bile kuralı veto eder;
-böylece hata özgün durumunu korur ve hiçbir şey sonsuza kadar yeniden denenmez. Eşleşen
-sağlayıcı sınıflandırma kuralı
-(`open-sse/config/providerErrorRules.ts` içindeki
-`agentrouter-model-access-denied`: `reason: "auth_error"`,
-`scope: "model"`, bildirilen temel soğuma süresi `6h`), genel apikey kategorisindeki
-`FORBIDDEN` erken dönüşünden _önce_, `checkFallbackError`
-(`open-sse/services/accountFallback.ts`) tarafından
-`honorsRuleLockScope(provider)` (#10334 — şu anda
-`providerErrorRules.ts` içindeki `HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin verilenler listesi aracılığıyla yalnızca agentrouter'a özel) koşuluyla ele alınır. Kuralın bildirdiği 6 saatlik soğuma süresi `fallbackResult.baseCooldownMs` üzerinden aktarılır; ancak yine de mevcut model başına kota kilitlenmesi yolunu (`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`) kullanır (`#10334`, soğuma süresi kaynağı dışında bu yolu değiştirmez): diğer tüm model kilitlenmelerinde olduğu gibi operatörün `mlSettings.maxCooldownMs` değerine (varsayılan `1_800_000ms` / 30 dakika) düşürülür ve _kalıcı kilitlenme nedeni_ kuralın `"auth_error"` değeri değil, mevcut sabit `"forbidden"` değeri olarak kalır — uçtan uca yalnızca soğuma süresi dikkate alınır, neden dizesi dikkate alınmaz. Bağlantının kendisi etkin kalır; aynı bağlantıdaki kardeş modeller etkilenmez.
+Kalıcı hatalar (agentrouter'ın `无权访问模型` — bu modele erişimi yok) NEVER yeniden ifade edilir: `excludeMarkers` `textMarkers` isabet ettiğinde bile kuralı veto eder, böylece hata orijinal durumunu korur ve hiçbir şey onu sonsuza kadar yeniden denemez. Eşleştirme sağlayıcı sınıflandırma kuralına ( `open-sse/config/providerErrorRules.ts` `agentrouter-model-access-denied` : `reason: "auth_error"`, `scope: "model"`, `6h` tarafından bildirilen temel bekleme süresi), `checkFallbackError` (`open-sse/services/accountFallback.ts`) _before_ genel apikey kategorisi `FORBIDDEN` erken dönüşünden önce, `honorsRuleLockScope(provider)` (#10334 — şu anda `providerErrorRules.ts` `HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin verilenler listesi aracılığıyla aracı yönlendiriciye özeldir) danışılır. Kuralın bildirdiği 6 saatlik bekleme süresi `fallbackResult.baseCooldownMs` olarak akar, ancak yine de önceden var olan model başına kota kilitleme yolunu besler (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, bekleme süresi kaynağı dışında #10334 tarafından değiştirilmez): tüm diğer model kilitlemeler gibi operatörün `mlSettings.maxCooldownMs` (varsayılan `1_800_000ms` / 30 dakika) sıkıştırılır ve _persisted kilitleme nedeni_ önceden var olan sabit kodlu `"forbidden"` olarak kalır , kuralın `"auth_error"` — değil, neden dizesi değil, yalnızca bekleme süresi uçtan uca dikkate alınır. Bağlantının kendisi aktif kalır; aynı bağlantıdaki kardeş modeller etkilenmez.
 
-Yeniden belirlenen kota hataları (`额度不足`) üretimde bir sağlayıcı kuralına ulaşır
-(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, kendisine ait bildirilmiş bir soğuma süresi yoktur — persistence katmanının ölçeklendirilmiş backoff varsayılanı uygulanır). #10334'ten bu yana `ProviderErrorRuleMatch` içindeki `scope` uçtan uca TÜKETİLİR, ancak **yalnızca** `HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin verilenler listesinde yer alan sağlayıcılar için (`providerErrorRules.ts` — bugün yalnızca `"agentrouter"`, `honorsRuleLockScope()` aracılığıyla koşullandırılır). Diğer tüm sağlayıcılar için `scope`, #10334'ten önce olduğu gibi bilgilendirme amaçlı kalır.
-`checkFallbackError`, eşleşen kuralın kapsamını `fallbackResult.ruleScope` olarak sunar;
-`isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`), bir `ruleScope` değerinin bağlantı genelinde ve kendi kendini kurtaran bir sinyal olarak dikkate alınmasının gerçekten güvenli olduğunu doğrulayan ortak korumadır (`scope` `"connection"`, `reason` `quota_exhausted`, hiçbir zaman `permanent` veya `creditsExhausted` değil — gelecekteki bir kuralın `scope` `"connection"` değerini kalıcı bir hesap durumuyla eşleştirmesine karşı koruma). İki tüketici bunu çağırır:
+Yeniden belirlenen kota hataları (`额度不足`) üretimde bir sağlayıcı kuralına ulaşır (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, kendi — için bildirilmiş bir bekleme süresi yoktur, kalıcılık katmanının ölçeklendirilmiş geri çekilme varsayılanı uygulanır). #10334 olduğundan, `ProviderErrorRuleMatch` IS üzerindeki `scope` uçtan uca tüketildi, ancak** sadece** `HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin verilenler listesindeki sağlayıcılar için (`providerErrorRules.ts` — bugün yalnızca `"agentrouter"`, `honorsRuleLockScope()` aracılığıyla geçiş yapılıyor). Diğer tüm sağlayıcılar için `scope`, tıpkı #10334 önce olduğu gibi bilgi amaçlı kalır. `checkFallbackError` eşleşen kuralın kapsamını `fallbackResult.ruleScope` olarak gösterir; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`), bir `ruleScope` bağlantı çapında, kendi kendini kurtaran bir sinyal olarak onurlandırılmasının gerçekten güvenli olduğunu doğrulayan paylaşılan korumadır (kapsam `"connection"`, sebep `quota_exhausted`, asla `permanent`, asla `creditsExhausted` — `"connection"` kapsamını kalıcı bir hesap durumuyla eşleştiren gelecekteki bir kurala karşı bir savunma). İki tüketici buna şöyle diyor:
 
-- **Kalıcılaştırma** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  passthrough-provider **model başına** kilitleme dalına düşmek yerine
-  (agentrouter `passthroughModels: true` → `hasPerModelQuota()`
-  `true` döndürür), **geçici bağlantı soğutma süresi** uygular —
-  `testStatus: "unavailable"` + `rateLimitedUntil`; hiçbir zaman terminal durum
-  (`credits_exhausted`/`banned`/`expired`) oluşturmaz — böylece bağlantı,
-  manuel kimlik bilgisi sıfırlaması gerektirmek yerine soğutma süresi
-  dolduğunda kendiliğinden yeniden kullanılabilir. `disableCooling: true`
-  olan bağlantılar için atlanır (#2997): bu devre dışı bırakma seçeneği bunun
-  yerine model başına kilitlemeye düşer (belgelenmiş bir ödünleşim —
-  dalın üzerindeki kod yorumuna bakın).
-- **Aynı istek içindeki combo yönlendirmesi** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): aynı koruma, bağlantıyı
-  `${provider}:${connectionId}` anahtarıyla bellekteki
-  `exhaustedConnections` kümesine ekler. Bu yalnızca kendi hedef nesnesinde
-  tam olarak bu `connectionId` değerini zaten taşıyan, aynı istekte kalan bir
-  hedefi atlar (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `exhaustedConnections`
-  aramasından önceki `if (provider &&
-connectionId)`) — kardeş hedeflerin kendilerine ait sabitlenmiş
-  `connectionId` taşımadığı ve her dağıtımda yanıttaki
-  `X-OmniRoute-Selected-Connection-Id` başlığından yalnızca birinin çözümlendiği
-  düz model listesi combo'su bu anahtar eşleşmesine hiçbir zaman ulaşmaz. Bu
-  yaygın durumda, kalan bir adımın az önce tükenen hesabı yeniden kullanmasına
-  karşı gerçek koruma bu Set değildir — üstteki kalıcılaştırma katmanıdır
-  (bağlantının `rateLimitedUntil` değeri artık gelecektedir); ayrıca aynı
-  koruma, hata için `transientRateLimitedProviders` değerinin bastırılmasını
-  sağlar (bkz. "İki aşamalı tasarım" ve `targetExhaustion.ts` içindeki
-  `isAgentrouterConnectionQuotaScope` dalının kod yorumu): Set işaretlenmeden
-  bırakıldığında, `combo.ts` içindeki `allowRateLimitedConnection` zorunlu
-  izin verme davranışı (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`)
-  sağlayıcının kalan adımları için devreye GİRMEZ; dolayısıyla kimlik bilgisi
-  seçiminin `rateLimitedUntil` filtresine (`src/sse/services/auth.ts:1238`)
-  normal şekilde uyulur ve kalan bir adım farklı, hâlâ uygun bir agentrouter
-  bağlantısını seçer ya da kullanılabilir kimlik bilgisi bulunamadığı için
-  başarısız olur — bu dalın az önce soğutmaya aldığı bağlantıya zorla geri
-  dönmez.
+- **Kalıcılık** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): geçiş sağlayıcıya düşmek yerine** model başına** kilitleme dalı (aracıyönlendirici `passthroughModels: true` → `hasPerModelQuota()` `true` değerini döndürür),** geçici bağlantı bekleme süresi** — `testStatus: "unavailable"` + `rateLimitedUntil`, hiçbir zaman bir terminal durumu (`credits_exhausted`/`banned`/`expired`) — böylece bekleme süresi dolduğunda bağlantı, manuel kimlik bilgileri sıfırlaması gerektirmek yerine kendi kendini kurtarır. `disableCooling: true` (#2997) içeren bağlantılar için atlandı: bu devre dışı bırakma işlemi aynı zamanda model başına kilitlemeyi de atlar, böylece bağlantı yönlendirilebilir kalır (aşağıdaki "Bağlantı başına soğutma devre dışı bırakma" bölümüne bakın).
+- **Aynı istek birleşik yönlendirme** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): aynı koruma, `${provider}:${connectionId}` anahtarlı, bellek içi `exhaustedConnections` kümesine bağlantıyı işaretler. Bu yalnızca, kendi hedef nesnesinde tam `connectionId`_'yi zaten taşıyan kalan SAME-REQUEST hedefini atlar (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` `exhaustedConnections` aramasından önce) — kardeş hedeflerin kendilerine ait sabitlenmiş `connectionId` taşımadığı ve bir tanesinin yalnızca yanıtın `X-OmniRoute-Selected-Connection-Id` başlığından gönderim başına çözümlendiği düz bir model listesi birleşimi, hiçbir zaman bu anahtar eşleşmeye ulaşmaz. Bu yaygın durumda, kalan bacağın henüz tükenmiş hesabı yeniden kullanmasına karşı gerçek koruma NOT, bu Set — yukarıdaki kalıcılık katmanıdır (bağlantının `rateLimitedUntil` şimdi gelecektedir), başarısızlık için `transientRateLimitedProviders` bastıran aynı korumayla birleştirilmiştir (bkz. "İki aşamalı tasarım" ve `targetExhaustion.ts` `isAgentrouterConnectionQuotaScope` dalına ilişkin kod yorumu): bu Set işaretsiz bırakıldığında, `combo.ts` `allowRateLimitedConnection` -allow'u (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) ) NOT sağlayıcının kalan bacakları için devreye giriyor, bu nedenle kimlik bilgisi seçiminin `rateLimitedUntil` filtresi (`src/sse/services/auth.ts:1238`) normal şekilde kabul ediliyor ve kalan bacak ya farklı, hala uygun bir aracı yönlendirici bağlantısı seçiyor ya da hiçbir kimlik bilgisi olmadan başarısız oluyor — bu dalın yeni soğuduğu bağlantıya geri dönmeye çalışmıyor.
 
-### İki aşamalı tasarım: durumun yeniden ifade edilmesi, ardından sınıflandırma
+### İki aşamalı tasarım: durumun yeniden belirlenmesi, ardından sınıflandırma
 
-Durumun yeniden ifade edilmesi (`upstreamStatusRestatement.ts`) ve sağlayıcı
-sınıflandırma kuralları (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`), her ikisi de sağlayıcı kimliği ve metin işaretçileri
-üzerinden anahtarlanan ayrı kayıt defterleridir; ancak farklı yerlerde çalışır
-ve farklı amaçlara hizmet ederler: yeniden ifade etme, HTTP durumunu
-`chatCore.ts` içinde erkenden yeniden yazar; sınıflandırma kuralları ise
-`checkFallbackError()` (`open-sse/services/accountFallback.ts`) içinde
-yedek `reason` değerini seçer ve `scope` değerini (`model` / `provider` /
-`connection`) kilitler.
+Durum yeniden beyanı (`upstreamStatusRestatement.ts`) ve sağlayıcı sınıflandırma kuralları (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`), hem sağlayıcı kimliği hem de metin işaretçileri üzerinde anahtar olan ayrı kayıt defterleridir, ancak farklı yerlerde çalışırlar ve farklı amaçlara hizmet ederler: yeniden beyan, HTTP durumunu `chatCore.ts` başlarında yeniden yazar; sınıflandırma kuralları geri dönüş `reason` seçer ve `scope` (`model` / `provider` / `connection`) `checkFallbackError()` (`open-sse/services/accountFallback.ts`) içinde kilitler.
 
-Sınıflandırma kuralları, `providerErrorRules.ts` içindeki
-`FULL_TEXT_RULE_PROVIDERS` izin listesindeki sağlayıcılar için yalnızca tam
-hata **metnini** görür (gövde işaretçileri olan `额度不足` gibi değerleri
-eşleştirmek için gereklidir) — şu anda yalnızca `"agentrouter"`. Diğer tüm
-**yerleşik katalog** sağlayıcıları için `checkFallbackError`,
-`getProviderErrorRuleMatch` işlevine yalnızca yapılandırılmış hatayı
-(`{code, type}`) iletir; bu, başlık/durum/kod tabanlı kurallar için yeterlidir,
-ancak gövde metni işaretçilerini göremez. `resolveRuleMatchBody()` yardımcısı
-bu seçimi gerçekleştirir: izin listesindeki sağlayıcılar için tam hata metni,
-diğerleri için yapılandırılmış hata. Bir **yerleşik** sağlayıcıyı
-`FULL_TEXT_RULE_PROVIDERS` listesine eklemek, sağlayıcı başına açık bir
-etkinleştirmedir — listedeki her sağlayıcı için varsayılan yolun bayt
-düzeyinde değişmeden kalmasını sağlamak amacıyla vardır.
+Sınıflandırma kuralları yalnızca tam hatayı görür** metin** `providerErrorRules.ts` — `FULL_TEXT_RULE_PROVIDERS` izin verilenler listesinde listelenen sağlayıcılar için ( `额度不足` gibi gövde işaretleyicileriyle eşleşmesi gerekir) şu anda yalnızca `"agentrouter"`. Her biri için** yerleşik katalog** sağlayıcı, `checkFallbackError` `getProviderErrorRuleMatch` yalnızca yapılandırılmış hatayı (`{code, type}`) verir; bu, header/status/code-based kuralları için yeterlidir ancak gövde metni işaretleyicilerine karşı kördür. Yardımcı `resolveRuleMatchBody()` şu seçimi gerçekleştirir: izin verilenler listesindeki sağlayıcılar için tam hata metni, aksi takdirde yapılandırılmış hata. Ekleme** yerleşik** sağlayıcıdan `FULL_TEXT_RULE_PROVIDERS` geçiş, sağlayıcı başına açık bir katılım —, böylece listede olmayan her sağlayıcı için varsayılan yol bayt bayt değişmeden kalır.
 
-Bir kuralın `scope` değeri (`model` / `provider` / `connection`),
-`FULL_TEXT_RULE_PROVIDERS` listesinden ayrı bir etkinleştirmedir:
-`checkFallbackError` bunu yalnızca `fallbackResult.ruleScope` olarak sunar ve
-aşağı akış tüketicileri bunu, aynı dosyadaki
-`HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin listesinde bulunan sağlayıcılar için
-bilgilendirici bir etiket olmanın ötesinde dikkate alır
-(`honorsRuleLockScope()` üzerinden denetlenir — bugün yalnızca
-`"agentrouter"`). İzin listesindeki bir sağlayıcı için
-`scope: "connection"` eşleşmesinin gerçekte ne yaptığı konusunda yukarıdaki
-"Yeniden ifade edilen kota hataları" bölümüne bakın.
+Bir kuralın `scope` (`model` / `provider` / `connection`), `FULL_TEXT_RULE_PROVIDERS` ayrı bir katılımdır: `checkFallbackError` onu yalnızca `fallbackResult.ruleScope` olarak gösterir ve alt tüketiciler, aynı dosyadaki `HONORS_RULE_LOCK_SCOPE_PROVIDERS` izin verilenler listesindeki sağlayıcılar için bunu yalnızca bilgi etiketi dışında herhangi bir şey olarak kabul eder (bugün yalnızca `honorsRuleLockScope()` — aracılığıyla geçiş yapılmaktadır) `"agentrouter"`). Bir sağlayıcı izin verilenler listesine eklendiğinde `scope: "connection"` eşleşmesinin gerçekte ne yaptığını öğrenmek için yukarıdaki "Yeniden düzenlenen kota hataları" konusuna bakın.
 
-**#11104 — operatör tarafından tanımlanan kurallar her iki izin listesini de
-bypass eder.** Bir operatör, bu dosyayı düzenlemeden çalışma zamanında
-`settings.providerErrorRules`
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)
-üzerinden sağlayıcı başına bir kural tanımlayabilir. Bir operatör kuralını,
-**varsayılan** yerleşik katalog kurallarının davranışını korumak amacıyla
-kullanılan `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS`
-izin listelerinin arkasına almak, ayarlar mekanizmasını hâlihazırda listelenen
-sağlayıcılar dışındaki her sağlayıcı için etkisiz hâle getirirdi; çünkü kuralı
-tanımlamak zaten operatörün açık etkinleştirmesidir. `resolveRuleMatchBody()` ve
-`honorsRuleLockScope()` önce `hasOperatorRuleForProvider()` kontrolü yapar:
-operatör kuralına sahip bir sağlayıcı, diğer izin listelerinden herhangi birinde
-yer alıp almadığına bakılmaksızın ham hata metnini alır ve tanımlanmış
-`scope` değeri dikkate alınır.
+**#11104 — operatör tarafından bildirilen kurallar her iki izin verilenler listesini de atlar.** Bir operatör, çalışma zamanında bu dosyayı düzenlemeden `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) aracılığıyla sağlayıcı başına bir kural bildirebilir. `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — izin verilenler listelerinin arkasında bir operatör kuralına geçiş yapılması,** varsayılan** yerleşik katalog kurallarının davranışı — kuralın bildirilmesi zaten operatörün açıkça katılımı olduğundan, orada zaten listelenmiş olanlar dışındaki her sağlayıcı için ayar mekanizmasını atıl hale getirecektir. `resolveRuleMatchBody()` ve `honorsRuleLockScope()` ilk önce `hasOperatorRuleForProvider()` kontrol eder: operatör kuralına sahip bir sağlayıcı ham hata metnini alır ve izin verilenler listesinde de görünüp görünmediğine bakılmaksızın bildirilen `scope` dikkate alınmasını sağlar.
 
-**Operatör tarafından tanımlanan kurallar** (`OperatorProviderErrorRule`):
-her kuralda isteğe bağlı bir `status` ve isteğe bağlı bir `match` bulunur
-(`match`, hata metninde büyük/küçük harfe duyarsız düz bir alt dizedir;
-hiçbir zaman RegExp değildir, dolayısıyla ReDoS'a neden olamaz) ve iki
-alandan en az birini ayarlamalıdır. Her ikisi de ayarlanmışsa AND işlemiyle
-birleştirilir; atlanan alan her şeyle eşleşir, dolayısıyla
-`{match: "insufficient_quota"}` bu kodu taşıyan herhangi bir durumla
-eşleşir. İlk eşleşen kural kazanır. `cooldownMs` en fazla 30 günü kabul eder;
-toplamda en fazla 50 kural olabilir.
+**Operatör tarafından bildirilen kurallar** (`OperatorProviderErrorRule`): her kuralın isteğe bağlı bir `status` ve isteğe bağlı bir `match` vardır (hata metninin düz, büyük/küçük harfe duyarlı olmayan bir alt dizesi, hiçbir zaman RegExp değildir, dolayısıyla ReDoS neden olamaz) ve ikisinden en az birini ayarlaması gerekir. Her ikisi de ayarlandığında VE-ed olur; atlanan bir alan herhangi bir şeyle eşleşir; dolayısıyla `{match: "insufficient_quota"}` bu kodu taşıyan herhangi bir durumla eşleşir. İlk eşleşen kural kazanır. `cooldownMs` 30 güne kadar kabul eder; Toplamda en fazla 50 kural.
 
-**Tümünü kapsayan varsayılanlar** (`settings.providerErrorDefaults`, isteğe bağlıdır, `setOperatorProviderErrorDefaults` üzerinden ayarlanır): `{[provider]: {cooldownMs, scope?, reason?}}`
-`cooldownMs` değeri 1 dakika ile 30 gün arasında olmalıdır. Bir varsayılan yalnızca hiçbir operatör kuralı ve yerleşik katalog kuralı eşleşmediğinde ve yalnızca 402, 403, 408, 429 ile 5xx hatalarında uygulanır. İstek biçimi hataları (400, 404, 409, 413, 422) ve tek başına görülen 401 hataları kendi işleme mantığını korur. Açık bir `reason` belirtilmediğinde neden, `classifyError` işlevindekiyle aynı şekilde durum kodundan alınır. Bir varsayılan tanımlamak, `hasOperatorRuleForProvider()` açısından operatör kuralı sayılır; bu nedenle varsayılan `scope` değeri (`"connection"`) dikkate alınır. Bir varsayılana uygulanacak etkin bekleme süresi, `cooldownMs` ile sağlayıcının kendi yeniden deneme ipucundan (`Retry-After`, `x-ratelimit-reset` veya gövdedeki bir sıfırlama ipucu; bağlantı bekleme ayarındaki "upstream retry hints kullan" seçeneği açıkken motorun dikkate aldığı ipucunun aynısı) uzun olanıdır. Böylece bir varsayılan kısa bir upstream ipucunu uzatabilir, ancak gerçek bir sıfırlama süresini hiçbir zaman kısaltamaz. Açık bir operatör kuralı kendi `cooldownMs` değerini aynen korur. Ne bir kural ne de bir varsayılan, `markAccountUnavailable` içindeki bağlantı bekleme korumalarını devre dışı bırakır: etkin ve daha uzun bir bekleme süresi hiçbir zaman kısaltılmaz ve terminal durumun üzerine hiçbir zaman yazılmaz. `checkFallbackError` içinde daha önce çalıştırılan yerleşik metin algılayıcıları (kredilerin tükenmesi, günlük kotanın dolması, hesabın devre dışı bırakılması) kendi ifadeleri için hâlâ önceliklidir.
+**Tümünü yakala varsayılanları** (`settings.providerErrorDefaults`, katılım, `setOperatorProviderErrorDefaults` aracılığıyla ayarlanır): `cooldownMs` ile `{[provider]: {cooldownMs, scope?, reason?}}` 1 dakikadan 30 güne kadar. Varsayılan, yalnızca hiçbir operatör kuralı ve hiçbir yerleşik katalog kuralı eşleşmediğinde ve yalnızca 402, 403, 408, 429 ve 5xx hataları için geçerlidir. İstek şekli hataları (400, 404, 409, 413, 422) ve çıplak 401'ler kendi işlemlerini sürdürür. Açık bir `reason` olmadığında, `classifyError` yaptığı gibi bunun nedeni durumdan gelir. Bir varsayılanın bildirilmesi, `hasOperatorRuleForProvider()` için bir işleç kuralı olarak sayılır, dolayısıyla onun `scope` (varsayılan `"connection"`) dikkate alınır. Bir varsayılanın etkili soğuma süresi, `cooldownMs` ve sağlayıcının kendi yeniden deneme ipucundan (`Retry-After`, `x-ratelimit-reset` veya gövdedeki bir sıfırlama ipucu) daha uzun olanıdır; bağlantı soğuma ayarı "yukarı akış yeniden deneme ipuçlarını kullan" açıkken motorun kabul ettiği ipucunun aynısıdır), dolayısıyla bir varsayılan, kısa bir yukarı akış ipucunu uzatabilir ancak gerçek bir sıfırlamayı asla kısa kesmez. Açık bir operatör kuralı tam `cooldownMs` değerini korur. Ne bir kural ne de bir varsayılan, `markAccountUnavailable` bağlantı soğuma korumalarını atlamaz: aktif, daha uzun bir soğuma süresi hiçbir zaman kısaltılmaz ve bir terminal durumunun üzerine hiçbir zaman yazılmaz. `checkFallbackError` daha önce çalışan yerleşik metin algılayıcılar (krediler tükendi, günlük kota, hesap devre dışı bırakıldı) kendi ifadeleri için hala önceliklidir.
 
-**Bilinen eksik — `providerRuleRegistry`, HTTP 400 için hiçbir zaman kullanılmıyor.**
-`checkFallbackError` işlevinin `BAD_REQUEST` dalı, 400 durumunu tamamen kendi desen dizileri (`accountFallback.ts` içindeki `MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS` vb.) üzerinden sınıflandırır ve üstündeki `configuredRule`/`getProviderErrorRuleMatch` dalına ulaşılmadan döner. `status: 400` içeren yerleşik bir katalog kuralı (veya operatör kuralı) söz dizimi açısından geçerli olsa da hiçbir zaman çalışmaz. Bugün mevcut kuralların hiçbiri 400'ü hedeflemiyor; dolayısıyla üretimde hiçbir şey etkilenmiyor — ancak gelecekteki bir 400 kuralının eklenebilmesi için önce bu dalın değiştirilmesi gerekir. Bu, kural eklemekten daha kapsamlı bir değişikliktir; çünkü desen dizisi davranışına zaten güvenen her sağlayıcı için 400'ün yeniden sınıflandırılmasına neden olur ve tek sağlayıcılı bir kural eklemesinin kapsamı dışındadır.
+**Bilinen boşluk — `providerRuleRegistry` HTTP 400 için asla danışılmaz.** `checkFallbackError` `BAD_REQUEST` dalı, 400 durumunu tamamen kendi kalıp dizileri aracılığıyla ( `accountFallback.ts` `MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS`, vb.) sınıflandırır ve üstündeki `configuredRule`/`getProviderErrorRuleMatch` dalına ulaşılmadan önce geri döner. `status: 400` içeren yerleşik bir katalog kuralı (veya bir operatör kuralı) sözdizimsel olarak geçerlidir ancak hiçbir zaman tetiklenmez. Bugün hiçbir mevcut kural 400'ü hedeflemez, dolayısıyla üretimdeki hiçbir şey — etkilemez ancak gelecekteki bir 400 kuralının ilk önce bu dalın dokunulmasına ihtiyacı vardır; bu, bir kural eklemekten daha büyük bir değişikliktir (halihazırda model dizisi davranışına dayanan her sağlayıcı için 400'ü yeniden sınıflandırır) ve tek sağlayıcılı kural eklemenin kapsamı dışındadır.
 
-### Yeni bir kotayı yanlış bildiren gateway ekleme
+### Yeni bir kota yanlış beyan ağ geçidi ekleme
 
-1. `statusRestatementRegistry` içine (`open-sse/config/upstreamStatusRestatement.ts`) bir kural dizisi kaydedin. `textMarkers` değerlerini sağlayıcıya özgü tutun; `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`) ile çakışan genel İngilizce ifadeleri hiçbir zaman yeniden kullanmayın.
-2. Doğru kilit kapsamını seçmek için (`connection`, hesap genelindeki kota için; `model`, model başına hatalar için) isteğe bağlı olarak `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) içine sınıflandırma kuralları kaydedin. Bu adım, üretimde yalnızca kurallarının hata metninin tamamına (gövde işaretçilerine) ihtiyaç duyduğu sağlayıcılar için etkili olur: sağlayıcı kimliğini aynı dosyadaki `FULL_TEXT_RULE_PROVIDERS` içine ekleyin — aksi takdirde `checkFallbackError`, kurala yalnızca yapılandırılmış `{code, type}` hatasını iletir ve gövde metni kuralı canlı trafikte hiçbir zaman eşleşmez. Yalnızca `status`/`headers` üzerinden eşleşen kuralların (Opencode veya Minimax kuralları gibi) bu tercihe dahil edilmesi gerekmez. Ayrıca kural `scope: "connection"` bildiriyorsa ve amaç yalnızca bilgilendirici bir etiket değil, gerçekten bağlantı genelinde bir bekleme süresi ile aynı istek için combo atlama davranışıysa, sağlayıcı kimliğini aynı dosyadaki `HONORS_RULE_LOCK_SCOPE_PROVIDERS` içine ekleyin — bu, `markAccountUnavailable()` (`src/sse/services/auth.ts`) içindeki `isAgentrouterConnectionQuotaScope()` benzeri tüketimi ve `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`) işlevini kontrol eder; bu ekleme yapılmadığında `scope` yine `fallbackResult.ruleScope` üzerinden aktarılır, ancak bunun üzerinde hiçbir işlem gerçekleştirilmez.
-3. `tests/unit/upstream-status-restatement.test.ts` ve `tests/unit/agentrouter-error-rules.test.ts` dosyalarını örnek alarak birim testleri ekleyin. Testlere kalıcı değil / `creditsExhausted` değil korumaları ve — sağlayıcının izin listesine alınması gerekiyorsa — `resolveRuleMatchBody()` işlevinin yalnızca bu sağlayıcı için metnin tamamını döndürdüğünü doğrulayan bir test de dahil olmalıdır.
+1. `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`) bir kural dizisini kaydedin. `textMarkers` sağlayıcısına özel tutun; `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`) ile çakışan genel İngilizce ifadeleri asla yeniden kullanmayın.
+2. Doğru kilit kapsamını seçmek için isteğe bağlı olarak sınıflandırma kurallarını `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) kaydedin (hesap çapında kota için `connection`, model başına hatalar için `model` ). Bu adım yalnızca kuralları tam hata metnine (gövde işaretçileri) ihtiyaç duyan sağlayıcılar için üretimde etkili olur: sağlayıcı kimliğini aynı — dosyasındaki `FULL_TEXT_RULE_PROVIDERS` ekleyin, aksi takdirde `checkFallbackError` yalnızca kuralı yapılandırılmış `{code, type}` hatasını verir ve gövde metni kuralı hiçbir zaman canlı trafikle eşleşmez. Tamamen `status`/`headers` ile eşleşen kuralların (Opencode veya Minimax'lar gibi) bu etkinleştirmeye ihtiyacı yoktur. Ayrı olarak, kural `scope: "connection"` bildirirse ve amaç gerçek bir bağlantı genelinde bekleme süresi artı aynı istek kombo atlamaysa (yalnızca bilgilendirici bir etiket değil), sağlayıcı kimliğini aynı — dosyasındaki `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ekleyin; bu, `markAccountUnavailable()` (`src/sse/services/auth.ts`) ve `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`) içindeki kapıların `isAgentrouterConnectionQuotaScope()` -style tüketimidir; o olmadan `scope` hala `fallbackResult.ruleScope` akıyor ama hiçbir şey ona etki etmiyor.
+3. `tests/unit/upstream-status-restatement.test.ts` ve `tests/unit/agentrouter-error-rules.test.ts` yansıtan birim testleri ekleyin (kalıcı olmayan/kredisizTükenmiş korumalar ve sağlayıcının izin verilenler listesine ihtiyacı varsa — dahil — `resolveRuleMatchBody()` yalnızca o sağlayıcı için tam metni döndürdüğünü iddia eden bir test).
 
-`chatCore.ts`, `classifyError` veya combo için değişiklik yapılması gerekmez.
+`chatCore.ts`, `classifyError` veya komboda herhangi bir değişiklik yapılmasına gerek yoktur.
 
-#### Egress gruplu kilit (#10880)
+#### Çıkış bölmeli kilit (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS` içindeki sağlayıcılar (opencode ailesi), upstream'in IP gruplu olduğunu varsayar (opencode ücretsiz katmanı hesap bazlı değil, IP bazlıdır — bkz. #9611): `quota_exhausted` **veya** `rate_limit_exceeded` olarak sınıflandırılan bir status-429, rotasyon bunları deneyebilmeden önce, son bilinen egress IP'si başarısız bağlantının IP'siyle eşleşen izin listesindeki aileye ait her bağlantıyı beklemeye alır
-— N-1 garantili başarısız upstream çağrısını önler (#10460/#10525 ile aynı yapı).
-`rate_limit_exceeded` özellikle dahil edilmiştir: `markAccountUnavailable` yolunda opencode'a özgü kurallar hiçbir zaman eşleşmez (`checkFallbackError` işlevine hiçbir başlık/gövde iletilmez ve opencode `FULL_TEXT_RULE_PROVIDERS` içinde değildir). Bu nedenle gövdesinde abonelik kotası metni ("monthly usage limit reached") bulunan bir 429, `status_429` kuralına ulaşılmadan önce kota metni geri dönüşü (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 saatlik bekleme süresi) tarafından `quota_exhausted` olarak sınıflandırılır — kota metni içermeyen bir 429 (yalın hız sınırlaması) ise `status_429` kuralı üzerinden `rate_limit_exceeded` olarak sınıflandırılır ve IP ailesini yine beklemeye alır. İzin listesindeki bir sağlayıcı için IP tabanlı hız sınırı, tükenmiş kotayla aynı sinyaldir. Gerçekçi sınırlar:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (açık kod ailesi) sağlayıcılar, IP bölümlü yukarı akış olarak kabul edilir (açık kod ücretsiz katmanı, IP bölümlüdür, hesap bölümlü — değildir, bkz #9611): status-429 olarak sınıflandırılmış `quota_exhausted`** veya** `rate_limit_exceeded` dönüş #10525— N-1 #10460) kaçınmak için bunları deneyebilmeden önce, bilinen son IP çıkışı başarısız bağlantıyla eşleşen, izin verilenler listesindeki ailedeki tüm bağlantıları soğutur. `rate_limit_exceeded` kasıtlı olarak dahil edilmiştir: `markAccountUnavailable` yolunda açık koda özgü kurallar hiçbir zaman eşleşmez ( `checkFallbackError` headers/body verilmez, `FULL_TEXT_RULE_PROVIDERS` açık kod yoktur), bu nedenle gövdesi abonelik kotası metnini taşıyan bir 429 ("aylık kullanım sınırına ulaşıldı") `status_429` kuralına ulaşılmadan önce kota metni geri dönüşü (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 saat bekleme süresi) tarafından `quota_exhausted` sınıflandırılır — ve kota metni içermeyen bir 429 (düz hız sınırlama), `status_429` kuralı aracılığıyla `rate_limit_exceeded` olarak sınıflandırır ve yine de IP ailesini soğutur. İzin verilenler listesindeki bir sağlayıcı için IP gruplu hız sınırı, tükenmiş kotayla aynı sinyaldir. Dürüst sınırlar:
 
-- **En iyi çaba**: kilit, bağlantının `proxy_logs` içindeki son bilinen `egress_ip` değerini çözümler (24 saatlik pencere, eşzamanlı, önbelleksiz). Önbelleğin soğuk olması (`egress_ip` hiç yoklanmamış) veya satır bulunmaması durumunda → başarısız bağlantı yine dal tarafından soğutulur (bugün olduğu gibi kaydedilir), yalnızca hiçbir kardeş kilitlenmez.
-- **Asla terminal değil**: soğutma, yenilenen bir kota penceresidir
-  (`testStatus: "unavailable"`); kalıcı bir durum hiçbir zaman IP düzeyindeki bir sinyalden türetilmez. `disableCooling` bağlantıları dalı tamamen atlar.
-- **İzin verilen aile için kilit ayrıntı düzeyi değişir**: bu yalnızca bir kardeş optimizasyonu değil, kapsam değişikliğidir. opencode bir `passthroughModels` sağlayıcısıdır; dolayısıyla bu daldan önce bir 429, MODEL başına kilitleme üretirken artık bir bağlantı soğutması üretir — hiç kardeşi olmayan tek bir bağlantıyla çalışan bir operatör için bile. Bu, opencode kural tablosunun zaten doğru olduğunu bildirdiği ayrıntı düzeyidir (`scope: "connection"`, `providerErrorRules.ts`); ancak opencode şu ana kadar `HONORS_RULE_LOCK_SCOPE_PROVIDERS` içinde olmadığı için hiçbir zaman dikkate alınmamıştır. Dal, başarısız bağlantının soğutmasını ve `backoffLevel` değerini `connection` kapsamlı agentrouter dalını örnek alarak kendisi yazar ve döner — MODEL başına engelleme ile aşağıdaki genel yola hiçbir zaman ulaşılmaz.
-- **Kombinasyon dahil**: agentrouter dalında olduğu gibi kapsam, bir kombinasyon çağırıcısının 429'a uyguladığı `persistUnavailableState`/`isCombo` düşürmesini kasıtlı olarak göz ardı eder. MODEL başına kilitleme bu kapsamın daha zayıf bir biçimi değildir; yanlış birimdir: tükenen IP hakkında hiçbir şey söylemez, dolayısıyla kombinasyon rotasyonu her kardeş için kesin olarak başarısız olacak bir çağrıyı tüketmeye devam eder.
-- **Kardeş güvenliği**: zaten terminal durumda olan (banned/credits_exhausted) veya hâlihazırda daha uzun bir soğutmada bulunan bir kardeşin üzerine hiçbir zaman yazılmaz.
-- **Özel izin listesi**: `EGRESS_BUCKETED_LOCK_PROVIDERS` listesinin genişletilmesi açık bir sahip kararıdır; genel bir bağlantı yoktur (pattern #10334/#10419). Kardeş sorgusu, aynı izin listesini SQL sabiti olarak tekrarlamak yerine ona bağlanır; böylece listenin genişletilmesi tek satırlık bir değişiklik olarak kalır.
-- **Egress IP rotasyonu, her iki yönde**: arama penceresi (24 saat), egress-IP önbellek TTL'sinden (5 dakika) çok daha geniştir; bu nedenle "son bilinen IP" mevcut durumu değil, geçmişi ifade eder. Bir bağlantının proxy'si pencere içinde rotasyon yaptıysa kilit, gerçekten paylaşılan bir IP'yi **atlayabilir** (kaydedilen IP yeni ve tükenmemiş IP'dir) — ve simetrik olarak, o zamandan beri tükenen IP'den **uzaklaşmış** bir kardeşi soğutabilir. İkinci durum, o kardeşe bir soğutma penceresine mal olur; her ikisi de geçmiş tabanlı bir aramanın kabul edilen en iyi çaba sınırlarıdır.
-- **Maliyet**: yalnızca 429 sıklığında gerçekleştirilen, `idx_pl_timestamp` üzerinden pencereyle filtrelenmiş `proxy_logs` üzerinde iki sınırlı tarama. Yeni indeks yoktur (migration 134 YAGNI). Orta büyüklükteki gerçek trafik içeren bir DB kopyasında ölçülmüştür; yüksek aktarım hızlı bir örnek aynı pencere içinde orantılı olarak daha fazla satır tutar.
+- **En iyi çaba** : kilit, bağlantının bilinen son `egress_ip` `proxy_logs` çözer (24 saat pencere, eşzamanlı, önbellek yok). Soğuk önbellek (çıkış IP hiçbir zaman araştırılmadı) veya satır yok → arızalı bağlantı hala şube tarafından soğutuluyor (bugünkü gibi kaydedildi), yalnızca hiçbir kardeş kilitli değil.
+- **Asla terminal** : bekleme süresi, yenilenen bir kota penceresidir (`testStatus: "unavailable"`); Kalıcı bir durum hiçbir zaman IP düzeyindeki bir sinyalden türetilmez. `disableCooling` bağlantıları şubeyi tamamen atlar.
+- **İzin verilenler listesine eklenen aile için ayrıntı düzeyi değişikliklerini kilitleme** : Bu yalnızca bir kardeş optimizasyonu değil, bir kapsam değişikliğidir. opencode bir `passthroughModels` sağlayıcısıdır, dolayısıyla bu şubeden önce bir 429, MODEL başına bir kilitleme üretmişti; artık hiçbir kardeşi olmadan tek bir bağlantı çalıştıran bir operatör için de dahil olmak üzere bir bağlantı soğuma süresi — üretiyor. Bu, açık kod kural tablosunun zaten doğru olarak bildirdiği ayrıntı düzeyidir (`scope: "connection"`, `providerErrorRules.ts`), açık kod `HONORS_RULE_LOCK_SCOPE_PROVIDERS` olmadığı için şimdiye kadar hiçbir zaman dikkate alınmamıştır. Dal, bağlantı kapsamlı aracı yönlendirici dalını yansıtarak, arızalı bağlantının bekleme süresini + `backoffLevel` kendisini yazar ve — model başına bloğu ve aşağıdaki genel yola hiçbir zaman ulaşılamadığını döndürür.
+- **Kombinasyon dahil** : Agentrouter dalı gibi, kapsam da, birleşik arayan kişinin 429'a uyguladığı `persistUnavailableState`/`isCombo` sürüm düşürmeyi kasıtlı olarak yok sayar. Model başına kilitleme, bu kapsamın daha zayıf bir biçimi değildir, yanlış birimdir: tükenen IP hakkında hiçbir şey söylemez, dolayısıyla birleşik rotasyon, kardeş başına bir garantili başarısız çağrıyı yakmaya devam edecektir.
+- **Kardeş güvenliği** : zaten terminalde (banned/credits_exhausted) veya zaten daha uzun bir bekleme süresinde olan bir kardeşin üzerine hiçbir zaman yazılmaz.
+- **Özel izin verilenler listesi** : `EGRESS_BUCKETED_LOCK_PROVIDERS` genişletilmesi açık bir malik kararıdır; genel kablolama yok ( #10334/#10419 modeli). Kardeş sorgu, SQL değişmez değeri olarak tekrarlamak yerine aynı izin verilenler listesini bağlar; böylece genişletilmesi tek satırlık bir değişiklik olarak kalır.
+- **Çıkış IP dönüşü, her iki yönde** : arama penceresi (24 saat), çıkış IP önbelleği TTL (5 dakika) çok daha geniştir, dolayısıyla "bilinen son IP" mevcut durum değil geçmiştir. Bir bağlantının proxy'si pencere içinde döndürülürse kilit** kayıp** gerçekten paylaşılan bir IP (kaydedilen IP yeni, tükenmemiş — ) ve simetrik olarak** o zamandan beri dönen bir kardeşi soğutmak** bitkin IP. İkinci durum, kardeşin bir bekleme süresine mal olur; her ikisi de geçmişe dayalı bir aramanın en iyi çaba sınırları olarak kabul edilir.
+- **Maliyet** : `proxy_logs` iki sınırlı taraması ( `idx_pl_timestamp` aracılığıyla pencere filtreli), yalnızca 429 frekansında. Yeni dizin yok (geçiş 134 YAGNI). Orta boyutta gerçek trafik DB kopyası üzerinde ölçülmüştür; yüksek verimli bir örnek aynı pencerede orantılı olarak daha fazla satır tutar.
+
+---
 
 ## Diğer Dayanıklılık Özellikleri
 
@@ -711,7 +598,7 @@ toplamda en fazla 50 kural olabilir.
 - **Sıfırlamaya duyarlı yönlendirme** (v3.8.0) — kota sıfırlama süresine göre bağlantılara öncelik verir.
 - **Arka plan modunda bozulma** — Yanıtları API `background: true` uyarıyla senkronize edilecek şekilde bozuldu.
 - **Dinamik takım sınırı tespiti** — takım sayısı limitlerine ulaşıldığında sağlayıcıları geri çeker.
-- **Acil durum geri dönüşü** — `OMNIROUTE_EMERGENCY_FALLBACK` tarafından kontrol edilir; operatörler, yeniden başlatmaya gerek kalmadan Özellik Bayrakları sayfasından bunu geçersiz kılabilir.
+- **Acil durum geri dönüşü** — `OMNIROUTE_EMERGENCY_FALLBACK` tarafından kontrol edilir; operatörler, yeniden başlatmaya gerek kalmadan Özellik Bayrakları sayfasından bunu geçersiz kılabilir. Birleşik hedefler ve otomatik yoklamalar (kontrol paneli hesap testi, birleşik canlı test, değerlendirmeler) hiçbir zaman bunu almaz; dolayısıyla bir test, test edilen hesabın kendi hatasını bildirir.
 
 ---
 
@@ -719,7 +606,10 @@ toplamda en fazla 50 kural olabilir.
 
 Sağlayıcı devre kesici, bağlantı bekleme süresi ve model kilitleme işlemlerinin tümü ağ geçidinin içinde çalışır. İstemci ağ geçidine ulaşamazsa bağlantı hatası alır. OmniRoute bu başarısızlığa müdahale edemez. İstemci yeniden deneyip deneymeyeceğine ve hangi mesajın gösterileceğine karar verir.
 
-OmniRoute şu anda istemci tarafında bir geri dönüş sağlamıyor ve bunun için herhangi bir politika tanımlamıyor. İstemcide veya ağ geçidinin önünde herhangi bir alternatif rota yapılandırın.
+OmniRoute hızlı bir şekilde başarısız olur ve istemci tarafında otomatik bir geri dönüş sunmaz. Ağ geçidi kapalıyken isteklerin doğrudan bir sağlayıcıya gönderilmesi, bütçelerin, temel politikaların, korumaların ve istek günlüklerinin atlanmasına neden olur ve kullanıcının kendi sağlayıcı hesabına önceden haber vermeden fatura kesilmesine neden olur. OmniRoute olmadan bir istemciyi kullanmak için onu açıkça değiştirin:
+
+- `omniroute config disconnect claude` (veya `codex`) istemciyi kendi sağlayıcısına yönlendirir. Ağ geçidi durdurulduğunda çalışır: yalnızca istemcinin yapılandırma dosyasını düzenler ve `<DATA_DIR>/backups/<tool>/` içindeki yedekleri yeniden kullanır.
+- `omniroute config reconnect claude` (veya `codex`), istemciyi bağlıyken kaydedilen ayarlarla OmniRoute geri yönlendirir.
 
 - `GET /api/health` kimlik doğrulaması olmadan canlılığı kontrol eder.
 - `GET /api/health/ping` veritabanının yanıt verip vermediği de dahil olmak üzere hazır olup olmadığını kontrol eder.

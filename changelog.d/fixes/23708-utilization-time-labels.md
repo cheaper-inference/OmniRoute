@@ -1,1 +1,0 @@
-- **fix(dashboard):** Provider utilization charts now show the time axis and quota lines when several readings share a date or clock time ([#23708](https://github.com/cheaper-inference/OmniRoute/pull/23708)).

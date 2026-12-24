@@ -164,38 +164,38 @@ Pomaga to OmniRoute ustalić, którzy dostawcy najlepiej odpowiadają Twoim wzor
 
 ---
 
-## Częste pytania
+## Często zadawane pytania
 
-### „Czy zawsze wybierany będzie najdroższy model?”
+### „Czy zawsze wybierze najdroższy model?”
 
-**Nie.** Koszt domyślnie stanowi tylko 15% wyniku. Tani, szybki i niezawodny dostawca może uzyskać lepszy wynik niż drogi. Użyj `auto/cheap`, jeśli chcesz nadać kosztowi jeszcze wyższy priorytet.
+**NIE.** Domyślnie koszt wynosi tylko 15% wyniku. Tani, szybki i zdrowy dostawca może pokonać drogiego. Użyj `auto/cheap` jeśli chcesz jeszcze bardziej nadać priorytet kosztom.
 
 ### „Co się stanie, jeśli dostawca przestanie działać?”
 
-OmniRoute automatycznie go pomija i próbuje skorzystać z kolejnego. Jeśli dostawca wielokrotnie zawodzi, zostaje tymczasowo wykluczony (na 5–30 minut). Nie musisz nic robić.
+OmniRoute automatycznie pomija go i próbuje wykonać następny. Jeśli dostawca ciągle zawodzi, zostaje tymczasowo wykluczony (5–30 minut). Nie musisz nic robić.
 
-### „Czy mogę sprawdzić, który dostawca został użyty?”
+### „Czy mogę zobaczyć, z którego dostawcy korzystano?”
 
-Sprawdź nagłówki odpowiedzi — OmniRoute dołącza do każdej odpowiedzi informacje o użytym dostawcy i modelu.
+Sprawdź nagłówki odpowiedzi. — OmniRoute zawiera dostawcę i model użyte w każdej odpowiedzi.
 
-### „Czy system uczy się na podstawie mojego sposobu użycia?”
+### „Czy uczy się na podstawie mojego użycia?”
 
-Tak! System oceny wykorzystuje dane historyczne (opóźnienia, wskaźniki błędów i wskaźniki powodzenia), aby z czasem podejmować lepsze decyzje.
+Tak! System punktacji wykorzystuje dane historyczne (opóźnienia, wskaźniki błędów, wskaźniki powodzenia), aby z biegiem czasu podejmować lepsze decyzje.
 
-### „Jaka jest różnica między `auto` a `auto/smart`?”
+### „Jaka jest różnica między `auto` i `auto/smart`?”
 
-- `auto` — Zrównoważony tryb, 5% eksploracji
-- `auto/smart` — Jakość na pierwszym miejscu (te same wagi co w `auto/coding`), 10% eksploracji
+- `auto` — Zrównoważony, 5% eksploracji
+- `auto/smart` — Pierwsza jakość (taka sama waga jak `auto/coding`), 10% eksploracji
 
-Użyj `auto/smart`, jeśli zależy Ci na najwyższej jakości i akceptujesz sporadyczną eksplorację.
+Używaj `auto/smart` jeśli chcesz najlepszej jakości i nie przeszkadza Ci okazjonalna eksploracja.
 
-### „Czy mogę wymusić określonego dostawcę?”
+### „Czy mogę wymusić konkretnego dostawcę?”
 
-Tak! Zamiast `auto` użyj kombinacji ze strategią `priority`, a następnie prześlij **dokładną nazwę** kombinacji w polu `model` (np. `model: "my-combo"` — nie `auto`). Szczegółowe informacje znajdziesz w [dokumentacji technicznej](../routing/AUTO-COMBO.md).
+Tak! Użyj kombinacji ze strategią `priority` zamiast `auto`, a następnie wyślij kombinację** dokładne imię** jako pole `model` (np. `model: "my-combo"` — nie `auto`). Zapisane zamówienie jest punktem wyjścia; [zgodność żądania](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) może zmienić, który cel zostanie wypróbowany jako pierwszy.
 
-### „Czym różni się to od strategii round-robin?”
+### „Czym to się różni od gry okrężnej?”
 
-Strategia round-robin przechodzi kolejno przez dostawców. Funkcja Auto-combo **ocenia każdego dostawcę** i wybiera najlepszego. Jest inteligentniejsza — uwzględnia kondycję, szybkość, koszt i jakość.
+Okrężne cykle pomiędzy dostawcami w określonej kolejności. Kombinacja automatyczna** ocenia każdego dostawcę** i wybiera najlepszy. To mądrzejsze — które uwzględnia zdrowie, szybkość, koszty i jakość.
 
 ---
 

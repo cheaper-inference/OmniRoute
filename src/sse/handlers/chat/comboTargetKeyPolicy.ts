@@ -10,7 +10,7 @@
  */
 
 import { isReservedComboName } from "@/lib/combos/autoNames";
-import { isModelBlockedByPatterns } from "@/lib/db/apiKeys";
+import { isModelAllowedByKeyGroups, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
 import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
 import { hasOidcGroupBinding, oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
@@ -121,6 +121,21 @@ export async function oidcGroupAllowsComboTarget(
   return opts.isModelAllowedForKey(opts.apiKey, publicTarget, opts.targetModelStr);
 }
 
+/**
+ * The key groups' answer for a combo target of any other key. A combo the key admits grants its
+ * targets past `allowedModels` (#14197), never past the key's groups. The target is asked for
+ * under its public prefix too, as above.
+ */
+export async function keyGroupsAllowComboTarget(
+  apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined,
+  targetModelStr: string
+): Promise<boolean> {
+  if (await isModelAllowedByKeyGroups(apiKeyInfo?.id, targetModelStr)) return true;
+  const publicTarget = publicNodeTarget(targetModelStr);
+  if (!publicTarget) return false;
+  return isModelAllowedByKeyGroups(apiKeyInfo?.id, publicTarget, targetModelStr);
+}
+
 export async function comboTargetPassesKeyModelPolicy(
   opts: ComboTargetKeyPolicyOptions
 ): Promise<boolean> {
@@ -138,6 +153,8 @@ export async function comboTargetPassesKeyModelPolicy(
   if (groupAnswer !== null) return groupAnswer;
 
   if (!hasApiKeyModelRestrictions(apiKeyInfo)) return true;
+
+  if (!(await keyGroupsAllowComboTarget(apiKeyInfo, targetModelStr))) return false;
 
   if (isComboNamedForKey(apiKeyInfo, requestedModelStr, isVirtualAutoCombo)) return true;
 

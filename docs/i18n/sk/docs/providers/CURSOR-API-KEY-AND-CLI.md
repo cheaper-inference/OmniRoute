@@ -81,38 +81,35 @@ Týmto sa nemení normalizácia úsilia pre priame trasy Claude, trasy kompatibi
 s Claude ani trasy Vertex. Dostupnosť naďalej závisí od katalógu a oprávnení
 vybraného účtu Cursor.
 
-## Presmerovanie Cursor CLI
+## Používanie tokenov a tokeny uložené vo vyrovnávacej pamäti
 
-Trasa: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. Predpona `/api/cursor-cli/` je
-zaregistrovaná v `src/shared/constants/publicApiRoutes.ts`, pretože obslužná rutina
-vynucuje vlastné overovanie:
+Cursor hlási presné počty tokenov, čítania do vyrovnávacej pamäte a zápisy do vyrovnávacej pamäte iba v aktualizácii `turn_ended`, ktorá uzatvára kolo, a táto aktualizácia sčítava celý priebeh. Segment, ktorý sa pozastaví na `tool_calls` a pokračuje v rovnakom streame, takúto aktualizáciu nemá, takže OmniRoute odhaduje jeho využitie: `usage.estimated` je `true`, výzva sa počíta od požiadavky a `prompt_tokens_details.cached_tokens` je výzva predchádzajúceho segmentu, obmedzená na výzvu tohto segmentu (prvý segment nehlási žiadne tokeny uložené vo vyrovnávacej pamäti). Posledný segment obnoveného ťahu sa odhaduje rovnakým spôsobom: ignoruje celkový počet behu Cursor a hlási svoju vlastnú výzvu (`buildCursorUsage` v `open-sse/executors/cursor.ts`). Celková suma mínus to, čo nahlásili predchádzajúce segmenty, je fakturačný zvyšok, nie veľkosť výzvy daného segmentu, a klienti odhadujú svoj kontext od `prompt_tokens`. `cached_tokens` na segmente so `estimated: true` považujte za odhad, nie za vlastný údaj Cursor.
 
-| Cesta                                                                                                                       | Overenie očakávané od CLI    | Čo robí OmniRoute                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /auth/exchange_user_api_key`                                                                                          | `Bearer <OmniRoute API key>` | Overí kľúč, vytvorí 1-hodinový JWT HS256 (podpísaný pomocou `JWT_SECRET`) a vráti ho                                                                                           |
-| každá iná cesta (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`          | Overí vydavateľa, publikum a dobu platnosti, vyberie aktívne pripojenie `cursor-api`, nahradí hlavičku Authorization za vymenený token Cursor a odošle odpoveď späť ako stream |
+## Cursor CLI priechod
 
-CLI dekóduje `exp` z ľubovoľného prijatého tokenu, takže ak dostane nepriehľadný
-token, vykoná výmenu znova takmer pred každou požiadavkou; vytvorený JWT tomu
-zabráni. Odpoveď 401 z OmniRoute spôsobí, že CLI vykoná výmenu znova.
+Trasa: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. Predpona `/api/cursor-cli/` je zaregistrovaná v `src/shared/constants/publicApiRoutes.ts` pretože obsluha vynucuje svoju vlastnú autentifikáciu:
+
+| Cesta                                                                                                                           | Auth sa očakáva od CLI       | Čo robí OmniRoute                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                              | `Bearer <OmniRoute API key>` | Overí kľúč, vyrazí 1h HS256 JWT (podpísaný `JWT_SECRET`) a vráti ho                                                                               |
+| každá druhá cesta (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, ...) | `Bearer <that JWT>`          | Overí issuer/audience/expiry, vyberie aktívne pripojenie `cursor-api`, vymení hlavičku autorizácie za vymenený token Cursor a odošle odpoveď späť |
+
+Preposielajú sa iba `/aiserver.v1.*`, `/agent.v1.*` a `/v1/traces`. Akákoľvek iná cesta odpovedá 404 a nikdy sa neodošle do Cursor. Pripojenie sa vyberie z pripojení `cursor-api`, ktoré môže použiť kľúč OmniRoute API (jeho zoznam `allowedConnections`, ako pre chat); kľúč bez tohto zoznamu môže použiť ktorýkoľvek z nich.
+
+CLI dekóduje `exp` z akéhokoľvek tokenu, ktorý dostane, takže ak mu podáte nepriehľadný token, dôjde k jeho opätovnej výmene takmer pred každou požiadavkou; razené JWT sa tomu vyhýbajú. 401 od OmniRoute znova vymení CLI.
 
 ### Nastavenie
 
-1. Vytvorte API kľúč OmniRoute (Ovládací panel → API kľúče) a pripojenie
-   `cursor-api`.
-2. Nastavte CLI tak, aby pre stream agenta používal HTTP/1.1. V súbore
-   `~/.cursor/cli-config.json`:
+1. Vytvorte kľúč OmniRoute API (klávesy → API na paneli) a pripojenie `cursor-api`.
+2. Povedzte CLI, aby použil HTTP/1.1 pre stream agenta. V `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Bez tohto nastavenia CLI otvorí reláciu agenta cez HTTP/2 na samostatne
-   nakonfigurovanom hostiteľovi agenta a cez koncový bod budú prechádzať iba
-   RPC riadiacej roviny.
+   Bez toho CLI otvorí agenta obratom HTTP/2 do samostatne nakonfigurovaného hostiteľa agenta a iba kontrolná rovina RPCs prechádza koncovým bodom.
 
-3. Spustite CLI voči OmniRoute:
+3. Spustite CLI proti OmniRoute:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -120,19 +117,19 @@ zabráni. Odpoveď 401 z OmniRoute spôsobí, že CLI vykoná výmenu znova.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Každý prechod sa zaznamená v Protokoloch s poskytovateľom `cursor-api`, typom požiadavky
-`cursor-cli` a cestou `/api/cursor-cli/<rpc>`, pričom sa priradí k API kľúču
-OmniRoute a pripojeniu, ktoré ho obslúžilo.
+Každý skok pristane v protokoloch ako poskytovateľ `cursor-api`, typ požiadavky `cursor-cli`, cesta `/api/cursor-cli/<rpc>`, priradená kľúču OmniRoute API a pripojeniu, ktoré ho obsluhovalo.
 
 ### Režimy zlyhania
 
-| Situácia                                        | Odpoveď CLI                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| Neznámy kľúč OmniRoute a `REQUIRE_API_KEY=true` | 401 `unauthenticated` pri výmene                                  |
-| `REQUIRE_API_KEY=false`                         | anonymná relácia (rovnaké správanie ako `/v1/*`)                  |
-| Expirovaný / cudzí / pozmenený JWT relácie      | 401, CLI vykoná výmenu znova                                      |
-| API kľúč OmniRoute zrušený po výmene            | 401 pri nasledujúcom RPC                                          |
-| Žiadne aktívne pripojenie `cursor-api`          | 503 `unavailable`                                                 |
-| Cursor odmietne kľúč pripojenia                 | 401 `unauthenticated`, relácia vo vyrovnávacej pamäti sa odstráni |
-| Nadradená služba je nedostupná                  | 502 `unavailable` (sanitizovaná správa)                           |
-| `JWT_SECRET` nie je nastavené                   | 503 pri výmene                                                    |
+| Situácia                                        | Odpoveď na CLI                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------ |
+| Neznámy kľúč OmniRoute a `REQUIRE_API_KEY=true` | 401 `unauthenticated` pri výmene                                   |
+| `REQUIRE_API_KEY=false`                         | anonymná relácia (zrkadlí správanie `/v1/*` )                      |
+| Vypršaná / cudzia / narušená relácia JWT        | 401, CLI sa opätovne vymení                                        |
+| OmniRoute API kľúč odvolaný po výmene           | 401 na ďalšom RPC                                                  |
+| Žiadne aktívne pripojenie `cursor-api`          | 503 `unavailable`                                                  |
+| Kľúč povoľoval iba iné pripojenia               | 403 `permission_denied`                                            |
+| Cesta mimo preposlaných prefixov                | 404 `unimplemented`                                                |
+| Cursor odmietne kľúč pripojenia                 | 401 `unauthenticated`, relácia vo vyrovnávacej pamäti bola zrušená |
+| Hore nedostupné                                 | 502 `unavailable` (vyčistená správa)                               |
+| `JWT_SECRET` deaktivovaný                       | 503 na výmenu                                                      |

@@ -1,1 +1,0 @@
-- **fix(sse):** The Kilo Code usage fetcher bounds what a coding-plan response contributes: a window id must be a short plain token, plan and provider names are cut to a label length, a subscription with an over-long id is skipped, an over-long period unit is not used for the label, usage is queried for at most 20 plans, and only the first 12 windows of a plan are read.

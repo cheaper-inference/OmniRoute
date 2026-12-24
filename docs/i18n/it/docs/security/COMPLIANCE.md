@@ -106,27 +106,20 @@ Vengono creati indici su `timestamp`, `action`, `actor`, `resource_type`,
 
 ## Conservazione e pulizia
 
-Vengono rispettati due intervalli di conservazione distinti:
+Vengono rispettate due finestre di conservazione separate:
 
-| Variabile di ambiente       | Predefinito | Si applica a                                                      |
+| Inv.var                     | Predefinito | Si applica a                                                      |
 | --------------------------- | ----------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Riduzione al limite di righe per `call_logs`                      |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Riduzione al limite di righe per `proxy_logs`                     |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Finitura a fila per `call_logs`                                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Finitura a fila per `proxy_logs`                                  |
 
-`cleanupExpiredLogs()` esegue la procedura di conservazione. Viene invocato all'avvio del server
-da `src/instrumentation-node.ts`. Ogni esecuzione registra un evento di audit
-`compliance.cleanup` con il numero di eliminazioni per ciascuna tabella. La riduzione dei log di proxy/chiamate
-viene eseguita in batch (`BATCH_SIZE = 5000`) per evitare lunghi lock di scrittura.
+`cleanupExpiredLogs()` esegue il passaggio di conservazione. Viene pianificato dopo l'avvio del server da `src/instrumentation-node.ts` senza essere atteso, quindi l'avvio non attende il rollup e l'eliminazione di un grosso backlog `usage_history` scaduto. Il passaggio viene eseguito in background un giorno UTC per istruzione e produce risultati tra un giorno e l'altro (il rollup e l'eliminazione di ogni giorno vengono comunque eseguiti in modo sincrono su SQLite) e il passaggio di conservazione pianificato viene serializzato dietro di esso invece di sovrapporsi. Ogni esecuzione registra un evento di controllo `compliance.cleanup` con i conteggi di eliminazione per tabella e il passaggio della cronologia di utilizzo registra una riga di avanzamento per giorno eliminato. Il taglio del log proxy viene eseguito in batch (`BATCH_SIZE = 5000`) per evitare lunghi blocchi di scrittura. Le righe `call_logs` scadute e le righe oltre il limite `call_logs` vengono eliminate 500 alla volta. Il passaggio cede al ciclo di eventi dopo ciascuno di questi batch, quindi le richieste vengono servite nel mezzo.
 
-La pulizia manuale della cronologia delle richieste è separata dalla conservazione. La pagina Request Logs
-chiama `POST /api/settings/purge-request-history`, che elimina `call_logs`,
-la tabella legacy `request_detail_logs` e gli artefatti locali delle richieste in
-`${DATA_DIR}/call_logs/`.
+La pulizia manuale della cronologia delle richieste è separata dalla conservazione. La pagina Request Logs chiama `POST /api/settings/purge-request-history`, che elimina `call_logs`, legacy `request_detail_logs` e gli artefatti delle richieste locali in `${DATA_DIR}/call_logs/`.
 
-I valori predefiniti sono definiti in `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Le impostazioni predefinite sono definite in `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Disattivazione (per chiave API )
 

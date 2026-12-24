@@ -31,12 +31,12 @@ Jika Anda menemukan kerentanan keamanan di OmniRoute, harap laporkan secara bert
 
 ## jendela dukungan LTS (v3.9.x)
 
-Setelah 3.8.59 versi berikutnya adalah** 3.9.0** , yang membuka garis dukungan jangka panjang di cabang `stable/v3` (lihat [`ROADMAP.md`](ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
+Setelah 3.8.59 versi berikutnya adalah** 3.9.0** , yang membuka garis dukungan jangka panjang di cabang `stable/v3` (lihat [`ROADMAP.md`](../../../ROADMAP.md) → "Fase 3 — v3.9.0 LTS").
 
 - **Apa yang diterima `stable/v3` :** perbaikan bug, patch keamanan, dan pembaruan penyedia. Fitur baru masuk ke saluran v4; garis LTS mengutamakan stabilitas. `npm install omniroute` (tag dist `latest` ) tetap di v3 selama keseluruhan siklus v4.
-- **Durasi jendela:** `stable/v3` menerima** perbaikan keamanan dan regresi kritis selama 12 bulan setelah pemotongan 3.9.0, atau hingga 90 hari setelah v4.0.0 diterbitkan sebagai `latest` — mana saja yang lebih lama** . Tanggal akhir yang dihasilkan dicatat dalam catatan rilis 3.9.0 dan dalam [`ROADMAP.md`](ROADMAP.md) saat pemotongan terjadi.
+- **Durasi jendela:** `stable/v3` menerima** perbaikan keamanan dan regresi kritis selama 12 bulan setelah pemotongan 3.9.0, atau hingga 90 hari setelah v4.0.0 diterbitkan sebagai `latest` — mana saja yang lebih lama** . Tanggal akhir yang dihasilkan dicatat dalam catatan rilis 3.9.0 dan dalam [`ROADMAP.md`](../../../ROADMAP.md) saat pemotongan terjadi.
 - **Melaporkan kerentanan di baris LTS :** saluran yang sama dengan versi lainnya — [Penasihat Keamanan GitHub](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) pribadi, tidak pernah menjadi masalah publik. Sebutkan versi mana yang Anda uji (misalnya `3.9.2`); perbaikan mendarat di `stable/v3` dan diteruskan ke v4.
-- **Garis dasar keamanan di pemotongan LTS :** status pemindai terukur, penjaga rute, dan bukti kredensial publik dicatat dalam [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Garis dasar keamanan di pemotongan LTS :** status pemindai terukur, penjaga rute, dan bukti kredensial publik dicatat dalam [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -236,7 +236,7 @@ Aturan berikut diberlakukan oleh perangkat otomatis dan peninjau:
 
 Artefak npm `omniroute` yang dipublikasikan membundel build Next.js `output: "standalone"`, yang berarti setiap route handler — termasuk fitur berhak istimewa yang terdokumentasi (MITM, impor Zed, Cloud Sync, supervisor layanan tertanam) — berakhir di chunk `.next/server/*.js` yang diminifikasi. Pemindai rantai pasokan berbasis heuristik sering mencocokkan pola chunk tersebut dengan signature malware.
 
-Konfigurasi pemindai yang kami gunakan berada di [`socket.yml`](socket.yml) pada root repo (format Socket.dev GitHub App v2 — lihat
+Konfigurasi pemindai yang kami gunakan berada di [`socket.yml`](../../../socket.yml) pada root repo (format Socket.dev GitHub App v2 — lihat
 <https://docs.socket.dev/docs/socket-yml>). Konfigurasi tersebut secara eksplisit mengecualikan direktori yang tidak didistribusikan (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/`, dll.) sehingga pemindai hanya melaporkan jalur kode yang benar-benar sampai ke pengguna artefak yang dipublikasikan — pemindaian itu sendiri dijalankan oleh Socket GitHub App yang membaca file tersebut, bukan oleh workflow di repositori ini.
 

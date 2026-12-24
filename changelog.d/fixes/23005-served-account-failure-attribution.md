@@ -1,1 +1,0 @@
-- **fix(sse):** after the provider pipeline rotates to another account (Antigravity on 422, Codex on 429), a failure now cools, locks and drops from session affinity the account that actually served, not the healthy account tried first ([#23005](https://github.com/cheaper-inference/OmniRoute/pull/23005))
