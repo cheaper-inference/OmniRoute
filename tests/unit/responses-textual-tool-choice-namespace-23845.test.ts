@@ -48,7 +48,8 @@ const MARKUP: Record<string, (name: string) => string> = {
  * @param tools - The client's tools.
  * @param toolChoice - The client's tool_choice.
  * @param markup - The text the model writes.
- * @returns The tool of the emitted call as `namespace.name` or `name`, or "text".
+ * @returns The tool of the emitted call as `namespace.name` or `name`, or "text" when the client
+ *   got the call as text instead.
  */
 async function publish(tools: object[], toolChoice: unknown, markup: string): Promise<string> {
   const body = openaiResponsesToOpenAIRequest(
@@ -83,14 +84,26 @@ async function publish(tools: object[], toolChoice: unknown, markup: string): Pr
     requestToolIdentityMap,
   });
   const raw = await new Response(source.pipeThrough(stream)).text();
-  const calls = raw
+  const events = raw
     .split("\n")
     .filter((line) => line.startsWith("data: {"))
-    .map((line) => JSON.parse(line.slice(6)))
+    .map((line) => JSON.parse(line.slice(6)));
+  const text = events
+    .filter((e) => e.type === "response.output_text.delta")
+    .map((e) => e.delta)
+    .join("");
+  const calls = events
     .filter((e) => e.type === "response.output_item.done" && e.item.type === "function_call")
     .map((e) => (e.item.namespace ? `${e.item.namespace}.${e.item.name}` : e.item.name));
   assert.ok(calls.length <= 1, "at most one call");
-  return calls[0] ?? "text";
+  if (calls.length === 1) {
+    assert.equal(text, "", "a call that runs leaves no text");
+    return calls[0];
+  }
+  // A JSON call comes back as an <invoke> block, a <function=…> call as the model wrote it.
+  if (markup.includes("<function=")) assert.equal(text, markup);
+  else assert.match(text, new RegExp(`${JSON.parse(markup.slice(11, -12)).name}[^]*ls`));
+  return "text";
 }
 
 for (const [label, tools, toolChoice, expected] of [

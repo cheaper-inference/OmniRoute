@@ -149,16 +149,22 @@ export function takeHeldTextualToolCallText(state: TextualToolCallState): string
 /** What the client receives for a call: one key per tool, and the arguments after repair. */
 type PublishedCall = (name: string, rawArgs: string) => { tool: string; args: string };
 
+const isScalar = (value: unknown): boolean => value === null || typeof value !== "object";
+
 /**
  * Whether two argument values are the same apart from their type: textual markup carries every
- * value as a string, so `5` and `"5"` match, and so do `1` and `"1.0"`.
+ * value as a string, so `5` and `"5"` match, and so do `1` and `"1.0"`. Objects and arrays are
+ * compared by their content.
  *
  * @param textual - A value of the textual call.
  * @param structured - The value of the structured call.
  * @returns True when the string form of one is the other.
  */
 function sameValueUntyped(textual: unknown, structured: unknown): boolean {
-  if (String(textual) === String(structured)) return true;
+  if (isDeepStrictEqual(textual, structured)) return true;
+  if (isScalar(textual) && isScalar(structured) && String(textual) === String(structured)) {
+    return true;
+  }
   if (typeof textual !== "string" || typeof structured === "string") return false;
   try {
     return isDeepStrictEqual(JSON.parse(textual), structured);

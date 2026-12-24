@@ -128,6 +128,12 @@ for (const [label, content] of [
     "</function></tool_call><tool_call><function=control_probe></function></tool_call>",
   ],
   ["an opening tag", "Start with <tool_call> and a name."],
+  ["a call that quotes a call", `1 ${COMPACT.replace(">a<", `>2 ${COMPACT} two<`)} one`],
+  [
+    "a call with two parameters",
+    COMPACT.replace("</function>", "<parameter=q>b</parameter></function>"),
+  ],
+  ["a call without its last tag", `${COMPACT.replace("</tool_call>", "")} more`],
 ]) {
   test(`a parameter may quote ${label} (#23845)`, () => {
     const source =
@@ -247,15 +253,30 @@ for (const [label, broken] of [
 ]) {
   test(`${label} does not swallow the next call (#23845)`, () => {
     const second = COMPACT.replace(">a<", ">b<");
-    const json = jsonCall("control_probe", "b");
     const calls = [{ name: "control_probe", args: { marker: "b" } }];
-    for (const next of [second, json]) {
+    for (const next of [
+      second,
+      jsonCall("control_probe", "b"),
+      '<invoke name="control_probe"><parameter name="marker">b</parameter></invoke>',
+      'TOOL_CALL control_probe: {"marker":"b"}',
+    ]) {
       const source = `${broken} then ${next}`;
       assert.deepEqual(run([source]), { text: `${broken} then `, calls });
       assert.deepEqual(run([...source]), { text: `${broken} then `, calls });
     }
   });
 }
+
+test("a broken call is not completed by a later call that quotes a closing tag (#23845)", () => {
+  const broken = COMPACT.replace("control_probe", "write_file").replace("</parameter>", "");
+  const later = COMPACT.replace(">a<", ">x </tool_call> y<");
+  const expected = {
+    text: `${broken} `,
+    calls: [{ name: "control_probe", args: { marker: "x </tool_call> y" } }],
+  };
+  assert.deepEqual(run([`${broken} ${later}`]), expected);
+  assert.deepEqual(run([...`${broken} ${later}`]), expected, "one character per chunk");
+});
 
 for (const [label, source] of [
   ["text between the tags", COMPACT.replace("<parameter", "oops <parameter")],
@@ -371,6 +392,43 @@ test("a copy with another spelling of a number is not emitted twice (#23845)", (
       assert.deepEqual(calls, [{ name: "control_probe", args: { marker: Number(sent) } }]);
     }
   }
+});
+
+test("calls with different lists or objects are different calls (#23845)", () => {
+  for (const [written, sent] of [
+    [{ value: "a" }, { value: "b" }],
+    [["a,b"], ["a", "b"]],
+    [{ value: "1" }, { value: 1 }],
+  ]) {
+    const fn = { name: "control_probe", arguments: JSON.stringify({ marker: sent }) };
+    const { text, calls } = run([jsonCall("control_probe", written)], {
+      toolCalls: [{ index: 0, id: "call_1", type: "function", function: fn }],
+      finish: "tool_calls",
+    });
+    assert.equal(text, "");
+    assert.deepEqual(
+      calls.map((call) => call.args.marker),
+      [sent, written]
+    );
+  }
+});
+
+test("a copy is recognized after the tab repair of the models that need it (#23845)", () => {
+  const args = JSON.stringify({ marker: "a\\tb" });
+  const { text, calls } = run([COMPACT.replace(">a<", ">a\\tb<")], {
+    toolCalls: [
+      {
+        index: 0,
+        id: "call_1",
+        type: "function",
+        function: { name: "control_probe", arguments: args },
+      },
+    ],
+    finish: "tool_calls",
+    request: { model: "gpt-5.6-luna" },
+  });
+  assert.equal(text, "");
+  assert.deepEqual(calls, [{ name: "control_probe", args: { marker: "a\tb" } }]);
 });
 
 test("a JSON call that differs only in the type of a value is neither run nor lost (#23845)", () => {

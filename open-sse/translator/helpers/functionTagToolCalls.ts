@@ -20,8 +20,9 @@ const PARAMETER_OPEN = "<parameter=";
 const PARAMETER_CLOSE = "</parameter>";
 const MAX_NAME_LENGTH = 256;
 const TAG_NAME = /^[^\s<>"'=]+$/;
-const NESTED_PARAMETER =
-  /^<tool_call>\s*<function=[^\s<>"'=]{1,256}>\s*<parameter=[^\s<>"'=]{1,256}>/;
+/** The tags that matter inside a value: a quoted call up to its first parameter, and its parts. */
+const VALUE_TAGS =
+  /<tool_call>\s*<function=[^\s<>"'=]{1,256}>\s*<parameter=[^\s<>"'=]{1,256}>|<parameter=[^\s<>"'=]{1,256}>|<\/parameter>|<\/tool_call>/g;
 
 export type FunctionTagScan =
   /** The body is not a `<function=…>` body at all. */
@@ -63,28 +64,42 @@ function unwrapValue(value: string): string {
   return value.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
 }
 
-/** Whether the text ends inside a parameter of a `<function=…>` call that it opens itself. */
-function endsInsideNestedParameter(text: string): boolean {
-  const opener = text.lastIndexOf(TOOL_CALL_OPEN);
-  if (opener === -1 || text.includes(TOOL_CALL_CLOSE, opener)) return false;
-  return NESTED_PARAMETER.test(text.slice(opener));
+/**
+ * Follow one tag through the calls that a value quotes. Each entry of `nested` is an open call
+ * and tells whether one of its parameters is open; inside a parameter other tags are content.
+ *
+ * @returns True when the tag closes the value itself.
+ */
+function closesValue(tag: string, nested: boolean[]): boolean {
+  const innermost = nested.length - 1;
+  const isInParameter = innermost === -1 || nested[innermost];
+  if (tag.startsWith(TOOL_CALL_OPEN)) {
+    nested.push(true);
+  } else if (tag === PARAMETER_CLOSE) {
+    // A nested call without an open parameter was never closed: the tag belongs further out.
+    if (!isInParameter) nested.pop();
+    if (nested.length === 0) return true;
+    nested[nested.length - 1] = false;
+  } else if (!isInParameter) {
+    if (tag === TOOL_CALL_CLOSE) nested.pop();
+    else nested[innermost] = true;
+  }
+  return false;
 }
 
 /**
- * Find the `</parameter>` that closes a value. A value may quote a whole call, and the
- * `</parameter>` inside that call is not the end of the value.
+ * Find the `</parameter>` that closes a value. A value may quote whole calls, also inside each
+ * other, and the `</parameter>` inside such a call is not the end of the value.
  *
  * @returns The position of the closing tag, or -1 when it has not arrived.
  */
 function findParameterClose(text: string, from: number): number {
-  let pos = from;
-  for (;;) {
-    const close = text.indexOf(PARAMETER_CLOSE, pos);
-    if (close === -1 || !endsInsideNestedParameter(text.slice(pos, close))) return close;
-    const nestedEnd = text.indexOf(TOOL_CALL_CLOSE, close);
-    if (nestedEnd === -1) return -1;
-    pos = nestedEnd + TOOL_CALL_CLOSE.length;
+  const nested: boolean[] = [];
+  VALUE_TAGS.lastIndex = from;
+  for (let tag = VALUE_TAGS.exec(text); tag; tag = VALUE_TAGS.exec(text)) {
+    if (closesValue(tag[0], nested)) return tag.index;
   }
+  return -1;
 }
 
 /**

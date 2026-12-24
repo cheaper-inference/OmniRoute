@@ -907,6 +907,13 @@ function repairDoubleEscapedTabs(state, tcIdx, rawArgs: string): string {
   return fixDoubleEscapedTabs(rawArgs, state.funcArgsTabState[tcIdx]);
 }
 
+/** The same repair for complete arguments; arguments that already had it stay as they are. */
+function repairCompleteTabs(state, rawArgs: string): string {
+  if (!DOUBLE_ESCAPED_TAB_MODEL.test(state.model || "")) return rawArgs;
+  const tabState: DoubleEscapedTabState = { inString: false, held: "" };
+  return fixDoubleEscapedTabs(rawArgs, tabState) + tabState.held;
+}
+
 // #6459: some upstreams send the arguments as a parsed object; the escape scanners read text.
 function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
@@ -981,7 +988,7 @@ function publishedCall(state, name: string, rawArgs: string): { tool: string; ar
   const schema = tool.custom ? undefined : findToolCallSchemaFor(tool, state.toolSchemas);
   return {
     tool: JSON.stringify([tool.namespace ?? "", tool.name]),
-    args: repairToolCallJson(rawArgs, schema),
+    args: repairToolCallJson(repairCompleteTabs(state, rawArgs), schema),
   };
 }
 
