@@ -38,13 +38,72 @@ function markdownRendition(message: JsonRecord): string {
   return typeof markdown === "string" ? markdown : "";
 }
 
+interface AnswerSegment {
+  kind: "prose" | "code" | "literal";
+  text: string;
+}
+
+const ESCAPE_OPEN = "<escape>";
+const ESCAPE_CLOSE = "</escape>";
+
+/** End of the code region opened by the marker run at `start`, or -1 when it is plain text. */
+function codeRegionEnd(text: string, start: number, run: string, unclosed: Set<string>): number {
+  // A fence starts its line, indented by at most three spaces.
+  const before = start < 4 ? `\n${text.slice(0, start)}` : text.slice(start - 4, start);
+  const isFence = run.length >= 3 && /\n {0,3}$/.test(before);
+  if (!isFence && run[0] === "~") return -1;
+  if (unclosed.has(run)) return isFence ? text.length : -1;
+  let at = text.indexOf(run, start + run.length);
+  while (at >= 0) {
+    let end = at + run.length;
+    while (text[end] === run[0]) end += 1;
+    // A code span closes on a run of the same length; a fence on one at least as long.
+    if (end - at === run.length || (isFence && text[at - 1] === "\n")) return end;
+    at = text.indexOf(run, end);
+  }
+  // Remembered so that each marker length searches the rest of the text at most once.
+  unclosed.add(run);
+  return isFence ? text.length : -1;
+}
+
+/** Split an answer into prose, code and `<escape>` literals in one pass. */
+function splitAnswer(text: string): AnswerSegment[] {
+  const segments: AnswerSegment[] = [];
+  const unclosed = new Set<string>();
+  const marker = /`+|~{3,}|<escape>/g;
+  let proseStart = 0;
+  for (let match = marker.exec(text); match; match = marker.exec(text)) {
+    const start = match.index;
+    const isEscape = match[0] === ESCAPE_OPEN;
+    let end: number;
+    if (isEscape) {
+      const close = unclosed.has(ESCAPE_OPEN) ? -1 : text.indexOf(ESCAPE_CLOSE, marker.lastIndex);
+      if (close < 0) unclosed.add(ESCAPE_OPEN);
+      end = close < 0 ? -1 : close + ESCAPE_CLOSE.length;
+    } else {
+      end = codeRegionEnd(text, start, match[0], unclosed);
+    }
+    if (end < 0) continue;
+    segments.push({ kind: "prose", text: text.slice(proseStart, start) });
+    segments.push(
+      isEscape
+        ? { kind: "literal", text: text.slice(marker.lastIndex, end - ESCAPE_CLOSE.length) }
+        : { kind: "code", text: text.slice(start, end) }
+    );
+    proseStart = end;
+    marker.lastIndex = end;
+  }
+  segments.push({ kind: "prose", text: text.slice(proseStart) });
+  return segments;
+}
+
 /** True when the text, outside code, holds the component markup only ChatGPT's page can draw. */
 export function hasChatGptWebWidgetMarkup(text: string): boolean {
-  const prose = text
-    .replace(/<escape>[\s\S]*?<\/escape>/g, "")
-    .replace(/```[\s\S]*?(?:```|$)/g, "")
-    .replace(/`[^`\n]*`/g, "");
-  return /<(?:box|row|col|svg|Cite|Link|Chart)[\s>/]|\{[#@:/][a-z]+[\s}]/.test(prose);
+  return splitAnswer(text).some(
+    ({ kind, text: prose }) =>
+      kind === "prose" &&
+      /<(?:box|row|col|svg|Cite|Link|Chart)[\s>/]|\{[#@:/][a-z]+[\s}]/.test(prose)
+  );
 }
 
 /** One `name, field, field…` reference: keep links and widget data, drop citation marks. */
@@ -64,10 +123,20 @@ function replaceInlineReferences(text: string): string {
 
 /** ChatGPT wraps literal text in `<escape>` so its page does not read it as markup. */
 function unwrapEscapedText(text: string): string {
-  return text.replace(
-    /<escape>([\s\S]*?)<\/escape>|```[\s\S]*?```|`[^`\n]*`/g,
-    (match, literal: string | undefined) => literal ?? match
-  );
+  return splitAnswer(text)
+    .map((segment) => segment.text)
+    .join("");
+}
+
+function hasToolEnvelope(text: string): boolean {
+  return /<tool(?:_call)?>/i.test(text) && /<\/tool(?:_call)?>/i.test(text);
+}
+
+/** Drop only the wrapper around an envelope: its arguments must reach the client unchanged. */
+function unwrapToolEnvelope(text: string): string {
+  return text
+    .replace(/<escape>(\s*<tool(?:_call)?>)/gi, "$1")
+    .replace(/(<\/tool(?:_call)?>\s*)<\/escape>/gi, "$1");
 }
 
 function renderAnswer(text: string, isRendition: boolean): string {
@@ -82,9 +151,12 @@ function finalAnswer(documents: unknown[]): string | null {
     if (!raw?.trim() || message.status !== "finished_successfully" || message.end_turn !== true) {
       continue;
     }
+    if (hasToolEnvelope(raw)) {
+      answer = unwrapToolEnvelope(raw).trim();
+      continue;
+    }
     const rendition = markdownRendition(message);
-    const useRendition =
-      rendition.trim() !== "" && !/<tool>/i.test(raw) && hasChatGptWebWidgetMarkup(raw);
+    const useRendition = rendition.trim() !== "" && hasChatGptWebWidgetMarkup(raw);
     answer = renderAnswer(useRendition ? rendition : raw, useRendition);
   }
   return answer;
