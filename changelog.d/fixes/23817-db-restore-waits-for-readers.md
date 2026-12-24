@@ -1,1 +1,0 @@
-- **fix(db):** restoring or importing a backup now waits up to 30 seconds for dashboard reads and the database health check that still have the file open. On Windows, an open file could make the restore fail. A restore during the health check was refused on every system.
