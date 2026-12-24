@@ -120,7 +120,7 @@ matrix එක ස්වයංක්රීයව මඟහරියි.
 - [ ] `npm run lint` — 0 දෝෂ (අනතුරු ඇඟවීම් කලින් පවතී)
 - [ ] `npm run typecheck:core` — පිරිසිදු
 - [ ] `npm run typecheck:noimplicit:core` — පිරිසිදු (දැඩි)
-- [ ] ශීත කළ `metrics.cycles` සිවිලිම තුළ `npm run check:cycles:ratchet` — (ඕනෑම චක්‍රයක් මත හිස් `check:cycles` 1 පිටවීම, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling තුළ පවතී (bare `check:cycles` ඕනෑම cycle එකකදී 1 exit code එකක් ලබා දෙයි, #15281)
 - [ ] අයවැය තුළ `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — පිරිසිදු
 - [ ] `npm run check:node-runtime` — සහය දක්වන ධාවන කාල තට්ටුව හමු විය (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` හි `SUPPORTED_NODE_RANGE` එකකට; `package.json` `engines` සමඟ පෙළගැසී ඇත)
@@ -215,10 +215,10 @@ matrix එක ස්වයංක්රීයව මඟහරියි.
 
 ගබඩාව — වෙනස් නිමැවුම් නාමාවලි තුනක් භාවිතා කරයි, ඒවා කිසි විටෙකත් මිශ්‍ර නොකරයි:
 
-| නාමාවලිය  | අරමුණ                                                              | ලුහුබැඳ ගියාද?       |
-| --------- | ------------------------------------------------------------------ | -------------------- |
-| `src/`    | යෙදුම් මූලාශ්රය (TypeScript / TSX)                                 | ඔව්                  |
-| `.build/` | අතරමැදි — `next build` ප්‍රතිදානය (`distDir`) සාදන්න               | නැත (නොසලකා හරින ලද) |
+| නාමාවලිය   | අරමුණ                                                         | ලුහුබැඳ ගියාද?         |
+| --------- | ------------------------------------------------------------ | ------------------- |
+| `src/`    | යෙදුම් මූලාශ්රය (TypeScript / TSX)                               | ඔව්                  |
+| `.build/` | අතරමැදි — `next build` ප්‍රතිදානය (`distDir`) සාදන්න             | නැත (නොසලකා හරින ලද) |
 | `dist/`   | නැව්ගත කළ හැකි npm බණ්ඩලය — `assembleStandalone` මගින් එකලස් කර ඇත | නැත (නොසලකා හරින ලද) |
 
 > **ක්රියාකරු සටහන:** දුරස්ථ VPS රූප නාමාවලිය `/usr/lib/node_modules/omniroute/app/` ලෙස පවතී. පමණක්** in-repo** ගොඩනැගීමේ ප්‍රතිදානය ගෙන යන ලදී (`app/` → `dist/`). නිපුණතා rsync `dist/` අන්තර්ගතයන් දුරස්ථ `app/` dir — වෙත යෙදවීම VPS මාර්ගය වෙනස් කිරීම අවශ්‍ය නොවේ.

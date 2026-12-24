@@ -123,7 +123,7 @@ matrix ကို အလိုအလျောက် ကျော်သည်။
 - [ ] `npm run lint` — 0 အမှားများ (သတိပေးချက်များသည် နဂိုရှိပြီးသား)
 - [ ] `npm run typecheck:core` — သန့်
 - [ ] `npm run typecheck:noimplicit:core` — သန့်ရှင်းမှု (တင်းကျပ်)၊
-- [ ] အေးခဲနေသော `metrics.cycles` မျက်နှာကျက်အတွင်း`npm run check:cycles:ratchet` — ( `check:cycles` 1 ကို လွတ်ထွက်သွားသည်၊ #15281)
+- [ ] `npm run check:cycles:ratchet` — သတ်မှတ်ထားသော `metrics.cycles` အမြင့်ဆုံးကန့်သတ်ချက်အတွင်း ရှိရမည် (cycle တစ်ခုခုရှိပါက သီးခြား `check:cycles` သည် 1 ဖြင့် အဆုံးသတ်သည်၊ #15281)
 - [ ] ဘတ်ဂျက်အတွင်း`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — သန့်
 - [ ] `npm run check:node-runtime` — ပံ့ပိုးထားသော runtime floor met (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; `package.json` `engines` နှင့် aligned )
@@ -218,11 +218,11 @@ Husky ချိတ်များသည် `.husky/` တွင်နေထို
 
 repository သည် ကွဲပြားသော output directory သုံးခု — အသုံးပြု၍ ၎င်းတို့ကို ဘယ်တော့မှ မရောနှောပါ။
 
-| အဘိဓာန်   | ရည်ရွယ်ချက်                                                           | ခြေရာခံမလား။ |
-| --------- | --------------------------------------------------------------------- | ------------ |
-| `src/`    | လျှောက်လွှာအရင်းအမြစ် (TypeScript / TSX)                              | ဟုတ်ကဲ့      |
-| `.build/` | အလယ်အလတ်များ — `next build` အထွက် (`distDir`) တည်ဆောက်ပါ              | မရှိပါ။      |
-| `dist/`   | ပို့ဆောင်နိုင်သော npm အတွဲ — `assembleStandalone` ဖြင့် စုစည်းထားသည်။ | မရှိပါ။      |
+| အဘိဓာန်     | ရည်ရွယ်ချက်                                                 | ခြေရာခံမလား။ |
+| --------- | ------------------------------------------------------- | ----------- |
+| `src/`    | လျှောက်လွှာအရင်းအမြစ် (TypeScript / TSX)                      | ဟုတ်ကဲ့         |
+| `.build/` | အလယ်အလတ်များ — `next build` အထွက် (`distDir`) တည်ဆောက်ပါ      | မရှိပါ။       |
+| `dist/`   | ပို့ဆောင်နိုင်သော npm အတွဲ — `assembleStandalone` ဖြင့် စုစည်းထားသည်။ | မရှိပါ။       |
 
 > **အော်ပရေတာမှတ်စု-** အဝေးထိန်း VPS ရုပ်ပုံလမ်းညွှန်သည် `/usr/lib/node_modules/omniroute/app/` ကျန်ရှိသည်။ သာ** in-repo** build output ကိုရွှေ့သည် (`app/` → `dist/`) ။ ကျွမ်းကျင်မှုများ rsync `dist/` အကြောင်းအရာများကို အဝေးထိန်း `app/` dir — တွင် VPS လမ်းကြောင်းပြောင်းလဲမှုများ လိုအပ်ပါသည်။
 

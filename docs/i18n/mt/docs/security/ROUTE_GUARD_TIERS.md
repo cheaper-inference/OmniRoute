@@ -92,7 +92,26 @@ Ftit mogħdijiet LOCAL_ONLY huma eżentati għal `GET`/`HEAD`/`OPTIONS` biss, b'
 Jekk tmexxi OmniRoute wara reverse proxy jew mina (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), il-kontroll loopback xorta jipproteġi r-rotot kapaċi spawn hawn fuq — talba li l-indirizz tal-klijent tagħha mhux loopback tiġi miċħuda `403 LOCAL_ONLY`** qabel l-awth runs** , sabiex JWT leaked ma jistax jilħaq spawn. Jibqgħu żewġ responsabbiltajiet tal-operatur:
 
 - **M'għandekx "tiffissa" 403 billi tifforma l-klijent IP bħala loopback.** L-issettjar ta `X-Forwarded-For: 127.0.0.1`, jew proxy li jikteb mill-ġdid l-indirizz tas-sors għal loopback, jerġa' jiftaħ eżattament il-klassi RCE ta' dan il-livell jagħlaq. Esponi l- dashboard/API permezz tal-prokura — qatt ir-rotot kapaċi spawn.
-- **Keep the manage-scope bypass minimal.** By default only `/api/mcp/` and the read-only `/api/resilience/connections` are bypassable, and only with a `manage`-scoped API key or an authenticated dashboard session. The `SPAWN_CAPABLE_PREFIXES` can never be added to the bypass list — the zod schema rejects them and `isLocalOnlyBypassableByManageScope` denies them at runtime (defence-in-depth), which is what the dashboard means by "cannot be made bypassable". The same deny-list also holds a few LOCAL_ONLY routes that do not spawn but must never be remotely reachable either — `/api/oauth/kiro/auto-import` (reads host-local Kiro credential files), `/api/oauth/cliproxy-import` (reads the CLIProxyAPI auth directory on the host), `/api/discovery/` and `/api/issue-agent/`. The runtime snapshot loader also drops such entries from a stored settings row, and the legacy JSON import (`/api/settings/import-json`) never writes the bypass keys. Every `LOCAL_ONLY_API_PREFIXES` entry must be either in the deny-list or reviewed as bypass-eligible (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment and static-path spawn-capable routes under `/api/providers/` (e.g. `/login`, `/refresh-cursor`) are covered by the regex-based `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion in `src/shared/constants/spawnCapablePrefixes.ts`, not by the flat `SPAWN_CAPABLE_PREFIXES` array — the flat array would have to cover the entire `/api/providers/` prefix to catch them, over-broadening a route tree remote dashboards legitimately use for provider CRUD.
+- **Żomm il-bypass tal-manage-scope minimu.** B’mod awtomatiku jistgħu jinqabżu biss `/api/mcp/` u l-
+  `/api/resilience/connections` li jinqara biss, u dan biss permezz ta’ API key bl-iskop
+  `manage` jew sessjoni awtentikata tad-dashboard. Is-`SPAWN_CAPABLE_PREFIXES` qatt ma jistgħu jiġu
+  miżjuda mal-lista tal-bypass — l-iskema zod tirrifjutahom u
+  `isLocalOnlyBypassableByManageScope` tiċħadhom waqt ir-runtime (defence-in-depth),
+  u dan huwa dak li d-dashboard ifisser bi "cannot be made bypassable". L-istess
+  deny-list tinkludi wkoll ftit rotot LOCAL_ONLY li ma jagħmlux spawn iżda qatt ma għandhom ikunu
+  aċċessibbli mill-bogħod — `/api/oauth/kiro/auto-import` (jaqra fajls tal-kredenzjali ta’ Kiro
+  lokali għall-host), `/api/oauth/cliproxy-import` (jaqra d-direttorju tal-awtentikazzjoni ta’ CLIProxyAPI fuq il-host), `/api/discovery/` u `/api/issue-agent/`. Il-runtime snapshot loader ineħħi
+  wkoll dawn l-entrati minn ringiela ta’ settings maħżuna, u l-importazzjoni JSON legata
+  (`/api/settings/import-json`) qatt ma tikteb iċ-ċwievet tal-bypass.
+  Kull entrata ta’ `LOCAL_ONLY_API_PREFIXES` trid tkun jew fid-deny-list jew
+  riveduta bħala eliġibbli għall-bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Ir-rotot
+  li jistgħu jagħmlu spawn b’segment dinamiku u b’path statiku taħt `/api/providers/` (eż. `/login`,
+  `/refresh-cursor`) huma koperti mill-kumpann regex ibbażat fuq
+  `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` f’
+  `src/shared/constants/spawnCapablePrefixes.ts`, mhux mill-array ċatt
+  `SPAWN_CAPABLE_PREFIXES` — l-array ċatt ikollu jkopri l-prefiss kollu `/api/providers/`
+  biex jaqbadhom, u dan iwessa’ żżejjed siġra ta’ rotot li d-dashboards remoti jużaw
+  leġittimament għall-operazzjonijiet CRUD tal-provider.
 
 **Aċċess għall-verifika** — biex tivverifika xejn barra mill-host mhu qed jilħaq dawn ir-rotot:
 

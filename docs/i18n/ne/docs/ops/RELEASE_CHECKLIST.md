@@ -118,7 +118,7 @@ Tests-only diffs (सबै files `tests/` अन्तर्गत र `tests/e
 - [ ] `npm run lint` — 0 त्रुटिहरू (चेतावनीहरू पूर्व-अवस्थित छन्)
 - [ ] `npm run typecheck:core` — सफा
 - [ ] `npm run typecheck:noimplicit:core` — सफा (कडा)
-- [ ] जमेको `metrics.cycles` छत भित्र `npm run check:cycles:ratchet` — (कुनै पनि चक्रमा `check:cycles` 1 बाहिर निस्कन्छ, #15281)
+- [ ] `npm run check:cycles:ratchet` — स्थिर `metrics.cycles` सीमाभित्र (साधारण `check:cycles` कुनै पनि cycle मा 1 सँग बाहिरिन्छ, #15281)
 - [ ] बजेट भित्र `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — सफा
 - [ ] `npm run check:node-runtime` — समर्थित रनटाइम फ्लोर मेट (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` मा प्रति `SUPPORTED_NODE_RANGE` ; `package.json` `engines` सँग पङ्क्तिबद्ध)
@@ -213,11 +213,11 @@ Tests-only diffs (सबै files `tests/` अन्तर्गत र `tests/e
 
 भण्डारले तीन अलग-अलग आउटपुट डाइरेक्टरीहरू प्रयोग गर्दछ — तिनीहरूलाई कहिल्यै मिलाउँदैन:
 
-| निर्देशिका | उद्देश्य                                                     | ट्र्याक गरियो?  |
-| ---------- | ------------------------------------------------------------ | --------------- |
-| `src/`     | आवेदन स्रोत (TypeScript / TSX)                               | हो              |
-| `.build/`  | बिल्ड मध्यवर्ती — `next build` आउटपुट (`distDir`)            | होइन (gitigned) |
-| `dist/`    | ढुवानी योग्य npm बन्डल — `assembleStandalone` द्वारा एकत्रित | होइन (gitigned) |
+| निर्देशिका  | उद्देश्य                                                   | ट्र्याक गरियो?    |
+| --------- | ------------------------------------------------------- | --------------- |
+| `src/`    | आवेदन स्रोत (TypeScript / TSX)                            | हो              |
+| `.build/` | बिल्ड मध्यवर्ती — `next build` आउटपुट (`distDir`)           | होइन (gitigned) |
+| `dist/`   | ढुवानी योग्य npm बन्डल — `assembleStandalone` द्वारा एकत्रित | होइन (gitigned) |
 
 > **अपरेटर नोट:** रिमोट VPS छवि डाइरेक्टरी `/usr/lib/node_modules/omniroute/app/` रहन्छ। मात्र** in-repo** निर्माण आउटपुट सारियो (`app/` → `dist/`)। रिमोट `app/` dir — कुनै VPS मार्ग `dist/` आवश्यक पर्दैन।
 

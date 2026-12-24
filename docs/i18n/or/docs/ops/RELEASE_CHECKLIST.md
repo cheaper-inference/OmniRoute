@@ -122,7 +122,7 @@ unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifac
 - [ ] `npm run lint` — 0 ତ୍ରୁଟି (ଚେତାବନୀଗୁଡ଼ିକ ପୂର୍ବରୁ ବିଦ୍ୟମାନ)
 - [ ] `npm run typecheck:core` — ସଫା
 - [ ] `npm run typecheck:noimplicit:core` — ପରିଷ୍କାର (କଠୋର)
-- [ ] ଫ୍ରିଜ୍ ହୋଇଥିବା `metrics.cycles` ଛାତ ମଧ୍ୟରେ`npm run check:cycles:ratchet` — (ଖାଲି `check:cycles` ଯେକ cycle ଣସି ଚକ୍ରରେ 1 ବାହାରିଥାଏ, #15281)
+- [ ] `npm run check:cycles:ratchet` — ଫ୍ରୋଜେନ୍ `metrics.cycles` ସୀମା ମଧ୍ୟରେ (ସାଧାରଣ `check:cycles` କୌଣସି cycle ଥିଲେ 1 ସହିତ ବନ୍ଦ ହୁଏ, #15281)
 - [ ] ବଜେଟ୍ ମଧ୍ୟରେ`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — ସଫା
 - [ ] `npm run check:node-runtime` — ସମର୍ଥିତ ଚାଲିବା ସମୟ ଚଟାଣ ସାକ୍ଷାତ ହେଲା (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ରେ `SUPPORTED_NODE_RANGE` ପ୍ରତି; `package.json` `engines` ସହିତ ସମାନ୍ତରାଳ)
@@ -217,11 +217,11 @@ unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifac
 
 ସଂଗ୍ରହାଳୟ ତିନୋଟି ଭିନ୍ନ ଆଉଟପୁଟ୍ ଡିରେକ୍ଟୋରୀ ବ୍ୟବହାର କରେ — ସେମାନଙ୍କୁ କେବେବି ମିଶ୍ରଣ କରେ ନାହିଁ:
 
-| ଡିରେକ୍ଟୋରୀ | ଉଦ୍ଦେଶ୍ୟ                                                    | ଟ୍ରାକ୍ ହୋଇଛି?   |
-| ---------- | ----------------------------------------------------------- | --------------- |
-| `src/`     | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                              | ହଁ              |
-| `.build/`  | ମଧ୍ୟସ୍ଥି — `next build` ଆଉଟପୁଟ୍ (`distDir`) ନିର୍ମାଣ କରନ୍ତୁ। | ନା (gitignored) |
-| `dist/`    | Shippable npm ବଣ୍ଡଲ୍ — `assembleStandalone` ଦ୍ୱାରା ଏକତ୍ରିତ। | ନା (gitignored) |
+| ଡିରେକ୍ଟୋରୀ  | ଉଦ୍ଦେଶ୍ୟ                                                 | ଟ୍ରାକ୍ ହୋଇଛି?      |
+| --------- | ------------------------------------------------------ | --------------- |
+| `src/`    | ପ୍ରୟୋଗ ଉତ୍ସ (TypeScript / TSX)                           | ହଁ               |
+| `.build/` | ମଧ୍ୟସ୍ଥି — `next build` ଆଉଟପୁଟ୍ (`distDir`) ନିର୍ମାଣ କରନ୍ତୁ।     | ନା (gitignored) |
+| `dist/`   | Shippable npm ବଣ୍ଡଲ୍ — `assembleStandalone` ଦ୍ୱାରା ଏକତ୍ରିତ। | ନା (gitignored) |
 
 > **ଅପରେଟର୍ ଟିପ୍ପଣୀ:** ସୁଦୂର VPS ପ୍ରତିଛବି ଡିରେକ୍ଟୋରୀ `/usr/lib/node_modules/omniroute/app/` ରହିଥାଏ। କେବଳ** ରେପୋ** ନିର୍ମାଣ ଆଉଟପୁଟ୍ ଘୁଞ୍ଚିଗଲା (`app/` → `dist/`)। ସୁଦୂର `app/` dir — ରେ କ z ଶଳ rsync `dist/` ବିଷୟବସ୍ତୁ ନିୟୋଜନ କ no ଣସି VPS ପଥ ପରିବର୍ତ୍ତନ ଆବଶ୍ୟକ ନାହିଁ।
 

@@ -125,7 +125,7 @@ green হওয়া।
 - [ ] `npm run lint` — 0 ত্রুটি (সতর্কতা আগে থেকে বিদ্যমান)
 - [ ] `npm run typecheck:core` — পরিষ্কার
 - [ ] `npm run typecheck:noimplicit:core` — পরিষ্কার (কঠোর)
-- [ ] হিমায়িত `metrics.cycles` সিলিং এর মধ্যে`npm run check:cycles:ratchet` — (যেকোন সাইকেলে বেয়ার `check:cycles` 1 থেকে বের হয়, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling-এর মধ্যে (bare `check:cycles` যেকোনো cycle-এ 1 exit করে, #15281)
 - [ ] বাজেটের মধ্যে`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — পরিষ্কার
 - [ ] `npm run check:node-runtime` — সমর্থিত রানটাইম ফ্লোর মেট (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; `package.json` `engines` সাথে সারিবদ্ধ)
@@ -220,9 +220,9 @@ green হওয়া।
 
 রিপোজিটরি তিনটি স্বতন্ত্র আউটপুট ডিরেক্টরি ব্যবহার করে — এগুলিকে কখনও মিশ্রিত করে না:
 
-| ডিরেক্টরি | উদ্দেশ্য                                                   | ট্র্যাক?         |
-| --------- | ---------------------------------------------------------- | ---------------- |
-| `src/`    | আবেদনের উৎস (TypeScript / TSX)                             | হ্যাঁ            |
+| ডিরেক্টরি  | উদ্দেশ্য                                                 | ট্র্যাক?          |
+| --------- | ------------------------------------------------------ | --------------- |
+| `src/`    | আবেদনের উৎস (TypeScript / TSX)                         | হ্যাঁ             |
 | `.build/` | মধ্যবর্তী — `next build` আউটপুট তৈরি করুন (`distDir`)      | না (অপেক্ষা করা) |
 | `dist/`   | শিপযোগ্য npm বান্ডিল — `assembleStandalone` দ্বারা একত্রিত | না (অপেক্ষা করা) |
 

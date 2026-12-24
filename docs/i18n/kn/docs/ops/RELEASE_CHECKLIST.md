@@ -117,7 +117,7 @@ Tests-only diffs (ಎಲ್ಲಾ files `tests/` ಅಡಿಯಲ್ಲಿ, `test
 - [ ] `npm run lint` — 0 ದೋಷಗಳು (ಎಚ್ಚರಿಕೆಗಳು ಮೊದಲೇ ಇವೆ)
 - [ ] `npm run typecheck:core` — ಕ್ಲೀನ್
 - [ ] `npm run typecheck:noimplicit:core` — ಕ್ಲೀನ್ (ಕಟ್ಟುನಿಟ್ಟಾದ)
-- [ ] ಹೆಪ್ಪುಗಟ್ಟಿದ `metrics.cycles` ಸೀಲಿಂಗ್ನಲ್ಲಿ`npm run check:cycles:ratchet` — (ಯಾವುದೇ ಚಕ್ರದಲ್ಲಿ ಬೇರ್ `check:cycles` ನಿರ್ಗಮಿಸುತ್ತದೆ 1, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling ಒಳಗೆ (bare `check:cycles` ಯಾವುದೇ cycle ಇದ್ದರೂ 1 ಅನ್ನು exit ಮಾಡುತ್ತದೆ, #15281)
 - [ ] ಬಜೆಟ್ ಒಳಗೆ`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — ಕ್ಲೀನ್
 - [ ] `npm run check:node-runtime` — ಬೆಂಬಲಿತ ರನ್ಟೈಮ್ ಫ್ಲೋರ್ ಮೆಟ್ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ನಲ್ಲಿ ಪ್ರತಿ `SUPPORTED_NODE_RANGE` ; `package.json` `engines` ನೊಂದಿಗೆ ಜೋಡಿಸಲಾಗಿದೆ)
@@ -212,10 +212,10 @@ Tests-only diffs (ಎಲ್ಲಾ files `tests/` ಅಡಿಯಲ್ಲಿ, `test
 
 ರೆಪೊಸಿಟರಿಯು ಮೂರು ವಿಭಿನ್ನ ಔಟ್ಪುಟ್ ಡೈರೆಕ್ಟರಿಗಳನ್ನು ಬಳಸುತ್ತದೆ — ಅವುಗಳನ್ನು ಎಂದಿಗೂ ಮಿಶ್ರಣ ಮಾಡುವುದಿಲ್ಲ:
 
-| ಡೈರೆಕ್ಟರಿ | ಉದ್ದೇಶ                                                         | ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾಗಿದೆಯೇ?   |
-| --------- | -------------------------------------------------------------- | ----------------------- |
-| `src/`    | ಅಪ್ಲಿಕೇಶನ್ ಮೂಲ (TypeScript / TSX)                              | ಹೌದು                    |
-| `.build/` | ಮಧ್ಯವರ್ತಿಗಳನ್ನು ನಿರ್ಮಿಸಿ — `next build` ಔಟ್ಪುಟ್ (`distDir`)    | ಇಲ್ಲ (ನಿರ್ಲಕ್ಷಿಸಲಾಗಿದೆ) |
+| ಡೈರೆಕ್ಟರಿ    | ಉದ್ದೇಶ                                                     | ಟ್ರ್ಯಾಕ್ ಮಾಡಲಾಗಿದೆಯೇ? |
+| --------- | --------------------------------------------------------- | ---------------- |
+| `src/`    | ಅಪ್ಲಿಕೇಶನ್ ಮೂಲ (TypeScript / TSX)                            | ಹೌದು              |
+| `.build/` | ಮಧ್ಯವರ್ತಿಗಳನ್ನು ನಿರ್ಮಿಸಿ — `next build` ಔಟ್ಪುಟ್ (`distDir`)         | ಇಲ್ಲ (ನಿರ್ಲಕ್ಷಿಸಲಾಗಿದೆ) |
 | `dist/`   | ರವಾನಿಸಬಹುದಾದ npm ಬಂಡಲ್ — `assembleStandalone` ಮೂಲಕ ಜೋಡಿಸಲಾಗಿದೆ | ಇಲ್ಲ (ನಿರ್ಲಕ್ಷಿಸಲಾಗಿದೆ) |
 
 > **ಆಪರೇಟರ್ ಟಿಪ್ಪಣಿ:** ರಿಮೋಟ್ VPS ಇಮೇಜ್ ಡೈರೆಕ್ಟರಿಯು `/usr/lib/node_modules/omniroute/app/` ಆಗಿ ಉಳಿದಿದೆ. ಕೇವಲ ದಿ** ಇನ್-ರೆಪೋ** ಬಿಲ್ಡ್ ಔಟ್ಪುಟ್ ಸರಿಸಲಾಗಿದೆ (`app/` → `dist/`). ಕೌಶಲ್ಯಗಳನ್ನು rsync `dist/` ವಿಷಯಗಳನ್ನು ರಿಮೋಟ್ `app/` dir — ಗೆ ನಿಯೋಜಿಸಲು ಯಾವುದೇ VPS ಮಾರ್ಗ ಬದಲಾವಣೆಗಳ ಅಗತ್ಯವಿಲ್ಲ.
