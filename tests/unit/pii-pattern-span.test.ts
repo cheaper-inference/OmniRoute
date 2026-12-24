@@ -36,6 +36,35 @@ test("explicit bound is required and arithmetic cannot exceed it", () => {
   assert.equal(getPiiPatternSpanUpperBound(/(ab{100}){100}/, 4096), null);
 });
 
+test("span analysis admits the last supported group depth", () => {
+  const nested = (depth: number) => new RegExp("(".repeat(depth) + "x" + ")".repeat(depth));
+  assert.equal(getPiiPatternSpanUpperBound(nested(31), 1), 1);
+  assert.equal(getPiiPatternSpanUpperBound(nested(32), 1), 1);
+  assert.equal(getPiiPatternSpanUpperBound(nested(33), 1), null);
+});
+
+test("span analysis independently bounds compiled regex source length", () => {
+  // The operator-facing compiler has a smaller input limit; test this helper directly.
+  const atLimit = new RegExp("x".repeat(8192));
+  const overLimit = new RegExp("x".repeat(8193));
+  assert.equal(getPiiPatternSpanUpperBound(atLimit, 8193), 8192);
+  assert.equal(getPiiPatternSpanUpperBound(overLimit, 8193), null);
+});
+
+test("bounded compilation preserves the existing operator pattern length limit", () => {
+  const atLimit = { type: "regex" as const, pattern: "x".repeat(500) };
+  const overLimit = { type: "regex" as const, pattern: "x".repeat(501) };
+  assert.equal(compilePiiCustomPattern(atLimit).ok, true);
+  const accepted = compilePiiCustomPattern(atLimit, { maxCodeUnits: 500 });
+  assert.equal(accepted.ok, true);
+  if (accepted.ok) assert.equal(accepted.maxMatchCodeUnits, 500);
+  assert.deepEqual(compilePiiCustomPattern(overLimit), { ok: false, reason: "too_long" });
+  assert.deepEqual(compilePiiCustomPattern(overLimit, { maxCodeUnits: 8193 }), {
+    ok: false,
+    reason: "too_long",
+  });
+});
+
 test("bounded admission reuses the original compiler without changing its behavior", () => {
   const finite = { type: "regex" as const, pattern: "REF-[0-9]{2}" };
   const original = compilePiiCustomPattern(finite);
