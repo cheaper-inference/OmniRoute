@@ -72,7 +72,7 @@ OmniRoute samler gratisnivåene til dusinvis av AI-leverandører bak ett enkelt 
 <div align="center">
   <b>🌐 På 67 språk</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Engelsk (en)" title="Engelsk (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugisisk — Brasil (pt-BR)" title="Portugisisk — Brasil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugisisk (pt)" title="Portugisisk (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Spansk (es)" title="Spansk (es)"></a>

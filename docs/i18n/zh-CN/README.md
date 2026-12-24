@@ -72,7 +72,7 @@ OmniRoute 将数十个 AI 提供者的免费层级置于单一 `/v1` API 之后�
 <div align="center">
   <b>🌐 支持 67 种语言</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="英语 (en)" title="英语 (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="英语 (en)" title="英语 (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="葡萄牙语 — 巴西 (pt-BR)" title="葡萄牙语 — 巴西 (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="葡萄牙语 (pt)" title="葡萄牙语 (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="西班牙语 (es)" title="西班牙语 (es)"></a>

@@ -72,7 +72,7 @@ OmniRoute o‘nlab AI provayderlarining bepul tariflarini yagona `/v1` API ortig
 <div align="center">
   <b>🌐 67 ta tilda</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglizcha (en)" title="Inglizcha (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Inglizcha (en)" title="Inglizcha (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Portugalcha — Braziliya (pt-BR)" title="Portugalcha — Braziliya (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Portugalcha (pt)" title="Portugalcha (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Ispancha (es)" title="Ispancha (es)"></a>

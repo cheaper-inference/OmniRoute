@@ -72,7 +72,7 @@ OmniRoute ń fi àwọn free tier ti ọ̀pọ̀lọpọ̀ olupese AI sílẹ̀ 
 <div align="center">
   <b>🌐 Ní àwọn èdè 67</b>
   <br/><br/>
-  <a href="README.md"><img src="../../assets/flags/us.svg" width="30" alt="Gẹ̀ẹ́sì (en)" title="Gẹ̀ẹ́sì (en)"></a>
+  <a href="../../../README.md"><img src="../../assets/flags/us.svg" width="30" alt="Gẹ̀ẹ́sì (en)" title="Gẹ̀ẹ́sì (en)"></a>
   <a href="../pt-BR/README.md"><img src="../../assets/flags/br.svg" width="30" alt="Pọ́rtúgà — Brazil (pt-BR)" title="Pọ́rtúgà — Brazil (pt-BR)"></a>
   <a href="../pt/README.md"><img src="../../assets/flags/pt.svg" width="30" alt="Pọ́rtúgà (pt)" title="Pọ́rtúgà (pt)"></a>
   <a href="../es/README.md"><img src="../../assets/flags/es.svg" width="30" alt="Sípáníì (es)" title="Sípáníì (es)"></a>
