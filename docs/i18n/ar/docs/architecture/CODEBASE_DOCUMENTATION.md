@@ -4,18 +4,11 @@
 
 ---
 
-> **الإصدار:** v3.8.51
-> **آخر تحديث:** 2026-06-28
-> **الجمهور المستهدف:** المهندسون المساهمون في OmniRoute أو الذين يبنون عمليات تكامل فوقه.
+> **إصدار:** v3.8.51** جمهور:** المهندسون يساهمون في OmniRoute أو بناء التكاملات فوقها.
 >
-> للاطلاع على مخططات البنية عالية المستوى والأسباب الكامنة وراء كل نظام فرعي، اقرأ
-> [ARCHITECTURE.md](./ARCHITECTURE.md). وللتعمق في الأنظمة الفرعية الفردية
-> (Auto Combo، وخادم MCP، وخادم A2A، والمهارات، والذاكرة، والوكلاء السحابيون، والمرونة،
-> والضغط، وما إلى ذلك)، راجع الملفات المخصصة لها في دليل `docs/` هذا.
+> للحصول على مخططات معمارية عالية المستوى والسبب وراء كل نظام فرعي، اقرأ [ARCHITECTURE.md](./ARCHITECTURE.md). للتعمق في الأنظمة الفرعية الفردية (Auto Combo، وخادم MCP ، وخادم A2A ، والمهارات، والذاكرة، ووكلاء السحابة، والمرونة، والضغط، وما إلى ذلك) راجع ملفاتهم المخصصة في دليل `docs/` هذا.
 
-يصف هذا الملف **ما هو موجود في المستودع اليوم** لكي يتمكن المهندس الجديد
-من التنقل في الشجرة، وفهم طبقات وقت التشغيل، ومعرفة أين يضيف التعليمات البرمجية
-من دون ابتكار وحدات جديدة.
+يصف هذا الملف** ما هو موجود في المستودع اليوم** حتى يتمكن المهندس الجديد من التنقل في الشجرة، وفهم طبقات وقت التشغيل، ومعرفة مكان إضافة التعليمات البرمجية دون اختراع وحدات نمطية جديدة.
 
 ---
 
@@ -267,7 +260,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `batches/`        | دفعات OpenAI خدمة API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `catalog/`        | مزامنة كتالوج OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `cloudAgent/`     | تسجيل وكيل السحابة: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `combos/`         | مساعدو دقة التحرير والسرد                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `combos/`         | مساعدين قرار التحرير والسرد                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `compliance/`     | تدقيق مزود + : `index.ts`، `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `config/`         | الغراء التكوين وقت التشغيل                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `db/`             | وحدات المجال SQLite (انظر §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | إطار الخدمات المضمنة: `ServiceSupervisor.ts` (مشرف عام على العمليات الفرعية مع قفل التشغيل، المخزن المؤقت الدائري، مدقق الصحة)، `bootstrap.ts` (التسجيل على مستوى العملية والبدء التلقائي)، `registry.ts` (خريطة مشرف الأداة → )، `apiKey.ts` (مخزن مفاتيح AES-256-GCM )، `modelSync.ts` (مزامنة النموذج الدوري)، `ringBuffer.ts` (5 MB مخزن مؤقت للسجل الدائري)، `healthCheck.ts` (مسبار الصحة HTTP )، `types.ts`، `embedWsProxy.ts` (وكيل WebSocket )، `installers/{ninerouter,cliproxy}.ts`. انظر `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                      |
 | `agentSkills/`    | كتالوج مهارات الوكيل مولد + : `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage) و `generator.ts` (generateAgentSkills → يكتب `skills/{id}/SKILL.md`) و `openapiParser.ts` ( يستخرج نقاط نهاية REST من مواصفات OpenAPI ) و `cliRegistryParser.ts` ( يستخرج أوامر CLI من bin/cli-registry) و `schemas.ts` (Zod: AgentSkillSchema و SkillCoverageSchema و ListQuerySchema و GenerateBodySchema) و `types.ts` (AgentSkill و SkillCoverageSkillMarkdown، GeneratorReport). يتم استهلاكها بواسطة مسارات REST (`/api/agent-skills/*`) وأدوات MCP (`omniroute_agent_skills_*`) ومهارة A2A `list-capabilities`. انظر [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | إطار المهارة: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, بالإضافة إلى `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `skills/`         | إطار المهارة: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `spend/`          | `batchWriter.ts` (الكتابة خلف المخزن المؤقت)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `sync/`           | `bundle.ts`، `tokens.ts` (المزامنة السحابية)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | المساعدين على مستوى النظام                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -333,7 +326,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 خدمات النطاق وعقود التقييم. يتم استدعاء بعض الوحدات بواسطة مسار الطلب المباشر؛ ويظل البعض الآخر عقودًا مستقلة. لا تفترض أن هذا الدليل بأكمله خالي من I/O أو أن تغيير كل وحدة نمطية يؤثر على توجيه الإنتاج.
 
-أسطح السياسة الحية هي `src/shared/utils/apiKeyPolicy.ts` و `src/sse/handlers/chat/resolvedModelPolicy.ts`. التعامل مع التحرير والسرد المباشر ودقة الهدف استخدم `open-sse/services/combo.ts`. إن عقود `policyEngine.ts` و `comboResolver.ts` التي تم اختبارها، بالإضافة إلى `src/lib/container.ts`، ليست بمثابة توصيلات لمسار طلب الدردشة الذي تم فحصه. احتفظ بها منفصلة عن تلك الأسطح النشطة عند التخطيط لتغيير التوجيه.
+أسطح السياسة الحية هي `src/shared/utils/apiKeyPolicy.ts` و `src/sse/handlers/chat/resolvedModelPolicy.ts`. التعامل مع التحرير والسرد المباشر ودقة الهدف استخدم `open-sse/services/combo.ts`. إن عقود `policyEngine.ts` و `comboResolver.ts` التي تم اختبارها، بالإضافة إلى `src/lib/container.ts`، ليست أسلاكًا لمسار طلب الدردشة الذي تم فحصه. احتفظ بها منفصلة عن تلك الأسطح النشطة عند التخطيط لتغيير التوجيه.
 
 | ملف                                        | غاية                                         |
 | ------------------------------------------ | -------------------------------------------- |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> ملاحظة: يتم تقديم الخدمات للموفرين غير المدرجين هنا بواسطة `default.ts` باستخدام المنفذ العام المتوافق مع OpenAI. يوجد كتالوج المزودين الكامل (394 مقدمًا) في `src/shared/constants/providers.ts`.
+> ملاحظة: يتم تقديم الخدمات للموفرين غير المدرجين هنا بواسطة `default.ts` باستخدام المنفذ العام المتوافق مع OpenAI. يوجد كتالوج المزودين الكامل (541 مقدمًا) في `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 أدوات فريدة من نوعها** سلكي في `server.ts` (45 أساسيًا في ذاكرة `schemas/tools.ts` + ، والمهارات، ومهارات GitHub، وتجمع، والألعاب، والمكونات الإضافية، Notion، و Obsidian، ووحدات المجموعة المحلية والضغط — union التي يتم حسابها بواسطة `countUniqueMcpTools`).
+- **أدوات** سلكي في `server.ts`: المجموعة الأساسية في `schemas/tools.ts` بالإضافة إلى الذاكرة، والمهارات، ومهارات الوكيل، ومهارات GitHub، وتجمع، والألعاب، والمكونات الإضافية، و Notion، Obsidian، ووحدات المجموعة المحلية، والضغط، وRosebud. يقوم `countUniqueMcpTools` بحساب اسم كل أداة مرة واحدة.
 - **3 وسائل النقل** : stdio، HTTP Streamable، SSE.
-- **33 نطاقا** يتم فرض القائمة الأساسية — في وقت التشغيل في `src/shared/constants/mcpScopes.ts`، المجموعة الكاملة هي اتحاد النطاقات المعلنة بواسطة كل وحدة أداة.
+- **النطاقات** يتم فرضها في وقت التشغيل: القائمة الأساسية موجودة في `src/shared/constants/mcpScopes.ts`، والمجموعة الكاملة هي اتحاد النطاقات المعلنة بواسطة كل وحدة أداة.
 - جدول التدقيق: `mcp_tool_audit` (مملوء بـ `audit.ts`).
 - الملفات: `server.ts`، `index.ts`، `httpTransport.ts`، `audit.ts`، `scopeEnforcement.ts`، `runtimeHeartbeat.ts`، `descriptionCompressor.ts`، `schemas/{tools, a2a, audit, index}.ts`، `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`، بالإضافة إلى الاختبارات تحت `__tests__/`.
 - راجع [MCP-SERVER.md](../frameworks/MCP-SERVER.md) للحصول على كتالوج الأدوات الكامل.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-تدفق البدائيات ومساعدي الموفر: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+تدفق البدائيات ومساعدي الموفر: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-منظَّمة في 6 مجلدات فرعية حسب الغرض.
+منظمة في 6 مجلدات فرعية حسب الغرض.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`، `prepublish.ts`،
-  `prepare-electron-standalone.mjs`، `pack-artifact-policy.ts`،
-  `validate-pack-artifact.ts`، `postinstall.mjs`، `postinstallSupport.mjs`،
-  `uninstall.mjs`، `bootstrap-env.mjs`، `runtime-env.mjs`،
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`، `run-next-playwright.mjs`،
-  `run-standalone.mjs`، `standalone-server-ws.mjs`، `responses-ws-proxy.mjs`،
-  `v1-ws-bridge.mjs`، `smoke-electron-packaged.mjs`،
-  `run-playwright-tests.mjs`، `run-ecosystem-tests.mjs`،
-  `run-protocol-clients-tests.mjs`، `sync-env.mjs`، `healthcheck.mjs`،
-  `system-info.mjs`، بالإضافة إلى أدوات المساعدة للمتابعة غير المعدِّلة لطلبات السحب
-  `ci-discriminate.sh` (تصنّف تواقيع عمليات التحقق الفاشلة في طلب سحب إلى خاصة به /
-  موروثة / غير معروفة، بالمقارنة مع طلب سحب مرجعي أو مشكلة فشل الفرع الأساسي) و`audit-worktree.sh`
-  (الملفات غير النظيفة، والأسطح المحمية، وعبارات التحقق المحذوفة، وأعداد عمليات التجاوز، وملفات
-  tsconfig المؤقتة المتبقية، ورأس طلب السحب مقارنةً بـ HEAD المحلي — قبل قبول طلب سحب أحد العاملين).
-- **`scripts/check/`** — `check-cycles.mjs`، `check-docs-sync.mjs`،
-  `check-docs-counts-sync.mjs`، `check-env-doc-sync.mjs`،
-  `check-deprecated-versions.mjs`، `check-route-validation.mjs`،
-  `check-t11-any-budget.mjs`، `check-pr-test-policy.mjs`،
-  `check-supported-node-runtime.ts`، `test-report-summary.mjs`.
-- **`scripts/docs/`** — `generate-docs-index.mjs`، `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`، `run-visual-qa.mjs`،
-  `generate-qa-checklist.mjs`، `apply-priority-overrides.mjs`،
-  `validate_translation.py`، `check_translations.py`،
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`، `sync-cursor-models.mjs`،
-  `dbsetup.js`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`، بالإضافة إلى مساعدي مجالسة الأطفال PR للقراءة فقط `ci-discriminate.sh` (يفرز توقيعات التحقق الفاشلة الخاصة بـ PR إلى خاصة / موروثة / غير معروفة مقابل مرجع PR أو مشكلة اللون الأساسي الأحمر) و `audit-worktree.sh` (الملفات المتسخة، والأسطح المحمية، والتأكيدات التي تمت إزالتها، وعدد المنع، وtmp tsconfigs المتبقية، و PR head مقابل HEAD — المحلي قبل قبول PR للعامل).
+- **`scripts/check/`** — `check-cycles.mjs`، `check-docs-sync.mjs`، `check-docs-counts-sync.mjs`، `check-env-doc-sync.mjs`، `check-deprecated-versions.mjs`، `check-route-validation.mjs`، `check-t11-any-budget.mjs`، `check-pr-test-policy.mjs`، `check-supported-node-runtime.ts`، `test-report-summary.mjs`. إصدارات إشارات `check-deprecated-versions.mjs` المنسوبة صراحةً إلى OmniRoute (3.6.x والإصدارات الأقدم). يتجاهل الشيك التواريخ.
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

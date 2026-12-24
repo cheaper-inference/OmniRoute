@@ -14,55 +14,51 @@ OmniRoute mempunyai tiga mekanisme ketahanan yang berbeza tetapi berkaitan. Masi
 
 ## 1. Pemutus Litar Pembekal
 
-**Skop:** keseluruhan pembekal (cth., `glm`, `openai`, `anthropic`).
+**Skop:** keseluruhan pembekal (cth, `glm`, `openai`, `anthropic`).
 
-**Tujuan:** menghentikan penghantaran trafik ke pembekal yang gagal berulang kali pada peringkat huluan/perkhidmatan.
+**Tujuan:** berhenti menghantar trafik kepada pembekal yang berulang kali gagal pada tahap upstream/service.
 
 **Pelaksanaan:**
 
 - Kelas teras: `src/shared/utils/circuitBreaker.ts`
 - Pendawaian: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API status: `GET /api/monitoring/health`
-- API set semula: `POST /api/resilience/reset`
-- Pembalut: `open-sse/services/accountFallback.ts`
-- Jadual DB: `domain_circuit_breakers`
+- Status API: `GET /api/monitoring/health`
+- Tetapkan semula API: `POST /api/resilience/reset`
+- Pembungkus: `open-sse/services/accountFallback.ts`
+- jadual DB : `domain_circuit_breakers`
 
-**Keadaan:**
+**Negeri:**
 
-- `CLOSED` — trafik normal dibenarkan
-- `DEGRADED` — trafik masih dibenarkan, tetapi kegagalan pembekal yang meningkat sedang dijejaki; kembali kepada `CLOSED` apabila terdapat kejayaan yang mencukupi, apabila ujian sambungan sah, atau selepas tempoh pegangan `OPEN` yang paling lama bagi jenis kegagalan terakhir (nilai `cooldownByKind` miliknya, jika tiada `resetTimeout`, × `maxBackoffMultiplier`, sekurang-kurangnya satu tempoh bertenang) tanpa kegagalan baharu
-- `OPEN` — pembekal disekat buat sementara; penghalaan kombo melangkauinya
-- `HALF_OPEN` — tamat tempoh set semula telah berlalu; permintaan siasatan dibenarkan
+- `CLOSED` — lalu lintas biasa dibenarkan
+- trafik `DEGRADED` — masih dibenarkan, tetapi kegagalan pembekal yang tinggi sedang dijejaki; kembali kepada `CLOSED` pada kejayaan yang mencukupi, pada ujian sambungan yang sah, atau selepas penahanan `OPEN` paling lama untuk jenis kegagalan terakhir (nilai `cooldownByKind`, jika tidak `resetTimeout`, × `maxBackoffMultiplier`, sekurang-kurangnya satu cooldown) tanpa kegagalan baharu
+- pembekal `OPEN` — disekat buat sementara waktu; penghalaan kombo melangkaunya
+- tamat masa set semula `HALF_OPEN` — telah berlalu; permintaan siasatan dibenarkan
 
-**Nilai lalai boleh konfigurasi (`open-sse/config/constants.ts`, didedahkan dalam Dashboard → Settings → Resilience):**
+**Lalai boleh dikonfigurasikan (`open-sse/config/constants.ts`, terdedah dalam Papan Pemuka → Tetapan → Ketahanan):**
 
-| Kelas    | Merosot pada | Terbuka pada | Tempoh set semula |
-| -------- | ------------ | ------------ | ----------------- |
-| OAuth    | 5 kegagalan  | 8 kegagalan  | 60s               |
-| API-key  | 7 kegagalan  | 12 kegagalan | 30s               |
-| Tempatan | diterbitkan  | 2 kegagalan  | 15s               |
+| Kelas     | Dihina pada | Dibuka pada  | Tetapkan semula tamat masa |
+| --------- | ----------- | ------------ | -------------------------- |
+| OAuth     | 5 kegagalan | 8 kegagalan  | 60an                       |
+| kunci API | 7 kegagalan | 12 kegagalan | 30-an                      |
 
-`degradationThreshold` mengawal bila sesebuah pembekal memasuki `DEGRADED`; `failureThreshold` mengawal bila ia terbuka dan dilangkau. Profil pembekal tempatan belum didedahkan pada halaman tetapan Resilience lagi.
+`degradationThreshold` mengawal apabila pembekal memasuki `DEGRADED`; `failureThreshold` mengawal apabila ia dibuka dan dilangkau. `PROVIDER_PROFILES.local` (2 kegagalan / 15s) ditakrifkan dalam `open-sse/config/constants.ts` tetapi** belum berwayar** : `getProviderCategory()` hanya mengembalikan `oauth` atau `apikey`, jadi penyedia tempatan menggunakan OAuth atau profil kunci API.
 
-**Kod pencetus:** hanya status peringkat pembekal `[408, 500, 502, 503, 504]`. JANGAN cetuskan untuk ralat peringkat akaun (kebanyakan 401/403/429 — itu tergolong dalam tempoh bertenang atau sekatan akaun).
+**Kod perjalanan:** hanya status peringkat pembekal `[408, 500, 502, 503, 504]`. Lakukan perjalanan NOT untuk ralat peringkat akaun (kebanyakan 401/403/429 — itu tergolong dalam cooldown atau lockout).
 
-**Pemulihan malas:** apabila `OPEN` tamat tempoh, `getStatus()`, `canExecute()`, `getRetryAfterMs()` menyegarkan keadaan kepada `HALF_OPEN`. Bacaan yang sama (dan kegagalan seterusnya) menyusutkan `DEGRADED` yang lapuk kembali kepada `CLOSED`. Tiada pemasa latar belakang diperlukan.
+**Pemulihan malas:** apabila `OPEN` tamat tempoh, `getStatus()`, `canExecute()`, `getRetryAfterMs()` muat semula keadaan kepada `HALF_OPEN`. Bacaan yang sama (dan kegagalan seterusnya) mereputkan `DEGRADED` basi kembali ke `CLOSED`. Tiada pemasa latar belakang diperlukan.
 
 ---
 
-### Provider Cooldown global opt-in (pintu tetingkap)
+### Ikut serta Penyejukan Penyedia global (pintu tetingkap)
 
-Lapisan keempat yang bersifat **opt-in** (`PROVIDER_COOLDOWN_ENABLED`, lalai **mati**) menyimpan ingatan merentas permintaan bagi pembekal yang gagal dalam
-`open-sse/services/providerCooldownTracker.ts`, dirujuk oleh penentuan sasaran kombo supaya permintaan kombo berturut-turut berhenti menjejaki semula pembekal yang baru sahaja gagal. Entri peringkat pembekal mematuhi pintu tetingkap `PROVIDER_PROFILES`:
+Yang keempat,** ikut serta** lapisan (`PROVIDER_COOLDOWN_ENABLED`, lalai** dimatikan** ) menyimpan memori permintaan silang penyedia yang gagal dalam `open-sse/services/providerCooldownTracker.ts`, dirujuk oleh resolusi sasaran kombo supaya permintaan kombo berturut-turut berhenti menjalankan semula penyedia yang baru sahaja gagal. Entri peringkat pembekal menghormati pintu tetingkap `PROVIDER_PROFILES` :
 
-| Profil  | tercetus selepas (`providerFailureThreshold`) | dalam (`providerFailureWindowMs`) | bertenang selama (`providerCooldownMs`) |
-| ------- | --------------------------------------------: | --------------------------------: | --------------------------------------: |
-| OAuth   |                                          `10` |                           `15min` |                                  `5min` |
-| API key |                                          `15` |                           `30min` |                                 `10min` |
+| Profil    | perjalanan selepas (`providerFailureThreshold`) | dalam (`providerFailureWindowMs`) | sejuk untuk (`providerCooldownMs`) |
+| --------- | ----------------------------------------------: | --------------------------------: | ---------------------------------: |
+| OAuth     |                                            `10` |                           `15min` |                             `5min` |
+| kunci API |                                            `15` |                           `30min` |                            `10min` |
 
-Di bawah ambang, pembekal **tidak** dianggap sedang bertenang; kejayaan mengosongkan tetingkap. Entri peringkat sambungan (`provider:connectionId`) mengekalkan peningkatan eksponen `minRetryCooldownMs → maxRetryCooldownMs` sebaliknya. Penggantian:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Pengawal regresi: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Di bawah ambang pembekal adalah** bukan** dianggap penyejukan; kejayaan mengosongkan tingkap. Entri peringkat sambungan (`provider:connectionId`) menyimpan `minRetryCooldownMs → maxRetryCooldownMs` eksponen mundur. Mengatasi: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Pengawal regresi: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Cooldown Sambungan
 
@@ -93,13 +89,21 @@ Pengawal regresi: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 **Kelewatan percubaan semula setiap pembekal.** Halaman butiran pembekal mempunyai a** Cuba semula kelewatan** pilih (Auto, 15s sehingga 1j). Ia menjimatkan `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, melalui `PATCH /api/resilience`). Apabila ralat had kadar tidak membawa petunjuk percubaan semula huluan, nilai itu menggantikan backoff berskala untuk pembekal dan menetapkan semula `backoffLevel` kepada 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Keutamaan untuk ralat terhad kadar, tertinggi dahulu: pembayang cuba semula huluan, kemudian `providerSpecificData.rotationOverrides.rateLimitResetSeconds` per sambungan , kemudian kelewatan percubaan semula setiap pembekal, kemudian env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, kemudian mundur berskala. Auto mengalih keluar medan. Ia hanya mempengaruhi sebab had kadar, tidak pernah pada keadaan terminal.
 
+**Siling `Retry-After` dalaman setiap pembekal.** `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` pilihan (integer, 1–2592000, `PATCH /api/resilience`, kosong secara lalai) mengehadkan tunggu dalaman NEW yang datang daripada pengepala `Retry-After` hulu: penyejukan connection/model dalam `checkFallbackError()`, tunggu dalaman dibaca oleh laluan ralat penstriman dan bukan penstriman (`internalRetryAfterMs`), jeda kesihatan kunci dan penyejukan putaran Codex Ia menyelesaikan ke dalam profil berkesan sebagai `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Peraturan:
+
+- Hanya menunggu yang dibuat selepas tetapan disimpan dihadkan; cooldown yang telah disimpan tamat tempoh pada masa asalnya.
+- Dengan set siling, `Retry-After` dibaca dengan ketat: saat keseluruhan positif atau tarikh HTTP akan datang. `60junk`, `-1`, `0`, `1.5` dan tarikh luput dibuang, dan `X-RateLimit-Reset` yang sah kemudiannya masih terpakai dengan tempoh asalnya (ia tidak pernah dihadkan).
+- Cooldown peraturan eksplisit, laluan kuota harian (TPD), mingguan dan sesi, pembayang badan/`RetryInfo` dan penyataan semula get laluan sintetik mengekalkan tarikh akhir mereka sendiri.
+- `Retry-After` yang dihantar semula kepada pelanggan tidak dihadkan oleh tetapan ini, dengan atau tanpa nilai, dalam ralat penstriman dan bukan penstriman: ia kekal sebagai huluan menghantarnya, tertakluk hanya kepada `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Pembekal tanpa nilai mengekalkan tingkah laku sebelumnya dengan tepat. Tiada bendera ciri.
+
 **Pengawal kumpulan anti-gemuruh:** menghalang kegagalan serentak daripada memanjangkan masa bertenang atau menambah `backoffLevel` dua kali ganda .
 
 **429s had concurrency tidak memanjat tangga belakang.** `429` yang badannya melaporkan had serentak ("terlalu banyak permintaan serentak", "had serentak", "had permintaan selari", GLM `并发数过高`) bermakna akaun itu sihat tetapi sibuk. `checkFallbackError()` mengembalikan sebab `concurrency_limited`: gagal ke sambungan seterusnya sekarang, sejukkan sambungan ini untuk `CONCURRENCY_LIMIT_COOLDOWN_MS` tetap (1s) atau pembayang cuba semula huluan, pastikan `backoffLevel` tidak berubah dan tetapkan `skipProviderBreaker`. Badan kuota eksplisit masih menang, jadi badan yang juga sepadan dengan corak kuota kekal sebagai keputusan kuota. Pengesanan: `looksLikeConcurrencyLimit()` dalam `src/shared/utils/classify429.ts`; keputusan: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` pemutus ) tidak berubah dan masih membaca `rate_limit` untuk badan ini.
 
 **Gerai kandungan strim tidak menyejukkan akaun.** Apabila badan pemantau gerai kandungan (`open-sse/utils/streamHandler.ts`) menyerah pada strim yang tidak menghantar keluaran model dalam masa, `markAccountUnavailable()` merekodkan ralat pada sambungan tetapi tidak menetapkan tempoh bertenang: gerai milik permintaan itu, selalunya pusingan penaakulan yang panjang tanpa keluaran lagi. Operator boleh ikut serta semula dengan `resilienceSettings.streamStallCooldown.enabled` (lalai `false`).
 
-**Isyarat kependaman ikut serta untuk pemilihan akaun `p2c`.** Setiap percubaan yang dihantar merekodkan masa ke bait pertama dan hasil setiap sambungan (dan setiap model + sambungan) dalam tetingkap rolling dalam memori: 20 sampel terakhir dalam masa 15 minit (`open-sse/services/connectionLatencyTracker.ts`, direkodkan daripada `safeLogEvents()` dalam `src/sse/handlers/chatHelpers.ts`). Apabila `resilienceSettings.p2cLatency.weight` berada di atas `0` (julat 0-20, `0` lalai = dimatikan), `compareP2CConnections()` dalam `src/sse/services/auth.ts` menambah sehingga `weight` mata kepada setiap calon pasangan. Separuh daripada itu datang daripada kependaman sebagai nisbah kepada calon yang lebih pantas (dua kali lebih perlahan mengambil separuh penuh) dan separuh daripada kadar ralat rolling. Istilah ini hanya terpakai apabila kedua-dua calon mempunyai sekurang-kurangnya 3 sampel, jadi akaun baharu tidak dikenakan penalti dan silingnya kekal di bawah penalti yang disekat kuota dan kehabisan kuota. Ia tidak menambah litar sendiri: akaun yang gagal masih dikendalikan oleh lapisan cooldown, lockout dan pemutus. Tetapkannya dengan `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Isyarat kependaman ikut serta untuk pemilihan akaun `p2c`.** Setiap percubaan yang dihantar merekodkan masa ke bait pertama dan hasil setiap sambungan (dan setiap model + sambungan) dalam tetingkap rolling dalam memori: 20 sampel terakhir dalam masa 15 minit (`open-sse/services/connectionLatencyTracker.ts`, direkodkan daripada `safeLogEvents()` dalam `src/sse/handlers/chatHelpers.ts`). Apabila `resilienceSettings.p2cLatency.weight` berada di atas `0` (julat 0-20, `0` lalai = dimatikan), `compareP2CConnections()` dalam `src/sse/services/auth.ts` menambah sehingga `weight` mata kepada setiap calon pasangan. Separuh daripada itu datang daripada kependaman sebagai nisbah kepada calon yang lebih pantas (dua kali lebih perlahan mengambil separuh penuh) dan separuh daripada kadar ralat rolling. Istilah ini hanya terpakai apabila kedua-dua calon mempunyai sekurang-kurangnya 3 sampel, jadi akaun baharu tidak dikenakan penalti dan silingnya kekal di bawah penalti yang disekat kuota dan kehabisan kuota. Peraturan itu bermakna akaun yang perlahan terus memenangi hubungan dengan akaun yang belum pernah dicuba, jadi akaun yang belum dicuba tidak pernah mendapat sampel pertamanya. `p2cLatency.oneSidedFloorMs` (julat 0-600000, lalai `0` = dimatikan) mengikut serta dalam perbandingan berat sebelah: apabila hanya seorang calon mempunyai 3 sampel, ia mengambil penalti kependaman jika purata TTFB berada di atas lantai, diukur dengan lantai (dua kali tingkat mengambil separuh penuh), ditambah separuh kadar ralatnya. Calon yang tidak dicuba tidak pernah dihukum. Ia tidak menambah litar sendiri: akaun yang gagal masih dikendalikan oleh lapisan cooldown, lockout dan pemutus. Tetapkannya dengan `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`, atau `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` untuk menambah lantai sebelah.
 
 **Bingkai penaakulan memulakan semula belanjawan gerai kandungan.** Model penaakulan boleh berfikir selama beberapa minit sebelum token pertama yang boleh dilihat: Claude menstrim bingkai `thinking_delta` yang teks pemikirannya mungkin kosong, dan Respons API menstrim satu demi satu item penaakulan. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) mengenali bingkai ini dan pengawas memulakan semula belanjawannya pada setiap bingkai dan bukannya membatalkan giliran. Mereka masih bukan keluaran model, jadi giliran yang berakhir dengan penaakulan sahaja masih dilaporkan sebagai kosong, dan giliran yang menghentikan penaakulan dan hanya menghantar degupan jantung masih membuat pemerhati.
 
@@ -114,6 +118,16 @@ Bingkai `reasoningContentEvent` binari Kiro dengan tandatangan tidak kosong meng
 Ini berterusan sehingga kelayakan berubah atau pengendali menetapkan semulanya. Jangan tulis ganti keadaan terminal dengan keadaan bertenang sementara.
 
 **Pemulihan malas:** apabila `rateLimitedUntil` lepas, sambungan menjadi layak semula. Apabila berjaya digunakan, `clearAccountError()` mengosongkan semua medan ralat.
+
+### Pilih keluar penyejukan setiap sambungan (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` memastikan sambungan boleh dialihkan melalui setiap kegagalan sementara. Ralat masih direkodkan (`lastError`, `errorCode`), tetapi:
+
+- penyejukan berterusan tidak pernah melekat: `buildMergedConnectionUpdate()` dalam `src/lib/db/providers.ts` menjatuhkan `rateLimitedUntil` masa hadapan , `testStatus` sementara (`unavailable` / `rate_limited`) dan `backoffLevel` melalui `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), mana-mana penulis menghasilkannya; `setConnectionRateLimitUntil()` ialah no-op;
+- membolehkan bendera mengosongkan apa yang telah berterusan, dan `clearCoolingForOptedOutConnections()` menyapu baris sedemikian pada permulaan;
+- penguncian model (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldown, pemutus litar skop sambungan, penjejak cooldown kombo setiap sambungan, blok semafor akaun dan huluan pengurus had kadar menjeda semua membaca `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, cache 2s).
+
+Keadaan terminal (`banned`, `expired`, `credits_exhausted`, `deactivated`) masih mengeluarkan sambungan, begitu juga dengan Claude "sekat penggunaan tambahan" spend guard (`lastErrorSource: "extra_usage"`), iaitu dasar pengendali dan bukannya penyejukan. Mekanisme seluruh pembekal (pemutus litar pembekal, tetingkap cooldown penyedia) tidak terjejas.
 
 ### dinding penggunaan Claude OAuth : tetapan semula had sesi + lorong keutamaan rendah
 
@@ -130,7 +144,7 @@ Ini berterusan sehingga kelayakan berubah atau pengendali menetapkan semulanya. 
 
 **Lorong keutamaan rendah** (`lowPriorityMode`):
 
-- Di dinding 429 pelaksana menerima tawaran dan segera mencuba semula** sama** akaun dengan `anthropic-usage-limit: slow`; lorong kekal aktif sehingga `anthropic-ratelimit-unified-reset` diumumkan (+ 60s grace) dan setiap permintaan dalam tetingkap itu membawa pengepala. 429 yang dipintas tidak pernah mencapai `handleChatCore`, jadi sambungannya adalah** bukan** dimasukkan ke dalam cooldown dan tidak dipusingkan.
+- Di dinding 429 pelaksana menerima tawaran itu dan segera mencuba semula** sama** akaun dengan `anthropic-usage-limit: slow`; lorong kekal aktif sehingga `anthropic-ratelimit-unified-reset` diumumkan (+ 60s grace) dan setiap permintaan dalam tetingkap itu membawa pengepala. 429 yang dipintas tidak pernah mencapai `handleChatCore`, jadi sambungannya adalah** bukan** dimasukkan ke dalam cooldown dan tidak dipusingkan.
 - `anthropic-ratelimit-unified-slow-status` pada jawapan kemudian: `active` / `not_needed` kekalkan lorong; `slot_busy` (429) atau `529` tunggu `anthropic-ratelimit-unified-slow-retry-after` pelayan (lalai 20s, apit 5–600s, ± 30% jitter) dan cuba semula, dihadkan dengan `anthropic-ratelimit-unified-slow-max-wait` (lalai 20 min, apit 1 min–6 j) — melepasi lorong itu berakhir dan 10 minit sekatan penerimaan semula. Penantian juga dihadkan oleh apa yang tinggal daripada tamat masa permulaan huluan permintaan itu sendiri (`resolveFetchStartTimeout`, 10 min secara lalai) tolak margin 5 s: tanpa had itu, tunggu maks lalai 20 minit akan melebihi permintaan dan tidur akan dibatalkan pada pertengahan menunggu, muncul `TimeoutError` dan bukannya + `max_wait` yang anggun.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, peralihan tetingkap 5j, atau `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (yang menamatkannya sebagai `extra_usage` pada sebarang status, memandangkan lebihan berbayar kini meliputi dinding) tamatkan lorong; tindak balas kemudian mengalir ke laluan penyejukan biasa. `budget_exhausted` diingati sehingga ditetapkan semula bajet yang diumumkan (≤ 8 hari).
 - Pemeriksaan dinding dijalankan selepas percubaan semula intra-terdorong 400 pelaksana sendiri (pengeditan konteks, pengapit thinking/effort, auto-pembelajaran param), jadi dinding 429 yang hanya muncul pada salah satu percubaan semula tersebut masih dipintas dan bukannya mencapai laluan bertenang.
@@ -138,8 +152,8 @@ Ini berterusan sehingga kelayakan berubah atau pengendali menetapkan semulanya. 
 
 **Tetapan semula had sesi** (`autoLimitReset`, cuba sebelum lorong apabila kedua-duanya berada di):
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` blok; apabila `arm: "reset"` dan `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` dengan `{ "program": "juniper_tide" }` (organisasi UUID daripada `providerSpecificData.organizationUUID`, bootstrap fallback).
-- `result: reset|not_limited` → permintaan itu dicuba semula pada kelajuan penuh (tiada pengepala perlahan). `already_used` / `not_offered` memoise `next_available_at` (lalai satu minggu); sebarang kegagalan berundur 15 minit. Tetapan semula adalah sekali seminggu dan masih dikira dalam had mingguan.
+- blok `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` ; apabila `arm: "reset"` dan `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` dengan `{ "program": "juniper_tide" }` (organisasi UUID daripada `providerSpecificData.organizationUUID`, bootstrap fallback).
+- `result: reset|not_limited` → permintaan dicuba semula pada kelajuan penuh (tiada pengepala perlahan). `already_used` / `not_offered` memoise `next_available_at` (lalai satu minggu); sebarang kegagalan berundur 15 minit. Tetapan semula adalah sekali seminggu dan masih dikira dalam had mingguan.
 
 Pengawal regresi: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
@@ -192,13 +206,26 @@ Pengawal regresi: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-r
 
 - resolusi TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Pin baharu: `fill-first`, `priority` dan `cost-optimized` menyematkan sesi baharu ke akaun pertama yang layak dalam susunan keutamaan (melangkau akaun pada had serentak mereka), jadi keutamaan yang lebih rendah kekal failover sahaja. Strategi akaun lain menyematkannya ke akaun yang paling kurang digunakan baru-baru ini (`startsNewSessionsOnLru()`).
 - Pengekstrakan pengepala (generik, mana-mana pembekal): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Jadual pin berterusan: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- Tetapan: `sessionAffinityTtlMs` ( TTL global dalam ms, `0` dilumpuhkan) — `src/lib/db/settings.ts`. Dinamakan semula daripada `codexSessionAffinityTtlMs` Codex sahaja dengan `124_generic_session_affinity_ttl.sql` migrasi , yang membawa mana-mana Codex TTL yang telah dikonfigurasikan sebelumnya sebagai lalai baharu.
+- Tetapan: `sessionAffinityTtlMs` ( TTL global dalam ms, `0` dilumpuhkan) — `src/lib/db/settings.ts`. Dinamakan semula daripada `codexSessionAffinityTtlMs` Codex sahaja melalui migrasi `124_generic_session_affinity_ttl.sql`, yang membawa mana-mana Codex TTL yang telah dikonfigurasikan sebelumnya sebagai lalai baharu.
 
 Sebelum #7274, `resolveSessionAffinityTtlMs()` berlindung keras kepada `0` untuk setiap penyedia kecuali `codex`, jadi tetapan TTL (dan pengepala sesi) tidak mempunyai kesan di tempat lain walaupun mekanisme penyematan dan pengekstrakan pengepala sudah menjadi penyedia-agnostik. Pembaikan itu mengalih keluar pulangan awal itu; TTL kini digunakan secara seragam kepada setiap pembekal setelah ditetapkan secara global di atas `0`.
 
 Tiga pengepala perkaitan sesi tidak sekali-kali dimajukan pelaksana — huluan membina pengepala hulu mereka sendiri dari awal dan bukannya meneruskan pengepala klien, jadi ini kekal sebagai id korelasi dalaman sahaja.
+
+### Gagal selepas kelayakan yang dibatalkan (`revokedCredentialFailover`)
+
+**Skop:** satu permintaan pelanggan (setiap sasaran permintaan kombo berkongsinya). Ikut serta; tidak hadir atau `any-account` mengekalkan failover lalai.
+
+**Tujuan:** apabila akaun menjawab dengan kelas pembatalan 401 (`token_invalidated`, `token_revoked`, token muat semula yang ditolak, akaun yang dinyahaktifkan), penghala lalai memainkan semula permintaan pada akaun seterusnya. Untuk kerusi OAuth yang berkongsi satu ruang kerja huluan (contohnya beberapa kerusi ChatGPT Business/Team ), yang memainkan semula perbualan yang bermula di tempat duduk yang dibatalkan pada tempat duduk adik-beradik ruang kerja yang sama. Operator yang lebih suka memaparkan 401 boleh mengehadkan atau mematikan failover itu.
+
+- Tetapan: `revokedCredentialFailover: { mode, providers }` — `mode` ialah `any-account` (lalai), `other-workspace` (langkau akaun dengan `providerSpecificData.workspaceId` yang sama, nilai Codex hantar sebagai `chatgpt-account-id`) atau `none` (tiada akaun penyedia lain; pelanggan mendapat 401). `providers` mengatasi `mode` setiap id pembekal. Skema: `src/shared/validation/settingsSchemas.ts`; resolusi: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Penguatkuasaan: `src/sse/handlers/chat/revokedCredentialFailover.ts` (pengelas dan pengawal berskop permintaan), berwayar ke `handleSingleModelChat` dalam `src/sse/handlers/chat.ts`. Sasaran kombo blok pengawal dijawab secara setempat dengan `revoked_credential_failover_blocked`, kod berskop permintaan, jadi akaun yang tidak pernah didailnya tidak disejukkan.
+- Hanya failover dalam permintaan berubah. Akaun yang dibatalkan masih ditanda dengan `markAccountUnavailable` dan laluan muat semula seperti sebelum ini, dan permintaan kemudian dihalakan seperti biasa. Akaun tanpa id ruang kerja tidak pernah dianggap sebagai berkongsi satu; gunakan `none` apabila itu terlalu permisif.
+
+Pengawal regresi: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Pajakan sambungan sesi terurus eksklusif
 
@@ -325,6 +352,25 @@ entri penguncian dipadam sepenuhnya. Pasangan pelengkapnya, `recordModelLockoutF
 menambah kiraan (dan meningkatkan tempoh bertenang) bagi kegagalan dalam tetingkap peningkatan.
 Pereputan selepas kejayaan ini adalah tambahan kepada tamat tempoh pemasa biasa — mana-mana
 laluan boleh mendayakan semula model.
+
+### Cooldown Model Cross-Key (ikut serta, dimatikan secara lalai)
+
+**Skop:** model + pembekal, merentas setiap connection/key penyedia itu.
+
+**Tujuan:** hentikan satu gangguan huluan sementara daripada didarab dengan saiz kolam kunci. Apabila beberapa kunci berbeza pembekal menjawab model yang sama dengan ralat pelayan sementara, berputar melalui kunci yang tinggal hanya membakar setiap percubaan pada kegagalan yang sama. Sebaik sahaja pengawal tersandung, ia menyejukkan model pada kekunci ALL untuk tempoh yang singkat supaya penghalaan maju ke model adik-beradik atau sasaran serta-merta; model lain pada pembekal yang sama kekal layak.
+
+**Pelaksanaan:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), direkodkan daripada `markAccountUnavailable()` dalam `src/sse/services/auth.ts`, dirujuk oleh `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` dalam `open-sse/services/accountFallback.ts`, dan dibersihkan oleh `clearModelLock()`, `decayModelFailureCount()` (tindak balas sihat) dan `clearAllModelLockouts()`. `scanTransientModelLock()` dan pembantu cooldown kombo mengklasifikasikan sebab `cross_key_model_cooldown` sebagai sementara untuk menunggu kombo semula yang singkat.
+
+**Invarian:**
+
+- Mati melainkan `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (lalai `false`).
+- Perjalanan hanya selepas >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` ( `2` lalai )** tersendiri** `connectionId` s gagal `(provider, model)` yang sama dengan status kelayakan dalam `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ( `120000` lalai ).
+- Satu kunci gagal berulang kali tidak pernah tersandung; tetingkap kegagalan ditetapkan semula apabila cooldown berjalan.
+- `429` tidak pernah dikira, walaupun disenaraikan; hanya kod 5xx sementara diterima ( `502,503,504` lalai).
+- Tempoh penyejukan ialah `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ( `45000` lalai ); tamat tempoh adalah malas dan failures/entries basi dipangkas semasa membaca dan menulis, dengan peta bersempadan supaya keadaan tidak boleh membocorkan ingatan.
+- Penapis pembekal pilihan: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (id kanonik dipisahkan koma, nyahtetapkan = semua pembekal).
+
+Pengawal regresi: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Keadaan:** lockout disimpan **dalam memori** ( `Map` per proses bagi
 `ModelLockoutEntry` yang dikunci mengikut `provider:connectionId:model`, kunci skop tepat mengikut
@@ -462,7 +508,7 @@ kuota.
 
 **Pelaksanaan:**
 
-- Pendaftaran + pemadan: `open-sse/config/upstreamStatusRestatement.ts` — senarai peraturan bagi setiap penyedia (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), dipadankan melalui `applyStatusRestatement()`.
+- Penjodoh + pendaftaran: `open-sse/config/upstreamStatusRestatement.ts` — senarai peraturan bagi setiap pembekal (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), dipadankan melalui `applyStatusRestatement()`.
 - Titik panggilan: blok `providerFailure:` dalam `open-sse/handlers/chatCore.ts`
   (sekitar baris 3654), sejurus selepas `parseUpstreamError()` menghurai respons
   upstream dengan status HTTP ralat (`!providerResponse.ok`), dan sebelum sebarang
@@ -525,38 +571,8 @@ yang pulih sendiri (skop `"connection"`, sebab `quota_exhausted`, tidak pernah
 masa hadapan antara skop `"connection"` dengan keadaan akaun kekal). Dua pengguna
 memanggilnya:
 
-- **Kegigihan** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  bukannya masuk ke cawangan **penguncian setiap model** penyedia passthrough
-  (agentrouter ialah `passthroughModels: true` → `hasPerModelQuota()`
-  mengembalikan `true`), ia menggunakan **tempoh bertenang sambungan sementara** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, tidak pernah menjadi status terminal
-  (`credits_exhausted`/`banned`/`expired`) — supaya sambungan pulih sendiri
-  setelah tempoh bertenang tamat dan bukannya memerlukan tetapan semula kelayakan secara manual.
-  Dilangkau untuk sambungan dengan `disableCooling: true` (#2997): pilihan keluar
-  itu sebaliknya diteruskan ke penguncian setiap model (pertukaran yang didokumenkan —
-  lihat komen kod di atas cawangan tersebut).
-- **Penghalaan gabungan dalam permintaan yang sama** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): pengawal yang sama menandakan
-  sambungan ke dalam set `exhaustedConnections` dalam memori, dengan kunci
-  `${provider}:${connectionId}`. Ini hanya melangkau sasaran SAME-REQUEST yang berbaki
-  yang _sendiri sudah membawa `connectionId` tepat itu_ pada objek sasarannya sendiri
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` sebelum carian `exhaustedConnections`) — gabungan senarai model biasa,
-  yang sasaran saudaranya tidak membawa `connectionId` terikat pada sasaran masing-masing
-  dan hanya diselesaikan setiap penghantaran daripada pengepala respons
-  `X-OmniRoute-Selected-Connection-Id`, tidak pernah mencapai padanan kunci itu. Bagi
-  kes lazim tersebut, perlindungan sebenar terhadap leg yang berbaki daripada menggunakan semula
-  akaun yang baru sahaja kehabisan bukanlah set ini — sebaliknya lapisan kegigihan di atas
-  (`rateLimitedUntil` sambungan kini berada pada masa hadapan) digabungkan dengan
-  pengawal yang sama yang menindas `transientRateLimitedProviders` untuk kegagalan itu (lihat "Reka bentuk dua peringkat" dan komen kod pada cawangan
-  `isAgentrouterConnectionQuotaScope` dalam `targetExhaustion.ts`): dengan set itu dibiarkan
-  tidak ditanda, pembenaran paksa `allowRateLimitedConnection` dalam `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) TIDAK dicetuskan
-  untuk leg penyedia yang berbaki, jadi penapis `rateLimitedUntil` pemilihan kelayakan
-  (`src/sse/services/auth.ts:1238`) dipatuhi seperti biasa dan leg yang berbaki sama ada memilih
-  sambungan agentrouter lain yang masih layak atau gagal kerana tiada kelayakan tersedia —
-  ia tidak memaksa kembali ke sambungan yang baru disejukkan oleh cawangan ini.
+- **Kegigihan** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): bukannya jatuh ke dalam penyedia laluan** setiap model** cawangan kunci keluar (agentrouter ialah `passthroughModels: true` → `hasPerModelQuota()` mengembalikan `true`), ia menggunakan** tempoh bertenang sambungan sementara** — `testStatus: "unavailable"` + `rateLimitedUntil`, tidak sekali-kali berstatus terminal (`credits_exhausted`/`banned`/`expired`) — supaya sambungan pulih sendiri sebaik sahaja tempoh bertenang luput dan bukannya memerlukan tetapan semula kelayakan manual. Dilangkau untuk sambungan dengan `disableCooling: true` (#2997): yang memilih keluar juga melangkau kunci keluar setiap model, jadi sambungan kekal boleh dihalakan (lihat "Penyejukan setiap sambungan tarik diri" di bawah).
+- **Penghalaan kombo permintaan yang sama** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): pengawal yang sama menandakan sambungan ke dalam set `exhaustedConnections` dalam memori, `${provider}:${connectionId}` yang dikunci. Ini hanya melangkau sasaran PERMINTAAN SAMA yang tinggal yang _sendiri sudah membawa `connectionId` tepat itu _ pada objek sasarannya sendiri (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` sebelum carian `exhaustedConnections` ) — kombo senarai model biasa, di mana sasaran adik-beradik tidak membawa `connectionId` yang disematkan sendiri dan satu hanya diselesaikan setiap-penghantaran tidak pernah dari padanan utama `X-OmniRoute-Selected-Connection-Id`. Untuk kes biasa itu, perlindungan sebenar terhadap baki kaki yang menggunakan semula akaun yang baru habis ialah NOT Set ini — ia adalah lapisan kegigihan di atas ( `rateLimitedUntil` sambungan kini pada masa hadapan) digabungkan dengan pengawal yang sama ini yang menekan `transientRateLimitedProviders` untuk kegagalan (lihat "Reka bentuk dua peringkat" dan komen kod pada cawangan `isAgentrouterConnectionQuotaScope` yang ditandakan `combo.ts` itu di `targetExhaustion.ts`'s) `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) adakah NOT bermula untuk baki kaki penyedia, jadi penapis `rateLimitedUntil` pemilihan kelayakan (`src/sse/services/auth.ts:1238`) dihormati seperti biasa dan kaki yang tinggal sama ada memilih sambungan agentrouter lain yang masih layak atau gagal tanpa bukti kelayakan yang tersedia — ia tidak memaksa cawangannya kembali ke sambungan ini.
 
 ### Reka bentuk dua peringkat: penyataan semula status, kemudian pengelasan
 
@@ -677,66 +693,20 @@ satu penyedia.
 
 Tiada perubahan kepada `chatCore.ts`, `classifyError` atau combo diperlukan.
 
-#### Kunci berasaskan kelompok egress (#10880)
+#### Kunci berbaldi keluar (#10880)
 
-Penyedia dalam `EGRESS_BUCKETED_LOCK_PROVIDERS` (keluarga opencode) dianggap sebagai
-huluan berkelompok mengikut IP (peringkat percuma opencode dikelompokkan mengikut IP,
-bukan akaun — lihat #9611): status-429 yang dikelaskan sebagai `quota_exhausted`
-**atau** `rate_limit_exceeded` akan menyejukkan setiap sambungan daripada keluarga yang
-dibenarkan yang alamat IP egress terakhir diketahuinya sepadan dengan alamat sambungan
-yang gagal, sebelum putaran boleh mencubanya
-— sekali gus mengelakkan panggilan huluan yang dijamin gagal sebanyak N-1 (bentuk yang
-sama seperti #10460/#10525). `rate_limit_exceeded` disertakan dengan sengaja: pada laluan
-`markAccountUnavailable`, peraturan khusus opencode tidak pernah sepadan (tiada pengepala/
-isi kandungan diserahkan kepada `checkFallbackError`, opencode tidak berada dalam
-`FULL_TEXT_RULE_PROVIDERS`), jadi 429 yang isi kandungannya membawa teks kuota langganan
-("monthly usage limit reached") dikelaskan sebagai `quota_exhausted` oleh sandaran teks kuota
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; penyejukan 1 jam) sebelum peraturan
-`status_429` dicapai — manakala 429 tanpa teks kuota (pengehadan kadar biasa) dikelaskan
-melalui peraturan `status_429` sebagai `rate_limit_exceeded` dan masih menyejukkan keluarga
-IP tersebut. Bagi penyedia yang dibenarkan, had kadar berkelompok mengikut IP merupakan
-isyarat yang sama seperti kuota yang habis. Had sebenar:
+Pembekal dalam `EGRESS_BUCKETED_LOCK_PROVIDERS` (keluarga kod terbuka) dianggap sebagai huluan berbaldi IP (peringkat bebas kod terbuka ialah berbaldi IP, bukan — berbaldi akaun lihat #9611): status-429 terkelas `quota_exhausted`** atau** `rate_limit_exceeded` menyejukkan setiap sambungan keluarga tersenarai yang dibenarkan dengan IP keluar terakhir yang diketahui sepadan dengan sambungan yang gagal, sebelum putaran boleh mencubanya — mengelakkan N-1 panggilan huluan yang dijamin gagal (sama bentuk seperti #10460/#10525). `rate_limit_exceeded` dimasukkan dengan sengaja: pada laluan `markAccountUnavailable` peraturan khusus kod terbuka tidak pernah sepadan (tiada headers/body diserahkan kepada `checkFallbackError`, opencode bukan dalam `FULL_TEXT_RULE_PROVIDERS`), jadi 429 yang badannya membawa teks kuota langganan ("had penggunaan bulanan dicapai") diklasifikasikan `quota_exhausted` mengikut sandaran teks kuota (`buildSubscriptionQuotaFallback`; , `accountFallback.ts` cool pernah dicapai sebelum `status_429` pernah dicapai — manakala 429 tanpa teks kuota (penghad kadar biasa) mengklasifikasikan melalui peraturan `status_429` sebagai `rate_limit_exceeded` dan masih menyejukkan keluarga IP. Untuk pembekal yang disenaraikan dibenarkan, had kadar baldi IP adalah isyarat yang sama dengan kuota yang habis. Had jujur:
 
-- **Usaha terbaik**: kunci menyelesaikan `egress_ip` terakhir yang diketahui bagi sambungan
-  daripada `proxy_logs` (tetingkap 24j, segerak, tanpa cache). Cache sejuk (`egress
-IP` tidak pernah diproba) atau tiada baris → sambungan yang gagal masih disejukkan oleh
-  cabang (direkodkan seperti hari ini), cuma tiada sambungan seinduk yang dikunci.
-- **Tidak pernah terminal**: penyejukan ialah tetingkap kuota yang diperbaharui
-  (`testStatus: "unavailable"`); keadaan kekal tidak pernah diterbitkan daripada isyarat
-  peringkat IP. Sambungan `disableCooling` melangkaui cabang sepenuhnya.
-- **Granulariti kunci berubah untuk keluarga yang disenaraikan sebagai dibenarkan**: ini ialah
-  perubahan skop, bukan sekadar pengoptimuman sambungan seinduk. opencode ialah pembekal
-  `passthroughModels`, jadi sebelum cabang ini, 429 menghasilkan penguncian setiap-MODEL;
-  kini ia menghasilkan penyejukan sambungan — termasuk bagi operator yang menjalankan satu
-  sambungan tanpa sebarang sambungan seinduk. Itulah granulariti yang telah diisytiharkan betul
-  oleh jadual peraturan opencode (`scope: "connection"`,
-  `providerErrorRules.ts`), tetapi setakat ini tidak pernah dipatuhi kerana opencode tidak
-  berada dalam `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Cabang ini menulis sendiri penyejukan
-  sambungan yang gagal + `backoffLevel`, meniru cabang agentrouter berskop sambungan, lalu
-  mengembalikan hasil — sekatan setiap model dan laluan generik di bawah tidak pernah dicapai.
-- **Combo turut disertakan**: seperti cabang agentrouter, skop ini sengaja mengabaikan
-  penurunan taraf `persistUnavailableState`/`isCombo` yang digunakan oleh pemanggil combo
-  terhadap 429. Penguncian setiap model bukan bentuk skop ini yang lebih lemah, sebaliknya
-  unit yang salah: ia tidak menyatakan apa-apa tentang IP yang telah kehabisan kuota, jadi
-  putaran combo akan terus membakar satu panggilan yang pasti gagal bagi setiap sambungan seinduk.
-- **Keselamatan sambungan seinduk**: sambungan seinduk yang sudah terminal (banned/credits_exhausted)
-  atau sudah berada dalam penyejukan yang lebih lama tidak pernah ditulis ganti.
-- **Senarai dibenarkan eksklusif**: meluaskan `EGRESS_BUCKETED_LOCK_PROVIDERS` ialah
-  keputusan pemilik yang jelas; tiada pendawaian generik (corak #10334/#10419). Pertanyaan
-  sambungan seinduk mengikat senarai dibenarkan yang sama dan bukannya mengulanginya sebagai
-  literal SQL, jadi meluaskannya kekal sebagai perubahan satu baris.
-- **Putaran IP egress, kedua-dua arah**: tetingkap carian (24j) jauh lebih luas daripada TTL
-  cache IP egress (5 min), jadi "IP terakhir yang diketahui" ialah sejarah,
-  bukan keadaan semasa. Jika proksi sambungan berputar dalam tetingkap tersebut, kunci mungkin
-  **terlepas** daripada IP yang benar-benar dikongsi (IP yang direkodkan ialah IP baharu yang
-  belum kehabisan kuota) — dan secara simetri mungkin **menyejukkan sambungan seinduk yang telah
-  berputar menjauhi** IP yang kehabisan kuota. Kes kedua menyebabkan sambungan seinduk itu
-  menanggung satu tetingkap penyejukan; kedua-duanya diterima sebagai had usaha terbaik bagi
-  carian berasaskan sejarah.
-- **Kos**: dua imbasan terhad terhadap `proxy_logs` (ditapis mengikut tetingkap melalui
-  `idx_pl_timestamp`), hanya pada kekerapan 429. Tiada indeks baharu (migrasi 134
-  YAGNI). Diukur pada salinan DB trafik sebenar bersaiz sederhana; tika berdaya pemprosesan
-  tinggi menyimpan lebih banyak baris secara berkadaran dalam tetingkap yang sama.
+- **Usaha terbaik** : kunci menyelesaikan `egress_ip` terakhir yang diketahui sambungan daripada `proxy_logs` (tetingkap 24j, segerak, tiada cache). Cache sejuk (keluar IP tidak pernah disiasat) atau tiada baris → sambungan yang gagal masih disejukkan oleh cawangan (dirakam seperti hari ini), hanya tiada adik beradik yang dikunci.
+- **Tidak pernah terminal** : cooldown ialah tetingkap kuota yang diperbaharui (`testStatus: "unavailable"`); keadaan kekal tidak pernah diperoleh daripada isyarat peringkat IP. sambungan `disableCooling` melangkau cawangan sepenuhnya.
+- **Perubahan butiran kunci untuk keluarga yang disenaraikan dibenarkan** : ini ialah perubahan skop, bukan sahaja pengoptimuman adik beradik. opencode ialah pembekal `passthroughModels`, jadi sebelum cawangan ini 429 menghasilkan penguncian per-MODEL; ia kini menghasilkan sambungan cooldown — termasuk untuk operator yang menjalankan satu sambungan tanpa adik beradik langsung. Itulah kebutiran jadual peraturan kod terbuka sudah mengisytiharkan betul (`scope: "connection"`, `providerErrorRules.ts`), tidak pernah dihormati setakat ini kerana kod terbuka tiada dalam `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Cawangan menulis + `backoffLevel` cooldown sambungan yang gagal itu sendiri, mencerminkan cawangan agentrouter skop sambungan, dan mengembalikan — blok per-model dan laluan generik di bawah tidak pernah dicapai.
+- **Kombo disertakan** : seperti cawangan agentrouter, skop sengaja mengabaikan `persistUnavailableState`/`isCombo` menurunkan taraf pemanggil kombo digunakan pada 429. Kunci keluar setiap model bukanlah bentuk skop yang lebih lemah, ia adalah unit yang salah: ia tidak menyatakan apa-apa tentang IP yang telah habis, jadi putaran kombo akan terus membakar satu panggilan yang dijamin-gagal bagi setiap adik beradik.
+- **Keselamatan adik beradik** : adik beradik yang sudah terminal (banned/credits_exhausted) atau sudah berada dalam tempoh penyejukan yang lebih lama tidak pernah ditimpa.
+- **Senarai dibenarkan eksklusif** : pelebaran `EGRESS_BUCKETED_LOCK_PROVIDERS` ialah keputusan pemilik yang jelas; tiada pendawaian generik (corak #10334/#10419). Pertanyaan adik beradik mengikat senarai dibenarkan yang sama dan bukannya mengulanginya sebagai SQL literal, jadi melebarkannya kekal sebagai perubahan satu baris.
+- **Putaran IP keluar, kedua-dua arah** : tetingkap carian (24j) jauh lebih luas daripada cache keluar-IP TTL (5 min), jadi " IP terakhir yang diketahui " ialah sejarah, bukan keadaan semasa. Jika proksi sambungan diputar dalam tetingkap kunci mungkin** rindu** IP yang dikongsi dengan tulen ( IP yang direkodkan ialah yang baharu, belum habis) — dan secara simetri ia mungkin** cool adik beradik yang sejak itu berpusing jauh** dari kepenatan IP. Kes kedua menelan kos satu tetingkap cooldown adik beradik itu; kedua-duanya diterima had usaha terbaik bagi carian berasaskan sejarah.
+- **kos** : dua imbasan sempadan `proxy_logs` (ditapis tetingkap melalui `idx_pl_timestamp`), hanya pada frekuensi 429. Tiada indeks baharu (penghijrahan 134 YAGNI). Diukur pada salinan DB trafik sebenar bersaiz sederhana; tika throughput tinggi memegang lebih banyak baris secara berkadar dalam tetingkap yang sama.
+
+---
 
 ## Ciri Ketahanan Lain
 
@@ -744,7 +714,25 @@ IP` tidak pernah diproba) atau tiada baris → sambungan yang gagal masih diseju
 - **Tetapkan semula penghalaan sedar** (v3.8.0) — mengutamakan sambungan mengikut masa tetapan semula kuota.
 - **Kemerosotan mod latar belakang** — Respons API `background: true` direndahkan untuk disegerakkan dengan amaran.
 - **Pengesanan had alat dinamik** — menolak pembekal apabila had kiraan alat mencecah.
-- **Undur kecemasan** — dikawal oleh `OMNIROUTE_EMERGENCY_FALLBACK`; pengendali boleh mengatasinya dari halaman Bendera Ciri tanpa dimulakan semula.
+- **Undur kecemasan** — dikawal oleh `OMNIROUTE_EMERGENCY_FALLBACK`; pengendali boleh mengatasinya daripada halaman Bendera Ciri tanpa dimulakan semula. Sasaran kombo dan probe automatik (ujian akaun papan pemuka, ujian kombo langsung, penilaian) tidak pernah mengambilnya, jadi ujian melaporkan ralat akaun yang diuji itu sendiri.
+
+---
+
+## Apabila OmniRoute sendiri tidak dapat dihubungi
+
+Pemutus litar pembekal, sambungan sambungan dan kunci keluar model semuanya berjalan di dalam gerbang. Jika pelanggan tidak dapat mencapai gerbang, ia mendapat ralat sambungan. OmniRoute tidak boleh memintas kegagalan itu. Pelanggan memutuskan sama ada untuk mencuba semula dan mesej yang hendak ditunjukkan.
+
+OmniRoute gagal dengan pantas dan tidak menghantar sandaran pihak pelanggan automatik. Menghantar permintaan terus kepada pembekal semasa get laluan tidak berfungsi akan melangkau belanjawan, dasar utama, pagar dan log permintaan, dan akan mengebil akaun pembekal pengguna sendiri tanpa notis. Untuk menggunakan klien tanpa OmniRoute, tukarkannya secara eksplisit:
+
+- `omniroute config disconnect claude` (atau `codex`) mengarahkan pelanggan kembali kepada pembekalnya sendiri. Ia berfungsi dengan get laluan dihentikan: ia hanya mengedit fail konfigurasi klien dan menggunakan semula sandaran dalam `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (atau `codex`) menghalakan klien kembali ke OmniRoute dengan tetapan disimpan semasa ia disambungkan.
+
+- `GET /api/health` menyemak keaktifan tanpa pengesahan.
+- `GET /api/health/ping` menyemak kesediaan, termasuk sama ada pangkalan data bertindak balas.
+- `GET /api/monitoring/health` memberikan pemanggil yang disahkan gambaran keseluruhan kesihatan yang lebih mendalam.
+- `omniroute launch <tool>` kuar `/api/monitoring/health` sebelum memulakan klien. Ia boleh memulakan gerbang tempatan secara automatik. Dengan `--no-start`, get laluan yang tidak boleh dicapai menghasilkan `GatewayUnreachable` dan kod keluar `69`.
+
+Untuk memutuskan sambungan pelanggan daripada OmniRoute, ikuti [Kembalikan konfigurasi klien](../guides/UNINSTALL.md#revert-client-configuration).
 
 ---
 
@@ -759,93 +747,74 @@ IP` tidak pernah diproba) atau tiada baris → sambungan yang gagal masih diseju
 
 ---
 
-## Keadaan masa jalan — rujukan pantas ejen
+## Ketidaktersediaan model yang disahkan
 
-> Dipindahkan verbatim daripada `AGENTS.md` → "Resilience Runtime State" (PR #12743) supaya panduan
-> ejen kekal di bawah bajet konteks 40k. Ia adalah paparan ringkas bersemuka ejen bagi
-> bahagian di atas; bahagian bernombor kekal sebagai rujukan penuh.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` dimatikan secara lalai dan boleh didayakan tanpa dimulakan semula. Ia terpakai pada sambungan OpenAI kekunci tunggal yang berterusan dan sambungan yang serasi dengan pelengkapan sembang huluan atau titik akhir Respons yang boleh disahkan. HTTP 404 yang jelas mesti mengenal pasti model tepat yang dihantar ke huluan. Dua permintaan bebas dalam masa 24 jam mengesahkan ketiadaan untuk sambungan, semakan, titik akhir dan model itu. Pengesahan tamat tempoh 30 hari selepas pemerhatian kedua. Respons yang berjaya diterima untuk skop yang sama mengosongkannya dan perubahan kelayakan atau titik akhir memberikan sambungan yang dikemas kini semakan baharu. Probe masih boleh menyemak model, dan kegagalannya tidak menyumbang kepada pengesahan.
 
-OmniRoute mempunyai tiga mekanisme kegagalan sementara yang berkaitan tetapi berbeza. Kekalkan
-skopnya berasingan semasa menyahpepijat tingkah laku penghalaan. Lihat
-[gambar rajah daya tahan 3 lapisan](../diagrams/exported/resilience-3layers.svg)
-(sumber: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-untuk peta sepintas lalu.
+Penghalaan melangkau sasaran yang disahkan dan masih boleh memilih sambungan lain atau sasaran kombo. Jika tiada sasaran kekal layak kerana ketidakhadiran yang disahkan, sembang langsung mengembalikan `404 model_not_found`. Tamat tempoh tidak pernah membekalkan `Retry-After` yang menghadap pelanggan. Keterlihatan katalog dan cooldown biasa diuruskan secara berasingan.
+
+## Rujukan pantas ejen — negeri masa jalan
+
+> Mengalihkan kata kerja daripada `AGENTS.md` → "Keadaan Masa Jalan Ketahanan" (PR #12743) supaya panduan ejen kekal di bawah belanjawan konteks 40k. Ia adalah pandangan padat, menghadap ejen bagi bahagian di atas; bahagian bernombor kekal sebagai rujukan penuh.
+
+OmniRoute mempunyai tiga mekanisme kegagalan sementara yang berkaitan tetapi berbeza. Pastikan skop mereka berasingan apabila menyahpepijat gelagat penghalaan. Lihat [gambar rajah daya tahan 3 lapisan](../diagrams/exported/resilience-3layers.svg) (sumber: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) untuk peta sekilas pandang.
 
 ### Pemutus Litar Pembekal
 
-**Skop**: keseluruhan pembekal, cth. `glm`, `openai`, `anthropic`.
+**Skop** : seluruh penyedia, cth `glm`, `openai`, `anthropic`.
 
-**Tujuan**: menghentikan penghantaran trafik kepada pembekal yang berulang kali gagal di
-peringkat upstream/perkhidmatan, supaya satu pembekal yang tidak sihat tidak melambatkan setiap permintaan.
+**Tujuan** : berhenti menghantar trafik kepada penyedia yang berulang kali gagal pada tahap upstream/service, jadi penyedia yang tidak sihat tidak memperlahankan setiap permintaan.
 
-**Implementasi**:
+**Perlaksanaan** :
 
 - Kelas teras: `src/shared/utils/circuitBreaker.ts`
-- Pendawaian gate/perlaksanaan chat: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API status masa jalan: `src/app/api/monitoring/health/route.ts`
-- Pembungkus dikongsi: `open-sse/services/accountFallback.ts`
+- Chat gate/execution wiring: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status masa jalan API: `src/app/api/monitoring/health/route.ts`
+- Pembalut kongsi: `open-sse/services/accountFallback.ts`
 - Jadual keadaan berterusan: `domain_circuit_breakers`
 
-**Keadaan** (4 — `src/shared/utils/circuitBreaker.ts`):
+**negeri** (4 — `src/shared/utils/circuitBreaker.ts`):
 
 - `CLOSED`: trafik biasa dibenarkan.
-- `DEGRADED`: jalur amaran awal — kegagalan telah melepasi ambang degradasi tetapi belum lagi
-  ambang pemutus; trafik masih mengalir, papan pemuka memaparkan amaran. Ujian sambungan
-  yang sah atau tetingkap tenang tanpa kegagalan baharu mengembalikannya kepada `CLOSED`
-  (`docs/architecture/RESILIENCE_GUIDE.md` mempunyai tetingkap tersebut).
-- `OPEN`: pembekal disekat buat sementara; pemanggil menerima respons provider-circuit-open
-  atau penghalaan combo melangkau ke sasaran lain.
-- `HALF_OPEN`: tamat masa set semula telah berlalu; benarkan permintaan ujian. Kejayaan menutup
-  pemutus, kegagalan membukanya semula.
+- `DEGRADED`: amaran awal kegagalan — band melepasi ambang kemerosotan tetapi belum lagi ambang pemutus; trafik masih mengalir, papan pemuka menunjukkan amaran. Ujian sambungan yang sah atau tetingkap senyap tanpa kegagalan baharu mengembalikannya kepada `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` mempunyai tetingkap).
+- `OPEN`: pembekal disekat buat sementara waktu; pemanggil mendapat respons terbuka litar pembekal atau laluan kombo melangkau ke sasaran lain.
+- `HALF_OPEN`: set semula tamat masa telah berlalu; membenarkan permintaan siasatan. Kejayaan menutup pemutus, kegagalan membukanya semula.
 
-**Lalai** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, digunakan melalui
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` dalam `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` dalam `src/sse/handlers/chatHelpers.ts`). Pemutus seluruh
-pembekal berjalan pada `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Lalai** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, digunakan melalui `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` dalam `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` dalam `src/sse/handlers/chatHelpers.ts`). Pemutus keseluruhan penyedia berjalan pada `circuitBreakerThreshold` / `circuitBreakerReset`:
 
-| Profil  | terdegradasi pada | terbuka pada (`circuitBreakerThreshold`) | set semula (`circuitBreakerReset`) |
-| ------- | ----------------: | ---------------------------------------: | ---------------------------------: |
-| OAuth   |               `5` |                                      `8` |                              `60s` |
-| API key |               `7` |                                     `12` |                              `30s` |
-| Local   |       (diperoleh) |                                      `2` |                              `15s` |
+| Profil    | merendahkan pada | dibuka pada (`circuitBreakerThreshold`) | set semula (`circuitBreakerReset`) |
+| --------- | ---------------: | --------------------------------------: | ---------------------------------: |
+| OAuth     |              `5` |                                     `8` |                              `60s` |
+| kunci API |              `7` |                                    `12` |                              `30s` |
 
-`PROVIDER_PROFILES` juga mentakrifkan `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) dan `providerCooldownMs` (5/10/1 min): ini menggerakkan
-**pintu tetingkap Provider Cooldown global opt-in** (`PROVIDER_COOLDOWN_ENABLED`, lalai
-mati) — entri peringkat pembekal dalam `open-sse/services/providerCooldownTracker.ts` hanya dikira
-sebagai menyejuk selepas `providerFailureThreshold` kegagalan dalam `providerFailureWindowMs`, dan kemudian
-menyejuk selama `providerCooldownMs`. Ia BUKAN ambang pemutus langsung — jangan laraskannya
-dengan menjangkakan tingkah laku pemutus. Setiap lalai boleh ditukar melalui
-pembolehubah persekitaran `OMNIROUTE_PROVIDER_BREAKER_*` dan `OMNIROUTE_CIRCUIT_BREAKER_*`;
-jadual rujukan yang tepat mengikut masa jalan terdapat dalam `docs/architecture/RESILIENCE_GUIDE.md`.
+Profil `local` (`2` failures / `15s`) juga wujud dalam `PROVIDER_PROFILES`, tetapi ia tidak disambungkan ke pemutus: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) hanya menerima `oauth` atau `apikey`, dan `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) mengembalikan salah satu daripada kedua-dua (penyedia tidak berdaftar mendapat `apikey`).
 
-Hanya status kegagalan peringkat pembekal yang harus mengaktifkan pemutus pembekal:
+`PROVIDER_PROFILES` juga mentakrifkan `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) dan `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, di mana nilai setempat adalah lengai atas sebab yang sama seperti di atas: ini menguatkan** pintu tetingkap penyejukan Penyedia global ikut serta** (`PROVIDER_COOLDOWN_ENABLED`, lalai dimatikan) — entri peringkat pembekal dalam `open-sse/services/providerCooldownTracker.ts` hanya dikira sebagai penyejukan selepas kegagalan `providerFailureThreshold` di dalam `providerFailureWindowMs`, dan kemudian menyejukkan untuk `providerCooldownMs`. Mereka adalah NOT ambang pemutus langsung — tidak menala mereka mengharapkan tingkah laku pemutus. Setiap lalai boleh diganti melalui `OMNIROUTE_PROVIDER_BREAKER_*` dan `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; jadual rujukan tepat masa jalan hidup dalam `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Hanya status kegagalan peringkat pembekal yang boleh menghalang pemutus pembekal:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Jangan aktifkan pemutus seluruh pembekal untuk ralat akaun/kunci/model biasa seperti kebanyakan
-kes `401`, `403`, atau `429`. Kes tersebut biasanya tergolong dalam cooldown sambungan atau
-lockout model. `403` pembekal kunci API generik sepatutnya boleh pulih melainkan ia diklasifikasikan
-sebagai ralat pembekal/akaun terminal.
+Jangan tersandung pemutus keseluruhan pembekal untuk ralat account/key/model biasa seperti kebanyakan kes `401`, `403` atau `429`. Mereka biasanya tergolong dalam cooldown sambungan atau model lockout. `403` pembekal kunci API generik harus boleh dipulihkan melainkan ia diklasifikasikan sebagai ralat provider/account terminal.
 
-Breaker menggunakan pemulihan malas (lazy recovery), bukan pemasa latar belakang. Apabila `OPEN` tamat tempoh, bacaan seperti `getStatus()`, `canExecute()`, dan `getRetryAfterMs()` menyegarkan semula keadaan kepada `HALF_OPEN`, supaya papan pemuka dan pembina calon kombo tidak terus mengecualikan penyedia yang telah tamat tempoh selama-lamanya.
+Pemutus menggunakan pemulihan malas, bukan pemasa latar belakang. Apabila `OPEN` tamat tempoh, bacaan seperti `getStatus()`, `canExecute()` dan `getRetryAfterMs()` muat semula keadaan kepada `HALF_OPEN`, jadi papan pemuka dan pembina calon kombo tidak terus mengecualikan penyedia yang telah tamat tempoh selama-lamanya.
 
 ### Cooldown Sambungan
 
-**Skop**: satu sambungan/akaun/kunci penyedia.
+**Skop** : satu pembekal connection/account/key.
 
-**Tujuan**: melangkau buat sementara satu kunci/akaun yang bermasalah sambil membenarkan sambungan lain untuk penyedia yang sama terus melayani permintaan.
+**Tujuan** : langkau satu key/account buruk buat sementara waktu sambil membenarkan sambungan lain untuk pembekal yang sama meneruskan permintaan.
 
-**Implementasi**:
+**Perlaksanaan** :
 
-- Laluan tulis/kemas kini: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Pemilihan/penapisan akaun: `src/sse/services/auth.ts::getProviderCredentials...`
-- Pengiraan cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- laluan Write/update : `src/sse/services/auth.ts::markAccountUnavailable()`
+- Akaun selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Pengiraan Cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Tetapan: `src/lib/resilience/settings.ts`
 
-Medan penting pada sambungan penyedia:
+Medan penting pada sambungan pembekal:
 
 ```ts
 rateLimitedUntil;
@@ -856,50 +825,50 @@ errorCode;
 backoffLevel;
 ```
 
-Semasa pemilihan akaun, sesebuah sambungan akan dilangkau apabila:
+Semasa pemilihan akaun, sambungan dilangkau semasa:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Cooldown juga bersifat malas: apabila `rateLimitedUntil` telah berlalu, sambungan itu menjadi layak semula. Selepas penggunaan yang berjaya, `clearAccountError()` mengosongkan `testStatus`, `rateLimitedUntil`, medan ralat, dan `backoffLevel`.
+Cooldown juga malas: apabila `rateLimitedUntil` berada di masa lalu, sambungan menjadi layak semula. Apabila berjaya digunakan, `clearAccountError()` mengosongkan `testStatus`, `rateLimitedUntil`, medan ralat dan `backoffLevel`.
 
-Kelakuan cooldown sambungan lalai:
+Tingkah laku cooldown sambungan lalai:
 
-- Cooldown asas OAuth: `5s`.
+- OAuth base cooldown: `5s`.
 - Cooldown asas kunci API: `3s`.
-- `429` kunci API harus mengutamakan petunjuk cuba semula hulu (`Retry-After`, pengepala reset, atau teks reset yang boleh dihuraikan) apabila tersedia.
-- Kegagalan boleh pulih yang berulang menggunakan backoff eksponen:
+- `429` kunci API harus memilih petunjuk percubaan semula huluan (`Retry-After`, pengepala tetapan semula atau teks tetapan semula boleh parse) apabila tersedia.
+- Kegagalan boleh pulih berulang menggunakan pengunduran eksponen:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Pengawal anti-thundering-herd menghalang kegagalan serentak pada sambungan yang sama daripada memanjangkan cooldown berulang kali atau menokok `backoffLevel` dua kali.
+Pengawal gerombolan anti-gemuruh menghalang kegagalan serentak pada sambungan yang sama daripada memanjangkan tempoh bertenang atau `backoffLevel` yang meningkat dua kali .
 
-Keadaan terminal bukanlah cooldown. `banned`, `expired` (yang menjadi terminal hanya selepas N percubaan semula terhad melalui `EXPIRED_RETRY_MAX`), dan `credits_exhausted` dimaksudkan untuk kekal tidak tersedia sehingga kelayakan/tetapan berubah atau operator menetapkannya semula. Jangan tulis ganti keadaan terminal dengan keadaan cooldown sementara.
+Keadaan terminal bukan cooldown. `banned`, `expired` (yang menjadi terminal hanya selepas N cuba semula terhad melalui `EXPIRED_RETRY_MAX`), dan `credits_exhausted` bertujuan untuk kekal tidak tersedia sehingga credentials/settings berubah atau pengendali menetapkannya semula. Jangan tulis ganti keadaan terminal dengan keadaan bertenang sementara.
 
-### Penguncian Model
+### Model Lockout
 
-**Skop**: penyedia + sambungan + model.
+**Skop** : pembekal sambungan + model +.
 
-**Tujuan**: mengelakkan pemadaman keseluruhan sambungan apabila hanya satu model tidak tersedia atau terhad kuota untuk sambungan tersebut.
+**Tujuan** : elakkan melumpuhkan keseluruhan sambungan apabila hanya satu model tidak tersedia atau terhad kuota untuk sambungan itu.
 
 Contoh:
 
-- Penyedia kuota setiap model yang mengembalikan `429`.
-- Penyedia tempatan yang mengembalikan `404` untuk satu model yang tiada.
-- Kegagalan kebenaran mod/model khusus penyedia seperti mod Grok terpilih.
+- Pembekal kuota setiap model mengembalikan `429`.
+- Penyedia tempatan mengembalikan `404` untuk satu model yang hilang.
+- Kegagalan kebenaran mode/model khusus pembekal seperti mod Grok yang dipilih.
 
-Penguncian model terletak dalam `open-sse/services/accountFallback.ts` dan membenarkan sambungan yang sama terus melayani model lain.
+Kunci keluar model tinggal di `open-sse/services/accountFallback.ts` dan membolehkan sambungan yang sama terus melayani model lain.
 
 ### Panduan Penyahpepijatan
 
-- Jika semua kunci untuk sesebuah penyedia dilangkau, periksa kedua-dua keadaan breaker penyedia dan `rateLimitedUntil`/`testStatus` setiap sambungan.
-- Jika sesebuah penyedia kelihatan dikecualikan secara kekal selepas tetingkap reset, semak sama ada kod membaca `state` mentah dan bukannya menggunakan `getStatus()`/`canExecute()`.
-- Jika satu kunci penyedia gagal tetapi yang lain sepatutnya berfungsi, utamakan cooldown sambungan berbanding breaker penyedia.
-- Jika hanya satu model gagal, utamakan penguncian model berbanding cooldown sambungan.
-- Jika sesuatu keadaan sepatutnya pulih sendiri, ia perlu mempunyai cap masa masa depan/had masa reset dan laluan bacaan yang menyegarkan keadaan yang tamat tempoh. Status kekal memerlukan perubahan kelayakan atau konfigurasi secara manual.
+- Jika semua kunci untuk pembekal dilangkau, periksa kedua-dua keadaan pemutus pembekal dan setiap `rateLimitedUntil`/`testStatus` sambungan.
+- Jika pembekal muncul secara kekal dikecualikan selepas tetingkap tetapan semula, semak sama ada kod sedang membaca `state` mentah dan bukannya menggunakan `getStatus()`/`canExecute()`.
+- Jika satu kunci pembekal gagal tetapi yang lain harus berfungsi, lebih sukakan sambungan sambungan daripada pemutus pembekal.
+- Jika hanya satu model yang gagal, pilih kunci model berbanding tempoh akhir sambungan.
+- Jika keadaan perlu pulih sendiri, ia sepatutnya mempunyai tamat masa timestamp/reset pada masa hadapan dan laluan baca yang menyegarkan keadaan tamat tempoh. Status kekal memerlukan perubahan kelayakan manual atau konfigurasi.
 
 ---
 

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Kabliuko rezultatas yra pleistras su fiksuota apimtimi. `stream` visada išlaiko reikšmę, su kuria buvo priimta užklausa, todėl kabliukas negali perjungti skambučio iš srautinio perdavimo į nesrautinį. Kabliukas, kuris pakeičia `model` dar kartą patikrinamas pagal API rakto modelio taisykles: taikomas modelis, kurį gali naudoti raktas, o modelis, kurio raktas negali naudoti, blokuoja užklausą, pažymėtą 403 `plugin_block` (žurnalo eilutė `plugin_body_patch_denied` tai įrašo). Užklausa be API rakto arba raktas be modelio taisyklės nėra ribojamas. Pranešimus ir mėginių ėmimo laukus vis tiek galima keisti.
+
 ### `addMetadata(metadata): PluginResult`
 
 Pridėkite metaduomenis prie užklausos konteksto.
@@ -143,20 +145,30 @@ Arba kaip paprastas logines reikšmes (numatytasis prioritetas 100):
 
 ## Leidimų sistema
 
-Papildiniai yra** ne smėlio dėžė** . Kiekvienas aktyvus įskiepis veikia kaip atskiras įprastas Node.js antrinis procesas (`loadPlugin()` in `src/lib/plugins/loader.ts`) naudojant tą patį operacinės sistemos vartotoją kaip ir OmniRoute, be VM konteksto ir be Node.js leidimo vėliavėlių. Įskiepio kodas gali naudoti `node:fs`, `node:child_process`, `fetch` ir visus kitus Node.js API: jis gali skaityti ir rašyti bet kokį failą, kurį gali OmniRoute vartotojas (įskaitant duomenų katalogą), paleisti programas ir pasiekti tinklą.
+Pagal numatytuosius nustatymus įskiepiai yra** ne smėlio dėžė** . Kiekvienas aktyvus įskiepis veikia kaip atskiras įprastas Node.js antrinis procesas (`loadPlugin()` in `src/lib/plugins/loader.ts`) naudojant tą patį operacinės sistemos vartotoją kaip ir OmniRoute, be VM konteksto ir be Node.js leidimo vėliavėlių. Įskiepio kodas gali naudoti `node:fs`, `node:child_process`, `fetch` ir visus kitus Node.js API: jis gali skaityti ir rašyti bet kokį failą, kurį gali OmniRoute vartotojas (įskaitant duomenų katalogą), paleisti programas ir pasiekti tinklą.
 
-Manifesto `requires.permissions` priima `network`, `file-read`, `file-write`, `env` ir `exec`, tačiau šiandien tik `env` veikia vykdymo metu:
+Manifesto `requires.permissions` priima `network`, `file-read`, `file-write`, `env` ir `exec`. Naudojant numatytuosius nustatymus, vykdymo metu veikia tik `env`.
 
-| Leidimas                                     | Efektas šiandien                                                                                                                                                                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `env`                                        | Įskiepio procesas taip pat gauna `PORT`, `HOSTNAME`, `TZ` ir `TMPDIR`. Be jo jis gauna tik `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ir `PLUGIN_NAME` (plius `SystemRoot` ir `windir` ant Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Nėra. Jie yra tik deklaracijos: nieko neužblokuojama, kai jų trūksta.                                                                                                                                                          |
+### Pasirinkimo leidimo modelis (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Papildinio diegimas yra kaip bet kurios kitos programos diegimas pagrindiniame kompiuteryje. Įdiekite tik papildinius, kurių šaltiniu pasitikite.
+`PLUGIN_PERMISSION_MODEL_ENABLED` funkcijos vėliavėlė (kategorija `security`,** išjungtas pagal numatytuosius nustatymus** ) pradeda kiekvieną papildinio procesą su [Node.js leidimo modeliu](https://nodejs.org/api/permissions.html) (`--permission`, priimama kiekvienoje palaikomoje Node.js eilutėje: 22.22 +, 24 ir 26). Vėliavos yra sukurtos iš manifesto `buildPermissionModelArgs()` `src/lib/plugins/permissionModel.ts`. Vėliava nuskaitoma, kai įskiepis suaktyvinamas, todėl ji taikoma po pakeitimo aktyvuotiems įskiepiams; išjunkite ir suaktyvinkite veikiantį papildinį, kad jį pritaikytumėte.
 
-## Konfigūracijos schema
+Papildinio duomenų katalogas yra `plugin-data/<plugin-name>` šalia papildinio šaknies (`~/.omniroute/plugin-data/<plugin-name>` pagal numatytuosius nustatymus, `getPluginDataDir()`). Kai vėliavėlė įjungta, jos kelias perduodamas įskiepiui kaip `PLUGIN_DATA_DIR`.
 
-Konfigūruojamus nustatymus apibrėžkite `configSchema`:
+| Leidimas     | Žymėjimas išjungtas (numatytasis)                                                                                                                                                                                              | Vėliava įjungta                                                                                                                                                                                                                                     |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nėra)       | Visos OmniRoute vartotojo privilegijos.                                                                                                                                                                                        | Failas skaitomas tik įskiepių kataloge. Jokie failai neįrašo, nėra antrinių procesų, nėra darbuotojo gijų, nėra vietinių priedų, nėra WASI.                                                                                                         |
+| `env`        | Įskiepio procesas taip pat gauna `PORT`, `HOSTNAME`, `TZ` ir `TMPDIR`. Be jo jis gauna tik `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ir `PLUGIN_NAME` (plius `SystemRoot` ir `windir` ant Windows). | Lygiai taip pat, kaip ir išjungus vėliavą.                                                                                                                                                                                                          |
+| `file-read`  | Nėra (tik deklaracija).                                                                                                                                                                                                        | Įskiepio duomenų katalogas taip pat tampa skaitomas (jei trūksta, sukuriamas).                                                                                                                                                                      |
+| `file-write` | Nėra (tik deklaracija).                                                                                                                                                                                                        | Papildinio duomenų katalogas tampa skaitomas ir įrašomas (`--allow-fs-write`). Daugiau nieko nerašo.                                                                                                                                                |
+| `exec`       | Nėra (tik deklaracija).                                                                                                                                                                                                        | Vaiko procesai leidžiami (`--allow-child-process`). Node.js perduoda leidimų vėliavėles antriniams Node.js procesams per `NODE_OPTIONS`, tačiau bet kuri kita programa veikia be apribojimų, todėl `exec` veiksmingai pakelia failų sistemos ribas. |
+| `network`    | Nėra (tik deklaracija).                                                                                                                                                                                                        | Nėra. Node.js leidimo modelis neriboja išeinančio tinklo prieigos, todėl `network` lieka deklaracija ir niekada nėra vykdomas.                                                                                                                      |
+
+Įjungus vėliavėlę, sustabdomi įskiepiai, kurie nuskaito failus, esančius už savo katalogo ribų (pavyzdžiui, modulį, išspręstą iš pirminio `node_modules`), rašo bet kur, išskyrus savo duomenų katalogą, arba sukuria procesus nedeklaruodami `exec`. Net ir su vėliavėle papildinys išlaiko prieigą prie tinklo ir veikia kaip OmniRoute vartotojas, todėl įdiekite tik tuos papildinius, kurių šaltiniu pasitikite.
+
+## Konfigūravimo schema
+
+Apibrėžkite konfigūruojamus nustatymus `configSchema`:
 
 ```json
 {
@@ -171,9 +183,13 @@ Konfigūruojamus nustatymus apibrėžkite `configSchema`:
 
 Laukų tipai: `string`, `number`, `boolean`, `select`
 
-Laukų parinktys: `default`, `min`, `max`, `enum`, `description`
+Lauko parinktys: `default`, `min`, `max`, `enum`, `description`
 
-Konfigūracijos reikšmės išsaugomos duomenų bazėje ir yra pasiekiamos valdymo skydelio konfigūracijos puslapyje.
+Konfigūracijos reikšmės išlieka duomenų bazėje ir pasiekiamos prietaisų skydelio konfigūracijos puslapyje.
+
+Diske įdiegtas įskiepis gauna savo konfigūraciją kaip `ctx.config` ant kiekvieno kabliuko: `configSchema` numatytosios reikšmės yra nepaisomos išsaugotomis reikšmėmis, nuskaitomomis skambučio metu. `onResponse` vadinamas `(ctx, response)`, o `onError` kaip `(ctx, error)`, o `error` sumažintas iki `{ name, message }`; abi vertės taip pat galimos kaip `ctx.response` ir `ctx.error`.
+
+Tai, ką `onRequest` rašo į `ctx.metadata`, grąžino ar ne, mato tos pačios kliento užklausos `onResponse` ir `onError`, įskaitant nesėkmės perkėlimo bandymą, kuris praleidžia `onRequest`. Srauto užbaigimo įvykis neturi metaduomenų: susiekite jį su `requestId`.
 
 ## Integruotieji įvykiai
 

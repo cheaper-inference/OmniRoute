@@ -4,18 +4,11 @@
 
 ---
 
-> **Версия:** v3.8.51
-> **Последно актуализирано:** 2026-06-28
-> **Аудитория:** Инженери, които допринасят към OmniRoute или изграждат интеграции върху него.
+> **Версия:** v3.8.51** Публика:** Инженери, които допринасят за OmniRoute или изграждат интеграции върху него.
 >
-> За архитектурни диаграми на високо ниво и обосновката зад всяка подсистема прочетете
-> [ARCHITECTURE.md](./ARCHITECTURE.md). За задълбочена информация относно отделните подсистеми
-> (Auto Combo, MCP сървър, A2A сървър, Skills, Memory, Cloud Agents, Resilience,
-> Compression и др.) вижте предназначените за тях файлове в тази директория `docs/`.
+> За диаграми на архитектура на високо ниво и мотивите зад всяка подсистема, прочетете [ARCHITECTURE.md](./ARCHITECTURE.md). За дълбоки гмуркания на отделни подсистеми (Auto Combo, MCP сървър, A2A сървър, умения, памет, облачни агенти, устойчивост, компресия и т.н.) вижте техните специални файлове в тази `docs/` директория.
 
-Този файл описва **какво съществува в хранилището в момента**, така че нов инженер
-да може да се ориентира в дървото, да разбере слоевете по време на изпълнение и да знае къде да добавя код,
-без да създава нови модули.
+Този файл описва** what exists in the repository today** така че нов инженер да може да навигира в дървото, да разбере наслояването по време на изпълнение и да знае къде да добави код, без да измисля нови модули.
 
 ---
 
@@ -261,7 +254,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | Модул             | Цел                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `a2a/`            | A2A протоколен сървър: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 умения: анализ на разходите, доклад за здравето, откриване на доставчик, управление на квоти, интелигентно маршрутизиране, възможности за списък)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `acp/`            | Протокол за управление на агент: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `acp/`            | Протокол за контрол на агента: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `api/`            | Вътрешни помощници API : `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `auth/`           | `managementPassword.ts` (нулиране на парола/хеширане)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `batches/`        | OpenAI Партиди API услуга (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -279,7 +272,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `jobs/`           | Фонови задачи (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `memory/`         | Постоянна памет: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `oauth/`          | модули за доставчик на OAuth/import (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, плюс `services/`, `utils/` и `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                           |
+| `oauth/`          | модули на доставчик на OAuth/import (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, плюс `services/`, `utils/` и `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                           |
 | `plugins/`        | Плъгин зареждане (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `providerModels/` | Жизнен цикъл на управляван модел: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `services/`       | Рамка за вградени услуги: `ServiceSupervisor.ts` (генеричен супервизор на дъщерен процес със заключване на операцията, пръстенен буфер, проверка на здравето), `bootstrap.ts` (регистрация на ниво процес и автоматично стартиране), `registry.ts` (инструмент → карта на супервизора), `apiKey.ts` (съхранение на ключове AES-256-GCM ), `modelSync.ts` (периодично синхронизиране на модела), `ringBuffer.ts` (5 MB кръгов буфер на журнал), `healthCheck.ts` (HTTP здравна сонда), `types.ts`, `embedWsProxy.ts` (WebSocket прокси), `installers/{ninerouter,cliproxy}.ts`. Вижте `docs/frameworks/EMBEDDED-SERVICES.md`                                                                  |
 | `agentSkills/`    | + генератор на каталог на Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → пише `skills/{id}/SKILL.md`), `openapiParser.ts` (извлича REST крайни точки от OpenAPI spec), `cliRegistryParser.ts` (извлича CLI подкоманди от bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Консумира се от REST маршрути (`/api/agent-skills/*`), MCP инструменти (`omniroute_agent_skills_*`) и A2A умение `list-capabilities`. Вижте [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Рамка на уменията: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, плюс `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `skills/`         | Рамка на уменията: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `spend/`          | `batchWriter.ts` (буфер за запис)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `sync/`           | `bundle.ts`, `tokens.ts` (синхронизиране в облак)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | Помощници на системно ниво                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -315,7 +308,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 #### 3.2.1 `src/lib/db/`
 
-Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL журналиране).** Никога не пишете необработен SQL в маршрути или манипулатори** — премине през тези модули.
+Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL журналиране).** Never write raw SQL in routes or handlers** — go through these modules.
 
 ![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
@@ -331,7 +324,7 @@ Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL жур
 
 ### 3.3 `src/domain/` — Домейн слой
 
-Домейн услуги и договори за оценка. Някои модули се извикват от пътя на жива заявка; други остават самостоятелни договори. Не предполагайте, че цялата тази директория е свободна от I/O или че промяната на всеки модул засяга производствения маршрут.
+Domain services and evaluation contracts. Някои модули се извикват от пътя на жива заявка; others remain standalone contracts. Не предполагайте, че цялата тази директория е свободна от I/O или че промяната на всеки модул засяга производствения маршрут.
 
 Повърхностите на политиката на живо са `src/shared/utils/apiKeyPolicy.ts` и `src/sse/handlers/chat/resolvedModelPolicy.ts`. Боравенето с комбо на живо и целевата резолюция използват `open-sse/services/combo.ts`. Тестваните `policyEngine.ts` и `comboResolver.ts` договори, заедно с `src/lib/container.ts`, не са окабеляването на инспектирания път на заявката за чат. Дръжте ги отделно от тези активни повърхности, когато планирате промяна на маршрута.
 
@@ -341,7 +334,7 @@ Singleton SQLite база данни (`getDbInstance()` в `core.ts`, WAL жур
 | `fallbackPolicy.ts`                        | Резервно дърво на решенията                        |
 | `costRules.ts`                             | Правила за изчисляване на разходите                |
 | `lockoutPolicy.ts`                         | Моделни решения за блокиране                       |
-| `tagRouter.ts`                             | Маршрутизиране, базирано на етикети                |
+| `tagRouter.ts`                             | Маршрутизиране на базата на етикети                |
 | `comboResolver.ts`                         | Запазен договор за комбиниран избор                |
 | `connectionModelRules.ts`                  | Филтри за модел на връзка                          |
 | `modelAvailability.ts`                     | Проверка на наличността на модела                  |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, плюс `claudeIdentity.ts` (помощник за споделена самоличност) и `index.ts` (регистър).
 
-> Забележка: доставчиците, които не са изброени тук, се обслужват от `default.ts` използвайки генеричния OpenAI-съвместим изпълнител. Пълният каталог на доставчиците (394 доставчици) се намира в `src/shared/constants/providers.ts`.
+> Забележка: доставчиците, които не са изброени тук, се обслужват от `default.ts` използвайки генеричния OpenAI-съвместим изпълнител. Пълният каталог на доставчиците (541 доставчици) се намира в `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 уникални инструмента** свързани в `server.ts` (45 канонични в `schemas/tools.ts` + памет, умения, GitHub-умения, пул, геймификация, плъгин, Notion, Obsidian, локален корпус и модули за компресия — съюз, преброени от `countUniqueMcpTools`).
+- **Инструменти** свързан в `server.ts`: каноничният набор в `schemas/tools.ts` плюс паметта, уменията, уменията на агента, GitHub-уменията, пула, геймификацията, плъгина, Notion, Obsidian, локалния корпус, компресията и модулите Rosebud. `countUniqueMcpTools` брои всяко име на инструмент веднъж.
 - **3 транспорта** : stdio, HTTP Streamable, SSE.
-- **33 обхвата** наложен по време на изпълнение — базов списък в `src/shared/constants/mcpScopes.ts`, пълният набор е обединението на обхватите, декларирани от всеки инструментален модул.
+- **Обхвати** наложен по време на изпълнение: основният списък е в `src/shared/constants/mcpScopes.ts`, а пълният набор е обединението на обхватите, декларирани от всеки инструментален модул.
 - Таблица за одит: `mcp_tool_audit` (попълнена от `audit.ts`).
 - Файлове: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, плюс тестове под `__tests__/`.
 - Вижте [MCP-SERVER.md](../frameworks/MCP-SERVER.md) за пълния каталог с инструменти.
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Организирана в 6 подпапки според предназначението.
+Организирани в 6 подпапки по предназначение.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, както и помощните инструменти само за четене за проследяване на PR:
-  `ci-discriminate.sh` (класифицира сигнатурите на неуспешните проверки на даден PR като собствени /
-  наследени / неизвестни спрямо референтен PR или проблема за неуспешни проверки в базовия клон) и `audit-worktree.sh`
-  (променени файлове, защитени области, премахнати проверки, брой потискания, останали
-  временни tsconfig файлове, HEAD на PR спрямо локалния HEAD — преди PR на даден изпълнител да бъде приет).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs` плюс помощниците за гледане на деца PR само за четене `ci-discriminate.sh` (сортира подписите за неуспешна проверка на PR в собствени/наследени/неизвестни спрямо препратка PR или проблемът с базово червено) и `audit-worktree.sh` (мръсни файлове, защитени повърхности, премахнати твърдения, преброяване на потискане, остатъчни tmp tsconfigs, PR глава срещу локален HEAD — преди да бъде приет PR на работник).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` маркира версии, изрично приписани на OmniRoute (3.6.x и по-стари). Проверката игнорира датите.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

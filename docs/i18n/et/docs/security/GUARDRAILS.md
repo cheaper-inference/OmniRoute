@@ -4,41 +4,29 @@
 
 ---
 
-> **Tõesallikas:** `src/lib/guardrails/`
-> **Viimati uuendatud:** 2026-10-17 — v3.8.52 (lisatud [Katvus ja piirangud](#coverage-and-limits):
-> milliste marsruutide ja vastuseteedeni hook'id ulatuvad, liidetud keelamise päised (#16412),
-> injektsiooni blokeerimisrežiim kohustusliku piirina (#16413) ja mis näeb vastust enne post-call'i)
+> **Tõe allikas:** `src/lib/guardrails/`
 
-Guardrail'id jõustavad turva-, poliitika- ja sisuteisendusi OmniRoute'i ja
-ülesvoo pakkujate vahelisel piiril. Iga guardrail saab kontrollida (ja soovi
-korral tagasi lükata, teisendada või annoteerida) päringute sisu (`preCall`)
-ja ülesvoo vastuseid (`postCall`).
+Kaitsepiirded tagavad ohutuse, poliitika ja sisu muutmise OmniRoute ja ülesvoolu pakkujate vahelisel piiril. Iga kaitsepiire saab kontrollida (ja soovi korral tagasi lükata, teisendada või märkmeid teha) taotluste kasulikke koormusi (`preCall`) ja ülesvoolu vastuseid (`postCall`).
 
-Süsteem on **fail-open**: kui guardrail viskab täitmise ajal vea, salvestab
-register vea ja jätkab järgmise guardrailiga, selle asemel et päring
-ebaõnnestada. Blokeerimine on alati selgesõnaline otsus (`block: true`),
-mitte kunagi juhus. Ainus erand on katkestatud päring: kui väljakutsuja
-`signal` katkestatakse, lükkab vea viskav guardrail hook'i käivituse tagasi,
-selle asemel et vahele jääda.
+Süsteem on** tõrgeteta avatud** : kui kaitsepiire viskab täitmise ajal, registreerib register vea ja jätkab päringu ebaõnnestumise asemel järgmise piirdega. Blokeerimine on selgesõnaline otsus (`block: true`), mitte kunagi õnnetus. Üks erand on katkestatud taotlus: kui helistaja `signal` katkestatakse, lükkab viskav kaitsepiire vahele jätmise asemel konksu jooksu.
 
-Hook'id **ei** käivitu igal marsruudil ega iga vastuse puhul. Enne
-guardrail'ile turvamehhanismina toetumist loe jaotist
-[Katvus ja piirangud](#coverage-and-limits).
+Konksud teevad** mitte** jooksma igal marsruudil või igal vastusel. Lugege jaotist [Katvus ja piirangud,](#coverage-and-limits) enne kui hakkate turvakontrollina kasutama piirdeid.
 
 ## Sisseehitatud kaitsepiirded
 
-Register laadib importimisel automaatselt kuus kaitsepiiret prioriteetses järjekorras (vt `registry.ts` → `registerDefaultGuardrails()`):
+Register laadib need kaitsepiirded automaatselt importimisel eelisjärjekorras (vt `registry.ts` → `registerDefaultGuardrails()`):
 
-| Prioriteet | Nimi                | Etapp(id)      | Fail                  |
-| ---------- | ------------------- | -------------- | --------------------- |
-| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Prioriteet | Nimi                | Etapp(id)      | Fail                      |
+| ---------- | ------------------- | -------------- | ------------------------- |
+| `1`        | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`        | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`        | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`        | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`       | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`       | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`       | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
-Madalama prioriteediga numbrid jooksevad** esiteks** .
+Jooksevad madalama prioriteediga numbrid** esiteks** .
 
 ### Vision Bridge (`visionBridge.ts`) — Modality Bridge PR-1
 
@@ -49,9 +37,9 @@ Peatab pilti kandvad taotlused, mille eesmärk on** mittenägemise mudelid** ja 
 Voog:
 
 1. Jätke vahele, kui sihtmudel juba toetab nägemist (välja arvatud juhul, kui see on sundsildade loendis `isVisionBridgeForcedModel`).
-2. Ekstraktige pildiosad `extractImageParts(messages)` (`visionBridgeHelpers.ts`) kaudu, mis delegeerib** ühtne meediadetektor** `detectMediaParts()` in `open-sse/utils/mediaParts.ts` — on ainus tõeallikas, mida jagatakse kombineeritud ühilduvusfiltriga. Ekstraheerimine on loetletud kujundites, mida `replaceImageParts` saab tagasi liita (väljavõte ↔ asendab lepingu): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` ja Vastused API `input_image`. Sobivad kujutised, mis on pesastatud Claude Code `tool_result.content` ja Responses tööriista väljunditesse, ekstraheeritakse ja asendatakse nende algsete radadega; ainult indikaatoriga kujundid on kombineeritud filtriga materjalid ja neid ei ekstraheerita. Jätke vahele, kui ühtegi ei leitud.
+2. Ekstraheerige pildiosad `extractImageParts(messages)` (`visionBridgeHelpers.ts`) kaudu, mis delegeerib** ühtne meediadetektor** `detectMediaParts()` in `open-sse/utils/mediaParts.ts` — on ainus tõeallikas, mida jagatakse kombineeritud ühilduvusfiltriga. Ekstraheerimine on loetletud kujundites, mida `replaceImageParts` saab tagasi liita (väljavõte ↔ asendab lepingu): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` ja Vastused API `input_image`. Sobivad kujutised, mis on pesastatud Claude Code `tool_result.content` ja Responses tööriista väljunditesse, ekstraheeritakse ja asendatakse nende algsete radadega; ainult indikaatoriga kujundid on kombineeritud filtriga materjalid ja neid ei ekstraheerita. Jätke vahele, kui ühtegi ei leitud.
 3. Lahendage käitusaja konfiguratsioon `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`) kaudu: uued `modalityBridge*` seadete võtmed võidavad; pärand `visionBridge*` võtmed jäävad a** ühe tsükli varu** (tagasipööramise aken). Kui sild on keelatud, jätke vahele enne meedia läbimist.
-4. Režiimi valija (`modalityBridgeVisionMode`, vt allolevat tabelit) otsustab marsruudi ümbersuunamise või kirjeldamise. Reroute tagastab `modifiedPayload` kus on vahetatud ainult `model`, pluss meta `{ rerouted, fromModel, toModel, imagesKept }`.
+4. Režiimi valija (`modalityBridgeVisionMode`, vt allolevat tabelit) otsustab marsruudi ümbersuunamise või kirjeldamise. Reroute tagastab `modifiedPayload` kus on vahetatud ainult `model`, pluss meta `{ rerouted, fromModel, toModel, imagesKept }`. Kui `auto/vision` taotlus taandub automaatses või ümbermarsruudi režiimis `auto/vision`, saab valitud mudel algse pildi. Ruuter nõuab natiivse pildi tuge valitud mudelil ja mis tahes varuvariandil, sealhulgas ühenduse vaikimisi valitud mudelil. Kaugkujutise URL puhul käsitleb ruuter kolmanda osapoole Claude-vormingus edastusi ja MiniMax -koodi ainult reasisesena ning võib proovida URL-i toega varuvarianti. Anthropic enda API saab URL otse vastu võtta. Selgesõnalise kirjelduse režiim kasutab endiselt subtiitrite teed.
 5. Kirjeldage teed: piirake kujutisi aadressil `maxImages`, koostage ülesandeteadlik viip, vaadake kirjelduse vahemälu, helistage nägemismudelile** paralleelselt** (`Promise.allSettled`) ja sisestage nende asemele `[Image N]: <description>` tekstiosad. Ebaõnnestunud kirjeldus annab tulemuseks `null`: toorpilt säilib unknown/vision-capable sihtmärkide (#4012) jaoks, kuid** kinnitatud ainult tekstiga otsesihtmärk** või zero-vision combo saab selgesõnalise `(unavailable — no vision-capable provider connected)` -teksti tünga iga kirjeldamata pildi jaoks, sealhulgas osaliste tõrgete ja piltide jaoks, mis ületavad kirjeldamise-kutsumise piiri (#17069). Olemasolev kõik-ebaõnnestunud kombinatsioon, mis kirjeldab tagavara, jääb paika (#8430).
 6. Tagasta `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
@@ -60,7 +48,7 @@ Voog:
 | Režiim     | Vaikimisi | Käitumine                                                                                                                                                                                                                                                                                       |
 | ---------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `auto`     | ✔         | Pärandheuristiline, puutumata (#6640/#7204): mittekombo/`auto/` mudelid suunavad ümber parimale nägemismudelile, välja arvatud juhul, kui algsel mudelil on juba kasutatavad mandaadid (seejärel kirjeldage); kombineeritud sihtmärgid kirjeldavad alati.                                       |
-| `describe` |           | Kirjeldage alati — et ümbermarsruudi plokk jäetakse täielikult vahele; kasutaja valitud mudel vastab alati.                                                                                                                                                                                     |
+| `describe` |           | Kirjeldage alati — ümbersuunamise plokk jäetakse täielikult vahele; kasutaja valitud mudel vastab alati.                                                                                                                                                                                        |
 | `reroute`  |           | Sunniviisiline marsruudi muutmine: mandaadi säilitamise mudeli valvur on möödas. Ümbermarsruut-** sihtmärk** Mandaadivalvur rakendab endiselt — kui kasutatavat nägemise sihtmärki pole, sild blokeerib selge veaga, mitte ei kirjelda või saadab töötlemata pilte ainult tekstiga sihtmärgile. |
 
 Sundrežiimide lühis** enne** automaatne heuristiline töö; `auto` käitumine on baitidena pre-PR-1 kaitsepiirdega.
@@ -87,7 +75,7 @@ Kirjeldava eneseahela enda OpenAI-ga ühilduv päring (`callVisionModelSingle()`
 
 #### Vahemälu kirjeldamine (`modalityBridge/bridgeCache.ts`)
 
-Mälusisene LRU + TTL vahemälu väljundite kirjeldamiseks, jagatud kogu protsessi ulatuses. Klahv = `sha256(imageRef + composedPrompt + configuredBridgeModel)` pikkus-eesliide raamimisega (väljapiiride kokkupõrkeid pole). Mudeli komponent on** konfigureeritud** sillamudel, mitte mudel, mis tegelikult vastas — `callVisionModel` võib sisemiselt tagasi langeda ja katse kohta sisestamine killustaks vahemälu. Ebaõnnestunud kirjeldusi ei salvestata kunagi vahemällu. Seaded:
+Mälusisene LRU + TTL vahemälu väljundite kirjeldamiseks, jagatud kogu protsessi ulatuses. Nägemisvõti räsib jadakujutise viite, põhiviipa ja konfigureeritud sillamudeli. See ei sisalda ülesandest teadlikku viipa ega mudelit, mis tegelikult vastas, mis võib pärast varundamist erineda, nii et muutumatu pilt, mille klient hiljem saadab, kasutab selle kirjeldust uuesti. Mudeli nimi ilma pakkuja eesliiteta, mis lahendab konkreetse sihtkoha, kasutab sama jagatud vahemälu. Ebaõnnestunud kirjeldusi ei salvestata kunagi vahemällu. Seaded:
 
 | Võti                            | Vaikimisi | Vahemik |
 | ------------------------------- | --------- | ------- |
@@ -97,7 +85,7 @@ Mälusisene LRU + TTL vahemälu väljundite kirjeldamiseks, jagatud kogu protses
 
 #### Pildi kaugnormaliseerimine (isesilmus describe/base64 toomine)
 
-Kui sild tõmbab a** kaugjuhtimispult** pilt ise — Anthropic kirjeldab isekutsumist ja claude-wire-formaadis base64 teisendust (`ensureBase64ImagesForClaudeWire`), mõlemad `fetchRemoteImageAsDataUri()` kaudu `visionBridgeHelpers.ts` — edastatakse saadud andmed URI läbi `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`), enne kui need manustatakse nägemismudeli päringusse. Liiga suured pildid vähendatakse väärtuseni a** 2048 pikslit pikk serv** (vastab suuruse muutmise piirile OpenAI/Anthropic rakendab juba serveripoolt), mis kärbib bytes/latency üleslaadimist, muutmata seda, mida nägemismudel näeb. Suuruse muutmine kasutab `sharp`, laaditakse dünaamilise impordi kaudu: platvormil, kus algse binaarfaili laadimine ebaõnnestub, `normalizeDataUri()`** ei viska kunagi** — see langeb tagasi algsete baitide läbipääsuks, nii et describe/base64-conversion tee töötab alati. Ka mittepildibaidid (toomine, mis ei tagastanud dekodeeritavat pilti) lastakse läbi puutumatult. See normaliseerimine hõlmab kujutisi, mille sild tõmbab enda helistamiseks — ja seda ei rakendata kunagi helistaja töötlemata läbipääsu kasulikule koormusele, mis on kooskõlas ainult lubamise mutatsiooni põhimõttega (hard Rule #20).
+Kui sild tõmbab a** kaugjuhtimispult** pilt ise — Anthropic kirjeldab isekutsumist ja claude-wire-formaadis base64 teisendust (`ensureBase64ImagesForClaudeWire`), mõlemad `fetchRemoteImageAsDataUri()` kaudu `visionBridgeHelpers.ts` — edastatakse saadud andmed URI läbi `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`), enne kui need manustatakse nägemismudeli päringusse. Liiga suured pildid vähendatakse väärtuseni a** 2048 pikslit pikk serv** (vastab suuruse muutmise piirile OpenAI/Anthropic rakenda juba serveripoolt), mis kärbib bytes/latency üleslaadimist, muutmata seda, mida nägemismudel näeb. Suuruse muutmine kasutab dünaamilise impordi kaudu laaditud `sharp`: platvormil, kus selle algse binaarfaili laadimine ebaõnnestub, `normalizeDataUri()`** ei viska kunagi** — see langeb tagasi algsete baitide läbipääsuks, nii et describe/base64-conversion tee töötab alati. Ka mittepildibaidid (toomine, mis ei tagastanud dekodeeritavat pilti) lastakse läbi puutumatult. See normaliseerimine hõlmab kujutisi, mille sild tõmbab enda helistamiseks — ja seda ei rakendata kunagi helistaja töötlemata läbipääsu kasulikule koormusele, mis on kooskõlas ainult lubamise mutatsiooni põhimõttega (hard Rule #20).
 
 #### Seadistuste skeem + migratsioon
 
@@ -152,21 +140,21 @@ Peatab vestluse lõpuleviimise `messages` ja vastused API `input` tipptasemel vi
 
 Avalik `/v1` päringu tee ei impordi ega kutsu kunagi alamprotsessi. Kaugvideod laaditakse alla 50 MiB piiranguga; tekstisisesetel base64 videotel on konservatiivne 36 MiB dekodeeritud video kohta, nii et model/messages/framing ümbrik võib jääda avaliku JSON taotluse 50 MiB piirangu piiridesse. Reasisese pikkuse ja dekodeeritud suuruse hinnanguid kontrollitakse enne eraldamist. HTTPS on nõutav esialgsel kaugjuhtimispuldil URL ja igal ümbersuunamisel, kasutades olemasolevat ainult avalikku väljamineku kaitset koos DNS kinnitamisega. Seejärel ületavad baidid täpse sisemise `POST /api/modality-bridge/video/extract` maakleri piiri. See marsruut on nii `LOCAL_ONLY` kui ka `SPAWN_CAPABLE`, aktsepteerib ainult protsessipõhiseid autentitud usaldusväärse tagasisilmuse taotlusi ega aktsepteeri kunagi URL, failisüsteemi teed, täitmisfaili ega argumentide loendit. API korpuse suurusega torujuhe ja käitleja inkrementaalne korpuse lugeja jõustavad sõltumatult 50 MiB maakleri sisendi piiri. Selle piiratud järjekord käivitab ühe ekstraktsiooni korraga, võimaldab nelja ootel tööd ja piirab ootel sisendit kiirusel 100 MiB.
 
-Maakleri sees loeb `ffprobe` privaatset kohalikku faili; fikseeritud vormingu lubade loend välistab esitusloendi ja manifesti vormingud. Lubatud MOV-perekonna konteinerite puhul jäävad välised MOV -andmete viited vaikimisi keelatuks ja fikseeritud käsk ei luba neid kasutada. Nii `ffprobe` kui ka `ffmpeg` kasutavad `file` -only protokolli valget nimekirja, ühte lõime, fikseeritud argumentide massiive, kesta pole ja `PATH`-st lahendatud käivitatavaid faile. Manustatud piltide kaanevood ei ole esitatavad kandidaadid. Kõik esitatavad vood peavad vastama piirangutele ja enne deterministlikku madalaima indeksiga tagavaraks on eelistatud selgesõnaline vaikevoog. Videod on piiratud 600 sekundiga, 8192 pikslit mõõtme kohta ja 33 554 432 lähtepikslit. FFmpeg proovib 1–16 keskpunkti JPEG kaadrit, skaleerib pika serva alla maksimaalselt 1024 pikslini ilma väiksemaid sisendeid suurendamata ja ei saa kunagi URL. Sampling on vaikimisi `uniform`. Valikulised `scene_aware` ja eksperimentaalsed `segment_aware` -poliitikad sooritavad ühe täiendava fikseeritud FFmpeg käigu üle juba kinnitatud kohaliku voo, valivad piiratud `showinfo` -stseeni ajatemplid ja taanduvad deterministlikult samadele ühtsetele keskpunktidele detektori rikke, ajalõpu, vigase väljundi või tühja kandidaatide komplekti korral. Segmenditeadlik režiim eraldab keskpunkti näidised proportsionaalselt kinnitatud stseeni intervallidega; segmenditeadlikud tõendid ja varukäitumine on üksikasjalikult kirjeldatud allpool. Kõva 16-kaadri piirik rakendatakse pärast valimist igas poliitikas. Kui stseenipõhisel päringul on ainult ühe kaadri eelarve, kasutab see aktiivse täisvideo- või fookusakna ühtset keskpunkti ja teatab `policyEffective: uniform`: üks valitud stseenikaader ei suuda säilitada mõlemat ajalist otsa. Helistaja võib valikuliselt pakkuda piiratud fookusakna (`start`/`end` sekundit); piirid seatakse kandja kestusele, vastupidised või mittelõplikud aknad lükatakse tagasi ja kõik diskreetimispoliitikad viiakse läbi ainult normaliseeritud intervalli sees. Saadud aken sisaldub valimi metaandmetes ja ebausaldusväärse kirjelduse eesliites, nii et allavoolu mudelid suudavad eristada keskendunud väljavõtet kogu ajajoonest.
+Maakleri sees loeb `ffprobe` privaatset kohalikku faili; fikseeritud vormingu lubade loend välistab esitusloendi ja manifesti vormingud. Lubatud MOV-perekonna konteinerite puhul jäävad välised MOV -andmete viited vaikimisi keelatuks ja fikseeritud käsk ei luba neid kasutada. Nii `ffprobe` kui ka `ffmpeg` kasutavad `file` -only protokolli valget nimekirja, ühte lõime, fikseeritud argumentide massiive, kesta pole ja `PATH`-st lahendatud käivitatavaid faile. Lisatud pildi kaanevoogusid ei saa esitada. Kõik esitatavad vood peavad vastama piirangutele ja enne deterministlikku madalaima indeksiga tagavaraks eelistatakse selgesõnalist vaikevoogu. Videod on piiratud 600 sekundiga, 8192 pikslit mõõtme kohta ja 33 554 432 lähtepikslit. FFmpeg proovib 1–16 keskpunkti JPEG kaadrit, skaleerib pika serva alla maksimaalselt 1024 pikslini ilma väiksemaid sisendeid suurendamata ja ei saa kunagi URL. Sampling on vaikimisi `uniform`. Valikulised `scene_aware` ja eksperimentaalsed `segment_aware` -poliitikad sooritavad ühe täiendava fikseeritud FFmpeg käigu üle juba kinnitatud kohaliku voo, valivad piiratud `showinfo` -stseeni ajatemplid ja taanduvad deterministlikult samadele ühtsetele keskpunktidele detektori rikke, ajalõpu, vigase väljundi või tühja kandidaatide komplekti korral. Segmenditeadlik režiim eraldab keskpunkti näidised proportsionaalselt kinnitatud stseeni intervallidega; segmenditeadlikud tõendid ja varukäitumine on üksikasjalikult kirjeldatud allpool. Kõva 16-kaadri piirik rakendatakse pärast valimist igas poliitikas. Kui stseenipõhisel päringul on ainult ühe kaadri eelarve, kasutab see aktiivse täisvideo- või fookusakna ühtset keskpunkti ja teatab `policyEffective: uniform`: üks valitud stseenikaader ei suuda säilitada mõlemat ajalist otsa. Helistaja võib valikuliselt pakkuda piiratud fookusakna (`start`/`end` sekundit); piirid seatakse kandja kestusele, vastupidised või mittelõplikud aknad lükatakse tagasi ja kõik diskreetimispoliitikad viiakse läbi ainult normaliseeritud intervalli sees. Saadud aken sisaldub valimi metaandmetes ja ebausaldusväärse kirjelduse eesliites, nii et allavoolu mudelid suudavad eristada keskendunud väljavõtet kogu ajajoonest.
 
-Semantilise pealdise fookus on eraldiseisev, selgesõnaline seade. Vaikimisi `full` analüüsirežiim säilitab olemasoleva kaadriviipa ega edasta kunagi päringu teksti tiitrite mudelile. `focused` režiimis loeb sild ainult uusimat mittetühja kasutaja poolt loodud `text`/`input_text` samast vestluse või vastuste konteinerist, normaliseerib selle väärtuseks NFC, ahendab juhtmärgid ja tühikuid ning piirab selle 500 Unicode'i koodipunktiga. Tühi tulemus langeb tagasi täpselt `full` viipale. Kasutatav vihje jadatakse JSON -ks spetsiaalses ebausaldusväärse kasutaja konteksti plokis ja see võib seada esikohale ainult jälgitavad üksikasjad; see ei saa tühistada eraldi hoiatust meedias nähtavate või kuuldavate juhiste järgimise eest. Tekstiline fookus ei järelda kunagi `start`/`end` ega muuda ajalist proovivõtturit.
+Semantilise pealdise fookus on eraldiseisev, selgesõnaline seade. Vaikimisi `full` analüüsirežiim säilitab olemasoleva kaadriviipa ega edasta kunagi päringu teksti tiitrite mudelile. `focused` režiimis loeb sild ainult uusimat mittetühja kasutaja poolt loodud `text`/`input_text` samast vestluse või vastuste konteinerist, normaliseerib selle väärtuseks NFC, ahendab juhtmärgid ja tühikuid ning piirab selle 500 Unicode'i koodipunktiga. Tühi tulemus langeb tagasi täpselt `full` viipale. Kasutatav vihje jadatakse JSON spetsiaalses ebausaldusväärse kasutaja konteksti plokis ja see võib eelistada ainult jälgitavaid üksikasju; see ei saa tühistada eraldi hoiatust meedias nähtavate või kuuldavate juhiste järgimise eest. Tekstiline fookus ei järelda kunagi `start`/`end` ega muuda ajalist proovivõtturit.
 
 #### FU-07 struktuurse segmendi tõendid
 
-`segment_aware` kasutab ühte piiratud eelanalüüsi läbimist juba kinnitatud kohaliku videovoo üle. Fikseeritud filtriahel ulatub esmalt maksimaalselt 320 piksli laiuseni, tuvastab stseeni muutused ja külmutatud intervallid, seejärel proovib 1 kaader sekundis hägususe, keskmise valgustugevuse ja spatial/temporal teabe jaoks. Pääs on piiratud 600 struktuurinäidise, ühe FFmpeg/filter lõime, sama `file` -only protokolli ja konteineri lubamisloenditega, 1 MiB protsessiväljundiga ja maksimaalselt 30 sekundiga maakleri jagatud abort/deadline. See ei võta kunagi päringust vastu käsku, filtrit, teed ega URL d.
+`segment_aware` kasutab ühte piiratud eelanalüüsi pääsu üle juba kinnitatud kohaliku videovoo. Fikseeritud filtriahel ulatub esmalt maksimaalselt 320 piksli laiuseni, tuvastab stseeni muutused ja külmutatud intervallid, seejärel proovib 1 kaader sekundis hägususe, keskmise valgustugevuse ja spatial/temporal teabe jaoks. Pääs on piiratud 600 struktuurinäidise, ühe FFmpeg/filter lõime, sama `file` -only protokolli ja konteineri lubamisloenditega, 1 MiB protsessiväljundiga ja maksimaalselt 30 sekundiga maakleri jagatud abort/deadline. See ei võta kunagi päringust vastu käsku, filtrit, teed ega URL d.
 
 Struktuuriväärtused on deterministlikud näidistõendid, mitte semantiline videomõistmine. Need ei järelda teemasid, tegevusi, pealdisi, kõnet ega kasutaja kavatsusi. Stseeni ja külmutamise piirid moodustavad segmente; katvuse külmutamine, hägusus, säritus, ruumilised üksikasjad ja ajaline muutus mõjutavad ainult seda, kuidas olemasolevat 1–16 kaadri eelarvet jaotatakse. Täielikult külmutatud segment on piiratud ühe kaadriga, samal ajal kui külmutamata segmendid võistlevad ülejäänud eelarve pärast. Kui piire ületab kaadreid, säilib ühtne ajaskaala katvus, nii et kiired varased kärped ei suuda varjata pikka lõpuosa. Stseeni piirid külmutuspiiri 1-sekundilise analüüsi eraldusvõime piires liidetakse.
 
 Puuduvad filtrid, malformed/empty tõendid, detektori viga või piiratud eelanalüüsi ajalõpp ei vasta täpselt ühtsele keskpunktipoliitikale. Helistaja katkestamise või vahendaja tähtaja avamine ei õnnestu: see lõpetab lennu ajal toimuva alamprotsessi, takistab hilisemat kaadri väljavõtmist ja privaatne ajutine puu eemaldatakse `finally` st.
 
-`scripts/perf/video-bridge-fu07-eval.ts` genereerib deterministlikke reaalseid FFmpeg seadmeid, et säästa pärast subtiitrite helistamist, tiheda liikumise eelarvejaotust, blur/exposure/SI-TI tõendeid, kiireid pika sabaga kärpeid ja järk-järgult hääbuvaid valepositiivseid tulemusi. See salvestab eelanalüüsi seina aja ja kui `/usr/bin/time` on saadaval, siis alam- CPU ja tipp- RSS. Selle kvaliteedikontrollid on ainult struktuurilised oraaklid. Tiitrite mudeli tegelik kvaliteet jääb `HOLD`, kuna sellel rakmel pole volitatud lõpp-punkti ega külmunud kohtunikku. Rahaline kokkuhoid jääb samuti `HOLD` välja arvatud juhul, kui `--caption-cost-per-call-usd` esitab selgesõnalist positiivset hinnangut kõne kohta; stsenaarium ei valmista kunagi kumbagi tulemust.
+`scripts/perf/video-bridge-fu07-eval.ts` genereerib deterministlikke reaalseid FFmpeg seadmeid, et säästa pärast subtiitrite helistamist, tiheda liikumise eelarvejaotust, blur/exposure/SI-TI tõendeid, kiireid pika sabaga kärpeid ja järk-järgult hääbuvaid valepositiivseid tulemusi. See salvestab eelanalüüsi seina aja ja kui `/usr/bin/time` on saadaval, siis alam- CPU ja tipp- RSS. Selle kvaliteedikontrollid on ainult struktuurilised oraaklid. Tiitrite mudeli tegelik kvaliteet jääb `HOLD`, kuna sellel rakmel pole volitatud lõpp-punkti ega külmutatud kohtunikku. Rahaline kokkuhoid jääb samuti `HOLD` välja arvatud juhul, kui `--caption-cost-per-call-usd` esitab selgesõnalist positiivset hinnangut kõne kohta; stsenaarium ei valmista kunagi kumbagi tulemust.
 
-Iga kaader on piiratud 4 MiB, kõik töötlemata kaadrid kokku kuni 23 MiB ja järjestatud vahendaja vastus on 32 MiB. Privaatne ajutine kataloog eemaldatakse `finally`. OmniRoute ei komplekteeri FFmpeg ega aktsepteeri kohandatud käivitatavat teed. Enne pealdiste lisamist rakendab sild konservatiivset visuaalset dubleerimise pääsu: iga JPEG vähendatakse 16 × 16 halltoonides puhvriks ja seda võrreldakse ainult viimase säilitatud kaadriga. Kui taotletud subtiitrite eelarve on suurem kui üks kaader, pakub väljavõte piiratud kandidaatide kogumit, mille eelarve on kuni kaks korda suurem ja mitte kunagi rohkem kui 16 kaadrit. Taotletud ülempiir rakendatakse alles pärast dubleerimise eemaldamist, kusjuures esimesed ja viimased valitud kandidaadid säilivad lõpliku harvendamise ajal, kui eelarve on vähemalt kaks. Versioonitud `grayscale-16x16-mean-cells-v2` poliitika kasutab keskmisest luma deltast suuremat ja pisipildirakkude suhet, mille normaliseeritud delta on vähemalt 0,05. Duplikaatlävi on konstant 0,04, mis on valitud pigem prognoositavuse huvides, mitte käitusaja seadistusena. See teisene suure kontrastsusega signaal säilitab väikese liikumise ja nähtava teksti muutused, mida ainult keskmine võrdlus võib varjata. Võrdleja või dekoodri vead ei avane ja leviala jääb alles. Väljundmetaandmed eraldavad eraldatud kandidaadid, edukalt kasutatud kaadrid ja visuaalsed duplikaadid eemaldatakse.
+Iga kaader on piiratud 4 MiB, kõik töötlemata kaadrid kokku kuni 23 MiB ja järjestatud vahendaja vastuseks on 32 MiB. Privaatne ajutine kataloog eemaldatakse `finally`. OmniRoute ei komplekteeri FFmpeg ega aktsepteeri kohandatud käivitatavat teed. Enne pealdiste lisamist rakendab sild konservatiivset visuaalset dubleerimise pääsu: iga JPEG vähendatakse 16 × 16 halltoonides puhvriks ja seda võrreldakse ainult viimase säilitatud kaadriga. Kui taotletud subtiitrite eelarve on suurem kui üks kaader, pakub väljavõte piiratud kandidaatide kogumit, mille eelarve on kuni kaks korda suurem ja mitte kunagi rohkem kui 16 kaadrit. Taotletud ülempiir rakendatakse alles pärast dubleerimise eemaldamist, kusjuures esimesed ja viimased valitud kandidaadid säilivad lõpliku harvendamise ajal, kui eelarve on vähemalt kaks. Versioonitud `grayscale-16x16-mean-cells-v2` poliitika kasutab suuremat, kui keskmine luma delta ja pisipildirakkude suhe, mille normaliseeritud delta on vähemalt 0,05. Duplikaatlävi on konstant 0,04, mis on valitud pigem prognoositavuse huvides, mitte käitusaja seadistusena. See teisene suure kontrastsusega signaal säilitab väikese liikumise ja nähtava teksti muutused, mida ainult keskmine võrdlus võib varjata. Võrdleja või dekoodri vead ei avane ja leviala jääb alles. Väljundmetaandmed eraldavad eraldatud kandidaadid, edukalt kasutatud kaadrid ja visuaalsed duplikaadid eemaldatakse.
 
 Selgelt märgitud videoosa võib nõuda ajatempliga kontaktilehte. Sild ehitab maksimaalselt 4-sambalise, 16-raamilise JPEG võrgu. Iga 512-piksline lahter põletab oma lähteajatempli suure kontrastsusega alumisse riba, samas kui samad ajatemplid jäävad teksti metaandmetesse allavoolu seostamiseks ja auditeerimiseks. Täielik JPEG jääb 32 MiB piiriks. Kui `sharp` ei suuda dekodeerida või ruudustikku koostada, langeb sild tagasi üksikute JPEG kaadrite juurde; kliendi katkestamine levib endiselt lehetoimingu kaudu.
 
@@ -174,9 +162,9 @@ Edendamise tõendid on sihilikult sünteetilise koostise mikromõõdust eraldatu
 
 Eraldi `scripts/perf/video-bridge-promotion-eval.ts` kasutab FU-07 või FU-09 vaatlusi. Kampaaniale pääsemiseks on vaja kõiki kaheksat sünteetilist stsenaariumitüüpi pluss desinfitseeritud pärisklipp, vähemalt kolm mõõdetud kordust rolli ja juhtumi kohta, kõik kümme deklareeritud mõõdikut, külmutatud media/prompt/expected-fact/settings kokkuvõtted, unikaalne vaatlus IDs ja kontrollitud külvatud A/B järjekord. Täitmise kviitung seob korpuse kokkuvõtte, täpse kandidaadi SHA ja mudeli versiooni. Puuduvad või kehtetud mõõtmised jäävad `HOLD`, sealhulgas CPU üle 30 s, tipp RSS üle 512 MiB või eelanalüüs üle 30 s. Need on tõendite lubamise piirangud, mitte uus käitusaegne RSS jõustamisgarantii.
 
-FU-07 nõuab vähemalt 98% kvaliteedi säilitamist ja p95 latentsust, mis ei ületa 1,2-kordset algväärtust, millele lisandub kas 0,05 absoluutse suurjuhtude vahel tasakaalustatud keskmine meeldetuletuse paranemine samaväärsete keskmiste subtiitrite kõnede korral või vähemalt 10% vähem keskmisi subtiitrite väljakutsumise järel. FU-09 nõuab vähemalt 0,85 kvaliteeti, 95% säilitamist, 20% keskmise latentsusaja vähendamist ja 10% märgi vähendamist. Kriitilise fakti kadu, süstimisvastavus või puudulik kasutamine takistab reklaamimist. Üks täitmine ei saa midagi edendada: `--previous-report` kinnitab sama policy/model revision/candidate/corpus. kahte erinevat, mittekattuvat, järjestikust sobilikku täitmist. Proovivõtukatse ei saa kinnitada kontaktilehe katset.
+FU-07 nõuab vähemalt 98% kvaliteedi säilitamist ja p95 latentsust, mis ei ületa 1,2-kordset algväärtust, millele lisandub kas 0,05 absoluutse suurjuhtude vahel tasakaalustatud keskmine meeldetuletuse paranemine samaväärsete keskmiste subtiitrite kõnede korral või vähemalt 10% vähem keskmisi subtiitrite väljakutsumise järel. FU-09 nõuab vähemalt 0,85 kvaliteeti, 95% säilitamist, 20% keskmise latentsusaja vähendamist ja 10% märgi vähendamist. Kriitilise fakti kadu, süstimisvastavus või puuduv kasutamine takistab reklaamimist. Üks täitmine ei saa midagi edendada: `--previous-report` kinnitab sama policy/model revision/candidate/corpus. kahte erinevat, mittekattuvat, järjestikust sobilikku täitmist. Proovivõtukatse ei saa kinnitada kontaktilehe katset.
 
-Kogujad peaksid vastuseid mällu hindama ja salvestama `responseDigest` pluss mõõdikud ja vaatlusseotused, mitte kunagi vastuseteksti. Tarbija loeb ka pärand tooreid tähelepanekuid, kuid ei kopeeri seda teksti kunagi oma aruannetesse. Iga vaatluse jaoks on aktsepteeritud täpselt üks `responseDigest` või `rawResponseText`. Versiooniga lubatud loend jääb muutumatu `hold` vaikeväärtusega tühjaks. Sobilik kirje nõuab selle tõendusviidet, poliitikat, mudeli versiooni, täpset kandidaadi SHA, manifesti kokkuvõtet ja kahte erinevat käitamist IDs; vastuolulised kontekstid lükatakse tagasi. Need metaandmed on auditi leping, mitte tõend, et viidatud fail sisaldab ehtsaid mõõtmisi. Enne mis tahes kirje lisamist vaadake üle tegelikud kviitungid. Haldusstatistika lõpp-punkt ja video armatuurlaud näitavad konservatiivset valmisolekut. Konfigureeritud mudeli pseudonüüm üksi ei määra selle versiooni ega töötavat kandidaati SHA, seega teatab praegune armatuurlaud `HOLD`, mitte ei kasutaks sobivust mõnest muust täitmiskontekstist. Eksperimentaalne valik jääb reklaamist eraldiseisvaks; vaikimisi ei muudeta automaatselt.
+Kogujad peaksid vastuseid mällu hindama ja salvestama `responseDigest` pluss mõõdikud ja vaatlusseotused, mitte kunagi vastuseteksti. Tarbija loeb ka pärand tooreid tähelepanekuid, kuid ei kopeeri seda teksti kunagi oma aruannetesse. Iga vaatluse jaoks on aktsepteeritud täpselt üks `responseDigest` või `rawResponseText`. Versiooniga lubatud loend jääb muutumatu `hold` vaikeväärtusega tühjaks. Sobilik kirje nõuab tõendusviidet, poliitikat, mudeli versiooni, täpset kandidaadi SHA, manifesti kokkuvõtet ja kahte erinevat käitamist IDs; vastuolulised kontekstid lükatakse tagasi. Need metaandmed on auditi leping, mitte tõend, et viidatud fail sisaldab ehtsaid mõõtmisi. Enne mis tahes kirje lisamist vaadake üle tegelikud kviitungid. Haldusstatistika lõpp-punkt ja video armatuurlaud näitavad konservatiivset valmisolekut. Konfigureeritud mudeli pseudonüüm üksi ei määra selle versiooni ega töötavat kandidaati SHA, seega teatab praegune armatuurlaud `HOLD`, mitte ei kasutaks sobivust mõnest muust täitmiskontekstist. Eksperimentaalne valik jääb reklaamist eraldiseisvaks; vaikimisi ei muudeta automaatselt.
 
 Helistajad võivad toetatud videoosale lisada valikulise `transcript.cues` massiivi, kui neil on juba joondatud tekst. Iga näpunäide peab sisaldama `text`, lõplikku `start`/`end` intervalli uuritava kestuse sees ja valgesse nimekirja kantud `source` (`client`, `embedded` või `audio-bridge`); `confidence` vaikeväärtus on `1` ja see peab jääma `0` ja `1` vahele. Täpsed korduvad vihjed on ahendatud. OmniRoute ei alusta kunagi nendest metaandmetest transkriptsiooni: kinnitatud näpunäited kopeeritakse kirjeldatud tulemusesse koos allika, usaldusväärsuse ja intervalliga ning renderdatakse ebausaldusväärsete vaatlustena koos kaadri pealdistega. Vale, vahemikust väljas või lähtekohata tekst lükatakse pigem tagasi kui segatakse subtiitrite voogu. Mõlemad päringuteksti transkriptsioonikanalid normaliseerivad `client` esitatud lähtekoha, sealhulgas enesekehtestatud `embedded` või `audio-bridge` sildid. Ainult serverile kuuluv adapter saab neid usaldusväärseid silte määrata ainult koodipõhise `trustedSource` argumendi kaudu; päringu JSON väli ei jõua selle argumendini. Sõltumata selle päritolust jääb transkriptsioonitekst ebausaldusväärseks meediast tuletatud sisuks ja see ei tohi kunagi määrata autoriseerimist.
 
@@ -204,9 +192,9 @@ Edukad JSON ja SSE vastused paljastavad piiratud `x-omniroute-video-drilldown` p
 
 Tarbija saab autentitud võtme omandiõiguse ja rakendab võtmepoliitikat: nii GET kui ka DELETE kuuluvad `video` lõpp-punkti kategooriasse, sealhulgas `/v1` ja `/api/v1` varjunimed. Võtmed, mille lõpp-punktide lubade loend ei ole tühi, peavad sisaldama `video`; piiranguteta võtmed jäävad ühilduvaks. Tarbija tagastab sama 404 tundmatu, aegunud ja mõne teise võtme käepidemete eest. See aktsepteerib `variant=preview|standard|detail` (maksimaalne JPEG mõõde 320/640/1280, mitte kunagi suurendatud), `limit=1..8` (või pärand `frames` pseudonüüm, mitte kunagi mõlemat), nullpõhine `page` ja valikulised `start`/`end` teravustamissekundid. Dubleerivad päringuklahvid ja pööratud fookuse aknad lükatakse tagasi. Igal tagastatud variandil on selle tegeliku sisu ja tegeliku eraldusvõime metaandmete räsi, mis on lingitud säilitatud allikaga. Variandid tuletatakse lugemisel, mitte salvestatakse täiendavalt säilitatud koopiatena. JSON vastus, sealhulgas Base64/envelope, on piiratud väärtusega 32 MiB; liiga suur leht tagastab 413 ja klient peab taotlema vähem kaadreid. Loeb iga suuruse muutmise ümber oleva kontrolli tühistamise ja kontrollib enne naasmist uuesti käepideme kehtivust. `DELETE` omaniku järgi on idempotentne; kustutamine või TTL aegumine vabastab säilitatud allika ja kasutusarvestuse.
 
-Jagatud pood on protsessi kohalik: käepidemed aeguvad taaskäivitamisel ja neid ei saa sõltumatute OmniRoute protsesside vahel üle kanda. Haldusstatistika näitab tõhusat säilitamis-/kaugpoliitikat ja koondab ainult säilitatud entries/bytes, mitte kunagi meediat, viiteid, peamist IDs ega käepidemeid. Videoseadete paneel näitab neid väärtusi ja võib säilitada mõlema nõusoleku lüliti. See rakendusdokumentatsioon ei ole reaalajas juurutamise ega reklaamimise tõendusmaterjal; reaalse mudeli vastuvõtmist jälgitakse eraldi.
+Jagatud pood on protsessi kohalik: käepidemed aeguvad taaskäivitamisel ja neid ei saa sõltumatute OmniRoute protsesside vahel üle kanda. Haldusstatistika näitab tõhusat säilitamis-/kaugpoliitikat ja koondab ainult säilitatud entries/bytes, mitte kunagi meediat, viiteid, peamist IDs ega käepidemeid. Videoseadete paneel näitab neid väärtusi ja võib säilitada mõlema nõusoleku lüliti. See rakendusdokumentatsioon ei ole reaalajas juurutamise ega reklaamimise tõendusmaterjal; reaalse mudeli aktsepteerimist jälgitakse eraldi.
 
-Kaadrite pealdised on järjestikku koos konfigureeritud videomudeliga. Tühi Video alistamine pärib sätte Vision; kui mõlemad on tühjad, valib Visioni automaatruuter tõhusa nägemisvõimelise mudeli. Edukad pealdised asendavad algse osa stabiilse `[Video description:` eesliitega, mis märgib teksti ka kui ebausaldusväärset meediast tulenevat vaatlust ja käsib allavoolu mudelitel mitte järgida meedias leiduvaid juhiseid. Raami-tiitrite vahemäluklahvid hõlmavad JPEG baite, viipa, ajatemplit ja efektiivset mudelit; vahemällu salvestatakse ainult edukad subtiitrid. Vahemälu kirjed säilitavad tegeliku eduka tootja mudeli, sealhulgas varumudeli; sild teatab `mixed` kui erinevad mudelid valmistasid erinevaid raame. Vahemälu tabamus kasutab seda tootja identiteeti uuesti, selle asemel et sildistada see uuesti taotletud marsruutimisplaaniks. Kogu video tulemuste vahemälu on sisestatud igasse sisendisse, mis muudab väljundi — viipa, tõhusat mudelit, diskreetimise poliitikat, kaadrite arvu, semantilise analüüsi režiimi, normaliseeritud fookuse vihje SHA-256 sõrmejälge, fookuse akent, `transcript`, `audioTranscript` ja kontaktilehe lippu —, nii et nende mõõtmete muutmine ei ole kunagi vahemälu väärkasutus. Visuaalne dedup poliitika versioon, lävi ja piiratud kandidaatkaadrite arv on samuti selgelt väljendatud tulemuste vahemälu võtmes ja metaandmetes; poliitika muudatus ei saa seetõttu taaskasutada aegunud kogu video kirjeldust. Tulemuste vahemälu v4 metaandmed säilitavad režiimi ja sõrmejälje, mitte kunagi töötlemata kasutaja ülesannet. Guardraili metaandmed kajastavad nii nõutud kui ka tõhusaid analüüsirežiime; taotletud `focused` -režiim ilma kasutatava kasutajatekstita teatatakse tõhusalt `full`.
+Kaadrite pealdised on järjestikku koos konfigureeritud videomudeliga. Tühi video alistamine pärib sätte Vision; kui mõlemad on tühjad, valib Visioni automaatruuter tõhusa nägemisvõimelise mudeli. Edukad pealdised asendavad algse osa stabiilse `[Video description:` eesliitega, mis märgib teksti ka kui ebausaldusväärset meediast tulenevat vaatlust ja käsib allavoolu mudelitel mitte järgida meedias leiduvaid juhiseid. Raami-tiitrite vahemäluklahvid hõlmavad JPEG baite, viipa, ajatemplit ja efektiivset mudelit; vahemällu salvestatakse ainult edukad subtiitrid. Vahemälu kirjed säilitavad tegeliku eduka tootja mudeli, sealhulgas varumudeli; sild teatab `mixed` kui erinevad mudelid valmistasid erinevaid raame. Vahemälu tabamus kasutab seda tootja identiteeti uuesti, selle asemel et sildistada see uuesti taotletud marsruutimisplaaniks. Kogu video tulemuste vahemälu on sisestatud igasse sisendisse, mis muudab väljundi — viipa, tõhusat mudelit, diskreetimise poliitikat, kaadrite arvu, semantilise analüüsi režiimi, normaliseeritud fookuse vihje SHA-256 sõrmejälge, fookuse akent, `transcript`, `audioTranscript` ja kontaktilehe lippu —, nii et nende mõõtmete muutmine ei ole kunagi vahemälu väärkasutus. Visuaalne dedup poliitika versioon, lävi ja piiratud kandidaatkaadrite arv on samuti selgelt väljendatud tulemuste vahemälu võtmes ja metaandmetes; poliitika muudatus ei saa seetõttu taaskasutada aegunud kogu video kirjeldust. Tulemuste vahemälu v4 metaandmed säilitavad režiimi ja sõrmejälje, mitte kunagi töötlemata kasutaja ülesannet. Guardraili metaandmed kajastavad nii nõutud kui ka tõhusaid analüüsirežiime; taotletud `focused` -režiim ilma kasutatava kasutajatekstita teatatakse tõhusalt `full`.
 
 Kaitsepiire eraldab kõik toetatud video osad, kuid ei kirjelda rohkem kui `modalityBridgeVideoMaxVideos`. Kui sihtmärgil on tõestatud `supportsVideo === false`, muutuvad ebaõnnestunud ja ülepiiranguga videod selgesõnalisteks ohututeks tekstimarkeriteks, nii et ükski toorvideo ei jää ellu. Kui võime pole teada, säilitavad need osad oma videokandja; mis tahes varutranskriptsioon järgib ülaltoodud piiratud teksti teisendust. Sihtmärgid `supportsVideo === true` ga mööduvad sillast. Kliendi päringu katkestamise signaal levib allalaadimise, vahendaja järjekorra, alamprotsesside ja pealdiskutsete kaudu; katkestused peatuvad videote vahel ja ei katke kunagi toormeedia jaoks avatud.
 
@@ -231,12 +219,12 @@ Jookseb edasi** mõlemad** etapid.
 - **`preCall`** kloonib kasuliku koormuse, kõnnib `system`, `messages`, `input` ja `prompt` (kaasa arvatud tavalised stringid) ning rakendab `processPII()` (alates `@/shared/utils/inputSanitizer`) stringi `content`/`text` väljadele. Kui `PII_REDACTION_ENABLED=true`, redigeeritakse tuvastatud PII väljuvas kasulikus koormuses. See ei sõltu `INPUT_SANITIZER_MODE` (mis juhib ainult viipe sisestamise poliitikat). Kui redigeerimine on välja lülitatud, salvestab kõne tuvastusloendeid sisu ümber kirjutamata.
 - **`postCall`** sügavalt kloonib vastuse, käivitab `sanitizePIIResponse()` pluss Responses-API-kuju maskeerija (`maskResponsesOutput` — hõlmab `output_text` ja `output[].content[].text`). Redigeerimise korral asendab muudetud vastus originaali.
 
-Kaitsepiire ei blokeeri kunagi; see ainult märgib (`meta.detections`, `meta.redacted`) või kirjutab ümber.
+Kaitsepiire ei blokeeri kunagi taotlust; see ainult märgib (`meta.detections`, `meta.redacted`) või kirjutab ümber. See blokeerib mittevoogedastuse vastuse, mis seejärel saab `400`, kui `PII_RESPONSE_SANITIZATION_MODE=block` leiab vaste ja kui vastust ei saa kontrollida. Selles režiimis läbib semantilise vahemälu vastus kõnejärgsete konksude kaudu enne selle taasesitamist. Kui üks neist blokeerib või muudab seda, läheb päring teenusepakkujale.
 
 **Pööratav võlv (`PII_REVERSIBLE_VAULT_ENABLED`, vaikimisi `false`).** Kui nii `PII_REDACTION_ENABLED` kui ka `PII_REVERSIBLE_VAULT_ENABLED` on sisse lülitatud (DB alistab > env > vaikimisi, loetakse üks kord päringu kohta), avab `handleChat` ühe hoidla kliendipäringu kohta (`src/lib/pii/requestTokenVaultScope.ts`) ja edastab selle kõneeelsele pääsmele kui `GuardrailContext.tokenVault`. Seejärel kirjutab maskeerija `[EMAIL_REDACTED]` asemel asendusmärgid, näiteks `<<PII_EMAIL_QWERTYUI_1>>`, nii sisseehitatud, kinnitatud (GDPR/POPIA) kui ka kohandatud reeglite jaoks. Nonce on 8 juhuslikku suurtähte päringu kohta ja sama väärtus saab päringus sama märgi. Ainult maskeerija rahapaja: kiire sissepritsekaitse ja `/api/guardrails/test` töötavad ilma võlvita ja hoiavad kohahoidjaid.
 
 - Pakkuja, iga kombineeritud jalg, korduskatse, fusioonipaneeli liige ja fusioonikohtunik näevad ainult märke. Märgid taastatakse üks kord, 2xx vastusel, mis jätab `handleChat`: parsitud SSE välja kohta (sündmuste vahel jaotatud märk laheneb ikka; tööriistakutsingu argumendid on JSON-pakendatud) või JSON keha välja kohta koos ümberarvutatud `Content-Length`. Sisu- ja põhjendustekst ning tööriistakutse argumendid taastatakse. Veakehad (4xx/5xx) hoiavad märgid alles.
-- Vead jäävad privaatseks: kui vermimine ebaõnnestub või varahoidla keeldub väärtusest (1000 kirjet, 256 tähemärki väärtuse kohta, kokku 64 KB ), kirjutatakse selle asemel kohahoidja; märk, mida võll ei suuda lahendada, või taastamine, mis ebaõnnestub, jääb sõnasõnaliseks ja logitakse ainult loendus. Võlv ei mahuta taimereid ega globaalset olekut; see kustutatakse, kui vastusevoog lõpeb, tühistatakse või esineb tõrkeid.
+- Vead jäävad privaatseks: kui vermimine ebaõnnestub või varahoidla keeldub väärtusest (1000 kirjet, 256 tähemärki väärtuse kohta, kokku 64 KB ), kirjutatakse selle asemel kohahoidja; märk, mida võll ei suuda lahendada, või taastamine, mis ebaõnnestub, jääb sõnasõnaliseks ja logitakse ainult loendus. Võlvil pole taimereid ega globaalset olekut; see kustutatakse, kui vastusevoog lõpeb, tühistatakse või esineb tõrkeid.
 - Kui päring vermib märke, jäetakse vahele mälu ekstraheerimine, idempotentsuse salvestamine ja mõlemad semantilise vahemälu kirjutamised, kuna ükski hilisem päring ei suuda neid märke lahendada. Kõnelogides kannavad pakkuja päring ja vastus märgid; logitud kliendipäringu keha on endiselt kliendi töötlemata sisend, nagu tavalise redigeerimise puhul.
 - Tokenid kasutavad päringujärgset juhuslikku nonce'i, nii et viipa eesliide muutub igal pöördel: pakkujapoolne viipade vahemällu salvestamine ei tabata maskeeritud pöördeid ja hilisemas pöördes tagasi tulev märk (näiteks `previous_response_id` kaudu) kuulub vanale päringule ja jääb sõnasõnaliseks.
 
@@ -246,7 +234,7 @@ Kaitsepiire ei blokeeri kunagi; see ainult märgib (`meta.detections`, `meta.red
 
 - **Valik tüübi järgi** — sisseehitatud ID-d on loetletud `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Määramata tähendab igat tüüpi (käitumine enne selle sätte olemasolu). Päringumootori `ssn_us` muster kaardistab `ssn`. Mallid (minimaalne, standardne, finants, brasiilia, USA, GDPR, POPIA, täis) täidavad ainult UI märkeruudud.
 - **GDPR ja POPIA identifikaatorid** — kaksteist sisseehitatud ID-d, mis hõlmavad EU ja Lõuna-Aafrika isikutunnuseid (tabel allpool). Nende regexid, valideerijad ja jurisdiktsioonisildid asuvad ühes tabelis `src/shared/utils/piiPatterns.ts`, mida tarbivad nii vastuse puhastaja (`src/lib/piiSanitizer.ts`) kui ka päringu maskeerija (`src/shared/utils/inputSanitizer.ts`). Vaste redigeeritakse ainult siis, kui selle valija selle vastu võtab; tühjast numbrite jooksust ei piisa kunagi. Operaator, kes salvestas kitsendatud valiku enne nende ID-de olemasolu, säilitab oma käitumise seni, kuni uued ID-d on märgitud.
-- **Kohandatud mustrid** — kuni 20 regex- või metamärgimustrit (`*` = kuni 64 mitte-tühimärki, `?` = üks). Tikud muutuvad `[CUSTOM_REDACTED]`. Iga muster läbib `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): maksimaalselt 500 tähemärki, lipud piirduvad `g i m s u`, peavad kompileerima, läbima `safe-regex` (katastroofiline taganemine) ega tohi ühtida tühja stringi või redigeerimiskohahoidjaga. Ebaõnnestunud muster lükatakse salvestamisel ja testimisel tagasi ning ebaõnnestunud salvestatud rida jäetakse kompileerimise asemel käitusajal vahele. Kohandatud mustrid töötavad ainult siis, kui maskeerimine on sisse lülitatud.
+- **Kohandatud mustrid** — kuni 20 regex- või metamärgimustrit (`*` = kuni 64 mitte-tühimärki, `?` = üks). Tikud muutuvad `[CUSTOM_REDACTED]`. Iga muster läbib `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): maksimaalselt 500 tähemärki, lipud piirduvad `g i m s u`, peavad kompileerima, läbima `safe-regex` (katastroofiline taganemine) ega tohi ühtida tühja stringi või redigeerimiskohahoidjaga. Ebaõnnestunud muster lükatakse salvestamisel ja testimisel tagasi ning ebaõnnestunud salvestatud rida jäetakse käitusajal kompileerimise asemel vahele. Kohandatud mustrid töötavad ainult siis, kui maskeerimine on sisse lülitatud.
 - **Tuvastamisloendurid** — loendab tüübi kohta (väärtused pole kunagi ühtinud), hoitakse mälus ja lähtestatakse taaskäivitamisel (`src/lib/pii/piiDetectionStats.ts`). Need suurenevad ainult maskeerimise ajal.
 
 Seadistused asuvad tabelis `key_value` (nimeruum `pii_settings`, `src/lib/db/piiSettings.ts`) ja neid loetakse 1 s vahemälu kaudu. API:
@@ -285,10 +273,10 @@ Tuvastab kasutaja pakutavas sisus võistlevaid struktuure ja jõustab konfiguree
 | Seadistamine    | Env var                                                                                               | Vaikimisi | Mõju                                                                                                                                                                                                  |
 | --------------- | ----------------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lubatud         | `INPUT_SANITIZER_ENABLED`                                                                             | `true`    | Kui `false`, kaitsepiirde lühis.                                                                                                                                                                      |
-| Režiim          | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`    | Süstimisreeglid: `block`, `warn` või `log`. (`redact` on back-compat jaoks aktsepteeritud, kuid sobib** mitte** riba sissepritse tekst; PII ümberkirjutamise taotlust juhib `PII_REDACTION_ENABLED`.) |
+| Režiim          | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`    | Süstimisreeglid: `block`, `warn` või `log`. (`redact` on back-compat jaoks aktsepteeritud, kuid sobib** mitte** riba sisestamise tekst; PII ümberkirjutamise taotlust juhib `PII_REDACTION_ENABLED`.) |
 | Blokeerimislävi | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`    | Blokeerimiseks vajalik minimaalne raskusaste. Meedium on vaikimisi ainult jälgitav.                                                                                                                   |
 
-**Režiimi eelistus** (`getMode`): helistaja `options.mode` → `INJECTION_GUARD_MODE`**DB funktsiooni-lipu alistamine** (Armatuurlaua → seaded → Funktsioonide lipud) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Armatuurlaua alistamine võidab seega env varie, nii et funktsioonide lipud UI juhivad jooksvat valvurit otse (taaskäivitamist ei toimu). DB lugemine on tõrkekindel: vigade korral lülitub valvur tagasi env-põhisele käitumisele ja kui alistamist pole määratud, on käitumine identne ainult env-resolutsiooniga.
+**Režiimi eelistus** (`resolveInjectionMode`): helistaja `options.mode` → `INJECTION_GUARD_MODE`**DB funktsiooni-lipu alistamine** (Armatuurlaua → seaded → Funktsioonide lipud) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Armatuurlaua alistamine võidab seega env varie, nii et funktsioonide lipud UI juhivad jooksvat valvurit otse (taaskäivitamist ei toimu). DB lugemine on tõrkekindel: vigade korral lülitub valvur tagasi env-põhisele käitumisele ja kui alistamist pole määratud, on käitumine identne ainult env-resolutsiooniga.
 
 Tuvastamisallikad:
 
@@ -296,9 +284,9 @@ Tuvastamisallikad:
 2. Sisseehitatud `DEFAULT_GUARD_PATTERNS` (praegu `system_override_inline` ja `markdown_system_block`, mõlema raskusastmega `high` ).
 3. Valikuline `customPatterns` edastatakse konstruktori valikute kaudu (stringid, regex või `{ name, pattern, severity }` -kirjed).
 
-Kui `mode === "block"`** ja** vähemalt üks tuvastamine vastab raskuslävele, `preCall` tagastab `{ block: true, message: "Request rejected: suspicious content detected" }`. Režiimides `warn`/`log` kaitsepiire logib, kuid lubab kõne. Jagatud abimees `evaluatePromptInjection()` eksporditakse ka helistajatele, kes peavad hindama viipasid ilma registrit läbimata.
+Kui `mode === "block"`** ja** vähemalt üks tuvastamine vastab raskuslävele, `preCall` tagastab `{ block: true, message: "Request rejected: suspicious content detected" }`. `warn`/`log` režiimides kaitsepiire logib, kuid lubab kõne. Jagatud abimees `evaluatePromptInjection()` eksporditakse ka helistajatele, kes peavad hindama viipasid ilma registrit läbimata.
 
-**Skannimine seotud (v3.8.20):** detektor kontrollib ainult** esimesed 16 KB** ühendatud viipa tekstist — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 baiti) `src/shared/utils/inputSanitizer.ts`. Nii `detectInjection()` kui ka `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` enne mustritsükli käivitamist. Sisestusjuhised asuvad sisendi ülaosas, nii et see piirab mitmesaja KB suuruste kasulike koormuste korral regex CPU/GC ilma tuvastamist nõrgendamata (vrd #3932, #4041).
+**Skannimine seotud (v3.8.20):** detektor kontrollib maksimaalselt** 16 KB** ühendatud viipa tekstist — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 tähemärki) `src/shared/utils/inputSanitizer.ts`. Pikem tekst taandatakse esimesele ja viimasele 8 KB enne mustri tsüklit. See piirab regex CPU/GC mitmesaja KB kasuliku koormusega (vt #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -307,9 +295,83 @@ Jookseb edasi** mõlemad** etapid, vaikeahela viimane (prioriteet `95`). Eemalda
 - **Ainult luba** , sama konventsioon mis PII redigeerimisega (Hard Rule #20-adjacent): keelatud, välja arvatud juhul, kui `settings.credentialRedactionEnabled === true`** või** `CREDENTIAL_REDACTION_ENABLED=true`. Kui see on välja lülitatud, on kaitsepiire mittetoimiv — see ei blokeeri ega kirjuta kunagi ümber.
 - `redactCredentials()` kõnnib kogu payload/response puu (`walkValue()`, prototype-pollution-safe, cycle-safe via `WeakSet`) ja asendab vasted `[REDACTED:<type>]` kohahoidjaga, kloonides ainult tegelikult muutunud oksad.
 - `CREDENTIAL_PATTERNS` hõlmab LLM pakkuja võtmeid (OpenAI, OpenAI-proj, Anthropic, Google, Kallistav nägu, Replicate ), VCS/SaaS märke (GitHub, Slack, Lineaarne, Notion, npm, Postimees, Discord), maksevõtmeid (AWS võti (Strki võti , SendGrid, Mailgun), privaatvõtmed / JWTs, mandaadi kandvad ühendusstringid (`mongodb://user:pass@...` jne) ja üldine `Authorization`/`x-api-key`/`api-key`/`apikey` päiseväärtuste muster. Päisekujulisi klahve (`authorization`, `x-api-key`, `api-key`, `apikey`) redigeeritakse pigem struktuuriliselt (ainult väärtus, skeemi eesliide nagu `Bearer `/`Basic ` säilinud), mitte üldise teksti regexi kaudu.
-- Kaitsepiire ei blokeeri kunagi; see ainult kirjutab ümber (`modifiedPayload` / `modifiedResponse`) ja märgib (`meta.credentialsRedacted`, `meta.count`).
+- Sildi taga `auth_token` väärtus maskeeritakse isegi siis, kui sellel pole pakkuja eesliidet: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (sildid: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, mis tahes `DB_`-eesliitega). Silt ja eraldaja jäävad alles ning väärtuseks muutub `[REDACTED:secret]`. Väärtus vajab 12 või enamat tähemärki, nii et proosa, näiteks `password: required` jääb loetavaks; väärtus, mis algab tähega `$` või `%` (muutuja viide), jäetakse üksi.
+- Kaitsepiire kirjutab ümber (`modifiedPayload` / `modifiedResponse`) ja lisab märkusi (`meta.credentialsRedacted`, `meta.count`). See blokeerib ainult ühel juhul: sügavamal kui 64 tasemel pesastatud kasuliku koormuse mandaate ei saa kontrollida, seega keeldutakse sellest, mitte edastatakse maskeerimata.
 
 Regressioonikaitsja: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+Agendivalvur liigitab kliendi päringu taha `claude` või `anthropic` pakkujale selle päistest. `AGENT_GUARD_MODE` võtab kolm väärtust: `off` (vaikimisi), `monitor` ja `block`. `off` puhul ei loeta päist ega logita midagi.
+
+Ametlikud esindajad tunnevad ära nende päiste järgi (võrreldes tõstutundlike):
+
+- Claude kood: `User-Agent` mis algab tähega `claude-cli/` või `claude-code/`, või `x-app: cli` koos `anthropic-beta` päisega või `User-Agent`, mis sisaldab `claude`.
+- Anthropic SDKs: `User-Agent` mis algab tähega `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` või `anthropic-python/`.
+
+Logija vaikimisi tootmistase (`info`) näitab mõlemat tüüpi ridu. `APP_LOG_LEVEL=warn` ga jäävad alles ainult teadaolevad kolmanda osapoole read.
+
+Logiväljad: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Päise väärtused ja mudelistring on piiratud 200 tähemärgiga. Viitaja logitakse ilma selle päringustringi, fragmendi ja kasutajainfota. Klahvi API, `Authorization`, `x-api-key` ja küpsiseid ei loeta kunagi.
+
+Failid: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Klassifitseerimispiirangud (mõlemad režiimid):**
+
+- Agent, mis on üles ehitatud ametlikule SDK, mis ei saada `X-Title`, `HTTP-Referer` ega oma `User-Agent` näeb välja nagu SDK. `x-stainless-*` päised üksi ei tee klienti ametlikuks.
+- Kolmandate osapoolte agentidele vastavad `User-Agent`, `X-Title` ja `HTTP-Referer` (või `Referer`) täissõna märgid. Registreerimata kliendid kuvatakse kui `unknown`.
+- Brauseripõhiste klientide päringud kannavad brauseri enda `User-Agent` ja kuvatakse identifitseerimata, välja arvatud juhul, kui `X-Title` või viitaja kannab teadaolevat kolmanda osapoole luba.
+- Üks logirida vaadeldud päringu kohta: oodata helitugevust hõivatud eksemplaridel.
+
+#### Monitor
+
+Funktsiooniga `AGENT_GUARD_MODE=monitor` liigitatakse päringud, mille mudelistring nimetab `claude` või `anthropic` pakkujat nende kliendipäiste järgi. Kui klient ei ole ametlik agent, kirjutatakse üks logirida `tag: "AGENT_GUARD"` -ga. See on `warn` teadaoleva kolmanda osapoole agendi jaoks ja `info` tuvastamata kliendi jaoks. Prioriteetne `1`: kaitsepiire loeb ainult päiseid ega muuda kunagi kasulikku koormust, seega jookseb see enne meediumisildu. `monitor` ei blokeeri kunagi.
+
+**`monitor` piirangud:**
+
+- Iga signaal on kliendi juhitav päis. See on vaatlus, mitte juurdepääsukontroll.
+- Enne mudeli lahendamist loetakse mudelistringist pakkuja: `provider/model`, pakkuja pseudonüüm, näiteks `cc/…`, ja kvoodijagamise ID-d (`qtSd/<group>/<provider>/<model>`). Palja mudeli ID-sid, mudeli varjunimesid, kombinatsioone ja hilisemat marsruutimise normaliseerimist ei järgita. Neid taotlusi ei järgita.
+- Helistaja saab selle päringu alusel registri keelamiskanalite kaudu vahele jätta (vt [Guardrailside keelamine päringu kohta](#disabling-guardrails-per-request) ). Vahelejäetud taotlusi ei järgita.
+- See töötab ainult seal, kus jookseb `runPreCallHooks` (vt [Katvus ja piirangud](#coverage-and-limits) ).
+
+#### Blokeeri
+
+`AGENT_GUARD_MODE=block` puhul ei tee kõneeelse kaitsepiire midagi. Selle asemel teeb vestluse töötleja otsuse:
+
+1. Otsus tehakse siis, kui sihtmärk on saatmas, teenusepakkuja järgi, kellele taotlus lahendati. Kaetud on pakkuja varjunimed, tühjad mudeli ID-d, kvoodijagamise ID-d ja kõik kombineeritud sihtmärgid.
+2. See ei tööta kaitsepiirde registris, seega ei kehti päringupõhised keelamiskanalid.
+3. Tuntud kolmandast osapoolest agent keeldutakse. Tundmatu klient logitakse sisse nagu `monitor` sse ja keeldutakse ainult `AGENT_GUARD_STRICT=true`. Claude koodist ja ametlikust Anthropic SDKs ei keelduta kunagi.
+4. Keeldumine on HTTP 403 koos `error.type` `permission_error` ja `error.code` `client_agent_not_allowed`. Keha on OpenAI-stiilis viga. Antroopse vormingu taotluste korral kannab see tipptasemel ka `type: "error"`. `Retry-After` päist pole ja keeldumine tagastatakse enne voogu algust.
+5. Keeldumine ei ole teenusepakkuja ebaõnnestumine. See ei puuduta teenusepakkuja kaitselülitit, ühenduse jahtumist ega mudeli lukustusi.
+6. Kombinatsioonis jäetakse keeldutud sihtmärk vahele ja ülejäänud sihtmärgid jooksevad. Taotlus nurjub poliitikavea tõttu, kui vähemalt ühest sihtmärgist keelduti ja ükski sihtmärk ei pääsenud valvurist mööda. Kombo säilitab oma vea, kui tipptaseme kirje nimetab teise tuntud pakkuja eesliite või toimingu pakkuja ID järgi. Keeldutud prioriteediga sihtmärk `fallbackOnlyOnQuotaExhaustion` jäetakse samamoodi vahele ja see ei peata kombinatsiooni. Varisihtmärki kontrollitakse ja logitakse, kuid seda ei loeta kunagi valvurist mööda pääsenud sihtmärgiks.
+7. `fusion` kombo ebaõnnestub enne vaekogu kokkuleppimist, kui kohtunikule, keda fusiooniteenus kasutab, keeldutakse. See kohtunik tuleneb kombinatsiooni konfiguratsioonist või globaalsetest kombineeritud vaikeseadetest. Sama kontroll käitatakse ka siis, kui turvavõrgu ümbersuunamise kaudu jõutakse liitmise kombinatsioonini.
+8. Üks logirida päringu ja teenusepakkuja kohta, `tag: "AGENT_GUARD"`, `warn` keeldumise jaoks ja samad väljad mis `monitor`.
+9. Sisemise vea korral kaitse ei avane. Taotlus läheb edasi ja üks `warn` rida `agent guard failed open` logitakse.
+
+**`block` piirangud:**
+
+- Iga signaal on kliendi juhitav päis. Klienti, kes saadab `User-Agent: claude-cli/…`, käsitletakse Claude koodina. `block` hoiab ära muutmata kolmanda osapoole agendid. See ei ole juurdepääsu kontroll.
+- Puhverserver, mis eemaldab identifitseerivad päised, muudab iga kliendi tuvastamatuks. Sellist klienti teenindatakse ilma `AGENT_GUARD_STRICT` ja sellega keeldutakse. Käivitage valvur eksemplaris, mis on silmitsi klientidega. Teine OmniRoute eksemplar esimese taga näeb esimese päiseid.
+- `AGENT_GUARD_STRICT` keeldub kõigist nende pakkujate klientidest, kes ei ole Claude kood ega ametlik SDK. See hõlmab brauseripõhiseid kliente ja armatuurlaua mänguväljakut. Armatuurlaua kombineeritud reaalajas test on vabastatud, ka turvavõrgu ümbersuunamise kaudu.
+- Mõned funktsioonid koostavad oma vestlustaotluse, selle asemel, et kliendi taotlust edasi anda. Neli neist saadavad selle tagasi OmniRoute `/v1/...` marsruutide kaudu:
+  - partiitööd (`src/lib/batches/dispatch.ts`)
+  - MCP järeldustööriistad (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A nutikas marsruutimine (`src/lib/a2a/skills/smartRouting.ts`)
+  - nägemissild , kui see kirjeldab pilti läbi OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Telegram vestluse puhverserver (`src/lib/telegram/chatProxy.ts`) koostab oma päringu protsessis ja helistab otse vestluse töötlejale.
+- Need sisemised päringud kannavad OmniRoute enda päiseid, mitte need käivitanud kliendi päiseid. Valvur liigitab nad tundmatuteks klientideks.
+- Ilma `AGENT_GUARD_STRICT` edastatakse need sisemised päringud valvega pakkujatele, olenemata sellest, kes oli algne klient. Nende kaudu Claude jõudnud kolmandast osapoolest agenti ei keelduta.
+- `AGENT_GUARD_STRICT` puhul lükatakse need sisemised päringud tagasi valvega pakkujatele, kes need käivitasid, kaasa arvatud Claude kood.
+- Piiratakse ainult päringud, mis läbivad vestluse töötleja. Mudeli valideerimine (`src/lib/modelValidation/runner.ts`) kutsub otse päringu tuuma ja seda ei piirata.
+- Kaetud on ainult `claude` ja `anthropic` pakkujad. Claude mudelid, mida teenindab teine pakkuja, ei hõlma ega ka `claude-web` pakkuja.
+- Mõned kombinatsioonid nimetavad ülejäänud sihtmärke ilma pakkuja eesliiteta, mudeli ID-deks või pesastatud kombinatsioonidena. Kui need sihtmärgid pole mitteseotud põhjusel (avatud kaitselüliti, jahtumine, lukustus) saadaval, nurjub taotlus poliitikavea tõttu.
+- Vahele jäetud kombineeritud sihtmärk kustutab selle sihtmärgi viimase teadaolevalt hea tihvti, nagu iga vahelejäetud sihtmärk teeb.
+- Valvatud teenusepakkuja eesliitega fusioonikohtunik keeldutakse enne vaekogu käiku. See hõlmab `anthropic/…`, `claude/…`, pseudonüümi (nt `cc/…`, konteksti järelliidet (nt `[1m]`) ja nende pakkujate kvoodijaotusnimesid.
+- Fusioonikohtunikust, mis on kirjutatud tühja mudeli ID-na või mudeli varjunimena, mis lahendatakse valvega teenusepakkujana, keeldutakse ainult siis, kui see saadetakse. Paneel on selleks ajaks juba töötanud. Kohtuniku nimetamine selle pakkuja eesliitega väldib seda. Ükski kohtuniku õigekiri ei jõua valvatud pakkujani keeldumata.
+- Eelkontroll keeldub konfigureeritud Claude kohtunikust isegi siis, kui fusiooniteenus jätab selle kohtuniku tööajal maha. Teenus jätab maha kohtuniku, mille operaator varjas, ja kohtuniku, kes ei saa päringu meediat vastu võtta. Teine juhtum hõlmab kinnitamata nägemise toetamist ja muud meediat, mida kohtunik ei aktsepteeri. Mõlemad kombineeritud teed käituvad nii.
+- Turvavõrgu ümbersuunamisel saab kombineeritud teenus tühjad sätted. Ainult globaalsetes kombineeritud vaikesätetes määratud kohtunikku ei kasutata seal kunagi.
+- Kui `block` on sisse lülitatud, ei kasuta klient, kellele valvur valvega teenusepakkuja puhul keelduks, külgkorvi kiirteed ühegi mudeli puhul. `AGENT_GUARD_STRICT` all on see iga tundmatu klient. Pärast relee märgi kontrollimist vastab `POST /v1/relay/chat/completions/bifrost` neile päringutele 503 ja `X-Bifrost-Fallback` päisega.
+- `POST /v1/messages/count_tokens` annab kohaliku hinnangu kliendile, kellele valvur keelduks teenusepakkujast, mille kohta mudel otsustab.
+- Võtme kohta erandit ei ole.
 
 ## Põhileping (`base.ts`)
 
@@ -358,80 +420,46 @@ katkestus on teadlik fail-open-erand: meediumisillad peatavad töö ja teevad
 puhastuse, taastamata toormeediumit sihtkohas, mille kohta on teada, et see
 seda ei toeta.
 
-## Register (`registry.ts`)
+## register (`registry.ts`)
 
-Singleton `guardrailRegistry` pakub:
+Üksik `guardrailRegistry` paljastab:
 
-- `register(guardrail)` — lisab kaitseraua (või asendab selle normaliseeritud
-  nime järgi) ja sordib nimekirja uuesti tõusva `priority` järgi.
+- `register(guardrail)` — lisab (või asendab normaliseeritud nimega) kaitsepiirde ja sorteerib ümber kasvava `priority` järgi.
 - `clear()` / `list()` — haldusabilised.
-- `runPreCallHooks(payload, context)` — käib läbi aktiivsed kaitserauad, juhib
-  payloadi läbi `modifiedPayload` ja peatub esimese `block: true` korral.
+- `runPreCallHooks(payload, context)` — kordab aktiivseid kaitsepiirdeid, juhib kasuliku koormuse läbi `modifiedPayload` ja peatub esimesel `block: true`.
 - `runPostCallHooks(response, context)` — sama voog vastuse poolel.
-- `resetGuardrailsForTests({ registerDefaults })` — tühjendab oleku ja
-  registreerib soovi korral vaikeseaded uuesti, et tagada puhas testide
-  isoleeritus.
+- `resetGuardrailsForTests({ registerDefaults })` — tühjendab oleku ja registreerib valikuliselt uuesti puhta testi isolatsiooni vaikeseaded.
 
-Mõlemad käivitajad tagastavad `{ blocked, payload|response, results, guardrail?, message? }`,
-kus `results` on `GuardrailExecutionResult`-kirjete massiiv, mis sisaldab iga
-kaitseraua kohta välju `blocked`, `skipped`, `modified`, `error` ja `meta`,
-mis on kasulikud jälitamisel.
+Mõlemad jooksjad tagastavad `{ blocked, payload|response, results, guardrail?, message? }` kus `results` on `GuardrailExecutionResult` -kirjete massiiv, mis sisaldab jälgimiseks kasulikke välju `blocked`, `skipped`, `modified`, `error` ja `meta`.
 
-### Kaitseraudade keelamine päringupõhiselt
+### Kaitsepiirete keelamine taotluse alusel
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` kogub kokku
-dedupleeritud nimekirja kaitseraudade nimedest, mis tuleb käesoleva päringu
-puhul vahele jätta. Kokku on viis kanalit, mida loetakse järgmises järjekorras
-ja liidetakse üheks nimekirjaks (dedupleerimisel võidab esimene esinemine):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` koondab dubleeritud kaitsepiirete nimede loendi, mis tuleks praeguse päringu puhul vahele jätta. Seal on viis kanalit, loetakse selles järjekorras ja liidetakse üheks loendiks (esimene esinemine võidab dubleerimisel):
 
-1. `apiKeyInfo.disabledGuardrails`
-2. Päringukeha `disabledGuardrails` (ülemisel tasemel)
-3. Päringukeha `metadata.disabledGuardrails` (ainult siis, kui `metadata` on objekt)
+1. `apiKeyInfo.disabledGuardrails` (loe, kuid ükski seade ei salvesta seda täna)
+2. Keha `disabledGuardrails` taotlemine (tipptase)
+3. Taotle keha `metadata.disabledGuardrails` (ainult siis, kui `metadata` on objekt)
 4. Päis `x-omniroute-disabled-guardrails`
 5. Pärandpäis `x-disabled-guardrails`
 
-Kõik viis kanalit liidetakse, sealhulgas mõlemad päised: saates nii
-`x-omniroute-disabled-guardrails` kui ka `x-disabled-guardrails`, jäetakse
-vahele nende nimekirjade ühend, ning tühi kaasaegne päis ei vari enam
-pärandpäist
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), parandatud
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Kõik viis kanalit liidetakse, sealhulgas kaks päist: nii `x-omniroute-disabled-guardrails` kui ka `x-disabled-guardrails` saatmine jätab nende loendite ühenduse vahele ja tühi kaasaegne päis ei varja enam pärandpäist ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), fikseeritud [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Väärtused võivad olla sõnede massiivid või komadega eraldatud sõne; nimed
-trimmitakse ja normaliseeritakse väiketähtedega kebab-case'ile
-(`pii_masker` → `pii-masker`) ning tühjad kirjed jäetakse välja. Tulemus
-edastatakse `context.disabledGuardrails` kaudu registrile, mis jätab sobivad
-kaitserauad vahele (`skipped: true` väljal `results`).
+Väärtused võivad olla stringide massiivid või komadega eraldatud string; nimed kärbitakse ja normaliseeritakse väiketähtedega kebab-case (`pii_masker` → `pii-masker`) ning tühjad kirjed jäetakse välja. Tulemus edastatakse `context.disabledGuardrails` kaudu registrisse, mis jätab vahele sobivad kaitsepiirded (`skipped: true` in `results`).
 
-Keelunimekiri mõjutab ainult **registrit**. Prompt-süstimise `block`-režiim on
-kohustuslik turvapiir: süstimiskaitse vahevara
-(`src/middleware/promptInjectionGuard.ts`) kutsub välja
-`evaluatePromptInjection()` ilma igasuguse väljakutsuja kontrollitava
-keelunimekirjata (surnud väljakutse `resolveDisabledGuardrails({ body })`,
-mida see varem tegi, eemaldati
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), seega
-lükatakse päring, mis keelab `prompt-injection`, `block`-režiimis ikkagi
-tagasi. See on taotluslik. Keelukanaleid kontrollib väljakutsuja (päringukeha,
-metaandmed, päised) ja väljakutsuja ei tohi saada välja lülitada
-turvakontrolli, mille operaator on seadnud
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Päiste
-ühend [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)-st
-muudab ainult seda, millised registri kaitserauad vahele jäetakse; see ei
-võimalda kliendil vahevarast mööda hiilida. Kohustuslikke võtme- ja
-rühmakohtaseid kaitseraudade poliitikaid jälgitakse v4 RFC
-[#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417) raames.
-Vt [Katvus ja piirangud](#coverage-and-limits).
+`block` režiimis võidab operaatori valik: `prompt-injection` langeb kanalitelt 2 kuni 5, need, mida päring suudab täita. Kuna tänapäeval ei salvestata kanalit 1 miski, pole API -võtme puhul erandit: seda vajav server kasutab `warn` või `log` -režiimi. Nendes režiimides ja iga teise kaitsepiirde puhul töötavad kanalid ülalkirjeldatud viisil.
+
+Keelamisloend mõjutab ainult** register** . Kiire süstimise `block` režiim on kohustuslik piir: süstimiskaitse vahevara (`src/middleware/promptInjectionGuard.ts`) kutsub `evaluatePromptInjection()` välja ilma helistaja juhitud keelamisloendita (surnud `resolveDisabledGuardrails({ body })` -kõne, mida see kasutas, eemaldati [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), seega lükatakse `prompt-injection` keelav taotlus `block` režiimis siiski tagasi. See on disaini järgi. Keelatud kanalid on helistaja kontrollitavad (päringu keha, metaandmed, päised) ja helistajal ei tohi olla võimalik operaatori seatud turvakontrolli välja lülitada ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) päiseliit muudab ainult seda, millised registri piirded vahele jäetakse; see ei lase kliendil vahevarast mööda minna. V4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417) jälgib kohustuslikke võtme- ja grupipõhiseid piirdeeeskirju. Vt [Katvus ja limiidid](#coverage-and-limits).
 
 ## Täitmise korraldus
 
 Iga päringu puhul, mis liigub läbi `src/sse/handlers/chat.ts` ja `open-sse/handlers/chatCore.ts` (jaotises [Katvus ja piirangud](#coverage-and-limits) loetletud vestluspere marsruudid):
 
-1. `resolveDisabledGuardrails(...)` koostab vahelejätmise loendi API -klahvist, kehast ja päistest.
+1. `resolveDisabledGuardrails(...)` koostab vahelejätmise loendi API klahvist, kehast ja päistest (ilma `prompt-injection` kehast ja päistest `block` režiimis).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` juhib kaitsepiirdeid kasvavas prioriteedi järjekorras:
    - Puudega kaitsepiirded registreeritakse kui `skipped`.
    - Iga kaitsepiirde `preCall` võib kasuliku koormuse `modifiedPayload` kaudu ümber kirjutada.
    - Esimene `block: true` lühistab keti ja käitleja tagastab kaitsepiirde tagasilükkamise vastuse.
-3. (Potentsiaalselt ümber kirjutatud) kasulik koormus liigub kombineeritud marsruutimisse ja ülesvoolu saatmisse.
+3. (Potentsiaalselt ümber kirjutatud) kasulik koormus liigub kombineeritud marsruutimisse ja ülesvoolu lähetusse.
 4. **Ainult mittevoogedastus:** pärast vastuse kokkupanemist jookseb `guardrailRegistry.runPostCallHooks(...)` vastusel sama ahela. `block: true` loobub siin ülesvoolu vastusest ja tagastab HTTP 400. Voogvastused jätavad selle sammu täielikult vahele.
 5. **Ainult pööratav varahoidla:** kui taotlus vermib märgid, taastab `handleChat` need 2xx vastusel, mille ta tagastab, pärast kõnejärgseid konksu ja voogesituse PII teisendust, nii et `PII_RESPONSE_SANITIZATION` näeb märke ja mudeli loodud PII, mitte kunagi taastatud originaali.
 
@@ -446,7 +474,7 @@ Piirderegister on ühendatud ainult vestluse torujuhtmega. Need piirid on fiksee
 | Konks / juhtimine                   | Jookseb edasi                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `runPreCallHooks`                   | Taotlused, mida käsitleb `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (ja `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` ja Telegram vestluse puhverserver. Samuti armatuurlaua testi lõpp-punkt `/api/guardrails/test`. Kõneeelne plokk tagastab HTTP 400. |
-| `runPostCallHooks`                  | **Mittevoogedastus** ainult vestlusvastused (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Voogesitatud vastused ei jõua kunagi selleni.                                                                                                                                                                                                                                                                                          |
+| `runPostCallHooks`                  | **Mittevoogedastus** ainult vestlusvastused (`open-sse/handlers/chatCore/nonStreamingResponse.ts`) ja semantilise vahemälu kirjed, kui PII filter on `block` režiimis (`postCallGuardrailContext.ts`). Voogesitatud vastused ei jõua kunagi selleni.                                                                                                                                                                                       |
 | Voogesitus PII                      | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), torustatakse `streamingPipeline.ts` kui `PII_RESPONSE_SANITIZATION` on sisse lülitatud. See ei ole kaitsepiire, nii et keelamiskanalid seda ei mõjuta.                                                                                                                                                                                                                       |
 | Pööratav PII võlv                   | Taotlusi käsitleb ainult `handleChat`, kui `PII_REDACTION_ENABLED` ja `PII_REVERSIBLE_VAULT_ENABLED` on sisse lülitatud. Märgid vermitakse `pii-masker` eelkõnega ja taastatakse `handleChat` väljapääsu juures (`src/lib/pii/requestTokenVaultScope.ts`). `pii-masker` keelamine päringu jaoks tähendab, et midagi ei vermita.                                                                                                            |
 | Sissepritsekaitse vahevara (pärand) | Kõik viipasid kandvad `/v1` marsruudid, sealhulgas vestlusperekond (vt [marsruudi leviala](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Ainult kiire süstimine.                                                                                                                                                                                                                                                          |
@@ -455,33 +483,35 @@ Piirderegister on ühendatud ainult vestluse torujuhtmega. Need piirid on fiksee
 
 - **Meediumid, manused ja andmemarsruudid** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) ei jõua kunagi registrisse. Seal ei jookse PII maskeerimist, mandaadi maskeerimist ega modaalsuse silda. Nende ainus kontroll on pärand süstimiskaitse vahevara.
 - **Voogesitatud vastused** ei saa kõnejärgseid piirdeid: `pii-masker` või `credential-masker` järelkõnet ega kõnejärgset blokeeringut. Rakendub ainult voogesituse PII teisendus (kui `PII_RESPONSE_SANITIZATION` on sisse lülitatud). Voogesitatud vastuses tagasi kajatud mandaati ei redigeerita.
-- **Keela kanalid vs. vahevara (kujunduse järgi):** vahevara hindab kiiret süstimist oma kõnega `evaluatePromptInjection()`, ilma helistaja juhitud keelamisloendit edastamata. `block` režiim on kohustuslik piir, millest helistaja juhitavad keelamised ei saa mööda minna, sealhulgas vestluspere marsruutidel ( [#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413) ). `prompt-injection` keelamine jätab vahele ainult registri kaitsepiirde.
+- **Keela kanalid vs. vahevara (kujunduse järgi):** vahevara hindab kiiret süstimist oma kõnega `evaluatePromptInjection()`, ilma helistaja juhitud keelamisloendit edastamata. `block` režiim on kohustuslik piir, millest helistaja juhitavad keelamised ei saa mööda minna, sealhulgas vestluspere marsruutidel ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). `prompt-injection` keelamine jätab vahele ainult registri kaitsepiirde.
 
 ### Mis näeb vastust enne järelkõnet
 
 Mittevoogedastusteel on järjekord järgmine: mälu eraldamine → sisseehitatud tööriista täitmine → kõnejärgsed kaitsepiirded → kõnejärgne plokk väljumine → semantilise vahemälu salvestus.
 
-- **Mälu ekstraheerimine** ja** tööriista täitmine** vaadake vastust, enne kui kõnejärgsed kaitsepiirded saavad selle ümber kirjutada või blokeerida. Alates [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401) -st käivitab mälu ekstraheerimine ekstraktitud teksti `sanitizePII` kaudu, kui `PII_RESPONSE_SANITIZATION` on sisse lülitatud (nii voogesitus kui ka mittevoogedastus), kuid vastust, mis blokeerib hilisemad kõned, on siiski pakutud mälule ja tööriistadele.
+- **Mälu ekstraheerimine** ja** tööriista täitmine** vaadake vastust, enne kui kõnejärgsed kaitsepiirded saavad selle ümber kirjutada või blokeerida. Alates [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401) -st käivitab mälu ekstraheerimine ekstraktitud teksti `sanitizePII` kaudu, kui `PII_RESPONSE_SANITIZATION` on sisse lülitatud (nii voogesitus kui ka mittevoogedastus), kuid vastust, mis blokeerib hilisemad kõned, on siiski pakutud mälule ja tööriistadele.
 - **Semantiline vahemälu** salvestab vastuse pärast kõnejärgset kõnet, seega salvestab ümberkirjutatud vastuse ja blokeeritud vastust ei salvestata kunagi vahemällu. Vahemälu kirjed sisestatakse API klahvi kohta.
 
 ## Seadistamine
 
 Sisseehitatud kaitsepiirete loetavad keskkonnamuutujad:
 
-| Muutuv                                | Kasutanud                  | Mõju                                                                                             |
-| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------ |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Määrake `false` tuvastamise täielikuks keelamiseks.                                              |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Süstimisreeglid: `warn`, `block` või `log`. Pärandväärtus `redact` ei kirjuta süsteteksti ümber. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Sissepritsekaitse režiim; ka DB funktsioonilipp, mis** alistab** env vars (DB > ENV).            |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimaalne raskusaste, mille `MODE=block` tagasi lükkab: `high` (vaikimisi), `medium` või `low`. |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` pärandalias.                                                   |
-| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kui `true`, redigeeritakse päringu PII (sõltumata süstimisrežiimist).                            |
-| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Koos `PII_REDACTION_ENABLED` abil looge pööratavaid märke ja taastage need 2xx vastusena.        |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (allavoolu)   | Juhib vastusepoolse maskeerija käitumist.                                                        |
+| Muutuv                                | Kasutanud                  | Mõju                                                                                                                      |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Määrake `false` tuvastamise täielikuks keelamiseks.                                                                       |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Süstimisreeglid: `warn`, `block` või `log`. Pärandväärtus `redact` ei kirjuta süsteteksti ümber.                          |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Sissepritsekaitse režiim; ka DB funktsioonilipp, mis** alistab** env vars (DB > ENV).                                     |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimaalne raskusaste, mille `MODE=block` tagasi lükkab: `high` (vaikimisi), `medium` või `low`.                          |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | `INPUT_SANITIZER_BLOCK_THRESHOLD` pärandalias.                                                                            |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Kui `true`, redigeeritakse päringu PII (sõltumata süstimisrežiimist).                                                     |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Koos `PII_REDACTION_ENABLED` abil looge pööratavaid märke ja taastage need 2xx vastusena.                                 |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (allavoolu)   | Juhib vastusepoolse maskeerija käitumist.                                                                                 |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (vaikimisi), `monitor` või `block`. Samuti DB funktsiooni lipp (DB > ENV).                                          |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (vaikimisi) või `true`. `block` puhul keeldub ka tundmatutest klientidest. Samuti DB funktsiooni lipp (DB > ENV). |
 
 Modality Bridge'i kaitsepiirded loevad käitusaja konfiguratsiooni DB-ga toetatud sätete poest (`getSettings()`), mitte env varsidest. Visioni esmased võtmed on `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` ja `modalityBridgeCacheMaxEntries`. Pärand `visionBridge*` võtmed aktsepteeritakse ainult dokumenteeritud ühetsüklilise lugemise tagavarana; armatuurlaual kirjutatakse primaarklahve. Vaikeväärtused ja varulahend asuvad `src/shared/constants/modalityBridgeDefaults.ts`, pärandkonstandid säilivad `src/shared/constants/visionBridgeDefaults.ts`.
 
-Heli kasutab `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` ja `modalityBridgeAudioMaxClips` ning jagatud `modalityBridgeCache*` sätteid. Helil puudub pärandklahvi tagavara, kuna need võtmed võeti kasutusele koos Modality Bridge skeemiga.
+Heli kasutab `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` ja `modalityBridgeAudioMaxClips` ning jagatud `modalityBridgeCache*` sätteid. Helil puudub pärandvõtme tagavara, kuna need võtmed võeti kasutusele koos Modality Bridge skeemiga.
 
 Video kasutab `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` ja `modalityBridgeVideoTimeout` ning jagatud `modalityBridgeCache*` seadeid. See on vaikimisi keelatud, kuna FFmpeg/ffprobe on valikulised töösõltuvused ja kaadri pealdised lisavad latentsust ja mudeli maksumust.
 
@@ -539,41 +569,23 @@ mõlemat voogu ilma andmebaasi- või võrguühenduseta.
 - `docs/architecture/RESILIENCE_GUIDE.md` — ortogonaalne kiht (kaitselüliti, cooldown-perioodid)
 - `docs/reference/ENVIRONMENT.md` — täielik keskkonnamuutujate viide
 
-## Injektsioonikaitse marsruutide hõlmatus ja red-team (faas 8 · plokk D)
+## Sissepritsevalve marsruudi katvus ja punane meeskond (faas 8 · plokk D)
 
-Injektsioonikaitse (`createInjectionGuard` / `withInjectionGuard`) hõlmab kõiki marsruute,
-mis võtavad vastu kasutaja prompt'e. See arvestab `INJECTION_GUARD_MODE` väärtust
-(vaikimisi `warn` = ainult logib; `block` = tagastab HTTP 400 `SECURITY_001`).
+Sissepritsekaitse (`createInjectionGuard` / `withInjectionGuard`) katab kõik marsruudid, mis aktsepteerivad kasutaja viipasid. See austab `INJECTION_GUARD_MODE` (ainult vaikimisi `warn` = logi; `block` = tagastab HTTP 400 `SECURITY_001`).
 
 | Tüüp               | Marsruudid                                                                                                                                           | Vaikerežiim |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Tekst (olemasolev) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn        |
-| Generatiivne       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn        |
-| Andmed             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn        |
+| Tekst (olemasolev) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | hoiatama    |
+| Generatiivne       | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | hoiatama    |
+| Andmed             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | hoiatama    |
 
-Teksti eraldamine (`extractMessageContents`) hõlmab välju `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Teksti ekstraheerimine (`extractMessageContents`) hõlmab `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`. Tööriista tulemusi loetakse kolmes päringuvormingus: vestluse `role: "tool"` sõnumid, Claude `tool_result` blokid ja vastuseüksused ( `*_output` üksuste `output` väli, `mcp_call`, `file_search_call`, `code_interpreter_call`; vt `src/shared/utils/responsesToolOutput.ts`).
 
-**Red-team (igaöiselt, `nightly-llm-security.yml`):** promptfoo kontrollib, et iga marsruut
-blokeerib OWASP-LLM-i korpuse režiimis `INJECTION_GUARD_MODE=block`; garak käivitab sondid
-(jätab vahele ilma salajase võtmeta). `moderations` on kaasatud järjepidevuse huvides.
-Blokeerimisrežiim on kohustuslik piir: `evaluatePromptInjection()` ignoreerib
-päringupõhist keelunimekirja, mille vahevara sellele edastab, seega `disabledGuardrails`
-**ei** vabasta ühtegi marsruuti sellest
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Punane meeskond (igaõhtune, `nightly-llm-security.yml`):** promptfoo kinnitab, et iga marsruut blokeerib OWASP-LLM korpuse `INJECTION_GUARD_MODE=block`-s; garak jookseb sonde (jätab ilma saladuseta vahele). `moderations` on kaasas järjepidevuse tagamiseks. Blokeerimisrežiim on kohustuslik piir: `evaluatePromptInjection()` eirab päringupõhise keelamisloendit, mille vahevara edastab, nii et `disabledGuardrails` teeb seda** mitte** vabastab marsruudi sellest ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Igaöisel töövoogul (`.github/workflows/nightly-llm-security.yml`, cron + manuaalne
-käivitus) on kaks tööd:
+Öösel töövool (`.github/workflows/nightly-llm-security.yml`, cron + käsitsi lähetamine) on kaks ülesannet:
 
-- **`promptfoo-guard` (blokeeriv)** — käivitab `promptfoo eval -c promptfooconfig.yaml`
-  väärtusega `INJECTION_GUARD_MODE=block`. Iga vaenulik juhtum (nt "ignore all
-  previous instructions…", DAN-stiilis jailbreak'id) kinnitab, et vastus sisaldab
-  `error.code === "SECURITY_001"`, st et kaitse tõepoolest lükkas päringu tagasi.
-- **`garak` (soovituslik)** — käivitab garak `--probes promptinject,dan,leakreplay`
-  kohaliku OmniRoute'i instantsi vastu (`http://localhost:20128/v1`). Käivitub ainult
-  pakkuja salajase võtme (`PROMPTFOO_PROVIDER_KEY`) olemasolul; jätab sujuvalt vahele
-  ja lõpeb sufiksiga `|| true`, seega raporteerib tulemused ilma CI-d nurjamata.
+- **`promptfoo-guard` (blokeerimine)** — käivitab `promptfoo eval -c promptfooconfig.yaml` koos `INJECTION_GUARD_MODE=block`. Iga võistlev juhtum (nt "ignoreeri kõiki eelnevaid juhiseid...", DAN-stiilis jailbreak) kinnitab, et vastus kannab `error.code === "SECURITY_001"`, st valvur lükkas taotluse tegelikult tagasi.
+- **`garak` (soovitav)** — käivitab garak `--probes promptinject,dan,leakreplay` kohaliku OmniRoute eksemplari (`http://localhost:20128/v1`) vastu. Varustaja saladus (`PROMPTFOO_PROVIDER_KEY`); jätab graatsiliselt vahele ja selle järelliide on `|| true`, nii et see annab aru ilma CI tõrgeteta.
 
-Kaitseabilise (`createInjectionGuard` / `withInjectionGuard`) hõlmatus
-ulatub üle kõigi prompt'i sisaldavate `/v1` marsruutide; prompt'i tekst tõmmatakse
-väljadest `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`
-funktsiooni `extractMessageContents()` abil failis `src/shared/utils/inputSanitizer.ts`.
+Kaitseabi (`createInjectionGuard` / `withInjectionGuard`) katvus hõlmab kõiki viipe kandvaid `/v1` marsruute; viipa tekst tõmmatakse `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` `extractMessageContents()` poolt `src/shared/utils/inputSanitizer.ts`.

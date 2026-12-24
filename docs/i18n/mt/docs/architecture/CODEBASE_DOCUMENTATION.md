@@ -4,18 +4,11 @@
 
 ---
 
-> **Verżjoni:** v3.8.51
-> **Aġġornat l-aħħar:** 2026-06-28
-> **Udjenza:** Inġiniera li jikkontribwixxu għal OmniRoute jew li jibnu integrazzjonijiet fuqu.
+> **Verżjoni:** v3.8.51** Udjenza:** Inġiniera li jikkontribwixxu għal OmniRoute jew jibnu integrazzjonijiet fuqha.
 >
-> Għal dijagrammi arkitettoniċi ta’ livell għoli u r-raġunament wara kull sottosistema, aqra
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Għal analiżi dettaljata ta’ sottosistemi individwali
-> (Auto Combo, server MCP, server A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression, eċċ.) ara l-fajls iddedikati għalihom f’dan id-direttorju `docs/`.
+> Għal dijagrammi ta' arkitettura ta' livell għoli u r-raġunament wara kull sottosistema, aqra [ARCHITECTURE.md](./ARCHITECTURE.md). Għal għadis fil-fond fuq sottosistemi individwali (Auto Combo, server MCP, server A2A, Ħiliet, Memorja, Aġenti Cloud, Reżiljenza, Kompressjoni, eċċ.) Ara l-fajls dedikati tagħhom f'dan id-direttorju `docs/`.
 
-Dan il-fajl jiddeskrivi **dak li jeżisti fir-repożitorju llum** sabiex inġinier ġdid
-ikun jista’ jinnaviga s-siġra, jifhem is-saffi waqt l-eżekuzzjoni, u jkun jaf fejn għandu jżid il-kodiċi
-mingħajr ma joħloq moduli ġodda.
+Dan il-fajl jiddeskrivi** dak li jeżisti fir-repożitorju llum** sabiex inġinier ġdid jista 'jinnaviga fis-siġra, jifhem is-saffi tar-runtime, u jkun jaf fejn iżżid kodiċi mingħajr ma jivvinta moduli ġodda.
 
 ---
 
@@ -267,7 +260,7 @@ Dejjem importa data, sync, OAuth, ħila, memorja, eċċ permezz ta 'dawn il-modu
 | `batches/`        | OpenAI Lottijiet API service (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `catalog/`        | OpenRouter catalog sync (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `cloudAgent/`     | Reġistru tal-aġent tal-cloud: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `combos/`         | Helpers ta' riżoluzzjoni kombo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `combos/`         | Helpers ta' riżoluzzjoni kombinata                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `compliance/`     | Verifika + fornitur verifika: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `config/`         | Runtime konfig kolla                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `db/`             | moduli tad-dominju SQLite (ara §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -289,7 +282,7 @@ Dejjem importa data, sync, OAuth, ħila, memorja, eċċ permezz ta 'dawn il-modu
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `services/`       | Qafas tas-servizzi inkorporati: `ServiceSupervisor.ts` (superviżur ġeneriku tal-proċess tat-tfal b'illokkjar tal-operat, ring buffer, kontrollur tas MB saħħa), `bootstrap.ts` (reġistrazzjoni fil-livell tal-proċess u awto-start), `registry.ts` (għodda → superviżur mappa), `apiKey.ts` (maħżen taċ-ċavetta AES-256-GCM ), `modelSync.ts` (sinkronizzazzjoni tal-mudell perjodiku), `ringBuffer.ts` ċirkolari log (sinkronizzazzjoni tal-mudell), `healthCheck.ts` (sonda tas-saħħa HTTP ), `types.ts`, `embedWsProxy.ts` (WebSocket proxy ), `installers/{ninerouter,cliproxy}.ts`. Ara `docs/frameworks/EMBEDDED-SERVICES.md`                                               |
 | `agentSkills/`    | Katalogu tal-Ħiliet tal-Aġent + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → jikteb `skills/{id}/SKILL.md`), `openapiParser.ts` (estratti REST endpoints minn OpenAPI spec), `cliRegistryParser.ts` (estratti CLI subkmandi minn bin/cli-registry), `schemas.ts` (Zod, SkillCoverageSchema, GenerateBodySchemaListQuerySchema, `types.ts` (AgentSkill, AgentSkillSchema, SkillCoverage, SkillMarkdownGeneratorReport. Ikkunsmat minn REST rotot (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), u A2A skill `list-capabilities`. Ara [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Qafas tal-ħiliet: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `skills/`         | Qafas tal-ħiliet: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `spend/`          | `batchWriter.ts` (write-behind buffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `system/`         | Helpers fil-livell tas-sistema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -323,15 +316,15 @@ Singleton SQLite database (`getDbInstance()` in `core.ts`, WAL journaling).** Qa
 
 Domain modules (each owns one or more tables): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` għandu 168 fajl `.sql` b'verżjoni (idempotenti, transazzjonali) u huwa eżegwit minn `migrationRunner.ts` fil-boot.
+`migrations/` għandu 168 fajl `.sql` verżjoni (idempotenti, transazzjonali) u huwa eżegwit minn `migrationRunner.ts` fil-boot.
 
-Tabelli maħluqa matul il-migrazzjoni (total 123):
+Tabelli maħluqa matul il-migrazzjoni (123 total):
 
 `a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state` `eval_cases`, `eval_runs`, `eval_suites`, `key_value`, `files`, `hourly_usage_summary`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys` `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus FTS5 virtual tables for search).
 
 ### 3.3 `src/domain/` — Dominju saff
 
-Servizzi ta' dominju u kuntratti ta' evalwazzjoni. Xi moduli jissejħu mill-mogħdija tat-talba live; oħrajn jibqgħu kuntratti waħedhom. Tassumux li dan id-direttorju kollu huwa ħieles minn I/O jew li t-tibdil ta' kull modulu jaffettwa r-rotot tal-produzzjoni.
+Servizzi ta' dominju u kuntratti ta' evalwazzjoni. Xi moduli huma msejħa mill-mogħdija tat-talba ħajjin; oħrajn jibqgħu kuntratti waħedhom. Tassumux li dan id-direttorju kollu huwa ħieles minn I/O jew li t-tibdil ta' kull modulu jaffettwa r-rotot tal-produzzjoni.
 
 L-uċuħ tal-politika ħajjin huma `src/shared/utils/apiKeyPolicy.ts` u `src/sse/handlers/chat/resolvedModelPolicy.ts`. L-immaniġġjar tal-combo live u r-riżoluzzjoni tal-mira jużaw `open-sse/services/combo.ts`. Il-kuntratti `policyEngine.ts` u `comboResolver.ts` ittestjati, flimkien ma ' `src/lib/container.ts`, mhumiex il-wajers tal-mogħdija tat-talba taċ-chat spezzjonata. Żommhom separati minn dawk l-uċuħ attivi meta tippjana bidla fir-rotta.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `opencode`, `nlpcloud`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop` flimkien ma `claudeIdentity.ts` (helper ta’ identità kondiviża) u `index.ts` (reġistru).
 
-> Nota: fornituri mhux elenkati hawn huma moqdija minn `default.ts` bl-użu tal-eżekutur ġeneriku kompatibbli mal-OpenAI. Il-katalgu sħiħ tal-fornituri (394 fornitur) jgħix fi `src/shared/constants/providers.ts`.
+> Nota: fornituri mhux elenkati hawn huma moqdija minn `default.ts` bl-użu tal-eżekutur ġeneriku kompatibbli mal-OpenAI. Il-katalgu sħiħ tal-fornituri (541 fornitur) jgħix fi `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Punti ewlenin (lista sħiħa taħt `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 għodda unika** fili fi `server.ts` (45 kanoniku fil-memorja `schemas/tools.ts` +, ħiliet, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus u moduli ta 'kompressjoni — union magħduda minn `countUniqueMcpTools`).
+- **Għodda** bil-fili `server.ts`: is-sett kanoniku `schemas/tools.ts` flimkien mal-memorja, ħiliet, ħiliet tal-aġent, ħiliet GitHub, pool, gamification, plugin, Notion, Obsidian, moduli lokali-corpus, kompressjoni u Rosebud. `countUniqueMcpTools` jgħodd kull isem tal-għodda darba.
 - **3 trasporti** : stdio, HTTP Streamable, SSE.
-- **33 ambitu** infurzat fil-lista bażi — runtime `src/shared/constants/mcpScopes.ts`, sett sħiħ huwa l-unjoni tal-ambiti ddikjarati minn kull modulu tal-għodda.
+- **Ambiti** infurzat waqt ir-runtime: il-lista bażi hija `src/shared/constants/mcpScopes.ts`, u s-sett sħiħ huwa l-unjoni tal-ambiti ddikjarati minn kull modulu tal-għodda.
 - Tabella tal-verifika: `mcp_tool_audit` (ippopolat minn `audit.ts`).
 - Fajls: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testijiet taħt `__tests__/`.
 - Ara [MCP-SERVER.md](../frameworks/MCP-SERVER.md) għall-katalgu sħiħ tal-għodda.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Streaming primitives u provider helpers: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts` `urlSanitize.ts` `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Streaming primitives u provider helpers: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts` `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Kmandi komuni:
 
 ## 8. `scripts/`
 
-Organizzati f’6 subfolders skont l-iskop.
+Organizzata f'6 subfolders skont l-iskop.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, flimkien mal-għodod awżiljarji ta’ qari biss għall-monitoraġġ tal-PRs:
-  `ci-discriminate.sh` (jikklassifika l-firem tal-kontrolli li fallew ta’ PR bħala tiegħu stess / ntirtu /
-  mhux magħrufa billi jqabbilhom ma’ PR ta’ referenza jew mal-kwistjoni base-red) u `audit-worktree.sh`
-  (fajls mhux nodfa, partijiet protetti, asserts imneħħija, għadd ta’ soppressjonijiet, tsconfigs
-  temporanji li jkun għad fadal, il-head tal-PR kontra l-HEAD lokali — qabel ma jiġi aċċettat il-PR ta’ worker).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus the read-only PR babysitting helpers failing in `ci-discriminate.sh` proprju / wiret / mhux magħruf kontra PR ta’ PR jew il-kwistjoni bażi-aħmar) u `audit-worktree.sh` (fajls maħmuġin, uċuħ protetti, asserzjonijiet imneħħija, għadd ta’ soppressjoni, tmp tsconfigs fdal, PR head vs HEAD — lokali qabel ma PR ta’ ħaddiem jiġi aċċettat).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` jimmarka verżjonijiet espliċitament attribwiti lil OmniRoute (3.6.x u preċedenti). Il-kontroll jinjora d-dati.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

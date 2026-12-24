@@ -28,7 +28,8 @@ test("any other live-discovered aihorde model also resolves toolCalling: false",
 });
 
 test("a statically-catalogued aihorde model keeps its explicit per-model toolCalling: false", () => {
-  const caps = getResolvedModelCapabilities("aihorde/aphrodite/TheDrummer/Cydonia-24B-v4.3");
+  // https://oai.aihorde.net/v1/models (2026-12-02): Apertus replaces the prior static worker.
+  const caps = getResolvedModelCapabilities("aihorde/koboldcpp/Apertus-v1.5-8B");
   assert.equal(caps.toolCalling, false);
 });
 

@@ -4,9 +4,9 @@
 
 ---
 
-- **Stare:** Propus — necesită aprobarea responsabilului de mentenanță înainte de începerea lucrului asupra runtime-ului
-- **Problemă de urmărire:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Domeniu de aplicare:** Doar arhitectura de persistență; această decizie nu adaugă și nu selectează o bază de date externă
+- **Stare:** — propusă necesită aprobarea întreținătorului înainte de începerea lucrărilor de rulare
+- **Problemă de urmărire:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Domeniu de aplicare:** Doar arhitectură de persistență; această decizie nu adaugă sau selectează o bază de date externă
 
 ## Context
 

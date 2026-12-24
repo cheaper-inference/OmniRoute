@@ -4,9 +4,9 @@
 
 ---
 
-> **ජීවත් වන්නේ කොහේද: සෑම ලුහුබැඳුණු ඉහළ මට්ටමේ නාමාවලියක් සහ මූල ගොනුවක්, එක් පේළි අරමුණක් ඇතුව.** අවසන් වරට යාවත්කාලීන කළේ: 2026-11-13 (OmniRoute v3.8.54)
+> **ජීවත් වන්නේ කොහේද: සෑම ලුහුබැඳුණු ඉහළ මට්ටමේ නාමාවලියක් සහ මූල ගොනුවක්, එක් පේළි අරමුණක් ඇතුව.**
 >
-> කේත පදනම වටා ඔබේ මාර්ගය සොයා ගැනීමට මෙම සිතියම භාවිතා කරන්න, පසුව කැප වූ ලේඛන වෙත සබැඳි අනුගමනය කරන්න. ගොනු ගණන ඉහත දිනයේ `git ls-files` මගින් මනිනු ලැබිණි. සෑම නිකුතුවකින්ම පාහේ ඒවා වෙනස් වේ, එබැවින් ඒවා විශාලත්වයේ ඇණවුම් ලෙස සලකන්න.
+> කේත පදනම වටා ඔබේ මාර්ගය සොයා ගැනීමට මෙම සිතියම භාවිතා කරන්න, පසුව කැප වූ ලේඛන වෙත සබැඳි අනුගමනය කරන්න. ගොනු ගණන `git ls-files` වෙතින් පැමිණෙන අතර සෑම නිකුතුවකින්ම පාහේ වෙනස් වේ. ඒවා විශාලත්වයේ නියෝග ලෙස සලකන්න.
 
 ## ඉහළ මට්ටමේ ගස
 
@@ -225,6 +225,8 @@ src/
 
 API මාර්ග `Route → CORS → Zod validation → optional auth → policy → handler` අනුගමනය කරයි; [ARCHITECTURE.md](ARCHITECTURE.md) සහ [API_REFERENCE බලන්න .md](../reference/API_REFERENCE.md).
 
+රේඩාර් තිර පෙරනිමියෙන් දිස්වේ. රේඩාර් හෝ ෆ්‍රී ටයර් තිරයෙන් කැමැත්ත ලැබීමෙන් පසුව සංග්‍රහ සමමුහුර්ත කිරීම ආරම්භ වේ. [රේඩාර් සක්රිය කිරීම](../frameworks/RADAR.md#flag-radar_enabled-default-off) බලන්න.
+
 ### `src/lib/` — සේවාදායක පුස්තකාල
 
 දළ වශයෙන් උප ෆෝල්ඩර 90 ක් සහ ඉහළ මට්ටමේ මොඩියුල 90 ක් පමණ. ප්රධාන කණ්ඩායම්:
@@ -284,7 +286,7 @@ API මාර්ග `Route → CORS → Zod validation → optional auth → pol
 | `shared/constants/`                                            | සපයන්නාගේ නාමාවලිය (`providers.ts`), මාර්ගගත කිරීමේ උපාය මාර්ග, CLI මෙවලම්, අයිකන සිතියම, උඩු ප්‍රවාහ ශීර්ෂ ප්‍රතික්ෂේප කරන්නා, ...                 |
 | `shared/validation/`                                           | Zod යෝජනා ක්‍රම සහ වලංගු කිරීමේ සහායකයන්                                                                                                            |
 | `shared/utils/`                                                | Circuit Breaker, API-key auth, ලබා ගැනීමේ කාල සීමාවන්, විශේෂාංග කොඩි, ...                                                                           |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                                |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් කිරීමේ මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                         |
 
 ---
 
@@ -454,12 +456,13 @@ scripts/
 | පිටපත                                                               | අරමුණ                                                                                               |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ධාවකය                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js ස්වාධීන ගොඩනැගීම)                                                          |
+| `build/build-next-isolated.mjs`                                     | `npm run build` සහ `npm run build:fast` හි ස්වදේශික පරායත්තතා පරීක්ෂාවෙන් පසුව Next.js ගොඩනඟයි      |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` හි සාර්ථක වූ පසු ස්වාධීන කම්කරුවන් බණ්ඩල් කරයි                              |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` එකලස් කරයි                                                         |
 | `build/postinstall.mjs`                                             | npm `postinstall` කොක්ක                                                                             |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                        |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md නැවත උත්පාදනය කරයි)                        |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` ජනනය කරයි)                                |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ජනනය කරයි)                           |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ලේඛන දර්පණ)                                                                     |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                           |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` කොටස් `CHANGELOG.md` බවට නැමෙයි                                                      |
@@ -484,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | CI මෙවලම් දාම අනුවාද                                                                                                      |
 | `quality/quality-baseline.json`          | බහු-මෙට්‍රික් රැට්චෙට් මූලික රේඛාව (ආවරණය, අනතුරු ඇඟවීම්, අනුපිටපත් කිරීම, ...)                                           |
 | `quality/*-baseline.json`                | තනි ගේට්ටු සඳහා ශීත කළ මූලික රේඛා (සංකීර්ණත්වය, අනුපිටපත් කිරීම, ගොනු ප්‍රමාණය, ටයිප් චෙක් පෙති, පරීක්ෂණ සොයා ගැනීම, ...) |
-| `quality/*-allowlist.json`               | ගේට්ටු අවසර ලැයිස්තු (යැපීම්, බලපත්‍ර, AI ආරෝපණය, අමතක වූ-සහෝදර පරීක්ෂණ, ...)                                             |
+| `quality/*-allowlist.json`               | ද්වාර අවසර ලැයිස්තු (යැපීම්, බලපත්‍ර, AI ආරෝපණය, අමතක වූ-සහෝදර පරීක්ෂණ, ...)                                              |
 | `quality/eslint-suppressions.json`       | `npm run lint` මගින් යොදන ලද ශීත කළ ESLint මර්දනය                                                                         |
 | `quality/gate-manifest.json`             | ගේට් මැනිෆෙස්ටය `scripts/quality/gate-manifest.mjs` මගින් පරීක්ෂා කර ඇත                                                   |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` සඳහා නිරෝධායන ඉන්වෙන්ටරි                                                                    |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` මගින් පරීක්ෂා කරන ලද කැනොනිකල් SKILL.md සැකිලි                                 |
 | `quality/release-acceptance.schema.json` | මුදා හැරීමේ-පිළිගැනීමේ සාක්ෂි ක්‍රම — බලන්න [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | චේන්ජ්ලොග් ප්‍රතිසන්ධාන සහ wreq-js ස්වදේශීය මැනිෆෙස්ටය, බලපත්‍ර ඉන්වෙන්ටරි සහ දැන්වීම්                                    |
 

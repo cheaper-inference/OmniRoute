@@ -4,18 +4,11 @@
 
 ---
 
-> **সংস্করণ:** v3.8.51
-> **সর্বশেষ হালনাগাদ:** 2026-06-28
-> **পাঠক:** OmniRoute-এ অবদান রাখা বা এর ওপর ইন্টিগ্রেশন তৈরি করা প্রকৌশলীরা।
+> **সংস্করণ:** v3.8.51** শ্রোতা:** প্রকৌশলীরা OmniRoute বা এর উপরে একীভূতকরণে অবদান রাখে।
 >
-> উচ্চ-স্তরের আর্কিটেকচার ডায়াগ্রাম এবং প্রতিটি সাবসিস্টেমের পেছনের যুক্তি জানতে
-> [ARCHITECTURE.md](./ARCHITECTURE.md) পড়ুন। পৃথক সাবসিস্টেমগুলো সম্পর্কে বিস্তারিত জানতে
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression ইত্যাদি) এই `docs/` ডিরেক্টরিতে সেগুলোর জন্য নির্ধারিত ফাইলগুলো দেখুন।
+> উচ্চ-স্তরের আর্কিটেকচার ডায়াগ্রাম এবং প্রতিটি সাবসিস্টেমের পিছনে যুক্তির জন্য, [ARCHITECTURE.md](./ARCHITECTURE.md) পড়ুন। স্বতন্ত্র সাবসিস্টেমগুলিতে গভীর ডাইভের জন্য (অটো কম্বো, MCP সার্ভার, A2A সার্ভার, দক্ষতা, মেমরি, ক্লাউড এজেন্ট, স্থিতিস্থাপকতা, কম্প্রেশন, ইত্যাদি) এই `docs/` ডিরেক্টরিতে তাদের ডেডিকেটেড ফাইলগুলি দেখুন।
 
-এই ফাইলটি **বর্তমানে রিপোজিটরিতে কী কী রয়েছে** তা বর্ণনা করে, যাতে একজন নতুন প্রকৌশলী
-ট্রি-টি নেভিগেট করতে পারেন, রানটাইমের স্তরবিন্যাস বুঝতে পারেন এবং নতুন মডিউল উদ্ভাবন না করেই
-কোথায় কোড যোগ করতে হবে তা জানতে পারেন।
+এই ফাইলটি বর্ণনা করে** ভান্ডারে আজ যা আছে** যাতে একজন নতুন প্রকৌশলী গাছটি নেভিগেট করতে পারে, রানটাইম লেয়ারিং বুঝতে পারে এবং নতুন মডিউল উদ্ভাবন না করে কোথায় কোড যোগ করতে হয় তা জানতে পারে।
 
 ---
 
@@ -269,7 +262,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `cloudAgent/`     | ক্লাউড এজেন্ট রেজিস্ট্রি: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `combos/`         | কম্বো রেজোলিউশন সহায়ক                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `compliance/`     | অডিট + প্রদানকারী নিরীক্ষা: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `config/`         | রানটাইম কনফিগার আঠালো                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `config/`         | রানটাইম কনফিগারেশন আঠালো                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `db/`             | SQLite ডোমেইন মডিউল (§3.2.1 দেখুন)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `display/`        | UI/display সাহায্যকারী API প্রতিক্রিয়া দ্বারা ব্যবহৃত                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `embeddings/`     | এম্বেডিং সার্ভিস রেজিস্ট্রি                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `services/`       | এমবেডেড সার্ভিস ফ্রেমওয়ার্ক: `ServiceSupervisor.ts` (অপারেশন লক, রিং বাফার, হেলথ চেকার সহ জেনেরিক চাইল্ড-প্রসেস সুপারভাইজার), `bootstrap.ts` (প্রসেস-লেভেল রেজিস্ট্রেশন এবং স্বয়ংক্রিয়-শুরু), `registry.ts` (টুল → সুপারভাইজার ম্যাপ), `apiKey.ts` (AES-256-GCM কী স্টোর), `modelSync.ts` (পর্যায়ক্রমিক bqzqf মডেল), MB `ringBuffer.ts` HTTP হেলথ প্রোব), `healthCheck.ts`, `types.ts`(WebSocket প্রক্সি `embedWsProxy.ts`, `installers/{ninerouter,cliproxy}.ts`। `docs/frameworks/EMBEDDED-SERVICES.md` দেখুন                                                                                                                                                                |
 | `agentSkills/`    | এজেন্ট স্কিল ক্যাটালগ + জেনারেটর: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` লিখে), `openapiParser.ts` ( OpenAPI স্পেক থেকে REST এন্ডপয়েন্ট বের করে), `cliRegistryParser.ts` ( bin/cli-registry থেকে CLI সাবকমান্ড বের করে , `schemas.ts` :ZodAgentSkillSchema, , SkillCoverageSchema, ListQuerySchemaGenerateBodySchema, `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport)। REST রুট (`/api/agent-skills/*`), MCP টুলস (`omniroute_agent_skills_*`), এবং A2A দক্ষতা `list-capabilities` দ্বারা ব্যবহৃত হয়। [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) দেখুন। |
-| `skills/`         | দক্ষতা কাঠামো: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, প্লাস `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `skills/`         | দক্ষতা কাঠামো: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (লেখার পিছনে বাফার)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `sync/`           | `bundle.ts`, `tokens.ts` (ক্লাউড সিঙ্ক)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | সিস্টেম-স্তরের সাহায্যকারী                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -321,7 +314,7 @@ Singleton SQLite ডাটাবেস (`getDbInstance()` in `core.ts`, WAL জ�
 
 > সূত্র: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-ডোমেন মডিউল (প্রতিটি এক বা একাধিক টেবিলের মালিক): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `quotaSnapshots.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts` `webhooks.ts` `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`
+ডোমেন মডিউল (প্রতিটি এক বা একাধিক টেবিলের মালিক): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts` `files.ts` `evals.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts` `webhooks.ts` `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts` `readCache.ts` `quotaSnapshots.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`
 
 `migrations/` 168 সংস্করণযুক্ত `.sql` ফাইল (আইডেমপোটেন্ট, লেনদেনমূলক) ধারণ করে এবং বুট করার সময় `migrationRunner.ts` দ্বারা কার্যকর করা হয়।
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex` `devin-desktop` প্লাস `claudeIdentity.ts` (শেয়ারড আইডেন্টিটি হেল্পার) এবং `index.ts` (রেজিস্ট্রি)।
 
-> দ্রষ্টব্য: এখানে তালিকাভুক্ত নয় এমন প্রদানকারীরা জেনেরিক OpenAI- সামঞ্জস্যপূর্ণ নির্বাহক ব্যবহার করে `default.ts` দ্বারা পরিবেশিত হয়। সম্পূর্ণ প্রদানকারীর ক্যাটালগ (৩৯৪ প্রদানকারী) `src/shared/constants/providers.ts` এ থাকে।
+> দ্রষ্টব্য: এখানে তালিকাভুক্ত নয় এমন প্রদানকারীরা জেনেরিক OpenAI- সামঞ্জস্যপূর্ণ নির্বাহক ব্যবহার করে `default.ts` দ্বারা পরিবেশিত হয়। সম্পূর্ণ প্রদানকারীর ক্যাটালগ (541 প্রদানকারী) `src/shared/constants/providers.ts` তে থাকে।
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110টি অনন্য টুল** `server.ts` তে তারযুক্ত ( `schemas/tools.ts` + মেমরিতে 45 ক্যানোনিকাল, দক্ষতা, গিটহাব-স্কিল, পুল, গ্যামিফিকেশন, প্লাগইন, Notion, Obsidian, স্থানীয়-কর্পাস এবং কম্প্রেশন মডিউল — ইউনিয়ন `countUniqueMcpTools` দ্বারা গণনা করা হয়েছে)।
+- **টুলস** `server.ts` তে তারযুক্ত : `schemas/tools.ts` এ ক্যানোনিকাল সেট প্লাস মেমরি, দক্ষতা, এজেন্ট-স্কিল, গিটহাব-স্কিল, পুল, গ্যামিফিকেশন, প্লাগইন, Notion, Obsidian, লোকাল-কর্পাস, কম্প্রেশন এবং রোজবাড মডিউল। `countUniqueMcpTools` প্রতিটি টুলের নাম একবার গণনা করে।
 - **3টি পরিবহন** : stdio, HTTP স্ট্রিমেবল, SSE।
-- **33 স্কোপ** `src/shared/constants/mcpScopes.ts` এ রানটাইম — বেস তালিকায় প্রয়োগ করা হয়, পূর্ণ সেট হল প্রতিটি টুল মডিউল দ্বারা ঘোষিত স্কোপের মিলন।
+- **স্কোপ** রানটাইমে প্রয়োগ করা হয়: বেস তালিকাটি `src/shared/constants/mcpScopes.ts` তে রয়েছে এবং সম্পূর্ণ সেটটি প্রতিটি টুল মডিউল দ্বারা ঘোষিত স্কোপের মিলন।
 - অডিট টেবিল: `mcp_tool_audit` ( `audit.ts` দ্বারা জনবহুল)।
 - ফাইল: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, প্লাস `__tests__/` এর অধীনে পরীক্ষা।
 - সম্পূর্ণ টুল ক্যাটালগের জন্য [MCP-SERVER.md](../frameworks/MCP-SERVER.md) দেখুন।
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-স্ট্রিমিং আদিম এবং প্রদানকারী সহায়ক: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts` `ollamaTransform.ts` `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts` `logger.ts` `error.ts` `requestLogger.ts`, `sleep.ts`
+স্ট্রিমিং আদিম এবং প্রদানকারী সহায়ক: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `progressTracker.ts` `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-উদ্দেশ্য অনুযায়ী 6টি সাবফোল্ডারে সংগঠিত।
+উদ্দেশ্য অনুসারে 6টি সাবফোল্ডারে সংগঠিত।
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`।
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, এবং শুধুমাত্র পঠনযোগ্য PR তদারকি সহায়ক
-  `ci-discriminate.sh` (একটি রেফারেন্স PR বা base-red ইস্যুর সঙ্গে তুলনা করে কোনো PR-এর ব্যর্থ চেকের স্বাক্ষরগুলোকে নিজস্ব / উত্তরাধিকারসূত্রে প্রাপ্ত /
-  অজানা হিসেবে শ্রেণিবদ্ধ করে) এবং `audit-worktree.sh`
-  (পরিবর্তিত ফাইল, সুরক্ষিত সারফেস, অপসারিত assert, suppression-এর সংখ্যা, অবশিষ্ট
-  অস্থায়ী tsconfig, PR head বনাম স্থানীয় HEAD — কোনো কর্মীর PR গ্রহণের আগে)।
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`।
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`।
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`।
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`।
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, প্লাস শুধুমাত্র পড়ার জন্য একটি `audit-worktree.sh` PR PR PR `ci-discriminate.sh` সুরক্ষিত সারফেস, অপসারণ করা দাবী, দমন সংখ্যা, অবশিষ্ট tmp tsconfigs, PR head বনাম স্থানীয় HEAD — একজন কর্মী PR গৃহীত হওয়ার আগে)।
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs` `check-deprecated-versions.mjs` ফ্ল্যাগ সংস্করণগুলি স্পষ্টভাবে OmniRoute (3.6.x এবং পূর্ববর্তী) এর জন্য দায়ী। চেক তারিখ উপেক্ষা করে.
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

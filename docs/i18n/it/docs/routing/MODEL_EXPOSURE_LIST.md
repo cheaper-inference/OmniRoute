@@ -26,9 +26,9 @@ Precedenza: viene controllata prima la lista negata (una voce negata è sempre n
 
 ## Due punti di strozzatura, non uno
 
-La lezione del #6512 (un filtro del catalogo `hidePaidModels` -only consente comunque `auto/*` di instradarsi verso un modello a pagamento, poiché il pool di candidati combinati è stato creato in modo indipendente) si applica in modo identico qui. Il predicato corrispondente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) viene chiamato da BOTH:
+La lezione di #6512 (un filtro del catalogo `hidePaidModels` -only consente comunque `auto/*` di instradarsi verso un modello a pagamento, poiché il pool di candidati combinati è stato creato in modo indipendente) si applica in modo identico qui. Il predicato corrispondente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) viene chiamato da BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — l'elenco `/v1/models` stesso, negli stessi 5 chokepoint per sorgente `shouldHidePaid()` già gate ( `PROVIDER_MODELS` statico, righe del provider sincronizzate, righe personalizzate, righe supportate da alias, righe di fallback gestite).
+- `src/app/api/v1/models/catalog.ts` — l'elenco `/v1/models` stesso, negli stessi 5 chokepoint per sorgente `shouldHidePaid()` già gate ( `PROVIDER_MODELS` statico, righe del provider sincronizzate, righe personalizzate, righe supportate da alias, righe di fallback gestite), oltre al ciclo bare-id nativo del Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) e le righe della chat del catalogo live OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — chiamato da `virtualFactory.ts::buildPreparedPool`, immediatamente dopo la chiamata `filterPaidOnlyCandidates()` equivalente, quindi un modello negato non potrà mai essere selezionato in un pool di candidati `auto/*`.
 
 ## Cosa viene filtrato NOT
@@ -48,3 +48,24 @@ Come gli elenchi sopra, cambia solo la pubblicità:
 - un ID `provider/model` esplicito viene comunque inviato e `GET /v1/models/{id}` lo risolve ancora;
 - il catalogo della dashboard (`GET /api/models/catalog`, utilizzato dai selezionatori di modelli) non è ristretto;
 - non viene rispecchiato nei pool di candidati `auto/*`, quindi le combo `auto/*` mantengono il loro pool completo.
+
+## Catalogo snello (`leanCatalog`)
+
+Un booleano opt-in, `false` per impostazione predefinita, per i client che soffocano con un lungo elenco `/v1/models` pieno di varianti sintetiche (#9418, #13562). Si applica un cambiamento, solo alla quotazione pubblica:
+
+- `hideAutoCombos` — le combo `auto/*` integrate non sono pubblicizzate;
+- `hideNoThinkVariants` — gli specchietti `no-think/*` non sono pubblicizzati;
+- nessuna variante del suffisso sforzo (`-low` / `-medium` / `-high`), lo stesso effetto di `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- solo prefissi canonici — ogni modello è elencato una volta sotto il suo ID fornitore reale invece che due volte (alias + canonical). Una query `?prefix=alias|canonical|dual` esplicita vince comunque.
+
+Le tue combo rimangono nell'elenco. Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"leanCatalog": true}`.
+
+Come gli altri elenchi in questa pagina, cambia solo la pubblicità: ogni ID nascosto viene comunque instradato se inviato esplicitamente e il catalogo della dashboard (`GET /api/models/catalog`) non viene ristretto.
+
+## Fornitore nei nomi dei modelli (`catalogProviderInName`)
+
+Un valore booleano di attivazione, `false` per impostazione predefinita, per i client che mostrano solo `name` di un modello e quindi non possono indicare a quale provider viene indirizzata una riga (#20369, #4516). Quando è `true`, `name` di ogni riga del provider nell'elenco pubblico termina con ` · <Provider>`, ad esempio `Claude Haiku 5.5 · OpenRouter`. Questa etichetta necessita che il flag `MODEL_CATALOG_INCLUDE_NAMES` sia abilitato, che è l'impostazione predefinita. Quando il flag è disabilitato, l'elenco rimuove `name` da ogni riga, quindi il suffisso non appare anche quando `catalogProviderInName` è vero.
+
+Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"catalogProviderInName": true}`.
+
+L'impostazione modifica i nomi visualizzati preservando il modello IDs, il routing e i filtri del catalogo. Può essere abilitato indipendentemente da `leanCatalog`.

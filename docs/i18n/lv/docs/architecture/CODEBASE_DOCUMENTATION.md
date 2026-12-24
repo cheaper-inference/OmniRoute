@@ -4,18 +4,11 @@
 
 ---
 
-> **Versija:** v3.8.51
-> **Pēdējoreiz atjaunināts:** 2026-06-28
-> **Mērķauditorija:** Inženieri, kuri sniedz ieguldījumu OmniRoute izstrādē vai veido uz tā balstītas integrācijas.
+> **Versija:** v3.8.51** Auditorija:** Inženieri, kas sniedz ieguldījumu OmniRoute vai veido integrācijas papildus tam.
 >
-> Augsta līmeņa arhitektūras diagrammas un katras apakšsistēmas pamatojumu skatiet
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Detalizētu informāciju par atsevišķām apakšsistēmām
-> (Auto Combo, MCP serveri, A2A serveri, Skills, Memory, Cloud Agents, Resilience,
-> Compression utt.) skatiet tām veltītajos failos šajā `docs/` direktorijā.
+> Lai iegūtu informāciju par augsta līmeņa arhitektūras diagrammām un katras apakšsistēmas pamatojumu, lasiet [ARCHITECTURE.md](./ARCHITECTURE.md). Lai uzzinātu vairāk par atsevišķām apakšsistēmām (Auto Combo, MCP serveris, A2A serveris, Skills, Memory, Cloud Agents, Resilience, Compression utt.), skatiet to īpašos failus šajā `docs/` direktorijā.
 
-Šajā failā ir aprakstīts, **kas repozitorijā pastāv pašlaik**, lai jaunais inženieris
-varētu orientēties direktoriju kokā, izprast izpildlaika slāņojumu un zinātu, kur pievienot kodu,
-neizgudrojot jaunus moduļus.
+Šis fails apraksta** kas šodien pastāv krātuvē** lai jauns inženieris varētu orientēties kokā, izprast izpildlaika slāņojumu un zināt, kur pievienot kodu, neizgudrojot jaunus moduļus.
 
 ---
 
@@ -256,11 +249,11 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — Galvenās bibliotēkas
 
-Izmantojot šos moduļus, vienmēr importējiet datus, sinhronizāciju, OAuth, prasmes, atmiņu utt. Tabula sagrupē faktiskos direktorijus un ievērojamos augstākā līmeņa failus.
+Izmantojot šos moduļus, vienmēr importējiet datus, sinhronizāciju, OAuth, prasmes, atmiņu utt. Tabulā ir sagrupēti faktiskie direktoriji un ievērojamie augstākā līmeņa faili.
 
 | Modulis           | Mērķis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | A2A protokola serveris: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 prasmes: izmaksu analīze, stāvokļa pārskats, pakalpojumu sniedzēja atklāšana, kvotu pārvaldība, viedā maršrutēšana, sarakstu iespējas)                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `a2a/`            | A2A protokola serveris: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 prasmes: izmaksu analīze, veselības pārskats, pakalpojumu sniedzēja atklāšana, kvotu pārvaldība, viedā maršrutēšana, sarakstu iespējas)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `acp/`            | Aģenta kontroles protokols: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `api/`            | Iekšējie API palīgi: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `auth/`           | `managementPassword.ts` (paroles atiestatīšana/jaukšana)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -289,12 +282,12 @@ Izmantojot šos moduļus, vienmēr importējiet datus, sinhronizāciju, OAuth, p
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `services/`       | Iegulto pakalpojumu ietvars: `ServiceSupervisor.ts` (vispārējs bērnu procesa pārraugs ar darbības bloķēšanu, zvana buferi, veselības pārbaudītāju), `bootstrap.ts` (procesa līmeņa reģistrācija un automātiskā palaišana), `registry.ts` (rīka → pārrauga karte), `apiKey.ts` (AES-256-GCM atslēgu krātuve), `modelSync.ts` (periodiskā modeļa sinhronizācija), MB cirkulārs `ringBuffer.ts` (5 WebSocket. zonde), `healthCheck.ts`, `embedWsProxy.ts` (HTTP starpniekserveris), `types.ts` `installers/{ninerouter,cliproxy}.ts` Skatīt `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                 |
 | `agentSkills/`    | Aģentu prasmju kataloga + ģenerators: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → raksta `skills/{id}/SKILL.md`), `openapiParser.ts` (izvelk REST galapunktus no OpenAPI spec), `cliRegistryParser.ts` (izvelk CLI apakškomandas no bin/cli-registry), `schemas.ts`,Zod: AgentSkillSchema, SkillCoverageSchemaListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). To patērē REST maršruti (`/api/agent-skills/*`), MCP rīki (`omniroute_agent_skills_*`) un A2A prasme `list-capabilities`. Skatiet [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Prasmju ietvars: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `skills/`         | Prasmju ietvars: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `spend/`          | `batchWriter.ts` (aizrakstīšanas buferis)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `system/`         | Sistēmas līmeņa palīgi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `translator/`     | Augstākā līmeņa tulkotāju līme (deleģē `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `usage/`          | Lietošanas uzskaite: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `usage/`          | Lietojuma uzskaite: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `versionManager/` | Automātiski atjaunināt + versijas manifestu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `ws/`             | WebSocket tilts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `zed-oauth/`      | Zed redaktors OAuth plūsma                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -321,7 +314,7 @@ Singleton SQLite datu bāze (`getDbInstance()` in `core.ts`, WAL journaling).** 
 
 > Avots: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domēna moduļi (katram pieder viena vai vairākas tabulas): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `quotaSnapshots.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
+Domēna moduļi (katram pieder viena vai vairākas tabulas): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, z `core.ts`, `creditBalance.ts`, `detailedLogs.ts` `databaseSettings.ts` `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts` `readCache.ts` `quotaSnapshots.ts` `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
 
 `migrations/` satur 168 versiju `.sql` failus (idempotentus, transakciju), un `migrationRunner.ts` to izpilda sāknēšanas laikā.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `vertex`, kā arī `devin-desktop`(koplietotās identitātes palīgs) un `claudeIdentity.ts` ( `index.ts` ).
 
-> Piezīme: pakalpojumu sniedzējus, kas šeit nav norādīti, apkalpo `default.ts`, izmantojot vispārējo ar OpenAI saderīgu izpildītāju. Pilns pakalpojumu sniedzēju katalogs (394 pakalpojumu sniedzēji) atrodas `src/shared/constants/providers.ts`.
+> Piezīme: pakalpojumu sniedzējus, kas šeit nav norādīti, apkalpo `default.ts`, izmantojot vispārējo ar OpenAI saderīgu izpildītāju. Pilns pakalpojumu sniedzēju katalogs (541 pakalpojumu sniedzējs) atrodas `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Svarīgākie punkti (pilns saraksts zem `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikāli instrumenti** `server.ts` vadu (45 kanoniskie `schemas/tools.ts` + atmiņa, prasmes, GitHub prasmes, baseins, gamification, spraudnis, Notion, Obsidian, lokālā korpusa un kompresijas moduļi — savienība, ko skaita ar `countUniqueMcpTools`).
+- **Rīki** `server.ts` vadu: `schemas/tools.ts` kanoniskais komplekts, kā arī atmiņa, prasmes, aģenta prasmes, GitHub prasmes, baseins, gamification, spraudnis, Notion, Obsidian, lokālais korpuss, saspiešana un Rosebud moduļi. `countUniqueMcpTools` vienu reizi saskaita katru instrumenta nosaukumu.
 - **3 transporti** : stdio, HTTP straumējams, SSE.
-- **33 tvērumi** tiek ieviests izpildlaikā — bāzes sarakstā `src/shared/constants/mcpScopes.ts`, pilna kopa ir katra rīka moduļa deklarēto tvērumu savienība.
+- **Darbības jomas** tiek ieviests izpildlaikā: bāzes saraksts ir `src/shared/constants/mcpScopes.ts`, un pilna kopa ir katra rīka moduļa deklarēto tvērumu savienība.
 - Revīzijas tabula: `mcp_tool_audit` (apdzīvo ar `audit.ts`).
 - Faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, kā arī testi zem `__tests__/`.
 - Pilnu instrumentu katalogu skatiet [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -481,7 +474,7 @@ Pakalpojumu sniedzēju reģistri (`providerRegistry.ts`, `providerModels.ts`, `p
 
 ### 4.8 `open-sse/utils/`
 
-Straumēšanas primitīvi un pakalpojumu sniedzēju palīgi: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts` `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Straumēšanas primitīvi un pakalpojumu sniedzēju palīgi: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Biežāk lietotās komandas:
 
 ## 8. `scripts/`
 
-Sakārtoti 6 apakšmapēs pēc nolūka.
+Sakārtots 6 apakšmapēs pēc mērķa.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, kā arī tikai lasīšanai paredzētie PR uzraudzības palīgrīki
-  `ci-discriminate.sh` (sakārto PR nesekmīgo pārbaužu signatūras savās / mantotās /
-  nezināmās, salīdzinot ar atsauces PR vai bāzes sarkanā stāvokļa problēmu) un `audit-worktree.sh`
-  (netīri faili, aizsargātās virsmas, noņemtie apgalvojumi, apspiešanas reižu skaits, palikušās
-  pagaidu tsconfig datnes, PR galotne salīdzinājumā ar lokālo HEAD — pirms tiek pieņemts izpildītāja PR).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, kā arī tikai lasāmie PR PR(sortss bērnu pieskatīšanas palīgi neizdevās pārbaudīt parakstus `ci-discriminate.sh` / iedzimtajos / nezināmajos, salīdzinot ar atsauces PR vai pamata sarkano problēmu) un `audit-worktree.sh` (netīri faili, aizsargātas virsmas, noņemtie apgalvojumi, nomākšanas skaitļi, atlikušie tmp tsconfigs, PR head vs vietējais HEAD — pirms tiek pieņemts darbinieka PR ).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` atzīmē versijas, kas ir tieši attiecinātas uz OmniRoute (3.6.x un vecākas). Pārbaudē datumus ignorē.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

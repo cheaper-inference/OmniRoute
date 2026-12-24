@@ -4,18 +4,11 @@
 
 ---
 
-> **వెర్షన్:** v3.8.51
-> **చివరిగా నవీకరించబడింది:** 2026-06-28
-> **లక్ష్య పాఠకులు:** OmniRouteకు సహకరిస్తున్న లేదా దాని పైన ఇంటిగ్రేషన్లను నిర్మిస్తున్న ఇంజినీర్లు.
+> **వెర్షన్:** v3.8.51** ప్రేక్షకులు:** ఇంజనీర్లు OmniRoute కి సహకరిస్తున్నారు లేదా దాని పైన ఇంటిగ్రేషన్లను నిర్మిస్తారు.
 >
-> ఉన్నత-స్థాయి ఆర్కిటెక్చర్ రేఖాచిత్రాలు మరియు ప్రతి ఉపవ్యవస్థ వెనుక ఉన్న తార్కికత కోసం,
-> [ARCHITECTURE.md](./ARCHITECTURE.md) చదవండి. వ్యక్తిగత ఉపవ్యవస్థలపై లోతైన సమాచారం కోసం
-> (Auto Combo, MCP సర్వర్, A2A సర్వర్, Skills, Memory, Cloud Agents, Resilience,
-> Compression మొదలైనవి) ఈ `docs/` డైరెక్టరీలో వాటికి కేటాయించిన ఫైళ్లను చూడండి.
+> హై-లెవల్ ఆర్కిటెక్చర్ రేఖాచిత్రాలు మరియు ప్రతి సబ్సిస్టమ్ వెనుక ఉన్న తార్కికం కోసం, [ARCHITECTURE.md](./ARCHITECTURE.md) చదవండి. వ్యక్తిగత సబ్సిస్టమ్లపై లోతైన డైవ్ల కోసం (ఆటో కాంబో, MCP సర్వర్, A2A సర్వర్, స్కిల్స్, మెమరీ, క్లౌడ్ ఏజెంట్లు, రెసిలెన్స్, కంప్రెషన్, మొదలైనవి) ఈ `docs/` డైరెక్టరీలో వాటి అంకితమైన ఫైల్లను చూడండి.
 
-ఈ ఫైల్ **ప్రస్తుతం రిపోజిటరీలో ఏముందో** వివరిస్తుంది, తద్వారా కొత్త ఇంజినీర్
-ట్రీలో నావిగేట్ చేయగలరు, రన్టైమ్ లేయరింగ్ను అర్థం చేసుకోగలరు మరియు కొత్త మాడ్యూల్లను
-సృష్టించకుండానే కోడ్ను ఎక్కడ జోడించాలో తెలుసుకోగలరు.
+ఈ ఫైల్ వివరిస్తుంది** ఈ రోజు రిపోజిటరీలో ఏమి ఉంది** తద్వారా కొత్త ఇంజనీర్ చెట్టును నావిగేట్ చేయగలరు, రన్టైమ్ లేయరింగ్ను అర్థం చేసుకోవచ్చు మరియు కొత్త మాడ్యూళ్లను కనిపెట్టకుండా కోడ్ను ఎక్కడ జోడించాలో తెలుసుకోవచ్చు.
 
 ---
 
@@ -252,7 +245,7 @@ Route → CORS preflight → Zod body validation → optional auth
       → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` అనేది జెమిని-శైలి కంపాట్ ఉపరితలం (ఒక సన్నని రేపర్, అదే `open-sse/handlers/` పైప్లైన్లోకి అనువదిస్తుంది).
+`v1beta/` అనేది జెమిని-శైలి కంపాట్ ఉపరితలం (ఒక సన్నని రేపర్, అదే `open-sse/handlers/` పైప్లైన్గా అనువదిస్తుంది).
 
 ### 3.2 `src/lib/` — కోర్ లైబ్రరీలు
 
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `services/`       | పొందుపరిచిన సేవల ఫ్రేమ్వర్క్: `ServiceSupervisor.ts` (ఆపరేషన్ లాక్, రింగ్ బఫర్, హెల్త్ చెకర్తో జెనరిక్ చైల్డ్-ప్రాసెస్ సూపర్వైజర్), `bootstrap.ts` (ప్రాసెస్-లెవల్ రిజిస్ట్రేషన్ మరియు ఆటో-స్టార్ట్), `registry.ts` (టూల్ → సూపర్వైజర్ మ్యాప్), `apiKey.ts` (AES-256-GCM కీ స్టోర్), `modelSync.ts` (పీరియాడిక్ సర్క్యుఫ్ మోడల్ (సకాలీకరణ), `ringBuffer.ts` `healthCheck.ts` ( MB ), (HTTP హెల్త్ ప్రోబ్), `types.ts`, `embedWsProxy.ts` (WebSocket ప్రాక్సీ), `installers/{ninerouter,cliproxy}.ts`. `docs/frameworks/EMBEDDED-SERVICES.md` చూడండి                                                                                                                                                                            |
 | `agentSkills/`    | ఏజెంట్ స్కిల్స్ కేటలాగ్ + జెనరేటర్: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → వ్రాస్తుంది `skills/{id}/SKILL.md`), `openapiParser.ts` ( OpenAPI Zod నుండి REST ఎండ్పాయింట్లను సంగ్రహిస్తుంది), `cliRegistryParser.ts` ( bin/cli-registry నుండి CLI సబ్కమాండ్లను సంగ్రహిస్తుంది ( `schemas.ts` ) AgentSkillSchema, SkillCoverageSchema, ListQuerySchema), `types.ts` ( GenerateBodySchema,AgentSkill, SkillCoverage, SkillMarkdownGeneratorReport. REST మార్గాలు (`/api/agent-skills/*`), MCP సాధనాలు (`omniroute_agent_skills_*`) మరియు A2A నైపుణ్యం `list-capabilities` ద్వారా వినియోగించబడుతుంది. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) చూడండి. |
-| `skills/`         | నైపుణ్యం ఫ్రేమ్వర్క్: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, ప్లస్ `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `skills/`         | నైపుణ్యం ఫ్రేమ్వర్క్: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `spend/`          | `batchWriter.ts` (రైట్-వెనుక బఫర్)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `sync/`           | `bundle.ts`, `tokens.ts` (క్లౌడ్ సింక్)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `system/`         | సిస్టమ్-స్థాయి సహాయకులు                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `nlpcloud` `opencode` `perplexity-web` `petals` `pollinations` `devin-desktop` `claudeIdentity.ts` `qoder` రిజిస్ట్రీ) `index.ts`
 
-> గమనిక: ఇక్కడ జాబితా చేయని ప్రొవైడర్లు జెనరిక్ OpenAI-అనుకూల కార్యనిర్వాహకుడిని ఉపయోగించి `default.ts` ద్వారా సేవలు అందిస్తారు. పూర్తి ప్రొవైడర్ కేటలాగ్ (394 ప్రొవైడర్లు) `src/shared/constants/providers.ts` లో నివసిస్తుంది.
+> గమనిక: ఇక్కడ జాబితా చేయని ప్రొవైడర్లు జెనరిక్ OpenAI-అనుకూల కార్యనిర్వాహకుడిని ఉపయోగించి `default.ts` ద్వారా సేవలు అందిస్తారు. పూర్తి ప్రొవైడర్ కేటలాగ్ (541 ప్రొవైడర్లు) `src/shared/constants/providers.ts` లో నివసిస్తుంది.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ప్రత్యేక సాధనాలు** `server.ts` లో వైర్డు ( `schemas/tools.ts` + మెమరీ, నైపుణ్యాలు, GitHub-నైపుణ్యాలు, పూల్, గేమిఫికేషన్, ప్లగ్ఇన్, Notion, Obsidian, లోకల్-కార్పస్ మరియు కంప్రెషన్ మాడ్యూల్స్ — యూనియన్లో `countUniqueMcpTools` ద్వారా గణించబడిన 45 కానానికల్).
+- **ఉపకరణాలు** వైర్డ్ ఇన్ `server.ts`: `schemas/tools.ts` లో కానానికల్ సెట్ ప్లస్ మెమరీ, నైపుణ్యాలు, ఏజెంట్-నైపుణ్యాలు, GitHub-నైపుణ్యాలు, పూల్, గేమిఫికేషన్, ప్లగిన్, Notion, Obsidian, లోకల్-కార్పస్, కంప్రెషన్ మరియు రోజ్బడ్ మాడ్యూల్స్. `countUniqueMcpTools` ప్రతి సాధనం పేరును ఒకసారి లెక్కిస్తుంది.
 - **3 రవాణా** : stdio, HTTP స్ట్రీమబుల్, SSE.
-- **33 పరిధులు** `src/shared/constants/mcpScopes.ts` లో రన్టైమ్ — బేస్ లిస్ట్లో అమలు చేయబడుతుంది, పూర్తి సెట్ అనేది ప్రతి టూల్ మాడ్యూల్ ద్వారా ప్రకటించబడిన స్కోప్ల యూనియన్.
+- **పరిధులు** రన్టైమ్లో అమలు చేయబడుతుంది: బేస్ లిస్ట్ `src/shared/constants/mcpScopes.ts` లో ఉంది మరియు పూర్తి సెట్ అనేది ప్రతి టూల్ మాడ్యూల్ ద్వారా ప్రకటించబడిన స్కోప్ల యూనియన్.
 - ఆడిట్ టేబుల్: `mcp_tool_audit` (జనాభాతో `audit.ts`).
 - ఫైల్లు: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, ప్లస్ పరీక్షలు `__tests__/`.
 - పూర్తి టూల్ కేటలాగ్ కోసం [MCP-SERVER.md](../frameworks/MCP-SERVER.md) చూడండి.
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-స్ట్రీమింగ్ ప్రిమిటివ్లు మరియు ప్రొవైడర్ సహాయకులు: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts` `error.ts` `cors.ts` `logger.ts` `requestLogger.ts`, `sleep.ts` `ollamaTransform.ts`
+స్ట్రీమింగ్ ప్రిమిటివ్లు మరియు ప్రొవైడర్ సహాయకులు: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `logger.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts` `error.ts` `progressTracker.ts`, `sleep.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-ప్రయోజనం ఆధారంగా 6 ఉపఫోల్డర్లుగా క్రమబద్ధీకరించబడింది.
+ప్రయోజనం ప్రకారం 6 సబ్ఫోల్డర్లుగా నిర్వహించబడింది.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, అలాగే చదవడానికి-మాత్రమే ఉద్దేశించిన PR పర్యవేక్షణ సహాయకాలు
-  `ci-discriminate.sh` (ఒక రెఫరెన్స్ PR లేదా base-red ఇష్యూతో పోల్చి, PRలో విఫలమైన తనిఖీల సిగ్నేచర్లను స్వంతం /
-  వారసత్వంగా వచ్చినవి / తెలియనివిగా వర్గీకరిస్తుంది) మరియు `audit-worktree.sh`
-  (డర్టీ ఫైళ్లు, రక్షిత ఉపరితలాలు, తొలగించబడిన అసర్ట్లు, సప్రెషన్ గణనలు, మిగిలిపోయిన
-  తాత్కాలిక tsconfigలు, PR head వర్సెస్ స్థానిక HEAD — ఒక వర్కర్ PR ఆమోదించబడే ముందు).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, ప్లస్ ది రీడ్- PR హెల్పర్స్ `ci-discriminate.sh` విఫలమవడం-రిఫరెన్స్ PR లేదా బేస్-రెడ్ PR వ్యతిరేకంగా స్వంత/అనువంశికంగా/తెలియని సంతకాలను తనిఖీ చేయండి మరియు `audit-worktree.sh` (డర్టీ ఫైల్లు, రక్షిత ఉపరితలాలు, తొలగించబడిన అసెర్ట్లు, అణచివేత గణనలు, మిగిలిపోయిన tmp tsconfigs, PR హెడ్ vs లోకల్ HEAD — PR అంగీకరించే ముందు).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` ఫ్లాగ్ల సంస్కరణలు OmniRoute (3.6.x మరియు అంతకు ముందు)కి స్పష్టంగా ఆపాదించబడ్డాయి. చెక్ తేదీలను విస్మరిస్తుంది.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

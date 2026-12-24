@@ -4,20 +4,15 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute는 세 가지 터널 백엔드를 통해 로컬 서버(`http://localhost:20128`)를 공용
-인터넷에 노출할 수 있습니다. 다음과 같은 경우에 유용합니다.
+OmniRoute 세 개의 터널 백엔드를 통해 로컬 서버(`http://localhost:20128`)를 공용 인터넷에 노출할 수 있습니다. 이는 다음과 같은 경우에 유용합니다.
 
-- 공개적으로 접근 가능한 리디렉션 URL이 필요한 클라우드 제공업체(Antigravity, Gemini, Cursor)의
-  OAuth 콜백.
-- VM을 배포하지 않고 팀원과 로컬 인스턴스 공유.
-- 모바일, 원격 또는 네트워크 간 테스트.
+- 공개적으로 연결 가능한 리디렉션 URL 필요한 클라우드 제공업체(Antigravity, Gemini, Cursor)의 OAuth 콜백.
+- VM 배포하지 않고 팀원과 로컬 인스턴스를 공유합니다.
+- 모바일, 원격 또는 교차 네트워크 테스트.
 
-세 백엔드는 모두 프로세스 내에서 관리됩니다. OmniRoute는 대시보드 또는 REST API를 통해
-기본 바이너리나 SDK를 시작/중지합니다. 리버스 프록시나 systemd 설정은
-필요하지 않습니다.
+세 개의 백엔드 모두 프로세스 내에서 관리됩니다. — OmniRoute starts/stops 기본 바이너리 또는 대시보드의 SDK 또는 REST API. 역방향 프록시 또는 시스템 설정이 필요하지 않습니다.
 
 ## 백엔드 한눈에 보기
 
@@ -130,47 +125,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts`는 **`@ngrok/ngrok` SDK**를 사용합니다(프로세스 내에서 실행되며 CLI 하위 프로세스를 사용하지 않음). 사전 빌드된 바이너리가 없는 플랫폼에서도 앱이 부팅 중 중단되지 않도록, 네이티브 모듈은 처음 시작할 때 지연 임포트됩니다.
+`src/lib/ngrokTunnel.ts` 다음을 사용합니다.**`@ngrok/ngrok` SDK** (진행 중, CLI 하위 프로세스 없음) 네이티브 모듈은 처음 시작할 때 느리게 가져오므로 사전 빌드된 바이너리가 없는 플랫폼은 부팅 시 앱을 중단하지 않습니다.
 
-### 사전 요구 사항
+### 전제조건
 
-1. <https://ngrok.com>에서 가입합니다.
-2. ngrok 대시보드에서 authtoken을 복사합니다.
-3. 다음 방법 중 하나로 제공합니다.
-   - `.env`: `NGROK_AUTHTOKEN=<token>`, 또는
-   - 대시보드: **Settings → Tunnels → ngrok**, 또는
-   - REST 본문(일회성): `{"action":"enable","authToken":"<token>"}`.
+1. <https://ngrok.com> 에 가입하세요.
+2. ngrok 대시보드에서 인증 토큰을 복사하세요.
+3. 다음 중 하나를 통해 제공하세요.
+   - `.env`: `NGROK_AUTHTOKEN=<token>` 또는
+   - 계기반:** 설정 → 터널 → ngrok** , 또는
+   - REST 본문(원샷): `{"action":"enable","authToken":"<token>"}`, 이 시스템이나 로컬 네트워크에서만 허용됩니다(루프백 또는 개인 LAN, 역방향 프록시를 통하지 않음). 원격 대시보드는 서버의 `NGROK_AUTHTOKEN` 사용하여 터널을 활성화합니다.
 
-어느 쪽도 구성되지 않은 경우 상태 응답은 `phase: "needs_auth"`를 반환합니다.
+둘 다 구성되지 않은 경우 status는 `phase: "needs_auth"` 반환합니다.
 
-### REST를 통한 활성화/비활성화
+### REST 통해 활성화/비활성화
 
 ```bash
-# 활성화(env의 NGROK_AUTHTOKEN 사용)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# 인라인 토큰으로 활성화
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# 상태
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# 비활성화
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-응답에는 할당된 `publicUrl`(예:
-`https://abcd-1234.ngrok-free.app`)이 포함됩니다. 사용자 지정 도메인, 리전 및 정책 규칙은 ngrok 대시보드에서 구성해야 합니다. OmniRoute 자체는 로컬 대상 URL을 SDK에 전달하기만 합니다.
+응답에는 할당된 `publicUrl` (예: `https://abcd-1234.ngrok-free.app`)가 포함됩니다. 사용자 정의 도메인, 지역 및 정책 규칙은 ngrok 대시보드 zqd에서 구성되어야 합니다 — OmniRoute 자체는 로컬 대상 URL 만 SDK 로 전달합니다.
 
 ## 3. Tailscale Funnel
 
@@ -223,7 +217,7 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 
 ## 엔드포인트 요약
 
-| 엔드포인트                            | 메서드 | 본문                                | 인증 |
+| 엔드포인트                            | 방법   | 몸                                  | 인증 |
 | ------------------------------------- | ------ | ----------------------------------- | ---- |
 | `/api/tunnels/cloudflared`            | `GET`  | —                                   | 관리 |
 | `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | 관리 |
@@ -237,8 +231,9 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | 관리 |
 | `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | 관리 |
 
-중앙화된 `/api/settings/tunnels` 엔드포인트는 없으며, 각 백엔드는
-독립적으로 작동합니다.
+중앙 `/api/settings/tunnels` 엔드포인트가 없습니다. — 각 백엔드는 독립적입니다.
+
+ngrok `POST` 는 루프백이나 비공개 LAN 에서만 본문의 `authToken` 허용합니다. 원격 호출자는 `403` 얻고 서버의 `NGROK_AUTHTOKEN` 사용하여 터널을 활성화합니다.
 
 ## OAuth 콜백 고려 사항
 
@@ -280,37 +275,27 @@ OAuth 용도로는 예약 도메인이 있는 ngrok 또는 Tailscale Funnel을 �
 
 ## 문제 해결
 
-### "cloudflared 바이너리를 찾을 수 없음"
+### "cloudflared 바이너리를 찾을 수 없습니다"
 
-OmniRoute는 처음 사용할 때 자동 설치를 시도합니다. 설치가 차단된 경우
-(제한된 네트워크, GitHub 접근 불가)에는
-<https://github.com/cloudflare/cloudflared/releases>에서 `cloudflared`를
-수동으로 다운로드하고 `CLOUDFLARED_BIN=/path/to/cloudflared`로
-설정합니다.
+OmniRoute 처음 사용할 때 자동 설치를 시도합니다. 설치가 차단된 경우(제한된 네트워크, GitHub 액세스 없음) 다음에서 수동으로 `cloudflared` 다운로드하세요.
+<https://github.com/cloudflare/cloudflared/releases> 및 설정
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: authtoken 필요"
+### "ngrok: 인증 토큰이 필요합니다."
 
-`phase: "needs_auth"`는 authtoken을 찾을 수 없음을 의미합니다. `.env`에
-`NGROK_AUTHTOKEN`을 설정하거나, 대시보드를 통해 구성하거나, 활성화
-POST 본문에 `authToken`을 전달합니다.
+`phase: "needs_auth"` 인증 토큰이 발견되지 않았음을 의미합니다. `.env` 에 `NGROK_AUTHTOKEN` 설정하거나, 대시보드를 통해 구성하거나, 이 머신이나 로컬 네트워크에서 POST 활성화 본문에 `authToken` 전달합니다.
 
-### "tailscale: funnel이 활성화되지 않음"
+### "tailscale: 깔때기가 활성화되지 않았습니다"
 
-활성화 응답에 `funnelNotEnabled: true`가 포함되어 있으면 해당
-tailnet에서 Funnel이 비활성화된 상태입니다. 반환된 `enableUrl`(또는 관리
-콘솔 기능 페이지)을 열고 Funnel을 활성화합니다.
+활성화 응답에 `funnelNotEnabled: true` 포함되면 tailnet에 대해 Funnel이 비활성화됩니다. 반환된 `enableUrl` (또는 관리 콘솔 기능 페이지)를 열고 Funnel을 켜세요.
 
-### 터널 URL 변경으로 인해 OAuth가 중단됨
+### 터널 URL 변경으로 인해 OAuth 중단됨
 
-예약 도메인이 있는 ngrok 또는 Tailscale Funnel을 사용합니다(둘 다
-노드별로 안정적인 URL을 제공). Cloudflare Quick Tunnel은 설계상
-일시적이므로 장기간 유지되는 OAuth 콜백에는 권장되지 않습니다.
+예약된 도메인이 있는 ngrok 또는 Tailscale Funnel(둘 다 노드당 안정적)을 사용하세요. Cloudflare 빠른 터널은 설계상 일시적이므로 수명이 긴 OAuth 콜백에는 권장되지 않습니다.
 
-### Linux/macOS에서 Tailscale 권한 거부
+### Tailscale 에 대한 Linux/macOS 에 대한 권한이 거부되었습니다.
 
-`tailscaled`에는 루트 권한이 필요합니다. 관련 POST 엔드포인트에
-`sudoPassword`를 제공하거나 데몬을 직접 실행합니다
-(`sudo systemctl start tailscaled`).
+`tailscaled` 루트가 필요합니다. 관련 POST 엔드포인트에 `sudoPassword` 제공하거나 직접 데몬을 실행합니다(`sudo systemctl start tailscaled`).
 
 ## 참고 항목
 

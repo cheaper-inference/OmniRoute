@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,13 +12,14 @@ import {
 } from "@omniroute/ui-kit/dropdown-menu";
 import { LANGUAGES } from "@/i18n/config";
 import type { Locale } from "@/i18n/config";
-import { useLocale, useTranslations } from "next-intl";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { persistLocale } from "@/shared/lib/persistLocale";
 import Button from "./Button";
 import Icon from "./Icon";
 
 function CountryFlag({ emoji, alt }: { emoji: string; alt: string }) {
   const [error, setError] = useState(false);
+  const storeEdition = useStoreEdition();
 
   if (!emoji) return null;
 
@@ -30,10 +32,11 @@ function CountryFlag({ emoji, alt }: { emoji: string; alt: string }) {
   }
 
   const countryCode = codePoints.map((cp) => String.fromCharCode(cp - 127462 + 97)).join("");
+  const flagBaseUrl = storeEdition ? "/flags/w40" : "https://flagcdn.com/w40";
 
   return (
     <img
-      src={`https://flagcdn.com/w40/${countryCode}.png`}
+      src={`${flagBaseUrl}/${countryCode}.png`}
       className="w-4.5 h-3 object-cover rounded-2xs shrink-0 shadow-2xs border border-border/50"
       alt={alt}
       onError={() => setError(true)}

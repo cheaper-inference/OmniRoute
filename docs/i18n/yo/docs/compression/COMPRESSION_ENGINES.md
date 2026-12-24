@@ -37,179 +37,120 @@ Tí a wọ̀n lórí àkójọ koodu yìí: `coding-safe` àti `balanced` mú `m
 
 Pátákì náà ń yanjú àyíká àwòrán àti àtòjọ tirẹ̀ láti inú ìṣètò àyíká rẹ̀. OmniRoute kì í fi ìpinnu lé ẹlòmíràn lọ́wọ́: olùyípadà náà ń so ẹnu-ọ̀nà àwòrán mọ́ àyíká tí ó múnádòjú jù lọ ti pátákì náà, nítorí náà àwọn ètò àyíká agbalejo lè dín àtòjọ àyè kù nìkan, kì í lè fẹ̀ ẹ́ kọjá àwọn ìwé-ìdánilójú tí OmniRoute ti wọ̀n.
 
-## Ìforúkọsílẹ̀ Engine
+## Iforukọsilẹ ẹrọ
 
-Ìforúkọsílẹ̀ náà wà ní `open-sse/services/compression/engines/registry.ts`. Àwọn engine ń ṣí àdéhùn kan náà síta:
+Iforukọsilẹ n gbe ni `open-sse/services/compression/engines/registry.ts`. Awọn enjini ṣe afihan iwe adehun pinpin kan:
 
-- `id`: id engine tí kò yí padà bíi `caveman` tàbí `rtk`
-- `apply(text, config)`: ọ̀nà ìṣiṣẹ́ àtijọ́ tí àwọn pipeline onípele ń lò
-- `compress(input, config)`: ọ̀nà ìṣiṣẹ́ àkọ́kọ́ tí ń dá ọ̀rọ̀ + àwọn ìṣirò padà
-- `getConfigSchema()`: ń dá ìrísí tó dàbí JSON-Schema ti config tó bófin mu padà
-- `validateConfig(config)`: ń dá `{ valid, errors[] }` padà
+- `id`: id engine iduroṣinṣin gẹgẹbi `caveman` tabi `rtk`
+- `apply(text, config)`: ipa-ọna ipaniyan ti a lo nipasẹ awọn paipu tolera
+- `compress(input, config)`: ọna ipaniyan akọkọ ti n pada awọn iṣiro + ọrọ
+- `getConfigSchema()`: pada apẹrẹ JSON-Schema ti atunto to wulo
+- `validateConfig(config)`: pada `{ valid, errors[] }`
 
-Ìforúkọsílẹ̀ ń lo `registerCompressionEngine(engine)` (tàbí `registerEngine` fún àwọn ọ̀ràn tó ti ní ìlọsíwájú),
-èyí tí ń pe `assertValidEngine()` àti `validateConfig(defaultConfig)` kí ó tó gba engine náà.
-Lo `unregisterCompressionEngine(id)` láti yọ engine kan kúrò ní àsìkò ìṣiṣẹ́.
+Iforukọsilẹ nlo `registerCompressionEngine(engine)` (tabi `registerEngine` fun awọn ọran ilọsiwaju), eyiti o pe `assertValidEngine()` ati `validateConfig(defaultConfig)` ṣaaju gbigba. Lo `unregisterCompressionEngine(id)` lati yọ ẹrọ kuro ni akoko asiko.
 
-`strategySelector.ts` ń forúkọsílẹ̀ àwọn engine tí a ti kọ́ sínú rẹ̀ kí ìfúnpọ̀ tó bẹ̀rẹ̀. Èyí ń jẹ́ kí àwòtẹ́lẹ̀,
-ìfúnpọ̀ ní àsìkò ìṣiṣẹ́, ipò onípele, àwọn ìdánwò, àti àwọn engine ọjọ́ iwájú lo ọ̀nà ìṣiṣẹ́ kan náà.
+`strategySelector.ts` ṣe iforukọsilẹ awọn ẹrọ ti a ṣe sinu rẹ ṣaaju ṣiṣe funmorawon. Eyi jẹ ki awotẹlẹ, funmorawon akoko asiko, ipo tolera, awọn idanwo, ati awọn ẹrọ iwaju lo ọna ipaniyan kanna.
 
-### Ìfúnpọ̀ àpèjúwe MCP (tó ní í ṣe pẹ̀lú èyí)
+### funmorawon apejuwe MCP (jẹmọ)
 
-Ìforúkọsílẹ̀ mìíràn ń fún metadata àpèjúwe irinṣẹ́ MCP pọ̀ ní ìpele ìforúkọsílẹ̀ — wo
-`open-sse/mcp-server/descriptionCompressor.ts` àti [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ó tún ń lo
-àwọn òfin Caveman, ṣùgbọ́n ó ń ṣiṣẹ́ lórí metadata irinṣẹ́, kì í ṣe àwọn payload ìbéèrè.
+Iforukọsilẹ ọtọtọ n ṣe akojọpọ awọn metadata apejuwe irinṣẹ MCP ni ipele iforukọsilẹ — wo `open-sse/mcp-server/descriptionCompressor.ts` ati [MCP-SERVER.md](../frameworks/MCP-SERVER.md). O tun lo awọn ofin Caveman ṣugbọn nṣiṣẹ lori metadata irinṣẹ, kii ṣe beere awọn ẹru isanwo.
 
-### Àwọn engine àfikún tí a ti kọ́ sínú rẹ̀
+### Afikun-itumọ ti enjini
 
-Ní àfikún sí Caveman, RTK, àti LLMLingua-2, ìforúkọsílẹ̀ náà ní ọ̀pọ̀ engine àkànṣe tí kò pàdánù ìsọfúnni /
-tó dá lórí ìgbékalẹ̀ (tí àwọn pipeline onípele, pápá ìdánwò, àti àwọn ìdánwò ń lò):
+Ni ikọja Caveman, RTK, ati LLMLingua-2, iforukọsilẹ n gbe ọpọlọpọ awọn ẹrọ isonu adanu/igbekalẹ amọja (ti a lo nipasẹ awọn opo gigun ti o tolera, papa isere, ati awọn idanwo):
 
-| Engine        | Id              | Ohun tó ń ṣe                                                                                                                                                                                                     |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): ń fi àwọn ìtọ́kasí tó dá lórí àkóónú rọ́pò àwọn ìdí ọ̀rọ̀ ńlá tó tẹ̀lé ara wọn, kí a lè fi àwọn ìdí tó ń tún ara wọn ṣe/tó tóbi ránṣẹ́ lẹ́ẹ̀kan ṣoṣo, kí a sì máa tọ́ka sí wọn lẹ́yìn náà. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): ìfúnpọ̀ alátábìlì tí kò pàdánù ìsọfúnni fún àwọn payload JSON-array tó jẹ́ irú kan náà sínú ìrísí oníwọ̀n ` [N rows]`.                                                                      |
-| ionizer       | `ionizer`       | Àṣàyàn àpẹẹrẹ àwọn ìlà láti ìbẹ̀rẹ̀/àárín/ìparí fún àwọn ìdí tó tóbi gan-an tí ó jẹ́ irú kan náà, nípa fífi àárín tí a yọ sílẹ̀ pamọ́ gẹ́gẹ́ bí ìtọ́kasí CCR tó dá lórí àkóónú.                                          |
-| session-dedup | `session-dedup` | Yíyọ àtúnṣe tó dá lórí àkóónú kọjá àwọn ìyípadà ìjíròrò (tó gba ìmísí láti TokenMizer): ń yọ ọ̀rọ̀ tí a ti rí tẹ́lẹ̀ nínú àwọn ìyípadà ìjíròrò ìṣáájú ti session kan náà sílẹ̀.                                       |
+| Enjini    | Id               | Ohun ti o ṣe                                                                                                                                                                                     |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CCR       | `ccr`            | Akoonu-Compress-Gbapada (H4): rọpo awọn bulọọki ọrọ ti o tobi pupọ pẹlu awọn itọkasi akoonu, nitorinaa awọn bulọọki repeated/large ni a firanṣẹ ni ẹẹkan ati tọka lẹhinna.                       |
+| headroom  | `headroom`       | SmartCrusher (H3 + N5): ijuwe tabula ti ko ni ipadanu ti awọn ẹru isanwo-ọpọlọpọ JSON-array sinu fọọmu `[N rows]` columnar.                                                                      |
+| ionizer   | `ionizer`        | Iṣapẹẹrẹ ila Head/middle/tail fun awọn bulọọki isokan ti o tobi pupọ, titoju aarin elided bi itọkasi akoonu- CCR.                                                                                |
+| igba-deup | `session-dedup`  | Yiyọkuro iyipada-agbelebu ti a koju akoonu (TokenMizer-atilẹyin): npa ọrọ ti a ti rii tẹlẹ ni awọn iyipada iṣaaju ti igba kanna.                                                                 |
+| kika-aye  | `read-lifecycle` | Jade, aiyipada ni pipa. Collapses a Ka ọpa-esi to a kukuru stub ni kete ti a muna nigbamii Read/Write fọwọkan kanna ona. Pipadanu ati atunmọ: o tun kọwe ifiranṣẹ kan ti a ti firanṣẹ tẹlẹ tẹlẹ. |
 
-**Ìtọ́ni retrieve-protocol CCR (#8033):** ní ìgbà àkọ́kọ́ tí CCR bá rọ́pò ≥1 ìdí nínú
-ìbéèrè kan, engine náà yóò fi ìfiránṣẹ́ `system` kan ṣoṣo tí ó jẹ́ idempotent síwájú (tí ó bẹ̀rẹ̀ pẹ̀lú
-àmì ìdámọ̀ `[CCR protocol]`) láti kọ́ olùpè nípa àdéhùn àmì → irinṣẹ́: ohun tí àmì
-`[CCR retrieve hash=<24hex> chars=N]` túmọ̀ sí, pé a gbọ́dọ̀ da hash náà kọ bí ó ṣe rí gan-an
-(gbogbo àmì hex mẹ́rìnlélógún náà — àwọn hash tí a da kọ lọ́nà àìtọ́ ló ṣeé ṣe kó fa àwọn àṣìṣe
-"block not found"), àti pé àmì `[dedup:ref sha=...]` túmọ̀ sí "wo ẹ̀yìn nínú ìtàn", kì í ṣe "pe
-irinṣẹ́ náà". A máa fi àkọsílẹ̀ náà kún un **kìkì nígbà tí `tools[]` tí olùpè polówó fi hàn pé ó lè
-dé `omniroute_ccr_retrieve` ní tòótọ́** (`callerSupportsCcrRetrieve()` nínú
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olùpè lásán tó bá OpenAI mu
-tí kò ní irinṣẹ́ yẹn kò ní gba ìtọ́ni láti pe ohun tí kò lè dé. A ń fipá mú idempotency ṣiṣẹ́ nípa
-ṣíṣàyẹ̀wò ìtàn àwọn ìfiránṣẹ́ fún àmì ìdámọ̀ náà kí a tó fi í kún un, nítorí náà àwọn ìbéèrè
-oníyípadà-ọ̀pọ̀ (tí ń tún àwọn ìfiránṣẹ́ ìṣáájú ṣe) kò ní kó àkọsílẹ̀ náà jọ lẹ́ẹ̀kan fún ìyípadà
-kọ̀ọ̀kan.
+**CCR gbigba-ilana ilana (#8033):** ni igba akọkọ CCR rọpo ≥ 1 bulọọki ni ibeere kan, ẹrọ naa ṣe ipinnu ẹyọkan, idempotent `system` ifiranṣẹ (asiwaju pẹlu sentinel `[CCR protocol]` ) nkọ olupe naa ami ami → ọpa adehun: kini ami ami `[CCR retrieve hash=<24hex> chars=N]` tumọ si, pe hash gbọdọ jẹ dakọ verbatim (gbogbo awọn ohun kikọ hex 24 — mis-daakọ ti awọn hashes) ti o ṣeeṣe ki a daakọ ti awọn hashes “ `[dedup:ref sha=...]` asami tumo si "wo pada ninu itan", kii ṣe "ipe ọpa". Akọsilẹ ti wa ni itasi** nikan nigbati `tools[]` ti olupe ti kede pe o le de ọdọ `omniroute_ccr_retrieve` gangan** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — olupe ti o ni ibaramu ti OpenAI lai si ohun elo yẹn ko gba ilana kan lati pe nkan ti ko le de ọdọ. Idempotency ti wa ni imudara nipasẹ ṣiṣe ayẹwo itan-akọọlẹ ifiranṣẹ fun sentinel ṣaaju ki o to abẹrẹ, nitorinaa awọn ibeere titan-pupọ (eyiti o tun ṣe awọn ifiranṣẹ iṣaaju) ma ṣe akopọ akọsilẹ lẹẹkan ni titan.
+
+### Ibamu
+
+Eto igbesẹ `compressToolResults` wa ni pipa nipasẹ aiyipada. Ijade-iwọle ti o padanu yii ṣe iṣiro ọrọ-ọrọ OpenAI iwiregbe nikan ati awọn abajade irinṣẹ Anthropic ti o kere ju awọn ohun kikọ 1,000 lodi si iyipada olumulo tuntun pẹlu ọrọ. O tọju awọn abajade ti samisi bi awọn aṣiṣe ati iṣẹjade ti o dabi koodu orisun mule. Laini òfo, awọn akọle ṣiṣamisi, koodu inline, awọn bulọọki koodu olodi, ati awọn laini pẹlu awọn nọmba, awọn ọna, URLs, awọn asọtẹlẹ aṣiṣe, awọn fireemu akopọ, tabi awọn orisii `key=value` jẹ idaduro ni ita isuna ihuwasi.
 
 ## Caveman
 
-Ìpo Caveman dá lórí fífi ìtumọ̀ ọ̀rọ̀ àkọsílẹ̀ àràọ̀tọ̀ kúrú:
+Ipo Caveman dojukọ condensation atunmọ ti prose deede:
 
-- ó ń pa àwọn búlọ́ọ̀kì kóòdù, URL, JSON, àwọn ipa-ọ̀nà, àti dátà tí a ṣètò mọ́
-- ó ń yọ ọ̀rọ̀ àfikún, ọ̀rọ̀ àṣírí, àyíká tí a tún sọ, àti àwọn gbólóhùn àsopọ̀ gígùn kúrò
-- ó ń ṣe àtìlẹ́yìn fún àwọn àkójọpọ̀ òfin fáìlì tó mọ èdè ní `open-sse/services/compression/rules/`
-- ó ṣì wà nípasẹ̀ àwọn ìpo àtijọ́ `standard`, `aggressive`, àti `ultra`
+- ṣe itọju awọn bulọọki koodu olodi, URLs, JSON, awọn ọna, ati data ti a ṣeto; koodu laini olona ti ko ni aabo jẹ aabo nikan nigbati ọpọlọpọ to lagbara ti awọn laini rẹ dabi koodu (`caveman.ts:241`)
+- yọ awọn kikun, hedging, tun ọrọ, ati verbose asopo ọrọ
+- ṣe atilẹyin awọn akopọ ofin faili ti o mọ ede ni `open-sse/services/compression/rules/`
+- si maa wa nipasẹ awọn julọ `standard`, `aggressive`, ati awọn ipo `ultra`
 
-Apá rẹ̀ lórí dashboard ni `Dashboard -> Context & Cache -> Caveman`.
+Ilẹ dasibodu jẹ `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream ròyìn pé àwọn token àbájáde dín kù ní `~75%`, ìfipamọ́ àbájáde àárín jẹ́ `65%` nínú àwọn ìdánwò
-pẹ̀lú ààlà `22-87%`, àti irinṣẹ́ ìfúnpọ̀ àwọlé `~46%`. OmniRoute ń lo iye Caveman ti ẹ̀gbẹ́ àwọlé
-nígbà tó ń ṣàkọsílẹ̀ ìfipamọ́ prompt/context tí a tò pọ̀; ìpo àbájáde Caveman ṣì jẹ́ ẹ̀ya
-ìhùwàsí ìdáhùn ọ̀tọ̀.
+Caveman upstream ṣe ijabọ `~75%` awọn ami abajade diẹ, awọn ifowopamọ apapọ `65%` ni awọn ami aṣepari pẹlu iwọn `22-87%` kan, ati ohun elo titẹ sii `~46%`. OmniRoute nlo nọmba igbewọle Caveman nigbati o ba n ṣe akosile awọn ifowopamọ prompt/context tolera; Ipo igbejade Caveman si maa wa ẹya ti o yatọ idahun-iwa ihuwasi.
 
 ## RTK
 
-Ìpo RTK dá lórí àṣẹ àti àbájáde irinṣẹ́:
+Ipo RTK fojusi lori pipaṣẹ ati iṣelọpọ irinṣẹ:
 
-- ó ń ṣàwárí àwọn ẹ̀ka àbájáde bíi `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  àwọn ìdánwò Cargo/Go, àwọn build TypeScript/Vite/Webpack, ESLint, npm audit/installs, àwọn log Docker,
-  `find`/`grep` shell, àwọn stack trace, àti àwọn log gbogbogbò
-- ó ń lo àwọn asẹ JSON 49 láti `open-sse/services/compression/engines/rtk/filters/`
-- ó ń ṣe àtìlẹ́yìn fún pipeline ìkéde ara RTK: yíyọ ANSI, replace, match-output short-circuit,
-  yíyọ/fífipamọ́ àwọn ìlà, gígé ìlà kọ̀ọ̀kan, gígé head/tail/max-line, àti ìpadà-àfirọ́pò nígbà tí ó ṣófo
-- ó ń ṣe àtìlẹ́yìn fún àwọn asẹ iṣẹ́-àkànṣe tí ìgbẹ́kẹ̀lé ń ṣàkóso nínú `.rtk/filters.json` àti àwọn asẹ àgbáyé nínú
-  `DATA_DIR/rtk/filters.json`
-- ó ń yọ àwọn ọ̀wọ̀ọ̀rọ̀ ANSI, ariwo ìlọsíwájú, àwọn ìlà tí a tún sọ, àti ọ̀rọ̀ àfọwọ́kọ tí kò wúlò
-- ó ń pa àwọn ìkùnà tí a lè gbé ìgbésẹ̀ lé, àwọn ìkìlọ̀, àwọn àkótán, àwọn fáìlì tí a yí padà, àti àyíká ìparí mọ́
-- ó lè, bí a bá fẹ́, pa àbájáde gidi tí a ti fi àṣírí bo mọ́ fún ìmúpadàbọ̀sípò/ìṣàwárí àṣìṣe nípasẹ̀ àwọn
-  route ìṣàkóso tí a ti fìdí ìdánimọ̀ wọn múlẹ̀
+- ṣe awari awọn kilasi iṣẹjade bii `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, awọn idanwo Cargo/Go, TypeScript/Vite/Webpack ṣe agbero, ESLint, npm audit/installs, awọn akọọlẹ Docker, ikarahun `find`/`grep`, awọn itọpa akopọ, ati awọn akọọlẹ jeneriki
+- lo awọn asẹ JSON ti a ṣe sinu lati `open-sse/services/compression/engines/rtk/filters/` (ṣiṣe `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` fun kika)
+- ṣe atilẹyin opo gigun ti ọna asọye RTK: yiyọ ANSI, rọpo, ijade-kukuru kukuru, awọn laini strip/keep, gige-laini kọọkan, gige head/tail/max-line, ati ipadabọ on-ṣofo
+- ṣe atilẹyin awọn asẹ iṣẹ akanṣe igbẹkẹle ni `.rtk/filters.json` ati awọn asẹ agbaye ni `DATA_DIR/rtk/filters.json`
+- awọn ọna ila ANSI, ariwo ilọsiwaju, awọn ila ti a tun ṣe, ati awopọto ti ko ṣe iranlọwọ
+- ṣe itọju awọn ikuna ṣiṣe, awọn ikilọ, awọn akopọ, awọn faili ti o yipada, ati ipo iru
+- ṣe itọju awọn laini abajade ṣiṣe (`VET_OK`, `exit code 0`, `SUCCESS`, awọn asami `[rtk:...]` tirẹ) nipasẹ awọn ipele laini: awọn iwadii ara `error`/`fail` nikan ni aabo ṣaaju, nitorinaa atokọ ti o baamu laini `warning:` kan paarẹ ẹri nikan pe ṣiṣe naa kọja
+- nṣiṣẹ awọn ipele piparẹ laini ti àlẹmọ (`includePatterns` / `dropPatterns` / `collapsePatterns`) nikan nigbati aṣẹ naa ba ti fi idi mulẹ (igbẹkẹle oniwadi `>= 0.5`, tabi ilana aṣẹ àlẹmọ ti o baamu), nitori yiyan àlẹmọ tun ṣubu pada si awọn atunṣe akoonu ati pe akoonu kan lu jẹ igbẹkẹle `0.25`: `cat README.md` n bọ pada bi awọn laini `* bullet` meji ti o baamu àlẹmọ `git-branch`
+- elides abajade ọpa kan ti o ṣajọpọ awọn faili pupọ fun faili kan (`--- path ---`, `=== path ===`, `<file path=...>`), nitorinaa awọn faili ni aarin tọju akọsori wọn ati akoonu dipo sisọnu lẹhin gige head/tail odindi-blob kan
+- O le ṣe idaduro iṣẹjade aise aise ni yiyan fun recovery/debugging nipasẹ awọn ipa-ọna iṣakoso titọ
 
-Apá rẹ̀ lórí dashboard ni `Dashboard -> Context & Cache -> RTK`.
+Ilẹ dasibodu jẹ `Dashboard -> Context & Cache -> RTK`.
 
-Àwọn àlàyé ìṣiṣẹ́ fún àwọn asẹ àkànṣe, ìgbẹ́kẹ̀lé, ìjẹ́rìísí, àti ìmúpadàbọ̀sípò àbájáde gidi wà nínú
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Awọn alaye iṣẹ ṣiṣe fun awọn asẹ aṣa, igbẹkẹle, rii daju, ati imularada aise-jade ni ifiwe ni [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK upstream ròyìn ìfipamọ́ `60-90%` fún ìfúnpọ̀ àbájáde àṣẹ. Àpẹẹrẹ README rẹ̀ fi hàn pé
-ìpele iṣẹ́ Claude Code ìṣẹ́jú 30 kan lọ láti token `~118,000` sí `~23,900`, tàbí ìfipamọ́ `79.7%`.
+RTK ṣe ijabọ awọn ifowopamọ `60-90%` fun titẹkuro aṣẹ-jade. Apeere README rẹ ṣe afihan igba koodu Claude iṣẹju 30 kan ti n lọ lati awọn ami `~118,000` si `~23,900`, tabi `79.7%` ti o fipamọ.
 
-## LLMLingua-2 (Ìyọkúrò Sẹ́mántíìkì)
+## LLMLingua-2 (Pruning Itumọ)
 
-Ìpo LLMLingua-2 ń ṣe **ìyọkúrò token sẹ́mántíìkì** lórí àkọsílẹ̀ nípa lílo classifier token ONNX
-kékeré kan, láti ṣàfikún àwọn engine Caveman àti RTK tó dá lórí òfin:
+LLMLingua-2 mode ṣe** atunmọ tokini pruning** lori prose nipa lilo iyasọtọ ami ami ONNX kekere kan, ni ibamu pẹlu Caveman ti o da lori ofin ati awọn ẹrọ RTK :
 
-- ó ń fún àkọsílẹ̀ nínú àwọn ìfiránṣẹ́ tí kì í ṣe ti system nìkan pọ̀; àwọn búlọ́ọ̀kì kóòdù tí a fi fence yí ká àti àwọn
-  ohun mìíràn tí a pa mọ́ kì í yí padà láéláé
-- ó ń ṣiṣẹ́ backend `@atjsh/llmlingua-2` (ONNX nípasẹ̀ `@huggingface/transformers`) nínú
-  worker thread, kí inference àwòṣe má bàa dí request event loop láéláé
-- ó jẹ́ **èyí tí a lè tò pọ̀** (`stackPriority` 35): nínú pipeline tí a tò pọ̀, ó ń ṣiṣẹ́ lẹ́yìn àwọn
-  engine ìgbékalẹ̀ (CCR, session-dedup, headroom, Caveman) ṣùgbọ́n ṣáájú `ultra`, nítorí
-  ìyọkúrò sẹ́mántíìkì máa ń ṣiṣẹ́ dáadáa jù lórí ọ̀rọ̀ tí a ti fún pọ̀ nípa ìgbékalẹ̀ — fún àpẹẹrẹ
-  `rtk -> caveman -> llmlingua`
-- ó **ń fail-open lórí àṣìṣe èyíkéyìí** (àwọn dependency àṣàyàn tí kò sí, worker spawn, model load, inference,
-  tàbí timeout) → a ó dá ọ̀rọ̀ ìpilẹ̀ padà láìyípadà, kì í ṣe àṣìṣe láéláé
+- compresses prose ni ti kii-eto awọn ifiranṣẹ nikan; Awọn bulọọki koodu olodi ati awọn idabobo miiran ko yipada rara
+- nṣiṣẹ backend `@atjsh/llmlingua-2` (ONNX nipasẹ `@huggingface/transformers`) ninu okun oṣiṣẹ, nitorinaa itọkasi awoṣe ko ṣe dina lupu iṣẹlẹ ibeere naa
+- ni** stackable** (`stackPriority` 35): ninu opo gigun ti epo tolera o nṣiṣẹ lẹhin awọn ẹrọ igbekale (CCR, igba-dedup, headroom, Caveman) ṣugbọn ṣaaju `ultra`, niwọn igba ti pruning atunmọ jẹ imunadoko julọ lori ọrọ ti a fisinumọ tẹlẹ — fun apẹẹrẹ `rtk -> caveman -> llmlingua`
+- **kuna-ṣii lori eyikeyi aṣiṣe** (ti o padanu iyan deps, spawn osise, fifuye awoṣe, itọkasi, tabi akoko ti pari) → ọrọ atilẹba ti jẹ dapada ko yipada, kii ṣe aṣiṣe rara
 
-Ibi tí engine wà: `open-sse/services/compression/engines/llmlingua/`. Apá rẹ̀ lórí dashboard
-ni `Dashboard -> Context & Cache -> LLMLingua`.
+Ibi ẹrọ: `open-sse/services/compression/engines/llmlingua/`. Oju dasibodu jẹ `Dashboard -> Context & Cache -> LLMLingua`.
 
-### Àwọn Àwòṣe
+### Awọn awoṣe
 
-Àwòṣe àìyípadà ni **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-yára). Àwòṣe **BERT-base** tó péye jù (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) wà nípasẹ̀ field `model` nínú config engine. `@huggingface/transformers`
-ń gba àwòṣe tí a yàn kalẹ̀ lọ́nà lazy láti HuggingFace Hub sínú
-`${DATA_DIR}/models/llmlingua` ní ìpè àkọ́kọ́ (`modelStore.ts`); override config `modelPath`
-máa ń tọ́ka sí ẹ̀dà agbègbè dípò rẹ̀ (àwọn ìfisórí offline / air-gapped).
+Awoṣe aiyipada jẹ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, sare). A ti o ga-yiye** BERT-ipilẹ** awoṣe (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) wa nipasẹ aaye `model` atunto engine. `@huggingface/transformers` ṣe igbasilẹ awoṣe ti o yan ni ọlẹ lati HuggingFace Hub sinu `${DATA_DIR}/models/llmlingua` lori ipe akọkọ (`modelStore.ts`); atunto `modelPath` kan bori awọn ojuami si ẹda agbegbe dipo (awọn fifi sori ẹrọ aisinipo / air-gapped).
 
-### Àwọn dependency àṣàyàn àti fífi sórí ẹ̀rọ nígbà tí a bá nílò rẹ̀
+### Awọn igbẹkẹle iyan & fi sori ẹrọ lori ibeere
 
-Àkójọpọ̀ peer runtime LLMLingua tí a lè yọ kúrò jẹ́ **àṣàyàn**. A kéde package méjì gẹ́gẹ́ bí
-`optionalDependencies` nínú `package.json`, a sì pa wọ́n mọ́ gẹ́gẹ́ bí **external** nípasẹ̀ production build
-(`scripts/build/prepublish.ts` kì í bundle wọn):
+Awọn prunable LLMLingua asiko isise akopọ ẹlẹgbẹ jẹ** iyan** . Awọn idii meji ni a kede bi `optionalDependencies` ni `package.json` ati tọju** ita** nipasẹ iṣelọpọ iṣelọpọ (`scripts/build/prepublish.ts` ko ṣe akopọ wọn):
 
-| Package              | Ẹ̀yà (pin) | Àwọn Àkíyèsí                                  |
-| -------------------- | --------- | --------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`   | Package ìwọlé; ó kéde àwọn yòókù gẹ́gẹ́ bí peer |
-| `js-tiktoken`        | `^1.0.20` | Tokenizer                                     |
+| Package              | Ẹya (pin) | Awọn akọsilẹ                           |
+| -------------------- | --------- | -------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`   | Apoti titẹsi; sọ awọn miiran bi ẹlẹgbẹ |
+| `js-tiktoken`        | `^1.0.20` | Tokenizer                              |
 
-A pin `@huggingface/transformers` sí `^4.2.0` (a pín in pẹ̀lú ipa embeddings agbègbè, a sì
-tún tọpasẹ̀ rẹ̀ sínú standalone bundle); `@atjsh/llmlingua-2@2.0.5` jẹ́ peer rẹ̀ pẹ̀lú
-`"^3.5.2 || ^4.0.0"`, nítorí náà Transformers.js v3 àti v4 méjèèjì ní àtìlẹ́yìn. Láti 2.0.4,
-`@atjsh/llmlingua-2` kò nílò `@tensorflow/tfjs` mọ́, èyí tó yọ olùkópa ẹyọ kan tó tóbi jù
-(TensorFlow.js) kúrò nínú àkójọpọ̀ SLM. Àwọn package méjì tó wà lókè nìkan ni àwọn peer SLM
-tí a lè yọ kúrò. `npm install` bóṣewa (dev) máa ń fi àkójọpọ̀ àṣàyàn sórí ẹ̀rọ fúnra rẹ̀, àyàfi tí a bá yọ àwọn
-dependency àṣàyàn sílẹ̀.
+`@huggingface/transformers` ti wa ni pinni ni `^4.2.0` (pín pẹlu awọn ọna ifibọ agbegbe ati ki o tun itopase sinu standalone lapapo); awọn ẹlẹgbẹ `@atjsh/llmlingua-2@2.0.5` lori rẹ pẹlu `"^3.5.2 || ^4.0.0"`, nitorinaa mejeeji Transformers.js v3 ati v4 ni atilẹyin. Lati 2.0.4, `@atjsh/llmlingua-2` ko nilo `@tensorflow/tfjs` mọ, eyiti o yọ oluranlọwọ ẹyọkan ti o tobi julọ (TensorFlow.js) kuro ninu akopọ SLM. Awọn idii meji ti o wa loke nikan ni awọn ẹlẹgbẹ SLM prunable. A boṣewa `npm install` (dev) fi sori ẹrọ ni iyan akopọ laifọwọyi ayafi ti iyan dependance ti wa ni ti own.
 
-**Ìdí tí a fi ń ṣe é nígbà tí a bá nílò rẹ̀:** package tí a tẹ̀ jáde sí npm, standalone bundle, àti Docker image
-ń wá **láìsí** àwọn dependency wọ̀nyí kí wọ́n lè má tóbi. Nígbà tí wọn kò bá sí, dependency
-gate worker (ìdánwò resolve `@atjsh/llmlingua-2` nínú `worker.ts`) máa kùnà, engine náà á sì
-**fail-open ní ìdákẹ́jẹ́** — yíyan LLMLingua kò ní ṣe ohunkóhun (a dá ọ̀rọ̀ padà láìyípadà, kò sí
-àṣìṣe tí a kọ sínú log). Láti mú un ṣiṣẹ́ nínú environment tí a ti yọ àwọn ohun kan kúrò, fi àkójọpọ̀ àṣàyàn sórí ẹ̀rọ:
+**Kini idi ti o beere:** apopọ ti npm ti a tẹjade, idii adaduro, ati ọkọ oju-omi aworan Docker** laisi** wọnyi deps lati duro tẹẹrẹ. Nigbati wọn ko ba si, ẹnu-ọna igbẹkẹle oṣiṣẹ (iwadii ipinnu `@atjsh/llmlingua-2` ni `worker.ts`) kuna ati ẹrọ** kuna-ṣi si ipalọlọ** — yiyan LLMLingua di no-op (ọrọ pada ko yipada, ko si aṣiṣe wọle). Lati muu ṣiṣẹ ni agbegbe gige kan, fi sori ẹrọ akopọ aṣayan:
 
 ```bash
-# pin sí àwọn ẹ̀yà tí a kéde nínú package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Yíyọ `@tensorflow/tfjs` kúrò (2.0.4+) mú olùkópa ~800 MB tó ti ń ṣàkóso tẹ́lẹ̀ kúrò —
-ààyè tó kù ni àwọn runtime transformers.js + onnxruntime-node, pẹ̀lú àwòṣe TinyBERT
-(~57 MB) tí a máa gba kalẹ̀ ní ìlò àkọ́kọ́ (kì í ṣe nípasẹ̀ npm).
+Yiyọkuro `@tensorflow/tfjs` (2.0.4 +) yọkuro ~ 800 MB oluranlọwọ ti o jẹ gaba tẹlẹ — ifẹsẹtẹ ti o ku ni awọn akoko asiko transformers.js + onnxruntime-node, pẹlu awoṣe TinyBERT (~ 57 MB) ti a ṣe igbasilẹ ni lilo akọkọ (kii ṣe nipasẹ npm).
 
-Fún environment kọ̀ọ̀kan:
+Fun ayika:
 
-- **Ìdàgbàsókè / `npm install`** — a máa fi í sílẹ̀ láìfọwọ́yí àyàfi tí o bá lo `--omit=optional`
-  (tàbí `--no-optional`). Kò sí ohun tí o nílò láti ṣe.
-- **npm àgbáyé (`npm i -g omniroute`) / adádúró** — ṣiṣẹ́ àṣẹ ìfisílẹ̀ tó wà lókè nínú
-  àkójọ package tí a fi sílẹ̀, tàbí tún un fi sílẹ̀ láìyọ àwọn optional deps kúrò.
-- **Docker** — ṣàfikún àṣẹ ìfisílẹ̀ náà sínú ipele image tí a jogún; image tí a tẹ̀jáde
-  jẹ́ tín-ín-rín nípa àpẹrẹ.
-- **VPS (PM2)** — fi í sínú `node_modules` ti app náà, lẹ́yìn náà tún process náà bẹ̀rẹ̀ kí
-  worker lè tún gate náà yẹ̀wò.
-- **Next standalone àìṣeéṣàtúnṣe (`npm run build` → `.build/next/standalone/server.js`)** — trace
-  standalone náà kò kó worker tàbí optional deps KAN lọ, nítorí náà engine náà máa ń
-  ṣí sílẹ̀ ní ìdákẹ́jẹ́ nígbà ìkùnà. `scripts/build/colocate-standalone.mjs` tún fi àwọn méjèèjì sílò (worker esbuild +
-  optional-dep closure sínú igi standalone náà); ó máa ń ṣiṣẹ́ láìfọwọ́yí nípasẹ̀
-  hook npm `postbuild` lẹ́yìn gbogbo build. Ó jẹ́ idempotent, ó sì máa ń kuna pẹ̀lẹ́pẹ̀lẹ́ nígbà tí deps kò bá sí.
+- **Dev / `npm install`** — fi sori ẹrọ laifọwọyi ayafi ti o ba kọja `--omit=optional` (tabi `--no-optional`). Ko si igbese ti o nilo.
+- **Npm agbaye (`npm i -g omniroute`) / adashe** — ṣiṣe aṣẹ fifi sori ẹrọ loke inu iwe ilana package ti a fi sii, tabi tun fi sii laisi yiyọ awọn deps yiyan.
+- **Docker** — ṣafikun aṣẹ fifi sori ẹrọ ni ipele aworan ti ari; awọn ọkọ aworan ti a tẹjade tẹẹrẹ nipasẹ apẹrẹ.
+- **VPS (PM2)** — fi sori ẹrọ sinu `node_modules` app naa, lẹhinna tun bẹrẹ ilana naa ki oṣiṣẹ naa tun ṣe iwadii ẹnu-bode naa.
+- **Next.js adaduro (`npm run build` → `.build/next/standalone/server.js`)** . Aṣẹ naa n ṣayẹwo awọn igbẹkẹle abinibi, kọ Next.js, lẹhinna ṣiṣe `scripts/build/colocate-standalone.mjs` lẹhin kikọ naa ṣaṣeyọri. Iwe afọwọkọ colocation ṣe akopọ oṣiṣẹ pẹlu esbuild ati daakọ awọn igbẹkẹle iyan rẹ sinu igi adaduro nitori itọpa Next.js fi wọn silẹ. Awọ jẹ agbara, ati pe ẹrọ naa kuna ṣiṣi nigbati awọn igbẹkẹle rẹ ko si.
 
-**Ṣàyẹ̀wò pé ó ń ṣiṣẹ́:** nígbà tí a bá yan LLMLingua, ọ̀rọ̀ gidi máa ń dín kù ní tòótọ́ (engine náà
-kò ní máa ṣí sílẹ̀ mọ́ nígbà ìkùnà), ìbéèrè àkọ́kọ́ sì máa ń fa gbígbàsílẹ̀ model náà sínú
-`${DATA_DIR}/models/llmlingua`. Gate náà mọ̀ọ́mọ̀ ń yẹ `@atjsh/llmlingua-2` nìkan wò —
-àwọn peer yòókù jẹ́ ESM-nìkan, `require.resolve` sì máa ń ju àṣìṣe sí wọn lórí kódà bí wọ́n bá wà — nítorí náà
-worker náà ṣì máa ń ṣí sílẹ̀ nígbà ìkùnà bí peer èyíkéyìí bá ṣàìsí ní àkókò `import()`.
+**Jẹrisi pe o nṣiṣẹ:** pẹlu LLMLingua ti a ti yan, prose gidi n dinku (engine naa duro kuna-ṣisii), ati ibeere akọkọ nfa igbasilẹ awoṣe sinu `${DATA_DIR}/models/llmlingua`. Ẹnu naa mọọmọ ṣe iwadii `@atjsh/llmlingua-2` — nikan awọn ẹlẹgbẹ miiran jẹ ESM-nikan ati `require.resolve` ju wọn sori wọn paapaa nigba ti o wa — nitorinaa oṣiṣẹ ṣi kuna-ṣii ti ẹlẹgbẹ eyikeyi ba padanu nitootọ ni akoko `import()`.
 
 ## Àwọn Pipeline Tí A Tò Léra
 

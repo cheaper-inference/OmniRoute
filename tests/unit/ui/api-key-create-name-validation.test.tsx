@@ -73,4 +73,36 @@ describe("API key creation name validation (KEA-9789)", () => {
     expect(createRequests()).toHaveLength(1);
     expect(JSON.parse(String(createRequests()[0][1]?.body))).toMatchObject({ name: atLimit });
   });
+
+  it("shows the newly created key without waiting to close the form or reloading the page", async () => {
+    const newKey = { id: "key-new", name: "New Test Key", key: "omni-tes****5678", isActive: true };
+    let created = false;
+    let finishRefresh!: () => void;
+    const refresh = new Promise<void>((resolve) => {
+      finishRefresh = resolve;
+    });
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url !== "/api/keys") return Response.json({});
+      if (init?.method === "POST") {
+        created = true;
+        return Response.json({ id: newKey.id, key: "omni_test_key" }, { status: 201 });
+      }
+      if (!created) return Response.json({ keys: [] });
+      await refresh;
+      return Response.json({ keys: init?.cache === "no-store" ? [newKey] : [] });
+    });
+
+    const { name, create } = await openCreateDialog();
+    fireEvent.change(name, { target: { value: newKey.name } });
+    fireEvent.click(create);
+
+    const successDialog = await screen.findByRole("dialog", { name: "API Key Created" });
+    expect.soft(create.isConnected).toBe(false);
+    expect(within(successDialog).queryByDisplayValue("omni_test_key")).not.toBeNull();
+    finishRefresh();
+    fireEvent.click(within(successDialog).getByRole("button", { name: "Done" }));
+
+    await screen.findByText(newKey.name);
+    expect(screen.queryByDisplayValue("omni_test_key")).toBeNull();
+  });
 });

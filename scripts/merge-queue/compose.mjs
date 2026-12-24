@@ -314,6 +314,106 @@ export function mergeTree(git, ours, theirs) {
   throw new Error(`git merge-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 2000)}`);
 }
 
+/**
+ * Ceiling of each fetch landingDiffFiles runs: a stalled fetch would otherwise hold the tick in its
+ * eligibility phase. Past it git is stopped and the read throws (that source failed).
+ */
+export const LANDING_FETCH_TIMEOUT_MS = 120_000;
+
+/** Refs landingDiffFiles may fetch a missing commit from (fetched with no destination). */
+const LANDING_SOURCE_RE = /^refs\/(?:heads|pull)\/[A-Za-z0-9._/-]+$/;
+
+/**
+ * The paths a PR head changes from `mergeBase`, read with git: with mergeBase the merge base of
+ * the base tip and the head (GitHub's compare merge_base_commit), this is the three-dot diff
+ * `<tip>...<head>` (git defines it as the diff from their merge base), what merging the head into
+ * the tip changes: the same diff as GET /compare/<tip>...<head> without its 300-file cap
+ * (github.readLandingFiles, step 1).
+ *
+ * `git` is a scratch repository of its own, NEVER the compose repository: each missing commit is
+ * fetched shallow (--depth=1: that commit and its trees, no history; 1.6 MB for a 680-file
+ * diff of this repository, where the compose repository's full partial fetch of the history took
+ * minutes), which would graft a shallow boundary into a repository that merges. Fetched by SHA,
+ * then from each of `sources` (refs such as refs/pull/<n>/head), always with no destination and
+ * --no-write-fetch-head: no ref is written or moved; each fetch is stopped past `fetchTimeoutMs`
+ * (LANDING_FETCH_TIMEOUT_MS). The diff is the plumbing `git diff-tree -r`, which no user or
+ * runner configuration filters (the porcelain `git diff` drops a submodule change under
+ * diff.ignoreSubmodules=all). `--no-renames` lists a rename as its deletion and its addition, so
+ * both names are judged, and no rename detection runs: the diff reads trees only, never file
+ * contents. `-z` keeps unusual paths unquoted. GIT_NO_LAZY_FETCH: an object still missing in a
+ * partial clone fails the read instead of being fetched one at a time from the promisor remote.
+ * Throws when a commit cannot be fetched (a fetch past its ceiling included) or git fails.
+ * @param {{git: Git, mergeBase: string, headSha: string, sources?: string[],
+ *          fetchTimeoutMs?: number}} input
+ * @returns {string[]}
+ */
+export function landingDiffFiles({
+  git,
+  mergeBase,
+  headSha,
+  sources = [],
+  fetchTimeoutMs = LANDING_FETCH_TIMEOUT_MS,
+}) {
+  if (!isSha(mergeBase) || !isSha(headSha)) {
+    throw new Error("landingDiffFiles: expected the merge base and the head as SHAs");
+  }
+  const g = scratchGit(git);
+  const noLazy = { env: { GIT_NO_LAZY_FETCH: "1" }, allowFail: true };
+  const present = (sha) => g.run(["cat-file", "-e", `${sha}^{commit}`], noLazy).code === 0;
+  const fetchArgs = [
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--quiet",
+    "--depth=1",
+    "origin",
+  ];
+  const refs = (sources ?? []).filter((ref) => LANDING_SOURCE_RE.test(String(ref)));
+  for (const sha of [mergeBase, headSha]) {
+    const found =
+      present(sha) ||
+      [sha, ...refs].some((source) => {
+        try {
+          g.run([...fetchArgs, source], { allowFail: true, timeoutMs: fetchTimeoutMs });
+        } catch (err) {
+          throw new Error(`landingDiffFiles: fetch of ${source} failed: ${err.message}`);
+        }
+        return present(sha);
+      });
+    if (!found) throw new Error(`landingDiffFiles: ${sha.slice(0, 12)} could not be fetched`);
+  }
+  const res = g.run(
+    ["diff-tree", "-r", "--name-only", "--no-renames", "-z", mergeBase, headSha],
+    noLazy
+  );
+  if (res.code !== 0) {
+    throw new Error(`git diff-tree failed (exit ${res.code}): ${res.stderr.trim().slice(0, 500)}`);
+  }
+  return [...new Set(res.stdout.split("\0").filter(Boolean))];
+}
+
+/**
+ * Local confirmation of a conflict GitHub reports (tick confirmConflict, config
+ * localConflictCheck): `git merge-tree --write-tree ours theirs` → "clean" | "conflict".
+ * Exit 0 with a tree = clean; exit 1 WITH the toplevel tree on the first line of stdout =
+ * conflict (git writes the conflicted tree too). Anything else throws, exit 1 without a tree
+ * included (git also exits 1 for "not something we can merge"), so a failed check never reads
+ * as a conflict and never takes a PR out of the queue.
+ * @returns {"clean"|"conflict"}
+ */
+export function probeMerge(git, ours, theirs) {
+  const g = scratchGit(git);
+  const args = ["merge-tree", "--write-tree", "--no-messages", "--name-only", ours, theirs];
+  const opts = { allowFail: true };
+  let res = g.run(args, opts);
+  if (canRetryPromisorMerge(g, res)) res = g.run(args, opts);
+  const tree = res.stdout.split("\n")[0].trim();
+  if (res.code === 0 && isSha(tree)) return "clean";
+  if (res.code === 1 && isSha(tree)) return "conflict";
+  const stderr = res.stderr.trim().slice(0, 500);
+  throw new Error(`git merge-tree failed (exit ${res.code}): ${stderr || "no tree written"}`);
+}
+
 /** True when the two commits share history (`git merge-base` finds a common ancestor). */
 export function haveCommonAncestor(git, a, b) {
   const res = scratchGit(git).run(["merge-base", a, b], { allowFail: true });

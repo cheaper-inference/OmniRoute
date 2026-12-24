@@ -33,43 +33,45 @@ OmniRoute üçün ümumi problemlər və həllər.
 
 ---
 
-## Ətraflı problemlərin aradan qaldırılması
+## Ətraflı Problemlərin aradan qaldırılması
 
 ---
 
-### Ödənişsiz provayderlərdə sürət məhdudiyyəti (429 / 400 / 401)
+### Pulsuz Provayderlər üzrə Məhdudiyyət dərəcəsi (429/400/401)
 
-**Əlamət**: Ödənişsiz/autentifikasiyasız provayderlərlə (auggie və s.) `model: "auto"` istifadə etdikdə cavablar əvəzinə aralıq olaraq `HTTP 429`, `400` və ya `401` xətası alırsınız. Eyni sorğunu bir neçə dəqiqə sonra təkrar etdikdə sorğular uğurla yerinə yetirilir, lakin avtomatlaşdırma (cron işləri, agentlər, skriptlər) ilk uğursuzluqda dayanır.
+**Simptom** : `model: "auto"` free/no-auth provayderləri (auggie və s.) ilə istifadə edərkən, cavablar əvəzinə ara-sıra `HTTP 429`, `400` və ya `401` alırsınız. Sorğular bir neçə dəqiqə sonra təkrar cəhd edildikdə uğur qazanır, lakin avtomatlaşdırma (cron işləri, agentlər, skriptlər) ilk uğursuzluqda pozulur.
 
-**Əsas səbəb**: Üç müstəqil uğursuzluq rejimi üst-üstə düşür:
+**Kök səbəb** : Three independent failure modes stack up:
 
-1. **Provayderin sürət məhdudiyyəti (`429`)**: Ödənişsiz tariflər hər zaman pəncərəsi üzrə kvota tətbiq edə bilər. Paralel çağırışlar dəstəsi bu kvotanı tükəndirir və növbəti sorğu pəncərə sıfırlanana qədər rədd edilir.
-2. **Passthrough-da işləməyən model (`400`/`401`)**: `auto/*` hovuzlarına kataloqda qeydiyyatdan keçmiş, lakin aktiv giriş məlumatları olmayan passthrough modelləri daxil ola bilər (→ `401`). Avtomatik marşrutlaşdırıcı onlardan birini sınayır, uğursuz olur və ehtiyat varianta keçid başlamazdan əvvəl xəta ötürülür.
-3. **Paralelliyin gücləndirməsi (yük altında `429`)**: Bir neçə agent/cron sessiyası eyni anda `auto`-ya müraciət etdikdə ümumi sorğu sürəti ödənişsiz provayderlərin qəbul edə biləcəyi həddi keçir və qanuni çağırışlar sui-istifadə kimi işarələnir.
+1. **Provider rate-limit (`429`)** : Free tiers can enforce a per-window quota. Paralel zənglərin partlaması onu tükəndirir, buna görə də pəncərə sıfırlanana qədər növbəti sorğu rədd edilir.
+2. **Broken model in passthrough (`400`/`401`)** : `auto/*` hovuzlarına kataloqda qeydiyyatdan keçmiş, lakin canlı etimadnaməsi olmayan keçid modelləri daxil ola bilər (→ `401`). Avtomatik marşrutlaşdırıcı birini sınayır, uğursuz olur və səhv geri qaytarılmadan əvvəl yayılır.
+3. **Concurrency amplification (`429` under load)** : Birdən çox agent/cron seansı `auto` vurduqda, ümumi sorğu dərəcəsi pulsuz provayderlərin dözümlülüyünü üstələyir, beləliklə, qanuni zənglər sui-istifadə kimi qeyd olunur.
 
-**Yoxlanılmış düzəliş (icma tərəfindən bildirilib, 2026-08-10)**: Üç mühit dəyişənini tənzimləyin ki, rotasiya, paralellik və ehtiyat variant uğursuz olmaq əvəzinə ödənişsiz tarifdəki dəyişkənliyi idarə etsin:
+**Verified fix (community-reported, 2026-08-10)** : üç mühit dəyişənini elə tənzimləyin ki, fırlanma, paralellik və geri qayıtma, ölmək əvəzinə sərbəst səviyyəli çaxnaşmaları qəbul etsin:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # 400/401 zamanı başqa modelə/provayderə keçin (işləməyən passthrough modellərini ötürür)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # açıq ağır sorğu qəbul həddi (standart olaraq təyin edilmir: sorğu sayı məhdudiyyəti yoxdur, aşağıdakı qeydə baxın)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # yavaş upstream-lər üçün RATE_LIMIT_MAX_WAIT_MS standartından daha uzun məhdud gözləməni təmin edin
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Bunları OmniRoute prosesinin mühitində (daemon-da, məsələn, LaunchAgent plist və ya `systemctl edit` vasitəsilə) təyin edin, sonra OmniRoute-u yenidən başladın. Rotasiya bayrağı ən yüksək təsirə malik tək parametrdir: sərt uğursuzluğu hovuzdakı sağlam provayderə şəffaf təkrar cəhdə çevirir.
+Bunları OmniRoute proses mühitində (daemon, məsələn LaunchAgent plist və ya `systemctl edit` vasitəsilə) təyin edin, sonra OmniRoute yenidən başladın. Fırlanma bayrağı yeganə ən yüksək rıçaqdır: o, çətin bir uğursuzluğu hovuzdakı sağlam provayderə qarşı şəffaf təkrar cəhdə çevirir.
 
-**Qeyd**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` eyni anda işləyən ağır — uzun kontekstli — sorğuların sayını məhdudlaşdırır; bu hədd qəbul qapısıdır, provayder sürət məhdudlaşdırıcısı deyil. **#503-fanout yeniləməsi:** bu dəyişən artıq standart olaraq təyin edilmir (indi yalnız yuxarıda göstərildiyi kimi açıq şəkildə konfiqurasiya edildikdə qüvvəyə minir) — ağır sorğuların qəbulu əvəzinə hostun real yaddaş həddindən avtomatik hesablanan bayt büdcəsi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ilə məhdudlaşdırılır; beləliklə, yeni quraşdırmada bu dəyişəni ümumiyyətlə təyin etmədən daha az `503 chat_admission_busy` rəddi görülməlidir; onu burada açıq şəkildə təyin etmək hələ də sənədləşdirildiyi kimi işləyir. Açıq bayt büdcəsi dəyişiklikləri 8 MiB–2 GiB aralığında məhdudlaşdırılır. `413 body_exceeds_budget` keçici deyil: həmin bayt büdcəsini artırın, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` və ya saxlanılmış sorğu gövdəsi limitini azaldın, yaxud prosesin yaddaş həddini artırın. `inflight_bytes_budget` səbəbindən sorğunun kənarlaşdırılması müvəqqəti rəqabətdir və təkrar cəhd edilə bilər. Provayder üzrə sürət məhdudlaşdırılması (`open-sse/services/rateLimitManager.ts`) ayrıca `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` və `RATE_LIMIT_AUTO_ENABLE` tərəfindən idarə olunur — `.env.example` faylına baxın.
+**Qeyd** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps neçə ağır çəkili — uzun kontekstli — sorğularının eyni vaxtda yerinə yetirilməsini; bağlanma provayder dərəcəsi məhdudlaşdırıcısı deyil, qəbul qapısıdır.**#503-fanout yeniləməsi:** bu var artıq defolt olaraq təyin edilmir (indi yalnız yuxarıda göstərildiyi kimi açıq şəkildə konfiqurasiya edildikdə bağlanır) — ağır çəkili qəbul əvəzinə özünü hostun real yaddaş tavanından miqyaslayan avtomatik törəmə bayt büdcəsi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ilə bağlanır, beləliklə, yeni yerləşdirmə bu var parametrini təyin etmədən daha az `503 chat_admission_busy` rədd görməlidir; burada açıq şəkildə qurulması hələ də tam olaraq sənədləşdirildiyi kimi işləyir. Açıq bayt-büdcə ləğvləri 8 MiB–2 GiB. `413 body_exceeds_budget` keçici deyil: bu bayt büdcəsini artırın, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` və ya saxlanmış sorğunun əsas limitini aşağı salın və ya proses yaddaş tavanını artırın. `inflight_bytes_budget` anbarı müvəqqəti mübahisədir və yenidən cəhd edilə bilər. Hər provayder üçün tarif məhdudiyyəti (`open-sse/services/rateLimitManager.ts`) `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` və `RATE_LIMIT_AUTO_ENABLE` — tərəfindən ayrıca idarə olunur `.env.example`.
 
-**Yeniləmə qeydi: saxlanılmış sorğu gövdəsi limiti artıq chat-a da tətbiq olunur.** Əvvəllər Settings > Advanced > Request Body Limit bölməsində (`maxBodySizeMb`) saxlanılmış limit indi `/v1/chat/completions` və `/v1/responses` üçün də tətbiq olunur. Bu dəyişiklikdən əvvəl həmin iki marşrut saxlanılmış dəyərdən asılı olmayaraq 50 MB-a qədər məlumat qəbul edirdi; buna görə daha aşağı saxlanılmış limiti olan quraşdırma artıq həmin həddi aşan chat gövdələrini rədd etməyə başlayır. Heç vaxt limit saxlamamış quraşdırmada 50 MB standart dəyəri qorunur.
+**Təkmilləşdirmə qeydi: yadda saxlanmış sorğunun əsas limiti indi söhbətə də aiddir.** Əvvəllər Parametrlər > Qabaqcıl > Sorğu Əsas Limiti (`maxBodySizeMb`) altında saxlanmış limit indi `/v1/chat/completions` və `/v1/responses` üçün də tətbiq edilir . Bu dəyişiklikdən əvvəl bu iki marşrut 50 MB qədər saxlanılırdı, beləliklə, daha aşağı saxlanmış limiti olan quraşdırma yuxarıdakı söhbət orqanlarını rədd etməyə başlayır. Heç vaxt limit saxlamayan quraşdırma 50 MB standartını saxlayır.
 
-Rədd cavabı `error.code` dəyəri `PAYLOAD_TOO_LARGE`, `error.type` dəyəri isə `payload_too_large` olan HTTP `413` cavabıdır. Mesaj qüvvədə olan limiti göstərir: elan edilmiş `Content-Length` bu həddi aşdıqda `Request body too large. Maximum allowed: 10 MB`, faktiki oxunan baytların sayı həddi aşdıqda isə `Request body too large for chat completions (max 10 MB).` göstərilir. Bu, yuxarıda qeyd edilən və yaddaş büdcəsindən qaynaqlanan, bu parametr tərəfindən dəyişdirilməyən `413 body_exceeds_budget` ilə eyni deyil.
+Rədd `PAYLOAD_TOO_LARGE` `error.code` `error.type` `payload_too_large` təyin edilmiş HTTP `413` dir. Mesaj qüvvədə olan limiti adlandırır: elan edilmiş `Content-Length` onu keçdikdə `Request body too large. Maximum allowed: 10 MB` və ya həqiqətən oxunan baytlar olduqda `Request body too large for chat completions (max 10 MB).`. Bu, yaddaş büdcəsindən gələn və bu parametrlə dəyişdirilməyən yuxarıdakı `413 body_exceeds_budget` ilə eyni deyil.
 
-Limiti artırmaq üçün `/dashboard/settings/advanced` ünvanında daha yüksək dəyər saxlayın və ya `PATCH /api/settings` sorğusunu `{"maxBodySizeMb": 50}` ilə göndərin. 1–500 MB aralığındakı dəyərlər qəbul edilir, dəyişiklik yenidən başlatma tələb etmədən tətbiq olunur və 50 əvvəlki chat limitini bərpa edir. Daha böyük gövdəni iki digər limit də dayandıra bilər: təyin edildikdə `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` saxlanılmış limiti də məhdudlaşdırır və Kubernetes ingress annotasiyasındakı `proxy-body-size` (təqdim edilən manifestlərdə `50m`) 50 MB-dan yuxarı dəyərlər üçün ayrıca artırılmalıdır.
+Limiti artırmaq üçün `/dashboard/settings/advanced`-da daha yüksək dəyəri yadda saxlayın və ya `{"maxBodySizeMb": 50}` ilə `PATCH /api/settings` göndərin. 1-dən 500 MB a qədər olan dəyərlər qəbul edilir, yenidən başlamadan tətbiq edilir və 50 əvvəlki söhbət limitini bərpa edir. Digər iki limit hələ də daha böyük gövdəni dayandıra bilər: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, təyin edildikdə, həmçinin saxlanmış limiti əhatə edir və Kubernetes giriş annotasiyası `proxy-body-size` (göndərilmiş manifestlərdə `50m` ) 50 MB dən yuxarı olan hər şey üçün ayrıca qaldırılmalıdır.
 
-**İşlədiyini necə yoxlamaq olar**: agenti/cron işini qısa fasilə ilə iki dəfə başladın və hər ikisinin uğurla tamamlandığını təsdiqləyin. Düzəlişdən əvvəl ikinci iş adətən `429`/`401` xətası verirdi. Düzəlişdən sonra uğursuzluqlar (olarsa) şəffaf şəkildə təkrar icra olunur və çağırış tamamlanır. Həmçinin `curl /monitoring/health` əmrini icra edib provayder bağlantılarındakı `rateLimitedUntil` sahəsini və təsirlənən provayderlər üçün `circuitBreakers.providerBreakers[].state` dəyərini izləyə bilərsiniz — vəziyyət `CLOSED`, `DEGRADED`, `OPEN` və ya `HALF_OPEN` dəyərlərindən biri olur (`src/shared/utils/circuitBreaker.ts` faylına baxın) və davamlı uğursuz olan provayder sıfırlama pəncərəsi probe sorğusunun keçməsinə imkan verənədək (`HALF_OPEN`) `CLOSED → DEGRADED → OPEN` ardıcıllığı ilə dəyişir.
+**Sorğu orqanının məhdudiyyətləri əslində oxunan baytları hesablayır.** `Content-Length` olmadan göndərilən bədən indi `/v1/embeddings`, `/v1/messages/count_tokens` və `/v1beta/models/*`-də marşrut limitini keçdikdən sonra `413` ilə rədd edilir.
 
-**Hələ də 429 görürsünüzsə**: həmin provayder üçün aktiv hesab həqiqətən öz _kvotasını_ tükədib (sadəcə sürət limitini deyil). OmniRoute idarəetmə panelində → Providers → Accounts bölməsindən eyni provayder üçün ikinci hesab əlavə edin və ya başqa ödənişsiz provayderdən (məsələn, `routeway`, `auggie`) istifadə edin. Rotasiya yalnız keçici sürət/400/401 problemlərində kömək edir; kvotanın tam tükənməsi üçün ikinci giriş məlumatı və ya başqa provayder tələb olunur.
+**İşlədiyini necə yoxlamaq olar** : agent/cron nı iki dəfə ardıcıl olaraq işlədin və hər ikisinin uğur qazandığını təsdiqləyin. Düzəlişdən əvvəl, ikinci qaçış adətən `429`/`401` atır. Düzəlişdən sonra uğursuzluqlar (əgər varsa) şəffaf şəkildə yenidən yoxlanılır və zəng tamamlanır. Siz həmçinin `curl /monitoring/health` və provayder bağlantılarında `rateLimitedUntil` sahəsinə və təsirə məruz qalmış provayderlər üçün `circuitBreakers.providerBreakers[].state` baxa bilərsiniz — dövlət `CLOSED`, `DEGRADED`, `OPEN` və ya `HALF_OPEN` -dan biridir (bax: `src/shared/utils/circuitBreaker.ts`) və uğursuzluğa davam edən provayder sıfırlama pəncərəsindən əvvəl `CLOSED → DEGRADED → OPEN` çevirəcək ( imkan verir `HALF_OPEN`).
 
-**Vision modellərində (`auto/vision`, `bazaarlink/*`) 403 görürsünüzsə**: qoşulmuş hesabın vision-u əhatə edən ödənişli planı yoxdur və ya API açarının icazələri kifayət deyil. Provayder panelində açar əhatəsinin vision/multimodal imkanlarını daxil etdiyini yoxlayın və ya ödənişli tarif hesabı qoşaraq onu vision hədəfi kimi saxlayın.
+**Əgər hələ də 429 görürsünüzsə** : həmin provayder üçün aktiv hesab öz _quota_-nı həqiqətən tükətdi (yalnız tarif deyil). OmniRoute tablosuna → Provayderlər → Hesablarında eyni provayder üçün ikinci hesab əlavə edin və ya başqa pulsuz provayderdə qarışdırın (məsələn `routeway`, `auggie`). Rotation only helps with transient rate/400/401; sərt kvota tükənməsi ikinci etimadnaməsini və ya fərqli bir provayder tələb edir.
+
+**Əgər görmə modellərində 403 görürsünüzsə (`auto/vision`, `bazaarlink/*`)** : qoşulmuş hesabın görmə qabiliyyətini ehtiva edən ödənişli planı yoxdur və ya API açarının kifayət qədər icazələri yoxdur. Provayderin idarə panelində əsas əhatə dairəsinə vision/multimodal daxil olduğunu yoxlayın və ya ödənişli səviyyəli hesabı birləşdirin və onu görmə hədəfi kimi saxlayın.
 
 ---
 
@@ -96,52 +98,47 @@ Xəbərdarlıqlar OmniRoute-un nəzarət etmədiyi üçüncü tərəf paketləri
 
 ---
 
-## npm install-scripts Bloklanması Xəbərdarlığı (qlobal quraşdırma)
+## npm install-scripts Bloklanmış Xəbərdarlıq (qlobal quraşdırma)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` əmri icra edilərkən daha yeni npm versiyaları (v11+ və v12+) paketlərin həyat dövrü skriptlərini standart olaraq bloklayır və install-scripts xəbərdarlığı göstərir:
-
-```
-npm warn install-scripts 7 paketin quraşdırma skripti allowScripts tərəfindən əhatə olunmadığı üçün bloklandı:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Bu xəbərdarlığa məhəl qoymamaq olarmı?
-
-**Qismən, lakin skriptlər olmadan işlətmək tövsiyə edilmir.** OmniRoute problemsiz ehtiyat mexanizmləri ehtiva edir: əgər yerli `better-sqlite3` binar modulları müstəqil paketdən yüklənə bilmirsə, tətbiq `node:sqlite` və ya `sql.js` kimi alternativ drayverlərə keçir (baxın: [SQLite İcra Mühitinin Müəyyənləşdirilməsi](../ops/SQLITE_RUNTIME.md)). Server yenə də işə düşəcək, lakin `sql.js` kimi WASM ehtiyat mexanizmlərindən istifadə SQLite WAL (Öncədən Yazılan Jurnal) rejimini deaktiv edir və yaddaşla disk sinxronizasiyası üzrə əlavə yükü artırır.
-
-### Əslində hansı skriptlər tələb olunur?
-
-Bloklanmış skriptlərin hamısı OmniRoute-un işləməsi üçün vacib deyil:
-
-- **Vacib (`omniroute`, `better-sqlite3`):** OmniRoute Next.js müstəqil tətbiq paketindən (`dist/`) işləyir. Quraşdırma zamanı npm hosta uyğun yerli SQLite drayverini üst səviyyədəki `node_modules/better-sqlite3/` qovluğuna endirir və ya kompilyasiya edir. Daha sonra OmniRoute-un `postinstall` skripti (`scripts/build/postinstall.mjs`) bu hosta uyğun binar faylları yoxlayır və müstəqil serverin onlara çıxış əldə edə bilməsi üçün `dist/node_modules/` qovluğuna köçürür. `omniroute` paketinin postinstall skripti bloklanarsa, bu köçürmə addımı ötürülür.
-- **İxtiyari/tranzitiv (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Bunlar yığma köməkçiləri, dəyişiklikləri izləmə alətləri və ya sistem açarlar zənciri utilitləridir. Onlara icazə vermək yığma xəbərdarlıqlarının qarşısını alır, lakin əsas marşrutlaşdırma funksionallığı üçün tələb olunmurlar.
-- **İstisna edilən (`onnxruntime-node`):** Lokal süni intellekt vektor təsvirləri üçün ixtiyari asılılıqdır və OmniRoute-un işləməsi üçün **tələb olunmur**. Onun postinstall skripti NuGet-dən təxminən 300MB həcmində CUDA resursu endirir; dəstəklənən avadanlıqda lokal ONNX sürətləndirilməsindən istifadə etməyi açıq şəkildə planlaşdırmırsınızsa, onu icazə siyahısına daxil etməyin.
-
-### Tövsiyə edilən həll
-
-Qlobal quraşdırma zamanı tələb olunan quraşdırma skriptlərinə icazə vermək və xəbərdarlıqları susdurmaq üçün OmniRoute və onun yerli asılılıqları üzrə `--allow-scripts` parametrini ötürün:
+Daha yeni npm versiyaları bloklanmış asılılıq qarmaqları haqqında xəbərdarlıq edə bilər. Platforma opsiyaları aktivləşdirilmiş və həyat dövrü qarmaqları bloklanmış halda quraşdırın.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternativ olaraq, bunu istifadəçi hesabınızdakı bütün qlobal quraşdırmalar üçün daimi şəkildə konfiqurasiya edə bilərsiniz:
+Diaqnostik çıxışda `better-sqlite3.serverReady` serverin npm quraşdırmasından `better-sqlite3` yükləyə, `:memory:` aça və sorğunu tamamlaya bildiyini bildirir. Nəşr edilmiş paket istehlakçının `node_modules` dən asılılıqları həll edir. Uyğun zəbt bağlaması isteğe bağlı platforma kimi gəlir.
+
+### Sistem açar zəncirində mövcud etimadnamələr
+
+Əgər siz artıq CLI etimadnamələri üçün açar zəncirindən istifadə edirsinizsə, həmin kontekstlərdən istifadə etməzdən əvvəl quraşdırılmış `keytar@7.9.0` bağlamasını hazırlayın:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Quraşdırmanızı yoxlayın
-
-Quraşdırmadan sonra yerli binar modulların və icra mühitinin düzgün işlədiyinə əmin olmaq üçün daxili diaqnostika alətini işə salın:
+Bu açıq uyğunluq əməliyyatı npm paketinin bütövlüyü yoxlanışından kənar GitHub -dan keytar-ın əvvəlcədən qurulmasını əldə edə bilər. Əvvəlcədən qurulma mövcud deyilsə, klaviatura çəngəl yerli alətlər silsiləsi istifadə edə bilər. npm 12-də siz qlobal quraşdırma zamanı sadəcə nəzərdən keçirilmiş versiyanı seçə bilərsiniz.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Könüllü ONNX CPU iş vaxtı
+
+ONNX paketinə onun CPU ikili faylları daxildir. Həyat dövrləri aktivləşdirilmiş köhnə npm buraxılışlarında Linux x64 ONNX çəngəl NuGet dən CUDA endirməyə cəhd edə bilər. Qarmaq uğursuz olarsa, npm həmin isteğe bağlı asılılıq zəncirini buraxa bilər. Paketlənmiş CPU iş vaxtından istifadə etmək üçün `--ignore-scripts --include=optional` ilə yenidən quraşdırın. Aktiv köhnə həyat dövrləri ilə test etmək lazımdırsa, npm-i işə salmazdan əvvəl `ONNXRUNTIME_NODE_INSTALL=skip` mühit dəyişənini təyin edin.
+
+ONNX Runtime 1.30.0 x64 və arm64-də Linux glibc və Windows, arm64-də macOS üçün CPU bağlamalarına malikdir. Intel macOS, Linux musl və Android/Termux həmin CPU ikili çoxluğun xaricindədir. LLMLingua sıxılma onun isteğe bağlı işləmə müddəti mövcud deyilsə, açılmır. Əsas server və wreq müstəqil işləyə bilər.
+
+### Mənbə yoxlamasından
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Ödəmə standart olaraq həyat dövrü qarmaqlarını bloklayır. `setup:dev` nəzərdən keçirilmiş inkişaf alətlərini hazırlayır, yerli asılılıqları təsdiqləyir, `.env.example` dən `.env` sinxronlaşdırır və Git qarmaqlarını quraşdırır.
 
 ---
 
@@ -179,51 +176,49 @@ Quraşdırmadan sonra OmniRoute-u yenidən başladın, sonra Gemini Web sorğusu
 
 ---
 
-## Antivirusun yanlış müsbət nəticələri
+## Antivirus yalançı pozitivlər
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG `README.md` faylını `MD:HttpRequest-inf[Susp]` kimi karantinə alır
+### Avast/AVG karantin `README.md` `MD:HttpRequest-inf[Susp]` ilə
 
-**Bu, yanlış müsbət nəticədir. Heç nə yoluxmayıb və heç bir tədbir tələb olunmur.**
+**Bu yanlış müsbətdir. Heç bir şey yoluxmamışdır və heç bir tədbir tələb olunmur.**
 
-Avast və AVG çoxlu HTTP sorğusuna bənzəyən keçidlər ehtiva edən düz mətn/Markdown fayllarını işarələyən evristik yoxlama tətbiq edir. OmniRoute-un `README.md` faylı npm paketinə daxildir (`package.json` → `files` siyahısında göstərilib), buna görə də qlobal quraşdırma zamanı `node_modules/omniroute/README.md` ünvanına yerləşdirilir və təxminən 15 `http://localhost:20128/...` nümunəsi (MCP HTTP/SSE son nöqtələri, A2A `.well-known` URL-i və `curl` fraqmentləri) ehtiva edir. Keçidlərin bu sıxlığı evristik yoxlamanın işə düşməsi üçün kifayətdir.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-Bu, yalnız yaxın zamanda baş verməyə başlayıbsa: faylın mahiyyəti dəyişməyib. README-dəki son nöqtələr cədvəli genişləndirilib (MCP HTTP + SSE + A2A əlavə olunub) və daha çox `curl` nümunəsi əlavə edilib; bu da faylın həddi keçməsinə səbəb olub.
+Əgər bu yaxınlarda başlayıbsa: fayl naturada dəyişməyib. README son nöqtələr cədvəlini böyütdü (MCP HTTP + SSE + A2A əlavə edildi) və daha çox `curl` nümunələri, bu da onu eşikdən kənara çıxardı.
 
-Fayl heç bir icra edilə bilən məzmunu olmayan passiv sənədləşdirmədir. Onu təhlükəsiz şəkildə karantindən bərpa edə bilərsiniz.
-
-**Nə etməli:**
-
-1. **Bildirişləri dayandırın** — antivirusunuzda quraşdırma qovluğunu istisnalara əlavə edin (Avast: Settings → Exceptions); qlobal `node_modules` yolunuzu və/və ya OmniRoute məlumat qovluğunu (`~/.omniroute/`) əlavə edin.
-2. **Yanlış müsbət nəticəni bildirin** — <https://www.avast.com/false-positive-file-form.php> ünvanına keçərək karantinə alınmış `README.md` faylını əlavə edin. Bu, hər kəsə kömək edən həll yoludur, çünki problem təchizatçının evristik yoxlamasının mətn faylına həddindən artıq reaksiya verməsidir.
-
-**Niyə bunu öz tərəfimizdə «düzəltmirik»:** bütün nümunələr `http://localhost` istifadə edir və localhost öz-özünə imzalanmış sertifikatların yaratdığı çətinliklər olmadan `https` istifadə edə bilməz. Bir təchizatçının evristik yoxlamasından yayınmaq üçün sənədləri təhrif etmək, skaner xətasını aradan qaldırmaq naminə bütün oxuculara zərər verərdi.
-
-### Kaspersky masaüstü tətbiqini `PDM:Trojan.Win32.Generic` kimi işarələyir
-
-**Bu, davranış evristikasından qaynaqlanan yanlış müsbət nəticədir. Heç nə yoluxmayıb.** Kaspersky-nin `PDM:` prefiksi qərarın məlum zərərli proqramla uyğunluğu yoxlamaq əvəzinə quraşdırıcının nə _etdiyini_ qiymətləndirən Proactive Defense Module (System Watcher) tərəfindən verildiyini bildirir. Bu modul işə düşdükdə Kaspersky bütün quraşdırmanı «geri qaytarır» — artıq yazılmış faylları silir — nəticədə tətbiq işləməz vəziyyətə düşür və ya yox olur.
-
-İşarələnən fayllar masaüstü tətbiqlə birlikdə paketlənmiş, bəyan edilmiş açıq mənbəli asılılıqların standart hissələridir, məsələn:
-
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` və
-  `workerProcessEntry.js` — tətbiqdaxili provayder girişində və brauzer əsaslı söhbətdə istifadə olunan brauzer avtomatlaşdırma kitabxanası [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — veb kuki provayderlərində brauzer barmaq izi ilə HTTP sorğuları üçün istifadə olunan sabitlənmiş `wreq-js` yerli bağlaması (`<arch>` `x64` və ya `arm64` olur).
-
-**Niyə işə düşür:** Windows quraşdırıcısı **hələlik kod imzasına malik deyil**, buna görə imzasız NSIS quraşdırıcısının reputasiyası sıfırdır və davranış evristikası maksimum sərtliklə işləyir. Paketlənmiş yerli DLL və `%LOCALAPPDATA%\Programs\OmniRoute` daxilində yazılan yüzlərlə `.js` faylı (Next.js müstəqil yığmasından gələn, adlarına heş əlavə edilmiş paket qovluqları daxil olmaqla) ilə birlikdə bu, evristik yoxlamanın işə düşməsi üçün kifayətdir. Kod imzalanması planlaşdırılır; həyata keçirilənədək yeni buraxılışlarda bu hal təkrarlana bilər.
+Fayl icra edilə bilən məzmunu olmayan inert sənəddir. Onu karantindən etibarlı şəkildə bərpa edə bilərsiniz.
 
 **Nə etməli:**
 
-1. **Əvvəlcə endirdiyiniz faylı yoxlayın** (faylın dəyişdirilməsi ehtimalını aradan qaldırır). Hər buraxılış `latest.yml` faylını dərc edir və onun `sha512` sahəsi (base64) `OmniRoute.Setup.<version>.exe` quraşdırıcısını əhatə edir. PowerShell-də quraşdırıcının yerləşdiyi qovluqdan:
+1. **Bildirişləri dayandırın** — antivirusunuzda quraşdırma qovluğunu istisna edin (Avast: Parametrlər → İstisnaları), qlobal `node_modules` yolunuzu and/or OmniRoute data dir (`~/.omniroute/`) əlavə edin.
+2. **Yanlış müsbəti bildirin** — <https://www.avast.com/false-positive-file-form.php>, karantin qoyulmuş `README.md` əlavə olunur. Bu, hər kəsə kömək edən düzəlişdir, çünki bu, satıcının mətn faylına heuristik reaksiyasıdır.
+
+**Niyə bunu öz tərəfimizdən “düzəltmirik”:** nümunələr hamısı `http://localhost` və localhost öz imzalı sertifikat sürtünməsi olmadan `https` ola bilməz. Bir satıcının evristikasından yayınmaq üçün sənədləri qarışdırmaq skaner səhvini təmin etmək üçün hər bir oxucuya zərər verər.
+
+### Kaspersky Desktop proqramını `PDM:Trojan.Win32.Generic` kimi qeyd edir
+
+**Bu davranış heuristikindən yanlış müsbətdir. Heç bir şey yoluxmamışdır.** Kaspersky-nin `PDM:` prefiksi o deməkdir ki, qərar onun Proaktiv Müdafiə Modulundan (Sistem İzləyicisi) gəlir və bu, quraşdırıcının onu məlum zərərli proqrama uyğunlaşdırmaq əvəzinə nə etdiyini mühakimə edir. Yandırılan zaman Kaspersky bütün quraşdırma — "geri çəkir" və artıq — yazdığı faylları silir, beləliklə proqram xarab və ya itkin olur.
+
+Onun işarələdiyi fayllar masaüstü proqramla birləşdirilmiş elan edilmiş, açıq mənbəli asılılıqların ehtiyat hissələridir, məsələn:
+
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` və `workerProcessEntry.js` — [Playwright](https://playwright.dev), proqramdaxili provayderə daxil olmaq və brauzer tərəfindən dəstəklənən söhbət üçün istifadə edilən brauzer avtomatlaşdırma kitabxanası.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — veb-kuki provayderlərində brauzer-barmaq izi olan HTTP üçün istifadə edilən bərkidilmiş `wreq-js` yerli bağlama (`<arch>` `x64` və ya `arm64` dir).
+
+**Niyə atəş edir:** Windows quraşdırıcısıdır** hələ kod imzalanmamışdır** , buna görə də imzasız NSIS quraşdırıcısının reputasiyası sıfırdır və davranış evristikası maksimum təcavüzlə işləyir. Toplanmış yerli DLL və `%LOCALAPPDATA%\Programs\OmniRoute` altında yazılmış yüzlərlə `.js` faylı ( Next.js müstəqil quruluşundan hash-şəkilli paket qovluqları daxil olmaqla) ilə birlikdə bu, evristikanı keçmək üçün kifayətdir. Kodun imzalanması planlaşdırılır; enənə qədər yeni buraxılışlar bunu təkrarlaya bilər.
+
+**Nə etməli:**
+
+1. **Əvvəlcə yükləmənizi yoxlayın** (saxlanılmış faylı istisna edir). Hər buraxılış `sha512` sahəsini (base64) `OmniRoute.Setup.<version>.exe` quraşdırıcısını əhatə edən `latest.yml` nəşr edir. PowerShell-də quraşdırıcının olduğu qovluqdan:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Çıxış `latest.yml` → `sha512` ilə uyğun olmalıdır. Uyğun deyilsə, faylı silin və yalnız [GitHub buraxılışları səhifəsindən](https://github.com/diegosouzapw/OmniRoute/releases) yenidən endirin.
-2. **Bərpa edin + istisna əlavə edin** — geri qaytarılaraq silinmiş elementləri karantindən bərpa edin və `%LOCALAPPDATA%\Programs\OmniRoute` üçün istisna əlavə edin (Kaspersky → Settings → Threats and Exclusions), sonra yenidən quraşdırın.
-3. **Yanlış müsbət nəticəni bildirin** — <https://opentip.kaspersky.com/>. İstifadəçilərin təqdim etdiyi yanlış müsbət nəticə hesabatları icazə verilənlər siyahısına əlavə olunma prosesini həqiqətən sürətləndirir.
+   Çıxış `latest.yml` → `sha512` ilə uyğun olmalıdır. Əgər belə deyilsə, faylı silin və yalnız [GitHub buraxılışlar səhifəsindən](https://github.com/cheaper-inference/OmniRoute/releases) yenidən yükləyin.
+2. **+ istisna bərpa edin** — geri qaytarılmış elementləri karantindən bərpa edin və `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Parametrləri → Təhdidlər və İstisnalar) üçün istisna əlavə edin, sonra yenidən quraşdırın.
+3. **Yanlış müsbəti bildirin** — <https://opentip.kaspersky.com/>. İstifadəçi tərəfindən təqdim edilən FP hesabatları icazəli siyahıları həqiqətən sürətləndirir.
 
 ---
 
@@ -231,84 +226,57 @@ Fayl heç bir icra edilə bilən məzmunu olmayan passiv sənədləşdirmədir. 
 
 <a name="nodejs-compatibility"></a>
 
-### Giriş səhifəsi çökür və ya "Module self-registration" xətası göstərir
+### Giriş səhifəsi çökür və ya "Modulun özünü qeydiyyatı" xətası göstərir
 
-**Səbəb:** OmniRoute-un təsdiqlənmiş təhlükəsiz icra mühiti üçün minimum tələbindən kənar Node.js versiyasından istifadə edirsiniz. Ən çox rast gəlinən hal OmniRoute-un tələb etdiyi yenilənmiş təhlükəsizlik minimumundan aşağı olan köhnə Node 22 və ya 24 yamaq versiyasının istifadə edilməsidir.
+**Səbəb:** Siz OmniRoute-nin təsdiq edilmiş təhlükəsiz iş vaxtı mərtəbəsindən kənar Node.js versiyasını işlədirsiniz. Ən çox rast gəlinən hal OmniRoute tələb etdiyi yamaqlanmış təhlükəsizlik mərtəbəsindən aşağı düşən köhnə Node 22 və ya 24 yamaq səviyyəsini idarə etməkdir.
 
-**Əlamətlər:**
+**Simptomlar:**
 
-- Giriş səhifəsi boş ekran və ya server xətası göstərir
-- Konsolda `Error: Module did not self-register` və ya buna bənzər yerli bağlama xətaları görünür
-- İcra mühiti dəstəklənən təhlükəsizlik siyasətindən kənardadırsa, giriş səhifəsində Node versiyanızı göstərən **narıncı xəbərdarlıq banneri** görünür
+- Giriş səhifəsində boş ekran və ya server xətası göstərilir
+- Konsol `Error: Module did not self-register` və ya oxşar yerli bağlama xətalarını göstərir
+- Giriş səhifəsində bir göstərilir** narıncı xəbərdarlıq banneri** iş vaxtı dəstəklənən təhlükəsiz siyasətdən kənardırsa, Node versiyanızla
 
-**Həll:**
+**Düzəlt:**
 
 1. Dəstəklənən Node.js LTS buraxılışını quraşdırın (tövsiyə olunur: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Versiyanızı yoxlayın: `node --version` 24.x LTS xəttində `v24.0.0` və ya daha yeni versiyanı göstərməlidir
-3. OmniRoute-u yenidən quraşdırın: `npm install -g omniroute`
+2. Versiyanızı yoxlayın: `node --version` 24.x LTS xəttində `v24.0.0` və ya daha yenisini göstərməlidir.
+3. OmniRoute yenidən quraşdırın: `npm install -g omniroute`
 4. Yenidən başladın: `omniroute`
 
-> **Dəstəklənən təhlükəsiz versiyalar:** `>=22.22.2 <23` və ya `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) və Node.js 26 tam şəkildə dəstəklənir.
+> **Dəstəklənən təhlükəsiz versiyalar:** `>=22.22.2 <23` və ya `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) və Node.js 26 tam dəstəklənir.
 
-### npm v11+: `better-sqlite3` quraşdırılmayıb (Cannot find module)
+### npm v11 +: `better-sqlite3` quraşdırılmayıb (modulu tapmaq mümkün deyil)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Səbəb:** npm v11 (Node.js 24+ ilə birlikdə təqdim olunur) standart olaraq istəyə bağlı
-asılılıqların quraşdırma skriptlərini bloklayır. `better-sqlite3` `optionalDependencies`
-bölməsində göstərildiyinə və yerli kompilyasiya (`node-gyp rebuild`) tələb etdiyinə görə npm onu heç bir bildiriş vermədən ötürür.
+Quraşdırma isteğe bağlı asılılıqları buraxıbsa, isteğe bağlı paket itkin ola bilər. Dəstəklənən platforma və arxitektura üçün `better-sqlite3` paketində istifadə edilə bilən əvvəlcədən qurulma gəlir.
 
-**Əlamətlər:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server işə salınarkən `Cannot find module 'better-sqlite3'` xətası ilə çökür
-- `ls node_modules/better-sqlite3` əmri "No such file or directory" göstərir
-- `npm ls better-sqlite3` əmri `(empty)` göstərir
+Gözlənilən paket quraşdırılıbsa və onun yerli sorğusu uğursuz olarsa, serveri dayandırın və `omniroute runtime repair` işə salın. Bu, quraşdırılmış SQLite paketi daxilində nəzərdən keçirilən mənbə quruluşunu işə salır və nəticədə bağlanmanı yoxlayır. Mənbə quruluşuna həmin paketə, C ++ alətlər silsiləsində və Node.js başlıqlarına yazma girişi lazımdır. Termux-da təmir tələb etməzdən əvvəl yerli qurma alətlərini (`pkg install python clang make`) quraşdırın.
 
-**Həll:**
+OmniRoute digər mövcud SQLite sürücülərinə geri düşə bilər. Yedek sifariş üçün [SQLite Runtime Resolution-a](../ops/SQLITE_RUNTIME.md) baxın.
 
-1. Quraşdırma skriptlərini təsdiqləyin və yenidən quraşdırın:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Və ya əvvəlcədən yığılmış paketi əl ilə quraşdırın:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. İşlədiyini yoxlayın: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "dilim etibarlı mach-o faylı deyil"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Səbəb:** Qlobal `npm install -g omniroute` quraşdırmasından sonra paketin daxilindəki `better-sqlite3` yerli binar faylı lokal olaraq işləyən mühitdən fərqli arxitektura və ya Node.js ABI üçün kompilyasiya edilmiş ola bilər. Əvvəlcədən yığılmış binar fayl mühitinizə uyğun gəlmədikdə bu hal macOS-da (həm Apple Silicon, həm də Intel sistemlərində) tez-tez baş verir.
-
-**Əlamətlər:**
-
-- Server işə salınarkən dərhal `dlopen` xətası ilə dayanır
-- Xətada `slice is not valid mach-o file` ifadəsi yer alır
-- Tam nümunə:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Həll — lokal mühitiniz üçün yenidən yığın (Node.js versiyasını aşağı salmaq tələb olunmur):**
+Fərqli CPU arxitekturasından bağlama `slice is not valid mach-o file` ilə uğursuz ola bilər. Quraşdırmaq və xidmət etmək üçün eyni Node.js arxitekturasından istifadə edin. Apple Silicon-da yenidən quraşdırmadan əvvəl `process.arch` yoxlayın.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Qeyd:** Bu əməliyyat yerli bağlamanı lokal Node.js versiyanıza və CPU arxitekturanıza uyğun yenidən kompilyasiya edərək binar uyğunsuzluğunu aradan qaldırır. Rəsmi olaraq dəstəklənən icra mühiti diapazonu **`>=22.22.2 <23` və ya `>=24.0.0 <27`**-dir (`src/shared/utils/nodeRuntimeSupport.ts` faylındakı `SUPPORTED_NODE_RANGE`, `package.json` faylının `engines` sahəsi ilə uyğunlaşdırılıb). Node.js 24.x LTS (Krypton) və Node.js 26 `better-sqlite3` v12.x ilə tam şəkildə dəstəklənir.
+Əgər gözlənilən SQLite paketi mövcuddursa və bağlama hələ də öz sorğusunu yerinə yetirmirsə, Xcode Command Line Tools-u quraşdırın və `omniroute runtime repair` işə salın.
 
 ---
 
@@ -834,10 +802,10 @@ Daha çox simptomlar:
 
 ---
 
-## Hələ də ilişib qalmısınız?
+## Hələ də yapışmısınız?
 
-- **GitHub Problemləri**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arxitektura**: Daxili təfərrüatlar üçün [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) sənədinə baxın
-- **API İstinadı**: Bütün son nöqtələr üçün [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) sənədinə baxın
-- **Sağlamlıq Paneli**: Sistemin real vaxtdakı vəziyyəti üçün **İdarəetmə paneli → Sağlamlıq** bölməsini yoxlayın
-- **Tərcüməçi**: Format problemlərini sazlamaq üçün **İdarəetmə paneli → Tərcüməçi** bölməsindən istifadə edin
+- **GitHub Məsələləri** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Memarlıq** : Daxili təfərrüatlar üçün [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) baxın
+- **API İstinad** : Bütün son nöqtələr üçün [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) baxın
+- **Sağlamlıq Paneli** : Yoxlayın** Dashboard → Health** real vaxt sistem statusu üçün
+- **Tərcüməçi** : İstifadə edin** Dashboard → Translator** format problemlərini aradan qaldırmaq üçün

@@ -55,6 +55,7 @@ import {
 } from "./bedrockEmbeddings.ts";
 import { resolveBedrockRegion } from "../config/bedrock.ts";
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
+import { prepareCloudflareWorkersAiEmbeddings } from "./cloudflareWorkersAiEmbeddings.ts";
 
 interface ClientRawRequest {
   endpoint: string;
@@ -68,6 +69,7 @@ interface EmbeddingCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
   copilotToken?: string | null;
+  accountId?: string;
   providerSpecificData?: Record<string, unknown> | null;
 }
 
@@ -556,7 +558,22 @@ async function prepareEmbeddingRequest(
       if ("error" in routing) return failure(routing.status, routing.error);
       prepared.upstreamBody = routing.body;
     }
-    await applyStructuredTransport(runtime, prepared, auth.token);
+    if (runtime.provider === "cloudflare-ai") {
+      const modelWidth = runtime.providerConfig.models.find(
+        (model) => model.id === runtime.model
+      )?.dimensions;
+      Object.assign(
+        prepared,
+        prepareCloudflareWorkersAiEmbeddings(
+          prepared.upstreamUrl,
+          prepared.upstreamBody,
+          runtime.credentials,
+          modelWidth
+        )
+      );
+    } else {
+      await applyStructuredTransport(runtime, prepared, auth.token);
+    }
     return prepared;
   } catch (error) {
     return failure(400, sanitizeErrorMessage(error));
@@ -902,7 +919,11 @@ async function handleUpstreamFailure(
     requestedModel: runtime.requestedModel,
     comboName: runtime.comboName,
   }).catch(() => {});
-  if (runtime.connectionId) {
+  // A 404 here means this endpoint or model is not served for embeddings (e.g. an
+  // OpenAI-compatible chat provider with no /embeddings). The account is fine, and the
+  // model lockout key has no endpoint in it, so recording this would also take the same
+  // model — or, for a whole-connection cooldown, every model — out of chat routing.
+  if (runtime.connectionId && response.status !== 404) {
     try {
       await markAccountUnavailable(
         runtime.connectionId,
@@ -917,9 +938,11 @@ async function handleUpstreamFailure(
       // The upstream response has priority over a best-effort cooldown write.
     }
   }
+  // DigitalOcean and Cloudflare Workers AI echo request details in their error bodies.
+  const sanitize = isDigitalOcean || runtime.provider === "cloudflare-ai";
   return failure(
     response.status,
-    isDigitalOcean ? sanitizeErrorMessage(errorText) : errorText,
+    sanitize ? sanitizeErrorMessage(errorText) : errorText,
     stripStaleEncodingHeaders(response.headers)
   );
 }

@@ -1,23 +1,6 @@
-import { execFile } from "child_process";
-import { promisify } from "util";
+import { getCodexWireEfforts, readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
+import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
-import {
-  getCliToolCommandCandidates,
-  getLookupEnv,
-  locateCommandCandidate,
-  shouldUseShellForCommand,
-} from "@/shared/services/cliRuntime";
-
-const execFileAsync = promisify(execFile);
-
-// Codex validates `model_catalog_json` entries strictly, and every bundled entry
-// carries a version-specific system prompt (base_instructions / model_messages).
-// OmniRoute entries are therefore cloned from the installed Codex's own bundled
-// catalog, never synthesized.
-const BUNDLED_CATALOG_ARGS = ["debug", "models", "--bundled"];
-const BUNDLED_CATALOG_TIMEOUT_MS = 15_000;
-// The bundled dump is ~450 KB and grows with every Codex release.
-const BUNDLED_CATALOG_MAX_BUFFER = 16 * 1024 * 1024;
 
 // Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
 // picker is capped to keep the catalog file bounded on deployments with thousands of
@@ -45,7 +28,7 @@ export type CodexCatalogEntry = Record<string, unknown> & {
 
 export type CodexModelCatalog = { models: CodexCatalogEntry[] };
 
-export type CatalogModelInput = string | { id?: unknown; context_length?: unknown } | null;
+export type CatalogModelInput = string | CatalogListEntry | null;
 export type CodexContextWindowOverride = { model: string; tokens: number };
 
 const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
@@ -94,6 +77,86 @@ const normalizeModel = (model: CatalogModelInput) => {
   return null;
 };
 
+function catalogTemplate(
+  id: string,
+  bySlug: ReadonlyMap<string, CodexCatalogEntry>,
+  fallback: CodexCatalogEntry
+) {
+  const slug = id.slice(id.lastIndexOf("/") + 1);
+  const isAstra = isAstraSlug(slug);
+  const match = bySlug.get(slug) ?? (isAstra ? bySlug.get(GPT_6_3_ASTRA) : undefined);
+  if (isAstra && (!isCodexProviderModel(id) || !match || match.supported_in_api === false))
+    return null;
+  return { entry: structuredClone(match ?? fallback), matched: !!match, isAstra };
+}
+
+function applyCatalogProfile(
+  choice: NonNullable<ReturnType<typeof catalogTemplate>>,
+  model: { id: string; contextLength: number | null },
+  raw: CatalogModelInput,
+  override?: CodexContextWindowOverride
+) {
+  const { entry, matched, isAstra } = choice;
+  if (!isAstra) return applyModelCapabilities(entry, matched, model.contextLength, override);
+  const source = typeof raw === "object" ? raw : null;
+  applyAstraEfforts(entry, source);
+  applyAstraSpeed(entry, source);
+  applyAstraContext(entry, source, model, override);
+}
+
+function applyAstraEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const tiers = source?.capabilities?.effort_tiers;
+  const advertised = readCodexReasoningMetadata(entry).supportedThinkingEfforts ?? [];
+  const allowed = getCodexWireEfforts(advertised, GPT_6_3_ASTRA).filter(
+    (tier) => !Array.isArray(tiers) || tiers.includes(tier)
+  );
+  if (Array.isArray(entry.supported_reasoning_levels)) {
+    entry.supported_reasoning_levels = entry.supported_reasoning_levels.filter((level) =>
+      allowed.includes(typeof level === "string" ? level : level?.effort)
+    );
+  }
+}
+
+function applyAstraSpeed(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const fast =
+    (Array.isArray(source?.additional_speed_tiers) &&
+      source.additional_speed_tiers.includes("fast")) ||
+    (Array.isArray(source?.service_tiers) &&
+      source.service_tiers.some((tier) => tier?.id === "priority"));
+  if (!fast) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
+  }
+}
+
+function applyAstraContext(
+  entry: CodexCatalogEntry,
+  source: CatalogListEntry | null,
+  model: { id: string; contextLength: number | null },
+  contextWindowOverride?: CodexContextWindowOverride
+) {
+  const requested =
+    contextWindowOverride?.model === model.id ? contextWindowOverride.tokens : undefined;
+  const limits = [
+    entry.max_context_window,
+    model.contextLength,
+    source?.max_context_window,
+    requested,
+  ].filter((n): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0);
+  if (limits.length) {
+    const max = Math.min(...limits);
+    entry.max_context_window = max;
+    entry.context_window = Math.min(
+      requested ?? (typeof entry.context_window === "number" ? entry.context_window : max),
+      requested ??
+        (typeof source?.context_window === "number" && source.context_window > 0
+          ? source.context_window
+          : max),
+      max
+    );
+  }
+}
+
 /**
  * Build a Codex `model_catalog_json` document listing OmniRoute models.
  *
@@ -121,10 +184,9 @@ export function buildCodexModelCatalog(
     if (!model?.id || seen.has(model.id)) continue;
     seen.add(model.id);
 
-    const baseSlug = model.id.slice(model.id.lastIndexOf("/") + 1);
-    const matched = bySlug.get(baseSlug);
-    const entry = structuredClone(matched || defaultTemplate);
-
+    const choice = catalogTemplate(model.id, bySlug, defaultTemplate);
+    if (!choice) continue;
+    const { entry, matched } = choice;
     entry.slug = model.id;
     entry.display_name = model.id;
     entry.description = matched
@@ -137,7 +199,7 @@ export function buildCodexModelCatalog(
     entry.upgrade = null;
     entry.availability_nux = null;
 
-    applyModelCapabilities(entry, !!matched, model.contextLength, contextWindowOverride);
+    applyCatalogProfile(choice, model, raw, contextWindowOverride);
 
     listedEntries.push(entry);
   }
@@ -182,52 +244,26 @@ function applyModelCapabilities(
   entry.max_context_window = tokens;
 }
 
-async function runCodex(codexHome: string, args: string[], timeout: number): Promise<string> {
-  const env = getLookupEnv();
-  const commands = getCliToolCommandCandidates("codex");
-  const hasEnvOverride = !!String(process.env.CLI_CODEX_BIN || "").trim();
-  const located = await locateCommandCandidate(commands, env, hasEnvOverride ? undefined : "codex");
-  if (!located.installed || !located.commandPath || located.reason === "not_executable") {
-    throw new Error(`Codex CLI not available (${located.reason || "not_found"})`);
-  }
+type CatalogListEntry = {
+  id?: unknown;
+  type?: unknown;
+  context_length?: unknown;
+  context_window?: unknown;
+  max_context_window?: unknown;
+  capabilities?: { effort_tiers?: unknown };
+  additional_speed_tiers?: unknown;
+  service_tiers?: unknown;
+};
 
-  // Windows .cmd/.bat wrappers require cmd.exe; arguments are fixed by the caller.
-  const { stdout } = await execFileAsync(located.commandPath, args, {
-    windowsHide: true,
-    env: { ...env, CODEX_HOME: codexHome },
-    timeout,
-    maxBuffer: BUNDLED_CATALOG_MAX_BUFFER,
-    ...(shouldUseShellForCommand(located.commandPath) ? { shell: true } : {}),
-  });
-  return String(stdout);
-}
-
-/**
- * Load Codex's bundled model catalog by running the installed CLI
- * (`codex debug models --bundled`). Throws when Codex is not runnable, is too old to
- * have the subcommand, or prints something that is not a catalog.
- *
- * `codexHome` pins `CODEX_HOME` for the child so it reads the same directory OmniRoute
- * writes the config into.
- */
-export async function loadBundledCodexCatalog(codexHome: string): Promise<CodexModelCatalog> {
-  const stdout = await runCodex(codexHome, BUNDLED_CATALOG_ARGS, BUNDLED_CATALOG_TIMEOUT_MS);
-  const parsed = JSON.parse(stdout);
-  if (!Array.isArray(parsed?.models) || parsed.models.length === 0) {
-    throw new Error("Codex bundled catalog has no models");
-  }
-  return parsed as CodexModelCatalog;
-}
-
-/** Reload the catalog in an existing daemon without starting a new one. */
-export async function restartRunningCodexDaemon(codexHome: string): Promise<boolean> {
-  try {
-    const version = await runCodex(codexHome, ["app-server", "daemon", "version"], 15_000);
-    const state = JSON.parse(version) as { status?: string; appServer?: { status?: string } };
-    if ((state?.appServer?.status ?? state?.status) !== "running") return false;
-    await runCodex(codexHome, ["app-server", "daemon", "restart"], 30_000);
-    return true;
-  } catch {
-    return false;
-  }
+export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+  if (!Array.isArray(body?.data)) return [];
+  return (body.data as CatalogListEntry[])
+    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
+    .map((m) =>
+      typeof m.id === "string" &&
+      isCodexProviderModel(m.id) &&
+      isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
+        ? m
+        : { id: m.id, context_length: m.context_length }
+    );
 }

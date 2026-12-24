@@ -1,3 +1,5 @@
+import { splitCodexGptReasoningSelector } from "../../config/gpt62Models.ts";
+
 export const CODEX_EFFORT_ORDER = [
   "none",
   "low",
@@ -41,6 +43,8 @@ export function splitCodexReasoningSuffix(model: unknown): {
   effort: CodexEffortLevel | null;
 } {
   const modelId = typeof model === "string" ? model : "";
+  const selector = splitCodexGptReasoningSelector(modelId);
+  if (selector) return selector;
   const maxTierMatch = /^(.+?)(?:-(max|ultra)|\((max|ultra)\))$/.exec(modelId);
   if (maxTierMatch) {
     const [, baseModel, hyphenEffort, parenthesizedEffort] = maxTierMatch;

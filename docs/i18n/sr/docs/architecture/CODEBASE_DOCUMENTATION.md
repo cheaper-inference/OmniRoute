@@ -4,18 +4,11 @@
 
 ---
 
-> **Верзија:** v3.8.51
-> **Последње ажурирање:** 2026-06-28
-> **Циљна публика:** Инжењери који доприносе пројекту OmniRoute или развијају интеграције поврх њега.
+> **верзија:** в3.8.51** публика:** Инжењери који доприносе OmniRoute или граде интеграције поврх тога.
 >
-> За архитектонске дијаграме високог нивоа и образложење сваког подсистема, прочитајте
-> [ARCHITECTURE.md](./ARCHITECTURE.md). За детаљне описе појединачних подсистема
-> (Auto Combo, MCP сервер, A2A сервер, Skills, Memory, Cloud Agents, Resilience,
-> Compression итд.) погледајте њихове наменске датотеке у овом директоријуму `docs/`.
+> За дијаграме архитектуре високог нивоа и образложење иза сваког подсистема, прочитајте [ARCHITECTURE.md](./ARCHITECTURE.md). За детаљне информације о појединачним подсистемима (Ауто Цомбо, MCP сервер, A2A сервер, Скиллс, Мемори, Цлоуд Агентс, Ресилиенце, Цомпрессион, итд.) погледајте њихове наменске датотеке у овом `docs/` директоријуму.
 
-Ова датотека описује **шта данас постоји у репозиторијуму** како би нови инжењер
-могао да се снађе у стаблу, разуме слојеве извршног окружења и зна где да дода кôд
-без осмишљавања нових модула.
+Ова датотека описује** оно што данас постоји у репозиторијуму** тако да нови инжењер може да се креће кроз стабло, да разуме слојеве током извршавања и да зна где да дода код без измишљања нових модула.
 
 ---
 
@@ -99,7 +92,7 @@ src/
 
 Сегменти највишег нивоа под `src/app/`:
 
-| Пут                                                                           | сврха                                             |
+| Пут                                                                           | Сврха                                             |
 | ----------------------------------------------------------------------------- | ------------------------------------------------- |
 | `api/`                                                                        | Све руте HTTP API (погледајте разделу испод)      |
 | `a2a/`                                                                        | A2A ЈСОН-РПЦ 2.0 крајња тачка (`POST /a2a`)       |
@@ -258,9 +251,9 @@ Route → CORS preflight → Zod body validation → optional auth
 
 Увек увозите податке, синхронизацију, OAuth, вештину, меморију итд. преко ових модула. Табела групише стварне директоријуме и значајне датотеке највишег нивоа.
 
-| Модул             | сврха                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Модул             | Сврха                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `a2a/`            | A2A протокол сервер: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 вештина: анализа трошкова, здравствени извештај, откривање провајдера, управљање квотама, паметно рутирање, могућности листе)                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `a2a/`            | сервер A2A протокола: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 вештина: анализа трошкова, здравствени извештај, откривање провајдера, управљање квотама, паметно рутирање, могућности листе)                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `acp/`            | Агент-Цонтрол-Протоцол: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `api/`            | Интерни API помоћници: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `auth/`           | `managementPassword.ts` (ресетовање лозинке / хеширање)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `services/`       | Уграђени оквир услуга: `ServiceSupervisor.ts` (генерички надзор над дете-процесом са закључавањем операције, бафером прстена, провером здравља), `bootstrap.ts` (регистрација на нивоу процеса и аутоматско покретање), `registry.ts` (мапа → супервизора алата), `apiKey.ts` (AES-256-GCM складиште кључева), `modelSync.ts` (периодична синхронизација модела), `ringBuffer.ts` (5 MB цирцулар про буффер), `healthCheck.ts` пробни бафер (HTTP ), `types.ts` `embedWsProxy.ts` (WebSocket прокси), `installers/{ninerouter,cliproxy}.ts`. Види `docs/frameworks/EMBEDDED-SERVICES.md`                                                                     |
 | `agentSkills/`    | Каталог вештина агента + генератор: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → пише `skills/{id}/SKILL.md`), `openapiParser.ts` (извлачи REST крајње тачке из OpenAPI спец), `cliRegistryParser.ts` (извлачи CLI подкоманде из bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema, `types.ts`,AgentSkillGeneratorReportSkillCoverageSkillMarkdown Потроше REST руте (`/api/agent-skills/*`), MCP алати (`omniroute_agent_skills_*`) и A2A вештина `list-capabilities`. Види [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Оквир вештина: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, плус `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `skills/`         | Оквир вештина: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (бафер за писање)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `sync/`           | `bundle.ts`, `tokens.ts` (синхронизација у облаку)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `system/`         | Помоћници на нивоу система                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -335,7 +328,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 Површине живих политика су `src/shared/utils/apiKeyPolicy.ts` и `src/sse/handlers/chat/resolvedModelPolicy.ts`. Руковање комбинацијама уживо и резолуција циља користе `open-sse/services/combo.ts`. Тестирани `policyEngine.ts` и `comboResolver.ts` уговори, заједно са `src/lib/container.ts`, нису ожичење прегледане путање захтева за ћаскање. Држите их одвојено од тих активних површина када планирате промену руте.
 
-| Филе                                       | сврха                                        |
+| Филе                                       | Сврха                                        |
 | ------------------------------------------ | -------------------------------------------- |
 | `policyEngine.ts`                          | Резервисани уговор о процени политике        |
 | `fallbackPolicy.ts`                        | Резервно дрво одлучивања                     |
@@ -401,12 +394,12 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Хандлер                 | сврха                                                                                              |
+| Хандлер                 | Сврха                                                                                              |
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | `chatCore.ts`           | Главни цевовод за ћаскање (кеш меморија, ограничење брзине, комбиновано рутирање, слање извршиоца) |
 | `responsesHandler.ts`   | OpenAI Одговори API улазна тачка                                                                   |
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, плус `devin-desktop`, `claudeIdentity.ts` помоћ (регистратор) `index.ts`
 
-> Напомена: провајдере који нису наведени овде опслужује `default.ts` користећи генерички ОпенАИ-компатибилни извршитељ. Потпуни каталог провајдера (394 провајдера) живи у `src/shared/constants/providers.ts`.
+> Напомена: провајдере који нису наведени овде опслужује `default.ts` користећи генерички ОпенАИ-компатибилни извршитељ. Потпуни каталог провајдера (541 провајдер) живи у `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 јединствених алата** ожичен у `server.ts` (45 канонских у `schemas/tools.ts` + меморији, вештинама, ГитХуб вештинама, базену, игрификацији, додатку, Notion, Obsidian, модулима локалног корпуса и компресије — унион броји `countUniqueMcpTools`).
+- **Алати** ожичен у `server.ts`: канонски скуп у `schemas/tools.ts` плус модули меморије, вештине, вештине агента, ГитХуб вештине, базен, гамификација, додатак, Notion, Obsidian, локални корпус, компресија и Росебуд. `countUniqueMcpTools` броји сваки назив алата једном.
 - **3 транспорта** : стдио, HTTP Стреамабле, SSE.
-- **33 домета** примењена у време извођења — базна листа у `src/shared/constants/mcpScopes.ts`, пун скуп је унија опсега декларираних од стране сваког модула алата.
+- **Сцопес** примењено у време извођења: основна листа је у `src/shared/constants/mcpScopes.ts`, а цео скуп је унија опсега које је декларисао сваки модул алата.
 - Табела ревизије: `mcp_tool_audit` (попуњена `audit.ts`).
 - Фајлови: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, плус тестови под `__tests__/`.
 - Погледајте [MCP-SERVER.md](../frameworks/MCP-SERVER.md) за цео каталог алата.
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-Примитиви за стримовање и помоћници добављача: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts` `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Примитиви за стримовање и помоћници добављача: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts` `ollamaTransform.ts` `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Uobičajene komande:
 
 ## 8. `scripts/`
 
-Организовано је у 6 потфасцикли према намени.
+Организовано у 6 поддиректоријума према сврси.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, као и помоћне алатке само за читање за надгледање PR-ова:
-  `ci-discriminate.sh` (разврстава потписе неуспелих провера PR-а на сопствене / наслеђене /
-  непознате, у односу на референтни PR или пријаву за неуспешну основну грану) и `audit-worktree.sh`
-  (измењене датотеке, заштићене површине, уклоњене провере, број потискивања, преостале
-  привремене tsconfig датотеке, PR head у односу на локални HEAD — пре него што се прихвати PR извршиоца).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, плус PR помоћници за чување деце само за читање `ci-discriminate.sh` (разврстава зкцхе у властиту референцу / неуспешну / непознату референцу PR PR проблем са основном црвеном бојом) и `audit-worktree.sh` (прљаве датотеке, заштићене површине, уклоњена тврдња, бројање супресије, преостали тмп тсцонфигс, PR глава наспрам локалног HEAD — пре него што се прихвати PR радника).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` верзије заставица експлицитно приписане OmniRoute (3.6.к и раније). Чек игнорише датуме.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

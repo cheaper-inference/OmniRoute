@@ -49,51 +49,61 @@ Mõlemad pakkujad kasutavad **sama Google'i taustsüsteemi** — identne OAuthi 
 
 ## 2. Google One AI Pro: kvoodisüsteem
 
-> Ametlikud kvoodi üksikasjad leiate dokumendist [Antigravity dokumentatsioon: paketid](https://antigravity.google/docs/plans) ja uusimad hinnamuudatused artiklist [Antigravity pakettide muudatused](https://antigravity.google/blog/changes-to-antigravity-plans).
+> Vt [Antigravity Docs: plaanid](https://antigravity.google/docs/plans) ametlike kvoodi üksikasjade jaoks ja [muudatused Antigravity plaanides](https://antigravity.google/blog/changes-to-antigravity-plans) viimaste hinnavärskenduste jaoks.
 
-Google Antigravity kasutab sõnumite arvu asemel **kahetasandilist kvooti**, mis põhineb tehtud tööl („Work Done“ ehk arvutuslikul kaalul).
+Google Antigravity kasutab a** kahekihiline kvoot** "Tehtud töö" (arvutuskaal) põhjal, mitte sõnumite arvul.
 
-### Kaks tasandit
+### Google One AI Autorid
 
-| Tase                | Mis see on                      | Värskendustsükkel                                                                      |
-| ------------------- | ------------------------------- | -------------------------------------------------------------------------------------- |
-| **5-tunnine spurt** | Kohe kasutatav tehtud töö kogus | Lähtestatakse 5 tundi pärast seansi esimest päringut                                   |
-| **7-päevane baas**  | Nädalane range ülempiir         | Selle täitumisel alistab 5-tunnise värskenduse; lukustab järgmise 7-päevase perioodini |
+sisse** Armatuurlaud → → marsruutimine → Antigravity Google One AI Autorid** , valige, millal OmniRoute kasutab krediite Antigravity ja Antigravity CLI jaoks:
 
-**Kuidas „Work Done“ arvutatakse**: Rohkelt agente kasutavad ülesanded (nt „Refaktoreeri kogu see repositoorium“) kulutavad kvooti palju kiiremini kui lihtsad ülesanded (nt „Paranda see funktsioon“). Tarbimist näitavat reaalajas juhtpaneeli ei ole.
+- **Keelatud (vaikimisi)** (`off`): ära kasuta Google One AI krediiti.
+- **Proovige kvoodi ammendumist uuesti** (`retry`): proovige esmalt tavalist kvooti, seejärel proovige uuesti krediitidega alles pärast sobiliku kvoodi ammendamist HTTP 429.
+- **Alati (krediit enne)** (`always`): taotle krediiti esimesel päringul. See võib tasutud krediiti kohe ära kasutada, sealhulgas krediidibilansi kontrollimise ajal. Enne krediidi kasutamise lubamist vaadake üle Google tingimused ja konto jõustamise risk.
 
-### Paketitasemed
+Salvestatud valik, sealhulgas** Keelatud** , rakendub ilma taaskäivitamiseta ja alistab `ANTIGRAVITY_CREDITS`. Enne valiku salvestamist kuvatakse armatuurlaual sellest keskkonnamuutujast päritud tegelik väärtus või** Keelatud** kui muutuja puudub või on kehtetu.
 
-| Pakett       | Hind        | Kvoot                                         | Nädalane piirang                            |
-| ------------ | ----------- | --------------------------------------------- | ------------------------------------------- |
-| Free         | $0          | Arvestatav kvoot, värskendatakse kord nädalas | Jah                                         |
-| AI Pro       | $19.99/kuu  | Suur kvoot, 5-tunnine jooksev värskendus      | Jah (täitumisel alistab 5-tunnise piirangu) |
-| AI Ultra 5x  | $99.99/kuu  | 5x Pro kvoot                                  | Nädalane piirang puudub                     |
-| AI Ultra 20x | $199.99/kuu | 20x Pro kvoot                                 | Nädalane piirang puudub                     |
+### Kaks kihti
 
-### Gemini mudelid ja muud mudelid
+| Kiht                    | Mis see on                | Värskenda tsüklit                                                                       |
+| ----------------------- | ------------------------- | --------------------------------------------------------------------------------------- |
+| **5-tunnine sprint**    | Kohene "tehtud töö" kogum | Lähtestub 5 tundi pärast esimest seansi taotlemist                                      |
+| **7 päeva baasväärtus** | Nädala kõva kork          | Alistab löögi korral 5-tunnise värskenduse; lukustub kuni järgmise 7-päevase perioodini |
 
-- **Gemini mudelid** (Flash + Pro): Jagavad üht kiirusepiirangut, mida vähendatakse API hinnastuse alusel. Kui Flash on 8x odavam kui Pro, saate kasutada 8x rohkem Flashi tokeneid.
-- **Muud mudelid** (Claude, GPT-OSS): Neil on **eraldi** kiirusepiirangud. Need võivad jääda kättesaadavaks isegi siis, kui Gemini kasutamine on lukustatud.
+**Kuidas "Tehtud tööd" arvutatakse** : Agendirohked ülesanded (nt "Kogu hoidla ümbertöötamine") tühjendavad kvoodi palju kiiremini kui lihtsad toimingud (nt "Paranda see funktsioon"). Tarbimist näitav reaalajas armatuurlaud puudub.
 
-### AI-krediit (limiidi ületamine)
+### Plaanitasemed
 
-> Krediidi toimimise kohta vaadake teavet lehelt [Google One’i AI-krediit](https://support.google.com/googleone/answer/14534406).
+| Plaan        | Hind       | Kvoot                                      | Nädala limiit                        |
+| ------------ | ---------- | ------------------------------------------ | ------------------------------------ |
+| Tasuta       | $0         | Sisukas kvoot, värskendatakse kord nädalas | Jah                                  |
+| AI Pro       | $19.99/mo  | Kõrge kvoot, 5-tunnine jooksev värskendus  | Jah (alistab 5 tunni, kui tabatakse) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvoot                               | Iganädalane limiit puudub            |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvoot                              | Iganädalane limiit puudub            |
 
-Kui baaskvoot on ammendatud:
+### Gemini vs mittekaksikute mudelid
 
-- **Mitte kunagi**: Oodake kvoodi värskendamist; kuvatakse „Baasmudeli kvoot on täis“
-- **Alati**: Kasutatakse automaatselt AI-krediiti; baaskvoodi värskendamisel minnakse sellele tagasi
+- **Gemini mudelid** (Flash + Pro): jagage ühte intressilimiiti, mis on alla võetud API hinna alusel. Kui Flash on 8 korda odavam kui Pro, saate 8 korda rohkem Flashi märke.
+- **Mitte-Gemini mudelid** (Claude, GPT-OSS): Kas** eraldi** määra piirid. Võib jääda kättesaadavaks isegi siis, kui Gemini on lukustatud.
 
-Krediiti ostetakse eraldi ja arvestatakse maha API tavahinnastuse alusel.
+### AI krediidid (ülejääk)
 
-### Olulised üksikasjad
+> Krediidi toimimise kohta vaadake [Google One AI krediite](https://support.google.com/googleone/answer/14534406).
 
-- Kvoot on **konto tasemel jagatud** — sama Google’i konto Antigravity IDE-s, CLI-s ja OmniRoute’is kasutab ühist kvoodikogumit
-- Igal Google’i kontol on eraldi sõltumatu kvoot — mitu kontot = mitu kvoodikogumit
-- AI Pro kasutajad on teatanud **7-päevastest lukustustest** 5-tunniste lähtestamiste asemel, kui nädalane baaskvoot täitub (Google kinnitas, et suure nõudluse korral on see taotluslik)
+Kui lähtekvoot on ammendatud:
 
-**Kui teie konto kvoot on ammendatud**: OmniRoute proovib kombineeritud marsruudil automaatselt järgmist saadaolevat kontot. Käsitsi sekkumine pole vajalik.
+- **Mitte kunagi** : oodake kvoodi värskendamist; kuvab "Baasmudeli kvoot saavutatud"
+- **Alati** : AI krediite automaatne kasutamine; lülitub värskendamisel tagasi algtasemele
+
+Krediidid ostetakse eraldi ja arvatakse maha standardse API hinna alusel.
+
+### Peamised üksikasjad
+
+- Kvoot on** konto tasemel jagatud** — sama Google konto Antigravity IDE, CLI ja OmniRoute jagab ühte kvoodikogumit
+- Igal Google kontol on oma sõltumatu kvoot — mitu kontot = mitu kvoodikogumit
+- AI Pro kasutajad on teatanud** 7-päevane töösulg** 5-tunniste lähtestuste asemel, kui iganädalane algtase on saavutatud (Google kinnitas, et see on mõeldud suure nõudluse jaoks)
+
+**Kui teie konto on ammendatud** : OmniRoute proovib automaatselt uuesti kombineeritud marsruudil järgmise saadaoleva kontoga. Käsitsi sekkumine pole vajalik.
 
 ---
 
@@ -261,16 +271,12 @@ Konto ei tööta?
 
 ---
 
-## Kiirjuhend
+## Kiirviide
 
-| Toiming                             | Käsk / URL                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------------- |
-| Konto piirkonna muutmine            | [Google'i riigiseose vorm](https://policies.google.com/country-association-form) |
-| agy CLI-sse sisselogimine           | `agy login`                                                                      |
-| projectId kontrollimine andmebaasis | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`         |
-| Logide kontrollimine                | `podman logs omniroute 2>&1 \| grep projectId`                                   |
-| Loa värskendamine                   | Juhtpaneel → Pakkujad → agy → Klõpsake värskendusikooni                          |
-
----
-
-_Viimati uuendatud: 2026-07-31. Põhineb versioonil OmniRoute v3.8.50._
+| Ülesanne                 | Käsk / URL                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| Muutke konto piirkonda   | [Google maaühenduse vorm](https://policies.google.com/country-association-form) |
+| agy CLI sisselogimine    | `agy login`                                                                     |
+| Kontrollige projectId DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`        |
+| Kontrolli logisid        | `podman logs omniroute 2>&1 \| grep projectId`                                  |
+| Värskenda tunnust        | Armatuurlaud → Pakkujad → agy → Klõpsake värskendamise ikoonil                  |

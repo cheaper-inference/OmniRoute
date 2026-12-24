@@ -3,13 +3,20 @@ import { createHash } from "node:crypto";
 import { CodeBuddyBaseExecutor, NEUTRAL_PROMPT, responseFromResult } from "./codebuddy/shared.ts";
 import { type ExecuteInput, type ExecutorExecuteResult, type ProviderCredentials } from "./base.ts";
 import {
-  buildCorrelationHeaders,
   createOperationContext,
   createRootContext,
   deriveRetryContext,
   type AgentPurpose,
   type CodeBuddyOperationContext,
 } from "./codebuddy-intl/context.ts";
+import {
+  adoptClientConversationHeaders,
+  applyCorrelationHeaders,
+  readHeader,
+  writeHeader,
+  type ConversationHeaderOptions,
+} from "./codebuddy/conversationHeaders.ts";
+export type { ConversationHeaderOptions } from "./codebuddy/conversationHeaders.ts";
 import { buildCodeBuddyCliHeaders } from "./codebuddy-intl/cliProfile.ts";
 import { applyCliBody } from "./codebuddy-intl/body.ts";
 import { parseCodeBuddyRateLimit } from "./codebuddy-intl/lockout.ts";
@@ -51,39 +58,6 @@ export function stableUuidFrom(key: string): string {
   return [hash.slice(0, 8), hash.slice(8, 12), timeHigh, clockSeq, hash.slice(20, 32)].join("-");
 }
 
-function readHeader(headers: Record<string, string> | Headers | unknown, name: string): string {
-  if (typeof (headers as Headers)?.get === "function") {
-    const value = (headers as Headers).get(name);
-    return typeof value === "string" ? value.trim() : "";
-  }
-  if (!headers || typeof headers !== "object") return "";
-  const obj = headers as Record<string, string>;
-  const key = Object.keys(obj).find((k) => k.toLowerCase() === name.toLowerCase());
-  const value = key ? obj[key] : undefined;
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function writeHeader(
-  headers: Record<string, string> | Headers | unknown,
-  name: string,
-  value: string
-): void {
-  if (typeof (headers as Headers)?.set === "function") {
-    (headers as Headers).set(name, value);
-    return;
-  }
-  if (!headers || typeof headers !== "object") return;
-  const obj = headers as Record<string, string>;
-  const key = Object.keys(obj).find((k) => k.toLowerCase() === name.toLowerCase());
-  obj[key || name] = value;
-}
-
-const CONVERSATION_HEADERS = [
-  "X-Conversation-ID",
-  "X-Conversation-Request-ID",
-  "X-Conversation-Message-ID",
-] as const;
-
 /** Headers carrying the caller's own session id (generic, Claude Code, opencode, Codex). */
 const CLIENT_SESSION_HEADERS = [
   "x-session-id",
@@ -91,13 +65,6 @@ const CLIENT_SESSION_HEADERS = [
   "x-opencode-session",
   "session_id",
 ] as const;
-
-export interface ConversationHeaderOptions {
-  /** The inbound client request headers; their non-empty `X-Conversation-*` ids are kept. */
-  clientHeaders?: Record<string, string> | Headers | null;
-  /** The upstream account the request goes to; scopes session-derived conversation ids. */
-  connectionId?: string | null;
-}
 
 /**
  * The caller's explicit session identity: a session header, else a body session field.
@@ -110,8 +77,13 @@ function clientSessionKey(clientHeaders: unknown, body: unknown): string | null 
     if (value) return value;
   }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
-  for (const field of ["session_id", "prompt_cache_key", "conversation_id"]) {
-    const value = b?.[field];
+  const metadata = b?.metadata as { session_id?: unknown } | undefined;
+  for (const value of [
+    b?.session_id,
+    b?.prompt_cache_key,
+    b?.conversation_id,
+    metadata?.session_id,
+  ]) {
     if (typeof value === "string" && value.trim()) return value.trim();
   }
   return null;
@@ -144,23 +116,10 @@ export function withConversationHeaders<T extends Record<string, string> | Heade
   opts: ConversationHeaderOptions = {}
 ): T {
   adoptClientConversationHeaders(headers, opts.clientHeaders);
-  const correlation = resolveCorrelationContext(headers, body, "conversation", opts);
-  const family = buildCorrelationHeaders(correlation);
-  for (const [name, value] of Object.entries(family)) {
-    writeHeader(headers, name, value);
-  }
-  return headers;
-}
-
-/** Forward the non-empty `X-Conversation-*` ids the client sent, unless already set. */
-function adoptClientConversationHeaders(
-  headers: Record<string, string> | Headers | unknown,
-  clientHeaders: unknown
-): void {
-  for (const name of CONVERSATION_HEADERS) {
-    const supplied = readHeader(clientHeaders, name);
-    if (supplied && !readHeader(headers, name)) writeHeader(headers, name, supplied);
-  }
+  return applyCorrelationHeaders(
+    headers,
+    resolveCorrelationContext(headers, body, "conversation", opts)
+  );
 }
 
 /**
@@ -216,10 +175,7 @@ export function applyCliProfile<T extends Record<string, string> | Headers>(
   for (const [name, value] of Object.entries(profile)) {
     writeHeader(headers, name, value);
   }
-  for (const [name, value] of Object.entries(buildCorrelationHeaders(op))) {
-    writeHeader(headers, name, value);
-  }
-  return headers;
+  return applyCorrelationHeaders(headers, op);
 }
 
 /**
@@ -249,7 +205,7 @@ export class CodeBuddyIntlExecutor extends CodeBuddyBaseExecutor {
   private readonly operations = new WeakMap<object, CodeBuddyOperationContext>();
 
   constructor(providerId: string = "codebuddy-intl") {
-    super(providerId);
+    super("codebuddy-intl", providerId);
   }
 
   /**
@@ -345,8 +301,8 @@ export class CodeBuddyIntlExecutor extends CodeBuddyBaseExecutor {
     _health?: unknown,
     body?: unknown
   ): Record<string, string> {
-    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, _health, body);
     try {
+      const headers = super.buildHeaders(credentials, stream, clientHeaders, model, _health, body);
       const conversationOptions = { clientHeaders, connectionId: credentials?.connectionId };
       adoptClientConversationHeaders(headers, clientHeaders);
       const correlation = resolveCorrelationContext(
@@ -357,7 +313,9 @@ export class CodeBuddyIntlExecutor extends CodeBuddyBaseExecutor {
       );
       this.rememberAttempt(body, correlation);
       const op = this.peekOperation(body) ?? correlation;
-      return applyCliProfile(headers, op);
+      return headers["X-API-Key"]
+        ? applyCorrelationHeaders(headers, op)
+        : applyCliProfile(headers, op);
     } catch (error) {
       const err = error as Error | undefined;
       throw new Error(

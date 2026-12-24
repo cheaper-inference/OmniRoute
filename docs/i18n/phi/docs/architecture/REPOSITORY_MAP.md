@@ -4,9 +4,9 @@
 
 ---
 
-> **Ano ang naninirahan kung saan: bawat sinusubaybayang nangungunang antas na direktoryo at root file, na may layuning isang linya.** Huling na-update: 2026-11-13 (OmniRoute v3.8.54)
+> **Ano ang naninirahan kung saan: bawat sinusubaybayang nangungunang antas na direktoryo at root file, na may layuning isang linya.**
 >
-> Gamitin ang mapang ito upang mahanap ang iyong paraan sa paligid ng codebase, pagkatapos ay sundin ang mga link sa mga nakalaang doc. Sinukat ang mga bilang ng file gamit ang `git ls-files` sa petsa sa itaas. Nagbabago sila sa halos bawat paglabas, kaya ituring sila bilang mga order ng magnitude.
+> Gamitin ang mapang ito upang mahanap ang iyong paraan sa paligid ng codebase, pagkatapos ay sundin ang mga link sa mga nakalaang doc. Ang mga bilang ng file ay nagmumula sa `git ls-files` at nagbabago sa halos bawat paglabas. Tratuhin ang mga ito bilang mga order ng magnitude.
 
 ## Puno ng pinakamataas na antas
 
@@ -225,6 +225,8 @@ src/
 
 ang mga ruta API ay sumusunod sa `Route → CORS → Zod validation → optional auth → policy → handler`; tingnan [ARCHITECTURE.md](ARCHITECTURE.md) at [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Ang mga screen ng Radar ay makikita bilang default. Magsisimula ang pag-sync ng feed pagkatapos ng pahintulot mula sa screen ng Radar o Libreng Tier. Tingnan ang [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server library
 
 Humigit-kumulang 90 subfolder at humigit-kumulang 90 top-level na mga module. Pangunahing pangkat:
@@ -234,7 +236,7 @@ Humigit-kumulang 90 subfolder at humigit-kumulang 90 top-level na mga module. Pa
 | Database                      | `db/` — domain modules, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                             | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | Paggamit, quota at paggastos  | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | Mga provider at modelo        | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth at mga kredensyal       | `oauth/` (mga provider/, serbisyo/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`               | `resolvePublicCred()` (doc ng operator, hindi inihain sa publiko)                                                                              |
+| OAuth at mga kredensyal       | `oauth/` (mga provider/, serbisyo/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`               | `resolvePublicCred()` (doc ng operator, hindi inihatid sa publiko)                                                                             |
 | Kaligtasan at pamamahala      | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | Mga tampok ng ahente          | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Mga plugin at serbisyo        | `plugins/`, `services/` (mga installer at superbisor ng naka-embed na serbisyo)                                     | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -282,7 +284,7 @@ Mga nangungunang antas na module na dapat malaman:
 | `server/ws/`                                                   | Live na dashboard WebSocket server                                                                                                                             |
 | `shared/components/`                                           | Mga bahagi ng dashboard at adaptor sa `packages/ui-kit` — tingnan [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                         |
 | `shared/constants/`                                            | Catalog ng provider (`providers.ts`), mga diskarte sa pagruruta, CLI tool, icon map, upstream header denylist, …                                               |
-| `shared/validation/`                                           | Zod schema at mga katulong sa pagpapatunay                                                                                                                     |
+| `shared/validation/`                                           | Zod schemas at mga katulong sa pagpapatunay                                                                                                                    |
 | `shared/utils/`                                                | Circuit breaker, API-key auth, fetch timeout, feature flag, …                                                                                                  |
 | `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chat admission middleware, network helpers, client services, React hooks                                                                                       |
 
@@ -413,7 +415,7 @@ Tingnan ang [CLI-TOOLS.md](../reference/CLI-TOOLS.md) at [CLI-COMPANION.md](../g
 
 ## `scripts/` — build, gate at tooling
 
-Mga 435 na sinusubaybayang file. Napupunta ang mga bagong script sa isa sa mga subfolder na pinapayagan ng `AGENTS.md`; one-off code napupunta sa `scripts/ad-hoc/`.
+Mga 435 na sinusubaybayang file. Napupunta ang mga bagong script sa isa sa mga subfolder na pinapayagan ng `AGENTS.md`; ang one-off na code ay napupunta sa `scripts/ad-hoc/`.
 
 ```
 scripts/
@@ -449,17 +451,18 @@ scripts/
 └── ad-hoc/                # One-shot diagnostics and migrations
 ```
 
-Madalas na ginagamit na mga entry point:
+Mga madalas na ginagamit na entry point:
 
 | Script                                                              | Layunin                                                                                                                 |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` runner                                                                                      |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js standalone na build)                                                                           |
+| `build/build-next-isolated.mjs`                                     | Bumubuo ng Next.js pagkatapos ng native dependency check sa `npm run build` at `npm run build:fast`                     |
+| `build/colocate-standalone.mjs`                                     | Bini-bundle ang mga standalone na manggagawa pagkatapos magtagumpay ang Next.js sa `npm run build`                      |
 | `build/prepublish.ts`                                               | `npm run build:cli`: tinitipon ang npm `dist/`                                                                          |
 | `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                                                  |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (muling bumubuo PROVIDER_REFERENCE.md)                                                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (bumubuo ng `src/app/docs/lib/openapi.generated.ts`)                                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (bumubuo ng `src/app/docs/lib/openapi.generated.ts`)                                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (mga salamin ng doc)                                                                                 |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Tinupi ang mga `changelog.d/` fragment sa `CHANGELOG.md`                                                                |
@@ -485,10 +488,9 @@ Imbentaryo ng gate at mga patakaran: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/quality-baseline.json`          | Multi-metric na ratchet baseline (saklaw, mga babala, pagdoble, …)                                                                            |
 | `quality/*-baseline.json`                | Mga nakapirming baseline para sa mga indibidwal na gate (kumplikado, pagdoble, laki ng file, mga hiwa ng typecheck, pagtuklas ng pagsubok, …) |
 | `quality/*-allowlist.json`               | Mga gate allowlist (mga dependency, lisensya, AI attribution, nakalimutang kapatid na pagsubok, …)                                            |
-| `quality/eslint-suppressions.json`       | Inilapat ng `npm run lint` ang mga frozen na pagsugpo ESLint                                                                                  |
+| `quality/eslint-suppressions.json`       | Ang mga nakapirming ESLint suppression na inilapat ng `npm run lint`                                                                          |
 | `quality/gate-manifest.json`             | Ang gate manifest ay sinuri ni `scripts/quality/gate-manifest.mjs`                                                                            |
 | `quality/vitest-exclusions.json`         | Imbentaryo ng quarantine para sa `vitest.quarantine.config.ts`                                                                                |
-| `quality/skill-templates/`               | Ang mga template ng Canonical SKILL.md ay sinuri ng `scripts/quality/check-skill-contract.mjs`                                                |
 | `quality/release-acceptance.schema.json` | Schema ng ebidensiya sa pagtanggap ng paglabas — tingnan [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                         |
 | `release/`                               | Changelog reconciliations at ang wreq-js native manifest, imbentaryo ng lisensya at mga abiso                                                 |
 

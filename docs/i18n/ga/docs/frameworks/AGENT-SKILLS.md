@@ -4,21 +4,20 @@
 
 ---
 
-> **Foinse na fírinne:** `src/lib/agentSkills/` (catalóg, gineadóir, parsálaithe) + comhadlann `skills/` (comhaid SKILL.md)
-> **Nuashonraithe an uair dheireanach:** 2026-08-02 — v3.8.50
+> **Foinse na fírinne:** `src/lib/agentSkills/` (catalóg, gineadóir, parsálaithe) + eolaire `skills/` (comhaid SKILL.md )
 
-Is comhaid struchtúrtha SKILL.md iad Scileanna Gníomhaire a mhúineann do ghníomhairí seachtracha, do chliaint MCP, agus do cheolfhoirneoirí A2A conas REST API agus CLI OmniRoute a úsáid. Murab ionann agus [Scileanna Omni](./SKILLS.md) (ar sainmhínithe uirlisí LLM iad a ritear laistigh de OmniRoute), is _catalóg doiciméadúcháin_ iad Scileanna Gníomhaire — markdown statach is féidir a chur go díreach i gcomhthéacs gníomhaire.
+Comhaid struchtúrtha SKILL.md is ea Gníomhairí Scileanna a mhúineann gníomhairí seachtracha, cliaint MCP, agus ceolfhoirneoirí A2A conas OmniRouteREST API agus CLI a úsáid. Murab ionann agus [Omni Skills](./SKILLS.md) (ar sainmhínithe uirlisí LLM iad a fhorghníomhaítear taobh istigh OmniRoute), is _documentation catalog_ — marcáil statach iad Scileanna Gníomhaire ar féidir iad a chothú go díreach isteach i gcomhthéacs gníomhaire.
 
 ---
 
-## Forléargas
+## Forbhreathnú
 
-Tá **45 Scil Gníomhaire** sa chatalóg (23 REST API + 21 CLI + 1 sreabhadh oibre cumraíochta). Tá na nithe seo a leanas ag gach scil:
+Tá sa chatalóg** 45 Scileanna Gníomhaire** (23 REST API + 21 CLI + 1 sreabhadh oibre cumraíochta). Tá gach scil:
 
-- **Aitheantas canónach** (`omni-auth`, `cli-serve`, etc.)
-- Comhad **SKILL.md** in `skills/{id}/SKILL.md` le réamhábhar YAML (`name`, `description`) + corp saibhir markdown
-- **Críochphointí REST** (scileanna API) nó **fo-orduithe CLI** (scileanna CLI) a dhíorthaítear ó shonraíocht OpenAPI agus ó chlárlann CLI
-- **URL amh GitHub** le haghaidh aisghabháil bheo: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** ID canonical** (`omni-auth`, `cli-serve`, srl.)
+- A**SKILL.md** comhad i `skills/{id}/SKILL.md` le ábhar tosaigh YAML (`name`, `description`) comhlacht marcála síos saibhir +
+- **críochphointí REST** ( scileanna API ) nó**CLI fo-orduithe** ( scileanna CLI ) díorthaithe ón gclár OpenAPI spec agus CLI
+- A**GitHub amh URL** le haghaidh beir beo: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Féach [A2A-SERVER.md](./A2A-SERVER.md) le haghaidh sonraí an phrótacail.
 
 ---
 
-## Catalóg — 45 ID Scile
+## Catalóg — 45 Scil IDs
 
 ### Scileanna API (23)
 
-| ID                     | Réimse          | Pointe Iontrála                            |
-| :--------------------- | :-------------- | :----------------------------------------- |
-| `omni-auth`            | auth            | Bainistíocht fíordheimhnithe + seisiúin    |
-| `omni-providers`       | providers       | Bainistíocht nasc soláthraithe             |
-| `omni-models`          | models          | Catalóg samhlacha agus cumais              |
-| `omni-combos-routing`  | combos-routing  | Straitéisí ródaithe teaglamaí              |
-| `omni-api-keys`        | api-keys        | Bainistíocht eochracha API                 |
-| `omni-usage-logs`      | usage-logs      | Logaí úsáide agus costais                  |
-| `omni-budget`          | budget          | Cosaintí buiséid                           |
-| `omni-settings`        | settings        | Socruithe domhanda                         |
-| `omni-proxies`         | proxies         | Bainistíocht linn seachfhreastalaithe      |
-| `omni-cache`           | cache           | Taisce shéimeantach + leid                 |
-| `omni-compression`     | compression     | Innill chomhbhrú comhthéacs                |
-| `omni-context-rtk`     | context-rtk     | Comhbhrú RTK                               |
-| `omni-resilience`      | resilience      | Scoradáin chiorcaid + tréimhsí fuaraithe   |
-| `omni-cli-tools`       | cli-tools       | Seachfhreastalaí REST d’uirlisí CLI        |
-| `omni-tunnels`         | tunnels         | Bainistíocht tollán                        |
-| `omni-sync-cloud`      | sync-cloud      | Sioncronú néil                             |
-| `omni-db-backups`      | db-backups      | Cúltacaí bunachair sonraí                  |
-| `omni-webhooks`        | webhooks        | Seoltóir teagmhas webhook                  |
-| `omni-mcp`             | mcp             | Freastalaí MCP (110 uirlis, 3 iompar)      |
-| `omni-agents-a2a`      | agents-a2a      | Prótacal gníomhaire A2A                    |
-| `omni-version-manager` | version-manager | Bainistíocht leaganacha agus nuashonruithe |
-| `omni-inference`       | inference       | Tátal díreach / comhlánuithe               |
+| ID                     | Achar              | Pointe Iontrála                        |
+| :--------------------- | :----------------- | :------------------------------------- |
+| `omni-auth`            | údar               | Auth + bainistíochta seisiúin          |
+| `omni-providers`       | soláthraithe       | Bainistíocht nasc soláthraí            |
+| `omni-models`          | samhlacha          | Catalóg múnla agus cumais              |
+| `omni-combos-routing`  | combos-ródú        | Straitéisí ródaithe teaglama           |
+| `omni-api-keys`        | api-eochracha      | API bainistíochta eochair              |
+| `omni-usage-logs`      | logaí úsáide       | Logaí úsáide agus costais              |
+| `omni-budget`          | buiséad            | Gardaí buiséid                         |
+| `omni-settings`        | socruithe          | Socruithe domhanda                     |
+| `omni-proxies`         | seachfhreastalaí   | Bainistíocht linn seachfhreastalaí     |
+| `omni-cache`           | taisce             | Taisce pras shéimeantach +             |
+| `omni-compression`     | comhbhrú           | Innill comhbhrú comhthéacs             |
+| `omni-context-rtk`     | comhthéacs-rtk     | comhbhrú RTK                           |
+| `omni-resilience`      | athléimneacht      | Scoradáin chiorcaid + cooldowns        |
+| `omni-cli-tools`       | cli-uirlisí        | uirlisí CLI REST seachfhreastalaí      |
+| `omni-tunnels`         | tolláin            | Bainistíocht tolláin                   |
+| `omni-sync-cloud`      | sionc-scamall      | Sioncronú scamall                      |
+| `omni-db-backups`      | db-chúltaca        | Cúltaca bunachar sonraí                |
+| `omni-webhooks`        | cuaillí gréasáin   | Seoltóir imeachtaí webook              |
+| `omni-mcp`             | mcp                | freastalaí MCP (110 uirlis, 3 iompar)  |
+| `omni-agents-a2a`      | agents-a2a         | Prótacal gníomhaire A2A                |
+| `omni-version-manager` | bainisteoir leagan | Bainistíocht leagan agus nuashonraithe |
+| `omni-inference`       | tátal              | Tátail dhíreach / críochnú             |
 
 ### Scileanna CLI (21)
 
-| ID                    | Réimse             | Fréamh Ordaithe CLI     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Achar                 | CLI Fréamh Ordú         |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-freastal          | `omniroute serve`       |
+| `cli-health`          | cli-shláinte          | `omniroute health`      |
+| `cli-providers`       | cli-sholáthraithe     | `omniroute providers`   |
+| `cli-keys`            | cli-eochracha         | `omniroute keys`        |
+| `cli-models`          | cli-samhlacha         | `omniroute models`      |
+| `cli-chat`            | cli-comhrá            | `omniroute chat`        |
+| `cli-routing`         | cli-ródú              | `omniroute combo`       |
+| `cli-resilience`      | cli-athléimneacht     | `omniroute resilience`  |
+| `cli-compression`     | cli-comhbhrú          | `omniroute compression` |
+| `cli-contexts`        | cli-chomhthéacsanna   | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-costas-úsáid      | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tollán            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync       | `omniroute backup`      |
+| `cli-policy-audit`    | cli-beartas-iniúchadh | `omniroute policy`      |
+| `cli-batches`         | cli-bhaisc            | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-scileanna | `omniroute plugin`      |
+| `cli-setup`           | cli-socrú             | `omniroute setup`       |
+| `cli-skill-collector` | cli-socrú             | `omniroute skills`      |
 
 ### Sreabhadh oibre cumraíochta (1)
 
-| ID                 | Réimse           | Pointe Iontrála                       |
+| ID                 | Achar            | Pointe Iontrála                       |
 | :----------------- | :--------------- | :------------------------------------ |
-| `config-codex-cli` | config-codex-cli | Sreabhadh oibre cumraíochta Codex CLI |
+| `config-codex-cli` | config-codex-cli | sreabhadh oibre cumraíochta Codex CLI |
 
 ---
 
-## Conas a Úsáideann Gníomhairí Seachtracha Scileanna
+## Conas a ídíonn Gníomhairí Seachtracha Scileanna
 
-### 1. Aimsiú trí REST
+### 1. Fionnachtain trí REST
 
 ```bash
-# Faigh an chatalóg iomlán
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Faigh SKILL.md lena instealladh sa chomhthéacs
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Aimsiú trí MCP
+### 2. Fionnachtain trí MCP
 
 ```typescript
-// I gcliant MCP Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → eagar de AgentSkill agus rawUrl do gach ceann acu
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Aimsiú trí A2A
+### 3. Fionnachtain trí A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# Is tábla markdown é table ina bhfuil na 45 aitheantas scile ar fad + colúin rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Aisghabháil dhíreach amh ó GitHub (níl freastalaí ag teastáil)
+### 4. Faigh GitHub amh díreach (níl freastalaí ag teastáil)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Is `GeneratorReport` é freagra an ghineadóra:
 
 ---
 
-## API Clúdaigh
+## Clúdach API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

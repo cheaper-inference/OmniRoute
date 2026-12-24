@@ -219,7 +219,7 @@ Una vez que un archivo de migración está en una rama de lanzamiento o `main`, 
 
 Cambiar el nombre es seguro sólo para un archivo que aún no está fusionado, que es el caso al que se refieren las sugerencias de la puerta. Una etiqueta de lanzamiento no cambia nada aquí: cada envío a una rama `release/v*` publica la imagen Docker `:next` y se ejecuta en homolog, instalaciones VPS y Enterprise sync, por lo que se ejecuta una migración fusionada en bases de datos reales antes de que exista cualquier etiqueta `vX.Y.Z`. La puerta falla en cada eliminación de un archivo base, etiquetado o no.
 
-- **Revertir una migración fusionada.** Un `git revert` que elimina el archivo falla la puerta. Mantenga el archivo y deshaga su esquema en una nueva migración: `npm run db:new-migration -- <description>`, con `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS`, etc. Las bases de datos actualizadas y nuevas terminan con el mismo esquema.
+- **Revertir una migración fusionada.** Un `git revert` que elimina el archivo falla la puerta. Guarde el archivo y deshaga su esquema en una nueva migración: `npm run db:new-migration -- <description>`, con `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS`, etc. Las bases de datos actualizadas y nuevas terminan con el mismo esquema.
 - **El cambio de nombre aceptado: una entrada de compatibilidad y contenido idéntico.** Si un archivo fusionado debe moverse (por ejemplo, dos archivos fusionados comparten una marca de tiempo y el ejecutor se detiene con una colisión de versiones), cambie el nombre del último sin tocar su SQL y agregue `{ fromVersion, fromName, toVersion, toName }` a `RENAMED_MIGRATION_COMPATIBILITY` en `src/lib/db/migrationRunner/constants.ts`. Las bases de datos que aplicaron la versión anterior mueven su fila `_omniroute_migrations` en lugar de ejecutar el archivo nuevamente. La puerta advierte sobre dicho cambio de nombre y siempre ejecuta la verificación de conmutación, cualquiera que sea la nueva marca de tiempo: las instalaciones nuevas aplican el archivo en su nueva posición, las bases de datos actualizadas no, así que elija una nueva marca de tiempo cerca de la anterior. La puerta no puede cambiar el nombre si el contenido cambió (un cambio de esquema aún se realiza en una nueva migración) o si el archivo de destino de la entrada no está en el disco.
 - **Nunca cambie el nombre dentro de la misma marca de tiempo.** Un cambio de nombre que mantiene la marca de tiempo y cambia solo la descripción falla en la puerta, con o sin una entrada. Con una entrada cuyo `toVersion` es igual a su `fromVersion`, el corredor elimina la antigua fila `_omniroute_migrations` y aplica el archivo nuevamente en cada base de datos que ya lo ejecutó. Sin una entrada, el ejecutor rastrea solo la versión: omite el archivo en esas bases de datos (el contenido nuevo nunca se ejecuta allí) y registra un error de renumeración en cada arranque. Utilice otra marca de tiempo más una entrada de compatibilidad o conserve el nombre.
 - **La puerta comprueba que el archivo renombrado no se vuelva a ejecutar.** Para cada cambio de nombre cubierto, la puerta pasa el nuevo nombre de archivo a la verificación de conmutación con `--must-not-apply`. La verificación inicia la base de datos actualizada con el corredor real, y si el corredor aplica ese archivo nuevamente (por ejemplo, porque la entrada tiene una versión o nombre incorrecto, o porque el analizador de texto de la puerta lee `constants.ts` de manera diferente a TypeScript), la puerta falla con `migration renomeada rodaria de novo` y le pide que verifique las versiones y nombres antiguos y nuevos de la entrada.
@@ -304,10 +304,10 @@ Utilice cláusulas `IF NOT EXISTS`, `IF EXISTS` y `OR IGNORE` / `OR REPLACE` gen
 
 ### Agregar una nueva migración
 
-1. **Crea el archivo con el generador.** : `npm run db:new-migration -- <description>` (por ejemplo `npm run db:new-migration -- add combo priority`). Escribe `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` con la hora UTC actual y un encabezado de comentario, avanza un segundo si se toma esa marca de tiempo y nunca sobrescribe un archivo. No elija un número a mano.
+1. **Crea el archivo con el generador.** : `npm run db:new-migration -- <description>` (por ejemplo `npm run db:new-migration -- add combo priority`). Escribe `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` con la hora actual UTC y un encabezado de comentario, avanza un segundo si se toma esa marca de tiempo y nunca sobrescribe un archivo. No elija un número a mano.
 2. **Utilice DDL seguro** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Rellene los datos con cuidado** : use `UPDATE ... WHERE ...` para manejar filas existentes
-4. **Consultar orden y denominación** : `npm run test:migrations:fresh` (todas las migraciones en una base de datos vacía) y `npm run check:migration-numbering`
+4. **Consultar orden y denominación** : `npm run test:migrations:fresh` (todas las migraciones en una base de datos vacía) y `npm run check:migration-numbering`. El gancho de confirmación previa de Husky ejecuta `check:migration-numbering` por sí solo cuando la confirmación prepara un archivo bajo `src/lib/db/migrations/`, por lo que un nombre seleccionado manualmente o mal formado (por ejemplo `242_x.sql`) falla la confirmación local con el mismo mensaje que imprime CI. El gancho comprueba nombres, duplicados y las series congeladas `001`–`241` únicamente; la comparación con la base PR (migraciones eliminadas, renombradas o fuera de orden) todavía se ejecuta en CI
 5. **Prueba en una copia** : nunca ejecute migraciones no probadas en producción
 6. **Una tabla creada a partir de código también necesita una migración** : si un módulo también crea la tabla de forma diferida (`CREATE TABLE IF NOT EXISTS`, mantenida como una ruta de autorreparación), una migración debe crearla con el mismo DDL. De lo contrario, una instalación limpia y una instalación actualizada terminarán con esquemas diferentes, dependiendo de si se ejecutó esa ruta de código. `tests/unit/db/lazy-table-migration-guard.test.ts` escanea `src/` y `open-sse/` y falla en un `CREATE` diferido sin migración (#20557). Ejemplo: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -326,12 +326,12 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ## Cifrado en reposo
 
-Los campos sensibles (claves de API, tokens de OAuth y cadenas de conexión) se cifran en reposo mediante **AES-256-GCM**.
+Los campos confidenciales (claves API, tokens OAuth, cadenas de conexión) se cifran en reposo utilizando**AES-256-GCM** .
 
 ### Cómo funciona
 
 ```ts
-// src/lib/db/encryption.ts (simplificado)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,33 +340,36 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Dónde se utiliza
+### donde se usa
 
-- `provider_connections.api_key`: cifrado en el nivel de la aplicación
-- `provider_connections.access_token`, `refresh_token`, `id_token`: cifrados en el nivel de la aplicación
-- Entradas de `key_value` con `namespace = "secrets"`: cifradas en el nivel de la aplicación
-- `proxy_registry.auth`: cifrado en el nivel de la aplicación (si está presente)
+- `provider_connections.api_key` — cifrado a nivel de aplicación
+- `provider_connections.access_token`, `refresh_token`, `id_token` — cifrados a nivel de aplicación
+- Entradas `key_value` con `namespace = "secrets"` — cifradas a nivel de aplicación
+- `proxy_registry.password` — cifrado a nivel de aplicación
+- `webhooks.secret` — cifrado a nivel de aplicación (la clave con la que se realiza la firma del webhook)
+
+Las contraseñas de proxy y los secretos de webhook se cifran cuando se guardan con `STORAGE_ENCRYPTION_KEY` set. Las filas guardadas antes de que se estableciera la clave no se reescriben al inicio: permanecen en texto sin formato hasta que se editan y guardan nuevamente, y continúan funcionando mientras tanto. Para cifrar una fila antigua, abra el proxy o webhook en el panel y guárdelo nuevamente.
 
 ### Clave de cifrado
 
-La clave de cifrado se deriva de una **frase de contraseña** (configurada mediante la variable de entorno `STORAGE_ENCRYPTION_KEY`) y una **sal** (almacenada en la base de datos). Ambas son necesarias para descifrar los datos.
+La clave de cifrado se deriva de un** frase de contraseña** (establecido a través de `STORAGE_ENCRYPTION_KEY` env var) y un** sal** (almacenado en el DB). Ambos son necesarios para descifrar datos.
 
 ```bash
-# Genere una frase de contraseña segura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Configúrela en .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Importante**: perder la clave de cifrado implica perder el acceso a todos los datos cifrados. **Realice una copia de seguridad de la clave por separado de la base de datos**.
+> **Crítico** : Perder la clave de cifrado significa perder el acceso a todos los datos cifrados.** Haga una copia de seguridad de la clave por separado de la base de datos** .
 
-### Qué NO está cifrado
+### ¿Qué es NOT cifrado?
 
-Por motivos de rendimiento, los siguientes elementos se almacenan en texto sin formato:
+Por motivos de rendimiento, lo siguiente se almacena en texto plano:
 
-- Nombres para mostrar de los proveedores
-- Definiciones de modelos (ya son públicas)
+- Nombres para mostrar del proveedor
+- Definiciones de modelos (ya públicas)
 - Reglas de enrutamiento
 - Registros de uso (sin PII)
 

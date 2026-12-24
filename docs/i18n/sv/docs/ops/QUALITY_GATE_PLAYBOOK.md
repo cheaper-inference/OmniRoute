@@ -18,146 +18,111 @@
 
 ---
 
-## Del 1 — Omdöme och mognadsklassificering
+## Del 1 — Bedömning och mognadsklassificering
 
-**Helhetsbetyg: A− / "Avancerad". Bland de främsta ~5–10 % av projekten.** Systemet implementerar
-oberoende flera mönster som branschen uttryckligen har namngett — vilket är den starkaste
-indikatorn på överensstämmelse (vi kopierade inte en checklista; vi kom fram till rätt praxis på egen hand).
+**Totalbetyg: A − / "Avancerat". Top ~ 5–10 % av projekten.** Systemet implementerar självständigt flera mönster som industrin uttryckligen namnger — som är den starkaste anpassningssignalen (vi kopierade inte en checklista, vi konvergerade på rätt praxis).
 
-| Referensramverk                           | Vår position                                                                                                                                                                                                                                       | Betyg                             |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **OWASP DSOMM** (5 nivåer, 5 dimensioner) | Stabil nivå 3, på väg mot 4 inom _testintensitet_ och _statisk analys på djupet_. De flesta organisationer ligger på 1–2.                                                                                                                          | **L3→L4**                         |
-| **OpenSSF Scorecard** (18 kontroller)     | Vi klarar CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (proveniens), Token-Permissions, Vulnerabilities, Dangerous-Workflow. **Luckor:** Branch-Protection på `main` är AV; vissa åtgärder är inte versionslåsta. | **~7–8/10**                       |
-| **SLSA** (4 nivåer)                       | `npm publish --provenance` + `id-token: write` + GitHub-värdbaserat bygge = **L2**, på väg mot L3. Saknar en härdad/hermetisk byggmiljö för L3+.                                                                                                   | **L2→L3**                         |
-| **SonarQube "Clean as You Code"**         | Identisk filosofi: spärrmekanismen förhindrar _regression_ (ny kod försämrar inte mätvärdet). **Avvikelse:** Sonar rekommenderar **få** villkor; vi har ~46 spärrar (risk för utmattning).                                                         | **Överensstämmer, med förbehåll** |
-| **Quality-Ratchet-mönstret**              | Referensimplementation: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + kontrollerad överhoppning. Mer sofistikerad än de flesta offentliga exempel.                                                                            | **Föredömlig**                    |
-| **DORA 2024**                             | Mycket starkt inom _stabilitetsaxeln_. Risk: omfattande spärrar kan försämra _ledtiden_ — detta mildras genom uppdelningen med snabba spärrar, men en täckningslucka kvarstår (se del 2).                                                          | **Stark (stabilitet)**            |
-| **OWASP LLM Top 10 (2025)**               | Vi täcker risk nr 1 (promptinjektion) med körningsskydd + promptfoo (utvärdering) + garak (red-team-testning). Standardverktyg i branschen.                                                                                                        | **Täckt**                         |
-| **Mutationstestning**                     | Stryker körs varje natt, tröskelvärden 70/50, 8 kritiska moduler. Branschkonsensus (60 % befintlig / 80 % ny, varje natt) — **vi överträffar den**. **Lucka:** poängen omfattas ännu inte av en spärrmekanism.                                     | **Nästan där**                    |
+| Referensram                               | Där vi står                                                                                                                                                                                                                   | Kvalitet                  |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **OWASP DSOMM** (5 nivåer, 5 dimensioner) | Solid nivå 3, når 4 i _Test Intensity_ och _Static Depth_. De flesta organisationer sitter på 1–2.                                                                                                                            | **L3 → L4**               |
+| **OpenSSF resultatkort** (18 checkar)     | Vi klarar CI-Test, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (härkomst), Token-Permissions, Vulnerabilities, Dangerous-Workflow.** Luckor:** Grenskydd på `main` OFF; vissa åtgärder är inte fästa. | **~7–8/10**               |
+| **SLSA** (4 nivåer)                       | `npm publish --provenance` + `id-token: write` + GitHub-värd byggd =** L2** , närmar sig L3. Saknar hardened/hermetic byggare för L3 +.                                                                                       | **L2 → L3**               |
+| **SonarQube "Clean as You Code"**         | Identisk filosofi: spärrportarna _icke-regression_ (ny kod försämrar inte metriken).** Divergens:** Sonar rekommenderar** få** förhållanden; vi har ~ 46 grindar (trötthetsrisk).                                             | **Justerad, med varning** |
+| **Kvalitet-Ratchet mönster**              | Referensimplementering: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + graceful-skip. Mer sofistikerade än de flesta offentliga exempel.                                                                  | **Exemplarisk**           |
+| **DORA 2024**                             | Mycket stark på _stabilitetsaxeln. Risk: tunga grindar kan kosta _ledtid_ — minskat av snabba grindar, men med täckningsgap (se del 2).                                                                                       | **Stark (stabilitet)**    |
+| **OWASP LLM topp 10 (2025)**              | Vi täcker risk #1 (prompt-injection) med runtime guard + promptfoo (eval) + garak (red-team). Standardverktyg för industrin.                                                                                                  | **Täckt**                 |
+| **Mutationstestning**                     | Stryker varje natt, trösklar 70/50, 8 kritiska moduler. Branschkonsensus (60 % befintligt / 80 % nytt, natt) —** vi slog det** .** Gap:** poängen är ännu inte en spärr.                                                      | **Nästan där**            |
 
 ---
 
-## Del 2 — Kritisk bedömning (styrkor + ärliga svagheter)
+## Del 2 — Critical Assessment (styrkor + ärliga svagheter)
 
-### Styrkor (det som ligger över genomsnittet)
+### Styrkor (vad som är över genomsnittet)
 
-1. **Spärrhake-motor för flera mätvärden.** Systemets kärna. 24 mätvärden i `quality-baseline.json`
-   - 4 dedikerade baslinjer, var och en med riktning (`up`/`down`), tolerans (`eps`), marginal
-     (`tightenSlack`) och flaggan `dedicatedGate`. Saker som åtgärdas **förblir** åtgärdade — det är
-     motgiftet mot entropi i kodbasen.
-2. **Försvar på djupet för leveranskedjan.** SAST (CodeQL/Sonar) + hemligheter (gitleaks med
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licenser + låsfil + SBOM + SLSA-
-   proveniens + Scorecard + härdning av arbetsflöden (zizmor). Få kodbaser har en så komplett uppsättning.
-3. **Motmedel mot Goodharts lag.** Täckningsgrad som mål är ett klassiskt antimönster
-   ("när ett mått blir ett mål upphör det att vara ett bra mått"). Vi har
-   motvikterna: **mutationstestning** (mäter om testet upptäcker felet, inte bara
-   om det exekverar raden), **`check-test-masking`** (förhindrar att assertioner försvagas för att tester ska godkännas),
-   **lägsta täckningsnivå per modul** (framtvingar testning av kod med HÖG risk, inte bara de enkla delarna) och
-   **`check-pr-evidence`** (hård regel nr 18).
-4. **Spärrar mot hallucinationer och inkonsekvens.** En ovanlig och värdefull kategori: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` säkerställer att dokumentation, specifikationer och
-   strängbaserad dirigering pekar på existerande symboler. Fångar upp ”röta” som lintning och tester inte upptäcker.
-5. **Livscykel från rådgivande till blockerande.** Nya spärrar införs som rådgivande (blockerar inte sammanslagningar medan
-   de mognar) och blir sedan blockerande vid cykelns slut. Minskar friktionen utan att sänka ribban.
-6. **Smidig överhoppning när infrastruktur saknas.** Skannrar (`--ratchet`) avslutas med `exit 0` om binärfilen/nätverket
-   slutar fungera — saknad infrastruktur blockerar aldrig en legitim PR. Mogen ingenjörskonst.
-7. **Kodifierad kultur.** Hårda regler + `trust-but-verify` + allowlistning för inaktuella undantag + evidensspärr
-   omvandlar disciplin till automatiserad verifiering.
+1. **Multimetrisk spärrmotor.** Hjärtat i systemet. 24 mätvärden i `quality-baseline.json`
+   - 4 dedikerade baslinjer, var och en med riktning (`up`/`down`), tolerans (`eps`), slack (`tightenSlack`) och `dedicatedGate` flagga. Saker som fixar sig** vistelse** fixat — det är motgiften mot kodbasentropi.
+2. **Djupförsvar för leveranskedjan.** SAST (CodeQL/Sonar) + -hemligheter (gitleaks med `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + -licenser + lockfile + SBOM + SLSA härkomst + Scorecard + arbetsflödeshärdning (zizmor). Få kodbaser har denna kompletta stack.
+3. **Motgift mot Goodharts lag.** Täckning som mål är ett klassiskt antimönster ("när måttet blir mål upphör det att vara ett bra mått"). Vi har motvikterna:** mutationstestning** (mäter om testet fångar felet, inte bara om det kör raden),**`check-test-masking`** (blockerar försvagande hävdar att passera),** täckningsgolv per modul** (tvingar testning av HÖG-riskkod, inte bara de enkla delarna) och**`check-pr-evidence`** (Hård regel #18).
+4. **Anti-hallucinations-/konsistensgrindar.** En sällsynt och värdefull kategori: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` säkerställer att dokument, specifikationer och strängutskick pekar på levande symboler. Fångar "ruttna" som lint/test inte gör.
+5. **Rådgivande → blockerande livscykel.** Nya grindar kommer in som rådgivande (blockera inte sammanslagningar under mognad), och blir sedan blockerande i slutet av cykeln. Minskar friktionen utan att tappa taket.
+6. **Graciöst hoppa över när infra saknas.** Scanners (`--ratchet`) avslutar `exit 0` om binary/network misslyckas — saknas infra blockerar aldrig en legitim PR. Mogen ingenjörskonst.
+7. **Kodifierad kultur.** Hårda regler + `trust-but-verify` + stale-allowlist + evidence-gate förvandlar disciplin till automatiserad verifiering.
 
 ### Ärliga svagheter (verkliga luckor)
 
-1. **🔴 Uppdelningen av snabbspärrarna lämnar fortfarande en strukturell lucka.** `quality.yml` (PR→`release/**`)
-   kör nu typkontroll, snabba deterministiska tester och ett rådgivande produktionsbygge för kod-PR:er,
-   men det kör fortfarande inte hela ytan för release-PR:er från `ci.yml` (spärrhakar för täckningsgrad,
-   paketartefakt, integration, E2E, SonarQube). Motiveringen (snabbhet) är giltig, men spärren
-   bör finnas där sammanslagningen sker (shift-left). **Största kvarstående strukturella åtgärden.**
-2. **🟠 Risk för för många spärrar/spärrtrötthet.** Cirka 46 spärrar + 25 jobb är MYCKET. Sonar varnar självt:
-   för många villkor orsakar ”spärrtrötthet” och prioritetsdiskussioner, med risk för att en spärr
-   ignoreras. DORA varnar för att tunga spärrar förlänger ledtiden. Vi begränsar detta med rådgivande nivåer och
-   icke-absoluta spärrhakar, men en **regelbunden ROI-granskning per spärr** saknas (vissa mikrospärrar för
-   dokumentationssynkronisering kan konsolideras).
-3. **🟠 Mutationspoängen är ännu inte en spärrhake.** Det starkaste motgiftet mot manipulering av täckningsgrad är
-   **rådgivande**. Det är den mest värdefulla kvarstående åtgärden (och redan till 90 % färdig).
-4. **🟡 Rådgivande kontroller som borde blockera (med rätt omfattning).** `osv` (vulnCount) och `oasdiff` är
-   rådgivande trots frysta baslinjer. Att osv är rådgivande är rimligt (en ny CVE i ett gammalt beroende skulle blockera
-   en orelaterad PR) — men det finns en medelväg (blockera endast CRITICAL+fixable, som vi gjorde med
-   Trivy). Att oasdiff är rådgivande innebär att en kontraktsbrytande ändring kan passera.
-5. **🟡 Körtidssäkerhet kontrolleras endast nattetid.** schemathesis/garak/promptfoo/chaos/k6 körs på natten.
-   Ett korrekt beslut (de är långsamma och kräver en aktiv server), men en PR kan introducera en regression i skyddet mot injektioner
-   som inte upptäcks förrän följande natt.
-6. **🟡 Branch protection för `main` är AVSTÄNGT.** `BRANCH_LOCK_TOKEN` låser _release_-grenar, men
-   `main` i sig är oskyddad. Scorecard/DSOMM ger avdrag för detta. Åtgärd av ägaren krävs.
-7. **🟡 CodeQL med standardkonfiguration; semgrep är inte kodifierat.** Standardkonfigurationen fungerar (0 varningar), men en
-   incheckad `codeql.yml` ger mer kontroll; semgrep körs via en extern molnplattform och är inte
-   versionshanterat i repot.
+1. **🔴 De snabba grindarna lämnar fortfarande ett strukturellt hål.** `quality.yml` (PR→ `release/**`) kör nu typkontroll, snabba deterministiska tester och en rådgivande produktionsbyggnad för kod PRs, men den kör fortfarande inte hela release-PR-ytan från `ci.yml` (täckningsspärr, paketartefakt, integration, E2E, SonarQube). Motivationen (hastigheten) är giltig, men porten ska vara där sammanslagning sker (skift-vänster).** Största pågående strukturella fix.**
+2. **🟠 Gate sprawl/fatigue risk.** ~ 46 gates + 25 jobb är A LOT. Sonar själv varnar: för många tillstånd orsakar "gate trötthet" och prioriterade debatter, med risk för att en grind ignoreras. DORA varnar för att tunga grindar kostar ledtid. Vi mildrar med rådgivande nivåer och icke-absoluta ratchets, men a** periodisk ROI granskning per gate** saknas (vissa mikroportar för doc-synkronisering kan konsolideras).
+3. **🟠 Mutationspoäng är ännu inte en ratchet.** Det starkaste motgiftet mot täckningsspel är** rådgivande** . Det är den väntande varan med högst värde (och redan 90 % byggd).
+4. **🟡 Advisories som bör blockera (med rätt omfattning).** `osv` (vulnCount) och `oasdiff` är rådgivande trots frusna baslinjer. osv-rådgivning är vettigt (en ny CVE på en gammal dep skulle blockera en orelaterade PR) — men det finns en medelväg (blockera bara CRITICAL+ fixable, som vi gjorde med Trivy). Oasdiff rådgivande innebär att en kontraktsbrytande förändring kan passera.
+5. **🟡 Runtime-säkerhet är endast nattlig.** schemathesis/garak/promptfoo/chaos/k6 springa på natten. Rätt beslut (långsamt, behöver en liveserver), men en PR kan introducera en injektionsskyddsregression som bara fastnar följande natt.
+6. **🟡 Grenskydd på `main` är OFF.** `BRANCH_LOCK_TOKEN` låser _release_-grenar, men `main` själv är oskyddad. Scorecard/DSOMM ding. Ägaråtgärd krävs.
+7. **🟡 CodeQL standardinställning; semgrep inte kodifierad.** standardinställningen fungerar (0 varningar), men en engagerad `codeql.yml` ger mer kontroll; semgrep körs via en extern molnplattform, inte versionerad i repet.
 
 ---
 
-## Del 3 — Komplett katalog över kvalitetskontroller (portabel)
+## Del 3 — komplett katalog över kvalitetskontrollpunkter (bärbar)
 
-De 12 kategorierna nedan utgör ”kvalitetssystemet” i återanvändbar form. Varje kategori anger
-**målet** (vad som ska skyddas), **verktygen vi använder** och den **verktygsoberoende motsvarigheten**
-för att återskapa det i valfri teknikstack.
+De 12 kategorierna nedan är "kvalitetssystemet" i återanvändbar form. Varje listar** mål** (vad man ska skydda), den** verktyg vi använder** och den** verktygs-agnostisk motsvarighet** att replikera på valfri stack.
 
-### 1. Stil och formatering (deterministiskt, snabbt)
+### 1. Stil och formatering (deterministisk, snabb)
 
-- **OmniRoute:** Prettier + ESLint via lint-staged (pre-commit), 2 mellanslag/dubbla citattecken/100 kolumner.
-- **Generellt:** ett formateringsverktyg med automatisk korrigering + en linter, som körs i pre-commit på stage:ade filer.
+- **OmniRoute:** Prettier + ESLint via lint-stadium (pre-commit), 2-spaces/double-quotes/100col.
+- **Generisk:** en autofixbar formatterare + one linter, körs i pre-commit på iscensatta filer.
 
 ### 2. Typer
 
-- **OmniRoute:** `typecheck:core` (blockerande) + `typecheck:noimplicit:core` (rådgivande) + `type-coverage`-spärrhake på 92.17 % + any-budget per fil.
-- **Generellt:** strikt typkontroll i CI + typ­täckningsmått med spärrhake + budget per fil för `any`/undantagsmekanismer.
+- **OmniRoute:** `typecheck:core` (blockerande) + `typecheck:noimplicit:core` (rådgivande) + `type-coverage` ratchet 92,17% + per fil valfri budget.
+- **Generisk:** strikt typkontroll i CI + ratcheted typtäckningsmått + per fil `any`/escape-hatch budget.
 
 ### 3. Tester (intensitet)
 
-- **OmniRoute:** 2 icke-överlappande testkörare (inbyggd i Node + vitest), 8 shardar, global täckning på 60/60/60/60 + spärrhake på ~76 % + **8 miniminivåer per modul för kritiska moduler** + nattliga egenskapsbaserade tester + nattlig **mutationstestning**.
-- **Generellt:** testkörare + **absolut** lägstanivå för täckning (skydd mot noll) + **spärrhake** för täckning (skydd mot regression) + **miniminivåer per modul för högriskkod** (skydd mot Goodharts lag) + egenskapsbaserade tester för ren logik + nattlig **mutationstestning** som det verkliga måttet på testkvalitet.
+- **OmniRoute:** 2 icke-överlappande löpare (Node native + vitest), 16 enheter shards, global täckning 60/60/60/60 + ratchet ~ 76% +** 8 våningar per modul för kritiska moduler** + nattliga egenskapstester +** mutationstestning** nattlig.
+- **Generisk:** testlöpare +** absolut** täckning golv (anti-noll) + täckning** spärrhake** (anti-regression) +** golv per modul för högriskkod** (anti-Goodhart) + -egenskapsbaserad för ren logik +** mutationstestning** natt som det verkliga måttet på testkvalitet.
 
-### 4. Testpolicy (skydd mot manipulation)
+### 4. Testpolicy (antispel)
 
-- **OmniRoute:** `pr-test-policy` (produktionskod kräver ett test), `check-test-masking` (blockerar försvagade kontroller), `pr-evidence` (påståenden om framgång kräver ett evidensblock), `test-discovery` (varje test samlas in av en testkörare).
-- **Generellt:** spärren ”ny kod ⇒ nytt test” + detektor för borttagna kontroller/tautologier + evidenskrav (TDD eller levande test) + garanti för att inget test lämnas föräldralöst utanför globmönstren.
+- **OmniRoute:** `pr-test-policy` (prod-kod kräver ett test), `check-test-masking` (blockerar försvagade påståenden), `pr-evidence` (framgångsanspråk kräver bevisblock), `test-discovery` (varje test som samlas in av en löpare).
+- **Generisk:** "ny kod ⇒ nytt test" gate + assert-removed/tautology detektor + beviskrav (TDD eller levande test) + garanterar att inget test är föräldralöst utanför jordklotet.
 
-### 5. Komplexitet och kodhälsa (spärrhakar)
+### 5. Komplexitet och kodhälsa (spärr)
 
-- **OmniRoute:** ESLint-varningar (3769↓), jscpd-duplicering (5.72 %↓), cyklomatisk komplexitet + max antal rader (1800↓), kognitiv komplexitet med sonarjs (753↓), död kod/oanvända exporter med knip (339↓), filstorlek per fil (fryst, får endast minska), cirkulära beroenden (anpassad Tarjan, blockerande).
-- **Generellt:** använd en spärrhake för varje hälsomått (varningar, duplicering, cyklomatisk **och** kognitiv komplexitet, död kod, filstorlek, importcykler). Riktningen är alltid ”försämra inte”.
+- **OmniRoute:** ESLint-varningar (3769 ↓), jscpd-duplicering (5,72 %↓), cyklomatisk + max-linjers komplexitet (1800 ↓), kognitiv komplexitets sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), per-file-fryst fil-storlek (cirkulär fryst filstorlek (cirkulär filstorlek) Tarjan, blockering).
+- **Generisk:** spärra varje hälsomått (varningar, duplicering, cyklomatisk** och** kognitiv komplexitet, död kod, filstorlek, importcykler). Riktning "gå inte tillbaka".
 
 ### 6. Statisk säkerhet (SAST + hemligheter)
 
-- **OmniRoute:** CodeQL (spärrhake för varningar = 0), gitleaks (`[extend] useDefault=true` — kritiskt!), SonarQube, anpassade säkerhetsregler (public-creds, error-helper, route-guard-membership, route-validation).
-- **Generellt:** SAST (CodeQL/Sonar/semgrep) med spärrhake för varningar + hemlighetsskanner med **ärvd standardregeluppsättning** (en anpassad konfiguration som åsidosätter standarden = blindhet) + projektspecifika säkerhetsspärrar i form av hårda regler.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — kritisk!), SonarQube, anpassade säkerhetsregler (public-creds, error-helper, route-guard-membership, route-validation).
+- **Generisk:** SAST (CodeQL/Sonar/semgrep) med alert ratchet + secrets scanner med** ärvd standardregeluppsättning** (anpassad konfiguration som åsidosätter standard = blind) + projektspecifika Hard Rule säkerhetsgrindar.
 
-### 7. Leveranskedja (beroenden)
+### 7. Försörjningskedja (beroenden)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX-tillåtelselista), lockfile-lint (HTTPS+sha512+register), `check-deps` mot slopsquatting (tillåtelselista + ålder ≥72 h).
-- **Generellt:** SCA från flera källor + tillåtelselista för licenser + integritetskontroll av låsfil + tillåtelselista för beroenden med ålders-/typosquattingkontroll + uppdateringsbot med grupperade uppdateringar.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), licenskontroll (SPDX godkännandelista), lockfile-lint (HTTPS+ sha512 + register), `check-deps` anti-slopsquatting (allowlist + ålder ≥ 72h).
+- **Generisk:** multi-source SCA + licens godkännandelista + låsfil integritetskontroll + beroende godkännandelista med age/typosquatting check + grupperad uppdatering bot.
 
-### 8. Leveranskedja (bygge och lansering)
+### 8. Försörjningskedja (bygg och släpp)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA-proveniens (`--provenance`), OpenSSF Scorecard (varje vecka), härdning av arbetsflöden (zizmor: artipacked→`persist-credentials:false`, cacheförgiftning, tokenbehörigheter).
-- **Generellt:** generera en SBOM vid publicering + signerad proveniens (SLSA L2+) + schemalagd Scorecard + härda alla arbetsflöden (token med minsta möjliga behörighet, inga beständiga autentiseringsuppgifter vid checkout som inte ska pusha, actions fästa vid SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA härkomst (`--provenance`), OpenSSF Scorecard (veckovis), arbetsflödeshärdning (zizmor: artipacked → `persist-credentials:false`, cache-förgiftning, token-behörigheter).
+- **Generisk:** generera SBOM vid publicering av + undertecknad härkomst (SLSA L2 +) + schemalagd Scorecard + hårdna alla arbetsflöden (minimiprivilegietokens, inga kvarstående autentiseringsuppgifter vid icke-pusher-utcheckning, åtgärder fästa av SHA).
 
-### 9. Kontrakt och API
+### 9. Kontrakt & API
 
-- **OmniRoute:** oasdiff (brytande OpenAPI-ändringar), schemathesis (nattlig fuzzning av kontrakt), openapi-coverage (% dokumenterade routes, spärrhake på 38.3 %), openapi-security-tiers (specifikation kontra route-guard).
-- **Generellt:** kontraktsdiff för brytande ändringar (oasdiff/buf) + egenskapsbaserad fuzzning mot specifikationen (schemathesis) + dokumentationstäckning med spärrhake + konsekvens mellan specifikation och kod.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemates (contract fuzz nightly), openapi-täckning (% dokumenterade rutter, ratchet 38,3%), openapi-säkerhetsnivåer (spec vs route-guard).
+- **Generisk:** bryta-ändring kontrakt diff (oasdiff/buf) + egenskapsbaserad fuzz mot spec (schemates) + ratcheted dokumentation täckning + spec ↔ kod konsistens.
 
-### 10. Dokumentation och i18n (skydd mot föråldring)
+### 10. Docs & i18n (anti-rot)
 
-- **OmniRoute:** docs-sync (speglade versioner), docs-counts-sync (siffror i dokumentation kontra kod), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + spärrhake på 80.1 %).
-- **Generellt:** synkronisera versioner/antal/miljövariabler mellan dokumentation och kod (spärr, inte tillit) + validera interna länkar + i18n-täckning med spärrhake.
+- **OmniRoute:** docs-sync (speglade versioner), docs-counts-sync (nummer i docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Generisk:** synkronisera versions/counts/env-vars mellan dokument och kod (gate, inte trust) + validera interna länkar + ratcheted i18n-täckning.
 
-### 11. Skydd mot hallucinationer/konsekvenskontroll (den ovanliga kategorin)
+### 11. Anti-hallucination/konsistens (den sällsynta kategorin)
 
-- **OmniRoute:** known-symbols (strängdispatch ⇒ levande symbol), provider-consistency, fetch-targets (klientens fetch ⇒ verklig route), docs-symbols, db-rules (hårda regler nr 2/5), migration-numbering.
-- **Generellt:** för varje ”duplicerad sanningskälla” (register, strängdispatch, referenser mellan lager), en spärr som bevisar att båda sidor stämmer överens. Fångar den föråldring som typkontroller/tester inte upptäcker.
+- **OmniRoute:** kända-symboler (strängsändning ⇒ levande symbol), provider-konsistens, hämta-mål (klient hämta ⇒ real rutt), docs-symboler, db-regler (Hårda regler #2/#5), migration-numrering.
+- **Generisk:** för varje "duplicerad källa till sanning" (register, strängutskick, referenser över flera lager), en grind som bevisar att båda sidor matchar. Fångar rötan som typecheck/test inte gör.
 
-### 12. Motståndskraft och domän (produktspecifikt)
+### 12. Resiliens och domän (produktspecifik)
 
-- **OmniRoute:** chaos (felinjektion), heap-growth (läckage), k6 (uthållighetstest), promptfoo+garak (LLM-red-team enligt OWASP LLM Top 10), de 3 motståndskraftslagarna (circuit-breaker/cooldown/lockout).
-- **Generellt:** identifiera feltillstånden i **din** domän och ha en spärr (även om den bara körs nattligen) för vart och ett. För AI-appar: red-team-testning av injektioner. För distribuerade system: kaos- + läckage- + uthållighetstestning.
+- **OmniRoute:** kaos (felinjektion), heap-tillväxt (läcka), k6 (blötläggning), promptfoo + garak (LLM red-team OWASP LLM Topp 10), de 3 motståndslagarna (circuit-breaker/cooldown/lockout).
+- **Generisk:** identifiera fellägen för** din** domän och har en grind (även om natten) för varje. För AI appar: injection red-team. För distribuerade system: kaos + läcka + blötläggning.
 
 ---
 

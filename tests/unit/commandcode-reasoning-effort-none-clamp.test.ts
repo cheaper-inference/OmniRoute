@@ -81,3 +81,86 @@ test("command-code still clamps minimal to low on a Responses-shaped body", () =
 
   assert.deepEqual((result as Record<string, unknown>).reasoning, { effort: "low" });
 });
+
+// #22965: Command Code accepts `reasoning_effort: "off"` on the models that can
+// turn thinking off, so a `force` + `none` rule must reach those as `off`.
+// Mapping them to `low` (the floor for every other Command Code model) left
+// thinking on (non-zero reasoning_tokens) for a "no reasoning" combo.
+for (const model of ["xiaomi/mimo-v2.6-flash", "tencent/hy4-flash"]) {
+  test(`command-code maps none to off for ${model}, which can turn thinking off`, () => {
+    const log = makeLog();
+    const body = { model, reasoning_effort: "none", messages: [{ role: "user", content: "hi" }] };
+    const result = sanitizeReasoningEffortForProvider(body, "command-code", model, log) as Record<
+      string,
+      unknown
+    >;
+
+    assert.equal(result.reasoning_effort, "off");
+    assert.ok(
+      log.messages.some(([tag, msg]) => tag === "REASONING_SANITIZE" && /none → off/.test(msg)),
+      "mapping must be logged"
+    );
+  });
+}
+
+test("command-code maps none to off under the cmd alias too", () => {
+  const body = { reasoning_effort: "none", messages: [] };
+  const result = sanitizeReasoningEffortForProvider(
+    body,
+    "cmd",
+    "xiaomi/mimo-v2.6-flash",
+    null
+  ) as Record<string, unknown>;
+
+  assert.equal(result.reasoning_effort, "off");
+});
+
+test("command-code keeps low for a model that rejects off (Qwen3.7 Flash)", () => {
+  // Live 400: Model "Qwen/Qwen3.7-Flash" does not support reasoning_effort "off".
+  const body = { reasoning_effort: "none", messages: [] };
+  const result = sanitizeReasoningEffortForProvider(
+    body,
+    "command-code",
+    "Qwen/Qwen3.7-Flash",
+    null
+  ) as Record<string, unknown>;
+
+  assert.equal(result.reasoning_effort, "low");
+});
+
+test("command-code still maps minimal to low on an off-capable model", () => {
+  // minimal asks for a little reasoning, not none: it must not become off.
+  const body = { reasoning_effort: "minimal", messages: [] };
+  const result = sanitizeReasoningEffortForProvider(
+    body,
+    "command-code",
+    "xiaomi/mimo-v2.6-flash",
+    null
+  ) as Record<string, unknown>;
+
+  assert.equal(result.reasoning_effort, "low");
+});
+
+test("command-code passes a client-sent off through unchanged", () => {
+  const body = { reasoning_effort: "off", messages: [] };
+  const result = sanitizeReasoningEffortForProvider(
+    body,
+    "command-code",
+    "xiaomi/mimo-v2.6-flash",
+    null
+  );
+
+  assert.equal(result, body);
+});
+
+test("command-code keeps none on a Responses-shaped body for an off-capable model", () => {
+  const body = { input: [], reasoning: { effort: "none" } };
+  const result = sanitizeReasoningEffortForProvider(
+    body,
+    "command-code",
+    "xiaomi/mimo-v2.6-flash",
+    null
+  );
+
+  assert.deepEqual((result as Record<string, unknown>).reasoning, { effort: "none" });
+});

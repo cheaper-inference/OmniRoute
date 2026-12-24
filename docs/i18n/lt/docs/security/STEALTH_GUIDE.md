@@ -4,11 +4,9 @@
 
 ---
 
-> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Paskutinį kartą atnaujinta:** 2026-09-02 — v3.8.51
-> **Auditorija:** inžinieriai, prižiūrintys konkretiems teikėjams skirtas maskavimo integracijas.
+> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Auditorija:** Inžinieriai, prižiūrintys konkrečiam teikėjui būdingas slaptas integracijas.
 
-„OmniRoute“ integruojamas su teikėjais, kurių perimetro sistemos aktyviai identifikuoja neoficialių klientų skaitmeninius atspaudus (TLS JA3/JA4, antraščių tvarką, JSON turinio struktūrą, vientisumo prieigos raktus). Šiame puslapyje aprašomi „OmniRoute“ suteikiami maskavimo mechanizmai ir jų įgyvendinimo vietos.
+OmniRoute integruojasi su tiekėjais, kurių kraštai aktyviai renka neoficialių klientų pirštų atspaudus (TLS JA3/JA4, antraštės užsakymas, JSON kūno forma, vientisumo žetonai). Šiame puslapyje dokumentuojami slapti paviršiai, kuriuos atskleidžia OmniRoute, ir kur jie naudojami.
 
 ## Teisinė ir etinė pastaba
 
@@ -77,65 +75,68 @@ patikrinkite pirštų atspaudų pakeitimus naudodami aiškiai autorizuotą reali
 
 ---
 
-## Claude Code maskavimo rinkinys
+## Claude Code Stealth Bundle
 
-Kai `cliCompatMode` įjungtas, OmniRoute pertvarko siunčiamas Claude užklausas taip, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Kartu veikia trys moduliai:
+Kai `cliCompatMode` įjungtas, OmniRoute pertvarko išeinančias Claude užklausas, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Bendradarbiauja trys moduliai:
 
 ### `claudeCodeFingerprint.ts`
 
-Apskaičiuoja 3 simbolių `cc_version` kontrolinį atspaudą, įterpiamą į atsiskaitymo antraštę:
+Apskaičiuoja 3 simbolių `cc_version` piršto atspaudą, įdėtą atsiskaitymo antraštėje:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (įrašyta tiesiogiai; sutampa su oficialiu klientu)
-- Įvestys: pirmojo naudotojo pranešimo teksto simboliai, esantys 4, 7 ir 20 indeksuose, bei versijos eilutė
-- Išvestis: 3 simbolių šešioliktainis prefiksas
+- `FINGERPRINT_SALT = "59cf53e54c78"` (užkoduotas; atitinka oficialų klientą)
+- Įvestys: simboliai, esantys 4, 7, 20 pirmojo vartotojo pranešimo teksto + versijos eilutėje
+- Išvestis: 3 simbolių šešioliktainis priešdėlis
 
 ### `claudeCodeCCH.ts` (kliento turinio maiša)
 
-Serverio pusės vientisumo patikra, kurią oficiali Claude Code CLI apskaičiuoja naudodama Bun/Zig. OmniRoute ją iš naujo įgyvendina su `xxhash-wasm`:
+Serverio pusės vientisumo patikrinimas oficialus Claude kodas CLI apskaičiuojamas naudojant Bun/Zig. OmniRoute reimplements su `xxhash-wasm`:
 
-1. Serializuoti turinį naudojant `cch=00000;` vietos rezervavimo reikšmę
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nuliais iš kairės papildytas 5 simbolių mažųjų raidžių šešioliktainis skaičius
-4. Pakeisti `cch=00000;` apskaičiuotu žetonu
+1. Serijuokite korpusą naudodami `cch=00000;` rezervuotąją vietą
+2. Sukurkite maišos rodinį naudodami du paprasto teksto pakeitimus šia tvarka (`hashView()`):
+   - kiekvienas `/"model":"[^"]*"/g` atitikmuo tampa `"model":""` — atitikmuo sustoja ties pirmuoju `"`, todėl reikšmė su ištrūkusia citata (`"model":"a\"b"`) ištuštinama tik iki tos kabutės, kaip tai daro klientas
+   - pašalinamos visos `/"max_tokens":\d+,|,?"max_tokens":\d+/g` atitiktys — tik skaitinės reikšmės bet kuriame gylyje
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulinis paminkštinimas 5 simbolių mažosiomis šešiakampėmis raidėmis
+5. Pakeiskite `cch=00000;` apskaičiuotu prieigos raktu
 
 Konstantos:
 
-- Pradinė reikšmė: `0x6e52736ac806831e`
-- Šablonas: `/\bcch=([0-9a-f]{5});/`
+- Pradinė versija: `0x4d659218e32a3268` (atitinka Claude kodų 2.1.252 ir 2.1.322 atgalinius fiksavimus)
+- Raštas: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Po pirmojo „jautrių“ klientų pavadinimų simbolio įterpia Unicode **nulinio pločio jungiklį** (`U+200D`), kad aukštesnio lygio filtrai negalėtų jų aptikti naudodami grep. Numatytasis žodžių sąrašas:
+Įterpia Unicode** nulinio pločio stalius** (`U+200D`) po pirmojo „jautrių“ klientų pavadinimų simbolio, todėl prieš srovę esantys filtrai negali jų atpažinti. Numatytasis žodžių sąrašas:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Taikoma: `system` blokams, visam `messages[].content` ir `tools[].description` / `tools[].function.description` turiniui. Operatorius gali pakeisti naudodamas `setSensitiveWords()`.
+Taikoma: `system` blokams, visiems `messages[].content` ir `tools[].description` / `tools[].function.description`. Operatoriaus nepaisoma per `setSensitiveWords()`.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` teikėjai
 
-Trečiųjų šalių Anthropic tarpinėms tarnyboms, priimančioms tik „tikrą Claude Code“ srautą:
+Trečiųjų šalių Anthropic relės, kurios priima tik „tikrojo Claude kodo“ srautą:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Pagal numatytuosius nustatymus `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Kiekvieno ryšio perjungiklis „Įjungti redact-thinking beta“ prideda `redact-thinking-2026-02-12`, kai CC Compatible aukštesnio lygio tarnybai konkrečiai reikia redaguotų samprotavimo srautų
-- Kiekvieno ryšio perjungiklis „Įjungti apibendrinto samprotavimo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Compatible samprotavimo užklausų, kuriose rodymo režimas dar nenustatytas
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pagal nutylėjimą
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti redaguoti mąstymo beta versiją“ prideda `redact-thinking-2026-02-12` kai CC suderinamai prieš srovę konkrečiai reikalauja redaguotų mąstymo srautų
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti apibendrintą mąstymo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x šeima)
 - Numatytasis kelias: `/v1/messages?beta=true`
 
-Susiję to paties rinkinio moduliai:
+Seseriniai moduliai tame pačiame pakete:
 
-- `claudeCodeConstraints.ts` — temperatūros ir podėlio valdymo taisyklės
-- `claudeCodeToolRemapper.ts` — įrankių pavadinimų persiejimas
-- `claudeCodeExtraRemap.ts` — papildomas naudingosios apkrovos normalizavimas
+- `claudeCodeConstraints.ts` — temperatūra + talpyklos valdymo taisyklės
+- `claudeCodeToolRemapper.ts` — įrankio pavadinimo pertvarkymas
+- `claudeCodeExtraRemap.ts` — papildomos naudingosios apkrovos normalizavimas
 
 ---
 
@@ -184,7 +185,7 @@ Abu teikėjai autentifikuojasi naudodami Antigravity produkto OAuth seansą, api
 
 | Teikėjo ID | Prietaisų skydelio pavadinimas | Kredencialas                                                                          |
 | ---------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokama pakopa)                        |
+| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokamai)                              |
 | `vertex`   | Viršūnė AI                     | Paslaugos paskyra JSON, OAuth prieigos raktas arba Vertex Express API raktas (Gemini) |
 
 Šie teikėjai naudoja kredencialų Google problemas API prieigai, skirtingai nei Antigravity produkto seanso metu. Jomis ne kiekvienas naudojimas atitinka reikalavimus arba pašalinama vykdymo rizika: kiekvienai jų taikomos atskiros sąlygos, kurias operatorius turi patikrinti, kad būtų naudojamasi. Pavyzdžiui, [Gemini API papildomos paslaugų teikimo sąlygos](https://ai.google.dev/gemini-api/terms) leidžia teikti tik mokamas paslaugas, kai API klientai yra prieinami vartotojams Europos ekonominėje erdvėje, Šveicarijoje arba Jungtinėje Karalystėje, o į nemokamoms paslaugoms išsiųstas turinys gali būti naudojamas Google produktams tobulinti. Vietoj to Vertex AI patenka į Google Cloud sąlygas ( [specifinės paslaugos sąlygos](https://cloud.google.com/terms/service-terms) ). Kainos ir kvotos atitinka šias API sąlygas, o ne Antigravity prenumeratą.
@@ -195,7 +196,31 @@ Lietimo taškai:
 
 - `open-sse/executors/antigravity.ts` — skaito `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — kredencialų santechnika
-- Originalus incidento pranešimas: Diskusija [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Originalus incidento pranešimas: Diskusija [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Pasirenkama Go TLS šoninė priekaba `cli` profiliui
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funkcijos vėliavėlė (numatytasis `false`) siunčia `antigravity` ir `agy` teikėjų `cli` kliento profilio HTTP užklausas per mažą Go pagalbininką, todėl TLS rankos paspaudimas ir HTTP/1.1 kadravimas gaunami iš standartinės Go bibliotekos, kaip ir pačiam Antigravity CLI. Kiti klientų profiliai ir kiti teikėjai jo niekada nenaudoja. Jis pristatomas #21477 kaip pasirenkamas transportas (palaikymo peržiūra: #22565), ir tai nekeičia anksčiau pateiktų pastabų dėl paskyros rizikos.
+
+**Palaikomos aplinkos**
+
+- Pagalbinė priemonė yra atskiras dvejetainis failas, sukurtas iš `open-sse/native/antigravity-go-tls/` su Go 1.22 ar naujesne versija, skirtas kūrimo pagrindinio kompiuterio platformai, kai tai yra Linux, macOS arba Windows x64 arba arm64. `npm run build` sukuria jį, kai `go` yra PATH, ir nukopijuoja jį į atskirą paketą; be Go, pastatymas registruojasi `Antigravity Go TLS sidecar skipped` ir tęsiasi. Šaltinio kasoje `npm run build:native:antigravity-go-tls` jį sukuria vietoje.
+- Paleidžiant OmniRoute ieško `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) programos šaknyje: projekto šaknies, nustatytos `next.config.mjs`, arba `server.js` katalogo atskiroje versijoje.
+- Vaizduose, sukurtuose iš saugyklos `Dockerfile` nėra pagalbinės priemonės, nes kūrimo etape nėra Go įrankių grandinės. Ten vėliava neturi jokios įtakos.
+
+**Žinomi apribojimai**
+
+- Pagalbininkas paleidžiamas tik tada, kai paleidžiamas serveris, todėl įjungus vėliavėlę reikia paleisti iš naujo.
+- Jei dvejetainio nėra, jis nepraneša, kad jis paruoštas per 5 sekundes arba išeina vėliau, užklausos naudoja standartinį `fetch` kelią. OmniRoute nepaleidžia pagalbininko iš naujo, kol serveris nebus paleistas iš naujo.
+- Užklausa taip pat naudoja standartinį `fetch` kelią, kai ji eina per perdavimo tarpinį serverį arba tarpinį serverį, kurio schema nėra `http`, `https`, `socks5` arba `socks5h`, kai jos turinys yra srautas arba `FormData` arba kai jai reikia tinkinto dispečerio arba DNS prisegimo.
+- Užklausa grįžta į standartinį `fetch` kelią, kai ji nepasiekė pagalbininko arba kai pagalbininkas praneša apie klaidą, rodančią, kad niekas nebuvo išsiųstas prieš srovę: ryšys atmestas, pagrindinis kompiuteris nerastas, atmestas TLS sertifikatas, netinkamas tarpinio serverio nustatymas arba užklausos metaduomenys, kurių jis negali nuskaityti. Skambinančiojo atšaukta užklausa, išvykimo apsaugos užblokuotas tikslas ir užklausos peradresavimas neleidžia, kad nepavyks. Po bet kokios kitos klaidos, įskaitant skirtąjį laiką, iš naujo bandomos tik `GET`, `HEAD` ir `OPTIONS` užklausos; bet kuri kita užklausa, pvz., pokalbis `POST`, nepavyksta, užuot išsiųsta du kartus.
+- Pagalbininkas klauso tik `127.0.0.1`, OS priskirtame prievade ir priima tik tas užklausas, kurios paleidžiant jam perduoda žetoną OmniRoute.
+
+Lietimo taškai:
+
+- `open-sse/utils/antigravityGoFetch.ts` — kurios užklausos naudoja pagalbininką ir atsargines taisykles
+- `open-sse/utils/antigravityGoTlsStartup.ts` — dvejetainė paieška ir paleidimas
+- `scripts/build/build-antigravity-go-tls.mjs` — pasirenkama konstrukcija
 
 ---
 
@@ -268,14 +293,16 @@ Visuose MITM galiniuose taškuose privalomas valdymo autentifikavimas (`requireC
 
 | Kintamasis          | Numatytoji                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nustatyta; žr. pastabą žemiau)_             |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Naudoja `open-sse/executors/base.ts::buildHeaders()` per dinaminę paiešką.** Sugadinkite juos, kai paslaugų teikėjai išleidžia naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenę klientai.
+
+Kiro sukuria savo tapatybę `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId yra paskyros identifikatoriaus maiša) ir `KIRO_USER_AGENT` taiko `open-sse/executors/kiro.ts` tik tada, kai įvardija Kiro IDE versiją, naujesnę už PIN kodą. Norėdami sekti Kiro versijos grindų nelygumus, vietoj to nustatykite `KIRO_IDE_VERSION`.
 
 ## CLI suderinamumo režimo perjungikliai (`.env.example` 13 skyrius)
 

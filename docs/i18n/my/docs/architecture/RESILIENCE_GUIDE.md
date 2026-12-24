@@ -12,54 +12,53 @@ OmniRoute တွင် ကွဲပြားသော်လည်း ဆက်�
 
 > **ခံနိုင်ရည်ရှိမှု toggles အတွက် Env-vs-dashboard ဦးစားပေး။** ရွေးချယ်မှုတွင် ခံနိုင်ရည်ရှိမှုသည် ပတ်ဝန်းကျင်မှ ဆင်းသက်လာသော — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`) ကိုသာ ထောက်ပံ့ပေးသည်။ ဘူလီယန်သည် `resilienceSettings` တွင် ဆက်ရှိနေသည် (ဒက်ရှ်ဘုတ် →** ဆက်တင်များ → ခံနိုင်ရည်အား** / `PATCH /api/resilience`၊ `key_value` တွင်သိမ်းထားသော ) သည် env တန်ဖိုးထက် အနိုင်ရသည်- normalization (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) သည် တစ်ခုရှိသည့်အခါတိုင်း boolean ကို သိမ်းဆည်းသည်။ ဒက်ရှ်ဘုတ်မှ `false` သိမ်းဆည်းပြီးသော ဖြန့်ကျက်မှုတစ်ခုတွင် ထိုသို့သော env var ကို `true` ကို သတ်မှတ်ခြင်း ၊ ထို့ကြောင့် — toggle ကိုလှန်၍ ဘာမှမပြောင်းလဲပါ။** ဆက်တင်များ → ခံနိုင်ရည်အား** အစား (သို့မဟုတ် သိမ်းဆည်းထားသော အကွက်) ကို ရှင်းလင်းပါ။
 
-## 1. Provider Circuit Breaker
+## 1. ပံ့ပိုးသူ Circuit Breaker
 
-**အကျယ်အဝန်း (Scope):** provider တစ်ခုလုံး (ဥပမာ `glm`, `openai`, `anthropic`)။
+**နယ်ပယ်-** ပံ့ပိုးသူတစ်ခုလုံး (ဥပမာ၊ `glm`၊ `openai`၊ `anthropic`)။
 
-**ရည်ရွယ်ချက်:** upstream/service အဆင့်တွင် ထပ်ခါတလဲလဲ ပျက်ကွက်နေသည့် provider ဆီသို့ traffic ပေးပို့ခြင်းကို ရပ်တန့်ရန်။
+**ရည်ရွယ်ချက်-** upstream/service အဆင့်တွင် အကြိမ်ကြိမ် ကျရှုံးနေသော ဝန်ဆောင်မှုပေးသူထံ အသွားအလာ ပို့ခြင်းကို ရပ်ပါ။
 
-**အကောင်အထည်ဖော်မှု:**
+**အကောင်အထည်ဖော်ခြင်း-**
 
-- အဓိက class: `src/shared/utils/circuitBreaker.ts`
-- ချိတ်ဆက်မှု (Wiring): `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- အခြေခံလူတန်းစား- `src/shared/utils/circuitBreaker.ts`
+- ဝါယာကြိုး- `src/sse/handlers/chatHelpers.ts`၊ `src/sse/handlers/chat.ts`
 - အခြေအနေ API: `GET /api/monitoring/health`
-- ပြန်လည်သတ်မှတ်ရေး API: `POST /api/resilience/reset`
-- Wrapper များ: `open-sse/services/accountFallback.ts`
-- DB ဇယား: `domain_circuit_breakers`
+- API: `POST /api/resilience/reset` ပြန်လည်သတ်မှတ်ပါ။
+- အထုပ်များ- `open-sse/services/accountFallback.ts`
+- DB ဇယား- `domain_circuit_breakers`
 
-**အခြေအနေများ:**
+**ပြည်နယ်များ-**
 
-- `CLOSED` — ပုံမှန် traffic ကို ခွင့်ပြုထားသည်
-- `DEGRADED` — traffic ကို ဆက်လက်ခွင့်ပြုထားသော်လည်း တိုးပွားလာသော provider ပျက်ကွက်မှုများကို ခြေရာခံနေသည်; အောင်မြင်မှု အလုံအလောက်ရရှိသောအခါ၊ connection test မှန်ကန်သောအခါ၊ သို့မဟုတ် နောက်ဆုံး ပျက်ကွက်မှုအမျိုးအစားအတွက် အရှည်ဆုံး `OPEN` ဆုပ်ကိုင်ချိန် (၎င်း၏ `cooldownByKind` တန်ဖိုး၊ မရှိပါက `resetTimeout`၊ × `maxBackoffMultiplier`၊ အနည်းဆုံး cooldown တစ်ခု) ကြာပြီးနောက် ပျက်ကွက်မှုအသစ် မရှိဘဲ `CLOSED` သို့ ပြန်ရောက်သည်
-- `OPEN` — provider ကို ခေတ္တပိတ်ဆို့ထားသည်; combo routing က ၎င်းကို ကျော်သွားသည်
-- `HALF_OPEN` — reset timeout ကုန်ဆုံးသွားပြီး; probe request ကို ခွင့်ပြုထားသည်
+- `CLOSED` — ပုံမှန်အသွားအလာခွင့်ပြုသည်။
+- `DEGRADED` — အသွားအလာကို ခွင့်ပြုထားဆဲဖြစ်သော်လည်း ဝန်ဆောင်မှုပေးသူ မအောင်မြင်မှုများကို ခြေရာခံနေပါသည်။ လုံလောက်သော `CLOSED` ၊ တရားဝင်ချိတ်ဆက်မှုစမ်းသပ်မှုတွင်၊ သို့မဟုတ် နောက်ဆုံးကျရှုံးမှုအမျိုးအစားအတွက် အကြာဆုံး `OPEN` ကိုင်ထားပြီးနောက် (၎င်း၏ `cooldownByKind` တန်ဖိုး၊ အခြား `resetTimeout`၊ × `maxBackoffMultiplier`၊ အနည်းဆုံး cooldown တစ်ခု) အသစ်မအောင်မြင်ဘဲ၊
+- `OPEN` — ဝန်ဆောင်မှုပေးသူကို ယာယီပိတ်ဆို့ထားသည်။ combo routing သည် ၎င်းကို ကျော်သွားသည်။
+- `HALF_OPEN` — ပြန်လည်သတ်မှတ်ချိန်လွန်သွားသည်; စုံစမ်းစစ်ဆေးရန် တောင်းဆိုမှုကို ခွင့်ပြုထားသည်။
 
-**စိတ်ကြိုက်သတ်မှတ်နိုင်သော default တန်ဖိုးများ (`open-sse/config/constants.ts`၊ Dashboard → Settings → Resilience တွင် ဖော်ပြထားသည်):**
+**ပြင်ဆင်နိုင်သော ပုံသေများ (`open-sse/config/constants.ts`၊ Dashboard → ဆက်တင်များ → Resilience တွင်ဖော်ပြထားသည် )**
 
-| အမျိုးအစား | Degraded ဖြစ်မှတ် | Open ဖြစ်မှတ်     | Reset timeout |
-| ---------- | ----------------- | ----------------- | ------------- |
-| OAuth      | ပျက်ကွက်မှု 5 ခု  | ပျက်ကွက်မှု 8 ခု  | 60s           |
-| API-key    | ပျက်ကွက်မှု 7 ခု  | ပျက်ကွက်မှု 12 ခု | 30s           |
-| Local      | တွက်ချက်ထားသော    | ပျက်ကွက်မှု 2 ခု  | 15s           |
+| အတန်း    | ယုတ်ညံ့သော အချိန်တွင်၊ | တွင်ဖွင့်သည်။           | အချိန်လွန်မှုကို ပြန်လည်သတ်မှတ်ပါ။ |
+| ------- | -------------- | ----------------- | --------------------- |
+| OAuth   | 5 ရှုံးနိမ့်         | 8 ကျရှုံးတယ်။         | 60s                   |
+| API သော့ | 7 ရှုံးနိမ့်         | 12 ကြိမ်အောင်မြင်ခဲ့သည်။ | 30s                   |
 
-`degradationThreshold` က provider တစ်ခု `DEGRADED` သို့ ဘယ်အချိန်ဝင်ရောက်မည်ကို ထိန်းချုပ်ပေးသည်; `failureThreshold` က ၎င်း ဘယ်အချိန် open ဖြစ်ပြီး ကျော်သတ်ခံရမည်ကို ထိန်းချုပ်သည်။ Local provider profile များကို Resilience settings စာမျက်နှာတွင် မဖော်ပြရသေးပါ။
+ဝန်ဆောင်မှုပေးသူတစ်ဦးသည် `DEGRADED` သို့ဝင်ရောက်သည့်အခါ`degradationThreshold` ထိန်းချုပ်သည်။ `failureThreshold` ၎င်းကိုဖွင့်ပြီး ကျော်သွားသည့်အခါ ထိန်းချုပ်သည်။ `PROVIDER_PROFILES.local` (2 ကျရှုံးမှု / 15s) ကို `open-sse/config/constants.ts` တွင် သတ်မှတ်သည်။** ကြိုးမတပ်ရသေးဘူး။** : `getProviderCategory()` `oauth` သို့မဟုတ် `apikey` သာ ပြန်ပေးသည်၊ ထို့ကြောင့် ပြည်တွင်းဝန်ဆောင်မှုပေးသူများသည် OAuth သို့မဟုတ် API-ကီးပရိုဖိုင်ကို အသုံးပြုသည်။
 
-**Trip ကုဒ်များ:** provider-အဆင့် status `[408, 500, 502, 503, 504]` များသာ။ account-အဆင့် error များအတွက် trip မလုပ်ပါနှင့် (401/403/429 အများစု — ၎င်းတို့သည် cooldown သို့မဟုတ် lockout နှင့် သက်ဆိုင်သည်)။
+**ခရီးစဉ်ကုဒ်များ** ဝန်ဆောင်မှုပေးသူအဆင့် အခြေအနေများ `[408, 500, 502, 503, 504]` သာ။ အကောင့်အဆင့် အမှားများအတွက် NOT ခရီးကို လုပ်ဆောင်ပါ ( 401/403/429 — အများစုသည် cooldown သို့မဟုတ် လော့ခ်ချခြင်းမှ သက်ဆိုင်သည်)။
 
-**Lazy recovery:** `OPEN` သက်တမ်းကုန်သောအခါ `getStatus()`၊ `canExecute()`၊ `getRetryAfterMs()` များ အခြေအနေကို `HALF_OPEN` သို့ ပြန်လည်အသစ်ပြုပေးသည်။ ထိုဖတ်ရှုမှုများပင်လျှင် (နှင့် နောက်ထပ်ပျက်ကွက်မှု) က ရှေးကျနေသော `DEGRADED` ကို `CLOSED` သို့ ပြန်လည်လျှော့ချပေးသည်။ နောက်ခံ timer မလိုအပ်ပါ။
+**ပျင်းရိခြင်း ပြန်လည်ရယူခြင်း-** `OPEN` သက်တမ်းကုန်သောအခါ၊ `getStatus()`၊ `canExecute()`၊ `getRetryAfterMs()` `HALF_OPEN` သို့ refresh state ဖြစ်သည်။ တူညီသောဖတ်ခြင်း (နှင့်နောက်ထပ်ကျရှုံးမှု) သည် stale `DEGRADED` ကို `CLOSED` သို့ပြန်သွားစေသည်။ နောက်ခံ timer မလိုအပ်ပါ။
 
 ---
 
-### ရွေးချယ်ဖွင့်နိုင်သော (opt-in) global Provider Cooldown (window gate)
+### ကမ္ဘာလုံးဆိုင်ရာပံ့ပိုးပေးသူ Cooldown (ဝင်းဒိုးတံခါး) ကိုရွေးချယ်ပါ
 
-စတုတ္ထမြောက် **opt-in** အလွှာ (`PROVIDER_COOLDOWN_ENABLED`၊ default မှာ **ပိတ်**) သည် `open-sse/services/providerCooldownTracker.ts` တွင် ပျက်ကွက်နေသော provider များ၏ cross-request မှတ်ဉာဏ်ကို သိမ်းထားပြီး၊ combo target resolution က ၎င်းကို ရည်ညွှန်းသုံးစွဲသဖြင့် အဆက်တိုက်လာလာသော combo request များ မကြာသေးမီက ပျက်ကွက်ခဲ့သော provider ကို ထပ်မံရှာဖွေခြင်းမှ ရပ်တန့်စေသည်။ Provider-အဆင့် entry များသည် `PROVIDER_PROFILES` window gate ကို လိုက်နာသည်:
+စတုတ္ထ၊** ရွေးချယ်ဝင်ရောက်ပါ။** အလွှာ (`PROVIDER_COOLDOWN_ENABLED`၊ မူရင်း** off** ) `open-sse/services/providerCooldownTracker.ts` တွင် ကျရှုံးနေသော ဝန်ဆောင်မှုပေးသူများ၏ အပြန်အလှန်တောင်းဆိုမှုမှတ်ဉာဏ်ကို ပေါင်းစပ်ပစ်မှတ်ဖြေရှင်းချက်ဖြင့် တိုင်ပင်ထားသောကြောင့် ဆက်တိုက်မအောင်မြင်သော ဝန်ဆောင်မှုပေးသူအား ပြန်လည်လမ်းလျှောက်ခြင်းကို ရပ်တန့်စေသည်။ ဝန်ဆောင်မှုပေးသူအဆင့် ထည့်သွင်းချက်များသည် `PROVIDER_PROFILES` ပြတင်းပေါက်တံခါးကို ဂုဏ်ပြုသည်-
 
-| Profile | trip ဖြစ်စေသော ပျက်ကွက်မှုအရေအတွက် (`providerFailureThreshold`) | ဤကာလအတွင်း (`providerFailureWindowMs`) | cooldown ကြာချိန် (`providerCooldownMs`) |
-| ------- | --------------------------------------------------------------: | -------------------------------------: | ---------------------------------------: |
-| OAuth   |                                                            `10` |                                `15min` |                                   `5min` |
-| API key |                                                            `15` |                                `30min` |                                  `10min` |
+| ကိုယ်ရေးအကျဉ်း | (`providerFailureThreshold`) ပြီးနောက် ခရီးများ | အတွင်း (`providerFailureWindowMs`) | (`providerCooldownMs`) အတွက် အေးသည် |
+| ---------- | -------------------------------------------: | -------------------------------: | -------------------------------: |
+| OAuth      |                                         `10` |                          `15min` |                           `5min` |
+| API သော့    |                                         `15` |                          `30min` |                          `10min` |
 
-threshold အောက်တွင် provider ကို cooldown အဖြစ်အတွက် **မ** မှတ်ယူပါ; အောင်မြင်မှုတစ်ခုက window ကို ရှင်းလင်းပစ်သည်။ Connection-အဆင့် entry များ (`provider:connectionId`) က အဲဒီအစား exponential `minRetryCooldownMs → maxRetryCooldownMs` backoff ကို ဆက်လက်အသုံးပြုသည်။ Override များ: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`။ Regression ကာကွယ်စစ်ဆေးမှု: `tests/unit/provider-cooldown-window-gate.test.ts`။
+ဝန်ဆောင်မှုပေးသူသည် သတ်မှတ်ဘောင်အောက်တွင်ရှိသည်။** မဟုတ်ဘူး** အအေးဟုယူဆသည်; အောင်မြင်မှုတစ်ခုသည် ပြတင်းပေါက်ကို ရှင်းလင်းစေသည်။ ချိတ်ဆက်မှုအဆင့် ထည့်သွင်းမှုများ (`provider:connectionId`) သည် ယင်းအစား exponential `minRetryCooldownMs → maxRetryCooldownMs` backoff ကို ထားရှိပါ။ အစားထိုးခြင်းများ- `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. ဆုတ်ယုတ်မှုကာကွယ်မှု- `tests/unit/provider-cooldown-window-gate.test.ts`။
 
 ## 2. ချိတ်ဆက်မှု Cooldown
 
@@ -90,17 +89,25 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 
 **ဝန်ဆောင်မှုပေးသူတိုင်း ပြန်ကြိုးစားရန် နှောင့်နှေးခြင်း။** ဝန်ဆောင်မှုပေးသူအသေးစိတ်စာမျက်နှာတွင် တစ်ခုရှိသည်။** ထပ်စမ်းကြည့်ပါ။** ရွေးပါ (အလိုအလျောက်၊ 15 စက္ကန့်မှ 1 နာရီအထိ)။ ၎င်းသည် `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600၊ `PATCH /api/resilience` မှတဆင့်) ကို သက်သာစေသည်။ နှုန်းကန့်သတ်ချက်အမှားတစ်ခုသည် အထက်စီးကြောင်းပြန်စမ်းကြည့်ရန် အရိပ်အမြွက်မပြသောအခါ၊ ၎င်းတန်ဖိုးသည် ပံ့ပိုးသူအတွက် အတိုင်းအတာ backoff ကိုအစားထိုးပြီး `backoffLevel` ကို 0 (`open-sse/services/rotationConfig.ts::overrideFor`) သို့ ပြန်လည်သတ်မှတ်သည်။ နှုန်းကန့်သတ်ထားသော အမှားအတွက် ရှေ့တန်း၊ အမြင့်ဆုံး၊ ပထမအချက်- အထက်ပိုင်း ထပ်စမ်းကြည့်ခြင်း အရိပ်အမြွက်၊ ထို့နောက် တစ်ခုချင်းချိတ်ဆက်မှု `providerSpecificData.rotationOverrides.rateLimitResetSeconds`၊ ထို့နောက် ဝန်ဆောင်မှုပေးသူ တစ်ဦးချင်းစီ ထပ်စမ်းကြည့်ရန် နှောင့်နှေးမှု၊ ထို့နောက် env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`၊ ထို့နောက် အတိုင်းအတာဖြင့် ပြန်လုပ်ပါ။ အကွက်ကို အလိုအလျောက် ဖယ်ရှားသည်။ ၎င်းသည် အတိုးနှုန်းကန့်သတ်သည့် အကြောင်းပြချက်ကိုသာ သက်ရောက်မှုရှိပြီး terminal ပြည်နယ်များကို ဘယ်သောအခါမှ သက်ရောက်မှုမရှိပါ။
 
+**Internal `Retry-After` ceiling per provider.** An optional `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer, 1–2592000, `PATCH /api/resilience`, empty by default) bounds a NEW internal wait that comes from the upstream `Retry-After` header: the connection/model cooldown in `checkFallbackError()`, the internal wait read by the streaming and non-streaming error paths (`internalRetryAfterMs`), the key-health pause and the Codex rotation cooldown. It resolves into the effective profile as `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Rules:
+
+- ဆက်တင်ကို သိမ်းဆည်းပြီးနောက် ဖန်တီးထားသည့် စောင့်ဆိုင်းမှုများသာ ကန့်သတ်ထားသည်။ သိမ်းဆည်းထားပြီးဖြစ်သော cooldown များသည် ၎င်းတို့၏မူလအချိန်၌ သက်တမ်းကုန်ဆုံးသည်။
+- မျက်နှာကျက်အစုံဖြင့် `Retry-After` တင်းကြပ်စွာဖတ်သည်- အပြုသဘောဆောင်သောစက္ကန့်တစ်ခုလုံး သို့မဟုတ် အနာဂတ် HTTP ရက်စွဲ။ `60junk`, `-1`, `0`, `1.5` နှင့် သက်တမ်းကုန်ဆုံးရက်စွဲများကို စွန့်ပစ်လိုက်ပြီး မှန်ကန်သော `X-RateLimit-Reset` ၎င်း၏မူရင်းကြာချိန်နှင့် သက်ဆိုင်ဆဲဖြစ်သည် (၎င်းကို ဘယ်သောအခါမှ ကန့်သတ်မထားပါ)။
+- တိကျပြတ်သားသော စည်းမျဉ်းများ လျော့ချမှုများ၊ နေ့စဉ် (TPD) ၊ အပတ်စဉ် နှင့် စက်ရှင်ခွဲတမ်းလမ်းကြောင်းများ၊ body/`RetryInfo` အရိပ်အမြွက်များနှင့် ပေါင်းစပ်ထားသော တံခါးပေါက် ပြန်လည်ဖော်ပြချက်တို့သည် ၎င်းတို့၏ နောက်ဆုံးရက်များကို ထိန်းသိမ်းထားသည်။
+- ဖောက်သည်များထံ ပြန်လည်ပေးပို့သည့် `Retry-After` သည် ဤဆက်တင်တွင် တန်ဖိုးတစ်ခုရှိ သို့မဟုတ် မရှိပဲ၊ streaming နှင့် non-streaming မဟုတ်သော အမှားအယွင်းများနှင့် တူညီသည်- ၎င်းသည် အထက်တွင် ပေးပို့ထားသည့်အတိုင်း ဆက်ရှိနေသည်၊ `CLIENT_RETRY_AFTER_MAX_SECONDS` တွင်သာ မူတည်ပါသည်။
+- တန်ဖိုးမရှိသော ဝန်ဆောင်မှုပေးသူတစ်ဦးသည် ယခင်အပြုအမူကို အတိအကျ ထိန်းသိမ်းထားသည်။ ထူးခြားချက်အလံမရှိပါ။
+
 **မိုးခြိမ်းသံဆန့်ကျင်ရေး-နွားအစောင့်** over-extending cooldown သို့မဟုတ် double-incrementing `backoffLevel` မှ တစ်ပြိုင်နက် ကျရှုံးမှုများကို တားဆီးသည်။
 
 **Concurrency-limit 429s သည် backoff လှေခါးသို့ မတက်ပါ။** တူညီသောကန့်သတ်ချက်တစ်ခုအား ခန္ဓာကိုယ်မှတင်ပြသည့် `429` ("တစ်ပြိုင်တည်းတောင်းဆိုမှုများများလွန်းသည်", "တူညီသောကန့်သတ်ချက်", "အပြိုင်တောင်းဆိုမှုကန့်သတ်ချက်", GLM `并发数过高`) သည် အကောင့်ကျန်းမာသော်လည်း အလုပ်များသည်ဟုဆိုလိုသည်။ `checkFallbackError()` အကြောင်းပြချက် `concurrency_limited` ကို ပြန်ပေးသည်- ယခု ချိတ်ဆက်မှုသို့ ပျက်ကွက်သွားသည်၊ ဤအရာကို ပုံသေ `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) သို့မဟုတ် အထက်ရေစီးကြောင်း ပြန်စမ်းကြည့်သည့် အရိပ်အမြွက်အတွက်၊ `backoffLevel` မပြောင်းလဲထားပါ၊ `skipProviderBreaker` သတ်မှတ်ပါ။ တိကျပြတ်သားသော ခွဲတမ်းကိုယ်ထည်သည် နိုင်ဆဲဖြစ်သောကြောင့် ခွဲတမ်းပုံစံနှင့်လည်း ကိုက်ညီသောအဖွဲ့သည် ခွဲတမ်းစီရင်ချက်အဖြစ် ဆက်ရှိနေမည်ဖြစ်သည်။ ထောက်လှမ်းခြင်း- `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; စီရင်ချက်: `open-sse/services/accountFallback/concurrencyLimit429.ts` `classify429()` ( breaker ၏ `FailureKind`) သည် မပြောင်းလဲဘဲ ဤကောင်များအတွက် `rate_limit` ဆက်လက်ဖတ်ရှုနေဆဲဖြစ်သည်။
 
 **တိုက်ရိုက်ထုတ်လွှင့်သည့် အကြောင်းအရာဆိုင်များသည် အကောင့်ကို အေးမြစေမည်မဟုတ်ပါ။** content-stall watchdog (`open-sse/utils/streamHandler.ts`) သည် အချိန်မီ မော်ဒယ်အထွက်ကို မပို့သည့် stream တွင် စွန့်လွတ်သောအခါ၊ `markAccountUnavailable()` ချိတ်ဆက်မှုတွင် အမှားအယွင်းကို မှတ်တမ်းတင်သော်လည်း cooldown မလုပ်ထားပေ- ထိုတောင်းဆိုချက်နှင့်ဆိုင်သည်၊ အများစုမှာ အထွက်မထွက်သေးသည့် ရှည်လျားသော အကြောင်းပြချက်ဖြင့် လှည့်ပတ်နေတတ်သည်။ အော်ပရေတာများသည် `resilienceSettings.streamStallCooldown.enabled` (မူလ `false`) ဖြင့် ပြန်လည်ဝင်ရောက်နိုင်သည်။
 
-**`p2c` အကောင့်ရွေးချယ်မှုအတွက် latency signal ကိုရွေးချယ်ပါ။** ပေးပို့ထားသော ကြိုးပမ်းမှုတိုင်းသည် ၎င်း၏ အချိန်-ပထမ-ဘိုက်နှင့် ချိတ်ဆက်မှုတစ်ခု (နှင့် ချိတ်ဆက်မှုအလိုက် + မော်ဒယ်) တို့ကို မှတ်သားထားသည်- 15 မိနစ်အတွင်း နောက်ဆုံးနမူနာ 20 ခု (`open-sse/services/connectionLatencyTracker.ts`၊ `safeLogEvents()` မှ `src/sse/handlers/chatHelpers.ts` တွင် မှတ်တမ်းတင်ထားသည်)။ `resilienceSettings.p2cLatency.weight` သည် `0` အထက်တွင် (အပိုင်းအခြား 0-20၊ မူရင်း `0` = ပိတ်သည်)၊ `compareP2CConnections()` ရှိ `src/sse/services/auth.ts` အတွဲ၏ ကိုယ်စားလှယ်တစ်ဦးစီအတွက် `weight` အမှတ်အထိ ပေါင်းထည့်သည်။ ထက်ဝက်သည် ပိုမြန်သော ကိုယ်စားလှယ်လောင်းနှင့် အချိုးအဖြစ် တုံ့ပြန်နေချိန်မှ ဆင်းသက်လာသည် (နှေးသည်ထက် နှစ်ဆ ပိုမြန်သည်) နှင့် တဝက်သည် မှားယွင်းမှုနှုန်းမှ တစ်ဝက်ဖြစ်သည်။ ကိုယ်စားလှယ်လောင်းနှစ်ဦးစလုံးတွင် အနည်းဆုံးနမူနာ 3 ခုရှိမှသာ သက်တမ်းသည် အကျုံးဝင်သောကြောင့် အကောင့်အသစ်များကို ပြစ်ဒဏ်မခံရဘဲ ၎င်း၏မျက်နှာကျက်သည် ခွဲတမ်း-ပိတ်ဆို့ထားပြီး ခွဲတမ်း-ကုန်ဆုံးသည့် ပြစ်ဒဏ်များအောက်တွင် ရှိနေပါသည်။ ၎င်းသည် ၎င်း၏ကိုယ်ပိုင်ပတ်လမ်းကို မထည့်ပါ- ကျရှုံးသောအကောင့်များကို cooldown၊ lockout နှင့် breaker အလွှာများက ကိုင်တွယ်နေဆဲဖြစ်သည်။ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ဖြင့် သတ်မှတ်ပါ။
+**`p2c` အကောင့်ရွေးချယ်မှုအတွက် latency signal ကိုရွေးချယ်ပါ။** ပေးပို့ထားသော ကြိုးပမ်းမှုတိုင်းသည် ၎င်း၏ အချိန်-ပထမ-ဘိုက်နှင့် ချိတ်ဆက်မှုတစ်ခု (နှင့် ချိတ်ဆက်မှုအလိုက် + မော်ဒယ်) တို့ကို မှတ်သားထားသည်- 15 မိနစ်အတွင်း နောက်ဆုံးနမူနာ 20 ခု (`open-sse/services/connectionLatencyTracker.ts`၊ `safeLogEvents()` မှ `src/sse/handlers/chatHelpers.ts` တွင် မှတ်တမ်းတင်ထားသည်)။ `resilienceSettings.p2cLatency.weight` သည် `0` အထက်တွင် (အပိုင်းအခြား 0-20၊ မူရင်း `0` = ပိတ်သည်)၊ `compareP2CConnections()` ရှိ `src/sse/services/auth.ts` အတွဲ၏ ကိုယ်စားလှယ်တစ်ဦးစီအတွက် `weight` အမှတ်အထိ ပေါင်းထည့်သည်။ ထက်ဝက်သည် ပိုမြန်သော ကိုယ်စားလှယ်လောင်းနှင့် အချိုးအဖြစ် တုံ့ပြန်နေချိန်မှ ဆင်းသက်လာသည် (နှေးသည်ထက် နှစ်ဆ ပိုမြန်သည်) နှင့် တဝက်သည် မှားယွင်းမှုနှုန်းမှ တစ်ဝက်ဖြစ်သည်။ ကိုယ်စားလှယ်လောင်းနှစ်ဦးစလုံးတွင် အနည်းဆုံးနမူနာ 3 ခုရှိမှသာ သက်တမ်းသည် အကျုံးဝင်သောကြောင့် အကောင့်အသစ်များကို ပြစ်ဒဏ်မခံရဘဲ ၎င်း၏မျက်နှာကျက်သည် ခွဲတမ်း-ပိတ်ဆို့ထားပြီး ခွဲတမ်း-ကုန်ဆုံးသည့် ပြစ်ဒဏ်များအောက်တွင် ရှိနေပါသည်။ ထိုစည်းမျဉ်းသည် နှေးကွေးသောအကောင့်သည် မကြိုးစားဖူးသည့်အရာနှင့် အဆက်အသွယ်မပြတ်ရှိနေသည်၊ ထို့ကြောင့် မစမ်းရသေးသူသည် ၎င်း၏ပထမဆုံးနမူနာများကို ဘယ်တော့မှမရနိုင်ပါ။ `p2cLatency.oneSidedFloorMs` (အကွာအဝေး 0-600000၊ မူရင်း `0` = ပိတ်သည်) သည် တစ်ဖက်သတ် နှိုင်းယှဉ်မှုကို ရွေးချယ်သည်- ကိုယ်စားလှယ်လောင်းတစ်ဦးတွင် နမူနာ 3 ခုသာရှိသောအခါ ၎င်း၏ပျမ်းမျှ TTFB ကြမ်းပြင်အထက်တွင်ရှိပြီး ကြမ်းပြင်နှင့်တိုင်းတာပါက (ကြမ်းပြင်ထက် နှစ်ဆပိုကြာသည်) နှင့် ၎င်း၏ မှားယွင်းမှုနှုန်း တစ်ဝက်ကို ကြမ်းပြင်တွင် တိုင်းတာသည်။ မစမ်းသပ်ရသေးသော ကိုယ်စားလှယ်လောင်းကို မည်သည့်အခါမျှ အပြစ်ပေးမည်မဟုတ်ပါ။ ၎င်းသည် ၎င်း၏ကိုယ်ပိုင်ပတ်လမ်းကို မထည့်ပါ- ကျရှုံးသောအကောင့်များကို cooldown၊ lockout နှင့် breaker အလွှာများက ကိုင်တွယ်နေဆဲဖြစ်သည်။ တစ်ဖက်သတ်ထပ်ထည့်ရန် `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` သို့မဟုတ် `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ဖြင့် သတ်မှတ်ပါ။
 
 **ကျိုးကြောင်းဆင်ခြင်ခြင်းဘောင်များသည် အကြောင်းအရာ-ရပ်နေသောဘတ်ဂျက်ကို ပြန်လည်စတင်သည်။** ကျိုးကြောင်းဆင်ခြင်မှုပုံစံတစ်ခုသည် ၎င်း၏ပထမဆုံးမြင်ရသော တိုကင်မတိုင်မီ မိနစ်အနည်းငယ်အတွင်း စဉ်းစားနိုင်သည်- Claude စဉ်းစားတွေးခေါ်သည့်စာသားဗလာဖြစ်နေနိုင်သည့် `thinking_delta` ဘောင်များကို လွှင့်တင်ကာ တုံ့ပြန်မှုများ API ကျိုးကြောင်းဆင်ခြင်ခြင်းဆိုင်ရာ အကြောင်းအရာတစ်ခုပြီးတစ်ခု ထုတ်လွှင့်သည်။ `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) သည် ဤဘောင်များကို အသိအမှတ်ပြုပြီး အလှည့်ကိုပယ်ဖျက်မည့်အစား အလှည့်ကျတစ်ခုစီတွင် ၎င်း၏ဘတ်ဂျက်ကို ပြန်လည်စတင်သည်။ ၎င်းတို့သည် စံနမူနာထုတ်ထားဆဲမဟုတ်သေးသောကြောင့် ကျိုးကြောင်းဆင်ခြင်ခြင်းနှင့်အဆုံးသတ်သည့်အလှည့်သည် အချည်းနှီးဖြစ်သည်ဟု အစီရင်ခံထားဆဲဖြစ်ပြီး ကျိုးကြောင်းဆင်ခြင်ခြင်းကိုရပ်တန့်ကာ နှလုံးခုန်သံများကိုသာ ပေးပို့သည့်အလှည့်သည် အစောင့်အကြပ်ကို လည်ပတ်နေဆဲဖြစ်သည်။
 
-အချည်းနှီးမဟုတ်သော လက်မှတ်ပါသောKiro၏ ဒွိ `reasoningContentEvent` ဖရိန်များသည် executor မှတဆင့် ဤကျိုးကြောင်းဆင်ခြင်ခြင်းဆိုင်ရာ လုပ်ဆောင်ချက်ကို `reasoning_content` delta အဖြစ် ထိန်းသိမ်းထားသည်။ လက်မှတ်ကို ထပ်ဆင့်မပို့ပါ။ မက်တာဒေတာ၊ မပြည့်စုံသောဘောင်များနှင့် အချည်းနှီးသော လက်မှတ်များသည် အကြောင်းအရာဘတ်ဂျက်ကို ပြန်လည်စတင်ခြင်းမပြုပါ။ အမှီအခိုကင်းသော တက်ကြွ-စီးကြောင်း အချိန်ကုန်သွားခြင်းနှင့် ကလိုင်းယင့် ပယ်ဖျက်ခြင်းတို့သည် သက်ရောက်မှုရှိဆဲ (`open-sse/executors/kiro/reasoning.ts`)။
+အချည်းနှီးမဟုတ်သော လက်မှတ်ပါသောKiro၏ ဒွိ `reasoningContentEvent` ဖရိန်များသည် executor မှတဆင့် ဤကျိုးကြောင်းဆင်ခြင်ခြင်းဆိုင်ရာ လုပ်ဆောင်ချက်ကို `reasoning_content` delta အဖြစ် ထိန်းသိမ်းထားသည်။ လက်မှတ်ကို ထပ်ဆင့်မပို့ပါ။ မက်တာဒေတာ၊ မပြည့်စုံသောဘောင်များနှင့် အလွတ်လက်မှတ်များသည် အကြောင်းအရာဘတ်ဂျက်ကို ပြန်လည်စတင်ခြင်းမပြုပါ။ အမှီအခိုကင်းသော တက်ကြွ-စီးကြောင်း အချိန်ကုန်သွားခြင်းနှင့် ကလိုင်းယင့် ပယ်ဖျက်ခြင်းတို့သည် သက်ရောက်မှုရှိဆဲ (`open-sse/executors/kiro/reasoning.ts`)။
 
 **Terminal ပြည်နယ်များ (NOT cooldowns)**
 
@@ -111,6 +118,16 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 အထောက်အထားများ ပြောင်းလဲခြင်း သို့မဟုတ် အော်ပရေတာမှ ၎င်းတို့ကို ပြန်လည်သတ်မှတ်သည်အထိ ၎င်းတို့သည် ဆက်လက်တည်ရှိနေပါသည်။ ယာယီအအေးခံအခြေအနေဖြင့် terminal state များကို မရေးပါနှင့်။
 
 **ပျင်းရိခြင်း ပြန်လည်ရယူခြင်း-** `rateLimitedUntil` လွန်သွားသောအခါ၊ ချိတ်ဆက်မှုသည် အကျုံးဝင်သွားပြန်သည်။ အောင်မြင်သောအသုံးပြုမှုတွင်၊ `clearAccountError()` အမှားအယွင်းအကွက်အားလုံးကို ရှင်းလင်းပေးသည်။
+
+### ချိတ်ဆက်မှုတစ်ခုစီတွင် အအေးပေးခြင်းကို ဖယ်ထုတ်ခြင်း (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` ယာယီချို့ယွင်းမှုတိုင်းအတွက် ချိတ်ဆက်မှုလမ်းကြောင်းကို ထိန်းသိမ်းပေးသည်။ အမှားကို မှတ်တမ်းတင်ထားဆဲဖြစ်သည် (`lastError`, `errorCode`) ၊ သို့သော်-
+
+- အအေးခံခြင်းသည် ဘယ်သောအခါမှ မမြဲပါ- `src/lib/db/providers.ts` တွင် `buildMergedConnectionUpdate()` သည် အနာဂတ် `rateLimitedUntil`၊ ယာယီ `testStatus` (`unavailable` / `rate_limited`) နှင့် `backoffLevel` မှတဆင့် `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) ၊ မည်သည့်စာရေးဆရာက ၎င်းတို့ကို ထုတ်လုပ်သည်၊ `setConnectionRateLimitUntil()` သည် no-op တစ်ခုဖြစ်သည်။
+- အလံကိုဖွင့်ထားခြင်းဖြင့် ဆက်လက်တည်ရှိနေသောအရာများကို ရှင်းလင်းစေပြီး `clearCoolingForOptedOutConnections()` စတင်ချိန်တွင် ထိုကဲ့သို့သောအတန်းများကို ဖယ်ရှားပေးပါသည်။
+- မော်ဒယ်လော့ခ်ချမှုများ (`lockModel`၊ `lockExactModel`၊ `recordModelLockoutFailure`၊ `isModelLocked`) ၊ Codex ကလေး (codex/spark) cooldowns ၊ ချိတ်ဆက်မှု-scoped circuit breaker ၊ combo per-connection cooldown tracker ၊ အကောင့် semaphore block နှင့် rate-limit manager ၏ upstream တွင်ဖတ်သမျှ `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`) ကို ခေတ္တရပ်ထားသည်။ 2s cache
+
+Terminal states (`banned`, `expired`, `credits_exhausted`, `deactivated`) သည် ချိတ်ဆက်မှုကို ဖယ်ရှားဆဲဖြစ်ပြီး Claude "အပိုအသုံးပြုမှုကို ပိတ်ဆို့ခြင်း" သည် cooling ထက် အော်ပရေတာမူဝါဒဖြစ်သည့် (`lastErrorSource: "extra_usage"`) ကို အကာအကွယ်ပေးပါသည်။ ဝန်ဆောင်မှုပေးသူ ကျယ်ပြန့်သော ယန္တရားများ (ပံ့ပိုးပေးသူ circuit breaker၊ provider cooldown window) ကို ထိခိုက်မှုမရှိပါ။
 
 ### Claude OAuth အသုံးပြုမှုနံရံ- ဦးစားပေးလမ်းကြောင်း အောက်ပိုင်း + စက်ရှင်-ကန့်သတ်ကို ပြန်လည်သတ်မှတ်ခြင်း။
 
@@ -127,7 +144,7 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 
 **ဦးစားပေးလမ်းသွယ်** (`lowPriorityMode`):
 
-- နံရံ 429 တွင် executor သည် ကမ်းလှမ်းချက်ကိုလက်ခံပြီး ၎င်းကိုချက်ချင်းပြန်လည်ကြိုးစားသည်။** အတူတူပါပဲ။** `anthropic-usage-limit: slow` နှင့်အတူအကောင့် ; ကြေညာထားသည့် `anthropic-ratelimit-unified-reset` (+ 60s ကျေးဇူးတော်) မတိုင်မီအထိ လမ်းကြောသည် တက်ကြွနေပြီး ထိုဝင်းဒိုးရှိ တောင်းဆိုချက်တိုင်းသည် ခေါင်းစီးကို သယ်ဆောင်ထားသည်။ ကြားဖြတ်ခံထားရသော 429 သည် `handleChatCore` ဘယ်တော့မှ မရောက်ပါ၊ ထို့ကြောင့် ချိတ်ဆက်မှု ရှိသည်။** မဟုတ်ဘူး** cooldown ထဲ့ပြီး လှည့်မထားပါ။
+- နံရံ 429 တွင် executor သည် ကမ်းလှမ်းချက်ကို လက်ခံပြီး ၎င်းကို ချက်ချင်း ပြန်ကြိုးစားသည်။** အတူတူပါပဲ။** `anthropic-usage-limit: slow` နှင့်အတူအကောင့် ; ကြေညာထားသည့် `anthropic-ratelimit-unified-reset` (+ 60s ကျေးဇူးတော်) မတိုင်မီအထိ လမ်းကြောသည် တက်ကြွနေပြီး ထိုဝင်းဒိုးရှိ တောင်းဆိုချက်တိုင်းသည် ခေါင်းစီးကို သယ်ဆောင်ထားသည်။ ကြားဖြတ်ခံထားရသော 429 သည် `handleChatCore` ဘယ်တော့မှ မရောက်ပါ၊ ထို့ကြောင့် ချိတ်ဆက်မှု ရှိသည်။** မဟုတ်ဘူး** cooldown ထဲ့ပြီး လှည့်မထားပါ။
 - `anthropic-ratelimit-unified-slow-status` on later responses: `active` / `not_needed` keep the lane; `slot_busy` (429) or a `529` wait the server's `anthropic-ratelimit-unified-slow-retry-after` (default 20s, clamp 5–600s, ±30% jitter) and retry, bounded by `anthropic-ratelimit-unified-slow-max-wait` (default 20 min, clamp 1 min–6 h) — past that the lane ends and a 10-minute cool-off blocks re-acceptance. The wait is additionally capped by what is left of the request's own upstream-start timeout (`resolveFetchStartTimeout`, 10 min by default) minus a 5 s margin: without that cap the 20-minute default max-wait would outlive the request and the sleep would be aborted mid-wait, surfacing a `TimeoutError` instead of the graceful `max_wait` end + cool-off.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`၊ 5h-window rollover သို့မဟုတ် `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (မည်သည့်အခြေအနေတွင်မဆို `extra_usage` အဖြစ်အဆုံးသတ်သည်၊ အခကြေးငွေပိုလျှံနေပြီဖြစ်သောကြောင့် နံရံကိုဖုံးအုပ်ထားသောကြောင့်) လမ်းကြောကိုအဆုံးသတ်ပါ။ တုံ့ပြန်မှုသည် ပုံမှန် cooldown လမ်းကြောင်းသို့ စီးဆင်းသည်။ ကြေညာထားသည့်ဘတ်ဂျက်ပြန်လည်သတ်မှတ်ချိန်အထိ `budget_exhausted` ကို မှတ်မိသည် (≤ 8 ရက်)။
 - စီစဥ်သူ၏ ကိုယ်ပိုင် 400-driven intra-ကြိုးစားမှု (အကြောင်းအရာ တည်းဖြတ်ခြင်း၊ thinking/effort ကလစ်များ၊ param auto-learn) ပြီးနောက် နံရံစစ်ဆေးမှုသည် လုပ်ဆောင်နေသောကြောင့် ထိုပြန်လည်စစ်ဆေးမှုများအနက်မှ တစ်ခုသာမျက်နှာပြင်ပေါ်ရှိ နံရံ 429 သည် cooldown လမ်းကြောင်းသို့ရောက်မည့်အစား ကြားဖြတ်ခံနေရဆဲဖြစ်သည်။
@@ -142,21 +159,21 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 
 ### ဘဏ်စနစ်ဖြင့် ပြန်လည်သတ်မှတ်မှုများကို အလိုအလျောက် အသုံးချပါ။
 
-**နယ်ပယ်-** Codex နှင့် Claude စာရင်းသွင်းခြင်း (OAuth) ချိတ်ဆက်မှုများ။** ပါဝင်ရန်** : `bankedResetAutoApply` ဆက်တင်ကို ပုံမှန်အားဖြင့် `dry-run` မုဒ်တွင် ပိတ်ထားပြီး (ဆက်တင်များ → AI → အလိုအလျောက် ဘဏ်ဖြင့် ပြန်လည်သတ်မှတ်မှုများကို အလိုအလျောက် အသုံးချသည်)။
+**နယ်ပယ်-** Codex နှင့် Claude စာရင်းသွင်းခြင်း (OAuth) ချိတ်ဆက်မှုများ။** ပါဝင်ရန်** : `bankedResetAutoApply` ဆက်တင်ကို ပုံမှန်အားဖြင့် `dry-run` မုဒ်တွင် ပိတ်ထားပြီး (ဆက်တင်များ → AI → အလိုအလျောက် ဘဏ်စနစ်ဖြင့် ပြန်လည်သတ်မှတ်မှုများကို အလိုအလျောက်အသုံးချသည်)။
 
-**ရည်ရွယ်ချက်-** ဝန်ဆောင်မှုပေးသူကန့်သတ်ချက်များ စာမျက်နှာရှိ အော်ပရေတာအား စောင့်မျှော်နေမည့်အစား အကောင့်တစ်ခုသည် အသုံးပြုမှုနံရံကို ထိသောအခါ ဘဏ်မှ ပြန်လည်သတ်မှတ်ခြင်းကို ၎င်းတို့ကိုယ်တိုင် သုံးစွဲပါ။
+**ရည်ရွယ်ချက်-** ဝန်ဆောင်မှုပေးသူကန့်သတ်ချက်များ စာမျက်နှာရှိ အော်ပရေတာအား စောင့်မျှော်နေမည့်အစား အကောင့်တစ်ခုသည် အသုံးပြုမှုနံရံကို ထိသောအခါ ဘဏ်စနစ်ဖြင့် ပြန်လည်သတ်မှတ်ခြင်းကို ၎င်းတို့ကိုယ်တိုင် သုံးစွဲပါ။
 
-| ခရက်ဒစ်အမျိုးအစား (`creditTypes`) | ရွေးနှုတ်ခြင်းဟူသည် အဘယ်နည်း                                     | ဘယ်ကပြေးလဲ။                                                                     |
-| --------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `codexCredits`                    | Codex ရက်ဒစ်များကို ပြန်လည်သတ်မှတ်ပါ။                            | 60s တိုင်း၊ နောက်ခံအလုပ်                                                        |
-| `claudeCredits`                   | Claude ဘဏ်ချေးငွေများ (`GRANT` ခရက်ဒစ်)                          | 60s တိုင်း၊ နောက်ခံအလုပ်                                                        |
-| `claudeSessionReset`              | Claude အပတ်စဉ် စက်ရှင်-ကန့်သတ်ချက်ကို ပြန်လည်သတ်မှတ်ခြင်း (အထက်) | အကောင့်တစ်ခုချင်းဖွင့်ခြင်းကဲ့သို့ တူညီသောမူဝါဒအားဖြင့် တောင်းဆိုမှုလမ်းကြောင်း |
+| ခရက်ဒစ်အမျိုးအစား (`creditTypes`) | ရွေးနှုတ်ခြင်းဟူသည် အဘယ်နည်း                            | ဘယ်ကပြေးလဲ။                                             |
+| ----------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| `codexCredits`                | Codex ရက်ဒစ်များကို ပြန်လည်သတ်မှတ်ပါ။                   | 60s တိုင်း၊ နောက်ခံအလုပ်                                     |
+| `claudeCredits`               | Claude ဘဏ်ချေးငွေများ (`GRANT` ခရက်ဒစ်)            | 60s တိုင်း၊ နောက်ခံအလုပ်                                     |
+| `claudeSessionReset`          | Claude အပတ်စဉ် စက်ရှင်-ကန့်သတ်ချက်ကို ပြန်လည်သတ်မှတ်ခြင်း (အထက်) | အကောင့်တစ်ခုချင်းဖွင့်ခြင်းကဲ့သို့ တူညီသောမူဝါဒအားဖြင့် တောင်းဆိုမှုလမ်းကြောင်း |
 
 **အကောင်အထည်ဖော်ခြင်း-**
 
 - သန့်ရှင်းသော ဆုံးဖြတ်ချက် (လမ်းကြောင်းနှစ်ခုလုံးအတွက် သတ်မှတ်ထားသော စည်းမျဉ်းတစ်ခု): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
 - နောက်ခံအလုပ်- `src/lib/services/bankedResetAutoApply.ts` ( `src/instrumentation-node.ts` တွင် စတင်ခဲ့သည်)
-- Claude တောင်းဆိုမှု-လမ်းကြောင်းဂိတ်- `src/lib/usage/claudeSessionResetPolicy.ts`၊ `setClaudeLimitResetPolicy()` မှတဆင့် စာရင်းသွင်းပြီး `open-sse/services/claudeLimitReset.ts`
+- Claude တောင်းဆိုချက်-လမ်းကြောင်းဂိတ်- `src/lib/usage/claudeSessionResetPolicy.ts`၊ `setClaudeLimitResetPolicy()` မှတဆင့် စာရင်းသွင်းပြီး `open-sse/services/claudeLimitReset.ts`
 - သမိုင်း၊ ဦးထုပ်နှင့် webhook- `src/lib/usage/bankedResetAudit.ts`
 - သမိုင်း API: `GET /api/settings/banked-reset-auto/history?limit=50` (စီမံခန့်ခွဲမှု အထောက်အထား)
 
@@ -181,7 +198,7 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 
 ### ဆက်ရှင်ဆက်စပ်မှု (#7274)
 
-**နယ်ပယ်-** လိုင်းချိတ်ဆက်မှုတစ်ခုသို့ ချိတ်တွဲထားသော လိုင်းတစ်ခု (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ခေါင်းစီး)** တစ်ခုခု** ပံ့ပိုးပေးသူ။
+**နယ်ပယ်-** လိုင်းချိတ်ဆက်မှုတစ်ခုသို့ ချိတ်တွဲထားသည့် ကလိုင်းယင့်တစ်ခု (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ခေါင်းစီး)** တစ်ခုခု** ပံ့ပိုးပေးသူ။
 
 **ရည်ရွယ်ချက်-** တောင်းဆိုမှုများတစ်လျှောက် အကောင့်တစ်ခုစီတွင် အလှည့်ကျအများအပြားအေးဂျင့် (Claude Code၊ aider၊ စိတ်ကြိုက်အေးဂျင့်များ) ကို အကောင့်တစ်ခုချင်းအလိုက် ဆုံးရှုံးမှုများကို လျှော့ချရန်နှင့် အကောင့်တစ်ခုချင်းဆက်ရှင်အခြေအနေဖြင့် ဝန်ဆောင်မှုပေးသူများတွင် ထပ်ခါတလဲလဲ အအေးခံခြင်း 429s ကို လျှော့ချပါ။
 
@@ -189,13 +206,26 @@ threshold အောက်တွင် provider ကို cooldown အဖြစ�
 
 - TTL ကြည်လင်ပြတ်သားမှု- `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- ပင်နံပါတ်အသစ်- `fill-first`၊ `priority` နှင့် `cost-optimized` ဦးစားပေးအစီအစဉ်တွင် သတ်မှတ်အရည်အချင်းပြည့်မီသော ပထမဆုံးအကောင့်သို့ ဆက်ရှင်အသစ်ကို ချိတ်ပါ (၎င်းတို့၏ငွေကြေးထုပ်ပိုးမှုတွင် အကောင့်များကို ကျော်သွားသည်) ထို့ကြောင့် ဦးစားပေးအဆင့်များသည် ရှုံးနိမ့်မှုသာရှိနေမည်ဖြစ်သည်။ အခြားအကောင့်ဗျူဟာများသည် ၎င်းကို မကြာသေးမီက အသုံးပြုထားသည့် အနည်းဆုံးအကောင့် (`startsNewSessionsOnLru()`) တွင် ချိတ်ထားသည်။
 - ခေါင်းစီးထုတ်ယူခြင်း (ယေဘုယျအားဖြင့်၊ မည်သည့်ဝန်ဆောင်မှုပေးသူမဆို): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - ဆက်နေသော ပင်နံပါတ်ဇယား- `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - ဆက်တင်- `sessionAffinityTtlMs` (ms တွင် ကမ္ဘာလုံးဆိုင်ရာ TTL ၊ `0` ပိတ်ထားသည်) — `src/lib/db/settings.ts`။ မူရင်းအသစ်အဖြစ် ယခင်သတ်မှတ်ထားသော Codex TTL ရွှေ့ပြောင်းခြင်း `124_generic_session_affinity_ttl.sql` ဖြင့် Codex-only `codexSessionAffinityTtlMs` မှ အမည်ပြောင်းထားသည်။
 
-#7274 မတိုင်မီ ၊ `resolveSessionAffinityTtlMs()` `codex` မှလွဲ၍ ပံ့ပိုးသူတိုင်းအတွက် `0` သို့ ခက်ခက်ခဲခဲ အာမခံထားသောကြောင့် TTL ဆက်တင် (နှင့် ဆက်ရှင်ခေါင်းစီးများ) သည် pinning ယန္တရားနှင့် ခေါင်းစီးထုတ်ယူမှုသည် ပံ့ပိုးပေးသူ-ဘာသာမဲ့ဖြစ်နေပြီဖြစ်သော်လည်း အခြားမည်သည့်နေရာတွင်မှ သက်ရောက်မှုမရှိပေ။ ပြုပြင်မှုသည် စောစီးစွာ ပြန်လာခြင်းကို ဖယ်ရှားခဲ့သည်။ TTL ယခုအခါ `0` အထက်တွင် ကမ္ဘာတစ်ဝှမ်းတွင် သတ်မှတ်ပြီးသည်နှင့် တစ်ပြေးညီ ဝန်ဆောင်မှုပေးသူတိုင်းနှင့် တူညီပါသည်။
+#7274 မတိုင်မီ ၊ `resolveSessionAffinityTtlMs()` `codex` မှလွဲ၍ ပံ့ပိုးသူတိုင်းအတွက် `0` သို့ ခက်ခက်ခဲခဲ အာမခံထားသောကြောင့် TTL ဆက်တင် (နှင့် ဆက်ရှင်ခေါင်းစီးများ) သည် pinning ယန္တရားနှင့် ခေါင်းစီးထုတ်ယူမှုသည် ပံ့ပိုးပေးသူ-ဘာသာမဲ့ဖြစ်နေပြီဖြစ်သော်လည်း အခြားမည်သည့်နေရာတွင်မှ သက်ရောက်မှုမရှိပေ။ ပြုပြင်မှုသည် စောစီးစွာ ပြန်လာခြင်းကို ဖယ်ရှားခဲ့သည်။ ယခု TTL `0` အထက်တွင် ကမ္ဘာတစ်ဝှမ်းတွင် သတ်မှတ်ပြီးသည်နှင့် တစ်ပြေးညီ ဝန်ဆောင်မှုပေးသူတိုင်းနှင့် တူညီပါသည်။
 
 session-affinity headers သုံးခုသည် upstream — executors များသည် client headers ကိုဖြတ်သွားခြင်းထက် ၎င်းတို့၏ကိုယ်ပိုင် upstream headers များကို အစမှတည်ဆောက်ထားခြင်းဖြစ်သည်၊ ထို့ကြောင့် ၎င်းသည် internal correlation id သာရှိနေမည်ဖြစ်သည်။
+
+### အထောက်အထား (`revokedCredentialFailover`) ကို ရုပ်သိမ်းပြီးနောက် ရှုံးနိမ့်သူ
+
+**နယ်ပယ်-** client တောင်းဆိုမှုတစ်ခု (combo တောင်းဆိုမှုတစ်ခု၏ပစ်မှတ်တိုင်းသည် ၎င်းကိုမျှဝေသည်)။ ရွေးချယ်ပါ; ပျက်ကွက် သို့မဟုတ် `any-account` ပုံသေပျက်ကွက်မှုကို ထိန်းသိမ်းထားသည်။
+
+**ရည်ရွယ်ချက်-** အကောင့်တစ်ခုမှ ပြန်လည်ရုတ်သိမ်းခြင်းအတန်းအစား 401 (`token_invalidated`၊ `token_revoked`၊ ငြင်းပယ်ထားသော ပြန်လည်ဆန်းသစ်သည့်တိုကင်၊ ပိတ်ထားသည့်အကောင့်) ဖြင့် အဖြေပြန်သည့်အခါ မူရင်း router သည် နောက်အကောင့်တွင် တောင်းဆိုချက်ကို ပြန်ဖွင့်သည်။ အထက်ပိုင်းအလုပ်ခွင်တစ်ခု (ဥပမာ ChatGPT Business/Team ထိုင်ခုံအများအပြား) ကို မျှဝေသည့် OAuth ထိုင်ခုံများအတွက် တူညီသောအလုပ်နေရာ၏ မွေးချင်းထိုင်ခုံပေါ်မှ ရုပ်သိမ်းထားသောထိုင်ခုံတွင် စတင်ခဲ့သော စကားဝိုင်းကို ပြန်ဖွင့်သည်။ 401 ကို ဦးစားပေးဖော်ပြလိုသော အော်ပရေတာများသည် ထိုပျက်ကွက်မှုကို ကန့်သတ် သို့မဟုတ် ပိတ်နိုင်သည်။
+
+- ဆက်တင်- `revokedCredentialFailover: { mode, providers }` — `mode` သည် `any-account` (မူလ)၊ `other-workspace` (တူညီသော `providerSpecificData.workspaceId` ပါသော အကောင့်များကို ကျော်ရန်၊ Codex တန်ဖိုးကို `chatgpt-account-id` အဖြစ် ပေးပို့သည်) သို့မဟုတ် `none` (ဝန်ဆောင်မှုပေးသူ၏ အခြားအကောင့်မရှိပါ၊ client သည် 401 ကို ရရှိသည်)။ `providers` ဝန်ဆောင်မှုပေးသူ ID တစ်ခုချင်းအလိုက် `mode` အစားထိုးသည်။ အစီအစဉ်- `src/shared/validation/settingsSchemas.ts`; ကြည်လင်ပြတ်သားမှု- `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`
+- ကျင့်သုံးမှု- `src/sse/handlers/chat/revokedCredentialFailover.ts` (အမျိုးအစားခွဲခြားခြင်းနှင့် တောင်းဆိုမှုအတိုင်းအတာ အကာအကွယ်)၊ `handleSingleModelChat` သို့ `src/sse/handlers/chat.ts` တွင် ကြိုးတပ်ထားသည်။ အစောင့်အကြပ်လုပ်ကွက်များကို ပစ်မှတ်ထားသော ပေါင်းစပ်မှုတစ်ခုကို `revoked_credential_failover_blocked`၊ တောင်းဆိုမှုအတိုင်းအတာကုဒ်ဖြင့် စက်တွင်းတွင် အဖြေပေးသည်၊ ထို့ကြောင့် ၎င်းကို မခေါ်ဆိုဖူးသော အကောင့်သည် အေးသွားမည်မဟုတ်ပါ။
+- တောင်းဆိုချက်တွင် ပျက်ကွက်မှုသာ ပြောင်းလဲပါသည်။ ရုပ်သိမ်းလိုက်သည့်အကောင့်ကို `markAccountUnavailable` ဖြင့် အမှတ်အသားပြုထားဆဲဖြစ်ပြီး ပြန်လည်ဆန်းသစ်သည့်လမ်းကြောင်းကို ယခင်အတိုင်း မှတ်သားထားဆဲဖြစ်ပြီး နောက်ပိုင်းတွင် တောင်းဆိုချက်အား ပုံမှန်အတိုင်း လုပ်ဆောင်သွားမည်ဖြစ်သည်။ workspace id မရှိသော အကောင့်များကို မျှဝေခြင်းအဖြစ် ဘယ်တော့မှ မခံယူပါ။ အလွန်ခွင့်ပြုသည့်အခါ `none` သုံးပါ။
+
+ဆုတ်ယုတ်မှုကာကွယ်မှု- `tests/unit/revoked-credential-failover.test.ts`။
 
 ### သီးသန့်စီမံခန့်ခွဲထားသော စက်ရှင်ချိတ်ဆက်မှု ငှားရမ်းမှု
 
@@ -300,14 +330,14 @@ opt-in feature အဖြစ် ပြောင်းလဲလာသည်။
 `DEFAULT_MODEL_LOCKOUT_SETTINGS`
 (`src/lib/resilience/modelLockoutSettings.ts`) တွင် သတ်မှတ်ထားသည်။
 
-| Setting                 | Default                          | Meaning                                                           |
-| ----------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| Setting                 | Default                          | Meaning                                                 |
+| ----------------------- | -------------------------------- | ------------------------------------------------------- |
 | `enabled`               | `false`                          | Master toggle — model lockout သည် **ပုံမှန်အားဖြင့် ပိတ်ထားသည်**။ |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | model-scoped failure အဖြစ် သတ်မှတ်မည့် upstream status များ။      |
-| `baseCooldownMs`        | `120_000` (120 s)                | ပထမဆုံးအမှားအတွက် ကနဦး lockout ကြာချိန်။                          |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | အဆင့်မြင့်လာသော cooldown အတွက် အများဆုံးကန့်သတ်ချက်။              |
-| `maxBackoffSteps`       | `10`                             | exponential-backoff အဆင့်မြှင့်မှုအတွက် အများဆုံးအဆင့်များ။       |
-| `useExponentialBackoff` | `true`                           | ထပ်ခါတလဲလဲဖြစ်သော အမှားများတွင် cooldown ကို အဆင့်လိုက်တိုးမတိုး။ |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | model-scoped failure အဖြစ် သတ်မှတ်မည့် upstream status များ။  |
+| `baseCooldownMs`        | `120_000` (120 s)                | ပထမဆုံးအမှားအတွက် ကနဦး lockout ကြာချိန်။                       |
+| `maxCooldownMs`         | `1_800_000` (30 min)             | အဆင့်မြင့်လာသော cooldown အတွက် အများဆုံးကန့်သတ်ချက်။                |
+| `maxBackoffSteps`       | `10`                             | exponential-backoff အဆင့်မြှင့်မှုအတွက် အများဆုံးအဆင့်များ။          |
+| `useExponentialBackoff` | `true`                           | ထပ်ခါတလဲလဲဖြစ်သော အမှားများတွင် cooldown ကို အဆင့်လိုက်တိုးမတိုး။         |
 
 Settings များကို ပုံမှန် settings store မှတစ်ဆင့် သိမ်းဆည်းပြီး resilience settings schema ဖြင့်
 စစ်ဆေးအတည်ပြုသည်။ ထို့အပြင် card သည် `baseCooldownMs`/`maxCooldownMs`
@@ -326,6 +356,25 @@ timer မကုန်ဆုံးမီပင် ရပ်တန့်ပြီ�
 တိုးမြှင့်ပြီး cooldown ကို အဆင့်မြှင့်သည်။ ဤအောင်မြင်မှုအလိုက် လျော့ကျမှုသည် ပုံမှန် timer
 ကုန်ဆုံးမှုအပြင် ထပ်ဆောင်းလုပ်ဆောင်မှုဖြစ်ပြီး — မည်သည့်လမ်းကြောင်းမဆို model ကို
 ပြန်လည်အသုံးပြုနိုင်အောင် ဖွင့်ပေးနိုင်သည်။
+
+### Cross-Key Model Cooldown (မူရင်းအားဖြင့် ဝင်ရန်၊ ပိတ်သည်)
+
+**နယ်ပယ်-** ပံ့ပိုးသူ + မော်ဒယ်၊ ထိုဝန်ဆောင်မှုပေးသူ၏ connection/key တိုင်းတွင်။
+
+**ရည်ရွယ်ချက်-** သော့ရေကန်၏ အရွယ်အစားဖြင့် မြှောက်ခြင်းမှ ယာယီရေစီးကြောင်း ပြတ်တောက်မှု တစ်ခုတည်းကို ရပ်လိုက်ပါ။ ဝန်ဆောင်မှုပေးသူ၏ ထူးခြားသောသော့အများအပြားသည် ယာယီဆာဗာအမှားတစ်ခုဖြင့် တူညီသောမော်ဒယ်ကိုဖြေဆိုသည့်အခါ ကျန်သော့များကို လှည့်ပတ်ခြင်းဖြင့် တူညီသောကျရှုံးမှုအပေါ် ကြိုးစားမှုတိုင်းကို ပူလောင်စေပါသည်။ အစောင့်သည် ခရီးတိုသွားသည်နှင့် ၎င်းသည် ALL သော့များပေါ်တွင် မော်ဒယ်ကို အချိန်တိုအတွင်း အေးစေသောကြောင့် လမ်းကြောင်းသည် ပေါက်ဖော်မော်ဒယ် သို့မဟုတ် ပစ်မှတ်သို့ ချက်ချင်းရောက်ရှိသွားပါသည်။ တူညီသောဝန်ဆောင်မှုပေးသူရှိ အခြားမော်ဒယ်များသည် အရည်အချင်းပြည့်မီနေပါသည်။
+
+**အကောင်အထည်ဖော်ခြင်း-** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config) ၊ `markAccountUnavailable()` မှ မှတ်တမ်းတင်ထားသော `src/sse/services/auth.ts`၊ `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` ဖြင့် `open-sse/services/accountFallback.ts` ဖြင့် ဆွေးနွေးပြီး `clearModelLock()`၊ `decayModelFailureCount()` (ကျန်းမာသောတုံ့ပြန်မှု) နှင့် `clearAllModelLockouts()` တို့မှ ရှင်းလင်းသည်။ `scanTransientModelLock()` နှင့် combo cooldown helper သည် တိုတောင်းသော combo ပြန်လည်ကြိုးစားမှုစောင့်ဆိုင်းခြင်းအတွက် အကြောင်းပြချက် `cross_key_model_cooldown` ယာယီအဖြစ် အမျိုးအစားခွဲခြားသည်။
+
+**ပုံစံကွဲများ-**
+
+- `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (မူလ `false`) မဟုတ်လျှင် ပိတ်ပါ။
+- > = `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (မူရင်း `2`) ပြီးမှသာ ခရီးများ** ထူးခြားသည်။** `connectionId` s သည် `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (မူလ `120000`) အတွင်း အရည်အချင်းပြည့်မီသော အခြေအနေဖြင့် တူညီသော `(provider, model)` ကျရှုံးသည်။
+- သော့တစ်ခုသည် ထပ်ခါတလဲလဲ ပျက်ကွက်သွားသည် ။ cooldown ခရီးများသွားသောအခါ ပျက်ကွက်ဝင်းဒိုးကို ပြန်လည်သတ်မှတ်သည်။
+- စာရင်းသွင်းထားရင်တောင်`429` ဘယ်တော့မှ မရေတွက်ပါဘူး။ ယာယီ 5xx ကုဒ်များကိုသာ လက်ခံသည် (မူလ `502,503,504`)။
+- Cooldown ကြာချိန်သည် `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (မူလ `45000`); သက်တမ်းကုန်ဆုံးခြင်းသည် ပျင်းရိပြီး stale failures/entries ကို ကန့်သတ်ထားသောမြေပုံဖြင့် ဖြတ်တောက်ထားသောကြောင့် state memory မပေါက်ကြားနိုင်ပါ။
+- ရွေးချယ်နိုင်သော ပံ့ပိုးပေးသူ စစ်ထုတ်မှု- `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (ကော်မာ-ခြားထားသော ကျမ်းဂန်အိုင်ဒီများ၊ = ပံ့ပိုးသူအားလုံးကို မသတ်မှတ်ထားပါ)။
+
+ဆုတ်ယုတ်မှုကာကွယ်မှု- `tests/unit/cross-key-model-cooldown.test.ts`။
 
 **အခြေအနေ:** lockout များကို **မှတ်ဉာဏ်အတွင်း** ထိန်းသိမ်းထားသည် (`Map`s များကို လုပ်ငန်းစဉ်တစ်ခုချင်းစီအလိုက် `ModelLockoutEntry` ဖြင့် `provider:connectionId:model` အပေါ် အညွှန်းပြုထားပြီး၊ exact-scope lock များကို `provider:connectionId:exact:model` ဖြင့် အညွှန်းပြုထားသည်)။ DB သို့ မသိမ်းဆည်းထားသောကြောင့် ပြန်လည်စတင်သည့်အခါ ပျောက်ဆုံးသွားသည်။ _ဆက်တင်များ_ ကို သိမ်းဆည်းထားသော်လည်း လက်ရှိအသုံးပြုနေသော lockout _အခြေအနေ_ မှာ ယာယီသာဖြစ်သည်။
 
@@ -496,7 +545,7 @@ Code ကဲ့သို့သော client များသည် `403` ကို
 
 **အကောင်အထည်ဖော်မှု:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — provider တစ်ခုချင်းစီအလိုက် rules စာရင်း (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`) ဖြစ်ပြီး `applyStatusRestatement()` မှတစ်ဆင့် ကိုက်ညီသော rule ကို ရွေးချယ်သည်။
+- မှတ်ပုံတင်ခြင်း + matcher- `open-sse/config/upstreamStatusRestatement.ts` — တစ်ဦးချင်းစီ၏ စည်းမျဉ်းများ (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`) ကို `applyStatusRestatement()` မှတဆင့် လိုက်ဖက်သည်။
 - Call site: `open-sse/handlers/chatCore.ts` ရှိ `providerFailure:` block (လိုင်း 3654 ဝန်းကျင်) တွင် upstream response တစ်ခုကို error HTTP status (`!providerResponse.ok`) ဖြင့် `parseUpstreamError()` က parse ပြုလုပ်ပြီး ချက်ချင်းနောက်၊ မည်သည့် classification မဆို မလုပ်ဆောင်မီ ဖြစ်သည်။ ထို့ကြောင့် downstream consumer အားလုံးသည် ပြင်ဆင်ပြီးသော status ကို မြင်ရသည်။ `200` SSE stream အတွင်း ထည့်သွင်းထားသော အမှားများသည် နောက်ပိုင်း သီးခြား stream-parsing လမ်းကြောင်းအတိုင်း လိုက်ကြပြီး ယနေ့တွင် ဤ hook ၏ အကျုံးဝင်မှု မရှိပါ — ၎င်းသည် သိရှိထားသော ကန့်သတ်ချက်ဖြစ်ပြီး agentrouter ၏ misstatus အတွက် လက်ရှိ မလိုအပ်သေးပါ (ထိုအမှားသည် error HTTP status အဖြစ် ပေါ်လာသောကြောင့်)။
 - Retry eligibility: `429` သည် `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`) ထဲတွင် ပါဝင်သောကြောင့် restated error သည် အသုံးမဝင်သော `403` အဖြစ် ပေါ်လာမည့်အစား အမှန်တကယ် retry window ကို သယ်ဆောင်သည်။
 - Synthetic `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) သည် restated response က **client** ထံ ပြောပြသည့် တန်ဖိုးသာ ဖြစ်သည်။ ၎င်းသည် connection ၏ အတွင်းပိုင်း cooldown/lockout ကြာချိန် ကိုယ်တိုင် မဟုတ်ပါ — ထိုကြာချိန်ကို restated error ကို အမှန်တကယ် ကိုင်တွယ်သည့် ယန္တရားက သီးခြားစီ ထိန်းချုပ်သည် (Connection Cooldown ၏ တဖြည်းဖြည်းတိုးသော backoff၊ §2 တွင် ဖော်ပြထားသည့် API-key provider များအတွက် အခြေခံ `3s`၊ သို့မဟုတ် agentrouter ကဲ့သို့ per-model-quota provider များအတွက် Model Lockout၊ §3)။ Router သည် client ထံ ကြော်ငြာထားသော 60s window မတိုင်မီ အတွင်းပိုင်း retry အတွက် အရည်အချင်းပြည့်မီလာနိုင်သည် — ၎င်းသည် ရည်ရွယ်ထားသော headroom ဖြစ်ပြီး bug မဟုတ်ပါ။
@@ -529,47 +578,8 @@ Restated quota error (`额度不足`) များသည် production တွင
 `fallbackResult.ruleScope` အဖြစ် ဖော်ပြသည်။ `isAgentrouterConnectionQuotaScope()`
 (`src/sse/services/auth.ts`) သည် `ruleScope` ကို connection-wide၊ ကိုယ်တိုင်ပြန်လည်ကောင်းမွန်နိုင်သော signal အဖြစ် အမှန်တကယ် လုံခြုံစွာ လိုက်နာနိုင်ကြောင်း အတည်ပြုသည့် shared guard ဖြစ်သည် (scope `"connection"` ဖြစ်ရမည်၊ reason `quota_exhausted` ဖြစ်ရမည်၊ `permanent` မဖြစ်ရ၊ `creditsExhausted` မဖြစ်ရ — နောင်တွင် scope `"connection"` ကို permanent account state နှင့် တွဲဖက်သတ်မှတ်မိနိုင်ခြင်းမှ ကာကွယ်ရန်)။ ၎င်းကို consumer နှစ်ခုက ခေါ်ဆိုသည်:
 
-- **တည်မြဲသိမ်းဆည်းခြင်း** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  passthrough-provider ၏ **မော်ဒယ်အလိုက်** lockout
-  branch ထဲသို့ ဝင်သွားမည့်အစား (agentrouter တွင် `passthroughModels: true` ဖြစ်သဖြင့်
-  `hasPerModelQuota()` က `true` ပြန်ပေးသည်) **ယာယီချိတ်ဆက်မှု cooldown** ကို
-  အသုံးပြုသည် — `testStatus: "unavailable"` + `rateLimitedUntil` ဖြစ်ပြီး
-  terminal status (`credits_exhausted`/`banned`/`expired`) ကို မသတ်မှတ်ပါ —
-  ထို့ကြောင့် ကိုယ်ရေးအထောက်အထားများကို ကိုယ်တိုင် reset လုပ်ရန် မလိုဘဲ
-  cooldown ကာလကုန်ဆုံးသည်နှင့် ချိတ်ဆက်မှုသည် အလိုအလျောက် ပြန်လည်အသုံးပြုနိုင်သည်။
-  `disableCooling: true` ပါသော ချိတ်ဆက်မှုများအတွက် ကျော်သွားသည် (#2997) —
-  ထို opt-out သည် per-model lockout သို့ ဆက်လက်ဝင်သွားသည် (မှတ်တမ်းတင်ထားသော
-  trade-off တစ်ခုဖြစ်ပြီး branch အပေါ်ရှိ code comment ကို ကြည့်ပါ)။
-- **တူညီသော request အတွင်း combo routing** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): အဆိုပါ guard သည်
-  `${provider}:${connectionId}` ဖြင့် key လုပ်ထားသော in-memory
-  `exhaustedConnections` set ထဲသို့ ချိတ်ဆက်မှုကို ထည့်သွင်းမှတ်သားသည်။ ၎င်းသည်
-  မိမိ၏ target object တွင် ထိုတိကျသော `connectionId` ကိုယ်တိုင် ပါရှိပြီးသား
-  SAME-REQUEST target ကိုသာ ကျော်နိုင်သည်
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`,
-  `if (provider &&
-connectionId)` သည် `exhaustedConnections` lookup မလုပ်မီ ဖြစ်သည်) — ရိုးရိုး
-  model-list combo တစ်ခုတွင် sibling target များ၌ ကိုယ်ပိုင် pinned `connectionId`
-  မပါရှိဘဲ response ၏ `X-OmniRoute-Selected-Connection-Id` header မှ
-  dispatch တစ်ကြိမ်ချင်းစီတွင်သာ တစ်ခုကို ဖြေရှင်းသတ်မှတ်သောကြောင့် ထို key
-  match ကို မရရှိပါ။ ထိုအများဆုံးတွေ့ရသောအခြေအနေတွင် ကျန်ရှိနေသော leg က
-  ယခုလေးတင် exhausted ဖြစ်သွားသော account ကို ပြန်လည်အသုံးပြုခြင်းမှ
-  တားဆီးပေးသည့် အမှန်တကယ်ကာကွယ်မှုသည် ဤ Set မဟုတ်ဘဲ အထက်ပါ
-  persistence layer (`rateLimitedUntil` သည် ယခုအချိန်ထက် နောက်ကျသောအချိန်တွင်
-  ရှိနေသည်) နှင့် failure အတွက် `transientRateLimitedProviders` ကို
-  suppress လုပ်ပေးသည့် ဤ guard တို့ ပေါင်းစပ်ထားခြင်း ဖြစ်သည်
-  (`targetExhaustion.ts` ရှိ "Two-stage design" နှင့်
-  `isAgentrouterConnectionQuotaScope` branch အပေါ်ရှိ code comment ကို ကြည့်ပါ)။
-  ထို Set တွင် mark မလုပ်ထားသောကြောင့် `combo.ts` ၏
-  `allowRateLimitedConnection` force-allow
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) သည် provider ၏
-  ကျန်ရှိသော leg များအတွက် အသက်မဝင်ပါ။ ထို့ကြောင့် credential selection ၏
-  `rateLimitedUntil` filter (`src/sse/services/auth.ts:1238`) ကို ပုံမှန်အတိုင်း
-  လိုက်နာပြီး ကျန်ရှိသော leg သည် အခြားသော အသုံးပြုနိုင်ဆဲ agentrouter
-  ချိတ်ဆက်မှုကို ရွေးချယ်မည် သို့မဟုတ် credentials မရရှိနိုင်သဖြင့်
-  fail ဖြစ်မည် — ဤ branch က ယခုလေးတင် cooldown ချထားသော ချိတ်ဆက်မှုထံသို့
-  အတင်းပြန်ဝင်သွားမည် မဟုတ်ပါ။
+- **စွဲမြဲစွာ** (`markAccountUnavailable()`, `src/sse/services/auth.ts`) : passthrough-provider ထဲသို့ကျသွားမည့်အစား** မော်ဒယ်တစ်ခု** လော့ခ်ချခြင်းဌာနခွဲ (agentroouter သည် `passthroughModels: true` → `hasPerModelQuota()` ပြန်ပေးသည် `true`)၊ ၎င်းသည် a အကျုံးဝင်သည်** ယာယီချိတ်ဆက်မှု cooldown** — `testStatus: "unavailable"` + `rateLimitedUntil`၊ terminal status (`credits_exhausted`/`banned`/`expired`) — မည်သည့်အခါမှ မဖြစ်ပါ ထို့ကြောင့် ချိတ်ဆက်မှုသည် cooldown ကျသွားသည်နှင့် manual credential reset မလိုအပ်ဘဲ မိမိဘာသာ ပြန်လည်ရယူသည်။ `disableCooling: true` (#2997) နှင့် ချိတ်ဆက်မှုများအတွက် ကျော်သွားသည် : ဖယ်ထုတ်ခြင်းသည် မော်ဒယ်အလိုက် လော့ခ်ချခြင်းကိုလည်း ကျော်သွားသည်၊ ထို့ကြောင့် ချိတ်ဆက်မှုသည် ပုံမှန်အတိုင်းရှိနေသည် (အောက်ပါ "Per-connection cooling opt-out" ကိုကြည့်ပါ)။
+- **တူညီသော တောင်းဆိုချက် ပေါင်းစပ်လမ်းကြောင်း** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`) : တူညီသော အစောင့်သည် in-memory `exhaustedConnections` set ၊ သော့တပ်ထားသော `${provider}:${connectionId}` သို့ ချိတ်ဆက်မှုကို အမှတ်အသားပြုသည်။ ၎င်းသည် ၎င်း၏ကိုယ်ပိုင်ပစ်မှတ်အရာဝတ္တု (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` `exhaustedConnections` ရှာဖွေမှုမပြုမီ) — ကိုယ်တိုင်က အဆိုပါ `connectionId` `X-OmniRoute-Selected-Connection-Id` အတိအကျ `connectionId` သယ်ဆောင်ထားပြီးဖြစ်သော ကျန် SAME-REQUEST ပစ်မှတ်ကို ကျော်သွားသည် သာမန်အခြေအနေအတွက်၊ ကုန်ဆုံးသွားသောအကောင့်ကို ပြန်လည်အသုံးပြုခြင်းမှ ကျန်ခြေထောက်တစ်ချောင်းကို အမှန်တကယ်ကာကွယ်ခြင်းသည် NOT ဤ Set — ၎င်းသည် အထက်တွင်တည်ရှိနေသောအလွှာ (ချိတ်ဆက်မှု၏ `rateLimitedUntil` သည် အနာဂတ်တွင်ဖြစ်သည်) နှင့် ပျက်ကွက်မှုအတွက် ဤတူညီသောအစောင့်သည် `transientRateLimitedProviders` နှင့်ပေါင်းစပ်ထားသည် ("အဆင့်နှစ်ဒီဇိုင်းကိုကြည့်ပါ" နှင့် `isAgentrouterConnectionQuotaScope` အကိုင်းအခက်ပေါ်ရှိကုဒ်မှတ်ချက်ကို `targetExhaustion.ts` force unmarked)`open-sse/services/combo.ts:1005-1013` `combo.ts` `:2734-2738`) သည် ဝန်ဆောင်မှုပေးသူ၏ကျန်ရှိသောခြေထောက်များအတွက် `allowRateLimitedConnection` တွင်ပါဝင်နိုင်သည်၊ ထို့ကြောင့် အထောက်အထားရွေးချယ်မှု၏ NOT စစ်ထုတ်ခြင်း ( `rateLimitedUntil` )`src/sse/services/auth.ts:1238` ပုံမှန်အားဖြင့် ဂုဏ်ပြုထားပြီး ကျန်ခြေထောက်သည် ကွဲပြားခြားနားသော၊ အရည်အချင်းပြည့်မီဆဲရှိသော အေးဂျင့်ချိတ်ဆက်မှုတစ်ခုကို ရွေးပါ သို့မဟုတ် အထောက်အထားမရရှိနိုင်သည့် — ၎င်းသည် ၎င်း၏ချိတ်ဆက်မှုကို ဤဌာနခွဲသို့ ပြန်မခိုင်းပါ။
 
 ### အဆင့်နှစ်ဆင့်ဒီဇိုင်း: status ပြန်လည်ဖော်ပြခြင်း၊ ထို့နောက် အမျိုးအစားခွဲခြားခြင်း
 
@@ -709,37 +719,20 @@ rule တစ်ခု ထည့်ခြင်းထက် ပိုကြီး�
 
 `chatCore.ts`, `classifyError` သို့မဟုတ် combo တွင် ပြောင်းလဲမှုများ မလိုအပ်ပါ။
 
-#### Egress-bucketed lock (#10880)
+#### Egress-bucketed သော့ (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode family) ထဲရှိ provider များကို
-IP-bucketed upstream အဖြစ် သတ်မှတ်သည် (opencode free tier သည် account-bucketed
-မဟုတ်ဘဲ IP-bucketed ဖြစ်သည် — #9611 ကို ကြည့်ပါ)။ status-429 ကို
-`quota_exhausted` **သို့မဟုတ်** `rate_limit_exceeded` အဖြစ် classify ပြုလုပ်ပါက
-failing connection ၏ နောက်ဆုံးသိရှိထားသော egress IP နှင့် ကိုက်ညီသည့်
-allowlisted-family connection အားလုံးကို rotation က ၎င်းတို့ကို စမ်းသပ်နိုင်မီ
-cool down ပြုလုပ်သည်
-— N-1 ကြိမ် အာမခံထားသကဲ့သို့ မအောင်မြင်မည့် upstream calls များကို ရှောင်ရှားရန်
-ဖြစ်သည် (#10460/#10525 နှင့် ပုံစံတူ)။ `rate_limit_exceeded` ကို ရည်ရွယ်ချက်ရှိရှိ
-ထည့်သွင်းထားခြင်းဖြစ်သည်။ `markAccountUnavailable` လမ်းကြောင်းတွင် opencode-specific
-rules များသည် match မဖြစ်နိုင်ပါ (headers/body ကို `checkFallbackError` ထံ မပေးပို့ဘဲ
-opencode သည် `FULL_TEXT_RULE_PROVIDERS` ထဲတွင် မပါဝင်သောကြောင့်)။ ထို့ကြောင့်
-subscription-quota text ("monthly usage limit reached") ပါဝင်သော 429 ၏ body ကို
-quota-text fallback (`buildSubscriptionQuotaFallback`, `accountFallback.ts`;
-1h cooldown) က `quota_exhausted` အဖြစ် classify ပြုလုပ်ပြီး `status_429` rule သို့
-မရောက်မီ အဆုံးသတ်မည်ဖြစ်သည် — quota-text မပါဝင်သော 429 (ရိုးရိုး rate limiting)
-သည် `status_429` rule မှတစ်ဆင့် `rate_limit_exceeded` အဖြစ် classify ပြုလုပ်ကာ
-IP family တစ်ခုလုံးကို ဆက်လက် cool down ပြုလုပ်မည်ဖြစ်သည်။ Allowlisted provider
-တစ်ခုအတွက် IP-bucketed rate limit သည် exhausted quota နှင့် အချက်ပြမှုတူညီသည်။ ရိုးသားသော
-ကန့်သတ်ချက်များမှာ:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode မိသားစု) ရှိ ဝန်ဆောင်မှုပေးသူများကို IP-bucketed upstream (opencode အခမဲ့အဆင့်သည် IP-bucketed ဖြစ်ပြီး၊ account-bucketed — မဟုတ်ဘဲ #9611 ကြည့်ပါ) : status-429 အမျိုးအစား `quota_exhausted`** သို့မဟုတ်** `rate_limit_exceeded` #10460 သိထားသော egress IP ၏ပျက်ကွက်သောချိတ်ဆက်မှု N-1 ကိုက်ညီသည့် ခွင့်ပြုစာရင်းဝင်မိသားစုချိတ်ဆက်#10525 တိုင်းကို အေးစေသည် — `rate_limit_exceeded` တမင်တကာ ထည့်သွင်းထားသည်- `markAccountUnavailable` လမ်းကြောင်းတွင် opencode သီးသန့်စည်းမျဉ်းများသည် ဘယ်သောအခါမှ မယှဉ်ပါ ( headers/body `checkFallbackError` သို့ ပေးအပ်ခြင်းမရှိပါ၊ `FULL_TEXT_RULE_PROVIDERS` တွင် opencode မဟုတ်ပါ) ထို့ကြောင့် စာရင်းသွင်းခြင်း-ခွဲတမ်းစာသား ("လစဉ်အသုံးပြုမှုကန့်သတ်ချက်ပြည့်သွားသည်") 429 ကို `quota_exhausted` quota-text fallback `buildSubscriptionQuotaFallback` မတိုင်မီ `status_429` `accountFallback.ts` ဖြင့် ခွဲခြားထားသည်။ ခွဲတမ်း-စာသားမပါသော 429 (ရိုးရိုးနှုန်းထားကန့်သတ်ချက်) သည် `status_429` စည်းမျဉ်းမှတစ်ဆင့် `rate_limit_exceeded` အဖြစ် အမျိုးအစားခွဲခြားပြီး IP မိသားစုကို အေးမြစေသော်လည်း — ရောက်ဖူးသည်။ စာရင်းသွင်းထားသော ဝန်ဆောင်မှုပေးသူအတွက် IP-bucketed နှုန်းကန့်သတ်ချက်သည် ကုန်သွားသော ခွဲတမ်းတစ်ခုနှင့် တူညီသောအချက်ပြမှုဖြစ်သည်။ ရိုးသားသောကန့်သတ်ချက်များ-
 
-- **အတတ်နိုင်ဆုံး**: lock သည် `proxy_logs` မှ connection ၏ နောက်ဆုံးသိရှိထားသော `egress_ip` ကို ဖြေရှင်းယူသည် (24h window၊ synchronous၊ cache မရှိ)။ Cold cache (`egress_ip` ကို တစ်ခါမျှ probe မလုပ်ရသေးခြင်း) သို့မဟုတ် row မရှိခြင်း ဖြစ်ပါက failing connection ကို branch က ဆက်လက် cooldown ပြုလုပ်သည် (ယနေ့ကဲ့သို့ မှတ်တမ်းတင်သည်)၊ sibling ကိုသာ lock မလုပ်ပါ။
-- **အမြဲတမ်း terminal မဖြစ်ပါ**: cooldown သည် သက်တမ်းတိုးနိုင်သော quota window (`testStatus: "unavailable"`) ဖြစ်ပြီး IP-level signal မှ permanent state ကို မည်သည့်အခါမျှ derive မလုပ်ပါ။ `disableCooling` connections များသည် branch ကို လုံးဝကျော်သွားသည်။
-- **allowlisted family အတွက် lock granularity ပြောင်းလဲသည်**: ၎င်းသည် sibling optimization သက်သက်မဟုတ်ဘဲ scope ပြောင်းလဲမှုဖြစ်သည်။ opencode သည် `passthroughModels` provider ဖြစ်သောကြောင့် ဤ branch မတိုင်မီ 429 သည် per-MODEL lockout ကို ဖြစ်စေခဲ့သည်။ ယခုတွင်မူ sibling လုံးဝမရှိသော connection တစ်ခုတည်းကို operator က run နေသည့်အခြေအနေအပါအဝင် connection cooldown ကို ဖြစ်စေသည်။ ၎င်းသည် opencode rule table တွင် မှန်ကန်သည်ဟု ကြေညာထားပြီးသား granularity (`scope: "connection"`၊ `providerErrorRules.ts`) ဖြစ်သော်လည်း opencode သည် `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ထဲတွင် မပါဝင်သဖြင့် ယခုအချိန်အထိ မည်သည့်အခါမျှ အသုံးမပြုခဲ့ပါ။ branch သည် failing connection ၏ cooldown + `backoffLevel` ကို ကိုယ်တိုင်ရေးသားပြီး connection-scoped agentrouter branch ကို အတုယူကာ return ပြုလုပ်သည် — ထို့ကြောင့် အောက်ရှိ per-model block နှင့် generic path များကို မည်သည့်အခါမျှ မရောက်ရှိပါ။
-- **Combo ပါဝင်သည်**: agentrouter branch ကဲ့သို့ပင် ဤ scope သည် combo caller က 429 အတွက် အသုံးပြုသည့် `persistUnavailableState`/`isCombo` downgrade ကို ရည်ရွယ်ချက်ရှိရှိ လျစ်လျူရှုသည်။ per-model lockout သည် ဤ scope ၏ ပိုမိုပျော့ပြောင်းသောပုံစံမဟုတ်ဘဲ unit မှားယွင်းခြင်းဖြစ်သည်။ အဘယ်ကြောင့်ဆိုသော် ၎င်းသည် ကုန်ခမ်းသွားသော IP အကြောင်း မည်သည့်အချက်မျှ မပြောသောကြောင့် combo rotation သည် sibling တစ်ခုစီအတွက် အောင်မြင်နိုင်မည်မဟုတ်ကြောင်း သေချာပြီးသား call တစ်ကြိမ်စီကို ဆက်လက်အသုံးပြုနေမည်ဖြစ်သည်။
-- **Sibling ဘေးကင်းရေး**: terminal အခြေအနေ (banned/credits_exhausted) သို့မဟုတ် ပိုရှည်သော cooldown ထဲတွင် ရှိနေပြီးသား sibling ကို မည်သည့်အခါမျှ overwrite မလုပ်ပါ။
-- **သီးသန့် allowlist**: `EGRESS_BUCKETED_LOCK_PROVIDERS` ကို ချဲ့ထွင်ခြင်းသည် owner ၏ အတိအလင်းဆုံးဖြတ်ချက်ဖြစ်သည်။ generic wiring (pattern #10334/#10419) မပြုလုပ်ပါ။ sibling query သည် ထို allowlist တစ်ခုတည်းကို bind လုပ်ပြီး SQL literal အဖြစ် ထပ်မရေးထားသဖြင့် ၎င်းကို ချဲ့ထွင်ရန် တစ်ကြောင်းတည်း ပြောင်းလဲရုံဖြင့် ရသည်။
-- **Egress IP rotation၊ ဦးတည်ချက်နှစ်ဖက်စလုံး**: lookup window (24h) သည် egress-IP cache TTL (5 min) ထက် များစွာကျယ်သောကြောင့် “last known IP” သည် လက်ရှိအခြေအနေမဟုတ်ဘဲ history ဖြစ်သည်။ connection တစ်ခု၏ proxy သည် window အတွင်း rotate ဖြစ်ခဲ့ပါက lock သည် အမှန်တကယ် shared ဖြစ်သော IP ကို **မတွေ့နိုင်** ပါ (မှတ်တမ်းတင်ထားသော IP သည် အသစ်ဖြစ်ပြီး မကုန်ခမ်းသေးသော IP ဖြစ်နေသောကြောင့်) — ထိုနည်းတူပင် exhausted IP မှ **လှည့်ထွက်သွားပြီးသား** sibling ကိုလည်း cooldown ပြုလုပ်မိနိုင်သည်။ ဒုတိယအခြေအနေတွင် ထို sibling သည် cooldown window တစ်ခုစာ ကုန်ကျမည်ဖြစ်ပြီး နှစ်မျိုးစလုံးသည် history-based lookup ၏ အတတ်နိုင်ဆုံး ကန့်သတ်ချက်များအဖြစ် လက်ခံထားသည်။
-- **ကုန်ကျစရိတ်**: `proxy_logs` ကို bounded scan နှစ်ကြိမ် ပြုလုပ်သည် (`idx_pl_timestamp` မှတစ်ဆင့် window-filtered)၊ 429 ဖြစ်ပွားသည့်အကြိမ်ရေတွင်သာ လုပ်ဆောင်သည်။ Index အသစ် မလိုအပ်ပါ (migration 134 YAGNI)။ အလယ်အလတ်အရွယ်အစားရှိ real-traffic DB copy ပေါ်တွင် တိုင်းတာထားပြီး high-throughput instance သည် တူညီသော window အတွင်း row များကို အချိုးကျ ပိုမိုကိုင်ထားမည်ဖြစ်သည်။
+- **အကောင်းဆုံးကြိုးစားပါ။** : လော့ခ်ချခြင်းသည် `proxy_logs` (24 နာရီဝင်းဒိုး၊ တစ်ပြိုင်နက်တည်း၊ ကက်ရှ်မရှိ) မှ နောက်ဆုံးသိထားသော `egress_ip` ဖြေရှင်းပေးသည်။ Cold cache (egress IP ဘယ်သောအခါမှ မစုံစမ်းပါ) သို့မဟုတ် အတန်း → ပျက်ကွက်သော ချိတ်ဆက်မှုအား ဌာနခွဲမှ အေးနေသေးသည် (ယနေ့ကဲ့သို့ မှတ်တမ်းတင်ထားသည်)၊ မွေးချင်းမျှသာ သော့ခတ်ထားသည်။
+- **ဘယ်တော့မှ terminal မဟုတ်ဘူး။** : cooldown သည် သက်တမ်းတိုး quota window (`testStatus: "unavailable"`); အမြဲတမ်းအခြေအနေသည် IP အဆင့်အချက်ပြမှုမှ ဆင်းသက်လာခြင်းမရှိပါ။ `disableCooling` ချိတ်ဆက်မှုများသည် ဌာနခွဲကို လုံးဝကျော်သွားသည် ။
+- **ခွင့်ပြုထားသော မိသားစုအတွက် အသေးစိပ်ပြောင်းလဲမှုများကို လော့ခ်ချပါ။** : ဒါက ပေါက်ဖော်ဆီလျော်အောင်သာမဟုတ်ဘဲ နယ်ပယ်ပြောင်းလဲမှုတစ်ခုပါ။ opencode သည် `passthroughModels` ပံ့ပိုးပေးသူဖြစ်ပြီး၊ ထို့ကြောင့် ဤဌာနခွဲရှေ့တွင် 429 သည် per-MODEL လော့ခ်ချမှုတစ်ခုကို ထုတ်လုပ်ခဲ့သည်။ ယခု ၎င်းသည် ညီအစ်ကိုချင်း လုံးဝမရှိသော တစ်ခုတည်းသော ချိတ်ဆက်မှုတစ်ခု လုပ်ဆောင်နေသည့် အော်ပရေတာအတွက် အပါအဝင် ချိတ်ဆက်မှု cooldown — ထုတ်လုပ်သည်။ ၎င်းသည် opencode စည်းမျဉ်းဇယားမှ မှန်ကန်ကြောင်း (`scope: "connection"`, `providerErrorRules.ts`) တွင်ကြေငြာထားပြီးဖြစ်သော အသေးစိပ်အချက်မှာ opencode တွင် `HONORS_RULE_LOCK_SCOPE_PROVIDERS` တွင်မရှိသောကြောင့် ယခုအချိန်အထိဂုဏ်မတင်ရသေးပါ။ ဌာနခွဲသည် ပျက်ကွက်သော ချိတ်ဆက်မှု၏ cooldown + `backoffLevel` ကိုယ်တိုင်ရေးသည်၊ ချိတ်ဆက်မှု-သတ်မှတ်ထားသော အေးဂျင့်ထရတ်တာဌာနခွဲကို ရောင်ပြန်ဟပ်ကာ — မော်ဒယ်အလိုက် ဘလောက်ကို ပြန်ပို့ပေးပြီး အောက်ဖော်ပြပါ လမ်းကြောင်းကို မည်သည့်အခါမျှ မရောက်ပါ။
+- **ပေါင်းစပ်ပါဝင်ပါသည်။** : agentrouter ဌာနခွဲကဲ့သို့ပင်၊ နယ်ပယ်သည် `persistUnavailableState`/`isCombo` ကို တမင်တကာ လျစ်လျူရှုထားခြင်းသည် ပေါင်းစပ်ခေါ်ဆိုသူအား 429 သို့ သက်ရောက်သည်။ မော်ဒယ်တစ်ခုချင်းစီ လော့ခ်ချခြင်းသည် ဤနယ်ပယ်၏ အားနည်းသောပုံစံမဟုတ်ပါ၊ ၎င်းသည် မှားယွင်းသောယူနစ်ဖြစ်သည်- ၎င်းသည် ကုန်ဆုံးသွားသော IP အကြောင်းကို ဘာမှမပြောပါ၊ ထို့ကြောင့် ပေါင်းစပ်လည်ပတ်မှုတစ်ခုသည် အာမခံချက်ပါရှိမည်ဖြစ်သည်။
+- **ပေါက်ဖော်ဘေးကင်း** : တာမီနယ် (banned/credits_exhausted) သို့မဟုတ် ပိုရှည်သော cooldown တွင်ရှိပြီးသား ပေါက်ဖော်ကို ဘယ်သောအခါမှ ထပ်မရေးပါ။
+- **သီးသန့်ခွင့်ပြုစာရင်း** : `EGRESS_BUCKETED_LOCK_PROVIDERS` ကို ချဲ့ထွင်ခြင်းသည် တိကျပြတ်သားသော ပိုင်ရှင်ဆုံးဖြတ်ချက်တစ်ခုဖြစ်သည်။ ယေဘုယျဝိုင်ယာကြိုးများ (ပုံစံ #10334/#10419) မရှိပါ။ ပေါက်ဖော်မေးမြန်းချက်သည် ၎င်းကို SQL ပကတိအဖြစ် ထပ်လုပ်မည့်အစား အဆိုပါခွင့်ပြုစာရင်းကို စုစည်းထားသောကြောင့် ချဲ့ထွင်ခြင်းသည် တစ်ကြောင်းတည်းသောပြောင်းလဲမှုအဖြစ် ဆက်ရှိနေမည်ဖြစ်သည်။
+- **Egress IP လည်ပတ်ခြင်း၊ လမ်းကြောင်းနှစ်ခုလုံး** : ရှာဖွေမှုဝင်းဒိုး (24 နာရီ) သည် egress-IP ကက်ရှ် TTL (5 မိနစ်) ထက် အဆပေါင်းများစွာ ပိုကျယ်သောကြောင့် "နောက်ဆုံးသိသော IP" သည် လက်ရှိအခြေအနေမဟုတ်ဘဲ သမိုင်းဖြစ်သည်။ ချိတ်ဆက်မှု၏ ပရောက်စီသည် ဝင်းဒိုးအတွင်း လှည့်နေပါက လော့ခ်ကျသွားနိုင်သည်။** လွမ်းတယ်** စစ်မှန်စွာမျှဝေထားသော IP (မှတ်တမ်းတင်ထားသော IP သည် အသစ်ဖြစ်ပြီး မကုန်ခန်းသေးသော) — နှင့် အချိုးကျစွာ ပြုလုပ်နိုင်သည်။** လှည့်ထွက်သွားတဲ့ ညီအကိုတစ်ယောက် အေးဆေးပဲ။** ကုန်ဆုံးသွားသော IP မှ ဒုတိယကိစ္စမှာ ပေါက်ဖော်၏ cooldown window တစ်ခုအတွက် ကုန်ကျစရိတ်၊ နှစ်ခုစလုံးသည် သမိုင်းကိုအခြေခံသော ရှာဖွေမှု၏ အကောင်းဆုံးကြိုးစားမှုကန့်သတ်ချက်များကို လက်ခံထားသည်။
+- **ကုန်ကျစရိတ်** : `proxy_logs` ( `idx_pl_timestamp` မှတဆင့် window-filtered ) ကို 429 ကြိမ်နှုန်းဖြင့်သာ ကန့်သတ်ထားသော စကင်န်နှစ်ခု။ အညွှန်းအသစ်မရှိပါ (migration 134 YAGNI)။ အလယ်အလတ်အရွယ်အစား၏ အစစ်အမှန်လမ်းကြောင်း DB မိတ္တူပေါ်တွင် တိုင်းတာသည်။ high-throughput instance တစ်ခုသည် တူညီသောဝင်းဒိုးတွင် အချိုးကျ အတန်းပိုများကို ထိန်းထားသည်။
+
+---
 
 ## အခြားသော ခံနိုင်ရည်ရှိမှု အင်္ဂါရပ်များ
 
@@ -747,7 +740,25 @@ IP family တစ်ခုလုံးကို ဆက်လက် cool down ပ�
 - **သတိပြုမိသောလမ်းကြောင်းကို ပြန်လည်သတ်မှတ်ပါ။** (v3.8.0) — ခွဲတမ်းပြန်လည်သတ်မှတ်ချိန်ဖြင့် ချိတ်ဆက်မှုများကို ဦးစားပေးသည်။
 - **နောက်ခံမုဒ် ပျက်ယွင်းခြင်း။** — တုံ့ပြန်မှု API `background: true` သတိပေးချက်နှင့် ထပ်တူပြုရန် ပျက်သွားသည်
 - **ဒိုင်းနမစ်တူးလ် ကန့်သတ်ထောက်လှမ်းခြင်း။** တူးလ်ရေတွက်ကန့်သတ်ချက်များ ကျရောက်သောအခါ — ဝန်ဆောင်မှုပေးသူများကို ပိတ်သည်။
-- **အရေးပေါ်အခြေအနေ** — `OMNIROUTE_EMERGENCY_FALLBACK` မှထိန်းချုပ်ထားသည်။ အော်ပရေတာများသည် ၎င်းကို ပြန်လည်စတင်ခြင်းမရှိဘဲ Feature Flags စာမျက်နှာမှ အစားထိုးနိုင်သည်။
+- **အရေးပေါ်အခြေအနေ** — `OMNIROUTE_EMERGENCY_FALLBACK` မှထိန်းချုပ်ထားသည်။ အော်ပရေတာများသည် ၎င်းကို ပြန်လည်စတင်ခြင်းမရှိဘဲ Feature Flags စာမျက်နှာမှ အစားထိုးနိုင်ပါသည်။ ပေါင်းစပ်ပစ်မှတ်များနှင့် အလိုအလျောက်စုံစမ်းစစ်ဆေးမှုများ (ဒက်ရှ်ဘုတ်အကောင့်စမ်းသပ်မှု၊ ပေါင်းစပ်မှုတိုက်ရိုက်စမ်းသပ်မှု၊ အကဲဖြတ်မှုများ) သည် ၎င်းကိုဘယ်တော့မှမယူပါ၊ ထို့ကြောင့် စမ်းသပ်မှုတစ်ခုသည် စမ်းသပ်ထားသည့်အကောင့်၏ကိုယ်ပိုင်အမှားကို အစီရင်ခံပါသည်။
+
+---
+
+## OmniRoute ကိုယ်တိုင်က လက်လှမ်းမမီနိုင်တဲ့အခါ
+
+ဝန်ဆောင်မှုပေးသော circuit breaker၊ connection cooldown နှင့် model lockout များအားလုံးသည် gateway အတွင်းတွင် လုပ်ဆောင်ပါသည်။ အကယ်၍ client သည် gateway သို့မရောက်ရှိနိုင်ပါက ၎င်းသည် ချိတ်ဆက်မှုအမှားအယွင်းတစ်ခုဖြစ်လာသည်။ OmniRoute ထိုပျက်ကွက်မှုကို တားဆီး၍မရပါ။ ဖောက်သည်သည် ပြန်ကြိုးစားရန်ရှိမရှိနှင့် မည်သည့်မက်ဆေ့ချ်ကို ပြသရန် ဆုံးဖြတ်သည်။
+
+OmniRoute မြန်ဆန်စွာ ပျက်ကွက်ပြီး အလိုအလျောက် client-side fallback ကို မပို့ဆောင်ပါ။ တံခါးပေါက်ကျနေချိန်တွင် ဝန်ဆောင်မှုပေးသူတစ်ဦးထံ တိုက်ရိုက်တောင်းဆိုမှုများ ပေးပို့ခြင်းသည် ဘတ်ဂျက်များ၊ အဓိကမူဝါဒများ၊ အစောင့်အကြပ်များနှင့် တောင်းဆိုချက်မှတ်တမ်းများကို ကျော်သွားမည်ဖြစ်ပြီး အသိပေးခြင်းမရှိဘဲ သုံးစွဲသူ၏ကိုယ်ပိုင်ဝန်ဆောင်မှုပေးသူအကောင့်ကို ငွေတောင်းခံမည်ဖြစ်သည်။ OmniRoute မပါဘဲ ကလိုင်းယင့်ကို အသုံးပြုရန်၊ ၎င်းကို ပြတ်သားစွာ ပြောင်းပါ-
+
+- `omniroute config disconnect claude` (သို့မဟုတ် `codex`) သည် သုံးစွဲသူအား ၎င်း၏ကိုယ်ပိုင်ဝန်ဆောင်မှုပေးသူထံ ပြန်ညွှန်သည်။ ၎င်းသည် gateway ရပ်တန့်ခြင်းဖြင့် အလုပ်လုပ်သည်- ၎င်းသည် client ၏ configuration file ကိုသာ တည်းဖြတ်ပြီး `<DATA_DIR>/backups/<tool>/` တွင် အရန်များကို ပြန်သုံးသည်။
+- `omniroute config reconnect claude` (သို့မဟုတ် `codex`) ချိတ်ဆက်ထားစဉ်တွင် သိမ်းဆည်းထားသည့် ဆက်တင်များဖြင့် client ကို OmniRoute သို့ ပြန်ညွှန်သည်။
+
+- `GET /api/health` စစ်မှန်ကြောင်းအထောက်အထားမရှိဘဲ အသက်ရှင်မှုကို စစ်ဆေးသည်။
+- ဒေတာဘေ့စ်က တုံ့ပြန်မှုရှိမရှိအပါအဝင်`GET /api/health/ping` သည် အဆင်သင့်စစ်ဆေးသည်။
+- `GET /api/monitoring/health` စစ်မှန်သော ခေါ်ဆိုသူများအား ပိုမိုနက်ရှိုင်းသော ကျန်းမာရေး ခြုံငုံသုံးသပ်ချက် ပေးသည်။
+- ကလိုင်းယင့်မစတင်မီ`omniroute launch <tool>` probes `/api/monitoring/health` ။ ၎င်းသည် ဒေသတွင်း တံခါးပေါက်ကို အလိုအလျောက် စတင်နိုင်သည်။ `--no-start` ဖြင့်၊ လက်လှမ်းမမီနိုင်သော gateway တစ်ခုသည် `GatewayUnreachable` နှင့် exit code `69` တွင် ရလဒ်ထွက်သည်။
+
+ကလိုင်းယင့်တစ်ဦးကို OmniRoute မှ ချိတ်ဆက်မှုဖြတ်ရန်၊ [Revert client configuration ကို](../guides/UNINSTALL.md#revert-client-configuration) လိုက်နာပါ။
 
 ---
 
@@ -762,101 +773,74 @@ IP family တစ်ခုလုံးကို ဆက်လက် cool down ပ�
 
 ---
 
-## Runtime အခြေအနေ — agent အမြန် ရည်ညွှန်း
+## အတည်ပြုထားသော မော်ဒယ် မရရှိနိုင်ပါ။
 
-> agent လမ်းညွှန်သည် 40k context budget အောက်တွင် ဆက်လက်ရှိနေစေရန်
-> `AGENTS.md` → "Resilience Runtime State" (PR #12743) မှ verbatim အတိုင်း ရွှေ့ပြောင်းထားခြင်း ဖြစ်သည်။
-> ၎င်းသည် အပေါ်ရှိ ကဏ္ဍများ၏ အကျဉ်းချုပ်၊ agent-facing ရှုထောင့်ဖြစ်ပြီး;
-> နံပါတ်ရှိသော ကဏ္ဍများမှာ အပြည့်အစုံ ရည်ညွှန်းချက်အဖြစ် ဆက်လက်တည်ရှိသည်။
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` ပုံသေအားဖြင့် ပိတ်ထားပြီး ပြန်လည်စတင်ခြင်းမရှိဘဲ ဖွင့်နိုင်သည်။ ၎င်းသည် ဆက်ရှိနေသော၊ သော့တစ်ခုတည်းသော OpenAI ချိတ်ဆက်မှုများနှင့် အတည်ပြုနိုင်သော အထက်စီးကြောင်းချတ်-ပြီးမြောက်မှု သို့မဟုတ် တုံ့ပြန်မှုအဆုံးမှတ်ဖြင့် တွဲဖက်အသုံးပြုနိုင်သည့် ချိတ်ဆက်မှုများနှင့် သက်ဆိုင်သည်။ တိကျပြတ်သားသော HTTP 404 သည် အထက်ပိုင်းသို့ ပေးပို့သည့် မော်ဒယ်အတိအကျကို ခွဲခြားသတ်မှတ်ရပါမည်။ 24 နာရီအတွင်း သီးခြားတောင်းဆိုချက်နှစ်ခုသည် ထိုချိတ်ဆက်မှု၊ ပြန်လည်ပြင်ဆင်မှု၊ အဆုံးမှတ်နှင့် မော်ဒယ်အတွက် ပျက်ကွက်ကြောင်း အတည်ပြုသည်။ ဒုတိယအကဲခတ်ပြီးနောက်ရက် 30 တွင်အတည်ပြုချက်သက်တမ်းကုန်ဆုံးသည်။ တူညီသောနယ်ပယ်အတွက် လက်ခံထားသော အောင်မြင်သောတုံ့ပြန်မှုသည် ၎င်းကိုရှင်းလင်းစေပြီး အထောက်အထား သို့မဟုတ် အဆုံးမှတ်ပြောင်းလဲမှုများသည် မွမ်းမံထားသောချိတ်ဆက်မှုကို အသစ်တဖန်ပြန်လည်ပြင်ဆင်မှုပေးပါသည်။ Probes များသည် မော်ဒယ်ကို စစ်ဆေးဆဲဖြစ်ပြီး ၎င်းတို့၏ ချို့ယွင်းချက်များသည် အတည်ပြုချက်အတွက် မပါဝင်နိုင်ပါ။
 
-OmniRoute တွင် ဆက်စပ်သော်လည်း ကွဲပြားသော temporary-failure ယန္တရား သုံးခု ရှိသည်။ routing
-အပြုအမူကို debug လုပ်သည့်အခါ ၎င်းတို့၏ scope ကို သပ်သပ်စီ ခွဲထားပါ။
-တစ်ချက်ကြည့်လျှင် မြင်နိုင်သော မြေပုံတစ်ခုအတွက်
-[3-အလွှာ resilience diagram](../diagrams/exported/resilience-3layers.svg)
-(source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-ကို ကြည့်ပါ။
+လမ်းကြောင်းပေးခြင်းသည် အတည်ပြုထားသော ပစ်မှတ်များကို ကျော်သွားကာ အခြားချိတ်ဆက်မှု သို့မဟုတ် ပေါင်းစပ်ပစ်မှတ်ကို ရွေးချယ်နိုင်ပါသေးသည်။ အတည်ပြုချက်မရှိခြင်းကြောင့် ပစ်မှတ်သည် အရည်အချင်းပြည့်မီခြင်းမရှိပါက၊ တိုက်ရိုက်ချတ်မှ `404 model_not_found` ပြန်လာမည်ဖြစ်သည်။ သက်တမ်းကုန်ဆုံးမှုသည် client-facing `Retry-After` ကို ဘယ်သောအခါမှ မပေးဆောင်ပါ။ Catalog မြင်နိုင်စွမ်းနှင့် သာမန် cooldown များကို သီးခြားစီ စီမံထားသည်။
 
-### Provider Circuit Breaker
+## Runtime အခြေအနေ — အေးဂျင့် အမြန်ကိုးကား
 
-**အကျယ်အဝန်း**: provider တစ်ခုလုံး၊ ဥပမာ `glm`, `openai`, `anthropic`။
+> `AGENTS.md` → "Resilience Runtime State" (PR #12743) မှ verbatim ကို ရွှေ့ထားသောကြောင့် အေးဂျင့်လမ်းညွှန်သည် 40k ဆက်စပ်ဘတ်ဂျက်အောက်တွင် ရှိနေပါသည်။ ၎င်းသည် အထက်ဖော်ပြပါ ကဏ္ဍများ၏ ပေါင်းစည်းထားသော အေးဂျင့်မျက်နှာစာ မြင်ကွင်းဖြစ်သည်။ နံပါတ်တပ်ထားသော အပိုင်းများသည် ကိုးကားချက်အပြည့်အစုံ ကျန်ရှိနေပါသည်။
 
-**ရည်ရွယ်ချက်**: upstream/service အဆင့်တွင် ထပ်ခါထပ်ခါ ပျက်ကွက်နေသော provider သို့ traffic ပေးပို့ခြင်းကို
-ရပ်တန့်စေရန်၊ ထိုသို့ဖြင့် ကျန်းမာရေးမကောင်းသော provider တစ်ခုတည်းက တောင်းဆိုမှုတိုင်းကို
-နှေးကွေးစေမည် မဟုတ်ပေ။
+OmniRoute တွင် ဆက်စပ်သော်လည်း ထူးခြားသော ယာယီ-ပျက်ကွက်မှု ယန္တရား သုံးခုရှိသည်။ အမှားရှာလမ်းကြောင်း အပြုအမူကို အမှားရှာသည့်အခါ ၎င်းတို့၏ နယ်ပယ်ကို သီးခြားထားပါ။ တစ်ချက်ကြည့်လိုက်လျှင် မြေပုံအတွက် [3-layer resilience diagram](../diagrams/exported/resilience-3layers.svg) (source: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) ကို ကြည့်ပါ။
 
-**အကောင်အထည်ဖော်မှု**:
+### ပံ့ပိုးသူ Circuit Breaker
 
-- အဓိက class: `src/shared/utils/circuitBreaker.ts`
-- Chat gate/execution ချိတ်ဆက်မှု: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Runtime status API: `src/app/api/monitoring/health/route.ts`
-- မျှဝေအသုံးပြုသော wrappers: `open-sse/services/accountFallback.ts`
-- သိမ်းဆည်းထားသော state ဇယား: `domain_circuit_breakers`
+**အတိုင်းအတာ** : ဝန်ဆောင်မှုတစ်ခုလုံး၊ ဥပမာ `glm`၊ `openai`၊ `anthropic`။
 
-**အခြေအနေများ** (4 — `src/shared/utils/circuitBreaker.ts`):
+**ရည်ရွယ်ချက်** : upstream/service အဆင့်တွင် ထပ်ခါတလဲလဲ ကျရှုံးနေသော ဝန်ဆောင်မှုပေးသူထံ အသွားအလာ ပို့ခြင်းကို ရပ်ပါ၊ ထို့ကြောင့် ကျန်းမာရေးနှင့် မညီညွတ်သော ဝန်ဆောင်မှုပေးသူတစ်ဦးသည် တောင်းဆိုမှုတိုင်းကို နှေးကွေးစေမည်မဟုတ်ပါ။
 
-- `CLOSED`: ပုံမှန် traffic ကို ခွင့်ပြုထားသည်။
-- `DEGRADED`: အစောပိုင်း သတိပေးချက် အပိုင်း — ပျက်ကွက်မှုများသည် degradation threshold ကို
-  ကျော်သွားသော်လည်း breaker threshold ကို မကျော်ရသေးပါ; traffic ဆက်လက်စီးဆင်းနေပြီး၊
-  dashboards များတွင် သတိပေးချက်ကို ပြသသည်။ မှန်ကန်သော connection test တစ်ခု သို့မဟုတ်
-  ပျက်ကွက်မှုအသစ်မရှိသော တည်ငြိမ်သော window တစ်ခုက ၎င်းကို `CLOSED` သို့ ပြန်လည်ရောက်ရှိစေသည်
-  (window ကို `docs/architecture/RESILIENCE_GUIDE.md` တွင် ဖော်ပြထားသည်)။
-- `OPEN`: provider ကို ခေတ္တ ပိတ်ဆို့ထားသည်; callers များသည် provider-circuit-open
-  တုံ့ပြန်ချက်ကို ရရှိမည်ဖြစ်ပြီး၊ သို့မဟုတ် combo routing သည် အခြား target တစ်ခုသို့ ကျော်သွားမည်ဖြစ်သည်။
-- `HALF_OPEN`: reset timeout ကုန်ဆုံးသွားပြီ ဖြစ်သည်; probe request တစ်ခုကို ခွင့်ပြုပါ။
-  အောင်မြင်ပါက breaker ပိတ်သွားပြီး၊ ပျက်ကွက်ပါက ပြန်ဖွင့်သွားမည်ဖြစ်သည်။
+**အကောင်အထည်ဖော်ခြင်း။** :
 
-**ပုံသေတန်ဖိုးများ** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`,
-`src/lib/resilience/settings.ts` ရှိ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` မှတစ်ဆင့်
-အသုံးပြုသည် → `src/sse/handlers/chatHelpers.ts` ရှိ `getCircuitBreaker(provider, …)`)။
-Provider တစ်ခုလုံး breaker သည် `circuitBreakerThreshold` / `circuitBreakerReset` ပေါ်တွင်
-လည်ပတ်သည်:
+- အခြေခံလူတန်းစား- `src/shared/utils/circuitBreaker.ts`
+- ချတ် gate/execution ဝိုင်ယာကြိုးများ- `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Runtime အခြေအနေ API: `src/app/api/monitoring/health/route.ts`
+- မျှဝေထားသောထုပ်ပိုးများ- `open-sse/services/accountFallback.ts`
+- တည်ဆဲအခြေအနေဇယား- `domain_circuit_breakers`
 
-| Profile |    degrade အဆင့် | open အဆင့် (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
-| ------- | ---------------: | -------------------------------------: | ----------------------------: |
-| OAuth   |              `5` |                                    `8` |                         `60s` |
-| API key |              `7` |                                   `12` |                         `30s` |
-| Local   | (ဆင်းသက်တွက်ထား) |                                    `2` |                         `15s` |
+**တိတ်** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-`PROVIDER_PROFILES` သည် `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 မိနစ်) နှင့် `providerCooldownMs` (5/10/1 မိနစ်) ကိုလည်း
-သတ်မှတ်ပေးသည်: ၎င်းတို့သည် **opt-in global Provider Cooldown ၏ window gate** ကို
-မောင်းနှင်စေသည် (`PROVIDER_COOLDOWN_ENABLED`, ပုံသေအဖြစ် ပိတ်ထား) —
-`open-sse/services/providerCooldownTracker.ts` ရှိ provider-level entry တစ်ခုသည်
-`providerFailureWindowMs` အတွင်း `providerFailureThreshold` ကြိမ် ပျက်ကွက်ပြီးနောက်သာ
-cooldown အဖြစ် ရေတွက်ခံရပြီး၊ ထို့နောက် `providerCooldownMs` ကြာအောင် cooldown ဖြစ်သည်။
-၎င်းတို့သည် လက်ရှိ breaker ၏ thresholds များ **မဟုတ်ပါ** — breaker အပြုအမူကို
-မျှော်လင့်ပြီး ၎င်းတို့ကို မညှိနှိုင်းပါနှင့်။ ပုံသေတန်ဖိုးတိုင်းကို
-`OMNIROUTE_PROVIDER_BREAKER_*` နှင့် `OMNIROUTE_CIRCUIT_BREAKER_*` env vars များမှတစ်ဆင့်
-override လုပ်နိုင်ပြီး; runtime-အတိုင်း တိကျသော ရည်ညွှန်းဇယားသည်
-`docs/architecture/RESILIENCE_GUIDE.md` တွင် ရှိသည်။
+- `CLOSED`: ပုံမှန်အသွားအလာကို ခွင့်ပြုထားသည်။
+- `DEGRADED`: အစောပိုင်းသတိပေးထားသည့်တီးဝိုင်း — ကျရှုံးမှုများသည် ပျက်စီးခြင်းအဆင့်ကို ကျော်လွန်သွားသော်လည်း breaker threshold မရောက်သေးပါ။ ယာဉ်အသွားအလာ စီးဆင်းဆဲ၊ ဒက်ရှ်ဘုတ်များက သတိပေးချက်ကို ပြသသည်။ မှန်ကန်သောချိတ်ဆက်မှုစမ်းသပ်မှု သို့မဟုတ် ပျက်ကွက်မှုအသစ်မရှိသော တိတ်ဆိတ်သောဝင်းဒိုးသည် ၎င်းအား `CLOSED` သို့ ပြန်ပို့ပေးသည် (`docs/architecture/RESILIENCE_GUIDE.md` တွင် ဝင်းဒိုးပါရှိသည်)။
+- `OPEN`: ဝန်ဆောင်မှုပေးသူကို ယာယီပိတ်ဆို့ထားသည်။ ခေါ်ဆိုသူများသည် ပံ့ပိုးပေးသူ-ဆားကစ်ဖွင့်ထားသော တုံ့ပြန်မှု သို့မဟုတ် ပေါင်းစပ်လမ်းကြောင်းကို အခြားပစ်မှတ်သို့ ကျော်သွားခြင်းဖြစ်သည်။
+- `HALF_OPEN`: ပြန်လည်သတ်မှတ်ရန် အချိန်ကုန်သွားပြီ။ စုံစမ်းစစ်ဆေးရန် တောင်းဆိုမှုကို ခွင့်ပြုပါ။ အောင်မြင်မှုသည် ဘရိတ်ကိုပိတ်လိုက်သည်၊ ကျရှုံးမှုက ၎င်းကိုပြန်ဖွင့်သည်။
 
-Provider-level ပျက်ကွက်မှု statuses များသာ provider breaker ကို trip လုပ်သင့်သည်:
+**ပုံသေ** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`၊ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` မှတဆင့် `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` တွင် `src/sse/handlers/chatHelpers.ts`) ။ ဝန်ဆောင်မှုပေးသူ ဖြတ်ပိုင်းတခုလုံးသည် `circuitBreakerThreshold` / `circuitBreakerReset` ပေါ်တွင် အလုပ်လုပ်သည် ။
+
+| ကိုယ်ရေးအကျဉ်း | မှာ ကျဆင်းပါတယ်။ | (`circuitBreakerThreshold`) တွင်ဖွင့်သည် | ပြန်လည်သတ်မှတ်ခြင်း (`circuitBreakerReset`) |
+| ---------- | ------------: | ---------------------------------: | ------------------------------------: |
+| OAuth      |           `5` |                                `8` |                                 `60s` |
+| API သော့    |           `7` |                               `12` |                                 `30s` |
+
+`local` ပရိုဖိုင် (`2` ကျရှုံးမှုများ / `15s`) သည် `PROVIDER_PROFILES` တွင်လည်း ရှိနေသည်၊ သို့သော် ၎င်းသည် breaker သို့ ကြိုးမတပ်ပါ- `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) သည် `oauth` သို့မဟုတ် `apikey` သာ လက်ခံပြီး `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) သည် ထိုနှစ်ခုအနက်မှ တစ်ခုကို ပြန်ပေးသည် (မှတ်ပုံတင်မထားသော ဝန်ဆောင်မှုပေးသူသည် `apikey` ဖြစ်သည်)။
+
+`PROVIDER_PROFILES` `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min ) နှင့် `providerCooldownMs` (5/10/1 min ) — OAuth/API key/local၊ အထက်တွင်ကဲ့သို့ တူညီသော အကြောင်းပြချက်ကြောင့် ဒေသတန်ဖိုးများ အားနည်းနေသဖြင့် ၎င်းတို့သည် စွမ်းအားကို ပေးပါသည်။** ကမ္ဘာလုံးဆိုင်ရာ ပံ့ပိုးပေးသူ Cooldown ရွေးချယ်မှု၏ ပြတင်းပေါက်တံခါး** (`PROVIDER_COOLDOWN_ENABLED`, default off ) — `open-sse/services/providerCooldownTracker.ts` တွင် ပံ့ပိုးပေးသူအဆင့် ဝင်ရောက်မှုကို `providerFailureWindowMs` အတွင်းရှိ `providerFailureThreshold` ကျရှုံးပြီးနောက် အအေးခံခြင်းအဖြစ်သာ ရေတွက်သည်၊ ထို့နောက် `providerCooldownMs` အတွက် အေးသွားသည် ။ ၎င်းတို့သည် NOT သည် live breaker ၏ thresholds — breaker အပြုအမူကို မျှော်လင့်ထား၍ ၎င်းတို့အား ချိန်ညှိခြင်းမပြုပါ။ ပုံသေတိုင်းသည် `OMNIROUTE_PROVIDER_BREAKER_*` နှင့် `OMNIROUTE_CIRCUIT_BREAKER_*` env vars များမှတဆင့် ကျော်လွှားနိုင်သည်; runtime-တိကျသောရည်ညွှန်းဇယားသည် `docs/architecture/RESILIENCE_GUIDE.md` တွင်နေထိုင်သည်။
+
+ဝန်ဆောင်မှုပေးသူအဆင့် ချို့ယွင်းချက်အခြေအနေများကသာ ဝန်ဆောင်မှုပေးသူ ဖြတ်ပိုင်းသို့ သွားသင့်သည်-
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-ပုံမှန် account/key/model အမှားများ (ဥပမာ `401`, `403`, သို့မဟုတ် `429` cases အများစု) အတွက်
-provider တစ်ခုလုံး breaker ကို trip မလုပ်ပါနှင့်။ ၎င်းတို့သည် ပုံမှန်အားဖြင့် connection
-cooldown သို့မဟုတ် model lockout ၏ ကဏ္ဍဖြစ်သည်။ Generic API-key provider `403` တစ်ခုသည်
-terminal provider/account error အဖြစ် ခွဲခြားသတ်မှတ်ခံရခြင်း မရှိပါက ပြန်လည်ကောင်းမွန်နိုင်သင့်သည်။
+`401`၊ `403`၊ သို့မဟုတ် `429` အများစုကဲ့သို့သော ပုံမှန် account/key/model အမှားများအတွက် ဝန်ဆောင်မှုပေးသူ ဘရိတ်ကာတစ်ခုလုံးကို မလည်ပတ်ပါနှင့်။ ၎င်းတို့သည် ချိတ်ဆက်မှု cooldown သို့မဟုတ် မော်ဒယ်လော့ခ်ချခြင်းမှ သက်ဆိုင်ပါသည်။ terminal provider/account အမှားတစ်ခုအဖြစ် မခွဲခြားထားပါက ယေဘူယျ API-သော့ဝန်ဆောင်မှုပေးသူ `403` ပြန်လည်ရယူနိုင်သင့်သည်။
 
-Breaker သည် background timer မဟုတ်ဘဲ lazy recovery ကို အသုံးပြုသည်။ `OPEN` သက်တမ်းကုန်သွားသောအခါ၊ `getStatus()`၊ `canExecute()` နှင့် `getRetryAfterMs()` ကဲ့သို့သော read များက state ကို `HALF_OPEN` သို့ ပြန်လည်သစ်စေသောကြောင့်၊ dashboard များနှင့် combo candidate builder များသည် သက်တမ်းကုန်သွားသော provider ကို အဆုံးအဖြတ် ချန်လှပ်ထားခြင်း မရှိတော့ပါ။
+breaker သည် ပျင်းရိသော ပြန်လည်ရယူခြင်းကို အသုံးပြုသည်၊ နောက်ခံအချိန်တိုင်းကိရိယာကို အသုံးပြုသည်။ `OPEN` သက်တမ်းကုန်သွားသောအခါ၊ `getStatus()`၊ `canExecute()`၊ နှင့် `getRetryAfterMs()` ကဲ့သို့သော ဖတ်ရှုမှုများကို `HALF_OPEN` သို့ ပြန်လည်စတင်စေသည်၊ ထို့ကြောင့် ဒက်ရှ်ဘုတ်များနှင့် ပေါင်းစပ်တည်ဆောက်သူများသည် သက်တမ်းကုန်နေသောဝန်ဆောင်မှုပေးသူအား ထာဝရမပါဝင်တော့ပါ။
 
-### Connection Cooldown
+### ချိတ်ဆက်မှု Cooldown
 
-**အကျုံးဝင်ပိုင်နက်**: provider connection/account/key တစ်ခု။
+**အတိုင်းအတာ** : one provider connection/account/key.
 
-**ရည်ရွယ်ချက်**: တူညီသော provider ၏ အခြား connection များ ဆက်လက် request များ ဝန်ဆောင်မှုပေးနေစဉ်၊ ညံ့ဖျင်းနေသော key/account တစ်ခုကို ခေတ္တကျော်လွှားရန်။
+**ရည်ရွယ်ချက်** : တူညီသောဝန်ဆောင်မှုပေးသူ၏ တောင်းဆိုမှုများကို ဆက်လက်ထမ်းဆောင်ရန် အခြားချိတ်ဆက်မှုများကို ခွင့်ပြုနေစဉ် မကောင်းတဲ့ key/account တစ်ခုကို ခေတ္တကျော်လိုက်ပါ။
 
-**အကောင်အထည်ဖော်ပုံ**:
+**အကောင်အထည်ဖော်ခြင်း။** :
 
-- ရေးသား/အပ်ဒိတ်လုပ်ရန် လမ်းကြောင်း: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Account ရွေးချယ်မှု/စစ်ထုတ်မှု: `src/sse/services/auth.ts::getProviderCredentials...`
-- Cooldown တွက်ချက်မှု: `open-sse/services/accountFallback.ts::checkFallbackError()`
-- ဆက်တင်များ: `src/lib/resilience/settings.ts`
+- Write/update လမ်းကြောင်း: `src/sse/services/auth.ts::markAccountUnavailable()`
+- အကောင့် selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Cooldown တွက်ချက်မှု- `open-sse/services/accountFallback.ts::checkFallbackError()`
+- ဆက်တင်များ- `src/lib/resilience/settings.ts`
 
-Provider connection များပေါ်ရှိ အရေးကြီးသော field များ:
+ဝန်ဆောင်မှုပေးသူချိတ်ဆက်မှုများတွင် အရေးကြီးသောအကွက်များ-
 
 ```ts
 rateLimitedUntil;
@@ -867,50 +851,50 @@ errorCode;
 backoffLevel;
 ```
 
-Account ရွေးချယ်စဉ်တွင်၊ အောက်ပါအခြေအနေဖြစ်နေချိန် connection တစ်ခုကို ကျော်လွှားပါသည်:
+အကောင့်ရွေးချယ်နေစဉ်အတွင်း၊ ချိတ်ဆက်မှုကို ကျော်သွားသည်-
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Cooldown များသည်လည်း lazy ဖြစ်သည်: `rateLimitedUntil` သည် အတိတ်ကာလသို့ ရောက်သွားသောအခါ connection သည် ပြန်လည်အသုံးပြုနိုင်အဆင့်သို့ ရောက်ရှိသွားသည်။ အောင်မြင်စွာအသုံးပြုပြီးနောက် `clearAccountError()` က `testStatus`၊ `rateLimitedUntil`၊ error field များနှင့် `backoffLevel` ကို ရှင်းလင်းပေးသည်။
+Cooldowns များသည်လည်း ပျင်းရိသည်- `rateLimitedUntil` သည် အတိတ်ဖြစ်သောအခါ၊ ချိတ်ဆက်မှုသည် အရည်အချင်းပြည့်မီလာပြန်သည်။ အောင်မြင်သောအသုံးပြုမှုတွင်၊ `clearAccountError()` `testStatus`၊ `rateLimitedUntil`၊ အမှားအယွင်းအကွက်များနှင့် `backoffLevel` ကို ရှင်းလင်းသည်။
 
-မူရင်းသတ်မှတ်ထားသော connection cooldown အပြုအမူ:
+ပုံသေချိတ်ဆက်မှု အအေးပေးစနစ်-
 
 - OAuth အခြေခံ cooldown: `5s`။
-- API-key အခြေခံ cooldown: `3s`။
-- API-key `429` အတွက် ရရှိနိုင်သောအခါ upstream retry အကြံပြုချက်များ (`Retry-After`၊ reset header များ သို့မဟုတ် parse လုပ်နိုင်သော reset စာသား) ကို ဦးစားပေးသင့်သည်။
-- ထပ်ခါတလဲလဲဖြစ်သော ပြန်လည်ကုစားနိုင်သော ချို့ယွင်းချက်များသည် exponential backoff ကို အသုံးပြုသည်:
+- API-ကီးအခြေခံ အအေးခံစနစ်- `3s`
+- API-key `429` အထက်စီးကြောင်းပြန်စမ်းခြင်း အရိပ်အမြွက်များ (`Retry-After`၊ ခေါင်းစီးများကို ပြန်လည်သတ်မှတ်ခြင်း သို့မဟုတ် ခွဲခြမ်းစိတ်ဖြာနိုင်သော ပြန်လည်သတ်မှတ်နိုင်သော စာသား) ကို နှစ်သက်သင့်သည်။
+- ထပ်ခါတလဲလဲ ပြန်လည်ရယူနိုင်သော မအောင်မြင်မှုများသည် exponential backoff ကို အသုံးပြုသည်-
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Anti-thundering-herd guard သည် တူညီသော connection ပေါ်တွင် တပြိုင်နက်တည်း ဖြစ်ပေါ်သော ချို့ယွင်းချက်များမှ cooldown ကို ထပ်ခါတလဲလဲ တိုးချဲ့ခြင်း သို့မဟုတ် `backoffLevel` ကို နှစ်ဆတိုးခြင်းမှ တားဆီးပေးသည်။
+မိုးကြိုးပစ်ခြင်း-နွားအစောင့်အကြပ်သည် တူညီသောချိတ်ဆက်မှုတွင် တစ်ပြိုင်နက်တည်း ချို့ယွင်းချက်များကို ထပ်ခါတလဲလဲ ချဲ့ထွင်ခြင်း သို့မဟုတ် `backoffLevel` နှစ်ဆတိုးခြင်းမှ ကာကွယ်ပေးသည်။
 
-Terminal state များသည် cooldown များ မဟုတ်ပါ။ `banned`၊ `expired` (`EXPIRED_RETRY_MAX` မှတဆင့် ကန့်သတ်ထားသော retry N ကြိမ်ပြီးမှသာ terminal ဖြစ်သွားသည်) နှင့် `credits_exhausted` တို့သည် credentials/settings ပြောင်းလဲမှု သို့မဟုတ် operator ၏ ပြန်လည်သတ်မှတ်မှု မရှိမချင်း မရရှိနိုင်ဘဲ ဆက်လက်နေထိုင်ရန် ရည်ရွယ်ထားသည်။ Terminal state များကို ခေတ္တ cooldown state ဖြင့် အစားထိုးရေးသားခြင်း မပြုပါနှင့်။
+Terminal state များသည် cooldown များမဟုတ်ပါ။ `banned`, `expired` ( `EXPIRED_RETRY_MAX` မှတဆင့် N bounded ပြန်စမ်းပြီးနောက်မှသာ terminal ဖြစ်လာသည်) နှင့် `credits_exhausted` credentials/settings ပြောင်းလဲခြင်း သို့မဟုတ် အော်ပရေတာမှ ၎င်းတို့ကို ပြန်လည်သတ်မှတ်သည်အထိ မရရှိနိုင်စေရန် ရည်ရွယ်ပါသည်။ ယာယီအအေးခံအခြေအနေဖြင့် terminal state များကို မရေးပါနှင့်။
 
-### Model Lockout
+### မော်ဒယ်လော့ခ်ချခြင်း။
 
-**အကျုံးဝင်ပိုင်နက်**: provider + connection + မော်ဒယ်။
+**အတိုင်းအတာ** : ပံ့ပိုးသူ + ချိတ်ဆက်မှု + မော်ဒယ်။
 
-**ရည်ရွယ်ချက်**: ၎င်း connection အတွက် မော်ဒယ်တစ်ခုတည်းသာ မရရှိနိုင်ခြင်း သို့မဟုတ် quota ကန့်သတ်ခံရခြင်း ဖြစ်စဉ်၊ connection တစ်ခုလုံးကို ပိတ်ထားခြင်းမှ ရှောင်ကြဉ်ရန်။
+**ရည်ရွယ်ချက်** : မော်ဒယ်တစ်ခုသာ မရရှိနိုင်ပါ သို့မဟုတ် ထိုချိတ်ဆက်မှုအတွက် ခွဲတမ်းကန့်သတ်ထားသည့်အခါ ချိတ်ဆက်မှုတစ်ခုလုံးကို ပိတ်ခြင်းမှ ရှောင်ကြဉ်ပါ။
 
-ဥပမာများ:
+ဥပမာများ-
 
-- `429` ပြန်ပေးသော မော်ဒယ်လိုက် quota provider များ။
-- ပျောက်ဆုံးနေသော မော်ဒယ်တစ်ခုအတွက် `404` ပြန်ပေးသော local provider များ။
-- ရွေးချယ်ထားသော Grok mode များကဲ့သို့သော provider သီးခြား mode/model ခွင့်ပြုချက် ချို့ယွင်းမှုများ။
+- `429` ပြန်လာသော မော်ဒယ်အလိုက် ခွဲတမ်းပေးသူများ။
+- ပျောက်ဆုံးနေသောမော်ဒယ်တစ်ခုအတွက် `404` ပြည်တွင်းပံ့ပိုးပေးသူများ။
+- ရွေးချယ်ထားသော Grok မုဒ်များကဲ့သို့သော ဝန်ဆောင်မှုပေးသူ-သတ်သတ်မှတ်မှတ် mode/model ခွင့်ပြုချက် ပျက်ကွက်မှုများ။
 
-Model lockout သည် `open-sse/services/accountFallback.ts` တွင် တည်ရှိပြီး၊ တူညီသော connection မှ အခြားမော်ဒယ်များကို ဆက်လက်ဝန်ဆောင်မှုပေးနိုင်စေသည်။
+မော်ဒယ်လော့ခ်ချမှုသည် `open-sse/services/accountFallback.ts` တွင်နေထိုင်ပြီး တူညီသောချိတ်ဆက်မှုသည် အခြားမော်ဒယ်များကို ဆက်လက်လုပ်ဆောင်နိုင်စေပါသည်။
 
-### Debugging လမ်းညွှန်ချက်များ
+### အမှားရှာပြင်ခြင်းလမ်းညွှန်
 
-- Provider တစ်ခု၏ key အားလုံး ကျော်လွှားခံနေရပါက၊ provider breaker state နှင့် connection တစ်ခုချင်းစီ၏ `rateLimitedUntil`/`testStatus` နှစ်ခုလုံးကို စစ်ဆေးပါ။
-- Reset window ပြီးနောက် provider တစ်ခုကို အမြဲတမ်း ချန်လှပ်ထားသကဲ့သို့ တွေ့ရပါက၊ code သည် `getStatus()`/`canExecute()` ကို အသုံးမပြုဘဲ raw `state` ကို ဖတ်နေသည်ရှိမရှိ စစ်ဆေးပါ။
-- Provider key တစ်ခု ချို့ယွင်းသော်လည်း အခြားသော key များ အလုပ်လုပ်သင့်ပါက၊ provider breaker ထက် connection cooldown ကို ဦးစားပေးပါ။
-- မော်ဒယ်တစ်ခုတည်းသာ ချို့ယွင်းပါက၊ connection cooldown ထက် model lockout ကို ဦးစားပေးပါ။
-- State တစ်ခု ကိုယ်တိုင်ပြန်လည်ကောင်းမွန်သင့်ပါက၊ ၎င်းတွင် အနာဂတ် timestamp/reset timeout နှင့် သက်တမ်းကုန်သွားသော state ကို ပြန်လည်သစ်စေသော read path ရှိသင့်သည်။ အမြဲတမ်း status များအတွက်မှာ manual credential သို့မဟုတ် config ပြောင်းလဲမှုများ လိုအပ်သည်။
+- ဝန်ဆောင်မှုပေးသူအတွက် သော့များအားလုံးကို ကျော်သွားပါက၊ ဝန်ဆောင်မှုပေးသူ ဖြတ်ပိုင်းအခြေအနေနှင့် ချိတ်ဆက်မှုတစ်ခုစီ၏ `rateLimitedUntil`/`testStatus` နှစ်ခုလုံးကို စစ်ဆေးပါ။
+- ပြန်လည်သတ်မှတ်သည့်ဝင်းဒိုးပြီးနောက် ဝန်ဆောင်မှုပေးသူတစ်ဦးမှ အပြီးအပိုင်ဖယ်ထုတ်ခံရပါက၊ `getStatus()`/`canExecute()` သုံးမည့်အစား ကုဒ်သည် `state` အကြမ်းဖတ်ခြင်းရှိမရှိ စစ်ဆေးပါ။
+- ဝန်ဆောင်မှုပေးသူသော့တစ်ခုက မအောင်မြင်သော်လည်း အခြားသူများ အလုပ်ဖြစ်ပါက၊ ဝန်ဆောင်မှုပေးသူ breaker ထက် ချိတ်ဆက်မှု cooldown ကို ပိုနှစ်သက်သည်။
+- မော်ဒယ်တစ်ခုတည်းသာ အဆင်မပြေပါက၊ ချိတ်ဆက်မှုအေးသွားခြင်းထက် မော်ဒယ်လော့ခ်ချခြင်းကို ပိုနှစ်သက်သည်။
+- အခြေအနေတစ်ခုသည် မိမိကိုယ်မိမိ ပြန်လည်ကောင်းမွန်လာပါက၊ ၎င်းတွင် သက်တမ်းကုန်ဆုံးသွားသော အခြေအနေအား ပြန်လည်ဆန်းသစ်စေမည့် အနာဂတ် timestamp/reset နှင့် ဖတ်ရှုလမ်းကြောင်းတစ်ခု ရှိသင့်သည်။ အမြဲတမ်းအခြေအနေများသည် လူကိုယ်တိုင် အထောက်အထား သို့မဟုတ် ပြင်ဆင်သတ်မှတ်ပြောင်းလဲမှုများ လိုအပ်သည်။
 
 ---
 
@@ -924,11 +908,11 @@ Provider အလိုက် stealth (JA3/JA4, CCH, obfuscation) ကို သီ
 
 Resilience logic အတွက် unit test များအပြင်၊ test သုံးခုက runtime ကို အစစ်အမှန် stress/ပျက်စီးမှုအခြေအနေများအောက်တွင် စမ်းသပ်ပါသည် (အားလုံးသည် integration/nightly ဖြစ်ပြီး — PR များကို block လုပ်ခြင်း မရှိပါ):
 
-| Test        | ဘာကို စမ်းသပ်သနည်း                                                                                                                                                                                                                      | Run                                      |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Test        | ဘာကို စမ်းသပ်သနည်း                                                                                                                                                                                   | Run                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Chaos       | Fake-upstream node က အစစ်အမှန် latency/reset/timeout/503 ကို ထည့်သွင်းစမ်းသပ်ပြီး circuit breaker ဖွင့်ခြင်း/ပြန်လည်ကောင်းမွန်လာခြင်းနှင့် `checkFallbackError` က 503 ကို recoverable fallback အဖြစ် ခွဲခြားသတ်မှတ်မှုကို အတည်ပြုပါသည်။ | `RUN_CHAOS_INT=1 npm run test:chaos`     |
-| Heap-growth | `--expose-gc` အောက်တွင် `createSSEStream` တစ်ခုလျှင် stream ခန ၅၀၀; heap သည် သတ်မှတ်ထားသော ceiling ကျော်လွန်ကြီးထွားလာပါက fail ဖြစ်ပါသည် (OOM guard #3069)။                                                                             | `npm run test:heap`                      |
-| k6 soak     | `/api/monitoring/health` သို့ ဆက်တိုက်ဝန်ပေါစေခြင်း; p95/error thresholds များ။                                                                                                                                                         | `k6 run tests/load/k6-soak.js` (nightly) |
+| Heap-growth | `--expose-gc` အောက်တွင် `createSSEStream` တစ်ခုလျှင် stream ခန ၅၀၀; heap သည် သတ်မှတ်ထားသော ceiling ကျော်လွန်ကြီးထွားလာပါက fail ဖြစ်ပါသည် (OOM guard #3069)။                                                       | `npm run test:heap`                      |
+| k6 soak     | `/api/monitoring/health` သို့ ဆက်တိုက်ဝန်ပေါစေခြင်း; p95/error thresholds များ။                                                                                                                          | `k6 run tests/load/k6-soak.js` (nightly) |
 
 `.github/workflows/nightly-resilience.yml` (cron + dispatch) မှ စီစဉ်ဆောင်ရွက်ပါသည်။ Default `test:integration` တွင် chaos နှင့် heap ကို ကိုယ်တိုင် skip လုပ်ပါသည် (`RUN_CHAOS_INT`/`--expose-gc` မပါဝင်ပါက)။
 

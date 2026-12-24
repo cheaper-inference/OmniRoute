@@ -4,9 +4,9 @@
 
 ---
 
-> **어디에 사는지: 한 줄 목적으로 추적되는 모든 최상위 디렉터리 및 루트 파일.** 최종 업데이트 날짜: 2026-11-13 (OmniRoute v3.8.54)
+> **어디에 사는지: 한 줄 목적으로 추적되는 모든 최상위 디렉터리 및 루트 파일.**
 >
-> 이 지도를 사용하여 코드베이스를 탐색한 다음 전용 문서 링크를 따라가세요. 파일 개수는 위 날짜에 `git ls-files` 로 측정되었습니다. 거의 모든 릴리스마다 변경되므로 크기 순서대로 처리하십시오.
+> 이 지도를 사용하여 코드베이스를 탐색한 다음 전용 문서 링크를 따라가세요. 파일 수는 `git ls-files` 에서 가져오며 거의 모든 릴리스마다 변경됩니다. 그것들을 규모의 순서로 취급하십시오.
 
 ## 최상위 트리
 
@@ -225,6 +225,8 @@ src/
 
 API 경로는 `Route → CORS → Zod validation → optional auth → policy → handler` 따릅니다. [ARCHITECTURE.md](ARCHITECTURE.md) 및 [API_REFERENCE.md를](../reference/API_REFERENCE.md) 참조하세요.
 
+레이더 화면은 기본적으로 표시됩니다. 레이더 또는 무료 계층 화면에서 동의한 후 피드 동기화가 시작됩니다. [레이더 활성화를](../frameworks/RADAR.md#flag-radar_enabled-default-off) 참조하세요.
+
 ### `src/lib/` — 서버 라이브러리
 
 대략 90개의 하위 폴더와 약 90개의 최상위 모듈. 주요 그룹:
@@ -263,7 +265,7 @@ API 경로는 `Route → CORS → Zod validation → optional auth → policy �
 | 길                    | 목적                                                                                                           |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` 싱글턴(WAL 저널링)                                                                           |
-| `db/migrations/`      | 번호가 매겨진 멱등성 `.sql` 마이그레이션(작성 당시 파일 236개, `check-migration-numbering.mjs` 가드 번호 지정) |
+| `db/migrations/`      | 번호가 매겨진 멱등성 `.sql` 마이그레이션(작성 당시 236개 파일, `check-migration-numbering.mjs` 가드 번호 지정) |
 | `db/migrationRunner/` | 마이그레이션 실행기                                                                                            |
 | `db/adapters/`        | SQLite 드라이버 어댑터(better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                        |
 | `db/repositories/`    | SQLite 저장소 구현(콤보, 놀이터 사전 설정, 라우팅 구성)                                                        |
@@ -454,12 +456,13 @@ scripts/
 | 스크립트                                                            | 목적                                                                                                     |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` 러너                                                                         |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js 독립형 빌드)                                                                    |
+| `build/build-next-isolated.mjs`                                     | `npm run build` 및 `npm run build:fast` 에서 기본 종속성 검사 후 Next.js 빌드합니다.                     |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` 에서 성공한 후 독립 실행형 작업자를 번들로 묶습니다.                             |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` 어셈블합니다.                                                           |
 | `build/postinstall.mjs`                                             | npm `postinstall` 후크                                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                             |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md 재생성)                                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` 생성 )                                         |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` 생성 )                                    |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (문서 미러)                                                                           |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` 조각을 `CHANGELOG.md` 로 접습니다.                                                        |
@@ -484,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | CI 툴체인 버전                                                                              |
 | `quality/quality-baseline.json`          | 다중 측정 래칫 기준(적용 범위, 경고, 중복 등)                                               |
 | `quality/*-baseline.json`                | 개별 게이트에 대한 고정 기준선(복잡성, 중복, 파일 크기, 유형 검사 슬라이스, 테스트 검색 등) |
-| `quality/*-allowlist.json`               | 게이트 허용 목록(종속성, 라이선스, AI 속성, 잊혀진 형제 테스트 등)                          |
+| `quality/*-allowlist.json`               | 게이트 허용 목록(종속성, 라이센스, AI 속성, 잊혀진 형제 테스트 등)                          |
 | `quality/eslint-suppressions.json`       | `npm run lint` 에 의해 적용되는 고정된 ESLint 억제                                          |
 | `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` 로 확인한 게이트 매니페스트                             |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` 에 대한 격리 인벤토리                                         |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` 로 확인한 표준 SKILL.md 템플릿                   |
 | `quality/release-acceptance.schema.json` | 릴리스 승인 증거 스키마 — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) 참조 |
 | `release/`                               | 변경 로그 조정 및 wreq-js 기본 매니페스트, 라이선스 인벤토리 및 알림                        |
 

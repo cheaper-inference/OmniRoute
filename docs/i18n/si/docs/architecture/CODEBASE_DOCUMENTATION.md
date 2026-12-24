@@ -4,16 +4,11 @@
 
 ---
 
-> **අනුවාදය:** v3.8.51
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28
-> **ඉලක්කගත පාඨකයින්:** OmniRoute සඳහා දායක වන හෝ එය මත පදනම්ව ඒකාබද්ධකරණයන් ගොඩනඟන ඉංජිනේරුවන්.
+> **අනුවාදය:** v3.8.51** ප්‍රේක්ෂක:** OmniRoute සඳහා දායක වන ඉංජිනේරුවන් හෝ එය මත ඒකාබද්ධතා ගොඩනැගීම.
 >
-> ඉහළ මට්ටමේ ගෘහනිර්මාණ රූපසටහන් සහ එක් එක් උපපද්ධතිය පිටුපස ඇති තාර්කික පදනම සඳහා,
-> [ARCHITECTURE.md](./ARCHITECTURE.md) කියවන්න. තනි උපපද්ධති
-> (Auto Combo, MCP සේවාදායකය, A2A සේවාදායකය, Skills, Memory, Cloud Agents, Resilience,
-> Compression, ආදිය) පිළිබඳ ගැඹුරු විස්තර සඳහා මෙම `docs/` නාමාවලියෙහි ඒවාට වෙන් වූ ගොනු බලන්න.
+> ඉහළ මට්ටමේ වාස්තු විද්‍යා රූප සටහන් සහ එක් එක් උප පද්ධතිය පිටුපස ඇති තර්ක සඳහා, [ARCHITECTURE.md](./ARCHITECTURE.md) කියවන්න. තනි උප පද්ධතිවල ගැඹුරු කිමිදුම් සඳහා (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, etc.) මෙම `docs/` නාමාවලියෙහි ඔවුන්ගේ කැප වූ ගොනු බලන්න.
 
-නව ඉංජිනේරුවෙකුට ගොනු වෘක්ෂය තුළ සැරිසැරීමට, ධාවනකාල ස්තරීකරණය අවබෝධ කරගැනීමට සහ නව මොඩියුල නිර්මාණය නොකර කේතය එක් කළ යුත්තේ කොතැනටදැයි දැනගැනීමට හැකි වන පරිදි, මෙම ගොනුව **අද වන විට ගබඩාව තුළ පවතින දේ** විස්තර කරයි.
+මෙම ගොනුව විස්තර කරයි** අද ගබඩාවේ පවතින දේ** නව ඉංජිනේරුවෙකුට ගසෙහි සැරිසැරීමට, ධාවන කාල ස්ථරය තේරුම් ගැනීමට සහ නව මොඩියුල සොයා නොගෙන කේතය එක් කළ හැකි ස්ථානය දැන ගැනීමට හැකි වේ.
 
 ---
 
@@ -287,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `services/`       | කාවැද්දූ සේවා රාමුව: `ServiceSupervisor.ts` (මෙහෙයුම් අගුල සහිත සාමාන්‍ය ළමා ක්‍රියාවලි අධීක්ෂක, මුද්ද බෆරය, සෞඛ්‍ය පරීක්ෂක), `bootstrap.ts` (ක්‍රියාවලි මට්ටමේ ලියාපදිංචිය සහ ස්වයංක්‍රීය-ආරම්භය), `registry.ts` (මෙවලම් → අධීක්ෂක සිතියම), `apiKey.ts` (AES-256-GCM යතුරු ගබඩාව), `modelSync.ts` (ආවර්තිතා ආවර්තිතා ආදර්ශ සමමුහුර්ත), MB `ringBuffer.ts` (HTTP සෞඛ්‍ය පරීක්ෂණය), `types.ts`, `healthCheck.ts` (WebSocket proxy), `embedWsProxy.ts` `installers/{ninerouter,cliproxy}.ts` `docs/frameworks/EMBEDDED-SERVICES.md` බලන්න                                                                                                                                              |
 | `agentSkills/`    | නියෝජිත නිපුණතා නාමාවලිය + උත්පාදක: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md`), `openapiParser.ts` ( OpenAPI පිරිවිතරයෙන් REST අන්ත ලක්ෂ්‍ය උපුටා ගනී), `cliRegistryParser.ts` ( `schemas.ts` SkillCoverageSchemabin/cli-registry වෙතින් CLI උප විධාන උපුටා ගනී), , AgentSkillSchema, ListQuerySchemaGenerateBodySchema,Zod( `types.ts`,AgentSkill, SkillCoverage, SkillMarkdownGeneratorReport. REST මාර්ග (`/api/agent-skills/*`), MCP මෙවලම් (`omniroute_agent_skills_*`) සහ A2A කුසලතා `list-capabilities` මගින් පරිභෝජනය කරයි. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) බලන්න. |
-| `skills/`         | නිපුණතා රාමුව: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skills/`         | නිපුණතා රාමුව: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `spend/`          | `batchWriter.ts` (ලියන්න පිටුපස බෆරය)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `system/`         | පද්ධති මට්ටමේ සහායකයින්                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -399,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -428,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `nlpcloud` `opencode` `perplexity-web` `pollinations` `qoder` `devin-desktop` `petals` `claudeIdentity.ts` රෙජිස්ට්‍රිය) `index.ts`
 
-> සටහන: මෙහි ලැයිස්තුගත කර නොමැති සපයන්නන් සඳහා සාමාන්‍ය OpenAI-අනුකූල ක්‍රියාකාරකය භාවිතයෙන් `default.ts` විසින් සේවය කරනු ලැබේ. සම්පූර්ණ සැපයුම්කරුවන්ගේ නාමාවලිය (සපයන්නන් 394) `src/shared/constants/providers.ts` හි වාසය කරයි.
+> සටහන: මෙහි ලැයිස්තුගත කර නොමැති සපයන්නන් සඳහා සාමාන්‍ය OpenAI-අනුකූල ක්‍රියාකාරකය භාවිතයෙන් `default.ts` විසින් සේවය කරනු ලැබේ. සම්පූර්ණ සැපයුම්කරුවන්ගේ නාමාවලිය (සපයන්නන් 541) `src/shared/constants/providers.ts` හි ජීවත් වේ.
 
 ### 4.3 `open-sse/translator/`
 
@@ -459,16 +454,16 @@ open-sse/
 | ආදර්ශ හැසිරවීම       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
 | සම්පීඩනය             | `compression/` — සම්පූර්ණ සම්පීඩන එන්ජින් රැහැන්                                                                                                                                                                                                         |
 | ටෝකන් + සැසිය        | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| ස්ථරය / මැනිෆෙස්ටය   | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| ස්ථරය / මැනිෆෙස්ට්   | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / ජාලය            | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
 | කණ්ඩායම්             | `batchProcessor.ts`                                                                                                                                                                                                                                      |
 | භාවිතය               | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **අද්විතීය මෙවලම් 110 ක්** `server.ts` හි රැහැන්ගත (45 canonical in `schemas/tools.ts` + memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus and compression modules — Union by `countUniqueMcpTools`).
+- **මෙවලම්** `server.ts` හි රැහැන්ගත: `schemas/tools.ts` හි කැනොනිකල් කට්ටලය සහ මතකය, කුසලතා, නියෝජිත-නිපුණතා, GitHub-නිපුණතා, සංචිතය, සූදුකරණය, ප්ලගිනය, Notion, Obsidian, දේශීය-කෝපස්, සම්පීඩනය සහ Rosebud මොඩියුල. `countUniqueMcpTools` එක් එක් මෙවලම් නාමය එක් වරක් ගණන් කරයි.
 - **3 ප්රවාහන** : stdio, HTTP Streamable, SSE.
-- **විෂය පථ 33 ක්** `src/shared/constants/mcpScopes.ts` හි ධාවන කාල — පාදක ලැයිස්තුවේ බලාත්මක කර ඇත, සම්පූර්ණ කට්ටලය යනු එක් එක් මෙවලම් මොඩියුලය විසින් ප්‍රකාශිත විෂය පථවල එකමුතුවයි.
+- **විෂය පථයන්** ධාවන වේලාවේදී බලාත්මක කර ඇත: පාදක ලැයිස්තුව `src/shared/constants/mcpScopes.ts` හි ඇත, සහ සම්පූර්ණ කට්ටලය එක් එක් මෙවලම් මොඩියුලය විසින් ප්‍රකාශ කරන ලද විෂය පථවල එකතුවයි.
 - විගණන වගුව: `mcp_tool_audit` ( `audit.ts` මගින් ජනාකීර්ණ).
 - ගොනු: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus tests under `__tests__/`.
 - සම්පූර්ණ මෙවලම් නාමාවලිය සඳහා [MCP-SERVER.md](../frameworks/MCP-SERVER.md) බලන්න.
@@ -479,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-ප්‍රවාහ ප්‍රාථමික සහ සපයන්නන්ගේ සහායකයින්: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `ollamaTransform.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts` `error.ts` `cors.ts` `logger.ts` `requestLogger.ts`, `sleep.ts`.
+ප්‍රවාහ ප්‍රාථමික සහ සපයන්නන්ගේ සහායකයින්: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `logger.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts` `cors.ts` `error.ts`, `sleep.ts`.
 
 ---
 
@@ -564,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-අරමුණ අනුව උපෆෝල්ඩර 6කට සංවිධානය කර ඇත.
+අරමුණ අනුව උප ෆෝල්ඩර 6 කට සංවිධානය කර ඇත.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, සහ කියවීමට පමණක් ඇති PR අධීක්ෂණ සහායක
-  `ci-discriminate.sh` (යොමු PR එකකට හෝ base-red ගැටලුවට සාපේක්ෂව PR එකක අසාර්ථක පරීක්ෂණවල අත්සන් තමන්ගේ / උරුම වූ /
-  නොදන්නා ලෙස වර්ග කරයි) සහ `audit-worktree.sh`
-  (වෙනස්කම් සහිත ගොනු, ආරක්ෂිත පෘෂ්ඨ, ඉවත් කළ asserts, මර්දන ගණන්, ඉතිරිව ඇති
-  තාවකාලික tsconfigs, PR head සහ දේශීය HEAD අතර සැසඳීම — සේවකයකුගේ PR එක පිළිගැනීමට පෙර).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus the read-only helpers `ci-discriminate.sh` PR හෝ මූලික රතු PR එරෙහිව තමන්ගේම/උරුමිත/නොදන්නා PR කිරීමට අසමත් වීම-පරීක්ෂා කිරීම සහ `audit-worktree.sh` (අපිරිසිදු ලිපිගොනු, ආරක්ෂිත පෘෂ්ඨ, ඉවත් කළ ප්‍රකාශයන්, මර්දන ගණන්, ඉතිරි tmp tsconfigs, PR head vs local HEAD PR — පිළිගැනීමට පෙර).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` කොඩි අනුවාද පැහැදිලිවම OmniRoute වෙත ආරෝපණය කර ඇත (3.6.x සහ ඊට පෙර). චෙක්පත දින නොසලකා හරියි.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

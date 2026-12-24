@@ -4,19 +4,13 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/cloudAgent/` dan `src/app/api/v1/agents/tasks/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40 (penyegaran frontmatter; 4 ejen termasuk cursor-cloud)
+> **Sumber kebenaran:** `src/lib/cloudAgent/` dan `src/app/api/v1/agents/tasks/`
 
-OmniRoute mengatur ejen pengekodan pihak ketiga yang dihoskan di awan (Codex Cloud, Cursor,
-Devin, Jules) sebagai tugasan jangka panjang. Setiap ejen dibalut di sebalik antara muka seragam supaya
-klien boleh menghantar gesaan + URL repositori dan menerima hasil tanpa perlu berurusan dengan
-API khusus penyedia.
+OmniRoute mengatur ejen pengekodan dihoskan awan pihak ketiga (Codex Cloud, Cursor, Devin, Jules) sebagai tugasan yang berjalan lama. Setiap ejen dibungkus di belakang antara muka seragam supaya pelanggan boleh menyerahkan URL repo + segera dan menerima keputusan tanpa berurusan dengan APIs khusus pembekal.
 
-Tugasan Cloud Agent **bukan** pelengkapan sembang biasa. Ia ialah unit kerja berbilang langkah
-yang tahan lama, yang mungkin mengambil masa beberapa minit hingga beberapa jam, boleh menghasilkan Pull Request sebagai
-artifaknya, serta menyokong mesej susulan dan (bagi sesetengah penyedia) peringkat kelulusan pelan.
+Tugas Ejen Awan ialah** bukan** penyelesaian sembang biasa. Ia merupakan unit kerja yang tahan lama dan berbilang langkah yang mungkin mengambil masa beberapa minit hingga beberapa jam, boleh menghasilkan Permintaan Tarik sebagai artifaknya dan menyokong mesej susulan dan (dalam sesetengah pembekal) pintu kelulusan pelan.
 
-![Kitar hayat tugasan Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Sumber: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

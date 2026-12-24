@@ -1,24 +1,14 @@
 import type { RegistryEntry } from "../../shared.ts";
 
-/**
- * Pollinations answers /chat/completions with no credential at all (verified
- * live 2026-07-20: HTTP 200 with real choices). A token is still accepted and
- * lifts the anonymous rate limit, so the key is optional rather than required.
- */
 export const pollinationsProvider: RegistryEntry = {
   id: "pollinations",
   alias: "pol",
   format: "openai",
   executor: "pollinations",
-  // #2987: Pollinations retired the legacy text.pollinations.ai host (it now
-  // returns 404 "This is our legacy API"). The current OpenAI-compatible gateway
-  // is gen.pollinations.ai/v1, so route there as the primary endpoint.
   baseUrl: "https://gen.pollinations.ai/v1/chat/completions",
   baseUrls: ["https://gen.pollinations.ai/v1/chat/completions"],
-  // NOTE (2026-06): Pollinations now requires API keys for premium models (claude, gemini, midijourney).
-  // Free keyless models: openai, openai-fast, openai-large, qwen-coder, mistral, deepseek, grok, gemini-flash-lite-3.1, perplexity-fast, perplexity-reasoning.
-  // Get a key at https://enter.pollinations.ai
-  authType: "optional",
+  // https://gen.pollinations.ai/docs (2026-12-02) requires a secret key for generation.
+  authType: "apikey",
   authHeader: "bearer",
   models: [
     { id: "openai", name: "OpenAI (Pollinations)" },

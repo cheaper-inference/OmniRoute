@@ -37,39 +37,41 @@
 
 ---
 
-### הגבלת קצב אצל ספקים חינמיים (429 / 400 / 401)
+### הגבלת תעריפים על ספקים בחינם (429 / 400 / 401)
 
-**תסמין**: בעת שימוש ב־`model: "auto"` עם ספקים חינמיים/ללא אימות (auggie וכו׳), מתקבלות לסירוגין תשובות `HTTP 429`, `400` או `401` במקום תשובות תקינות. הבקשות מצליחות כאשר מנסים שוב את אותה הנחיה כעבור כמה רגעים, אך אוטומציה (משימות cron, סוכנים, סקריפטים) נכשלת בניסיון הראשון.
+**סִימפּטוֹם** : בעת שימוש ב- `model: "auto"` עם ספקי free/no-auth (auggie וכו'), אתה מקבל לסירוגין `HTTP 429`, `400` או `401` במקום תשובות. הבקשות מצליחות כאשר מנסים שוב את אותה הנחיה כעבור רגעים, אבל האוטומציה (משימות כרוניים, סוכנים, סקריפטים) נשברת בכשל הראשון.
 
-**סיבת שורש**: שלושה מצבי כשל בלתי תלויים מצטברים:
+**שורש הסיבה** : שלושה מצבי כשל עצמאיים מצטברים:
 
-1. **הגבלת קצב מצד הספק (`429`)**: שכבות חינמיות עשויות לאכוף מכסה לכל חלון זמן. פרץ של קריאות מקביליות ממצה אותה, ולכן הבקשה הבאה נדחית עד לאיפוס החלון.
-2. **מודל תקול ב־passthrough (`400`/`401`)**: מאגרי `auto/*` עשויים לכלול מודלי passthrough הרשומים בקטלוג אך ללא פרטי התחברות פעילים (→ `401`). הנתב האוטומטי מנסה אחד מהם, נכשל, והשגיאה מועברת הלאה לפני שמנגנון החלופות נכנס לפעולה.
-3. **הגברת מקביליות (`429` תחת עומס)**: כאשר מספר סשנים של סוכנים/cron פונים בו־זמנית אל `auto`, קצב הבקשות המצטבר חורג ממה שספקים חינמיים מסוגלים לסבול, ולכן קריאות לגיטימיות מסומנות כמתעללות.
+1. **מגבלת תעריף ספק (`429`)** : שכבות חינם יכולות לאכוף מכסה לכל חלון. פרץ של שיחות מקבילות מתיש אותו, ולכן הבקשה הבאה נדחתה עד שהחלון מתאפס.
+2. **דגם שבור במעבר (`400`/`401`)** : בריכות `auto/*` יכולות לכלול דגמי מעבר הרשומים בקטלוג אך אין להם אישורים חיים (→ `401`). הנתב האוטומטי מנסה אחד, נכשל, והשגיאה מתפשטת לפני שהחזרה מתחילה.
+3. **הגברה במקביל (`429` תחת עומס)** : כאשר מספר הפעלות agent/cron פוגעות `auto` בבת אחת, שיעור הבקשות המצטבר עולה על מה שספקי חינם סובלים, כך ששיחות לגיטימיות מסומנות כפוגעניות.
 
-**תיקון מאומת (דווח על ידי הקהילה, 2026-08-10)**: כוונו שלושה משתני סביבה כך שסבב, מקביליות ומנגנון החלופות יספגו את התנודתיות של השכבה החינמית במקום לקרוס בגללה:
+**תיקון מאומת (דווח על ידי קהילה, 2026-08-10)** : כוונן שלושה משתני סביבה כך שסיבוב, מקבילות וחזרה יספגו את הנטייה של השכבה החופשית במקום למות עליה:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # עבור למודל/ספק אחר במקרה של 400/401 (מדלג על מודלי passthrough תקולים)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # תקרת קבלה מפורשת לבקשות כבדות (לא מוגדר כברירת מחדל: אין הגבלה לפי מספר בקשות, ראו הערה להלן)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # הגדל את זמן ההמתנה המוגבל מעבר לברירת המחדל של RATE_LIMIT_MAX_WAIT_MS עבור ספקים איטיים במעלה הזרם
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-הגדירו ערכים אלה בסביבת התהליך של OmniRoute (הדמון, למשל באמצעות קובץ ה־plist של LaunchAgent או `systemctl edit`), ולאחר מכן הפעילו מחדש את OmniRoute. דגל הסבב הוא המנוף בעל ההשפעה הגדולה ביותר: הוא הופך כשל מוחלט לניסיון חוזר שקוף מול ספק תקין במאגר.
+הגדר אותם בסביבת תהליך OmniRoute (הדמון, למשל באמצעות LaunchAgent plist או `systemctl edit`), ואז הפעל מחדש OmniRoute. דגל הסיבוב הוא המנוף היחיד בעל המינוף הגבוה ביותר: הוא ממיר כשל קשה לניסיון חוזר שקוף מול ספק בריא בבריכה.
 
-**הערה**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` מגביל את מספר הבקשות הכבדות — בעלות הקשר ארוך — שפועלות בו־זמנית; זוהי מגבלת קבלה ולא מגביל קצב של ספק. **עדכון #503-fanout:** משתנה זה אינו מוגדר עוד כברירת מחדל (כעת הוא מופעל רק כאשר מוגדר במפורש, כפי שמוצג לעיל) — הקבלה של בקשות כבדות מוגבלת במקום זאת על ידי תקציב בתים שנגזר אוטומטית (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), המתאים את עצמו לתקרת הזיכרון האמיתית של המארח, כך שפריסה חדשה אמורה להציג הרבה פחות דחיות `503 chat_admission_busy` בלי להגדיר משתנה זה כלל; הגדרה מפורשת שלו כאן עדיין פועלת בדיוק כפי שמתועד. עקיפות מפורשות לתקציב הבתים מוגבלות לטווח של 8 MiB–2 GiB. שגיאת `413 body_exceeds_budget` אינה זמנית: הגדילו את תקציב הבתים, הקטינו את `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` או את מגבלת גוף הבקשה השמורה, או הגדילו את תקרת הזיכרון של התהליך. דחייה מסוג `inflight_bytes_budget` היא התנגשות זמנית ונשארת ניתנת לניסיון חוזר. הגבלת הקצב לכל ספק (`open-sse/services/rateLimitManager.ts`) מנוהלת בנפרד באמצעות `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ו־`RATE_LIMIT_AUTO_ENABLE` — ראו את `.env.example`.
+**פֶּתֶק** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` מגדיר כמה בקשות — כבדות משקל רצות — עם הקשר ארוך בבת אחת; הגבול הוא שער כניסה, לא מגביל תעריף של ספק.** עדכון #503-fanout:** ה-var הזה כבר לא מוגדר כברירת מחדל (עכשיו הוא נקשר רק כאשר הוא מוגדר באופן מפורש, כמו לעיל) כניסת — heavyweight מגודרת במקום זאת על ידי תקציב בתים הנגזר אוטומטית (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) שמרחיב את עצמו מתקרת הזיכרון האמיתי של המארח, כך שבפריסה חדשה אמורה לראות הרבה פחות דחיות `503 chat_admission_busy` מבלי להגדיר את ה-variant הזה בכלל; הגדרה מפורשת של זה כאן עדיין עובדת בדיוק כפי שתועד. תקציב בתים מפורש עוקף את ההידוק ל-8 MiB–2 GiB. `413 body_exceeds_budget` אינו חולף: הגדל את תקציב הבתים הזה, הקטן את `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` או את מגבלת גוף הבקשה השמורה, או הגדל את תקרת זיכרון התהליך. סככת `inflight_bytes_budget` היא טענה זמנית ונשארת ניתנת לניסיון חוזר. הגבלת התעריף לכל ספק (`open-sse/services/rateLimitManager.ts`) נשלטת בנפרד על ידי `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ו- `RATE_LIMIT_AUTO_ENABLE` — ראה `.env.example`.
 
-**הערת שדרוג: מגבלת גוף בקשה שמורה חלה כעת גם על chat.** מגבלה שנשמרה קודם לכן תחת Settings > Advanced > Request Body Limit (`maxBodySizeMb`) חלה כעת גם על `/v1/chat/completions` ועל `/v1/responses`. לפני שינוי זה, שני הנתיבים האלה קיבלו עד 50 MB ללא קשר לערך שנשמר, ולכן התקנה עם מגבלה שמורה נמוכה יותר מתחילה לדחות גופי chat שחורגים ממנה. התקנה שבה מעולם לא נשמרה מגבלה ממשיכה להשתמש בברירת המחדל של 50 MB.
+**הערת שדרוג: מגבלת גוף בקשה שמורה חלה כעת גם על צ'אט.** מגבלה שנשמרה קודם לכן תחת הגדרות > Advanced > Request Body Limit (`maxBodySizeMb`) חלה כעת גם על `/v1/chat/completions` ו- `/v1/responses`. לפני השינוי הזה שני המסלולים האלה קיבלו עד 50 MB כל מה שנשמר, אז התקנה עם מגבלה נמוכה יותר של שמירה מתחילה לדחות גופי צ'אט מעליה. התקנה שמעולם לא שמרה מגבלה שומרת על ברירת המחדל של 50 MB.
 
-הדחייה היא HTTP `413`, כאשר `error.code` מוגדר ל־`PAYLOAD_TOO_LARGE` ו־`error.type` מוגדר ל־`payload_too_large`. ההודעה מציינת את המגבלה שבפעולה: `Request body too large. Maximum allowed: 10 MB` כאשר `Content-Length` המוצהר חורג ממנה, או `Request body too large for chat completions (max 10 MB).` כאשר הבתים שנקראו בפועל חורגים ממנה. אין מדובר באותה שגיאת `413 body_exceeds_budget` שהוזכרה לעיל, שמקורה בתקציב הזיכרון ואינה משתנה בעקבות הגדרה זו.
+הדחייה היא HTTP `413` עם `error.code` מוגדר ל- `PAYLOAD_TOO_LARGE` ו- `error.type` מוגדר ל- `payload_too_large`. ההודעה נותנת שמות של המגבלה הקיימת: `Request body too large. Maximum allowed: 10 MB` כאשר ה- `Content-Length` המוצהר מעליו, או `Request body too large for chat completions (max 10 MB).` כאשר הבייטים שנקראו בפועל. זה לא זהה ל- `413 body_exceeds_budget` לעיל, שמגיע מתקציב הזיכרון ואינו משתנה על ידי הגדרה זו.
 
-כדי להגדיל את המגבלה, שמרו ערך גבוה יותר ב־`/dashboard/settings/advanced`, או שלחו `PATCH /api/settings` עם `{"maxBodySizeMb": 50}`. מתקבלים ערכים בטווח של 1 עד 500 MB, השינוי חל ללא הפעלה מחדש, והערך 50 משחזר את מגבלת ה־chat הקודמת. שתי מגבלות נוספות עדיין יכולות לעצור גוף גדול יותר: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, כאשר הוא מוגדר, מגביל גם הוא את המגבלה השמורה, וההערה של Kubernetes ingress בשם `proxy-body-size` (`50m` במניפסטים שסופקו) חייבת להיות מוגדלת בנפרד עבור כל ערך מעל 50 MB.
+כדי להעלות את הגבול, שמור ערך גבוה יותר ב- `/dashboard/settings/advanced`, או שלח `PATCH /api/settings` עם `{"maxBodySizeMb": 50}`. ערכים מ-1 עד 500 MB מתקבלים, זה חל ללא הפעלה מחדש ו-50 משחזר את מגבלת הצ'אט הקודמת. שתי מגבלות אחרות עדיין יכולות לעצור גוף גדול יותר: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, כאשר הוא מוגדר, גם מגביל את הגבול השמור, ויש להעלות את הערת הכניסה Kubernetes `proxy-body-size` (`50m` במניפסטים הנשלחים) בנפרד עבור כל דבר מעל 50 MB.
 
-**כיצד לוודא שהתיקון פעל**: הפעילו את הסוכן/משימת ה־cron שלכם פעמיים ברצף מהיר ואשרו ששתי ההרצות מצליחות. לפני התיקון, ההרצה השנייה בדרך כלל זרקה `429`/`401`. לאחר התיקון, כשלים — אם יתרחשו — יטופלו באמצעות ניסיונות חוזרים שקופים והשיחה תושלם. ניתן גם להריץ `curl /monitoring/health` ולעקוב אחר השדה `rateLimitedUntil` בחיבורי הספקים, וכן אחר `circuitBreakers.providerBreakers[].state` עבור הספקים המושפעים — הערך הוא אחד מ־`CLOSED`, `DEGRADED`, `OPEN` או `HALF_OPEN` (ראו `src/shared/utils/circuitBreaker.ts`), וספק שממשיך להיכשל יעבור מ־`CLOSED → DEGRADED → OPEN` לפני שחלון האיפוס יאפשר להעביר בדיקה (`HALF_OPEN`).
+**הגבלות גוף הבקשה סופרות את הבתים שנקראו בפועל.** גוף שנשלח ללא `Content-Length` (chunked) מסורב כעת עם `413` ברגע שהוא עובר את מגבלת המסלול, ב- `/v1/embeddings`, `/v1/messages/count_tokens` ו- `/v1beta/models/*`.
 
-**אם עדיין מופיעות שגיאות 429**: החשבון הפעיל אצל הספק אכן מיצה את ה־_מכסה_ שלו (ולא רק את קצב הבקשות). הוסיפו חשבון נוסף עבור אותו ספק בלוח הבקרה של OmniRoute → Providers → Accounts, או שלבו ספק חינמי נוסף (למשל `routeway`, `auggie`). סבב עוזר רק במקרה של הגבלת קצב זמנית או שגיאות 400/401; מיצוי מכסה מוחלט דורש פרטי התחברות נוספים או ספק אחר.
+**איך לוודא שזה עבד** : הפעל agent/cron שלך פעמיים ברצף מהיר ואשר את שניהם מצליחים. לפני התיקון, הריצה השנייה בדרך כלל זורקת `429`/`401`. לאחר התיקון, כשלים (אם יש) מנסים שוב בשקיפות והקריאה מסתיימת. אתה יכול גם `curl /monitoring/health` ולצפות בשדה `rateLimitedUntil` בחיבורי הספק וב- `circuitBreakers.providerBreakers[].state` עבור הספקים המושפעים — המצב הוא של `CLOSED`, `DEGRADED`, `OPEN` או `HALF_OPEN` (ראה `src/shared/utils/circuitBreaker.ts`), וספק שימשיך להיכשל יהפוך `CLOSED → DEGRADED → OPEN` לפני שחלון האיפוס יאפשר בדיקה לעבור (`HALF_OPEN`).
 
-**אם מופיעה שגיאת 403 במודלי ראייה (`auto/vision`, `bazaarlink/*`)**: לחשבון המחובר אין תוכנית בתשלום הכוללת יכולות ראייה, או שלמפתח ה־API אין הרשאות מספיקות. ודאו בלוח הבקרה של הספק שטווח ההרשאות של המפתח כולל ראייה/ריבוי־מודאליות, או חברו חשבון בשכבה בתשלום והשאירו אותו כיעד הראייה.
+**אם אתה עדיין רואה 429** : החשבון הפעיל עבור אותו ספק מיצה באמת את ה-_quota_ שלו (לא רק התעריף). הוסף חשבון שני עבור אותו ספק בלוח המחוונים של OmniRoute → ספקי → Accounts, או ערבב ספק חינמי אחר (למשל `routeway`, `auggie`). סיבוב עוזר רק עם rate/400/401 חולף; מיצוי מכסה קשה דורש אישור שני או ספק אחר.
+
+**אם אתה רואה 403 בדגמי ראייה (`auto/vision`, `bazaarlink/*`)** : לחשבון המחובר אין תוכנית בתשלום הכוללת חזון, או שלמפתח API אין הרשאות מספיקות. ודא בלוח המחוונים של הספק שהיקף המפתח כולל vision/multimodal, או חבר חשבון שכבה בתשלום ושמור אותו כיעד החזון.
 
 ---
 
@@ -96,52 +98,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## אזהרת חסימת npm install-scripts (התקנה גלובלית)
+## npm install-scripts אזהרה חסומה (התקנה גלובלית)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-בעת הרצת `npm install -g omniroute`, גרסאות חדשות יותר של npm ‏(v11+ ו-v12+) חוסמות כברירת מחדל סקריפטים של מחזור חיי החבילה ומציגות אזהרת install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### האם ניתן להתעלם מאזהרה זו?
-
-**באופן חלקי, אך הפעלה ללא הסקריפטים אינה מומלצת.** OmniRoute כולל מנגנוני גיבוי הדרגתיים: אם לא ניתן לטעון את הקישורים המקוריים של `better-sqlite3` מהחבילה העצמאית, היישום עובר למנהלי התקנים חלופיים כגון `node:sqlite` או `sql.js` (ראו [פתרון סביבת הריצה של SQLite](../ops/SQLITE_RUNTIME.md)). השרת עדיין יופעל, אך שימוש במנגנוני גיבוי מבוססי WASM כגון `sql.js` משבית את מצב WAL (רישום מקדים, Write-Ahead Logging) של SQLite ומגדיל את תקורת הזיכרון והסנכרון לדיסק.
-
-### אילו סקריפטים נדרשים בפועל?
-
-לא כל הסקריפטים שנחסמו חיוניים להפעלת OmniRoute:
-
-- **חיוניים (`omniroute`, `better-sqlite3`):** OmniRoute פועל מתוך חבילת יישום עצמאית של Next.js ‏(`dist/`). במהלך ההתקנה, npm מוריד או מהדר את מנהל ההתקן המקורי של SQLite המותאם למחשב המארח אל `node_modules/better-sqlite3/` ברמה העליונה. לאחר מכן, סקריפט ה-`postinstall` של OmniRoute ‏(`scripts/build/postinstall.mjs`) מאמת ומעתיק את הקבצים הבינאריים המותאמים למחשב המארח אל `dist/node_modules/`, כדי שהשרת העצמאי יוכל לגשת אליהם. אם סקריפט ה-postinstall של `omniroute` נחסם, שלב ההעתקה הזה ידולג.
-- **אופציונליים/עקיפים (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** אלה הם כלי עזר לבנייה, כלי מעקב אחר שינויים או כלי עזר לצרור המפתחות של המערכת. מתן הרשאה עבורם מונע אזהרות בנייה, אך הם אינם נדרשים לפונקציונליות הניתוב המרכזית.
-- **לא נכלל (`onnxruntime-node`):** זוהי תלות אופציונלית עבור הטמעות AI מקומיות, והיא **אינה** נדרשת להפעלת OmniRoute. סקריפט ה-postinstall שלה מוריד מ-NuGet נכסי CUDA בנפח של כ-300MB; אין לכלול אותה ברשימת ההרשאות, אלא אם בכוונתכם המפורשת להשתמש בהאצת ONNX מקומית בחומרה נתמכת.
-
-### התיקון המומלץ
-
-כדי לאפשר את סקריפטי ההתקנה הנדרשים במהלך התקנה גלובלית ולהשתיק את האזהרות, העבירו את `--allow-scripts` עבור OmniRoute והתלויות המקוריות שלו:
+גרסאות npm חדשות יותר יכולות להתריע על ווים תלות חסומים. התקן כשהאפשרויות האופציונליות של הפלטפורמה מופעלות והווי מחזור החיים חסומים.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-לחלופין, כדי להגדיר זאת באופן קבוע עבור כל ההתקנות הגלובליות בחשבון המשתמש שלכם:
+`better-sqlite3.serverReady` בפלט האבחון מדווח אם השרת יכול לטעון `better-sqlite3` מהתקנת npm, לפתוח `:memory:` ולהשלים שאילתה. החבילה שפורסמה פותרת תלות מה- `node_modules` של הצרכן. כריכת wreq התואמת מגיעה כפלטפורמה אופציונלית.
+
+### אישורים קיימים במחזיק מפתחות המערכת
+
+אם אתה כבר משתמש במחזיק המפתחות עבור אישורי CLI, הכן את כריכת `keytar@7.9.0` המותקנת לפני השימוש בהקשרים אלה:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### אימות ההתקנה
-
-לאחר ההתקנה, הפעילו את כלי האבחון המובנה כדי לוודא שהקישורים המקוריים וסביבת הריצה תקינים:
+פעולת התאימות המפורשת הזו יכולה להביא את הבנייה המוקדמת של keytar מ- GitHub מחוץ לבדיקת תקינות החבילה של npm. אם הבנייה המוקדמת אינה זמינה, וו keytar יכול להשתמש בשרשרת כלים מקומית. ב-npm 12, אתה יכול במקום זאת להצטרף רק לגרסה שנבדקה במהלך התקנה גלובלית.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### זמן ריצה אופציונלי ONNX CPU
+
+חבילת ONNX כוללת את CPU הבינאריים שלה. במהדורות ישנות יותר של npm עם מחזורי חיים מופעלים, ה- Linux x64 ONNX hook יכול לנסות להוריד CUDA מ- NuGet. npm יכול להוריד את שרשרת התלות האופציונלית הזו אם ה-hook נכשל. התקן מחדש עם `--ignore-scripts --include=optional` כדי להשתמש בזמן הריצה CPU הארוז. אם אתה צריך לבדוק עם מחזורי חיים מדור קודם פעילים, הגדר את משתנה הסביבה `ONNXRUNTIME_NODE_INSTALL=skip` לפני הפעלת npm.
+
+ONNX Runtime 1.30.0 יש כריכות CPU עבור Linux glibc ו- Windows ב-x64 ו-arm64, ו- macOS ב-arm64. Intel macOS, Linux musl ו- Android/Termux נמצאים מחוץ לסט הבינארי CPU. דחיסת LLMLingua נכשלת בפתיחה אם זמן הריצה האופציונלי שלה אינו זמין. שרת הליבה וה-wreq יכולים לפעול באופן עצמאי.
+
+### מתשלום מקור
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+הקופה חוסמת ווים של מחזור חיים כברירת מחדל. `setup:dev` מכין את כלי הפיתוח שנבדקו, מאמת תלות מקורית, מסנכרן `.env` מ- `.env.example`, ומתקין את ה-Git hooks.
 
 ---
 
@@ -185,167 +182,107 @@ npx playwright install chromium
 
 ---
 
-## זיהויים חיוביים שגויים של אנטי-וירוס
+## אנטי וירוס חיוביות כוזבות
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG מעבירים את `README.md` להסגר עם `MD:HttpRequest-inf[Susp]`
+### Avast/AVG להסגר `README.md` עם `MD:HttpRequest-inf[Susp]`
 
-**זהו זיהוי חיובי שגוי. שום דבר אינו נגוע, ולא נדרשת כל פעולה.**
+**זוהי חיובית כוזבת. שום דבר לא נגוע, ואין צורך בפעולה.**
 
-Avast ו-AVG מפעילים מנגנון היוריסטי שמסמן קובצי טקסט רגיל/Markdown המכילים קישורים רבים
-שנראים כמו בקשות HTTP. הקובץ `README.md` של OmniRoute כלול בחבילת npm (הוא
-מופיע ב-`package.json` ← `files`), ולכן בהתקנה גלובלית הוא מגיע אל
-`node_modules/omniroute/README.md` — והוא מכיל כ-15 דוגמאות של `http://localhost:20128/...`
-(נקודות הקצה HTTP/SSE של MCP, כתובת ה-URL מסוג `.well-known` של A2A וקטעי `curl`).
-צפיפות הקישורים הזו מספיקה כדי להפעיל את המנגנון ההיוריסטי.
+Avast ו- AVG מריצים יוריסטיקה המסמנת קבצי plain-text/Markdown המכילים קישורים רבים בעלי מראה בקשות HTTP. OmniRoute של `README.md` נשלח בתוך חבילת npm (הוא רשום ב- `package.json` → `files`), אז הוא נוחת ב- `node_modules/omniroute/README.md` בהתקנה גלובלית — והוא מכיל ~ 15 דוגמאות `http://localhost:20128/...` (נקודות הקצה MCP HTTP/SSE, A2A `.well-known` URL ו- `curl` snippets). מספיקה צפיפות הקישור כדי להכשיל את ההיוריסטיקה.
 
-אם זה החל רק לאחרונה: אופי הקובץ לא השתנה. טבלת נקודות הקצה בקובץ README הורחבה
-(MCP HTTP + SSE + A2A נוספו), וכן נוספו דוגמאות `curl`, מה שגרם לו לעבור את הסף.
+אם זה התחיל רק לאחרונה: הקובץ לא השתנה בעין. ה- README הגדיל את טבלת נקודות הקצה שלו (נוספו MCP HTTP + SSE + A2A ) ועוד דוגמאות `curl`, שדחפו אותו מעבר לסף.
 
-הקובץ הוא תיעוד בלתי פעיל, ללא כל תוכן בר-הרצה. ניתן לשחזר אותו בבטחה
-מההסגר.
+הקובץ הוא תיעוד אינרטי עם אפס תוכן בר הפעלה. אתה יכול לשחזר אותו בבטחה מהסגר.
 
 **מה לעשות:**
 
-1. **הפסיקו את ההתראות** — החריגו את ספריית ההתקנה באנטי-וירוס שלכם
-   (Avast: הגדרות ← חריגים), והוסיפו את נתיב `node_modules` הגלובלי שלכם ו/או את
-   ספריית הנתונים של OmniRoute (`~/.omniroute/`).
-2. **דווחו על הזיהוי החיובי השגוי** — <https://www.avast.com/false-positive-file-form.php>,
-   וצרפו את `README.md` שהועבר להסגר. זהו התיקון שמסייע לכולם, מכיוון שמדובר
-   בתגובת יתר של המנגנון ההיוריסטי של הספק לקובץ טקסט.
+1. **עצור את ההתראות** — אל תכלול את ספריית ההתקנה באנטי-וירוס שלך (Avast: הגדרות → חריגות), הוספת נתיב `node_modules` הגלובלי שלך and/or את OmniRoute data dir (`~/.omniroute/`).
+2. **דווח על חיובי כוזב** — <https://www.avast.com/false-positive-file-form.php>, מצרף את `README.md` בהסגר . זה התיקון שעוזר לכולם, מכיוון שזו תגובת יתר היוריסטית של הספק לקובץ טקסט.
 
-**מדוע איננו "מתקנים" זאת בצד שלנו:** כל הדוגמאות הן `http://localhost`, ולא ניתן
-להשתמש ב-`https` עבור localhost ללא הסרבול הכרוך באישור בחתימה עצמית. עיוות התיעוד כדי
-לעקוף את המנגנון ההיוריסטי של ספק אחד יפגע בכל הקוראים רק כדי לרצות באג בסורק.
+**למה אנחנו לא "מתקנים" את זה בצד שלנו:** הדוגמאות הן כולן `http://localhost`, ו-localhost לא יכול להיות `https` ללא חיכוך של אישור חתום עצמי. שיבוש המסמכים כדי להתחמק מהיוריסטיקה של ספק אחד יפגע בכל קורא לספק באג בסורק.
 
-### Kaspersky מסמן את יישום שולחן העבודה בתור `PDM:Trojan.Win32.Generic`
+### קספרסקי מסמן את אפליקציית שולחן העבודה כ- `PDM:Trojan.Win32.Generic`
 
-**זהו זיהוי חיובי שגוי שמקורו במנגנון היוריסטי התנהגותי. שום דבר אינו נגוע.** התחילית
-`PDM:` של Kaspersky פירושה שהקביעה מגיעה מ-Proactive Defense Module (System Watcher),
-אשר שופט מה תוכנית ההתקנה _עושה_, במקום להשוות אותה לתוכנות זדוניות מוכרות. כאשר
-המנגנון מופעל, Kaspersky "מחזיר לאחור" את ההתקנה כולה — ומוחק קבצים שכבר נכתבו —
-כך שהיישום נותר פגום או חסר.
+**זוהי חיובית שגויה מהיוריסטיקה התנהגותית. שום דבר לא נגוע.** הקידומת `PDM:` של קספרסקי פירושה שפסק הדין מגיע ממודול ההגנה הפרואקטיבית שלו (System Watcher), השופט מה המתקין _עושה_ במקום להתאים אותו מול תוכנות זדוניות ידועות. כאשר הוא נדלק, קספרסקי "מחזירה לאחור" את כל ההתקנה — מוחקת קבצים שכבר כתבה — כך שהאפליקציה בסופו של דבר נשברה או חסרה.
 
-הקבצים שהוא מסמן הם רכיבים רגילים של תלויות מוצהרות בקוד פתוח המצורפות ליישום
-שולחן העבודה, לדוגמה:
+הקבצים שהוא מסמן הם חלקי מניות של תלות מוצהרת בקוד פתוח המצורפות עם אפליקציית שולחן העבודה, למשל:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ו-
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ספריית אוטומציית הדפדפן
-  המשמשת להתחברות לספקים מתוך היישום ולצ'אט מבוסס דפדפן.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — הקישור הטבעי המקובע של `wreq-js`, המשמש ל-HTTP עם טביעת אצבע של דפדפן אצל ספקים
-  המבוססים על קובצי Cookie מהאינטרנט (`<arch>` הוא `x64` או `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ו- `workerProcessEntry.js` — [Playwright](https://playwright.dev), ספריית האוטומציה של הדפדפן המשמשת לכניסה של ספקים בתוך האפליקציה וצ'אט מגובה דפדפן.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — הכריכה המקורית של `wreq-js` המוצמדת המשמשת עבור HTTP עם טביעת אצבע של דפדפן בספקי עוגיות אינטרנט (`<arch>` הוא `x64` או `arm64`).
 
-**מדוע הוא מופעל:** תוכנית ההתקנה של Windows **עדיין אינה חתומה דיגיטלית**, ולכן
-לתוכנית התקנה לא חתומה מסוג NSIS אין כלל מוניטין, והמנגנונים ההיוריסטיים ההתנהגותיים
-פועלים ברמת האגרסיביות המרבית. בשילוב עם DLL טבעי מצורף ומאות קובצי `.js` שנכתבים תחת
-`%LOCALAPPDATA%\Programs\OmniRoute` (כולל ספריות חבילות עם סיומות גיבוב מבניית
-ה-standalone של Next.js), די בכך כדי להפעיל את המנגנון ההיוריסטי. חתימת קוד מתוכננת;
-עד שתיושם, הדבר עלול לחזור על עצמו במהדורות חדשות.
+**למה זה נורה:** מתקין Windows הוא** עדיין לא חתום בקוד** , כך שלמתקין NSIS לא חתום יש אפס מוניטין והיוריסטיקה התנהגותית פועלת בתוקפנות מירבית. בשילוב עם DLL מקורי מצורף ומאות קבצי `.js` שנכתבו תחת `%LOCALAPPDATA%\Programs\OmniRoute` (כולל ספריות חבילות עם סיומת hash מה- Next.js העצמאי), זה מספיק כדי להרוס את ההיוריסטיקה. מתוכננת חתימת קוד; עד שזה נוחת, מהדורות חדשות יכולות לחזור על זה.
 
 **מה לעשות:**
 
-1. **אמתו תחילה את ההורדה שלכם** (כדי לשלול קובץ שעבר שינוי זדוני). כל מהדורה מפרסמת
-   את `latest.yml`, שהשדה `sha512` שלו (base64) מכסה את תוכנית ההתקנה
-   `OmniRoute.Setup.<version>.exe`. ב-PowerShell, מתוך התיקייה שמכילה את תוכנית ההתקנה:
+1. **אמת את ההורדה שלך תחילה** (שולל קובץ מבולבל). כל מהדורה מפרסמת `latest.yml`, ששדה ה- `sha512` שלו (base64) מכסה את מתקין `OmniRoute.Setup.<version>.exe`. ב- PowerShell, מהתיקייה המכילה את המתקין:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   הפלט חייב להתאים אל `latest.yml` ← `sha512`. אם הוא אינו תואם, מחקו את הקובץ
-   והורידו אותו מחדש רק מ[דף המהדורות ב-GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **שחזרו + החריגו** — שחזרו מההסגר את הפריטים שהוסרו במהלך ההחזרה לאחור והוסיפו החרגה
-   עבור `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky ← הגדרות ← איומים והחרגות),
-   ולאחר מכן התקינו מחדש.
-3. **דווחו על הזיהוי החיובי השגוי** — <https://opentip.kaspersky.com/>. דוחות על זיהויים
-   חיוביים שגויים שנשלחים על ידי משתמשים אכן מאיצים את ההוספה לרשימת ההיתרים.
+   הפלט חייב להתאים ל- `latest.yml` → `sha512`. אם לא, מחק את הקובץ והורד מחדש רק [מדף ההפצות GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **שחזור + exclude** — לשחזר את הפריטים שהוחזרו מההסגר ולהוסיף אי הכללה עבור `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), ולאחר מכן התקן מחדש.
+3. **דווח על חיובי כוזב** — <https://opentip.kaspersky.com/>. דוחות FP שנשלחו על ידי משתמשים מאיצים את הרישום ההיתרים באמת.
 
 ---
 
-## תאימות ל-Node.js
+## Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### דף הכניסה קורס או מציג שגיאת "Module self-registration"
+### דף ההתחברות קורס או מציג שגיאת "רישום עצמי של מודול".
 
-**הסיבה:** אתם מריצים גרסת Node.js שאינה עומדת ברף זמן הריצה המאובטח המאושר של OmniRoute. המקרה הנפוץ ביותר הוא הפעלת גרסת תיקון ישנה יותר של Node 22 או 24, הנמוכה מרף האבטחה המתוקן הנדרש על ידי OmniRoute.
+**לִגרוֹם:** אתה מפעיל גרסת Node.js מחוץ לרצפת זמן הריצה המאובטחת המאושרת של OmniRoute. המקרה הנפוץ ביותר הוא הפעלת רמת תיקון Node 22 או 24 ישנה יותר שיורדת מתחת לרצפת האבטחה המתוקנת OmniRoute דורשת.
 
 **תסמינים:**
 
 - דף הכניסה מציג מסך ריק או שגיאת שרת
-- המסוף מציג `Error: Module did not self-register` או שגיאות דומות של קישור מקורי
-- דף הכניסה מציג **כרזת אזהרה כתומה** עם גרסת ה-Node שלכם אם סביבת זמן הריצה אינה עומדת במדיניות המאובטחת הנתמכת
+- המסוף מציג שגיאות כריכה מקוריות `Error: Module did not self-register` או דומות
+- דף הכניסה מציג** כרזת אזהרה כתומה** עם גרסת ה-Node שלך אם זמן הריצה הוא מחוץ למדיניות המאובטחת הנתמכת
 
-**תיקון:**
+**לִקְבּוֹעַ:**
 
-1. התקינו מהדורת LTS נתמכת של Node.js (מומלץ: Node.js 24.x):
+1. התקן גרסה נתמכת של Node.js LTS (מומלץ: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. אמתו את הגרסה שלכם: `node --version` אמור להציג `v24.0.0` או גרסה חדשה יותר בסדרת LTS של 24.x
-3. התקינו מחדש את OmniRoute: `npm install -g omniroute`
-4. הפעילו מחדש: `omniroute`
+2. אמת את הגרסה שלך: `node --version` צריך להראות `v24.0.0` או חדש יותר בקו 24.x LTS
+3. התקן מחדש OmniRoute: `npm install -g omniroute`
+4. הפעלה מחדש: `omniroute`
 
-> **גרסאות מאובטחות נתמכות:** `>=22.22.2 <23` או `>=24.0.0 <27`. קיימת תמיכה מלאה ב-Node.js 24.x LTS (Krypton) וב-Node.js 26.
+> **גרסאות מאובטחות נתמכות:** `>=22.22.2 <23` או `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ו- Node.js 26 נתמכים באופן מלא.
 
-### npm v11+: ‏`better-sqlite3` אינו מותקן (Cannot find module)
+### npm v11 +: `better-sqlite3` לא מותקן (לא ניתן למצוא מודול)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**הסיבה:** npm v11 (המסופק עם Node.js 24 ומעלה) חוסם כברירת מחדל סקריפטים להתקנה עבור
-תלויות אופציונליות. מכיוון ש-`better-sqlite3` מופיע ב-`optionalDependencies`
-ודורש הידור מקורי (`node-gyp rebuild`), npm מדלג עליו ללא הודעה.
+החבילה האופציונלית יכולה להיות חסרה אם ההתקנה השמיטה תלות אופציונלית. בנייה מוקדמת שמישה מגיעה בחבילת `better-sqlite3` עבור הפלטפורמה והארכיטקטורה הנתמכים.
 
-**תסמינים:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- השרת קורס בעת ההפעלה עם `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` מציג "No such file or directory"
-- `npm ls better-sqlite3` מציג `(empty)`
+אם החבילה הצפויה מותקנת והשאילתה המקורית שלה נכשלת, עצור את השרת והפעל `omniroute runtime repair`. זה מפעיל את בניית המקור הנבדק בתוך חבילת SQLite המותקנת ובודק את הקישור שנוצר. בניית מקור צריכה גישת כתיבה לאותה חבילה, שרשרת כלי C ++ וכותרות Node.js. ב-Termux, התקן את כלי הבנייה המקומיים (`pkg install python clang make`) לפני שתבקש תיקון.
 
-**תיקון:**
+OmniRoute יכול לחזור למנהלי ההתקן הזמינים SQLite האחרים. ראה [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) עבור סדר החזרה.
 
-1. אשרו את סקריפטי ההתקנה והתקינו מחדש:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. לחלופין, התקינו ידנית את הגרסה שהודרה מראש:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. ודאו שההתקנה פועלת: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: ‏`dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "הפרוסה אינה קובץ mach-o חוקי"
 
 <a name="macos-native-module-rebuild"></a>
 
-**הסיבה:** לאחר `npm install -g omniroute` גלובלי, ייתכן שהקובץ הבינארי המקורי של `better-sqlite3` שבתוך החבילה הודר עבור ארכיטקטורה או ABI של Node.js השונים מאלה שפועלים באופן מקומי. מצב זה נפוץ ב-macOS (הן ב-Apple Silicon והן ב-Intel) כאשר הקובץ הבינארי שהודר מראש אינו תואם לסביבה שלכם.
-
-**תסמינים:**
-
-- השרת נכשל מיד בעת ההפעלה עם שגיאת `dlopen`
-- השגיאה מכילה `slice is not valid mach-o file`
-- דוגמה מלאה:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**תיקון — הדרו מחדש עבור הסביבה המקומית שלכם (אין צורך בשדרוג לאחור של Node.js):**
+כריכה מארכיטקטורת CPU אחרת יכולה להיכשל עם `slice is not valid mach-o file`. השתמש באותה ארכיטקטורת Node.js עבור התקנה והגשה. ב-Apple Silicon, בדוק את `process.arch` לפני ההתקנה מחדש.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **הערה:** פעולה זו מהדרת מחדש את הקישור המקורי בהתאם לגרסת Node.js ולארכיטקטורת המעבד המקומיות שלכם, וכך פותרת את אי-ההתאמה הבינארית. טווח זמן הריצה הנתמך רשמית הוא **`>=22.22.2 <23` או `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` בתוך `src/shared/utils/nodeRuntimeSupport.ts`, בהתאמה לשדה `engines` של `package.json`). קיימת תמיכה מלאה ב-Node.js 24.x LTS (Krypton) וב-Node.js 26 עם `better-sqlite3` v12.x.
+אם חבילת SQLite הצפויה קיימת והאיגוד עדיין נכשל בשאילתה, התקן את Xcode Command Line Tools והפעל `omniroute runtime repair`.
 
 ---
 
@@ -867,10 +804,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## עדיין תקועים?
+## עדיין תקוע?
 
-- **תקלות ב-GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **ארכיטקטורה**: לפרטים פנימיים, ראו [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **חומר עזר ל-API**: לכל נקודות הקצה, ראו [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **לוח בקרת תקינות**: בדקו את **לוח הבקרה → תקינות** לקבלת מצב המערכת בזמן אמת
-- **מתרגם**: השתמשו ב-**לוח הבקרה → מתרגם** כדי לנפות בעיות עיצוב
+- **בעיות GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **אַדְרִיכָלוּת** : ראה [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) לפרטים פנימיים
+- **API** : ראה [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) עבור כל נקודות הקצה
+- **לוח מחוונים לבריאות** : בדוק** לוח המחוונים → Health** למצב מערכת בזמן אמת
+- **מְתוּרגְמָן** : השתמש** לוח מחוונים → מתרגם** כדי לנפות באגים בפורמט

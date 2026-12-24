@@ -33,43 +33,47 @@ Nsogbu ndị a na-ahụkarị na ihe ngwọta ha maka OmniRoute.
 
 ---
 
-## Nchọpụta Nsogbu zuru ezu
+## Nchọpụta nsogbu zuru ezu
 
 ---
 
-### Mmachi Ọnụego n’aka Ndị Na-enye Ọrụ efu (429 / 400 / 401)
+### Oke ọnụ ahịa na ndị na-enye efu (429/400/401)
 
-**Mgbaàmà**: Mgbe ị na-eji `model: "auto"` na ndị na-enye ọrụ efu/enweghị nkwenye (auggie, wdg.), mgbe ụfọdụ ị na-enweta `HTTP 429`, `400`, ma ọ bụ `401` kama azịza. Arịrịọ ndị ahụ na-aga nke ọma mgbe a nwara otu ngwa ahụ ọzọ obere oge gachara, mana akpaaka (ọrụ cron, agents, scripts) na-adaba na njehie mbụ.
+**Mgbaàmà** Mgbe ị na-eji `model: "auto"` na ndị na-eweta free/no-auth (auggie, wdg), ị na-enweta `HTTP 429`, `400`, ma ọ bụ `401` kama ịza ajụjụ. Arịrịọ ndị a na-aga nke ọma mgbe ị na-anwale otu oge ozugbo ka emechara, mana akpaaka (ọrụ cron, ndị nnọchi anya, edemede) na-emebi ọdịda mbụ.
 
-**Ihe kpatara ya**: Ụdị ọdịda atọ nọọrọ onwe ha na-agbakọta:
+**Mgbọrọgwụ** Ụdị ọdịda atọ kwụụrụ onwe ya na-achịkọta:
 
-1. **Mmachi ọnụego onye na-enye ọrụ (`429`)**: Ọkwa efu nwere ike itinye oke ọnụ ọgụgụ arịrịọ n’ime oge a kapịrị ọnụ. Oku ndị na-aga n’otu oge na-eji oke ahụ agwụ, ya mere a na-ajụ arịrịọ ọzọ ruo mgbe oge ahụ malitegharịrị.
-2. **Model mebiri emebi na passthrough (`400`/`401`)**: Ọdọ mmiri `auto/*` nwere ike ịgụnye ụdị passthrough ndị edebanyere aha na katalọgụ mana enweghị nzere na-arụ ọrụ (→ `401`). Auto-router na-anwale otu n’ime ha, ọ daa, njehie ahụ agafee tupu fallback amalite.
-3. **Mmụba concurrency (`429` n’okpuru ibu)**: Mgbe ọtụtụ nnọkọ agent/cron kụrụ `auto` n’otu oge, ọnụego arịrịọ jikọtara ọnụ gafere ihe ndị na-enye ọrụ efu na-anabata, ya mere a na-akpọ oku ziri ezi dị ka mmegbu.
+1. **Oke ọnụego onye na-eweta (`429`)** : Ọkwa n'efu nwere ike ịmanye oke nke otu windo. Mkpọwa oku ndị yiri ya na-agwụ ya, ya mere a jụrụ arịrịọ na-esote ruo mgbe windo ahụ tọgharịrị.
+2. **Ụdị agbajiri agbaji na passthrough (`400`/`401`)** : ọdọ mmiri `auto/*` nwere ike ịgụnye ụdị passthrough nke edebara aha na katalọgụ mana enweghị nzere ndụ (→ `401`). The auto-router na-agbalị otu, daa, na njehie na-agbasa tupu ọdịda ebido abanye.
+3. **Nkwalite mgbanwe (`429` n'okpuru ibu)** : Mgbe ọtụtụ oge agent/cron kụrụ `auto` otu oge, ọnụ ọgụgụ nchịkọta arịrịọ karịrị ihe ndị na-eweta n'efu na-anabata, ya mere a na-akpọ oku ziri ezi dị ka mkparị.
 
-**Ndozi a kwadoro (obodo kọrọ ya, 2026-08-10)**: Hazie mgbanwe gburugburu atọ ndị a ka ntụgharị, concurrency, na fallback wee nagide mgbanwe nke ọkwa efu kama ịkwụsị n’ihi ya:
+**Ndozi akwadoro (obodo kọrọ, 2026-08-10)** : kpalie mgbanwe gburugburu ebe atọ ka ntụgharị, concurrency, na fallback banye n'ọkwa n'efu kama ịnwụ na ya:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # gaa n’ụdị/onye na-enye ọrụ ọzọ mgbe 400/401 gasịrị (na-awụpụ ụdị passthrough ndị mebiri emebi)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # oke nnabata doro anya maka arịrịọ dị arọ (a naghị edo ya na ndabara: enweghị oke ọnụ ọgụgụ arịrịọ, lee ndetu dị n’okpuru)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # bulie oge nchere a kpara ókè gafere ndabara RATE_LIMIT_MAX_WAIT_MS maka ndị upstream dị nwayọ
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Tinye ndị a na gburugburu usoro OmniRoute (daemon ahụ, dịka site na LaunchAgent plist ma ọ bụ `systemctl edit`), wee malitegharịa OmniRoute. Ọkọlọtọ ntụgharị bụ ihe na-akacha enye uru: ọ na-agbanwe ọdịda siri ike ka ọ bụrụ nnwale doro anya ọzọ megide onye na-enye ọrụ dị mma n’ime ọdọ mmiri ahụ.
+Tọọ ndị a na gburugburu usoro OmniRoute (daemon, dịka site na LaunchAgent plist ma ọ bụ `systemctl edit`), wee malitegharịa OmniRoute. Ọkọlọtọ ntụgharị bụ otu lever kachasị elu: ọ na-atụgharị ọdịda siri ike ka ọ bụrụ nnwale doro anya megide onye na-eweta ahụike na ọdọ mmiri.
 
-**Ndetu**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` na-egbochi ọnụọgụ arịrịọ dị arọ — ndị nwere context ogologo — nwere ike ịgba ọsọ n’otu oge; oke a bụ ọnụ ụzọ nnabata, ọ bụghị onye na-achịkwa ọnụego onye na-enye ọrụ. **Mmelite #503-fanout:** a naghị edo var a ọzọ na ndabara (ọ na-arụ ọrụ naanị mgbe a haziri ya nke ọma, dịka n’elu) — kama, mmefu arịrịọ dị arọ na-eji mmefu byte nke a na-emepụta na-akpaghị aka (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) nke na-agbanwe onwe ya dabere n’oke ebe nchekwa nke host ahụ n’eziokwu, ya mere deployment ọhụrụ kwesịrị ịhụ mbelata dị ukwuu na ọjụjụ `503 chat_admission_busy` n’enweghị ịtọ var a ma ọlị; ịtọ ya nke ọma ebe a ka na-arụ ọrụ kpọmkwem dịka akwụkwọ a si kọwaa. Mgbanwe mmefu byte doro anya na-ejedebe na 8 MiB–2 GiB. `413 body_exceeds_budget` abụghị ihe na-adịru nwa oge: bulie mmefu byte ahụ, belata `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ma ọ bụ oke ahụ echekwara maka request body, ma ọ bụ bulie oke ebe nchekwa usoro ahụ. Mbelata `inflight_bytes_budget` bụ esemokwu nwa oge, ọ ka nwekwara ike ịnwale ọzọ. Mmachi ọnụego nke onye na-enye ọrụ ọ bụla (`open-sse/services/rateLimitManager.ts`) na-achịkwa ya iche site na `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, na `RATE_LIMIT_AUTO_ENABLE` — lee `.env.example`.
+**Rịba ama** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` okpu ole arọ — ogologo okwu — arịrịọ na-agba ọsọ ozugbo; agbụ ahụ bụ ọnụ ụzọ nnabata, ọ bụghị ihe na-egbochi ọnụego ndị na-eweta ya.**#503-fanout mmelite:** var a agaghịkwa edobe ya na ndabara (ọ na-ejikọta naanị mgbe ahazi ya nke ọma, dị ka n'elu) — heavyweight admission is instead gated by an auto-derived byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) nke na-adaba onwe ya site na ezigbo ebe nchekwa nke onye ọbịa, ya mere, ntinye ọhụrụ kwesịrị ịhụ obere `503 chat_admission_busy` jụrụ na-enweghị ịtọ var a ma ọlị; ịtọ ya n'ụzọ doro anya ebe a ka na-arụ ọrụ kpọmkwem dị ka edere ya. Mpempe mmefu ego byte doro anya na-ewepụ mkpọgide ruo 8 MiB–2 GiB. A `413 body_exceeds_budget` anaghị adịte aka: bulie mmefu ego byte ahụ, obere `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ma ọ bụ oke ahụ echekwara echekwara, ma ọ bụ welie elu ụlọ ebe nchekwa usoro. Ụlọ `inflight_bytes_budget` bụ esemokwu nwa oge ma na-anọgide na-enwe ike ịnwale. A na-achịkwa mmachi ọnụego onye ọ bụla (`open-sse/services/rateLimitManager.ts`) iche iche site na `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, na `RATE_LIMIT_AUTO_ENABLE` — hụ `.env.example`.
 
-**Ndetu maka nkwalite: oke request body echekwara na-emetụtakwa chat ugbu a.** Oke echekwara na mbụ n’okpuru Settings > Advanced > Request Body Limit (`maxBodySizeMb`) na-emetụtakwa `/v1/chat/completions` na `/v1/responses` ugbu a. Tupu mgbanwe a, ụzọ abụọ ndị a na-anabata ihe ruru 50 MB n’agbanyeghị ihe echekwara, ya mere nrụnye nwere oke echekwara dị ala ga-amalite ịjụ chat bodies gafere ya. Nrụnye nke na-echekwabeghị oke ọ bụla na-edobe ndabara 50 MB.
+**ndetu nkwalite: oke ahụ echekwara echekwabara na-emetụtakwa nkata.** Oke echekwara na mbụ n'okpuru Ntọala > Advanced > Request Ara Limit (`maxBodySizeMb`) na-emetụtakwa `/v1/chat/completions` na `/v1/responses`. Tupu mgbanwe a ụzọ abụọ ahụ anabatara ruo 50 MB ihe ọ bụla echekwara, yabụ nwụnye nwere oke echekwara na-amalite ịjụ ahụ nkata n'elu ya. Ihe nrụnye na-echekwabeghị oke na-edobe ndabara 50 MB.
 
-Ọjụjụ ahụ bụ HTTP `413` nke `error.code` ya bụ `PAYLOAD_TOO_LARGE` na `error.type` ya bụ `payload_too_large`. Ozi ahụ na-akpọ aha oke dị na-arụ ọrụ: `Request body too large. Maximum allowed: 10 MB` mgbe `Content-Length` ekwuputara karịrị ya, ma ọ bụ `Request body too large for chat completions (max 10 MB).` mgbe byte ndị a gụrụ n’eziokwu karịrị ya. Nke a abụghị otu ihe na `413 body_exceeds_budget` dị n’elu, nke sitere na mmefu ebe nchekwa, setting a anaghị agbanwekwa ya.
+Ọjụjụ a bụ HTTP `413` nwere `error.code` setịpụrụ na `PAYLOAD_TOO_LARGE` na `error.type` setịpụrụ na `payload_too_large`. Ozi a na-akpọ oke n'ike: `Request body too large. Maximum allowed: 10 MB` mgbe `Content-Length` ekwuputara gafere ya, ma ọ bụ `Request body too large for chat completions (max 10 MB).` mgbe bytes gụrụ n'ezie. Nke a abụghị otu ihe dị ka `413 body_exceeds_budget` dị n'elu, nke sitere na mmefu ego nchekwa ma agbanweghị site na ntọala a.
 
-Iji bulie oke ahụ, chekwaa uru dị elu na `/dashboard/settings/advanced`, ma ọ bụ zipu `PATCH /api/settings` na `{"maxBodySizeMb": 50}`. A na-anabata uru site na 1 ruo 500 MB, ọ na-arụ ọrụ n’enweghị ịmalitegharịa, 50 na-eweghachite oke chat gara aga. Oke abụọ ọzọ ka nwere ike ịkwụsị body buru ibu: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, mgbe edoziri ya, na-ejikwa oke echekwara; annotation Kubernetes ingress `proxy-body-size` (`50m` na manifests e zipụrụ) kwesịkwara ịkwalite iche maka ihe ọ bụla gafere 50 MB.
+Iji bulie oke, chekwaa uru dị elu na `/dashboard/settings/advanced`, ma ọ bụ ziga `PATCH /api/settings` na `{"maxBodySizeMb": 50}`. A na-anabata uru sitere na 1 ruo 500 MB, ọ na-emetụta na-enweghị ịmalitegharị, na 50 na-eweghachi njedebe nkata gara aga. Oke abụọ ọzọ ka nwere ike ịkwụsị nnukwu ahụ: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, mgbe edobere ya, na-ekpuchikwa oke echekwara, na Kubernetes ingress annotation `proxy-body-size` (`50m` na ngosipụta mbupu) ga-ebuli ya iche maka ihe ọ bụla karịrị 50 MB.
 
-**Otu esi enyocha na ọ rụrụ ọrụ**: gbaa agent/cron gị ugboro abụọ n’usoro ngwa ngwa ma kwado na ha abụọ gara nke ọma. Tupu ndozi ahụ, ọsọ nke abụọ na-atụkarị `429`/`401`. Mgbe ndozi ahụ gasịrị, a ga-anwale ọdịda ọ bụla (ọ bụrụ na ọ dị) ọzọ n’enweghị ihe onye ọrụ hụrụ, oku ahụ agwụkwa nke ọma. Ị nwekwara ike ịgba `curl /monitoring/health` ma lelee mpaghara `rateLimitedUntil` dị na njikọ ndị na-enye ọrụ yana `circuitBreakers.providerBreakers[].state` maka ndị na-enye ọrụ metụtara — steeti ahụ bụ otu n’ime `CLOSED`, `DEGRADED`, `OPEN`, ma ọ bụ `HALF_OPEN` (lee `src/shared/utils/circuitBreaker.ts`), onye na-enye ọrụ nke na-aga n’ihu ida ga-agbanwe `CLOSED → DEGRADED → OPEN` tupu windo nrụpụta ekwe ka probe gafee (`HALF_OPEN`).
+**Rịọ oke ahụ gbakọọ bytes gụrụ n'ezie.** A na-ajụzi anụ ezigara na-enweghị `Content-Length` (chunked) na `413` ozugbo ọ gafere oke ụzọ, na `/v1/embeddings`, `/v1/messages/count_tokens` na `/v1beta/models/*`.
 
-**Ọ bụrụ na ị ka na-ahụ 429**: akaụntụ na-arụ ọrụ maka onye na-enye ọrụ ahụ ejirila _quota_ ya n’ezie (ọ bụghị naanị rate). Tinye akaụntụ nke abụọ maka otu onye na-enye ọrụ ahụ na dashboard OmniRoute → Providers → Accounts, ma ọ bụ jikọta onye na-enye ọrụ efu ọzọ (dịka `routeway`, `auggie`). Ntughari na-enyere naanị n’ọnọdụ rate/400/401 na-adịru nwa oge; quota agwụla kpamkpam chọrọ nzere nke abụọ ma ọ bụ onye na-enye ọrụ ọzọ.
+**Otu esi achọpụta na ọ rụrụ ọrụ** : Gbaa agent/cron gị ugboro abụọ n'usoro ngwa ngwa wee gosi na ha abụọ ga-aga nke ọma. Tupu nhazi ahụ, ọsọ nke abụọ na-atụba `429`/`401`. Mgbe edozichara, a na-anwale ọdịda (ọ bụrụ na ọ bụla) n'ụzọ doro anya na oku a ga-agwụ. Ị nwekwara ike `curl /monitoring/health` ma lelee ebe `rateLimitedUntil` na njikọ ndị na-enye ọrụ na `circuitBreakers.providerBreakers[].state` maka ndị na-enye nsogbu — steeti bụ otu n'ime `CLOSED`, `DEGRADED`, `OPEN`, ma ọ bụ `HALF_OPEN` (lee `src/shared/utils/circuitBreaker.ts`), na onye na-eweta na-aga n'ihu ga-atụgharị `CLOSED → DEGRADED → OPEN` tupu windo nrụpụta ahapụ nyocha site na (`HALF_OPEN`).
 
-**Ọ bụrụ na ị hụ 403 na ụdị vision (`auto/vision`, `bazaarlink/*`)**: akaụntụ ejikọrọ enweghị atụmatụ akwụ ụgwọ nke gụnyere vision, ma ọ bụ igodo API enweghị ikike zuru ezu. Nyochaa na dashboard onye na-enye ọrụ ahụ na oke igodo ahụ gụnyere vision/multimodal, ma ọ bụ jikọọ akaụntụ ọkwa akwụ ụgwọ ma debe ya dịka ebumnuche vision.
+**Ọ bụrụ na ị ka na-ahụ 429** : Akaụntụ nọ n'ọrụ maka onye na-eweta ahụ agwụla _quota_ ya n'ezie (ọ bụghị naanị ọnụego). Tinye akaụntụ nke abụọ maka otu onye na-eweta na OmniRoute dashboard → Ndị na-eweta → Akaụntụ, ma ọ bụ gwakọta na onye na-eweta n'efu (dịka `routeway`, `auggie`). Ntughari na-enyere aka na rate/400/401 na-agafe agafe; ike ọgwụgwụ oke oke chọrọ nzere nke abụọ ma ọ bụ onye na-eweta dị iche.
+
+**Ọ bụrụ na ị hụ 403 na ụdị ọhụụ (`auto/vision`, `bazaarlink/*`)** : akaụntụ ejikọrọ enweghị atụmatụ akwụ ụgwọ nke gụnyere ọhụụ, ma ọ bụ igodo API enweghị ikike ezughi oke. Nyochaa na dashboard onye na-eweta na igodo igodo gụnyere vision/multimodal, ma ọ bụ jikọọ akaụntụ ọkwa akwụ ụgwọ ma debe ya dị ka ebumnuche ọhụụ.
+
+---
 
 ## Ịdọ aka ná ntị npm install (ERESOLVE / peer / deprecated)
 
@@ -94,52 +98,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## Ịdọ aka ná ntị gbasara npm install-scripts Egbochiri (nrụnye zuru ụwa ọnụ)
+## npm install-scripts ịdọ aka ná ntị egbochiri (nwụnye zuru ụwa ọnụ)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Mgbe ị na-agba `npm install -g omniroute`, ụdị npm ndị ọhụrụ (v11+ na v12+) na-egbochi skript usoro ndụ ngwugwu na ndabara ma gosipụta ịdọ aka ná ntị gbasara install-scripts:
-
-```
-npm warn install-scripts E gbochiri skript nrụnye nke ngwugwu 7 n'ihi na allowScripts anaghị ekpuchi ha:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Enwere ike ileghara ịdọ aka ná ntị a anya?
-
-**N'akụkụ ụfọdụ, mana a naghị akwado ịgba ya na-enweghị skript.** OmniRoute nwere usoro ndabere na-arụ ọrụ nke ọma: ọ bụrụ na enweghị ike ibunye njikọ `better-sqlite3` nke sistemụ site na ngwugwu standalone ahụ, ngwa ahụ ga-eji draịva ndị ọzọ dịka `node:sqlite` ma ọ bụ `sql.js` dị ka usoro ndabere (lee [Mkpebi SQLite Runtime](../ops/SQLITE_RUNTIME.md)). Sava ahụ ka ga-amalite, mana iji usoro ndabere WASM dịka `sql.js` na-eme ka ọnọdụ SQLite WAL (Write-Ahead Logging) ghara ịrụ ọrụ ma na-abawanye ojiji ebe nchekwa na ibu ọrụ mmekọrịta diski.
-
-### Olee skript ndị a chọrọ n'ezie?
-
-Ọ bụghị skript niile egbochiri ka dị mkpa maka ịgba OmniRoute:
-
-- **Ndị dị mkpa (`omniroute`, `better-sqlite3`):** OmniRoute na-arụ ọrụ site na ngwugwu ngwa Next.js standalone (`dist/`). N'oge nrụnye, npm na-ebudata ma ọ bụ na-achịkọta draịva SQLite nke sistemụ nke kwekọrọ na host n'ime `node_modules/better-sqlite3/` nke dị n'ọkwa kachasị elu. Skript `postinstall` nke OmniRoute (`scripts/build/postinstall.mjs`) na-enyocha ma na-edepụtaghachi faịlụ binary ndị a kwekọrọ na host n'ime `dist/node_modules/` ka sava standalone nwee ike ịnweta ha. Ọ bụrụ na egbochie skript postinstall nke `omniroute`, a ga-amafere usoro idetuo a.
-- **Ndị nhọrọ/ndabere sitere n'ụzọ ọzọ (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ndị a bụ ngwa enyemaka maka build, ngwa nlekota, ma ọ bụ ngwa keychain nke sistemụ. Ikwe ka ha rụọ ọrụ na-egbochi ịdọ aka ná ntị build, mana a chọghị ha maka ọrụ bụ isi nke routing.
-- **Nke ewepụrụ (`onnxruntime-node`):** Nke a bụ dependency nhọrọ maka embeddings AI nke mpaghara ma **ọ bụghị** ihe achọrọ iji mee ka OmniRoute rụọ ọrụ. Skript postinstall ya na-ebudata ihe CUDA ruru ~300MB site na NuGet; etinyela ya na allow-list ma ọ bụrụ na i bughị n'obi kpọmkwem iji ngwangwa ONNX nke mpaghara na hardware akwadoro.
-
-### Ndozi akwadoro
-
-Iji kwe ka skript nrụnye ndị achọrọ rụọ ọrụ n'oge nrụnye zuru ụwa ọnụ ma kwụsị ịdọ aka ná ntị, tinye `--allow-scripts` maka OmniRoute na dependencies sistemụ ya:
+Ụdị npm ọhụrụ nwere ike ịdọ aka ná ntị gbasara nko ndabere egbochiri. Wụnye na nhọrọ ikpo okwu agbanyere yana nkochi okirikiri ndụ.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-N'aka nke ọzọ, iji hazie nke a ka ọ na-adịgide adịgide maka nrụnye zuru ụwa ọnụ niile n'akaụntụ onye ọrụ gị:
+`better-sqlite3.serverReady` na mmepụta nchọpụta nchọpụta na-akọ ma ihe nkesa nwere ike ibunye `better-sqlite3` site na npm install, mepee `:memory:`, ma mezue ajụjụ. Ngwungwu ebipụtara na-edozi ndabere sitere na `node_modules` nke onye ahịa. Njikọ wreq dabara na-abịarute dị ka nhọrọ ikpo okwu.
+
+### Asambodo dị adị na keychain sistemụ
+
+Ọ bụrụ na i jirila keychain maka nzere CLI, dozie njikọ `keytar@7.9.0` arụnyere tupu i jiri ọnọdụ ndị ahụ:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Nyochaa nrụnye gị
-
-Mgbe nrụnye gasịrị, gbaa ngwa nchọpụta nsogbu arụnyere n'ime ya iji hụ na njikọ sistemụ na gburugburu runtime dị mma:
+Ọrụ ndakọrịta nke ọma a nwere ike wepụta prebuild keytar site na GitHub na mpụga npm npm-ikwado ngwungwu. Ọ bụrụ na arụpụtaghị ihe mbụ ahụ, nko keytar nwere ike iji eriri ngwaọrụ mpaghara. Na npm 12, ị nwere ike họrọ n'ime naanị ụdị enyochara n'oge ịwụnye zuru ụwa ọnụ.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Oge ONNX CPU nhọrọ
+
+Ngwungwu ONNX gụnyere ọnụọgụ abụọ CPU ya. Na npm ochie ewepụtara na agbanyere okirikiri ndụ, nko Linux x64 ONNX nwere ike ịnwa nbudata CUDA site na NuGet. npm nwere ike idobe ụdọ ịdabere na nhọrọ ahụ ma ọ bụrụ nko daa. Tinyegharịa ya na `--ignore-scripts --include=optional` iji jiri oge ojiri gaa CPU ngwugwu. Ọ bụrụ na ịchọrọ iji ndụ okirikiri ndụ na-arụ ọrụ nwalee, tọọ ebe mgbanwe `ONNXRUNTIME_NODE_INSTALL=skip` tupu ịgba ọsọ npm.
+
+ONNX Oge ịgba ọsọ 1.30.0 nwere njikọ CPU maka Linux glibc na Windows na x64 na arm64, yana macOS na ogwe aka64. Intel macOS, Linux musl, na Android/Termux nọ n'èzí nke ọnụọgụ abụọ CPU. mkpakọ LLMLingua agaghị emeghe ma ọ bụrụ na ọ naghị adị oge ịgba ọsọ nhọrọ ya. Isi ihe nkesa na wreq nwere ike ịrụ ọrụ n'onwe ya.
+
+### Site na ndenye ọpụpụ isi mmalite
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Ndenye ọpụpụ na-egbochi nko nke okirikiri ndụ na ndabara. `setup:dev` na-akwado ngwaọrụ dev enyochala, na-akwado ndabere nwa amaala, mekọrịta `.env` na `.env.example`, ma tinye nko Git.
 
 ---
 
@@ -176,170 +175,107 @@ Malitegharịa OmniRoute mgbe nrụnye ahụ gasịrị, wee nwalee arịrịọ
 
 ---
 
-## Nchọpụta Ụgha nke Antivirus
+## Ezi Ụgha Antivirus
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG na-etinye `README.md` na kwarantaini dịka `MD:HttpRequest-inf[Susp]`
+### Avast/AVG kwarantaini `README.md` na `MD:HttpRequest-inf[Susp]`
 
-**Nke a bụ nchọpụta ụgha. Ọ dịghị ihe butere nje, ọ dịghịkwa ihe a chọrọ ka eme.**
+**Nke a bụ echiche ụgha. Ọ nweghị ihe butere ọrịa, ọ nweghịkwa ihe a chọrọ.**
 
-Avast na AVG na-eji usoro heuristic nke na-akanye faịlụ ederede nkịtị/Markdown nwere ọtụtụ
-njikọ ndị yiri arịrịọ HTTP. `README.md` nke OmniRoute so n'ime ngwugwu npm (e depụtara ya
-na `package.json` → `files`), ya mere, mgbe echichi zuru ụwa ọnụ gasịrị, ọ na-adị na
-`node_modules/omniroute/README.md` — ọ nwekwara ihe atụ `http://localhost:20128/...` ruru ~15
-(ebe njedebe MCP HTTP/SSE, URL A2A `.well-known`, na iberibe `curl`). Ọnụọgụ njikọ ndị ahụ
-ezuola ime ka heuristic ahụ nye mkpu.
+Avast na AVG na-agba ọsọ ọsọ na-atụpụta faịlụ plain-text/Markdown nwere ọtụtụ njikọ HTTP-achọrọ. OmniRoute's `README.md` ụgbọ mmiri n'ime ngwugwu npm (e depụtara ya na `package.json` → `files`), yabụ ọ na-agbada na `node_modules/omniroute/README.md` na nrụnye — zuru ụwa ọnụ ma ọ nwere ihe atụ ~ 15 `http://localhost:20128/...` (ebe njedebe MCP HTTP/SSE, A2A `.well-known` URL, na `curl` snippets). Njupụta njikọ ahụ zuru ezu iji mebie heuristic.
 
-Ọ bụrụ na nke a malitere naanị n'oge na-adịbeghị anya: ụdị faịlụ ahụ agbanwebeghị. Tebụl ebe
-njedebe dị na README bawanyere (agbakwunyere MCP HTTP + SSE + A2A), tinyekwa ọtụtụ ihe atụ
-`curl`, nke mere ka ọ gafee oke ahụ.
+Ọ bụrụ na nke a malitere naanị n'oge na-adịbeghị anya: faịlụ ahụ agbanweghị n'ụdị. README tolitere tebụl njedebe ya (MCP HTTP + SSE + A2A agbakwunyere) yana ihe atụ `curl` ndị ọzọ, nke mere ka ọ gafee n'ọnụ ụzọ.
 
-Faịlụ ahụ bụ naanị akwụkwọ nkọwa na-adịghị arụ ọrụ, na-enweghị ọdịnaya ọ bụla a pụrụ imepụta.
-Ị nwere ike iweghachi ya na kwarantaini n'enweghị nsogbu.
+Faịlụ a bụ akwụkwọ inert nwere ọdịnaya efu enwere ike ime ya. Ị nwere ike weghachi ya n'enweghị nsogbu na kwarantaini.
 
-**Ihe ị ga-eme:**
+**Ihe a ga-eme:**
 
-1. **Kwụsị ọkwa ndị ahụ** — wepụ ndekọ echichi ahụ n'ihe antivirus gị na-enyocha
-   (Avast: Settings → Exceptions), site n'ịgbakwunye ụzọ `node_modules` zuru ụwa ọnụ gị
-   na/ma ọ bụ ndekọ data OmniRoute (`~/.omniroute/`).
-2. **Kọọrọ ha nchọpụta ụgha ahụ** — <https://www.avast.com/false-positive-file-form.php>,
-   ma tinye `README.md` e debere na kwarantaini. Nke a bụ ndozi ga-enyere mmadụ niile aka,
-   ebe ọ bụ heuristic nke onye nrụpụta ahụ na-emeghachi omume gabiga ókè nye faịlụ ederede.
+1. **Kwụsị ọkwa** — ewepu ndekọ nwụnye na antivirus gị (Avast: Settings → Exceptions), na-agbakwunye ụzọ `node_modules` zuru ụwa ọnụ gị and/or na OmniRoute data dir (`~/.omniroute/`).
+2. **Kwuo ihe ọma ụgha** — <https://www.avast.com/false-positive-file-form.php>, na-ejikọta `README.md` iche iche . Nke a bụ nrụzi na-enyere onye ọ bụla aka, ebe ọ bụ na ọ bụ oke iwe nke onye na-ere ahịa na faịlụ ederede.
 
-**Ihe mere anyị anaghị “edozi” nke a n'akụkụ anyị:** ihe atụ niile bụ `http://localhost`,
-localhost enweghịkwa ike ịbụ `https` n'enweghị nsogbu asambodo nke onwe. Ịgbanwe akwụkwọ
-nkowapụta ahụ iji gbanahụ heuristic nke otu onye nrụpụta ga-emerụ onye ọ bụla na-agụ ya
-naanị iji meeju ahụhụ dị na nyocha ahụ afọ.
+**Ihe kpatara na anyị anaghị "dozie" nke a n'akụkụ anyị:** ihe atụ ndị a niile bụ `http://localhost`, na localhost enweghị ike ịbụ `https` na-enweghị esemokwu nke aka ya bịanyere aka na ya. Ijikwa docs iji gbanarị otu onye na-ere ahịa ga-ewute onye na-agụ akwụkwọ ọ bụla iji mejuo ahụhụ nyocha.
 
-### Kaspersky na-akanye ngwa Desktop dịka `PDM:Trojan.Win32.Generic`
+### Kaspersky tụpụtara ngwa Desktop dị ka `PDM:Trojan.Win32.Generic`
 
-**Nke a bụ nchọpụta ụgha sitere na heuristic omume. Ọ dịghị ihe butere nje.** Prefix `PDM:`
-nke Kaspersky pụtara na mkpebi ahụ sitere na Proactive Defense Module (System Watcher) ya,
-nke na-ekpebi ihe installer ahụ _na-eme_ kama iji ya tụnyere malware ndị a maara. Mgbe ọ
-nyere mkpu, Kaspersky na-“eweghachi azụ” echichi ahụ dum — na-ehichapụ faịlụ ndị o deela —
-ya mere ngwa ahụ na-emesị mebie ma ọ bụ funahụ.
+**Nke a bụ ihe na-adịghị mma sitere na heuristic omume. Ọ nweghị ihe butere ọrịa ahụ.** Kaspersky's `PDM:` prefix pụtara na mkpebi a sitere na Proactive Defence Module (System Watcher), nke na-ekpebi ihe installer _eme_ kama ikwekọ ya megide malware ama ama. Mgbe ọ gbara ọkụ, Kaspersky "na-atụgharị azụ" nrụnye niile — na-ehichapụ faịlụ ọ deburu — ka ngwa ahụ mebie ma ọ bụ na-efu.
 
-Faịlụ ndị ọ na-akanye bụ akụkụ nkịtị nke ndabere open-source ndị ekwuputara, nke esonyere na
-ngwa desktop ahụ, dịka ọmụmaatụ:
+Faịlụ ndị ọ na-atụnyere bụ akụkụ ngwaahịa nke ekwuputara, ihe ndabere mepere emepe jikọtara na ngwa desktọpụ, dịka ọmụmaatụ:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` na
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ọbaakwụkwọ otomeshọn
-  ihe nchọgharị eji maka nbanye provider n'ime ngwa na nkata na-adabere n'ihe nchọgharị.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — njikọ native `wreq-js` akpọchiri na ụdị a kapịrị ọnụ, nke eji maka HTTP nwere akara
-  mkpịsịaka ihe nchọgharị na provider ndị na-eji kuki webụ (`<arch>` bụ `x64` ma ọ bụ `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` na `workerProcessEntry.js` — [Playwright](https://playwright.dev), ọbá akwụkwọ ihe nchọgharị-akpaaka ejiri maka nbanye na ndị na-eweta ngwa yana nkata ihe nchọgharị na-akwado.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — njide nwa afọ `wreq-js` pinned ejiri maka HTTP akara mkpịsị aka ihe nchọgharị na ndị na-eweta kuki webụ (`<arch>` bụ `x64` ma ọ bụ `arm64`).
 
-**Ihe mere o ji enye mkpu:** installer Windows ahụ **enwebeghị mbinye aka koodu**, ya mere
-installer NSIS na-enweghị mbinye aka enweghị aha ọma ọ bụla, heuristics omume na-arụkwa ọrụ
-n'ụzọ kacha sie ike. Mgbe nke a jikọtara na DLL native esonyere na ya na ọtụtụ narị faịlụ
-`.js` e dere n'okpuru `%LOCALAPPDATA%\Programs\OmniRoute` (gụnyere ndekọ ngwugwu nwere hash
-na njedebe sitere na build standalone nke Next.js), nke ahụ ezuola ime ka heuristic ahụ nye
-mkpu. A na-eme atụmatụ itinye mbinye aka koodu; ruo mgbe e mere ya, mwepụta ọhụrụ nwere ike
-ime ka nke a mee ọzọ.
+**Ihe mere o ji agba ọkụ:** onye nrụnye Windows bụ** abịanyebeghị aka na koodu** , yabụ onye nrụnye NSIS na-edebanyeghị aha enweghị aha efu yana omume heuristics na-agba ọsọ na oke iwe. Ejikọtara ya na DLL nwa afọ chịkọtara yana ọtụtụ narị faịlụ `.js` edere n'okpuru `%LOCALAPPDATA%\Programs\OmniRoute` (gụnyere akwụkwọ ntụzịaka hash-suffixed si na Next.js standalone build), nke ahụ ezuola ime njem ahụ. A na-eme atụmatụ ịbanye koodu; ruo mgbe ọ rutere, mwepụta ọhụrụ nwere ike ikwugharị nke a.
 
-**Ihe ị ga-eme:**
+**Ihe a ga-eme:**
 
-1. **Buru ụzọ nyochaa nbudata gị** (nke a ga-ewepụ ohere na e metụgharịrị faịlụ ahụ). Mwepụta
-   ọ bụla na-ebipụta `latest.yml`, nke mpaghara `sha512` ya (base64) na-ekpuchi installer
-   `OmniRoute.Setup.<version>.exe`. Na PowerShell, site na folda nwere installer ahụ:
+1. **Buru ụzọ nyochaa nbudata gị** (na-ewepụ faịlụ mebiri emebi). Ntọhapụ ọ bụla na-ebipụta `latest.yml`, nke ubi `sha512` (base64) na-ekpuchi ihe nrụnye `OmniRoute.Setup.<version>.exe`. Na PowerShell, site na folda nwere ihe nrụnye:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Nsonaazụ ahụ ga-adabarịrị na `latest.yml` → `sha512`. Ọ bụrụ na ọ dabaraghị, hichapụ faịlụ
-   ahụ ma budata ya ọzọ naanị site na [ibe mwepụta GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Weghachi + wepụ n'ihe a na-enyocha** — weghachi ihe ndị a weghachiri azụ site na
-   kwarantaini ma gbakwunye mwepu maka `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky →
-   Settings → Threats and Exclusions), wee wụnye ya ọzọ.
-3. **Kọọrọ ha nchọpụta ụgha ahụ** — <https://opentip.kaspersky.com/>. Akụkọ FP ndị
-   ndị ọrụ zitere na-eme ka itinye ya na ndepụta ihe a na-anabata mee ngwa ngwa n'ezie.
+   Nsonaazụ ga-adakọrịrị `latest.yml` → `sha512`. Ọ bụrụ na ọ meghị, hichapụ faịlụ ahụ wee budata naanị na [ibe ewepụtara GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Weghachite +** — weghachi ihe ndị akpọgharịrị na kwarantaini wee gbakwunye mwepu maka `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), wee tinyegharịa.
+3. **Kwuo ihe ọma ụgha** — <https://opentip.kaspersky.com/>. Ozi FP nke onye ọrụ nyefere na-eme ka ndetu ikike dị ngwa.
 
 ---
 
-## Ndakọrịta Node.js
+## Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### Ihu nbanye na-akwụsị ịrụ ọrụ ma ọ bụ na-egosi njehie "Module self-registration"
+### Ibe nbanye mebiri ma ọ bụ gosi mperi "Modul ndebanye onwe onye".
 
-**Ihe kpatara ya:** Ị na-eji ụdị Node.js nke na-anọghị n’ogo runtime echedoro OmniRoute kwadoro. Ihe na-emekarị bụ iji ụdị patch Node 22 ma ọ bụ 24 ochie nke dị n’okpuru ogo nchekwa emezigharịrị OmniRoute chọrọ.
+**Ihe kpatara:** Ị na-agba ụdị Node.js n'èzí ala oge ịgba ọsọ nke OmniRoute kwadoro. Ikpe a na-ahụkarị na-agba ọsọ Node 22 ma ọ bụ 24 mechie ọkwa nke dara n'okpuru ala nchekwa patched OmniRoute chọrọ.
 
-**Ihe mgbaàmà:**
+**Mgbaàmà:**
 
-- Ihu nbanye na-egosi ihuenyo efu ma ọ bụ njehie sava
-- Console na-egosi `Error: Module did not self-register` ma ọ bụ njehie native binding yiri ya
-- Ihu nbanye na-egosi **ọkwa ịdọ aka ná ntị oroma** nke nwere ụdị Node gị ma ọ bụrụ na runtime ahụ anọghị n’usoro nchekwa akwadoro
+- Ibe nbanye na-egosi ihuenyo oghere ma ọ bụ mperi nkesa
+- Console na-egosi `Error: Module did not self-register` ma ọ bụ mperi njide nwa amaala yiri ya
+- Ibe nbanye na-egosi otu** ọkọlọtọ ịdọ aka ná ntị oroma** na ụdị Node gị ma ọ bụrụ na oge ojiri gaa na-abụghị amụma echekwara akwadoro
 
-**Ndozi:**
+**Idozi:**
 
-1. Wụnye ụdị Node.js LTS akwadoro (nke a tụrụ aro: Node.js 24.x):
+1. Wụnye ntọhapụ Node.js LTS akwadoro (atụ aro: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Nyochaa ụdị gị: `node --version` kwesịrị igosi `v24.0.0` ma ọ bụ nke ka ọhụrụ n’ahịrị 24.x LTS
-3. Wụnye OmniRoute ọzọ: `npm install -g omniroute`
-4. Malitegharịa: `omniroute`
+2. Nyochaa ụdị gị: `node --version` kwesịrị igosi `v24.0.0` ma ọ bụ nke ọhụrụ na ahịrị 24.x LTS
+3. Tinyegharịa OmniRoute: `npm install -g omniroute`
+4. Malitegharịa ekwentị: `omniroute`
 
-> **Ụdị echedoro akwadoro:** `>=22.22.2 <23` ma ọ bụ `>=24.0.0 <27`. A na-akwado Node.js 24.x LTS (Krypton) na Node.js 26 n’uju.
+> **Ụdị echekwabara akwadoro:** `>=22.22.2 <23` ma ọ bụ `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) na Node.js 26 kwadoro nke ọma.
 
-### npm v11+: awụnyeghị `better-sqlite3` (Cannot find module)
+### npm v11 +: `better-sqlite3` adịghị arụnyere (Enweghị ike ịhụ modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Ihe kpatara ya:** npm v11 (nke na-eso Node.js 24+) na-egbochi scripts nrụnye maka dependencies nhọrọ
-na ndabara. Ebe ọ bụ na edepụtara `better-sqlite3` na `optionalDependencies`
-ma ọ chọrọ native compilation (`node-gyp rebuild`), npm na-awụpụ ya n’enweghị ọkwa.
+Enwere ike ịnwụ ngwungwu nhọrọ ma ọ bụrụ na etinyere ihe ndabere nhọrọ. Ihe eji arụ ọrụ arụ ọrụ na-abịa na ngwugwu `better-sqlite3` maka ikpo okwu na ụkpụrụ ụlọ akwadoro.
 
-**Ihe mgbaàmà:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Sava na-akwụsị ịrụ ọrụ mgbe ọ na-amalite, na-egosi `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` na-egosi "No such file or directory"
-- `npm ls better-sqlite3` na-egosi `(empty)`
+Ọ bụrụ na etinyere ngwungwu a na-atụ anya ya na ajụjụ obodo ya daa, kwụsị ihe nkesa wee mee `omniroute runtime repair`. Nke a na-arụ ọrụ isi mmalite nyochara n'ime ngwugwu SQLite arụnyere wee lelee njide ga-esi na ya pụta. Ihe nrụpụta isi iyi kwesịrị idebanye na ngwugwu ahụ, chain toolchain C ++ na nkụnye eji isi Node.js. Na Termux, wụnye ngwá ọrụ ihe nrụpụta mpaghara (`pkg install python clang make`) tupu ị rịọ nrụzi.
 
-**Ndozi:**
+OmniRoute nwere ike ịdaba na ndị ọkwọ ụgbọ ala SQLite ndị ọzọ dị. Hụ [mkpebi SQLite Oge ojiri gaa](../ops/SQLITE_RUNTIME.md) maka usoro ọdịda azụ.
 
-1. Kwado scripts nrụnye ma wụnye ya ọzọ:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Ma ọ bụ jiri aka wụnye prebuilt ahụ:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Nyochaa na ọ na-arụ ọrụ: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "ibe adịghị irè mach-o faịlụ"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Ihe kpatara ya:** Mgbe emechara `npm install -g omniroute` zuru ụwa ọnụ, enwere ike na a chịkọtara native binary `better-sqlite3` dị n’ime package ahụ maka architecture ma ọ bụ Node.js ABI dị iche na nke na-arụ ọrụ na ngwaọrụ mpaghara ahụ. Nke a na-emekarị na macOS (ma Apple Silicon ma Intel) mgbe binary e wuru tupu oge eruo adabaghị na gburugburu gị.
-
-**Ihe mgbaàmà:**
-
-- Sava na-akwụsị ịrụ ọrụ ozugbo mgbe ọ na-amalite, na-egosi njehie `dlopen`
-- Njehie ahụ nwere `slice is not valid mach-o file`
-- Ọmụmaatụ zuru ezu:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Ndozi — wughachi ya maka gburugburu mpaghara gị (ọ dịghị mkpa iweda ụdị Node.js):**
+Njikọ sitere na ụlọ CPU dị iche nwere ike ịda na `slice is not valid mach-o file`. Jiri otu ihe owuwu Node.js maka ịwụnye na ije ozi. Na Apple Silicon, lelee `process.arch` tupu itinyegharịa.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Rịba ama:** Nke a na-achịkọta native binding ahụ ọzọ megide ụdị Node.js mpaghara gị na CPU architecture, si otú ahụ dozie ndakọrịta na-adịghị n’etiti binaries. Oke runtime akwadoro n’ụzọ ọchịchị bụ **`>=22.22.2 <23` ma ọ bụ `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` n’ime `src/shared/utils/nodeRuntimeSupport.ts`, nke kwekọrọ na field `engines` nke `package.json`). A na-akwado Node.js 24.x LTS (Krypton) na Node.js 26 n’uju site na `better-sqlite3` v12.x.
+Ọ bụrụ ngwungwu SQLite a na-atụ anya dị ugbu a na njide ka na-ada ajụjụ ya, wụnye Xcode Command Line Tools wee mee `omniroute runtime repair`.
 
 ---
 
@@ -862,10 +798,10 @@ Mgbaàmà ndị ọzọ:
 
 ---
 
-## Ị Ka Nọgidesiri Ike?
+## Ọ ka na-arapara?
 
-- **Nsogbu GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Nhazi Sistemụ**: Lee [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) maka nkọwa dị n'ime
-- **Ntụaka API**: Lee [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) maka endpoints niile
-- **Dashboard Ahụike**: Lelee **Dashboard → Health** maka ọnọdụ sistemụ ozugbo
-- **Onye Ntụgharị**: Jiri **Dashboard → Translator** chọpụta ma dozie nsogbu nhazi
+- **GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Nhazi** Lee [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) maka nkọwa ime
+- **API** Lee [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) maka njedebe njedebe niile
+- **Dashboard ahụike** : Lelee** Dashboard → Health** maka ezigbo oge usoro ọnọdụ
+- **Onye ntụgharị asụsụ** : Jiri** Dashboard → Ntụgharị** iji dozie nsogbu usoro

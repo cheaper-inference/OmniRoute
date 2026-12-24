@@ -4,9 +4,9 @@
 
 ---
 
-> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.** Oxirgi yangilangan: 2026-11-13 (OmniRoute v3.8.54)
+> **Nima qaerda yashaydi: har bir kuzatilgan yuqori darajadagi katalog va ildiz fayl, bir qatorli maqsad bilan.**
 >
-> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni yuqoridagi sanada `git ls-files` bilan o'lchandi. Ular deyarli har bir nashr bilan o'zgaradi, shuning uchun ularga kattalik buyurtmalari sifatida munosabatda bo'ling.
+> Kodlar bazasi bo'ylab yo'lni topish uchun ushbu xaritadan foydalaning, so'ngra maxsus hujjatlarga havolalarni bajaring. Fayllar soni `git ls-files` dan keladi va deyarli har bir nashr bilan o'zgaradi. Ularni kattalik buyurtmalari sifatida ko'rib chiqing.
 
 ## Yuqori darajadagi daraxt
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Xato chegaralari va qaytarilishlar                                                                                                                                                                                            |
 
 API marshrutlari `Route → CORS → Zod validation → optional auth → policy → handler` ergashadi; [ARCHITECTURE.md](ARCHITECTURE.md) [API_REFERENCE ga qarang .md](../reference/API_REFERENCE.md).
+
+Radar ekranlari sukut bo'yicha ko'rinadi. Tasmani sinxronlash Radar yoki Free Tiers ekranidan rozilik olgandan keyin boshlanadi. [Radarni faollashtirishga](../frameworks/RADAR.md#flag-radar_enabled-default-off) qarang.
 
 ### `src/lib/` — server kutubxonalari
 
@@ -454,12 +456,13 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | Skript                                                              | Maqsad                                                                                                     |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` yuguruvchisi                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js mustaqil qurish)                                                                  |
+| `build/build-next-isolated.mjs`                                     | `npm run build` va `npm run build:fast` da mahalliy qaramlikni tekshirgandan so'ng Next.js quradi          |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` muvaffaqiyatga erishgandan so'ng mustaqil ishchilarni to'plamlar                   |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ni yig'adi                                                                |
 | `build/postinstall.mjs`                                             | npm `postinstall` ilgagi                                                                                   |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                               |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ni qayta tiklaydi)                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` hosil qiladi)                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (hujjat oynalari)                                                                       |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                  |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` fragmentlarini `CHANGELOG.md` katlaydi                                                      |
@@ -471,26 +474,25 @@ Tez-tez ishlatiladigan kirish nuqtalari:
 | `dev/new-worktree.sh`                                               | Izolyatsiya qilingan ish daraxtini yaratadi — qarang [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
 | `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` biriktirilgan yuqori oqimga sinxronlashtiradi                                        |
 
-Darvoza inventarlari va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
+Darvoza inventarizatsiyasi va siyosatlari: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## `config/` — versiyali konfiguratsiya va darvoza holati
 
-| Yo'l                                     | Maqsad                                                                                                                                  |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Qo'llab-quvvatlanadigan tillar (mahalliy tillar sonining manbai) va ularning sxemasi                                                    |
-| `payloadRules.json`                      | Yuqori oqim qoidalari (`open-sse/services/payloadRules.ts`)                                                                             |
-| `cli-tools-manifest.json`                | Integral CLI vositalarining manifest (`bin/cli/cli-manifest.mjs`)                                                                       |
-| `alibaba-free-tier-allowlist.json`       | Alibaba bepul darajali model ruxsat etilgan ro'yxat                                                                                     |
-| `ci/toolchain.json`                      | CI asboblar zanjiri versiyalari                                                                                                         |
-| `quality/quality-baseline.json`          | Ko'p metrik ratchet bazaviy chiziq (qoplama, ogohlantirishlar, takrorlash, ...)                                                         |
-| `quality/*-baseline.json`                | Alohida eshiklar uchun muzlatilgan asosiy chiziqlar (murakkablik, takrorlash, fayl hajmi, matn terish bo'limlari, test kashfiyoti, ...) |
-| `quality/*-allowlist.json`               | Gate ruxsat berilgan roʻyxatlar (qaramliklar, litsenziyalar, AI attributsiyasi, unutilgan aka-uka testlari, …)                          |
-| `quality/eslint-suppressions.json`       | `npm run lint` tomonidan qo'llaniladigan muzlatilgan ESLint bostirishlari                                                               |
-| `quality/gate-manifest.json`             | Darvoza manifesti `scripts/quality/gate-manifest.mjs` tomonidan tekshirildi                                                             |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` uchun karantin inventarizatsiyasi                                                                         |
-| `quality/skill-templates/`               | Kanonik SKILL.md shablonlari `scripts/quality/check-skill-contract.mjs` tomonidan tekshiriladi                                          |
-| `quality/release-acceptance.schema.json` | Chiqarish-qabul qilish dalillar sxemasi — qarang [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                           |
-| `release/`                               | Changelog solishtirishlari va wreq-js mahalliy manifestlari, litsenziya inventarlari va bildirishnomalari                               |
+| Yo'l                                     | Maqsad                                                                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Qo'llab-quvvatlanadigan tillar (mahalliy tillar sonining manbai) va ularning sxemasi                                                               |
+| `payloadRules.json`                      | Yuqori oqim qoidalari (`open-sse/services/payloadRules.ts`)                                                                                        |
+| `cli-tools-manifest.json`                | Integral CLI vositalarining manifest (`bin/cli/cli-manifest.mjs`)                                                                                  |
+| `alibaba-free-tier-allowlist.json`       | Alibaba bepul darajali model ruxsat etilgan ro'yxat                                                                                                |
+| `ci/toolchain.json`                      | CI asboblar zanjiri versiyalari                                                                                                                    |
+| `quality/quality-baseline.json`          | Ko'p metrik ratchet bazaviy chiziq (qoplama, ogohlantirishlar, takrorlash, ...)                                                                    |
+| `quality/*-baseline.json`                | Alohida eshiklar uchun muzlatilgan asosiy chiziqlar (murakkablik, takrorlash, fayl hajmi, matn turini tekshirish bo'laklari, test kashfiyoti, ...) |
+| `quality/*-allowlist.json`               | Gate ruxsat berilgan roʻyxatlar (qaramliklar, litsenziyalar, AI attributsiyasi, unutilgan aka-uka testlari, …)                                     |
+| `quality/eslint-suppressions.json`       | Muzlatilgan ESLint bostirishlar `npm run lint` tomonidan qo'llaniladi                                                                              |
+| `quality/gate-manifest.json`             | Darvoza manifesti `scripts/quality/gate-manifest.mjs` tomonidan tekshirildi                                                                        |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` uchun karantin inventarizatsiyasi                                                                                    |
+| `quality/release-acceptance.schema.json` | Chiqarish-qabul qilish dalillar sxemasi — qarang [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                      |
+| `release/`                               | Changelog solishtirishlari va wreq-js mahalliy manifestlari, litsenziya inventarlari va bildirishnomalari                                          |
 
 ## `changelog.d/` — changelog parchalari
 

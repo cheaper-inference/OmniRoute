@@ -4,18 +4,11 @@
 
 ---
 
-> **Bersyon:** v3.8.51
-> **Huling na-update:** 2026-06-28
-> **Para kanino:** Mga engineer na nag-aambag sa OmniRoute o gumagawa ng mga integration sa ibabaw nito.
+> **Bersyon:** v3.8.51** Madla:** Mga inhinyero na nag-aambag sa OmniRoute o pagbuo ng mga pagsasama sa ibabaw nito.
 >
-> Para sa mga high-level na diagram ng arkitektura at pangangatwiran sa likod ng bawat subsystem, basahin ang
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Para sa mas malalalim na talakayan tungkol sa mga indibidwal na subsystem
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression, atbp.), tingnan ang kanilang mga nakalaang file sa direktoryong `docs/` na ito.
+> Para sa mataas na antas na mga diagram ng arkitektura at ang pangangatwiran sa likod ng bawat subsystem, basahin [ARCHITECTURE.md](./ARCHITECTURE.md). Para sa malalim na pagsisid sa mga indibidwal na subsystem (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, atbp.) tingnan ang kanilang mga nakalaang file sa `docs/` directory na ito.
 
-Inilalarawan ng file na ito **kung ano ang kasalukuyang nasa repository** upang madaling
-malibot ng isang bagong engineer ang tree, maunawaan ang runtime layering, at malaman kung saan magdaragdag ng code
-nang hindi gumagawa ng mga bagong module.
+Inilalarawan ng file na ito** kung ano ang umiiral sa imbakan ngayon** upang ang isang bagong engineer ay maaaring mag-navigate sa puno, maunawaan ang runtime layering, at malaman kung saan magdagdag ng code nang hindi nag-imbento ng mga bagong module.
 
 ---
 
@@ -263,8 +256,8 @@ Palaging mag-import ng data, pag-sync, OAuth, kasanayan, memorya, atbp. sa pamam
 | `a2a/`            | A2A protocol server: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 na kasanayan: pagsusuri sa gastos, ulat sa kalusugan, pagtuklas ng provider, pamamahala ng quota, matalinong pagruruta, mga kakayahan sa listahan)                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `api/`            | Mga panloob na katulong API : `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `auth/`           | `managementPassword.ts` (pag-reset ng password / pag-hash)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `batches/`        | OpenAI Mga batch API na serbisyo (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `auth/`           | `managementPassword.ts` (pag-reset ng password / hashing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `batches/`        | OpenAI Batch API service (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `catalog/`        | OpenRouter catalog sync (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `cloudAgent/`     | Cloud agent registry: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `combos/`         | Combo resolution helpers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -289,7 +282,7 @@ Palaging mag-import ng data, pag-sync, OAuth, kasanayan, memorya, atbp. sa pamam
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `services/`       | Framework ng mga naka-embed na serbisyo: `ServiceSupervisor.ts` (generic na child-process supervisor na may operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration at auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` HTTP log buffer), `types.ts` `embedWsProxy.ts` WebSocket ), `installers/{ninerouter,cliproxy}.ts`. Tingnan `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                        |
 | `agentSkills/`    | Agent Skills catalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → writes `skills/{id}/SKILL.md`), `openapiParser.ts` (extract REST endpoints from OpenAPI spec), `cliRegistryParser.ts` (extract CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema)AgentSkillGenerateBodySchema `types.ts` SkillMarkdownSkillCoverageGeneratorReport. Ginagamit ng mga REST na ruta (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), at A2A skill `list-capabilities`. Tingnan [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Framework ng kasanayan: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `skills/`         | Framework ng kasanayan: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `spend/`          | `batchWriter.ts` (write-behind buffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `system/`         | Mga katulong sa antas ng system                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -333,7 +326,7 @@ Mga talahanayan na ginawa sa mga paglilipat (123 kabuuan):
 
 Mga serbisyo ng domain at mga kontrata sa pagsusuri. Ang ilang mga module ay tinatawag ng live na landas ng kahilingan; ang iba ay nananatiling mga standalone na kontrata. Huwag ipagpalagay na ang buong direktoryo na ito ay walang I/O o na ang pagbabago sa bawat module ay nakakaapekto sa pagruruta ng produksyon.
 
-Ang mga live na surface ng patakaran ay `src/shared/utils/apiKeyPolicy.ts` at `src/sse/handlers/chat/resolvedModelPolicy.ts`. Live na combo handling at target na resolution ay gumagamit `open-sse/services/combo.ts`. Ang nasubok na mga kontrata `policyEngine.ts` at `comboResolver.ts`, kasama ang `src/lib/container.ts`, ay hindi ang mga wiring ng na-inspeksyong landas ng kahilingan sa chat. Panatilihin silang hiwalay sa mga aktibong surface na iyon kapag nagpaplano ng pagbabago sa pagruruta.
+Ang mga live na surface ng patakaran ay `src/shared/utils/apiKeyPolicy.ts` at `src/sse/handlers/chat/resolvedModelPolicy.ts`. Live na combo handling at target na resolution ay gumagamit `open-sse/services/combo.ts`. Ang nasubok na mga kontrata `policyEngine.ts` at `comboResolver.ts`, kasama ang `src/lib/container.ts`, ay hindi ang mga wiring ng na-inspeksyon na landas ng kahilingan sa chat. Panatilihin silang hiwalay sa mga aktibong surface na iyon kapag nagpaplano ng pagbabago sa pagruruta.
 
 | file                                       | Layunin                                               |
 | ------------------------------------------ | ----------------------------------------------------- |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, tulong ( `claudeIdentity.ts` ) at ibinahagi `index.ts`
 
-> Tandaan: ang mga provider na hindi nakalista dito ay inihahatid ng `default.ts` gamit ang generic na OpenAI-compatible executor. Ang buong catalog ng provider (394 provider) ay nakatira sa `src/shared/constants/providers.ts`.
+> Tandaan: ang mga provider na hindi nakalista dito ay inihahatid ng `default.ts` gamit ang generic na OpenAI-compatible executor. Ang buong catalog ng provider (541 provider) ay nakatira sa `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Mga Highlight (buong listahan sa ilalim ng `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 natatanging tool** naka-wire sa `server.ts` (45 canonical sa `schemas/tools.ts` + memory, kasanayan, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus at compression modules — union binibilang ng `countUniqueMcpTools`).
+- **Mga gamit** naka-wire sa `server.ts`: ang canonical set sa `schemas/tools.ts` kasama ang memorya, mga kasanayan, mga kasanayan sa ahente, mga kasanayan sa GitHub, pool, gamification, plugin, Notion, Obsidian, local-corpus, compression at Rosebud na mga module. Binibilang ng `countUniqueMcpTools` ang bawat pangalan ng tool nang isang beses.
 - **3 transportasyon** : stdio, HTTP Streamable, SSE.
-- **33 saklaw** ipinapatupad sa runtime — base list sa `src/shared/constants/mcpScopes.ts`, ang buong set ay ang unyon ng mga saklaw na ipinahayag ng bawat module ng tool.
+- **Saklaw** ipinapatupad sa runtime: ang base list ay nasa `src/shared/constants/mcpScopes.ts`, at ang buong set ay ang pagsasama-sama ng mga saklaw na idineklara ng bawat module ng tool.
 - Talahanayan ng pag-audit: `mcp_tool_audit` (pinupuno ng `audit.ts`).
 - Mga file: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, at mga pagsubok sa ilalim ng `__tests__/`.
 - Tingnan ang [MCP-SERVER.md](../frameworks/MCP-SERVER.md) para sa buong katalogo ng tool.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Mga primitive `comfyuiClient.ts` streaming at mga katulong sa provider: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `usageTracking.ts` `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Mga primitive sa streaming at mga katulong sa provider: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `bypassHandler.ts`, `aiSdkCompat.ts` `sleep.ts` `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts` `requestLogger.ts` `progressTracker.ts`, `cors.ts`, `error.ts`, `kieTask.ts`, `logger.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,36 +559,14 @@ Mga karaniwang command:
 
 ## 8. `scripts/`
 
-Isinaayos sa 6 na subfolder ayon sa layunin.
+Nakaayos sa 6 na subfolder ayon sa layunin.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, kasama ang mga read-only na helper para sa pagsubaybay sa PR na
-  `ci-discriminate.sh` (inuuri ang mga signature ng bigong check ng isang PR bilang
-  sariling kabiguan / minana / hindi alam batay sa isang reference PR o sa base-red
-  issue) at `audit-worktree.sh` (mga maruming file, protektadong surface, inalis na
-  assert, bilang ng suppression, mga natirang pansamantalang tsconfig, PR head
-  kumpara sa lokal na HEAD — bago tanggapin ang PR ng isang worker).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, kasama ang mga read-only PR babysitting helper `ci-discriminate.sh` (ginuuri ang isang PR na nabigo sa sariling / naka- PR laban ang base-red na isyu) at `audit-worktree.sh` (maruming mga file, mga protektadong ibabaw, inalis na mga pahayag, mga bilang ng pagsugpo, mga natitirang tmp tsconfig, PR head vs lokal HEAD — bago tinanggap ang PR ng isang manggagawa).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` flags na mga bersyon na tahasang iniuugnay sa OmniRoute (3.6.x at mas nauna). Binabalewala ng tseke ang mga petsa.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

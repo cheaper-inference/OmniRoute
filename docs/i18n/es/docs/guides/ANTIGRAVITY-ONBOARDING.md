@@ -49,51 +49,61 @@ Ambos proveedores comparten el **mismo backend de Google**: cliente OAuth, renov
 
 ## 2. Google One AI Pro: Sistema de cuotas
 
-> Consulta [Documentación de Antigravity: Planes](https://antigravity.google/docs/plans) para obtener los detalles oficiales sobre las cuotas y [Cambios en los planes de Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) para conocer las últimas actualizaciones de precios.
+> Consulte [Documentos Antigravity : Planes](https://antigravity.google/docs/plans) para obtener detalles de cuotas oficiales y [Cambios en los planes Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) para obtener las últimas actualizaciones de precios.
 
-Google Antigravity utiliza una **cuota de doble nivel** basada en el «trabajo realizado» (peso computacional), no en el número de mensajes.
+Google Antigravity usa un** cuota de doble capa** basado en el "Trabajo realizado" (peso computacional), no en el recuento de mensajes.
 
-### Los dos niveles
+### Google One AI Créditos
 
-| Nivel                | Qué es                                 | Ciclo de renovación                                                                                  |
-| -------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Tramo de 5 horas** | Fondo inmediato de «trabajo realizado» | Se restablece 5 horas después de la primera solicitud de una sesión                                  |
-| **Base de 7 días**   | Límite máximo semanal                  | Anula la renovación de 5 horas si se alcanza; bloquea el acceso hasta el siguiente período de 7 días |
+En** Panel de control → Configuración → Enrutamiento → Antigravity Google One AI Créditos** , elige cuándo OmniRoute usa créditos para Antigravity y Antigravity CLI:
 
-**Cómo se calcula el «trabajo realizado»**: Las tareas que requieren un uso intensivo de agentes (p. ej., «Refactoriza todo este repositorio») consumen la cuota mucho más rápido que las tareas sencillas (p. ej., «Corrige esta función»). No existe un panel en tiempo real que muestre el consumo.
+- **Deshabilitado (predeterminado)** (`off`): no utilice créditos Google One AI.
+- **Reintentar al agotarse la cuota** (`retry`): pruebe primero con la cuota normal y luego vuelva a intentarlo con créditos solo después de agotar la cuota elegible HTTP 429.
+- **Siempre (créditos primero)** (`always`): solicitar créditos en la primera solicitud. Esto puede consumir créditos pagados inmediatamente, incluso durante las verificaciones del saldo de crédito. Revise los términos de Google y el riesgo de ejecución de la cuenta antes de permitir el uso del crédito.
 
-### Niveles de los planes
+Una elección guardada, que incluye** Desactivado** , se aplica sin reiniciar y anula `ANTIGRAVITY_CREDITS`. Antes de guardar una elección, el panel muestra el valor efectivo heredado de esa variable de entorno, o** Desactivado** si la variable falta o no es válida.
 
-| Plan         | Precio      | Cuota                                      | Límite semanal                         |
-| ------------ | ----------- | ------------------------------------------ | -------------------------------------- |
-| Gratuito     | $0          | Cuota considerable, renovada semanalmente  | Sí                                     |
-| AI Pro       | $19.99/mes  | Cuota alta, renovación continua de 5 horas | Sí (anula la de 5 horas si se alcanza) |
-| AI Ultra 5x  | $99.99/mes  | 5x la cuota de Pro                         | Sin límite semanal                     |
-| AI Ultra 20x | $199.99/mes | 20x la cuota de Pro                        | Sin límite semanal                     |
+### Las dos capas
 
-### Modelos Gemini frente a modelos que no son Gemini
+| Capa                     | que es                                    | Ciclo de actualización                                                                        |
+| ------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **sprint de 5 horas**    | Conjunto inmediato de "trabajo realizado" | Se reinicia 5 horas después de la primera solicitud en una sesión                             |
+| **línea base de 7 días** | Límite máximo semanal                     | Anula la actualización de 5 horas si se golpea; se bloquea hasta el próximo período de 7 días |
 
-- **Modelos Gemini** (Flash + Pro): Comparten un único límite de frecuencia, cuyo consumo se basa en los precios de la API. Si Flash es 8x más barato que Pro, obtienes 8x más tokens de Flash.
-- **Modelos que no son Gemini** (Claude, GPT-OSS): Tienen límites de frecuencia **independientes**. Es posible que sigan disponibles incluso cuando Gemini esté bloqueado.
+**Cómo se calcula el "trabajo realizado"** : Las tareas con muchos agentes (por ejemplo, "Refactorizar todo este repositorio") agotan la cuota mucho más rápido que las tareas simples (por ejemplo, "Reparar esta función"). No existe un panel en tiempo real que muestre el consumo.
 
-### Créditos de IA (uso excedente)
+### Niveles del plan
 
-> Consulta [Créditos de IA de Google One](https://support.google.com/googleone/answer/14534406) para saber cómo funcionan los créditos.
+| Plan        | Precio     | Cuota                                         | Límite semanal                   |
+| ----------- | ---------- | --------------------------------------------- | -------------------------------- |
+| Gratis      | $0         | Cuota significativa, actualizada semanalmente | Sí                               |
+| AI          | $19.99/mo  | Cuota alta, actualización continua de 5 horas | Sí (anula 5 horas si se acierta) |
+| AI ultra5x  | $99.99/mo  | Cuota profesional 5x                          | Sin límite semanal               |
+| AI ultra20x | $199.99/mo | Cuota profesional 20x                         | Sin límite semanal               |
 
-Cuando se agota la cuota base:
+### Modelos Gemini vs no Géminis
 
-- **Nunca**: Espera a que la cuota se renueve; muestra «Se alcanzó la cuota base del modelo»
-- **Siempre**: Usa automáticamente los créditos de IA; vuelve a la cuota base cuando esta se renueva
+- **modelos Gemini** (Flash + Pro): comparta un límite de tarifa único, reducido por el precio de API. Si Flash es 8 veces más barato que Pro, obtendrás 8 veces más tokens Flash.
+- **Modelos que no son Géminis** (Claude, GPT-OSS): Tener** separado** límites de tarifas. Puede permanecer disponible incluso cuando Gemini esté bloqueado.
 
-Los créditos se compran por separado y se descuentan según los precios estándar de la API.
+### Créditos AI (excedente)
+
+> Consulte [los créditos de Google One AI](https://support.google.com/googleone/answer/14534406) para saber cómo funcionan los créditos.
+
+Cuando se agote la cuota de referencia:
+
+- **Nunca** : Espere a que se actualice la cuota; muestra "Cuota del modelo de referencia alcanzada"
+- **Siempre** : Créditos AI de uso automático; vuelve a la línea base cuando se actualiza
+
+Los créditos se compran por separado y se deducen al precio estándar API.
 
 ### Detalles clave
 
-- La cuota se **comparte a nivel de cuenta**: la misma cuenta de Google en el IDE de Antigravity, la CLI y OmniRoute comparte un único fondo de cuota
-- Cada cuenta de Google tiene su propia cuota independiente: varias cuentas = varios fondos de cuota
-- Los usuarios de AI Pro han informado de **bloqueos de 7 días** en lugar de restablecimientos cada 5 horas cuando se alcanza la base semanal (Google ha confirmado que esto es intencionado debido a la alta demanda)
+- La cuota es** compartido a nivel de cuenta** — la misma cuenta Google en Antigravity IDE, CLI y OmniRoute comparten un grupo de cuotas
+- Cada cuenta Google tiene su propia cuota independiente — múltiples cuentas = múltiples grupos de cuotas
+- Los usuarios de AI Pro han informado** Bloqueos de 7 días** en lugar de reinicios de 5 horas cuando se alcanza la línea de base semanal (Google confirmó que esto es por diseño para una alta demanda)
 
-**Cuando se agota la cuota de tu cuenta**: OmniRoute vuelve a intentarlo automáticamente con la siguiente cuenta disponible en la ruta combinada. No se requiere ninguna intervención manual.
+**Cuando tu cuenta se agota** : OmniRoute reintenta automáticamente con la siguiente cuenta disponible en la ruta combinada. No se necesita intervención manual.
 
 ---
 
@@ -263,14 +273,10 @@ OmniRoute gestiona automáticamente la detección de projectId y la incorporaci�
 
 ## Referencia rápida
 
-| Tarea                           | Comando / URL                                                                                      |
-| ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Cambiar la región de la cuenta  | [Formulario de Asociación de país de Google](https://policies.google.com/country-association-form) |
-| Iniciar sesión en la CLI de agy | `agy login`                                                                                        |
-| Consultar projectId en la BD    | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                           |
-| Consultar los registros         | `podman logs omniroute 2>&1 \| grep projectId`                                                     |
-| Actualizar el token             | Panel → Proveedores → agy → Haz clic en el icono de actualización                                  |
-
----
-
-_Última actualización: 2026-07-31. Basado en OmniRoute v3.8.50._
+| Tarea                     | Comando/ URL                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Cambiar región de cuenta  | [Formulario de asociación de países Google](https://policies.google.com/country-association-form) |
+| agy CLI iniciar sesión    | `agy login`                                                                                       |
+| Comprobar projectId en DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                          |
+| comprobar registros       | `podman logs omniroute 2>&1 \| grep projectId`                                                    |
+| Actualizar ficha          | Panel de control → Proveedores → agy → Haga clic en el icono de actualización                     |

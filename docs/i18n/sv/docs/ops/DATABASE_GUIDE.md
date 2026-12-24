@@ -257,7 +257,7 @@ En pull-begäran som öppnas innan switchen kan fortfarande innehålla en sekven
 
 `tests/unit/db/codex-fence-migration-rename.test.ts` är ett fungerande exempel på ett test för en omdöpt migrering.
 
-### Backportar till grenar före bytet
+### Backportar till filialer före bytet
 
 Välj eller backportera aldrig en `YYYYMMDDHHMMSS_` fil till en gren som föregår växlingen (till exempel en äldre `release/v*` -gren). Löparen där sorterar filnamn som text, så en tidsstämplad fil skulle köras mellan `201_` och `202_` på en ny databas, och den gamla porten där förstår inte 14-siffriga prefix. På en sådan gren, skriv ändringen som den grenens egen nästa `NNN_` fil, idempotent, så det är en no-op när den tidsstämplade versionen kommer senare.
 
@@ -307,7 +307,7 @@ Använd satserna `IF NOT EXISTS`, `IF EXISTS` och `OR IGNORE` / `OR REPLACE` rik
 1. **Skapa filen med generatorn** : `npm run db:new-migration -- <description>` (till exempel `npm run db:new-migration -- add combo priority`). Den skriver `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` med den aktuella UTC tiden och en kommentarshuvud, går framåt en sekund om den tidsstämpeln tas och skriver aldrig över en fil. Välj inte ett nummer för hand.
 2. **Använd säker DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Fyll i data noggrant** : använd `UPDATE ... WHERE ...` för att hantera befintliga rader
-4. **Kontrollera ordning och namn** : `npm run test:migrations:fresh` (alla migreringar på en tom databas) och `npm run check:migration-numbering`
+4. **Kontrollera ordning och namn** : `npm run test:migrations:fresh` (alla migreringar på en tom databas) och `npm run check:migration-numbering`. Den husky pre-commit hook kör `check:migration-numbering` på egen hand när commit arrangerar en fil under `src/lib/db/migrations/`, så ett handplockat eller dåligt format namn (till exempel `242_x.sql`) misslyckas med commit lokalt med samma meddelande CI skriver ut. Kroken kontrollerar endast namn, dubbletter och den frusna `001`–`241` serien; jämförelsen med PR basen (borttagen, döpt om eller ur funktion) körs fortfarande i CI
 5. **Testa på en kopia** : kör aldrig oprövade migreringar på produktion
 6. **En tabell skapad från kod behöver också en migrering** : om en modul också skapar tabellen lätt (`CREATE TABLE IF NOT EXISTS`, hålls som en självläkningsväg), måste en migrering skapa den med samma DDL. Annars slutar en ren installation och en uppgraderad installation med olika scheman, beroende på om den kodsökvägen gick. `tests/unit/db/lazy-table-migration-guard.test.ts` skannar `src/` och `open-sse/` och misslyckas på en lat `CREATE` utan migrering (#20557). Exempel: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kryptering av lagrade data
+## Kryptering i vila
 
-Känsliga fält (API-nycklar, OAuth-token och anslutningssträngar) krypteras vid lagring med **AES-256-GCM**.
+Känsliga fält (API nycklar, OAuth tokens, anslutningssträngar) krypteras i vila med**AES-256-GCM** .
 
-### Så fungerar det
+### Hur det fungerar
 
 ```ts
-// src/lib/db/encryption.ts (förenklad)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Var det används
+### Där den används
 
-- `provider_connections.api_key` — krypteras på applikationsnivå
-- `provider_connections.access_token`, `refresh_token`, `id_token` — krypteras på applikationsnivå
-- `key_value`-poster med `namespace = "secrets"` — krypteras på applikationsnivå
-- `proxy_registry.auth` — krypteras på applikationsnivå (om det finns)
+- `provider_connections.api_key` — krypterad på applikationsnivå
+- `provider_connections.access_token`, `refresh_token`, `id_token` — krypterad på applikationsnivå
+- `key_value` -poster med `namespace = "secrets"` — krypterade på applikationsnivå
+- `proxy_registry.password` — krypterad på applikationsnivå
+- `webhooks.secret` — krypterad på applikationsnivå (nyckeln som webhook-signaturen är gjord med)
+
+Proxylösenord och webhook-hemligheter krypteras när de sparas med `STORAGE_ENCRYPTION_KEY` set. Rader som sparats innan nyckeln sattes skrivs inte om vid start: de förblir klartext tills de redigeras och sparas igen, och de fortsätter att fungera under tiden. För att kryptera en gammal rad, öppna proxyn eller webhook i instrumentpanelen och spara den igen.
 
 ### Krypteringsnyckel
 
-Krypteringsnyckeln härleds från en **lösenfras** (anges via miljövariabeln `STORAGE_ENCRYPTION_KEY`) och ett **salt** (lagras i databasen). Båda krävs för att dekryptera data.
+Krypteringsnyckeln härleds från en** lösenordsfras** (inställt via `STORAGE_ENCRYPTION_KEY` env var) och en** salt** (lagrat i DB). Båda krävs för att dekryptera data.
 
 ```bash
-# Generera en säker lösenfras
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Ange i .env
-STORAGE_ENCRYPTION_KEY=<din-nyckel>
+# Set in .env
+STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiskt**: Om krypteringsnyckeln går förlorad förlorar du åtkomsten till alla krypterade data. **Säkerhetskopiera nyckeln separat från databasen**.
+> **Kritisk** : Att förlora krypteringsnyckeln innebär att du förlorar åtkomst till all krypterad data.** Säkerhetskopiera nyckeln separat från databasen** .
 
-### Det här krypteras INTE
+### Vad är NOT Encrypted
 
 Av prestandaskäl lagras följande i klartext:
 
-- Leverantörernas visningsnamn
+- Providers visningsnamn
 - Modelldefinitioner (redan offentliga)
-- Routningsregler
-- Användningsposter (inga personuppgifter)
+- Rutningsregler
+- Användningsposter (ingen PII)
 
 ---
 

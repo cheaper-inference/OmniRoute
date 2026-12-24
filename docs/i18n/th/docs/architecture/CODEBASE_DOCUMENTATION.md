@@ -5,35 +5,34 @@
 ---
 
 > **เวอร์ชัน:** v3.8.51
-> **อัปเดตล่าสุด:** 2026-06-28
-> **กลุ่มเป้าหมาย:** วิศวกรที่มีส่วนร่วมกับ OmniRoute หรือสร้างการผสานรวมบน OmniRoute
+> **กลุ่มเป้าหมาย:** วิศวกรที่มีส่วนร่วมในการพัฒนา OmniRoute หรือสร้างการผสานการทำงานบนระบบดังกล่าว
 >
-> สำหรับแผนภาพสถาปัตยกรรมระดับภาพรวมและเหตุผลเบื้องหลังแต่ละระบบย่อย โปรดอ่าน
-> [ARCHITECTURE.md](./ARCHITECTURE.md) สำหรับข้อมูลเชิงลึกของระบบย่อยแต่ละระบบ
+> สำหรับแผนภาพสถาปัตยกรรมระดับสูงและเหตุผลเบื้องหลังของแต่ละระบบย่อย โปรดอ่าน
+> [ARCHITECTURE.md](./ARCHITECTURE.md) สำหรับรายละเอียดเชิงลึกของระบบย่อยแต่ละรายการ
 > (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression ฯลฯ) โปรดดูไฟล์เฉพาะของแต่ละระบบในไดเรกทอรี `docs/` นี้
+> Compression และอื่น ๆ) โปรดดูไฟล์เฉพาะของระบบเหล่านั้นในไดเรกทอรี `docs/`
 
-ไฟล์นี้อธิบายถึง **สิ่งที่มีอยู่ในรีพอซิทอรี ณ ปัจจุบัน** เพื่อให้วิศวกรใหม่
-สามารถสำรวจโครงสร้างไดเรกทอรี ทำความเข้าใจการแบ่งชั้นขณะรันไทม์ และทราบว่าควรเพิ่มโค้ด
-ไว้ที่ใดโดยไม่ต้องสร้างโมดูลใหม่ขึ้นมา
+ไฟล์นี้อธิบาย **สิ่งที่มีอยู่ในรีโพซิทอรีในปัจจุบัน** เพื่อให้วิศวกรใหม่สามารถ
+สำรวจโครงสร้าง ทำความเข้าใจการแบ่งเลเยอร์ขณะรันไทม์ และทราบว่าควรเพิ่มโค้ดที่ใด
+โดยไม่สร้างโมดูลใหม่ขึ้นมาโดยไม่จำเป็น
 
 ---
 
 ## 1. สแตกเทคโนโลยี
 
-| หัวข้อ         | ตัวเลือก                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| เว็บเฟรมเวิร์ก | **Next.js 16** (App Router, เอาต์พุตแบบ standalone, ไม่มี global middleware)                                             |
-| ภาษา           | **TypeScript 6.0+** — เป้าหมาย `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                  |
-| รันไทม์        | **Node.js** `>=22.22.2 <23` หรือ `>=24.0.0 <27` (บังคับใช้ผ่าน `engines` + `SUPPORTED_NODE_RANGE`)                       |
-| ฐานข้อมูล      | **SQLite** ผ่าน `better-sqlite3` (singleton, การทำ journaling แบบ WAL)                                                   |
-| เดสก์ท็อป      | **Electron 41** + `electron-builder` 26.10 (workspace แยกต่างหากที่ `electron/`)                                         |
-| การทดสอบ       | **Node native test runner** (unit/integration), **Vitest** (MCP, autoCombo, cache), **Playwright** (e2e + protocols-e2e) |
-| การบิลด์       | Next.js standalone ผ่าน `scripts/build/build-next-isolated.mjs`                                                          |
-| Lint/จัดรูปแบบ | การกำหนดค่าแบบ flat ของ ESLint + Prettier (`lint-staged` ผ่าน Husky pre-commit)                                          |
-| ระบบโมดูล      | ใช้ ESM ทุกที่ (`"type": "module"`)                                                                                      |
-| UI แดชบอร์ด    | **Tailwind CSS 4** + **Keak CI UI Kit** ที่รวมมากับโปรเจกต์ (`packages/ui-kit`), ไอคอน Lucide — ดู `DESIGN_SYSTEM.md`    |
-| Workspace      | npm workspaces — `open-sse`, `packages/browser-pool`, `packages/ui-kit`                                                  |
+| หัวข้อ         | ตัวเลือก                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| เว็บเฟรมเวิร์ก  | **Next.js 16** (App Router, เอาต์พุตแบบ standalone, ไม่มี global middleware)                                                 |
+| ภาษา         | **TypeScript 6.0+** — เป้าหมาย `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                   |
+| รันไทม์        | **Node.js** `>=22.22.2 <23` หรือ `>=24.0.0 <27` (บังคับใช้ผ่าน `engines` + `SUPPORTED_NODE_RANGE`)                            |
+| ฐานข้อมูล      | **SQLite** ผ่าน `better-sqlite3` (singleton, การทำ journaling แบบ WAL)                                                    |
+| เดสก์ท็อป      | **Electron 41** + `electron-builder` 26.10 (workspace แยกต่างหากที่ `electron/`)                                            |
+| การทดสอบ     | **Node native test runner** (unit/integration), **Vitest** (MCP, autoCombo, cache), **Playwright** (e2e + protocols-e2e) |
+| การบิลด์       | Next.js standalone ผ่าน `scripts/build/build-next-isolated.mjs`                                                           |
+| Lint/จัดรูปแบบ | การกำหนดค่าแบบ flat ของ ESLint + Prettier (`lint-staged` ผ่าน Husky pre-commit)                                            |
+| ระบบโมดูล     | ใช้ ESM ทุกที่ (`"type": "module"`)                                                                                          |
+| UI แดชบอร์ด   | **Tailwind CSS 4** + **Keak CI UI Kit** ที่รวมมากับโปรเจกต์ (`packages/ui-kit`), ไอคอน Lucide — ดู `DESIGN_SYSTEM.md`         |
+| Workspace    | npm workspaces — `open-sse`, `packages/browser-pool`, `packages/ui-kit`                                                  |
 
 นามแฝงพาธ (`tsconfig.json`):
 
@@ -100,20 +99,20 @@ App Router เปิดให้ใช้งานทั้ง UI แดชบ�
 
 เซกเมนต์ระดับบนสุดภายใต้ `src/app/`:
 
-| เส้นทาง                                                                       | วัตถุประสงค์                                    |
-| ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| เส้นทาง                                                                        | วัตถุประสงค์                                |
+| ----------------------------------------------------------------------------- | ---------------------------------------- |
 | `api/`                                                                        | เส้นทาง HTTP API ทั้งหมด (ดูรายละเอียดด้านล่าง) |
-| `a2a/`                                                                        | เอนด์พอยต์ A2A JSON-RPC 2.0 (`POST /a2a`)       |
-| `.well-known/agent.json/`                                                     | เอกสารการค้นหา A2A Agent Card                   |
+| `a2a/`                                                                        | เอนด์พอยต์ A2A JSON-RPC 2.0 (`POST /a2a`)  |
+| `.well-known/agent.json/`                                                     | เอกสารการค้นหา A2A Agent Card             |
 | `(dashboard)/`                                                                | UI แดชบอร์ด (กลุ่มเส้นทาง ไม่มีคำนำหน้า URL)    |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | โฟลว์การตรวจสอบสิทธิ์                           |
-| `landing/`                                                                    | หน้าการตลาด/หน้าเริ่มต้น                        |
-| `docs/`                                                                       | ตัวดูเอกสาร API แบบฝัง                          |
-| `status/`, `maintenance/`, `offline/`                                         | หน้าการดำเนินงาน                                |
-| `privacy/`, `terms/`                                                          | หน้าข้อกำหนดทางกฎหมาย                           |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | หน้าข้อผิดพลาดแบบคงที่                          |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | ขอบเขตข้อผิดพลาด/การโหลดของเฟรมเวิร์ก           |
-| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | โครงเชลล์ระดับราก                               |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | โฟลว์การตรวจสอบสิทธิ์                        |
+| `landing/`                                                                    | หน้าการตลาด/หน้าเริ่มต้น                      |
+| `docs/`                                                                       | ตัวดูเอกสาร API แบบฝัง                      |
+| `status/`, `maintenance/`, `offline/`                                         | หน้าการดำเนินงาน                           |
+| `privacy/`, `terms/`                                                          | หน้าข้อกำหนดทางกฎหมาย                      |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | หน้าข้อผิดพลาดแบบคงที่                        |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | ขอบเขตข้อผิดพลาด/การโหลดของเฟรมเวิร์ก        |
+| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | โครงเชลล์ระดับราก                          |
 
 #### 3.1.1 `src/app/(dashboard)/dashboard/` — หน้า UI
 
@@ -271,46 +270,46 @@ v1/
 ให้นำเข้าข้อมูล การซิงค์ OAuth สกิล หน่วยความจำ และอื่น ๆ ผ่านโมดูลเหล่านี้เสมอ ตารางนี้
 จัดกลุ่มไดเรกทอรีจริงและไฟล์ระดับบนสุดที่สำคัญ
 
-| โมดูล             | วัตถุประสงค์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `a2a/`            | เซิร์ฟเวอร์โปรโตคอล A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 ทักษะ: การวิเคราะห์ต้นทุน, รายงานสถานะ, การค้นหาผู้ให้บริการ, การจัดการโควตา, การกำหนดเส้นทางอัจฉริยะ, list-capabilities)                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `acp/`            | โปรโตคอลควบคุมเอเจนต์: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `api/`            | ตัวช่วย API ภายใน: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `auth/`           | `managementPassword.ts` (การรีเซ็ตรหัสผ่าน / การแฮช)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `batches/`        | บริการ OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `catalog/`        | การซิงค์แค็ตตาล็อก OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `cloudAgent/`     | รีจิสทรีเอเจนต์บนคลาวด์: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `combos/`         | ตัวช่วยการแก้ไข Combo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `compliance/`     | การตรวจสอบและการตรวจสอบผู้ให้บริการ: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `config/`         | การเชื่อมการกำหนดค่ารันไทม์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `db/`             | โมดูลโดเมน SQLite (ดู §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `display/`        | ตัวช่วย UI/การแสดงผลที่ใช้โดยการตอบกลับของ API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `embeddings/`     | รีจิสทรีบริการ Embedding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `env/`            | การโหลด Env และการตรวจสอบข้อมูลภายใน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `evals/`          | รันไทม์ของการประเมิน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `jobs/`           | งานเบื้องหลัง (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `memory/`         | หน่วยความจำถาวร: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `oauth/`          | โมดูลผู้ให้บริการ OAuth/การนำเข้า (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed` รวมถึง `services/`, `utils/` และ `constants/oauth.ts`                                                                                                                                                                                                                                                                                                            |
-| `plugins/`        | ตัวโหลดปลั๊กอิน (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `providerModels/` | การจัดการวงจรชีวิตโมเดล: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `providers/`      | ตัวช่วยสำหรับผู้ให้บริการ: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `resilience/`     | `settings.ts` — การตั้งค่าสำหรับ circuit breaker, cooldown และ lockout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `runtime/`        | การตรวจหาฟีเจอร์ของรันไทม์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `services/`       | เฟรมเวิร์กบริการแบบฝัง: `ServiceSupervisor.ts` (ตัวควบคุมกระบวนการย่อยทั่วไปพร้อม operation lock, ring buffer และตัวตรวจสอบสถานะ), `bootstrap.ts` (การลงทะเบียนระดับกระบวนการและการเริ่มทำงานอัตโนมัติ), `registry.ts` (แผนผัง tool → supervisor), `apiKey.ts` (คลังเก็บคีย์ AES-256-GCM), `modelSync.ts` (การซิงค์โมเดลเป็นระยะ), `ringBuffer.ts` (บัฟเฟอร์บันทึกแบบวงกลมขนาด 5 MB), `healthCheck.ts` (การตรวจสอบสถานะผ่าน HTTP), `types.ts`, `embedWsProxy.ts` (พร็อกซี WebSocket), `installers/{ninerouter,cliproxy}.ts` ดู `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                          |
+| โมดูล              | วัตถุประสงค์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | เซิร์ฟเวอร์โปรโตคอล A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 ทักษะ: การวิเคราะห์ต้นทุน, รายงานสถานะ, การค้นหาผู้ให้บริการ, การจัดการโควตา, การกำหนดเส้นทางอัจฉริยะ, list-capabilities)                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `acp/`            | โปรโตคอลควบคุมเอเจนต์: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `api/`            | ตัวช่วย API ภายใน: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `auth/`           | `managementPassword.ts` (การรีเซ็ตรหัสผ่าน / การแฮช)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `batches/`        | บริการ OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `catalog/`        | การซิงค์แค็ตตาล็อก OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `cloudAgent/`     | รีจิสทรีเอเจนต์บนคลาวด์: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `combos/`         | ตัวช่วยการแก้ไข Combo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `compliance/`     | การตรวจสอบและการตรวจสอบผู้ให้บริการ: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `config/`         | การเชื่อมการกำหนดค่ารันไทม์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `db/`             | โมดูลโดเมน SQLite (ดู §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `display/`        | ตัวช่วย UI/การแสดงผลที่ใช้โดยการตอบกลับของ API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `embeddings/`     | รีจิสทรีบริการ Embedding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `env/`            | การโหลด Env และการตรวจสอบข้อมูลภายใน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `evals/`          | รันไทม์ของการประเมิน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `jobs/`           | งานเบื้องหลัง (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `memory/`         | หน่วยความจำถาวร: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `oauth/`          | โมดูลผู้ให้บริการ OAuth/การนำเข้า (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed` รวมถึง `services/`, `utils/` และ `constants/oauth.ts`                                                                                                                                                                                                                                                                                             |
+| `plugins/`        | ตัวโหลดปลั๊กอิน (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `providerModels/` | การจัดการวงจรชีวิตโมเดล: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `providers/`      | ตัวช่วยสำหรับผู้ให้บริการ: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `resilience/`     | `settings.ts` — การตั้งค่าสำหรับ circuit breaker, cooldown และ lockout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `runtime/`        | การตรวจหาฟีเจอร์ของรันไทม์                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `services/`       | เฟรมเวิร์กบริการแบบฝัง: `ServiceSupervisor.ts` (ตัวควบคุมกระบวนการย่อยทั่วไปพร้อม operation lock, ring buffer และตัวตรวจสอบสถานะ), `bootstrap.ts` (การลงทะเบียนระดับกระบวนการและการเริ่มทำงานอัตโนมัติ), `registry.ts` (แผนผัง tool → supervisor), `apiKey.ts` (คลังเก็บคีย์ AES-256-GCM), `modelSync.ts` (การซิงค์โมเดลเป็นระยะ), `ringBuffer.ts` (บัฟเฟอร์บันทึกแบบวงกลมขนาด 5 MB), `healthCheck.ts` (การตรวจสอบสถานะผ่าน HTTP), `types.ts`, `embedWsProxy.ts` (พร็อกซี WebSocket), `installers/{ninerouter,cliproxy}.ts` ดู `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                      |
 | `agentSkills/`    | แค็ตตาล็อกและตัวสร้าง Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → เขียน `skills/{id}/SKILL.md`), `openapiParser.ts` (ดึงข้อมูล REST endpoint จากข้อกำหนด OpenAPI), `cliRegistryParser.ts` (ดึงข้อมูลคำสั่งย่อย CLI จาก bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport) ใช้งานโดยเส้นทาง REST (`/api/agent-skills/*`), เครื่องมือ MCP (`omniroute_agent_skills_*`) และทักษะ A2A `list-capabilities` ดู [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) |
-| `skills/`         | เฟรมเวิร์กทักษะ: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts` รวมถึง `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `spend/`          | `batchWriter.ts` (บัฟเฟอร์แบบเขียนภายหลัง)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `sync/`           | `bundle.ts`, `tokens.ts` (การซิงค์บนคลาวด์)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `system/`         | ตัวช่วยระดับระบบ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `translator/`     | ตัวเชื่อมตัวแปลระดับบนสุด (มอบหมายการทำงานต่อไปยัง `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `usage/`          | การจัดทำบัญชีการใช้งาน: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `versionManager/` | การอัปเดตอัตโนมัติ + แม니เฟสต์เวอร์ชัน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `ws/`             | บริดจ์ WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `zed-oauth/`      | โฟลว์ OAuth ของเครื่องมือแก้ไข Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `skills/`         | กรอบทักษะ: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `spend/`          | `batchWriter.ts` (บัฟเฟอร์แบบเขียนภายหลัง)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `sync/`           | `bundle.ts`, `tokens.ts` (การซิงค์บนคลาวด์)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `system/`         | ตัวช่วยระดับระบบ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `translator/`     | ตัวเชื่อมตัวแปลระดับบนสุด (มอบหมายการทำงานต่อไปยัง `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `usage/`          | การจัดทำบัญชีการใช้งาน: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `versionManager/` | การอัปเดตอัตโนมัติ + แม니เฟสต์เวอร์ชัน                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ws/`             | บริดจ์ WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `zed-oauth/`      | โฟลว์ OAuth ของเครื่องมือแก้ไข Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ไฟล์ระดับบนสุดใน `src/lib/`:
 
@@ -377,23 +376,23 @@ v1/
 จุดเชื่อมต่อนโยบายที่ทำงานจริงคือ `src/shared/utils/apiKeyPolicy.ts` และ
 `src/sse/handlers/chat/resolvedModelPolicy.ts` การจัดการ combo และการแก้ไข target ที่ทำงานจริงใช้ `open-sse/services/combo.ts` สัญญา `policyEngine.ts` และ `comboResolver.ts` ที่ผ่านการทดสอบแล้ว รวมถึง `src/lib/container.ts` ไม่ใช่ส่วนที่เชื่อมต่อกับเส้นทางคำขอแชตที่ตรวจสอบไว้ ควรแยกสิ่งเหล่านี้ออกจากจุดเชื่อมต่อที่ใช้งานอยู่เมื่อวางแผนการเปลี่ยนแปลง routing
 
-| ไฟล์                                       | วัตถุประสงค์                              |
-| ------------------------------------------ | ----------------------------------------- |
-| `policyEngine.ts`                          | สัญญาสำหรับการประเมินนโยบายที่สงวนไว้     |
-| `fallbackPolicy.ts`                        | แผนผังการตัดสินใจสำหรับ fallback          |
-| `costRules.ts`                             | กฎการคำนวณต้นทุน                          |
+| ไฟล์                                        | วัตถุประสงค์                              |
+| ------------------------------------------ | -------------------------------------- |
+| `policyEngine.ts`                          | สัญญาสำหรับการประเมินนโยบายที่สงวนไว้        |
+| `fallbackPolicy.ts`                        | แผนผังการตัดสินใจสำหรับ fallback           |
+| `costRules.ts`                             | กฎการคำนวณต้นทุน                         |
 | `lockoutPolicy.ts`                         | การตัดสินใจล็อกโมเดล                      |
-| `tagRouter.ts`                             | การกำหนดเส้นทางตามแท็ก                    |
-| `comboResolver.ts`                         | สัญญาสำหรับการเลือก combo ที่สงวนไว้      |
-| `connectionModelRules.ts`                  | ตัวกรองโมเดลแยกตามการเชื่อมต่อ            |
-| `modelAvailability.ts`                     | การตรวจสอบความพร้อมใช้งานของโมเดล         |
-| `degradation.ts`                           | การเปลี่ยนผ่านเข้าสู่โหมดลดความสามารถ     |
-| `providerExpiration.ts`                    | การตรวจจับบัญชีหรือคีย์ที่หมดอายุ         |
-| `quotaCache.ts`                            | การตัดสินใจเกี่ยวกับโควตาที่แคชไว้        |
-| `responses.ts`, `omnirouteResponseMeta.ts` | ตัวช่วยจัดรูปแบบ response                 |
+| `tagRouter.ts`                             | การกำหนดเส้นทางตามแท็ก                   |
+| `comboResolver.ts`                         | สัญญาสำหรับการเลือก combo ที่สงวนไว้         |
+| `connectionModelRules.ts`                  | ตัวกรองโมเดลแยกตามการเชื่อมต่อ             |
+| `modelAvailability.ts`                     | การตรวจสอบความพร้อมใช้งานของโมเดล        |
+| `degradation.ts`                           | การเปลี่ยนผ่านเข้าสู่โหมดลดความสามารถ        |
+| `providerExpiration.ts`                    | การตรวจจับบัญชีหรือคีย์ที่หมดอายุ               |
+| `quotaCache.ts`                            | การตัดสินใจเกี่ยวกับโควตาที่แคชไว้             |
+| `responses.ts`, `omnirouteResponseMeta.ts` | ตัวช่วยจัดรูปแบบ response                  |
 | `configAudit.ts`                           | การตรวจสอบการเปลี่ยนแปลงคอนฟิก            |
 | `assessment/`                              | การประเมินโมเดล (ดำเนินการบางส่วนตาม RFC) |
-| `types.ts`                                 | ประเภทข้อมูลโดเมนที่ใช้ร่วมกัน            |
+| `types.ts`                                 | ประเภทข้อมูลโดเมนที่ใช้ร่วมกัน                |
 
 ### 3.4 `src/server/` — เฉพาะเซิร์ฟเวอร์
 
@@ -447,120 +446,118 @@ server/
 
 ---
 
-## 4. `open-sse/` — เวิร์กสเปซเอนจินการสตรีม
+## 4. `open-sse/` — พื้นที่ทำงานของเอนจินสตรีมมิง
 
-เวิร์กสเปซ npm แยกต่างหากที่เผยแพร่ในชื่อ `@omniroute/open-sse` เป็นเจ้าของการ
-ประมวลผลคำขอ, executor, translator, service, transformer และเซิร์ฟเวอร์ MCP
+พื้นที่ทำงาน npm แยกต่างหากที่เผยแพร่เป็น `@omniroute/open-sse` เป็นเจ้าของการ
+ประมวลผลคำขอ, executor, ตัวแปล, บริการ, transformer และเซิร์ฟเวอร์ MCP
 
 ```
 open-sse/
-├── index.ts                การส่งออกสาธารณะ
-├── package.json            ไฟล์กำหนดค่าเวิร์กสเปซ
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 รีจิสทรีของผู้ให้บริการ, โปรไฟล์เฮดเดอร์, ข้อมูลระบุตัวตน, …
-├── handlers/               ตัวจัดการคำขอ (แชต, embeddings, เสียง, รูปภาพ, …)
-├── executors/              โมดูล executor ของผู้ให้บริการ 170 รายการ (คลาส executor + ตัวช่วยเฉพาะผู้ให้บริการ)
-├── translator/             การแปลงรูปแบบ (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            ตัวแปลงสตรีม Responses API ↔ Chat Completions
-├── services/               โมดูล service มากกว่า 80 รายการ (การรวม, fallback, โควตา, ข้อมูลระบุตัวตน, …)
-├── utils/                  ตัวช่วยการสตรีม, ไคลเอ็นต์ TLS, AWS SigV4, proxy fetch, …
-└── mcp-server/             เซิร์ฟเวอร์ MCP (ทรานสปอร์ต 3 แบบ, สโคป 33 รายการ, ทูล 110 รายการ)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | วัตถุประสงค์                                                                      |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| `chatCore.ts`           | ไปป์ไลน์แชตหลัก (แคช, จำกัดอัตรา, การกำหนดเส้นทางแบบรวม, การส่งต่อไปยัง executor) |
-| `responsesHandler.ts`   | จุดเริ่มต้นของ OpenAI Responses API                                               |
-| `embeddings.ts`         | Embeddings                                                                        |
-| `imageGeneration.ts`    | การสร้างรูปภาพ                                                                    |
-| `audioSpeech.ts`        | การแปลงข้อความเป็นเสียง                                                           |
-| `audioTranscription.ts` | การแปลงเสียงเป็นข้อความ                                                           |
-| `videoGeneration.ts`    | การสร้างวิดีโอ                                                                    |
-| `musicGeneration.ts`    | การสร้างเพลง                                                                      |
-| `rerank.ts`             | การจัดอันดับใหม่                                                                  |
-| `moderations.ts`        | การกลั่นกรอง                                                                      |
-| `search.ts`             | การค้นหาเว็บ                                                                      |
-| `sseParser.ts`          | ตัวแยกวิเคราะห์เหตุการณ์ SSE                                                      |
-| `usageExtractor.ts`     | ดึงจำนวนโทเค็นจากสตรีมต้นทาง                                                      |
-| `responseSanitizer.ts`  | ลบข้อมูลรบกวนเฉพาะผู้ให้บริการ                                                    |
-| `responseTranslator.ts` | ตัวเชื่อมระหว่างการตอบกลับของผู้ให้บริการและเลเยอร์ translator                    |
+| Handler                 | Purpose                                                                  |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `chatCore.ts`           | ไปป์ไลน์แชตหลัก (แคช, จำกัดอัตรา, การกำหนดเส้นทาง combo, การส่งต่อไปยัง executor) |
+| `responsesHandler.ts`   | จุดเริ่มต้นของ OpenAI Responses API                                          |
+| `embeddings.ts`         | Embeddings                                                               |
+| `imageGeneration.ts`    | การสร้างรูปภาพ                                                             |
+| `audioSpeech.ts`        | การแปลงข้อความเป็นเสียง                                                     |
+| `audioTranscription.ts` | การแปลงเสียงเป็นข้อความ                                                     |
+| `videoGeneration.ts`    | การสร้างวิดีโอ                                                              |
+| `musicGeneration.ts`    | การสร้างเพลง                                                              |
+| `rerank.ts`             | การจัดอันดับใหม่                                                             |
+| `moderations.ts`        | การตรวจสอบเนื้อหา                                                          |
+| `search.ts`             | การค้นหาเว็บ                                                               |
+| `sseParser.ts`          | ตัวแยกวิเคราะห์เหตุการณ์ SSE                                                  |
+| `usageExtractor.ts`     | ดึงจำนวนโทเค็นจากสตรีมต้นทาง                                                 |
+| `responseSanitizer.ts`  | ลบข้อมูลรบกวนเฉพาะผู้ให้บริการ                                                 |
+| `responseTranslator.ts` | ตัวเชื่อมระหว่างการตอบกลับของผู้ให้บริการกับเลเยอร์ตัวแปล                            |
 
 ### 4.2 `open-sse/executors/`
 
 โมดูล executor ระดับบนสุด 170 รายการ (`*.ts` ลบ `base.ts`, `index.ts` และการทดสอบ — จำนวนนี้
 วัดโดย `npm run check:docs-counts`) ทุกคลาส executor สืบทอดจาก `BaseExecutor` (`base.ts`)
-โดยตรงหรือผ่าน `DefaultExecutor` หรือ executor อื่น ส่วนโมดูลที่เหลือเป็น
-ตัวช่วยเฉพาะผู้ให้บริการ (สคีมาของทูล, อะแดปเตอร์ fetch/TTS, ตัวจัดการข้อผิดปกติ) Executor ประกอบด้วย:
+โดยตรงหรือผ่าน `DefaultExecutor` หรือ executor อื่น ส่วนโมดูลที่เหลือเป็นตัวช่วยเฉพาะผู้ให้บริการ
+(สคีมาของเครื่องมือ, อะแดปเตอร์ fetch/TTS, ตัวจัดการข้อผิดปกติ) Executor ประกอบด้วย:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, รวมถึง `claudeIdentity.ts`
+`pollinations`, `qoder`, `vertex`, `devin-desktop` รวมถึง `claudeIdentity.ts`
 (ตัวช่วยข้อมูลระบุตัวตนที่ใช้ร่วมกัน) และ `index.ts` (รีจิสทรี)
 
-> หมายเหตุ: ผู้ให้บริการที่ไม่ได้แสดงไว้ที่นี่จะให้บริการโดย `default.ts` ซึ่งใช้ executor
-> ทั่วไปที่เข้ากันได้กับ OpenAI แค็ตตาล็อกผู้ให้บริการฉบับเต็ม (394 รายการ) อยู่ใน
+> หมายเหตุ: ผู้ให้บริการที่ไม่ได้ระบุไว้ที่นี่จะให้บริการโดย `default.ts` ซึ่งใช้ executor
+> ตัวดำเนินการที่เข้ากันได้กับ OpenAI แค็ตตาล็อกผู้ให้บริการเต็มรูปแบบ (ผู้ให้บริการ 541 ราย) อาศัยอยู่
 > `src/shared/constants/providers.ts`
 
 ### 4.3 `open-sse/translator/`
 
-การแปลแบบศูนย์กลางและแขนง (โดยมี OpenAI เป็นศูนย์กลาง)
+การแปลแบบศูนย์กลางและแขนง (OpenAI เป็นศูนย์กลาง)
 
 - **ตัวแปลคำขอ 9 รายการ** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
   `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`
 - **ตัวแปลการตอบกลับ 9 รายการ** (`translator/response/`):
   `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`
 - **ตัวช่วย 9 รายการ** (`translator/helpers/`):
   `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
   `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper` รวมถึง
   การทดสอบตัวช่วย
-- **ตัวช่วยรูปภาพ** (`translator/image/sizeMapper.ts`).
-- ระดับบนสุด: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- **ตัวช่วยรูปภาพ** (`translator/image/sizeMapper.ts`)
+- ระดับบนสุด: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — ตัวแปลง Responses API ↔ Chat ที่ใช้ `TransformStream`
+- `responsesTransformer.ts` — ตัวแปลง Responses API ↔ Chat Completions ที่ใช้ `TransformStream`
   (ใช้โดย catch-all ของเส้นทาง `responses/`)
 
 ### 4.5 `open-sse/services/`
 
-รายการเด่น (รายการทั้งหมดอยู่ภายใต้ `open-sse/services/`):
+รายการเด่น (ดูรายการทั้งหมดได้ที่ `open-sse/services/`):
 
-| ข้อกังวล                | ไฟล์                                                                                                                                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| การกำหนดเส้นทาง Combo   | `combo.ts` (22 กลยุทธ์), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                       |
-| เอนจิน Auto Combo       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| ความยืดหยุ่น            | `accountFallback.ts` (ช่วงพัก + การล็อก), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                          |
-| โควตา                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| แคช                     | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| การกำหนดเส้นทางอัจฉริยะ | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| การจัดการโมเดล          | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| การบีบอัด               | `compression/` — การเชื่อมต่อระบบเอนจินการบีบอัดทั้งหมด                                                                                                                                                                                                  |
-| โทเคน + เซสชัน          | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| ระดับ / แมนนิเฟสต์      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| ข้อกังวล                | ไฟล์                                                                                                                                                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| การกำหนดเส้นทาง Combo  | `combo.ts` (22 กลยุทธ์), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                         |
+| เอ็นจิน Auto Combo      | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| ความทนทานต่อข้อผิดพลาด   | `accountFallback.ts` (ช่วงคูลดาวน์ + การล็อกไม่ให้ใช้งาน), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                |
+| โควตา                 | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| แคช                   | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| ข่าวกรองการกำหนดเส้นทาง | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| การจัดการโมเดล         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| การบีบอัด               | `compression/` — การเชื่อมต่อระบบเอ็นจินการบีบอัดทั้งหมด                                                                                                                                                                                                          |
+| โทเค็น + เซสชัน         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| ระดับ / แม니เฟสต์       | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / เครือข่าย          | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| แบตช์                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| การใช้งาน               | `usage.ts`                                                                                                                                                                                                                                               |
+| แบทช์                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| การใช้งาน              | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **เครื่องมือที่ไม่ซ้ำกัน 110 รายการ** เชื่อมต่อไว้ใน `server.ts` (45 รายการเป็นมาตรฐานใน `schemas/tools.ts` +
-  โมดูล memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus และ compression — นับรวมโดย `countUniqueMcpTools`)
+- **เครื่องมือ** เชื่อมต่อใน `server.ts`: ชุดมาตรฐานใน `schemas/tools.ts` บวกกับหน่วยความจำ, ทักษะ, ทักษะตัวแทน, ทักษะ GitHub, พูล, gamification, ปลั๊กอิน, Notion, Obsidian, โมดูล local-corpus, การบีบอัด และ Rosebud `countUniqueMcpTools` นับชื่อเครื่องมือแต่ละรายการหนึ่งครั้ง
 - **ทรานสปอร์ต 3 รูปแบบ**: stdio, HTTP Streamable, SSE
-- **สโคป 33 รายการ** ที่บังคับใช้ขณะรันไทม์ — รายการพื้นฐานอยู่ใน `src/shared/constants/mcpScopes.ts` และชุดทั้งหมดคือยูเนียนของสโคปที่ประกาศโดยแต่ละโมดูลเครื่องมือ
-- ตารางการตรวจสอบ: `mcp_tool_audit` (เติมข้อมูลโดย `audit.ts`)
+- **ขอบเขต** บังคับใช้ขณะรันไทม์: รายการฐานอยู่ใน `src/shared/constants/mcpScopes.ts` และชุดเต็มคือการรวมขอบเขตที่ประกาศโดยแต่ละโมดูลเครื่องมือ
+- ตารางตรวจสอบ: `mcp_tool_audit` (เติมข้อมูลโดย `audit.ts`)
 - ไฟล์: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  รวมถึงการทดสอบภายใต้ `__tests__/`
-- ดู [MCP-SERVER.md](../frameworks/MCP-SERVER.md) สำหรับแคตตาล็อกเครื่องมือทั้งหมด
+  รวมถึงการทดสอบใน `__tests__/`
+- ดู [MCP-SERVER.md](../frameworks/MCP-SERVER.md) สำหรับแค็ตตาล็อกเครื่องมือทั้งหมด
 
 ### 4.7 `open-sse/config/`
 
@@ -644,28 +641,28 @@ bin/
 
 ## 7. `tests/`
 
-| ไดเรกทอรี                                            | ประเภท                                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ไดเรกทอรี                                             | ประเภท                                                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `tests/unit/`                                        | การทดสอบหน่วยผ่านตัวรันการทดสอบเนทีฟของ Node (1821 ไฟล์ รวมถึงไดเรกทอรีย่อย `api/`, `auth/`, `authz/`) |
-| `tests/integration/`                                 | การทดสอบข้ามโมดูลและสถานะฐานข้อมูล                                                                     |
-| `tests/e2e/`                                         | การทดสอบ UI ด้วย Playwright                                                                            |
-| `tests/e2e/protocol-clients.test.ts`                 | การทดสอบ e2e ของโปรโตคอล MCP/A2A                                                                       |
-| `tests/translator/`                                  | การทดสอบเฉพาะสำหรับตัวแปล                                                                              |
-| `tests/security/`                                    | การทดสอบการถดถอยด้านความปลอดภัย                                                                        |
-| `tests/load/`                                        | การทดสอบโหลด/ความเค้น                                                                                  |
-| `tests/golden-set/`                                  | เอาต์พุตอ้างอิงสำหรับการทดสอบการถดถอยของตัวแปล                                                         |
-| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | เครื่องมือสนับสนุน                                                                                     |
+| `tests/integration/`                                 | การทดสอบข้ามโมดูลและสถานะฐานข้อมูล                                                                |
+| `tests/e2e/`                                         | การทดสอบ UI ด้วย Playwright                                                                    |
+| `tests/e2e/protocol-clients.test.ts`                 | การทดสอบ e2e ของโปรโตคอล MCP/A2A                                                              |
+| `tests/translator/`                                  | การทดสอบเฉพาะสำหรับตัวแปล                                                                       |
+| `tests/security/`                                    | การทดสอบการถดถอยด้านความปลอดภัย                                                                 |
+| `tests/load/`                                        | การทดสอบโหลด/ความเค้น                                                                          |
+| `tests/golden-set/`                                  | เอาต์พุตอ้างอิงสำหรับการทดสอบการถดถอยของตัวแปล                                                      |
+| `tests/helpers/`, `tests/fixtures/`, `tests/manual/` | เครื่องมือสนับสนุน                                                                                 |
 
 คำสั่งที่ใช้บ่อย:
 
-| คำสั่ง                                                   | สิ่งที่เรียกใช้                                                                    |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| คำสั่ง                                                     | สิ่งที่เรียกใช้                                                                   |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `npm run test:unit`                                      | `tests/unit/*.test.ts` ทั้งหมดผ่านตัวรันการทดสอบของ Node (ทำงานพร้อมกัน 10 รายการ) |
-| `npm run test:vitest`                                    | ชุดการทดสอบ Vitest (MCP, autoCombo, cache)                                         |
-| `npm run test:e2e`                                       | ชุดการทดสอบ UI ของ Playwright                                                      |
-| `npm run test:protocols:e2e`                             | การทดสอบ e2e ของโปรโตคอล MCP + A2A                                                 |
-| `npm run test:coverage`                                  | เกณฑ์ความครอบคลุม (บรรทัด/คำสั่ง/ฟังก์ชัน/สาขา ≥60%)                               |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | เรียกใช้ไฟล์เดียว                                                                  |
+| `npm run test:vitest`                                    | ชุดการทดสอบ Vitest (MCP, autoCombo, cache)                                   |
+| `npm run test:e2e`                                       | ชุดการทดสอบ UI ของ Playwright                                                |
+| `npm run test:protocols:e2e`                             | การทดสอบ e2e ของโปรโตคอล MCP + A2A                                          |
+| `npm run test:coverage`                                  | เกณฑ์ความครอบคลุม (บรรทัด/คำสั่ง/ฟังก์ชัน/สาขา ≥60%)                                |
+| `node --import tsx/esm --test tests/unit/<file>.test.ts` | เรียกใช้ไฟล์เดียว                                                               |
 
 ---
 
@@ -683,16 +680,19 @@ bin/
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` รวมถึงตัวช่วยเฝ้าติดตาม PR แบบอ่านอย่างเดียว
-  `ci-discriminate.sh` (จัดหมวดหมู่ลายเซ็นของการตรวจสอบที่ล้มเหลวใน PR เป็น ของตนเอง /
-  สืบทอดมา / ไม่ทราบ โดยเทียบกับ PR อ้างอิงหรือ issue ที่ฐานมีสถานะล้มเหลว) และ `audit-worktree.sh`
-  (ไฟล์ที่มีการเปลี่ยนแปลง, ส่วนที่ได้รับการปกป้อง, assert ที่ถูกลบ, จำนวนการระงับ,
-  tmp tsconfig ที่ตกค้าง, head ของ PR เทียบกับ HEAD ในเครื่อง — ก่อนยอมรับ PR ของผู้ปฏิบัติงาน)
+  `system-info.mjs` รวมถึงตัวช่วยดูแล PR แบบอ่านอย่างเดียว
+  `ci-discriminate.sh` (จัดเรียงลายเซ็นของการตรวจสอบที่ล้มเหลวของ PR เป็นของตนเอง /
+  ที่สืบทอดมา / ไม่ทราบแหล่งที่มา โดยเทียบกับ PR อ้างอิงหรือปัญหา base-red) และ
+  `audit-worktree.sh` (ไฟล์ที่มีการแก้ไข พื้นผิวที่ได้รับการปกป้อง assert ที่ถูกลบ
+  จำนวนการปิดกั้น ไฟล์ tsconfig ชั่วคราวที่ตกค้าง PR head เทียบกับ HEAD ในเครื่อง
+  — ก่อนที่จะยอมรับ PR ของ worker)
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`
+  `check-deprecated-versions.mjs` จะแจ้งเตือนเวอร์ชันที่ระบุอย่างชัดเจนว่าเป็นของ OmniRoute
+  (3.6.x และก่อนหน้า) การตรวจสอบนี้จะไม่สนใจวันที่
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
@@ -735,11 +735,11 @@ bin/
 
 ### สถานะรันไทม์ด้านความทนทานต่อความล้มเหลว (สามกลไก)
 
-| กลไก                            | ขอบเขต                              | ตำแหน่ง                                                                                                 |
-| ------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| circuit breaker ของผู้ให้บริการ | ผู้ให้บริการทั้งหมด                 | `src/shared/utils/circuitBreaker.ts`, บันทึกถาวรใน `domain_circuit_breakers`                            |
-| ช่วงพักการเชื่อมต่อ             | บัญชี/คีย์หนึ่งรายการ               | `markAccountUnavailable()` ใน `src/sse/services/auth.ts`; ใช้โดย `accountFallback.checkFallbackError()` |
-| การล็อกเอาต์โมเดล               | ผู้ให้บริการ + การเชื่อมต่อ + โมเดล | `open-sse/services/accountFallback.ts`, บันทึกถาวรใน `domain_lockout_state`                             |
+| กลไก                        | ขอบเขต                       | ตำแหน่ง                                                                                                 |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| circuit breaker ของผู้ให้บริการ | ผู้ให้บริการทั้งหมด                | `src/shared/utils/circuitBreaker.ts`, บันทึกถาวรใน `domain_circuit_breakers`                             |
+| ช่วงพักการเชื่อมต่อ              | บัญชี/คีย์หนึ่งรายการ              | `markAccountUnavailable()` ใน `src/sse/services/auth.ts`; ใช้โดย `accountFallback.checkFallbackError()` |
+| การล็อกเอาต์โมเดล             | ผู้ให้บริการ + การเชื่อมต่อ + โมเดล | `open-sse/services/accountFallback.ts`, บันทึกถาวรใน `domain_lockout_state`                              |
 
 ดู [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) และส่วนเฉพาะใน
 [CLAUDE.md](../../CLAUDE.md).

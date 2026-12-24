@@ -4,6 +4,7 @@ import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useCallback, useId, useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Table,
   TableBody,
@@ -72,6 +73,21 @@ function isProviderTestLog(log) {
   return typeof log.targetUrl === "string" && log.targetUrl.endsWith("/connection-test");
 }
 
+/**
+ * Total attempts of the selected request, read from the served row of its
+ * correlation group. The served row journals the whole attempt count, so a
+ * filtered or capped list can still name the exact denominator; when that row
+ * is not visible the total stays unknown and the detail omits it instead of
+ * presenting the visible subset as the total.
+ */
+function servedAttemptTotal(logs, selectedLog) {
+  if (!selectedLog?.correlationId) return null;
+  const served = logs.find(
+    (log) => log.correlationId === selectedLog.correlationId && log.attemptIssue === "served"
+  );
+  return typeof served?.attemptNumber === "number" ? served.attemptNumber : null;
+}
+
 // Proxy status string → kit Badge tone.
 function proxyStatusTone(status: unknown) {
   if (status === "success") return "success" as const;
@@ -89,6 +105,7 @@ export default function ProxyLogger() {
   // one the line detail uses too.
   const tProxyLog = useTranslations("proxyLog");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const { emailsVisible } = useEmailPrivacyStore();
   const rowKeysHintId = useId();
   const [logs, setLogs] = useState([]);
@@ -722,9 +739,9 @@ export default function ProxyLogger() {
                     {visibleColumns.time && (
                       <TableCell
                         className="px-3 py-2 text-right text-text-muted"
-                        title={formatLogTimestampTitle(log.timestamp, locale)}
+                        title={formatLogTimestampTitle(log.timestamp, locale, timeZone)}
                       >
-                        {formatLogTimestamp(log.timestamp, new Date(), locale)}
+                        {formatLogTimestamp(log.timestamp, new Date(), locale, timeZone)}
                       </TableCell>
                     )}
                   </TableRow>
@@ -740,7 +757,13 @@ export default function ProxyLogger() {
         </p>
       )}
       {/* Detail Panel */}
-      {selectedLog && <ProxyLogDetail log={selectedLog} onClose={() => setSelectedLog(null)} />}
+      {selectedLog && (
+        <ProxyLogDetail
+          log={selectedLog}
+          attemptTotal={servedAttemptTotal(logs, selectedLog)}
+          onClose={() => setSelectedLog(null)}
+        />
+      )}
     </div>
   );
 }

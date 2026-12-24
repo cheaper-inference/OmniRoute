@@ -4,18 +4,11 @@
 
 ---
 
-> **Verzija:** v3.8.51
-> **Posljednje ažuriranje:** 2026-06-28
-> **Ciljana publika:** Inženjeri koji doprinose projektu OmniRoute ili izrađuju integracije povrh njega.
+> **verzija:** v3.8.51** publika:** Inženjeri koji doprinose OmniRoute ili grade integracije povrh toga.
 >
-> Za arhitekturne dijagrame visoke razine i obrazloženje svakog podsustava pročitajte
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Za detaljan uvid u pojedinačne podsustave
-> (Auto Combo, MCP poslužitelj, A2A poslužitelj, Skills, Memory, Cloud Agents, Resilience,
-> Compression itd.) pogledajte njihove namjenske datoteke u ovom direktoriju `docs/`.
+> Za dijagrame arhitekture visokog nivoa i obrazloženje iza svakog podsistema, pročitajte [ARCHITECTURE.md](./ARCHITECTURE.md). Za dubinski pregled pojedinačnih podsistema (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, itd.) pogledajte njihove namjenske datoteke u ovom `docs/` direktoriju.
 
-Ova datoteka opisuje **što trenutačno postoji u repozitoriju** kako bi se novi inženjer
-mogao snaći u stablu, razumjeti slojeve izvođenja i znati gdje dodati kôd
-bez osmišljavanja novih modula.
+Ovaj fajl opisuje** šta danas postoji u spremištu** tako da novi inženjer može da se kreće po stablu, da razume slojeve tokom izvršavanja i da zna gde da doda kod bez izmišljanja novih modula.
 
 ---
 
@@ -101,7 +94,7 @@ Segmenti najvišeg nivoa pod `src/app/`:
 
 | Put                                                                           | Svrha                                            |
 | ----------------------------------------------------------------------------- | ------------------------------------------------ |
-| `api/`                                                                        | Sve rute HTTP API (pogledajte pregled ispod)     |
+| `api/`                                                                        | Sve rute HTTP API (pogledajte analizu ispod)     |
 | `a2a/`                                                                        | A2A JSON-RPC 2.0 krajnja točka (`POST /a2a`)     |
 | `.well-known/agent.json/`                                                     | A2A dokument za otkrivanje kartice agenta        |
 | `(dashboard)/`                                                                | Nadzorna ploča UI (grupa ruta, bez URL prefiksa) |
@@ -289,8 +282,8 @@ Uvek uvozite podatke, sinhronizaciju, OAuth, veštinu, memoriju, itd. kroz ove m
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `services/`       | Ugrađeni okvir usluga: `ServiceSupervisor.ts` (generički nadređeni dječji proces sa zaključavanjem operacije, bafer prstena, provjera stanja zdravlja), `bootstrap.ts` (registracija na nivou procesa i automatsko pokretanje), `registry.ts` (mapa → supervizora alata), `apiKey.ts` (AES-256-GCM spremište ključeva), `modelSync.ts` (periodična sinhronizacija modela), `ringBuffer.ts` (5 MB circular pro buffer), `healthCheck.ts` kružni dnevnik propisivanja (HTTP ) `types.ts`( `embedWsProxy.ts` WebSocket ), `installers/{ninerouter,cliproxy}.ts`. Vidi `docs/frameworks/EMBEDDED-SERVICES.md`                                                                     |
 | `agentSkills/`    | Katalog veština agenta + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → piše `skills/{id}/SKILL.md`), `openapiParser.ts` (izvlači REST krajnje tačke iz OpenAPI specifikacije), `cliRegistryParser.ts` (izvlači CLI podkomande iz bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema,AgentSkill `types.ts` SkillCoverage, SkillMarkdown, GeneratorReport). Potroše REST rute (`/api/agent-skills/*`), MCP alati (`omniroute_agent_skills_*`) i A2A vještina `list-capabilities`. Vidi [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Okvir vještina: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `spend/`          | `batchWriter.ts` (bafer za pisanje)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skills/`         | Okvir vještina: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `spend/`          | `batchWriter.ts` (bafer za pisanje iza)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Sinhronizacija u oblaku)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | Pomoćnici na nivou sistema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `translator/`     | Vrhunski prevoditeljski ljepilo (delegati u `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, plus `claudeIdentity.ts` `index.ts` `devin-desktop`(registrator).
 
-> Napomena: dobavljače koji nisu navedeni ovdje opslužuje `default.ts` koristeći generički OpenAI-kompatibilni izvršitelj. Potpuni katalog provajdera (394 provajdera) živi u `src/shared/constants/providers.ts`.
+> Napomena: dobavljače koji nisu navedeni ovdje opslužuje `default.ts` koristeći generički OpenAI-kompatibilni izvršitelj. Potpuni katalog provajdera (541 dobavljač) živi u `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Najvažnije (cijela lista pod `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 jedinstvenih alata** spojeno u `server.ts` (45 kanonskih u `schemas/tools.ts` + memoriji, vještinama, GitHub-vještinama, bazenu, igrifikaciji, dodatku, Notion, Obsidian, modulima lokalnog korpusa i kompresije — union broji `countUniqueMcpTools`).
+- **Alati** ožičen u `server.ts`: kanonski skup u `schemas/tools.ts` plus moduli memorije, vještina, vještina agenta, GitHub vještina, bazen, gamifikacija, dodatak, Notion, Obsidian, lokalni korpus, kompresija i Rosebud. `countUniqueMcpTools` broji svaki naziv alata jednom.
 - **3 transporta** : stdio, HTTP Streamable, SSE.
-- **33 dometa** nametnuta u vrijeme izvođenja — bazna lista u `src/shared/constants/mcpScopes.ts`, puni skup je unija opsega deklariranih od strane svakog modula alata.
+- **Opsegovi** nametnuto u vrijeme izvođenja: osnovna lista je u `src/shared/constants/mcpScopes.ts`, a cijeli skup je unija opsega deklariranih od strane svakog modula alata.
 - Tabela revizije: `mcp_tool_audit` (popunjena `audit.ts`).
 - Fajlovi: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testovi pod `__tests__/`.
 - Pogledajte [MCP-SERVER.md](../frameworks/MCP-SERVER.md) za kompletan katalog alata.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Streaming primitivi i pomoćnici provajdera: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts` `requestLogger.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Streaming primitivi i pomoćnici provajdera: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `progressTracker.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -566,35 +559,14 @@ Uobičajene naredbe:
 
 ## 8. `scripts/`
 
-Organizirano u 6 poddirektorija prema namjeni.
+Organizirano u 6 podmapa prema namjeni.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, kao i pomoćne skripte samo za čitanje za nadgledanje PR-ova:
-  `ci-discriminate.sh` (razvrstava potpise neuspjelih provjera PR-a na vlastite / naslijeđene /
-  nepoznate u odnosu na referentni PR ili problem s neuspješnom osnovnom granom) i `audit-worktree.sh`
-  (izmijenjene datoteke, zaštićene površine, uklonjene provjere, broj potiskivanja, preostale
-  privremene tsconfig datoteke, vrh PR-a u odnosu na lokalni HEAD — prije prihvatanja PR-a izvršioca).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus PR pomoćnici za čuvanje djece samo za čitanje `ci-discriminate.sh` (razvrstava PR u vlastitu referencu / u neuspjeli / neuspješan znak PR ili problem sa osnovnom crvenom bojom) i `audit-worktree.sh` (prljavi fajlovi, zaštićene površine, uklonjena tvrdnja, broj supresije, preostali tmp tsconfigs, PR glava naspram lokalnog HEAD — prije nego što se prihvati PR radnika).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` zastavice verzije eksplicitno pripisane OmniRoute (3.6.x i ranije). Provjera ignorira datume.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

@@ -6,70 +6,8 @@
 
 @AGENTS.md
 
-**ሁሉም የፕሮጀክት ደንቦች በ[`AGENTS.md`](AGENTS.md) ውስጥ ይገኛሉ** — ለእያንዳንዱ AI
-ረዳት ብቸኛው የእውነት ምንጭ ነው (አርክቴክቸር፣ ልማዶች፣ ሙከራ፣ የጥራት መግቢያዎች፣ የgit የሥራ ፍሰት፣ 23ቱ ጥብቅ ደንቦች፣
-የPII ትምህርቶች)። ሙሉውን ያንብቡ፤ የፕሮጀክት ደንቦችን እዚህ እንደገና አይጨምሩ። ከዚህ በታች ያለው ሁሉ ለClaude Code ብቻ
-ይሠራል — በ`AGENTS.md` ውስጥ አስቀድመው የተገለጹ ደንቦች የአሠራር ማሻሻያዎች ናቸው።
+ሁሉም አስተዋፅዖ አድራጊዎች የሚጋሩት ደንቦች [AGENTS.md](../../../AGENTS.md) ውስጥ ናቸው። ከላይ ያለው አስመጪ ይጫኗቸዋል።
 
-## Worktree መለየት — የClaude Code ልዩ ነጥቦች
+## ንዑስ ወኪሎች እና git
 
-ሙሉው የግዴታ worktree ፕሮቶኮል (የbase-branch ማረጋገጫ፣ `.claude/worktrees/` canonical
-መንገድ፣ `cp -al` node_modules፣ የማስወገጃ ህጎች) በ
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md) ውስጥ ነው (በ`AGENTS.md` →
-Git Workflow → "Worktree isolation" ውስጥ በማጠቃለያ ተጠቅሷል)። ለClaude-Code የተወሰኑ ነጥቦች፦
-
-- base branchን ከኦፕሬተሩ ጋር በ`AskUserQuestion` (ጥብቅ ህግ #19) ያረጋግጡ፣ አስቀድመው
-  ካልነገሩዎት በቀር።
-- አብሮ-የተሠራውን `EnterWorktree` መሳሪያ ይምረጡ — እሱ አስቀድሞ worktreesን በ
-  `.claude/worktrees/` ሥር (canonical መንገዱ) ይፈጥራል። worktreeን በሰነዱ የተጠቀሰው `git
-worktree add` ትእዛዝ ይፍጠሩ፣ ከዚያ `EnterWorktree`ን በ`path` ይደውሉ።
-
-## የክፍለ-ጊዜ ተሻጋሪ ደህንነት — የClaude Code ዝርዝሮች
-
-ጥብቅ ደንቦች #19/#21/#22 (በ`AGENTS.md` ውስጥ) ትይዩ ክፍለ-ጊዜዎችን ያስተዳድራሉ። ለዚህ
-harness የአሠራር ማስታወሻዎች፦
-
-- **gitን በሚነካ እያንዳንዱ subagent prompt ውስጥ የ`git stash` ክልከላን ቃል በቃል ይድገሙ**
-  (Agent tool / Workflow scripts) — subagents ይህን ፋይል አይወርሱም፣ እና የstash ክስተቱ በመዝገብ የተያዘው
-  ድግግሞሽ በsubagent በኩል ነበር።
-- _በዚህ ክፍለ-ጊዜ_ ባልፈጠሩት ማንኛውም PR ላይ merge ወይም push ከማድረግዎ በፊት፣ `git worktree list`ን
-  ያስኪዱ እና `gh pr view <N> --json state,headRefOid`ን እንደገና ያረጋግጡ (ጥብቅ ደንብ #22b)።
-- እያንዳንዱን ክፍለ-ጊዜ ዋናው checkout በጀመረበት branch ላይ ሆኖ ያጠናቅቁ።
-
-## Superpowers / የዕቅድ artifacts — የpath መሻር
-
-የ`_tasks/` ልማድ በ`AGENTS.md` → "Planning & Research Artifacts" ውስጥ ተገልጿል።
-የsuperpowers skills ወደ `docs/…` የሚያመለክቱ defaults ይዘው ይመጣሉ — እነዚያ defaults እዚህ **ተሽረዋል**።
-አንድ superpowers skill እንደ "saved to `docs/superpowers/plans/…`" ያለ path ሲያሳውቅ፣ ከመጻፍዎ በፊት
-ወደ `_tasks/…` አቻው ይቀይሩት፦
-
-| Artifact (skill)               | Default (አይጠቀሙ)           | በምትኩ እዚህ ያስቀምጡ                                                |
-| ------------------------------ | ------------------------- | ------------------------------------------------------------- |
-| ዕቅዶች (`writing-plans`)         | `docs/superpowers/plans/` | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`            |
-| Specs / ዲዛይን (`brainstorming`) | `docs/superpowers/specs/` | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`       |
-| ምርምር (`deep-research`, ጊዜያዊ)   | `docs/research/`          | `_tasks/research/…`                                           |
-| ርክክቦች (`/handoff`)             | —                         | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<versão>_sess-<id>/` |
-
-እነዚያን artifacts በ`_tasks/` repo ውስጥ (`git -C _tasks …`) commit ያድርጉ፤ በዋናው repo ውስጥ ፈጽሞ አያድርጉ።
-
-## Scratch / ጊዜያዊ ፋይሎች — `/tmp`ን ሳይሆን `_artifacts/`ን ይጠቀሙ
-
-ይህ ፕሮጀክት የharnessን default የክፍለ-ጊዜ scratchpad (`/tmp/claude-*/…`) ይሽራል።
-ጊዜያዊ/የሥራ ፋይሎችን — exports፣ የተፈጠሩ zips፣ ለአንድ ጊዜ የሚያገለግሉ መካከለኛ outputs፣ እንዲሁም
-በሌላ ሁኔታ በ`/tmp` ውስጥ የሚያስቀምጡትን ማንኛውንም ነገር — በምትኩ ወደ `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/` ይጻፉ።
-
-- `_artifacts/` root `_*` path ነው፦ አስቀድሞ gitignored ተደርጓል (`AGENTS.md` → "Root `_*` paths")፣ በdisk ላይ ብቻ
-  ይኖራል፣ ፈጽሞ tracked አይሆንም።
-- ምክንያቱ፦ scratch outputን በፕሮጀክቱ ውስጥ (ከ`/tmp` ይልቅ) ማቆየት ኦፕሬተሩ
-  ጊዜያዊ የሆነውን ሁሉ በአንድ ቦታ በቀላሉ እንዲያገኝና እንዲሰርዝ ያስችለዋል፤ ይህም
-  የሚጠፉ ወይም untracked ሆነው የሚከማቹ ጊዜያዊ፣ ለየክፍለ-ጊዜው የተለዩ `/tmp` directoriesን ከማሰስ ይልቅ ነው።
-- ይህን ከ`_tasks/` (ጥብቅ ደንብ #23፣ ዘላቂ
-  ዕቅዶች/specs/ምርምር/ርክክቦች የሚቀመጡበት የራሱ private git repo) ጋር **አያምታቱ** — `_artifacts/` ለሚጣሉ የሥራ ፋይሎች ብቻ ነው፤ እዚህ
-  ያለ ምንም ነገር መቆየት ወይም versioned መሆን አያስፈልገውም።
-
-## PRsን ከመክፈት በፊት Base-green
-
-branch ከመፍጠርዎ ወይም PR ከመክፈትዎ በፊት፣ የbase-green checkን (`AGENTS.md` → Git Workflow →
-"Base-green check"፤ የፕሮጀክት skills እንደ `.agents/skills/_shared/base-green.md` ይጠቅሱታል) ያስኪዱ። base tip red ሆኖ ሳለ
-የተከፈተ PR በbodyው ውስጥ `⚠️ base-red inherited: #<issue>` መያዝ አለበት። የተከማቸ red stateን (base tip + red PRs)
-ለማጽዳት፣ `/sweep-reds` skillን ይጠቀሙ።
+Git ሥራን ለአንድ ንዑስ ወኪል ሲሰጡ፣ በመመሪያዎቹ ውስጥ `git stash` ከጠንካራ ህግ #22a ላይ ያለውን እገዳ ያካትቱ።

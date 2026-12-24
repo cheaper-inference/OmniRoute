@@ -31,12 +31,12 @@ Hvis du opdager en sikkerhedssårbarhed i OmniRoute, bedes du rapportere det ans
 
 ## LTS supportvindue (v3.9.x)
 
-Efter 3.8.59 er den næste version** 3.9.0** , som åbner den langsigtede støttelinje på `stable/v3` -grenen (se [`ROADMAP.md`](ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
+Efter 3.8.59 er den næste version** 3.9.0** , som åbner den langsigtede støttelinje på `stable/v3` -grenen (se [`ROADMAP.md`](../../../ROADMAP.md) → "Phase 3 — v3.9.0 LTS").
 
 - **Hvad `stable/v3` modtager:** fejlrettelser, sikkerhedsrettelser og udbyderopdateringer. Nye funktioner går til v4-kanalen; LTS linjen er stabilitet først. `npm install omniroute` ( `latest` dist-tagget) forbliver på v3 under hele v4-cyklussen.
-- **Vinduets varighed:** `stable/v3` modtager** sikkerhedsrettelser og kritiske regressioner i 12 måneder efter 3.9.0 cut, eller indtil 90 dage efter v4.0.0 er publiceret som `latest` — alt efter hvad der er senere** . Den resulterende slutdato registreres i 3.9.0-udgivelsesnoterne og i [`ROADMAP.md`](ROADMAP.md), når klippet sker.
+- **Vinduets varighed:** `stable/v3` modtager** sikkerhedsrettelser og kritiske regressioner i 12 måneder efter 3.9.0 cut, eller indtil 90 dage efter v4.0.0 er publiceret som `latest` — alt efter hvad der er senere** . Den resulterende slutdato registreres i 3.9.0-udgivelsesnoterne og i [`ROADMAP.md`](../../../ROADMAP.md), når klippet sker.
 - **Rapportering af en sårbarhed i LTS linjen:** samme kanal som enhver anden version — en privat [GitHub Security Advisory](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), aldrig et offentligt problem. Sig hvilken version du testede (for eksempel `3.9.2`); rettelser lander på `stable/v3` og videreporteres til v4.
-- **Sikkerhedsbaseline ved LTS cut:** målt scannertilstand, rute-vagt og offentlig legitimationsbevis er registreret i [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Sikkerhedsbaseline ved LTS cut:** målt scannertilstand, rute-vagt og offentlig legitimationsbevis er registreret i [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ funktioner (MITM, Zed-import, Cloud Sync, integreret tjeneste-supervisor) — en
 i minificerede `.next/server/*.js`-chunks. Heuristiske forsyningskædescannere
 mønstermatcher ofte disse chunks mod malwaresignaturer.
 
-Den scannerkonfiguration, vi bruger, findes i [`socket.yml`](socket.yml) i
+Den scannerkonfiguration, vi bruger, findes i [`socket.yml`](../../../socket.yml) i
 repository-roden (Socket.dev GitHub App-format v2 — se
 <https://docs.socket.dev/docs/socket-yml>). Den udelukker eksplicit
 mapper, der ikke distribueres (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

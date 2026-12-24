@@ -4,18 +4,11 @@
 
 ---
 
-> **आवृत्ती:** v3.8.51
-> **अंतिम अद्यतन:** 2026-06-28
-> **वाचकवर्ग:** OmniRoute मध्ये योगदान देणारे किंवा त्यावर आधारित एकत्रीकरणे तयार करणारे अभियंते.
+> **आवृत्ती:** v3.8.51** प्रेक्षक:** OmniRoute मध्ये योगदान देणारे अभियंते किंवा त्यावरील एकीकरण तयार करतात.
 >
-> उच्च-स्तरीय आर्किटेक्चर आकृत्या आणि प्रत्येक उपप्रणालीमागील तर्क जाणून घेण्यासाठी
-> [ARCHITECTURE.md](./ARCHITECTURE.md) वाचा. स्वतंत्र उपप्रणालींबद्दल सखोल माहितीसाठी
-> (Auto Combo, MCP सर्व्हर, A2A सर्व्हर, Skills, Memory, Cloud Agents, Resilience,
-> Compression इत्यादी) या `docs/` निर्देशिकेतील त्यांच्या समर्पित फाइल्स पहा.
+> उच्च-स्तरीय आर्किटेक्चर आकृती आणि प्रत्येक उपप्रणालीमागील तर्कासाठी, [ARCHITECTURE.md](./ARCHITECTURE.md) वाचा. वैयक्तिक उपप्रणाली (ऑटो कॉम्बो, MCP सर्व्हर, A2A सर्व्हर, कौशल्य, मेमरी, क्लाउड एजंट, लवचिकता, कम्प्रेशन इ.) वर खोलवर जाण्यासाठी या `docs/` निर्देशिकेत त्यांच्या समर्पित फाइल्स पहा.
 
-ही फाइल **आज रिपॉझिटरीमध्ये काय अस्तित्वात आहे** याचे वर्णन करते, जेणेकरून नवीन अभियंता
-ट्रीमध्ये मार्गक्रमण करू शकेल, रनटाइमचे स्तर समजू शकेल आणि नवीन मॉड्यूल्स तयार न करता
-कोड कुठे जोडायचा हे जाणून घेऊ शकेल.
+ही फाइल वर्णन करते** आज रिपॉजिटरीमध्ये काय अस्तित्वात आहे** जेणेकरून नवीन अभियंता ट्री नेव्हिगेट करू शकेल, रनटाइम लेयरिंग समजू शकेल आणि नवीन मॉड्यूल्सचा शोध न लावता कोड कोठे जोडायचा हे समजू शकेल.
 
 ---
 
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `services/`       | एम्बेडेड सेवा फ्रेमवर्क: `ServiceSupervisor.ts` (ऑपरेशन लॉकसह जेनेरिक चाइल्ड-प्रोसेस पर्यवेक्षक, रिंग बफर, हेल्थ चेकर), `bootstrap.ts` (प्रक्रिया-स्तरीय नोंदणी आणि स्वयं-प्रारंभ), `registry.ts` (टूल → पर्यवेक्षक नकाशा), `apiKey.ts` (AES-256-GCM की स्टोअर), `modelSync.ts` (नियतकालिक MB मॉडेल सिंक 5), `ringBuffer.ts` (HTTP हेल्थ प्रोब), `types.ts`, `embedWsProxy.ts` (WebSocket प्रॉक्सी), `installers/{ninerouter,cliproxy}.ts` `healthCheck.ts` `docs/frameworks/EMBEDDED-SERVICES.md` पहा                                                                                                                                                                     |
 | `agentSkills/`    | एजंट स्किल्स कॅटलॉग + जनरेटर: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` लिहितो), `openapiParser.ts` ( OpenAPI spec मधून REST एंडपॉइंट्स काढतो), `cliRegistryParser.ts` ( bin/cli-registry वरून CLI सबकमांड काढतो , `schemas.ts` : AgentSkillSchemaZod), , SkillCoverageSchema, ListQuerySchemaGenerateBodySchema, `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport) REST मार्ग (`/api/agent-skills/*`), MCP टूल्स (`omniroute_agent_skills_*`), आणि A2A कौशल्य `list-capabilities` द्वारे वापरला जातो. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) पहा. |
-| `skills/`         | कौशल्य फ्रेमवर्क: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, प्लस `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `skills/`         | कौशल्य फ्रेमवर्क: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `spend/`          | `batchWriter.ts` (लिहा-मागे बफर)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `sync/`           | `bundle.ts`, `tokens.ts` (क्लाउड सिंक)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | सिस्टम-स्तरीय मदतनीस                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -321,7 +314,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 > स्रोत: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-डोमेन मॉड्यूल (प्रत्येकाकडे एक किंवा अधिक सारण्या आहेत): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts` `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts` `webhooks.ts` `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts`, `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts` `reasoningCache.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`
+डोमेन मॉड्यूल (प्रत्येकाकडे एक किंवा अधिक सारण्या आहेत): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts` `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts` `webhooks.ts` `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`
 
 `migrations/` कडे 168 आवृत्तीच्या `.sql` फाइल्स आहेत (आदर्श, व्यवहारात्मक) आणि बूट करताना `migrationRunner.ts` द्वारे कार्यान्वित केले जाते.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, अधिक `devin-desktop`(शेअर आयडेंटिटी हेल्पर) आणि `claudeIdentity.ts` ( `index.ts` ).
 
-> टीप: येथे सूचीबद्ध नसलेले प्रदाते जेनेरिक OpenAI- सुसंगत एक्झिक्युटर वापरून `default.ts` द्वारे सर्व्ह केले जातात. संपूर्ण प्रदाता कॅटलॉग (394 प्रदाता) `src/shared/constants/providers.ts` मध्ये राहतात.
+> टीप: येथे सूचीबद्ध नसलेले प्रदाते जेनेरिक OpenAI- सुसंगत एक्झिक्युटर वापरून `default.ts` द्वारे सर्व्ह केले जातात. संपूर्ण प्रदाता कॅटलॉग (541 प्रदाता) `src/shared/constants/providers.ts` मध्ये राहतात.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 अद्वितीय साधने** `server.ts` मध्ये वायर्ड ( `schemas/tools.ts` + मेमरी, कौशल्य, GitHub-कौशल्य, पूल, गेमिफिकेशन, प्लगइन, Notion, Obsidian, स्थानिक-कॉर्पस आणि कॉम्प्रेशन मॉड्यूल — युनियन `countUniqueMcpTools` द्वारे मोजले जाणारे 45 कॅनोनिकल).
+- **साधने** `server.ts` मध्ये वायर्ड: `schemas/tools.ts` मधील कॅनोनिकल सेट प्लस मेमरी, कौशल्ये, एजंट-कौशल्य, गिटहब-कौशल्य, पूल, गेमिफिकेशन, प्लगइन, Notion, Obsidian, लोकल-कॉर्पस, कॉम्प्रेशन आणि रोझबड मॉड्यूल्स. `countUniqueMcpTools` प्रत्येक साधनाचे नाव एकदा मोजते.
 - **3 वाहतूक** : stdio, HTTP स्ट्रीम करण्यायोग्य, SSE.
-- **33 स्कोप** `src/shared/constants/mcpScopes.ts` मधील रनटाइम — बेस लिस्टवर लागू केले जाते, पूर्ण सेट म्हणजे प्रत्येक टूल मॉड्यूलद्वारे घोषित केलेल्या स्कोपचे संघटन.
+- **व्याप्ती** रनटाइमवर लागू केले जाते: बेस सूची `src/shared/constants/mcpScopes.ts` मध्ये आहे, आणि पूर्ण संच प्रत्येक टूल मॉड्यूलद्वारे घोषित केलेल्या स्कोपचे युनियन आहे.
 - लेखापरीक्षण सारणी: `mcp_tool_audit` ( `audit.ts` द्वारे पॉप्युलेट केलेले).
 - फाइल्स: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, अधिक `__tests__/` अंतर्गत चाचण्या.
 - संपूर्ण टूल कॅटलॉगसाठी [MCP-SERVER.md](../frameworks/MCP-SERVER.md) पहा.
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-स्ट्रीमिंग आदिम आणि प्रदाता मदतनीस: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `ollamaTransform.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`.
+स्ट्रीमिंग आदिम आणि प्रदाता मदतनीस: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts` `sleep.ts` `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-उद्देशानुसार 6 उपफोल्डर्समध्ये संघटित केले आहे.
+हेतूनुसार 6 सबफोल्डर्समध्ये व्यवस्थापित.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, तसेच केवळ-वाचनयोग्य PR देखरेख सहाय्यके
-  `ci-discriminate.sh` (संदर्भ PR किंवा base-red समस्येशी तुलना करून PR च्या अयशस्वी तपासणी स्वाक्षऱ्यांचे स्वतःच्या / वारशाने आलेल्या /
-  अज्ञात अशा प्रकारांत वर्गीकरण करते) आणि `audit-worktree.sh`
-  (अस्वच्छ फाइल्स, संरक्षित पृष्ठभाग, काढून टाकलेली asserts, suppression संख्या, शिल्लक
-  tmp tsconfigs, PR head विरुद्ध स्थानिक HEAD — कार्यकर्त्याचा PR स्वीकारण्यापूर्वी).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, तसेच केवळ वाचण्याजोगी PR PR' किंवा बेबीसिटिंग मदत `ci-discriminate.sh` किंवा बेस-रेड इश्यू विरुद्ध स्वत:च्या/वारसा मिळालेल्या/अज्ञात PR अयशस्वी तपासा) आणि `audit-worktree.sh` (घाणेरड्या फायली, संरक्षित पृष्ठभाग, काढून टाकलेले दावा, सप्रेशन संख्या, उरलेले tmp tsconfigs, PR head vs local HEAD — कामगाराच्या PR स्वीकारण्यापूर्वी).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` ध्वज आवृत्त्या स्पष्टपणे OmniRoute (3.6.x आणि पूर्वीचे) श्रेयबद्ध आहेत. चेकने तारखांकडे दुर्लक्ष केले.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

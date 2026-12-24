@@ -5,11 +5,10 @@
 ---
 
 > **Pinagmulan ng katotohanan:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
 
-Itinatala ng OmniRoute ang mga administratibong pagkilos, kaganapan sa authentication, pagbabago sa lifecycle ng mga kredensyal ng provider, at mga invocation ng MCP tool sa mga audit table na gumagamit ng SQLite. Tinatalakay ng pahinang ito kung ano ang itinatala, kung saan ito nakaimbak, kung gaano katagal itong pinananatili, kung paano maaaring mag-opt out ang mga API key, at kung paano i-query ang data.
+Itinatala OmniRoute ang mga administratibong aksyon, mga kaganapan sa pagpapatotoo, mga pagbabago sa lifecycle ng kredensyal ng provider, at mga invocation MCP tool sa mga talahanayan ng audit na sinusuportahan ng SQLite. Sinasaklaw ng page na ito kung ano ang nala-log, kung saan ito nakatira, gaano katagal ito pinananatili, paano maaaring mag-opt out ang mga API key, at kung paano i-query ang data.
 
-Matatagpuan ang implementasyon sa `src/lib/compliance/index.ts` (T-43 — "Mga Kontrol sa Compliance") at `src/lib/compliance/providerAudit.ts`. Hindi kailanman nagta-throw ang mga audit write: kapag may anumang pagkabigo, tahimik na binabalewala ang call upang hindi masira ng audit logging ang pangunahing daloy ng request.
+Ang pagpapatupad ay nabubuhay sa `src/lib/compliance/index.ts` (T-43 — "Mga Kontrol sa Pagsunod") at `src/lib/compliance/providerAudit.ts`. Ang pag-audit ay nagsusulat na hindi kailanman magtapon: sa anumang pagkabigo ang tawag ay tahimik na nilamon kaya ang pag-log ng audit ay hindi maaaring masira ang pangunahing daloy ng kahilingan.
 
 ## Ano ang Naitatala
 
@@ -102,55 +101,50 @@ Ginagawa ang mga index sa `timestamp`, `action`, `actor`, `resource_type`,
 `status`, at `request_id`. Ang mga nawawalang column sa mga legacy DB ay idinaragdag sa pamamagitan ng
 `ALTER TABLE` kapag kinakailangan.
 
-## Retention at Cleanup
+## Pagpapanatili at Paglilinis
 
-Dalawang magkahiwalay na panahon ng retention ang sinusunod:
+Dalawang magkahiwalay na retention window ang pinarangalan:
 
 | Env var                     | Default  | Nalalapat sa                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Pag-trim ayon sa limitasyon ng row para sa `call_logs`            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Pag-trim ayon sa limitasyon ng row para sa `proxy_logs`           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim para sa `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim para sa `proxy_logs`                                 |
 
-Pinapatakbo ng `cleanupExpiredLogs()` ang proseso ng retention. Tinatawag ito sa pagsisimula ng server
-mula sa `src/instrumentation-node.ts`. Ang bawat pagtakbo ay nagla-log ng
-`compliance.cleanup` audit event kasama ang bilang ng mga naburang entry sa bawat table. Ang pag-trim ng proxy/call
-log ay ginagawa nang batch (`BATCH_SIZE = 5000`) upang maiwasan ang matagal na write lock.
+pinapatakbo `cleanupExpiredLogs()` ang retention pass. Ito ay naka-iskedyul pagkatapos ng pagsisimula ng server mula sa `src/instrumentation-node.ts` nang hindi hinihintay, kaya ang startup ay hindi naghihintay para sa isang malaking expired `usage_history` backlog na ma-roll up at matanggal. Ang pass ay tumatakbo sa background ng isang UTC araw bawat statement at magbubunga sa pagitan ng mga araw (ang bawat araw na rollup at delete ay gumaganap pa rin nang sabay-sabay sa SQLite), at ang naka-iskedyul na retention pass ay nagse-serialize sa likod nito sa halip na mag-overlap. Ang bawat pagtakbo ay nagla-log ng isang `compliance.cleanup` audit event na may per-table delete counts, at ang usage-history pass ay nag-log ng isang progress line bawat natanggal na araw. Ang proxy log trimming ay batched (`BATCH_SIZE = 5000`) upang maiwasan ang mahabang write lock. Ang mga nag-expire na `call_logs` na row at row sa ibabaw ng `call_logs` cap ay tinatanggal nang 500 sa bawat pagkakataon. Ang pass ay magbubunga sa loop ng kaganapan pagkatapos ng bawat isa sa mga batch na ito, kaya ang mga kahilingan ay inihahatid sa pagitan.
 
-Ang manu-manong cleanup ng history ng request ay hiwalay sa retention. Tinatawag ng pahina ng Request Logs
-ang `POST /api/settings/purge-request-history`, na nagbubura sa `call_logs`,
-legacy na `request_detail_logs`, at mga lokal na artifact ng request sa ilalim ng
-`${DATA_DIR}/call_logs/`.
+Ang manu-manong kahilingan-paglilinis ng kasaysayan ay hiwalay sa pagpapanatili. Ang pahina ng Mga Log ng Kahilingan ay tumatawag ng `POST /api/settings/purge-request-history`, na nagtatanggal ng `call_logs`, legacy `request_detail_logs`, at mga artifact ng lokal na kahilingan sa ilalim ng `${DATA_DIR}/call_logs/`.
 
-Ang mga default ay tinukoy sa `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Ang mga default ay tinukoy sa `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (bawat API key)
 
-Maaaring lagyan ng flag ang mga API key upang hindi ma-log ang kanilang downstream call traffic. Ang
-flag ay nasa table na `api_keys` (`no_log INTEGER DEFAULT 0`) at minamirror
-sa isang in-memory set para sa mabilisang lookup.
+Ang mga API key ay maaaring i-flag upang ang kanilang downstream na trapiko ng tawag ay hindi naka-log. Nakatira ang flag sa `api_keys` table (`no_log INTEGER DEFAULT 0`) at naka-mirror sa isang in-memory set para sa mga hot-path lookup.
 
 ```bash
-# Gumawa ng no-log key (kailangan ng management auth)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Mga helper (`src/lib/compliance/index.ts`):
+Mga Katulong (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — i-toggle ang in-memory entry
-- `isNoLog(apiKeyId)` — sinusuri sa request path; bumabalik sa isang 30 s
-  na naka-cache na pagbasa mula sa `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (env, pinaghihiwalay ng kuwit) — paunang nilo-load sa in-memory
-  set sa pag-boot; kapaki-pakinabang kapag hindi mo direktang ma-toggle ang column
+- `setNoLog(apiKeyId, true|false)` — i-toggle ang in-memory na entry
+- `isNoLog(apiKeyId)` — na naka-check sa path ng kahilingan; bumabalik sa 30 s na naka-cache na read mula sa `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, comma-separated) — na paunang na-load sa in-memory set sa boot; kapaki-pakinabang kapag hindi mo maaaring direktang i-toggle ang column
 
-Ang mga administratibong audit event (pag-login, mga pagbabago sa provider, mga MCP tool call, atbp.)
-ay **hindi** naaapektuhan ng `noLog` — tanging ang pag-log ng traffic ng bawat request ang
-hindi isinasali.
+Ang mga kaganapan sa administratibong pag-audit (pag-login, mga pagbabago sa provider, mga tawag MCP tool, atbp.) ay** hindi** apektado ng `noLog` — lamang sa bawat kahilingan sa pag-log ng trapiko ang hindi pinasali.
+
+### Bawat kahilingan sa pag-opt out (`x-omniroute-no-log`)
+
+Ang isang kliyente ay maaaring mag-opt ng isang kahilingan sa paghihinuha mula sa pagtitiyaga ng payload nang hindi gumagawa ng nakalaang key. Ipadala `x-omniroute-no-log: true` sa kahilingan (`1` at `yes` ay tinatanggap din, case-insensitive). Nalalapat ito sa bawat ruta ng chat-family na tumatakbo sa tagapangasiwa ng chat: Mga Pagkumpleto ng Chat, Mga Tugon, Mga Mensahe, Mga Pagkumpleto at ang landas na tugma sa Gemini. Ang row ng call-log ay nakasulat pa rin kasama ang timestamp, modelo, provider, status, tagal at mga bilang ng token nito, ngunit inalis `request_body`, `response_body`, mga buod ng kahilingan at pipeline artifact.
+
+Ang header ay ORed na may key na flag: ang isang walang-log na key ay mananatiling walang-log anuman ang header, at ang header ay hindi maaaring muling paganahin ang pag-log para sa isang walang-log na key. Ang header ay tinanggal bago ang kahilingan ay ipasa sa upstream.
+
+Ginagawa ng header na ito** hindi** huwag paganahin ang Memory extraction o ang semantic cache. Magpadala `x-omniroute-no-memory: true` at `x-omniroute-no-cache: true` sa tabi nito kapag ang kahilingan ay hindi dapat magpatuloy sa nilalaman sa mga subsystem na iyon.
 
 ## REST API
 

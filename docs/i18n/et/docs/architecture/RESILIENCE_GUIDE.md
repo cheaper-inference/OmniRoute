@@ -12,54 +12,53 @@ OmniRoute on kolm erinevat, kuid omavahel seotud vastupidavusmehhanismi. Igal ne
 
 > **Vastupidavuse lülitite ümbris-vs-armatuurlaua prioriteetsus.** Lubatud vastupidavus lülitab keskkonnast külvatud — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ainult _vaikeväärtuse_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`). `resilienceSettings` (Armatuurlaud →** Seaded → Vastupidavus** / `PATCH /api/resilience`, salvestatud `key_value`) võidab env väärtuse: normaliseerimine (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) säilitab salvestatud tõeväärtuse, kui see on olemas. Sellise env var väärtuseks `true` määramine juurutamisel, kus armatuurlaud on `false` juba salvestatud, ei muuda seetõttu midagi — lülitab lüliti sisse** Seadistused → Vastupidavus** (või tühjendage salvestatud väli).
 
-## 1. Pakkuja katkestaja
+## 1. Pakkuja kaitselüliti
 
-**Ulatus:** kogu teenusepakkuja (nt `glm`, `openai`, `anthropic`).
+**Ulatus:** kogu pakkuja (nt `glm`, `openai`, `anthropic`).
 
-**Eesmärk:** lõpetada liikluse saatmine teenusepakkujale, kes ülaloleva teenuse tasemel korduvalt ebaõnnestub.
+**Eesmärk:** lõpetage liikluse saatmine teenusepakkujale, mis upstream/service tasemel korduvalt ebaõnnestub.
 
-**Implementatsioon:**
+**Rakendamine:**
 
-- Tuumklass: `src/shared/utils/circuitBreaker.ts`
-- Ühendused: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Seisundi API: `GET /api/monitoring/health`
-- Taastamise API: `POST /api/resilience/reset`
-- Mpakid: `open-sse/services/accountFallback.ts`
-- Andmebaasi tabel: `domain_circuit_breakers`
+- Põhiklass: `src/shared/utils/circuitBreaker.ts`
+- Juhtmed: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Olek API: `GET /api/monitoring/health`
+- API lähtestamine: `POST /api/resilience/reset`
+- Ümbrised: `open-sse/services/accountFallback.ts`
+- DB tabel: `domain_circuit_breakers`
 
-**Seisundid:**
+**Osariigid:**
 
-- `CLOSED` — normaalne liiklus lubatud
-- `DEGRADED` — liiklus lubatud, kuid jätkuvaid teenusepakkuja ebaõnnestumisi jälgitakse; seisund taastub `CLOSED`-ks piisavate õnnestumiste, kehtiva ühendustesti või viimase tüüpi ebaõnnestumise kõige pikema `OPEN` hoidmise järel (kasutatud väärtus `cooldownByKind`, muidu `resetTimeout` × `maxBackoffMultiplier`, vähemalt üks jahutuse periood) ilma uue ebaõnnestumiseta
-- `OPEN` — teenusepakkuja ajutiselt blokeeritud; kombineeritud marsruutimine jätab selle vahele
-- `HALF_OPEN` — taastamise aeg möödunud; proovipäring lubatud
+- `CLOSED` — tavaline liiklus lubatud
+- `DEGRADED` — liiklus on endiselt lubatud, kuid teenusepakkuja kõrgendatud tõrkeid jälgitakse; naaseb `CLOSED` -le piisava õnnestumise korral, kehtiva ühenduse testi korral või pärast viimase tõrketüübi pikimat `OPEN` -hoidmist (selle `cooldownByKind` väärtus, muidu `resetTimeout`, × `maxBackoffMultiplier`, vähemalt üks jahtumine) ilma uue veata
+- `OPEN` — pakkuja ajutiselt blokeeritud; kombineeritud marsruutimine jätab selle vahele
+- `HALF_OPEN` — lähtestamise ajalõpp on möödunud; sondi taotlus lubatud
 
-**Konfigureeritavad vaikeväärtused (`open-sse/config/constants.ts`, nähtavad Dashboard → Settings → Resilience) :**
+**Konfigureeritavad vaikeseaded (`open-sse/config/constants.ts`, kuvatakse armatuurlaual → Seaded → Vastupidavus):**
 
-| Klass   | Degradeerub pärast |   Avatakse pärast | Taastamise aeg |
-| ------- | -----------------: | ----------------: | -------------: |
-| OAuth   |   5 ebaõnnestumist |  8 ebaõnnestumist |            60s |
-| API-key |   7 ebaõnnestumist | 12 ebaõnnestumist |            30s |
-| Local   |          tuletatud |  2 ebaõnnestumist |            15s |
+| Klass    | Degradeeritud kell | Avatakse kl       | Lähtesta ajalõpp |
+| -------- | ------------------ | ----------------- | ---------------- |
+| OAuth    | 5 ebaõnnestumist   | 8 ebaõnnestumist  | 60ndad           |
+| API-võti | 7 ebaõnnestumist   | 12 ebaõnnestumist | 30ndad           |
 
-`degradationThreshold` määrab, millal teenusepakkuja läheb seisundisse `DEGRADED`; `failureThreshold` määrab, millal see avaneb ja vahele jäetakse. Kohalikud teenusepakkuja profiilid ei ole veel Resilience'i sätete lehel nähtavad.
+`degradationThreshold` kontrollib, millal pakkuja sisestab `DEGRADED`; `failureThreshold` juhib selle avanemist ja vahelejätmist. `PROVIDER_PROFILES.local` (2 tõrget / 15 s) on määratletud `open-sse/config/constants.ts` but** pole veel ühendatud** : `getProviderCategory()` tagastab ainult `oauth` või `apikey`, nii et kohalikud pakkujad kasutavad OAuth või API-võtme profiili.
 
-**Trip-koodid:** ainult teenusepakkuja tasemel olevaid staatusi `[408, 500, 502, 503, 504]`. Ärge käivitage trip'i konto tasemel esinevate vigade korral (enamasti 401/403/429 — need kuuluvad jahutuse või lukustuse alla).
+**Reisi koodid:** ainult pakkuja tasemel olekud `[408, 500, 502, 503, 504]`. Kontotaseme vigade puhul tehke NOT reis (enamik 401/403/429 — neist kuulub jahtumis- või lukustusse).
 
-**Lais taastumine:** kui `OPEN` aeg möödub, siis `getStatus()`, `canExecute()`, `getRetryAfterMs()` värskendavad seisundit `HALF_OPEN`-ks. Sama lugemine (ja järgmine ebaõnnestumine) vähendab vananenud `DEGRADED` seisundi tagasi `CLOSED`-ks. Taustatimerit pole vaja.
+**Laisk taastumine:** kui `OPEN` aegub, `getStatus()`, `canExecute()`, `getRetryAfterMs()` värskendab olekut olekusse `HALF_OPEN`. Sama näit (ja järgmine tõrge) lagundab aegunud `DEGRADED` tagasi väärtuseks `CLOSED`. Taustataimerit pole vaja.
 
 ---
 
-### Valikuline globaalne teenusepakkuja jahutamine (akna lukk)
+### Lubage ülemaailmne pakkuja jahutamine (aknavärav)
 
-Neljandaks kihiks on valikulise osalemise kiht (`PROVIDER_COOLDOWN_ENABLED`, vaikeväärtus **off**), mis säilitab päringute vahel mälu ebaõnnestuvate teenusepakkujate kohta faili `open-sse/services/providerCooldownTracker.ts` sees. Seda kasutatakse kombineeritud sihtmärgi määramisel, et järjestikused kombineeritud päringud lõpetaksid äsja ebaõnnestunud teenusepakkuja uuesti läbimarsimise. Teenusepakkuja tasemel kirjed järgivad `PROVIDER_PROFILES` akna luku sätteid:
+Neljas,** opt-in** kiht (`PROVIDER_COOLDOWN_ENABLED`, vaikimisi** välja** ) `open-sse/services/providerCooldownTracker.ts` Pakkuja taseme kirjed austavad `PROVIDER_PROFILES` aknaväravat:
 
-| Profiil | Lülitab pärast (`providerFailureThreshold`) | Akna sees (`providerFailureWindowMs`) | Jahutub ajaks (`providerCooldownMs`) |
-| ------- | ------------------------------------------: | ------------------------------------: | -----------------------------------: |
-| OAuth   |                                        `10` |                               `15min` |                               `5min` |
-| API key |                                        `15` |                               `30min` |                              `10min` |
+| Profiil  | reisid pärast (`providerFailureThreshold`) | sees (`providerFailureWindowMs`) | jahutab (`providerCooldownMs`) |
+| -------- | -----------------------------------------: | -------------------------------: | -----------------------------: |
+| OAuth    |                                       `10` |                          `15min` |                         `5min` |
+| API võti |                                       `15` |                          `30min` |                        `10min` |
 
-Alates sellest künnist ei peeta teenusepakkujat jahutavas olekus; edukas päring tühistab akna. Ühenduse tasemel kirjed (`provider:connectionId`) kasutavad eksponentsiaalset tagasilükkamist `minRetryCooldownMs → maxRetryCooldownMs`. Ülekirjutused: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regresseerimise kontroll: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Allpool künnist on teenusepakkuja** mitte** peetakse jahutamiseks; edu teeb akna puhtaks. Ühenduse taseme kirjed (`provider:connectionId`) hoiavad selle asemel eksponentsiaalset `minRetryCooldownMs → maxRetryCooldownMs` -tagasi. Alistab: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regressioonikaitse: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Ühenduse jahtumine
 
@@ -90,13 +89,21 @@ Alates sellest künnist ei peeta teenusepakkujat jahutavas olekus; edukas pärin
 
 **Pakkujapõhine korduskatse viivitus.** Pakkuja üksikasjade lehel on a** Proovi viivitus uuesti** vali (Automaatne, 15s kuni 1h). See säästab `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` kaudu). Kui kiiruspiirangu tõrge ei sisalda ülesvoolu uuesti proovimise vihjet, asendab see väärtus pakkuja skaleeritud tagasilöögi ja lähtestab `backoffLevel` väärtusele 0 (`open-sse/services/rotationConfig.ts::overrideFor`). Piiratud sagedusega vea prioriteetsus, kõrgeim kõigepealt: ülesvoolu uuesti proovimise vihje, seejärel ühendusepõhine `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, seejärel teenusepakkujapõhine korduskatse viivitus, seejärel env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, seejärel skaleeritud tagasiminek. Auto eemaldab välja. See mõjutab ainult kiiruspiirangu põhjust, mitte kunagi lõppolekuid.
 
+**Sisemine `Retry-After` ülemmäär pakkuja kohta.** Valikuline `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (täisarv, 1–2592000, `PATCH /api/resilience`, vaikimisi tühi) piirab NEW sisemist ootamist, mis pärineb ülesvoolu `Retry-After` päisest: connection/model jahtumine `checkFallbackError()`, sisemine ooteaeg, mida loevad voogesituse ja mittevoogedastuse veateed (`internalRetryAfterMs` Codex, võti jahenduspause ning See muutub efektiivseks profiiliks `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`). Reeglid:
+
+- Piiratakse ainult pärast sätte salvestamist loodud ooteaegu; juba salvestatud jahtumised aeguvad oma algsel ajal.
+- Laekomplekti korral loetakse `Retry-After` rangelt: positiivsed terved sekundid või tulevane HTTP kuupäev. `60junk`, `-1`, `0`, `1.5` ja aegunud kuupäevad jäetakse kõrvale ning kehtiv `X-RateLimit-Reset` kehtib siis endiselt selle algse kestusega (sellele ei määrata kunagi ülempiiri).
+- Selgesõnalised reeglite jahtumised, igapäevased (TPD), nädala- ja seansi kvooditeed, keha/`RetryInfo` vihjed ja sünteetilise lüüsi ümbersõnastamine hoiavad oma tähtaegu.
+- See seade ei piira klientidele tagasi saadetud `Retry-After` väärtust, väärtusega või ilma, nii voogesitus- kui ka mittevoogedastusvigade puhul: see jääb samamoodi nagu ülesvoolu saadetud, sõltudes ainult `CLIENT_RETRY_AFTER_MAX_SECONDS`.
+- Väärtuseta pakkuja säilitab täpselt eelmise käitumise. Funktsioonilipp puudub.
+
 **Äikesevastane karjavalvur:** hoiab ära samaaegsete rikete liigse jahtumise või `backoffLevel` kahekordse suurendamise.
 
 **Samaaegsuse limiit 429 ei roni tagandusredelil.** `429` mille keha teatab samaaegsuse piirangust ("liiga palju samaaegseid taotlusi", "samaaegsuse limiit", "paralleeltaotluse limiit", GLM `并发数过高`), tähendab, et konto on korras, kuid hõivatud. `checkFallbackError()` tagastab põhjuse `concurrency_limited`: viige kohe üle järgmisele ühendusele, jahutage seda fikseeritud `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) või ülesvoolu uuesti proovimise vihje jaoks, hoidke `backoffLevel` muutmata ja määrake `skipProviderBreaker`. Selgesõnaline kvoodi keha võidab ikkagi, seega jääb keha, mis vastab ka kvoodimustrile, kvoodiotsuseks. Tuvastamine: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; otsus: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (murdja `FailureKind`) on muutumatu ja loeb nende kehade puhul endiselt `rate_limit`.
 
 **Voogesisu kioskid ei jahuta kontot.** Kui sisu seiskumise valvekoer (`open-sse/utils/streamHandler.ts`) loobub voost, mis ei saatnud õigel ajal mudeliväljundit, registreerib `markAccountUnavailable()` ühenduse vea, kuid ei seadista jahtumist: seiskumine kuulub selle päringu juurde, enamasti pikk arutluskäik ilma väljundita. Operaatorid saavad uuesti lubada `resilienceSettings.streamStallCooldown.enabled` (vaikimisi `false`).
 
-**Lubatud latentsussignaal `p2c` konto valimiseks.** Iga saadetud katse salvestab oma aja esimese baidini ja tulemuse ühenduse kohta (ja ühenduse + mudeli kohta) mälus jooksvas aknas: viimased 20 proovi 15 minuti jooksul (`open-sse/services/connectionLatencyTracker.ts`, salvestatud `safeLogEvents()` -st `src/sse/handlers/chatHelpers.ts`). Kui `resilienceSettings.p2cLatency.weight` on suurem kui `0` (vahemik 0–20, vaikimisi `0` = on välja lülitatud), liidab `compareP2CConnections()` - `src/sse/services/auth.ts` `weight` -punktid igale paari kandidaadile. Pool sellest tuleneb latentsusest kui suhtarvust kiirema kandidaadiga (kaks korda aeglasem võtab täis poole) ja pool veerevast veamäärast. See tähtaeg kehtib ainult siis, kui mõlemal kandidaadil on vähemalt 3 näidist, nii et uusi kontosid ei karistata ja selle ülemmäär jääb allapoole kvoodiga blokeeritud ja kvoodiga ammendatud karistusi. See ei lisa oma vooluringi: ebaõnnestunud kontodega tegelevad endiselt jahtumis-, lukustus- ja kaitselülitikihid. Määrake `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Lubatud latentsussignaal `p2c` konto valimiseks.** Iga saadetud katse salvestab oma aja esimese baidini ja tulemuse ühenduse kohta (ja ühenduse + mudeli kohta) mälus jooksvas aknas: viimased 20 proovi 15 minuti jooksul (`open-sse/services/connectionLatencyTracker.ts`, salvestatud `safeLogEvents()` -st `src/sse/handlers/chatHelpers.ts`). Kui `resilienceSettings.p2cLatency.weight` on suurem kui `0` (vahemik 0–20, vaikimisi `0` = on välja lülitatud), liidab `compareP2CConnections()` - `src/sse/services/auth.ts` `weight` -punktid igale paari kandidaadile. Pool sellest tuleneb latentsusest kui suhtarvust kiirema kandidaadiga (kaks korda aeglasem võtab täis poole) ja pool veerevast veamäärast. See tähtaeg kehtib ainult siis, kui mõlemal kandidaadil on vähemalt 3 näidist, nii et uusi kontosid ei karistata ja selle ülemmäär jääb allapoole kvoodiga blokeeritud ja kvoodiga ammendatud karistusi. See reegel tähendab, et aeglane konto võidab jätkuvalt sidemeid kontoga, mida pole kunagi proovitud, nii et proovimata konto ei saa kunagi esimesi näidiseid. `p2cLatency.oneSidedFloorMs` (vahemik 0–600000, vaikimisi `0` = välja lülitatud) valib ühepoolse võrdluse: kui ainult ühel kandidaadil on 3 valimit, rakendatakse latentsustrahvi, kui selle keskmine TTFB on põrandast kõrgemal, mõõdetuna põranda suhtes (kaks korda korrus võtab täis poole), pluss selle veamäära pool. Proovimata kandidaati ei karistata kunagi. See ei lisa oma vooluringi: ebaõnnestunud kontodega tegelevad endiselt jahtumis-, lukustus- ja katkestuskihid. Ühepoolse põranda lisamiseks määrake see `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` või `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` abil.
 
 **Põhjendusraamid taaskäivitavad sisu seiskumise eelarve.** Arutlusmudel suudab mõelda minutite jooksul enne oma esimest nähtavat tunnust: Claude voogustab `thinking_delta` -kaadreid, mille mõtlemistekst võib olla tühi, ja vastused API voogestab ühe arutlusüksuse teise järel. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) tunneb need kaadrid ära ja valvekoer taaskäivitab oma eelarve pöörde tühistamise asemel. Need ei ole ikka veel mudeliväljundid, nii et pööre, mis lõpeb ainult arutlemisega, teatatakse endiselt tühjaks ja pööre, mis peatab arutlemise ja saadab ainult südamelööke, paneb valvekoera ikkagi komistama.
 
@@ -111,6 +118,16 @@ Kiro binaarsed `reasoningContentEvent` kaadrid mittetühja allkirjaga säilitava
 Need püsivad seni, kuni mandaadid muutuvad või operaator need lähtestab. Ärge kirjutage terminali olekuid üle mööduva jahtumise olekuga.
 
 **Laisk taastumine:** kui `rateLimitedUntil` on möödas, muutub ühendus uuesti sobivaks. Eduka kasutamise korral kustutab `clearAccountError()` kõik veaväljad.
+
+### Ühendusepõhine jahutusest loobumine (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` hoiab ühenduse iga mööduva tõrke korral suunatavana. Viga on endiselt salvestatud (`lastError`, `errorCode`), kuid:
+
+- püsiv jahutus ei jää kunagi külge: `buildMergedConnectionUpdate()` `src/lib/db/providers.ts` jätab maha tulevase `rateLimitedUntil`, mööduva `testStatus` (`unavailable` / `rate_limited`) ja `backoffLevel` läbi `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), olenevalt sellest, kumb kirjutaja need koostas; `setConnectionRateLimitUntil()` on no-op;
+- lipu lubamine kustutab selle, mis oli juba säilinud, ja `clearCoolingForOptedOutConnections()` pühib sellised read käivitamisel;
+- Mudeli lukustused (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex lapse (codex/spark) jahtumised, ühenduse ulatusega kaitselüliti, kombineeritud ühendusepõhine jahutusjälgija, konto semaforiplokk ja kiiruspiiranguhalduri ülesvoolu pausid loevad kõik vahemälu `isConnectionCoolingDisabled()`, (2 `src/lib/db/providers/rateLimit.ts`).
+
+Terminalolekud (`banned`, `expired`, `credits_exhausted`, `deactivated`) võtavad ikka ühenduse välja ja sama teeb ka Claude "lisakasutuse blokeerimise" kulukaitse (`lastErrorSource: "extra_usage"`), mis on pigem operaatoripoliitika kui jahutamine. Pakkujaüleseid mehhanisme (teenusepakkuja kaitselüliti, pakkuja jahtumisaken) see ei mõjuta.
 
 ### Claude OAuth kasutussein: madalama prioriteediga rada + seansipiirangu lähtestamine
 
@@ -142,7 +159,7 @@ Regressioonikaitsed: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/
 
 ### Rakenda panga lähtestused automaatselt
 
-**Ulatus:** Codex ja Claude abonemendi (OAuth) ühendused.** Lubatud** : `bankedResetAutoApply` säte on vaikimisi välja lülitatud ja `dry-run` -režiimis (Settings → AI → Rakenda pangapõhised lähtestused automaatselt).
+**Ulatus:** Codex ja Claude abonemendi (OAuth) ühendused.** Lubatud** : `bankedResetAutoApply` säte on vaikimisi välja lülitatud ja `dry-run` -režiimis (Settings → AI → Rakenda panga lähtestused automaatselt).
 
 **Eesmärk:** kulutavad panga lähtestamisi ise, kui konto satub kasutusseinale, selle asemel, et oodata, kuni operaator vajutab teenusepakkuja piirangute lehel nuppu "Lunasta".
 
@@ -189,6 +206,7 @@ Regressioonikaitsed: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banke
 
 - TTL eraldusvõime: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Uued tihvtid: `fill-first`, `priority` ja `cost-optimized` kinnitavad uue seansi esimesele sobilikule kontole prioriteedi järjekorras (kontode vahelejätmine nende samaaegsuse ülempiiriga), nii et madalamad prioriteedid jäävad ainult tõrkesiirde alla. Teised kontostrateegiad kinnitavad selle kõige vähem hiljuti kasutatud kontole (`startsNewSessionsOnLru()`).
 - Päise ekstraheerimine (üldine, mis tahes pakkuja): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Püsiva nööpnõelaga laud: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Säte: `sessionAffinityTtlMs` (globaalne TTL ms-des, `0` keelab) — `src/lib/db/settings.ts`. Nimetatud ainult Codex-i jaoks mõeldud `codexSessionAffinityTtlMs` ümber migreerimise teel `124_generic_session_affinity_ttl.sql`, mis kannab uue vaikeväärtusena üle kõik varem konfigureeritud Codex TTL.
@@ -197,13 +215,25 @@ Enne #7274 oli `resolveSessionAffinityTtlMs()` kõvasti `0` -ga kõigi pakkujate
 
 Kolme seansi afiinsusega päist ei edastata kunagi ülesvoolu — täitjad loovad oma ülesvoolu päised nullist, selle asemel, et klientide päiseid läbi lasta, nii et see jääb ainult sisemiseks korrelatsiooni ID-ks.
 
+### Tõrkevahetus pärast tühistatud mandaati (`revokedCredentialFailover`)
+
+**Ulatus:** üks kliendipäring (iga kombineeritud päringu sihtmärk jagab seda). liitumine; absent või `any-account` säilitab vaiketõrkesiirde.
+
+**Eesmärk:** kui konto vastab tühistamisklassiga 401 (`token_invalidated`, `token_revoked`, tagasilükatud värskendusluba, deaktiveeritud konto), esitab vaikeruuter päringu järgmisel kontol. OAuth istmete puhul, mis jagavad ühte ülesvoolu asuvat tööruumi (nt mitu ChatGPT Business/Team istekohta), taasesitab see vestluse, mis algas tühistatud istmel sama tööruumi venna-istmel. Operaatorid, kes eelistavad 401-le, saavad seda tõrkesiiret piirata või välja lülitada.
+
+- Säte: `revokedCredentialFailover: { mode, providers }` — `mode` on `any-account` (vaikeseade), `other-workspace` (jätke vahele sama `providerSpecificData.workspaceId` kontod, väärtus Codex saadab kui `chatgpt-account-id`) või `none` (mitte muud pakkuja kontot, klient saab 401). `providers` alistab `mode` pakkuja ID kohta. Skeem: `src/shared/validation/settingsSchemas.ts`; Eraldusvõime: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Jõustamine: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klassifikaator ja päringu ulatusega valvur), ühendatud `handleSingleModelChat` -sse `src/sse/handlers/chat.ts`. Kombineeritud sihtmärgile, mille valvur blokeerib, vastatakse kohalikult päringu ulatusega koodiga `revoked_credential_failover_blocked`, nii et kontot, mida ta kunagi ei valinud, ei jahutata maha.
+- Muutub ainult päringupõhine tõrkesiirde. Tühistatud kontot tähistavad endiselt `markAccountUnavailable` ja värskendustee nagu varem ning hilisem päring suunatakse tavapäraselt. Ilma tööruumi ID-ta kontosid ei käsitleta kunagi selle jagamisena; kasutage `none`, kui see on liiga lubav.
+
+Regressioonikaitsja: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Eksklusiivsed hallatud seansiühenduse liisingud
 
 **Ulatus:** üks aktiivne hallatav HTTP client/session omab ühte sobilikku OmniRoute ühendust.
 
 **Eesmärk:** pakkuda püsivat eksklusiivset ühenduse omandiõigust klientidele, kes vajavad rasket marsruutimispiiret üle taotluste. See erineb seansi afiinsusest, mis on pehme järjepidevuse eelistus: eksklusiivne liising püsib SQLite elutsükli olekus, jõustab globaalse aktiivse omaniku ja aktiivse ühenduse unikaalsuse ning lükkab tagasi aegunud genereerimise enne pakkuja väljasaatmist.
 
-Funktsioon on valitav API klahvi kohta. Hallatud võtmel peab olema `lease:exclusive` ulatus ja selge, mittetühi `allowedConnections` loend. Iga HTTP klient saab kasutada elutsükli lõpp-punkti; kliendi nime, kasutajaagenti, pakkujat, OAuth meetodit ega mudelit pole vaja. Liisingulepingule kuulub ühendus, mitte mudel, nii et mudeli muudatus säilitab siduvuse, kuni ühendus jääb tavaliselt kõlblikuks. Tavamudeli-, kvoodi-, tervise-, jahtumis- ja lubade loendi reeglid jäävad autoriteetseks ning võivad sama põlvkonna üle kanda teisele tasuta sobilikule ühendusele.
+Funktsioon on lubatav API klahvi kohta. Hallatud võtmel peab olema `lease:exclusive` ulatus ja selge, mittetühi `allowedConnections` loend. Iga HTTP klient saab kasutada elutsükli lõpp-punkti; kliendi nime, kasutajaagenti, pakkujat, OAuth meetodit ega mudelit pole vaja. Liisingulepingule kuulub ühendus, mitte mudel, nii et mudeli muudatus säilitab siduvuse, kuni ühendus jääb tavaliselt kõlblikuks. Tavamudeli-, kvoodi-, tervise-, jahtumis- ja lubade loendi reeglid jäävad autoriteetseks ning võivad sama põlvkonna üle kanda teisele tasuta sobilikule ühendusele.
 
 Elutsükkel on `POST /api/v1/session-leases` koos JSON toimingutega `acquire`, `renew` ja `release`. Hallatud järelduspäringud esitavad läbipaistmatu `X-OmniRoute-Lease-Owner` väärtuse ja täpse `X-OmniRoute-Lease-Generation`. Omanik kasutab `vlo_` millele järgneb 43 märki base64url; salvestatakse ainult selle SHA-256 räsi. Iga lõplik väljasaatmispiirkond seob ka autentitud API -klahvi ID ja aktiivse ühenduse ID. Rendikontrolli päised eemaldatakse logidest, säilitatud päringu hetktõmmistest ja ülesvoolu täitjapäistest.
 
@@ -213,7 +243,7 @@ Seotud mehhanismid jäävad eraldiseisvaks:
 
 - OAuth seansi hõivatus on protsessi kohalik pehme jaotus OAuth kontode jaoks.
 - Konto semaforid annavad päringu samaaegsuse load ja lõpevad, kui päring on lõpule viidud.
-- Eksklusiivsed hallatavad seansi rendilepingud on kestvad elutsükli omad koos põlvkonnataraga.
+- Eksklusiivsed hallatud seansirendilepingud on kestvad elutsükli omad koos põlvkonnataraga.
 
 ---
 
@@ -304,6 +334,25 @@ vastus vähendab mudeli tõrgete arvu, nii et vahepeal taastunud mudel lõpetab 
 `failureCount` väärtuse (`Math.floor(failureCount / 2)`); kui väärtus jõuab `0`-ni, kustutatakse lukustuskirje täielikult. Selle vastand `recordModelLockoutFailure()` suurendab tõrgete korral arvu
 (ja eskaleerib jahtumist) eskaleerimisakna sees. See edul põhinev taandumine täiendab tavalist taimeri aegumist —
 kumbki tee võib mudeli uuesti lubada.
+
+### Cross-Key mudeli jahutamine (lubatud, vaikimisi välja lülitatud)
+
+**Ulatus:** teenusepakkuja + mudel, selle pakkuja igas connection/key s.
+
+**Eesmärk:** peatada ühe ajutise ülesvoolu katkestuse korrutamine võtmekogumi suurusega. Kui teenusepakkuja mitu erinevat võtit vastavad samale mudelile mööduva serveriveaga, põleb ülejäänud klahvide vahel pööramine iga katse sama tõrke korral. Kui valvur komistab, jahutab see mudelit lühikeseks ajaks ALL klahvidel, nii et marsruutimine edeneb kohe vennamudeli või sihtmärgi juurde; sama teenusepakkuja teised mudelid jäävad sobilikuks.
+
+**Rakendamine:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), salvestatud `markAccountUnavailable()` -st `src/sse/services/auth.ts`, konsulteerinud `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` kataloogis `open-sse/services/accountFallback.ts` ja tühjendanud `clearModelLock()`, `decayModelFailureCount()` (tervislik reaktsioon) ja `clearAllModelLockouts()`. `scanTransientModelLock()` ja kombineeritud jahutusabiline klassifitseerivad põhjuse `cross_key_model_cooldown` lühiajaliseks kombineeritud uuesti proovimise ootamiseks.
+
+**Invariandid:**
+
+- Väljas, välja arvatud juhul, kui `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (vaikeseade `false`).
+- Reisid ainult pärast >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (vaikimisi `2`)** eristuvad** `connectionId`-d ei vasta samale `(provider, model)`, mille kvalifitseeruv olek on `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (vaikimisi `120000`).
+- Korduvalt rikkiv võti ei lülita seda kunagi välja; rikkeaken lähtestub, kui jahutus lülitub välja.
+- `429` ei võeta kunagi arvesse, isegi kui see on loetletud; aktsepteeritakse ainult mööduvaid 5xx koode (vaikimisi `502,503,504`).
+- Jahutusaeg on `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (vaikimisi `45000`); aegumine on laisk ja aegunud failures/entries kärbitakse lugemisel ja kirjutamisel, piiratud kaardiga, nii et olek ei saa mälu lekkida.
+- Valikuline pakkujafilter: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (komadega eraldatud kanoonilised ID-d, tühistada = kõik pakkujad).
+
+Regressioonikaitsja: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Olekord:** lukustused on **mälus** (protsessipõhistes `Map`-ides, mille võtmeteks on
 `ModelLockoutEntry`-d kujul `provider:connectionId:model`, täpse ulatusega lukud kujul
@@ -465,7 +514,7 @@ klassifitseeriks varumootor selle `AUTH_ERROR`-iks, mitte kvoodisündmuseks.
 
 **Teostus:**
 
-- Register + sobitaja: `open-sse/config/upstreamStatusRestatement.ts` — pakkujate kaupa reeglite loend (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), millele rakendatakse sobitust funktsiooni `applyStatusRestatement()` kaudu.
+- Registri + vaste: `open-sse/config/upstreamStatusRestatement.ts` — pakkuja reeglite loend (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), sobitatud `applyStatusRestatement()` kaudu.
 - Väljakutsekoht: `open-sse/handlers/chatCore.ts`-i plokk
   `providerFailure:` (umbes real 3654), kohe pärast seda, kui
   `parseUpstreamError()` töötleb ülesvoolu vastust, mille HTTP-olek näitab viga
@@ -493,42 +542,8 @@ teiste pakkujate puhul jääb `scope` informatiivseks, täpselt nii nagu enne ve
 `ruleScope`-i on tõepoolest ohutu käsitleda ühenduseülese, isetaastuva signaalina (ulatus `"connection"`, põhjus `quota_exhausted`, mitte kunagi `permanent`, mitte kunagi `creditsExhausted` — kaitse juhuks, kui tulevases reeglis seotakse ulatus
 `"connection"` püsiva konto olekuga). Seda kutsuvad kaks tarbijat:
 
-- **Püsivus** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  selle asemel et langeda passthrough-pakkuja **mudelipõhise** lukustuse
-  harusse (`agentrouter` on `passthroughModels: true` → `hasPerModelQuota()`
-  tagastab `true`), rakendab see **ajutise ühenduse jahutusperioodi** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, mitte kunagi lõplikku olekut
-  (`credits_exhausted`/`banned`/`expired`) — nii taastub ühendus pärast
-  jahutusperioodi lõppu ise, selle asemel et nõuda mandaatide käsitsi
-  lähtestamist.
-  Ühenduste puhul, millel on `disableCooling: true` (#2997), jäetakse see vahele:
-  see loobumisvalik liigub hoopis mudelipõhise lukustuse juurde (dokumenteeritud
-  kompromiss — vt haru kohal olevat koodikommentaari).
-- **Sama päringu kombineeritud marsruutimine** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): sama kaitse märgib ühenduse
-  mälusisesesse komplekti `exhaustedConnections`, mille võti on
-  `${provider}:${connectionId}`. See jätab vahele ainult allesjäänud SAMA
-  PÄRINGU sihtmärgi, mille enda sihiobjekt juba sisaldab täpselt seda
-  `connectionId`-d (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` enne `exhaustedConnections`-i otsingut) — tavaline
-  mudeliloendiga kombineeritud marsruut, kus sõsersihtmärgid ei sisalda enda
-  `connectionId`-d ja üks neist lahendatakse iga väljasaatmise korral vastuse
-  `X-OmniRoute-Selected-Connection-Id` päisest, ei jõua kunagi selle võtme
-  vasteni. Selle tavapärase juhu korral EI OLE allesjäänud haru äsja
-  ammendatud konto taaskasutamise tegelik kaitse see komplekt — selleks on
-  hoopis ülal kirjeldatud püsivuskiht (ühenduse `rateLimitedUntil` on nüüd
-  tulevikus) koos sellega, et sama kaitse surub tõrke korral alla
-  `transientRateLimitedProviders`-i (vt jaotist „Kaheastmeline ülesehitus” ja
-  koodikommentaari `targetExhaustion.ts`-i
-  `isAgentrouterConnectionQuotaScope`-haru juures): kuna komplekti ei märgita,
-  EI rakendu `combo.ts`-i `allowRateLimitedConnection` sundlubamine
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) pakkuja ülejäänud
-  harude puhul, mistõttu mandaadi valiku `rateLimitedUntil`-i filter
-  (`src/sse/services/auth.ts:1238`) toimib tavapäraselt ning allesjäänud haru
-  valib kas mõne muu, endiselt sobiliku agentrouteri ühenduse või nurjub,
-  kuna sobivaid mandaate pole — see ei sunni end tagasi ühendusele, mille see
-  haru just jahutusperioodile määras.
+- **Püsivus** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): selle asemel, et langeda läbipääsupakkujasse** mudeli kohta** lukustusharu (agentrouter on `passthroughModels: true` → `hasPerModelQuota()` tagastab `true`), rakendab see** ajutine ühenduse jahtumine** — `testStatus: "unavailable"` + `rateLimitedUntil`, mitte kunagi terminali olekut (`credits_exhausted`/`banned`/`expired`) —, nii et ühendus taastub ise, kui jahtumine möödub, selle asemel et nõuda mandaadi käsitsi lähtestamist. Vahele jäetud ühenduste puhul `disableCooling: true` (#2997): see loobumine jätab vahele ka mudelipõhise lukustuse, nii et ühendus jääb marsruutitavaks (vt allpool jaotist "Ühendusepõhise jahutuse loobumine").
+- **Sama taotlusega kombineeritud marsruutimine** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): sama kaitse tähistab ühenduse mälus oleva `exhaustedConnections` komplektiga, võtmega `${provider}:${connectionId}`. See jätab vahele ainult ülejäänud SAME-REQUEST sihtmärgi, mis _ise juba kannab seda täpset `connectionId`_ oma sihtobjektil (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` enne `exhaustedConnections` otsingut) — tavaline mudeliloendi kombinatsioon, kus õdede-sihtmärkidel pole kinnitatud `connectionId` `X-OmniRoute-Selected-Connection-Id` ja ainult ühe väljasaatmise kohta. tabab seda võtmemängu. Sel tavalisel juhul on tõeline kaitse allesjäänud jala vastu, mis kasutab äsja ammendatud kontot, NOT see komplekt — see on ülaltoodud püsivuskiht (ühenduse `rateLimitedUntil` on nüüd tulevikus) koos sama valvuriga, mis tõrke korral `transientRateLimitedProviders` summutab (vt "Kaheastmeline disain" ja koodi kommentaari `isAgentrouterConnectionQuotaScope` `allowRateLimitedConnection` `combo.ts`(`open-sse/services/combo.ts:1005-1013`, `targetExhaustion.ts`) annab NOT sisse teenusepakkuja ülejäänud osadele, nii et mandaadivaliku `rateLimitedUntil` filtrit ( `:2734-2738`) austatakse tavaliselt ja ülejäänud jalg kas valib mõne muu, endiselt sobiliku agendiruuteri ühenduse või ebaõnnestub `src/sse/services/auth.ts:1238` — selle haru pole lihtsalt saadaval.
 
 ### Kaheastmeline ülesehitus: oleku ümberjutustus, seejärel klassifitseerimine
 
@@ -652,56 +667,20 @@ jääb ühe teenusepakkuja reegli lisamise ulatusest välja.
 
 `chatCore.ts`, `classifyError`-i ega kombinatsiooni jaoks pole muudatusi vaja.
 
-#### Egress-koppadega lukustus (#10880)
+#### Väljapääsu ämbriga lukk (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS`-is olevate teenusepakkujate (opencode'i perekond)
-puhul käsitletakse ülesvoolu teenusepakkujat IP-põhiste koppadega teenusepakkujana
-(opencode'i tasuta tase on IP-, mitte kontopõhine — vt #9611): oleku-429, mis on
-klassifitseeritud väärtuseks `quota_exhausted` **või** `rate_limit_exceeded`, jahutab enne
-rotatsiooni alustamist kõiki lubatud perekonna ühendusi, mille viimane teadaolev
-väljamineku IP vastab tõrkunud ühenduse omale
-— vältides N-1 garanteeritult ebaõnnestuvat ülesvoolu kutset (sama kujuga nagu
-#10460/#10525). `rate_limit_exceeded` on sihilikult kaasatud: teel
-`markAccountUnavailable`-isse ei sobitu opencode'i-põhised reeglid kunagi
-(`checkFallbackError`-ile ei edastata päiseid/keha, opencode ei kuulu
-`FULL_TEXT_RULE_PROVIDERS`-isse), seega klassifitseeritakse tellimuse kvoodi teksti
-("monthly usage limit reached") sisaldav 429 kvooditeksti varuvariandi
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 tunni pikkune ooteaeg) kaudu
-väärtuseks `quota_exhausted` enne, kui `status_429` reeglini jõutakse — samal ajal kui
-kvooditekstita 429 (tavaline kiiruse piiramine) klassifitseeritakse `status_429` reegli
-kaudu väärtuseks `rate_limit_exceeded` ning IP-perekond jahutatakse endiselt. Lubatud
-teenusepakkuja puhul on IP-põhine kiirusepiirang sama signaal mis ammendatud kvoot.
-Ausad piirangud:
+`EGRESS_BUCKETED_LOCK_PROVIDERS` (avatud koodi perekond) teenusepakkujaid käsitletakse IP-salgatuna ülesvoolu (avatud koodi tasuta tase on IP-salvestatud, mitte kontosalvestatud — vt #9611): status-429 -salastatud `quota_exhausted`** või** `rate_limit_exceeded` jahutab maha kõik lubatud loendis olevad perekonnaühendused, mille viimane teadaolev väljapääs IP ühtib ebaõnnestuva ühenduse omaga, enne kui rotatsioon saab neid proovida — väldib N-1 garanteeritud-ebaõnnestunud ülesvoolukõnesid (sama kujuga kui #10460/#10525). `rate_limit_exceeded` on lisatud teadlikult: `markAccountUnavailable` -teel avatud koodi spetsiifilised reeglid ei kattu kunagi ( headers/body ei anta `checkFallbackError`, avatud koodi pole `FULL_TEXT_RULE_PROVIDERS`), nii et 429, mille kehas on tellimiskvoodi tekst ("kuukasutuslimiit on saavutatud"), klassifitseeritakse `quota_exhausted` enne cooldown-teksti, (1 quota `accountFallback.ts` `buildSubscriptionQuotaFallback`; `status_429` reegel saavutatakse alati — samas kui kvoodivaba 429 (lihtne kiiruspiirang) klassifitseerib `status_429` reegli kaudu `rate_limit_exceeded` ja jahutab siiski IP perekonda. Lubatud teenusepakkuja jaoks on IP-salvestatud tariifipiirang sama signaal kui ammendatud kvoot. Ausad piirid:
 
-- **Parimal võimalikul viisil**: lukk lahendab ühenduse viimase teadaoleva `egress_ip` väärtuse
-  tabelist `proxy_logs` (24 tunni aken, sünkroonne, vahemäluta). Külm vahemälu
-  (egress-IP-d pole kunagi kontrollitud) või rea puudumine → tõrkuvat ühendust jahutatakse endiselt
-  haru kaudu (salvestatakse nagu praegu), ainult ühtegi kaasühendust ei lukustata.
-- **Mitte kunagi lõplik**: jahutus on uuenev kvoodiaken
-  (`testStatus: "unavailable"`); püsivat olekut ei tuletata kunagi IP-taseme signaalist.
-  `disableCooling`-iga ühendused jätavad haru täielikult vahele.
-- **Lukustuse detailsus muutub lubatud loendis oleva perekonna jaoks**: see on ulatuse muutus, mitte ainult kaasühenduste optimeerimine. opencode on `passthroughModels`
-  pakkuja, seega tekitas 429 enne seda haru mudelipõhise lukustuse; nüüd tekitab see ühenduse jahutuse — ka operaatori puhul, kes käitab üksikut ühendust ilma ühegi kaasühenduseta. See on detailsus, mille opencode'i reeglitabel juba õigeks tunnistab (`scope: "connection"`,
-  `providerErrorRules.ts`), kuid mida seni ei ole kunagi rakendatud, sest opencode ei kuulu hulka `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Haru kirjutab tõrkuva
-  ühenduse jahutuse + `backoffLevel` väärtuse ise, peegeldades
-  ühenduse ulatusega agentrouteri haru, ja tagastab tulemuse — mudelipõhise blokeeringu ning alloleva üldise tee juurde ei jõuta kunagi.
-- **Kombod on kaasatud**: nagu agentrouteri harus, eirab ulatus sihilikult 429 puhul combo-kutsuja rakendatavat
-  `persistUnavailableState`/`isCombo` alandamist. Mudelipõhine lukustus ei ole selle ulatuse nõrgem vorm, vaid
-  vale üksus: see ei ütle midagi ammendatud IP kohta, mistõttu combo rotatsioon jätkaks iga kaasühenduse kohta ühe kindlalt ebaõnnestuvale kõne tegemist.
-- **Kaasühenduste turvalisus**: juba lõplikus olekus olevat kaasühendust (banned/credits_exhausted)
-  või juba pikemas jahutuses olevat kaasühendust ei kirjutata kunagi üle.
-- **Eksklusiivne lubatud loend**: `EGRESS_BUCKETED_LOCK_PROVIDERS` laiendamine on
-  omaniku selgesõnaline otsus; üldist ühendamist ei tehta (muster #10334/#10419). Kaasühenduste päring seob
-  sama lubatud loendi, selle asemel et seda SQL-i literaalina korrata, seega selle laiendamine jääb ühe rea muudatuseks.
-- **Egress-IP rotatsioon mõlemas suunas**: otsinguaken (24 tundi) on egress-IP vahemälu TTL-ist (5 minutit) palju
-  laiem, seega „viimane teadaolev IP” on ajalugu,
-  mitte praegune olek. Kui ühenduse proksi roteerus akna jooksul, võib lukustus
-  **tegelikult jagatud IP-st mööda vaadata** (salvestatud IP on uus,
-  ammendamata IP) — ja sümmeetriliselt võib see **jahutada kaasühendust, mis on ammendatud IP-st
-  vahepeal eemale roteerunud**. Teine juhtum maksab sellele kaasühendusele ühe
-  jahutusakna; mõlemad on ajaloopõhise otsingu aktsepteeritud parimal võimalikul viisil piirangud.
-- **Kulu**: kaks piiratud `proxy_logs`-i läbivaatust (akna järgi filtreeritud `idx_pl_timestamp` kaudu), ainult 429 sagedusega. Uut indeksit ei lisata (migratsioon 134
-  YAGNI). Mõõdetud mõõduka suurusega tegeliku liiklusega andmebaasi koopial; suure läbilaskevõimega eksemplar sisaldab samas aknas proportsionaalselt rohkem ridu.
+- **Parim pingutus** : lukk lahendab ühenduse viimase teadaoleva `egress_ip` `proxy_logs` (24h aken, sünkroonne, vahemälu puudub). Külm vahemälu (egress IP never probed) või ükski rida → rikkis ühendust jahutab endiselt haru (salvestatud nagu täna), ainult ükski õde-vend pole lukustatud.
+- **Mitte kunagi terminal** : jahtumine on kvoodiakna uuendamine (`testStatus: "unavailable"`); püsivat olekut ei tuletata kunagi IP-taseme signaalist. `disableCooling` ühendused jätavad haru täielikult vahele.
+- **Lukustage lubatud loendis oleva perekonna detailsuse muudatused** : see on ulatuse muudatus, mitte ainult optimeerimine. opencode on `passthroughModels` pakkuja, nii et enne seda haru valmistas 429 MUDELIpõhise lukustuse; see loob nüüd ühenduse jahutamise — sealhulgas operaatori jaoks, kes kasutab üht ühendust ilma õdede-vendadeta. See on detailsus, mille avatud koodi reeglite tabel juba õigeks deklareerib (`scope: "connection"`, `providerErrorRules.ts`), mida pole seni austatud, kuna avatud koodi pole `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Haru kirjutab tõrkeühenduse jahtumise + `backoffLevel` ise, peegeldades ühenduse ulatusega agentruuteri haru, ja tagastab — mudelipõhise ploki ja alloleva üldise teeni jõudmist.
+- **Komplektis** : nagu agentruuteri haru, eirab ulatus teadlikult `persistUnavailableState`/`isCombo` madalamat versiooni, mida kombineeritud helistaja rakendab numbrile 429. Mudelipõhine lukustus ei ole selle ulatuse nõrgem vorm, see on vale ühik: see ei ütle midagi ammendatud IP kohta, nii et kombineeritud pöörlemine jätkaks ühe garanteeritud ebaõnnestunud venna kõne põletamist.
+- **Õdede-vendade ohutus** : õde-venda, kes on juba terminalis (banned/credits_exhausted) või on juba pikemal jahtumisel, ei kirjuta kunagi üle.
+- **Eksklusiivne lubatud loend** : `EGRESS_BUCKETED_LOCK_PROVIDERS` laiendamine on selge omaniku otsus; puudub üldine juhtmestik (muster #10334/#10419). Sõsarpäring seob sama lubamisloendi, mitte ei korda seda SQL literaalina, nii et selle laiendamine jääb üherealiseks muudatuseks.
+- **Väljapääsu IP pöörlemine, mõlemas suunas** : otsinguaken (24h) on palju laiem kui väljapääsu-IP vahemälu TTL (5 min), seega on "viimane teadaolev IP" ajalugu, mitte praegune olek. Kui ühenduse puhverserver aknas pöörleb, võib lukk olla** preili** tõeliselt jagatud IP (salvestatud IP on uus, ammendamata) — ja sümmeetriliselt võib see** jahutage õde-venda, kes on sellest ajast eemale pööranud** kurnatud IP. Teine juhtum maksab sellele vennale ühe jahutusakna; mõlemad on ajaloopõhise otsingu parima jõupingutuse piirangud.
+- **Maksumus** : kaks `proxy_logs` piiratud skaneerimist (aknafiltreeritud `idx_pl_timestamp` kaudu), ainult sagedusel 429. Uut indeksit pole (migratsioon 134 YAGNI). Mõõdetud keskmise suurusega reaalliiklusega DB koopiaga; suure läbilaskevõimega eksemplar mahutab samas aknas proportsionaalselt rohkem ridu.
+
+---
 
 ## Muud vastupidavuse omadused
 
@@ -709,7 +688,25 @@ Ausad piirangud:
 - **Lähtestateadlik marsruutimine** (v3.8.0) — eelistab ühendusi kvoodi lähtestamise aja järgi.
 - **Taustarežiimi halvenemine** — vastused API `background: true` on sünkroonitud hoiatusega.
 - **Dünaamiline tööriistapiirangu tuvastamine** — loobub pakkujatest, kui tööriistade arvu piirangud saavutavad.
-- **Hädaabi** — juhib `OMNIROUTE_EMERGENCY_FALLBACK`; operaatorid saavad selle ilma taaskäivitamiseta lehel Funktsioonilipud alistada.
+- **Hädaabi** — juhib `OMNIROUTE_EMERGENCY_FALLBACK`; operaatorid saavad selle ilma taaskäivitamiseta lehel Funktsioonilipud alistada. Kombineeritud sihtmärgid ja automatiseeritud proovid (armatuurlaua konto test, kombineeritud reaalajas test, hinnangud) ei võta seda kunagi, seega teatab test testitud konto veast.
+
+---
+
+## Kui OmniRoute ise on kättesaamatu
+
+Pakkuja kaitselüliti, ühenduse jahutus ja mudeli lukustus töötavad kõik lüüsis. Kui klient ei saa lüüsiga ühendust, kuvatakse ühenduse tõrketeade. OmniRoute ei saa seda ebaõnnestumist vahele jätta. Klient otsustab, kas proovib uuesti ja millist teadet näidata.
+
+OmniRoute ebaõnnestub kiiresti ja ei tarnita automaatset kliendipoolset tagavara. Päringute saatmine otse teenusepakkujale ajal, mil lüüs on maas, jätaks vahele eelarved, põhipoliitikad, piirded ja taotluste logid ning esitaks arve kasutaja enda teenusepakkuja kontole ilma ette teatamata. Kliendi kasutamiseks ilma OmniRoute-ta lülitage see selgesõnaliselt sisse:
+
+- `omniroute config disconnect claude` (või `codex`) suunab kliendi tagasi oma teenusepakkuja juurde. See töötab peatatud lüüsiga: redigeerib ainult kliendi konfiguratsioonifaili ja kasutab uuesti `<DATA_DIR>/backups/<tool>/` olevaid varukoopiaid.
+- `omniroute config reconnect claude` (või `codex`) suunab kliendi ühenduse ajal salvestatud sätetega tagasi OmniRoute.
+
+- `GET /api/health` kontrollib elavust ilma autentimiseta.
+- `GET /api/health/ping` kontrollib valmisolekut, sealhulgas seda, kas andmebaas reageerib.
+- `GET /api/monitoring/health` annab autentitud helistajatele sügavama ülevaate tervisest.
+- `omniroute launch <tool>` uurib `/api/monitoring/health` d enne kliendi käivitamist. See võib automaatselt käivitada kohaliku lüüsi. `--no-start` korral annab kättesaamatu lüüsi tulemuseks `GatewayUnreachable` ja väljumiskoodi `69`.
+
+Kliendi ja OmniRoute ühenduse katkestamiseks järgige [käsku Taasta kliendi konfiguratsioon](../guides/UNINSTALL.md#revert-client-configuration).
 
 ---
 
@@ -724,98 +721,74 @@ Ausad piirangud:
 
 ---
 
-## Käitusaja olek — agendi kiirviide
+## Kinnitatud mudeli kättesaamatus
 
-> Tõsteti sõna-sõnalt üle failist `AGENTS.md` → jaotis "Resilience Runtime State" (PR #12743), et agendi
-> juhend jääks alla 40k kontekstieelarve. Tegemist on ülaltoodud jaotiste tihendatud, agendile
-> suunatud vaatega; nummerdatud jaotised jäävad täielikuks viiteks.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` on vaikimisi välja lülitatud ja seda saab lubada ilma taaskäivituseta. See kehtib püsivate üheklahviliste OpenAI ühenduste ja ühilduvate ühenduste kohta, millel on kontrollitav ülesvoolu vestluse lõpetamine või vastuste lõpp-punkt. Selgesõnaline HTTP 404 peab tuvastama ülesvoolu saadetud täpse mudeli. Kaks sõltumatut päringut 24 tunni jooksul kinnitavad selle ühenduse, versiooni, lõpp-punkti ja mudeli puudumist. Kinnitus aegub 30 päeva pärast teist vaatlust. Sama ulatuse puhul aktsepteeritud edukas vastus tühjendab selle ja mandaadi või lõpp-punkti muudatused annavad värskendatud ühendusele uue versiooni. Sondid suudavad siiski mudelit kontrollida ja nende tõrked ei aita kinnitusele kaasa.
 
-OmniRoute'il on kolm omavahel seotud, kuid eristatavat ajutiste tõrgete mehhanismi. Hoia nende
-ulatused marsruutimiskäitumise silumisel selgelt eraldi. Kiirülevaate saamiseks vaata
-[3-kihilist tõrkekindluse diagrammi](../diagrams/exported/resilience-3layers.svg)
-(lähtefail: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)).
+Marsruutimine jätab kinnitatud sihtmärgid vahele ja saab siiski valida mõne muu ühenduse või kombineeritud sihtmärgi. Kui ükski sihtmärk ei ole kinnitatud puudumise tõttu sobilik, tagastab otsevestlus `404 model_not_found`. Aegumine ei anna kunagi kliendile suunatud `Retry-After`. Kataloogi nähtavust ja tavalisi jahtumisi hallatakse eraldi.
+
+## Tööaja oleku — agendi kiirviide
+
+> Teisaldati sõna-sõnalt olekust `AGENTS.md` → "Resilience Runtime State" (PR #12743), nii et agendijuhend jääb 40 000 kontekstieelarve alla. See on ülaltoodud jaotiste koondatud, agendi poole suunatud vaade; nummerdatud jaotised jäävad täielikuks viiteks.
+
+OmniRoute on kolm omavahel seotud, kuid erinevat ajutise rikke mehhanismi. Marsruutimise käitumise silumisel hoidke nende ulatus eraldi. Vaadake [3-kihilist vastupidavusdiagrammi](../diagrams/exported/resilience-3layers.svg) (allikas: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ), et saada lühidalt kaarti.
 
 ### Pakkuja kaitselüliti
 
-**Ulatus**: terve pakkuja, nt `glm`, `openai`, `anthropic`.
+**Ulatus** : kogu pakkuja, nt `glm`, `openai`, `anthropic`.
 
-**Eesmärk**: lõpetada liikluse saatmine pakkujale, mis ülesvoolu/teenuse tasemel korduvalt
-ebaõnnestub, et üks ebatervislik pakkuja ei aeglustaks iga päringut.
+**Eesmärk** : lõpetage liikluse saatmine teenusepakkujale, mis upstream/service tasemel korduvalt ebaõnnestub, nii et üks ebatervislik pakkuja ei aeglustaks iga päringut.
 
-**Teostus**:
+**Rakendamine** :
 
 - Põhiklass: `src/shared/utils/circuitBreaker.ts`
-- Vestluse värava ja täitmise sidumine: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Käitusaja oleku API: `src/app/api/monitoring/health/route.ts`
-- Jagatud ümbrisefunktsioonid: `open-sse/services/accountFallback.ts`
-- Püsistatud oleku tabel: `domain_circuit_breakers`
+- Chat gate/execution juhtmestik: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Tööaja olek API: `src/app/api/monitoring/health/route.ts`
+- Jagatud ümbrised: `open-sse/services/accountFallback.ts`
+- Püsiva oleku tabel: `domain_circuit_breakers`
 
-**Olekud** (4 — `src/shared/utils/circuitBreaker.ts`):
+**osariigid** (4 — `src/shared/utils/circuitBreaker.ts`):
 
 - `CLOSED`: tavaliiklus on lubatud.
-- `DEGRADED`: varajase hoiatuse tsoon — tõrked ületasid degraderumise läve, kuid mitte veel
-  kaitselüliti läve; liiklus voolab endiselt ja töölauad kuvavad hoiatust. Kehtiv ühenduse test
-  või vaikne periood ilma uute tõrgeteta viib oleku tagasi `CLOSED`-olekusse
-  (aken on kirjeldatud failis `docs/architecture/RESILIENCE_GUIDE.md`).
-- `OPEN`: pakkuja on ajutiselt blokeeritud; kutsujad saavad provider-circuit-open vastuse
-  või combo-marsruutimine lülitub teisele sihtmärgile.
-- `HALF_OPEN`: lähtestamise ajalõpp on möödunud; lubatakse katsepäring. Edu sulgeb
-  kaitselüliti, ebaõnnestumine avab selle uuesti.
+- `DEGRADED`: varajase hoiatusriba — tõrked ületasid lagunemisläve, kuid mitte veel katkestusläve; liiklus liigub endiselt, armatuurlauad näitavad hoiatust. Kehtiv ühenduse test või vaikne aken ilma uue veata tagastab selle `CLOSED` (aken on `docs/architecture/RESILIENCE_GUIDE.md` -l).
+- `OPEN`: teenusepakkuja on ajutiselt blokeeritud; helistajad saavad teenusepakkuja-ahela avatud vastuse või kombineeritud marsruutimine hüppab teisele sihtmärgile.
+- `HALF_OPEN`: lähtestamise ajalõpp on möödas; lubage uurimistaotlus. Edu sulgeb kaitselüliti, ebaõnnestumine avab selle uuesti.
 
-**Vaikeväärtused** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, mida tarbitakse
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` kaudu failis `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` failis `src/sse/handlers/chatHelpers.ts`). Kogu pakkuja
-katkestav kaitselüliti töötab parameetritel `circuitBreakerThreshold` / `circuitBreakerReset`:
+**Vaikimisi** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, tarbitakse `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` kaudu `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` in `src/sse/handlers/chatHelpers.ts`). Kogu teenusepakkuja kaitselüliti töötab `circuitBreakerThreshold` / `circuitBreakerReset` kaudu:
 
-| Profiil  | degradeerub | avaneb (`circuitBreakerThreshold`) | lähtestus (`circuitBreakerReset`) |
-| -------- | ----------: | ---------------------------------: | --------------------------------: |
-| OAuth    |         `5` |                                `8` |                             `60s` |
-| API-võti |         `7` |                               `12` |                             `30s` |
-| Kohalik  | (tuletatud) |                                `2` |                             `15s` |
+| Profiil  | degradeerub juures | avaneb kell (`circuitBreakerThreshold`) | lähtesta (`circuitBreakerReset`) |
+| -------- | -----------------: | --------------------------------------: | -------------------------------: |
+| OAuth    |                `5` |                                     `8` |                            `60s` |
+| API võti |                `7` |                                    `12` |                            `30s` |
 
-`PROVIDER_PROFILES` määratleb ka `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 min) ja `providerCooldownMs` (5/10/1 min): need juhivad
-**valikulise, sisselülitatava globaalse pakkuja jahutuse (Provider Cooldown) aknaväravat**
-(`PROVIDER_COOLDOWN_ENABLED`, vaikimisi välja lülitatud) — pakkujataseme kirjet failis
-`open-sse/services/providerCooldownTracker.ts` loetakse jahutavaks alles pärast
-`providerFailureThreshold` tõrget ajavahemiku `providerFailureWindowMs` jooksul ning seejärel
-jahutub see `providerCooldownMs` aja vältel. Need EI OLE aktiivse kaitselüliti läved — ära
-hääleta neid eelduses, et need mõjutaksid kaitselüliti käitumist. Iga vaikeväärtust saab
-alistada keskkonnamuutujatega `OMNIROUTE_PROVIDER_BREAKER_*` ja
-`OMNIROUTE_CIRCUIT_BREAKER_*`; käitusajal täpne viitetabel asub failis
-`docs/architecture/RESILIENCE_GUIDE.md`.
+`local` profiil (`2` errors / `15s`) on olemas ka `PROVIDER_PROFILES`, kuid see pole kaitselülitisse ühendatud: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) aktsepteerib ainult `oauth` või `apikey` ja `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) tagastab ühe neist kahest (registreerimata pakkujad saavad `apikey`).
 
-Pakkuja kaitselüliti peaksid käivitama ainult pakkujataseme tõrkekoodid:
+`PROVIDER_PROFILES` defineerib ka `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min) ja `providerCooldownMs` (5/10/1 min) — OAuth/API key/local, kus kohalikud väärtused on inertsed samal põhjusel nagu ülal: need võimsus** globaalse teenusepakkuja jahtumise lubamise aknavärav** (`PROVIDER_COOLDOWN_ENABLED`, vaikimisi välja lülitatud) — pakkujataseme kirje `open-sse/services/providerCooldownTracker.ts` is loetakse jahutuseks ainult pärast `providerFailureThreshold` tõrkeid `providerFailureWindowMs` ja seejärel jahutatakse `providerCooldownMs`. Need on NOT pingelülitite künnised — ei häälesta neid, oodates kaitselüliti käitumist. Iga vaikeväärtus on `OMNIROUTE_PROVIDER_BREAKER_*` ja `OMNIROUTE_CIRCUIT_BREAKER_*` env vars kaudu alistatav; käitusaja täpsusega viitetabel elab `docs/architecture/RESILIENCE_GUIDE.md`.
+
+Ainult pakkuja taseme rikkeolekud peaksid teenusepakkuja kaitselüliti välja lülitama:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Ära käivita kogu pakkuja kaitselülitit tavaliste konto-, võtme- või mudelivigade puhul,
-nagu enamik `401`-, `403`- või `429`-juhtumeid. Need kuuluvad tavaliselt ühenduse jahutuse
-või mudeli lukustuse valdkonda. Tavaline API-võtme pakkuja `403` peaks olema taastatav,
-välja arvatud juhul, kui see liigitatakse lõplikuks pakkuja- või kontoveaks.
+Ärge lülitage kogu teenusepakkuja kaitselülitit välja tavaliste account/key/model vigade korral, nagu enamik `401`, `403` või `429` juhtumeid. Need kuuluvad tavaliselt ühenduse jahtumisele või mudeli lukustamisele. Üldine API-võtme pakkuja `403` peaks olema taastatav, välja arvatud juhul, kui see on klassifitseeritud terminali provider/account veaks.
 
-Katkesti kasutab laiska taastumist, mitte taustataimerit. Kui olek `OPEN` aegub,
-värskendavad lugemistoimingud nagu `getStatus()`, `canExecute()` ja
-`getRetryAfterMs()` oleku väärtuseks `HALF_OPEN`, nii et armatuurlauad ja
-kombo-kandidaatide koostajad ei välista aegunud pakkujat igavesti.
+Kaitselüliti kasutab laiska taastamist, mitte taustataimerit. Kui `OPEN` aegub, värskendavad sellised lugemised nagu `getStatus()`, `canExecute()` ja `getRetryAfterMs()` olekut olekusse `HALF_OPEN`, nii et armatuurlauad ja kombineeritud koostajad ei välista aegunud pakkujat igaveseks.
 
-### Ühenduse jahutusaeg
+### Ühenduse jahtumine
 
-**Ulatus**: üks pakkuja ühendus/konto/võti.
+**Ulatus** : üks pakkuja connection/account/key.
 
-**Eesmärk**: üks vigane võti/konto ajutiselt vahele jätta, lastes samal ajal sama
-pakkuja teistel ühendustel päringuid edasi teenindada.
+**Eesmärk** : jätke ajutiselt vahele üks halb key/account, võimaldades samal teenusepakkujal teistel ühendustel jätkata päringute teenindamist.
 
-**Teostus**:
+**Rakendamine** :
 
-- Kirjutamis-/uuendamistee: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Konto valik/filtreerimine: `src/sse/services/auth.ts::getProviderCredentials...`
-- Jahutusaja arvutamine: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Write/update tee: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Konto selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Jahutusarvutus: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Seaded: `src/lib/resilience/settings.ts`
 
-Olulised väljad pakkuja ühendustel:
+Olulised väljad pakkuja ühenduste kohta:
 
 ```ts
 rateLimitedUntil;
@@ -826,66 +799,50 @@ errorCode;
 backoffLevel;
 ```
 
-Konto valimisel jäetakse ühendus vahele, kui:
+Konto valimise ajal jäetakse ühendus vahele, kui:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Jahutusajad on samuti laisad: kui `rateLimitedUntil` jääb minevikku, muutub ühendus
-taas kasutuskõlblikuks. Edukal kasutamisel puhastab `clearAccountError()` väljad
-`testStatus`, `rateLimitedUntil`, veaväljad ja `backoffLevel`.
+Ka jahtumised on laisad: kui `rateLimitedUntil` on minevik, muutub ühendus uuesti sobivaks. Eduka kasutamise korral kustutab `clearAccountError()` `testStatus`, `rateLimitedUntil`, veaväljad ja `backoffLevel`.
 
-Ühenduse jahutusaja vaikekäitumine:
+Ühenduse jahtumise vaikekäitumine:
 
-- OAuth põhijahutusaeg: `5s`.
-- API-võtme põhijahutusaeg: `3s`.
-- API-võtme `429` korral tuleks võimalusel eelistada päritud serveri korduskatsevihjeid
-  (`Retry-After`, lähtestamispäised või parsitav lähtestamistekst).
-- Korduvad taastatavad tõrked kasutavad eksponentsiaalset taganemist:
+- OAuth baasjahutus: `5s`.
+- API-klahvi baasjahutus: `3s`.
+- API-võti `429` peaks eelistama ülesvoolu uuesti proovimise vihjeid (`Retry-After`, lähtestamispäised või sõelutav lähtestamistekst), kui need on saadaval.
+- Korduvad taastatavad tõrked kasutavad eksponentsiaalset tagandamist:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Thundering-herd-probleemi ennetav kaitse takistab sama ühenduse samaaegsetel tõrgetel
-jahutusaega korduvalt pikendada või `backoffLevel`-it topelt suurendada.
+Äikesevastane karjakaitse hoiab ära sama ühenduse samaaegsete rikete korduva jahutusaja pikendamise või `backoffLevel` kahekordse suurendamise.
 
-Lõppolekud ei ole jahutusajad. `banned`, `expired` (mis muutub lõppolekuks alles
-pärast N piiratud arvu korduskatseid läbi `EXPIRED_RETRY_MAX`) ja
-`credits_exhausted` on mõeldud jääma kättesaamatuks, kuni mandaati/seadeid muudetakse
-või operaator need lähtestab. Ärge kirjutage lõppolekuid üle ajutise jahutusolekuga.
+Terminali olekud ei ole jahtumised. `banned`, `expired` (mis muutub terminaliks alles pärast N piiratud korduskatset `EXPIRED_RETRY_MAX` kaudu) ja `credits_exhausted` jäävad kättesaamatuks seni, kuni credentials/settings muutub või operaator need lähtestab. Ärge kirjutage terminali olekuid üle mööduva jahtumise olekuga.
 
-### Mudeli blokeerimine
+### Mudeli lukustus
 
-**Ulatus**: pakkuja + ühendus + mudel.
+**Ulatus** : pakkuja + ühenduse + mudel.
 
-**Eesmärk**: vältida kogu ühenduse keelamist juhul, kui ainult üks mudel on selle
-ühenduse jaoks kättesaamatu või kvoodipiiratud.
+**Eesmärk** : vältige kogu ühenduse keelamist, kui ainult üks mudel pole saadaval või selle ühenduse jaoks on kvoot piiratud.
 
 Näited:
 
-- Mudelipõhise kvoodiga pakkujad, kes tagastavad `429`.
-- Kohalikud pakkujad, kes tagastavad ühe puuduva mudeli korral `404`.
-- Pakkujapõhised režiimi/mudeli õigustega seotud tõrked, näiteks valitud Groki režiimid.
+- Mudelipõhise kvoodi pakkujad tagastavad `429`.
+- Kohalikud pakkujad tagastavad ühe puuduva mudeli `404`.
+- Pakkujapõhised mode/model -lubade tõrked, näiteks valitud Grok režiimid.
 
-Mudeli blokeerimise loogika asub failis `open-sse/services/accountFallback.ts` ja
-võimaldab samal ühendusel teisi mudeleid edasi teenindada.
+Mudeli lukustus töötab `open-sse/services/accountFallback.ts` ja võimaldab samal ühendusel jätkata teiste mudelite teenindamist.
 
 ### Silumisjuhised
 
-- Kui kõik pakkuja võtmed jäetakse vahele, uurige nii pakkuja katkesti olekut kui ka
-  iga ühenduse `rateLimitedUntil`/`testStatus` väärtusi.
-- Kui pakkuja tundub pärast lähtestamise akent jäädavalt välistatud, kontrollige, kas
-  kood loeb töötlemata `state` väärtust selle asemel, et kasutada
-  `getStatus()`/`canExecute()`.
-- Kui üks pakkuja võti ebaõnnestub, kuid teised peaksid töötama, eelistage ühenduse
-  jahutusaega pakkuja katkestile.
-- Kui ebaõnnestub ainult üks mudel, eelistage mudeli blokeerimist ühenduse
-  jahutusajale.
-- Kui olek peaks iseenest taastuma, peaks sellel olema tulevane
-  ajatempel/lähtestamise ajalõpp ja lugemistee, mis aegunud olekut värskendab.
-  Püsivad olekud nõuavad mandaadi või konfiguratsiooni käsitsi muutmist.
+- Kui kõik teenusepakkuja võtmed jäetakse vahele, kontrollige nii teenusepakkuja kaitselüliti olekut kui ka iga ühenduse `rateLimitedUntil`/`testStatus`.
+- Kui pakkuja näib pärast lähtestusakent jäädavalt välistatud, kontrollige, kas kood loeb `getStatus()`/`canExecute()` asemel töötlemata `state`.
+- Kui üks teenusepakkuja võti ebaõnnestub, kuid teised peaksid töötama, eelistage ühenduse jahtumist teenusepakkuja kaitselülitile.
+- Kui ainult üks mudel ebaõnnestub, eelistage mudeli lukustamist ühenduse jahutamise asemel.
+- Kui olek peaks ise taastuma, peaks sellel olema tulevane timestamp/reset ajalõpp ja lugemistee, mis värskendab aegunud olekut. Püsivad olekud nõuavad käsitsi mandaadi või konfiguratsiooni muutmist.
 
 ---
 

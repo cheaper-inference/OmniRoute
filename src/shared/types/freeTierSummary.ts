@@ -28,7 +28,9 @@ export interface FreeTierPriceReference {
   checkedAt: string;
 }
 
-export interface FreeTierSummaryRow extends FreeModelBudget {
+export interface FreeTierSummaryRow extends Omit<FreeModelBudget, "eligibilityGate" | "gates"> {
+  eligibilityGate?: FreeModelBudget["eligibilityGate"] | "other";
+  gates?: Array<NonNullable<FreeModelBudget["gates"]>[number] | "other">;
   enabled?: boolean;
   inRelease: boolean;
   routable: boolean;

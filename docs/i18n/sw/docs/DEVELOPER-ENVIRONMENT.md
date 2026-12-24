@@ -6,15 +6,24 @@
 
 Ukurasa huu unaeleza tabia ya faili ya ndani ya mradi ya `.env` na jinsi ya kushughulikia faili za mazingira na siri wakati wa kutengeneza OmniRoute.
 
-## Tabia ya .env wakati wa postinstall
+## Mipangilio ya Malipo
 
-Mradi unaweza kutengeneza faili ya ndani ya `.env` wakati wa `npm install` / `postinstall` kwa urahisi wa wasanidi programu. Faili hii imekusudiwa tu kwa uundaji na majaribio ya ndani na haipaswi kamwe kuhifadhiwa katika mfumo wa udhibiti wa matoleo.
+Tekeleza amri hizi katika malipo na mti wake wa utegemezi.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Hati ya usanidi hutayarisha wasifu wa `root-dev`, huthibitisha vitegemezi vilivyosakinishwa, kusawazisha `.env` kutoka `.env.example`, na kusakinisha Husky. Endesha `npm run env:sync` tena baada ya kuvuta mabadiliko kwenye kiolezo. Thamani zilizopo zimehifadhiwa.
+
+CI husakinishwa na `npm ci --ignore-scripts` na hutumia [sera iliyohakikiwa](../config/quality/npm-install-scripts.json) kwa kazi zinazohitaji Bun au OpenCode. Huendesha ukaguzi wa wakati wa utekelezaji na kusawazisha `.env` kwa usakinishaji mpya na akiba za utegemezi zilizorejeshwa. Ili kuona ni ndoano gani ambayo wasifu huchagua, endesha `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Mambo muhimu:
 
-- Faili ya `.gitignore` ya hazina tayari inapuuza faili za `.env*` (angalia ingizo la `.gitignore`). Usiondoe au kubadilisha sheria hiyo isipokuwa unakusudia kwa makusudi kuhifadhi faili mahususi ya mfano na una mchakato ulioandikwa kwa ajili yake.
-- Ikiwa siri halisi imehifadhiwa kwa bahati mbaya kwenye hazina, badilisha/batilisha kitambulisho hicho mara moja na ukiondoe kwenye historia ya hazina (kwa mfano, kwa kutumia `git filter-repo` au mtiririko sawa wa kurekebisha tatizo). Wasiliana na mhusika wa usalama/mawasiliano ikiwa unahitaji msaada.
-- Kwa CI na mazingira ya uzalishaji, tumia siri za CI au kidhibiti cha siri (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, n.k.) badala ya kuhifadhi siri kwenye faili.
+- `.gitignore` ya hazina tayari inapuuza faili za `.env*` (tazama kiingilio `.gitignore` ). Usiondoe au kubadilisha sheria hiyo isipokuwa unakusudia kimakusudi kutekeleza faili maalum ya mfano na uwe na mchakato ulioandikwa kwa ajili yake.
+- Ikiwa siri ya kweli imetolewa kwa bahati mbaya, rotate/revoke kitambulisho mara moja na uiondoe kwenye historia ya hazina (kwa mfano, kutumia `git filter-repo` au mtiririko sawa wa urekebishaji). Wasiliana na mmiliki wa security/contact ikiwa unahitaji usaidizi.
+- Kwa CI na uzalishaji, tumia siri za CI au msimamizi wa siri (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, n.k.) badala ya kuweka siri kwenye faili.
 
 ## Mtiririko wa kazi wa ndani unaopendekezwa
 

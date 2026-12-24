@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
@@ -46,6 +47,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 const DEFAULT_VISIBLE_ROWS = 3;
+const CLAUDE_USAGE_SETTINGS_URL = "https://claude.ai/settings/usage";
 
 function ProviderBillingDetails({ billing }: { billing: ProviderBillingStatus }) {
   const t = useTranslations("usage");
@@ -145,6 +147,7 @@ interface Props {
   quotas: any[];
   quotaGroups?: Array<Record<string, unknown>>;
   providerId?: string;
+  authType?: string;
   loading: boolean;
   error: string | null;
   message?: string | null;
@@ -158,6 +161,8 @@ interface Props {
   onOpenResetCredits?: () => void;
   canEditCutoff: boolean;
   hasCutoffOverrides: boolean;
+  quotaPreflightDisabled?: boolean;
+  limitPolicyDisabled?: boolean;
   canRedeemResetCredit?: boolean;
   redeemingResetCredit?: boolean;
   loadingResetCredits?: boolean;
@@ -171,6 +176,63 @@ interface Props {
   now?: number;
   /** Cursor only: per-model tokens + billed cost rows (`raw.modelUsage`); absent → no table. */
   cursorModelUsage?: unknown;
+}
+
+function QuotaCreditRow({
+  quota,
+}: {
+  quota: {
+    name: string;
+    remainingPercentage?: number | null;
+    currency?: string | null;
+    creditCount?: number | null;
+    remaining?: number | null;
+    monthlySpendReported?: boolean;
+  };
+}) {
+  const t = useTranslations("usage");
+  const colors = getBarColor(quota.remainingPercentage ?? 0);
+  const currency = quota.currency ?? "";
+  const symbol = CURRENCY_SYMBOLS[currency] ?? currency;
+  const amount = (quota.creditCount ?? quota.remaining ?? 0).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const label =
+    typeof quota.monthlySpendReported === "boolean"
+      ? translateUsageOrFallback(t, "claudeMonthlySpendRemaining", "Monthly spend remaining")
+      : formatQuotaLabel(quota.name) || t("creditsLabel");
+  const value =
+    quota.monthlySpendReported === false
+      ? {
+          text: translateUsageOrFallback(t, "claudeMonthlySpendUnavailable", "Not reported"),
+          title: translateUsageOrFallback(
+            t,
+            "claudeMonthlySpendUnavailableReason",
+            "Requires a reported monthly cap and amount used."
+          ),
+        }
+      : { text: `${symbol}${amount}`, style: { color: colors.text } };
+
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center">
+          <span style={{ color: colors.text }}>
+            <Icon name="paid" size={15} />
+          </span>
+        </span>
+        <span className="truncate leading-none">{label}</span>
+      </span>
+      <span
+        className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
+        style={value.style}
+        title={value.title}
+      >
+        {value.text}
+      </span>
+    </div>
+  );
 }
 
 function QuotaDetailRow({
@@ -207,7 +269,6 @@ function QuotaDetailRow({
   }
 
   if (q.isResetCredits) {
-    const count = Number(q.creditCount ?? q.remaining ?? 0);
     const colors = getBarColor(q.remainingPercentage ?? 100);
     return (
       <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
@@ -221,55 +282,18 @@ function QuotaDetailRow({
             {translateUsageOrFallback(t, "resetCreditsLabel", "Reset credits")}
           </span>
         </span>
-        <Button
-          variant="ghost"
-          size="2xs"
-          disabled={!onOpenResetCredits || loadingResetCredits}
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenResetCredits?.();
-          }}
-          aria-label={translateUsageOrFallback(t, "viewResetCredits", "View reset credits")}
-          className="shrink-0 tabular-nums"
-          style={{ color: colors.text }}
-        >
-          {loadingResetCredits && <Spinner decorative size="xs" />}
-          {count.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-          <Icon name="chevron_right" size={13} />
-        </Button>
+        <ResetCreditBalance
+          count={Number(q.creditCount ?? q.remaining ?? 0)}
+          pending={q.resetCreditRedemptionPending === true}
+          color={colors.text}
+          onOpen={onOpenResetCredits}
+          loading={loadingResetCredits}
+        />
       </div>
     );
   }
 
-  if (q.isCredits) {
-    const colors = getBarColor(q.remainingPercentage ?? 0);
-    const sym = CURRENCY_SYMBOLS[q.currency] ?? q.currency ?? "";
-    const amount = (q.creditCount ?? q.remaining ?? 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return (
-      <div className="flex min-h-[34px] items-center justify-between gap-2 py-1">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] font-medium leading-none text-text-main">
-          <span className="inline-flex size-6 shrink-0 items-center justify-center">
-            <span style={{ color: colors.text }}>
-              <Icon name="paid" size={15} />
-            </span>
-          </span>
-          <span className="truncate leading-none">
-            {formatQuotaLabel(q.name) || t("creditsLabel")}
-          </span>
-        </span>
-        <span
-          className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
-          style={{ color: colors.text }}
-        >
-          {sym}
-          {amount}
-        </span>
-      </div>
-    );
-  }
+  if (q.isCredits) return <QuotaCreditRow quota={q} />;
 
   const pctRaw = getQuotaRemainingPercentage(q);
   const pct = Math.round(pctRaw);
@@ -335,10 +359,70 @@ function QuotaDetailRow({
   );
 }
 
+function CodexPaidCreditBalance({ paidCredits }: { paidCredits: CodexPaidCredits }) {
+  const t = useTranslations("usage");
+  return (
+    <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
+      <span>{t("codexPaidCreditsLabel")}</span>
+      <span className="font-semibold">
+        {paidCredits.overageLimitReached || !hasCodexPaidCredits(paidCredits)
+          ? t("codexPaidCreditsUnavailable")
+          : paidCredits.unlimited
+            ? t("codexPaidCreditsUnlimited")
+            : paidCredits.balance === null
+              ? t("codexPaidCreditsAvailable")
+              : paidCredits.balance.toLocaleString()}
+      </span>
+    </div>
+  );
+}
+
+function ResetCreditBalance({
+  count,
+  pending,
+  color,
+  onOpen,
+  loading,
+}: {
+  count: number;
+  pending: boolean;
+  color: string;
+  onOpen?: () => void;
+  loading: boolean;
+}) {
+  const t = useTranslations("usage");
+  if (pending) {
+    return (
+      <span role="status" className="text-[12px] text-text-muted">
+        {translateUsageOrFallback(t, "resetCreditsAwaitingRefresh", "Awaiting refresh")}
+      </span>
+    );
+  }
+  return (
+    <Button
+      variant="ghost"
+      size="2xs"
+      disabled={!onOpen || loading}
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen?.();
+      }}
+      aria-label={translateUsageOrFallback(t, "viewResetCredits", "View reset credits")}
+      className="shrink-0 tabular-nums"
+      style={{ color }}
+    >
+      {loading && <Spinner decorative size="xs" />}
+      {count.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+      <Icon name="chevron_right" size={13} />
+    </Button>
+  );
+}
+
 export default function QuotaCardExpanded({
   quotas,
   quotaGroups = [],
   providerId,
+  authType,
   loading,
   error,
   message,
@@ -352,6 +436,8 @@ export default function QuotaCardExpanded({
   onOpenResetCredits,
   canEditCutoff,
   hasCutoffOverrides,
+  quotaPreflightDisabled = false,
+  limitPolicyDisabled = false,
   canRedeemResetCredit = false,
   redeemingResetCredit = false,
   loadingResetCredits = false,
@@ -437,19 +523,22 @@ export default function QuotaCardExpanded({
       {isProviderBillingProvider(providerId) && billing && (
         <ProviderBillingDetails billing={billing} />
       )}
+      {providerId === "claude" && authType === "oauth" && (
+        <a
+          href={CLAUDE_USAGE_SETTINGS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 w-fit items-center gap-1 text-2xs font-medium text-primary hover:underline sm:min-h-7"
+        >
+          {tr("openClaudeUsageSettings", "Open Claude usage settings")}
+          <Icon name="open_in_new" size={12} />
+        </a>
+      )}
       {providerId === "codex" && paidCredits && (
-        <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
-          <span>{t("codexPaidCreditsLabel")}</span>
-          <span className="font-semibold">
-            {paidCredits.overageLimitReached || !hasCodexPaidCredits(paidCredits)
-              ? t("codexPaidCreditsUnavailable")
-              : paidCredits.unlimited
-                ? t("codexPaidCreditsUnlimited")
-                : paidCredits.balance === null
-                  ? t("codexPaidCreditsAvailable")
-                  : paidCredits.balance.toLocaleString()}
-          </span>
-        </div>
+        <CodexPaidCreditBalance paidCredits={paidCredits} />
+      )}
+      {providerId === "codex-app-server" && paidCredits && (
+        <CodexPaidCreditBalance paidCredits={paidCredits} />
       )}
 
       {providerId === "cursor" && !error && <CursorModelUsageTable rows={cursorModelUsage} />}
@@ -496,6 +585,35 @@ export default function QuotaCardExpanded({
       )}
 
       <div className="min-w-0 space-y-1.5 pt-1.5 border-t border-border/40">
+        {(quotaPreflightDisabled || limitPolicyDisabled) && (
+          <div className="flex min-w-0">
+            <Badge
+              variant="warning"
+              size="sm"
+              icon="warning"
+              role="status"
+              data-quota-optout-badge
+              className="max-w-full"
+              title={
+                quotaPreflightDisabled
+                  ? tr(
+                      "quotaCutoffsDisabledCardHint",
+                      "Preflight cutoffs are disabled (quotaPreflightEnabled: false). Open Edit cutoffs to re-enable."
+                    )
+                  : tr(
+                      "quotaLimitPolicyDisabledCardHint",
+                      "Local quota limit policy is disabled (limitPolicy.enabled: false). Open Edit cutoffs to re-enable."
+                    )
+              }
+            >
+              <span className="truncate">
+                {quotaPreflightDisabled
+                  ? tr("quotaCutoffsDisabledBadge", "Quota cutoffs disabled")
+                  : tr("quotaLimitPolicyDisabledBadge", "Limit policy disabled")}
+              </span>
+            </Badge>
+          </div>
+        )}
         <div className="flex min-w-0 items-center justify-end gap-2">
           {refreshedLabel && (
             <span
@@ -555,7 +673,11 @@ export default function QuotaCardExpanded({
               onOpenCutoff();
             }}
             className={`h-auto min-h-0 min-w-0 gap-1 whitespace-normal break-words px-1.5 py-1.5 text-2xs ${
-              hasCutoffOverrides ? "border-primary/40 text-primary" : ""
+              quotaPreflightDisabled || limitPolicyDisabled
+                ? "border-warning/50 text-warning"
+                : hasCutoffOverrides
+                  ? "border-primary/40 text-primary"
+                  : ""
             }`}
           >
             <Icon name="tune" size={12} />

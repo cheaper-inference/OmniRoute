@@ -5,19 +5,16 @@
 ---
 
 > **Verze:** v3.8.51
-> **Poslední aktualizace:** 2026-06-28
-> **Cílová skupina:** Inženýři přispívající do OmniRoute nebo vytvářející integrace nad touto platformou.
+> **Cílová skupina:** Inženýři přispívající do OmniRoute nebo vytvářející integrace nad jeho platformou.
 >
-> Přehledová schémata architektury a zdůvodnění jednotlivých subsystémů najdete v
+> Přehledová architektonická schémata a zdůvodnění jednotlivých subsystémů najdete v souboru
 > [ARCHITECTURE.md](./ARCHITECTURE.md). Podrobné informace o jednotlivých subsystémech
-> (Auto Combo, server MCP, server A2A, Skills, Memory, Cloud Agents, Resilience,
+> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
 > Compression atd.) najdete v jejich vyhrazených souborech v tomto adresáři `docs/`.
 
-Tento soubor popisuje **aktuální obsah repozitáře**, aby se nový inženýr
-dokázal zorientovat v jeho stromové struktuře, porozuměl vrstvám běhového prostředí a věděl, kam přidat kód,
+Tento soubor popisuje **to, co se dnes v repozitáři nachází**, aby se nový inženýr
+mohl orientovat ve stromu, porozuměl vrstvení za běhu a věděl, kam přidávat kód,
 aniž by vytvářel nové moduly.
-
----
 
 ## 1. Technologický stack
 
@@ -289,7 +286,7 @@ Vždy importujte data, synchronizaci, OAuth, dovednosti, paměť atd. prostředn
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | Rámec vestavěných služeb: `ServiceSupervisor.ts` (generický supervizor podřízeného procesu se zámkem operací, prstencový buffer, kontrola stavu), `bootstrap.ts` (registrace na úrovni procesu a automatické spuštění), `registry.ts` (mapa supervizora nástroje → ), `apiKey.ts` (AES-256-GCM klíčová úložiště), `modelSync.ts` (periodická synchronizace modelu), `ringBuffer.ts` (5 MB kruhový protokolový buffer), `healthCheck.ts` (HTTP WebSocket `types.ts` `embedWsProxy.ts`, `installers/{ninerouter,cliproxy}.ts`. Viz `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                          |
 | `agentSkills/`    | Agent Skills catalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → writes `skills/{id}/SKILL.md`), `openapiParser.ts` (extracts REST endpoints from OpenAPI spec), `cliRegistryParser.ts` (extracts CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Consumed by REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), and A2A skill `list-capabilities`. See [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Rámec dovedností: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `skills/`         | Rámec dovedností: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `spend/`          | `batchWriter.ts` (vyrovnávací paměť pro zápis)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `sync/`           | `bundle.ts`, `tokens.ts` (synchronizace s cloudem)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `system/`         | Pomocníci na systémové úrovni                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -333,7 +330,7 @@ Tabulky vytvořené během migrací (celkem 123):
 
 Doménové služby a smlouvy o hodnocení. Některé moduly jsou volány cestou živého požadavku; ostatní zůstávají samostatnými smlouvami. Nepředpokládejte, že celý tento adresář neobsahuje I/O nebo že změna každého modulu ovlivní produkční směrování.
 
-Živé politické plochy jsou `src/shared/utils/apiKeyPolicy.ts` a `src/sse/handlers/chat/resolvedModelPolicy.ts`. Manipulace s živými kombinacemi a cílové rozlišení používají `open-sse/services/combo.ts`. Testované kontrakty `policyEngine.ts` a `comboResolver.ts` spolu s `src/lib/container.ts` nepředstavují kabeláž kontrolované cesty žádosti o chat. Při plánování změny směrování je držte odděleně od těchto aktivních povrchů.
+Živé politické plochy jsou `src/shared/utils/apiKeyPolicy.ts` a `src/sse/handlers/chat/resolvedModelPolicy.ts`. Manipulace s živými kombinacemi a cílové rozlišení používají `open-sse/services/combo.ts`. Testované kontrakty `policyEngine.ts` a `comboResolver.ts` spolu se `src/lib/container.ts` nepředstavují kabeláž kontrolované cesty žádosti o chat. Při plánování změny směrování je držte odděleně od těchto aktivních povrchů.
 
 | Soubor                                     | Účel                                               |
 | ------------------------------------------ | -------------------------------------------------- |
@@ -345,7 +342,7 @@ Doménové služby a smlouvy o hodnocení. Některé moduly jsou volány cestou 
 | `comboResolver.ts`                         | Vyhrazená smlouva o kombinovaném výběru            |
 | `connectionModelRules.ts`                  | Filtry modelu podle připojení                      |
 | `modelAvailability.ts`                     | Kontrola dostupnosti modelu                        |
-| `degradation.ts`                           | Přechody v degradovaném režimu                     |
+| `degradation.ts`                           | Přechody degradovaného režimu                      |
 | `providerExpiration.ts`                    | Detekce account/key vypršela                       |
 | `quotaCache.ts`                            | Rozhodnutí o kvótách v mezipaměti                  |
 | `responses.ts`, `omnirouteResponseMeta.ts` | Pomocníci tvaru odezvy                             |
@@ -401,7 +398,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +427,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, identita plus `claudeIdentity.ts` `index.ts` (registr).
 
-> Poznámka: Poskytovatelé, kteří zde nejsou uvedeni, jsou obsluhováni `default.ts` pomocí generického spouštěče kompatibilního s OpenAI. Úplný katalog poskytovatelů (394 poskytovatelů) žije v `src/shared/constants/providers.ts`.
+> Poznámka: Poskytovatelé, kteří zde nejsou uvedeni, jsou obsluhováni `default.ts` pomocí generického spouštěče kompatibilního s OpenAI. Úplný katalog poskytovatelů (541 poskytovatelů) žije v `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +465,9 @@ Nejdůležitější (úplný seznam pod `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikátních nástrojů** zapojené v `server.ts` (45 kanonických v paměti `schemas/tools.ts` +, dovednosti, dovednosti GitHub, pool, gamifikace, plugin, Notion, Obsidian, lokální korpus a kompresní moduly — union počítané podle `countUniqueMcpTools`).
+- **Nástroje** zapojené v `server.ts`: kanonická sada v `schemas/tools.ts` plus paměť, dovednosti, dovednosti agentů, dovednosti GitHub, pool, gamifikace, plugin, Notion, Obsidian, místní korpus, komprese a moduly Rosebud. `countUniqueMcpTools` počítá každý název nástroje jednou.
 - **3 transporty** : stdio, HTTP Streamable, SSE.
-- **33 rozsahů** vynucený za běhu základního seznamu — v `src/shared/constants/mcpScopes.ts`, úplná sada je sjednocením rozsahů deklarovaných každým modulem nástroje.
+- **Rozsahy** vynuceno za běhu: základní seznam je v `src/shared/constants/mcpScopes.ts` a úplná sada je sjednocením rozsahů deklarovaných každým modulem nástroje.
 - Tabulka auditu: `mcp_tool_audit` (vyplněná `audit.ts`).
 - Soubory: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testy pod `__tests__/`.
 - Úplný katalog nástrojů naleznete [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -481,7 +478,7 @@ Registry poskytovatelů (`providerRegistry.ts`, `providerModels.ts`, `providerHe
 
 ### 4.8 `open-sse/utils/`
 
-Streamovací primitiva a pomocníci poskytovatelů: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts` `urlSanitize.ts` `usageTracking.ts` `progressTracker.ts` `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Streamovací primitiva a pomocníci poskytovatelů: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts` `usageTracking.ts` `requestLogger.ts` `cors.ts` `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,7 +563,7 @@ Běžné příkazy:
 
 ## 8. `scripts/`
 
-Uspořádáno podle účelu do 6 podsložek.
+Uspořádáno do 6 podsložek podle účelu.
 
 - **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
   `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
@@ -578,16 +575,18 @@ Uspořádáno podle účelu do 6 podsložek.
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` a pomocné nástroje pouze pro čtení určené k dohledu nad PR:
-  `ci-discriminate.sh` (třídí signatury neúspěšných kontrol PR na vlastní / zděděné /
-  neznámé porovnáním s referenčním PR nebo hlášením o chybách v základní větvi) a `audit-worktree.sh`
-  (změněné soubory, chráněné oblasti, odstraněné aserce, počty potlačení, zbylé
-  dočasné soubory tsconfig, hlavička PR oproti lokálnímu HEAD — před přijetím PR pracovníka).
+  `system-info.mjs`, dále pomocné skripty pro read-only dohled nad PR
+  `ci-discriminate.sh` (řadí podpisy neúspěšných kontrol PR do kategorií vlastní / zděděné /
+  neznámé vůči referenčnímu PR nebo základnímu problému s červeným stavem) a `audit-worktree.sh`
+  (znečištěné soubory, chráněné povrchy, odstraněné asserty, počty potlačení, zbývající
+  dočasné tsconfigy, hlavička PR vůči lokálnímu HEAD — před přijetím PR pracovníka).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` označuje verze výslovně připsané OmniRoute (3.6.x a
+  starší). Kontrola ignoruje data.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,

@@ -8,11 +8,11 @@
 
 ---
 
-## Addım 1: OmniRoute-u quraşdırın
+## Addım 1: OmniRoute quraşdırın
 
-Üstünlük verdiyiniz üsulu seçin:
+Tercih etdiyiniz metodu seçin:
 
-### Seçim A: npm (Tövsiyə olunur)
+### Seçim A: npm (tövsiyə olunur)
 
 ```bash
 npm install -g omniroute
@@ -24,12 +24,12 @@ npm install -g omniroute
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` dərc edilmiş ən yüksək stabil SemVer versiyasıdır. O, git `main` qolunu izləmir. GitOps üçün `cheaperinference/omniroute:X.Y.Z` versiyasını sabitləyin. [İmaj teqləri / Buraxılış kanalları](../guides/DOCKER_GUIDE.md#release-channels) bölməsinə baxın.
+`:latest` ən yüksəkdir** nəşr edilmişdir** sabit SemVer. edir** yox** git `main` izləyin. GitOps üçün `cheaperinference/omniroute:X.Y.Z` bağlayın. [Şəkil Teqlərinə / Buraxılış Kanallarına](../guides/DOCKER_GUIDE.md#release-channels) baxın.
 
-### Seçim C: Mənbə kodundan
+### Seçim C: Mənbədən
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Qoşulmuş modellərinizin siyahısını görməlisiniz.
 
 ---
 
-## Addım 5: IDE və ya CLI alətinizi OmniRoute-a yönləndirin
+## Addım 5: IDE və ya CLI ni OmniRoute-ə yönəldin
 
-IDE və ya CLI alətinizdə bunları təyin edin:
+IDE və ya CLI alətinizdə təyin edin:
 
 ```
-Baza URL-i: http://localhost:20128/v1
-API açarı:  [İdarə paneli → Endpoints bölməsindən kopyalayın]
-Model:      auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Bu qədər! IDE-niz artıq avtomatik provayder seçimi ilə OmniRoute-dan istifadə edir.
+Budur! Sizin IDE indi avtomatik provayder seçimi ilə OmniRoute istifadə edir.
 
-### IDE nümunəsi: VSCode/Continue.dev
+### IDE Misal: VSCode/Continue.dev
 
-1. VSCode-da [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) genişləndirməsini quraşdırın.
-2. Aşağıdakı sətirləri əlavə etmək üçün `~/.continue/config.yaml` faylınızı yeniləyin:
+1. VSCode-da [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) uzantısını quraşdırın.
+2. Aşağıdakı sətirləri əlavə etmək üçün `~/.continue/config.yaml` nı yeniləyin:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Bu qədər! IDE-niz artıq avtomatik provayder seçimi ilə OmniRoute-dan istifa
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev söhbət panelində `OmniRoute - Auto` seçin və sorğularınız OmniRoute-a göndəriləcək.
-4. (İstəyə bağlı) Oxucu üçün tapşırıq — IDE-nizə `config.yaml` faylını əvvəlcədən hazırlanmış bütün digər konfiqurasiyalarla yenilətmək 😊
+3. Continue.dev söhbət panelində `OmniRoute - Auto` seçin və siz OmniRoute-ə sorğu verəcəksiniz.
+4. (İstəyə bağlı) Oxucu üçün məşq - IDE nın `config.yaml` bütün digər əvvəlcədən qurulmuş konfiqurasiyalarla yeniləməsini xahiş edin 😊
 
-### CLI nümunəsi: Codex CLI
+### CLI Misal: Codex CLI
 
-1. Əməliyyat sisteminizdə mühit dəyişənini daimi olaraq təyin edin.
-   macOS/Linux üçün (`~/.bashrc` və ya `~/.zshrc` faylınıza əlavə edin):
+1. Əməliyyat sisteminizdə mühit dəyişənini davamlı olaraq təyin edin. macOS/Linux üçün ( `~/.bashrc` və ya `~/.zshrc`-ə əlavə edin):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows üçün (Command Prompt):
+Windows üçün (Əmr əmri):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. İndi Codex-i OmniRoute üçün konfiqurasiya edilmiş şəkildə işə salaq. Aşağıdakı əmri icra edin:
+2. İndi Codex işə salaq, lakin OmniRoute üçün konfiqurasiya edilmişdir. Qaçış:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Bunu `codex` vasitəsilə, son nöqtəni və API açarını göstərən əmr sətri parametrlərindən istifadə edərək əl ilə edə bilərsiniz, lakin yuxarıdakı əmrlə OmniRoute hər şeyi sizin üçün idarə edir.
+Son nöqtəni və api açarını təyin etmək üçün bunu `codex` və komanda xətti parametrləri vasitəsilə əl ilə edə bilərsiniz, lakin yuxarıdakı əmrlə OmniRoute sizin üçün hər şeyin qayğısına qalır.
 
-Eyni tək əmrlə işə salma üsulu ümumi başladıcı vasitəsilə digər CLI-lər üçün də işləyir — `omniroute run <target>` əmri `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` və `gemini` alətlərini dəstəkləyir ([CLI inteqrasiyaları](../guides/CLI-INTEGRATIONS.md) bölməsinə baxın).
+Eyni bir əmrlə işə salma ümumi başlatma — `omniroute run <target>` vasitəsilə `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` və `gemini` dəstəkləyir ( [CLI İnteqrasiyalarına](../guides/CLI-INTEGRATIONS.md) baxın) digər CLIs üçün işləyir.
 
-3. CLI indi sorğuları OmniRoute-a göndərməlidir.
+3. CLI indi OmniRoute a sorğular göndərməlidir.
 
-### Alətinizin OmniRoute-a yönləndirildiyini təsdiqləyin
+### Alətinizin OmniRoute ya yönləndirilməsini təsdiq edin
 
-Sol yan paneldə [Monitoring/Logs](http://localhost:20128/dashboard/logs) bölməsinə klikləyərək sorğunun təfərrüatlarını görə bilərsiniz. Müvafiq qeydlərə kliklədikdə daha ətraflı məlumat göstərilir. Əlavə olaraq, sevimli alət mühitinizdən hansı məlumatların göndərildiyini də görə bilərsiniz. Bu, öyrənmə və sazlama baxımından faydalıdır.
+Sorğunun təfərrüatlarına sol yan paneldən [Monitoring/Logs](http://localhost:20128/dashboard/logs) klikləməklə baxa bilərsiniz. Klikləmək sizə daha ətraflı məlumat verəcəkdir. Yan qeyd olaraq, sevimli qoşqudan hansı məlumatın göndərildiyini görə bilərsiniz. Bu, təhsil və sazlama baxımından faydalıdır.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute nasaz provayderləri avtomatik olaraq ötürür və növbəti provayde
 
 ## Kömək lazımdır?
 
-- **[Nasazlıqların aradan qaldırılması](../guides/TROUBLESHOOTING.md)** — Ümumi problemlər və həllər
+- **[Problemlərin aradan qaldırılması](../guides/TROUBLESHOOTING.md)** — Ümumi problemlər və düzəlişlər
 - **[Discord](https://discord.gg/U47eFqAXCn)** — İcma dəstəyi
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Xətaları bildirin
+- **[GitHub Məsələləri](https://github.com/cheaper-inference/OmniRoute/issues)** — Hataları bildirin

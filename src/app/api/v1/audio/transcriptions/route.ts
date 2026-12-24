@@ -47,6 +47,7 @@ import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
 import { handleComboChat } from "@omniroute/open-sse/services/combo.ts";
 import { log } from "@omniroute/open-sse/utils/logger.ts";
 import { saveCallLog } from "@/lib/usageDb";
+import { createCodexAccountRunner } from "./codexAccounts";
 
 /**
  * Best-effort peek at a successful transcription response for upstream duration
@@ -161,7 +162,9 @@ async function transcribeWithModel(
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "stt" }
     );
     // Prefix match wins (`deepgram/nova-3` → native Deepgram). If that
     // provider has no credentials, retry gateways that list the same nested
@@ -178,7 +181,9 @@ async function transcribeWithModel(
         const alternateCredentials = await getProviderCredentialsWithQuotaPreflight(
           alternate.provider,
           null,
-          allowedConnections
+          allowedConnections,
+          null,
+          { serviceKind: "stt" }
         );
         if (
           alternateCredentials &&
@@ -214,11 +219,26 @@ async function transcribeWithModel(
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "stt" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }
 
+  const codexAccounts =
+    providerConfig?.format === "codex-stt"
+      ? createCodexAccountRunner(
+          credentials,
+          allowedConnections,
+          apiKeyId ?? undefined,
+          resolvedModel
+        )
+      : null;
   let response = await handleAudioTranscription({
     formData,
     credentials,
@@ -226,8 +246,10 @@ async function transcribeWithModel(
     resolvedModel,
     remoteMediaFetcher: fetchRemoteMedia,
     signal,
+    runCodexAccounts: codexAccounts?.run,
   });
 
+  if (codexAccounts) credentials = codexAccounts.lastAccount();
   const connectionId = (credentials as { connectionId?: string } | null)?.connectionId || undefined;
   const logModel = `${provider}/${resolvedModel}`;
 
@@ -363,7 +385,7 @@ export async function POST(request) {
   const modelStr = String(model);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr);
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
 
   // Forwarded into transcribeWithModel() (and combo fan-out below) so the

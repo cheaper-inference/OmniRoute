@@ -37,39 +37,41 @@
 
 ---
 
-### በነፃ አቅራቢዎች ላይ የጥያቄ መጠን ገደብ (429 / 400 / 401)
+### በነጻ አቅራቢዎች ላይ ያለው የዋጋ ገደብ (429/400/401)
 
-**ምልክት**፦ ከነፃ/ማረጋገጫ የማያስፈልጋቸው አቅራቢዎች (auggie ወዘተ) ጋር `model: "auto"` ሲጠቀሙ፣ መልስ ከማግኘት ይልቅ አልፎ አልፎ `HTTP 429`፣ `400` ወይም `401` ያጋጥማል። ተመሳሳይ ጥያቄ ከጥቂት ጊዜ በኋላ እንደገና ሲላክ ጥያቄዎቹ ይሳካሉ፣ ነገር ግን አውቶሜሽን (cron jobs፣ agents፣ scripts) በመጀመሪያው ውድቀት ይቋረጣል።
+**ምልክት** ፦ `model: "auto"` ከ free/no-auth አቅራቢዎች (auggie ወዘተ) ጋር ሲጠቀሙ በመልሶች ፈንታ `HTTP 429`፣ `400` ወይም `401` ያገኛሉ። ጥያቄዎቹ የሚሳካላቸው ከተመሳሳዩ ፈጣን አፍታዎች በኋላ እንደገና ሲሞከር ነው፣ነገር ግን አውቶማቲክ (ክሮን ስራዎች፣ ወኪሎች፣ ስክሪፕቶች) በመጀመሪያው ውድቀት ላይ ይቋረጣል።
 
-**ዋና ምክንያት**፦ ሦስት ከእርስ በርስ የማይመሳሰሉ የውድቀት ሁኔታዎች ተደራርበዋል፦
+**ስር መሰረት** ሶስት ገለልተኛ የብልሽት ሁነታዎች ተቆልለዋል
 
-1. **የአቅራቢ የጥያቄ መጠን ገደብ (`429`)**፦ ነፃ ደረጃዎች በእያንዳንዱ የጊዜ መስኮት የአጠቃቀም ኮታ ሊጥሉ ይችላሉ። በአንድ ጊዜ የሚላኩ ብዙ ጥሪዎች ይህን ኮታ ሲያሟጥጡ፣ መስኮቱ እስኪታደስ ድረስ ቀጣዩ ጥያቄ ውድቅ ይሆናል።
-2. **በpassthrough ውስጥ ያለ የተበላሸ ሞዴል (`400`/`401`)**፦ `auto/*` ገንዳዎች በካታሎግ ውስጥ የተመዘገቡ ነገር ግን ትክክለኛ የሆኑ የማረጋገጫ መረጃዎች የሌላቸው passthrough ሞዴሎችን (→ `401`) ሊያካትቱ ይችላሉ። የauto-router አንዱን ለመጠቀም ይሞክራል፣ ይሳነዋል፣ ከዚያም fallback ከመነሳቱ በፊት ስህተቱ ይተላለፋል።
-3. **የተመሳሳይነት መጨመር (`429` በጫና ስር)**፦ ብዙ agent/cron ክፍለ ጊዜዎች በአንድ ጊዜ `auto` ላይ ሲደርሱ፣ የተጠቃለለው የጥያቄ መጠን ነፃ አቅራቢዎች ሊቀበሉት ከሚችሉት በላይ ይሆናል። በዚህም ሕጋዊ ጥሪዎች እንደ አላግባብ አጠቃቀም ይቆጠራሉ።
+1. **የአቅራቢ ተመን-ገደብ (`429`)** ነጻ ደረጃዎች በየመስኮት ያለውን ኮታ ማስፈጸም ይችላሉ። የትይዩ ጥሪዎች ፍንዳታ ያሟጥጠዋል፣ ስለዚህ መስኮቱ ዳግም እስኪጀምር ድረስ የሚቀጥለው ጥያቄ ውድቅ ተደርጓል።
+2. **የተሰበረ ሞዴል በመተላለፊያው ውስጥ (`400`/`401`)** `auto/*` ገንዳዎች በካታሎግ ውስጥ የተመዘገቡ ነገር ግን ምንም የቀጥታ ምስክርነቶች የሌላቸው (→ `401`) ማለፊያ ሞዴሎችን ሊያካትቱ ይችላሉ። አውቶ ራውተር አንዱን ሞክሮ አልተሳካም እና መውደቅ ከመግባቱ በፊት ስህተቱ ይሰራጫል።
+3. **የመለዋወጫ ማጉላት (`429` በጭነት ላይ)** ብዙ agent/cron ክፍለ ጊዜዎች በአንድ ጊዜ `auto` ሲመቱ፣የድምር መጠየቂያው መጠን ነፃ አቅራቢዎች ከሚታገሡት ይበልጣል፣ስለዚህ ህጋዊ ጥሪዎች እንደ አላግባብ ይጠቁማሉ።
 
-**የተረጋገጠ መፍትሔ (በማኅበረሰቡ የተዘገበ፣ 2026-08-10)**፦ የነፃ ደረጃ መለዋወጥን ከመቋረጥ ይልቅ እንዲቋቋም ሽግግር፣ ተመሳሳይነት እና fallback እንዲወስዱ ሦስት የአካባቢ ተለዋዋጮችን ያስተካክሉ፦
+**የተረጋገጠ ጥገና (በማህበረሰብ-ተዘገበ፣ 2026-08-10)** መሽከርከር፣ መመሳሰል እና መውደቅ በላዩ ላይ ከመሞት ይልቅ የነጻ-ደረጃ ጩኸትን እንዲስብ ሶስት የአካባቢ ተለዋዋጮችን ያስተካክሉ።
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # በ400/401 ላይ ወደ ሌላ ሞዴል/አቅራቢ ይለወጡ (የተበላሹ passthrough ሞዴሎችን ይዝለሉ)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # ግልጽ የከባድ ጥያቄዎች መግቢያ ጣሪያ (በነባሪ አልተዘጋጀም፦ የጥያቄ ብዛት ገደብ የለም፣ ከታች ያለውን ማስታወሻ ይመልከቱ)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # የተወሰነውን የመጠበቂያ ጊዜ ከRATE_LIMIT_MAX_WAIT_MS ነባሪ ዋጋ በላይ ያሳድጉ፣ ለዘገዩ upstream አቅራቢዎች
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-እነዚህን በOmniRoute ሂደት አካባቢ (daemon፣ ለምሳሌ በLaunchAgent plist ወይም `systemctl edit`) ያስቀምጡ፣ ከዚያም OmniRouteን እንደገና ያስጀምሩ። የሽግግር ባንዲራው ከሁሉ የበለጠ ተፅዕኖ ያለው መሣሪያ ነው፦ ጠንካራ ውድቀትን ወደ ጤናማ አቅራቢ ግልጽ ባልሆነ መልኩ ወደሚደረግ እንደገና ሙከራ ይቀይራል።
+እነዚህን በ OmniRoute ሂደት አካባቢ (ዴሞን፣ ለምሳሌ በ LaunchAgent plist ወይም `systemctl edit`) ያዋቅሯቸው፣ ከዚያ OmniRoute እንደገና ያስጀምሩ። የማዞሪያው ባንዲራ ነጠላ ከፍተኛ-የሚንቀሳቀስ ማንሻ ነው፡ ከባድ ውድቀትን ወደ ገንዳው ውስጥ ካለ ጤናማ አቅራቢ ላይ ወደ ግልፅ ሙከራ ይለውጠዋል።
 
-**ማስታወሻ**፦ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` በአንድ ጊዜ ሊሠሩ የሚችሉ ከባድ — ረጅም አውድ ያላቸው — ጥያቄዎችን ብዛት ይገድባል፤ ይህ ገደብ የመግቢያ መቆጣጠሪያ እንጂ የአቅራቢ የጥያቄ መጠን መገደቢያ አይደለም። **#503-fanout ማሻሻያ**፦ ይህ ተለዋዋጭ ከአሁን በኋላ በነባሪ አይዘጋጅም (አሁን እንደ ከላይ በግልጽ ሲዋቀር ብቻ ይሠራል) — የከባድ ጥያቄ መግቢያ በራስ-ሰር በሚወሰን የባይት በጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) ይቆጣጠራል፤ ይህም ከአስተናጋጁ ትክክለኛ የማስታወሻ ጣሪያ ጋር ተመጣጥኖ ራሱን ያስተካክላል። ስለዚህ አዲስ ጭነት ይህን ተለዋዋጭ ሳያዘጋጅ እጅግ ያነሱ `503 chat_admission_busy` ውድቀቶችን ማየት አለበት፤ እዚህ በግልጽ ማዘጋጀቱ ግን በሰነዱ ላይ እንደተገለጸው በትክክል ይሠራል። ግልጽ የባይት በጀት ማስተካከያዎች ከ8 MiB–2 GiB ጋር ይገደባሉ። `413 body_exceeds_budget` ጊዜያዊ አይደለም፦ ያንን የባይት በጀት ያሳድጉ፣ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ወይም የተቀመጠውን የጥያቄ አካል ገደብ ያሳንሱ፣ ወይም የሂደቱን የማስታወሻ ጣሪያ ያሳድጉ። `inflight_bytes_budget` shed ጊዜያዊ የውድድር ጫና ሲሆን እንደገና ሊሞከር ይችላል። በእያንዳንዱ አቅራቢ ላይ የሚደረገው የጥያቄ መጠን መገደብ (`open-sse/services/rateLimitManager.ts`) በተናጠል በ`RATE_LIMIT_MAX_WAIT_MS`፣ `RATE_LIMIT_MAX_QUEUE_DEPTH` እና `RATE_LIMIT_AUTO_ENABLE` ይቆጣጠራል — `.env.example`ን ይመልከቱ።
+**ማስታወሻ** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps ስንት የከባድ ሚዛን — ረጅም አውድ — ጥያቄዎች በአንድ ጊዜ ይሮጣሉ; ማሰሪያው የመግቢያ በር እንጂ የአገልግሎት ሰጪ ተመን ገዳቢ አይደለም።**#503-fanout ዝማኔ፡-** ይህ var ከአሁን በኋላ በነባሪነት አልተዋቀረም (አሁን የሚያያዘው በግልጽ ሲዋቀር ብቻ ነው፣ ልክ ከላይ እንደተገለፀው) — የከባድ ሚዛን መግቢያ በምትኩ በራስ-የተገኘ ባይት ባጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) በራሱ ከአስተናጋጁ እውነተኛ የማስታወሻ ጣራ ላይ የሚመዘን ነው፣ ስለዚህ አዲስ ማሰማራት ይህንን var በጭራሽ ሳያስቀምጠው በጣም ያነሰ `503 chat_admission_busy` አይቀበልም። እዚህ ላይ በግልፅ ማዋቀር አሁንም በትክክል በሰነድ ይሰራል። ግልጽ ባይት-በጀት ወደ 8 MiB–2 GiB መቆንጠጥ ይሽራል። `413 body_exceeds_budget` አላፊ አይደለም፡ ያንን ባይት በጀት ጨምር፣ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ዝቅ ወይም የተቀመጠው የጥያቄ አካል ገደብ፣ ወይም የሂደቱን የማህደረ ትውስታ ጣሪያ ጨምር። `inflight_bytes_budget` ሼድ ጊዜያዊ ሙግት ነው እና እንደገና መሞከር የሚችል ሆኖ ይቆያል። የአቅራቢው መጠን ገደብ (`open-sse/services/rateLimitManager.ts`) የሚተዳደረው በ `RATE_LIMIT_MAX_WAIT_MS`፣ `RATE_LIMIT_MAX_QUEUE_DEPTH` እና `RATE_LIMIT_AUTO_ENABLE` — ለየብቻ ነው `.env.example`
 
-**የማሻሻያ ማስታወሻ፦ የተቀመጠ የጥያቄ አካል ገደብ አሁን በchat ላይም ይተገበራል።** ከዚህ በፊት Settings > Advanced > Request Body Limit (`maxBodySizeMb`) ስር የተቀመጠ ገደብ አሁን በ`/v1/chat/completions` እና `/v1/responses` ላይም ይተገበራል። ይህ ለውጥ ከመደረጉ በፊት እነዚህ ሁለት መንገዶች የተቀመጠው ነገር ምንም ቢሆን እስከ 50 MB ይቀበሉ ነበር፤ ስለዚህ ዝቅተኛ የተቀመጠ ገደብ ያለው ጭነት ከዚያ በላይ የሆኑ የchat አካላትን መቀበል ይጀምራል። በፍጹም ገደብ ያላስቀመጠ ጭነት የ50 MB ነባሪ ዋጋውን ይጠብቃል።
+**የማሻሻያ ማስታወሻ፡ የተቀመጠ የጥያቄ አካል ገደብ አሁን ለውይይትም ተፈጻሚ ይሆናል።** በቅንብሮች > የላቀ > ጥያቄ የሰውነት ገደብ (`maxBodySizeMb`) ስር የተቀመጠው ገደብ አሁን `/v1/chat/completions` እና `/v1/responses` ላይም ይሠራል። ከዚህ ለውጥ በፊት እነዚያ ሁለቱ መንገዶች እስከ 50 MB ድረስ የተቀመጡትን ሁሉ ይቀበላሉ፣ ስለዚህ ዝቅተኛ የተቀመጠ ገደብ ያለው ጭነት ከእሱ በላይ የውይይት አካላትን አለመቀበል ይጀምራል። ገደብ ያላስቀመጠ ጫን የ50 MB ነባሪ ያቆያል።
 
-ውድቅ ሲደረግ HTTP `413` ይሆናል፣ `error.code` ደግሞ `PAYLOAD_TOO_LARGE` እና `error.type` `payload_too_large` ይሆናሉ። መልዕክቱ ተፈጻሚ የሆነውን ገደብ ይጠቅሳል፦ የተገለጸው `Content-Length` ከገደቡ በላይ ሲሆን `Request body too large. Maximum allowed: 10 MB`፣ በትክክል የተነበቡት ባይቶች ከገደቡ በላይ ሲሆኑ ደግሞ `Request body too large for chat completions (max 10 MB).` ይሆናል። ይህ ከላይ ካለው `413 body_exceeds_budget` ጋር አንድ አይደለም፤ ያ የሚመነጨው ከማስታወሻ በጀት ሲሆን በዚህ ቅንብር አይለወጥም።
+ውድቅ የተደረገው HTTP `413` ከ `error.code` ወደ `PAYLOAD_TOO_LARGE` እና `error.type` ወደ `payload_too_large` የተዘጋጀ። መልእክቱ በሥራ ላይ ያለውን ገደብ ይሰይማል፡- `Request body too large. Maximum allowed: 10 MB` የታወጀው `Content-Length` በላዩ ላይ ሲሆን ወይም ባይት ሲነበብ `Request body too large for chat completions (max 10 MB).` ነው። ይህ ከላይ ካለው `413 body_exceeds_budget` ጋር ተመሳሳይ አይደለም፣ ይህም ከማህደረ ትውስታ በጀት የሚመጣ እና በዚህ ቅንብር የማይቀየር ነው።
 
-ገደቡን ለማሳደግ በ`/dashboard/settings/advanced` ላይ ከፍ ያለ ዋጋ ያስቀምጡ፣ ወይም `PATCH /api/settings`ን `{"maxBodySizeMb": 50}` ጋር ይላኩ። ከ1 እስከ 500 MB ያሉ ዋጋዎች ይቀበላሉ፣ ዳግም ማስጀመር ሳያስፈልግ ይተገበራል፣ እና 50 የቀድሞውን የchat ገደብ ይመልሳል። ሁለት ሌሎች ገደቦች አሁንም ትልቅ አካልን ሊያቆሙ ይችላሉ፦ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ከተዘጋጀ የተቀመጠውን ገደብም ይገድባል፣ እና የKubernetes ingress ማብራሪያ `proxy-body-size` (በተላኩት manifests ውስጥ `50m`) ከ50 MB በላይ ላለ ነገር በተናጠል መጨመር አለበት።
+ገደቡን ከፍ ለማድረግ በ `/dashboard/settings/advanced` ከፍ ያለ ዋጋ ያስቀምጡ ወይም `PATCH /api/settings` በ `{"maxBodySizeMb": 50}` ይላኩ። ከ 1 እስከ 500 MB እሴቶች ይቀበላሉ, ያለ ዳግም ማስጀመር ይተገበራል, እና 50 የቀደመውን የውይይት ገደብ ይመልሳል. ሁለት ሌሎች ገደቦች አሁንም ትልቅ አካልን ሊያቆሙ ይችላሉ `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`፣ ሲዋቀር፣ እንዲሁም የተቀመጠ ገደብ ይሸፍናል፣ እና የ Kubernetes ingress annotation `proxy-body-size` (በተላከው መግለጫ ውስጥ `50m` ) ከ50 MB በላይ ላለው ነገር ለየብቻ መነሳት አለበት።
 
-**እንደሠራ እንዴት እንደሚረጋገጥ**፦ agent/cronዎን በፍጥነት ሁለት ጊዜ ያስኪዱና ሁለቱም እንደተሳኩ ያረጋግጡ። ከመፍትሔው በፊት ሁለተኛው ሩጫ ብዙውን ጊዜ `429`/`401` ይጥል ነበር። ከመፍትሔው በኋላ የሚፈጠሩ ውድቀቶች (ካሉ) በግልጽ ሳይታወቅ እንደገና ይሞከራሉ፣ ጥሪውም ይጠናቀቃል። እንዲሁም `curl /monitoring/health` ማድረግ እና በአቅራቢ ግንኙነቶች ላይ ያለውን `rateLimitedUntil` መስክ እንዲሁም ለተጎዱት አቅራቢዎች `circuitBreakers.providerBreakers[].state` መከታተል ይችላሉ — ሁኔታው ከ`CLOSED`፣ `DEGRADED`፣ `OPEN` ወይም `HALF_OPEN` አንዱ ነው (`src/shared/utils/circuitBreaker.ts`ን ይመልከቱ)። ያለማቋረጥ የሚወድቅ አቅራቢ የሙከራ ጥያቄ በመልሶ ማቋቋሚያ መስኮቱ እስኪፈቀድ ድረስ `CLOSED → DEGRADED → OPEN` ይሆናል፣ ከዚያም (`HALF_OPEN`) ይሆናል።
+**የሰውነት ገደቦች የተነበቡትን ባይት ይቆጥራሉ።** ያለ `Content-Length` (የተሰነጠቀ) የተላከ አካል የመንገድ ገደቡን ካለፈ በኋላ በ `/v1/embeddings`፣ `/v1/messages/count_tokens` እና `/v1beta/models/*` ላይ `413` ተደርጓል።
 
-**አሁንም 429 ካዩ**፦ ለዚያ አቅራቢ የሚሠራው መለያ በእርግጥ _ኮታውን_ አሟጥጧል (የጥያቄ መጠን ብቻ አይደለም)። በOmniRoute dashboard → Providers → Accounts ውስጥ ለተመሳሳይ አቅራቢ ሁለተኛ መለያ ያክሉ፣ ወይም ሌላ ነፃ አቅራቢ (ለምሳሌ `routeway`፣ `auggie`) ያካትቱ። ሽግግር የሚረዳው በጊዜያዊ የጥያቄ መጠን/400/401 ችግር ላይ ብቻ ነው፤ ኮታ ሙሉ በሙሉ ካለቀ ግን ሁለተኛ ማረጋገጫ መረጃ ወይም የተለየ አቅራቢ ያስፈልጋል።
+**መስራቱን እንዴት ማረጋገጥ እንደሚቻል** በፍጥነት በተከታታይ ሁለት ጊዜ agent/cron ያሂዱ እና ሁለቱም ስኬታማ መሆናቸውን ያረጋግጡ። ከመስተካከሉ በፊት, ሁለተኛው ሩጫ በተለምዶ `429`/`401` ይጥላል. ከጥገናው በኋላ፣ አለመሳካቶች (ካለ) በግልፅ እንደገና ይሞከራሉ እና ጥሪው ይጠናቀቃል። እንዲሁም `curl /monitoring/health` እና የ `rateLimitedUntil` መስኩን በአቅራቢው ግንኙነት መመልከት እና ለተጎዱ አቅራቢዎች `circuitBreakers.providerBreakers[].state` — ከ `CLOSED`, `DEGRADED`, `OPEN`, ወይም `HALF_OPEN` አንዱ ነው ( `src/shared/utils/circuitBreaker.ts` ይመልከቱ) እና አለመሳካቱን የሚቀጥል አገልግሎት አቅራቢው ዳግም ማስጀመሪያ መስኮቱ ምርመራውን ከማግኘቱ በፊት `CLOSED → DEGRADED → OPEN` ይገለበጣል (`HALF_OPEN`)።
 
-**በvision ሞዴሎች (`auto/vision`፣ `bazaarlink/*`) ላይ 403 ካዩ**፦ የተገናኘው መለያ visionን የሚያካትት የክፍያ ዕቅድ የለውም፣ ወይም API keyው በቂ ፈቃዶች የሉትም። በአቅራቢው dashboard ውስጥ የkey ወሰን vision/multimodalን እንደሚያካትት ያረጋግጡ፣ ወይም የክፍያ ደረጃ ያለውን መለያ ያገናኙና የvision ዒላማ አድርገው ያስቀምጡ።
+**አሁንም 429 ካዩ** የዚያ አገልግሎት አቅራቢ ገባሪ መለያ በትክክል _ኮታ_ (ተመን ብቻ ሳይሆን) አብቅቶለታል። በ OmniRoute ዳሽቦርድ → አቅራቢዎች → አካውንቶች ውስጥ ለተመሳሳይ አቅራቢ ሁለተኛ መለያ ያክሉ ወይም ከሌላ ነፃ አቅራቢ ጋር ይቀላቀሉ (ለምሳሌ `routeway`፣ `auggie`)። ማሽከርከር በጊዜያዊ rate/400/401 ብቻ ይረዳል; ጠንካራ የኮታ ድካም ሁለተኛ ምስክርነት ወይም የተለየ አገልግሎት አቅራቢ ያስፈልገዋል።
+
+**403 በራዕይ ሞዴሎች (`auto/vision`, `bazaarlink/*`) ላይ ካዩ.** የተገናኘው መለያ ራዕይን የሚያካትት የሚከፈልበት ዕቅድ ይጎድለዋል፣ ወይም የ API ቁልፍ በቂ ፍቃዶች የሉትም። በአቅራቢው ዳሽቦርድ ውስጥ የቁልፉ ወሰን vision/multimodal እንደሚያካትት ያረጋግጡ ወይም የሚከፈልበት ደረጃ መለያን ያገናኙ እና እንደ ራዕይ ዒላማ ያቆዩት።
 
 ---
 
@@ -96,52 +98,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## npm install-scripts የመታገድ ማስጠንቀቂያ (ዓለም አቀፍ ጭነት)
+## npm install-scripts የታገደ ማስጠንቀቂያ (ዓለም አቀፍ ጭነት)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute`ን ሲያስኬዱ፣ አዲሶቹ የnpm ስሪቶች (v11+ እና v12+) የጥቅል የሕይወት ዑደት ስክሪፕቶችን በነባሪነት በማገድ የinstall-scripts ማስጠንቀቂያ ያሳያሉ፦
-
-```
-npm warn install-scripts 7 ጥቅሎች በallowScripts ውስጥ ስላልተካተቱ የመጫኛ ስክሪፕቶቻቸው ታግደዋል፦
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### ይህን ማስጠንቀቂያ ችላ ማለት ይቻላል?
-
-**በከፊል ይቻላል፣ ነገር ግን ያለ ስክሪፕቶች ማስኬድ አይመከርም።** OmniRoute ችግርን በለሆሳስ የሚቋቋሙ አማራጭ ዘዴዎችን ያካትታል፦ ቤተኛ የ`better-sqlite3` ማያያዣዎች ከብቻውን ከሚሠራው ጥቅል መጫን ካልቻሉ፣ መተግበሪያው እንደ `node:sqlite` ወይም `sql.js` ባሉ አማራጭ ነጂዎች ይቀጥላል ([የSQLite የአሂድ ጊዜ መፍትሔ](../ops/SQLITE_RUNTIME.md)ን ይመልከቱ)። አገልጋዩ አሁንም ይጀምራል፣ ነገር ግን እንደ `sql.js` ባሉ የWASM አማራጭ ዘዴዎች ላይ ማስኬድ የSQLite WAL (Write-Ahead Logging) ሁነታን ያሰናክላል፣ እንዲሁም የማህደረ ትውስታ እና የዲስክ ማመሳሰል ተጨማሪ ወጪን ይጨምራል።
-
-### በእርግጥ የሚያስፈልጉት የትኞቹ ስክሪፕቶች ናቸው?
-
-የታገዱት ስክሪፕቶች በሙሉ OmniRouteን ለማስኬድ አስፈላጊ አይደሉም፦
-
-- **አስፈላጊ (`omniroute`፣ `better-sqlite3`)፦** OmniRoute ከNext.js ብቻውን የሚሠራ የመተግበሪያ ጥቅል (`dist/`) ውስጥ ይሠራል። በጭነት ወቅት npm ከአስተናጋጁ ጋር የሚዛመደውን ቤተኛ የSQLite ነጂ ከከፍተኛ ደረጃው `node_modules/better-sqlite3/` ውስጥ ያወርዳል ወይም ያጠናቅራል። ከዚያም የOmniRoute `postinstall` ስክሪፕት (`scripts/build/postinstall.mjs`) ብቻውን የሚሠራው አገልጋይ ሊደርስባቸው እንዲችል እነዚህን ከአስተናጋጁ ጋር የሚዛመዱ ሁለትዮሽ ፋይሎች አረጋግጦ ወደ `dist/node_modules/` ይቀዳል። የ`omniroute` postinstall ስክሪፕት ከታገደ፣ ይህ የመቅዳት ደረጃ ይዘለላል።
-- **አማራጭ/ተዘዋዋሪ (`keytar`፣ `@parcel/watcher`፣ `@swc/core`፣ `protobufjs`፣ `esbuild`)፦** እነዚህ የግንባታ አጋዦች፣ የክትትል መሣሪያዎች ወይም የስርዓት ቁልፍ ማከማቻ መገልገያዎች ናቸው። እንዲሠሩ መፍቀድ የግንባታ ማስጠንቀቂያዎችን ይከላከላል፣ ነገር ግን ለዋናው የማዞሪያ ተግባር አያስፈልጉም።
-- **የተገለለ (`onnxruntime-node`)፦** ለአካባቢያዊ የAI ውክልናዎች የሚያገለግል አማራጭ ጥገኝነት ሲሆን OmniRoute እንዲሠራ **አያስፈልግም**። የእሱ postinstall ስክሪፕት ከNuGet በግምት 300MB የCUDA ሀብቶችን ያወርዳል፤ በሚደገፍ ሃርድዌር ላይ አካባቢያዊ የONNX ማፋጠንን ለመጠቀም በግልጽ ካላሰቡ በስተቀር በፍቃድ ዝርዝሩ ውስጥ አያካትቱት።
-
-### የሚመከር መፍትሔ
-
-በዓለም አቀፍ ጭነት ወቅት አስፈላጊዎቹን የመጫኛ ስክሪፕቶች ለመፍቀድ እና ማስጠንቀቂያዎቹን ለማጥፋት፣ ለOmniRoute እና ለቤተኛ ጥገኞቹ `--allow-scripts`ን ያስተላልፉ፦
+አዳዲስ የ npm ስሪቶች ስለታገዱ የጥገኝነት መንጠቆዎች ሊያስጠነቅቁ ይችላሉ። የመድረክ አማራጮች የነቁ እና የህይወት ኡደት መንጠቆዎችን በመጠቀም ጫን።
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-በአማራጭ፣ ይህን በተጠቃሚ መለያዎ ላይ ለሁሉም ዓለም አቀፍ ጭነቶች በቋሚነት ለማዋቀር፦
+`better-sqlite3.serverReady` በምርመራው ውጤት አገልጋዩ `better-sqlite3` ከ npm መጫን፣ `:memory:` መክፈት እና መጠይቁን መሙላት ይችል እንደሆነ ሪፖርት ያደርጋል። የታተመው ጥቅል ከተጠቃሚው `node_modules` ጥገኝነቶችን ይፈታል። ተዛማጅ wreq ማሰሪያው እንደ መድረክ አማራጭ ይመጣል።
+
+### በስርዓት ቁልፍ ሰንሰለት ውስጥ ያሉ ነባር ምስክርነቶች
+
+አስቀድመህ የቁልፍ ሰንሰለቱን ለ CLI ምስክርነቶች ከተጠቀምክ፣ እነዚያን አውዶች ከመጠቀምህ በፊት የተጫነውን `keytar@7.9.0` ማሰሪያ አዘጋጅ።
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### ጭነትዎን ያረጋግጡ
-
-ከጭነቱ በኋላ፣ ቤተኛ ማያያዣዎች እና የአሂድ ጊዜ አካባቢው ጤናማ መሆናቸውን ለማረጋገጥ አብሮ የተካተተውን የምርመራ መሣሪያ ያስኪዱ፦
+ይህ ግልጽ የተኳኋኝነት ክዋኔ ከ npm የጥቅል-ንፅህና ማረጋገጫ ውጭ የኪታር ቅድመ ግንባታን ከ GitHub ማምጣት ይችላል። ቅድመ ግንባታው ከሌለ፣ የኪታር መንጠቆው የአካባቢያዊ የመሳሪያ ሰንሰለት መጠቀም ይችላል። በ npm 12፣ በምትኩ በአለምአቀፍ ጭነት ጊዜ ወደተገመገመው ስሪት መርጠው መግባት ይችላሉ።
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### አማራጭ ONNX CPU የአሂድ ጊዜ
+
+የ ONNX ጥቅል CPU ሁለትዮሾችን ያካትታል። የቆዩ የ npm ልቀቶች የህይወት ዑደቶች የነቁ፣ የ Linux x64 ONNX መንጠቆ ከ NuGetCUDA መሞከር ይችላል። መንጠቆው ካልተሳካ npm ያንን አማራጭ የጥገኝነት ሰንሰለት ሊጥል ይችላል። የታሸገውን CPU አሂድ ጊዜ ለመጠቀም በ `--ignore-scripts --include=optional` እንደገና ጫን። በቆዩ የህይወት ዑደቶች መፈተሽ ከፈለጉ npmን ከማሄድዎ በፊት የአካባቢን ተለዋዋጭ `ONNXRUNTIME_NODE_INSTALL=skip` ያዘጋጁ።
+
+ONNX Runtime 1.30.0 CPU ማሰሪያዎች ለ Linux glibc እና Windows በ x64 እና arm64፣ እና macOS በ arm64 ላይ አላቸው። Intel macOS፣ Linux musl እና Android/Termux ከዛ CPU ሁለትዮሽ ስብስብ ውጪ ናቸው። አማራጭ የማሄድ ጊዜ ከሌለ LLMLingua መጭመቅ አይከፈትም። ኮር አገልጋይ እና wreq በተናጥል ሊሠሩ ይችላሉ።
+
+### ከምንጭ ፍተሻ
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+ቼክ ማውጣቱ በነባሪ የህይወት ኡደት መንጠቆዎችን ያግዳል። `setup:dev` የተገመገሙትን የዴቭ መሳሪያዎች ያዘጋጃል፣ ቤተኛ ጥገኞችን ያረጋግጣል፣ `.env` ከ `.env.example` ያመሳስላል እና የጂት መንጠቆዎችን ይጭናል።
 
 ---
 
@@ -185,136 +182,107 @@ OmniRouteን ከDocker ምስል የሚያስኬዱ ከሆነ፣ Chromiumን እ
 
 ---
 
-## የጸረ-ቫይረስ የተሳሳቱ ማስጠንቀቂያዎች
+## ጸረ-ቫይረስ የውሸት አዎንታዊ ነገሮች
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG `README.md`ን በ`MD:HttpRequest-inf[Susp]` ምክንያት ማግለያ ውስጥ ያስገባል
+### Avast/AVG የኳራንቲን `README.md` ከ `MD:HttpRequest-inf[Susp]` ጋር
 
-**ይህ የተሳሳተ ማስጠንቀቂያ ነው። ምንም ነገር በቫይረስ አልተበከለም፣ እና ምንም እርምጃ አያስፈልግም።**
+**ይህ የውሸት አዎንታዊ ነው። ምንም የተበከለ ነገር የለም, እና ምንም እርምጃ አያስፈልግም.**
 
-Avast እና AVG ብዙ HTTP ጥያቄዎችን የሚመስሉ አገናኞችን የያዙ ግልጽ-ጽሑፍ/Markdown ፋይሎችን የሚጠቁም ሂዩሪስቲክ ያስኬዳሉ። የOmniRoute `README.md` በnpm ጥቅሉ ውስጥ ተካትቶ ይላካል (በ`package.json` → `files` ውስጥ ተዘርዝሯል)፣ ስለዚህ በዓለም አቀፍ ጭነት ጊዜ በ`node_modules/omniroute/README.md` ላይ ይቀመጣል — እንዲሁም ~15 የ`http://localhost:20128/...` ምሳሌዎችን (የMCP HTTP/SSE የመዳረሻ ነጥቦችን፣ የA2A `.well-known` URLን፣ እና የ`curl` ቅንጥቦችን) ይዟል። ይህ የአገናኞች ጥግግት ሂዩሪስቲኩን ለማስነሳት በቂ ነው።
+አቫስት እና AVG ብዙ HTTP የሚጠይቁ አገናኞችን የያዙ plain-text/Markdown ፋይሎችን የሚያመላክት ሂውሪስቲክ ያካሂዳሉ። OmniRoute's `README.md` በ npm ጥቅል ውስጥ ይጓጓዛል (በ `package.json` → `files` ውስጥ ተዘርዝሯል)፣ ስለዚህ `node_modules/omniroute/README.md` ላይ የሚያርፍ በአለምአቀፍ ጭነት — እና ~ 15 `http://localhost:20128/...` ምሳሌዎችን ይይዛል (የ MCP HTTP/SSE የመጨረሻ ነጥቦች፣ A2A `.well-known` URL እና `curl` ቅንጥቦች)። ያ የአገናኝ ጥግግት ሂዩሪስቲክን ለማደናቀፍ በቂ ነው።
 
-ይህ በቅርቡ ብቻ የጀመረ ከሆነ፦ የፋይሉ ዓይነት አልተለወጠም። README የመዳረሻ ነጥቦች ሰንጠረዡን አስፋፍቷል (MCP HTTP + SSE + A2A ተጨምረዋል) እና ተጨማሪ የ`curl` ምሳሌዎች ተካትተዋል፣ ይህም ከገደቡ እንዲያልፍ አድርጎታል።
+ይህ የጀመረው በቅርብ ጊዜ ከሆነ፡ ፋይሉ በአይነት አልተለወጠም። README የመጨረሻ ነጥብ ሰንጠረዡን አሳደገ (MCP HTTP + SSE + A2A ተጨምሯል) እና ተጨማሪ `curl` ምሳሌዎችን አሳደገ፣ ይህም ከጣራው በላይ ገፋው።
 
-ፋይሉ ምንም ሊፈጸም የሚችል ይዘት የሌለው ንቁ ያልሆነ ሰነድ ነው። ከማግለያው በደህና መመለስ ይችላሉ።
+ፋይሉ ዜሮ ሊተገበር የሚችል ይዘት ያለው የማይሰራ ሰነድ ነው። ከኳራንቲን በደህና ወደነበረበት መመለስ ይችላሉ።
 
-**ማድረግ ያለብዎት፦**
+**ምን ለማድረግ፥**
 
-1. **ማሳወቂያዎቹን ያቁሙ** — የጭነት ማውጫውን በጸረ-ቫይረስዎ ውስጥ ከቅኝት ያስቀሩ (Avast፦ Settings → Exceptions)፣ የዓለም አቀፍ `node_modules` ዱካዎን እና/ወይም የOmniRoute ውሂብ ማውጫን (`~/.omniroute/`) ያክሉ።
-2. **የተሳሳተውን ማስጠንቀቂያ ሪፖርት ያድርጉ** — <https://www.avast.com/false-positive-file-form.php>፣ ማግለያ ውስጥ የገባውን `README.md` በማያያዝ። ችግሩ የአቅራቢው ሂዩሪስቲክ ለጽሑፍ ፋይል ከመጠን በላይ ምላሽ መስጠቱ ስለሆነ፣ ይህ ሁሉንም ሰው የሚጠቅም መፍትሔ ነው።
+1. **ማሳወቂያዎችን አቁም።** — በጸረ-ቫይረስዎ ውስጥ ያለውን የመጫኛ ማውጫ (አቫስት፡ Settings → Exceptions) አግልል፣ የአለምአቀፋዊ `node_modules` መንገድዎን በማከል and/or the OmniRoute data dir (`~/.omniroute/`)።
+2. **የውሸት አወንታዊውን ሪፖርት አድርግ** — <https://www.avast.com/false-positive-file-form.php>, የኳራንቲን `README.md` በማያያዝ. ይህ የጽሑፍ ፋይል ላይ የሻጩ ከፍተኛ ምላሽ መስጠት ስለሆነ ሁሉንም ሰው የሚረዳው ማስተካከያ ነው።
 
-**ይህን በእኛ በኩል ለምን “አናስተካክለውም”፦** ምሳሌዎቹ በሙሉ `http://localhost` ናቸው፣ እና localhost ከራስ-የተፈረሙ ሰርተፊኬቶች ችግር ውጭ `https` መሆን አይችልም። የአንድን አቅራቢ ሂዩሪስቲክ ለማለፍ ሰነዶቹን ማዛባት፣ የቅኝት መሣሪያውን ስህተት ለማርካት ሲባል ሁሉንም አንባቢ ይጎዳል።
+**ለምንድነው ይህንን ከጎናችን "የማናስተካክለው"** ምሳሌዎቹ ሁሉም `http://localhost` ናቸው፣ እና localhost በራስ የተፈረመ-የምስክር ወረቀት ግጭት ከሌለ `https` መሆን አይችልም። የአንዱን አቅራቢ ሂዩሪስቲክ ለማዳን ዶክመንቶችን ማጣመር የስካነር ስህተትን ለማርካት እያንዳንዱን አንባቢ ይጎዳል።
 
-### Kaspersky የDesktop መተግበሪያውን `PDM:Trojan.Win32.Generic` ብሎ ይጠቁማል
+### ካስፐርስኪ የዴስክቶፕ መተግበሪያውን `PDM:Trojan.Win32.Generic` ብሎ ይጠቁማል
 
-**ይህ ከባህሪያዊ ሂዩሪስቲክ የመጣ የተሳሳተ ማስጠንቀቂያ ነው። ምንም ነገር በቫይረስ አልተበከለም።** የKaspersky `PDM:` ቅድመ ቅጥያ፣ ውሳኔው ከሚታወቁ ማልዌሮች ጋር በማዛመድ ሳይሆን ጫኚው _ምን እንደሚያደርግ_ ከሚገመግመው Proactive Defense Module (System Watcher) መምጣቱን ያመለክታል። ሲነሳ Kaspersky መላውን ጭነት “ወደኋላ ይመልሳል” — አስቀድሞ የጻፋቸውን ፋይሎች ይሰርዛል — በዚህም ምክንያት መተግበሪያው የተበላሸ ወይም የጠፋ ይሆናል።
+**ይህ ከባህሪ ሂዩሪስቲክ የውሸት አዎንታዊ ነው። ምንም የተበከለ ነገር የለም።** የ Kaspersky's `PDM:` ቅድመ ቅጥያ ማለት ፍርዱ የሚመጣው ከፕሮአክቲቭ መከላከያ ሞጁል (System Watcher) ሲሆን ይህም ጫኚው _የሚሰራውን ከሚታወቅ ማልዌር ጋር ከማዛመድ ይልቅ ይፈርዳል። ሲቀጣጠል Kaspersky ሙሉውን ጭነት — "ወደ ኋላ ያንከባልልልናል" ቀደም ሲል — የጻፈውን ፋይሎች ይሰርዛል ስለዚህ መተግበሪያው የተሰበረ ወይም ጠፍቷል።
 
-የሚጠቁማቸው ፋይሎች ከDesktop መተግበሪያው ጋር የታሸጉ፣ ይፋ የተደረጉ ክፍት-ምንጭ ጥገኛዎች መደበኛ ክፍሎች ናቸው፤ ለምሳሌ፦
+የሚጠቁማቸው ፋይሎች ከዴስክቶፕ መተግበሪያ ጋር የተጣመሩ ክፍት ምንጭ ጥገኞች የአክሲዮን ክፍሎች ናቸው፣ ለምሳሌ፡-
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` እና
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev)፣ በመተግበሪያ ውስጥ ለአቅራቢ መግቢያ እና በአሳሽ ለሚደገፍ ውይይት የሚያገለግለው የአሳሽ ራስ-ሰር አሠራር ቤተ-መጻሕፍት።
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — በድር-ኩኪ አቅራቢዎች ላይ በአሳሽ አሻራ ለተለየ HTTP የሚያገለግለው በተወሰነ ስሪት የተቆለፈ `wreq-js` ቤተኛ binding (`<arch>` `x64` ወይም `arm64` ነው)።
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` እና `workerProcessEntry.js` — [Playwright](https://playwright.dev) ፣ ለውስጠ-መተግበሪያ አቅራቢ መግቢያ እና በአሳሽ ለሚደገፍ ውይይት የሚያገለግል የአሳሽ አውቶማቲክ ቤተ-መጽሐፍት።
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — የተሰካው `wreq-js` ቤተኛ ማሰሪያ በአሳሽ-አሻራ ለ HTTP በድር ኩኪ አቅራቢዎች (`<arch>` `x64` ወይም `arm64` ነው)።
 
-**ለምን ይነሳል፦** የWindows ጫኚው **ገና በኮድ አልተፈረመም**፣ ስለዚህ ያልተፈረመ NSIS ጫኚ ምንም ዝና የሌለው ሲሆን ባህሪያዊ ሂዩሪስቲኮችም በከፍተኛ ጥብቅነት ይሰራሉ። ይህ ከታሸገ ቤተኛ DLL እና በ`%LOCALAPPDATA%\Programs\OmniRoute` ስር ከሚጻፉ በመቶዎች ከሚቆጠሩ `.js` ፋይሎች (ከNext.js ብቻውን የሚሰራ ግንባታ የመጡ በhash ቅጥያ የተሰየሙ የጥቅል ማውጫዎችን ጨምሮ) ጋር ሲጣመር፣ ሂዩሪስቲኩን ለማስነሳት በቂ ነው። የኮድ ፊርማ ታቅዷል፤ እስኪተገበር ድረስ አዳዲስ ልቀቶች ይህን ሊደግሙ ይችላሉ።
+**ለምን ይቃጠላል:** Windows ጫኚው ነው።** እስካሁን በኮድ አልተፈረመም።** ስለዚህ ያልተፈረመ NSIS ጫኝ ዜሮ ስም አለው እና የባህርይ ሂዩሪስቲክስ በከፍተኛ ጥቃት ይሰራል። ከተጠቃለለ ቤተኛ DLL እና በ `%LOCALAPPDATA%\Programs\OmniRoute` ስር ከተፃፉ በመቶዎች ከሚቆጠሩ `.js` ፋይሎች ጋር (ከ Next.js ራሱን የቻለ ግንባታ በሃሽ ቅጥያ ያላቸው የጥቅል ማውጫዎችን ጨምሮ) ሲጣመር ይህ ሂሪስቲክን ለማደናቀፍ በቂ ነው። ኮድ መፈረም የታቀደ ነው; እስኪያርፍ ድረስ አዲስ የተለቀቁት ይህንን ሊደግሙት ይችላሉ።
 
-**ማድረግ ያለብዎት፦**
+**ምን ለማድረግ፥**
 
-1. **መጀመሪያ ማውረድዎን ያረጋግጡ** (ፋይሉ እንዳልተቀየረ ያረጋግጣል)። እያንዳንዱ ልቀት `latest.yml`ን ያትማል፣ በውስጡ ያለው `sha512` መስክ (base64) የ`OmniRoute.Setup.<version>.exe` ጫኚን ይሸፍናል። በPowerShell፣ ጫኚውን ከያዘው አቃፊ ውስጥ፦
+1. **መጀመሪያ ማውረድዎን ያረጋግጡ** (የተበላሸ ፋይልን ያስወግዳል)። እያንዳንዱ ልቀት `latest.yml` ን ያትማል፣ `sha512` መስክ (base64) `OmniRoute.Setup.<version>.exe` ጫኚውን ይሸፍናል። በ PowerShell ውስጥ፣ ጫኚውን ከያዘው አቃፊ፡-
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   ውጤቱ ከ`latest.yml` → `sha512` ጋር መመሳሰል አለበት። ካልተመሳሰለ ፋይሉን ይሰርዙ እና ከ[GitHub ልቀቶች ገጽ](https://github.com/diegosouzapw/OmniRoute/releases) ብቻ እንደገና ያውርዱ።
-2. **ይመልሱ + ከቅኝት ያስቀሩ** — ወደኋላ የተመለሱትን ንጥሎች ከማግለያው ይመልሱ እና ለ`%LOCALAPPDATA%\Programs\OmniRoute` ከቅኝት ማስቀሪያ ያክሉ (Kaspersky → Settings → Threats and Exclusions)፣ ከዚያ እንደገና ይጫኑ።
-3. **የተሳሳተውን ማስጠንቀቂያ ሪፖርት ያድርጉ** — <https://opentip.kaspersky.com/>። በተጠቃሚዎች የሚቀርቡ የተሳሳተ ማስጠንቀቂያ ሪፖርቶች ወደ የተፈቀዱ ዝርዝር የመጨመሩን ሂደት በእርግጥ ያፋጥናሉ።
+   ውጤቱ `latest.yml` → `sha512` ጋር መመሳሰል አለበት። ካልሆነ ፋይሉን ይሰርዙ እና ከ [GitHub መልቀቂያ ገጽ](https://github.com/cheaper-inference/OmniRoute/releases) ብቻ ያውርዱ።
+2. **የማያካትት + ወደነበረበት መልስ** — ከኳራንታይን ወደ ኋላ የተጠቀለሉትን እቃዎች ወደነበሩበት ይመልሱ እና ለ `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → ዛቻ እና ማግለያዎች) አግላይ ይጨምሩ እና ከዚያ እንደገና ይጫኑ።
+3. **የውሸት አወንታዊውን ሪፖርት አድርግ** — <https://opentip.kaspersky.com/>. በተጠቃሚ የቀረቡ FP ሪፖርቶች የፍቃድ ዝርዝርን ያፋጥኑታል።
 
 ---
 
-## የNode.js ተኳኋኝነት
+## Node.js ተኳኋኝነት
 
 <a name="nodejs-compatibility"></a>
 
-### የመግቢያ ገጹ ይበላሻል ወይም "Module self-registration" ስህተት ያሳያል
+### የመግቢያ ገጽ ይበላሻል ወይም "ሞዱል ራስን መመዝገብ" ስህተት ያሳያል
 
-**ምክንያት፦** ከOmniRoute ከተፈቀደው የደህንነት ማስኬጃ ዝቅተኛ ገደብ ውጪ የሆነ የNode.js ስሪት እያስኬዱ ነው። በጣም የተለመደው ሁኔታ፣ OmniRoute ከሚጠይቀው የታረመ የደህንነት ዝቅተኛ ገደብ በታች የሆነ የቆየ የNode 22 ወይም 24 ጥገና ስሪት ማስኬድ ነው።
+**ምክንያት፡** የ Node.js ሥሪትን ከ OmniRoute ከተፈቀደው የሩጫ ጊዜ ወለል ውጭ እያሄዱ ነው። በጣም የተለመደው ጉዳይ የቆየ መስቀለኛ 22 ወይም 24 patch ደረጃን እያሄደ ነው ይህም ከታሸገው የጥበቃ ወለል OmniRoute በታች ይወርዳል።
 
-**ምልክቶች፦**
+**ምልክቶች፡-**
 
-- የመግቢያ ገጹ ባዶ ማያ ገጽ ወይም የአገልጋይ ስህተት ያሳያል
-- ኮንሶሉ `Error: Module did not self-register` ወይም ተመሳሳይ የኔቲቭ ባይንዲንግ ስህተቶችን ያሳያል
-- ማስኬጃው ከሚደገፈው የደህንነት ፖሊሲ ውጪ ከሆነ፣ የመግቢያ ገጹ የNode ስሪትዎን የያዘ **ብርቱካናማ የማስጠንቀቂያ ሰንደቅ** ያሳያል
+- የመግቢያ ገጽ ባዶ ስክሪን ወይም የአገልጋይ ስህተት ያሳያል
+- ኮንሶል `Error: Module did not self-register` ወይም ተመሳሳይ ቤተኛ አስገዳጅ ስህተቶችን ያሳያል
+- የመግቢያ ገጹ አንድ ያሳያል** ብርቱካናማ ማስጠንቀቂያ ባነር** የማስኬጃ ጊዜው ከሚደገፈው ደህንነቱ የተጠበቀ መመሪያ ውጭ ከሆነ በእርስዎ የመስቀለኛ መንገድ ስሪት
 
-**መፍትሔ፦**
+**አስተካክል፡**
 
-1. የሚደገፍ የNode.js LTS ልቀት ይጫኑ (የሚመከረው፦ Node.js 24.x)፦
+1. የሚደገፍ Node.js LTS ልቀትን ጫን (የሚመከር Node.js 24.x)
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. ስሪትዎን ያረጋግጡ፦ `node --version` በ24.x LTS መስመር ላይ `v24.0.0` ወይም ከዚያ በላይ ማሳየት አለበት
-3. OmniRouteን እንደገና ይጫኑ፦ `npm install -g omniroute`
-4. እንደገና ያስጀምሩ፦ `omniroute`
+2. የእርስዎን ስሪት ያረጋግጡ `node --version` `v24.0.0` ወይም አዲስ በ24.x LTS መስመር ላይ ማሳየት አለበት።
+3. እንደገና ጫን OmniRoute: `npm install -g omniroute`
+4. እንደገና አስጀምር: `omniroute`
 
-> **የሚደገፉ ደህንነታቸው የተጠበቁ ስሪቶች፦** `>=22.22.2 <23` ወይም `>=24.0.0 <27`። Node.js 24.x LTS (Krypton) እና Node.js 26 ሙሉ በሙሉ ይደገፋሉ።
+> **የሚደገፉ አስተማማኝ ስሪቶች:** `>=22.22.2 <23` ወይም `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) እና Node.js 26 ሙሉ በሙሉ ይደገፋሉ።
 
-### npm v11+፦ `better-sqlite3` አልተጫነም (Cannot find module)
+### npm v11 +: `better-sqlite3` አልተጫነም (ሞጁሉን ማግኘት አልተቻለም)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**ምክንያት፦** npm v11 (ከNode.js 24+ ጋር የሚቀርብ) እንደ ነባሪ ለአማራጭ
-ጥገኞች የመጫኛ ስክሪፕቶችን ያግዳል። `better-sqlite3` በ`optionalDependencies`
-ውስጥ ስለተዘረዘረ እና ኔቲቭ ማጠናቀር (`node-gyp rebuild`) ስለሚያስፈልገው፣ npm ያለምንም ማሳወቂያ ይዘለዋል።
+መጫኑ የአማራጭ ጥገኞችን ከተተወ የአማራጭ ጥቅሉ ሊጠፋ ይችላል። ጥቅም ላይ የሚውል ቅድመ-ግንባታ በ `better-sqlite3` ጥቅል ውስጥ ለሚደገፈው መድረክ እና አርክቴክቸር ይመጣል።
 
-**ምልክቶች፦**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- አገልጋዩ ሲጀምር `Cannot find module 'better-sqlite3'` በሚለው ስህተት ይበላሻል
-- `ls node_modules/better-sqlite3` "No such file or directory" ያሳያል
-- `npm ls better-sqlite3` `(empty)` ያሳያል
+የሚጠበቀው ጥቅል ከተጫነ እና የትውልድ መጠይቁ ካልተሳካ አገልጋዩን ያቁሙ እና `omniroute runtime repair` ያሂዱ። ይህ የተገመገመውን የምንጭ ግንባታ በተጫነው SQLite ጥቅል ውስጥ ያካሂዳል እና ውጤቱን ማሰሪያውን ይፈትሻል። የምንጭ ግንባታ የዚያ ጥቅል፣ የC ++ መሣሪያ ሰንሰለት እና Node.js ራስጌዎች መዳረሻን መጻፍ ያስፈልገዋል። በTermux ላይ ጥገና ከመጠየቅዎ በፊት የአካባቢያዊ የግንባታ መሳሪያዎችን (`pkg install python clang make`) ይጫኑ።
 
-**መፍትሔ፦**
+OmniRoute ወደ ሌሎች የሚገኙት SQLite አሽከርካሪዎች ሊወድቅ ይችላል። ለተመለስ ትዕዛዝ [SQLite Runtime ጥራትን](../ops/SQLITE_RUNTIME.md) ይመልከቱ።
 
-1. የመጫኛ ስክሪፕቶቹን ያጽድቁ እና እንደገና ይጫኑ፦
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. ወይም ቀድሞ የተገነባውን ጥቅል በእጅ ይጫኑ፦
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. እንደሚሠራ ያረጋግጡ፦ `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS፦ `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "ቁራጭ ልክ ያልሆነ mach-o ፋይል"
 
 <a name="macos-native-module-rebuild"></a>
 
-**ምክንያት፦** ዓለም አቀፍ `npm install -g omniroute` ከተከናወነ በኋላ፣ በጥቅሉ ውስጥ ያለው የ`better-sqlite3` ኔቲቭ ባይነሪ በአካባቢው እየሰራ ካለው የተለየ የስርዓት አወቃቀር ወይም የNode.js ABI ሊኖረው ይችላል። ቀድሞ የተገነባው ባይነሪ ከአካባቢዎ ጋር በማይዛመድበት ጊዜ ይህ በmacOS (በApple Silicon እና Intel ላይ) የተለመደ ነው።
-
-**ምልክቶች፦**
-
-- አገልጋዩ ሲጀምር ወዲያውኑ በ`dlopen` ስህተት ይቋረጣል
-- ስህተቱ `slice is not valid mach-o file` የሚለውን ይዟል
-- ሙሉ ምሳሌ፦
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**መፍትሔ — ለአካባቢዎ እንደገና ይገንቡ (የNode.js ስሪትን ዝቅ ማድረግ አያስፈልግም)፦**
+ከተለየ CPU አርክቴክቸር ማሰር በ `slice is not valid mach-o file` ሊሳካ ይችላል። ለመጫን እና ለማገልገል ተመሳሳይ Node.js አርክቴክቸር ይጠቀሙ። በ Apple Silicon ላይ፣ እንደገና ከመጫንዎ በፊት `process.arch` ያረጋግጡ።
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **ማስታወሻ፦** ይህ ኔቲቭ ባይንዲንጉን ከአካባቢያዊው የNode.js ስሪት እና CPU አወቃቀር ጋር እንደገና ያጠናቅረዋል፣ በዚህም የባይነሪ አለመዛመዱን ይፈታል። በይፋ የሚደገፈው የማስኬጃ ክልል **`>=22.22.2 <23` ወይም `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` በ`src/shared/utils/nodeRuntimeSupport.ts` ውስጥ፣ ከ`package.json` `engines` መስክ ጋር የተጣጣመ) ነው። Node.js 24.x LTS (Krypton) እና Node.js 26 ከ`better-sqlite3` v12.x ጋር ሙሉ በሙሉ ይደገፋሉ።
+የሚጠበቀው SQLite ጥቅል ካለ እና ማሰሪያው አሁንም መጠይቁ ካልተሳካ፣ Xcode Command Line Tools ን ይጫኑ እና `omniroute runtime repair` ያሂዱ።
 
 ---
 
@@ -839,10 +807,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## አሁንም ተቸግረዋል?
+## አሁንም ተጣብቋል?
 
-- **GitHub ችግሮች**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **አርክቴክቸር**: ለውስጣዊ ዝርዝሮች [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)ን ይመልከቱ
-- **API ማጣቀሻ**: ሁሉንም የመዳረሻ ነጥቦች ለማየት [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)ን ይመልከቱ
-- **የጤና ዳሽቦርድ**: የስርዓቱን ቅጽበታዊ ሁኔታ ለማየት **Dashboard → Health**ን ይፈትሹ
-- **ተርጓሚ**: የቅርጸት ችግሮችን ለማረም **Dashboard → Translator**ን ይጠቀሙ
+- **GitHub ጉዳዮች** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **አርክቴክቸር** ለውስጣዊ ዝርዝሮች [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) ይመልከቱ
+- **API ማጣቀሻ** ለሁሉም የመጨረሻ ነጥቦች [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) ይመልከቱ
+- **የጤና ዳሽቦርድ** : አረጋግጥ** ዳሽቦርድ → ጤና** ለእውነተኛ ጊዜ የስርዓት ሁኔታ
+- **ተርጓሚ** : ተጠቀም** ዳሽቦርድ → ተርጓሚ** የቅርጸት ችግሮችን ለማረም

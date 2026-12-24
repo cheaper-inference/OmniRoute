@@ -43,7 +43,7 @@ test("#17386 flag OFF (default): a Grok 4.7 request still forwards max effort", 
   const requested = { modelId: "grok-4.7", parameters: [] };
   assert.deepEqual(applyCursorReasoningEffort(requested, "max"), {
     modelId: "grok-4.7",
-    parameters: [{ id: "effort", value: "max" }],
+    parameters: [{ id: "reasoning_effort", value: "max" }],
   });
 });
 
@@ -53,7 +53,7 @@ test("#17386 flag ON: a Grok 4.7 request never forwards the unsupported max effo
   assert.deepEqual(applyCursorReasoningEffort(requested, "max"), requested);
   assert.deepEqual(applyCursorReasoningEffort(requested, "xhigh"), {
     modelId: "grok-4.7",
-    parameters: [{ id: "effort", value: "xhigh" }],
+    parameters: [{ id: "reasoning_effort", value: "xhigh" }],
   });
 });
 

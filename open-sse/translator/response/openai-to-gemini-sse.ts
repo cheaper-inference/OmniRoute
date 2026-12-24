@@ -33,6 +33,8 @@ import {
   isRetainedBudgetExceeded,
   RETAINED_BUDGET_EXCEEDED_MESSAGE,
 } from "../../utils/streamRetainedBudget.ts";
+import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
 import {
   buildGeminiUsageMetadata,
   convertChunkWithUsage,
@@ -47,6 +49,8 @@ export const OPENAI_TO_GEMINI_FINISH_REASON: Record<string, string> = {
   length: "MAX_TOKENS",
   tool_calls: "STOP",
   content_filter: "SAFETY",
+  // The stream pipeline's own failure marker: a failed turn is not a clean STOP.
+  error: "OTHER",
 };
 
 interface OpenAIToolCallDelta {
@@ -72,6 +76,39 @@ interface OpenAIStreamChunk {
   choices?: OpenAIChoice[];
   usage?: OpenAIUsage | null;
   model?: string;
+  error?: { message?: unknown; code?: unknown; retry_after?: unknown } | null;
+}
+
+/** Google RPC status names for the HTTP codes an in-band error frame carries. */
+const RPC_STATUS_BY_CODE: Record<number, string> = {
+  400: "INVALID_ARGUMENT",
+  401: "UNAUTHENTICATED",
+  403: "PERMISSION_DENIED",
+  404: "NOT_FOUND",
+  429: "RESOURCE_EXHAUSTED",
+  500: "INTERNAL",
+  503: "UNAVAILABLE",
+  504: "DEADLINE_EXCEEDED",
+};
+
+const RETRY_INFO_TYPE = "type.googleapis.com/google.rpc.RetryInfo";
+
+/** An in-band OpenAI error frame as the Google RPC error body a Gemini SDK reads. */
+function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>) {
+  // The pipeline writes textual codes ("rate_limit_exceeded"), not only numeric ones.
+  const httpCode = resolveStreamErrorFrameStatus(error);
+  const retryAfter = error.retry_after;
+  return {
+    error: {
+      code: httpCode,
+      message: sanitizeErrorMessage(error.message) || "Upstream failure",
+      status: RPC_STATUS_BY_CODE[httpCode] ?? (httpCode >= 500 ? "UNAVAILABLE" : "UNKNOWN"),
+      // google.rpc.RetryInfo: the Gemini CLI reads the retry delay from here.
+      ...(typeof retryAfter === "number" && Number.isFinite(retryAfter) && retryAfter > 0
+        ? { details: [{ "@type": RETRY_INFO_TYPE, retryDelay: `${retryAfter}s` }] }
+        : {}),
+    },
+  };
 }
 
 interface GeminiFunctionCall {
@@ -118,11 +155,22 @@ export function resolveToolCallIndex(
   return tc.id && accum[latest].id && tc.id !== accum[latest].id ? latest + 1 : latest;
 }
 
+/** Parse tool-call arguments; null when the JSON is cut off or invalid (no arguments means `{}`). */
+function parseToolArguments(raw: string | undefined): Record<string, unknown> | null {
+  try {
+    return JSON.parse(raw || "{}") as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 interface GeminiCandidate {
   content: { role: "model"; parts: GeminiPart[] };
   index: number;
   finishReason?: string;
 }
+
+type GeminiErrorChunk = ReturnType<typeof openAIErrorToGeminiError> & { usageMetadata?: undefined };
 
 interface GeminiStreamChunk {
   candidates: GeminiCandidate[];
@@ -142,7 +190,9 @@ export function openAIChunkToGeminiChunk(
   parsed: OpenAIStreamChunk,
   fallbackModel: string,
   state?: GeminiToolCallState
-): GeminiStreamChunk | null {
+): GeminiStreamChunk | GeminiErrorChunk | null {
+  if (parsed.error && typeof parsed.error === "object")
+    return openAIErrorToGeminiError(parsed.error);
   const choice = parsed.choices?.[0];
   if (!choice) {
     // Transport heartbeat (`choices: []`, no usage): forward an empty Gemini chunk so a client
@@ -156,8 +206,12 @@ export function openAIChunkToGeminiChunk(
   const delta: OpenAIChoiceDelta = choice.delta || {};
 
   const parts: GeminiPart[] = [];
-  if (delta.reasoning_content) {
-    parts.push({ text: String(delta.reasoning_content), thought: true });
+  // A tool call whose arguments do not parse is dropped, never run with `{}`; the turn ends MALFORMED_FUNCTION_CALL.
+  let malformedCall = false;
+  // `reasoning` is the OpenRouter/Groq name; reasoning_content wins, and a non-string is skipped.
+  const reasoningText = getReadableReasoningValue(delta);
+  if (reasoningText) {
+    parts.push({ text: reasoningText, thought: true });
   }
   if (delta.content) {
     parts.push({ text: String(delta.content) });
@@ -184,13 +238,9 @@ export function openAIChunkToGeminiChunk(
     for (const key of Object.keys(state.toolCallAccum)) {
       const entry = state.toolCallAccum[Number(key)];
       if (!entry.name) continue;
-      let args: Record<string, unknown> = {};
-      try {
-        args = JSON.parse(entry.arguments || "{}") as Record<string, unknown>;
-      } catch {
-        args = {};
-      }
-      parts.push({ functionCall: { name: entry.name, args } });
+      const args = parseToolArguments(entry.arguments);
+      if (args) parts.push({ functionCall: { name: entry.name, args } });
+      else malformedCall = true;
     }
     // A repeated finish chunk must not emit the same calls again.
     state.toolCallAccum = {};
@@ -208,7 +258,9 @@ export function openAIChunkToGeminiChunk(
   };
 
   if (choice.finish_reason) {
-    candidate.finishReason = OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason] ?? "STOP";
+    candidate.finishReason = malformedCall
+      ? "MALFORMED_FUNCTION_CALL"
+      : (OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason] ?? "STOP");
   }
 
   const out: GeminiStreamChunk = { candidates: [candidate] };
@@ -220,6 +272,22 @@ export function openAIChunkToGeminiChunk(
   }
 
   return out;
+}
+
+function copyGeminiResponseHeaders(source: Headers): Headers {
+  const headers = new Headers();
+  source.forEach((value, name) => {
+    const normalized = name.toLowerCase();
+    if (
+      normalized.startsWith("x-omniroute-") ||
+      normalized === "retry-after" ||
+      normalized.includes("ratelimit") ||
+      normalized.includes("rate-limit")
+    ) {
+      headers.set(name, value);
+    }
+  });
+  return headers;
 }
 
 /**
@@ -319,13 +387,10 @@ export function transformOpenAISSEToGeminiSSE(upstreamResponse: Response, model:
     },
   });
 
-  return new Response(upstreamResponse.body.pipeThrough(transform), {
-    status: 200,
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-    },
-  });
+  const headers = copyGeminiResponseHeaders(upstreamResponse.headers);
+  headers.set("Content-Type", "text/event-stream");
+  headers.set("Cache-Control", "no-cache");
+  return new Response(upstreamResponse.body.pipeThrough(transform), { status: 200, headers });
 }
 
 interface OpenAIToolCall {
@@ -342,6 +407,7 @@ interface OpenAIMessage {
 }
 
 interface OpenAINonStreamChoice {
+  index?: number;
   message?: OpenAIMessage;
   finish_reason?: string | null;
 }
@@ -364,6 +430,31 @@ interface GeminiNonStreamResponse {
   usageMetadata?: GeminiUsageMetadata;
 }
 
+function openAIMessageToGeminiParts(message: OpenAIMessage): {
+  parts: GeminiPart[];
+  malformedCall: boolean;
+} {
+  const parts: GeminiPart[] = [];
+  const reasoningText = getReadableReasoningValue(message);
+  if (reasoningText) {
+    parts.push({ text: reasoningText, thought: true });
+  }
+  // Text content — only emit a text part when there is actual text, so a
+  // pure tool-call response isn't padded with an empty-string part.
+  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+  if (message.content || toolCalls.length === 0) {
+    parts.push({ text: String(message.content ?? "") });
+  }
+  // Tool calls → functionCall parts (arguments JSON string → object).
+  let malformedCall = false;
+  for (const tc of toolCalls) {
+    const args = parseToolArguments(tc.function?.arguments);
+    if (args) parts.push({ functionCall: { name: tc.function?.name || "", args } });
+    else malformedCall = true;
+  }
+  return { parts, malformedCall };
+}
+
 /**
  * Convert an OpenAI Chat Completions JSON response into a Gemini
  * `GenerateContentResponse` JSON. Used by the non-streaming
@@ -375,6 +466,7 @@ export async function convertOpenAIResponseToGemini(
 ): Promise<Response> {
   if (!response.ok) return response;
 
+  const headers = copyGeminiResponseHeaders(response.headers);
   let body: OpenAINonStreamResponse;
   try {
     body = (await response.json()) as OpenAINonStreamResponse;
@@ -383,68 +475,40 @@ export async function convertOpenAIResponseToGemini(
     // choke on an unexpected payload.
     return Response.json(
       { error: { message: sanitizeErrorMessage(err), code: response.status } },
-      {
-        status: response.status,
-        headers: { "Content-Type": "application/json" },
-      }
+      { status: response.status, headers }
     );
   }
 
   // Already Gemini-shape (some upstreams may pre-translate) — pass through.
   if (body.candidates) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json(body, { headers });
   }
 
   // Surface upstream error objects untouched.
   if (body.error) {
-    return Response.json(body, {
-      status: response.status,
-      headers: { "Content-Type": "application/json" },
-    });
+    return Response.json(body, { status: response.status, headers });
   }
 
-  const choice = body.choices?.[0];
-  if (!choice || !choice.message) {
-    return Response.json(body, {
-      headers: { "Content-Type": "application/json" },
-    });
+  const choices = Array.isArray(body.choices) ? body.choices : [];
+  const candidates = choices.flatMap((choice, position) => {
+    if (!choice?.message) return [];
+    const { parts, malformedCall } = openAIMessageToGeminiParts(choice.message);
+    return [
+      {
+        content: { role: "model" as const, parts },
+        finishReason: malformedCall
+          ? "MALFORMED_FUNCTION_CALL"
+          : (OPENAI_TO_GEMINI_FINISH_REASON[choice.finish_reason ?? "stop"] ?? "STOP"),
+        index: choice.index ?? position,
+      },
+    ];
+  });
+  if (!candidates.length) {
+    return Response.json(body, { headers });
   }
-
-  const { message, finish_reason } = choice;
-
-  const parts: GeminiPart[] = [];
-  if (message.reasoning_content) {
-    parts.push({ text: String(message.reasoning_content), thought: true });
-  }
-  // Text content — only emit a text part when there is actual text, so a
-  // pure tool-call response isn't padded with an empty-string part.
-  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-  if (message.content || toolCalls.length === 0) {
-    parts.push({ text: String(message.content ?? "") });
-  }
-  // Tool calls → functionCall parts (arguments JSON string → object).
-  for (const tc of toolCalls) {
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.function?.arguments || "{}") as Record<string, unknown>;
-    } catch {
-      args = {};
-    }
-    parts.push({ functionCall: { name: tc.function?.name || "", args } });
-  }
-
-  const finishReason = OPENAI_TO_GEMINI_FINISH_REASON[finish_reason ?? "stop"] ?? "STOP";
 
   const geminiResponse: GeminiNonStreamResponse = {
-    candidates: [
-      {
-        content: { role: "model", parts },
-        finishReason,
-        index: 0,
-      },
-    ],
+    candidates,
     modelVersion: body.model || model,
   };
 
@@ -452,7 +516,5 @@ export async function convertOpenAIResponseToGemini(
     geminiResponse.usageMetadata = buildGeminiUsageMetadata(body.usage);
   }
 
-  return Response.json(geminiResponse, {
-    headers: { "Content-Type": "application/json" },
-  });
+  return Response.json(geminiResponse, { headers });
 }

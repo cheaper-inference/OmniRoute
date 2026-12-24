@@ -4,14 +4,19 @@ import {
   stripRecognizedErrorStackTail,
 } from "./errorPathRedaction.ts";
 import { CREDENTIAL_PATTERNS } from "./credentialPatterns.ts";
+import { redactGoogleMyAccountUrls } from "./googleMyAccountRedaction.ts";
 import { isPublicProviderSafetyCode } from "./providerSafety.ts";
 
 // Length cap protects against pathological inputs even before tokenization.
 const MAX_ERROR_LEN = 4096;
 const MAX_ERROR_SCAN_HEADROOM = 512;
 const MAX_SECURITY_ESCAPE_LAYERS = 3;
+// generateSystemApiKeySecret encodes 32 random bytes as 43 unpadded base64url characters.
+const SYSTEM_API_KEY_TOKEN_SOURCE = "(?<![A-Za-z0-9_])osk_[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])";
+const SYSTEM_API_KEY_TOKEN_GLOBAL = new RegExp(SYSTEM_API_KEY_TOKEN_SOURCE, "gi");
 const STRONG_CREDENTIAL_TOKEN_SOURCE =
-  "(?:eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|" +
+  `(?:${SYSTEM_API_KEY_TOKEN_SOURCE}|` +
+  "eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}|" +
   "github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|" +
   "xox[a-z]-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|" +
   "(?<![A-Za-z0-9])oma_live_[A-Za-z0-9_-]{20,}|" +
@@ -623,7 +628,8 @@ function redactSensitiveUrlCredentials(value: string): string {
 }
 
 function redactKnownCredentialPatterns(value: string): string {
-  let redacted = value;
+  // A provider pattern can match inside the base64url suffix, so redact the whole system key first.
+  let redacted = value.replace(SYSTEM_API_KEY_TOKEN_GLOBAL, "[REDACTED]");
   for (const pattern of CREDENTIAL_PATTERNS) {
     // Both keep their label: the labelled-assignment scanner masks them with its own rules.
     if (pattern.name === "auth_header" || pattern.name === "labelled_secret") continue;
@@ -639,7 +645,9 @@ export function redactSensitiveErrorText(value: string): string {
     false,
     MAX_ERROR_LEN + MAX_ERROR_SCAN_HEADROOM
   );
-  const catalogRedacted = redactKnownCredentialPatterns(redactSensitiveUrlCredentials(normalized));
+  const catalogRedacted = redactKnownCredentialPatterns(
+    redactSensitiveUrlCredentials(redactGoogleMyAccountUrls(normalized))
+  );
   const commonCredentialsRedacted = redactBase64DataUrls(redactPrivateKeyPemBlocks(catalogRedacted))
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi, "$1 [REDACTED]")
     .replace(STRONG_CREDENTIAL_TOKEN_GLOBAL, "[REDACTED]");

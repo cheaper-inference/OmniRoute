@@ -91,7 +91,9 @@ async function resolveTranslationCredentials(
     // connection-scoped key only when its allowlist admits keyless providers or
     // an in-scope connection serves it (chat's #9057).
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(credentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(credentialKey, null, allowedConnections, null, {
+        serviceKind: "stt",
+      })
     );
     return keylessRejection ? { response: keylessRejection } : { credentials: null };
   }
@@ -100,7 +102,9 @@ async function resolveTranslationCredentials(
   const credentials = await getProviderCredentialsWithQuotaPreflight(
     credentialKey,
     null,
-    allowedConnections
+    allowedConnections,
+    null,
+    { serviceKind: "stt" }
   );
   if (!credentials) {
     return {
@@ -231,7 +235,7 @@ export async function POST(request) {
   const modelStr = String(model);
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, modelStr);
+  const policy = await enforceApiKeyPolicy(request, modelStr, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
 
   // Forwarded into translateWithModel() (and combo fan-out below) so the

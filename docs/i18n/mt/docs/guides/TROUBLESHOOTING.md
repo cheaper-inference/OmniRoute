@@ -33,43 +33,45 @@ Problemi komuni u soluzzjonijiet għal OmniRoute.
 
 ---
 
-## Issolvi Dettaljat tal-Problemi
+## Issolvi l-problemi dettaljati
 
 ---
 
-### Limitazzjoni tar-Rata fuq Fornituri Ħielsa (429 / 400 / 401)
+### Limitazzjoni tar-Rata fuq Fornituri Ħieles (429 / 400 / 401)
 
-**Sintomu**: Meta tuża `model: "auto"` ma' fornituri ħielsa/mingħajr awtentikazzjoni (auggie, eċċ.), kultant tirċievi `HTTP 429`, `400`, jew `401` minflok tweġibiet. It-talbiet jirnexxu meta terġa' tipprova l-istess prompt mumenti wara, iżda l-awtomazzjoni (cron jobs, aġenti, skripts) tfalli mal-ewwel żball.
+**Sintomu** : Meta tuża `model: "auto"` ma' fornituri free/no-auth (auggie, eċċ.), b'mod intermittenti tikseb `HTTP 429`, `400`, jew `401` minflok tweġibiet. It-talbiet jirnexxu meta jerġgħu jippruvaw l-istess mumenti fil-pront aktar tard, iżda l-awtomazzjoni (impjiegi cron, aġenti, skripts) tkisser mal-ewwel falliment.
 
-**Kawża ewlenija**: Tliet modi indipendenti ta' falliment jingħaqdu:
+**Kawża għeruq** : Tliet modi ta' falliment indipendenti jinġabru:
 
-1. **Limitu tar-rata tal-fornitur (`429`)**: Il-livelli b'xejn jistgħu jinfurzaw kwota għal kull perjodu. Mewġa ta' sejħiet paralleli teżawrixxiha, u għalhekk it-talba li jmiss tiġi rrifjutata sakemm jiġi resetjat il-perjodu.
-2. **Mudell imkisser fil-passthrough (`400`/`401`)**: Il-pools `auto/*` jistgħu jinkludu mudelli passthrough li huma rreġistrati fil-katalgu iżda m'għandhomx kredenzjali attivi (→ `401`). L-awto-router jipprova wieħed, ifalli, u l-iżball jgħaddi qabel ma jibda l-fallback.
-3. **Amplifikazzjoni tal-konkorrenza (`429` taħt tagħbija)**: Meta diversi sessjonijiet ta' aġenti/cron jolqtu `auto` fl-istess ħin, ir-rata aggregata tat-talbiet taqbeż dak li l-fornituri b'xejn jittolleraw, u għalhekk sejħiet leġittimi jiġu mmarkati bħala abbużivi.
+1. **Limitu tar-rata tal-fornitur (`429`)** : Il-livelli b'xejn jistgħu jinfurzaw kwota għal kull tieqa. Fqigħ ta 'sejħiet paralleli teżawrixxiha, għalhekk it-talba li jmiss tiġi rrifjutata sakemm it-tieqa terġa' tissettja.
+2. **Mudell miksur fil-passthrough (`400`/`401`)** : `auto/*` pools jistgħu jinkludu mudelli passthrough li huma reġistrati fil-katalgu iżda m'għandhomx kredenzjali ħajjin (→ `401`). L-awto-router jipprova wieħed, ifalli, u l-iżball jinfirex qabel ma jibda l-fallback.
+3. **Amplifikazzjoni tal-konkorrenza (`429` taħt tagħbija)** : Meta sessjonijiet multipli agent/cron jolqtu `auto` f'daqqa, ir-rata aggregata tat-talba taqbeż dak li jittolleraw il-fornituri b'xejn, għalhekk sejħiet leġittimi jiġu mmarkati bħala abbużivi.
 
-**Soluzzjoni vverifikata (irrappurtata mill-komunità, 2026-08-10)**: aġġusta tliet varjabbli tal-ambjent sabiex ir-rotazzjoni, il-konkorrenza u l-fallback jassorbu l-varjazzjoni tal-livell b'xejn minflok ma jfallu minħabba fiha:
+**Fix ivverifikat (irrapportat mill-komunità, 2026-08-10)** : irranġa tliet varjabbli ta' l-ambjent sabiex ir-rotazzjoni, il-konkorrenza, u l-fallback jassorbu l-ħela tal-livell ħieles minflok ma jmutu fuqu:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # aqleb għal mudell/fornitur ieħor fuq 400/401 (aqbeż il-mudelli passthrough imkissrin)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # limitu espliċitu tad-dħul għal talbiet tqal (mhux issettjat b'mod awtomatiku: l-ebda limitu fuq in-numru ta' talbiet, ara n-nota hawn taħt)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # żid l-istennija limitata lil hinn mill-valur awtomatiku ta' RATE_LIMIT_MAX_WAIT_MS għal upstreams bil-mod
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Issettjahom fl-ambjent tal-proċess ta' OmniRoute (id-daemon, pereżempju permezz tal-plist ta' LaunchAgent jew `systemctl edit`), imbagħad ibda mill-ġdid lil OmniRoute. Il-bandiera tar-rotazzjoni hija l-aktar lieva b'impatt għoli: tittrasforma falliment definittiv f'tentattiv mill-ġdid trasparenti kontra fornitur b'saħħtu fil-pool.
+Issettja dawn fl-ambjent tal-proċess OmniRoute (id-daemon, eż. permezz ta' LaunchAgent plist jew `systemctl edit`), imbagħad erġa ibda OmniRoute. Il-bandiera tar-rotazzjoni hija l-lieva unika bl-ogħla ingranaġġ: tikkonverti falliment iebes f'prova mill-ġdid trasparenti kontra fornitur b'saħħtu fil-pool.
 
-**Nota**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` tillimita kemm talbiet tqal — b'kuntest twil — jistgħu jimxu fl-istess ħin; il-limitu huwa bieb ta' dħul, mhux limitatur tar-rata tal-fornitur. **Aġġornament #503-fanout:** din il-varjabbli m'għadhiex issettjata b'mod awtomatiku (issa torbot biss meta tiġi kkonfigurata b'mod espliċitu, kif hawn fuq) — id-dħul għal talbiet tqal minflok jiġi kkontrollat minn baġit ta' bytes derivat awtomatikament (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) li jadatta ruħu mil-limitu reali tal-memorja tal-host, għalhekk deployment ġdid għandu jara ħafna inqas rifjuti `503 chat_admission_busy` mingħajr ma jissettja din il-varjabbli xejn; l-issettjar espliċitu tagħha hawn għadu jaħdem eżattament kif dokumentat. L-overrides espliċiti tal-baġit tal-bytes jiġu limitati għal 8 MiB–2 GiB. `413 body_exceeds_budget` mhuwiex temporanju: żid dak il-baġit tal-bytes, naqqas `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` jew il-limitu ssejvjat tal-korp tat-talba, jew żid il-limitu tal-memorja tal-proċess. Tnaqqis ta' `inflight_bytes_budget` huwa konġestjoni temporanja u jibqa' jista' jerġa' jiġi ppruvat. Il-limitazzjoni tar-rata għal kull fornitur (`open-sse/services/rateLimitManager.ts`) hija rregolata separatament minn `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, u `RATE_LIMIT_AUTO_ENABLE` — ara `.env.example`.
+**Nota** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` limiti kemm heavyweight — long-context — talbiet jimxu f'daqqa; l-irbit huwa gate tad-dħul, mhux limitatur tar-rata tal-fornitur.**#503-fanout aġġornament:** din il-var m'għadhiex issettjata b'mod awtomatiku (issa torbot biss meta kkonfigurat b'mod espliċitu, bħal hawn fuq) — heavyweight ammissjoni hija minflok gated minn baġit byte auto-derivat (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) li tiskala ruħha mil-limitu tal-memorja reali tal-host, għalhekk skjerament ġdid għandu jara ferm inqas `503 chat_admission_busy` rifjuti mingħajr ma tissettja din il-var għal kollox; issettjar b'mod espliċitu hawnhekk għadu jaħdem eżatt kif iddokumentat. Byte-budget espliċitu jegħleb il-morsa għal 8 MiB–2 GiB. A `413 body_exceeds_budget` mhuwiex temporanju: żid dak il-baġit tal-byte, inaqqas `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` jew il-limitu tal-korp tat-talba salvat, jew iżżid il-limitu tal-memorja tal-proċess. Barrakka `inflight_bytes_budget` hija kontestazzjoni temporanja u tibqa' tista' terġa' tipprova. Il-limitazzjoni tar-rata għal kull fornitur (`open-sse/services/rateLimitManager.ts`) hija rregolata separatament minn `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, u `RATE_LIMIT_AUTO_ENABLE` — ara `.env.example`.
 
-**Nota dwar l-aġġornament: issa limitu ssejvjat tal-korp tat-talba japplika wkoll għaċ-chat.** Limitu ssejvjat qabel taħt Settings > Advanced > Request Body Limit (`maxBodySizeMb`) issa japplika wkoll għal `/v1/chat/completions` u `/v1/responses`. Qabel din il-bidla, dawk iż-żewġ rotot kienu jaċċettaw sa 50 MB irrispettivament minn dak li kien ssejvjat, għalhekk installazzjoni b'limitu ssejvjat aktar baxx tibda tirrifjuta korpi taċ-chat li jaqbżuh. Installazzjoni li qatt ma ssejvjat limitu żżomm il-valur awtomatiku ta' 50 MB.
+**Nota ta' titjib: limitu ta' korp ta' talba salvat issa japplika wkoll għaċ-chat.** Limitu ssejvjat qabel taħt Settings > Advanced > Request Body Limit (`maxBodySizeMb`) issa japplika wkoll għal `/v1/chat/completions` u `/v1/responses`. Qabel din il-bidla dawk iż-żewġ rotot aċċettaw sa 50 MB dak kollu li ġie ffrankat, għalhekk installazzjoni b'limitu ffrankat aktar baxx tibda tirrifjuta l-korpi taċ-chat fuqha. Installazzjoni li qatt ma salva limitu żżomm il-50 MB default.
 
-Ir-rifjut huwa HTTP `413` b'`error.code` issettjat għal `PAYLOAD_TOO_LARGE` u `error.type` issettjat għal `payload_too_large`. Il-messaġġ isemmi l-limitu fis-seħħ: `Request body too large. Maximum allowed: 10 MB` meta l-`Content-Length` iddikjarat jaqbeż il-limitu, jew `Request body too large for chat completions (max 10 MB).` meta l-bytes li nqraw fil-fatt jaqbżuh. Dan mhuwiex l-istess bħal `413 body_exceeds_budget` hawn fuq, li ġej mill-baġit tal-memorja u ma jinbidilx b'din is-setting.
+Ir-rifjut huwa `413` HTTP `error.code` għal `PAYLOAD_TOO_LARGE` u `error.type` stabbilit għal `payload_too_large`. Il-messaġġ isemmi l-limitu fis-seħħ: `Request body too large. Maximum allowed: 10 MB` meta l- `Content-Length` iddikjarat ikun fuqu, jew `Request body too large for chat completions (max 10 MB).` meta l-bytes fil-fatt jinqraw huma. Dan mhuwiex l-istess bħal `413 body_exceeds_budget` hawn fuq, li ġej mill-baġit tal-memorja u mhux mibdul b'dan is-setting.
 
-Biex tgħolli l-limitu, issalva valur ogħla fuq `/dashboard/settings/advanced`, jew ibgħat `PATCH /api/settings` b'`{"maxBodySizeMb": 50}`. Jiġu aċċettati valuri minn 1 sa 500 MB, japplika mingħajr ma jkun hemm bżonn ta' restart, u 50 jirrestawra l-limitu preċedenti taċ-chat. Żewġ limiti oħra xorta jistgħu jwaqqfu korp akbar: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, meta jkun issettjat, jillimita wkoll il-limitu ssejvjat, u l-annotazzjoni tal-ingress ta' Kubernetes `proxy-body-size` (`50m` fil-manifests fornuti) trid tiżdied separatament għal kull ħaġa 'l fuq minn 50 MB.
+Biex tgħolli l-limitu, ħlief valur ogħla `/dashboard/settings/advanced`, jew ibgħat `PATCH /api/settings` ma `{"maxBodySizeMb": 50}`. Valuri minn 1 sa 500 MB huma aċċettati, japplika mingħajr bidu mill-ġdid, u 50 jerġa 'jġib il-limitu ta' chat preċedenti. Żewġ limiti oħra xorta jistgħu jwaqqfu korp akbar: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, meta ssettjat, jillimita wkoll limitu salvat, u l-annotazzjoni tad-dħul Kubernetes `proxy-body-size` (`50m` fil-manifesti mibgħuta) trid titla' separatament għal xi ħaġa 'l fuq minn 50 MB.
 
-**Kif tivverifika li ħadem**: ħaddem l-aġent/cron tiegħek darbtejn f'intervall qasir u kkonferma li t-tnejn jirnexxu. Qabel is-soluzzjoni, it-tieni tħaddim tipikament jitfa' `429`/`401`. Wara s-soluzzjoni, il-fallimenti (jekk ikun hemm) jerġgħu jiġu ppruvati b'mod trasparenti u s-sejħa titlesta. Tista' wkoll tuża `curl /monitoring/health` u tosserva l-qasam `rateLimitedUntil` fuq il-konnessjonijiet tal-fornituri u `circuitBreakers.providerBreakers[].state` għall-fornituri affettwati — l-istat ikun wieħed minn `CLOSED`, `DEGRADED`, `OPEN`, jew `HALF_OPEN` (ara `src/shared/utils/circuitBreaker.ts`), u fornitur li jibqa' jfalli jaqleb minn `CLOSED → DEGRADED → OPEN` qabel ma t-tieqa tar-reset tħalli probe jgħaddi (`HALF_OPEN`).
+**Il-limiti tal-korp tat-talba jgħoddu l-bytes li attwalment jinqraw.** Korp mibgħut mingħajr `Content-Length` (chunked) issa jiġi rrifjutat bi `413` ladarba jgħaddi mill-limitu tar-rotta, fuq `/v1/embeddings`, `/v1/messages/count_tokens` u `/v1beta/models/*`.
 
-**Jekk xorta tara 429**: il-kont attiv għal dak il-fornitur verament eżawrixxa l-_kwota_ tiegħu (mhux biss ir-rata). Żid it-tieni kont għall-istess fornitur fid-dashboard ta' OmniRoute → Providers → Accounts, jew ħallat fornitur ieħor b'xejn (eż. `routeway`, `auggie`). Ir-rotazzjoni tgħin biss b'rata temporanja/400/401; eżawriment sħiħ tal-kwota jeħtieġ kredenzjali oħra jew fornitur differenti.
+**Kif tivverifika li ħadmet** : mexxi agent/cron tiegħek darbtejn wara xulxin u kkonferma t-tnejn jirnexxu. Qabel it-tiswija, it-tieni ġirja tipikament tarmi `429`/`401`. Wara l-iffissar, il-fallimenti (jekk hemm) jerġgħu jiġu ppruvati b'mod trasparenti u s-sejħa titlesta. Tista 'wkoll `curl /monitoring/health` u tara l-qasam `rateLimitedUntil` fuq il-konnessjonijiet tal-fornitur u l- `circuitBreakers.providerBreakers[].state` għall-fornituri affettwati — l-istat huwa wieħed minn `CLOSED`, `DEGRADED`, `OPEN`, jew `HALF_OPEN` (ara `src/shared/utils/circuitBreaker.ts`), u fornitur li jibqa' jonqos se jaqleb `CLOSED → DEGRADED → OPEN` qabel ir-reset lets a probe (`HALF_OPEN`).
 
-**Jekk tara 403 fuq mudelli tal-viżjoni (`auto/vision`, `bazaarlink/*`)**: il-kont konness m'għandux pjan imħallas li jinkludi l-viżjoni, jew iċ-ċavetta tal-API m'għandhiex permessi suffiċjenti. Ivverifika fid-dashboard tal-fornitur li l-ambitu taċ-ċavetta jinkludi l-viżjoni/multimodali, jew qabbad kont ta' livell imħallas u żommu bħala l-mira tal-viżjoni.
+**Jekk xorta tara 429** : il-kont attiv għal dak il-fornitur ġenwinament eżawrixxa l-_kwota_ tiegħu (mhux biss ir-rata). Żid it-tieni kont għall-istess fornitur fid-dashboard OmniRoute → Providers → Accounts, jew ħallat fornitur ieħor b'xejn (eż. `routeway`, `auggie`). Ir-rotazzjoni tgħin biss rate/400/401 temporanju; eżawriment iebes tal-kwota jeħtieġ it-tieni kredenzjali jew fornitur differenti.
+
+**Jekk tara 403 fuq mudelli tal-vista (`auto/vision`, `bazaarlink/*`)** : il-kont konness m'għandux pjan imħallas li jinkludi viżjoni, jew iċ-ċavetta API għandha permessi insuffiċjenti. Ivverifika fid-dashboard tal-fornitur li l-ambitu ewlieni jinkludi vision/multimodal, jew qabbad kont ta' saff imħallas u żommu bħala l-mira tal-viżjoni.
 
 ---
 
@@ -96,52 +98,47 @@ It-twissijiet ġejjin minn meded skaduti ta' dipendenzi peer f'pakketti ta' part
 
 ---
 
-## Twissija dwar npm install-scripts Imblukkati (installazzjoni globali)
+## npm install-scripts Twissija Imblukkata (installazzjoni globali)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Meta tħaddem `npm install -g omniroute`, verżjonijiet aktar ġodda ta’ npm (v11+ u v12+) jimblukkaw l-iskripts taċ-ċiklu tal-ħajja tal-pakketti b’mod awtomatiku u juru twissija dwar install-scripts:
-
-```
-npm warn install-scripts 7 pakketti kellhom l-iskripts tal-installazzjoni tagħhom imblukkati minħabba li mhumiex koperti minn allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Din it-twissija tista’ tiġi injorata?
-
-**Parzjalment, iżda mhux rakkomandat li tħaddem mingħajr skripts.** OmniRoute jinkludi alternattivi ta’ riżerva affidabbli: jekk il-bindings nattivi ta’ `better-sqlite3` ma jkunux jistgħu jitgħabbew mill-bundle awtonomu, l-applikazzjoni taqleb għal drivers alternattivi bħal `node:sqlite` jew `sql.js` (ara [Riżoluzzjoni tar-Runtime ta’ SQLite](../ops/SQLITE_RUNTIME.md)). Is-server xorta jibda, iżda l-użu ta’ alternattivi ta’ riżerva WASM bħal `sql.js` jiddiżattiva l-modalità WAL (Write-Ahead Logging) ta’ SQLite u jżid l-ispiża ġenerali tal-memorja u tas-sinkronizzazzjoni mad-diska.
-
-### Liema skripts huma fil-fatt meħtieġa?
-
-Mhux l-iskripts imblukkati kollha huma essenzjali biex jitħaddem OmniRoute:
-
-- **Essenzjali (`omniroute`, `better-sqlite3`):** OmniRoute jitħaddem minn bundle ta’ applikazzjoni awtonoma ta’ Next.js (`dist/`). Matul l-installazzjoni, npm iniżżel jew jikkompila d-driver nattiv ta’ SQLite speċifiku għall-host fil-`node_modules/better-sqlite3/` tal-ogħla livell. L-iskript `postinstall` ta’ OmniRoute (`scripts/build/postinstall.mjs`) imbagħad jivverifika u jikkopja dawn il-binarji speċifiċi għall-host għal ġo `dist/node_modules/` sabiex is-server awtonomu jkun jista’ jaċċessahom. Jekk l-iskript postinstall ta’ `omniroute` ikun imblukkat, dan il-pass tal-ikkupjar jinqabeż.
-- **Fakultattivi/tranżittivi (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Dawn huma għodod ta’ għajnuna għall-bini, għodod ta’ monitoraġġ, jew utilitajiet tal-keychain tas-sistema. Jekk tippermettilhom, tevita twissijiet tal-bini, iżda mhumiex meħtieġa għall-funzjonalità ewlenija tar-routing.
-- **Eskluż (`onnxruntime-node`):** Dipendenza fakultattiva għall-embeddings lokali tal-IA u **mhijiex** meħtieġa biex jitħaddem OmniRoute. L-iskript postinstall tagħha jniżżel madwar 300MB ta’ assi CUDA minn NuGet; tinkludihiex fil-lista tal-permessi sakemm ma tkunx biħsiebek espliċitament tuża aċċellerazzjoni ONNX lokali fuq hardware appoġġjat.
-
-### Soluzzjoni rakkomandata
-
-Biex tippermetti l-iskripts tal-installazzjoni meħtieġa waqt installazzjoni globali u telimina t-twissijiet, għaddi `--allow-scripts` għal OmniRoute u d-dipendenzi nattivi tiegħu:
+Verżjonijiet aktar ġodda ta 'npm jistgħu jwissu dwar ganċijiet ta' dipendenza mblukkati. Installa bl-opzjonijiet tal-pjattaforma attivati u l-ganċijiet taċ-ċiklu tal-ħajja mblukkati.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternattivament, biex tikkonfigura dan b’mod permanenti għall-installazzjonijiet globali kollha fil-kont tal-utent tiegħek:
+`better-sqlite3.serverReady` fl-output dijanjostiku jirrapporta jekk is-server jistax jgħabbi `better-sqlite3` mill-npm install, jiftaħ `:memory:`, u jlesti mistoqsija. Il-pakkett ippubblikat isolvi d-dipendenzi mill- `node_modules` tal-konsumatur. L-irbit wreq li jaqbel jasal bħala pjattaforma mhux obbligatorja.
+
+### Kredenzjali eżistenti fil-keychain tas-sistema
+
+Jekk diġà tuża l-keychain għall-kredenzjali CLI, ipprepara l-irbit `keytar@7.9.0` installat qabel tuża dawk il-kuntesti:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Ivverifika l-installazzjoni tiegħek
-
-Wara l-installazzjoni, ħaddem l-għodda dijanjostika integrata biex tiżgura li l-bindings nattivi u l-ambjent tar-runtime qed jaħdmu sew:
+Din l-operazzjoni ta' kompatibilità espliċita tista' ġġib il-prebuild ta' keytar minn GitHub barra l-kontroll tal-integrità tal-pakkett ta' npm. Jekk il-prebuild ma jkunx disponibbli, il-ganċ keytar jista 'juża toolchain lokali. Fuq npm 12, tista' minflok tagħżel biss il-verżjoni riveduta waqt installazzjoni globali.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Fakultattiv ONNX CPU runtime
+
+Il-pakkett ONNX jinkludi l-binarji CPU tiegħu. Fuq rilaxxi npm eqdem b'ċiklu ta' ħajja attivat, il-ganċ Linux x64 ONNX jista' jipprova tniżżil CUDA minn NuGet. npm jista' jwaqqa' dik il-katina ta' dipendenza fakultattiva jekk il-ganċ ifalli. Installa mill-ġdid `--ignore-scripts --include=optional` biex tuża r-runtime CPU ippakkjat. Jekk għandek bżonn tittestja b'ċikli tal-ħajja legacy attivi, issettja l-varjabbli ambjentali `ONNXRUNTIME_NODE_INSTALL=skip` qabel ma tħaddem npm.
+
+ONNX Runtime 1.30.0 għandu rbit CPU għal Linux glibc u Windows fuq x64 u arm64, u macOS fuq arm64. Intel macOS, Linux musl, u Android/Termux huma barra dak is-sett binarju CPU. Il-kompressjoni LLMLingua tonqos tiftaħ jekk ir-runtime fakultattiv tagħha ma tkunx disponibbli. Is-server ewlieni u wreq jistgħu joperaw b'mod indipendenti.
+
+### Minn sors checkout
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Il-checkout jimblokka l-ganċijiet taċ-ċiklu tal-ħajja awtomatikament. `setup:dev` jipprepara l-għodda dev riveduti, jivvalida dipendenzi indiġeni, jissinkronizza `.env` minn `.env.example`, u jinstalla l-ganċijiet Git.
 
 ---
 
@@ -185,170 +182,107 @@ ma tinkludihomx.
 
 ---
 
-## Pożittivi Foloz tal-Antivirus
+## Pożittivi Foloz Antivirus
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG ipoġġu `README.md` fi kwarantina b’`MD:HttpRequest-inf[Susp]`
+### Avast/AVG kwarantina `README.md` ma `MD:HttpRequest-inf[Susp]`
 
-**Dan huwa pożittiv falz. Xejn mhu infettat, u mhi meħtieġa l-ebda azzjoni.**
+**Dan huwa pożittiv falz. Xejn mhu infettat, u l-ebda azzjoni mhi meħtieġa.**
 
-Avast u AVG jużaw euristika li timmarka fajls b’test sempliċi/Markdown li jkun fihom ħafna
-links li jixbhu talbiet HTTP. Il-`README.md` ta’ OmniRoute jiġi inkluż fil-pakkett npm (huwa
-elenkat f’`package.json` → `files`), għalhekk jispiċċa f’`node_modules/omniroute/README.md`
-waqt installazzjoni globali — u fih madwar 15-il eżempju `http://localhost:20128/...` (l-endpoints
-HTTP/SSE tal-MCP, il-URL `.well-known` tal-A2A, u siltiet ta’ `curl`). Dik id-densità ta’ links
-hija biżżejjed biex tattiva l-euristika.
+Avast u AVG jmexxu euristiku li jimmarka fajls plain-text/Markdown li fihom ħafna links li jħarsu talbiet HTTP. OmniRoute's `README.md` vapuri ġewwa l-pakkett npm (huwa elenkat fi `package.json` → `files`), għalhekk jinżel `node_modules/omniroute/README.md` fuq — ta' installazzjoni globali u fih ~ 15 `http://localhost:20128/...` eżempji (l-endpoints MCP HTTP/SSE iż- A2A `.well-known` URL, u `curl` ). Dik id-densità tal-link hija biżżejjed biex tbattal l-euristika.
 
-Jekk dan beda reċentement biss: it-tip ta’ fajl ma nbidilx. Ir-README kabbar it-tabella
-tal-endpoints tiegħu (ġew miżjuda MCP HTTP + SSE + A2A) u żdiedu aktar eżempji ta’ `curl`,
-u b’hekk qabeż il-limitu.
+Jekk dan beda biss reċentement: il-fajl ma nbidilx in natura. README kibret it-tabella tal-endpoints (MCP HTTP + SSE + A2A ġew miżjuda) u aktar eżempji `curl`, li mbuttawha lil hinn mil-limitu.
 
-Il-fajl huwa dokumentazzjoni inattiva mingħajr ebda kontenut eżegwibbli. Tista’ tirrestawrah
-b’mod sigur mill-kwarantina.
+Il-fajl huwa dokumentazzjoni inerti b'kontenut eżekutibbli żero. Tista' tirrestawraha b'mod sikur mill-kwarantina.
 
-**X’għandek tagħmel:**
+**X'għandek tagħmel:**
 
-1. **Waqqaf in-notifiki** — eskludi d-direttorju tal-installazzjoni mill-antivirus tiegħek
-   (Avast: Settings → Exceptions), billi żżid il-path globali ta’ `node_modules` u/jew
-   id-direttorju tad-data ta’ OmniRoute (`~/.omniroute/`).
-2. **Irrapporta l-pożittiv falz** — <https://www.avast.com/false-positive-file-form.php>,
-   u ehmeż il-`README.md` li jinsab fi kwarantina. Din hija s-soluzzjoni li tgħin lil kulħadd,
-   peress li hija l-euristika tal-bejjiegħ li qed tirreaġixxi żżejjed għal fajl ta’ test.
+1. **Waqqaf in-notifiki** — teskludi d-direttorju tal-installazzjoni fl-antivirus tiegħek (Avast: Settings → Eċċezzjonijiet), billi żżid il-mogħdija `node_modules` globali tiegħek and/or - OmniRoute data dir (`~/.omniroute/`).
+2. **Irrapporta l-pożittiv falz** — <https://www.avast.com/false-positive-file-form.php>, twahhal iz- `README.md` kwarantina . Din hija l-soluzzjoni li tgħin lil kulħadd, peress li hija l-ewristika tal-bejjiegħ li tirreaġixxi żżejjed għal fajl ta 'test.
 
-**Għaliex ma “nsewwux” dan min-naħa tagħna:** l-eżempji kollha huma `http://localhost`, u
-localhost ma jistax ikun `https` mingħajr id-diffikultajiet ta’ ċertifikat awtofirmat. Li
-ngħawġu d-dokumentazzjoni biex nevitaw l-euristika ta’ bejjiegħ wieħed jagħmel ħsara lil kull
-qarrej biex jikkumpensa għal bug fl-iskaner.
+**Għaliex aħna ma "niffissaw" dan min-naħa tagħna:** l-eżempji huma kollha `http://localhost`, u localhost ma jistax ikun `https` mingħajr frizzjoni ta' ċertifikat iffirmat minnu nnifsu. It-tfixkil tad-doks biex jiġi evitat l-euristika ta' bejjiegħ wieħed iweġġa' lil kull qarrej biex jissodisfa bug tal-iskaner.
 
 ### Kaspersky jimmarka l-app tad-Desktop bħala `PDM:Trojan.Win32.Generic`
 
-**Dan huwa pożittiv falz minn euristika tal-imġiba. Xejn mhu infettat.** Il-prefiss `PDM:`
-ta’ Kaspersky jfisser li l-verdett ġej mill-Proactive Defense Module (System Watcher) tiegħu,
-li jiġġudika x’_jagħmel_ l-installatur minflok iqabblu ma’ malware magħruf. Meta jiġi attivat,
-Kaspersky “ireġġa’ lura” l-installazzjoni kollha — billi jħassar fajls li jkun diġà kiteb —
-għalhekk l-app tispiċċa bil-ħsara jew nieqsa.
+**Dan huwa pożittiv falz minn euristiku komportamentali. Xejn mhu infettat.** Il-prefiss `PDM:` ta' Kaspersky ifisser li l-verdett ġej mill-Modulu ta' Difiża Proattiva tiegħu (System Watcher), li jiġġudika x'jagħmel_ l-installatur aktar milli jqabbel ma' malware magħruf. Meta tispara, Kaspersky "jirrombla lura" l-installazzjoni kollha — tħassar fajls li kienet diġà kitbet — sabiex l-app tispiċċa miksura jew nieqsa.
 
-Il-fajls li jimmarka huma partijiet standard ta’ dipendenzi open-source ddikjarati u inklużi
-mal-app tad-desktop, pereżempju:
+Il-fajls li jimmarka huma partijiet tal-istokk tad-dipendenzi dikjarati ta' sors miftuħ miġbura mal-app tad-desktop, pereżempju:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` u
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), il-librerija
-  tal-awtomazzjoni tal-browser użata għall-login mal-fornitur minn ġewwa l-app u għaċ-chat
-  appoġġjat mill-browser.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — il-binding nattiv iffissat ta’ `wreq-js` użat għal HTTP b’marka tas-swaba’ tal-browser
-  fuq fornituri b’cookies tal-web (`<arch>` huwa `x64` jew `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` u `workerProcessEntry.js` — [Playwright](https://playwright.dev), il-librerija tal-awtomazzjoni tal-browser użata għal login tal-fornitur fl-app u chat appoġġjat mill-browser.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — l-irbit indiġenu `wreq-js` ippinjat użat għal HTTP bil-marki tas-swaba’ tal-browser fuq fornituri tal-web-cookie (`<arch>` huwa `x64` jew `arm64`).
 
-**Għaliex jiġi attivat:** l-installatur tal-Windows **għadu mhux iffirmat bil-kodiċi**,
-għalhekk installatur NSIS mhux iffirmat m’għandu ebda reputazzjoni u l-euristiċi tal-imġiba
-joperaw bl-aggressività massima. Meta dan jingħaqad ma’ DLL nattiva inkluża u mijiet ta’
-fajls `.js` miktuba taħt `%LOCALAPPDATA%\Programs\OmniRoute` (inklużi direttorji ta’ pakketti
-b’hash miżjud mill-build standalone ta’ Next.js), dan ikun biżżejjed biex jattiva l-euristika.
-L-iffirmar tal-kodiċi huwa ppjanat; sakemm jiġi implimentat, rilaxxi ġodda jistgħu jirrepetu dan.
+**Għaliex jispara:** l-installatur Windows huwa** għadu mhux iffirmat bil-kodiċi** , għalhekk installatur NSIS mhux iffirmat għandu reputazzjoni żero u euristiċi tal-imġieba jaħdmu b'aggressjoni massima. Flimkien ma' DLL indiġeni magħqud u mijiet ta' fajls `.js` miktuba taħt `%LOCALAPPDATA%\Programs\OmniRoute` (inklużi direttorji ta' pakketti b'suffiss ta' hash mill-build standalone Next.js ), dan huwa biżżejjed biex tbattal l-euristika. L-iffirmar tal-kodiċi huwa ppjanat; sakemm tinżel, ħarġiet ġodda jistgħu jirrepetu dan.
 
-**X’għandek tagħmel:**
+**X'għandek tagħmel:**
 
-1. **L-ewwel ivverifika d-download tiegħek** (dan jeskludi fajl li jkun ġie mbagħbas). Kull
-   rilaxx jippubblika `latest.yml`, li l-field `sha512` tiegħu (base64) ikopri l-installatur
-   `OmniRoute.Setup.<version>.exe`. F’PowerShell, mill-folder li fih l-installatur:
+1. **Ivverifika t-tniżżil tiegħek l-ewwel** (eskludi fajl imbagħbas). Kull rilaxx jippubblika `latest.yml`, li l-qasam `sha512` tiegħu (base64) ikopri l-installatur `OmniRoute.Setup.<version>.exe`. PowerShell, mill-folder li fih l-installatur:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   L-output irid jaqbel ma’ `latest.yml` → `sha512`. Jekk ma jaqbilx, ħassar il-fajl u
-   niżżlu mill-ġdid biss mill-[paġna tar-rilaxxi ta’ GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Irrestawra + eskludi** — irrestawra mill-kwarantina l-elementi li tneħħew meta l-installazzjoni
-   treġġgħet lura u żid esklużjoni għal `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky →
-   Settings → Threats and Exclusions), imbagħad installa mill-ġdid.
-3. **Irrapporta l-pożittiv falz** — <https://opentip.kaspersky.com/>. Rapporti FP mibgħuta
-   mill-utenti tassew iħaffu ż-żieda mal-lista ta’ permessi.
+   L-output għandu jaqbel ma `latest.yml` → `sha512`. Jekk ma jagħmilx hekk, ħassar il-fajl u tniżżel mill-ġdid biss mill- [paġna tar-rilaxxi GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Restore + jeskludi** — jirrestawra l-oġġetti rrumblati mill-kwarantina u żid esklużjoni għal `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Theddid u Esklużjonijiet), imbagħad installa mill-ġdid.
+3. **Irrapporta l-pożittiv falz** — <https://opentip.kaspersky.com/>. Ir-rapporti FP sottomessi mill-utent ġenwinament iħaffu l-listing tal-permessi.
 
 ---
 
-## Kompatibbiltà ma’ Node.js
+## Node.js Kompatibbiltà
 
 <a name="nodejs-compatibility"></a>
 
-### Il-paġna tal-login tiġġarraf jew turi l-iżball "Module self-registration"
+### Il-paġna tal-login tiġġarraf jew turi żball ta' "Awtoreġistrazzjoni tal-Modulu".
 
-**Kawża:** Qed tħaddem verżjoni ta’ Node.js barra mil-limitu minimu approvat minn OmniRoute għal ambjent ta’ eżekuzzjoni sigur. L-aktar każ komuni huwa meta titħaddem verżjoni ta’ patch eqdem ta’ Node 22 jew 24 li tkun taħt il-limitu tas-sigurtà bil-garżi meħtieġa minn OmniRoute.
+**Kawża:** Qed tħaddem verżjoni Node.js barra l-art ta' runtime sikura approvata ta' OmniRoute. L-aktar każ komuni huwa t-tmexxija ta 'livell ta' garża Node 22 jew 24 antik li jaqa 'taħt l-art tas-sigurtà patched li teħtieġ OmniRoute.
 
 **Sintomi:**
 
 - Il-paġna tal-login turi skrin vojt jew żball tas-server
-- Il-console turi `Error: Module did not self-register` jew żbalji simili marbuta ma’ bindings nattivi
-- Il-paġna tal-login turi **strixxun ta’ twissija oranġjo** bil-verżjoni tiegħek ta’ Node jekk l-ambjent ta’ eżekuzzjoni jkun barra mill-politika sigura appoġġjata
+- Il-console turi `Error: Module did not self-register` jew żbalji ta' rbit indiġeni simili
+- Il-paġna tal-login turi an** banner ta' twissija oranġjo** mal-verżjoni Node tiegħek jekk ir-runtime huwa barra mill-politika sigura appoġġjata
 
-**Soluzzjoni:**
+**Waħħal:**
 
-1. Installa rilaxx LTS appoġġjat ta’ Node.js (rakkomandat: Node.js 24.x):
+1. Installa rilaxx Node.js LTS appoġġjat (rakkomandat: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Ivverifika l-verżjoni tiegħek: `node --version` għandu juri `v24.0.0` jew verżjoni aktar ġdida fil-linja LTS 24.x
-3. Erġa’ installa OmniRoute: `npm install -g omniroute`
-4. Erġa’ ibda: `omniroute`
+2. Ivverifika l-verżjoni tiegħek: `node --version` għandu juri `v24.0.0` jew aktar ġdid fuq il-linja 24.x LTS
+3. Erġa' installa OmniRoute: `npm install -g omniroute`
+4. Ibda mill-ġdid: `omniroute`
 
 > **Verżjonijiet siguri appoġġjati:** `>=22.22.2 <23` jew `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) u Node.js 26 huma appoġġjati bis-sħiħ.
 
-### npm v11+: `better-sqlite3` mhux installat (Cannot find module)
+### npm v11 +: `better-sqlite3` mhux installat (Ma tistax issib il-modulu)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Kawża:** npm v11 (inkluż ma’ Node.js 24+) jimblokka b’mod awtomatiku l-iskripts tal-installazzjoni għal
-dipendenzi fakultattivi. Minħabba li `better-sqlite3` jinsab elenkat f’`optionalDependencies`
-u jeħtieġ kumpilazzjoni nattiva (`node-gyp rebuild`), npm jaqbżu mingħajr ma jagħti avviż.
+Il-pakkett fakultattiv jista 'jkun nieqes jekk l-installazzjoni tħalli barra dipendenzi fakultattivi. Prebuild li jista' jintuża jiġi fil-pakkett `better-sqlite3` għall-pjattaforma u l-arkitettura appoġġjati.
 
-**Sintomi:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Is-server jiġġarraf waqt l-istartjar b’`Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` juri "No such file or directory"
-- `npm ls better-sqlite3` juri `(empty)`
+Jekk il-pakkett mistenni jkun installat u l-mistoqsija nattiva tiegħu tfalli, waqqaf is-server u ħaddem `omniroute runtime repair`. Dan imexxi l-bini tas-sors rivedut ġewwa l-pakkett SQLite installat u jiċċekkja l-irbit li jirriżulta. Il-bini tas-sors jeħtieġ aċċess għall-kitba għal dak il-pakkett, toolchain C ++, u headers Node.js. Fuq Termux, installa l-għodod tal-bini lokali (`pkg install python clang make`) qabel ma titlob it-tiswija.
 
-**Soluzzjoni:**
+OmniRoute jista' jaqa' lura għas-sewwieqa SQLite l-oħra disponibbli. Ara [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) għall-ordni ta' riżerva.
 
-1. Approva l-iskripts tal-installazzjoni u erġa’ installa:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Jew installa manwalment il-verżjoni kkumpilata minn qabel:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Ivverifika li taħdem: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice mhix fajl mach-o validu"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Kawża:** Wara `npm install -g omniroute` globali, il-binarju nattiv ta’ `better-sqlite3` fil-pakkett jista’ jkun ġie kkumpilat għal arkitettura jew ABI ta’ Node.js differenti minn dak li jkun qed jitħaddem lokalment. Dan huwa komuni fuq macOS (kemm Apple Silicon kif ukoll Intel) meta l-binarju kkumpilat minn qabel ma jaqbilx mal-ambjent tiegħek.
-
-**Sintomi:**
-
-- Is-server jieqaf minnufih waqt l-istartjar bi żball `dlopen`
-- L-iżball jinkludi `slice is not valid mach-o file`
-- Eżempju sħiħ:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Soluzzjoni — erġa’ kkompila għall-ambjent lokali tiegħek (m’hemmx għalfejn tmur lura għal verżjoni eqdem ta’ Node.js):**
+Irbit minn arkitettura CPU differenti jista' jfalli `slice is not valid mach-o file`. Uża l-istess arkitettura Node.js għall-installazzjoni u s-servizz. Fuq Apple Silicon, iċċekkja `process.arch` qabel ma terġa' tinstalla.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Nota:** Dan jerġa’ jikkompila l-binding nattiv skont il-verżjoni lokali tiegħek ta’ Node.js u l-arkitettura tas-CPU, u b’hekk isolvi n-nuqqas ta’ tqabbil tal-binarju. Il-firxa ta’ ambjent ta’ eżekuzzjoni appoġġjata uffiċjalment hija **`>=22.22.2 <23` jew `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` f’`src/shared/utils/nodeRuntimeSupport.ts`, allinjata mal-field `engines` ta’ `package.json`). Node.js 24.x LTS (Krypton) u Node.js 26 huma appoġġjati bis-sħiħ b’`better-sqlite3` v12.x.
+Jekk il-pakkett SQLite mistenni jkun preżenti u l-irbit għadu jfalli l-mistoqsija tiegħu, installa Xcode Command Line Tools u ħaddem `omniroute runtime repair`.
 
 ---
 
@@ -871,10 +805,10 @@ Aktar sintomi:
 
 ---
 
-## Għadek Imwaħħal?
+## Għadha mwaħħla?
 
-- **Kwistjonijiet fuq GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arkitettura**: Ara [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) għad-dettalji interni
-- **Referenza tal-API**: Ara [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) għall-endpoints kollha
-- **Dashboard tas-Saħħa**: Iċċekkja **Dashboard → Health** għall-istatus tas-sistema f’ħin reali
-- **Traduttur**: Uża **Dashboard → Translator** biex tiddibaggja problemi tal-format
+- **GitHub Kwistjonijiet** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arkitettura** : Ara [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) ghal dettalji interni
+- **API Referenza** : Ara [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) għall-endpoints kollha
+- **Dashboard tas-Saħħa** : Iċċekkja** Dashboard → Health** għall-istatus tas-sistema f'ħin reali
+- **Traduttur** : Uża** Dashboard → Translator** biex tiddibaggja kwistjonijiet ta' format

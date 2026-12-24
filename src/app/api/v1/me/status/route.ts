@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getApiKeySelfServiceSettings } from "@/lib/db/apiKeySelfServiceSettings";
 import { buildApiKeySelfServiceStatus } from "@/lib/usage/apiKeySelfService";
+import { resolveSsoSelfServiceSecret } from "@/server/selfService/auth";
 import { hasSelfUsageScope } from "@/shared/constants/selfServiceScopes";
 
 function extractBearerToken(request: Request): string | null {
@@ -24,8 +25,23 @@ function optionalUsd(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/**
+ * An Entra SSO request (stamped `sso_user` by the authz pipeline) reads its shadow key and
+ * nothing else: its bearer is the Entra token, not a key. Other requests use the header key.
+ */
+async function resolveCredential(request: Request): Promise<string | null> {
+  const ssoSecret = await resolveSsoSelfServiceSecret(request);
+  if (ssoSecret !== undefined) return ssoSecret;
+  return extractBearerToken(request) ?? extractXApiKey(request);
+}
+
 export async function GET(request: Request) {
-  const apiKey = extractBearerToken(request) ?? extractXApiKey(request);
+  let apiKey: string | null;
+  try {
+    apiKey = await resolveCredential(request);
+  } catch {
+    return NextResponse.json({ error: "Failed to build API key status" }, { status: 500 });
+  }
   if (!apiKey) return authError(401);
 
   const { validateApiKey, getApiKeyMetadata } = await import("@/lib/db/apiKeys");

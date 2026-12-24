@@ -4,18 +4,11 @@
 
 ---
 
-> **ಆವೃತ್ತಿ:** v3.8.51
-> **ಕೊನೆಯ ನವೀಕರಣ:** 2026-06-28
-> **ಉದ್ದೇಶಿತ ಓದುಗರು:** OmniRouteಗೆ ಕೊಡುಗೆ ನೀಡುವ ಅಥವಾ ಅದರ ಮೇಲೆ ಏಕೀಕರಣಗಳನ್ನು ನಿರ್ಮಿಸುವ ಎಂಜಿನಿಯರ್ಗಳು.
+> **ಆವೃತ್ತಿ:** v3.8.51** ಪ್ರೇಕ್ಷಕರು:** ಇಂಜಿನಿಯರ್ಗಳು OmniRoute ಗೆ ಕೊಡುಗೆ ನೀಡುತ್ತಾರೆ ಅಥವಾ ಅದರ ಮೇಲೆ ಏಕೀಕರಣಗಳನ್ನು ನಿರ್ಮಿಸುತ್ತಾರೆ.
 >
-> ಉನ್ನತ ಮಟ್ಟದ ಆರ್ಕಿಟೆಕ್ಚರ್ ರೇಖಾಚಿತ್ರಗಳು ಮತ್ತು ಪ್ರತಿಯೊಂದು ಉಪವ್ಯವಸ್ಥೆಯ ಹಿಂದಿನ ತಾರ್ಕಿಕ ವಿವರಣೆಗಾಗಿ,
-> [ARCHITECTURE.md](./ARCHITECTURE.md) ಓದಿ. ಪ್ರತ್ಯೇಕ ಉಪವ್ಯವಸ್ಥೆಗಳ
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression, ಇತ್ಯಾದಿ) ಆಳವಾದ ವಿವರಗಳಿಗಾಗಿ, ಈ `docs/` ಡೈರೆಕ್ಟರಿಯಲ್ಲಿರುವ ಅವುಗಳಿಗೆ ಮೀಸಲಾದ ಫೈಲ್ಗಳನ್ನು ನೋಡಿ.
+> ಉನ್ನತ ಮಟ್ಟದ ಆರ್ಕಿಟೆಕ್ಚರ್ ರೇಖಾಚಿತ್ರಗಳು ಮತ್ತು ಪ್ರತಿ ಉಪವ್ಯವಸ್ಥೆಯ ಹಿಂದಿನ ತಾರ್ಕಿಕತೆಗಾಗಿ, [ARCHITECTURE.md](./ARCHITECTURE.md) ಓದಿ. ಪ್ರತ್ಯೇಕ ಉಪವ್ಯವಸ್ಥೆಗಳಲ್ಲಿ ಆಳವಾದ ಡೈವ್ಗಳಿಗಾಗಿ (ಆಟೋ ಕಾಂಬೊ, MCP ಸರ್ವರ್, A2A ಸರ್ವರ್, ಕೌಶಲ್ಯಗಳು, ಮೆಮೊರಿ, ಕ್ಲೌಡ್ ಏಜೆಂಟ್ಗಳು, ಸ್ಥಿತಿಸ್ಥಾಪಕತ್ವ, ಸಂಕೋಚನ, ಇತ್ಯಾದಿ.) ಈ `docs/` ಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಅವರ ಮೀಸಲಾದ ಫೈಲ್ಗಳನ್ನು ನೋಡಿ.
 
-ಈ ಫೈಲ್ **ಇಂದು ರೆಪೊಸಿಟರಿಯಲ್ಲಿ ಏನಿದೆ** ಎಂಬುದನ್ನು ವಿವರಿಸುತ್ತದೆ; ಇದರಿಂದ ಹೊಸ ಎಂಜಿನಿಯರ್
-ಟ್ರೀನಲ್ಲಿ ನ್ಯಾವಿಗೇಟ್ ಮಾಡಬಹುದು, ರನ್ಟೈಮ್ ಲೇಯರಿಂಗ್ ಅನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಬಹುದು ಮತ್ತು ಹೊಸ ಮಾಡ್ಯೂಲ್ಗಳನ್ನು
-ರಚಿಸದೆಯೇ ಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಸೇರಿಸಬೇಕು ಎಂಬುದನ್ನು ತಿಳಿದುಕೊಳ್ಳಬಹುದು.
+ಈ ಫೈಲ್ ವಿವರಿಸುತ್ತದೆ** ಇಂದು ರೆಪೊಸಿಟರಿಯಲ್ಲಿ ಏನು ಅಸ್ತಿತ್ವದಲ್ಲಿದೆ** ಇದರಿಂದ ಹೊಸ ಇಂಜಿನಿಯರ್ ಮರವನ್ನು ನ್ಯಾವಿಗೇಟ್ ಮಾಡಬಹುದು, ರನ್ಟೈಮ್ ಲೇಯರಿಂಗ್ ಅನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಬಹುದು ಮತ್ತು ಹೊಸ ಮಾಡ್ಯೂಲ್ಗಳನ್ನು ಆವಿಷ್ಕರಿಸದೆಯೇ ಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಸೇರಿಸಬೇಕೆಂದು ತಿಳಿಯಬಹುದು.
 
 ---
 
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `services/`       | ಎಂಬೆಡೆಡ್ ಸೇವೆಗಳ ಚೌಕಟ್ಟು: `ServiceSupervisor.ts` (ಕಾರ್ಯಾಚರಣೆ ಲಾಕ್, ರಿಂಗ್ ಬಫರ್, ಆರೋಗ್ಯ ಪರೀಕ್ಷಕದೊಂದಿಗೆ ಸಾರ್ವತ್ರಿಕ ಚೈಲ್ಡ್-ಪ್ರೊಸೆಸ್ ಮೇಲ್ವಿಚಾರಕ), `bootstrap.ts` (ಪ್ರಕ್ರಿಯೆ-ಮಟ್ಟದ ನೋಂದಣಿ ಮತ್ತು ಸ್ವಯಂ-ಪ್ರಾರಂಭ), `registry.ts` (ಟೂಲ್ → ಮೇಲ್ವಿಚಾರಕ ನಕ್ಷೆ), `apiKey.ts` (AES-256-GCM ಕೀ ಅಂಗಡಿ), `modelSync.ts` (ಆವರ್ತಕ ಮಾದರಿಯ ಸಿಂಕ್ಲಾರ್ಕ್), `ringBuffer.ts` ), ( MB ಆರೋಗ್ಯ ತನಿಖೆ), `healthCheck.ts`, `types.ts` WebSocket HTTP `embedWsProxy.ts`, `installers/{ninerouter,cliproxy}.ts`. `docs/frameworks/EMBEDDED-SERVICES.md` ನೋಡಿ                                                                                                                                                                                |
 | `agentSkills/`    | ಏಜೆಂಟ್ ಕೌಶಲ್ಯಗಳ ಕ್ಯಾಟಲಾಗ್ + ಜನರೇಟರ್: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → ಬರೆಯುತ್ತದೆ `skills/{id}/SKILL.md`), `openapiParser.ts` ( OpenAPI ಸ್ಪೆಕ್ನಿಂದ REST ಅಂತಿಮ ಬಿಂದುಗಳನ್ನು ಹೊರತೆಗೆಯುತ್ತದೆ), `cliRegistryParser.ts` ( bin/cli-registryZodCLI ಉಪಕಮಾಂಡ್ಗಳನ್ನು `schemas.ts` : AgentSkillSchema), , SkillCoverageSchema, ListQuerySchema), `types.ts` ( GenerateBodySchema,AgentSkill, SkillCoverage, SkillMarkdownGeneratorReport. REST ಮಾರ್ಗಗಳು (`/api/agent-skills/*`), MCP ಉಪಕರಣಗಳು (`omniroute_agent_skills_*`) ಮತ್ತು A2A ಕೌಶಲ್ಯ `list-capabilities` ಮೂಲಕ ಸೇವಿಸಲಾಗುತ್ತದೆ. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) ನೋಡಿ. |
-| `skills/`         | ಕೌಶಲ್ಯ ಚೌಕಟ್ಟು: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, ಜೊತೆಗೆ `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `skills/`         | ಕೌಶಲ್ಯ ಚೌಕಟ್ಟು: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `spend/`          | `batchWriter.ts` (ಬರೆಯ ಹಿಂದೆ ಬಫರ್)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `sync/`           | `bundle.ts`, `tokens.ts` (ಮೇಘ ಸಿಂಕ್)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `system/`         | ಸಿಸ್ಟಮ್ ಮಟ್ಟದ ಸಹಾಯಕರು                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -327,7 +320,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ವಲಸೆಗಳಾದ್ಯಂತ ರಚಿಸಲಾದ ಕೋಷ್ಟಕಗಳು (ಒಟ್ಟು 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites` `mcp_tool_audit` `files`, `hourly_usage_summary`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs` `proxy_registry` `request_detail_logs` `quota_snapshots` `reasoning_cache`, `registered_keys`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history` `key_value` `version_manager`(ಜೊತೆಗೆ virt `routing_decisions` FTS5 `webhooks`
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites` `mcp_tool_audit` `files`, `hourly_usage_summary`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs` `proxy_registry` `request_detail_logs` `quota_snapshots` `reasoning_cache`, `registered_keys`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history` FTS5 `version_manager`( `key_value` virt `routing_decisions` ಮೆಮೊರಿಗಾಗಿ `webhooks` )
 
 ### 3.3 `src/domain/` — ಡೊಮೈನ್ ಲೇಯರ್
 
@@ -379,7 +372,7 @@ server/
 - `validation/` — `schemas.ts` (~ 80 Zod ಸ್ಕೀಮಾಗಳು), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — ಸಾರ್ವಜನಿಕ API ಒಪ್ಪಂದಗಳನ್ನು npm ಗೆ ರವಾನಿಸಲಾಗಿದೆ.
 - `types/` — ಹಂಚಿಕೊಂಡ TS ಪ್ರಕಾರಗಳು.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts` `hooks/` `machine.ts`, `machineId.ts` `schemas/` `maskEmail.ts` `rateLimiter.ts` `modelCatalogSearch.ts` `releaseNotes.ts` `nodeRuntimeSupport.ts` `parseApiKeys.ts` `network/` `providerHints.ts` `middleware/` `providerModelAliases.ts`, ಜೊತೆಗೆ `services/` `a11yAudit.ts` `components/` hooks/components
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts` `hooks/` `machine.ts`, `machineId.ts`, `maskEmail.ts` `rateLimiter.ts` `modelCatalogSearch.ts` `releaseNotes.ts` `nodeRuntimeSupport.ts` `middleware/` `parseApiKeys.ts` `network/` `providerHints.ts` `schemas/` `providerModelAliases.ts` ಜೊತೆಗೆ `services/` `a11yAudit.ts` `components/` hooks/components
 - `components/` — ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಘಟಕ API (`index.tsx` ಬ್ಯಾರೆಲ್: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). ಪ್ರೈಮಿಟಿವ್ಗಳು ಮಾರಾಟವಾದ ಕಿಟ್ನ ಅಡಾಪ್ಟರ್ಗಳಾಗಿವೆ (`packages/ui-kit`, `@omniroute/ui-kit/button` ನಂತಹ ಘಟಕ ಉಪಪಥದಿಂದ ಆಮದು ಮಾಡಿಕೊಳ್ಳಲಾಗುತ್ತದೆ), ಆದ್ದರಿಂದ ಮಾರ್ಕ್ಅಪ್ ಕಿಟ್ನದ್ದಾಗಿರುವಾಗ ಪರದೆಗಳು ತಮ್ಮ ಆಮದುಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳುತ್ತವೆ. ಶೆಲ್ `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (ಕಿಟ್ `SidebarProvider`/`SidebarInset`) ಜೊತೆಗೆ `Sidebar.tsx` ಮತ್ತು `Header.tsx`; ಐಕಾನ್ಗಳು `Icon.tsx` ಮತ್ತು `constants/iconMap.ts` ಮೂಲಕ ಹೋಗುತ್ತವೆ. `docs/architecture/DESIGN_SYSTEM.md` ನೋಡಿ.
 
 ---
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `qoder`, ಜೊತೆಗೆ `devin-desktop` `pollinations` ಹಂಚಿದ ಗುರುತಿನ ಸಹಾಯಕ) ಮತ್ತು `claudeIdentity.ts` (ನೋಂದಣಿ) `index.ts`
 
-> ಗಮನಿಸಿ: ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡದಿರುವ ಪೂರೈಕೆದಾರರು ಸಾಮಾನ್ಯ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಎಕ್ಸಿಕ್ಯೂಟರ್ ಅನ್ನು ಬಳಸಿಕೊಂಡು `default.ts` ಮೂಲಕ ಸೇವೆ ಸಲ್ಲಿಸುತ್ತಾರೆ. ಪೂರ್ಣ ಪೂರೈಕೆದಾರರ ಕ್ಯಾಟಲಾಗ್ (394 ಪೂರೈಕೆದಾರರು) `src/shared/constants/providers.ts` ನಲ್ಲಿ ವಾಸಿಸುತ್ತದೆ.
+> ಗಮನಿಸಿ: ಇಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡದಿರುವ ಪೂರೈಕೆದಾರರು ಸಾಮಾನ್ಯ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಎಕ್ಸಿಕ್ಯೂಟರ್ ಅನ್ನು ಬಳಸಿಕೊಂಡು `default.ts` ಮೂಲಕ ಸೇವೆ ಸಲ್ಲಿಸುತ್ತಾರೆ. ಪೂರ್ಣ ಪೂರೈಕೆದಾರರ ಕ್ಯಾಟಲಾಗ್ (541 ಪೂರೈಕೆದಾರರು) `src/shared/constants/providers.ts` ನಲ್ಲಿ ವಾಸಿಸುತ್ತದೆ.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,20 +461,20 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ಅನನ್ಯ ಪರಿಕರಗಳು** `server.ts` ನಲ್ಲಿ ವೈರ್ಡ್ ( `schemas/tools.ts` + ಮೆಮೊರಿಯಲ್ಲಿ 45 ಅಂಗೀಕೃತ, ಕೌಶಲ್ಯಗಳು, GitHub-ಕೌಶಲ್ಯಗಳು, ಪೂಲ್, ಗ್ಯಾಮಿಫಿಕೇಶನ್, ಪ್ಲಗಿನ್, Notion, Obsidian, ಲೋಕಲ್-ಕಾರ್ಪಸ್ ಮತ್ತು ಕಂಪ್ರೆಷನ್ ಮಾಡ್ಯೂಲ್ಗಳು — ಯೂನಿಯನ್ `countUniqueMcpTools` ನಿಂದ ಎಣಿಕೆ ಮಾಡಲಾಗಿದೆ ).
+- **ಪರಿಕರಗಳು** `server.ts` ನಲ್ಲಿ ವೈರ್ಡ್: `schemas/tools.ts` ನಲ್ಲಿ ಅಂಗೀಕೃತ ಸೆಟ್ ಜೊತೆಗೆ ಮೆಮೊರಿ, ಕೌಶಲ್ಯಗಳು, ಏಜೆಂಟ್-ಕೌಶಲ್ಯಗಳು, GitHub-ಕೌಶಲ್ಯಗಳು, ಪೂಲ್, ಗ್ಯಾಮಿಫಿಕೇಶನ್, ಪ್ಲಗಿನ್, Notion, Obsidian, ಲೋಕಲ್-ಕಾರ್ಪಸ್, ಕಂಪ್ರೆಷನ್ ಮತ್ತು ರೋಸ್ಬಡ್ ಮಾಡ್ಯೂಲ್ಗಳು. `countUniqueMcpTools` ಪ್ರತಿ ಉಪಕರಣದ ಹೆಸರನ್ನು ಒಮ್ಮೆ ಎಣಿಕೆ ಮಾಡುತ್ತದೆ.
 - **3 ಸಾರಿಗೆ** : stdio, HTTP ಸ್ಟ್ರೀಮಬಲ್, SSE.
-- **33 ವ್ಯಾಪ್ತಿಗಳು** `src/shared/constants/mcpScopes.ts` ನಲ್ಲಿ ರನ್ಟೈಮ್ — ಬೇಸ್ ಲಿಸ್ಟ್ನಲ್ಲಿ ಜಾರಿಗೊಳಿಸಲಾಗಿದೆ, ಪೂರ್ಣ ಸೆಟ್ ಪ್ರತಿ ಟೂಲ್ ಮಾಡ್ಯೂಲ್ನಿಂದ ಘೋಷಿಸಲಾದ ಸ್ಕೋಪ್ಗಳ ಒಕ್ಕೂಟವಾಗಿದೆ.
+- **ವ್ಯಾಪ್ತಿಗಳು** ರನ್ಟೈಮ್ನಲ್ಲಿ ಜಾರಿಗೊಳಿಸಲಾಗಿದೆ: ಮೂಲ ಪಟ್ಟಿಯು `src/shared/constants/mcpScopes.ts` ನಲ್ಲಿದೆ, ಮತ್ತು ಸಂಪೂರ್ಣ ಸೆಟ್ ಪ್ರತಿ ಟೂಲ್ ಮಾಡ್ಯೂಲ್ನಿಂದ ಘೋಷಿಸಲಾದ ಸ್ಕೋಪ್ಗಳ ಒಕ್ಕೂಟವಾಗಿದೆ.
 - ಆಡಿಟ್ ಟೇಬಲ್: `mcp_tool_audit` ( `audit.ts` ನಿಂದ ಜನಸಂಖ್ಯೆಯನ್ನು ಹೊಂದಿದೆ).
 - ಫೈಲ್ಗಳು: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, ಜೊತೆಗೆ `__tests__/` ಅಡಿಯಲ್ಲಿ ಪರೀಕ್ಷೆಗಳು.
 - ಸಂಪೂರ್ಣ ಟೂಲ್ ಕ್ಯಾಟಲಾಗ್ಗಾಗಿ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ನೋಡಿ.
 
 ### 4.7 `open-sse/config/`
 
-ಪೂರೈಕೆದಾರರ ದಾಖಲಾತಿಗಳು `cliFingerprints.ts` `providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), ಪ್ರತಿ-ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡೆಲ್ ನೋಂದಣಿಗಳು (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), ಗುರುತಿನ ಸಹಾಯಕರು (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts` `defaultThinkingSignature.ts` `toolCloaking.ts`, ರುಜುವಾತು ಸಹಾಯಕರು (`credentialLoader.ts`, `codexClient.ts`), ಮತ್ತು ಕ್ಲೌಡ್ ಅಡಾಪ್ಟರ್ಗಳು (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`, `oci.ts`, `maritalk.ts`, `petals.ts`, `runway.ts` `watsonx.ts` `sap.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts` `registryUtils.ts`.
+ಪೂರೈಕೆದಾರರ ದಾಖಲಾತಿಗಳು (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), ಪ್ರತಿ-ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡೆಲ್ ನೋಂದಣಿಗಳು (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts` `cliFingerprints.ts` `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), ಗುರುತಿನ ಸಹಾಯಕರು (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts` `defaultThinkingSignature.ts` `toolCloaking.ts`, ರುಜುವಾತು ಸಹಾಯಕರು (`credentialLoader.ts`, `codexClient.ts`), ಮತ್ತು ಕ್ಲೌಡ್ ಅಡಾಪ್ಟರ್ಗಳು (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`, `oci.ts`, `maritalk.ts`, `petals.ts`, `runway.ts` `watsonx.ts` `sap.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts` `registryUtils.ts`.
 
 ### 4.8 `open-sse/utils/`
 
-ಸ್ಟ್ರೀಮಿಂಗ್ ಪ್ರೈಮಿಟಿವ್ಸ್ ಮತ್ತು ಪ್ರೊವೈಡರ್ ಸಹಾಯಕರು: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts` `ollamaTransform.ts` `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts` `error.ts` `cors.ts` `logger.ts` `requestLogger.ts`, `sleep.ts`.
+ಸ್ಟ್ರೀಮಿಂಗ್ ಪ್ರೈಮಿಟಿವ್ಸ್ ಮತ್ತು ಪ್ರೊವೈಡರ್ ಸಹಾಯಕರು: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `logger.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts` `error.ts` `progressTracker.ts`, `sleep.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-ಉದ್ದೇಶದ ಆಧಾರದ ಮೇಲೆ 6 ಉಪಫೋಲ್ಡರ್ಗಳಾಗಿ ಸಂಘಟಿಸಲಾಗಿದೆ.
+ಉದ್ದೇಶದಿಂದ 6 ಉಪ ಫೋಲ್ಡರ್ಗಳಾಗಿ ಆಯೋಜಿಸಲಾಗಿದೆ.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, ಜೊತೆಗೆ ಓದಲು-ಮಾತ್ರವಾದ PR ಮೇಲ್ವಿಚಾರಣಾ ಸಹಾಯಕಗಳು
-  `ci-discriminate.sh` (ಒಂದು ಉಲ್ಲೇಖ PR ಅಥವಾ base-red ಸಮಸ್ಯೆಯೊಂದಿಗೆ ಹೋಲಿಸಿ, PRನ ವಿಫಲವಾಗುತ್ತಿರುವ ಪರಿಶೀಲನೆಗಳ ಗುರುತುಗಳನ್ನು ಸ್ವಂತ / ಆನುವಂಶಿಕ /
-  ಅಜ್ಞಾತ ಎಂದು ವಿಂಗಡಿಸುತ್ತದೆ) ಮತ್ತು `audit-worktree.sh`
-  (ಡರ್ಟಿ ಫೈಲ್ಗಳು, ಸಂರಕ್ಷಿತ ಸರ್ಫೇಸ್ಗಳು, ತೆಗೆದುಹಾಕಿದ assertಗಳು, suppression ಎಣಿಕೆಗಳು, ಉಳಿದಿರುವ
-  ತಾತ್ಕಾಲಿಕ tsconfigಗಳು, PR head ಮತ್ತು ಸ್ಥಳೀಯ HEAD ನಡುವಿನ ಹೋಲಿಕೆ — ಕೆಲಸಗಾರನ PR ಅನ್ನು ಸ್ವೀಕರಿಸುವ ಮೊದಲು).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, ಜೊತೆಗೆ ಓದಲು-ಮಾತ್ರ PR PR ಉಲ್ಲೇಖ `ci-discriminate.sh` ಅಥವಾ ಮೂಲ-ಕೆಂಪು ಸಮಸ್ಯೆಯ ವಿರುದ್ಧ ಸ್ವಂತ/ಆನುವಂಶಿಕ/ಅಜ್ಞಾತ ಸಹಿಯನ್ನು ವಿಫಲವಾಗಿದೆ- PR ಮತ್ತು `audit-worktree.sh` (ಕೊಳಕು ಫೈಲ್ಗಳು, ಸಂರಕ್ಷಿತ ಮೇಲ್ಮೈಗಳು, ತೆಗೆದುಹಾಕಲಾದ ಸಮರ್ಥನೆಗಳು, ನಿಗ್ರಹ ಎಣಿಕೆಗಳು, ಉಳಿದ tmp tsconfigs, PR ಹೆಡ್ vs ಸ್ಥಳೀಯ HEAD — PR ಸ್ವೀಕರಿಸುವ ಮೊದಲು).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` ಫ್ಲ್ಯಾಗ್ಗಳ ಆವೃತ್ತಿಗಳು ಸ್ಪಷ್ಟವಾಗಿ OmniRoute (3.6.x ಮತ್ತು ಹಿಂದಿನದು) ಗೆ ಕಾರಣವಾಗಿವೆ. ಚೆಕ್ ದಿನಾಂಕಗಳನ್ನು ನಿರ್ಲಕ್ಷಿಸುತ್ತದೆ.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

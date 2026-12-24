@@ -4,9 +4,9 @@
 
 ---
 
-> **מקור האמת:** סביבת עבודה `electron/`** עודכן לאחרונה:** 2026-06-28 — v3.8.40
+> **מקור האמת:** סביבת עבודה `electron/`
 
-OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפורמות (Windows / macOS / Linux) הבנויה על**Electron 41** +** בונה אלקטרונים 26.10** . אפליקציית שולחן העבודה מולידה את השרת העצמאי של Next.js כתהליך צאצא, מפנה אליו את ה- `BrowserWindow` ומוסיפה מגש מערכת, עדכון אוטומטי, גשר IPC ו-Zo-config אתחול סודי.
+OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפורמות (Windows / macOS / Linux) הבנויה על**Electron 45** +** בונה אלקטרונים 26.18** . אפליקציית שולחן העבודה מולידה את השרת העצמאי של Next.js כתהליך צאצא, מפנה אליו ציון `BrowserWindow` ומוסיפה מגש מערכת, עדכון אוטומטי, גשר IPC ו-Zero-config אתחול סודי.
 
 ## אַדְרִיכָלוּת
 
@@ -35,11 +35,11 @@ OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפ�
 
 | חֲבִילָה           | גִרְסָה                                                           |
 | ------------------ | ----------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                         |
-| `electron-builder` | `^26.15.3`                                                        |
-| `electron-updater` | `^6.8.9`                                                          |
-| `better-sqlite3`   | root `^13.0.2` (Node-API בונה מראש של — ללא בנייה מחדש Electron ) |
-| גרסת האפליקציה     | `3.8.0`                                                           |
+| `electron`         | `^45.8.2`                                                         |
+| `electron-builder` | `^26.18.0`                                                        |
+| `electron-updater` | `^6.8.11`                                                         |
+| `better-sqlite3`   | root `^13.0.3` (Node-API בונה מראש של — ללא בנייה מחדש Electron ) |
+| גרסת האפליקציה     | `3.8.56`                                                          |
 | מזהה אפליקציה      | `online.omniroute.desktop`                                        |
 | שם המוצר           | `OmniRoute`                                                       |
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` ממתין עד 5 שניות ל- SIGTERM החינני (מחסום WAL ) ואז שולח SIGKILL.
 - מחליף יציאות במגש (`20128`, `3000`, `8080`) עוצר ומפעיל מחדש את השרת, ואז טוען מחדש את ה- BrowserWindow.
 
+### היציאה החופשית הבאה (הצטרפות)
+
+כברירת מחדל, השרת המשובץ מבקש את port `20128` ועוצר שם. עם `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (דגל תכונה נדרשת הפעלה מחדש, ברירת המחדל כבויה), `20128` תפוס גורם לאפליקציה לנסות `20129` ל- `20133`, אחד בכל פעם, ולהשתמש בראשון שהיא יכולה לאגד.
+
+- **היכן נקרא הדגל.** התהליך הראשי Electron הוא CommonJS ומתחיל את השרת לפני שקיים מסד נתונים או לוח מחוונים כלשהו, כך שהוא קורא את הדגל מהסביבה שלו: סביבת התהליך, `<DATA_DIR>/.env` או `<DATA_DIR>/server.env`. עקיפה של הדגל בלוח המחוונים אינה נקראת על ידי התהליך הראשי; הגדר את משתנה הסביבה והפעל מחדש את האפליקציה. לאפליקציה הארוזה אין תלות ב-zod, כך שערך הדגל ואירועי IPC מאומתים ידנית ב- `electron/lib/localServerStartup.js` (סוג קפדני, טווח יציאה, קוד מוגבל, אסימון תואם).
+- **רק איגד מאושר נחשב.** מעטפת השרת (`server-ws.mjs`) מדווחת על `listening` או על שגיאת האזנה למעטפת בערוץ IPC פרטי, מתויגת עם אסימון לכל ניסיון שהקליפה עוברת דרך הסביבה (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). הקונכייה עוברת ליציאה הבאה רק לאחר `EADDRINUSE` שדווח על ידי הילד הפעיל ויציאה של אותו ילד. תוכנית אחרת שעונה `200` ב- `20128` אף פעם לא מאשרת שום דבר: החלון URL, tray, `port-changed`, `server-status`, `get-app-info` וה- `PORT`/`OMNIROUTE_PORT` של השרת כולם עוקבים אחר היציאה שהילד הפעיל אישר (והעביר את בדיקת הבריאות שלו).
+- **תְחוּם.** מצב גרפי מקומי עם יציאת ברירת המחדל בלבד. `PORT` או `OMNIROUTE_PORT` מפורש, `API_PORT`/`DASHBOARD_PORT` מפוצל, שרת מרוחק, מצב הפיתוח ומצב חסר ראש שומרים על ההפעלה של יציאה אחת. מופעל מחדש ומחליף יציאות המגש ממשיך להשתמש ביציאה המאושרת ולעולם לא לחפש שוב. אין נפילה אקראית של יציאות.
+- **כשכל נמל תפוס** (או שה-bind נכשל מסיבה אחרת כמו `EACCES`) האפליקציה מציגה תיבת שגיאה ויוצאת במקום לפתוח חלון.
+- **חבילות מדור קודם.** חבילה שה- `server-ws.mjs` שלו לא מדווחת על ה-Bind שלו (מבנה ישן יותר, או `server.js` חשוף) לא יכולה לאשר יציאה, אז החיפוש נשאר כבוי וההפעלה היא ה-Lecy.
+
 ## רצועת האתחול הסודית בתצורת אפס
 
 בהפעלה הראשונה, התהליך הראשי יוצר אוטומטית וממשיך סודות חסרים:
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## עדכון אוטומטי
 
-משתמש `electron-updater` עם ספק GitHub (`diegosouzapw/OmniRoute`).
+משתמש `electron-updater` עם ספק GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - אירועים שהועברו למעבד באמצעות `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (עם `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ spawn(process.execPath, [serverScript], {
 2. `prepare-electron-standalone.mjs` → משלב מחדש ל- `.next/electron-standalone` ומשכתב נתיבים מוחלטים בתוך `server.js` + `required-server-files.json` כך שהצרור ניתן למיקום מחדש.
 3. חבילות `electron-builder` `main.js`, `preload.js`, `node_modules` ו- `extraResources: { ../.next/electron-standalone → app }`.
 
+### התקן עם סקריפטים של מחזור חיים מושבתים
+
+הפעל `npm ci --ignore-scripts` ב- `electron/`. לקובץ הנעילה של שולחן העבודה אין ווי התקנה מאושרים. זרימת העבודה של השחרור משתמשת באותה התקנת בסיס נטולת סקריפט עבור הפריט העצמאי המשותף וההחלפה לכל רץ, ולאחר מכן מלחלח את אפשרויות הפלטפורמה לפני האריזה.
+
+`prepare:bundle` דורש את חבילת `better-sqlite3` המבויימת ואת ה-Node-API prebuild עבור המארח. עבור אריזה צולבת, הגדר `ELECTRON_TARGET_PLATFORM` ו- `ELECTRON_TARGET_ARCHS` כך שיתאימו ליעדי המתקין. מהדורת Linux משתמשת ב- `linux` וב- `x64,arm64` כדי לבדוק את שני ה-glibc prebuilds.
+
 ### בנה מטרות
 
 | OS      | יעדים                               |
@@ -220,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)        |
 
 הגדרות NSIS : `oneClick: false`, מאפשר למשתמש לבחור את ספריית ההתקנה, יוצר קיצורי דרך לשולחן העבודה ולתפריט התחל.
+
+### מהדורת Microsoft Store
+
+בנה את ה-x64 MSIX על Windows. לאחר הזמנת האפליקציה ב-Partner Center, העתק את שם זהות החבילה, השם הייחודי של המפרסם ושם התצוגה של המפרסם מפרטי הזהות של האפליקציה. כשהתלות השורש וה- Electron מותקנות, הפעל את הפקודות הללו משורש ה-repo ב- PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+בניית החנות משלבת את החבילה העצמאית וכותבת את ה- `.msix` ל- `.build/electron-store/`. החנות חותמת על החבילה שהוגשה כאשר לא סופקה תעודת חתימה. צור מחדש את תמונות האריחים לאחר שינוי סמל האפליקציה עם `node scripts/build/generate-appx-tiles.mjs`.
+
+חבילות חנות מאפשרות מהדורה זו באופן אוטומטי. כדי לממש את הגבלות החנות בבניית שולחן עבודה רגילה, הגדר `OMNIROUTE_STORE_EDITION=1` או `true` בסביבת התהליך הראשי Electron לפני ההשקה. התהליך הראשי מגדיר את המהדורה עבור השרת המוטבע שלה. השתמש `.env` או `server.env` עבור דגל זה רק כאשר השרת פועל לבד.
+
+מהדורת החנות משביתה את בקרות ההפעלה האוטומטית של שולחן העבודה, MITM ויירט התעבורה, את המנהרה המנוהלת בענן (הורדה והשקה בינארית), ואת מתקין Tailscale. ngrok ולקוח Tailscale שכבר מותקן נשארים זמינים. הוא חוסם את כל הבקשות למטפלי שירות משובצים תחת `/api/services`, מדלג על הפעלה אוטומטית של שירות משובץ ומסמן את הדגמים המאוחסנים שלהם כבלתי זמינים. זה גם חוסם מוטציות תחת `/api/local` (משגרי שירותים מקומיים), `/api/vnc-session` ו- `/api/system/version`.
+
+מהדורת החנות חוסמת התקנות של פלאגין מרקטפלייס דרך `POST /api/plugins/marketplace/install` וחוסמת את חיפוש העדכון CLIProxyAPI ב- `/api/version-manager/check-update` עבור כל שיטה HTTP המטופלת על ידי מדיניות הניהול, כולל `GET`. תוספים מותקנים ותוספים מתיקיות מקומיות נשארים זמינים. קריאות הסטטוס המקומי עבור cloudflared ו- AgentBridge נשארות זמינות. הכישורים המובנים `eval_code` ו- `execute_command` דוחים בקשות לפני הפעלת מיכל ארגז חול.
+
+כאשר פקד מושבת, לוח המחוונים מציג "לא זמין במהדורת Microsoft Store". במקום לתת לפעולה להיכשל. ההודעה מופיעה בכרטיס Antigravity MITM, פעולות התקנת מנהרת Cloudflare ו- Tailscale, גשר הסוכן, דפי מפקח התעבורה והשירותים המשובצים, ובארגז החול של המיומנויות.
+
+חנות Microsoft מספקת עדכוני אפליקציה. לוח המחוונים מדלג על חיפושי פרסום ומסתיר את באנר העדכון שלו ואת קישור ההורדה שלו. [מדיניות חנות Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+לוח המחוונים גם מסתיר את כרטיסי השותפים בדף הבית (Kimi, Cheaper Inference ו- OmniCopilot) ואת ה- Kimi Coding הקבוע מראש בדף Combos.
+
+במהדורת החנות, חיפושי גרסאות אוטומטיים עבור Claude Code, GitHub Copilot CLI ו- Codex CLI דורשים חיבור פעיל עבור הספק המתאים. סטטיסטיקות ספקי OpenRouter מתרעננות לפי דרישה, וחימום קטלוג דגמי הסטארט-אפ מדלג על רענון ה- AI Horde החי. לוח המחוונים ובוררי שפות התיעוד משתמשים בדגלים ארוזים, וזיהוי קידומת גלובלית של npm משבית את מודיע העדכונים של npm.
+
+#### בניית ה-.msix
+
+לאחר שזרימת העבודה נמצאת בענף ברירת המחדל של המאגר, פתח** פעולות → Build Microsoft Store MSIX → הפעל את זרימת העבודה** . העתק את הערכים מהאפליקציה שלך** ניהול מוצר → זהות המוצר** עמוד במרכז השותפים.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+לאחר שהריצה תצליח, הורד `omniroute-store-msix` מ** חפצים** . הוא מכיל את x64 `.msix` ללא חתימה ונשמר למשך שלושה ימים.
 
 ## בדיקת עשן מבנה ארוז
 
@@ -273,7 +327,7 @@ npm run electron:build:win
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-מהדורות מתפרסמות ל- GitHub Releases (`diegosouzapw/OmniRoute`), וזה גם המקום שבו `electron-updater` בודק אם יש גרסאות חדשות.
+מהדורות מתפרסמות ל- GitHub Releases (`cheaper-inference/OmniRoute`), וזה גם המקום שבו `electron-updater` בודק אם יש גרסאות חדשות.
 
 ## פתרון בעיות
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **Perkara yang tinggal di mana: setiap direktori peringkat teratas dan fail akar yang dijejaki, dengan tujuan satu baris.** Kemas kini terakhir: 2026-11-13 (OmniRoute v3.8.54)
+> **Perkara yang tinggal di mana: setiap direktori peringkat teratas dan fail akar yang dijejaki, dengan tujuan satu baris.**
 >
-> Gunakan peta ini untuk mencari jalan anda mengelilingi pangkalan kod, kemudian ikuti pautan ke dokumen khusus. Kiraan fail diukur dengan `git ls-files` pada tarikh di atas. Mereka berubah dengan hampir setiap keluaran, jadi anggap mereka sebagai susunan magnitud.
+> Gunakan peta ini untuk mencari jalan anda mengelilingi pangkalan kod, kemudian ikuti pautan ke dokumen khusus. Kiraan fail datang daripada `git ls-files` dan berubah dengan hampir setiap keluaran. Anggap mereka sebagai perintah magnitud.
 
 ## Pokok tingkat atas
 
@@ -225,6 +225,8 @@ src/
 
 laluan API ikut `Route → CORS → Zod validation → optional auth → policy → handler`; lihat [ARCHITECTURE.md](ARCHITECTURE.md) dan [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Skrin Radar boleh dilihat secara lalai. Penyegerakan suapan bermula selepas persetujuan daripada skrin Radar atau Peringkat Percuma. Lihat [pengaktifan Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### perpustakaan pelayan `src/lib/` —
 
 Kira-kira 90 subfolder ditambah kira-kira 90 modul peringkat atas. Kumpulan utama:
@@ -262,7 +264,7 @@ Modul peringkat atas yang patut diketahui:
 
 | Laluan                | Tujuan                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                                  |
+| `db/core.ts`          | `getDbInstance()` singleton ( jurnal WAL )                                                                                    |
 | `db/migrations/`      | Penghijrahan `.sql` bernombor, idempoten (236 fail pada masa penulisan; penomboran pengawal `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Pelari migrasi                                                                                                                |
 | `db/adapters/`        | penyesuai pemacu SQLite (better-sqlite3, nod:sqlite, bun:sqlite, sql.js)                                                      |
@@ -454,12 +456,13 @@ Pintu masuk yang kerap digunakan:
 | Skrip                                                               | Tujuan                                                                                                |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | pelari `npm run dev` / `npm start`                                                                    |
-| `build/build-next-isolated.mjs`                                     | `npm run build` ( binaan kendiri Next.js )                                                            |
+| `build/build-next-isolated.mjs`                                     | Membina Next.js selepas semakan pergantungan asli dalam `npm run build` dan `npm run build:fast`      |
+| `build/colocate-standalone.mjs`                                     | Menggabungkan pekerja kendiri selepas Next.js berjaya dalam `npm run build`                           |
 | `build/prepublish.ts`                                               | `npm run build:cli`: memasang npm `dist/`                                                             |
 | `build/postinstall.mjs`                                             | npm `postinstall` cangkuk                                                                             |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (menjana semula PROVIDER_REFERENCE.md)                               |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (menghasilkan `src/app/docs/lib/openapi.generated.ts`)                                |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (menghasilkan `src/app/docs/lib/openapi.generated.ts`)                           |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (cermin dokumen)                                                                   |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
 | `release/aggregate-changelog.mjs`                                   | Melipat serpihan `changelog.d/` menjadi `CHANGELOG.md`                                                |
@@ -488,7 +491,6 @@ Inventori dan dasar gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Penindasan ESLint beku digunakan oleh `npm run lint`                                                                |
 | `quality/gate-manifest.json`             | Manifes gerbang disemak oleh `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Inventori kuarantin untuk `vitest.quarantine.config.ts`                                                             |
-| `quality/skill-templates/`               | Templat SKILL.md kanonik disemak oleh `scripts/quality/check-skill-contract.mjs`                                    |
 | `quality/release-acceptance.schema.json` | Skema bukti pelepasan-penerimaan — lihat [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)               |
 | `release/`                               | Penyesuaian Changelog dan manifes asli wreq-js, inventori lesen dan notis                                           |
 

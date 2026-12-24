@@ -37,39 +37,41 @@ Biežāk sastopamās OmniRoute problēmas un to risinājumi.
 
 ---
 
-### Likmes ierobežošana bezmaksas pakalpojumu sniedzējiem (429 / 400 / 401)
+### Cenas ierobežojums bezmaksas pakalpojumu sniedzējiem (429/400/401)
 
-**Simptoms**: Izmantojot `model: "auto"` ar bezmaksas pakalpojumu sniedzējiem, kuriem nav nepieciešama autentifikācija (auggie u. c.), reizēm atbilžu vietā tiek saņemts `HTTP 429`, `400` vai `401`. Atkārtoti nosūtot to pašu uzvedni pēc dažiem mirkļiem, pieprasījumi izdodas, taču automatizācija (cron uzdevumi, aģenti, skripti) pārtrūkst jau pie pirmās kļūmes.
+**Simptoms** : izmantojot `model: "auto"` ar free/no-auth nodrošinātājiem (auggie utt.), jūs periodiski saņemat `HTTP 429`, `400` vai `401` atbilžu vietā. Pieprasījumi izdodas, pēc brīža vēlreiz mēģinot to pašu uzvedni, taču automatizācija (cron uzdevumi, aģenti, skripti) pārtrūkst pirmās kļūmes gadījumā.
 
-**Pamatcēlonis**: Vienlaikus uzkrājas trīs neatkarīgi kļūmju veidi:
+**Galvenais cēlonis** : trīs neatkarīgi atteices režīmi:
 
-1. **Pakalpojumu sniedzēja likmes ierobežojums (`429`)**: Bezmaksas plāniem var būt kvota noteiktam laika periodam. Paralēlu izsaukumu sērija to izsmeļ, tāpēc nākamais pieprasījums tiek noraidīts, līdz periods tiek atiestatīts.
-2. **Nestrādājošs modelis caurlaidē (`400`/`401`)**: `auto/*` kopās var būt caurlaides modeļi, kas ir reģistrēti katalogā, bet kuriem nav derīgu aktīvo akreditācijas datu (→ `401`). Automātiskais maršrutētājs mēģina izmantot šādu modeli, saņem kļūmi, un kļūda tiek nodota tālāk, pirms tiek aktivizēta atkāpšanās iespēja.
-3. **Vienlaicīguma pastiprināšanās (`429` pie slodzes)**: Kad vairāki aģentu/cron sesiju procesi vienlaikus izmanto `auto`, kopējais pieprasījumu ātrums pārsniedz to, ko bezmaksas pakalpojumu sniedzēji pieļauj, tāpēc likumīgi pieprasījumi tiek atzīmēti kā ļaunprātīgi.
+1. **Pakalpojumu sniedzēja tarifa ierobežojums (`429`)** : bezmaksas līmeņi var ieviest katra loga kvotu. Paralēlu zvanu pārrāvums to izsmeļ, tāpēc nākamais pieprasījums tiek noraidīts, līdz logs tiek atiestatīts.
+2. **Bojāts modelis caurlaidē (`400`/`401`)** : `auto/*` pūlos var būt iekļauti caurlaides modeļi, kas ir reģistrēti katalogā, bet kuriem nav reāllaika akreditācijas datu (→ `401`). Automātiskais maršrutētājs izmēģina vienu, neizdodas, un kļūda tiek izplatīta, pirms tiek aktivizēta atkāpšanās iespēja.
+3. **Vienlaicības pastiprināšana (`429` zem slodzes)** : ja vairākas agent/cron sesijas vienlaikus sasniedz `auto`, kopējais pieprasījumu skaits pārsniedz bezmaksas pakalpojumu sniedzēju pieļaujamo līmeni, tāpēc likumīgi zvani tiek atzīmēti kā ļaunprātīgi.
 
-**Pārbaudīts labojums (kopienas ziņots, 2026-08-10)**: Pielāgojiet trīs vides mainīgos, lai rotācija, vienlaicīgums un atkāpšanās iespēja absorbētu bezmaksas plāna svārstības, nevis izraisītu darbības pārtraukumu:
+**Verificēts labojums (kopiena ziņo, 2026-08-10)** : noregulējiet trīs vides mainīgos, lai rotācija, vienlaicīgums un atkāpšanās absorbētu brīvā līmeņa novirzi, nevis mirst.
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # pārslēgties uz citu modeli/pakalpojumu sniedzēju pie 400/401 (izlaist nestrādājošus caurlaides modeļus)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # skaidri noteikts smago pieprasījumu vienlaicīguma ierobežojums (pēc noklusējuma nav iestatīts: nav pieprasījumu skaita ierobežojuma, skatiet tālāk esošo piezīmi)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # palielināt ierobežoto gaidīšanas laiku, pārsniedzot lēniem augšupējiem pakalpojumiem paredzēto RATE_LIMIT_MAX_WAIT_MS noklusējuma vērtību
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Iestatiet tos OmniRoute procesa vidē (dēmonā, piemēram, izmantojot LaunchAgent plist vai `systemctl edit`), pēc tam restartējiet OmniRoute. Rotācijas karodziņš ir visefektīvākais risinājums: tas pārvērš kritisku kļūmi caurspīdīgā atkārtotā mēģinājumā ar veselīgu kopas pakalpojumu sniedzēju.
+Iestatiet tos OmniRoute procesa vidē (dēmonā, piemēram, izmantojot LaunchAgent plist vai `systemctl edit`), pēc tam restartējiet OmniRoute. Rotācijas karodziņš ir vienīgā augstākā sviras svira: tā pārvērš smagu kļūmi par caurspīdīgu atkārtotu mēģinājumu pret veselu pakalpojumu sniedzēju baseinā.
 
-**Piezīme**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ierobežo vienlaikus izpildāmo smago — gara konteksta — pieprasījumu skaitu; šis ierobežojums ir piekļuves kontroles mehānisms, nevis pakalpojumu sniedzēja likmes ierobežotājs. **#503-fanout atjauninājums:** šis mainīgais vairs netiek iestatīts pēc noklusējuma (tagad tas tiek piemērots tikai tad, ja tas ir skaidri konfigurēts, kā norādīts iepriekš) — smago pieprasījumu piekļuvi tā vietā kontrolē automātiski iegūts baitu budžets (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), kas pats pielāgojas resursdatora faktiskajam atmiņas ierobežojumam, tāpēc jaunā izvietošanā vajadzētu būt daudz mazāk noraidījumu `503 chat_admission_busy`, pat ja šis mainīgais vispār nav iestatīts; skaidra tā iestatīšana šeit joprojām darbojas tieši tā, kā dokumentēts. Skaidri iestatīti baitu budžeta pārrakstījumi tiek ierobežoti diapazonā no 8 MiB līdz 2 GiB. `413 body_exceeds_budget` nav pārejoša kļūda: palieliniet šo baitu budžetu, samaziniet `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` vai saglabāto pieprasījuma pamatteksta ierobežojumu, vai palieliniet procesa atmiņas ierobežojumu. `inflight_bytes_budget` izraisīta resursu atslogošana ir īslaicīga konkurence par resursiem, un kļūme joprojām ir atkārtojama. Pakalpojumu sniedzēju likmes ierobežošanu (`open-sse/services/rateLimitManager.ts`) atsevišķi regulē `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` un `RATE_LIMIT_AUTO_ENABLE` — skatiet `.env.example`.
+**Piezīme** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps cik smagsvara — gara konteksta — pieprasījumu tiek izpildīti vienlaikus; ierobežojums ir ieejas vārti, nevis pakalpojumu sniedzēja tarifa ierobežotājs.**#503-fanout atjauninājums:** šis mainīgais vairs nav iestatīts pēc noklusējuma (tagad tas saistās tikai tad, ja tas ir skaidri konfigurēts, kā norādīts iepriekš) — smagsvara pielaide tiek ierobežota ar automātiski atvasinātu baitu budžetu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), kas mērogojas no resursdatora reālās atmiņas griestiem, tāpēc jaunai izvietošanai vajadzētu redzēt daudz mazāk `503 chat_admission_busy` noraidīšanas, nemaz neiestatot šo mainīgo. precīza tā iestatīšana šeit joprojām darbojas tieši tā, kā dokumentēts. Skaidrs baitu budžets ignorē skavu līdz 8 MiB–2 GiB. `413 body_exceeds_budget` nav pārejošs: palieliniet šo baitu budžetu, samaziniet `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` vai saglabātā pieprasījuma pamatteksta ierobežojumu vai palieliniet procesa atmiņas griestus. `inflight_bytes_budget` novietne ir pagaidu strīds, un to joprojām var mēģināt atkārtoti. Katra nodrošinātāja tarifa ierobežojumu (`open-sse/services/rateLimitManager.ts`) atsevišķi regulē `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` un `RATE_LIMIT_AUTO_ENABLE` — skatiet `.env.example`.
 
-**Atjaunināšanas piezīme: saglabāts pieprasījuma pamatteksta ierobežojums tagad attiecas arī uz tērzēšanu.** Ierobežojums, kas iepriekš saglabāts sadaļā Settings > Advanced > Request Body Limit (`maxBodySizeMb`), tagad attiecas arī uz `/v1/chat/completions` un `/v1/responses`. Pirms šīm izmaiņām šie divi maršruti pieņēma līdz 50 MB neatkarīgi no saglabātās vērtības, tāpēc instalācija ar mazāku saglabāto ierobežojumu sāk noraidīt tērzēšanas pamattekstus, kas to pārsniedz. Instalācija, kurā ierobežojums nekad nav saglabāts, saglabā noklusējuma vērtību 50 MB.
+**Jaunināšanas piezīme: saglabātā pieprasījuma pamatteksta ierobežojums tagad attiecas arī uz tērzēšanu.** Ierobežojums, kas iepriekš saglabāts sadaļā Iestatījumi > Advanced > Request Body Limit (`maxBodySizeMb`), tagad attiecas arī uz `/v1/chat/completions` un `/v1/responses`. Pirms šīm izmaiņām šie divi maršruti pieņēma līdz pat 50 MB neatkarīgi no saglabātā, tāpēc instalēšana ar zemāku saglabāto ierobežojumu sāk noraidīt tērzēšanas tekstus, kas ir virs tā. Instalācija, kas nekad nesaglabāja ierobežojumu, saglabā 50 MB noklusējuma vērtību.
 
-Noraidījums ir HTTP `413`, kur `error.code` ir iestatīts uz `PAYLOAD_TOO_LARGE`, bet `error.type` — uz `payload_too_large`. Ziņojumā ir norādīts spēkā esošais ierobežojums: `Request body too large. Maximum allowed: 10 MB`, ja deklarētais `Content-Length` to pārsniedz, vai `Request body too large for chat completions (max 10 MB).`, ja faktiski nolasītie baiti to pārsniedz. Tas nav tas pats, kas iepriekš minētais `413 body_exceeds_budget`, kuru izraisa atmiņas budžets un kuru šis iestatījums nemaina.
+Noraidījums ir HTTP `413` ar `error.code` iestatītu uz `PAYLOAD_TOO_LARGE` un `error.type` iestatītu uz `payload_too_large`. Ziņojumā ir nosaukts spēkā esošais ierobežojums: `Request body too large. Maximum allowed: 10 MB` kad deklarētais `Content-Length` pārsniedz to, vai `Request body too large for chat completions (max 10 MB).` kad faktiski nolasītie baiti ir. Tas nav tas pats, kas `413 body_exceeds_budget` iepriekš, kas nāk no atmiņas budžeta un netiek mainīts ar šo iestatījumu.
 
-Lai palielinātu ierobežojumu, saglabājiet lielāku vērtību vietnē `/dashboard/settings/advanced` vai nosūtiet `PATCH /api/settings` ar `{"maxBodySizeMb": 50}`. Tiek pieņemtas vērtības no 1 līdz 500 MB, izmaiņas stājas spēkā bez restartēšanas, bet vērtība 50 atjauno iepriekšējo tērzēšanas ierobežojumu. Lielāku pamattekstu joprojām var apturēt vēl divi ierobežojumi: ja iestatīts `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, tas arī ierobežo saglabāto vērtību, bet Kubernetes ievades anotācija `proxy-body-size` (`50m` piegādātajos manifestos) ir atsevišķi jāpalielina visiem datiem virs 50 MB.
+Lai palielinātu ierobežojumu, saglabājiet lielāku vērtību pie `/dashboard/settings/advanced` vai nosūtiet `PATCH /api/settings` ar `{"maxBodySizeMb": 50}`. Tiek pieņemtas vērtības no 1 līdz 500 MB, tas tiek piemērots bez restartēšanas, un 50 atjauno iepriekšējo tērzēšanas ierobežojumu. Divi citi ierobežojumi joprojām var apturēt lielāku pamattekstu: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kad tas ir iestatīts, arī ierobežo saglabāto ierobežojumu, un Kubernetes ievades anotācija `proxy-body-size` (`50m` nosūtītajos manifestos) ir jāpalielina atsevišķi jebkam, kas pārsniedz 50 MB.
 
-**Kā pārbaudīt, vai tas darbojas**: ātri pēc kārtas palaidiet savu aģentu/cron divreiz un pārliecinieties, ka abi izpildījumi ir veiksmīgi. Pirms labojuma otrajā izpildījumā parasti tiek saņemts `429`/`401`. Pēc labojuma kļūmes (ja tādas rodas) tiek automātiski atkārtotas, un izsaukums tiek pabeigts. Varat arī izpildīt `curl /monitoring/health` un vērot `rateLimitedUntil` lauku pakalpojumu sniedzēju savienojumos, kā arī `circuitBreakers.providerBreakers[].state` attiecīgajiem pakalpojumu sniedzējiem — stāvoklis var būt `CLOSED`, `DEGRADED`, `OPEN` vai `HALF_OPEN` (skatiet `src/shared/utils/circuitBreaker.ts`), un pakalpojumu sniedzējs, kuram atkārtoti rodas kļūmes, pirms atiestatīšanas periods ļauj veikt pārbaudes izsaukumu (`HALF_OPEN`), pāries no `CLOSED → DEGRADED → OPEN`.
+**Pieprasījuma pamatteksta ierobežojumi uzskaita faktiski nolasītos baitus.** Ķermenis, kas nosūtīts bez `Content-Length` (sadalīts), tagad tiek noraidīts ar `413` tiklīdz tas šķērso maršruta ierobežojumu `/v1/embeddings`, `/v1/messages/count_tokens` un `/v1beta/models/*`.
 
-**Ja joprojām redzat 429**: šī pakalpojumu sniedzēja aktīvais konts patiešām ir izsmēlis savu _kvotu_ (nevis tikai likmes ierobežojumu). Pievienojiet otru tā paša pakalpojumu sniedzēja kontu OmniRoute informācijas panelī → Providers → Accounts vai izmantojiet citu bezmaksas pakalpojumu sniedzēju (piemēram, `routeway`, `auggie`). Rotācija palīdz tikai ar pārejošiem likmes/400/401 gadījumiem; pilnībā izsmeltai kvotai ir nepieciešams otrs akreditācijas līdzeklis vai cits pakalpojumu sniedzējs.
+**Kā pārbaudīt, vai tas darbojas** : palaidiet agent/cron divas reizes ātri pēc kārtas un apstipriniet, ka abi ir veiksmīgi. Pirms labošanas otrajā piegājienā parasti tiek parādīts `429`/`401`. Pēc labošanas kļūmes (ja tādas ir) pārskatāmi tiek mēģinātas vēlreiz un zvans tiek pabeigts. Varat arī `curl /monitoring/health` un skatīties `rateLimitedUntil` lauku pakalpojumu sniedzēja savienojumiem un `circuitBreakers.providerBreakers[].state` ietekmētajiem pakalpojumu sniedzējiem — statuss ir viens no `CLOSED`, `DEGRADED`, `OPEN` vai `HALF_OPEN` (skatiet `src/shared/utils/circuitBreaker.ts`), un pakalpojumu sniedzējs, kurš pastāvīgi neizdodas, pārvērsīs `CLOSED → DEGRADED → OPEN` pirms atiestatīšanas logs laiž cauri `HALF_OPEN`.
 
-**Ja redzat 403 redzes modeļiem (`auto/vision`, `bazaarlink/*`)**: pievienotajam kontam nav maksas plāna, kurā iekļauta redzes funkcionalitāte, vai API atslēgai nav pietiekamu atļauju. Pārbaudiet pakalpojumu sniedzēja informācijas panelī, vai atslēgas tvērums ietver redzes/multimodālās funkcijas, vai arī pievienojiet maksas plāna kontu un saglabājiet to kā redzes funkcionalitātes mērķi.
+**Ja joprojām redzat 429** : šī pakalpojumu sniedzēja aktīvais konts ir patiešām iztērējis savu _kvotu_ (ne tikai likmi). Pievienojiet otru kontu tam pašam pakalpojumu sniedzējam OmniRoute informācijas panelī → Providers → Accounts vai samaisiet citu bezmaksas pakalpojumu sniedzēju (piemēram `routeway`, `auggie`). Rotācija palīdz tikai ar īslaicīgu rate/400/401; stingrai kvotas izsmelšanai ir nepieciešams otrs akreditācijas dati vai cits pakalpojumu sniedzējs.
+
+**Ja redzes modeļos redzat 403 (`auto/vision`, `bazaarlink/*`)** : pievienotajam kontam nav apmaksāta plāna, kas ietver vīziju, vai API atslēgai nav pietiekamu atļauju. Pakalpojumu sniedzēja informācijas panelī pārbaudiet, vai atslēgas darbības joma ietver vision/multimodal, vai pievienojiet maksas līmeņa kontu un saglabājiet to kā redzes mērķi.
 
 ---
 
@@ -96,52 +98,47 @@ Brīdinājumus rada novecojuši vienādranga atkarību diapazoni trešo pušu pa
 
 ---
 
-## Brīdinājums par bloķētiem npm instalēšanas skriptiem (globāla instalēšana)
+## npm instalācijas skripti Brīdinājums par bloķēšanu (globālā instalēšana)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Palaižot `npm install -g omniroute`, jaunākās npm versijas (v11+ un v12+) pēc noklusējuma bloķē pakotņu dzīves cikla skriptus un parāda brīdinājumu par instalēšanas skriptiem:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Vai šo brīdinājumu var ignorēt?
-
-**Daļēji, taču palaišana bez skriptiem nav ieteicama.** OmniRoute ietver drošus rezerves risinājumus: ja savrupajā komplektā nevar ielādēt vietējos `better-sqlite3` saistījumus, lietojumprogramma pārslēdzas uz alternatīviem draiveriem, piemēram, `node:sqlite` vai `sql.js` (skatiet [SQLite izpildlaika noteikšana](../ops/SQLITE_RUNTIME.md)). Serveris joprojām tiks palaists, taču WASM rezerves risinājumu, piemēram, `sql.js`, izmantošana atspējo SQLite WAL (Write-Ahead Logging — priekšrakstīšanas žurnalēšana) režīmu un palielina atmiņas patēriņu un diska sinhronizācijas slodzi.
-
-### Kuri skripti patiešām ir nepieciešami?
-
-Ne visi bloķētie skripti ir būtiski OmniRoute darbībai:
-
-- **Būtiski (`omniroute`, `better-sqlite3`):** OmniRoute darbojas no Next.js savrupās lietojumprogrammas komplekta (`dist/`). Instalēšanas laikā npm lejupielādē vai kompilē resursdatora videi paredzēto vietējo SQLite draiveri augstākā līmeņa direktorijā `node_modules/better-sqlite3/`. Pēc tam OmniRoute `postinstall` skripts (`scripts/build/postinstall.mjs`) pārbauda šos resursdatora videi paredzētos bināros failus un kopē tos uz `dist/node_modules/`, lai savrupais serveris varētu tiem piekļūt. Ja `omniroute` postinstall skripts ir bloķēts, šī kopēšanas darbība tiek izlaista.
-- **Neobligāti/tranzitīvi (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Tie ir būvēšanas palīgrīki, izmaiņu uzraudzības rīki vai sistēmas atslēgu saišķa utilītas. To atļaušana novērš būvēšanas brīdinājumus, taču tie nav nepieciešami maršrutēšanas pamatfunkcionalitātei.
-- **Izslēgts (`onnxruntime-node`):** Neobligāta atkarība lokāliem MI iegulumiem, kas **nav** nepieciešama OmniRoute darbībai. Tās postinstall skripts no NuGet lejupielādē aptuveni 300 MB CUDA resursu; neiekļaujiet to atļauto vienumu sarakstā, ja vien skaidri neplānojat izmantot lokālu ONNX paātrinājumu atbalstītā aparatūrā.
-
-### Ieteicamais risinājums
-
-Lai globālas instalēšanas laikā atļautu nepieciešamos instalēšanas skriptus un novērstu brīdinājumus, norādiet `--allow-scripts` OmniRoute un tā vietējām atkarībām:
+Jaunākās npm versijas var brīdināt par bloķētiem atkarības āķiem. Instalējiet ar iespējotu platformu un bloķētiem dzīves cikla āķiem.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Vai arī, lai to pastāvīgi konfigurētu visām globālajām instalācijām savā lietotāja kontā:
+`better-sqlite3.serverReady` diagnostikas izvadē ziņo, vai serveris var ielādēt `better-sqlite3` no npm instalēšanas, atvērt `:memory:` un pabeigt vaicājumu. Publicētā pakotne atrisina atkarības no patērētāja `node_modules`. Atbilstošā wreq saite tiek piegādāta kā platforma pēc izvēles.
+
+### Esošie akreditācijas dati sistēmas atslēgu ķēdē
+
+Ja jau izmantojat atslēgu piekariņu CLI akreditācijas datiem, pirms šo kontekstu izmantošanas sagatavojiet instalēto `keytar@7.9.0` saiti:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Pārbaudiet instalāciju
-
-Pēc instalēšanas palaidiet iebūvēto diagnostikas rīku, lai pārliecinātos, ka vietējie saistījumi un izpildlaika vide darbojas pareizi:
+Šī skaidrā saderības darbība var iegūt Keytar priekšbūvi no GitHub ārpus npm pakotnes integritātes pārbaudes. Ja priekšbūve nav pieejama, atslēgas āķis var izmantot vietējo rīku ķēdi. Vietnē npm 12 globālās instalēšanas laikā varat izvēlēties tikai pārskatīto versiju.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Izvēles ONNX CPU izpildlaiks
+
+ONNX pakotnē ir iekļauti tās CPU binārie faili. Vecākos npm laidienos ar iespējotiem dzīves cikliem Linux x64 ONNX āķis var mēģināt lejupielādēt CUDA no NuGet. npm var pārtraukt šo izvēles atkarības ķēdi, ja āķis neizdodas. Atkārtoti instalējiet ar `--ignore-scripts --include=optional`, lai izmantotu iepakoto CPU izpildlaiku. Ja nepieciešams testēt ar aktīviem mantotajiem dzīves cikliem, pirms npm palaišanas iestatiet vides mainīgo `ONNXRUNTIME_NODE_INSTALL=skip`.
+
+Programmai ONNX Runtime 1.30.0 ir CPU iesējumi Linux glibc un Windows ierīcēm x64 un arm64, kā arī macOS arm64. Intel macOS, Linux musl un Android/Termux ir ārpus šīs CPU binārās kopas. LLMLingua saspiešana neizdodas atvērt, ja tās izvēles izpildlaiks nav pieejams. Pamatserveris un wreq var darboties neatkarīgi.
+
+### No avota kases
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Kase pēc noklusējuma bloķē dzīves cikla āķus. `setup:dev` sagatavo pārskatītos izstrādātāju rīkus, apstiprina vietējās atkarības, sinhronizē `.env` no `.env.example` un instalē Git āķus.
 
 ---
 
@@ -185,88 +182,49 @@ nav.
 
 ---
 
-## Antivīrusa kļūdaini pozitīvie rezultāti
+## Pretvīrusu viltus pozitīvi
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG ievieto `README.md` karantīnā ar `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantīna `README.md` ar `MD:HttpRequest-inf[Susp]`
 
-**Tas ir kļūdaini pozitīvs rezultāts. Nekas nav inficēts, un nekāda rīcība nav nepieciešama.**
+**Tas ir viltus pozitīvs rādītājs. Nekas nav inficēts, un nav jāveic nekādas darbības.**
 
-Avast un AVG izmanto heiristisku pārbaudi, kas atzīmē vienkārša teksta/Markdown failus, kuros ir daudz
-HTTP pieprasījumiem līdzīgu saišu. OmniRoute `README.md` tiek iekļauts npm pakotnē (tas ir
-norādīts `package.json` → `files`), tādēļ globālas instalēšanas laikā tas nonāk
-`node_modules/omniroute/README.md` — un tajā ir aptuveni 15 `http://localhost:20128/...`
-piemēri (MCP HTTP/SSE galapunkti, A2A `.well-known` URL un `curl` fragmenti). Šāds saišu
-blīvums ir pietiekams, lai aktivizētu heiristisko pārbaudi.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-Ja tas sākās tikai nesen: faila veids nav mainījies. README galapunktu tabula tika
-paplašināta (tika pievienoti MCP HTTP + SSE + A2A), kā arī tika pievienots vairāk `curl`
-piemēru, tādējādi pārsniedzot slieksni.
+Ja tas sākās tikai nesen: fails nav mainījies natūrā. README palielināja savu beigu punktu tabulu (tika pievienota MCP HTTP + SSE + A2A ) un vairāk `curl` piemēru, kas to pārsniedza slieksni.
 
-Fails ir neaktīva dokumentācija bez jebkāda izpildāma satura. Varat to droši atjaunot
-no karantīnas.
+Fails ir inerta dokumentācija ar nulli izpildāmā satura. Jūs varat to droši atjaunot no karantīnas.
 
-**Ko darīt:**
+**Kā rīkoties:**
 
-1. **Apturiet paziņojumus** — pievienojiet instalēšanas direktoriju sava antivīrusa
-   izņēmumiem (Avast: Settings → Exceptions), norādot globālo `node_modules` ceļu un/vai
-   OmniRoute datu direktoriju (`~/.omniroute/`).
-2. **Ziņojiet par kļūdaini pozitīvo rezultātu** — <https://www.avast.com/false-positive-file-form.php>,
-   pievienojot karantīnā ievietoto `README.md`. Šis ir risinājums, kas palīdz ikvienam, jo
-   piegādātāja heiristika pārmērīgi reaģē uz teksta failu.
+1. **Apturiet paziņojumus** — izslēdziet instalēšanas direktoriju savā pretvīrusu programmā (Avast: Settings → Exceptions), pievienojot savu globālo `node_modules` ceļu and/or OmniRoute datu direktorijā (`~/.omniroute/`).
+2. **Ziņojiet par viltus pozitīvu rezultātu** — <https://www.avast.com/false-positive-file-form.php>, pievienojot karantīnā esošo `README.md`. Šis ir labojums, kas palīdz ikvienam, jo tā ir pārdevēja heiristiska pārmērīga reakcija uz teksta failu.
 
-**Kāpēc mēs to „nelabojam” savā pusē:** visi piemēri izmanto `http://localhost`, un
-localhost nevar izmantot `https` bez sarežģījumiem, ko rada pašparakstīti sertifikāti. Dokumentācijas
-sagrozīšana, lai apietu viena piegādātāja heiristiku, kaitētu visiem lasītājiem, lai tikai
-pielāgotos skenera kļūdai.
+**Kāpēc mēs to "nelabojam" savā pusē:** visi piemēri ir `http://localhost`, un localhost nevar būt `https` bez pašparakstīta sertifikāta berzes. Dokumentu sagrozīšana, lai izvairītos no viena pārdevēja heiristikas, kaitētu ikvienam lasītājam, lai apmierinātu skenera kļūdu.
 
 ### Kaspersky atzīmē darbvirsmas lietotni kā `PDM:Trojan.Win32.Generic`
 
-**Tas ir uzvedības heiristikas izraisīts kļūdaini pozitīvs rezultāts. Nekas nav inficēts.**
-Kaspersky prefikss `PDM:` nozīmē, ka spriedumu ir izveidojis tā Proactive Defense Module
-(System Watcher), kas vērtē instalētāja _darbības_, nevis salīdzina to ar zināmu ļaunprogrammatūru.
-Kad pārbaude nostrādā, Kaspersky „atritina” visu instalāciju — dzēšot jau ierakstītos
-failus — tādēļ lietotne beigās ir bojāta vai tās nav vispār.
+**Tas ir kļūdaini pozitīvs no uzvedības heiristikas. Nekas nav inficēts.** Kaspersky `PDM:` prefikss nozīmē, ka spriedums nāk no tā proaktīvās aizsardzības moduļa (System Watcher), kas vērtē, ko instalēšanas programma _dara_, nevis salīdzina to ar zināmu ļaunprātīgu programmatūru. Kad tā tiek aktivizēta, Kaspersky "atgriež" visu instalāciju —, dzēšot failus, kas jau bija ierakstīti — tāpēc lietotne tiek sabojāta vai trūkst.
 
-Atzīmētie faili ir standarta sastāvdaļas deklarētās atvērtā pirmkoda atkarībās, kas iekļautas
-darbvirsmas lietotnē, piemēram:
+Faili, kurus tas atzīmē, ir deklarēto atvērtā koda atkarību krājumi, kas ir komplektēti ar darbvirsmas lietotni, piemēram:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` un
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), pārlūkprogrammas automatizācijas
-  bibliotēka, ko izmanto pakalpojumu sniedzēju pieteikšanās procesam lietotnē un pārlūkprogrammas
-  nodrošinātai tērzēšanai.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — fiksētās versijas `wreq-js` natīvais saistījums, ko izmanto pārlūkprogrammas nospiedumam
-  atbilstošiem HTTP pieprasījumiem tīmekļa sīkfailus izmantojošiem pakalpojumu sniedzējiem
-  (`<arch>` ir `x64` vai `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` un `workerProcessEntry.js` — [Playwright](https://playwright.dev) — pārlūkprogrammas automatizācijas bibliotēka, ko izmanto pakalpojumu sniedzēja pieteikšanās lietotnē un pārlūkprogrammas atbalstīta tērzēšana.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — piespraustā `wreq-js` sākotnējā saite, ko izmanto pārlūkprogrammas pirkstu nospiedumu HTTP tīmekļa sīkfailu nodrošinātājos (`<arch>` ir `x64` vai `arm64`).
 
-**Kāpēc tas nostrādā:** Windows instalētājs **vēl nav parakstīts ar kodu**, tādēļ neparakstītam
-NSIS instalētājam nav nekādas reputācijas un uzvedības heiristika darbojas ar maksimālu
-agresivitāti. Kopā ar komplektā iekļauto natīvo DLL un simtiem `.js` failu, kas tiek ierakstīti
-zem `%LOCALAPPDATA%\Programs\OmniRoute` (tostarp pakotņu direktorijiem ar jaucējvērtības
-sufiksiem no Next.js savrupā būvējuma), ar to pietiek, lai aktivizētu heiristisko pārbaudi.
-Koda parakstīšana ir plānota; līdz tās ieviešanai tas var atkārtoties jaunajos laidienos.
+**Kāpēc tas aizdegas:** Windows uzstādītājs ir** vēl nav parakstīts kods** , tāpēc neparakstītam NSIS instalētājam ir nulle reputācija, un uzvedības heiristika darbojas ar maksimālu agresiju. Apvienojumā ar komplektā iekļauto DLL un simtiem `.js` failu, kas rakstīti zem `%LOCALAPPDATA%\Programs\OmniRoute` (tostarp pakešu direktorijus ar hash sufiksu no Next.js atsevišķas versijas), ar to pietiek, lai izjauktu heiristiku. Plānota koda parakstīšana; līdz tas nokļūst, jaunie izlaidumi to var atkārtot.
 
-**Ko darīt:**
+**Kā rīkoties:**
 
-1. **Vispirms pārbaudiet lejupielādēto failu** (tas ļauj izslēgt faila manipulācijas iespēju).
-   Katram laidienam tiek publicēts `latest.yml`, kura lauks `sha512` (base64) attiecas uz
-   instalētāju `OmniRoute.Setup.<version>.exe`. PowerShell logā no mapes, kurā atrodas
-   instalētājs:
+1. **Vispirms pārbaudiet savu lejupielādi** (izslēdz bojātu failu). Katrā laidienā tiek publicēts `latest.yml`, kura lauks `sha512` (base64) aptver `OmniRoute.Setup.<version>.exe` instalētāju. Programmā PowerShell no mapes, kurā ir instalētājs:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Izvadei jāsakrīt ar `latest.yml` → `sha512`. Ja tā nesakrīt, izdzēsiet failu un
-   atkārtoti lejupielādējiet to tikai no [GitHub laidienu lapas](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Atjaunojiet un pievienojiet izņēmumu** — atjaunojiet atsauktos vienumus no karantīnas un
-   pievienojiet izņēmumu `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   pēc tam instalējiet vēlreiz.
-3. **Ziņojiet par kļūdaini pozitīvo rezultātu** — <https://opentip.kaspersky.com/>. Lietotāju
-   iesniegtie ziņojumi par kļūdaini pozitīviem rezultātiem patiešām paātrina pievienošanu
-   atļauto vienumu sarakstam.
+   Izvadei ir jāatbilst `latest.yml` → `sha512`. Ja tā nav, izdzēsiet failu un atkārtoti lejupielādējiet tikai no [GitHub izlaidumu lapas](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Atjaunot + izslēgt** — atjaunojiet atsauktos vienumus no karantīnas un pievienojiet `%LOCALAPPDATA%\Programs\OmniRoute` izņēmumu (Kaspersky → Settings → Threats and Exclusions), pēc tam instalējiet atkārtoti.
+3. **Ziņojiet par viltus pozitīvu rezultātu** — <https://opentip.kaspersky.com/>. Lietotāju iesniegtie FP pārskati patiesi paātrina iekļaušanu atļauto sarakstā.
 
 ---
 
@@ -274,84 +232,57 @@ Koda parakstīšana ir plānota; līdz tās ieviešanai tas var atkārtoties jau
 
 <a name="nodejs-compatibility"></a>
 
-### Pieteikšanās lapa avarē vai parāda kļūdu "Module self-registration"
+### Pieteikšanās lapa avarē vai parāda kļūdu “Moduļa pašreģistrācija”.
 
-**Cēlonis:** Jūs izmantojat Node.js versiju, kas neatbilst OmniRoute apstiprinātajam drošās izpildvides minimumam. Visbiežāk tiek izmantots vecāks Node 22 vai 24 ielāpa līmenis, kas ir zemāks par OmniRoute pieprasīto drošības labojumu minimumu.
+**Iemesls:** Jūs izmantojat Node.js versiju ārpus OmniRoute apstiprinātās drošā izpildlaika līmeņa. Visizplatītākais gadījums ir vecāka 22. vai 24. Node 24 ielāpu līmeņa palaišana, kas ir zemāka par OmniRoute noteikto drošības līmeni.
 
 **Simptomi:**
 
-- Pieteikšanās lapā tiek parādīts tukšs ekrāns vai servera kļūda
-- Konsolē tiek parādīts `Error: Module did not self-register` vai līdzīgas vietējās piesaistes kļūdas
-- Ja izpildvide neatbilst atbalstītajai drošības politikai, pieteikšanās lapā tiek parādīts **oranžs brīdinājuma reklāmkarogs** ar jūsu Node versiju
+- Pieteikšanās lapā ir redzams tukšs ekrāns vai servera kļūda
+- Konsole parāda `Error: Module did not self-register` vai līdzīgas vietējās saistīšanas kļūdas
+- Pieteikšanās lapā tiek parādīts** oranžs brīdinājuma reklāmkarogs** ar jūsu Node versiju, ja izpildlaiks ir ārpus atbalstītās drošās politikas
 
-**Risinājums:**
+**Labot:**
 
 1. Instalējiet atbalstītu Node.js LTS laidienu (ieteicams: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Pārbaudiet savu versiju: `node --version` jāparāda `v24.0.0` vai jaunāka 24.x LTS līnijas versija
+2. Pārbaudiet savu versiju: `node --version` ir jāparāda `v24.0.0` vai jaunāka versija 24.x LTS rindā
 3. Pārinstalējiet OmniRoute: `npm install -g omniroute`
-4. Restartējiet: `omniroute`
+4. Restartēt: `omniroute`
 
-> **Atbalstītās drošās versijas:** `>=22.22.2 <23` vai `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) un Node.js 26 tiek pilnībā atbalstītas.
+> **Atbalstītās drošās versijas:** `>=22.22.2 <23` vai `>=24.0.0 <27`. Node.js 24.x LTS (kriptonauda) un Node.js 26 tiek pilnībā atbalstīti.
 
-### npm v11+: `better-sqlite3` nav instalēts (Cannot find module)
+### npm v11 +: `better-sqlite3` nav instalēts (nevar atrast moduli)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Cēlonis:** npm v11 (iekļauts Node.js 24+) pēc noklusējuma bloķē neobligāto
-atkarību instalēšanas skriptus. Tā kā `better-sqlite3` ir norādīts sadaļā `optionalDependencies`
-un tam nepieciešama vietējā kompilēšana (`node-gyp rebuild`), npm to klusējot izlaiž.
+Papildu pakotnes var nebūt, ja instalēšanas laikā ir izlaistas izvēles atkarības. Izmantojama priekšbūve ir iekļauta `better-sqlite3` pakotnē atbalstītajai platformai un arhitektūrai.
 
-**Simptomi:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Serveris startēšanas laikā avarē ar kļūdu `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` parāda "No such file or directory"
-- `npm ls better-sqlite3` parāda `(empty)`
+Ja paredzētā pakotne ir instalēta un tās vietējais vaicājums neizdodas, apturiet serveri un palaidiet `omniroute runtime repair`. Tas palaiž pārskatīto avota būvējumu instalētajā SQLite pakotnē un pārbauda iegūto saistīšanu. Avota versijai ir nepieciešama rakstīšanas piekļuve šai pakotnei, C ++ rīkķēdei un Node.js galvenes. Termux ierīcē pirms remonta pieprasīšanas instalējiet vietējos veidošanas rīkus (`pkg install python clang make`).
 
-**Risinājums:**
+OmniRoute var atgriezties pie citiem pieejamajiem SQLite draiveriem. Atkāpšanās pasūtījumu skatiet sadaļā [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md).
 
-1. Apstipriniet instalēšanas skriptus un pārinstalējiet:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Vai arī manuāli instalējiet iepriekš kompilēto pakotni:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Pārbaudiet, vai tā darbojas: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice nav derīgs mach-o fails"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Cēlonis:** Pēc globālas `npm install -g omniroute` instalēšanas pakotnē esošais `better-sqlite3` vietējais binārais fails var būt kompilēts citai arhitektūrai vai Node.js ABI, nevis lokāli izmantotajai. Tas ir bieži sastopams macOS vidē (gan Apple Silicon, gan Intel), ja iepriekš kompilētais binārais fails neatbilst jūsu videi.
-
-**Simptomi:**
-
-- Serveris startēšanas laikā nekavējoties avarē ar `dlopen` kļūdu
-- Kļūda satur `slice is not valid mach-o file`
-- Pilns piemērs:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Risinājums — pārkompilējiet savai lokālajai videi (Node.js versijas pazemināšana nav nepieciešama):**
+Saistīšana no citas CPU arhitektūras var neizdoties ar `slice is not valid mach-o file`. Instalēšanai un apkalpošanai izmantojiet to pašu Node.js arhitektūru. Apple Silicon pārbaudiet `process.arch` pirms atkārtotas instalēšanas.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Piezīme:** Tas pārkompilē vietējo piesaisti atbilstoši jūsu lokālajai Node.js versijai un procesora arhitektūrai, novēršot bināro failu neatbilstību. Oficiāli atbalstītais izpildvides diapazons ir **`>=22.22.2 <23` vai `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` failā `src/shared/utils/nodeRuntimeSupport.ts`, saskaņots ar `package.json` lauku `engines`). Node.js 24.x LTS (Krypton) un Node.js 26 tiek pilnībā atbalstītas ar `better-sqlite3` v12.x.
+Ja ir paredzēta paredzētā SQLite pakotne un saistīšana joprojām neizdodas izpildīt vaicājumu, instalējiet Xcode komandrindas rīkus un palaidiet `omniroute runtime repair`.
 
 ---
 
@@ -878,10 +809,10 @@ Vairāk simptomu:
 
 ---
 
-## Joprojām neizdodas?
+## Joprojām iestrēdzis?
 
-- **GitHub problēmas**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arhitektūra**: Iekšējo informāciju skatiet [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API atsauce**: Visus galapunktus skatiet [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Darbspējas informācijas panelis**: Sistēmas statusu reāllaikā skatiet sadaļā **Informācijas panelis → Darbspēja**
-- **Tulkotājs**: Izmantojiet **Informācijas panelis → Tulkotājs**, lai atkļūdotu formāta problēmas
+- **GitHub problēmas** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arhitektūra** : Skatiet [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) iekšējo informāciju
+- **API atsauce** : skatiet [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) par visiem galapunktiem
+- **Veselības informācijas panelis** : Pārbaudiet** Informācijas panelis → Health** reāllaika sistēmas statusam
+- **Tulkotājs** : Izmantojiet** Informācijas paneļa → tulkotājs** lai atkļūdotu formāta problēmas

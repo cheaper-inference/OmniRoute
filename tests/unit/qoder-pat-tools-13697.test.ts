@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "qoder-pat-tools-"));
 process.env.DATA_DIR = dataDir;
@@ -16,7 +17,16 @@ const { QoderExecutor } = await import("../../open-sse/executors/qoder.ts");
 const { resolveQoderAuthToken, qoderSupportsCallerTools, hasQoderCallerTools } =
   await import("../../open-sse/services/qoderCapabilities.ts");
 
-test.after(() => {
+test.after(async () => {
+  const { closeCallLogSaves, waitForCallLogSaves } =
+    await import("../../src/lib/usage/callLogs.ts");
+  // The chat response can finish before its artifact worker and SQLite update.
+  assert.equal(
+    await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS),
+    true,
+    "call-log saves must finish before removing DATA_DIR"
+  );
+  await closeCallLogSaves();
   core.resetDbInstance();
   fs.rmSync(dataDir, { recursive: true, force: true });
 });

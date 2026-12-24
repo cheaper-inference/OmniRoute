@@ -4,9 +4,9 @@
 
 ---
 
-> **Какво живее къде: всяка проследена директория от най-високо ниво и основен файл с цел от един ред.** Последна актуализация: 2026-11-13 (OmniRoute v3.8.54)
+> **Какво живее къде: всяка проследена директория от най-високо ниво и основен файл с цел от един ред.**
 >
-> Използвайте тази карта, за да се ориентирате в кодовата база, след което следвайте връзките към съответните документи. Броят на файловете беше измерен с `git ls-files` на датата по-горе. Те се променят с почти всяко издание, така че ги третирайте като порядъци.
+> Използвайте тази карта, за да се ориентирате в кодовата база, след което следвайте връзките към съответните документи. Броят на файловете идва от `git ls-files` и се променя с почти всяко издание. Отнасяйте се към тях като към порядъци.
 
 ## Дърво от най-високо ниво
 
@@ -225,6 +225,8 @@ src/
 
 API маршрутите следват `Route → CORS → Zod validation → optional auth → policy → handler`; вижте [ARCHITECTURE.md](ARCHITECTURE.md) и [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Радарните екрани са видими по подразбиране. Синхронизирането на емисията започва след съгласие от екрана с радар или безплатни нива. Вижте [Активиране на радар](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — сървърни библиотеки
 
 Приблизително 90 подпапки плюс около 90 модула от най-високо ниво. Основни групи:
@@ -256,7 +258,7 @@ API маршрутите следват `Route → CORS → Zod validation → o
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Проверки на изправността на фоновите идентификационни данни и верига за опресняване |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Дезинфектанти за отговор на поточно предаване                                       |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Жизнен цикъл на процеса                                                             |
-| `*.stub.ts`                                                    | Мъничетата на профил на компилация, сменени с псевдоними в `next.config.mjs`        |
+| `*.stub.ts`                                                    | Пънчетата на профил на компилация, сменени с псевдоними в `next.config.mjs`         |
 
 ### `src/lib/db/` — база данни
 
@@ -454,12 +456,13 @@ scripts/
 | Скрипт                                                              | Цел                                                                                                         |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` бегач                                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (самостоятелна компилация Next.js )                                                         |
+| `build/build-next-isolated.mjs`                                     | Създава Next.js след естествената проверка на зависимостта в `npm run build` и `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Групира самостоятелни работници, след като Next.js успее в `npm run build`                                  |
 | `build/prepublish.ts`                                               | `npm run build:cli`: сглобява npm `dist/`                                                                   |
 | `build/postinstall.mjs`                                             | npm `postinstall` кука                                                                                      |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (регенерира PROVIDER_REFERENCE.md)                                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (генерира `src/app/docs/lib/openapi.generated.ts`)                                          |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (генерира `src/app/docs/lib/openapi.generated.ts`)                                     |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (огледала на документи)                                                                  |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                   |
 | `release/aggregate-changelog.mjs`                                   | Сгъва `changelog.d/` фрагменти в `CHANGELOG.md`                                                             |
@@ -473,22 +476,21 @@ scripts/
 
 Инвентаризация и политики на вратата: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — версияна конфигурация и състояние на портата
+## `config/` — версияна конфигурация и състояние на порта
 
 | Пътека                                   | Цел                                                                                                                                    |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `i18n.json` / `i18n-schema.json`         | Поддържани локали (източник на броя на локалите) и тяхната схема                                                                       |
 | `payloadRules.json`                      | Правила за полезен товар нагоре по веригата (`open-sse/services/payloadRules.ts`)                                                      |
 | `cli-tools-manifest.json`                | Манифест на интегрируеми CLI инструменти (`bin/cli/cli-manifest.mjs`)                                                                  |
-| `alibaba-free-tier-allowlist.json`       | Alibaba безплатен списък с разрешени модели                                                                                            |
+| `alibaba-free-tier-allowlist.json`       | Alibaba свободен списък с разрешени модели на ниво                                                                                     |
 | `ci/toolchain.json`                      | CI toolchain версии                                                                                                                    |
-| `quality/quality-baseline.json`          | Мултиметрична базова линия на тресчотка (покритие, предупреждения, дублиране, …)                                                       |
+| `quality/quality-baseline.json`          | Мултиметрична базова линия на тресчотка (покритие, предупреждения, дублиране, ...)                                                     |
 | `quality/*-baseline.json`                | Замразени базови линии за отделни портове (сложност, дублиране, размер на файла, срезове за проверка на типа, откриване на тестове, …) |
 | `quality/*-allowlist.json`               | Gate разрешени списъци (зависимости, лицензи, AI приписване, тестове за забравени братя, …)                                            |
 | `quality/eslint-suppressions.json`       | Замразени ESLint потискания, прилагани от `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Манифестът на вратата е проверен от `scripts/quality/gate-manifest.mjs`                                                                |
 | `quality/vitest-exclusions.json`         | Карантинен инвентар за `vitest.quarantine.config.ts`                                                                                   |
-| `quality/skill-templates/`               | Канонични SKILL.md шаблони, проверени от `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Схема за доказателство за освобождаване-приемане — вижте [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | Съпоставяне на регистъра на промените и родния манифест на wreq-js, инвентаризация на лицензи и известия                               |
 

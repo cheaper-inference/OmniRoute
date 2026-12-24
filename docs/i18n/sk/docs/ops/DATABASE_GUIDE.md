@@ -214,7 +214,7 @@ Pravidlá pre formát časovej pečiatky (vynútené `npm run check:migration-nu
 Keď je súbor migrácie vo vetve vydania alebo `main`, už bežal na homologických a vývojárskych databázach, na inštaláciách VPS a v podnikovej synchronizácii. Odvtedy:
 
 - **Nikdy ho nemažte.** Čerstvé inštalácie by stratili svoju schému, zatiaľ čo inovované databázy si ju ponechajú.
-- **Nikdy to nepremenujte.** Verzia v `_omniroute_migrations` by sa už nezhodovala so súborom, takže každá databáza, ktorá ju už použila, by ju spustila znova. Neidempotentný SQL potom duplikuje dáta alebo zastaví bootovanie.
+- **Nikdy ho nepremenovávajte.** Verzia v `_omniroute_migrations` by sa už nezhodovala so súborom, takže každá databáza, ktorá ju už použila, by ju spustila znova. Neidempotentný SQL potom duplikuje dáta alebo zastaví bootovanie.
 - **Potrebujete inú schému?** Vytvorte novú migráciu pomocou `npm run db:new-migration`.
 
 Premenovanie je bezpečné iba pre súbor, ktorý ešte nie je zlúčený, čo je prípad, na ktorý odkazujú rady brány. Značka vydania tu nič nezmení: každé zatlačenie do vetvy `release/v*` publikuje obraz Docker `:next` a beží na homológu, inštalácii VPS a synchronizácii Enterprise, takže zlúčená migrácia prebehla v skutočných databázach skôr, ako existuje značka `vX.Y.Z`. Brána zlyhá pri každom odstránení základného súboru, či už označeného alebo nie.
@@ -251,7 +251,7 @@ Ak chcete spustiť rovnaké porovnanie lokálne, odovzdajte základ explicitne, 
 Požiadavka na stiahnutie otvorená pred prepínačom môže stále niesť sekvenčný súbor, ako napríklad `242_add_widgets.sql`. Staré čísla nad `241` sú odmietnuté, preto ich pred zlúčením preveďte:
 
 1. **Premenujte súbor s generátorom, ponechajte popis.** Spustite `npm run db:new-migration -- <same description>`, aby ste získali nový názov, presuňte doň SQL a odstráňte starý súbor `NNN_`. Popis musí zostať rovnaký: zhoduje sa s ním nižšie uvedená položka o kompatibilite.
-2. **Pridajte položku kompatibility, ak trvalá databáza spustila staré číslo.** Ak akákoľvek uchovávaná databáza (homológ, VPS, vlastná inštalácia prispievateľa) spustila zostavenie PR so súborom `NNN_`, pridajte `{ fromVersion: "<NNN>", fromName: "<description>", toVersion: "<YYYYMMDDHHMMSS>", toName: "<description>" }` k `RENAMED_MIGRATION_COMPATIBILITY` v `src/lib/db/migrationRunner/constants.ts`. Toto je** potrebné pre `237` až `241`** : tieto sloty teraz obsahujú kanonické `237_usage_history_calculated_cost.sql`, `238_codex_connection_fences.sql`, `239_call_logs_pending_detail_index.sql`, `240_provider_node_custom_json_config.sql` a `241_seen_models.sql` a bez tohto záznamu takáto databáza navždy preskočí kanonickú migráciu a znova spustí konvertovanú. Funguje to aj pre slot, ktorý zostane prázdny, ako napríklad `242`, keď je cieľom časová pečiatka. Ak máte pochybnosti, pridajte záznam. Nezáleží na tom, kde ho pridáte do poľa: keď cieľový slot položky stále obsahuje riadok, ktorý iná položka posúva preč (napríklad `237` drží riadok PR zatiaľ čo starší riadok `usage_history_calculated_cost` čaká na presun do `237`), runner nechá tento záznam počkať, kým sa slot neuvoľní. Iba skutočný konflikt, ako napríklad slot držaný riadkom bez pohybu, alebo dva záznamy, ktoré si vymenia sloty, zastaví bootovanie pomocou `Cannot reconcile ...`.
+2. **Pridajte položku kompatibility, ak trvalá databáza spustila staré číslo.** Ak akákoľvek uchovávaná databáza (homológ, VPS, vlastná inštalácia prispievateľa) spustila zostavenie PR so súborom `NNN_`, pridajte `{ fromVersion: "<NNN>", fromName: "<description>", toVersion: "<YYYYMMDDHHMMSS>", toName: "<description>" }` k `RENAMED_MIGRATION_COMPATIBILITY` v `src/lib/db/migrationRunner/constants.ts`. Toto je** potrebné pre `237` až `241`** : tieto sloty teraz obsahujú kanonické `237_usage_history_calculated_cost.sql`, `238_codex_connection_fences.sql`, `239_call_logs_pending_detail_index.sql`, `240_provider_node_custom_json_config.sql` a `241_seen_models.sql` a bez tohto záznamu takáto databáza navždy preskočí kanonickú migráciu a znova spustí konvertovanú. Funguje to aj pre slot, ktorý zostane prázdny, ako napríklad `242`, keď je cieľom časová pečiatka. Ak máte pochybnosti, pridajte záznam. Nezáleží na tom, kde ho pridáte do poľa: keď cieľový slot položky stále obsahuje riadok, ktorý iná položka posúva preč (napríklad `237` drží riadok PR, zatiaľ čo starší riadok `usage_history_calculated_cost` čaká na presun do `237`), runner nechá tento záznam počkať, kým sa slot neuvoľní. Iba skutočný konflikt, ako napríklad slot držaný riadkom bez pohybu, alebo dva záznamy, ktoré si vymenia sloty, zastaví bootovanie pomocou `Cannot reconcile ...`.
 3. **Udržujte SQL idempotentné** (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `INSERT OR IGNORE`), pretože konvertovaná migrácia sa môže stretnúť s databázou, v ktorej už existuje jej schéma.
 4. **Presuňte špeciálne prípady s kľúčom verzie.** Ak PR pridal malé a veľké písmená pre svoje staré číslo v `isSchemaAlreadyApplied()` (`src/lib/db/migrationRunner.ts`) alebo v `OPTIONAL_FTS5_MIGRATION_VERSIONS` (`src/lib/db/migrationRunner/constants.ts`), zmeňte kľúč na novú časovú pečiatku.
 
@@ -307,7 +307,7 @@ Voľne používajte klauzuly `IF NOT EXISTS`, `IF EXISTS` a `OR IGNORE` / `OR RE
 1. **Vytvorte súbor pomocou generátora** : `npm run db:new-migration -- <description>` (napríklad `npm run db:new-migration -- add combo priority`). Zapíše `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` s aktuálnym časom UTC a hlavičkou komentára, posunie sa o jednu sekundu dopredu, ak sa táto časová pečiatka použije, a nikdy neprepíše súbor. Nevyberajte číslo ručne.
 2. **Použite bezpečné DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Údaje doplňte opatrne** : použite `UPDATE ... WHERE ...` na spracovanie existujúcich riadkov
-4. **Skontrolujte poradie a pomenovanie** : `npm run test:migrations:fresh` (všetky migrácie na prázdnu databázu) a `npm run check:migration-numbering`
+4. **Skontrolujte poradie a pomenovanie** : `npm run test:migrations:fresh` (všetky migrácie na prázdnu databázu) a `npm run check:migration-numbering`. Husky pre-commit hook spustí `check:migration-numbering` sám o sebe, keď odovzdanie vytvorí súbor pod `src/lib/db/migrations/`, takže ručne vybraný alebo zle vytvorený názov (napríklad `242_x.sql`) zlyhá pri lokálnom odovzdaní s rovnakou správou, ktorá sa vypíše CI. Hák kontroluje iba mená, duplikáty a zmrazené série `001`–`241` ; porovnanie so základňou PR (odstránená, premenovaná alebo migrácia mimo poradia) stále prebieha v CI
 5. **Test na kópii** : nikdy nespúšťajte netestované migrácie na produkciu
 6. **Tabuľka vytvorená z kódu tiež potrebuje migráciu** : ak modul tiež vytvorí tabuľku lenivo (`CREATE TABLE IF NOT EXISTS`, udržiavaná ako cesta samoliečenia), migrácia ju musí vytvoriť s rovnakým DDL. V opačnom prípade čistá inštalácia a inovovaná inštalácia skončia s rôznymi schémami v závislosti od toho, či cesta kódu prebehla. `tests/unit/db/lazy-table-migration-guard.test.ts` skenuje `src/` a `open-sse/` a zlyhá na lenivom `CREATE` bez migrácie (#20557). Príklad: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Šifrovanie uložených údajov
+## Šifrovanie v pokoji
 
-Citlivé polia (API kľúče, OAuth tokeny, reťazce pripojenia) sú pri uložení šifrované pomocou **AES-256-GCM**.
+Citlivé polia (kľúče API, tokeny OAuth, reťazce pripojenia) sú v pokoji šifrované pomocou**AES-256-GCM** .
 
 ### Ako to funguje
 
 ```ts
-// src/lib/db/encryption.ts (zjednodušené)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Kde sa používa
 
-- `provider_connections.api_key` — šifrované na aplikačnej úrovni
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrované na aplikačnej úrovni
-- Položky `key_value` s `namespace = "secrets"` — šifrované na aplikačnej úrovni
-- `proxy_registry.auth` — šifrované na aplikačnej úrovni (ak je prítomné)
+- `provider_connections.api_key` — zašifrované na úrovni aplikácie
+- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrované na úrovni aplikácie
+- položky `key_value` so `namespace = "secrets"` — zašifrované na úrovni aplikácie
+- `proxy_registry.password` — zašifrované na úrovni aplikácie
+- `webhooks.secret` — šifrované na úrovni aplikácie (kľúč, pomocou ktorého je vytvorený webhook podpis)
+
+Heslá proxy a tajomstvá webhooku sú pri ukladaní pomocou sady `STORAGE_ENCRYPTION_KEY` šifrované. Riadky uložené pred nastavením kľúča sa pri spustení neprepisujú: zostávajú ako obyčajný text, kým sa znova neupravia a neuložia, a medzitým fungujú. Ak chcete zašifrovať starý riadok, otvorte proxy alebo webhook na informačnom paneli a znova ho uložte.
 
 ### Šifrovací kľúč
 
-Šifrovací kľúč sa odvodzuje z **prístupovej frázy** (nastavenej prostredníctvom premennej prostredia `STORAGE_ENCRYPTION_KEY`) a **soli** (uloženej v databáze). Na dešifrovanie údajov sú potrebné obe.
+Šifrovací kľúč je odvodený od a** prístupová fráza** (nastavené cez `STORAGE_ENCRYPTION_KEY` env var) a a** soľ** (uložené v DB). Oba sú potrebné na dešifrovanie údajov.
 
 ```bash
-# Vygenerovanie bezpečnej prístupovej frázy
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Nastavenie v .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritické**: Strata šifrovacieho kľúča znamená stratu prístupu ku všetkým zašifrovaným údajom. **Kľúč zálohujte oddelene od databázy**.
+> **Kritické** : Strata šifrovacieho kľúča znamená stratu prístupu ku všetkým zašifrovaným údajom.** Zálohujte kľúč oddelene od databázy** .
 
-### Čo NIE JE šifrované
+### Čo je šifrované NOT
 
-Z dôvodu výkonu sa nasledujúce údaje ukladajú ako obyčajný text:
+Z výkonnostných dôvodov sú nasledujúce položky uložené ako obyčajný text:
 
-- Zobrazované názvy poskytovateľov
-- Definície modelov (už sú verejné)
+- Zobrazované mená poskytovateľa
+- Definície modelov (už verejné)
 - Pravidlá smerovania
-- Záznamy o používaní (bez osobných identifikačných údajov)
+- Záznamy o používaní (bez PII)
 
 ---
 

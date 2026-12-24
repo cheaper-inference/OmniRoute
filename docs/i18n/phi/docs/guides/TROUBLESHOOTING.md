@@ -37,39 +37,41 @@ Mga karaniwang problema at solusyon para sa OmniRoute.
 
 ---
 
-### Paglilimita ng Rate sa Mga Libreng Provider (429 / 400 / 401)
+### Paglilimita sa Rate sa Mga Libreng Provider (429 / 400 / 401)
 
-**Sintomas**: Kapag ginagamit ang `model: "auto"` kasama ng mga libreng provider na walang authentication (auggie, atbp.), paminsan-minsan ay nakakatanggap ka ng `HTTP 429`, `400`, o `401` sa halip na mga sagot. Nagiging matagumpay ang mga request kapag inuulit ang parehong prompt makalipas ang ilang sandali, ngunit nabibigo ang automation (mga cron job, agent, script) sa unang pagkabigo.
+**Sintomas** : Kapag gumagamit `model: "auto"` sa mga provider free/no-auth (auggie, atbp.), paminsan-minsan kang nakakakuha ng `HTTP 429`, `400`, o `401` sa halip na mga sagot. Ang mga kahilingan ay nagtagumpay kapag muling sinusubukan ang parehong prompt sandali mamaya, ngunit ang automation (mga cron na trabaho, ahente, mga script) ay masira sa unang pagkabigo.
 
-**Pangunahing sanhi**: Nagsasama-sama ang tatlong magkakahiwalay na mode ng pagkabigo:
+**Ang ugat na dahilan** : Tatlong independiyenteng mga mode ng pagkabigo na nakasalansan:
 
-1. **Rate limit ng provider (`429`)**: Maaaring magpatupad ang mga libreng tier ng quota sa bawat window. Inuubos ito ng sabay-sabay na mga tawag, kaya tinatanggihan ang susunod na request hanggang sa mag-reset ang window.
-2. **Sirang modelo sa passthrough (`400`/`401`)**: Maaaring maglaman ang mga pool na `auto/*` ng mga passthrough model na nakarehistro sa catalog ngunit walang aktibong credential (→ `401`). Sinusubukan ito ng auto-router, nabibigo, at naipapasa ang error bago gumana ang fallback.
-3. **Pagpapalakas ng concurrency (`429` kapag mabigat ang load)**: Kapag sabay-sabay na gumagamit ng `auto` ang maraming agent/cron session, lumalampas ang pinagsama-samang request rate sa kayang tiisin ng mga libreng provider, kaya namamarkahan bilang mapang-abuso ang mga lehitimong tawag.
+1. **Limit sa rate ng provider (`429`)** : Maaaring magpatupad ng per-window quota ang mga libreng tier. Ang isang pagsabog ng magkatulad na mga tawag ay nauubos ito, kaya ang susunod na kahilingan ay tinanggihan hanggang sa mag-reset ang window.
+2. **Sirang modelo sa passthrough (`400`/`401`)** : Ang mga `auto/*` pool ay maaaring magsama ng mga passthrough na modelo na nakarehistro sa catalog ngunit walang mga live na kredensyal (→ `401`). Ang auto-router ay sumusubok ng isa, nabigo, at ang error ay lumaganap bago ang fallback kicks in.
+3. **Concurrency amplification (`429` under load)** : Kapag maraming agent/cron session ang tumama `auto` nang sabay-sabay, ang pinagsama-samang rate ng kahilingan ay lalampas sa kung ano ang kinukunsinti ng mga libreng provider, kaya ang mga lehitimong tawag ay na-flag bilang mapang-abuso.
 
-**Na-verify na pag-aayos (iniulat ng komunidad, 2026-08-10)**: I-tune ang tatlong environment variable upang saluhin ng rotation, concurrency, at fallback ang pabagu-bagong kondisyon ng libreng tier sa halip na tuluyang mabigo:
+**Na-verify na pag-aayos (naiulat ng komunidad, 2026-08-10)** : ibagay ang tatlong variable ng kapaligiran upang ang pag-ikot, pagkakasabay, at pagbabalik ay masipsip ang free-tier churn sa halip na mamatay dito:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # lumipat sa ibang modelo/provider kapag 400/401 (nilalaktawan ang sirang passthrough model)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # tahasang maximum na bilang ng sabay-sabay na heavyweight request (bilang default ay hindi nakatakda: walang limitasyon sa bilang ng request, tingnan ang tala sa ibaba)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # pahabain ang bounded wait lampas sa default na RATE_LIMIT_MAX_WAIT_MS para sa mababagal na upstream
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Itakda ang mga ito sa environment ng proseso ng OmniRoute (ang daemon, halimbawa sa pamamagitan ng LaunchAgent plist o `systemctl edit`), pagkatapos ay i-restart ang OmniRoute. Ang rotation flag ang pinakamalaking leverage na setting: ginagawa nitong malinaw na retry ang isang hard failure laban sa malusog na provider sa pool.
+Itakda ang mga ito sa kapaligiran ng proseso ng OmniRoute (ang daemon, hal sa pamamagitan ng LaunchAgent plist o `systemctl edit`), pagkatapos ay i-restart OmniRoute. Ang rotation flag ay ang nag-iisang pinakamataas na leverage lever: ginagawa nitong transparent na muling pagsubok laban sa isang malusog na provider sa pool.
 
-**Tala**: Nililimitahan ng `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` kung ilang heavyweight — mahahabang context — request ang maaaring tumakbo nang sabay-sabay; admission gate ang limitasyon, hindi rate limiter ng provider. **Update sa #503-fanout:** hindi na itinatakda ang var na ito bilang default (nagkakabisa lamang ito kapag tahasang na-configure, gaya sa itaas) — sa halip, kinokontrol ang heavyweight admission ng isang awtomatikong kinukuhang byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) na nag-aangkop batay sa aktuwal na memory ceiling ng host, kaya dapat makakita ang bagong deployment ng mas kaunting `503 chat_admission_busy` rejection kahit hindi itakda ang var na ito; maaari pa rin itong tahasang itakda rito nang eksaktong ayon sa dokumentasyon. Ang mga tahasang byte-budget override ay nililimitahan sa 8 MiB–2 GiB. Ang `413 body_exceeds_budget` ay hindi pansamantala: taasan ang byte budget na iyon, babaan ang `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` o ang naka-save na limitasyon sa request body, o taasan ang memory ceiling ng proseso. Pansamantalang contention ang `inflight_bytes_budget` shed at maaari pa rin itong i-retry. Hiwalay na kinokontrol ang per-provider rate limiting (`open-sse/services/rateLimitManager.ts`) ng `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, at `RATE_LIMIT_AUTO_ENABLE` — tingnan ang `.env.example`.
+**Tandaan** : Nililimitahan `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` kung ilang mabibigat na — na pang-context — na kahilingan ang tumatakbo nang sabay-sabay; ang bound ay isang admission gate, hindi isang provider rate limiter.**#503-fanout update:** ang var na ito ay hindi na nakatakda bilang default (ito na ngayon ay nagbubuklod lamang kapag tahasang na-configure, tulad ng nasa itaas) — heavyweight admission ay sa halip ay na-gate ng isang auto-derived byte na badyet (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) na nag-i-scale sa sarili nito mula sa totoong memory ceiling ng host, kaya ang isang bagong deployment ay dapat makakita ng mas kaunting `503 chat_admission_busy` na pagtanggi nang hindi itinatakda ang var na ito; ang tahasang pagtatakda dito ay gumagana pa rin nang eksakto tulad ng nakadokumento. Ino-override ng tahasang byte-badyet ang clamp sa 8 MiB–2 GiB. Ang isang `413 body_exceeds_budget` ay hindi lumilipas: taasan ang byte na badyet na iyon, babaan `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` o ang naka-save na limitasyon sa katawan ng kahilingan, o taasan ang proseso ng memory ceiling. Ang isang `inflight_bytes_budget` shed ay pansamantalang pagtatalo at nananatiling maaaring muling subukan. Ang paglilimita sa rate ng bawat provider (`open-sse/services/rateLimitManager.ts`) ay hiwalay na pinamamahalaan ng `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, at `RATE_LIMIT_AUTO_ENABLE` — see `.env.example`.
 
-**Tala sa pag-upgrade: nalalapat na rin ngayon sa chat ang naka-save na limitasyon sa request body.** Nalalapat na rin ngayon sa `/v1/chat/completions` at `/v1/responses` ang limitasyong na-save dati sa Settings > Advanced > Request Body Limit (`maxBodySizeMb`). Bago ang pagbabagong ito, tumatanggap ang dalawang route na iyon ng hanggang 50 MB anuman ang naka-save, kaya ang installation na may mas mababang naka-save na limitasyon ay magsisimulang tumanggi sa mga chat body na lumalampas dito. Ang installation na hindi kailanman nag-save ng limitasyon ay mananatili sa default na 50 MB.
+**Paalala sa pag-upgrade: ang isang naka-save na limitasyon sa katawan ng kahilingan ay nalalapat din ngayon sa chat.** Ang limitasyon na na-save kanina sa ilalim ng Mga Setting > Advanced > Request Body Limit (`maxBodySizeMb`) ay nalalapat na rin sa `/v1/chat/completions` at `/v1/responses`. Bago ang pagbabagong ito, tinanggap ng dalawang rutang iyon ang hanggang 50 MB anuman ang na-save, kaya ang pag-install na may mas mababang naka-save na limitasyon ay magsisimulang tanggihan ang mga chat body sa itaas nito. Ang isang pag-install na hindi kailanman nag-save ng limitasyon ay nagpapanatili ng 50 MB na default.
 
-Ang rejection ay isang HTTP `413` kung saan ang `error.code` ay nakatakda sa `PAYLOAD_TOO_LARGE` at ang `error.type` ay nakatakda sa `payload_too_large`. Tinutukoy ng mensahe ang aktuwal na limitasyon: `Request body too large. Maximum allowed: 10 MB` kapag lumampas dito ang idineklarang `Content-Length`, o `Request body too large for chat completions (max 10 MB).` kapag ang mga byte na aktuwal na nabasa ang lumampas dito. Hindi ito katulad ng `413 body_exceeds_budget` sa itaas, na nagmumula sa memory budget at hindi binabago ng setting na ito.
+Ang pagtanggi ay isang HTTP `413` na may `error.code` na nakatakda sa `PAYLOAD_TOO_LARGE` at `error.type` na nakatakda sa `payload_too_large`. Pinangalanan ng mensahe ang limitasyon na ipinapatupad: `Request body too large. Maximum allowed: 10 MB` kapag ang ipinahayag na `Content-Length` ay tapos na, o `Request body too large for chat completions (max 10 MB).` kapag ang mga byte ay aktwal na nabasa ay. Ito ay hindi katulad ng `413 body_exceeds_budget` sa itaas, na nagmumula sa badyet ng memorya at hindi binago ng setting na ito.
 
-Para taasan ang limitasyon, mag-save ng mas mataas na value sa `/dashboard/settings/advanced`, o magpadala ng `PATCH /api/settings` na may `{"maxBodySizeMb": 50}`. Tumatanggap ito ng mga value mula 1 hanggang 500 MB, nagkakabisa nang hindi nangangailangan ng restart, at ibinabalik ng 50 ang dating chat limit. Maaari pa ring humarang sa mas malaking body ang dalawa pang limitasyon: kapag nakatakda, nililimitahan din ng `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ang naka-save na limitasyon, at kailangang hiwalay na taasan ang Kubernetes ingress annotation na `proxy-body-size` (`50m` sa mga ipinadalang manifest) para sa anumang lampas sa 50 MB.
+Upang taasan ang limitasyon, mag-save ng mas mataas na halaga sa `/dashboard/settings/advanced`, o magpadala ng `PATCH /api/settings` na may `{"maxBodySizeMb": 50}`. Ang mga halaga mula 1 hanggang 500 MB ay tinatanggap, nalalapat ito nang walang pag-restart, at 50 ang nagpapanumbalik sa nakaraang limitasyon sa chat. Ang dalawang iba pang limitasyon ay maaari pa ring huminto sa isang mas malaking katawan: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kapag itinakda, ay nagtatakip din ng naka-save na limitasyon, at ang Kubernetes ingress annotation `proxy-body-size` (`50m` sa mga ipinadalang manifest) ay kailangang itaas nang hiwalay para sa anumang bagay na higit sa 50 MB.
 
-**Paano i-verify na gumana ito**: Patakbuhin nang dalawang beses ang iyong agent/cron nang magkakalapit ang oras at tiyaking parehong matagumpay. Bago ang pag-aayos, karaniwang nagbabalik ang ikalawang run ng `429`/`401`. Pagkatapos ng pag-aayos, awtomatikong nire-retry ang mga pagkabigo (kung mayroon man) at nakukumpleto ang tawag. Maaari mo ring gamitin ang `curl /monitoring/health` at obserbahan ang field na `rateLimitedUntil` sa mga koneksyon ng provider at ang `circuitBreakers.providerBreakers[].state` para sa mga apektadong provider — isa sa `CLOSED`, `DEGRADED`, `OPEN`, o `HALF_OPEN` ang state (tingnan ang `src/shared/utils/circuitBreaker.ts`), at ang provider na patuloy na nabibigo ay lilipat mula `CLOSED → DEGRADED → OPEN` bago payagan ng reset window na makalusot ang isang probe (`HALF_OPEN`).
+**Humiling ng mga limitasyon sa katawan bilangin ang mga byte na aktwal na nabasa.** Ang isang katawan na ipinadala nang walang `Content-Length` (na-chunked) ay tinatanggihan na ngayon ng `413` kapag nalampasan nito ang limitasyon ng ruta, sa `/v1/embeddings`, `/v1/messages/count_tokens` at `/v1beta/models/*`.
 
-**Kung nakakakita ka pa rin ng 429**: Tunay nang naubos ng aktibong account para sa provider na iyon ang _quota_ nito (hindi lamang ang rate). Magdagdag ng ikalawang account para sa parehong provider sa OmniRoute dashboard → Providers → Accounts, o magsama ng ibang libreng provider (hal. `routeway`, `auggie`). Nakakatulong lamang ang rotation sa pansamantalang rate/400/401; nangangailangan ang tuluyang pagkaubos ng quota ng ikalawang credential o ibang provider.
+**Paano i-verify na gumana ito** : patakbuhin ang iyong agent/cron nang dalawang beses nang sunud-sunod at kumpirmahin ang parehong magtagumpay. Bago ang pag-aayos, karaniwang ibinabato ng pangalawang pagtakbo `429`/`401`. Pagkatapos ng pag-aayos, ang mga pagkabigo (kung mayroon man) ay muling susubukan nang malinaw at makumpleto ang tawag. Maaari mo ring `curl /monitoring/health` at panoorin ang field `rateLimitedUntil` sa mga koneksyon ng provider at ang `circuitBreakers.providerBreakers[].state` para sa mga apektadong provider — ang estado ay isa sa `CLOSED`, `DEGRADED`, `OPEN`, o `HALF_OPEN` (tingnan `src/shared/utils/circuitBreaker.ts`), at ang isang provider na patuloy na nabigo ay magpi-flip ng `CLOSED → DEGRADED → OPEN` bago payagan ang reset window na masuri (`HALF_OPEN`).
 
-**Kung nakakakita ka ng 403 sa mga vision model (`auto/vision`, `bazaarlink/*`)**: Walang bayad na planong may kasamang vision ang nakakonektang account, o kulang ang mga pahintulot ng API key. I-verify sa dashboard ng provider na kasama sa key scope ang vision/multimodal, o magkonekta ng account na may bayad na tier at panatilihin itong target para sa vision.
+**Kung nakikita mo pa rin ang 429** : ang aktibong account para sa provider na iyon ay tunay na naubos ang _quota_ nito (hindi lang rate). Magdagdag ng pangalawang account para sa parehong provider sa OmniRoute dashboard → Providers → Accounts, o ihalo sa isa pang libreng provider (hal `routeway`, `auggie`). Ang pag-ikot ay tumutulong lamang sa lumilipas na rate/400/401; ang isang matinding pagkaubos ng quota ay nangangailangan ng pangalawang kredensyal o ibang provider.
+
+**Kung nakikita mo ang 403 sa mga modelo ng paningin (`auto/vision`, `bazaarlink/*`)** : ang konektadong account ay walang bayad na plano na may kasamang vision, o ang API key ay walang sapat na mga pahintulot. I-verify sa dashboard ng provider na kasama sa pangunahing saklaw vision/multimodal, o ikonekta ang isang may bayad na tier account at panatilihin ito bilang vision target.
 
 ---
 
@@ -96,52 +98,47 @@ Nagmumula ang mga babala sa mga lipas na saklaw ng peer dependency sa mga third-
 
 ---
 
-## Babala sa Na-block na npm install-scripts (pandaigdigang pag-install)
+## npm install-scripts Naka-block na Babala (global install)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Kapag pinapatakbo ang `npm install -g omniroute`, bina-block bilang default ng mga mas bagong bersyon ng npm (v11+ at v12+) ang mga package lifecycle script at nagpapakita ng babala tungkol sa install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Maaari bang balewalain ang babalang ito?
-
-**Bahagya, ngunit hindi inirerekomenda ang pagpapatakbo nang walang mga script.** May mga maayos na fallback ang OmniRoute: kung hindi ma-load ang mga native na binding ng `better-sqlite3` mula sa standalone bundle, gagamit ang application ng mga alternatibong driver gaya ng `node:sqlite` o `sql.js` (tingnan ang [Pagresolba sa SQLite Runtime](../ops/SQLITE_RUNTIME.md)). Magsisimula pa rin ang server, ngunit idi-disable ng pagpapatakbo sa mga WASM fallback gaya ng `sql.js` ang SQLite WAL (Write-Ahead Logging) mode at patataasin ang overhead sa memory at pag-sync sa disk.
-
-### Aling mga script ang talagang kinakailangan?
-
-Hindi lahat ng na-block na script ay mahalaga upang mapatakbo ang OmniRoute:
-
-- **Mahalaga (`omniroute`, `better-sqlite3`):** Tumatakbo ang OmniRoute mula sa isang Next.js standalone application bundle (`dist/`). Sa panahon ng pag-install, dina-download o kino-compile ng npm ang host-specific na native SQLite driver sa pinakamataas na antas na `node_modules/better-sqlite3/`. Pagkatapos, bine-verify at kinokopya ng `postinstall` script ng OmniRoute (`scripts/build/postinstall.mjs`) ang mga host-specific na binary na ito papunta sa `dist/node_modules/` upang ma-access ng standalone server ang mga ito. Kung na-block ang postinstall script ng `omniroute`, lalaktawan ang hakbang na ito sa pagkopya.
-- **Opsyonal/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ang mga ito ay mga build helper, watcher tool, o system keychain utility. Kapag pinahintulutan ang mga ito, maiiwasan ang mga babala sa pag-build, ngunit hindi kinakailangan ang mga ito para sa pangunahing functionality ng routing.
-- **Hindi kasama (`onnxruntime-node`):** Isa itong opsyonal na dependency para sa mga lokal na AI embedding at **hindi** kinakailangan upang mapatakbo ang OmniRoute. Dina-download ng postinstall script nito ang humigit-kumulang 300MB na CUDA asset mula sa NuGet; huwag itong isama sa allow-list maliban kung tahasan mong nilalayong gumamit ng lokal na ONNX acceleration sa suportadong hardware.
-
-### Inirerekomendang pag-aayos
-
-Upang pahintulutan ang mga kinakailangang install script sa panahon ng pandaigdigang pag-install at alisin ang mga babala, ipasa ang `--allow-scripts` para sa OmniRoute at sa mga native dependency nito:
+Ang mga bagong bersyon ng npm ay maaaring magbigay ng babala tungkol sa mga naka-block na dependency hook. Mag-install nang pinagana ang mga opsyonal ng platform at naka-block ang mga lifecycle hook.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Bilang alternatibo, upang permanenteng i-configure ito para sa lahat ng pandaigdigang pag-install sa iyong user account:
+`better-sqlite3.serverReady` sa diagnostic output ay nag-uulat kung ang server ay maaaring mag-load ng `better-sqlite3` mula sa npm install, buksan `:memory:`, at kumpletuhin ang isang query. Ang na-publish na pakete ay nagresolba ng mga dependency mula sa `node_modules` ng consumer. Dumating ang katugmang wreq binding bilang opsyonal na platform.
+
+### Mga kasalukuyang kredensyal sa keychain ng system
+
+Kung ginagamit mo na ang keychain para sa mga kredensyal CLI, ihanda ang naka-install `keytar@7.9.0` binding bago gamitin ang mga kontekstong iyon:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### I-verify ang iyong pag-install
-
-Pagkatapos ng pag-install, patakbuhin ang built-in na diagnostic tool upang matiyak na maayos ang mga native binding at runtime environment:
+Ang tahasang pagpapatakbo ng compatibility na ito ay maaaring makuha ang prebuild ng keytar mula sa GitHub sa labas ng package-integrity check ng npm. Kung hindi available ang prebuild, maaaring gumamit ang keytar hook ng lokal na toolchain. Sa npm 12, maaari ka na lang mag-opt in sa sinuri na bersyon sa panahon ng isang pandaigdigang pag-install.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Opsyonal na ONNX CPU runtime
+
+Kasama sa ONNX package ang CPU binary nito. Sa mga mas lumang npm release na naka-enable ang mga lifecycle, ang Linux x64 ONNX hook ay maaaring subukang mag-download ng CUDA mula sa NuGet. Maaaring i-drop ng npm ang opsyonal na chain ng dependency kung nabigo ang hook. I-install muli gamit ang `--ignore-scripts --include=optional` para magamit ang naka-package CPU runtime. Kung kailangan mong sumubok gamit ang mga legacy na lifecycle na aktibo, itakda ang environment variable `ONNXRUNTIME_NODE_INSTALL=skip` bago patakbuhin ang npm.
+
+ONNX Runtime 1.30.0 ay may mga CPU binding para sa Linux glibc at Windows sa x64 at arm64, at macOS sa arm64. Nasa labas ng CPU binary set na iyon ang Intel macOS, Linux musl, at Android/Termux. LLMLingua compression ay nabigong buksan kung ang opsyonal na runtime nito ay hindi magagamit. Ang pangunahing server at wreq ay maaaring gumana nang nakapag-iisa.
+
+### Mula sa isang source checkout
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Bina-block ng checkout ang mga lifecycle hook bilang default. Inihahanda `setup:dev` ang nasuri na mga tool sa dev, nagpapatunay ng mga native na dependency, nagsi-sync ng `.env` mula sa `.env.example`, at nag-i-install ng mga Git hook.
 
 ---
 
@@ -178,169 +175,107 @@ I-restart ang OmniRoute pagkatapos ng pag-install, saka subukang muli ang kahili
 
 ---
 
-## Mga Maling Positibong Deteksyon ng Antivirus
+## Mga Maling Positibong Antivirus
 
 <a name="antivirus-false-positives"></a>
 
-### Kina-quarantine ng Avast/AVG ang `README.md` bilang `MD:HttpRequest-inf[Susp]`
+### Avast/AVG quarantine `README.md` na may `MD:HttpRequest-inf[Susp]`
 
-**Isa itong maling positibong deteksyon. Walang nahawahan, at walang kailangang gawin.**
+**Ito ay isang maling positibo. Walang nahawahan, at walang kinakailangang aksyon.**
 
-Nagpapatakbo ang Avast at AVG ng heuristic na nagfa-flag sa mga plain-text/Markdown file na naglalaman ng maraming
-link na mukhang HTTP request. Kasama ang `README.md` ng OmniRoute sa npm package (nakalista ito
-sa `package.json` → `files`), kaya napupunta ito sa `node_modules/omniroute/README.md` kapag
-nag-global install — at naglalaman ito ng ~15 halimbawa ng `http://localhost:20128/...` (ang mga MCP
-HTTP/SSE endpoint, ang A2A `.well-known` URL, at mga snippet ng `curl`). Sapat ang dami ng mga
-link na iyon upang ma-trigger ang heuristic.
+Ang Avast at AVG ay nagpapatakbo ng heuristic na nagba-flag ng mga plain-text/Markdown file na naglalaman ng maraming link na mukhang HTTP-request. Ang mga `README.md` ng OmniRoute ay nagpapadala sa loob ng npm package (nakalista ito sa `package.json` → `files`), kaya napunta ito sa `node_modules/omniroute/README.md` sa isang global install — at naglalaman ito ~ 15 `http://localhost:20128/...` na mga halimbawa (ang MCP HTTP/SSE endpoints, ang A2A `.well-known` URL, at `curl` snippet). Ang density ng link na iyon ay sapat na upang i-trip ang heuristic.
 
-Kung kamakailan lamang ito nagsimula: hindi nagbago ang uri ng file. Lumaki ang talahanayan ng mga
-endpoint sa README (idinagdag ang MCP HTTP + SSE + A2A) at nadagdagan ang mga halimbawa ng `curl`,
-kaya lumampas ito sa threshold.
+Kung nagsimula ito kamakailan lamang: hindi nagbago ang uri ng file. Pinalaki ng README ang talahanayan ng mga endpoint nito ( idinagdag MCP HTTP + SSE + A2A ) at higit pang mga `curl` na halimbawa, na nagtulak dito na lumampas sa threshold.
 
-Ang file ay isang inert na dokumentasyong walang anumang executable na nilalaman. Maaari mo itong
-ligtas na ibalik mula sa quarantine.
+Ang file ay inert na dokumentasyon na may zero executable na nilalaman. Maaari mong ligtas na maibalik ito mula sa quarantine.
 
-**Ano ang dapat gawin:**
+**Ano ang gagawin:**
 
-1. **Ihinto ang mga notification** — ibukod ang direktoryo ng pag-install sa iyong antivirus
-   (Avast: Settings → Exceptions), at idagdag ang path ng iyong global na `node_modules` at/o ang
-   direktoryo ng data ng OmniRoute (`~/.omniroute/`).
-2. **Iulat ang maling positibong deteksyon** — <https://www.avast.com/false-positive-file-form.php>,
-   at ilakip ang na-quarantine na `README.md`. Ito ang solusyong makatutulong sa lahat, dahil
-   ang heuristic ng vendor ang labis na tumutugon sa isang text file.
+1. **Itigil ang mga notification** — ibukod ang direktoryo ng pag-install sa iyong antivirus (Avast: Mga Setting → Exceptions), idinaragdag ang iyong global `node_modules` path and/or ang OmniRoute data dir (`~/.omniroute/`).
+2. **Iulat ang maling positibo** — <https://www.avast.com/false-positive-file-form.php>, ikinakabit ang naka-quarantine na `README.md`. Ito ang pag-aayos na nakakatulong sa lahat, dahil ito ang heuristic ng vendor na labis na nagre-react sa isang text file.
 
-**Bakit hindi namin ito "inaayos" sa aming panig:** ang lahat ng halimbawa ay `http://localhost`,
-at hindi maaaring maging `https` ang localhost nang walang abalang dulot ng self-signed certificate.
-Ang pagsira sa ayos ng dokumentasyon upang makaiwas sa heuristic ng isang vendor ay makasasama sa
-bawat mambabasa para lamang tugunan ang bug ng scanner.
+**Bakit hindi namin "ayusin" ito sa aming panig:** ang mga halimbawa ay lahat `http://localhost`, at localhost ay hindi maaaring `https` nang walang self-signed-certificate friction. Masakit sa bawat mambabasa na matugunan ang isang scanner bug kapag pinagkaguluhan ang mga doc upang makaiwas sa heuristic ng isang vendor.
 
-### Tina-flag ng Kaspersky ang Desktop app bilang `PDM:Trojan.Win32.Generic`
+### Bina-flag ng Kaspersky ang Desktop app bilang `PDM:Trojan.Win32.Generic`
 
-**Isa itong maling positibong deteksyon mula sa isang behavioral heuristic. Walang nahawahan.**
-Ang prefix na `PDM:` ng Kaspersky ay nangangahulugang nagmumula ang hatol sa Proactive Defense
-Module (System Watcher) nito, na sinusuri kung ano ang _ginagawa_ ng installer sa halip na itugma
-ito sa kilalang malware. Kapag na-trigger ito, "nire-rollback" ng Kaspersky ang buong pag-install
-— binubura ang mga file na naisulat na nito — kaya nasisira o nawawala ang app.
+**Isa itong false positive mula sa isang behavioral heuristic. Walang nahawaan.** Ang prefix ng `PDM:` ng Kaspersky ay nangangahulugan na ang hatol ay nagmumula sa Proactive Defense Module nito (System Watcher), na humahatol sa kung ano ang _ginagawa_ ng installer sa halip na itugma ito laban sa kilalang malware. Kapag gumana ito, "ibabalik" ng Kaspersky ang buong pag-install — na nagde-delete ng mga file na isinulat na nito — kaya nasira o nawawala ang app.
 
-Ang mga file na tina-flag nito ay mga karaniwang bahagi ng mga idineklara at open-source na
-dependency na kasama sa desktop app, halimbawa:
+Ang mga file na ibina-flag nito ay mga bahagi ng stock ng idineklara, open-source na mga dependency na kasama ng desktop app, halimbawa:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` at
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ang library para sa browser automation
-  na ginagamit para sa pag-login sa provider sa loob ng app at chat na sinusuportahan ng browser.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — ang naka-pin na native binding ng `wreq-js` na ginagamit para sa browser-fingerprinted HTTP sa mga
-  provider na gumagamit ng web cookie (`<arch>` ay `x64` o `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` at `workerProcessEntry.js` — [Playwright](https://playwright.dev), ang browser-automation library na ginagamit para sa in-app na pag-login ng provider at browser-backed chat.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ang naka-pin na `wreq-js` native binding na ginagamit para sa browser-fingerprinted HTTP sa mga web-cookie provider (`<arch>` is `x64` o `arm64`).
 
-**Bakit ito nati-trigger:** ang Windows installer ay **hindi pa code-signed**, kaya walang
-reputasyon ang isang unsigned na NSIS installer at nagpapatakbo nang sukdulang agresibo ang mga
-behavioral heuristic. Kapag isinama ang bundled na native DLL at daan-daang `.js` file na isinusulat
-sa ilalim ng `%LOCALAPPDATA%\Programs\OmniRoute` (kabilang ang mga direktoryo ng package na may
-hash suffix mula sa standalone build ng Next.js), sapat na iyon upang ma-trigger ang heuristic.
-Nakaplano ang code signing; hangga't hindi pa ito naipatutupad, maaaring maulit ito sa mga bagong release.
+**Bakit ito sunog:** ang Windows installer ay** hindi pa naka-code-sign** , kaya ang isang unsigned NSIS installer ay walang reputasyon at ang behavioral heuristics ay tumatakbo sa maximum na pagsalakay. Kasama ng naka-bundle na native DLL at daan-daang `.js` file na nakasulat sa ilalim ng `%LOCALAPPDATA%\Programs\OmniRoute` (kabilang ang mga direktoryo ng package na may suffixed na hash mula sa Next.js standalone na build), sapat na iyon upang masira ang heuristic. Ang pagpirma ng code ay pinlano; hanggang sa lumapag ito, maaaring ulitin ito ng mga bagong release.
 
-**Ano ang dapat gawin:**
+**Ano ang gagawin:**
 
-1. **I-verify muna ang iyong download** (upang matiyak na hindi binago ang file). Naglalathala ang
-   bawat release ng `latest.yml`, kung saan sinasaklaw ng field na `sha512` (base64) ang installer na
-   `OmniRoute.Setup.<version>.exe`. Sa PowerShell, mula sa folder na naglalaman ng installer:
+1. **I-verify muna ang iyong pag-download** (nagpapalabas ng isang pinakialaman na file). Ang bawat release ay nagpa-publish ng `latest.yml`, na ang `sha512` field (base64) ay sumasaklaw sa `OmniRoute.Setup.<version>.exe` installer. Sa PowerShell, mula sa folder na naglalaman ng installer:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Dapat tumugma ang output sa `latest.yml` → `sha512`. Kung hindi ito tumutugma, burahin ang file at
-   muling i-download ito mula lamang sa [pahina ng mga release sa GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Ibalik + ibukod** — ibalik mula sa quarantine ang mga item na na-rollback at magdagdag ng exclusion
-   para sa `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   pagkatapos ay muling mag-install.
-3. **Iulat ang maling positibong deteksyon** — <https://opentip.kaspersky.com/>. Ang mga ulat ng maling
-   positibong deteksyon na isinusumite ng mga user ay tunay na nagpapabilis sa paglalagay sa allowlist.
+   Dapat tumugma ang output `latest.yml` → `sha512`. Kung hindi, tanggalin ang file at muling i-download lamang mula sa [pahina ng mga paglabas GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Ibalik + ibukod** i-restore — ang mga rolled-back na item mula sa quarantine at magdagdag ng pagbubukod para sa `%LOCALAPPDATA%\Programs\OmniRoute` (Mga Setting ng Kaspersky → → Mga Banta at Pagbubukod), pagkatapos ay muling i-install.
+3. **Iulat ang maling positibo** — <https://opentip.kaspersky.com/>. Ang mga ulat ng FP na isinumite ng user ay tunay na nagpapabilis ng allowlisting.
 
 ---
 
-## Compatibility sa Node.js
+## Node.js Pagkakatugma
 
 <a name="nodejs-compatibility"></a>
 
-### Nagka-crash ang pahina sa pag-login o nagpapakita ng error na "Module self-registration"
+### Nag-crash ang pahina sa pag-log in o nagpapakita ng error na "Pagpaparehistro sa sarili ng module."
 
-**Sanhi:** Gumagamit ka ng bersyon ng Node.js na wala sa aprubadong minimum na secure runtime ng OmniRoute. Ang pinakakaraniwang kaso ay ang paggamit ng mas lumang patch level ng Node 22 o 24 na mas mababa sa minimum na patched security version na kinakailangan ng OmniRoute.
+**Dahilan:** Nagpapatakbo ka ng bersyon Node.js sa labas ng naaprubahang secure na runtime floor ng OmniRoute. Ang pinakakaraniwang kaso ay nagpapatakbo ng mas lumang Node 22 o 24 patch level na mas mababa sa patched security floor na kinakailangan ng OmniRoute.
 
-**Mga sintomas:**
+**Sintomas:**
 
-- Nagpapakita ang pahina sa pag-login ng blangkong screen o server error
-- Ipinapakita ng console ang `Error: Module did not self-register` o mga katulad na error sa native binding
-- Nagpapakita ang pahina sa pag-login ng **orange na banner ng babala** kasama ang bersyon ng iyong Node kung ang runtime ay wala sa sinusuportahang secure policy
+- Ang pahina sa pag-login ay nagpapakita ng isang blangkong screen o isang error sa server
+- Ipinapakita ng Console `Error: Module did not self-register` o mga katulad na error sa native binding
+- Ang login page ay nagpapakita ng isang** orange na banner ng babala** gamit ang iyong bersyon ng Node kung ang runtime ay nasa labas ng sinusuportahang secure na patakaran
 
-**Solusyon:**
+**Ayusin:**
 
-1. Mag-install ng sinusuportahang release ng Node.js LTS (inirerekomenda: Node.js 24.x):
+1. Mag-install ng sinusuportahang Node.js LTS release (inirerekomenda: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Suriin ang iyong bersyon: dapat ipakita ng `node --version` ang `v24.0.0` o mas bago sa 24.x LTS line
-3. Muling i-install ang OmniRoute: `npm install -g omniroute`
+2. I-verify ang iyong bersyon: dapat ipakita `node --version` `v24.0.0` o mas bago sa linyang 24.x LTS
+3. Muling i-install OmniRoute: `npm install -g omniroute`
 4. I-restart: `omniroute`
 
-> **Mga sinusuportahang secure na bersyon:** `>=22.22.2 <23` o `>=24.0.0 <27`. Ganap na sinusuportahan ang Node.js 24.x LTS (Krypton) at Node.js 26.
+> **Mga sinusuportahang secure na bersyon:** `>=22.22.2 <23` o `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) at Node.js 26 ay ganap na sinusuportahan.
 
-### npm v11+: Hindi naka-install ang `better-sqlite3` (Cannot find module)
+### npm v11 +: hindi naka-install `better-sqlite3` (Hindi mahanap ang module)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Sanhi:** Hinaharangan ng npm v11 (kasama sa Node.js 24+) bilang default ang mga install script para sa mga opsiyonal na
-dependency. Dahil nakalista ang `better-sqlite3` sa `optionalDependencies`
-at nangangailangan ito ng native compilation (`node-gyp rebuild`), tahimik itong nilalaktawan ng npm.
+Maaaring nawawala ang opsyonal na package kung inalis ng pag-install ang mga opsyonal na dependencies. May magagamit na prebuild sa `better-sqlite3` package para sa sinusuportahang platform at arkitektura.
 
-**Mga sintomas:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Nagka-crash ang server sa pagsisimula na may `Cannot find module 'better-sqlite3'`
-- Ipinapakita ng `ls node_modules/better-sqlite3` ang "No such file or directory"
-- Ipinapakita ng `npm ls better-sqlite3` ang `(empty)`
+Kung na-install ang inaasahang package at nabigo ang native query nito, ihinto ang server at patakbuhin `omniroute runtime repair`. Pinapatakbo nito ang na-review na source build sa loob ng naka-install SQLite package at sinusuri ang resultang binding. Ang isang source build ay nangangailangan ng write access sa package na iyon, isang C ++ toolchain, at Node.js header. Sa Termux, i-install ang mga lokal na tool sa pagbuo (`pkg install python clang make`) bago humiling ng pagkumpuni.
 
-**Solusyon:**
+OmniRoute ay maaaring bumalik sa iba pang magagamit na mga driver SQLite. Tingnan ang [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) para sa fallback order.
 
-1. Aprubahan ang mga install script at muling mag-install:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. O manu-manong i-install ang prebuilt:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Tiyaking gumagana ito: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "hindi wastong mach-o file ang slice"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Sanhi:** Pagkatapos ng global na `npm install -g omniroute`, maaaring na-compile ang native binary ng `better-sqlite3` sa loob ng package para sa ibang architecture o Node.js ABI kaysa sa lokal na ginagamit. Karaniwan ito sa macOS (kapwa Apple Silicon at Intel) kapag hindi tumutugma ang pre-built binary sa iyong environment.
-
-**Mga sintomas:**
-
-- Agad na pumapalya ang server sa pagsisimula na may error na `dlopen`
-- Naglalaman ang error ng `slice is not valid mach-o file`
-- Buong halimbawa:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Solusyon — muling i-build para sa iyong lokal na environment (hindi kailangang mag-downgrade ng Node.js):**
+Maaaring mabigo ang isang binding mula sa ibang CPU architecture sa `slice is not valid mach-o file`. Gamitin ang parehong Node.js architecture para sa pag-install at paghahatid. Sa Apple Silicon, suriin ang `process.arch` bago muling i-install.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Tandaan:** Muli nitong kino-compile ang native binding ayon sa iyong lokal na bersyon ng Node.js at CPU architecture, na lumulutas sa hindi pagtutugma ng binary. Ang opisyal na sinusuportahang runtime range ay **`>=22.22.2 <23` o `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` sa `src/shared/utils/nodeRuntimeSupport.ts`, na nakaayon sa field na `engines` ng `package.json`). Ganap na sinusuportahan ang Node.js 24.x LTS (Krypton) at Node.js 26 gamit ang `better-sqlite3` v12.x.
+Kung ang inaasahang SQLite package ay naroroon at ang binding ay nabigo pa rin sa query nito, i-install ang Xcode Command Line Tools at patakbuhin `omniroute runtime repair`.
 
 ---
 
@@ -867,10 +802,10 @@ Higit pang mga sintomas:
 
 ---
 
-## Hindi Pa Rin Umuusad?
+## Natigil pa rin?
 
-- **Mga Isyu sa GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arkitektura**: Tingnan ang [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) para sa mga panloob na detalye
-- **Sanggunian ng API**: Tingnan ang [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) para sa lahat ng endpoint
-- **Dashboard ng Kalagayan**: Tingnan ang **Dashboard → Health** para sa real-time na katayuan ng system
-- **Tagasalin**: Gamitin ang **Dashboard → Translator** upang i-debug ang mga problema sa format
+- **GitHub Mga Isyu** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arkitektura** : Tingnan [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) para sa mga panloob na detalye
+- **API Sanggunian** : Tingnan [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) para sa lahat ng mga endpoint
+- **Dashboard ng Kalusugan** : Suriin** Dashboard → Health** para sa real-time na katayuan ng system
+- **Tagasalin** : Gamitin** Tagasalin ng Dashboard →** upang i-debug ang mga isyu sa format

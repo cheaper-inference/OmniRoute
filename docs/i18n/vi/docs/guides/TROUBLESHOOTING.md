@@ -33,43 +33,45 @@ Các sự cố thường gặp và giải pháp dành cho OmniRoute.
 
 ---
 
-## Xử lý sự cố chi tiết
+## Khắc phục sự cố chi tiết
 
 ---
 
-### Giới hạn tốc độ trên các nhà cung cấp miễn phí (429 / 400 / 401)
+### Giới hạn tỷ lệ đối với nhà cung cấp miễn phí (429/400/401)
 
-**Triệu chứng**: Khi sử dụng `model: "auto"` với các nhà cung cấp miễn phí/không yêu cầu xác thực (auggie, v.v.), đôi khi bạn nhận được `HTTP 429`, `400` hoặc `401` thay vì câu trả lời. Các yêu cầu thành công khi thử lại cùng một lời nhắc ngay sau đó, nhưng tính năng tự động hóa (tác vụ cron, agent, script) bị lỗi ngay lần đầu.
+**Triệu chứng** : Khi sử dụng `model: "auto"` với các nhà cung cấp free/no-auth (auggie, v.v.), bạn sẽ thỉnh thoảng nhận được `HTTP 429`, `400` hoặc `401` thay vì câu trả lời. Các yêu cầu thành công khi thử lại cùng dấu nhắc sau đó, nhưng quá trình tự động hóa (các công việc định kỳ, tác nhân, tập lệnh) sẽ bị hỏng ở lần thất bại đầu tiên.
 
-**Nguyên nhân gốc**: Ba chế độ lỗi độc lập kết hợp với nhau:
+**nguyên nhân gốc rễ** : Ba chế độ lỗi độc lập xếp chồng lên nhau:
 
-1. **Giới hạn tốc độ của nhà cung cấp (`429`)**: Các gói miễn phí có thể áp dụng hạn mức theo từng khoảng thời gian. Một loạt lời gọi song song sẽ dùng hết hạn mức, khiến yêu cầu tiếp theo bị từ chối cho đến khi khoảng thời gian được đặt lại.
-2. **Model bị lỗi trong passthrough (`400`/`401`)**: Các pool `auto/*` có thể bao gồm những model passthrough đã được đăng ký trong danh mục nhưng không có thông tin xác thực đang hoạt động (→ `401`). Bộ định tuyến tự động thử một model, gặp lỗi và lỗi được truyền ra ngoài trước khi cơ chế dự phòng được kích hoạt.
-3. **Khuếch đại đồng thời (`429` khi tải cao)**: Khi nhiều phiên agent/cron cùng lúc gọi `auto`, tổng tốc độ yêu cầu vượt quá mức mà các nhà cung cấp miễn phí có thể chịu, khiến các lời gọi hợp lệ bị đánh dấu là lạm dụng.
+1. **Giới hạn tỷ lệ của nhà cung cấp (`429`)** : Bậc miễn phí có thể thực thi hạn ngạch trên mỗi cửa sổ. Một loạt các cuộc gọi song song sẽ làm cạn kiệt nó, vì vậy yêu cầu tiếp theo sẽ bị từ chối cho đến khi cửa sổ được đặt lại.
+2. **Mô hình bị hỏng khi truyền qua (`400`/`401`)** : nhóm `auto/*` có thể bao gồm các mô hình chuyển tiếp đã được đăng ký trong danh mục nhưng không có thông tin xác thực trực tiếp (→ `401`). Bộ định tuyến tự động thử một lần, nhưng không thành công và lỗi lan truyền trước khi có phương án dự phòng.
+3. **Khuếch đại đồng thời (`429` dưới tải)** : Khi nhiều phiên agent/cron đạt `auto` cùng một lúc, tỷ lệ yêu cầu tổng hợp sẽ vượt quá mức mà nhà cung cấp miễn phí cho phép, vì vậy các cuộc gọi hợp pháp sẽ bị gắn cờ là lạm dụng.
 
-**Cách khắc phục đã được xác minh (do cộng đồng báo cáo, 2026-08-10)**: điều chỉnh ba biến môi trường để cơ chế xoay vòng, tính đồng thời và dự phòng hấp thụ được biến động của gói miễn phí thay vì dừng do lỗi:
+**Bản sửa lỗi đã được xác minh (cộng đồng báo cáo, 2026-08-10)** : điều chỉnh ba biến môi trường để xoay vòng, đồng thời và dự phòng hấp thụ sự thay đổi của tầng miễn phí thay vì chết trên đó:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # chuyển sang model/nhà cung cấp khác khi gặp 400/401 (bỏ qua các model passthrough bị lỗi)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # giới hạn tiếp nhận rõ ràng đối với các yêu cầu nặng (mặc định không thiết lập: không giới hạn số lượng yêu cầu, xem lưu ý bên dưới)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # tăng thời gian chờ có giới hạn vượt quá mặc định RATE_LIMIT_MAX_WAIT_MS đối với các upstream chậm
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Thiết lập các biến này trong môi trường của tiến trình OmniRoute (daemon, chẳng hạn thông qua plist của LaunchAgent hoặc `systemctl edit`), sau đó khởi động lại OmniRoute. Cờ xoay vòng là yếu tố mang lại hiệu quả lớn nhất: nó chuyển một lỗi nghiêm trọng thành lần thử lại trong suốt đối với một nhà cung cấp đang hoạt động bình thường trong pool.
+Đặt những thứ này trong môi trường xử lý OmniRoute (daemon, ví dụ: thông qua LaunchAgent plist hoặc `systemctl edit`), sau đó khởi động lại OmniRoute. Cờ xoay vòng là đòn bẩy có đòn bẩy cao nhất: nó chuyển đổi một lỗi nghiêm trọng thành một lần thử lại minh bạch đối với một nhà cung cấp lành mạnh trong nhóm.
 
-**Lưu ý**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` giới hạn số yêu cầu nặng — có ngữ cảnh dài — được chạy đồng thời; giới hạn này là một cổng tiếp nhận, không phải bộ giới hạn tốc độ của nhà cung cấp. **Cập nhật #503-fanout:** biến này không còn được thiết lập theo mặc định (hiện chỉ có hiệu lực khi được cấu hình rõ ràng như trên) — việc tiếp nhận yêu cầu nặng thay vào đó được kiểm soát bằng ngân sách byte tự động (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), tự điều chỉnh dựa trên giới hạn bộ nhớ thực tế của máy chủ. Vì vậy, một bản triển khai mới sẽ có ít lỗi từ chối `503 chat_admission_busy` hơn nhiều mà không cần thiết lập biến này; việc thiết lập rõ ràng biến này tại đây vẫn hoạt động chính xác như tài liệu mô tả. Các giá trị ghi đè ngân sách byte rõ ràng được giới hạn trong khoảng 8 MiB–2 GiB. `413 body_exceeds_budget` không phải lỗi tạm thời: hãy tăng ngân sách byte đó, giảm `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` hoặc giới hạn nội dung yêu cầu đã lưu, hoặc tăng giới hạn bộ nhớ của tiến trình. Việc loại bỏ yêu cầu do `inflight_bytes_budget` là tình trạng tranh chấp tạm thời và vẫn có thể thử lại. Cơ chế giới hạn tốc độ theo từng nhà cung cấp (`open-sse/services/rateLimitManager.ts`) được điều khiển riêng bởi `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` và `RATE_LIMIT_AUTO_ENABLE` — xem `.env.example`.
+**Ghi chú** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` giới hạn số lượng yêu cầu — ngữ cảnh dài — nặng chạy cùng một lúc; giới hạn là một cổng tiếp nhận, không phải là giới hạn tỷ lệ nhà cung cấp.** cập nhật #503-fanout:** var này không còn được đặt theo mặc định (bây giờ nó chỉ liên kết khi được định cấu hình rõ ràng, như trên) thay vào đó, việc nhập học hạng nặng — được kiểm soát bởi ngân sách byte có nguồn gốc tự động (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) tự điều chỉnh theo trần bộ nhớ thực của máy chủ, do đó, khi triển khai mới sẽ thấy ít `503 chat_admission_busy` bị từ chối hơn nếu không đặt var này; cài đặt rõ ràng ở đây vẫn hoạt động chính xác như được ghi lại. Ghi đè ngân sách byte rõ ràng ở mức 8 MiB–2 GiB. `413 body_exceeds_budget` không phải là nhất thời: tăng ngân sách byte đó, giảm `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` hoặc giới hạn nội dung yêu cầu đã lưu hoặc tăng trần bộ nhớ quy trình. Kho `inflight_bytes_budget` là sự tranh chấp tạm thời và vẫn có thể thử lại được. Giới hạn tốc độ cho mỗi nhà cung cấp (`open-sse/services/rateLimitManager.ts`) được quản lý riêng bởi `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` và `RATE_LIMIT_AUTO_ENABLE` — xem `.env.example`.
 
-**Lưu ý nâng cấp: giới hạn nội dung yêu cầu đã lưu hiện cũng áp dụng cho chat.** Giới hạn đã được lưu trước đó trong Settings > Advanced > Request Body Limit (`maxBodySizeMb`) hiện cũng áp dụng cho `/v1/chat/completions` và `/v1/responses`. Trước thay đổi này, hai route đó chấp nhận tối đa 50 MB bất kể giá trị đã lưu, vì vậy một bản cài đặt có giới hạn đã lưu thấp hơn sẽ bắt đầu từ chối nội dung chat vượt quá giới hạn đó. Bản cài đặt chưa từng lưu giới hạn vẫn giữ mặc định 50 MB.
+**Lưu ý nâng cấp: giới hạn nội dung yêu cầu đã lưu hiện cũng áp dụng cho trò chuyện.** Giới hạn được lưu trước đó trong Cài đặt > Advanced > Giới hạn nội dung yêu cầu (`maxBodySizeMb`) hiện cũng áp dụng cho `/v1/chat/completions` và `/v1/responses`. Trước khi có thay đổi này, hai tuyến đó đã chấp nhận tối đa 50 MB bất kỳ nội dung nào được lưu, do đó, một lượt cài đặt có giới hạn được lưu thấp hơn sẽ bắt đầu từ chối nội dung trò chuyện ở trên nó. Một cài đặt không bao giờ lưu giới hạn sẽ giữ mặc định 50 MB.
 
-Lỗi từ chối là HTTP `413`, với `error.code` được đặt thành `PAYLOAD_TOO_LARGE` và `error.type` được đặt thành `payload_too_large`. Thông báo nêu rõ giới hạn đang áp dụng: `Request body too large. Maximum allowed: 10 MB` khi `Content-Length` được khai báo vượt quá giới hạn, hoặc `Request body too large for chat completions (max 10 MB).` khi số byte thực tế đã đọc vượt quá giới hạn. Điều này không giống `413 body_exceeds_budget` ở trên, vốn xuất phát từ ngân sách bộ nhớ và không bị thay đổi bởi thiết lập này.
+Từ chối là HTTP `413` với `error.code` được đặt thành `PAYLOAD_TOO_LARGE` và `error.type` được đặt thành `payload_too_large`. Thông báo nêu tên giới hạn có hiệu lực: `Request body too large. Maximum allowed: 10 MB` khi `Content-Length` được khai báo vượt quá giới hạn đó hoặc `Request body too large for chat completions (max 10 MB).` khi số byte thực sự được đọc. Điều này không giống với `413 body_exceeds_budget` ở trên, xuất phát từ ngân sách bộ nhớ và không bị thay đổi bởi cài đặt này.
 
-Để tăng giới hạn, hãy lưu một giá trị cao hơn tại `/dashboard/settings/advanced`, hoặc gửi `PATCH /api/settings` với `{"maxBodySizeMb": 50}`. Các giá trị từ 1 đến 500 MB được chấp nhận, có hiệu lực mà không cần khởi động lại, và giá trị 50 sẽ khôi phục giới hạn chat trước đây. Hai giới hạn khác vẫn có thể chặn nội dung lớn hơn: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, nếu được thiết lập, cũng giới hạn giá trị đã lưu; ngoài ra, chú thích ingress Kubernetes `proxy-body-size` (`50m` trong các manifest được cung cấp) phải được tăng riêng nếu muốn vượt quá 50 MB.
+Để tăng giới hạn, hãy lưu giá trị cao hơn tại `/dashboard/settings/advanced` hoặc gửi `PATCH /api/settings` bằng `{"maxBodySizeMb": 50}`. Các giá trị từ 1 đến 500 MB được chấp nhận, áp dụng mà không cần khởi động lại và 50 khôi phục giới hạn trò chuyện trước đó. Hai giới hạn khác vẫn có thể ngăn chặn phần lớn hơn: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, khi được đặt, cũng giới hạn giới hạn đã lưu và chú thích xâm nhập Kubernetes `proxy-body-size` (`50m` trong bảng kê khai được vận chuyển) phải được tăng riêng cho mọi thứ trên 50 MB.
 
-**Cách xác minh đã hoạt động**: chạy agent/cron hai lần liên tiếp trong thời gian ngắn và xác nhận cả hai lần đều thành công. Trước khi khắc phục, lần chạy thứ hai thường trả về `429`/`401`. Sau khi khắc phục, các lỗi (nếu có) sẽ được tự động thử lại trong suốt và lời gọi sẽ hoàn tất. Bạn cũng có thể dùng `curl /monitoring/health` và theo dõi trường `rateLimitedUntil` trên các kết nối nhà cung cấp cũng như `circuitBreakers.providerBreakers[].state` đối với các nhà cung cấp bị ảnh hưởng — trạng thái là một trong `CLOSED`, `DEGRADED`, `OPEN` hoặc `HALF_OPEN` (xem `src/shared/utils/circuitBreaker.ts`); một nhà cung cấp liên tục gặp lỗi sẽ chuyển từ `CLOSED → DEGRADED → OPEN` trước khi khoảng thời gian đặt lại cho phép một lần kiểm tra đi qua (`HALF_OPEN`).
+**Giới hạn nội dung yêu cầu đếm số byte thực sự được đọc.** Nội dung được gửi mà không có `Content-Length` (chunked) hiện bị từ chối với `413` khi nó vượt quá giới hạn tuyến đường, trên `/v1/embeddings`, `/v1/messages/count_tokens` và `/v1beta/models/*`.
 
-**Nếu bạn vẫn thấy 429**: tài khoản đang hoạt động của nhà cung cấp đó thực sự đã dùng hết _hạn ngạch_ (không chỉ giới hạn tốc độ). Hãy thêm tài khoản thứ hai cho cùng nhà cung cấp trong bảng điều khiển OmniRoute → Providers → Accounts, hoặc kết hợp thêm một nhà cung cấp miễn phí khác (ví dụ: `routeway`, `auggie`). Cơ chế xoay vòng chỉ giúp xử lý các lỗi tốc độ/400/401 tạm thời; việc đã dùng hết hạn ngạch hoàn toàn cần thông tin xác thực thứ hai hoặc một nhà cung cấp khác.
+**Làm thế nào để xác minh nó hoạt động** : chạy agent/cron của bạn hai lần liên tiếp và xác nhận cả hai đều thành công. Trước khi sửa lỗi, lần chạy thứ hai thường đưa ra `429`/`401`. Sau khi khắc phục, các lỗi (nếu có) sẽ được thử lại một cách rõ ràng và cuộc gọi hoàn tất. Bạn cũng có thể `curl /monitoring/health` và xem trường `rateLimitedUntil` trên các kết nối của nhà cung cấp và `circuitBreakers.providerBreakers[].state` dành cho các nhà cung cấp bị ảnh hưởng — trạng thái là một trong các `CLOSED`, `DEGRADED`, `OPEN` hoặc `HALF_OPEN` (xem `src/shared/utils/circuitBreaker.ts`) và nhà cung cấp liên tục không thành công sẽ lật `CLOSED → DEGRADED → OPEN` trước khi cửa sổ đặt lại cho phép thăm dò qua (`HALF_OPEN`).
 
-**Nếu bạn thấy 403 trên các model vision (`auto/vision`, `bazaarlink/*`)**: tài khoản được kết nối không có gói trả phí bao gồm vision, hoặc khóa API không có đủ quyền. Hãy xác minh trong bảng điều khiển của nhà cung cấp rằng phạm vi của khóa bao gồm vision/đa phương thức, hoặc kết nối tài khoản thuộc gói trả phí và giữ tài khoản đó làm đích vision.
+**Nếu bạn vẫn thấy 429** : tài khoản đang hoạt động của nhà cung cấp đó thực sự đã hết _quota_ (không chỉ tỷ lệ). Thêm tài khoản thứ hai cho cùng một nhà cung cấp trong bảng điều khiển → Tài khoản → của Nhà cung cấp OmniRoute hoặc kết hợp với một nhà cung cấp miễn phí khác (ví dụ: `routeway`, `auggie`). Xoay chỉ giúp với rate/400/401 nhất thời; việc cạn kiệt hạn ngạch cứng yêu cầu chứng chỉ thứ hai hoặc nhà cung cấp khác.
+
+**Nếu bạn thấy 403 trên các mô hình tầm nhìn (`auto/vision`, `bazaarlink/*`)** : tài khoản được kết nối thiếu gói trả phí bao gồm tầm nhìn hoặc khóa API không có đủ quyền. Xác minh trong bảng điều khiển của nhà cung cấp rằng phạm vi chính bao gồm vision/multimodal hoặc kết nối tài khoản cấp trả phí và giữ tài khoản đó làm mục tiêu tầm nhìn.
 
 ---
 
@@ -96,52 +98,47 @@ Các cảnh báo bắt nguồn từ những phạm vi peer dependency đã lỗi
 
 ---
 
-## Cảnh báo npm install-scripts bị chặn (cài đặt toàn cục)
+## npm install-scripts Cảnh báo bị chặn (cài đặt toàn cầu)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Khi chạy `npm install -g omniroute`, các phiên bản npm mới hơn (v11+ và v12+) mặc định chặn các tập lệnh vòng đời của gói và hiển thị cảnh báo install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Có thể bỏ qua cảnh báo này không?
-
-**Có thể bỏ qua một phần, nhưng không nên chạy khi không có các tập lệnh này.** OmniRoute có các cơ chế dự phòng an toàn: nếu không thể tải các binding `better-sqlite3` gốc từ gói độc lập, ứng dụng sẽ chuyển sang các trình điều khiển thay thế như `node:sqlite` hoặc `sql.js` (xem [Phân giải môi trường chạy SQLite](../ops/SQLITE_RUNTIME.md)). Máy chủ vẫn sẽ khởi động, nhưng việc chạy trên các cơ chế dự phòng WASM như `sql.js` sẽ vô hiệu hóa chế độ WAL (Write-Ahead Logging) của SQLite và làm tăng mức sử dụng bộ nhớ cũng như chi phí đồng bộ hóa ổ đĩa.
-
-### Những tập lệnh nào thực sự bắt buộc?
-
-Không phải tất cả các tập lệnh bị chặn đều thiết yếu để chạy OmniRoute:
-
-- **Thiết yếu (`omniroute`, `better-sqlite3`):** OmniRoute chạy từ một gói ứng dụng Next.js độc lập (`dist/`). Trong quá trình cài đặt, npm tải xuống hoặc biên dịch trình điều khiển SQLite gốc dành riêng cho máy chủ trong `node_modules/better-sqlite3/` cấp cao nhất. Sau đó, tập lệnh `postinstall` của OmniRoute (`scripts/build/postinstall.mjs`) xác minh và sao chép các tệp nhị phân dành riêng cho máy chủ này vào `dist/node_modules/` để máy chủ độc lập có thể truy cập chúng. Nếu tập lệnh postinstall của `omniroute` bị chặn, bước sao chép này sẽ bị bỏ qua.
-- **Tùy chọn/bắc cầu (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Đây là các công cụ hỗ trợ xây dựng, công cụ theo dõi hoặc tiện ích quản lý chuỗi khóa hệ thống. Việc cho phép chúng sẽ ngăn các cảnh báo xây dựng, nhưng chúng không bắt buộc đối với chức năng định tuyến cốt lõi.
-- **Bị loại trừ (`onnxruntime-node`):** Đây là một phần phụ thuộc tùy chọn dành cho embedding AI cục bộ và **không** bắt buộc để chạy OmniRoute. Tập lệnh postinstall của nó tải xuống khoảng 300MB tài nguyên CUDA từ NuGet; không đưa nó vào danh sách cho phép trừ khi bạn thực sự có ý định sử dụng tính năng tăng tốc ONNX cục bộ trên phần cứng được hỗ trợ.
-
-### Cách khắc phục được đề xuất
-
-Để cho phép các tập lệnh cài đặt bắt buộc trong quá trình cài đặt toàn cục và loại bỏ cảnh báo, hãy truyền `--allow-scripts` cho OmniRoute và các phần phụ thuộc gốc của nó:
+Các phiên bản npm mới hơn có thể cảnh báo về các hook phụ thuộc bị chặn. Cài đặt với các tùy chọn nền tảng được bật và móc vòng đời bị chặn.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Ngoài ra, để cấu hình cố định cho tất cả các lần cài đặt toàn cục trên tài khoản người dùng của bạn:
+`better-sqlite3.serverReady` trong đầu ra chẩn đoán sẽ báo cáo xem máy chủ có thể tải `better-sqlite3` từ cài đặt npm hay không, mở `:memory:` và hoàn thành truy vấn. Gói đã xuất bản giải quyết các phần phụ thuộc từ `node_modules` của người tiêu dùng. Liên kết wreq phù hợp xuất hiện dưới dạng nền tảng tùy chọn.
+
+### Thông tin xác thực hiện có trong chuỗi khóa hệ thống
+
+Nếu bạn đã sử dụng chuỗi khóa cho thông tin đăng nhập CLI, hãy chuẩn bị ràng buộc `keytar@7.9.0` đã cài đặt trước khi sử dụng các ngữ cảnh đó:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Xác minh quá trình cài đặt
-
-Sau khi cài đặt, hãy chạy công cụ chẩn đoán tích hợp để đảm bảo các binding gốc và môi trường chạy hoạt động bình thường:
+Hoạt động tương thích rõ ràng này có thể tìm nạp bản dựng sẵn của keytar từ GitHub bên ngoài kiểm tra tính toàn vẹn gói của npm. Nếu bản dựng sẵn không có sẵn, móc bàn phím có thể sử dụng chuỗi công cụ cục bộ. Vào npm 12, thay vào đó, bạn có thể chỉ chọn tham gia phiên bản đã được đánh giá trong quá trình cài đặt toàn cầu.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Thời gian chạy ONNX CPU tùy chọn
+
+Gói ONNX bao gồm các tệp nhị phân CPU của nó. Trên các bản phát hành npm cũ hơn đã bật vòng đời, hook Linux x64 ONNX có thể thử tải xuống CUDA từ NuGet. npm có thể loại bỏ chuỗi phụ thuộc tùy chọn đó nếu hook không thành công. Cài đặt lại bằng `--ignore-scripts --include=optional` để sử dụng thời gian chạy CPU được đóng gói. Nếu bạn cần kiểm tra với vòng đời cũ đang hoạt động, hãy đặt biến môi trường `ONNXRUNTIME_NODE_INSTALL=skip` trước khi chạy npm.
+
+ONNX Runtime 1.30.0 có các liên kết CPU cho Linux glibc và Windows trên x64 và arm64 cũng như macOS trên arm64. Intel macOS, Linux musl và Android/Termux nằm ngoài tập nhị phân CPU đó. Nén LLMLingua không mở được nếu thời gian chạy tùy chọn của nó không khả dụng. Máy chủ lõi và wreq có thể hoạt động độc lập.
+
+### Từ kiểm tra nguồn
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Theo mặc định, thanh toán chặn các móc vòng đời. `setup:dev` chuẩn bị các công cụ dành cho nhà phát triển đã được đánh giá, xác thực các phần phụ thuộc gốc, đồng bộ hóa `.env` từ `.env.example` và cài đặt các hook Git.
 
 ---
 
@@ -185,134 +182,107 @@ thì không.
 
 ---
 
-## Các trường hợp phần mềm diệt virus nhận diện nhầm
+## Kết quả dương tính giả về phần mềm chống vi-rút
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG cách ly `README.md` với cảnh báo `MD:HttpRequest-inf[Susp]`
+### Avast/AVG cách ly `README.md` với `MD:HttpRequest-inf[Susp]`
 
-**Đây là nhận diện nhầm. Không có gì bị nhiễm và bạn không cần thực hiện hành động nào.**
+**Đây là một kết quả dương tính giả. Không có gì bị nhiễm và không cần phải làm gì cả.**
 
-Avast và AVG sử dụng một cơ chế heuristic để gắn cờ các tệp văn bản thuần túy/Markdown chứa nhiều liên kết trông giống yêu cầu HTTP. `README.md` của OmniRoute được đóng gói trong gói npm (tệp này được liệt kê trong `package.json` → `files`), nên khi cài đặt toàn cục, nó nằm tại `node_modules/omniroute/README.md` — và chứa khoảng 15 ví dụ `http://localhost:20128/...` (các điểm cuối HTTP/SSE của MCP, URL `.well-known` của A2A và các đoạn lệnh `curl`). Mật độ liên kết đó đủ để kích hoạt cơ chế heuristic.
+Avast và AVG chạy một phương pháp phỏng đoán gắn cờ các tệp plain-text/Markdown chứa nhiều liên kết trông giống yêu cầu HTTP. `README.md` của OmniRoute được vận chuyển bên trong gói npm (nó được liệt kê trong `package.json` → `files`), do đó, nó hạ cánh tại `node_modules/omniroute/README.md` trên một bản cài đặt toàn cầu — và nó chứa các ví dụ ~ 15 `http://localhost:20128/...` (điểm cuối MCP HTTP/SSE, đoạn mã A2A `.well-known` URL và `curl` ). Mật độ liên kết đó đủ để gây khó khăn cho quá trình phỏng đoán.
 
-Nếu hiện tượng này chỉ mới bắt đầu gần đây: bản chất của tệp không hề thay đổi. README đã được bổ sung thêm các mục trong bảng điểm cuối (MCP HTTP + SSE + A2A) và nhiều ví dụ `curl` hơn, khiến nó vượt quá ngưỡng.
+Nếu điều này chỉ bắt đầu gần đây: tệp không thay đổi về loại. README đã phát triển bảng điểm cuối của nó (MCP HTTP + SSE + A2A đã được thêm vào) và nhiều ví dụ về `curl` hơn, điều này đã đẩy nó vượt quá ngưỡng.
 
-Tệp này chỉ là tài liệu tĩnh, hoàn toàn không chứa nội dung thực thi. Bạn có thể khôi phục tệp từ vùng cách ly một cách an toàn.
+Tệp này là tài liệu trơ không có nội dung thực thi. Bạn có thể khôi phục nó một cách an toàn từ vùng cách ly.
 
-**Cách xử lý:**
+**Phải làm gì:**
 
-1. **Dừng thông báo** — loại trừ thư mục cài đặt khỏi quá trình quét của phần mềm diệt virus (Avast: Settings → Exceptions), bằng cách thêm đường dẫn `node_modules` toàn cục và/hoặc thư mục dữ liệu OmniRoute (`~/.omniroute/`).
-2. **Báo cáo trường hợp nhận diện nhầm** — <https://www.avast.com/false-positive-file-form.php>, đính kèm tệp `README.md` đã bị cách ly. Đây là cách khắc phục có lợi cho tất cả mọi người, vì nguyên nhân là cơ chế heuristic của nhà cung cấp phản ứng quá mức với một tệp văn bản.
+1. **Dừng thông báo** — loại trừ thư mục cài đặt trong phần mềm chống vi-rút của bạn (Avast: Cài đặt → Ngoại lệ), thêm đường dẫn `node_modules` toàn cầu của bạn and/or thư mục dữ liệu OmniRoute (`~/.omniroute/`).
+2. **Báo cáo dương tính giả** — <https://www.avast.com/false-positive-file-form.php>, đính kèm `README.md` đã cách ly . Đây là bản sửa lỗi giúp ích cho tất cả mọi người vì đây là phản ứng thái quá theo kinh nghiệm của nhà cung cấp đối với tệp văn bản.
 
-**Tại sao chúng tôi không “khắc phục” vấn đề này từ phía mình:** tất cả ví dụ đều sử dụng `http://localhost`, và localhost không thể sử dụng `https` mà không gặp rắc rối với chứng chỉ tự ký. Việc chỉnh sửa sai lệch tài liệu để né cơ chế heuristic của một nhà cung cấp sẽ gây bất tiện cho mọi độc giả chỉ để chiều theo một lỗi của trình quét.
+**Tại sao chúng ta không “sửa” lỗi này về phía mình:** tất cả các ví dụ đều là `http://localhost` và localhost không thể là `https` nếu không có xung đột về chứng chỉ tự ký. Việc xáo trộn tài liệu để né tránh phương pháp phỏng đoán của một nhà cung cấp sẽ gây tổn hại cho mọi người đọc để thỏa mãn lỗi máy quét.
 
 ### Kaspersky gắn cờ ứng dụng Desktop là `PDM:Trojan.Win32.Generic`
 
-**Đây là nhận diện nhầm từ cơ chế heuristic hành vi. Không có gì bị nhiễm.** Tiền tố `PDM:` của Kaspersky cho biết kết luận đến từ Proactive Defense Module (System Watcher), mô-đun đánh giá những gì trình cài đặt _thực hiện_ thay vì đối chiếu nó với phần mềm độc hại đã biết. Khi cảnh báo được kích hoạt, Kaspersky sẽ “hoàn tác” toàn bộ quá trình cài đặt — xóa các tệp mà nó đã ghi — khiến ứng dụng bị hỏng hoặc biến mất.
+**Đây là kết quả dương tính giả từ phương pháp phỏng đoán hành vi. Không có gì bị nhiễm bệnh.** Tiền tố `PDM:` của Kaspersky có nghĩa là phán quyết đến từ Mô-đun phòng thủ chủ động (Trình theo dõi hệ thống), mô-đun này sẽ đánh giá những gì trình cài đặt _does_ thực hiện thay vì so sánh nó với phần mềm độc hại đã biết. Khi nó kích hoạt, Kaspersky "khôi phục" toàn bộ cài đặt —, xóa các tập tin mà nó đã ghi — nên ứng dụng sẽ bị hỏng hoặc bị thiếu.
 
-Các tệp bị gắn cờ là những thành phần tiêu chuẩn thuộc các phần phụ thuộc mã nguồn mở đã được công khai và đóng gói cùng ứng dụng desktop, ví dụ:
+Các tệp mà nó gắn cờ là các phần gốc của các phần phụ thuộc nguồn mở được khai báo đi kèm với ứng dụng dành cho máy tính để bàn, ví dụ:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` và
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), thư viện tự động hóa trình duyệt được sử dụng để đăng nhập nhà cung cấp ngay trong ứng dụng và hỗ trợ trò chuyện dựa trên trình duyệt.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — liên kết native `wreq-js` được cố định phiên bản, dùng cho HTTP mang dấu vân tay trình duyệt trên các nhà cung cấp sử dụng cookie web (`<arch>` là `x64` hoặc `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` và `workerProcessEntry.js` — [Playwright](https://playwright.dev), thư viện tự động hóa trình duyệt được sử dụng để đăng nhập vào nhà cung cấp trong ứng dụng và trò chuyện được trình duyệt hỗ trợ.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — liên kết gốc `wreq-js` được ghim được sử dụng cho HTTP lấy dấu vân tay của trình duyệt trên các nhà cung cấp cookie web (`<arch>` là `x64` hoặc `arm64`).
 
-**Tại sao cảnh báo được kích hoạt:** trình cài đặt Windows **chưa được ký mã**, vì vậy trình cài đặt NSIS không có chữ ký sẽ không có bất kỳ mức độ uy tín nào và các cơ chế heuristic hành vi sẽ hoạt động ở mức nghiêm ngặt tối đa. Khi kết hợp với một DLL native được đóng gói kèm và hàng trăm tệp `.js` được ghi vào `%LOCALAPPDATA%\Programs\OmniRoute` (bao gồm các thư mục gói có hậu tố hash từ bản dựng độc lập của Next.js), điều đó đủ để kích hoạt cơ chế heuristic. Việc ký mã đã được lên kế hoạch; cho đến khi được triển khai, vấn đề này có thể lặp lại với các bản phát hành mới.
+**Tại sao nó cháy:** trình cài đặt Windows là** chưa được ký mã** , do đó, trình cài đặt NSIS không dấu sẽ không có danh tiếng và phương pháp chẩn đoán hành vi chạy ở mức tối đa. Kết hợp với một DLL gốc đi kèm và hàng trăm tệp `.js` được viết bằng `%LOCALAPPDATA%\Programs\OmniRoute` (bao gồm các thư mục gói có hậu tố băm từ bản dựng độc lập Next.js ), điều đó đủ để vượt qua thử nghiệm. Việc ký mã đã được lên kế hoạch; cho đến khi nó hạ cánh, các bản phát hành mới có thể lặp lại điều này.
 
-**Cách xử lý:**
+**Phải làm gì:**
 
-1. **Trước tiên, hãy xác minh tệp đã tải xuống** (để loại trừ khả năng tệp bị can thiệp). Mỗi bản phát hành đều cung cấp `latest.yml`, trong đó trường `sha512` (base64) bao phủ trình cài đặt `OmniRoute.Setup.<version>.exe`. Trong PowerShell, từ thư mục chứa trình cài đặt:
+1. **Trước tiên hãy xác minh tải xuống của bạn** (loại trừ một tập tin giả mạo). Mọi bản phát hành đều xuất bản `latest.yml`, có trường `sha512` (base64) bao gồm trình cài đặt `OmniRoute.Setup.<version>.exe`. Trong PowerShell, từ thư mục chứa trình cài đặt:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Kết quả đầu ra phải khớp với `latest.yml` → `sha512`. Nếu không khớp, hãy xóa tệp và chỉ tải xuống lại từ [trang phát hành trên GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Khôi phục + loại trừ** — khôi phục các mục đã bị hoàn tác từ vùng cách ly và thêm ngoại lệ cho `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), sau đó cài đặt lại.
-3. **Báo cáo trường hợp nhận diện nhầm** — <https://opentip.kaspersky.com/>. Các báo cáo nhận diện nhầm do người dùng gửi thực sự giúp đẩy nhanh quá trình đưa ứng dụng vào danh sách cho phép.
+   Đầu ra phải khớp với `latest.yml` → `sha512`. Nếu không, hãy xóa tệp và chỉ tải xuống lại từ [trang phát hành GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Khôi phục + loại trừ** — khôi phục các mục được khôi phục khỏi vùng cách ly và thêm một loại trừ cho `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Cài đặt → Các mối đe dọa và loại trừ), sau đó cài đặt lại.
+3. **Báo cáo dương tính giả** — <https://opentip.kaspersky.com/>. Báo cáo FP do người dùng gửi thực sự giúp tăng tốc độ đưa vào danh sách cho phép.
 
 ---
 
-## Khả năng tương thích với Node.js
+## Khả năng tương thích Node.js
 
 <a name="nodejs-compatibility"></a>
 
-### Trang đăng nhập bị lỗi hoặc hiển thị lỗi "Module self-registration"
+### Trang đăng nhập gặp sự cố hoặc hiển thị lỗi "Tự đăng ký mô-đun"
 
-**Nguyên nhân:** Bạn đang chạy một phiên bản Node.js nằm ngoài ngưỡng môi trường thực thi an toàn được OmniRoute phê duyệt. Trường hợp phổ biến nhất là chạy một phiên bản bản vá Node 22 hoặc 24 cũ hơn, thấp hơn ngưỡng bảo mật đã được vá mà OmniRoute yêu cầu.
+**Gây ra:** Bạn đang chạy phiên bản Node.js bên ngoài tầng thời gian chạy an toàn đã được phê duyệt của OmniRoute. Trường hợp phổ biến nhất là chạy mức bản vá Node 22 hoặc 24 cũ hơn, thấp hơn mức sàn bảo mật được vá OmniRoute yêu cầu.
 
 **Triệu chứng:**
 
 - Trang đăng nhập hiển thị màn hình trống hoặc lỗi máy chủ
 - Bảng điều khiển hiển thị `Error: Module did not self-register` hoặc các lỗi liên kết gốc tương tự
-- Trang đăng nhập hiển thị **biểu ngữ cảnh báo màu cam** kèm theo phiên bản Node của bạn nếu môi trường thực thi nằm ngoài chính sách bảo mật được hỗ trợ
+- Trang đăng nhập hiển thị một** biểu ngữ cảnh báo màu cam** với phiên bản Nút của bạn nếu thời gian chạy nằm ngoài chính sách bảo mật được hỗ trợ
 
-**Cách khắc phục:**
+**Sửa chữa:**
 
-1. Cài đặt một bản phát hành Node.js LTS được hỗ trợ (khuyến nghị: Node.js 24.x):
+1. Cài đặt bản phát hành Node.js LTS được hỗ trợ (được khuyến nghị: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Xác minh phiên bản của bạn: `node --version` phải hiển thị `v24.0.0` hoặc mới hơn trong nhánh LTS 24.x
+2. Xác minh phiên bản của bạn: `node --version` sẽ hiển thị `v24.0.0` hoặc mới hơn trên dòng 24.x LTS
 3. Cài đặt lại OmniRoute: `npm install -g omniroute`
 4. Khởi động lại: `omniroute`
 
-> **Các phiên bản an toàn được hỗ trợ:** `>=22.22.2 <23` hoặc `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) và Node.js 26 được hỗ trợ đầy đủ.
+> **Các phiên bản bảo mật được hỗ trợ:** `>=22.22.2 <23` hoặc `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) và Node.js 26 được hỗ trợ đầy đủ.
 
-### npm v11+: `better-sqlite3` chưa được cài đặt (Cannot find module)
+### npm v11 +: `better-sqlite3` chưa được cài đặt (Không thể tìm thấy mô-đun)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Nguyên nhân:** npm v11 (đi kèm với Node.js 24+) mặc định chặn các tập lệnh cài đặt của những phần phụ thuộc tùy chọn. Vì `better-sqlite3` được liệt kê trong `optionalDependencies` và yêu cầu biên dịch mã gốc (`node-gyp rebuild`), npm sẽ âm thầm bỏ qua gói này.
+Gói tùy chọn có thể bị thiếu nếu quá trình cài đặt bỏ qua các phần phụ thuộc tùy chọn. Bản dựng sẵn có thể sử dụng được có trong gói `better-sqlite3` dành cho nền tảng và kiến trúc được hỗ trợ.
 
-**Triệu chứng:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Máy chủ gặp sự cố khi khởi động với lỗi `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` hiển thị "No such file or directory"
-- `npm ls better-sqlite3` hiển thị `(empty)`
+Nếu gói dự kiến được cài đặt và truy vấn gốc của nó không thành công, hãy dừng máy chủ và chạy `omniroute runtime repair`. Thao tác này sẽ chạy bản dựng nguồn được đánh giá bên trong gói SQLite đã cài đặt và kiểm tra ràng buộc kết quả. Bản dựng nguồn cần có quyền ghi vào gói đó, chuỗi công cụ C ++ và các tiêu đề Node.js. Trên Termux, hãy cài đặt các công cụ xây dựng cục bộ (`pkg install python clang make`) trước khi yêu cầu sửa chữa.
 
-**Cách khắc phục:**
+OmniRoute có thể quay trở lại các trình điều khiển SQLite có sẵn khác. Xem [Độ phân giải thời gian chạy SQLite](../ops/SQLITE_RUNTIME.md) để biết thứ tự dự phòng.
 
-1. Phê duyệt các tập lệnh cài đặt rồi cài đặt lại:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Hoặc cài đặt thủ công bản dựng sẵn:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Xác minh rằng gói hoạt động: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "lát cắt không phải là tệp mach-o hợp lệ"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Nguyên nhân:** Sau khi chạy `npm install -g omniroute` trên toàn hệ thống, tệp nhị phân gốc `better-sqlite3` bên trong gói có thể đã được biên dịch cho một kiến trúc hoặc ABI Node.js khác với môi trường đang chạy cục bộ. Điều này thường xảy ra trên macOS (cả Apple Silicon và Intel) khi tệp nhị phân dựng sẵn không khớp với môi trường của bạn.
-
-**Triệu chứng:**
-
-- Máy chủ gặp sự cố ngay khi khởi động với lỗi `dlopen`
-- Lỗi có chứa `slice is not valid mach-o file`
-- Ví dụ đầy đủ:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Cách khắc phục — dựng lại cho môi trường cục bộ của bạn (không cần hạ cấp Node.js):**
+Liên kết từ kiến trúc CPU khác có thể thất bại với `slice is not valid mach-o file`. Sử dụng kiến trúc Node.js tương tự để cài đặt và phục vụ. Trên Apple Silicon, hãy kiểm tra `process.arch` trước khi cài đặt lại.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Lưu ý:** Thao tác này biên dịch lại liên kết gốc dựa trên phiên bản Node.js và kiến trúc CPU cục bộ của bạn, qua đó giải quyết tình trạng không tương thích tệp nhị phân. Phạm vi môi trường thực thi được hỗ trợ chính thức là **`>=22.22.2 <23` hoặc `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` trong `src/shared/utils/nodeRuntimeSupport.ts`, được căn chỉnh với trường `engines` trong `package.json`). Node.js 24.x LTS (Krypton) và Node.js 26 được hỗ trợ đầy đủ với `better-sqlite3` v12.x.
+Nếu có gói SQLite dự kiến và liên kết vẫn không thực hiện được truy vấn của nó, hãy cài đặt Công cụ dòng lệnh Xcode và chạy `omniroute runtime repair`.
 
 ---
 
@@ -839,10 +809,10 @@ Thêm triệu chứng:
 
 ---
 
-## Vẫn gặp sự cố?
+## Vẫn bị mắc kẹt?
 
-- **Vấn đề trên GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Kiến trúc**: Xem [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) để biết chi tiết nội bộ
-- **Tài liệu tham khảo API**: Xem [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) để biết tất cả các endpoint
-- **Bảng điều khiển tình trạng**: Kiểm tra **Dashboard → Health** để xem trạng thái hệ thống theo thời gian thực
-- **Trình dịch**: Sử dụng **Dashboard → Translator** để gỡ lỗi các vấn đề về định dạng
+- **vấn đề về GitHub** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Ngành kiến trúc** : Xem [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) để biết chi tiết nội bộ
+- **tham khảo API** : Xem [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) để biết tất cả các điểm cuối
+- **Trang tổng quan về sức khỏe** : Kiểm tra** Bảng điều khiển → Sức khỏe** để biết trạng thái hệ thống thời gian thực
+- **Người phiên dịch** : Sử dụng** Bảng điều khiển → Translator** để gỡ lỗi các vấn đề về định dạng
