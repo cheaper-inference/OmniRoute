@@ -52,6 +52,12 @@ test("concurrent callers share one probe instead of each opening a Redis client"
     const [a, b] = await Promise.all([getCircuitBreakerStore(), getCircuitBreakerStore()]);
 
     assert.strictEqual(a, b, "both callers should get the same store instance");
+    // A refused probe would also hand both callers one (SQLite) instance, so check
+    // the probe actually succeeded against the fake.
+    assert.ok(
+      a.constructor.name.includes("Redis"),
+      `expected a Redis-backed store, got ${a.constructor.name}`
+    );
     assert.equal(
       redis.connections(),
       1,

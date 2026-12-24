@@ -46,36 +46,33 @@ test("parseRespCommands keeps an incomplete command for the next chunk", () => {
 test(
   "the fake writes one reply per command when commands share a chunk",
   { timeout: 5000 },
-  async () => {
+  async (t) => {
     const server = await startFakeRedis(([cmd]) => (cmd === "info" ? INFO_REPLY : "+OK\r\n"));
+    // t.after, not finally: a timed-out test never unwinds into its finally, and the
+    // open server and socket would then keep a focused run alive.
+    t.after(() => server.close());
     const socket = net.connect(server.port, "127.0.0.1");
-    try {
-      await new Promise<void>((resolve, reject) => {
-        socket.once("connect", resolve);
-        socket.once("error", reject);
+    t.after(() => socket.destroy());
+    await new Promise<void>((resolve, reject) => {
+      socket.once("connect", resolve);
+      socket.once("error", reject);
+    });
+    const expected = "+OK\r\n+OK\r\n" + INFO_REPLY;
+    const received = new Promise<string>((resolve, reject) => {
+      let data = "";
+      socket.on("data", (buf) => {
+        data += buf.toString();
+        if (data.length >= expected.length) resolve(data);
       });
-      const expected = "+OK\r\n+OK\r\n" + INFO_REPLY;
-      const received = new Promise<string>((resolve, reject) => {
-        let data = "";
-        socket.on("data", (buf) => {
-          data += buf.toString();
-          if (data.length >= expected.length) resolve(data);
-        });
-        socket.once("close", () =>
-          reject(new Error(`socket closed after ${JSON.stringify(data)}`))
-        );
-      });
-      // One write, so the server sees all three commands in a single chunk.
-      socket.write(
-        resp("CLIENT", "SETINFO", "lib-name", "x") +
-          resp("CLIENT", "SETINFO", "lib-ver", "1") +
-          resp("INFO")
-      );
-      assert.equal(await received, expected);
-      assert.equal(server.connections(), 1);
-    } finally {
-      socket.destroy();
-      server.close();
-    }
+      socket.once("close", () => reject(new Error(`socket closed after ${JSON.stringify(data)}`)));
+    });
+    // One write, so the server sees all three commands in a single chunk.
+    socket.write(
+      resp("CLIENT", "SETINFO", "lib-name", "x") +
+        resp("CLIENT", "SETINFO", "lib-ver", "1") +
+        resp("INFO")
+    );
+    assert.equal(await received, expected);
+    assert.equal(server.connections(), 1);
   }
 );
