@@ -125,6 +125,7 @@ import {
 } from "./combo/nativeCodexTurnPin.ts";
 import { waitForCooldownAwareRetry } from "../../src/sse/services/cooldownAwareRetry.ts";
 import {
+  buildDefaultNesting,
   pinIsDurablyUnhealthy,
   tryFusionDispatch,
   tryPinnedModelDispatch,
@@ -907,6 +908,7 @@ async function handleComboChatInner({
   hasScheduleExclusions = false,
 }: HandleComboChatOptions): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
+  const originalBodyModel = body?.model;
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
   const comboCtx = createComboContext({ body, combo, settings, relayOptions, log });
   const {
@@ -963,6 +965,8 @@ async function handleComboChatInner({
   // falls through to the target iteration loop below. Implementations live in
   // combo/dispatchPrelude.ts; only the chaos + round-robin hand-offs are short
   // enough to stay inline.
+  let failedPinnedModel: string | null = null;
+  let failedPinnedResult: Response | null = null;
   if (pinnedModel && !hasAccountPreferences) {
     const pinnedDispatch = await tryPinnedModelDispatch({
       body,
@@ -979,9 +983,26 @@ async function handleComboChatInner({
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
       enforceComboMembership: hasScheduleExclusions,
       signal,
+      onPinFallback: ({ modelStr, response }) => {
+        failedPinnedModel = modelStr;
+        failedPinnedResult = response;
+      },
     });
     if (pinnedDispatch) return pinnedDispatch;
+    // Restore original body.model before falling through so fallback targets do
+    // not inherit the dropped/failed pinned model identifier in request body.
+    if (originalBodyModel !== undefined) {
+      body = { ...body, model: originalBodyModel };
+    }
   }
+  const skippedModelsList = [
+    ...(nesting?.skippedModels || []),
+    ...(failedPinnedModel ? [failedPinnedModel] : []),
+  ];
+  const effectiveSkippedModels = skippedModelsList.length > 0 ? skippedModelsList : undefined;
+  const effectiveNesting = effectiveSkippedModels
+    ? { ...buildDefaultNesting(nesting, combo.name, config), skippedModels: effectiveSkippedModels }
+    : nesting;
 
   const cfg = config as Record<string, unknown>;
   const fusionDispatch = await tryFusionDispatch({
@@ -1070,7 +1091,7 @@ async function handleComboChatInner({
     config,
     strategy,
     allCombos,
-    nesting,
+    nesting: effectiveNesting,
     handleSingleModel,
     handleSingleModelWithTimeout,
     isModelAvailable,
@@ -1087,6 +1108,7 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
+    failedPinnedResult,
     runCombo: (nestedOptions) =>
       handleComboChat(
         { ...nestedOptions, endpointCapability, disableFallbackCompression },
@@ -1141,6 +1163,8 @@ async function handleComboChatInner({
       relayOptions,
       perTargetAdmission,
       heldAttempt,
+      skippedModels: effectiveSkippedModels,
+      failedPinnedResult,
       scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
@@ -1173,6 +1197,8 @@ async function handleComboChatInner({
     buildAutoCandidates,
     hiddenModelsByProvider,
     traceInvocationId,
+    skippedModels: effectiveSkippedModels,
+    failedPinnedResult,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =
@@ -1479,14 +1505,15 @@ async function handleComboChatInner({
   }
 
   try {
-    return resolveHeldTruncatedResponse(
-      state,
-      await withComboFamilyBudget(
-        targetResolution.familyRecoveryBudget,
-        () => dispatchWithCooldownRetry({ state, deps, extra }),
-        getSettingsPricing
-      )
+    const dispatched = await withComboFamilyBudget(
+      targetResolution.familyRecoveryBudget,
+      () => dispatchWithCooldownRetry({ state, deps, extra }),
+      getSettingsPricing
     );
+    if (failedPinnedResult && !state.lastStatus && state.recordedAttempts === 0) {
+      return failedPinnedResult;
+    }
+    return resolveHeldTruncatedResponse(state, dispatched);
   } finally {
     quotaShareConcurrencyRelease?.();
     // #11371: release the in-flight slot quota-share ordering reserved for its

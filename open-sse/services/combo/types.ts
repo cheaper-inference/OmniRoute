@@ -20,6 +20,9 @@ export type ComboErrorBody = {
   error?:
     | {
         code?: string | null;
+        type?: string | null;
+        omlx_code?: string | null;
+        error_type?: string | null;
         message?: string | null;
         // buildModelCooldownBody (open-sse/utils/error.ts) nests its retry hint
         // here instead of at the top level — see the retryAfter fallback in
@@ -32,7 +35,12 @@ export type ComboErrorBody = {
         reset_seconds?: number | null;
       }
     | string;
+  code?: string | null;
+  type?: string | null;
+  omlx_code?: string | null;
+  error_type?: string | null;
   message?: string | null;
+  detail?: string | Record<string, unknown> | null;
   retryAfter?: ComboRetryAfter | null;
 } | null;
 
@@ -152,6 +160,8 @@ export type ComboNestingContext = {
   visitedComboNames: string[];
   rootComboName: string;
   attemptBudget: { count: number; limit: number };
+  /** Models that already failed a pinned fast-path attempt in this request. */
+  skippedModels?: string[];
 };
 
 export type HiddenModelsByProvider = ReadonlyMap<string, ReadonlySet<string>>;
@@ -211,6 +221,10 @@ export type HandleComboChatOptions = {
 export type HandleRoundRobinOptions = HandleComboChatOptions & {
   /** The attempt round-robin moved on from; the caller resolves it against the final answer. */
   heldAttempt?: { heldTruncatedResponse?: Response | null };
+  /** Models to skip in round-robin fallthrough (e.g. a pinned target that just failed with 400). */
+  skippedModels?: string[];
+  /** Preserved response from a failed pinned model if no other target is executable/available. */
+  failedPinnedResult?: Response | null;
 };
 
 export type HistoricalLatencyStatsEntry = {

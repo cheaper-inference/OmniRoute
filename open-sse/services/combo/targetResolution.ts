@@ -140,6 +140,10 @@ export interface ResolveComboTargetPipelineDeps {
   hiddenModelsByProvider?: HiddenModelsByProvider;
   /** #15276: decision-trace id so jev can record holds before the attempt loop. */
   traceInvocationId?: string | null;
+  /** Models that already failed a pinned fast-path attempt in this request. */
+  skippedModels?: readonly string[] | null;
+  /** Preserved response from a failed pinned model if no other target remains. */
+  failedPinnedResult?: Response | null;
 }
 
 export interface ResolvedComboTargetPipeline {
@@ -1000,6 +1004,13 @@ export async function resolveComboTargetPipeline(
       );
 
   orderedTargets = await applyRequestTagRouting(orderedTargets, body, log);
+  if (deps.skippedModels?.length) {
+    const skipped = new Set(deps.skippedModels);
+    orderedTargets = orderedTargets.filter((target) => !skipped.has(target.modelStr));
+    if (orderedTargets.length === 0 && deps.failedPinnedResult) {
+      return { earlyResponse: deps.failedPinnedResult };
+    }
+  }
 
   // Connection-aware expansion for group-B strategies is opt-in. Runs
   // BEFORE orderByStrategy so every downstream consumer (strategy ordering,
