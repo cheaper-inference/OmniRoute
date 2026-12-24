@@ -203,6 +203,7 @@ export type ExecuteProviderRequestDeps = {
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  skipSameUrl429Retry?: boolean;
   nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
   /** Antigravity: another account can take this request (see ExecuteInput). */
@@ -369,6 +370,7 @@ export async function executeProviderRequest(
     retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    skipSameUrl429Retry,
     nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
     accountFailoverAvailable = false,
@@ -678,6 +680,7 @@ export async function executeProviderRequest(
                         ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        skipSameUrl429Retry,
                         accountFailoverAvailable,
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
@@ -906,6 +909,7 @@ export async function executeProviderRequest(
                           clientResponseFormat,
                           onCredentialsRefreshed: fencedCredentialsRefreshed,
                           skipUpstreamRetry,
+                          skipSameUrl429Retry,
                           nonReplayableRequest,
                           // Same-account recovery cannot switch accounts, so a 503 here keeps
                           // the executor's wait-and-retry instead of failing the reopen.

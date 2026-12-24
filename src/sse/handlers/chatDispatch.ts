@@ -27,6 +27,17 @@ type DispatchArgs = {
   [key: string]: unknown;
 };
 
+/**
+ * The executor's retry options for one dispatch. A restarted pass (after a cooldown wait) sends
+ * one call per URL: the executor's own same-URL 429 repeats are what the wait replaces.
+ */
+export function upstreamRetryOptions(skipUpstreamRetry: boolean | undefined, restarts: number) {
+  return {
+    skipUpstreamRetry: skipUpstreamRetry ?? false,
+    skipSameUrl429Retry: restarts > 0,
+  };
+}
+
 /** Runtime fields this seam consults; the rest of runtimeOptions is ignored. */
 type DispatchRuntimeOptions = {
   sessionAffinityKey?: string | null;
