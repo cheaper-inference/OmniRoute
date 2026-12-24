@@ -124,51 +124,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` 使用 **`@ngrok/ngrok` SDK**（程序內執行，不使用 CLI
-子程序）。原生模組會在首次啟動時延遲匯入，因此沒有預先建置二進位檔的平台
-不會在應用程式啟動時發生錯誤。
+`src/lib/ngrokTunnel.ts`使用**`@ngrok/ngrok` SDK** （進程內，無CLI進程）。本機模組在首次啟動時延遲導入，因此沒有預先建置二進位檔案的平台不會在啟動時破壞應用程式。
 
 ### 先決條件
 
-1. 在 <https://ngrok.com> 註冊。
-2. 從 ngrok 儀表板複製您的 authtoken。
-3. 透過下列任一方式提供：
-   - `.env`：`NGROK_AUTHTOKEN=<token>`，或
-   - 儀表板：**設定 → 通道 → ngrok**，或
-   - REST 主體（單次使用）：`{"action":"enable","authToken":"<token>"}`。
+1. 在<https://ngrok.com>註冊。
+2. 從ngrok儀表板複製您的 authtoken。
+3. 透過以下方式提供：
+   - `.env`: `NGROK_AUTHTOKEN=<token>`, 或
+   - 儀表板：**設定→隧道→ ngrok** ， 或者
+   - REST主體（一次性）： `{"action":"enable","authToken":"<token>"}`，僅從本機或其本機網路接受（環回或私有LAN，從不透過反向代理）。遠端儀表板啟用與伺服器的`NGROK_AUTHTOKEN`的隧道。
 
-如果兩者皆未設定，狀態將傳回 `phase: "needs_auth"`。
+如果兩者均未配置，則狀態傳回`phase: "needs_auth"`。
 
-### 透過 REST 啟用／停用
+### 透過REST啟動/停用
 
 ```bash
-# 啟用（使用環境中的 NGROK_AUTHTOKEN）
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# 使用內嵌權杖啟用
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# 狀態
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# 停用
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-回應會包含指派的 `publicUrl`（例如
-`https://abcd-1234.ngrok-free.app`）。自訂網域、區域與原則規則
-必須在 ngrok 儀表板中設定——OmniRoute 本身只會將本機目標 URL 轉送至
-SDK。
+回應包括分配的`publicUrl` （例如`https://abcd-1234.ngrok-free.app`）。自訂網域、區域和策略規則必須在ngrok儀表板中設定— OmniRoute本身僅將本機目標URL轉送到SDK。
 
 ## 3. Tailscale Funnel
 
@@ -230,21 +225,23 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 
 ## 端點摘要
 
-| 端點                                  | 方法   | 主體                                | 驗證     |
-| ------------------------------------- | ------ | ----------------------------------- | -------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | 管理權限 |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | 管理權限 |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | 管理權限 |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | 管理權限 |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | 管理權限 |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | 管理權限 |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | 管理權限 |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | 管理權限 |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | 管理權限 |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | 管理權限 |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | 管理權限 |
+| 端點                                  | 方法   | 身體                                | 授權 |
+| ------------------------------------- | ------ | ----------------------------------- | ---- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | 管理 |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | 管理 |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | 管理 |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | 管理 |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | 管理 |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | 管理 |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | 管理 |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | 管理 |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | 管理 |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | 管理 |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | 管理 |
 
-沒有中央 `/api/settings/tunnels` 端點——每個後端皆彼此獨立。
+`/api/settings/tunnels`沒有中央端點—每個後端都是獨立的。
+
+ngrok `POST`僅從環回或私有LAN接受主體中的`authToken` ；遠端呼叫者取得`403`並啟用與伺服器的`NGROK_AUTHTOKEN`的隧道。
 
 ## OAuth 回呼注意事項
 
@@ -271,27 +268,29 @@ NEXT_PUBLIC_BASE_URL=https://<your-tunnel-host>
 
 若要進行程式化監控，請輪詢各後端的 `GET` 端點。允許同時執行多個後端；OmniRoute 會分別追蹤每個後端。
 
-## 疑難排解
+## 故障排除
 
-### 「找不到 cloudflared 二進位檔」
+### “未找到 cloudflared 二進位檔案”
 
-OmniRoute 會在首次使用時嘗試自動安裝。如果安裝遭到封鎖（網路受限、無法存取 GitHub），請從 <https://github.com/cloudflare/cloudflared/releases> 手動下載 `cloudflared`，並設定 `CLOUDFLARED_BIN=/path/to/cloudflared`。
+OmniRoute嘗試在首次使用時自動安裝。如果安裝被封鎖（網路受限，無法存取GitHub ），請從以下位置手動下載`cloudflared`
+<https://github.com/cloudflare/cloudflared/releases>和設置
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### 「ngrok：需要 authtoken」
+### “ngrok：需要身份驗證令牌”
 
-`phase: "needs_auth"` 表示找不到 authtoken。請在 `.env` 中設定 `NGROK_AUTHTOKEN`、透過儀表板進行設定，或在啟用用的 POST 主體中傳遞 `authToken`。
+`phase: "needs_auth"`表示未找到 authtoken。在`.env`中設定`NGROK_AUTHTOKEN` ，透過儀表板進行配置，或從本機或其本機網絡，在啟用POST主體中傳遞`authToken` 。
 
-### 「tailscale：未啟用 funnel」
+### “tailscale：漏斗未啟用”
 
-當啟用回應包含 `funnelNotEnabled: true` 時，表示您的 tailnet 已停用 Funnel。請開啟回傳的 `enableUrl`（或管理主控台的功能頁面），並開啟 Funnel。
+當啟用回應包含`funnelNotEnabled: true`時，將為您的 tailnet 停用 Funnel。開啟返回的`enableUrl` （或管理控制台功能頁面）並開啟漏斗。
 
-### 通道 URL 變更導致 OAuth 中斷
+### 隧道URL更改打破OAuth
 
-請使用具備保留網域的 ngrok 或 Tailscale Funnel（兩者皆可為每個節點提供穩定網址）。Cloudflare Quick Tunnels 在設計上屬於暫時性通道，不建議用於長期使用的 OAuth 回呼。
+使用帶有保留域的ngrok或Tailscale漏斗（每個節點都是穩定的）。 Cloudflare快速隧道在設計上是短暫的，不建議用於長期的OAuth回檔。
 
-### 在 Linux/macOS 上使用 Tailscale 時出現權限遭拒
+### Tailscale的Linux/macOS權限被拒絕
 
-`tailscaled` 需要 root 權限。請向相關的 POST 端點提供 `sudoPassword`，或自行執行守護程式（`sudo systemctl start tailscaled`）。
+`tailscaled`需要root。提供相關POST端點`sudoPassword` ，或自行執行守護程式 (`sudo systemctl start tailscaled`)。
 
 ## 另請參閱
 

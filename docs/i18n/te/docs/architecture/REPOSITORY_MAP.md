@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — వెర్షన్డ్ కాన్ఫిగరేషన్ మరియు గేట్ స్టేట్
 
-| మార్గం                                   | ప్రయోజనం                                                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | మద్దతు ఉన్న లొకేల్లు (లోకేల్ కౌంట్ యొక్క మూలం) మరియు వాటి స్కీమా                                                           |
-| `payloadRules.json`                      | అప్స్ట్రీమ్ పేలోడ్ నియమాలు (`open-sse/services/payloadRules.ts`)                                                           |
-| `cli-tools-manifest.json`                | ఇంటిగ్రేబుల్ CLI సాధనాల మానిఫెస్ట్ (`bin/cli/cli-manifest.mjs`)                                                            |
-| `alibaba-free-tier-allowlist.json`       | Alibaba ఫ్రీ-టైర్ మోడల్ అనుమతి జాబితా                                                                                      |
-| `ci/toolchain.json`                      | CI టూల్చెయిన్ వెర్షన్లు                                                                                                    |
-| `quality/quality-baseline.json`          | మల్టీ-మెట్రిక్ రాట్చెట్ బేస్లైన్ (కవరేజ్, హెచ్చరికలు, డూప్లికేషన్, …)                                                      |
-| `quality/*-baseline.json`                | వ్యక్తిగత గేట్ల కోసం ఘనీభవించిన బేస్లైన్లు (సంక్లిష్టత, డూప్లికేషన్, ఫైల్ పరిమాణం, టైప్ చెక్ స్లైసెస్, టెస్ట్ డిస్కవరీ, …) |
-| `quality/*-allowlist.json`               | గేట్ అనుమతి జాబితాలు (డిపెండెన్సీలు, లైసెన్సులు, AI అట్రిబ్యూషన్, మర్చిపోయిన తోబుట్టువుల పరీక్షలు, …)                      |
-| `quality/eslint-suppressions.json`       | `npm run lint` ద్వారా వర్తింపజేయబడిన ఘనీభవించిన ESLint సప్రెషన్లు                                                          |
-| `quality/gate-manifest.json`             | గేట్ మానిఫెస్ట్ `scripts/quality/gate-manifest.mjs` ద్వారా తనిఖీ చేయబడింది                                                 |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` కోసం నిర్బంధ జాబితా                                                                          |
-| `quality/skill-templates/`               | కానానికల్ SKILL.md టెంప్లేట్లు `scripts/quality/check-skill-contract.mjs` ద్వారా తనిఖీ చేయబడ్డాయి                          |
-| `quality/release-acceptance.schema.json` | విడుదల-అంగీకార సాక్ష్యం స్కీమా — చూడండి [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                       |
-| `release/`                               | చేంజ్లాగ్ సయోధ్యలు మరియు wreq-js స్థానిక మానిఫెస్ట్, లైసెన్స్ జాబితా మరియు నోటీసులు                                        |
+| మార్గం                                   | ప్రయోజనం                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | మద్దతు ఉన్న లొకేల్లు (లోకేల్ కౌంట్ యొక్క మూలం) మరియు వాటి స్కీమా                                                          |
+| `payloadRules.json`                      | అప్స్ట్రీమ్ పేలోడ్ నియమాలు (`open-sse/services/payloadRules.ts`)                                                          |
+| `cli-tools-manifest.json`                | ఇంటిగ్రేబుల్ CLI సాధనాల మానిఫెస్ట్ (`bin/cli/cli-manifest.mjs`)                                                           |
+| `alibaba-free-tier-allowlist.json`       | Alibaba ఫ్రీ-టైర్ మోడల్ అనుమతి జాబితా                                                                                     |
+| `ci/toolchain.json`                      | CI టూల్చెయిన్ వెర్షన్లు                                                                                                   |
+| `quality/quality-baseline.json`          | మల్టీ-మెట్రిక్ రాట్చెట్ బేస్లైన్ (కవరేజ్, హెచ్చరికలు, డూప్లికేషన్, …)                                                     |
+| `quality/*-baseline.json`                | వ్యక్తిగత గేట్ల కోసం ఘనీభవించిన బేస్లైన్లు (సంక్లిష్టత, డూప్లికేషన్, ఫైల్ పరిమాణం, టైప్చెక్ స్లైసెస్, టెస్ట్ డిస్కవరీ, …) |
+| `quality/*-allowlist.json`               | గేట్ అనుమతి జాబితాలు (డిపెండెన్సీలు, లైసెన్సులు, AI అట్రిబ్యూషన్, మర్చిపోయిన తోబుట్టువుల పరీక్షలు, …)                     |
+| `quality/eslint-suppressions.json`       | `npm run lint` ద్వారా వర్తింపజేయబడిన ఘనీభవించిన ESLint సప్రెషన్లు                                                         |
+| `quality/gate-manifest.json`             | గేట్ మానిఫెస్ట్ `scripts/quality/gate-manifest.mjs` ద్వారా తనిఖీ చేయబడింది                                                |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` కోసం నిర్బంధ జాబితా                                                                         |
+| `quality/release-acceptance.schema.json` | విడుదల-అంగీకార సాక్ష్యం స్కీమా — చూడండి [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                      |
+| `release/`                               | చేంజ్లాగ్ సయోధ్యలు మరియు wreq-js స్థానిక మానిఫెస్ట్, లైసెన్స్ జాబితా మరియు నోటీసులు                                       |
 
 ## `changelog.d/` — చేంజ్లాగ్ శకలాలు
 

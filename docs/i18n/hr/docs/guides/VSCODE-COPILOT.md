@@ -4,7 +4,7 @@
 
 ---
 
-**OmniCopilot** dodaje vaše modele i kombinacije OmniRoute chata izvornom alatu za odabir modela Copilot chata. Upotrijebite uređivačke postojeće tijekove rada za chat i agente, s pozivanjem alata i vizijom ako to podržava odabrani model.
+**OmniCopilot** dodaje vaše modele i kombinacije OmniRoute chata izvornom biraču modela Copilot chata. Koristite postojeće tijekove rada za chat i agente urednika, s pozivanjem alata i vizijom ako to podržava odabrani model.
 
 |                             |                                                                                                                                          |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,7 +12,7 @@
 | **Instaliraj (otvori VSX)** | [Otvoreni VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — zahtijeva kompatibilnog pružatelja jezičnog modela i chat APIs |
 | **Izvor / problemi**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                       |
 | **Zahtijeva**               | VS kod 1.104 + (1.122 + za korištenje bez GitHub prijave ili Copilot plana)                                                              |
-| **Trenutno izdanje**        | OmniCopilot v1.5.3 na obje trgovine (objavljen 29.11.2026.)                                                                              |
+| **Trenutno izdanje**        | OmniCopilot v1.5.5 na obje trgovine (objavljeno 13.12.2026.)                                                                             |
 
 Spremi snimku na** 2026-12-02 (13:25 UTC)** , trenutno izdanje:** 54.469 instaliranja na Marketplaceu** i** 23,856 Otvorena VSX preuzimanja** . Ovo su različite metrike trgovine, a ne kombinirani broj korisnika. Izvori: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) i [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

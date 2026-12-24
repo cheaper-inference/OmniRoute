@@ -660,7 +660,12 @@ export function classifyProviderError(
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
-  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);

@@ -120,9 +120,9 @@ Inatumika kwa: `system` blocks, zote `messages[].content`, na `tools[].descripti
 
 Kwa upeanaji wa Anthropic wa wahusika wengine ambao unakubali tu trafiki ya "Msimbo halisi Claude ":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` kwa chaguo-msingi
 - Kigeuzi cha kila muunganisho cha "Wezesha beta ya kufikiria upya" huongeza `redact-thinking-2026-02-12` wakati CC Inayooana juu ya mkondo inahitaji mitiririko ya kufikiri iliyorekebishwa.
 - Kiunganishi kwa kila "Washa onyesho la muhtasari wa fikra" hugeuza duka `providerSpecificData.requestDefaults.summarizeThinking` na kuongeza `display: "summarized"` kwa CC Maombi ya kufikiria yanayooana ambayo hayajaweka hali ya kuonyesha.
@@ -159,7 +159,7 @@ Utekelezaji wa mkondo wa juu umewashwa** upande wa Google** , hakuna chochote Om
 
 **Mkao unaopendekezwa:**
 
-1. Weka `ANTIGRAVITY_CREDITS=off` chaguo-msingi isipokuwa opereta akubali waziwazi hatari ya kulipwa kwa mkopo na kutekeleza akaunti. `retry` hutuma ombi la kawaida kwanza na kuingiza salio mara moja baada ya mgawo unaostahiki 429; `always` inaingiza mikopo kwa ombi la kwanza.
+1. Weka `ANTIGRAVITY_CREDITS=off` chaguo-msingi isipokuwa opereta akubali kwa uwazi hatari ya kulipwa kwa mkopo na utekelezaji wa akaunti. `retry` hutuma ombi la kawaida kwanza na kuingiza salio mara moja baada ya mgawo unaostahiki 429; `always` inaingiza mikopo kwa ombi la kwanza.
 2. **Sambaza mzigo kwa watoa huduma kupitia Mchanganyiko Kiotomatiki** (`model: "auto"` au `kr/glm/etc` -combo) badala ya kueneza akaunti moja Antigravity.
 3. **Weka mipaka RPM kwa kila muunganisho** katika ukurasa wa kuhariri wa mtoa huduma wa Antigravity (Dashibodi → Watoa huduma → Antigravity → kiwango cha juu cha muunganisho → ). 30–60 RPM ni sehemu ya juu inayoweza kulindwa kwa matumizi endelevu.
 4. **Tumia mtandao thabiti, unaodhibitiwa na opereta** na uepuke kushiriki akaunti moja kwa watumiaji au mzigo wa kazi ambao hauhusiani.
@@ -194,6 +194,30 @@ Pointi za kugusa:
 - `open-sse/executors/antigravity.ts` — inasoma `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — mabomba ya sifa
 - Ripoti ya tukio asilia: Majadiliano [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Hiari Go TLS sidecar kwa wasifu wa `cli`
+
+Bendera ya kipengele cha `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (chaguo-msingi `false`) hutuma maombi ya HTTP yanayotoka nje ya wasifu wa mteja wa `cli` wa watoa huduma wa `antigravity` na `agy` kupitia msaidizi mdogo wa Go, kwa hivyo kupeana mkono kwa TLS na uundaji wa HTTP/1.1 hutoka kwenye maktaba ya kawaida ya Go, kama wanavyofanya kwa Antigravity CLI yenyewe. Wasifu wengine wa mteja na watoa huduma wengine hawatumii kamwe. Ilisafirishwa kwa #21477 kama usafiri wa kuchagua kuingia (mapitio ya usaidizi: #22565), na haibadilishi maelezo ya hatari ya akaunti hapo juu.
+
+**Mazingira yanayoungwa mkono**
+
+- Kisaidizi ni jozi tofauti iliyojengwa kutoka `open-sse/native/antigravity-go-tls/` iliyo na Go 1.22 au mpya zaidi, kwa jukwaa la mwenyeji wa ujenzi wakati hiyo ni Linux, macOS au Windows kwenye x64 au arm64. `npm run build` huijenga wakati `go` iko kwenye PATH na kuinakili kwenye kifungu cha kujitegemea; bila Nenda, jengo linaweka `Antigravity Go TLS sidecar skipped` na kuendelea. Katika malipo ya chanzo, `npm run build:native:antigravity-go-tls` huijenga mahali pake.
+- Wakati wa kuanza, OmniRoute hutafuta `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) chini ya mzizi wa programu: mzizi wa mradi uliowekwa `next.config.mjs`, au saraka ya `server.js` katika muundo wa kujitegemea.
+- Picha zilizojengwa kutoka kwa hifadhi `Dockerfile` hazina msaidizi, kwa sababu hatua ya kujenga haina Go toolchain. Hapo bendera haina athari.
+
+**Vikwazo vinavyojulikana**
+
+- Msaidizi huanza tu wakati seva inapoanza, kwa hivyo kuwasha bendera kunahitaji kuanza tena.
+- Ikiwa mfumo wa jozi haupo, hauripoti kuwa tayari ndani ya sekunde 5, au hutoka baadaye, maombi hutumia njia ya kawaida `fetch`. OmniRoute haianzishi tena msaidizi hadi seva ianze tena.
+- Ombi pia hutumia njia ya kawaida `fetch` linapopitia seva mbadala au seva mbadala ambayo mpangilio wake si `http`, `https`, `socks5` au `socks5h`, wakati mwili wake ni mkondo au `FormData`, au unapohitaji kisambazaji maalum au ubandikaji wa DNS.
+- Ombi hurejea kwenye njia ya kawaida `fetch` wakati haijamfikia msaidizi, au wakati msaidizi anaripoti hitilafu ambayo inaonyesha hakuna kitu kilichotumwa juu ya mkondo: muunganisho umekataliwa, seva pangishi haikupatikana, cheti cha TLS kilichokataliwa, mpangilio wa seva mbadala usioweza kutumika, au ombi la metadata ambalo haliwezi kusoma. Ombi ambalo mpigaji simu alighairiwa, mahali anakoenda kuzuiwa na mlinzi anayetoka nje, na kuelekeza kwingine ombi haliruhusu kushindwa badala yake. Baada ya hitilafu nyingine yoyote, muda wa kuisha umejumuishwa, maombi `GET`, `HEAD` na `OPTIONS` pekee ndiyo yanajaribiwa tena; ombi lingine lolote, kama vile chat `POST`, halifaulu badala ya kutumwa mara mbili.
+- Msaidizi husikiliza tu `127.0.0.1`, kwenye bandari OS inapeana, na anakubali maombi tu ambayo hubeba ishara OmniRoute hupita kwake wakati wa kuanza.
+
+Pointi za kugusa:
+
+- `open-sse/utils/antigravityGoFetch.ts` — ambayo inaomba kutumia msaidizi, na sheria za kurudi nyuma
+- `open-sse/utils/antigravityGoTlsStartup.ts` — utafutaji wa binary na kuanzisha
+- `scripts/build/build-antigravity-go-tls.mjs` — muundo wa hiari
 
 ---
 
@@ -264,14 +288,16 @@ Vituo vyote vya ufikiaji vya MITM vinahitaji uthibitishaji wa usimamizi (`requir
 
 | Inaweza kubadilika  | Chaguomsingi                                  |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(haijawekwa; ona dokezo hapa chini)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Inatumiwa na `open-sse/executors/base.ts::buildHeaders()` kupitia utaftaji wa nguvu.** Bomba hizi wakati watoa huduma wanatoa matoleo mapya CLI** — stale UA strings kuanza kukataliwa kama wateja waliopitwa na wakati.
+
+Kiro hujenga utambulisho wake katika `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId heshi ya kitambulisho cha akaunti) na hutumika `KIRO_USER_AGENT` katika `open-sse/executors/kiro.ts` pale tu inapotaja toleo la Kiro IDE jipya zaidi kuliko pini. Ili kufuata kikwazo cha sakafu ya toleo Kiro, weka `KIRO_IDE_VERSION` badala yake.
 
 ## Vigeuzi vya Hali ya Upatanifu wa CLI (`.env.example` sehemu ya 13)
 

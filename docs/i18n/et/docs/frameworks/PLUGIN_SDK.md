@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Konksu tulemuseks on fikseeritud ulatusega plaaster. `stream` säilitab alati väärtuse, millega taotlus vastu võeti, nii et konks ei saa kõnet voogesituse ja mittevoogedastuse vahel ümber lülitada. Konks, mis muudab `model` kontrollitakse uuesti API -võtme mudelireeglitega: rakendatakse mudelit, mida võti võib kasutada, ja mudel, mida võti ei pruugi kasutada, blokeerib päringu sildiga 403 `plugin_block` (logirida `plugin_body_patch_denied` salvestab selle). Päring, millel puudub API -võti või võti, millel pole mudelireeglit, ei ole piiratud. Sõnumeid ja proovivõtuvälju saab endiselt muuta.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lisage päringu kontekstile metaandmed.
@@ -166,12 +168,12 @@ Lipu sisselülitamine katkestab pistikprogrammid, mis loevad faile väljaspool o
 
 ## Konfiguratsiooniskeem
 
-Määratlege konfigureeritavad sätted väljal `configSchema`:
+Määrake `configSchema` konfigureeritavad sätted:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Välise API võti" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Määratlege konfigureeritavad sätted väljal `configSchema`:
 }
 ```
 
-Väljade tüübid: `string`, `number`, `boolean`, `select`
+Väljatüübid: `string`, `number`, `boolean`, `select`
 
-Väljade valikud: `default`, `min`, `max`, `enum`, `description`
+Väljavalikud: `default`, `min`, `max`, `enum`, `description`
 
-Konfiguratsiooniväärtused salvestatakse andmebaasi ja neile pääseb juurde juhtpaneeli konfiguratsioonilehe kaudu.
+Konfiguratsiooniväärtused säilivad andmebaasis ja neile pääseb juurde armatuurlaua konfiguratsioonilehe kaudu.
+
+Kettale installitud pistikprogramm saab igal konksul oma konfiguratsiooni `ctx.config` : `configSchema` vaikeseaded alistavad salvestatud väärtused, mida loetakse kõne ajal. `onResponse` nimetatakse `(ctx, response)` ja `onError` `(ctx, error)`, kusjuures `error` taandatakse `{ name, message }`; mõlemad väärtused on saadaval ka `ctx.response` ja `ctx.error` kujul.
+
+See, mida `onRequest` `ctx.metadata` kirjutab, tagastatud või mitte, on nähtav sama kliendipäringu `onResponse` ja `onError`, sealhulgas tõrkesiirdekatsele, mis jätab `onRequest` vahele. Voo lõpetamise sündmus ei kanna metaandmeid: korreleerige see `requestId`.
 
 ## Sisseehitatud sündmused
 

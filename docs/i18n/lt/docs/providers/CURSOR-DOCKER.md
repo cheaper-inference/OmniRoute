@@ -84,16 +84,9 @@ Languose paprastai pateikiami **Iš viso**, **Auto + Composer** ir **API**. Jei
 limitai atrodo tušti, dar kartą atlikite **Prisijungti naudojant Cursor** arba iš naujo importuokite prieigos raktus (vien
 IDE importavimas nebėra būtinas).
 
-## Tušti atsakymai / išnaudotas naudojimo limitas
+## Tušti apsisukimai / nebenaudojami
 
-Kai Cursor priima vykdymo užklausą, bet negrąžina asistento teksto (tai dažnai nutinka išnaudojus aukščiausios klasės
-modelių naudojimo limitą), OmniRoute pateikia aiškų **429** (kvotos požymiai) arba
-**502** su nurodymais, o ne vien tik „Teikėjas grąžino tuščią turinį“. Srautinio perdavimo
-klaidos, tokios kaip `not_found: AI Model Not Found` (išnaudotas naudojimo laikotarpio limitas),
-klasifikuojamos kaip **viršytas Cursor užklausų dažnio / naudojimo limitas**, o šis pranešimas išsaugomas
-visoje SSE grandinėje (bendroji tuščio srauto apsauga neperrašo jau
-pateiktos klaidos). Patikrinkite teikėjo limitus, išbandykite modelį **`auto`** arba padidinkite
-Cursor plano limitus.
+Kai Cursor priima vykdymą, bet nepateikia pagalbinio teksto (dažniausiai, kai išnaudojamas aukščiausios kokybės naudojimas arba į planą neįtrauktas modelis), OmniRoute pateikia veiksmą** 429** (kvotos ženklai) arba a** 404** su nurodymais — ne plikas „Teikėjas grąžino tuščią turinį“. 404 yra pritaikytas šiam ryšiui ir modeliui (trumpas modelio blokavimas), todėl kiti Cursor modeliai palaiko maršrutą, o tiekėjo grandinės pertraukiklis nesuveikia. Srautinio perdavimo gedimai, pvz., `not_found: AI Model Not Found` (išnaudotas naudojimo langas), klasifikuojami kaip** Viršytas Cursor dažnio limitas / naudojimas** ir išsaugokite tą pranešimą per SSE konvejerį (bendroji tuščio srauto apsauga neperrašo jau išleistos klaidos). Patikrinkite teikėjo apribojimus, išbandykite modelį**`auto`** , arba padidinti Cursor plano limitus.
 
 ## Kliento versija (be grafinės sąsajos)
 
