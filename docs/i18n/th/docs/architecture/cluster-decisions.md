@@ -21,43 +21,43 @@
 
 โปรไฟล์ทั้งสองนี้เป็น **ตัวเลือกสำหรับการขยายระบบเมื่อการติดตั้งใช้งานถึงขีดจำกัดของ SQLite** — ไม่ใช่การย้ายระบบ ทั้งสองโปรไฟล์ปิดใช้งานโดยค่าเริ่มต้น
 
-## โปรไฟล์ทั้งสอง
+## ทั้งสองโปรไฟล์
 
-### `memory` — Sidecar หน่วยความจำเวกเตอร์ Qdrant
+### `memory` — Qdrant เวกเตอร์หน่วยความจำรถไซด์คาร์
 
-**ควรเปิดใช้เมื่อ:**
+**เมื่อใดที่ควรพลิก:**
 
-- มี embeddings มากกว่า 1M รายการต่อการติดตั้งใช้งาน (sqlite-vec เริ่มทำงานช้าลงเมื่อมีขนาดใหญ่)
-- การติดตั้งใช้งานแบบหลาย replica ซึ่งต้องใช้สถานะเวกเตอร์ร่วมกันระหว่าง `omniroute-1/2/3`
-- คุณมีคลัสเตอร์ Qdrant ภายนอกอยู่แล้ว (Qdrant Cloud, on-prem)
+- การฝัง > 1M ต่อการปรับใช้ (sqlite-vec เริ่มช้าลงตามขนาด)
+- การปรับใช้หลายแบบจำลองที่ต้องการสถานะเวกเตอร์ที่ใช้ร่วมกันทั่วทั้ง `omniroute-1/2/3`
+- คุณมีคลัสเตอร์ Qdrant ภายนอกอยู่แล้ว (Qdrant Cloud ภายในองค์กร)
 
-**สิ่งที่เพิ่มเข้ามา:**
+**สิ่งที่เพิ่ม:**
 
-| Service  | Image                   | Ports       | หมายเหตุ                                              |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | ดัชนี HNSW; persistent volume `omniroute_qdrant_data` |
+| บริการ   | ภาพ                     | พอร์ต       | หมายเหตุ                                         |
+| -------- | ----------------------- | ----------- | ------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | ดัชนีHNSW ; ปริมาตรคงตัว `omniroute_qdrant_data` |
 
-**การเปิดใช้งาน:** ตั้งค่า `qdrantEnabled = true` ใน UI การตั้งค่า **หรือ** ตั้งค่า env เป็น `QDRANT_HOST=qdrant` ดูกฎลำดับความสำคัญได้ที่ [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) (ตารางการตั้งค่า → env var → ค่าเริ่มต้น)
+**การเปิดใช้งาน:** พลิก `qdrantEnabled = true` ในการตั้งค่า UI** หรือ** ตั้งค่าสภาพแวดล้อม `QDRANT_HOST=qdrant` ดู [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) สำหรับกฎลำดับความสำคัญ (ตารางการตั้งค่า → env var → ค่าเริ่มต้น)
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ดู `.env.example` บรรทัด 1672-1683)
+**ตัวแปร Env:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (ดูบรรทัด `.env.example` 1672-1683)
 
-### `bifrost` — Sidecar เราเตอร์ Tier-1 ของ Bifrost
+### `bifrost` — Bifrost Tier-1 เราเตอร์ไซด์คาร์
 
-**ควรเปิดใช้เมื่อ:**
+**เมื่อใดที่ควรพลิก:**
 
-- คุณใช้งาน replicas ของ `omniroute` ≥3 ตัว และต้องการรวมศูนย์การหมุนเวียนผู้ให้บริการไว้ในโปรเซส Go เดียว
-- คุณต้องการจุดรวมเดียวสำหรับการตรวจสอบ/บันทึกคำขอไปยังผู้ให้บริการต้นทางจาก replicas ทั้งหมด
-- คุณต้องการขยายเลเยอร์การกำหนดเส้นทาง Tier-1 ในแนวนอนโดยไม่ขึ้นกับ replicas ของ OmniRoute
+- คุณรันแบบจำลอง ≥ 3 `omniroute` และต้องการให้การหมุนเวียนผู้ให้บริการรวมศูนย์ในกระบวนการ Go เดียว
+- คุณต้องการพื้นผิว audit/logging เดียวสำหรับคำขอของผู้ให้บริการอัปสตรีมในแบบจำลองทั้งหมด
+- คุณต้องการมาตราส่วนแนวนอนของเลเยอร์การกำหนดเส้นทาง Tier-1 โดยไม่ขึ้นอยู่กับแบบจำลอง OmniRoute
 
-**สิ่งที่เพิ่มเข้ามา:**
+**สิ่งที่เพิ่ม:**
 
-| Service   | Image                             | Ports  | หมายเหตุ                                                                         |
-| --------- | --------------------------------- | ------ | -------------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | เราเตอร์ Tier-1 ที่พัฒนาด้วย Go; persistent logs volume `omniroute_bifrost_logs` |
+| บริการ    | ภาพ                               | พอร์ต  | หมายเหตุ                                                                |
+| --------- | --------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | เราเตอร์ Tier-1 แบบ Go-based; วอลุ่มบันทึกถาวร `omniroute_bifrost_logs` |
 
-**การเปิดใช้งาน:** ตั้งค่า `BIFROST_BASE_URL=http://bifrost:8080` ใน `.env.example` เส้นทาง sidecar proxy ที่มีอยู่เดิมใน [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (เพิ่มเข้ามาใน PR #4381) จะรับค่านี้ไปใช้โดยอัตโนมัติ
+**การเปิดใช้งาน:** ตั้งค่า `BIFROST_BASE_URL=http://bifrost:8080` ใน `.env.example` เส้นทางพร็อกซีไซด์คาร์ที่มีอยู่ที่ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (เพิ่มใน PR #4381) จะเลือกสิ่งนี้โดยอัตโนมัติ
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ดู `.env.example` บรรทัด 1685-1695)
+**ตัวแปร Env:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (ดูบรรทัด `.env.example` 1685-1695)
 
 ## สิ่งที่ PR นี้ไม่ได้ทำอย่างชัดเจน
 

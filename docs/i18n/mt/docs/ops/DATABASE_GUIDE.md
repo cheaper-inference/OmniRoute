@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Kriptaġġ tad-Data Maħżuna
+## Encryption fil-Mistrieħ
 
-Oqsma sensittivi (ċwievet tal-API, tokens OAuth, strings tal-konnessjoni) jiġu kriptati waqt li jkunu maħżuna bl-użu ta’ **AES-256-GCM**.
+L-oqsma sensittivi (ċwievet API, tokens OAuth, kordi ta' konnessjoni) huma encrypted waqt il-mistrieħ bl-użu**AES-256-GCM** .
 
-### Kif Jaħdem
+### Kif Taħdem
 
 ```ts
-// src/lib/db/encryption.ts (issimplifikat)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Fejn Jintuża
 
-- `provider_connections.api_key` — kriptat fil-livell tal-applikazzjoni
-- `provider_connections.access_token`, `refresh_token`, `id_token` — kriptati fil-livell tal-applikazzjoni
-- Entrati `key_value` b’`namespace = "secrets"` — kriptati fil-livell tal-applikazzjoni
-- `proxy_registry.auth` — kriptat fil-livell tal-applikazzjoni (jekk preżenti)
+- `provider_connections.api_key` — encrypted fil-livell tal-applikazzjoni
+- `provider_connections.access_token`, `refresh_token`, `id_token` — encrypted fil-livell tal-applikazzjoni
+- entrati `key_value` `namespace = "secrets"` — encrypted fil-livell tal-applikazzjoni
+- `proxy_registry.password` — encrypted fil-livell tal-applikazzjoni
+- `webhooks.secret` — encrypted fil-livell tal-applikazzjoni (iċ-ċavetta biha ssir il-firma tal-webhook)
 
-### Ċavetta tal-Kriptaġġ
+Il-passwords tal-prokura u s-sigrieti tal-webhook huma encrypted meta jiġu ssejvjati `STORAGE_ENCRYPTION_KEY` set. Ringieli ssejvjati qabel ma ġiet issettjata ċ-ċavetta ma jinkitbux mill-ġdid fl-istartjar: jibqgħu test sempliċi sakemm jiġu editjati u salvati mill-ġdid, u sadanittant jibqgħu jaħdmu. Biex tikkodifika ringiela antika, iftaħ il-prokura jew il-webhook fid-dashboard u erġa' ssejvjah.
 
-Iċ-ċavetta tal-kriptaġġ tiġi derivata minn **passphrase** (issettjata permezz tal-varjabbli tal-ambjent `STORAGE_ENCRYPTION_KEY`) u **salt** (maħżun fid-DB). It-tnejn huma meħtieġa biex tiġi dekriptata d-data.
+### Encryption Key
+
+Iċ-ċavetta tal-kriptaġġ hija derivata minn a** passphrase** (sett permezz ta `STORAGE_ENCRYPTION_KEY` env var) u a** melħ** (maħżuna DB). It-tnejn huma meħtieġa biex jiddeċifraw id-data.
 
 ```bash
-# Iġġenera passphrase sigura
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Issettjaha f'.env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiku**: Jekk titlef iċ-ċavetta tal-kriptaġġ, titlef l-aċċess għad-data kriptata kollha. **Żomm kopja ta’ riżerva taċ-ċavetta separatament mid-database**.
+> **Kritika** : Li titlef iċ-ċavetta tal-kriptaġġ ifisser li titlef l-aċċess għad-dejta kollha kkodifikata.** Agħmel backup taċ-ċavetta separatament mid-database** .
 
-### X’MHUX Kriptat
+### X'inhu NOT Encrypted
 
-Għal raġunijiet ta’ prestazzjoni, dawn li ġejjin jinħażnu bħala test sempliċi:
+Għal raġunijiet ta' prestazzjoni, dawn li ġejjin huma maħżuna f'test sempliċi:
 
-- Ismijiet għall-wiri tal-fornituri
-- Definizzjonijiet tal-mudelli (diġà pubbliċi)
-- Regoli tar-routing
-- Rekords tal-użu (mingħajr PII)
+- Ismijiet tal-wiri tal-fornitur
+- Definizzjonijiet tal-mudell (diġà pubbliċi)
+- Regoli tar-rotot
+- Rekords tal-użu (le PII)
 
 ---
 

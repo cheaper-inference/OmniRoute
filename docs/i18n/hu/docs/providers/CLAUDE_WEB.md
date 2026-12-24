@@ -6,152 +6,111 @@
 
 ## `claude-web`
 
-A `claude-web` OpenAI-formátumú csevegési kéréseket küld egy hitelesített `claude.ai`
-böngészőmunkameneten keresztül. A végrehajtó normalizálja a megadott cookie-t, felold egy hitelesített
-szervezetet, előkészíti a beszélgetés állapotát, kiválasztja a közvetlen vagy böngészős átvitelt, és
-szigorúan átalakítja a felsőbb szintű SSE-választ. Az összehangolás helye:
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` OpenAI formátumú csevegési kérelmeket küld egy hitelesített `claude.ai` böngésző munkameneten keresztül. A végrehajtó normalizálja a szállított cookie-t, felold egy hitelesített szervezetet, előkészíti a beszélgetés állapotát, kiválaszt egy közvetlen vagy böngészős átvitelt, és szigorúan lefordítja az upstream SSE választ. A hangszerelés `open-sse/executors/claude-web.ts:320` ben van.
 
-> **Még nem használt webes cookie-szolgáltatókat?**
+> **Új a webes cookie-szolgáltatók számára?**
 >
-> A szolgáltatóspecifikus útmutató követése előtt olvassa el a **`docs/getting-started/WEB-COOKIE-GUIDE.md`** dokumentumot az általános beállítási folyamatról, a hitelesítési útmutatásról, a korlátozásokról és a hibaelhárításról.
+> Olvas**`docs/getting-started/WEB-COOKIE-GUIDE.md`** az általános beállítási folyamathoz, a hitelesítési útmutatáshoz, a korlátozásokhoz és a hibaelhárításhoz, mielőtt követné ezt a szolgáltató-specifikus útmutatót.
 
 ### Modellkatalógus
 
-A szolgáltatói nyilvántartás jelenleg pontosan ezt a hét statikus modellazonosítót teszi elérhetővé
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+A szolgáltatói nyilvántartás pontosan ezt a négy statikus IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) modellt teszi közzé:
 
-| Modellazonosító             | Megjelenítési név         |
-| --------------------------- | ------------------------- |
-| `claude-fable-5`            | Claude Fable 5 (webes)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (webes)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (webes)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (webes)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (webes)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (webes)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (webes) |
+| ID modell                | Megjelenítési név       |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-A dinamikus modellfelderítés ennél a szolgáltatónál nincs megvalósítva. A fenti lista a
-futásidejű katalógus.
+Minden más ID modellt visszautasítanak 400-al, mielőtt bármit elküldenének a `claude.ai`.
 
-### Hitelesítő adatok és szervezetfeloldás
+> **Nyugdíjas modell:** `claude-sonnet-4-6` már nem kínálja az ingyenes claude.ai picker (a 2026-12-07-es rögzítésnél megszűntként szerepelt, és 2026-12-15-ig eltávolították), ezért nem szerepel a nyilvántartásban. `cw/claude-sonnet-4-6` hez rögzített kérések most 400-at adnak vissza; használjon helyette egy felsorolt modellt (`claude-haiku-5-5` az alapértelmezett).
 
-Adja meg vagy a teljes `claude.ai` Cookie fejlécet, vagy egy önálló munkamenetértéket. Az önálló értékek
-`sessionKey` formára normalizálódnak; ha más cookie-k is meg vannak adva, azok megmaradnak. A végrehajtó a
-cookie-t a `cookie` vagy az `apiKey` mezőn keresztül fogadja, és a kapcsolat adataiból
-beolvassa az opcionális `deviceId` és `orgId` értékeket
-(`open-sse/executors/claude-web.ts:72`).
+A dinamikus modellfelderítés nincs megvalósítva ennél a szolgáltatónál. A fenti lista a futásidejű katalógus.
 
-Ha az `orgId` hiányzik, a végrehajtó meghívja a `GET https://claude.ai/api/organizations` végpontot, és a hitelesített Claude Web-munkamenet által visszaadott első
-szervezetet használja
-(`open-sse/executors/claude-web.ts:141`). Ha nem érkezik vissza érvényes szervezet, zárt módon hibával leáll,
-az elutasított munkamenet-hitelesítést 401-es hibaként jelenti, és megkülönbözteti a Cloudflare
-ellenőrzését a hitelesítési hibától.
+> [!WARNING]
+> **Claude Web egy módja annak, hogy az ingyenes claude.ai felhasználók elérjék Claude, nem pedig a fizetős felhasználók.** Az ezt használó fizetős fiókok nagy valószínűséggel véglegesen kitiltásra kerülnek a Szolgáltatási feltételek megsértése miatt. Emiatt a szolgáltató modelllistája csak az ingyenes fiók által használható modelleket tartalmazza, valamint az Opus 3-at, amelyet Claude Code nem kínál.** A fizetős felhasználóknak erősen ajánlott Claude kód vagy a Anthropic API használata** , hacsak nincs szükségük Opus 3-ra.
+
+### Igazolványok és szervezeti állásfoglalás
+
+Adja meg a teljes `claude.ai` Cookie fejlécet vagy egy üres munkamenet-értéket. A csupasz értékeket `sessionKey`-re normalizáljuk; a többi cookie megmarad, ha rendelkezésre bocsátják. A végrehajtó elfogadja a cookie-t `cookie` vagy `apiKey` keresztül, és beolvassa az opcionális `deviceId` és `orgId` értékeket a kapcsolati adatokból (`open-sse/executors/claude-web.ts:72`).
+
+Ha `orgId` hiányzik, a végrehajtó meghívja `GET https://claude.ai/api/organizations`, és a hitelesített Claude webes munkamenet (`open-sse/executors/claude-web.ts:141`) által visszaadott első szervezetet használja. Meghiúsul a bezárása, ha nem ad vissza érvényes szervezetet, az elutasított munkamenet-engedélyezést 401-ként jelzi, és megkülönbözteti a Cloudflare kihívást a hitelesítési hibától.
 
 ### Beszélgetési műveletek
 
-Az opcionális felső szintű `claude_web` objektum szigorú. Az ismeretlen mezőket elutasítja. Az
-elfogadott mezőket az `open-sse/executors/claude-web/session.ts:50` határozza meg:
+Az opcionális legfelső szintű `claude_web` objektum szigorú. Az ismeretlen mezők elutasítva. Az elfogadott mezők `open-sse/executors/claude-web/session.ts:50`-ben vannak meghatározva:
 
-| Mező                  | Jelentés                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `operation`           | Alapértelmezés szerint `completion`; ismételt próbálkozási fordulóhoz használja a `retry` értéket |
-| `conversation_id`     | Meglévő beszélgetés explicit UUID-je                                                              |
-| `parent_message_uuid` | A szülő asszisztensi üzenet explicit UUID-je                                                      |
-| `timezone`            | Érvényes IANA-időzónanév                                                                          |
-| `locale`              | Szerkezetileg érvényes területi beállítás                                                         |
-| `tool_states`         | Opcionális fiókeszközállapot-tömb, legfeljebb 128 bejegyzéssel                                    |
+| Mező                  | Jelentése                                                                    |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `operation`           | `completion` alapértelmezés szerint; használja `retry` az újrapróbálkozáshoz |
+| `conversation_id`     | Explicit UUID egy meglévő beszélgetéshez                                     |
+| `parent_message_uuid` | Explicit UUID a szülői asszisztens üzenetéhez                                |
+| `timezone`            | Érvényes IANA időzónanév                                                     |
+| `locale`              | Szerkezetileg érvényes nyelvi beállítás                                      |
+| `tool_states`         | Opcionális fiók-eszközállapot-tömb, 128 bejegyzésre korlátozva               |
 
-Az előkészített kérések két felsőbb szintű végpont egyikét használják
-(`open-sse/executors/claude-web.ts:203`):
+Az előkészített kérések a két upstream végpont (`open-sse/executors/claude-web.ts:203`) egyikét használják:
 
-- Egy új vagy folytatólagos forduló a
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` végpontra küld kérést.
-- Egy ismételt próbálkozás a
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` végpontra küld kérést.
+- A `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` új vagy követő köre megjelenik.
+- Egy újrapróbálkozás jelenik meg `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` oldalon.
 
-Egy új forduló tartalmazza a `create_conversation_params` mezőt. Egy gyorsítótárazott vagy explicit módon összekapcsolt folytatás
-tartalmazza a `parent_message_uuid` mezőt, és kihagyja a `create_conversation_params` mezőt. Az ismételt próbálkozáshoz mind a
-beszélgetés, mind a szülőüzenet állapota szükséges, és nem küld promptot
-(`open-sse/executors/claude-web/session.ts:254`). Az új beszélgetések a hitelesített
-felhasználói felületet a `/new` címen nyitják meg; a gyorsítótárazott vagy explicit módon összekapcsolt folytatások a pontos beszélgetési oldalt nyitják meg
-(`open-sse/executors/claude-web/session.ts:324`).
+Egy új fordulat `create_conversation_params` tartalmazza. A gyorsítótárazott vagy kifejezetten linkelt követés tartalmazza `parent_message_uuid`, és kihagyja `create_conversation_params`. Az újrapróbálkozáshoz mind a beszélgetés, mind a szülő üzenet állapota szükséges, és nem küld felszólítást (`open-sse/executors/claude-web/session.ts:254`). Az új beszélgetések megnyitják a hitelesített UI a `/new` címen; a gyorsítótárazott vagy kifejezetten linkelt követések megnyitják a pontos beszélgetési oldalt (`open-sse/executors/claude-web/session.ts:324`).
 
-A beszélgetés állapota egy memóriabeli gyorsítótár, amelyet egy SHA-256-alapú fiókhatókör és a hívó kanonikus
-leirata kulcsol. A bejegyzések 30 perc után lejárnak, a gyorsítótár pedig legfeljebb 5 000 bejegyzést
-tartalmazhat (`open-sse/executors/claude-web/session.ts:12`). Az állapot csak azután kerül véglegesítésre, hogy a szigorú
-adatfolyam-elemző észlelte a `message_stop` eseményt; a folyamat újraindításakor az állapot elvész. Gyorsítótár-találat hiányában egy
-több üzenetet tartalmazó kérés egyetlen helyreállítási promptba szerializálódik ahelyett, hogy a korábbi
-üzenetek észrevétlenül elvesznének.
+A beszélgetési állapot egy memórián belüli gyorsítótár, amelyet egy SHA-256 -fiók hatóköre és a hívó kanonikus átirata kulcsol. A bejegyzések 30 perc után lejárnak, és a gyorsítótár 5000 bejegyzésre korlátozódik (`open-sse/executors/claude-web/session.ts:12`). Az állapot csak azután történik meg, hogy a szigorú adatfolyam-elemző megfigyeli `message_stop`; a folyamat újraindul, dobja el. A gyorsítótár hiánya esetén a több üzenetet tartalmazó kérés egyetlen helyreállítási promptba sorosodik, ahelyett, hogy a korábbi üzeneteket csendben eldobnák.
 
-A területi beállítás és az időzóna a következő elsőbbségi sorrendet használja: a kérés `claude_web` értéke, a kapcsolat értéke,
-a futásidejű érték, majd a területi beállításnál az `en-US`, az időzónánál pedig az `UTC`
-(`open-sse/executors/claude-web/session.ts:218`).
+A terület és az időzóna ezt az elsőbbséget használja: kérje `claude_web` értéket, a kapcsolati értéket, a futásidejű értéket, majd `en-US` a területi beállításhoz vagy `UTC` az időzónához (`open-sse/executors/claude-web/session.ts:218`).
 
-### Eszközök és kérési hasznos adatok
+### Eszközök és rakománykérések
 
-A közvetlen kérések csak a hívó által megadott, szerkezetileg érvényes OpenAI-függvényeszközöket alakítják át.
-Nem készül mesterséges statikus alapértelmezett eszközlista
-(`open-sse/executors/claude-web/payload.ts:102`).
+A közvetlen kérések csak a hívó által biztosított szerkezetileg érvényes OpenAI függvényeszközöket alakítják át. Nincs gyártott statikus alapértelmezett szerszámlista (`open-sse/executors/claude-web/payload.ts:102`).
 
-A böngészős kérések ehelyett rögzítik a hitelesített felhasználói felület kérését, és megtartják annak fiókeszközeit,
-eszközállapotait és személyre szabott stílusait. Az előkészített beszélgetés-, modell-, következtetési, prompt- és
-üzenet-UUID-mezők továbbra is felülírják a rögzített kérést
-(`open-sse/executors/claude-web/browserTransport.ts:175`). A böngészős sablonok hatókörét a
-fiók, a szervezet, a cookie, a területi beállítás és az időzóna kivonata határozza meg, és 30 perc után lejárnak
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Ha egy közvetlen kérés nem tartalmaz a hívótól származó
-eszközöket, újra felhasználhatja ezt a hatókörhöz kötött sablont; az explicit módon megadott hívói eszközök elsőbbséget élveznek
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Ehelyett a böngészőkérések rögzítik a hitelesített UI kérést, és megőrzik annak fiókeszközeit, eszközállapotait és személyre szabott stílusait. Az előkészített beszélgetés, modell, érvelés, prompt és üzenet UUID mezői továbbra is felülírják a rögzített kérést (`open-sse/executors/claude-web/browserTransport.ts:175`). A böngészősablonokat fiók, szervezet, cookie, területi beállítás és időzóna hash-je határozza meg, és 30 perc múlva lejár (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Ha egy közvetlen kérés nem rendelkezik hívóeszközökkel, újra felhasználhatja a hatókörbe tartozó sablont; Az explicit hívó eszközök élveznek elsőbbséget (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### Átvitel kiválasztása
+### Szállítás kiválasztása
 
-Az alapértelmezett útvonal a `sendClaudeWebDirect()`, amely a beállított
-Chrome 146 profillal és a megadott cookie-val hívja meg a `tlsFetchClaude()` függvényt (`open-sse/services/claudeTlsClient.ts:23`). Nem
-indít el megoldót, és nem állít elő helyettesítő cookie-t.
+Az alapértelmezett elérési út `sendClaudeWebDirect()`, amely `tlsFetchClaude()` a konfigurált Chrome 146-profillal és a mellékelt cookie-val (`open-sse/services/claudeTlsClient.ts:23`) hívja meg. Nem indít el megoldót, és nem gyárt cseresütit.
 
-Állítsa a `WEB_COOKIE_USE_BROWSER` értékét `1`, `true` vagy `on` értékre, hogy a fiókhoz kötött böngészőadapter legyen az elsődleges átvitel. Állítsa az `OMNIROUTE_BROWSER_POOL` értékét ugyanezen értékek egyikére, hogy egy felismert Cloudflare 403-kihívás esetén a közvetlen átvitelről vissza lehessen térni a böngészőadapterre (`open-sse/executors/claude-web.ts:195`). Más HTTP-hibák nem váltják ki ezt a visszatérést.
+Állítsa `WEB_COOKIE_USE_BROWSER` értéket `1`, `true` vagy `on` értékre, hogy a fiókra kiterjedő böngészőadapter legyen az elsődleges átvitel. Állítsa be `OMNIROUTE_BROWSER_POOL` ugyanazon értékek valamelyikére, hogy a felismert Cloudflare 403 kihívás visszakerüljön a böngészőadapterre (`open-sse/executors/claude-web.ts:195`) történő közvetlen átvitelből. Más HTTP hibák nem váltják ki ezt a tartalékot.
 
-A böngészőadapter ugyanabban a közös Playwright-környezetben tárolja a cookie-kat, a fent ismertetett hatókörhöz kötött kivonatolt kulcsot használja, és ebből a környezetből küldi el a kiegészítést (`open-sse/executors/claude-web/browserTransport.ts:444`). A böngészőben megszerzett cookie-kat soha nem exportálja a közvetlen TLS-kliensbe. A böngészőn keresztüli újrapróbálkozásokhoz egy le nem járt, ugyanahhoz a tényleges Playwright-környezethez kötött felhasználóifelület-sablon szükséges (`open-sse/executors/claude-web/browserTransport.ts:467`). A böngésző a válaszokat növekményesen olvassa a hitelesített oldalon, figyelembe veszi a kérés megszakítását, és azonnal megszakítja a felsőbb rétegbeli választestet, amint annak mérete meghaladja a 16 MiB-ot (`open-sse/executors/claude-web/browserTransport.ts:259`).
+A böngészőadapter a cookie-kat ugyanabban a gyűjtött Playwright kontextusban tartja, a fent leírt hatókörű hash kulcsot használja, és ebből a kontextusból küldi el a befejezést (`open-sse/executors/claude-web/browserTransport.ts:444`). Soha nem exportál böngésző által megoldott cookie-t a közvetlen TLS kliensbe. A böngésző újrapróbálásához egy le nem járt UI sablonra van szükség, amely ugyanahhoz a tényleges Playwright kontextushoz (`open-sse/executors/claude-web/browserTransport.ts:467`) van kötve. A böngésző válaszolvasása fokozatosan fut le a hitelesített oldalon, a tisztelet kérés törlődik, és törli az upstream törzset, amint az meghaladja a 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-A végrehajtó kitakart auditprojekciót ad vissza a megosztott kérésnaplózónak: a szervezet-, beszélgetés- és üzenet-UUID-k, a prompt szövege, az eszközdefiníciók, a cookie-k és az eszközazonosítók nem szerepelnek benne (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Az átviteli kivételek szintén általános kapcsolódási hibát adnak vissza a kivételben szereplő üzenet helyett.
+A végrehajtó egy redukált audit vetületet ad vissza a megosztott kérésnaplózónak: a szervezet, a beszélgetés és az üzenet UUIDs, prompt szöveg, eszközdefiníciók, cookie-k és eszközazonosítók kizárva (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). A szállítási kivételek szintén általános kapcsolódási hibát adnak vissza, nem pedig a dobott üzenetet.
 
-### SSE-viselkedés
+### SSE viselkedés
 
-A `createClaudeWebResponse()` kezeli az LF vagy CRLF alapú keretezést és a többsoros `data:` mezőket. A szövegrészleteket `content`, a gondolkodási részleteket `reasoning_content` értékre képezi le, az ismert metaadat-eseményeket pedig a válasz `claude_web` kiterjesztésére. Minden metaadat-eseményt a saját mezőengedélyezési listáján keresztül vetít ki (`open-sse/executors/claude-web/stream.ts:37`). A beszélgetés, a szülőüzenet, az asszisztensüzenet és a művelet metaadatai az `X-OmniRoute-Claude-Web-*` fejlécekben is visszaadásra kerülnek (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` kezeli LF vagy CRLF keretezést és a többsoros `data:` mezőket. A szövegdeltákat `content`, a gondolkodási deltákat `reasoning_content` re, az ismert metaadat-eseményeket pedig a `claude_web` válaszkiterjesztésre képezi le. Minden metaadat-esemény a saját mező engedélyezési listáján (`open-sse/executors/claude-web/stream.ts:37`) keresztül kerül kivetítésre. A beszélgetés, a szülő-üzenet, az asszisztens-üzenet és a művelet metaadatai szintén `X-OmniRoute-Claude-Web-*` fejlécekben (`open-sse/executors/claude-web/stream.ts:364`) jelennek meg.
 
-Az elemző biztonságosan hibával leáll hibás JSON, felsőbb rétegbeli `error` események, ismeretlen eseménytípusok, érvénytelen sorrend, tartalomblokk-eltérések vagy a `message_stop` előtti EOF esetén. A streamelt kimenet egy befejezési részletet és egy `[DONE]` elemet bocsát ki; a pufferelt kimenet ugyanezt az elemzőt használja. Az elemző a `message_stop` eseményt azonnal lezáró eseményként kezeli, megszakítja a fennmaradó felsőbb rétegbeli adatok fogadását, és továbbítja az alsóbb rétegbeli megszakítást a felsőbb rétegbeli olvasónak (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). A lezáratlan SSE-sorok és az összegyűlt események mérete legfeljebb 1 MiB lehet (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Az elemző meghiúsul, ha rosszul formázott JSON, upstream `error` események, ismeretlen eseménytípusok, érvénytelen sorrend, tartalomblokk eltérések vagy EOF előtti `message_stop`. A streaming kimenet egy befejező darabot és egy `[DONE]` bocsát ki; A pufferelt kimenet ugyanazt az elemzőt használja. Az elemző azonnal terminálként kezeli `message_stop`, törli a záró upstream adatokat, és továbbítja a lefelé irányuló törlést az upstream olvasónak (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). A befejezetlen SSE sorok és a felhalmozott események korlátja 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Fájlok
 
-| Fájl                                                     | Rendeltetés                           |
-| -------------------------------------------------------- | ------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Statikus szolgáltatómodell-jegyzék    |
-| `open-sse/executors/claude-web.ts`                       | A végrehajtó vezérlése                |
-| `open-sse/executors/claude-web/payload.ts`               | Hasznos teher és eszközök átalakítása |
-| `open-sse/executors/claude-web/session.ts`               | Fordulóállapot és átirat-gyorsítótár  |
-| `open-sse/executors/claude-web/transport.ts`             | Közvetlen átviteli adapter            |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Fiókhoz kötött böngészőadapter        |
-| `open-sse/executors/claude-web/stream.ts`                | Szigorú SSE-fordítás                  |
-| `open-sse/services/claudeTlsClient.ts`                   | Natív TLS-átvitel                     |
-| `open-sse/services/browserPool.ts`                       | Közös Playwright-környezetek          |
+| Fájl                                                     | Cél                                                |
+| -------------------------------------------------------- | -------------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Statikus szolgáltatói modell-nyilvántartás         |
+| `open-sse/executors/claude-web.ts`                       | Végrehajtó hangszerelés                            |
+| `open-sse/executors/claude-web/payload.ts`               | Teher- és szerszámátalakítás                       |
+| `open-sse/executors/claude-web/session.ts`               | Kapcsolja be az állapot és az átírás gyorsítótárát |
+| `open-sse/executors/claude-web/transport.ts`             | Közvetlen szállítási adapter                       |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Fiókra kiterjedő böngészőadapter                   |
+| `open-sse/executors/claude-web/stream.ts`                | Szigorú SSE fordítás                               |
+| `open-sse/services/claudeTlsClient.ts`                   | Natív TLS szállítás                                |
+| `open-sse/services/browserPool.ts`                       | Összevont Playwright összefüggések                 |
 
 ### Tesztelés
 
-Futtassa a determinisztikus Claude Web tesztcsomagot valódi hitelesítő adatok nélkül:
+Futtassa a determinisztikus Claude webcsomagot valódi hitelesítő adatok nélkül:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-A Playwright-függő esetek a `tests/unit/claude-web-auto-refresh.test.ts` fájlban kifejezetten ki vannak hagyva. Ez az adattár jelenleg nem határoz meg hitelesítő adatokat használó élő Claude Web-tesztszkriptet, ezért ezek a kihagyott esetek nem szolgálnak futásidejű bizonyítékként.
+A `tests/unit/claude-web-auto-refresh.test.ts` drámaírófüggő esetei kifejezetten kimaradtak. Ez a lerakat jelenleg nem definiál hitelesítő adatokkal rendelkező Claude webes élő teszt szkriptet, így ezek az átugrott esetek nem futásidejűek.
 
 ### Beállítás
 
-1. Indítsa el az OmniRoute-ot az `npm run dev` paranccsal vagy egy elkészített telepítésből.
-2. Nyissa meg a Dashboard → Providers → Add Provider menüpontot.
-3. Válassza ki a Web Cookie kategóriát, majd a Claude Web lehetőséget.
-4. Illessze be egy hitelesített `claude.ai` kérésből kimásolt teljes Cookie fejlécet.
+1. Indítsa el OmniRoute `npm run dev` vel vagy egy beépített telepítéssel.
+2. Nyissa meg az irányítópultot. → Providers → Szolgáltató hozzáadása.
+3. Válassza ki a Web Cookie kategóriát, majd Claude Web lehetőséget.
+4. Illessze be a hitelesített `claude.ai` -kérésből kimásolt teljes Cookie-fejlécet.

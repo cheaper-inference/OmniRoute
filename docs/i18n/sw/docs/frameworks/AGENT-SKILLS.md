@@ -143,66 +143,66 @@ Tazama [A2A-SERVER.md](./A2A-SERVER.md) kwa maelezo ya itifaki.
 
 ---
 
-## Katalogi — Vitambulisho 45 vya Ujuzi
+## Katalogi — 45 Ujuzi IDs
 
 ### Ujuzi wa API (23)
 
-| ID                     | Eneo            | Sehemu ya Kuingilia                        |
-| :--------------------- | :-------------- | :----------------------------------------- |
-| `omni-auth`            | auth            | Uthibitishaji + usimamizi wa vipindi       |
-| `omni-providers`       | providers       | Usimamizi wa miunganisho ya watoa huduma   |
-| `omni-models`          | models          | Katalogi ya modeli na uwezo                |
-| `omni-combos-routing`  | combos-routing  | Mikakati ya uelekezaji wa michanganyiko    |
-| `omni-api-keys`        | api-keys        | Usimamizi wa funguo za API                 |
-| `omni-usage-logs`      | usage-logs      | Kumbukumbu za matumizi na gharama          |
-| `omni-budget`          | budget          | Walinzi wa bajeti                          |
-| `omni-settings`        | settings        | Mipangilio ya jumla                        |
-| `omni-proxies`         | proxies         | Usimamizi wa mkusanyiko wa proksi          |
-| `omni-cache`           | cache           | Akiba ya kisemantiki + vidokezo            |
-| `omni-compression`     | compression     | Injini za mfinyazo wa muktadha             |
-| `omni-context-rtk`     | context-rtk     | Mfinyazo wa RTK                            |
-| `omni-resilience`      | resilience      | Vikatiza saketi + vipindi vya kusubiri     |
-| `omni-cli-tools`       | cli-tools       | Proksi ya REST ya zana za CLI              |
-| `omni-tunnels`         | tunnels         | Usimamizi wa handaki                       |
-| `omni-sync-cloud`      | sync-cloud      | Usawazishaji wa wingu                      |
-| `omni-db-backups`      | db-backups      | Nakala rudufu za hifadhidata               |
-| `omni-webhooks`        | webhooks        | Kisambazaji cha matukio ya webhook         |
-| `omni-mcp`             | mcp             | Seva ya MCP (zana 110, usafirishaji 3)     |
-| `omni-agents-a2a`      | agents-a2a      | Itifaki ya ajenti wa A2A                   |
-| `omni-version-manager` | version-manager | Usimamizi wa matoleo na masasisho          |
-| `omni-inference`       | inference       | Uinferensi wa moja kwa moja / ukamilishaji |
+| ID                     | Eneo               | Sehemu ya Kuingia                      |
+| :--------------------- | :----------------- | :------------------------------------- |
+| `omni-auth`            | mwandishi          | Auth + kikao cha usimamizi             |
+| `omni-providers`       | watoa huduma       | Usimamizi wa uunganisho wa mtoaji      |
+| `omni-models`          | mifano             | Katalogi ya mfano na uwezo             |
+| `omni-combos-routing`  | combos-routing     | Mikakati ya uelekezaji wa Combo        |
+| `omni-api-keys`        | funguo za api      | API usimamizi muhimu                   |
+| `omni-usage-logs`      | magogo ya matumizi | Kumbukumbu za matumizi na gharama      |
+| `omni-budget`          | bajeti             | Walinzi wa bajeti                      |
+| `omni-settings`        | mipangilio         | Mipangilio ya kimataifa                |
+| `omni-proxies`         | wakala             | Usimamizi wa bwawa la wakala           |
+| `omni-cache`           | akiba              | Semantic + kache ya haraka             |
+| `omni-compression`     | mgandamizo         | Injini za ukandamizaji wa muktadha     |
+| `omni-context-rtk`     | muktadha-rtk       | RTK compression                        |
+| `omni-resilience`      | uthabiti           | Wavunjaji wa mzunguko + baridi         |
+| `omni-cli-tools`       | cli-zana           | CLI REST wakala                        |
+| `omni-tunnels`         | vichuguu           | Usimamizi wa handaki                   |
+| `omni-sync-cloud`      | kusawazisha-wingu  | Usawazishaji wa wingu                  |
+| `omni-db-backups`      | db-chelezo         | Hifadhi hifadhidata                    |
+| `omni-webhooks`        | vijiti vya wavuti  | Mtangazaji wa tukio la Webhook         |
+| `omni-mcp`             | mcp                | seva ya MCP (zana 110, usafirishaji 3) |
+| `omni-agents-a2a`      | agents-a2a         | itifaki ya wakala A2A                  |
+| `omni-version-manager` | meneja wa toleo    | Toleo na usimamizi wa sasisho          |
+| `omni-inference`       | makisio            | Maoni ya moja kwa moja / kukamilika    |
 
 ### Ujuzi wa CLI (21)
 
-| ID                    | Eneo               | Amri Kuu ya CLI         |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Eneo                     | CLI Mzizi wa Amri       |
+| :-------------------- | :----------------------- | :---------------------- |
+| `cli-serve`           | cli-serve                | `omniroute serve`       |
+| `cli-health`          | cli-afya                 | `omniroute health`      |
+| `cli-providers`       | watoa huduma wa klipu    | `omniroute providers`   |
+| `cli-keys`            | funguo-cli               | `omniroute keys`        |
+| `cli-models`          | cli-mifano               | `omniroute models`      |
+| `cli-chat`            | cli-chat                 | `omniroute chat`        |
+| `cli-routing`         | cli-routing              | `omniroute combo`       |
+| `cli-resilience`      | cli-ustahimilivu         | `omniroute resilience`  |
+| `cli-compression`     | cli-compression          | `omniroute compression` |
+| `cli-contexts`        | cli-contexts             | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-gharama-matumizi     | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp                  | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a                  | `omniroute a2a`         |
+| `cli-tunnel`          | cli-handaki              | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-chelezo-usawazishaji | `omniroute backup`      |
+| `cli-policy-audit`    | cli-sera-ukaguzi         | `omniroute policy`      |
+| `cli-batches`         | cli-batches              | `omniroute batches`     |
+| `cli-eval`            | cli-eval                 | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-ujuzi        | `omniroute plugin`      |
+| `cli-setup`           | cli-kuanzisha            | `omniroute setup`       |
+| `cli-skill-collector` | cli-kuanzisha            | `omniroute skills`      |
 
 ### Mtiririko wa kazi wa usanidi (1)
 
-| ID                 | Eneo             | Sehemu ya Kuingilia               |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Mtiririko wa usanidi wa Codex CLI |
+| ID                 | Eneo             | Sehemu ya Kuingia                      |
+| :----------------- | :--------------- | :------------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI mtiririko wa kazi wa usanidi |
 
 ---
 

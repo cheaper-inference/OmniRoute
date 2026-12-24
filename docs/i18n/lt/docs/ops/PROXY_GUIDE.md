@@ -133,34 +133,34 @@ Naudojama pirmoji atitiktis. Tai reiškia, kad galite nustatyti visuotinį tarpi
 
 ---
 
-## Tarpinių serverių registras (CRUD)
+## Tarpinio serverio registras (CRUD)
 
-Tarpinių serverių registras yra SQLite lentelė (`proxy_registry`), kurioje saugomi visi jūsų tarpiniai serveriai. Kiekvienas tarpinis serveris turi:
+Tarpinių serverių registras yra SQLite lentelė (`proxy_registry`), kurioje saugomi visi tarpiniai serveriai. Kiekvienas įgaliotasis serveris turi:
 
-| Laukas     | Tipas              | Aprašymas                                                 |
-| ---------- | ------------------ | --------------------------------------------------------- |
-| `id`       | UUID               | Unikalus identifikatorius                                 |
-| `name`     | Eilutė             | Žmogui suprantama žyma                                    |
-| `type`     | Eilutė             | Protokolas: `http`, `https`, `socks5`                     |
-| `host`     | Eilutė             | Tarpinio serverio pagrindinio kompiuterio vardas arba IP  |
-| `port`     | Sveikasis skaičius | Prievado numeris                                          |
-| `username` | Eilutė             | Autentifikavimo naudotojo vardas (saugykloje užšifruotas) |
-| `password` | Eilutė             | Autentifikavimo slaptažodis (saugykloje užšifruotas)      |
-| `region`   | Eilutė             | Geografinio regiono žyma                                  |
-| `notes`    | Eilutė             | Laisvos formos pastabos                                   |
-| `status`   | Eilutė             | `active` arba `inactive`                                  |
-| `source`   | Eilutė             | `manual` arba `oneproxy`                                  |
+| Laukas     | Tipas              | Aprašymas                                            |
+| ---------- | ------------------ | ---------------------------------------------------- |
+| `id`       | UUID               | Unikalus identifikatorius                            |
+| `name`     | Styga              | Žmonėms skaitoma etiketė                             |
+| `type`     | Styga              | Protokolas: `http`, `https`, `socks5`                |
+| `host`     | Styga              | Tarpinio serverio prieglobos pavadinimas arba IP     |
+| `port`     | Sveikasis skaičius | Prievado numeris                                     |
+| `username` | Styga              | Auth vartotojo vardas (užšifruotas ramybės būsenoje) |
+| `password` | Styga              | Auth slaptažodis (užšifruotas ramybės būsenoje)      |
+| `region`   | Styga              | Geografinio regiono etiketė                          |
+| `notes`    | Styga              | Laisvo teksto pastabos                               |
+| `status`   | Styga              | `active` arba `inactive`                             |
+| `source`   | Styga              | `manual` arba `oneproxy`                             |
 
 ### Tarpinio serverio kūrimas
 
-**Naudojant valdymo skydelį:**
+**Per prietaisų skydelį:**
 
-1. Eikite į **Nustatymai → Tarpinis serveris**
-2. Spustelėkite **Pridėti tarpinį serverį**
-3. Įveskite tipą, pagrindinio kompiuterio adresą, prievadą ir pasirinktinius autentifikavimo duomenis
-4. Išsaugokite
+1. Eiti į** Nustatymai → Proxy**
+2. Spustelėkite** Pridėti tarpinį serverį**
+3. Įveskite tipą, pagrindinį kompiuterį, prievadą ir pasirenkamus autentifikavimo kredencialus
+4. Išsaugoti
 
-**Naudojant API:**
+**Per API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -188,52 +188,56 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Pastaba:** prisijungimo duomenys išsaugomi, nebent aiškiai išsiunčiate netuščias pakaitines reikšmes. Išsiuntus tuščias `username` / `password` eilutes, išsaugotos reikšmės nebus pakeistos.
+Jei naudojate HTTP, HTTPS ir SOCKS5, praleiskite `username` ir `password`, kad išsaugotumėte kredencialus. Aiški tuščia eilutė išvalo tą lauką.
+
+### Relės redagavimas
+
+Jei naudojate Cloudflare, Vercel ir Deno, pakeiskite pagrindinį kompiuterį tik į patikimą tos pačios relės galinį tašką. OmniRoute siunčia tos relės kredencialus sukonfigūruotam pagrindiniam kompiuteriui. Įprasti redagavimai jį išsaugo, įskaitant užšifruotą vaizdą. Prietaisų skydelis atskirai redaguoja operatoriaus pastabas. Tuščios arba nulinės pastabos išvalo tik tą tekstą. 1 000 simbolių apribojimas apima visus privačius metaduomenis. Norėdami perjungti pagrindines programas, sukurkite atskirą įrašą.
 
 ### Tarpinio serverio ištrynimas
 
 ```bash
-# Nepavyksta, jei tarpinis serveris priskirtas kuriai nors sričiai
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Priverstinis ištrynimas (taip pat pašalinami priskyrimai)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Tarpinių serverių sąrašo gavimas
+### Įgaliotieji serveriai sąraše
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Tarpinių serverių priskyrimas sritims
+### Tarpinių serverių priskyrimas taikymo sričiai
 
 ```bash
-# Priskirti visuotinei sričiai
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Priskirti konkrečiam teikėjui
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Priskirti konkrečiam ryšiui / raktui
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Efektyviojo tarpinio serverio nustatymas
+### Efektyvaus tarpinio serverio sprendimas
 
-Patikrinkite, kuris tarpinis serveris būtų naudojamas konkrečiam ryšiui:
+Patikrinkite, kuris tarpinis serveris būtų naudojamas tam tikram ryšiui:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Grąžinamas nustatytas tarpinis serveris, jo lygis (`account`, `provider` arba `global`) ir šaltinis.
+Grąžina išspręstą tarpinį serverį su jo lygiu (`account`, `provider` arba `global`) ir šaltiniu.
 
 ### Masinis priskyrimas
 
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importavimas / eksportavimas
+### Import/Export
 
-Tarpiniai serveriai įtraukiami į **atsarginių kopijų kūrimo / atkūrimo** sistemą. Eksportuojant OmniRoute konfigūraciją:
+Įgaliotieji serveriai yra įtraukti į**Backup/Restore** sistema. Kai eksportuojate OmniRoute konfigūraciją:
 
-1. Eikite į **Valdymo skydelis → Nustatymai → Atsarginė kopija**
-2. Spustelėkite **Eksportuoti** — bus įtrauktas tarpinių serverių registras ir priskyrimai
-3. Norėdami atkurti, spustelėkite **Importuoti** ir įkelkite atsarginės kopijos failą
+1. Eiti į** Prietaisų skydelis → Nustatymai → Atsarginė kopija**
+2. Spustelėkite** Eksportuoti** — tarpinio serverio registras ir užduotys yra įtrauktos
+3. Norėdami atkurti, spustelėkite** Importuoti** ir įkelkite atsarginės kopijos failą
 
-Tarpinių serverių registras taip pat palaiko **įterpimą arba atnaujinimą pagal pagrindinį kompiuterį ir prievadą** — jei importuojate jau egzistuojantį tarpinį serverį (sutampa pagrindinis kompiuteris ir prievadas), jis atnaujinamas, užuot sukūrus dublikatą.
+Tarpinio serverio registras taip pat palaiko** įjungtas priimančiojo + prievado** — jei importuojate jau egzistuojantį tarpinį serverį (tas pats pagrindinis kompiuteris ir prievadas), jis atnaujinamas, o ne sukuria dublikatą.
 
-### Senesnės konfigūracijos perkėlimas
+### Palikimo migracija
 
-Jei tarpinius serverius sukonfigūravote senesnėje versijoje (iki registro), „OmniRoute“ juos automatiškai perkelia:
+Jei tarpinius serverius sukonfigūravote senesnėje versijoje (išankstiniame registre), OmniRoute automatiškai juos perkelia:
 
 ```
-Senoji key_value saugykla → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Tai atliekama vieną kartą, pirmą kartą paleidus po atnaujinimo. Norėdami pakartoti perkėlimą, naudokite `migrateLegacyProxyConfigToRegistry({ force: true })`.
+Tai nutinka vieną kartą pirmą kartą paleidžiant po atnaujinimo. Norėdami paleisti iš naujo, naudokite `migrateLegacyProxyConfigToRegistry({ force: true })`.
 
 ---
 

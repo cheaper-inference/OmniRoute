@@ -135,9 +135,9 @@ Sovelletaan: `system` -lohkot, kaikki `messages[].content` ja `tools[].descripti
 
 Kolmannen osapuolen Anthropic -releet, jotka hyväksyvät vain "todellisen Claude -koodin" liikenteen:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` oletuksena
 - Yhteyskohtainen "Ota redact-thinking beta" -kytkin lisää `redact-thinking-2026-02-12`, kun CC -yhteensopiva ylävirtaan vaatii erityisesti redaktoituja ajatteluvirtoja
 - Yhteyskohtainen "Salli yhteenveto ajattelun näyttö" -kytkin tallentaa `providerSpecificData.requestDefaults.summarizeThinking` ja lisää `display: "summarized"` n CC hen Yhteensopivia ajattelupyyntöjä, jotka eivät jo ole määrittäneet näyttötilaa
@@ -162,14 +162,14 @@ Nauhat ruostumattomat SDK -merkit (`x-stainless-lang`, `x-stainless-package-vers
 
 ### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (tilikiellon hot spot)
 
-`ANTIGRAVITY_CREDITS=always` (kuluttaa `open-sse/executors/antigravity.ts`) -reitit** joka** pyydä Antigravity kautta AI Credit Overages (maksettu Google krediitti) sen sijaan, että antaisit Google:n vapaan tason kiintiöportin asioita. Tämä on dokumentoitu ominaisuutena, mutta se on** yleisin yksittäinen käyttöehtojen rikkomusraportti, jonka näemme** — useita Google Ultra -tilejä on estetty `403 / "service disabled for ToS violation" / insufficient_quota` kanssa muutaman tunnin käytön jälkeen `=always` kanssa.
+`ANTIGRAVITY_CREDITS=always` (kuluttaa `open-sse/executors/antigravity.ts`) -reitit** joka** pyydä Antigravity kautta AI Credit Overages (maksettu Google krediitti) sen sijaan, että antaisit Google:n vapaan tason kiintiöportin asioita. Tämä on dokumentoitu ominaisuutena, mutta se on** yleisin yksittäinen käyttöehtojen rikkomusraportti, jonka näemme** — useita Google Ultra -tilejä on estetty `403 / "service disabled for ToS violation" / insufficient_quota` kanssa muutaman tunnin `=always` käytön jälkeen.
 
 Ylävirran valvonta on päällä**Google puolella** , mitään OmniRoute ei voi estää. env var -nimi ja olemassa olevat asiakirjat saavat sen kuulostamaan turvalliselta käänteeltä; se ei ole.
 
 **Miksi tämä tekee väärinkäytösten havaitsemisesta aggressiivisemmin kuin vain vapaan tason käyttö:**
 
 - Jatkuva automaattinen kulutus yhdelle Google -tilille merkitsee eri tavalla kuin vapaan tason osumat-kiintiö-ja-pysähdykset.
-- Luoton ylityksellä ei ole korkokattoa, joten väärin määritetty asiakas voi polttaa useita satoja USD minuuteissa ja näyttää API-avaimen jälleenmyynniltä tai robottiliikenteeltä.
+- Luoton ylityksillä ei ole korkokattoa, joten väärin määritetty asiakas voi polttaa useita satoja USD minuuteissa ja näyttää API-avaimen jälleenmyynniltä tai bot-liikenteeltä.
 - Useita OmniRoute käyttäjiä, jotka osuvat ylimääräisiin hyvityksiin rinnakkain samasta ulkoisesta IP yhdistävät signaalin.
 
 **Suositeltu asento:**
@@ -209,6 +209,30 @@ Kosketuspisteet:
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — valtuutettu putkisto
 - Alkuperäinen tapausraportti: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Valinnainen Go TLS -sivuvaunu `cli` -profiilille
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` -ominaisuuslippu (oletus `false`) lähettää `antigravity` ja `agy` palveluntarjoajien `cli` asiakasprofiilin lähtevät HTTP pyynnöt pienen Go-apuohjelman kautta, joten TLS kättely ja HTTP/1.1 -kehys tulevat Go:n vakiokirjastosta, kuten itse Antigravity CLI lle. Muut asiakasprofiilit ja muut palveluntarjoajat eivät koskaan käytä sitä. Se toimitettiin #21477 muodossa valinnaisena kuljetuksena (tuen tarkistus: #22565), eikä se muuta yllä olevia tiliriskiä koskevia huomautuksia.
+
+**Tuetut ympäristöt**
+
+- Apu on erillinen binaari, joka on rakennettu `open-sse/native/antigravity-go-tls/` sta, jossa on Go 1.22 tai uudempi, rakennuspalvelimen alustalle, kun se on Linux, macOS tai Windows x64:llä tai arm64:llä. `npm run build` rakentaa sen, kun `go` on PATH ssä, ja kopioi sen itsenäiseen nippuun; ilman Goa rakennus kirjaa `Antigravity Go TLS sidecar skipped` ja jatkuu. Lähteen kassalla `npm run build:native:antigravity-go-tls` rakentaa sen paikoilleen.
+- Käynnistettäessä OmniRoute etsii `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) sovelluksen juuren alta: `next.config.mjs`:ssä asetettu projektin juuri tai erillisen koontiversion `server.js` -hakemisto.
+- Arkistosta `Dockerfile` rakennetut kuvat eivät sisällä apuohjelmaa, koska rakennusvaiheessa ei ole Go-työkaluketjua. Siellä lipulla ei ole vaikutusta.
+
+**Tunnetut rajoitukset**
+
+- Apuohjelma käynnistyy vain palvelimen käynnistyessä, joten lipun kytkeminen päälle vaatii uudelleenkäynnistyksen.
+- Jos binaari puuttuu, se ei raportoi valmiina 5 sekunnin kuluessa tai poistuu myöhemmin, pyynnöt käyttävät tavallista `fetch` polkua. OmniRoute ei käynnistä apuohjelmaa uudelleen ennen kuin palvelin käynnistyy uudelleen.
+- Pyyntö käyttää myös tavallista `fetch` polkua, kun se kulkee välityspalvelimen tai välityspalvelimen kautta, jonka malli ei ole `http`, `https`, `socks5` tai `socks5h`, kun sen runko on stream tai `FormData` tai kun se tarvitsee mukautetun välityspalvelimen tai DNS kiinnityksen.
+- Pyyntö palaa normaaliin `fetch` polkuun, kun se ei koskaan saavuttanut auttajaa tai kun auttaja ilmoittaa virheestä, jonka mukaan mitään ei lähetetty ylävirtaan: yhteys evätty, isäntä ei löydy, hylätty TLS -varmenne, käyttökelvoton välityspalvelinasetus tai pyynnön metatiedot, joita se ei voi lukea. Soittajan peruuttama pyyntö, lähtevän vartijan estämä kohde ja pyyntö ei salli uudelleenohjausta epäonnistuvat. Kaikkien muiden virheiden jälkeen, mukaan lukien aikakatkaisut, vain `GET`, `HEAD` ja `OPTIONS` pyynnöt yritetään uudelleen; mikä tahansa muu pyyntö, kuten chat `POST`, epäonnistuu sen sijaan, että se lähetettäisiin kahdesti.
+- Apulainen kuuntelee vain `127.0.0.1`, OS osoittamaa porttia ja hyväksyy vain pyynnöt, jotka kuljettavat OmniRoute -tunnuksen sille käynnistyksen yhteydessä.
+
+Kosketuspisteet:
+
+- `open-sse/utils/antigravityGoFetch.ts` — jotka pyynnöt käyttävät auttajaa ja varasääntöjä
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binäärihaku ja käynnistys
+- `scripts/build/build-antigravity-go-tls.mjs` — valinnainen rakennelma
 
 ---
 
@@ -281,14 +305,16 @@ Kaikki MITM-päätepisteet edellyttävät hallinnan todennusta (`requireCliTools
 
 | Muuttuva            | Oletus                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; katso huomautus alla)_               |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 `open-sse/executors/base.ts::buildHeaders()` kuluttaa dynaamisen haun kautta.** Tyhjennä nämä, kun palveluntarjoajat julkaisevat uusia CLI versioita** — vanhentuneet UA -merkkijonot alkavat hylätä vanhentuneina asiakkaina.
+
+Kiro rakentaa identiteettinsä `open-sse/shared/kiroIdentity.ts` hen (`KiroIDE-<version>-<machineId>`, machineId on tilin tunnisteen hash) ja käyttää `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` ssä vain, kun se nimeää Kiro IDE -version, joka on uudempi kuin nasta. Jos haluat seurata Kiro -version lattian nousua, aseta sen sijaan `KIRO_IDE_VERSION`.
 
 ## CLI-yhteensopivuustilan valitsimet (`.env.example`, osio 13)
 

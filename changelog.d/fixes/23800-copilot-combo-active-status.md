@@ -1,1 +1,0 @@
-- **fix(copilot):** The Copilot `listCombos` tool shows a combo saved without `isActive` (as a new combo from the dashboard is) as active instead of disabled ([#23800](https://github.com/cheaper-inference/OmniRoute/pull/23800))
