@@ -1,0 +1,1 @@
+- **fix(providers):** OpenAI's GPT-5.6 models and GPT-6 Sol and Luna now receive `reasoning_effort: none` when a request asks for it. OmniRoute was sending `low` instead, so a request with reasoning turned off was still billed for it.
