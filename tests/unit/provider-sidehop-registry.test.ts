@@ -99,6 +99,16 @@ test("sidehop seeds its chat catalog and accepts other ids via passthrough", () 
   assert.equal(isValidModel("sidehop", "some-new-model"), true);
 });
 
+test("sidehop seeds carry context windows and mark MiniMax M3.1 Flash text-only", () => {
+  const models = providerRegistry.sidehop.models as Array<{
+    id: string;
+    contextLength?: number;
+    supportsVision?: boolean;
+  }>;
+  for (const model of models) assert.ok((model.contextLength ?? 0) > 0, model.id);
+  assert.equal(models.find((m) => m.id === "minimax-m3.1-flash")?.supportsVision, false);
+});
+
 test("sidehop default executor targets the Sidehop chat completions endpoint", async () => {
   assert.ok((await getExecutor("sidehop")) instanceof DefaultExecutor);
   assert.equal(new DefaultExecutor("sidehop").buildUrl("glm-5.3", false), SIDEHOP_CHAT_URL);
@@ -137,14 +147,19 @@ test("sidehop discovery keeps only models served on /v1/chat/completions", () =>
   const models = cfg.parseResponse({
     object: "list",
     data: [
-      { id: "glm-5.3", object: "model", endpoint: "/v1/chat/completions" },
+      {
+        id: "glm-5.3",
+        object: "model",
+        endpoint: "/v1/chat/completions",
+        context_length: 1048576,
+      },
       { id: "jev-1.14", object: "model", endpoint: "/v1/decisions" },
       { id: "some-new-model", object: "model" },
     ],
-  }) as Array<{ id: string; name: string }>;
+  }) as Array<{ id: string; name: string; contextLength?: number }>;
 
   assert.deepEqual(models, [
-    { id: "glm-5.3", name: "glm-5.3" },
+    { id: "glm-5.3", name: "glm-5.3", contextLength: 1048576 },
     { id: "some-new-model", name: "some-new-model" },
   ]);
   assert.deepEqual(cfg.parseResponse({ data: [] }), []);

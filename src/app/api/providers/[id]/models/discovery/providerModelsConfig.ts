@@ -138,7 +138,8 @@ export function parsePerplexitySonarModels(data: any): any[] {
 
 // Sidehop's public /v1/models also lists `jev-1.14`, which is served on
 // `/v1/decisions` and can't chat. Each row names its route in `endpoint`, so keep
-// rows served on /v1/chat/completions (and rows that name no endpoint).
+// rows served on /v1/chat/completions (and rows that name no endpoint), with the
+// context window each row lists.
 const SIDEHOP_CHAT_ENDPOINT = "/v1/chat/completions";
 
 export function parseSidehopChatModels(data: any): any[] {
@@ -152,7 +153,13 @@ export function parseSidehopChatModels(data: any): any[] {
           model.endpoint === null ||
           model.endpoint === SIDEHOP_CHAT_ENDPOINT)
     )
-    .map((model: any) => ({ id: model.id, name: model.id }));
+    .map((model: any) => ({
+      id: model.id,
+      name: model.id,
+      ...(typeof model.context_length === "number" && model.context_length > 0
+        ? { contextLength: model.context_length }
+        : {}),
+    }));
 }
 
 // EmpirioLabs AI's public /v1/models also lists image, video, speech and embedding
