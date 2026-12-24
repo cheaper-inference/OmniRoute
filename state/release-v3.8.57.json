@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b5",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b5-bc2bae333f6d",
+    "candidateSha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
+    "baseSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
+    "treeSha": "f74ec8773be6e4082414fe61cac28c3adfccae1d",
+    "prs": [
+      {
+        "n": 23992,
+        "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
+        "title": "feat(pii): support explicit bounded custom pattern admission",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-24T17:28:43Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T17:29:39.207Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
@@ -37,8 +57,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 4,
-    "ciRuns": 4,
+    "batchSeq": 5,
+    "ciRuns": 5,
     "landedPrs": 4,
     "landedBatches": 4,
     "redBatches": 0,
@@ -233,7 +253,23 @@
       ],
       "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
+    },
+    {
+      "at": "2026-12-24T17:29:43.051Z",
+      "type": "batch-started",
+      "batchId": "b5",
+      "prs": [
+        23992
+      ],
+      "sha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
+      "detail": "1 PR(s) on 9be4a7db2124; window 6",
+      "labeledAt": {
+        "23992": "2026-12-24T17:28:43Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51634605665"
     }
   ],
-  "updatedAt": "2026-12-24T16:43:04.296Z"
+  "updatedAt": "2026-12-24T17:29:44.616Z"
 }
