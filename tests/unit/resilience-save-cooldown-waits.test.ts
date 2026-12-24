@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 
 import { GET, PATCH } from "../../src/app/api/resilience/route.ts";
-import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { getDbInstance, resetDbInstance } from "../../src/lib/db/core.ts";
 import { getSettings, updateSettings } from "../../src/lib/db/settings.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
@@ -115,6 +115,24 @@ describe("Combo cooldown wait card", () => {
 });
 
 describe("saving another card", () => {
+  it("keeps 3 attempts and 30 s on a new install, where neither was ever stored", async () => {
+    getDbInstance()
+      .prepare(
+        "DELETE FROM key_value WHERE namespace = 'settings' AND key IN ('requestRetry', 'maxRetryIntervalSec')"
+      )
+      .run();
+    await updateSettings({ resilienceSettings: {} }); // also drops the cached settings
+    const before = await read();
+    assert.deepEqual(
+      [before.waitForCooldown.maxRetries, before.waitForCooldown.maxRetryWaitSec],
+      [3, 30]
+    );
+
+    const saved = await save({ requestQueue: { ...before.requestQueue, requestsPerMinute: 77 } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.deepEqual((await read()).waitForCooldown, before.waitForCooldown);
+  });
+
   it("keeps both waits", async () => {
     await save({ waitForCooldown: { maxRetryWaitSec: 90, maxRetries: 5 } });
     await save({ comboCooldownWait: { maxWaitMs: 60_000 } });
