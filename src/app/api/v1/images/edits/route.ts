@@ -397,7 +397,13 @@ async function runDirectAgnesEdit(
   }
   const result = await runImageRequestWithAccounting(
     editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
-    () => dispatchAgnesEdit(resolvedModel, preflight.credentials, ctx)
+    () =>
+      dispatchAgnesEdit(
+        resolvedModel,
+        preflight.credentials,
+        ctx,
+        accounting.apiKeyInfo?.id ?? undefined
+      )
   );
   if (result.success) {
     await clearRecoveredProviderState(preflight.credentials);
@@ -423,7 +429,12 @@ async function dispatchImageEditTarget(
   const { parsed, providerConfig, resolvedModel: modelStr } = target;
   const { prompt, size, responseFormat, images, imageBytes, imageMime, request } = ctx;
   if (isAgnesEditTarget(parsed, providerConfig)) {
-    return dispatchAgnesEdit(modelStr, credentials, ctx);
+    return dispatchAgnesEdit(
+      modelStr,
+      credentials,
+      ctx,
+      ctx.accounting.apiKeyInfo?.id ?? undefined
+    );
   }
 
   // Built-in Codex — native Responses hosted tool for reference-image edits.

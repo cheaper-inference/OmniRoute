@@ -1,5 +1,6 @@
-/** Keep known upstream routing identifiers private when public error projection strips them. */
-const fallbackClassifications = new WeakMap<object, "quota" | "policy">();
+/** Keep routing classifications private when public error projection strips them. */
+type FallbackClassification = "quota" | "blocked" | undefined;
+const fallbackClassifications = new WeakMap<object, Exclude<FallbackClassification, undefined>>();
 const QUOTA_CODES = new Set([
   "insufficient_quota",
   "organization_quota_exceeded",
@@ -11,11 +12,25 @@ const QUOTA_CODES = new Set([
 ]);
 
 /** RESOURCE_EXHAUSTED alone can mean capacity or malformed input, not a rejected quota. */
-export const IMAGE_QUOTA_REJECTION =
+const IMAGE_QUOTA_REJECTION =
   /rate.?limit|usage.?limit|too many requests|insufficient[ _-]+quota|quota[ _-]+(?:has[ _-]+been[ _-]+)?(?:reached|exceed(?:ed)?|exhaust(?:ed|ion)?|deplet(?:ed|ion)?|limit[ _-]+(?:reached|exceeded))/i;
-
-export const IMAGE_POLICY_REFUSAL =
-  /moderation|safety|policy.?violation|content.?policy|content.?filter|unsafe|cyber.?policy|guardrail/i;
+const IMAGE_POLICY_REFUSAL =
+  /moderation|safety|policy.?(?:violation|block|reject|refus)|content.?policy|content.?filter|unsafe|cyber.?policy|guardrail|prompt.?injection/i;
+const DIAGNOSTIC_IDENTIFIERS = new Set([
+  "code",
+  "errorcode",
+  "type",
+  "errortype",
+  "subtype",
+  "reason",
+  "errorreason",
+  "status",
+  "statuscode",
+  "errorstatus",
+  "errorstatuscode",
+]);
+const DIAGNOSTIC_MESSAGES = new Set(["message", "detail", "name"]);
+const DIAGNOSTIC_ENVELOPES = new Set(["error", "errors", "details", "warning", "warnings"]);
 
 function diagnosticRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -23,57 +38,97 @@ function diagnosticRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function diagnosticIdentifiers(raw: unknown): string[] {
-  const envelope = diagnosticRecord(raw);
-  const error = diagnosticRecord(envelope?.error) ?? envelope;
-  if (!error) return [];
-  return [error.code, error.type, error.reason, error.status]
-    .filter((value): value is string => typeof value === "string")
-    .map((value) => value.toLowerCase());
+function normalizeKey(key: string): string {
+  return key.replace(/[-_]/g, "").toLowerCase();
 }
 
-/**
- * Only inspect diagnostic fields and envelopes, not arbitrary request metadata.
- * Some native adapters return raw JSON text while others return sanitized objects.
- */
-export function hasImagePolicyDiagnostic(raw: unknown, depth = 0): boolean {
-  if (depth > 6) return false;
-  if (typeof raw === "string") {
-    if (depth !== 0) return IMAGE_POLICY_REFUSAL.test(raw);
-    try {
-      return hasImagePolicyDiagnostic(JSON.parse(raw), depth + 1);
-    } catch {
-      return IMAGE_POLICY_REFUSAL.test(raw);
-    }
+/** Incomplete diagnostics cannot establish that a quota rejection contained no policy refusal. */
+function blocksText(text: string): boolean {
+  // The public sanitizer truncates at 4096 characters and can insert [truncated] in
+  // nested details. A marker or text at its cap is insufficient evidence to replay.
+  return text.length >= 4096 || text === "[truncated]" || IMAGE_POLICY_REFUSAL.test(text);
+}
+
+function blocksFallback(value: unknown, depth = 0): boolean {
+  if (value === null || value === undefined) return false;
+  if (depth > 6) return true;
+  if (typeof value === "string") return blocksText(value);
+  if (Array.isArray(value)) {
+    return value.length > 32 || value.some((entry) => blocksFallback(entry, depth + 1));
   }
-  if (Array.isArray(raw)) {
-    return raw.slice(0, 32).some((entry) => hasImagePolicyDiagnostic(entry, depth + 1));
-  }
-  const record = diagnosticRecord(raw);
+  const record = diagnosticRecord(value);
   if (!record) return false;
-  return (
-    [record.code, record.type, record.message, record.reason, record.status].some(
-      (value) => typeof value === "string" && IMAGE_POLICY_REFUSAL.test(value)
-    ) ||
-    [record.error, record.errors, record.details, record.warning, record.warnings].some((value) =>
-      hasImagePolicyDiagnostic(value, depth + 1)
-    )
-  );
+  return Object.entries(record).some(([key, entry]) => {
+    const normalized = normalizeKey(key);
+    if (DIAGNOSTIC_ENVELOPES.has(normalized)) return blocksFallback(entry, depth + 1);
+    if (normalized === "response") return blocksFallback(diagnosticRecord(entry)?.error, depth + 1);
+    if (!DIAGNOSTIC_IDENTIFIERS.has(normalized) && !DIAGNOSTIC_MESSAGES.has(normalized))
+      return false;
+    // Structured/invalid diagnostic scalar fields also cannot prove no policy refusal.
+    return (
+      diagnosticRecord(entry) !== null ||
+      Array.isArray(entry) ||
+      (typeof entry === "string" && blocksText(entry))
+    );
+  });
+}
+
+/** Only an exact known identifier or actual diagnostic message can establish quota. */
+function hasQuotaEvidence(value: unknown): boolean {
+  if (typeof value === "string") return IMAGE_QUOTA_REJECTION.test(value);
+  const envelope = diagnosticRecord(value);
+  if (!envelope) return false;
+  if (typeof envelope.error === "string") return IMAGE_QUOTA_REJECTION.test(envelope.error);
+  const error = diagnosticRecord(envelope.error) ?? envelope;
+  return Object.entries(error).some(([key, entry]) => {
+    if (typeof entry !== "string") return false;
+    const normalized = normalizeKey(key);
+    return DIAGNOSTIC_IDENTIFIERS.has(normalized)
+      ? QUOTA_CODES.has(entry.toLowerCase())
+      : DIAGNOSTIC_MESSAGES.has(normalized) && IMAGE_QUOTA_REJECTION.test(entry);
+  });
+}
+
+function parseDiagnostic(raw: unknown): unknown {
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/** The raw and sanitized adapters share the same conservative diagnostic contract. */
+function classify(raw: unknown): FallbackClassification {
+  const value = parseDiagnostic(raw);
+  if (blocksFallback(value)) return "blocked";
+  return hasQuotaEvidence(value) ? "quota" : undefined;
 }
 
 /** Store only a fixed classification, never raw values or request metadata. */
-export function rememberImageFallbackClassification(raw: unknown, sanitized: unknown): void {
+export function rememberImageFallbackClassification(raw: unknown, sanitized: unknown): unknown {
+  const classification = classify(raw);
   const safeError = diagnosticRecord(sanitized);
-  if (!safeError) return;
-  const identifiers = diagnosticIdentifiers(raw);
-  if (hasImagePolicyDiagnostic(raw)) {
-    fallbackClassifications.set(safeError, "policy");
-  } else if (identifiers.some((value) => QUOTA_CODES.has(value))) {
-    fallbackClassifications.set(safeError, "quota");
+  if (safeError && classification) fallbackClassifications.set(safeError, classification);
+  // A scalar cannot carry a WeakMap entry. If sanitization erased a refusal or
+  // incomplete diagnostic but left apparent quota text, retain the same public
+  // message in a record so the private terminal classification survives.
+  if (
+    classification === "blocked" &&
+    typeof sanitized === "string" &&
+    classify(sanitized) === "quota"
+  ) {
+    const error = { message: sanitized };
+    fallbackClassifications.set(error, classification);
+    return error;
   }
+  return sanitized;
 }
 
-export function imageFallbackClassification(error: unknown): "quota" | "policy" | undefined {
+export function imageFallbackClassification(error: unknown): FallbackClassification {
   const safeError = diagnosticRecord(error);
-  return safeError ? fallbackClassifications.get(safeError) : undefined;
+  const remembered = safeError ? fallbackClassifications.get(safeError) : undefined;
+  const current = classify(error);
+  if (remembered === "blocked" || current === "blocked") return "blocked";
+  return remembered ?? current;
 }

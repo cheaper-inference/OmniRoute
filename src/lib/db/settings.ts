@@ -732,8 +732,11 @@ function isCachedPoolMemberDue(
 }
 
 /** Resolve the connection's proxy and reject when an unavailable assignment blocks direct egress. */
-export async function resolveAssignedConnectionProxy(connectionId: string): Promise<ProxyValue> {
-  const { proxy } = await resolveProxyForConnection(connectionId);
+export async function resolveAssignedConnectionProxy(
+  connectionId: string,
+  apiKeyId?: string
+): Promise<ProxyValue> {
+  const { proxy } = await resolveProxyForConnection(connectionId, apiKeyId);
   if (!proxy && hasBlockingProxyAssignment(connectionId)) {
     throw new Error("The assigned proxy is unavailable");
   }

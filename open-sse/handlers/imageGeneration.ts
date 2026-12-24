@@ -333,10 +333,9 @@ export function sanitizeImageProviderError(errorText: string): unknown {
   const parsed = parseJsonOrNull(errorText);
   if (parsed !== null) {
     const sanitized = sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
-    rememberImageFallbackClassification(parsed, sanitized);
-    return sanitized;
+    return rememberImageFallbackClassification(parsed, sanitized);
   }
-  return sanitizeErrorMessage(errorText);
+  return rememberImageFallbackClassification(errorText, sanitizeErrorMessage(errorText));
 }
 
 // #8307 — some ChatGPT accounts can run Codex but lack entitlement for the specific

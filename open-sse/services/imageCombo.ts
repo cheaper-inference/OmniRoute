@@ -23,11 +23,7 @@ import {
   scopeComboTargetsForKey,
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
-import {
-  hasImagePolicyDiagnostic,
-  IMAGE_QUOTA_REJECTION,
-  imageFallbackClassification,
-} from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
+import { imageFallbackClassification } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { prepareAgnesOutputOptions } from "@omniroute/open-sse/handlers/imageGeneration/providerOutputOptions.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
@@ -127,7 +123,8 @@ function isQuotaOnlyFallbackTerminal(
   >
 ): boolean {
   if (!opts.quotaOnlyFallback) return false;
-  const localRejection = result.status === 400 && result.submissionState === "not-submitted";
+  const localRejection =
+    (result.status === 400 || result.status === 503) && result.submissionState === "not-submitted";
   if (!localRejection && (result.status !== 429 || result.submissionState === "ambiguous"))
     return true;
   // Multi-slot failures without a definitive result may have discarded a paid success.
@@ -137,14 +134,9 @@ function isQuotaOnlyFallbackTerminal(
     result.submissionState !== "definitive-failure"
   )
     return true;
-  const privateClassification = imageFallbackClassification(result.error);
-  if (privateClassification === "policy" || hasImagePolicyDiagnostic(result.error)) return true;
-  const { error } = toJsonErrorPayload(result.error, "Image generation failed");
-  // Only inspect retained diagnostic fields, never request metadata or raw JSON.
-  const reason = [error.code, error.type, error.message].join(" ");
-  if (hasImagePolicyDiagnostic(error)) return true;
-  if (localRejection) return false;
-  return privateClassification !== "quota" && !IMAGE_QUOTA_REJECTION.test(reason);
+  const classification = imageFallbackClassification(result.error);
+  if (classification === "blocked") return true;
+  return !localRejection && classification !== "quota";
 }
 /**
  * Iterate combo targets in priority order, applying the shared skip / terminal
@@ -242,7 +234,9 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     if (
       (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
       isTerminalMediaFailure({
-        status,
+        // A proven local proxy lookup rejection is account-specific, like a
+        // pre-dispatch validation 400; keep the actual returned 503 unchanged.
+        status: status === 503 && result.submissionState === "not-submitted" ? 400 : status,
         provider,
         credentials,
         target,

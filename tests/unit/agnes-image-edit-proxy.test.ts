@@ -9,9 +9,11 @@ process.env.API_KEY_SECRET = "agnes-image-edit-proxy-test-secret";
 
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
-const { createProxyAndAssign, updateProxy } = await import("../../src/lib/db/proxies.ts");
-const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+const { createProviderConnection, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
+const { createProxy, createProxyAndAssign, updateProxy } =
+  await import("../../src/lib/db/proxies.ts");
+const { createApiKey, updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
 const { createCombo } = await import("../../src/lib/db/combos.ts");
 const { resolveProxyForRequest } = await import("../../open-sse/utils/proxyFetch.ts");
 const { __setProxyHealthTcpCheckForTesting, invalidateProxyHealth } =
@@ -40,7 +42,11 @@ async function proxyListener(t: TestContext) {
   return address.port;
 }
 
-async function scopedAgnesCaller(name: string, model: string) {
+async function scopedAgnesCaller(
+  name: string,
+  model: string,
+  backup?: { model: string; connectionId: string }
+) {
   const connection = await createProviderConnection({
     provider: "agnes",
     authType: "apikey",
@@ -50,10 +56,14 @@ async function scopedAgnesCaller(name: string, model: string) {
     testStatus: "active",
   });
   if (model !== AGNES_MODEL) {
-    await createCombo({ name: model, strategy: "priority", models: [AGNES_MODEL] });
+    await createCombo({
+      name: model,
+      strategy: "priority",
+      models: backup ? [AGNES_MODEL, backup.model] : [AGNES_MODEL],
+    });
   }
   const caller = await createApiKey(name, "test-machine", [], {
-    allowedConnections: [connection.id],
+    allowedConnections: backup ? [connection.id, backup.connectionId] : [connection.id],
   });
   const request = new Request("http://localhost/v1/images/edits", {
     method: "POST",
@@ -188,5 +198,86 @@ for (const combo of [false, true]) {
       )
       .all(caller.id, connection.id);
     assert.deepEqual(usage, [{ endpoint: "/v1/images/edits", success: 1 }]);
+  });
+}
+
+for (const combo of [false, true]) {
+  const name = `agnes-${combo ? "combo" : "direct"}-per-key`;
+  test(`${name}: caller's enabled per-key proxy takes precedence over account proxy`, async (t) => {
+    const model = combo ? `${name}-model` : AGNES_MODEL;
+    const { connection, caller, request } = await scopedAgnesCaller(name, model);
+    getDbInstance()
+      .prepare(
+        "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', 'perKeyProxyEnabled', 'true')"
+      )
+      .run();
+    await updateProviderConnection(connection.id, { perKeyProxyEnabled: true });
+    const accountPort = await proxyListener(t);
+    await createProxyAndAssign(
+      { name: `${name}-account`, type: "http", host: "127.0.0.1", port: accountPort },
+      { scope: "account", scopeId: connection.id }
+    );
+    const keyPort = await proxyListener(t);
+    const keyProxy = await createProxy({
+      name: `${name}-key`,
+      type: "http",
+      host: "127.0.0.1",
+      port: keyPort,
+    });
+    await updateApiKeyPermissions(caller.id, { proxyId: keyProxy.id });
+    const calls: Array<{ source: string; proxyUrl: string | null }> = [];
+    const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      assert.equal(url, "https://apihub.agnes-ai.com/v1/images/generations");
+      calls.push(resolveProxyForRequest(url));
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    });
+    const response = await POST(request);
+    assert.equal(response.status, 200);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.deepEqual(calls, [{ source: "context", proxyUrl: `http://127.0.0.1:${keyPort}` }]);
+  });
+}
+
+for (const preDispatchFailure of [true, false]) {
+  const name = `agnes-proxy-${preDispatchFailure ? "lookup" : "execution"}-failure`;
+  test(`${name}: only proven local proxy lookup rejection allows an independent backup`, async (t) => {
+    const backup = await createProviderConnection({
+      provider: "openrouter",
+      authType: "apikey",
+      name: `${name}-backup`,
+      apiKey: `${name}-backup-key`,
+      isActive: true,
+      testStatus: "active",
+    });
+    const { connection, request } = await scopedAgnesCaller(name, `${name}-model`, {
+      model: "openrouter/google/gemini-3.1-flash-image-preview",
+      connectionId: backup.id,
+    });
+    const port = await proxyListener(t);
+    const { proxy } = await createProxyAndAssign(
+      { name: `${name}-proxy`, type: "http", host: "127.0.0.1", port },
+      { scope: "account", scopeId: connection.id }
+    );
+    if (preDispatchFailure) await updateProxy(proxy.id, { status: "inactive" });
+    const calls: string[] = [];
+    const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === "https://apihub.agnes-ai.com/v1/images/generations") {
+        return Response.json({ error: "Provider execution unavailable" }, { status: 503 });
+      }
+      assert.equal(url, "https://openrouter.ai/api/v1/images");
+      return Response.json({ created: 123, data: [{ b64_json: "backup-image" }] });
+    });
+    const response = await POST(request);
+    assert.equal(response.status, preDispatchFailure ? 200 : 503);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.deepEqual(calls, [
+      preDispatchFailure
+        ? "https://openrouter.ai/api/v1/images"
+        : "https://apihub.agnes-ai.com/v1/images/generations",
+    ]);
+    if (preDispatchFailure) assert.equal((await response.json()).data[0].b64_json, "backup-image");
   });
 }

@@ -9,6 +9,30 @@ import {
   pinnedConnectionIds,
 } from "../../../open-sse/services/mediaComboFallback.ts";
 import { runImageComboTargets } from "../../../open-sse/services/imageCombo.ts";
+import { sanitizeImageProviderError } from "../../../open-sse/handlers/imageGeneration.ts";
+import { imageFallbackClassification } from "../../../open-sse/handlers/imageGeneration/fallbackClassification.ts";
+
+test("private classification preserves discarded policy evidence in truncated arrays", () => {
+  const safe = sanitizeImageProviderError(
+    JSON.stringify({
+      code: "rate_limit_exceeded",
+      details: [...Array(32).fill({ status: "ok" }), { reason: "SAFETY" }],
+    })
+  );
+  assert.equal(imageFallbackClassification(safe), "blocked");
+});
+
+test("plain text sanitizer cannot erase policy evidence and leave a replayable quota", () => {
+  const safe = sanitizeImageProviderError("Rate limit reached" + " ".repeat(4500) + "SAFETY");
+  assert.equal(imageFallbackClassification(safe), "blocked");
+});
+
+test("private classifier retains exact quota identifiers that public projection removes", () => {
+  const safe = sanitizeImageProviderError(
+    JSON.stringify({ error: { reason: "usage_limit_reached" } })
+  );
+  assert.equal(imageFallbackClassification(safe), "quota");
+});
 
 test("400/401/403 are target-local upstream statuses", () => {
   assert.equal(isTargetLocalMediaStatus(400), true);
@@ -299,6 +323,73 @@ for (const [label, failure, expected] of [
     "success",
   ],
   [
+    "raw known quota reason",
+    { status: 429, error: JSON.stringify({ error: { reason: "usage_limit_reached" } }) },
+    "success",
+  ],
+  [
+    "raw known quota status",
+    { status: 429, error: JSON.stringify({ error: { status: "quota_exhausted" } }) },
+    "success",
+  ],
+  [
+    "quota reason is not inferred from arbitrary prose",
+    { status: 429, error: { reason: "rate limit mentioned but not actually reached" } },
+    "terminal",
+  ],
+  [
+    "policy outside array scan budget",
+    {
+      status: 429,
+      error: {
+        code: "rate_limit_exceeded",
+        details: [...Array(32).fill({ status: "ok" }), { reason: "SAFETY" }],
+      },
+    },
+    "terminal",
+  ],
+  [
+    "policy outside depth scan budget",
+    {
+      status: 429,
+      error: {
+        code: "rate_limit_exceeded",
+        details: {
+          details: {
+            details: { details: { details: { details: { details: { reason: "SAFETY" } } } } },
+          },
+        },
+      },
+    },
+    "terminal",
+  ],
+  [
+    "unknown truncated diagnostic",
+    { status: 429, error: { code: "rate_limit_exceeded", details: "[truncated]" } },
+    "terminal",
+  ],
+  [
+    "normalized policy alias",
+    { status: 429, error: { code: "rate_limit_exceeded", error_reason: "SAFETY" } },
+    "terminal",
+  ],
+  [
+    "known OpenRouter guardrail reason",
+    {
+      status: 429,
+      error: { code: "rate_limit_exceeded", reason: "openrouter_prompt_injection_block" },
+    },
+    "terminal",
+  ],
+  [
+    "provider response error envelope",
+    {
+      status: 429,
+      error: { code: "rate_limit_exceeded", response: { error: { reason: "SAFETY" } } },
+    },
+    "terminal",
+  ],
+  [
     "unknown 429",
     { status: 429, error: { error: { code: "unknown_error", message: "Rejected" } } },
     "terminal",
@@ -346,6 +437,13 @@ for (const [name, failure, count, expected] of [
     1,
     "success",
   ],
+  [
+    "local proxy not-submitted",
+    { status: 503, error: "Assigned proxy unavailable", submissionState: "not-submitted" as const },
+    1,
+    "success",
+  ],
+  ["unproven proxy 503", { status: 503, error: "Assigned proxy unavailable" }, 1, "terminal"],
   ["unknown 400", { status: 400, error: "Codex paid plan required" }, 1, "terminal"],
   [
     "unknown multi-slot quota",

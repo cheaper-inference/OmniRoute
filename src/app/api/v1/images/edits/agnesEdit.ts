@@ -67,7 +67,8 @@ function agnesEditBody(modelStr: string, ctx: AgnesEditInput) {
 export async function dispatchAgnesEdit(
   modelStr: string,
   credentials: unknown,
-  ctx: AgnesEditInput
+  ctx: AgnesEditInput,
+  apiKeyId?: string
 ): Promise<ImageComboDispatchResult> {
   const editImage = async () =>
     (await handleImageGeneration({
@@ -81,8 +82,20 @@ export async function dispatchAgnesEdit(
     })) as ImageComboDispatchResult;
   const connectionId = (credentials as { connectionId?: unknown } | null)?.connectionId;
   if (typeof connectionId !== "string") return editImage();
+  let proxy: Awaited<ReturnType<typeof resolveAssignedConnectionProxy>>;
   try {
-    const proxy = await resolveAssignedConnectionProxy(connectionId);
+    proxy = await resolveAssignedConnectionProxy(connectionId, apiKeyId);
+  } catch {
+    // This refusal happened before any provider I/O. An independent combo target can run.
+    log.debug("PROXY", "Agnes image edit proxy lookup error");
+    return {
+      success: false,
+      status: 503,
+      error: "Agnes image edit proxy unavailable",
+      submissionState: "not-submitted",
+    };
+  }
+  try {
     // A committed edit may already be billed. Do not let an independent TCP probe
     // discard its real response; assignment and transport still fail closed.
     return await runWithProxyContext(proxy, editImage, { noFastFail: true });
