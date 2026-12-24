@@ -167,6 +167,9 @@ export default function SystemStorageTab() {
       });
       if (res.ok) {
         await loadDatabaseSettings();
+        // Not loadStorageHealth(): that also resets the unsaved backup retention fields.
+        const health = await fetchStorageHealthData();
+        if (health) setStorageHealth((prev) => ({ ...prev, ...health }));
       }
     } catch (err) {
       console.error("Failed to save database settings:", err);

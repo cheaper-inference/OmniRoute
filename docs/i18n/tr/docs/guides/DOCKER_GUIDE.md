@@ -229,34 +229,34 @@ OmniRoute, dağıtık hız sınırlayıcıyı ve paylaşılan önbelleği destek
 docker compose up -d --scale redis=0
 ```
 
-## Üretim Compose Yapılandırması
+## Üretim Oluşturma
 
-Geliştirme ortamıyla birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` dosyasını kullanın.
+Dev ile birlikte çalışan yalıtılmış bir üretim anlık görüntüsü için `docker-compose.prod.yml` kullanın.
 
-| Ayrıntı               | Değer                                                                             |
-| --------------------- | --------------------------------------------------------------------------------- |
-| Dosya                 | `docker-compose.prod.yml`                                                         |
-| Varsayılan pano portu | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` portuna eşlenir)   |
-| Varsayılan API portu  | `PROD_API_PORT=20131`                                                             |
-| İmaj                  | `omniroute:prod` (`runner-cli` hedefinden derlenir)                               |
-| Redis konteyneri      | `omniroute-redis-prod` (`redis:8.6.2`, ayrılmış `redis-prod-data` birimi)         |
-| Veri birimi           | `omniroute-prod-data` (adlandırılmış, yeniden derlemeler arasında kalıcı)         |
-| Sağlık denetimleri    | `node healthcheck.mjs` + `redis-cli ping`; `depends_on`, Redis sağlığına bağlıdır |
+| Detay                                      | Değer                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Dosya                                      | `docker-compose.prod.yml`                                                            |
+| Varsayılan kontrol paneli bağlantı noktası | `PROD_DASHBOARD_PORT=20130` (dahili `${DASHBOARD_PORT:-20128}` ile eşlendi)          |
+| Varsayılan API bağlantı noktası            | `PROD_API_PORT=20131`                                                                |
+| Resim                                      | `omniroute:prod` ( `runner-cli` hedefinden oluşturulmuştur)                          |
+| Redis konteyneri                           | `omniroute-redis-prod` (`redis:8.8.5`, ayrılmış `redis-prod-data` birimi)            |
+| Veri hacmi                                 | `omniroute-prod-data` (adlandırıldı, yeniden oluşturmalarda kalıcı oldu)             |
+| Durum kontrolleri                          | `node healthcheck.mjs` + `redis-cli ping`, `depends_on` Redis sağlığına bağlı olduğu |
 
-Kullanım:
+Nasıl kullanılır:
 
 ```bash
-# Üretim yığınını derleyin ve başlatın
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Günlükleri akış hâlinde görüntüleyin
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Kapatın (birimleri koruyun)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Üretim yığını, geliştirme compose yapılandırmasıyla paralel çalışır (konteyner adları, portlar ve birimler farklıdır); böylece üretim çalışmaya devam ederken yerel olarak geliştirmeyi sürdürebilirsiniz.
+Ürün yığını, geliştirme oluşturma işlemiyle paralel olarak çalışır (farklı kapsayıcı adları, bağlantı noktaları ve birimler), böylece üretim devam ederken yerel olarak yinelemeye devam edebilirsiniz.
 
 ## Docker Dosyası Aşamaları
 
@@ -459,10 +459,10 @@ Uç nokta tüneli panelleri (Cloudflare, Tailscale, ngrok), etkin tünel durumu 
 
 ## Resim Etiketleri
 
-| Resim                        | Etiket   | Boyut   | Tanım                                                      |
-| ---------------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250MB | En yüksek** yayınlandı** kararlı SemVer (git `main` değil) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Bu etiket sınıfını GitOps için sabitle                     |
+| Resim                        | Etiket   | Boyut                  | Tanım                                                      |
+| ---------------------------- | -------- | ---------------------- | ---------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB sıkıştırılmış | En yüksek** yayınlandı** kararlı SemVer (git `main` değil) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB sıkıştırılmış | Bu etiket sınıfını GitOps için sabitle                     |
 
 Aynı görüntüler, aynı mimari özetlerle üç depoda yayınlanır: `cheaperinference/omniroute` (Docker Hub, Ucuz Çıkarım organizasyonu, 3.8.53'ten itibaren), `ghcr.io/cheaper-inference/omniroute` ve çekme geçmişini tutan ve yine de her sürümü alan eski `diegosouzapw/omniroute`. Mevcut `diegosouzapw/omniroute` dağıtımları güncellenmeye devam ediyor; görüntü adını değiştirmek isteğe bağlıdır. Aşağıdaki `:next` / `:next-web` ön yayın kanalı yalnızca `diegosouzapw/omniroute` ve GHCR yayınlanmaktadır.
 
@@ -532,7 +532,7 @@ docker compose up -d
 
 Bir sürüm şubesi yapısı asla `latest` hareket ettiremez; yalnızca uygun bir kararlı anlamsal sürüm, kararlı işaretçiyi destekleyebilir. `next` görüntüleri, yayın görüntüsü incelemesini ve KRİTİK güvenlik açığı kapısını engellemeyi korur.
 
-**`latest` git için bir para birimi garantisi değildir.** `main` veya aktif `release/v*` dalındaki birleştirilmiş düzeltmeler** Olumsuz** kararlı bir SemVer görüntüsü yayınlanana ve yayınlama işi `:latest` ( SemVer ile aynı özet) destekleyene kadar `:latest`. GitHub zaten düzeltmeyi gösterirken `latest` donmuş görünüyorsa, serbest bırakma dalını test etmek için `:next` çekin veya SemVer etiketini bekleyin.
+**`latest` git için bir para birimi garantisi değildir.** `main` veya etkin `release/v*` dalındaki birleştirilmiş düzeltmeler** Olumsuz** kararlı bir SemVer görüntüsü yayınlanana ve yayınlama işi `:latest` ( SemVer ile aynı özet) destekleyene kadar `:latest`. GitHub zaten düzeltmeyi gösterirken `latest` donmuş görünüyorsa, serbest bırakma dalını test etmek için `:next` çekin veya SemVer etiketini bekleyin.
 
 | Sen istiyorsun                                                               | Kullanmak                                 |
 | ---------------------------------------------------------------------------- | ----------------------------------------- |

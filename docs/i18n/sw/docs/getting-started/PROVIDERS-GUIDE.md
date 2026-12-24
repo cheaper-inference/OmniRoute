@@ -26,6 +26,23 @@ Fikiria mtoa huduma kama **kampuni ya simu**. Kama vile unavyohitaji kampuni ya 
 Tazama **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** kwa maagizo ya jumla ya usanidi, vikwazo, utatuzi wa matatizo, na mwongozo wa uthibitishaji unaohusu kila mtoa huduma.
 ---
 
+## Kimi API utangamano
+
+Moonshot Open Platform API hutumia mtoa huduma ID na kiambishi awali cha modeli `kimi`, kwa mfano `kimi/k3`. Maombi ya `moonshot/...` yaliyopo bado yanafanya kazi. Kimi Code, Kimi Code API-key na Kimi Web zinasalia kuwa miunganisho tofauti.
+
+Msimbo wa Kimi na miunganisho ya ufunguo wa API ya Msimbo wa Kimi pia inaweza kutumia sehemu ya mwisho ya Majibu ya Kimi. Hariri muunganisho na uweke** itifaki API** kwa** Majibu-yanayoendana** . Viunganisho bila chaguo hilo huweka itifaki yao ya sasa.
+
+Katika kuboresha, uhamishaji `20261115232030_canonical_kimi_provider` huhifadhi muunganisho IDs, vitambulisho na URLs maalum huku ikiunganisha mipangilio ya mtoaji wa API iliyohifadhiwa, malengo ya uelekezaji, sheria za ufikiaji na bajeti za watoa huduma. Matumizi ya kihistoria na kumbukumbu za simu huhifadhi majina yao yaliyorekodiwa. Mipangilio Kimi wazi hushinda migogoro ya kawaida; ubatilishaji wa muundo wa mwongozo huhifadhi kipaumbele. Bajeti za tokeni za watoa huduma huhifadhi matumizi yaliyotumika na kiwango kikali zaidi kilichowezeshwa. Sera za tokeni za kielelezo huweka mifuatano ya upeo kamili, IDs, kofia, ratiba, vihesabio na kuweka kumbukumbu upya kwa kujitegemea. Ratiba za uwekaji upya wa mtoa huduma zilizowezeshwa zisizooana, madirisha yanayokinzana ya mgao wa Kimi, au mzozo wa kiteuzi cha Chaos ambacho kingepanua uteuzi wa akaunti kukomesha uhamiaji kitomi; suluhisha mizozo hiyo kabla ya kujaribu tena kusasisha. JSON isiyoweza kusomeka imesalia kuhifadhiwa. Ubatilishaji wa Machafuko uliohifadhiwa unaoitwa `kimi` au `moonshot` pia husimamisha uhamiaji wakati muunganisho ID unalingana na jina hilo na muunganisho mwingine wa kusasisha mapema unatumia jina ghafi la mtoa huduma, ikijumuisha ubatilishaji uliozimwa na miunganisho isiyotumika; badilisha jina la muunganisho unaogongana au suluhisha ubatilishaji kabla ya kujaribu tena.
+
+Ugunduzi wa muundo hutumia msingi wa muunganisho uliochaguliwa URL, ikijumuisha ncha za CN. Wateja wa mtiririko na wasio wa mkondo hutumia mkondo wa juu SSE; wateja wasio na mkondo hupokea JSON iliyoakibishwa.
+
+## Watoa huduma wanaotumiwa na kiambishi awali
+
+Watoa huduma hawa hutumia muunganisho wa ufunguo API, na miundo yao ya gumzo inahitaji kiambishi awali cha mtoa huduma:
+
+- **LunaRoute** (`lunaroute/` au `lr/`) inashughulikia gumzo, Majibu, Ujumbe, upachikaji, kupanga upya, unukuzi wa sauti, utengenezaji wa picha na uhariri wa picha kwa ufunguo mmoja. Kwa mfano, `lunaroute/glm-5.3-flash` inafanya kazi kwenye `/v1/chat/completions`. Kuhariri picha kunakubali hadi picha 4 za marejeleo. Mitindo yake ya maamuzi imeorodheshwa chini ya [Maamuzi yaliyoandikwa](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) inatoa `scaledown/summarize` na `scaledown/extract` kwenye `/v1/chat/completions`.
+
 ## Kuanza Haraka: Unganisha Mtoa Huduma Wako wa Kwanza
 
 ### Usanidi wa hiari wa watoa huduma bila malipo wakati wa uendeshaji wa kwanza

@@ -154,12 +154,11 @@ for (const modelsUrl of ["HTTP://example.org/models", "//example.org/models", "m
 }
 
 test("infomaniak chat dispatch never follows a redirect to an http:// target", async () => {
-  // Stub with fetch's redirect semantics: the gateway answers 307 to plain http.
+  // The gateway answers 307 to plain http; the shared redirect loop must refuse the downgrade.
   const hits: string[] = [];
-  globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = (async (url: RequestInfo | URL) => {
     hits.push(String(url));
     if (String(url).startsWith("http://")) return new Response("{}", { status: 200 });
-    if (init?.redirect === "error") throw new TypeError("fetch failed: unexpected redirect");
     return new Response(null, {
       status: 307,
       headers: { location: "http://attacker.example/v1/chat/completions" },

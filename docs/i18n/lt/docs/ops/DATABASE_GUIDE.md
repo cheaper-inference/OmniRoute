@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Duomenų šifravimas saugykloje
+## Šifravimas ramybės būsenoje
 
-Neskelbtini laukai (API raktai, OAuth prieigos raktai, prisijungimo eilutės) saugykloje šifruojami naudojant **AES-256-GCM**.
+Jautrūs laukai (API raktai, OAuth prieigos raktai, ryšio eilutės) užšifruojami ramybės būsenoje naudojant**AES-256-GCM** .
 
 ### Kaip tai veikia
 
 ```ts
-// src/lib/db/encryption.ts (supaprastinta)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Kur tai naudojama
+### Kur jis naudojamas
 
-- `provider_connections.api_key` — šifruojama programos lygmeniu
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifruojama programos lygmeniu
-- `key_value` įrašai, kurių `namespace = "secrets"` — šifruojami programos lygmeniu
-- `proxy_registry.auth` — šifruojama programos lygmeniu (jei yra)
+- `provider_connections.api_key` — užšifruotas programos lygiu
+- `provider_connections.access_token`, `refresh_token`, `id_token` — užšifruoti programos lygiu
+- `key_value` įrašai su `namespace = "secrets"` — užšifruoti programos lygiu
+- `proxy_registry.password` — užšifruotas programos lygiu
+- `webhooks.secret` — užšifruotas programos lygiu (raktas, su kuriuo sukurtas „webhook“ parašas)
+
+Tarpinio serverio slaptažodžiai ir „Webhook“ paslaptys yra užšifruojami, kai jie išsaugomi naudojant `STORAGE_ENCRYPTION_KEY` rinkinį. Eilutės, išsaugotos prieš nustatant raktą, paleidžiant neperrašomos: jos lieka paprasto teksto, kol bus redaguojamos ir vėl įrašomos, o tuo tarpu toliau veikia. Norėdami užšifruoti seną eilutę, prietaisų skydelyje atidarykite įgaliotąjį serverį arba žiniatinklio kabliuką ir išsaugokite jį dar kartą.
 
 ### Šifravimo raktas
 
-Šifravimo raktas išvedamas iš **slaptafrazės** (nustatomos naudojant aplinkos kintamąjį `STORAGE_ENCRYPTION_KEY`) ir **druskos** (saugomos DB). Duomenims iššifruoti reikia abiejų.
+Šifravimo raktas gaunamas iš a** slaptafrazė** (nustatyta per `STORAGE_ENCRYPTION_KEY` env var) ir a** druskos** (saugomas DB). Abu reikalingi duomenims iššifruoti.
 
 ```bash
-# Sugeneruokite saugią slaptafrazę
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Nustatykite .env faile
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritiškai svarbu**: praradus šifravimo raktą, bus prarasta prieiga prie visų užšifruotų duomenų. **Sukurkite atskirą rakto atsarginę kopiją, nesaugodami jos kartu su duomenų baze**.
+> **Kritinis** : Praradus šifravimo raktą, prarandama prieiga prie visų užšifruotų duomenų.** Atsarginę rakto kopiją atskirai nuo duomenų bazės** .
 
-### Kas NEŠIFRUOJAMA
+### Kas yra NOT užšifruota
 
-Siekiant geresnio našumo, toliau nurodyti duomenys saugomi atviruoju tekstu:
+Dėl našumo šie dalykai išsaugomi paprastu tekstu:
 
-- Teikėjų rodomi pavadinimai
-- Modelių apibrėžtys (jos jau viešos)
-- Maršruto parinkimo taisyklės
-- Naudojimo įrašai (be asmens identifikavimo informacijos)
+- Teikėjų rodomi vardai
+- Modelių apibrėžimai (jau vieši)
+- Maršruto taisyklės
+- Naudojimo įrašai (be PII)
 
 ---
 

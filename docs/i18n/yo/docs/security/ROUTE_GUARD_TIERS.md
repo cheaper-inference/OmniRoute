@@ -4,9 +4,11 @@
 
 ---
 
-## Àkótán
+## Akopọ
 
-Gbogbo àwọn ipa-ọ̀nà API ìṣàkóso OmniRoute ni a pín sí ọ̀kan nínú àwọn ìpele ààbò mẹ́ta. Ìpínsọ̀rí náà jẹ́ àìyípadà, a ṣàlàyé rẹ̀ nínú `src/server/authz/routeGuard.ts`, a sì máa ṣe àyẹ̀wò rẹ̀ kí ẹ̀ka ìfàṣẹsí míì èyíkéyìí tó ṣiṣẹ́.
+Gbogbo awọn ọna iṣakoso OmniRoute API jẹ ipin si ọkan ninu awọn ipele aabo mẹta. Ipinsi jẹ aimi, asọye ni `src/server/authz/routeGuard.ts`, ati iṣiro ṣaaju eyikeyi ẹka auth miiran ti nṣiṣẹ.
+
+Ninu ẹda itaja Microsoft, eto imulo iṣakoso kan `LOCAL_ONLY` ni akọkọ, lẹhinna da pada `403 STORE_EDITION_DISABLED` fun awọn ipa-ọna ihamọ. O ṣe idiwọ gbogbo ọna ni awọn olutọju iṣẹ ifibọ labẹ `/api/services`, pẹlu ipo ati awoṣe kika, ati ni wiwa imudojuiwọn CLIProxyAPI labẹ `/api/version-manager/check-update`. O tun ṣe idiwọ awọn iyipada labẹ `/api/local` (awọn ifilọlẹ iṣẹ agbegbe), `/api/vnc-session`, `/api/system/version` (awọn imudojuiwọn dasibodu), ati `/api/plugins/marketplace/install`, lẹgbẹẹ MITM ihamọ, ayewo ijabọ, alakomeji oju eefin, ati awọn iṣẹ iṣakoso ẹya. Opopona aṣẹ fun awọn idahun CORS awọn ọkọ ofurufu taara. Awọn ọgbọn ti a ṣe sinu `eval_code` ati `execute_command` fi agbara mu ihamọ atẹjade ṣaaju pipe olusare apoti iyanrin.
 
 ## Awọn ipele
 
@@ -47,6 +49,7 @@ Awọn ipa-ọna wọnyi nfa awọn ilana ọmọ tabi ṣiṣẹ koodu asiko. �
 | `/api/jobs`, `/api/jobs/`                                                                                | Iṣakoso olusare iṣẹ — ṣe iṣẹ-ṣiṣe ẹgbẹ-ogun ti a ṣeto                                                  |
 | `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` ṣaaju ki o to gbe wọle creds                                           |
 | `/api/oauth/kiro/auto-import`                                                                            | Ka Kiro CLI awọn faili ijẹrisi lati ọdọ agbalejo                                                       |
+| `/api/oauth/cliproxy-import`                                                                             | Ka awọn faili CLIProxyAPI auth lati ọdọ agbalejo ati gbe wọn wọle bi awọn asopọ                        |
 | `/api/skills/collect/`                                                                                   | Akojọpọ ogbon — detects/installs ohun elo agbegbe                                                      |
 | `/api/skills/install`, `/api/skills/executions`                                                          | Iforukọsilẹ oluṣakoso oye + ipaniyan — de apoti apoti iyanrin (GHSA-jx89)                              |
 | `/api/discovery/`                                                                                        | Awọn iwadii wiwa network/provider agbegbe                                                              |
@@ -71,24 +74,25 @@ Awọn ami-iṣaaju aiyipada fori jẹ `/api/mcp/` ati `/api/resilience/connecti
 
 Awọn ọna LOCAL_ONLY diẹ jẹ alayokuro fun `GET`/`HEAD`/`OPTIONS` nikan, nipasẹ ọna gangan (`LOCAL_ONLY_API_GET_EXEMPTIONS`): kika ko ṣe spawn, awọn ọna kikọ ṣe. `GET /api/skills/executions` jẹ ọkan ninu wọn — o ṣe atokọ awọn ori ila ipaniyan ti o fipamọ (awọn kika SQLite meji) nitorinaa Skills > Awọn ipaniyan awọn ẹru lori dasibodu latọna jijin, lakoko ti `POST /api/skills/executions`, eyiti o ṣiṣẹ ọgbọn kan ati pe o de apoti apoti iyanrin, duro loopback-nikan. Iwe kika ti o yọkuro ṣubu si ipele MANAGEMENT.
 
-**#7895 — `mcp:connect` dopin:** `/api/mcp/` carve-out ALSO gba bọtini Bearer ti o mu aaye `mcp:connect` dín (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), ṣayẹwo nipasẹ `hasMcpConnectOrManageScope()` ni `src/server/authz/policies/management.ts`. Eyi ni opin si `/api/mcp/` ONLY — `mcp:connect` ko funni ni nkankan lori eyikeyi ọna iṣakoso miiran (pẹlu gbogbo ìpele LOCAL_ONLY fori ìpele, ti o ba jẹ pe ọkan ti wa ni afikun), ati pe a mọọmọ yọkuro lati `MANAGEMENT_API_KEY_SCOPES`. Bọtini kan ti o mu `manage`/`admin` ṣi n kọja gbigbẹ-jade gangan bi ti iṣaaju; `mcp:connect` jẹ yiyan anfani-kekere fun awọn olupe latọna jijin MCP-nikan ti ko yẹ ki o nilo iraye si iṣakoso gbooro.
+**#7895 — `mcp:connect` dopin:** `/api/mcp/` carve-out ALSO gba bọtini Bearer ti o mu aaye `mcp:connect` dín (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), ṣayẹwo nipasẹ `hasMcpConnectOrManageScope()` ni `src/server/authz/policies/management.ts`. Eyi ni opin si awọn ọna gbigbe MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` ninu eto imulo) — gbogbo ọna `/api/mcp/*` miiran, `/api/mcp/restart` pẹlu, nilo `manage`/`admin`. `mcp:connect` ko funni ni nkankan lori eyikeyi ipa ọna iṣakoso miiran (pẹlu gbogbo ìpele LOCAL_ONLY fori, ti o ba jẹ pe ọkan ti wa ni afikun), ati pe a mọọmọ yọkuro lati `MANAGEMENT_API_KEY_SCOPES`. Bọtini kan ti o ni idaduro `manage`/`admin` tun kọja ohun-ọfin-jade gangan bi tẹlẹ; `mcp:connect` jẹ yiyan anfani-kekere fun awọn olupe latọna jijin MCP-nikan ti ko yẹ ki o nilo iraye si iṣakoso gbooro.
 
-| Ibere                                           | Ona                        | Abajade                          |
-| ----------------------------------------------- | -------------------------- | -------------------------------- |
-| Non-loopback, ko si Oluduro                     | `/api/mcp/*`               | 403 LOCAL_ONLY                   |
-| Non-loopback, Bearer pẹlu `manage` dopin        | `/api/mcp/*`               | Gba laaye                        |
-| Non-loopback, Bearer pẹlu `mcp:connect` dopin   | `/api/mcp/*`               | Gba laaye                        |
-| Non-loopback, Bearer lai `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                   |
-| Non-loopback, Bearer pẹlu `mcp:connect` dopin   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                   |
-| Non-loopback, Bearer pẹlu `manage` dopin        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                   |
-| Loopback, any/no Bearer                         | eyikeyi LOCAL_ONLY         | Gba laaye (awọn ẹnu-ọna ẹnu-ọna) |
+| Ibere                                           | Ona                                        | Abajade                          |
+| ----------------------------------------------- | ------------------------------------------ | -------------------------------- |
+| Non-loopback, ko si Oluduro                     | `/api/mcp/*`                               | 403 LOCAL_ONLY                   |
+| Non-loopback, Bearer pẹlu `manage` dopin        | `/api/mcp/*`                               | Gba laaye                        |
+| Non-loopback, Bearer pẹlu `mcp:connect` dopin   | `/api/mcp/{stream,sse,status,tools}`       | Gba laaye                        |
+| Non-loopback, Bearer pẹlu `mcp:connect` dopin   | `/api/mcp/*` miiran (fun apẹẹrẹ `restart`) | 403 LOCAL_ONLY                   |
+| Non-loopback, Bearer lai `manage`/`mcp:connect` | `/api/mcp/*`                               | 403 LOCAL_ONLY                   |
+| Non-loopback, Bearer pẹlu `mcp:connect` dopin   | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY                   |
+| Non-loopback, Bearer pẹlu `manage` dopin        | `/api/cli-tools/runtime/*`                 | 403 LOCAL_ONLY                   |
+| Loopback, any/no Bearer                         | eyikeyi LOCAL_ONLY                         | Gba laaye (awọn ẹnu-ọna ẹnu-ọna) |
 
 #### Itọsọna onišẹ & iṣatunṣe
 
 Ti o ba ṣiṣẹ OmniRoute lẹhin aṣoju iyipada tabi oju eefin (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), ayẹwo loopback tun ṣe aabo awọn ipa-ọna ti o ni agbara ti o lagbara loke — ibeere ti adirẹsi alabara rẹ kii ṣe loopback ti kọ pẹlu `403 LOCAL_ONLY`** ṣaaju ṣiṣe auth** , nitorina JWT ti o ti jo ko le de ibi-ẹran. Awọn ojuse oniṣẹ meji wa:
 
 - **Ma ṣe "ṣe atunṣe" 403 kan nipa sisọ IP onibara bi loopback.** Ṣiṣeto `X-Forwarded-For: 127.0.0.1`, tabi aṣoju kan ti o tun atunkọ adirẹsi orisun si loopback, tun-ṣii deede kilasi RCE ipele yii tilekun. Ṣe afihan dashboard/API nipasẹ aṣoju — kii ṣe awọn ipa-ọna ti o lagbara.
-- **Jeki idari-opin fori iwonba.** Nipa aiyipada nikan `/api/mcp/` ati `/api/resilience/connections` kika-nikan jẹ eyiti a le kọja lọ, ati pe pẹlu bọtini `manage` -scoped API nikan tabi igba dasibodu ti a fọwọsi. `SPAWN_CAPABLE_PREFIXES` ko le ṣe afikun si atokọ fori — eto zod kọ wọn ati `isLocalOnlyBypassableByManageScope` kọ wọn ni akoko asiko (olugbeja-ijinle), eyiti o jẹ ohun ti dasibodu tumọ si nipasẹ “ko le ṣe fori”. Atokọ-ikọkọ kanna naa tun ni awọn ipa ọna LOCAL_ONLY diẹ ti ko ni irẹwẹsi ṣugbọn ko yẹ ki o le de ọdọ latọna jijin boya — `/api/oauth/kiro/auto-import` (ka awọn faili iwe-ẹri Kiro agbalejo agbegbe), `/api/discovery/` ati `/api/issue-agent/`. Agberu fọto fọto asiko asiko tun ju iru awọn titẹ sii silẹ lati ọna eto ti o fipamọ, ati pe ogún JSON gbe wọle (`/api/settings/import-json`) ko kọ awọn bọtini fori rara. Gbogbo titẹ sii `LOCAL_ONLY_API_PREFIXES` gbọdọ jẹ boya ninu atokọ-kikọ tabi ṣe atunyẹwo bi o yẹ fun fori (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment and static-path spawn-capable ipa labẹ `/api/providers/` (eg `/login`, `/refresh-cursor`) ti wa ni bo nipasẹ awọn regex-orisun `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` Companion ni `src/shared/constants/spawnCapablePrefixes.ts`, ko nipa alapin `SPAWN_CAPABLE_PREFIXES` orun — alapin orun yoo ni lati bo gbogbo `/api/providers/` ìpele lati yẹ wọn, lori-broadening igi darí igi CRUD
+- **Jeki idari-opin fori iwonba.** Nipa aiyipada nikan `/api/mcp/` ati `/api/resilience/connections` kika-nikan jẹ eyiti a le kọja lọ, ati pe pẹlu bọtini `manage` -scoped API nikan tabi igba dasibodu ti a fọwọsi. `SPAWN_CAPABLE_PREFIXES` ko le ṣe afikun si atokọ fori — eto zod kọ wọn ati `isLocalOnlyBypassableByManageScope` kọ wọn ni akoko asiko (olugbeja-ijinle), eyiti o jẹ ohun ti dasibodu tumọ si nipasẹ “ko le ṣe fori”. Akojọ-ikọkọ kanna naa tun ni awọn ipa ọna LOCAL_ONLY diẹ ti ko ni rọ ṣugbọn ko yẹ ki o le de ọdọ latọna jijin boya — `/api/oauth/kiro/auto-import` (ka awọn faili iwe-ẹri Kiro agbalejo), `/api/oauth/cliproxy-import` (ka ilana CLIProxyAPI auth lori agbalejo), `/api/discovery/` ati `/api/issue-agent/`. Agberu fọto fọto asiko asiko tun ju iru awọn titẹ sii silẹ lati ọna eto ti o fipamọ, ati pe ogún JSON gbe wọle (`/api/settings/import-json`) ko kọ awọn bọtini fori rara. Gbogbo titẹ sii `LOCAL_ONLY_API_PREFIXES` gbọdọ jẹ boya ninu atokọ-kikọ tabi ṣe atunyẹwo bi o yẹ fun fori (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment and static-path spawn-capable ipa labẹ `/api/providers/` (fun apẹẹrẹ `/login`, `/refresh-cursor`) wa ni bo nipasẹ awọn regex-orisun `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` Companion ni `src/shared/constants/spawnCapablePrefixes.ts`, ko nipa alapin `SPAWN_CAPABLE_PREFIXES` orun — awọn Building orun yoo ni lati bo gbogbo `/api/providers/` ìpele lati yẹ wọn, lori-broading ti igi dada igi CRUD
 
 **Wiwọle iṣatunṣe** — lati rii daju pe ko si ohun ti o wa ni pipa-ogun ti o de awọn ipa-ọna wọnyi:
 
@@ -98,11 +102,13 @@ Ti o ba ṣiṣẹ OmniRoute lẹhin aṣoju iyipada tabi oju eefin (nginx, Cadd
 
 #### Awọn ipa ọna ti o le de ọdọ jijin pẹlu ẹnu-ọna iwadii aaye ipe kan
 
-Diẹ ninu awọn ipa-ọna gbọdọ wa ni wiwa lati dasibodu latọna jijin ṣugbọn ṣiṣe iwadii ẹgbẹ-ogun (`which <binary>`, `<binary> --version`, `tailscale status --json`) fun awọn olupe agbegbe. Nwpn ko LOCAL_ONLY fun `GET`; dipo olutọju naa ka idajọ ẹlẹgbẹ ti o gbẹkẹle pẹlu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ati pe o nṣiṣẹ iwadi nikan fun awọn olupe `loopback` / `lan`. Olupe `remote` kan n gba apẹrẹ idahun kanna ti a ṣe lati awọn orisun ti kii-spawing (ipinle ti o tẹsiwaju, awọn eto, awọn sọwedowo fs), `probed: false` ti asia.
+Diẹ ninu awọn ipa-ọna gbọdọ wa ni arọwọto lati dasibodu jijin ṣugbọn ṣiṣe iwadii ẹgbẹ-ogun (`which <binary>`, `<binary> --version`, `tailscale status --json`) fun awọn olupe agbegbe. Nwpn ko LOCAL_ONLY fun `GET`; dipo olutọju naa ka idajọ ẹlẹgbẹ ti o gbẹkẹle pẹlu `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ati pe o nṣiṣẹ iwadi nikan fun awọn olupe `loopback` / `lan`. Olupe `remote` kan n gba apẹrẹ esi kanna ti a ṣe lati awọn orisun ti kii-spawing (ipinle ti o tẹsiwaju, awọn eto, awọn sọwedowo fs), `probed: false` ti asia.
 
 | Ona                                                              | Iwadi skipped fun awọn olupe latọna jijin                         |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI asiko isise (`allowLocalRuntimeProbe`) ati CLI-fallback spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Awari katalogi Rosebud CLI ; olupe latọna jijin gba 403           |
+| `POST /api/v1/images/generations`                                | Rosebud CLI iran; olupe latọna jijin gba 403 ṣaaju iṣẹ eyikeyi    |
 | `GET /api/headroom/status`                                       | `which headroom` ati awọn iwadii Python `--version`               |
 | `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
 | `GET /api/tunnels/cloudflared` (GET-alayokuro lati LOCAL_ONLY)   | `which cloudflared` PATH àyẹwò                                    |
@@ -137,15 +143,15 @@ Awọn ipa-ọna wọnyi jẹ apanirun tabi ti ko le yipada. Gbigba wọn laaye 
 
 **Idahun lori irufin:** `401 Authentication required`
 
-`/api/settings/obsidian` bo ọmọ `/webdav` rẹ: `POST` tọkasi iṣẹ faili WebDAV — ti a nṣe nipasẹ aṣa Node Layer ṣaaju Next.js, ni ita opo gigun ti epo — ni gbongbo olupe ti o yan ati ṣe atunwi awọn iwe-ẹri Ipilẹ ti a ṣẹṣẹ tuntun, `DELETE` yi wọn pada, ati pe obi `POST` tọju ami Obsidian REST API. GHSA-62vw nikan ni o boju mu ifihan ọrọ igbaniwọle `GET` ; ipinfunni naa tun wa lori ipele ti o kuna-ṣii (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ni afikun kọ ifinkan kan ti o jẹ, joko inu, tabi ni iwe ilana data ninu.
+`/api/settings/obsidian` bo ọmọ `/webdav` rẹ: `POST` tọkasi iṣẹ faili WebDAV — ti a nṣe nipasẹ aṣa Node Layer ṣaaju Next.js, ni ita opo gigun ti epo — ni gbongbo olupe ti o yan ati ṣe atunwi awọn iwe-ẹri Ipilẹ ti a ṣẹṣẹ tuntun, `DELETE` yi wọn pada, ati pe obi `POST` tọju ami Obsidian REST API. GHSA-62vw nikan boju boju-boju ọrọ igbaniwọle `GET` ; ipinfunni naa tun wa lori ipele ṣiṣi-ikuna (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` ni afikun kọ ifinkan kan ti o jẹ, joko inu, tabi ni iwe ilana data ninu.
 
 #### Awọn ọja okeere ti ijẹrisi ati imupadabọ jẹ oniṣẹ ẹrọ nikan
 
-Ipele ti o wa loke nikan pinnu boya o nilo ijẹrisi _some_. Awọn ipa-ọna ti o ṣe igbasilẹ awọn iwe-ẹri ti o fipamọ ṣe ṣafikun ayẹwo keji ninu oluṣakoso: `GET /api/settings/export-json` (awọn asopọ olupese ti a ti sọ dicrypted ati awọn bọtini API aise), `GET /api/db-backups/export` (faili SQLite ) ati `GET /api/db-backups/exportAll` (ipamọ kikun) pe `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). O gba igba dasibodu kan, koko-ọrọ CLI agbegbe, tabi apẹẹrẹ pẹlu alaabo iwọle, o si dahun `403` si awọn bọtini API ti iwọn eyikeyi (pẹlu `manage` ati `admin`) ati si awọn ami iraye si `oma_`. Awọn ẹlẹgbẹ apanirun mu aala kanna mu: `POST /api/db-backups/import` (ti a gbejade `.sqlite`, `dryRun=true` to wa), `POST /api/db-backups` (pada sipo afẹyinti ti o fipamọ nipasẹ id) ati `POST /api/settings/import-json` (mupadabọ sipo JSON julọ) rọpo aaye data laaye tabi gbogbo eto settings/connections/API-key, nitorinaa ẹri ẹrọ ko le fa wọn boya. Bibajẹ awọn aaye imupadabọ ni o ni aala kanna: `DELETE /api/db-backups` (afọmọ — tọju N / ju silẹ ti o dagba ju awọn ọjọ D lọ) ati `PATCH /api/db-backups` (awọn eto idaduro), nitori idaduro idaduro jẹ deede ohun ti `cleanupDbBackups()` kan lẹhin gbogbo afẹyinti laifọwọyi (`src/lib/db/backup.ts`), nitorinaa ẹri ẹrọ ti o le fipamọ `keepLatest: 1` yoo ge ohun gbogbo lori aworan atẹle. Kikojọ ati ṣiṣẹda awọn afẹyinti (`GET`/`PUT /api/db-backups`) tọju auth iṣakoso lasan. Ipinfunni ami amuṣiṣẹpọ (`POST /api/sync/tokens`) nlo oluranlọwọ kanna, pẹlu igbẹkẹle loopback ti iṣẹ inu-iṣẹ.
+Ipele ti o wa loke nikan pinnu boya o nilo ijẹrisi _some_. Awọn ipa-ọna ti o ṣe igbasilẹ awọn iwe-ẹri ti o fipamọ ṣe ṣafikun ayẹwo keji ninu oluṣakoso: `GET /api/settings/export-json` (awọn asopọ olupese ti a ti sọ dicrypted ati awọn bọtini API aise), `GET /api/db-backups/export` (faili SQLite ) ati `GET /api/db-backups/exportAll` (ipamọ kikun) pe `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). O gba igba dasibodu kan, koko-ọrọ CLI agbegbe, tabi apẹẹrẹ pẹlu alaabo iwọle, o si dahun `403` si awọn bọtini API ti iwọn eyikeyi (pẹlu `manage` ati `admin`) ati si awọn ami iraye si `oma_`. Awọn ẹlẹgbẹ apanirun mu aala kanna mu: `POST /api/db-backups/import` (ti a gbejade `.sqlite`, `dryRun=true` to wa), `POST /api/db-backups` (pada sipo afẹyinti ti o fipamọ nipasẹ id) ati `POST /api/settings/import-json` (mupadabọ sipo JSON julọ) rọpo aaye data laaye tabi gbogbo eto settings/connections/API-key, nitorinaa ẹri ẹrọ ko le fa wọn boya. Bibajẹ awọn aaye imupadabọ ni o ni aala kanna: `DELETE /api/db-backups` (afọmọ — tọju N / ju silẹ ti o dagba ju awọn ọjọ D lọ) ati `PATCH /api/db-backups` (awọn eto idaduro), nitori idaduro idaduro jẹ deede ohun ti `cleanupDbBackups()` kan lẹhin gbogbo afẹyinti laifọwọyi (`src/lib/db/backup.ts`), nitorinaa ẹri ẹrọ ti o le fipamọ `keepLatest: 1` yoo ge ohun gbogbo lori aworan atẹle. Kikojọ ati ṣiṣẹda awọn afẹyinti (`GET`/`PUT /api/db-backups`) tọju auth iṣakoso lasan. Ipinfunni ami amuṣiṣẹpọ (`POST /api/sync/tokens`) nlo oluranlọwọ kanna, pẹlu igbẹkẹle loopback iṣẹ inu-iṣẹ.
 
 ### Ti fi sori ẹrọ bootstrap tuntun jẹ loopback-nikan — nipasẹ ẹlẹgbẹ gidi, kii ṣe `Host`
 
-Pẹlu ko si ọrọ igbaniwọle iṣakoso ti tunto (ko si `INITIAL_PASSWORD`), `isAuthRequired()` ni `src/shared/utils/apiAuth.ts` jẹ ki bata bata ailorukọ ṣii ṣii** nikan fun loopback ẹlẹgbẹ** . Loopback ti pinnu lati awọn ifihan agbara ẹlẹgbẹ ti o ni igbẹkẹle, ni ibere: ami-ami ti o ni ami-ami gidi TCP ẹlẹgbẹ (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kini eto imulo naa rii), idajo `AUTHZ_HEADER_PEER_LOCALITY` ti opo gigun ti ara (kini awọn olutọju ipa ọna wo, ti o gbẹkẹle nikan nigba ti `OMNIROUTE_PEER_STAMP_TOKEN` ti ṣeto), tabi ẹlẹgbẹ iho gidi fun awọn olupe taara. `Host` / `nextUrl.hostname` ko ni ijumọsọrọpọ rara, ati pe ọrọ igbaniwọle akọkọ kọ (`POST /api/settings/require-login`) wa labẹ ihamọ kanna dipo ṣiṣi si gbogbo ẹlẹgbẹ nẹtiwọki (GHSA-7pq4-8pvv-rx7r). `managementPolicy` gba idajo `peerContext` tirẹ silẹ ni kedere, nitorinaa awọn akọle ibeere ORIGINAL (ṣaaju-rinho) ko pinnu rẹ rara.
+Pẹlu ko si ọrọ igbaniwọle iṣakoso ti tunto (ko si `INITIAL_PASSWORD`), `isAuthRequired()` ni `src/shared/utils/apiAuth.ts` jẹ ki bata bata ailorukọ ṣii ṣii** nikan fun loopback ẹlẹgbẹ** . Loopback ti pinnu lati awọn ifihan agbara ẹlẹgbẹ ti o ni igbẹkẹle, ni ibere: ami-ami ti o ni aami-ami TCP ẹlẹgbẹ (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, kini eto imulo naa rii), idajo `AUTHZ_HEADER_PEER_LOCALITY` ti opo gigun ti ara (kini awọn olutọju ipa ọna wo, ti o gbẹkẹle nikan nigba ti `OMNIROUTE_PEER_STAMP_TOKEN` ti ṣeto), tabi ẹlẹgbẹ iho gidi fun awọn olupe taara. `Host` / `nextUrl.hostname` ko ni ijumọsọrọpọ rara, ati pe ọrọ igbaniwọle akọkọ kọ (`POST /api/settings/require-login`) wa labẹ ihamọ kanna dipo ṣiṣi si gbogbo ẹlẹgbẹ nẹtiwọki (GHSA-7pq4-8pvv-rx7r). `managementPolicy` gba idajo `peerContext` tirẹ silẹ ni kedere, nitorinaa awọn akọle ibeere ORIGINAL (ṣaaju-rinho) ko pinnu rẹ rara.
 
 ### Ipele 3 — MANAGEMENT (aiyipada)
 
@@ -210,34 +216,32 @@ DB tí ó ti parí má bàa dín kù ní ìdákẹ́jẹ sí “kọ̀”.
 | `tests/unit/authz/routeGuard.test.ts`        | Àwọn ìdánwò unit fún àwọn olùrànlọ́wọ́ tier |
 | `tests/unit/authz/management-policy.test.ts` | Àwọn ìdánwò unit fún evaluate()           |
 
-## Ṣíṣe Àkọsílẹ̀ Àwọn Ìpele Ààbò nínú OpenAPI
+## Iwe akosile Aabo Tiers ni OpenAPI
 
-Nígbà fífi ọ̀nà tuntun kún `docs/openapi.yaml`, lo vendor extension tó bá a mu
-bí `routeGuard.ts` bá pín ọ̀nà náà sí ẹ̀ka kan:
+Nigbati o ba nfi ipa-ọna tuntun kun si `docs/openapi.yaml`, lo ifaagun ataja ti o baamu ti ipa ọna naa ba jẹ ipin nipasẹ `routeGuard.ts`:
 
-| Ìpínsí routeGuard.ts           | Àlàyé YAML                 | Ìmúṣẹ                                                    |
-| ------------------------------ | -------------------------- | -------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`      | `x-loopback-only: true`    | A dí i lọ́wọ́ non-loopback láìsí àdéhùn                    |
-| `ALWAYS_PROTECTED_API_PATHS`   | `x-always-protected: true` | Auth jẹ́ dandan àní pẹ̀lú `requireLogin=false`             |
-| Ọ̀nà admin/debug inú            | `x-internal: true`         | A fi pamọ́ kúrò ní /dashboard/api-endpoints lọ́nà àìyípadà |
-| Kò sí (gbangba / auth àfọwọ́ṣe) | (kò nílò àlàyé)            | Ìráyè àfọwọ́ṣe tí `requireLogin` ń darí                   |
+| routeGuard.ts classification              | YAML alaye                 | Imudaniloju                                                             |
+| ----------------------------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                 | `x-loopback-only: true`    | Ipele agbegbe kan ayafi ti o ba yọkuro                                  |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`           | ko si lori iṣẹ imukuro     | Awọn ọna ailewu (GET/HEAD/OPTIONS) duro ni arọwọto lori awọn ọna wọnyẹn |
+| `ALWAYS_PROTECTED_API_PATHS`              | `x-always-protected: true` | Auth beere paapaa pẹlu `requireLogin=false`                             |
+| Ti abẹnu admin/debug ipa-                 | `x-internal: true`         | Farasin lati /dasibodu/api-endpoints nipasẹ aiyipada                    |
+| Ko si (ifọwọsi ti gbogbo eniyan / boṣewa) | (ko si akọsilẹ ti o nilo)  | Standard `requireLogin` -controlled wiwọle                              |
 
-### Ìfọwọ́sowọ́pọ̀
+### Ifọwọsi
 
-Script méjì ló ń mú àìyẹsẹ̀ wà láàárín àwọn àlàyé YAML àti `routeGuard.ts`:
+Awọn iwe afọwọkọ meji fi agbara mu ibamu laarin awọn alaye YAML ati `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — máa kùnà bí coverage bá kéré ju 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — máa kùnà bí àwọn àlàyé
-  `x-loopback-only` tàbí `x-always-protected` bá yàtọ̀ sí àwọn constant ní compile-time
+- `scripts/check/check-openapi-coverage.mjs` — kuna ti agbegbe < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — kuna ti `x-loopback-only` tabi awọn alaye `x-always-protected` ba yapa lati awọn iwọn akoko akopọ
 
-Àwọn script méjèèjì máa ń ṣiṣẹ́ nínú pre-commit hook àti nínú CI.
+Awọn iwe afọwọkọ mejeeji ṣiṣẹ ni kio ti iṣaaju ati ni CI.
 
-### Òfin False Positive
+### Eke Rere Ofin
 
-Bí a bá fi `x-always-protected` tàbí `x-loopback-only` ṣe àlàyé lórí ọ̀nà tí KÒ sí
-nínú constant `routeGuard.ts`, script coverage náà máa kùnà. Àtúnṣe tó tọ́ ní gbogbo
-ìgbà ni láti mú YAML bá ohun tí `routeGuard.ts` ń fipá mú gangan mu — kì í ṣe láti fi
-àwọn ọ̀nà kún `routeGuard.ts` láì tún ṣe àgbékalẹ̀ ìlànà ìmúṣẹ náà.
+Ọna kan ti a ṣe akojọ si `LOCAL_ONLY_API_GET_EXEMPTIONS` ko gbọdọ gbe `x-loopback-only` lori awọn iṣẹ ṣiṣe-ailewu rẹ: akoko asiko jẹ ki wọn le de ọdọ ni idi (dasibodu ti a fi oju eefin ṣe ibo wọn), nitorinaa asọye yoo bori. Oluyẹwo tun fi ipa si itọsọna yii.
+
+Ti `x-always-protected` tabi `x-loopback-only` jẹ asọye lori ipa ọna ti o jẹ NOT ni igbagbogbo `routeGuard.ts`, iwe afọwọkọ agbegbe kuna. Atunṣe jẹ nigbagbogbo lati ṣe deede YAML si ohun ti `routeGuard.ts` n fi agbara mu — nitootọ lati ma ṣe ṣafikun awọn ipa-ọna si `routeGuard.ts` laisi imuse ọgbọn imuṣẹ.
 
 ---
 

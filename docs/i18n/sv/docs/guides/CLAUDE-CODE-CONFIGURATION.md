@@ -153,10 +153,9 @@ modeller.
 
 ---
 
-## Introduktionsblock på instrumentpanelen
+## Onboarding block på instrumentbrädan
 
-Claude-verktygskortet (**Dashboard → CLI Code**) visar det exakta `settings.json`-fragmentet
-för den här instansen, bredvid informationsknappen för identifieringsaliaset, med en kopieringsknapp:
+Claude verktygskortet (** Dashboard → CLI kod** ) återger det exakta `settings.json` fragmentet för den här instansen, bredvid upptäcktsalias-infoknappen, med en kopieringsknapp:
 
 ```jsonc
 {
@@ -168,32 +167,21 @@ för den här instansen, bredvid informationsknappen för identifieringsaliaset,
 }
 ```
 
-Bas-URL:en är den som kortet har fastställt (inklusive en anpassad åsidosättning som du har angett) och är redan
-normaliserad — inget `/v1`-suffix och inget avslutande snedstreck. **Nyckeln visas aldrig**: blocket innehåller en
-platshållare, så en skärmbild eller ett inklistrat kodavsnitt kan inte läcka någon nyckel. Ersätt platshållaren med din nyckel.
+Basen URL är den som löses av kortet (inklusive en anpassad åsidosättning du skrev), redan normaliserad — inget `/v1` suffix, inget snedstreck.** Nyckeln återges aldrig** : blocket skickar en platshållare, så en skärmdump eller ett inklistrat utdrag kan inte läcka en. Klistra in nyckeln över den.
 
-Lägg till `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under samma `env`-block för alla modeller vars faktiska
-kontextfönster inte är 200K — Claude Code förutsätter 200K för varje id som det inte känner igen, vilket innebär att
-automatisk komprimering annars utlöses vid fel tidpunkt (se varningen i föregående avsnitt).
-Kodavsnittsbyggaren accepterar även detta värde, så en anropare som känner till målmodellens kontextfönster
-kan generera det direkt.
+Lägg till `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under samma `env` block för alla modeller vars verkliga sammanhangsfönster inte är 200K — Claude Koden antar 200K för varje id som den inte känner igen, så autokomprimering avfyras annars vid fel punkt (se varningen i föregående avsnitt). För att få blocket att skriva det åt dig, fyll i** Automatiskt komprimera fönster (tokens, valfritt)** med ett heltal över 0; det kopierade kodavsnittet inkluderar sedan variabeln. Fältet börjar tomt och tar bara siffror; 0 flaggas och utelämnas från utdraget.
 
-Källa: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ren
-byggfunktion, enhetstestad) som renderas av `ClaudeGatewayOnboardingBlock`.
+Källa: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (ren byggare, enhetstestad) återgiven av `ClaudeGatewayOnboardingBlock`.
 
-### Lås till ett konto (valfritt)
+### Fäst ett konto (valfritt)
 
-För att skicka varje Claude Code-begäran via ett specifikt leverantörskonto lägger du till
-`x-omniroute-connection`-headern via `ANTHROPIC_CUSTOM_HEADERS` i samma `env`-block:
+För att skicka varje Claude -kodförfrågan via ett specifikt leverantörskonto, lägg till `x-omniroute-connection` huvudet till `ANTHROPIC_CUSTOM_HEADERS` i samma `env` block:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopiera id:t från `xxxxxxxx…`-brickan på anslutningsraden på leverantörssidan. Låsningen gäller endast
-id:n för enskilda modeller (`provider/model`), inte kombinationer. Se
-[Kontolåsning per begäran](../reference/API_REFERENCE.md#account-pinning-per-request) för det
-exakta reservbeteendet.
+Kopiera id:t från `xxxxxxxx…` -chippet på anslutningsraden på leverantörssidan. Stiftet gäller endast för enkelmodells-ID (`provider/model`), inte för kombinationer. Se [Kontonålning per begäran](../reference/API_REFERENCE.md#account-pinning-per-request) för exakt reservbeteende.
 
 ---
 
@@ -285,11 +273,17 @@ extra flaggor behövs. Åsidosätt för en enskild körning med `--remote` / `--
 
 ## Felsökning
 
+### Uppskjutna verktygsdefinitioner avvisades av Anthropic
+
+En `tool_addition` i mitten av konversationen som har en fullständig verktygsdefinition kräver Anthropic `inline-tools-2026-09-15` beta. När OmniRoute skickar det blocket till den officiella slutpunkten för Anthropic Messages, behåller den den nödvändiga betaversionen på den slutliga begäran även när en operatör konfigurerar andra beta-tokens. Detta gäller även för kompatibla anslutningar som pekar direkt på Anthropic officiella slutpunkt. En referens till ett verktyg som redan deklarerats i begäran kan istället behålla den klientförhandlade `mid-conversation-tool-changes-2026-07-01` betan, som OmniRoute endast vidarebefordrar till den officiella Anthropic Messages-slutpunkten.
+
+För tredjeparts Anthropic-kompatibla slutpunkter vidarebefordrar OmniRoute stödda klientförhandlade betaversioner förutom `mid-conversation-tool-changes-2026-07-01` och drar inte slutsatsen om stöd för inline-verktyg från begäran. Se [Anthropic verktygsändringsguide i mitten av konversationen](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) för tillgänglighet och format som stöds.
+
 **Claude Code ignorerar gatewayen** — bekräfta att `ANTHROPIC_BASE_URL` har** ingen `/v1`** och starta om `claude` (env läses en gång vid start). `omniroute launch` hanterar detta åt dig.
 
 **`/model` väljaren är tom / saknar gatewaymodeller** — behöver Claude Code v2.1.219 + och `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Endast `claude*` / `anthropic*` modell IDs visas i väljaren; tvinga vilken annan modell som helst med `ANTHROPIC_MODEL=<id>` (detta är vad profiler gör).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Koden skickar alltid** utan prefix** modell IDs (t.ex. `claude-opus-4-8`), så när både leverantörerna Claude Code (`cc/…`) och Claude (`claude/…`) är anslutna matchar det blotta ID:t två vägar och OmniRoute vägrar att gissa. Fixa det på något sätt: fäst ett prefix-id med `ANTHROPIC_MODEL=cc/claude-opus-4-8`, eller aktivera** Föredra Claude -kod för Claude modeller utan prefix** — växeln på Claude -leverantörssidan, eller `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standard av; se [Miljö](../reference/ENVIRONMENT.md) ) — som dirigerar bara `claude-*` IDs till Claude koden istället. Explicita leverantörsprefix vinner alltid.
+**`400 Ambiguous model 'claude-…'`** — Claude Koden skickar alltid** utan prefix** modell IDs (t.ex. `claude-opus-4-8`), så när både leverantörerna Claude Code (`cc/…`) och Claude (`claude/…`) är anslutna matchar det blotta ID:t två vägar och OmniRoute vägrar att gissa. Fixa det på något sätt: fäst ett prefix-id med `ANTHROPIC_MODEL=cc/claude-opus-4-8`, eller slå på**Claude -kod standard** — växeln på Claude Code provider-sidan, eller `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standard av; se [Environment](../reference/ENVIRONMENT.md) ) — som dirigerar blott `claude-*` IDs till Claude Code istället. Explicita leverantörsprefix vinner alltid. När ingen av dem är ansluten, matchar ett avstavnings-id som `claude-sonnet-4-6` också den prickade listan över andra leverantörer (`claude-sonnet-4.6`): en aktiv leverantör som betjänar den får begäran. När flera gör det får Anthropic det om det är en av dem, och annars får den leverantör du anslutit först det, med de andra som failover-mål ( [hur ett blott modell-id väljer sin leverantör](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Anslutningar skapade på samma millisekund behåller katalogordningen.
 
 **"autoläge ... den här sessionen är inte kvalificerad" (klassificeringsbegäranden faktureras)** — i autoläge Claude Code ber servern att granska åtgärder i sina egna modellbegäranden ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Det behöver `anthropic-beta` värdet `dangerous-tool-use-2026-09-03` och `safeguards` kroppsfältet för att nå Anthropic som ett par, och `safeguard_results` plus uppströmsverktyget IDs för att komma tillbaka oförändrat. OmniRoute gör detta när begäran dirigeras till den ursprungliga `claude` leverantören eller till en `anthropic-compatible-*` nod, streamad eller inte (regressionsskydd: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Andra mål kan inte returnera recensionen, så Claude Code faller tillbaka till sina egna klassificeringsbegäranden och visar meddelandet:
 

@@ -1,25 +1,27 @@
 // tests/unit/build/check-lockfile.test.ts
 // TDD tests for check-lockfile.mjs — lockfile policy gate (Task 7.7).
 //
-// Strategy: the lockfile-lint binary is an external CLI tool; we do not spawn it
-// in unit tests. Instead, we test the exported policy helpers and inject the
-// process boundary used by the workspace consistency runner:
+// Strategy: the lockfile-lint binary is an external CLI tool. Most tests check the
+// exported policy helpers and inject the process boundary; the "real lockfile-lint"
+// section runs the tool on small lockfiles, because only it shows what a flag refuses:
 //   - getLockfileLintConfig() — returns the policy configuration object
 //   - buildLockfileLintArgs()  — maps a config object to the argv array
+//   - lintLockfiles()          — applies the policy to every tracked lockfile
 //
-// This validates the policy settings and the arg-assembly logic without requiring
-// a real package-lock.json or a network call.
-import test from "node:test";
+// No test here reads the network.
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 // @ts-expect-error — .mjs helper has no type declarations; runtime shape is known.
 import {
+  LOCKFILES,
   getLockfileLintConfig,
   buildLockfileLintArgs,
   getWorkspaceDependencyCheckCommand,
+  lintLockfiles,
   runWorkspaceDependencyCheck,
 } from "../../../scripts/check/check-lockfile.mjs";
 
@@ -79,6 +81,82 @@ test("getLockfileLintConfig: no http:// hosts in allowedHosts", () => {
   }
 });
 
+test("getLockfileLintConfig: the same policy applies to a sub-package lockfile", () => {
+  const { lockfilePath: rootPath, ...rootPolicy } = getLockfileLintConfig();
+  const { lockfilePath, ...policy } = getLockfileLintConfig("electron/package-lock.json");
+  assert.equal(lockfilePath, path.join(path.dirname(rootPath), "electron", "package-lock.json"));
+  assert.deepEqual(policy, rootPolicy);
+});
+
+// ---------------------------------------------------------------------------
+// lintLockfiles (#21014)
+// ---------------------------------------------------------------------------
+
+test("LOCKFILES: covers every package-lock.json tracked by git", () => {
+  const tracked = execFileSync(
+    "git",
+    ["ls-files", "-z", "--", "package-lock.json", ":(glob)**/package-lock.json"],
+    { encoding: "utf8" }
+  )
+    .split("\0")
+    .filter(Boolean);
+  assert.deepEqual([...LOCKFILES].sort(), tracked.sort());
+});
+
+test("lintLockfiles: runs the full policy on each lockfile", () => {
+  const calls: string[][] = [];
+  const results = lintLockfiles({
+    bin: "lockfile-lint",
+    execFile: (_command: string, args: string[]) => {
+      calls.push(args);
+      return " ✔ No issues detected\n";
+    },
+  });
+
+  assert.deepEqual(
+    calls,
+    LOCKFILES.map((lockfile: string) => buildLockfileLintArgs(getLockfileLintConfig(lockfile)))
+  );
+  assert.deepEqual(
+    results,
+    LOCKFILES.map((lockfile: string) => ({ lockfile, ok: true, output: "✔ No issues detected" }))
+  );
+});
+
+test("lintLockfiles: names the failing lockfile and still checks the rest", () => {
+  const failing = path.join("electron", "package-lock.json");
+  const results = lintLockfiles({
+    bin: "lockfile-lint",
+    execFile: (_command: string, args: string[]) => {
+      if (args[1].endsWith(failing)) {
+        throw Object.assign(new Error("lockfile-lint failed"), {
+          stdout: "",
+          stderr: "detected invalid host(s) for package: tar",
+        });
+      }
+      return "ok";
+    },
+  });
+
+  assert.equal(results.length, LOCKFILES.length);
+  assert.deepEqual(
+    results.filter((result: { ok: boolean }) => !result.ok),
+    [
+      {
+        lockfile: "electron/package-lock.json",
+        ok: false,
+        output: "detected invalid host(s) for package: tar",
+      },
+    ]
+  );
+});
+
+test("lintLockfiles: a silent run fails, because lockfile-lint checked nothing", () => {
+  const results = lintLockfiles({ bin: "lockfile-lint", execFile: () => "" });
+  assert.ok(results.every((result: { ok: boolean }) => !result.ok));
+  assert.match(results[0].output, /matched no file/);
+});
+
 // ---------------------------------------------------------------------------
 // buildLockfileLintArgs
 // ---------------------------------------------------------------------------
@@ -116,7 +194,7 @@ test("buildLockfileLintArgs: omits --validate-https when validateHttps=false", (
   assert.ok(!args.includes("--validate-https"), "should not include --validate-https");
 });
 
-test("buildLockfileLintArgs: includes --validate-integrity when validateIntegrity=true", () => {
+test("buildLockfileLintArgs: includes the strict integrity flag when validateIntegrity=true", () => {
   const args = buildLockfileLintArgs({
     lockfilePath: "/tmp/package-lock.json",
     type: "npm",
@@ -124,10 +202,10 @@ test("buildLockfileLintArgs: includes --validate-integrity when validateIntegrit
     validateIntegrity: true,
     allowedHosts: [],
   });
-  assert.ok(args.includes("--validate-integrity"), "should include --validate-integrity");
+  assert.ok(args.includes("--validate-integrity-strict"), "should require every hash");
 });
 
-test("buildLockfileLintArgs: omits --validate-integrity when validateIntegrity=false", () => {
+test("buildLockfileLintArgs: omits the integrity flag when validateIntegrity=false", () => {
   const args = buildLockfileLintArgs({
     lockfilePath: "/tmp/package-lock.json",
     type: "npm",
@@ -135,7 +213,7 @@ test("buildLockfileLintArgs: omits --validate-integrity when validateIntegrity=f
     validateIntegrity: false,
     allowedHosts: [],
   });
-  assert.ok(!args.includes("--validate-integrity"), "should not include --validate-integrity");
+  assert.ok(!args.some((arg) => arg.startsWith("--validate-integrity")));
 });
 
 test("buildLockfileLintArgs: includes --allowed-hosts and its values", () => {
@@ -167,7 +245,7 @@ test("buildLockfileLintArgs: full config produces expected canonical args", () =
   const args = buildLockfileLintArgs(cfg);
   // Must include all four enforcement flags
   assert.ok(args.includes("--validate-https"), "must enforce HTTPS");
-  assert.ok(args.includes("--validate-integrity"), "must enforce integrity");
+  assert.ok(args.includes("--validate-integrity-strict"), "must enforce integrity");
   assert.ok(args.includes("--allowed-hosts"), "must restrict hosts");
   assert.ok(args.includes("npm"), "npm must be an allowed host");
 });
@@ -184,6 +262,64 @@ test("buildLockfileLintArgs: --allowed-hosts values follow immediately after the
   assert.ok(hostIdx !== -1, "--allowed-hosts should be present");
   assert.equal(args[hostIdx + 1], "npm");
   assert.equal(args[hostIdx + 2], "verdaccio");
+});
+
+// ---------------------------------------------------------------------------
+// real lockfile-lint
+// ---------------------------------------------------------------------------
+
+const SEMVER = {
+  version: "7.7.4",
+  resolved: "https://registry.npmjs.org/semver/-/semver-7.7.4.tgz",
+};
+const COMPLETE_HASH = `sha512-${Buffer.alloc(64, 1).toString("base64")}`;
+
+function lintPackages(t: TestContext, packages: Record<string, unknown>) {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "omniroute-lockfile-policy-"));
+  t.after(() =>
+    rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  );
+  const lockfilePath = path.join(directory, "package-lock.json");
+  const root = { name: "root", version: "1.0.0" };
+  writeFileSync(
+    lockfilePath,
+    JSON.stringify({ ...root, lockfileVersion: 3, packages: { "": root, ...packages } })
+  );
+  const bin = path.join("node_modules", "lockfile-lint", "bin", "lockfile-lint.js");
+  const args = buildLockfileLintArgs({ ...getLockfileLintConfig(), lockfilePath });
+  const { status, stdout, stderr } = spawnSync(process.execPath, [bin, ...args], {
+    encoding: "utf8",
+  });
+  return { status, output: `${stdout}\n${stderr}` };
+}
+
+for (const [name, entry, reason] of [
+  ["no hash", {}, /missing integrity/],
+  ["an empty hash", { integrity: "" }, /missing integrity/],
+  ["a sha512 hash that is cut short", { integrity: "sha512-AQEB" }, /invalid integrity/],
+  ["a sha1 hash", { integrity: "sha1-2jmj7l5rSw0yVb/vlWAYkK/YBwk=" }, /invalid integrity/],
+] as const) {
+  test(`policy: a registry package with ${name} is refused`, (t) => {
+    const { status, output } = lintPackages(t, { "node_modules/semver": { ...SEMVER, ...entry } });
+    assert.equal(status, 1, output);
+    assert.match(output, reason);
+    assert.match(output, /semver@7\.7\.4/);
+  });
+}
+
+test("policy: complete hashes, workspace links and bundled packages are accepted", (t) => {
+  const { status, output } = lintPackages(t, {
+    "node_modules/semver": {
+      ...SEMVER,
+      integrity: COMPLETE_HASH,
+      bundleDependencies: ["inner"],
+      dependencies: { inner: "1.0.0" },
+    },
+    "node_modules/semver/node_modules/inner": { version: "1.0.0", inBundle: true },
+    "node_modules/example": { resolved: "packages/example", link: true },
+    "packages/example": { name: "example", version: "1.0.0" },
+  });
+  assert.equal(status, 0, output);
 });
 
 // ---------------------------------------------------------------------------

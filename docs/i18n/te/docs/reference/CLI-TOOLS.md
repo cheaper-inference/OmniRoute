@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-ప్రతి ఒక్కటి `--remote <url> --api-key <key>` (రిమోట్ OmniRoute వ్యతిరేకంగా స్థానిక సాధనాన్ని కాన్ఫిగర్ చేయండి), `--dry-run` (వ్రాయకుండా ప్రివ్యూ) మరియు `--port` అంగీకరిస్తుంది. మోడల్ ఆటో-డిస్కవరీ లేని సాధనాలు (Cline, కిలో, రూ, గూస్, ఐడర్, Qwen, 5డైవ్, WhyCodes) `--model <id>` (మరియు ఇంటరాక్టివ్ కాని పరుగుల కోసం `--yes` ) తీసుకుంటాయి. `setup-5dive` అనేది `$HOME` కింద వ్రాయని ఒక రెసిపీ: ఇది ఫ్లీట్ హోస్ట్లో రూట్-యాజమాన్యమైన auth ప్రొఫైల్ను వ్రాయడం ద్వారా 5dive ఏజెంట్ ఫ్లీట్ను కాన్ఫిగర్ చేస్తుంది, కనుక ఇది `sudo` ద్వారా తిరిగి అమలు చేయబడుతుంది మరియు దాని స్వంత రిమోట్ మోడ్ లేదు. కుడి env ఇంజెక్ట్ చేయబడిన మరియు కాన్ఫిగర్ లేకుండా CLI ప్రారంభించేందుకు, సాధారణ `omniroute run <target>` లాంచర్ను ఉపయోగించండి (క్లాడ్, కోడెక్స్, ఎయిడర్, గూస్, ఓపెన్కోడ్, qwen, జెమిని, వైకోడ్లు — లక్ష్యాలు మరియు మారుపేర్లు `bin/cli/cli-manifest.mjs` నుండి వస్తాయి); లెగసీ పర్-టూల్ లాంచర్లు `omniroute launch` (Claude కోడ్) మరియు `omniroute launch-codex` (Codex) అందుబాటులో ఉన్నాయి. Gemini CLI ప్రయోగానికి మాత్రమే: ఇది `omniroute run` లక్ష్యం కానీ `setup-*`/`configure` రెసిపీ లేదు.
+ప్రతి ఒక్కటి `--remote <url> --api-key <key>` (రిమోట్ OmniRoute వ్యతిరేకంగా స్థానిక సాధనాన్ని కాన్ఫిగర్ చేయండి), `--dry-run` (వ్రాయకుండా ప్రివ్యూ) మరియు `--port` అంగీకరిస్తుంది. మోడల్ ఆటో-డిస్కవరీ లేని సాధనాలు (Cline, కిలో, రూ, గూస్, ఐడర్, Qwen, 5డైవ్, WhyCodes) `--model <id>` (మరియు ఇంటరాక్టివ్ కాని పరుగుల కోసం `--yes` ) తీసుకుంటాయి. `setup-5dive` అనేది `$HOME` కింద వ్రాయని ఒక రెసిపీ: ఇది ఫ్లీట్ హోస్ట్లో రూట్-యాజమాన్యమైన auth ప్రొఫైల్ను వ్రాయడం ద్వారా 5dive ఏజెంట్ ఫ్లీట్ను కాన్ఫిగర్ చేస్తుంది, కనుక ఇది `sudo` ద్వారా తిరిగి అమలు చేయబడుతుంది మరియు దాని స్వంత రిమోట్ మోడ్ లేదు. కుడి env ఇంజెక్ట్ చేయబడిన మరియు కాన్ఫిగర్ లేకుండా CLI ప్రారంభించేందుకు, సాధారణ `omniroute run <target>` లాంచర్ను ఉపయోగించండి (క్లాడ్, కోడెక్స్, ఎయిడర్, గూస్, ఓపెన్కోడ్, qwen, జెమిని, వైకోడ్లు, omp — టార్గెట్లు మరియు మారుపేర్లు `bin/cli/cli-manifest.mjs` నుండి వస్తాయి); లెగసీ పర్-టూల్ లాంచర్లు `omniroute launch` (Claude కోడ్) మరియు `omniroute launch-codex` (Codex) అందుబాటులో ఉన్నాయి. Gemini CLI ప్రయోగానికి మాత్రమే: ఇది `omniroute run` లక్ష్యం కానీ `setup-*`/`configure` రెసిపీ లేదు.
 
-> **పూర్తి సూచన:** మాస్టర్ టేబుల్ — ప్రతి కమాండ్ ఏమి వ్రాస్తుంది, ప్రతి ఫ్లాగ్, లోకల్ vs రిమోట్ మరియు ఏ సాధనాలు `/v1` ప్రత్యయాన్ని కోరుకుంటున్నాయి — నివసిస్తుంది** [CLI ఇంటిగ్రేషన్లు](../guides/CLI-INTEGRATIONS.md)** .
+> **పూర్తి సూచన:** మాస్టర్ టేబుల్ — ప్రతి కమాండ్ ఏమి వ్రాస్తుంది, ప్రతి ఫ్లాగ్, లోకల్ vs రిమోట్ మరియు ఏ సాధనాలు `/v1` ప్రత్యయం — నివసించాలనుకుంటున్నాయి** [CLI ఇంటిగ్రేషన్స్](../guides/CLI-INTEGRATIONS.md)** .
 
 ### కంటైనర్ లోపల వీటిని నడుపుతోంది
 
-OmniRoute కంటైనర్ లోపల అమలు చేయబడిన ఒక `setup-*` కమాండ్ కంటైనర్ యొక్క స్వంత ఇంటికి వ్రాస్తుంది, ఇది ఏ హోస్ట్ CLI చదవదు మరియు కంటైనర్తో అదృశ్యమవుతుంది. OmniRoute దానిని గుర్తించి, వ్రాయడం కంటే సూచనలతో `2` నుండి నిష్క్రమిస్తుంది. రెండు మద్దతు మార్గాలు ముందుకు — హోస్ట్పై CLI ఇన్స్టాల్ చేయండి మరియు కంటైనర్కు `omniroute connect` ఇన్స్టాల్ చేయండి లేదా కాన్ఫిగర్ డిర్లను బైండ్-మౌంట్ చేయండి మరియు `CLI_CONFIG_HOME` (కంపోజ్ `host` ప్రొఫైల్) సెట్ చేయండి. ప్రతి `setup-*` కమాండ్, ప్లస్ `omniroute configure` మరియు `omniroute config set`, కంటైనర్ యొక్క స్వంత CLIs ని కాన్ఫిగర్ చేస్తున్నప్పుడు `--allow-container-write` అంగీకరిస్తుంది; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` సర్వర్ కోసం అదే చేస్తుంది. [Docker గైడ్ → హోస్ట్ CLI సాధనాలను కాన్ఫిగర్ చేయడం](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) చూడండి.
+OmniRoute కంటైనర్ లోపల అమలు చేయబడిన ఒక `setup-*` కమాండ్ కంటైనర్ యొక్క స్వంత ఇంటికి వ్రాస్తుంది, ఇది ఏ హోస్ట్ CLI చదవదు మరియు కంటైనర్తో అదృశ్యమవుతుంది. OmniRoute దానిని గుర్తించి, వ్రాయడం కంటే సూచనలతో `2` నుండి నిష్క్రమిస్తుంది. రెండు మద్దతిచ్చే మార్గాలు — హోస్ట్పై CLI ఇన్స్టాల్ చేయండి మరియు కంటైనర్కు `omniroute connect` ఇన్స్టాల్ చేయండి లేదా కాన్ఫిగర్ డిర్లను బైండ్-మౌంట్ చేయండి మరియు `CLI_CONFIG_HOME` (కంపోజ్ `host` ప్రొఫైల్) సెట్ చేయండి. ప్రతి `setup-*` కమాండ్, ప్లస్ `omniroute configure` మరియు `omniroute config set`, కంటైనర్ యొక్క స్వంత CLIs కాన్ఫిగర్ చేస్తున్నప్పుడు `--allow-container-write` అంగీకరిస్తుంది; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` సర్వర్ కోసం అదే చేస్తుంది. [Docker గైడ్ → హోస్ట్ CLI సాధనాలను కాన్ఫిగర్ చేయడం](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) చూడండి.
 
-డాష్బోర్డ్** ముగింపు పాయింట్ వర్తిస్తాయి** (`POST /api/cli-tools/apply`) అదే గార్డును అమలు చేస్తుంది: కంటైనర్లో, హోస్ట్ సమాధానాల నుండి బైండ్-మౌంట్ చేయని లక్ష్యంతో వ్రాయబడుతుంది**`422`** `containerEphemeralTarget: true` తో , సురక్షిత లోపం టెక్స్ట్ మరియు — హోస్ట్ రెసిపీ (క్లాడ్, కోడెక్స్, ఓపెన్కోడ్, క్లైన్, కిలో, కంటిన్యూ) ఉన్న సాధనాల కోసం — బదులుగా హోస్ట్లో అమలు చేయడానికి `hostSetupCommand` (ఉదా `omniroute setup-opencode`); ఏమీ వ్రాయబడలేదు. `dryRun: true` కంటైనర్ మోడ్లో పని చేస్తూనే ఉంటుంది మరియు డిస్క్ను తాకకుండానే సవరించిన ప్రివ్యూ + టార్గెట్ పాత్ను అందిస్తుంది. ప్రివ్యూ కంటెంట్ కాపీ చేయడానికి లేదా దిగుమతి చేయడానికి క్రెడెన్షియల్-బేరింగ్ కాన్ఫిగరేషన్ కాదు. హోస్ట్పై అసలైన tool/base URL/API key/model ఇన్పుట్లతో వర్తించండి లేదా సూచించిన హోస్ట్-సైడ్ సెటప్ ఆదేశాన్ని ఉపయోగించండి. ప్రివ్యూ హెడర్ మరియు అభ్యర్థన ఒప్పందం కోసం [CLI కాన్ఫిగరేషన్ భద్రతను](../security/CLI-CONFIGURATION.md) చూడండి. ఈ ప్రవర్తన ఉద్దేశపూర్వకంగా ఉంటుంది మరియు `tests/unit/api/cli-tools/apply-container-guard.test.ts` ద్వారా రిగ్రెషన్-గార్డ్ చేయబడింది — గార్డును తీసివేయడం ద్వారా 422ని ఎప్పుడూ "పరిష్కరించవద్దు".
+డ్యాష్బోర్డ్** ముగింపు పాయింట్ వర్తిస్తాయి** (`POST /api/cli-tools/apply`) అదే గార్డును అమలు చేస్తుంది: ఒక కంటైనర్లో, హోస్ట్ సమాధానాల నుండి బైండ్-మౌంట్ చేయని లక్ష్యంతో వ్రాయబడుతుంది**`422`** `containerEphemeralTarget: true` తో , హోస్ట్ రెసిపీ (క్లాడ్, కోడెక్స్, ఓపెన్కోడ్, క్లైన్, కిలో, కంటిన్యూ) ఉన్న సాధనాల కోసం సురక్షితమైన ఎర్రర్ టెక్స్ట్ మరియు — బదులుగా హోస్ట్లో అమలు చేయడానికి — a `hostSetupCommand` (ఉదా `omniroute setup-opencode`); ఏమీ వ్రాయబడలేదు. `dryRun: true` కంటైనర్ మోడ్లో పని చేస్తూనే ఉంటుంది మరియు డిస్క్ను తాకకుండానే సవరించిన ప్రివ్యూ + లక్ష్య మార్గాన్ని అందిస్తుంది. ప్రివ్యూ కంటెంట్ కాపీ చేయడానికి లేదా దిగుమతి చేయడానికి క్రెడెన్షియల్-బేరింగ్ కాన్ఫిగరేషన్ కాదు. హోస్ట్పై అసలైన tool/base URL/API key/model ఇన్పుట్లతో వర్తించండి లేదా సూచించిన హోస్ట్-సైడ్ సెటప్ కమాండ్ను ఉపయోగించండి. ప్రివ్యూ హెడర్ మరియు రిక్వెస్ట్ కాంట్రాక్ట్ కోసం [CLI కాన్ఫిగరేషన్ సెక్యూరిటీని](../security/CLI-CONFIGURATION.md) చూడండి. ఈ ప్రవర్తన ఉద్దేశపూర్వకంగా ఉంటుంది మరియు `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ద్వారా రిగ్రెషన్-గార్డ్ను ఎప్పుడూ గార్డును తీసివేయడం ద్వారా 422ను "పరిష్కరించదు".
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -446,6 +449,64 @@ EOF
 
 ---
 
+#### ఓహ్ మై పై (omp)
+
+[ఓహ్ మై పై](https://github.com/can1357/oh-my-pi) అనేది టెర్మినల్ కోడింగ్ ఏజెంట్, ఇది `~/.omp/agent/models.yml` నుండి అనుకూల OpenAI-అనుకూల ప్రొవైడర్లను చదివేస్తుంది. స్వయంచాలక వంటకం `omniroute setup-omp` ( `omniroute configure omp` వలె కూడా చేరుకోవచ్చు, ఇది ముందుగా ప్రతి-రోల్ మోడల్ పికర్ను జోడిస్తుంది). ఇది `~/.omp/agent/` క్రింద రెండు ఫైళ్లను వ్రాస్తుంది:
+
+- `models.yml` — `api: openai-completions` తో `providers.omniroute` బ్లాక్, `baseUrl`, `/v1`, `authHeader: true`(ఎన్విరాన్మెంట్-వేరియబుల్ NAME — కీ విలువ ఎప్పుడూ డిస్క్లో ల్యాండ్ అవ్వదు) మరియు స్ట్రక్చర్డ్ డిస్కవరీ కాన్ఫిగరేషన్ `apiKey: OMNIROUTE_API_KEY` కాబట్టి కేటలాగ్ మోడల్లు స్వయంచాలకంగా కనిపిస్తాయి. ఇప్పటికే ఉన్న ప్రొవైడర్లు భద్రపరచబడ్డారు, లెగసీ `models.json` `models.yml` కి మార్చబడింది (ఎప్పుడూ క్లోబర్ చేయబడదు), మరియు అన్వయించలేని `models.yml` ఓవర్రైట్ కాకుండా తిరస్కరించబడుతుంది.
+- `config.yml` — ఐచ్ఛిక `modelRoles` విలీనం. మీరు ఎంచుకున్న పాత్రలు మాత్రమే వ్రాయబడ్డాయి; ఎంపిక చేయని పాత్రలు మరియు సంబంధం లేని సెట్టింగ్ల కీలు తాకబడవు.
+
+**ఇన్స్టాల్ చేయండి** (ఒకటి ఎంచుకోండి; [oh-my-pi](https://github.com/can1357/oh-my-pi) నుండి అధికారిక పద్ధతులు):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+పది పాత్రలు మరియు ప్రతి ఒక్కటి ఎలా పిన్ చేయాలి (విలువలు ఐచ్ఛిక `:thinking` ప్రత్యయంతో `omniroute/<id>` ; `@alias` సూచనలు అంగీకరించబడతాయి మరియు YAML లో కోట్ చేయబడతాయి):
+
+| పాత్ర     | దీనితో పిన్ చేయండి                       |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (లేదా `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` ఒకే పాస్లో ప్రతి పాత్రకు `--model` ఎంపికను కేటాయిస్తుంది. `--dry-run` రెండు ఫైల్లను వ్రాయకుండా ప్రివ్యూ చేస్తుంది; `models.yml` యొక్క టైమ్స్టాంప్ బ్యాకప్ (మరియు పాత్రలు దానిలో విలీనం చేయబడినప్పుడు `config.yml` ) ప్రతి ఓవర్రైట్కు ముందు వ్రాయబడుతుంది (`--no-backup` నిలిపివేయబడుతుంది).
+
+**ధృవీకరించండి:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**పరీక్ష:** `omp -p "reply with the single word OK"` (లేదా త్రోఅవే ఐసోలేటెడ్ OMP హోమ్కి వ్యతిరేకంగా నో-రైట్ లాంచ్ కోసం `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` ).
+
+**ట్రబుల్షూటింగ్:**
+
+- **సైలెంట్ ఫాల్బ్యాక్:** `models.yml` చెల్లనిది అయితే, omp దాని అంతర్నిర్మిత ప్రొవైడర్లను లోపం లేకుండా ఉంచుతుంది — రన్ `omp models omniroute`; ఖాళీ జాబితా అంటే OmniRoute ప్రొవైడర్ లోడ్ చేయబడలేదు. మరమ్మతు చేయడానికి `omniroute setup-omp` మళ్లీ అమలు చేయండి.
+- `omniroute run omp` మన్నికైనది ఏమీ వ్రాయదు: ఇది తాత్కాలిక వివిక్త OMP హోమ్ను (నిష్క్రమించినప్పుడు తీసివేయబడుతుంది) మరియు చైల్డ్ ఎన్విరాన్మెంట్ నుండి విరుద్ధమైన `OPENAI_*` / `ANTHROPIC_*` వేరియబుల్స్ను స్క్రబ్ చేస్తుంది.
+- **Omp ఏమి చూస్తుంది:** డిస్కవరీ OmniRoute యొక్క `/v1/models` వన్-టు-వన్ను ప్రతిబింబిస్తుంది, కాబట్టి image/no-auth కేటలాగ్లు మరియు కాంబో మారుపేర్లతో సహా సర్వర్ — ని లెక్కించే ప్రతి మోడల్ను `/model` పికర్ జాబితా చేస్తుంది. `max_output_tokens` (ఉదాహరణకు `grok-cli`) కేటలాగ్ని విస్మరించిన కాంబోలు మరియు ప్రొవైడర్లు గరిష్టంగా మరియు ఆలోచనా శ్రేణుల కోసం omp డిఫాల్ట్లను చూపుతాయి. `omp models find <pattern>` తో జాబితాను కుదించండి మరియు పాత్రలను స్పష్టంగా పిన్ చేయండి; మీరు చేతితో ఒకదానిని జోడిస్తే, ప్రతి ప్రొవైడర్కు క్యూరేటెడ్ `models:` ఓవర్రైడ్ ఇప్పటికీ గౌరవించబడుతుంది.
+
+---
+
 #### పై కోడింగ్ ఏజెంట్
 
 `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` తో అధికారిక పై కోడింగ్ ఏజెంట్ ప్యాకేజీని ఇన్స్టాల్ చేయండి. పై కస్టమ్ ప్రొవైడర్లను `~/.pi/agent/models.json` నుండి చదువుతుంది; మొత్తం ఏజెంట్ డైరెక్టరీని తరలించడానికి `PI_CODING_AGENT_DIR` సెట్ చేయండి. డాష్బోర్డ్ ఆ ఓవర్రైడ్ను అనుసరిస్తుంది. కస్టమ్ ఎండ్పాయింట్ల నుండి Pi మోడల్లను కనుగొనలేదు, కాబట్టి OmniRoute ఎంచుకున్న మోడల్ను Pi యొక్క `openai-completions` API మరియు OmniRoute OpenAI-అనుకూలమైన `/v1` ఎండ్పాయింట్ని ఉపయోగించి `models[]` లో వ్రాస్తుంది.
@@ -493,7 +554,7 @@ EOF
 
 **VS కోడ్ మోడ్:** Cline పొడిగింపు సెట్టింగ్లు → API ప్రొవైడర్: `OpenAI Compatible` → బేస్ URL: `http://localhost:20128/v1`
 
-లేదా OmniRoute డాష్బోర్డ్ → ఉపయోగించండి**CLI సాధనాలు → Cline → కాన్ఫిగర్ని వర్తింపజేయండి** .
+లేదా OmniRoute డాష్బోర్డ్ → ఉపయోగించండి**CLI సాధనాలు → Cline → ఆకృతీకరణను వర్తింపజేయి** .
 
 ---
 
@@ -514,7 +575,7 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-లేదా OmniRoute డాష్బోర్డ్ → ఉపయోగించండి**CLI సాధనాలు → KiloCode → కాన్ఫిగర్ని వర్తింపజేయండి** .
+లేదా OmniRoute డాష్బోర్డ్ → ఉపయోగించండి**CLI సాధనాలు → KiloCode → ఆకృతీకరణను వర్తింపజేయి** .
 
 ---
 
@@ -594,194 +655,176 @@ kiro-cli status
 
 ## 10. అంతర్గత OmniRoute CLI
 
-`omniroute` బైనరీ సర్వర్ జీవితచక్రం, సెటప్, నిర్ధారణలు మరియు ప్రొవైడర్ నిర్వహణ కోసం కమాండ్లను అందిస్తుంది. ఎంట్రీ పాయింట్: `bin/omniroute.mjs`.
+`omniroute` బైనరీ సర్వర్ లైఫ్సైకిల్, సెటప్, డయాగ్నస్టిక్స్ మరియు ప్రొవైడర్ మేనేజ్మెంట్ కోసం ఆదేశాలను అందిస్తుంది. ఎంట్రీ పాయింట్: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # సర్వర్ను ప్రారంభించండి (డిఫాల్ట్ పోర్ట్ 20128)
-omniroute setup                        # ఇంటరాక్టివ్ సెటప్ విజార్డ్
-omniroute doctor                       # కాన్ఫిగరేషన్, DB, పోర్ట్లు, రన్టైమ్ను తనిఖీ చేయండి
-omniroute providers list               # కాన్ఫిగర్ చేసిన ప్రొవైడర్ కనెక్షన్లు
-omniroute providers test-all           # ప్రతి సక్రియ కనెక్షన్ను పరీక్షించండి
-omniroute reset-password               # అడ్మిన్ పాస్వర్డ్ను రీసెట్ చేయండి
-omniroute logs                         # అభ్యర్థన లాగ్లను స్ట్రీమ్ చేయండి
-omniroute health                       # వివరణాత్మక ఆరోగ్య స్థితి (బ్రేకర్లు, క్యాష్, మెమరీ)
-omniroute --version                    # వెర్షన్ను ముద్రించండి
-omniroute --help                       # అన్ని కమాండ్లను చూపండి
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### సెటప్ & ప్రారంభీకరణ
+### సెటప్ & ఇనిషియలైజేషన్
 
 ```bash
-omniroute setup                        # ఇంటరాక్టివ్ సెటప్ విజార్డ్
-omniroute setup --non-interactive      # CI/ఆటోమేషన్ మోడ్ (env vars + ఫ్లాగ్లను చదువుతుంది)
-omniroute setup --password '<value>'   # అడ్మిన్ పాస్వర్డ్ను నేరుగా సెట్ చేయండి
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # ఒకే ప్రయత్నంలో ప్రొవైడర్ను జోడించి పరీక్షించండి
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-నాన్-ఇంటరాక్టివ్ సెటప్ కోసం గుర్తించబడే ఎన్విరాన్మెంట్ వేరియబుల్లు:
+నాన్-ఇంటరాక్టివ్ సెటప్ కోసం గుర్తించబడిన ఎన్విరాన్మెంట్ వేరియబుల్స్:
 
-| వేరియబుల్           | ప్రయోజనం                                                                       |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | ప్రొవైడర్ API కీ (Commander `.env()` ద్వారా `--api-key`కు అనుసంధానించబడుతుంది) |
-| `DATA_DIR`          | OmniRoute డేటా డైరెక్టరీని ఓవర్రైడ్ చేస్తుంది                                  |
+| వర్                 | ప్రయోజనం                                                                   |
+| ------------------- | -------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | ప్రొవైడర్ API కీ (కమాండర్ `.env()` ద్వారా `--api-key` కి కట్టుబడి ఉంటుంది) |
+| `DATA_DIR`          | OmniRoute డేటా డైరెక్టరీని ఓవర్రైడ్ చేయండి                                 |
 
-ఇతర నాన్-ఇంటరాక్టివ్ ఇన్పుట్లన్నీ ఎన్విరాన్మెంట్ వేరియబుల్లుగా కాకుండా ఫ్లాగ్లుగా పంపబడతాయి:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(పైన ఉన్న `omniroute setup` ఎంపికలను చూడండి).
+అన్ని ఇతర నాన్-ఇంటరాక్టివ్ ఇన్పుట్లు ఫ్లాగ్లుగా పాస్ చేయబడతాయి, ఎన్విరాన్మెంట్ వేరియబుల్స్ కాదు: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (పైన ఉన్న `omniroute setup` ఎంపికలను చూడండి).
 
-### నిర్ధారణలు
+### డయాగ్నోస్టిక్స్
 
 ```bash
-omniroute doctor                       # కాన్ఫిగరేషన్, DB, పోర్ట్లు, రన్టైమ్, మెమరీ, లైవ్నెస్ను తనిఖీ చేయండి
-omniroute doctor --json                # మెషీన్ చదవగల JSON
-omniroute doctor --no-liveness         # HTTP ఆరోగ్య ప్రోబ్ను దాటవేయండి
-omniroute doctor --host 0.0.0.0        # లైవ్నెస్ హోస్ట్ను ఓవర్రైడ్ చేయండి
-omniroute doctor --liveness-url <url>  # పూర్తి ఆరోగ్య ఎండ్పాయింట్ URLను ఓవర్రైడ్ చేయండి
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-doctor ఈ తనిఖీలను అమలు చేస్తుంది: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory`, మరియు `Server liveness`. ఏదైనా తనిఖీ `fail` అయితే ఇది సున్నా కాని నిష్క్రమణ కోడ్తో ముగుస్తుంది.
+డాక్టర్ ఈ తనిఖీలను నిర్వహిస్తారు: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory`, మరియు `Server liveness`. ఏదైనా చెక్ `fail` అయితే అది సున్నా కాకుండా నిష్క్రమిస్తుంది.
 
-### ప్రొవైడర్ నిర్వహణ
+### ప్రొవైడర్ మేనేజ్మెంట్
 
 ```bash
-omniroute providers available                       # OmniRoute ప్రొవైడర్ కేటలాగ్
-omniroute providers available --search openai       # id/name/alias/category ఆధారంగా కేటలాగ్ను ఫిల్టర్ చేయండి
-omniroute providers available --category api-key    # వర్గం ఆధారంగా ఫిల్టర్ చేయండి (api-key, oauth, free, ...)
-omniroute providers available --json                # మెషీన్ చదవగల JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # కాన్ఫిగర్ చేసిన ప్రొవైడర్ కనెక్షన్లు
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # కాన్ఫిగర్ చేసిన ఒక కనెక్షన్ను పరీక్షించండి
-omniroute providers test-all                        # ప్రతి సక్రియ కనెక్షన్ను పరీక్షించండి
-omniroute providers validate                        # లోకల్-మాత్రమే నిర్మాణాత్మక ధ్రువీకరణ
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # ఇప్పటికే ఉన్న OAuth ప్రవాహం
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` API-ప్రథమ విధానాన్ని అనుసరిస్తాయి, అందువల్ల అవి
-సక్రియ లోకల్ లేదా రిమోట్ సందర్భంపై పనిచేస్తాయి. క్రెడెన్షియల్ ఇన్పుట్ కోసం
-`--credential-stdin` లేదా `--credential-env`ను ఉపయోగించాలి; `--dry-run --json` కేవలం
-సవరించి దాచిన ఉనికి/ఆకృతిని మాత్రమే నివేదిస్తుంది. `providers available` OmniRoute కేటలాగ్ను చదువుతుంది;
-`providers list/test/test-all/validate` తమ లోకల్ SQLite ప్రవర్తనను కొనసాగిస్తాయి మరియు
-సర్వర్ నడుస్తూ ఉండాల్సిన అవసరం లేదు.
+`providers add/import/auth/edit/remove` అనేది API-మొదటిది మరియు అందువల్ల క్రియాశీల స్థానిక లేదా రిమోట్ సందర్భానికి వ్యతిరేకంగా పని చేస్తుంది. క్రెడెన్షియల్ ఇన్పుట్ `--credential-stdin` లేదా `--credential-env` ఉపయోగించాలి; `--dry-run --json` రిపోర్ట్లు మాత్రమే సవరించిన presence/shape. `providers available` OmniRoute కేటలాగ్ను చదువుతుంది; `providers list/test/test-all/validate` వారి స్థానిక SQLite ప్రవర్తనను కలిగి ఉంటుంది మరియు సర్వర్ అమలులో ఉండవలసిన అవసరం లేదు.
 
-కస్టమ్ OpenAI-అనుకూల లేదా Anthropic-అనుకూల నోడ్ కోసం, `omniroute nodes add` తిరిగి ఇచ్చిన
-నోడ్ IDకి క్రెడెన్షియల్లను జోడించడానికి `omniroute keys add "$NODE_ID" --stdin`ను ఉపయోగించండి.
-దీనికి నడుస్తున్న సర్వర్ మరియు సక్రియ సందర్భం కోసం నిర్వహణ ప్రమాణీకరణ అవసరం.
-CLI `POST /api/providers`ను ఉపయోగిస్తుంది; ఇది నోడ్ను ధ్రువీకరించి, దాని ఎండ్పాయింట్
-సెట్టింగ్లను కనెక్షన్లోకి కాపీ చేస్తుంది. నోడ్ లేకపోవడం, అధికార వైఫల్యం లేదా అందుబాటులో లేని
-సర్వర్ వల్ల లోకల్ ఫాల్బ్యాక్ క్రెడెన్షియల్ను సృష్టించకుండానే లోపం తిరిగి వస్తుంది.
+కస్టమ్ OpenAI-అనుకూలమైన లేదా ఆంత్రోపిక్-అనుకూల నోడ్ కోసం, `omniroute keys add "$NODE_ID" --stdin` ఉపయోగించి `omniroute nodes add` ద్వారా అందించబడిన నోడ్ ID కి ఆధారాలను జత చేయండి. దీనికి సక్రియ సందర్భం కోసం నడుస్తున్న సర్వర్ మరియు నిర్వహణ ప్రమాణీకరణ అవసరం. CLI `POST /api/providers` ని ఉపయోగిస్తుంది, ఇది నోడ్ని ధృవీకరిస్తుంది మరియు దాని ఎండ్పాయింట్ సెట్టింగ్లను కనెక్షన్లోకి కాపీ చేస్తుంది. తప్పిపోయిన నోడ్, అధికార వైఫల్యం లేదా అందుబాటులో లేని సర్వర్ స్థానిక ఫాల్బ్యాక్ క్రెడెన్షియల్ను సృష్టించకుండానే లోపాన్ని అందిస్తుంది.
 
-`nodes add --base-url` నోడ్ ఎండ్పాయింట్ను సెట్ చేస్తుంది; ఇది
-`OMNIROUTE_BASE_URL`లోని సర్వర్ చిరునామాకు భిన్నమైనది. OpenAPI ఫైల్ల కోసం,
-`omniroute openapi dump --format json --out ./openapi.json`ను ఉపయోగించండి; గ్లోబల్ `--output`
-CLI ప్రదర్శన ఫార్మాటింగ్ను ఎంచుకుంటుంది, గమ్యస్థాన ఫైల్ పేరును కాదు.
+`nodes add --base-url` నోడ్ ముగింపు బిందువును సెట్ చేస్తుంది; ఇది `OMNIROUTE_BASE_URL` లోని సర్వర్ చిరునామాకు భిన్నంగా ఉంటుంది. OpenAPI ఫైల్ల కోసం, `omniroute openapi dump --format json --out ./openapi.json` ఉపయోగించండి; గ్లోబల్ `--output` CLI డిస్ప్లే ఫార్మాటింగ్ని ఎంచుకుంటుంది, గమ్యం ఫైల్ పేరు కాదు.
 
-### పునరుద్ధరణ & రీసెట్
+### రికవరీ & రీసెట్
 
 ```bash
-omniroute reset-password                # అడ్మిన్ పాస్వర్డ్ను రీసెట్ చేయండి (ఇంకా: omniroute-reset-password)
-omniroute reset-encrypted-columns       # ఎన్క్రిప్ట్ చేసిన క్రెడెన్షియల్ రీసెట్ కోసం హెచ్చరిక + డ్రై-రన్ను చూపండి
-omniroute reset-encrypted-columns --force  # SQLiteలోని ఎన్క్రిప్ట్ చేసిన క్రెడెన్షియల్లను నిజంగా nullగా మార్చండి
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### క్రెడెన్షియల్ ఎగుమతి (⚠ జాగ్రత్తగా నిర్వహించండి)
+### క్రెడెన్షియల్ ఎగుమతి (జాగ్రత్తతో⚠ హ్యాండిల్)
 
 ```bash
-omniroute auth export                                 # హెచ్చరిక + నిర్ధారణ గేట్ను చూపండి — DB యాక్సెస్ లేదు
-omniroute auth export --force                          # అన్ని కనెక్షన్ల డీక్రిప్ట్ చేసిన క్రెడెన్షియల్లను JSONగా stdoutకు ఎగుమతి చేయండి
-omniroute auth export --force --id <id>                 # సరిపోలే కనెక్షన్ను మాత్రమే ఎగుమతి చేయండి
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> పంక్తులను విడుదల చేయండి
-omniroute auth export --force --out creds.json           # ఫైల్కు వ్రాయండి (0600 అనుమతులతో సృష్టించబడుతుంది)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` అనేది **లోకల్లో మాత్రమే** పనిచేస్తుంది (నేరుగా SQLite రీడ్ చేస్తుంది, HTTP రూట్ ఉండదు) మరియు ఉద్దేశపూర్వకంగానే
-**ప్లెయిన్టెక్స్ట్** `apiKey`/`accessToken`/`refreshToken`/`idToken` విలువలను ప్రింట్ చేస్తుంది/వ్రాస్తుంది — ఇది ఒక ఫీచర్,
-బగ్ కాదు. `--force` లేకుండా డేటాబేస్ నుండి ఏదీ చదవబడదు మరియు ఏదీ డీక్రిప్ట్ చేయబడదు. ఏదైనా ప్లెయిన్టెక్స్ట్ను విడుదల చేయడానికి ముందు stderrలో
-హెచ్చరిక బ్యానర్ ఎల్లప్పుడూ ప్రింట్ అవుతుంది. `STORAGE_ENCRYPTION_KEY` తప్పనిసరిగా
-సెట్ చేయబడి ఉండాలి. డీక్రిప్ట్ చేయడంలో విఫలమైన ఫీల్డ్ (కాలం చెల్లిన కీ, పాడైన సైఫర్టెక్స్ట్) మొత్తం ఎక్స్పోర్ట్ను నిలిపివేయడానికి లేదా అంతర్లీన ఎర్రర్ను బహిర్గతం చేయడానికి బదులుగా
-`<field>DecryptFailed: true`గా నివేదించబడుతుంది.
+`auth export` ఉంది** స్థానిక-మాత్రమే** (డైరెక్ట్ SQLite రీడ్, HTTP మార్గం లేదు) మరియు ఉద్దేశపూర్వకంగా prints/writes** సాదా వచనం** `apiKey`/`accessToken`/`refreshToken`/`idToken` విలువలు — లక్షణం, బగ్ కాదు. డేటాబేస్ నుండి ఏదీ చదవబడదు మరియు `--force` లేకుండా ఏదీ డీక్రిప్ట్ చేయబడదు. ఒక stderr హెచ్చరిక బ్యానర్ ఎల్లప్పుడూ ఏదైనా సాదా వచనం విడుదలయ్యే ముందు ముద్రిస్తుంది. సెట్ చేయడానికి `STORAGE_ENCRYPTION_KEY` అవసరం. డీక్రిప్ట్ చేయడంలో విఫలమైన ఫీల్డ్ (స్టాల్ కీ, కరప్ట్ సైఫర్టెక్స్ట్) మొత్తం ఎగుమతిని నిలిపివేయడానికి లేదా అంతర్లీన లోపాన్ని లీక్ చేయడానికి బదులుగా `<field>DecryptFailed: true` గా నివేదించబడింది.
 
-### ఇతర సబ్కమాండ్లు
+### ఇతర ఉపకమాండ్లు
 
-ప్రత్యేకంగా పేర్కొనకపోతే, ఇవి రన్ అవుతున్న OmniRoute సర్వర్ ఉందని భావిస్తాయి:
+ఇవి రన్నింగ్ OmniRoute సర్వర్ని ఊహిస్తాయి, లేకపోతే గుర్తించకపోతే:
 
 ```bash
-omniroute status                       # సమగ్ర రన్టైమ్ స్థితి
-omniroute logs                         # రిక్వెస్ట్ లాగ్లను స్ట్రీమ్ చేయండి (--json, --search, --follow)
-omniroute config list                  # కాన్ఫిగర్ చేసిన CLI టూల్లను ప్రదర్శించండి
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # అందుబాటులో ఉన్న ప్రొవైడర్లను జాబితా చేయండి (providers listకు అలియాస్)
-omniroute provider add                 # ఒక టూల్లో OmniRouteను ప్రొవైడర్గా నమోదు చేయండి
-omniroute keys add | list | remove     # API కీలను నిర్వహించండి
-omniroute models [provider]            # మోడల్లను జాబితా చేయండి (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # కాన్ఫిగ్ + DB స్నాప్షాట్ను సృష్టించండి
-omniroute restore                      # మునుపటి స్నాప్షాట్ నుండి పునరుద్ధరించండి
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # వివరణాత్మక హెల్త్ స్థితి (బ్రేకర్లు, క్యాష్, మెమరీ)
-omniroute quota                        # ప్రొవైడర్ కోటా వినియోగం
-omniroute cache                        # క్యాష్ స్థితి
-omniroute cache clear                  # సెమాంటిక్ + సిగ్నేచర్ క్యాష్లను క్లియర్ చేయండి
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP సర్వర్ స్థితి / రీస్టార్ట్
-omniroute a2a status | card            # A2A సర్వర్ స్థితి / ఏజెంట్ కార్డ్
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # టన్నెల్లను నిర్వహించండి (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # env వేరియబుల్లను పరిశీలించండి / సెట్ చేయండి (తాత్కాలికం)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # ప్రొవైడర్ కనెక్టివిటీ స్మోక్ టెస్ట్
-omniroute update                       # అప్డేట్ల కోసం తనిఖీ చేయండి
-omniroute completion                   # షెల్ కంప్లీషన్ను రూపొందించండి
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### సాధారణ ఫ్లాగ్లు
+### సాధారణ జెండాలు
 
-| ఫ్లాగ్              | వివరణ                                                     |
-| ------------------- | --------------------------------------------------------- |
-| `--no-open`         | ప్రారంభించినప్పుడు బ్రౌజర్ను స్వయంచాలకంగా తెరవవద్దు       |
-| `--port <n>`        | API పోర్ట్ను ఓవర్రైడ్ చేయండి (డిఫాల్ట్ 20128)             |
-| `--mcp`             | stdio ద్వారా MCP సర్వర్గా రన్ చేయండి (IDEల కోసం)          |
-| `--non-interactive` | CI మోడ్ (ప్రాంప్ట్లు ఉండవు; env/ఫ్లాగ్ల నుండి చదువుతుంది) |
-| `--json`            | మెషీన్ చదవగల JSON అవుట్పుట్ (doctor, providers మొదలైనవి)  |
-| `--help`, `-h`      | కమాండ్కు నిర్దిష్టమైన సహాయాన్ని చూపండి                    |
-| `--version`, `-v`   | ఇన్స్టాల్ చేసిన వెర్షన్ను ప్రింట్ చేయండి                  |
+| జెండా               | వివరణ                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| `--no-open`         | ప్రారంభంలో బ్రౌజర్ను ఆటో-ఓపెన్ చేయవద్దు                       |
+| `--port <n>`        | API పోర్ట్ను భర్తీ చేయండి (డిఫాల్ట్ 20128)                    |
+| `--mcp`             | stdio ద్వారా MCP సర్వర్గా అమలు చేయండి ( IDEs కోసం)            |
+| `--non-interactive` | CI మోడ్ (ప్రాంప్ట్లు లేవు; env/flags నుండి చదవబడుతుంది)       |
+| `--json`            | మెషిన్-రీడబుల్ JSON అవుట్పుట్ (డాక్టర్, ప్రొవైడర్లు మొదలైనవి) |
+| `--help`, `-h`      | కమాండ్-నిర్దిష్ట సహాయాన్ని చూపించు                            |
+| `--version`, `-v`   | ఇన్స్టాల్ చేసిన సంస్కరణను ప్రింట్ చేయండి                      |
 
 ---
 
-## అందుబాటులో ఉన్న API ఎండ్పాయింట్లు
+## అందుబాటులో ఉన్న API ముగింపు పాయింట్లు
 
-| ఎండ్పాయింట్                | వివరణ                              | ఉపయోగించే సందర్భం               |
-| -------------------------- | ---------------------------------- | ------------------------------- |
-| `/v1/chat/completions`     | ప్రామాణిక చాట్ (అన్ని ప్రొవైడర్లు) | అన్ని ఆధునిక సాధనాలు            |
-| `/v1/responses`            | Responses API (OpenAI ఫార్మాట్)    | Codex, ఏజెంటిక్ వర్క్ఫ్లోలు     |
-| `/v1/completions`          | లెగసీ టెక్స్ట్ కంప్లీషన్లు         | `prompt:` ఉపయోగించే పాత సాధనాలు |
-| `/v1/embeddings`           | టెక్స్ట్ ఎంబెడ్డింగ్లు             | RAG, శోధన                       |
-| `/v1/images/generations`   | చిత్రం రూపొందించడం                 | GPT-Image, Flux మొదలైనవి        |
-| `/v1/audio/speech`         | టెక్స్ట్-టు-స్పీచ్                 | ElevenLabs, OpenAI TTS          |
-| `/v1/audio/transcriptions` | స్పీచ్-టు-టెక్స్ట్                 | Deepgram, AssemblyAI            |
+| ఎండ్ పాయింట్               | వివరణ                               | కోసం ఉపయోగించండి                |
+| -------------------------- | ----------------------------------- | ------------------------------- |
+| `/v1/chat/completions`     | ప్రామాణిక చాట్ (అందరు ప్రొవైడర్లు)  | అన్ని ఆధునిక ఉపకరణాలు           |
+| `/v1/responses`            | ప్రతిస్పందనలు API (OpenAI ఫార్మాట్) | Codex, ఏజెంట్ వర్క్ఫ్లోలు       |
+| `/v1/completions`          | లెగసీ టెక్స్ట్ పూర్తిలు             | `prompt:` ఉపయోగించి పాత సాధనాలు |
+| `/v1/embeddings`           | టెక్స్ట్ ఎంబెడ్డింగ్లు              | RAG, శోధన                       |
+| `/v1/images/generations`   | చిత్రం తరం                          | GPT-చిత్రం, ఫ్లక్స్, మొదలైనవి.  |
+| `/v1/audio/speech`         | టెక్స్ట్-టు-స్పీచ్                  | ElevenLabs, OpenAI TTS          |
+| `/v1/audio/transcriptions` | స్పీచ్-టు-టెక్స్ట్                  | డీప్గ్రామ్, AssemblyAI          |
 
-టోకనైజ్ చేసిన OmniRoute URLతో నేరుగా పేస్ట్ చేయడానికి సిద్ధంగా ఉన్న ఉదాహరణలు:
+టోకనైజ్డ్ OmniRoute URL తో పేస్ట్ చేయడానికి సిద్ధంగా ఉన్న ఉదాహరణలు:
 
 ```txt
-టోకెన్ ఉదాహరణ: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-ప్రామాణిక OpenAI బేస్: http://localhost:20128/v1
-VS Code మోడళ్లు: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code చాట్: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code రెస్పాన్సులు: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama ట్యాగ్లు: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama చాట్: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

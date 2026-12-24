@@ -4,21 +4,13 @@
 
 ---
 
-> **Pagrindinis šaltinis:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Talpinamos paslaugos įrodymų riba:** čia aprašytos serverio pusės taisyklės buvo patikrintos
-> 2026-09-01 pagal sąmoningai privatų Radar serverį, esantį tikslioje revizijoje
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Šis įgyvendinimas nėra platinamas
-> šiame OSS repozitoriume; talpinamos paslaugos prieinamumas lieka atskira operacinė būsena.
+> **Tiesos šaltinis:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Hosted-service evidence boundary:** Čia aprašytos serverio pusės taisyklės buvo patikrintos 2026-12-18 prieš tyčia privatų radaro serverį, tiksliai peržiūrint `main@13c768c1649439566a4979a67dc0b388df09d224`. Šis diegimas nėra platinamas šioje OSS saugykloje; Priglobtas pasiekiamumas išlieka atskira veikimo būsena.
+>
+> **Public page:** [radar.omniroute.online](https://radar.omniroute.online/) rodo tiesioginį katalogą anglų kalba su visa lentele adresu [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugalijos puslapis yra [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar yra **pasirenkamas priedas**, kuris ant leidimo bazinio katalogo (`FREE_MODEL_BUDGETS` faile
-`open-sse/config/freeModelCatalog.data.ts`) uždeda pasirašytą, nuolat atnaujinamą nemokamų modelių
-katalogą. Jis reikalingas todėl, kad nemokamos pakopos aplinka keičiasi greičiau nei išleidžiamos
-naujos versijos — teikėjai tarp leidimų gali pridėti, sumažinti arba nutraukti nemokamas kvotas,
-o bazinį katalogą galima atnaujinti tik išleidus naują versiją.
+Radar is an** optional add-on** kuris perdengia pasirašytą, naujai kuruotą nemokamo modelio katalogą ant leidimo bazinės linijos (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Jis egzistuoja, nes laisvos pakopos kraštovaizdis keičiasi greičiau, nei — tiekėjai prideda, sumažina arba nutraukia nemokamas kvotas tarp leidimų, o bazinį katalogą galima atnaujinti tik tada, kai pristatoma nauja versija.
 
-Leidimo katalogas pasiekiamas be „GitHub“ žvaigždutės. Radar atnaujina limitus ir būseną skaitymo
-metu bei gali pridėti naujai atrastus modelius tarp leidimų. Operatoriai gali vietoje paslėpti ir
-atkurti modelius. Žr. [Skaitymo metu taikomos perdangos suliejimo taisyklės](#read-time-overlay-merge-rules).
+Išleidimo katalogą galima įsigyti be GitHub žvaigždutės. Radaras atnaujina ribas ir būseną skaitymo metu ir gali pridėti naujai atrastus modelius tarp leidimų. Operators can hide and restore models locally. See [Read-time overlay merge rules](#read-time-overlay-merge-rules).
 
 ---
 
@@ -159,174 +151,160 @@ nuotolinės HTTP paskirties vietos atmetami saugiai, todėl navigacija lieka nea
 
 ---
 
-## Saugos modelis
+## Apsaugos modelis
 
-### Ed25519 parašas virš tikslių baitų
+### Ed25519 parašas per tikslius baitus
 
-Srauto naudingoji apkrova pasirašyta naudojant Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) tikrina parašą pagal **tiksliai gautus atsako baitus**,
-gautus per tinklą — prieš tikrinimą naudingoji apkrova niekada neserializuojama iš naujo, todėl
-pakartotinis kodavimas baitas po baito negali nepastebimai padaryti parašo tikrinimo negaliojančio
-arba jo apeiti. Tikrinimo klaida (`invalid_signature`) nutraukia sinchronizavimą prieš
-naudingoji apkrova apskritai išanalizuojama ar išsaugoma talpykloje.
+Tiekimo naudingoji apkrova pasirašyta su Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) patikrina parašą per** tikslaus atsakymo baitų** Gauta per laidą — naudingoji apkrova niekada neperserializuojama prieš patikrinimą, todėl baitas po baito perkodavimas negali tyliai anuliuoti arba apeiti parašo tikrinimo. Patvirtinimo klaida (`invalid_signature`) nutraukia sinchronizavimą, kol naudingoji apkrova kada nors išanalizuota arba talpykloje.
 
-### Pririštas viešasis raktas + rotacija
+### Prisegtas viešojo rakto + pasukimas
 
-Tikrinimui naudojami viešieji raktai yra pririšti faile `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Šiandien pasirašantis raktas pateikiamas pirmas, o neprisijungus
-naudojamas atsarginis raktas jau yra pririštas po jo, todėl rotacijai nereikia laukti kliento
-leidimo. Srautas patikrinamas, kai jo parašą priima bet kuris pririštas raktas. Rotacijos metu
-naujasis pasirašantis raktas perkeliamas į pradžią, o senasis paliekamas, kol visi talpykloje esantys
-srautai pakartotinai pasirašomi. `RADAR_FEED_PUBKEY` pakeičia visą masyvą, todėl forkas nepaveldi
-atsarginio rakto.
+Tikrinimo viešieji raktai yra prisegti `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Raktas, kuris pasirašo šiandien, yra pirmas, o po jo jau prisegtas neprisijungus naudojamas rezervinis raktas, todėl sukimasis nelaukia, kol klientas išleis. Sklaidos kanalas patikrina, kada bet koks prisegtas raktas priima savo parašą. Sukant naujas pasirašymo raktas pasislenka į priekį, o senasis lieka tol, kol kiekvienas talpykloje saugomas tiekimas bus iš naujo pasirašytas. `RADAR_FEED_PUBKEY` pakeičia visą masyvą, todėl šakutė nepaveldi rezervinio rakto.
 
-### Forkams pritaikyti aplinkos kintamųjų perrašymai
+### Šakės draugiškas env nepaiso
 
-Du aplinkos kintamieji leidžia forkų kūrėjams ir savarankiškai prieglobą naudojantiems operatoriams
-nurodyti klientui savo srautą vietoj numatytosios „OmniRoute“ paslaugos — žr.
-[Kaip savarankiškai priglobti srautą](#how-to-self-host-a-feed) toliau:
+Du env vartai leidžia šakėms ir savarankiškiems priegloboms nukreipti klientą į savo sklaidos kanalą, o ne į [numatytąją](#how-to-self-host-a-feed) OmniRoute paslaugą —
 
-| Kintamasis          | Paskirtis                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Pakeičia srauto bazinį URL (numatytasis `https://radar.omniroute.online`).                                  |
-| `RADAR_FEED_PUBKEY` | Pakeičia pririštą viešąjį raktą (base64-DER SPKI arba PEM), pakeisdamas įtaisytąjį masyvą šiuo vienu raktu. |
+| Var                 | Tikslas                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Nepaiso tiekimo bazės URL (numatytasis `https://radar.omniroute.online`).                                  |
+| `RADAR_FEED_PUBKEY` | Nepaiso prisegto viešojo rakto (base64-DER SPKI arba PEM), pakeisdamas integruotą masyvą šiuo vienu raktu. |
 
-### Versijos apatinė riba
+### Versija grindys
 
-`syncRadar()` atmeta atsisiųstą srautą, kurio `version` nėra griežtai naujesnė už
-šiuo metu talpykloje esančią versiją (`compareVersions()`, taškinis
-`YYYY.MM.DD.n` palyginimas) — `{ status: "stale" }`. Taip neleidžiama pažeistam arba netinkamai
-sukonfigūruotam srauto galiniam taškui grąžinti klientą į senesnę, kitaip pasirašytą naudingąją
-apkrovą.
+`syncRadar()` lygina atsisiųsto katalogo pasirašytą `version` su talpykloje esančia versija. `compareVersions()` skaito `YYYY.MM.DD.n` po vieną skaitmeninį komponentą. Didesnė versija pakeičia talpyklą. Senesnė arba lygiavertė versija grąžina `{ status: "stale" }`, o talpykloje esanti naudingoji apkrova išlieka. Tai neleidžia pažeistam arba netinkamai sukonfigūruotam sklaidos kanalo galutiniam taškui grąžinti klientą į senesnę naudingąją apkrovą. Lygi versija, pateikiama su ta pačia pakopa, vis tiek atnaujina `fetchedAt`.
+
+Du suderinamumo atvejai pakeičia talpyklą aukšte arba žemiau:
+
+- Katalogas, naudojamas kaip `community` pakeičia talpykloje saugomą `live` katalogą, net kai jo versija yra senesnė.
+- Schemos v2 katalogas pakeičia talpykloje saugomą schemos v1 katalogą ta pačia versija ir aptarnaujama pakopa.
 
 ### Dvi datos ir kodėl saugomos abi
 
-Talpykloje esantis srautas turi dvi skirtingas datas, o jų supainiojimas yra pagrindinė priežastis,
-kodėl saugomos abi:
+Talpykloje esančiame sklaidos kanale yra dvi skirtingos datos, o jas supainioti yra svarbiausia išlaikyti abi:
 
-| Laukas        | Gaunamas iš               | Į ką atsako                                           |
-| ------------- | ------------------------- | ----------------------------------------------------- |
-| `generatedAt` | pasirašyto srauto turinio | kiek seni yra **duomenys**                            |
-| `fetchedAt`   | šio diegimo laikrodžio    | kada šis diegimas paskutinį kartą patvirtino talpyklą |
+| Laukas        | Ateina iš                   | Atsakymai                                            |
+| ------------- | --------------------------- | ---------------------------------------------------- |
+| `generatedAt` | pasirašytas pašaro korpusas | kiek metų** duomenis** yra                           |
+| `fetchedAt`   | šio diegimo laikrodis       | kai šis diegimas paskutinį kartą patvirtino talpyklą |
 
-Prieš kelias minutes gautame sraute gali būti kelių savaičių senumo rodikliai, todėl vien
-`fetchedAt` negali operatoriui parodyti, ar perdanga yra naujesnė už bazinę liniją, ant kurios ji
-pateikiama. Abi reikšmės išsaugomos `radar_feed_cache`, grąžinamos per
-`getRadarCatalog().meta` ir atskirai pateikiamos `GET /api/radar/status`. Eilutė, išsaugota prieš
-atsirandant `generated_at` stulpeliui (migracija 163), grąžinama kaip `null` — nežinoma reikšmė
-lieka nežinoma, užuot pasiskolinusi gavimo laiką. `radar_referrals_cache` savo
-`generated_at` išsaugojo nuo migracijos 142.
+Prieš kelias minutes gautame sklaidos kanale gali būti kelių savaičių senumo skaičiai, todėl vien `fetchedAt` negali pasakyti operatoriui, ar perdanga yra naujesnė už bazinę liniją, ant kurios ji yra. Abu yra išsaugoti `radar_feed_cache`, grąžinami `getRadarCatalog().meta` ir pateikiami atskirai `GET /api/radar/status`. Eilutė, įrašyta talpykloje prieš egzistuojant `generated_at` stulpeliui (163 perkėlimas), skaitoma atgal, nes `null` — unknown lieka nežinomas, o ne skolina gavimo laiką. `radar_referrals_cache` išlaikė savo `generated_at` nuo migracijos 142.
 
-Aukščiau nurodyta versijos apatinė riba lygina `version`, o ne kurią nors datą.
+Aukščiau pateiktoje versijos aukšte lyginama `version`, o ne data.
 
-Valdymo skydelyje rodoma `Last fetched`. Pasiūlymų ir „Intel“ talpyklose saugomas tik
-`fetchedAt`, todėl jų įrašuose, pateikiamuose per `GET /api/radar/status`, `generatedAt`
-nenurodomas.
+Prietaisų skydelyje rodoma `Last fetched`. Pasiūlymai ir „Intel“ talpyklos saugo tik `fetchedAt`, todėl jų įrašai `GET /api/radar/status` praleidžia `generatedAt`.
 
-### Schemos tikrinimas
+### Schemos patvirtinimas
 
-Atsisiųsti baitai analizuojami ir tikrinami pagal `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, „Zod“ schema) **po** parašo patikrinimo. Schemos neatitikties atveju
-grąžinama `{ status: "invalid_schema" }`, o talpykla nepakeičiama. Talpykloje esanti naudingoji
-apkrova papildomai patikrinama iš naujo kiekvieno skaitymo metu
-(`getRadarCatalog()`) — sugadinta arba rankiniu būdu pakeista talpyklos eilutė grąžinama į bazinę
-liniją, o ne pateikiama.
+Atsisiųsti baitai išanalizuojami ir patvirtinami pagal `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod schema)** po to** parašo patikrinimas. Schemos neatitikimas grąžina `{ status: "invalid_schema" }`, o talpykla lieka nepaliesta. Talpykloje saugoma naudingoji apkrova gynybiniu būdu iš naujo patvirtinama kiekvieną kartą nuskaitant (`getRadarCatalog()`) — sugadinta arba ranka redaguota talpyklos eilutė grįžta į pradinę, o ne aptarnaujama.
 
 ### Atsako dydžio riba (10 MB)
 
-`syncRadar()` srauto atsako turiniui taiko **10 MB griežtą ribą** — pasirašytas
-srautas yra KB masto JSON dokumentas, todėl bet kas, viršijantis šią ribą, reiškia netinkamai
-sukonfigūruotą arba kenkėjišką `RADAR_FEED_URL` (arba šiukšles teikiantį ankstesnį serverį), o ne
-teisėtą katalogą. Tikrinimas atliekamas dviem lygmenimis:
+`syncRadar()` vykdo a** 10 MB kietas dangtelis** informacijos santraukos atsako tekste — pasirašytas sklaidos kanalas yra KB masto JSON dokumentas, todėl viskas, kas yra anksčiau, rodo netinkamai sukonfigūruotą arba priešišką `RADAR_FEED_URL` (arba prieš srovę teikiamą šiukšlę), o ne teisėtą katalogą. Vykdymas yra dviejų sluoksnių:
 
-1. Pirminio `Content-Length` patikrinimo metu turinio skaitymas visiškai praleidžiamas, kai
-   antraštėje jau nurodyta didesnė už ribą reikšmė.
-2. Skaitant turinį tikrinama einamoji bendra suma, todėl riba taikoma net tada, kai
-   `Content-Length` nėra arba nurodo mažesnį nei tikrasis dydį — vien antrašte niekada
-   nepasitikima. Sukauptų dalių sujungimas išsaugo tikslius baitus, kurių vėliau reikia Ed25519
-   parašui patikrinti.
+1. `Content-Length` patikrinimas prieš skrydį praleidžia visą tekstą, kai antraštė jau deklaruoja vertę virš viršutinės ribos.
+2. Vykdomas sumos patikrinimas nuskaitant turinį, net kai `Content-Length` nėra arba jis pervertinamas realaus dydžio — antrašte niekada nepasitikima. Sujungus sukauptus gabalus išsaugomi tikslūs baitai, reikalingi Ed25519 parašo patikrinimui vėliau.
 
-Viršijus ribą grąžinama `{ status: "too_large" }`, o talpykla nepakeičiama,
-laikantis tokio pat negriaunančio modelio kaip ir visų kitų sinchronizavimo klaidų atveju
-(`invalid_signature`, `invalid_schema`, `stale`).
+Viršijus ribą, grąžinama `{ status: "too_large" }`, o talpykla lieka nepaliesta, vadovaujantis tuo pačiu neardomuoju modeliu, kaip ir bet kuri kita sinchronizavimo klaida (`invalid_signature`, `invalid_schema`, `stale`).
 
-## Lygiai: `community` ir `live`
+---
 
-Katalogo schema priima `community` ir `live`. Senesni sklaidos kanalai vis dar gali teikti
-`community` momentinę kopiją. Kai žvaigždutės reikalavimas yra aktyvus, užklausai į tiesioginį
-sklaidos kanalą reikia galiojančio leidimo. Jei paslauga atmeta užklausą dėl galiojančio leidimo
-trūkumo, sinchronizavimas gali grąžinti `star_required` ir išlaikyti esamą podėlį.
+## Prieglobos ir maitinimo sutartis
 
-### Kaip OmniRoute nuskaito teikiamą lygį
+Oficiali radaro priegloba yra statinė svetainė. Jis skelbia pasirašytus JSON failus ir nepriima sprendimų dėl jų turinio pagal užklausą. OmniRoute patikrina Ed25519 parašą per tikslius atsakymo baitus, prieš analizuodamas arba talpykloje saugodamas informacijos santrauką. Žr. [Apsaugos modelis](#security-model).
 
-`syncRadar()` iš `x-omniroute-feed-tier`
-atsakymo antraštės priima `community` arba `live`. Jei antraštės nėra arba ji netinkama, naudojamas pasirašyto turinio
-`tier` laukas. OmniRoute podėliuoja nustatytą reikšmę ir rodo ją valdymo skydelyje.
+Į šias užklausas atsako sklaidos kanalo priegloba. Reikalingas tik katalogas.
 
-## Žvaigždutės atrakinimas
+| Prašymas                    | Ką skaito OmniRoute                                                |
+| --------------------------- | ------------------------------------------------------------------ |
+| `GET /v1/catalog/latest`    | Pasirašytas nemokamo modelio katalogas.                            |
+| `GET /v1/referrals/latest`  | Pasirašytas persiuntimo nuorodų kanalas.                           |
+| `GET /v1/promotions/latest` | Pasirašytas reklamų kanalas.                                       |
+| `GET /v1/offers/latest`     | Pasirašytas senas pasiūlymų sklaidos kanalas.                      |
+| `GET /v1/intel/latest`      | Pasirašytas „Intel“ tiekimas.                                      |
+| `GET /health`               | Žvaigždžių vartų statusas `starGate`. Šis atsakymas nepasirašytas. |
 
-Sklaidos kanalo `GET /health` ataskaitoje pateikiamas `starGate` su `mode` (`off` arba `enforce`) ir
-`enforceAfter` (laiko žyma arba `null`). Šiuo metu vartai yra `off`. Prieiga
-pasikeičia tik tada, kai sklaidos kanalo serveris nustato `mode` į `enforce` ir
-pasiekiama bet kuri `enforceAfter` laiko žyma. Kai `enforceAfter` nustatyta į
-`null`, reikalavimas pradedamas taikyti iš karto.
+Sutartyje naudojamos trys antraštės.
 
-Pradėjus taikyti reikalavimą, tiesioginiams katalogo atnaujinimams, akcijoms, pasiūlymams ir „Intel“
-reikalinga žvaigždutė [„OmniRoute“ GitHub saugykloje](https://github.com/cheaper-inference/OmniRoute).
-Viešieji puslapiai, katalogo bendrosios reikšmės ir metodika, rekomendacijos bei
-sklaidos kanalo būklė pasiekiami be žvaigždutės. Leidinių katalogas taip pat
-lieka pasiekiamas. Maršrutizavimas, `/v1/models` ir `auto` naudoja leidinių katalogą.
+| Antraštė                     | Kryptis           | Sutartis                                                                                                        |
+| ---------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Atsakymas         | Base64 Ed25519 tikslių teksto baitų parašas kiekviename pasirašytame sklaidos kanale.                           |
+| `x-omniroute-feed-tier`      | Atsakymas         | Suderinamumo etiketė. Žr [. pakopos](#tiers-community-and-live).                                                |
+| `x-omniroute-radar-schema`   | Katalogo užklausa | OmniRoute siunčia `2`. Oficialus pagrindinis kompiuteris aptarnauja tą patį schemos v2 failą su juo arba be jo. |
 
-### Įgaliojimas ir patikra
+### Versijos ir publikavimo dažnis
 
-1. Kai pasirodo atrakinimo kortelė, „Radar“ arba „Free Tiers“ valdymo skydelyje pasirinkite **Atrakinti naudojant GitHub**. Terminale paleiskite `omniroute radar star`.
-2. Įveskite rodomą kodą adresu [github.com/login/device](https://github.com/login/device)
-   ir įgaliokite įrenginį. „GitHub“ įrenginio srautui nereikia jokių OAuth apimčių.
-3. „OmniRoute“ siunčia prieigos raktą į „Radar“ sklaidos kanalo serverį. „Radar“
-   patikrina, ar esate pažymėję saugyklą žvaigždute, ir grąžina pasirašytą leidimą. Valdymo skydelis
-   pakartoja sinchronizavimą, kai patikra sėkminga ir sinchronizavimas įjungtas. Jei
-   „Radar“ neranda žvaigždutės, pažymėkite saugyklą žvaigždute ir pasirinkite **Tikrinti dar kartą**
-   arba naudokite `--recheck`, kad pakartotinai panaudotumėte išsaugotą prieigos raktą.
+Oficialus leidėjas katalogą `version` išveda iš UTC paskelbimo minutės. Formatas yra `YYYY.MM.DD.n`, kur `n` yra 100 plius minutės, praėjusios nuo vidurnakčio UTC. Vėlesnė minutė suteikia aukštesnę versiją, todėl kiekvienas leidinys praeina [versijos žemę](#version-floor) net tada, kai katalogo duomenys nepasikeitė. Oficialus šeimininkas skelbia bent kartą per dieną.
 
-„OmniRoute“ iškviečia `POST https://github.com/login/device/code`, kad paprašytų kodo, ir
-`POST https://github.com/login/oauth/access_token`, kad gautų prieigos raktą. „Radar“
-savo sklaidos kanalo serveryje atlieka saugyklos pažymėjimo žvaigždute patikrą. Sinchronizavimo metu
-„OmniRoute“ bando atnaujinti leidimą, kai artėja jo galiojimo pabaiga arba kai sklaidos kanalas praneša, kad jis nebegalioja.
+Pasirinkus, OmniRoute kas valandą tikrina savo talpyklų amžių. Jis vėl atsisiunčia katalogą, senus pasiūlymus ir „Intel“ po 24 valandų. Rekomendacijos ir reklamos turi šešių valandų laikotarpį.
 
-### Saugojimas ir pašalinimas
+### Papildomi katalogo laukai
 
-„OmniRoute“ saugo leidimą, „GitHub“ prieigos raktą, prisijungimo vardą ir leidimo galiojimo pabaigą vietinėje
-SQLite `radar_settings` lentelėje. Kai sukonfigūruotas
-`STORAGE_ENCRYPTION_KEY`, ji ramybės būsenoje užšifruoja leidimą ir prieigos raktą.
-Be šio rakto jie saugomi kaip paprastasis tekstas. Sklaidos kanalo serveris neišsaugo prieigos rakto ar leidimo.
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` ir `priceReference` yra neprivalomi katalogo priedai. Jei vieno iš jų patvirtinimo nepavyksta, klientas traktuoja, kad jo nėra, ir vis tiek priima sklaidos kanalą. `priceReference` yra objektas su dviem teigiamais skaičiais, `yearlyUsd` ir `lifetimeUsd`, ir `checkedAt` data `YYYY-MM-DD` formatu.
 
-Norėdami pašalinti įgaliojimą, paleiskite `omniroute radar star --forget` arba nusiųskite
-autentifikuotą `DELETE /api/radar/star` į valdymo skydelį. Abu būdai išvalo išsaugotą
-leidimą ir prieigos raktą, taip pat prisijungimo vardą ir leidimo galiojimo pabaigą. Išjungus „Radar“ sinchronizavimą
-jie taip pat išvalomi.
+### Eilės su vartais
+
+Oficialus leidėjas pateikia katalogo eilutę, kurioje pateikiamas `gates` ir `budget.kind` iš `rate_only`, kuriai netaikomas mėnesinis paskirstymas. Kai ribojama kvota yra žinoma, eilutėje ji pateikiama atskirai `gatedTokensPerMonth` su pasirenkamu `gatedPoolId`. OmniRoute naudoja šią sumą tik tada, kai eilutėje yra kiti vartai nei `new-accounts-only`.
+
+---
+
+## Pakopos: `community` ir `live`
+
+Statinė priegloba skelbia vieną pasirašytą failą kiekviename sklaidos kanale. Kiekvienas klientas, galintis gauti informacijos santrauką, gauna tą patį turinį. Pakopa yra suderinamumo etiketė. Šeimininkas siunčia `community` su katalogu ir rekomendacijomis, o `live` su reklamomis, senais pasiūlymais ir „Intel“. Katalogo schema vis tiek priima abi reikšmes.
+
+Kai žvaigždučių vykdymas yra aktyvus, norint gauti užklausą dėl sklaidos kanalo su žvaigždutėmis, reikalingas galiojantis leidimas. Jei paslauga atmeta užklausą dėl galiojančio leidimo nebuvimo, sinchronizavimas gali grąžinti `star_required` ir išlaikyti esamą talpyklą.
+
+### Kaip OmniRoute skaito aptarnavimo pakopą
+
+Pateikiama pakopa gaunama iš `x-omniroute-feed-tier` atsakymo antraštės. Oficialioje priegloboje pasirašytame katalogo turinyje rašoma `live`, o antraštėje – `community`. OmniRoute pasitiki antrašte.
+
+Katalogui ir persiuntimams `parseServedTierHeader()` priima `community` arba `live`. Jei antraštės nėra arba ji neteisinga, katalogo skaitytuvas naudoja pasirašyto teksto lauką `tier`, o persiuntimų skaitytuvas naudoja `community`. OmniRoute talpykloje saugo išspręstą reikšmę ir parodo ją prietaisų skydelyje.
+
+Reklamose antraštėje reikia `live`, o bet kuriai kitai vertei grąžinti `wrong_tier`. Seni pasiūlymai ir „Intel“ neskaito antraštės. Priėmę pasirašytą informacijos santrauką, jie saugo `live`.
+
+---
+
+## Atrakinimas žvaigždute
+
+Sklaidos kanalo `GET /health` praneša `starGate` su `mode` (`off` arba `enforce`) ir `enforceAfter` (laiko žyma arba `null`). Prieiga pasikeičia tik tada, kai tiekimo serveris nustato `mode` į `enforce` ir pasiekiama bet kokia `enforceAfter` laiko žyma. Kai `enforceAfter` nustatyta į `null`, vykdymas pradedamas nedelsiant.
+
+Pradėjus vykdyti, tiesioginiams katalogo naujiniams, reklamoms, pasiūlymams ir „Intel“ reikia pažymėti žvaigždutę [OmniRoute GitHub saugykloje](https://github.com/cheaper-inference/OmniRoute). Viešieji puslapiai, katalogų sumos ir metodika, persiuntimai ir sklaidos kanalo sveikata yra atviri be žvaigždutės. Išleidimo katalogas taip pat lieka prieinamas. Maršrutas, `/v1/models` ir `auto` naudoja leidimų katalogą.
+
+### Įgalioti ir patvirtinti
+
+1. Pasirinkite** Atrakinkite su GitHub** Radar arba Free Tiers prietaisų skydelyje, kai pasirodys atrakinimo kortelė. Terminale paleiskite `omniroute radar star`.
+2. Įveskite rodomą kodą [github.com/login/device](https://github.com/login/device) ir patvirtinkite įrenginį. GitHub įrenginio srautas nereikalauja OAuth taikymo srities.
+3. OmniRoute siunčia prieigos raktą į radaro tiekimo serverį. Radaras patikrina jūsų žvaigždę ir grąžina pasirašytą leidimą. Prietaisų skydelis bando sinchronizuoti iš naujo, kai patikra pavyksta ir sinchronizavimas įjungtas. Jei radaras neranda žvaigždės, pažymėkite saugyklą žvaigždute ir pasirinkite** Patikrinkite dar kartą** arba naudokite `--recheck`, kad pakartotinai panaudotumėte saugomą prieigos raktą.
+
+OmniRoute iškviečia `POST https://github.com/login/device/code`, kad paprašytų kodo, ir `POST https://github.com/login/oauth/access_token` kad apklaustų prieigos raktą. Radaras atlieka saugyklos žvaigždučių patikrinimą savo informacijos santraukos serveryje. Sinchronizavimo metu OmniRoute bando atnaujinti leidimą, kurio galiojimo laikas baigiasi arba pasibaigus sklaidos kanalo ataskaitoms.
+
+### Sandėliavimas ir išvežimas
+
+OmniRoute saugo leidimą, GitHub raktą, prisijungimą ir leidimo galiojimo pabaigą vietinėje SQLite `radar_settings` lentelėje. Jis užšifruoja leidimą ir prieigos raktą ramybės būsenoje, kai sukonfigūruotas `STORAGE_ENCRYPTION_KEY`. Be šio rakto jis išsaugo juos kaip paprastą tekstą. Sklaidos kanalo serveris neišlaiko prieigos rakto arba nepraleidžia.
+
+Norėdami pašalinti įgaliojimą, paleiskite `omniroute radar star --forget` arba išsiųskite autentifikuotą `DELETE /api/radar/star` į prietaisų skydelį. Abu išvalykite saugomą leidimą ir prieigos raktą, taip pat prisijungimą ir leidimo galiojimo laiką. Išjungus radaro sinchronizavimą, jie taip pat išvalomi.
 
 ### CLI parinktys
 
-| Parinktis   | Veikimas                                                            |
-| ----------- | ------------------------------------------------------------------- |
-| `--status`  | Rodyti dabartinę atrakinimo būseną.                                 |
-| `--forget`  | Išvalyti vietinį įgaliojimą.                                        |
-| `--recheck` | Dar kartą patikrinti žvaigždutę naudojant išsaugotą prieigos raktą. |
-| `--json`    | Įrašyti rezultatą kaip JSON. Įrenginio raginimą siųsti į stderr.    |
+| Parinktis   | Elgesys                                                                 |
+| ----------- | ----------------------------------------------------------------------- |
+| `--status`  | Rodyti dabartinę atrakinimo būseną.                                     |
+| `--forget`  | Išvalykite vietinį įgaliojimą.                                          |
+| `--recheck` | Dar kartą patvirtinkite žvaigždutę naudodami saugomą prieigos raktą.    |
+| `--json`    | Rezultatą parašykite kaip JSON. Nusiųskite įrenginio raginimą į stderr. |
 
-Per vieną iškvietimą naudokite vieną iš `--status`, `--forget` arba `--recheck`. `--json` galima
-derinti su bet kuria iš jų.
+Vienam iškvietimui naudokite vieną iš `--status`, `--forget` arba `--recheck`. `--json` galima derinti su bet kuriuo iš jų.
 
-### Vietinio valdymo skydelio maršrutai
+### Vietiniai prietaisų skydelio maršrutai
 
 Šiems maršrutams reikalingas autentifikavimas ir įjungta `RADAR_ENABLED` vėliavėlė.
 
-| Metodas  | Maršrutas                 | Veikimas                                                  |
-| -------- | ------------------------- | --------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Pradėti įrenginio įgaliojimą ir grąžinti naudotojo kodą.  |
-| `POST`   | `/api/radar/star/poll`    | Laukti įgaliojimo ir patikrinti žvaigždutę.               |
-| `POST`   | `/api/radar/star/recheck` | Patikrinti žvaigždutę naudojant išsaugotą prieigos raktą. |
-| `DELETE` | `/api/radar/star`         | Išvalyti išsaugotą įgaliojimą.                            |
+| Metodas  | Maršrutas                 | Elgesys                                                        |
+| -------- | ------------------------- | -------------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Pradėkite įrenginio autorizaciją ir grąžinkite vartotojo kodą. |
+| `POST`   | `/api/radar/star/poll`    | Apklausa dėl leidimo ir patvirtina žvaigždutę.                 |
+| `POST`   | `/api/radar/star/recheck` | Patvirtinkite žvaigždutę naudodami išsaugotą prieigos raktą.   |
+| `DELETE` | `/api/radar/star`         | Išvalykite išsaugotą įgaliojimą.                               |
 
 ---
 
@@ -406,321 +384,180 @@ Kiekvienas sujungtas įrašas turi `origin` lauką, kurį UI pateikia kaip ženk
 
 ---
 
-## Vietinės sąsajos — niekada nėra sklaidos tarpinis serveris
+## Vietiniai paviršiai — niekada nėra tiekimo tarpinis serveris
 
-Toliau pateiktos vietinių Radar maršrutų šeimos palaiko naudotojo sąsają, esančią `src/app/api/radar/`:
+Vietinio radaro maršruto šeimos žemiau UI po `src/app/api/radar/`:
 
-| Maršrutas                             | Metodas | Paskirtis                                                                                                                                          |
-| ------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET     | Grąžina sujungtą katalogą (`getRadarCatalog()`) iš vietinės podėlio.                                                                               |
-| `/api/radar/sync`                     | POST    | Serverio pusėje paleidžia `syncRadar()`; grąžina gautą būseną.                                                                                     |
-| `/api/radar/settings`                 | GET     | Grąžina `{ optIn }`.                                                                                                                               |
-| `/api/radar/settings`                 | POST    | Nustato įtraukimo pasirinkimą iš `{ optIn: boolean }`.                                                                                             |
-| `/api/radar/referrals`                | GET     | Grąžina `{ fixed, campaigns, tier }` iš vietinio podėlio — žr. toliau pateiktą skiltį [Rekomendavimo nuorodos](#referral-links-free-credits).      |
-| `/api/radar/promotions`               | GET     | Grąžina `{ promotions, meta }` iš vietinio reklamų podėlio.                                                                                        |
-| `/api/radar/promotions/sync`          | POST    | Serverio pusėje paleidžia `syncRadarPromotions()`, kai naudotojas yra įsitraukęs.                                                                  |
-| `/api/radar/promotions/{id}/feedback` | POST    | Pateikia anoniminį `works` arba `ended` balsą, kai naudotojas yra įsitraukęs į Radar sinchronizavimą.                                              |
-| `/api/radar/offers`                   | GET     | Grąžina aktyvius įrašus iš pasenusio pasiūlymų podėlio.                                                                                            |
-| `/api/radar/offers/sync`              | POST    | Serverio pusėje paleidžia `syncRadarOffers()`, kai naudotojas yra įsitraukęs.                                                                      |
-| `/api/radar/intel`                    | GET     | Grąžina patikrintą vietinę Intel informaciją ir jos podėlio metaduomenis.                                                                          |
-| `/api/radar/intel/sync`               | POST    | Serverio pusėje paleidžia `syncRadarIntel()`, kai naudotojas yra įsitraukęs.                                                                       |
-| `/api/radar/status`                   | GET     | Grąžina tik skaitomą vietinių katalogo, rekomendavimų, pasiūlymų ir Intel nustatymų bei podėlio būseną be paslapčių.                               |
-| `/api/radar/sync-all`                 | POST    | Serverio pusėje sinchronizuoja katalogą, rekomendavimus, pasenusius pasiūlymus, reklamas ir Intel informaciją. Grąžina kiekvienos sklaidos būseną. |
-| `/api/radar/local-model-state`        | GET     | Išvardija išsaugotus pakeitimus ir panaikinimo žymes, skirtas redagavimo / atkūrimo valdikliams.                                                   |
-| `/api/radar/local-model-state`        | PATCH   | Nustato arba išvalo patvirtintus `displayName`/`enabled` pakeitimo laukus.                                                                         |
-| `/api/radar/local-model-state`        | PUT     | Sukuria arba pašalina panaikinimo žymę naudodama `{ provider, modelId, tombstoned }`.                                                              |
-| `/api/radar/local-model-state`        | DELETE  | Išvalo redaguojamus pakeitimo laukus, išsaugodama bet kokią panaikinimo žymę.                                                                      |
+| Maršrutas                             | Metodas | Tikslas                                                                                                                                        |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET     | Grąžina sujungtą katalogą (`getRadarCatalog()`) iš vietinės talpyklos.                                                                         |
+| `/api/radar/sync`                     | POST    | Suaktyvina `syncRadar()` serverio pusę; grąžina gautą būseną.                                                                                  |
+| `/api/radar/settings`                 | GET     | Grąžina `{ optIn }`.                                                                                                                           |
+| `/api/radar/settings`                 | POST    | Nustato pasirinkimą iš `{ optIn: boolean }`.                                                                                                   |
+| `/api/radar/referrals`                | GET     | Grąžina `{ fixed, campaigns, tier }` iš vietinės talpyklos — žr. toliau pateiktas [persiuntimo nuorodas](#referral-links-free-credits).        |
+| `/api/radar/promotions`               | GET     | Grąžina `{ promotions, meta }` iš vietinės reklamos talpyklos.                                                                                 |
+| `/api/radar/promotions/sync`          | POST    | Kai pasirinkta, veikia `syncRadarPromotions()` serverio pusėje.                                                                                |
+| `/api/radar/promotions/{id}/feedback` | POST    | Pateikiamas anoniminis `works` arba `ended` balsavimas, kai pasirenkamas radaro sinchronizavimas.                                              |
+| `/api/radar/offers`                   | GET     | Grąžina aktyvius įrašus iš senosios pasiūlymų talpyklos.                                                                                       |
+| `/api/radar/offers/sync`              | POST    | Kai pasirinkta, veikia `syncRadarOffers()` serverio pusėje.                                                                                    |
+| `/api/radar/intel`                    | GET     | Grąžina patikrintus vietinius „Intel“ ir jo talpyklos metaduomenis.                                                                            |
+| `/api/radar/intel/sync`               | POST    | Suaktyvina `syncRadarIntel()` serverio pusę, kai pasirenkama.                                                                                  |
+| `/api/radar/status`                   | GET     | Pateikiama tik skaitoma vietinė settings/cache katalogo, persiuntimų, pasiūlymų ir „Intel“ būsena be paslapčių.                                |
+| `/api/radar/sync-all`                 | POST    | Vykdo serverio sinchronizavimą katalogams, persiuntimams, seniems pasiūlymams, reklamoms ir „Intel“. Grąžina kiekvieno sklaidos kanalo būseną. |
+| `/api/radar/local-model-state`        | GET     | Sąrašai išliko edit/restore valdiklių nepaisymai ir antkapiai.                                                                                 |
+| `/api/radar/local-model-state`        | PATCH   | Nustato arba išvalo patvirtintus `displayName`/`enabled` nepaisymo laukus.                                                                     |
+| `/api/radar/local-model-state`        | PUT     | Sukuria arba pašalina antkapinį paminklą su `{ provider, modelId, tombstoned }`.                                                               |
+| `/api/radar/local-model-state`        | DELETE  | Išvalo redaguojamus nepaisymo laukus, išsaugant bet kokį antkapinį paminklą.                                                                   |
 
-Naršyklė kreipiasi į vietinį OmniRoute serverį. Sklaidos atsisiuntimai vykdomi serverio pusėje
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ir
-`intelSync.ts`.
+Naršyklė bendrauja su vietiniu OmniRoute serveriu. Sklaidos kanalo atsisiuntimai vykdomi serverio pusėje `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ir `intelSync.ts`.
 
-Visi Radar galiniai taškai grąžina `404`, kai `RADAR_ENABLED` yra išjungtas (žr.
-anksčiau pateiktą [vėliavą](#flag-radar_enabled-default-off)), o maršrutų klaidų atsakymai
-perduodami per `buildErrorBody()`/`sanitizeErrorMessage()` pagal visame
-repozitoriume taikomą klaidų sanitarizavimo taisyklę
-(`docs/security/ERROR_SANITIZATION.md`).
+Visi radaro galiniai taškai grąžina `404` kai `RADAR_ENABLED` yra išjungtas (žr. aukščiau esančią [žymą](#flag-radar_enabled-default-off) ), ir nukreipia klaidų atsakus per `buildErrorBody()`/`sanitizeErrorMessage()` pagal atkūrimo klaidų valymo taisyklę (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentifikavimas
 
-Visiems Radar galiniams taškams reikalingas autentifikavimas per `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — skydelio sesijos slapukas arba valdymo sričiai priskirtas
-API raktas; tai tas pats vartai, saugantys likusią `/api/settings/*` dalį. Vėliavos išjungimo
-`404` patikra visada atliekama **prieš** autentifikavimo patikrą, todėl diegimas, kuriame
-`RADAR_ENABLED` yra išjungtas, išlieka baitų požiūriu identiškas (nereikalaujama autentifikuotis
-vien tam, kad sužinotumėte, jog sąsaja neegzistuoja); įjungus vėliavą, neautentifikuota užklausa
-gauna `401` prieš atliekant bet kokį DB skaitymą ar rašymą.
+Visiems radaro galutiniams taškams reikalingas autentifikavimas naudojant `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — prietaisų skydelio seanso slapuką arba valdymo apimties API raktą – tuos pačius vartus, kurie apsaugo likusią `/api/settings/*` dalį. Išjungtas `404` patikrinimas visada veikia** prieš** autentifikavimo patikrinimas, todėl diegimas su išjungtu `RADAR_ENABLED` išlieka baitų identiškas (jokio autentifikavimo raginimo tik sužinoti, kad paviršius neegzistuoja); Kai vėliavėlė yra įjungta, neautentifikuota užklausa gauna `401` prieš bet kokį DB skaitymą ar rašymą.
 
-`GET /api/free-tier/summary` pateikia skydelio naudojamą nemokamo lygio katalogą.
-Dabartinis Radar perdangos sluoksnis prieinamas kiekvienam užklausos vykdytojui. Išleidimo
-katalogas naudojamas kaip atsarginis variantas, kai dabartinė perdanga nepasiekiama.
-Esami bendrieji kiekiai ir `perModel` atsižvelgia į `?excludeTosAvoid=1`. Egzemplioriaus
-naudojimo duomenys ir likę žetonai prieinami tik autentifikuotiems naudotojams.
+`GET /api/free-tier/summary` aptarnauja laisvos pakopos katalogą, naudojamą prietaisų skydelyje. Dabartinė radaro perdanga yra prieinama kiekvienam skambinančiam asmeniui. Leidimų katalogas naudojamas kaip atsarginė priemonė, kai dabartinė perdanga nepasiekiama. Esamos sumos ir `perModel` garbės `?excludeTosAvoid=1`. Egzemplioriaus naudojimas ir likę prieigos raktai pasiekiami tik su autentifikavimu.
 
-- `source` pateikia katalogo `kind` (`release` arba `radar`), `version`,
-  `generatedAt` ir `servedAt` UTC laiko juostoje. Leidimo atveju `version` yra `null`, o
-  `generatedAt` yra leidimo katalogo kuravimo data.
-- `realTokens` suskaičiuoja tinkamus pasikartojančius žetonus, kiekvieną bendrą kvotą įskaičiuodamas vieną kartą,
-  išskyrus ToS-`avoid` įrašus. `socialGatedTokens` pateikia atskirą bendrą žetonų, kuriems taikomi
-  socialiniai apribojimai, skaičių. Abu rodikliai naudoja pateiktą katalogą ir taiko viešosios antraštės
-  taisykles nepriklausomai nuo užklausos filtro.
-- `rowSum` yra `row-sum-v1` metodas, `liveTokens`, `retiredTokens`,
-  `totalTokens` ir `retiredShare`. Jis sudeda pasikartojančias kvotas po vieną eilutę, įskaitant
-  tinkamus pasibaigusius pasiūlymus. `rowSumSource` nurodo informacijos santrauką arba leidimo skaičiavimą.
-  Jei informacijos santraukos metodas nenurodytas arba nepalaikomas, naudojamas leidimo skaičiavimas. Klientai
-  turėtų rodyti eilučių sumą šalia `realTokens` tik tada, kai `rowSumSource`
-  sutampa su `source.kind`.
-- `priceReference` yra `{ yearlyUsd, lifetimeUsd, checkedAt }`, kai pateiktame Radar
-  informacijos sraute yra tinkama nuorodinė reikšmė. Kitu atveju ji yra `null`. `checkedAt` naudoja
-  `YYYY-MM-DD`.
-- Kiekvienoje `perModel` eilutėje pateikiamas `inRelease`, nurodantis, ar modelis įtrauktas į išsiųstą nemokamų modelių
-  katalogą, ir `routable`, nurodantis, ar teikėjas įtrauktas į vietinį registrą.
-- `activePromotions` pateikia `{ tokens, count, nextExpiry, asOf }` iš vietinės akcijų
-  podėlio atmintinės. Jis yra `null`, kai Radar išjungtas arba podėlio atmintinė nepasiekiama.
-  Tinkamumo taisyklės pateiktos skiltyje [Akcijos](#promotions).
+- `source` pateikia katalogo `kind` (`release` arba `radar`), `version`, `generatedAt` ir `servedAt` UTC. Išleidimo atveju `version` yra `null`, o `generatedAt` yra išleidimo katalogo kuravimo data.
+- `realTokens` skaičiuoja tinkamus pasikartojančius žetonus, kai kiekviena bendrinama kvota skaičiuojama vieną kartą, neįskaitant ToS-`avoid` įrašų. `socialGatedTokens` praneša apie atskirą sumą už socialinių vartų. Abu naudoja teikiamą katalogą ir taiko viešąsias antraščių taisykles, neatsižvelgdami į užklausos filtrą.
+- `rowSum` yra `row-sum-v1` metodas, `liveTokens`, `retiredTokens`, `totalTokens` ir `retiredShare`. Ji prideda pasikartojančias kvotas eilė po eilutės, įskaitant tinkamus pasibaigusius pasiūlymus. `rowSumSource` nurodo tiekimo arba išleidimo skaičiavimą. Trūkstamas arba nepalaikomas sklaidos kanalo metodas naudoja išleidimo skaičiavimą. Klientai turėtų rodyti eilutės sumą šalia `realTokens` tik tada, kai `rowSumSource` atitinka `source.kind`.
+- `priceReference` yra `{ yearlyUsd, lifetimeUsd, checkedAt }` kai pateiktame radaro sklaidos kanale yra tinkama nuoroda. Kitaip yra `null`. `checkedAt` naudoja `YYYY-MM-DD`.
+- Kiekvienoje `perModel` eilutėje yra `inRelease` skirta narystei pristatytame nemokamo modelio kataloge, ir `routable` skirta teikėjo narystei vietiniame registre.
+- `activePromotions` praneša `{ tokens, count, nextExpiry, asOf }` iš vietinės reklamos talpyklos. Tai yra `null`, kai radaras išjungtas arba talpykla nepasiekiama. Tinkamumo taisyklės pateiktos skiltyje [Akcijos](#promotions).
 
-### Kaip pateikti informaciją apie akciją
+### Kaip išsiųsti reklaminį klientą
 
-Naudokite [„Radar“ akcijos informacijos pateikimo formą „GitHub“](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-ir praneškite mums apie teikėjo pasiūlymą. Įrašykite teikėjo pavadinimą, pasiūlymo nuorodą jo svetainėje ir
-tai, kas įeina į pasiūlymą. Jei teikėjas neturi pasiūlymo puslapio, pateikite jo pradžios puslapio nuorodą ir
-išsamioje informacijoje paaiškinkite, kur pastebėjote pasiūlymą.
+Norėdami pranešti apie teikėjo pasiūlymą, naudokite [„ GitHub pateiktą „Radaro“ reklamos potencialių klientų formą](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml). Įveskite teikėjo pavadinimą, pasiūlymo nuorodą savo svetainėje ir ką pasiūlymas apima. Jei paslaugų teikėjas neturi pasiūlymo puslapio, pateikite nuorodą į jo pagrindinį puslapį ir paaiškinkite, kur matėte pasiūlymą.
 
-Jei žinote, pridėkite pabaigos datą, nurodykite, kur pastebėjote pasiūlymą, ir pateikite atskirą šaltinio nuorodą,
-jei tokią turite. Pažymėkite abu patvirtinimus. Apdovanojimo žymimasis langelis yra neprivalomas.
-Persiuntimo nuorodos ir persiuntimo programos sąlygų laukai taip pat yra neprivalomi ir vieši.
+Pridėkite pabaigos datą, jei ją žinote, kur matėte pasiūlymą ir atskirą šaltinio nuorodą, jei tokią turite. Užpildykite abu patvirtinimus. Atlygio žymimasis laukelis yra neprivalomas. Siuntimo nuorodos ir persiuntimo programos terminų laukai yra neprivalomi ir vieši.
 
-Prieš paskelbiant bet kokį pasiūlymą, kiekvieną informaciją patikrina žmogus.
+Asmuo patikrina kiekvieną potencialų klientą prieš paskelbdamas bet kokį pasiūlymą.
 
-### Akcijų klubo politika
+### Siūlo klubo politiką
 
-1. Įrašas yra informacija, o ne įrodymas. Kiekvieną pasiūlymą patikriname prieš įtraukdami jį į sąrašą. Jei jį randame teikėjo svetainėje, jam suteikiama žyma „Patvirtinta“ ir nurodoma patikrinimo data. Jei ten jo rasti negalime, jis vis tiek gali būti įtrauktas į sąrašą, pažymėtas kaip nepatvirtintas.
-2. Kas įtraukiama: prisiregistravimo kreditai, pasikartojantys kreditai, riboto laiko akcijos, modeliai, kurie ribotą laiką yra nemokami, teikėjo oficialios persiuntimo programos premijos ir pasiūlymai, dėl kurių susitarėme patys.
-3. Kas niekada neįtraukiama: trečiųjų šalių kodai, bendrinami raktai, sutrumpintos nuorodos, nuorodos už teikėjo domeno ribų, kelių paskyrų naudojimo gudrybės, atsiskaitymo spragos, pasiūlymai „prijunkite savo piniginę“ ir bet kas, kam reikia trečiųjų šalių programinės įrangos. Tikri pasiūlymai. Be gudrybių.
-4. Kai kurios nuorodos yra persiuntimo nuorodos. Dauguma jų yra mūsų. Jei pasiūlote pasiūlymą, kurį patvirtiname, ir kartu pateikiate savo persiuntimo nuorodą, 7 dienas rodome jūsų nuorodą prie to pasiūlymo, jei programos sąlygos leidžia viešai ją skelbti. Po to pasiūlymas grąžinamas prie mūsų nuorodos arba oficialaus puslapio. Prie kiekvieno persiuntimo mygtuko esanti persiuntimo nuoroda pažymėta žyma „Persiuntimo nuoroda“, o šalia jos pateikiama oficiali nuoroda. Į sąrašą įtraukiame tik tas persiuntimo programas, kurių sąlygos leidžia viešą skelbimą.
-5. Akcijos nekeičia mūsų nemokamų žetonų skaičių. Kol akcija galioja, ji rodoma kaip pažymėtas priedas prie oficialaus skaičiaus ir pašalinama akcijai pasibaigus. Į šį priedą įskaičiuojamos tik tos akcijos, kurias teikėjas nurodo žetonais. Doleriais išreikšti kreditai lieka doleriais.
-6. Botai tik randa pasiūlymus. Kiekvieną iš jų po vieną patvirtina žmogus. Botas pašalina pasiūlymą tik tada, kai jis baigiasi arba kai mūsų tikrintas puslapis du kartus iš eilės nepasiekiamas.
-7. Pagal numatytuosius nustatymus nesaugome informaciją pateikusio asmens vardo, slapyvardžio ar teksto. Norite apdovanojimo? Pažymėkite langelį informacijos pateikimo formoje, pridėkite savo persiuntimo nuorodą arba atlikite abu veiksmus. Pirmasis asmuo, pateikęs pasiūlymą, kuris pasirodo esąs galiojantis, gauna apdovanojimą, kai pasiūlymas paskelbiamas. Jūsų pateikta persiuntimo nuoroda lieka prie pasiūlymo 7 dienas (žr. 4 punktą), o bet kokie programos mokami pinigai už per ją atliktus prisiregistravimus atitenka jums. Abu persiuntimo laukai yra vieši, kaip ir likusi problemos informacija.
-8. Kiekvienas gali pažymėti pasiūlymą „Veikia“ arba „Pasibaigė“. Skaičiai rodomi kortelėje ir pradedami skaičiuoti iš naujo kiekvieną kartą, kai pasiūlymą patikriname dar kartą. Trys ar daugiau balsų „Pasibaigė“, viršijantys balsų „Veikia“ skaičių, perkelia pasiūlymą į mūsų tikrinimo eilės priekį ir prideda pastabą „Tikriname“. Balsai niekada nepašalina pasiūlymo. Nesaugome informacijos apie balsavusį asmenį. Balsas išsaugo tik pakeistą ID, o apsaugos nuo piktnaudžiavimo ribojimas 10 minučių laiko pakeistą jūsų IP adreso formą.
+1. Postas yra švinas, o ne įrodymas. Mes patikriname kiekvieną pasiūlymą prieš patenkant į sąrašą. Jei randame jį paties teikėjo svetainėje, jis gauna ženklelį „Patvirtinta“ ir patikrinimo datą. Jei jo nerasime, jis vis tiek gali būti įtrauktas į sąrašą, pažymėtas kaip nepatvirtintas.
+2. Kas gaunasi: prisiregistravimo kreditai, pasikartojantys kreditai, riboto laiko akcijos, ribotą laiką nemokami modeliai, oficialios teikėjo nukreipimo programos premijos ir pasiūlymai, dėl kurių susitarėme patys.
+3. Kas niekada nepatenka: trečiųjų šalių kodai, bendrinami raktai, sutrumpintos nuorodos, nuorodos už teikėjo domeno ribų, kelių paskyrų gudrybės, atsiskaitymo spragos, pasiūlymai „prijunkite piniginę“ ir viskas, kam reikia trečiosios šalies programinės įrangos. Tik realūs pasiūlymai. Jokių gudrybių.
+4. Kai kurios nuorodos yra nukreipimo nuorodos. Dauguma yra mūsų. Jei siūlote pasiūlymą, kurį patvirtiname, ir kartu su juo atsiųsite savo persiuntimo nuorodą, 7 dienas rodysime jūsų nuorodą tame pasiūlyme, kol programos sąlygos leidžia skelbti viešai. Po to pasiūlymas grįžta į mūsų nuorodą arba į oficialų puslapį. Kiekvienoje persiuntimo nuorodoje šalia mygtuko yra nurodyta „Persiuntimo nuoroda“, o šalia yra oficiali nuoroda. Pateikiame tik siuntimo programas, kurių sąlygos leidžia skelbti viešai.
+5. Reklamos nekeičia mūsų nemokamų žetonų numerių. Kol reklama yra aktyvi, ji rodoma kaip pažymėta priedas prie oficialaus numerio ir išnyksta pasibaigus reklamai. Į tą papildomą mokestį įtraukiamos tik tos reklamos, kurias teikėjas nurodo žetonuose. Dolerių kreditai lieka doleriais.
+6. Botai randa tik pasiūlymus. Žmogus patvirtina kiekvieną, po vieną. Botas panaikina pasiūlymą tik pasibaigus jo galiojimo laikui arba kai mūsų patikrintas puslapis neveikia du kartus iš eilės.
+7. Pagal numatytuosius nustatymus neišsaugome potencialaus kliento vardo, adreso ar teksto. Nori atlygio? Pažymėkite laukelį potencialių klientų formoje, pridėkite savo persiuntimo nuorodą arba abu. Pirmasis asmuo, atsiuntęs pasiūlymą, kuris pasirodo esąs galiojantis, gaus atlygį, kai pasiūlymas bus paskelbtas. Jūsų atsiųsta nukreipimo nuoroda pasilieka pasiūlyme 7 dienas (žr. 4 punktą), o visa, ką programa moka už registraciją per ją, atitenka jums. Abu persiuntimo laukai yra vieši, kaip ir visa kita problema.
+8. Kiekvienas gali pažymėti pasiūlymą „Veikia“ arba „Baigęs“. Skaičiai rodomi kortelėje ir nustatomi iš naujo, kai pasiūlymas pasikeičia arba komandos narys vėl jį patvirtina. Trys ar daugiau balsų „Baigė“, viršijantys „Darbai“, perkelkite pasiūlymą į mūsų čekių priekį ir pridėkite pastabą „Tikriname“. Balsai niekada nepanaikina pasiūlymo. Mes nesaugome, kas balsavo. Balsavimas išlaiko tik užšifruotą ID, o kovos su piktnaudžiavimu riba išlaiko užšifruotą jūsų IP adreso formą 10 minučių.
+
+---
 
 ## Akcijos
 
-Atidarykite **Akcijos** skiltį „Radar“, kad pamatytumėte pasiūlymus iš pasirašyto `GET /v1/promotions/latest`
-srauto. Informacijos suvestinės puslapis yra `/dashboard/radar/offers`. Jame paslėpiami įrašai pasibaigus jų
-galiojimo laikui ir rodomos pradžios bei pabaigos datos, jei srautas jas pateikia.
+Atidaryti** Akcijos** Radare, kad pamatytumėte pasiūlymus iš pasirašyto `GET /v1/promotions/latest` kanalo. Prietaisų skydelio puslapis yra `/dashboard/radar/offers`. Jis paslepia įrašus jų pabaigos laiku ir rodo pradžios ir pabaigos datas, kai juos pateikia sklaidos kanalas.
 
-Kiekvienoje kortelėje pateikiamos sąlygos, įskaitant tokius apribojimus kaip reikalaujama kortelė arba telefono numeris.
-Pasiūlymai, pasiekiami tik teikėjo įrankyje, pažymėti ženkleliu **Tik įrankyje**.
-Kortelėse rodoma **Patvirtinta teikėjo puslapyje** arba **Nepatvirtinta**, atsižvelgiant į `verified`.
-Patikrinimo data pateikiama atskirai po **Patikrinta teikėjo puslapyje** arba
-**Patikrinta rankiniu būdu**, atsižvelgiant į patikrinimo metodą.
-Doleriais nurodyti kreditai rodomi doleriais.
-Kai kortelėje yra nukreipimo nuoroda, šalia **Registruotis** rodoma **Nukreipimo nuoroda**.
-Nuoroda **Oficialus puslapis (be nukreipimo)** rodoma šalia jos.
+Kiekvienoje kortelėje pateikiamos sąlygos, įskaitant vartus, tokius kaip reikalinga kortelė arba telefono numeris. Pasiūlymai galimi tik tiekėjo įrankyje** Tik įrankio viduje** ženklelis. Kortelės rodo** Patvirtinta tiekėjo puslapyje** arba** Nepatvirtinta** remiantis `verified`. Patikrinimo data rodoma atskirai po to** Patikrinta tiekėjo puslapyje** arba** Patikrintas rankiniu būdu** , priklausomai nuo patikrinimo metodo. Kreditai, nurodyti doleriais, rodomi doleriais. Kai kortelė turi nukreipimo nuorodą,** Siuntimo nuoroda** pasirodo šalia** Užsiregistruoti** . The** Oficialus puslapis (be siuntimo)** nuoroda yra šalia jos.
 
-Naršyklė nuskaito `GET /api/radar/promotions`, kad įkeltų vietinę podėlio kopiją. Ji gali pateikti užklausą
-atnaujinti podėlį per `POST /api/radar/promotions/sync`. `syncRadarPromotions()` atsisiunčia srautą po naudotojo sutikimo ir patikrina
-parašą prieš analizuodama bei podėlyje išsaugodama naudingąją apkrovą.
-Valandinis planuoklis atnaujina akcijų podėlį, kai jam sukanka bent šešios valandos.
-Tokia pati srauto versija atnaujina gavimo laiką. Nepavykus atnaujinti, podėlis lieka pasiekiamas.
+Naršyklė nuskaito `GET /api/radar/promotions` kad įkeltų vietinę talpyklą. Jis gali paprašyti atnaujinimo per `POST /api/radar/promotions/sync`. `syncRadarPromotions()` atsisiunčia sklaidos kanalą pasirinkus ir patikrina parašą prieš analizuojant ir talpinant naudingą apkrovą. Valandinis planuotojas atnaujina reklamų talpyklą, kai jai sueina bent šešios valandos. Lygios informacijos santraukos versija atnaujina gavimo laiką. Nepavykus atnaujinti talpyklos lieka prieinama.
 
-`GET /api/free-tier/summary` atskirai suskaičiuoja aktyvias akcijas lauke `activePromotions`.
-Pasiūlymas tinkamas, jei jis jau prasidėjo, turi būsimą pabaigos datą, suteikia API žetonų ir
-neturi apribojimų. Suma apima dienos, mėnesio ir vienkartinius žetonų kiekius. Dienos kiekiai skaičiuojami
-naudojant 30 dienų. Kiekvienam teikėjui į sumą įtraukiamas didžiausias tinkamas kiekis. Tinkami gali būti abu patvirtinimo
-statusai. Pasikartojanti reikšmė, `rowSum` ir `socialGatedTokens` apskaičiuojami
-pagal nemokamo plano katalogą.
+`GET /api/free-tier/summary` aktyvias reklamas skaičiuoja atskirai `activePromotions`. Pasiūlymas yra tinkamas, jei jis prasidėjo, turi būsimą pabaigos datą, pateikia API žetonus ir neturi vartų. Suma priimama dienos, mėnesio ir vienkartinės simbolinės sumos. Kasdieninis kiekis naudojamas 30 dienų. Kiekvieno teikėjo suma yra didžiausia tinkama suma. Abi patvirtinimo būsenos gali būti tinkamos. Pasikartojantis skaičius, `rowSum` ir `socialGatedTokens` apskaičiuojami pagal laisvos pakopos katalogą.
+
+Pasiūlymai naudoja savo pasirašytą artefaktą `GET /v1/offers/latest` ir atskirą talpyklą. `syncRadarOffers()` atsisiunčia sklaidos kanalą, kai įjungta funkcijos vėliavėlė ir operatorius ją pasirinko. Po atjungimo sklaidos kanalui taip pat reikalingas galiojantis radaro leidimas.
 
 ---
 
-## Radar intelektas, rėmėjo ženklelis ir CLI
+## „Intel“ radaras, rėmėjo ženklelis ir CLI
 
-Intelektas yra pasirašytas artefaktas, gaunamas naudojant `GET /v1/intel/latest`. Uždara `RadarIntelFeedSchema` schema priima tik „Radar“ priklausančius ELO reitingus, kuriuos privatus kuratorius apskaičiavo pagal patvirtintus palyginimus, ir faktinius katalogo amžiaus / įrašų skaičiaus pokyčius, apskaičiuotus pagal pasirašytas katalogo momentines kopijas. Metodika yra nekintama: pradinis reitingas yra 1000, o K=32. Tuščias reitingas galioja, kai nepatvirtintas nė vienas palyginimas; klientas jo niekada nesukuria pats.
+„Intel“ yra `GET /v1/intel/latest` pasirašytas artefaktas. Uždarytas `RadarIntelFeedSchema` priima tik radarui priklausančius ELO reitingus, kuriuos privatus kuratorius nustatė iš patvirtintų palyginimų, ir faktines katalogo age/count deltas, gautas iš pasirašytų katalogo momentinių nuotraukų. Metodika fiksuojama ties pradiniu reitingu 1000 ir K = 32. Tuščia eilė galioja, kai nepatvirtinamas joks palyginimas; klientas niekada nesintetina.
 
-`syncRadarIntel()` po naudotojo pasirinkimo atsisiunčia viešą sklaidos kanalą ir prieš tikrindama schemą patikrina tikslius atsakymo baitus naudodama Ed25519. Naujesnė versija pakeičia vietinę momentinę kopiją, o tokia pati versija atnaujina tik jos gavimo laiką. Tolesnės sistemos `404` grąžina `{ status: "unpublished" }` ir išvalo intelekto podėlį. Kitos HTTP klaidos išsaugo podėlį. Pagrindiniame „Radar“ puslapyje rodoma intelekto nuoroda, kai vietinė būsena nurodo, kad podėlis pasiekiamas. Tiesiogiai atidarius `/dashboard/radar/intel`, kai nėra pasiekiamos momentinės kopijos, rodoma tuščia būsena.
+`syncRadarIntel()` atsisiunčia sklaidos kanalą pasirinkęs ir patikrina tikslius atsakymo baitus naudodamas Ed25519 prieš patvirtindamas schemą. Po atjungimo, tiekimui taip pat reikalingas galiojantis radaro leidimas. Naujesnė versija pakeičia vietinį momentinį vaizdą, o lygiavertė versija atnaujina tik jos gavimo laiką. Prieš srovę esantis `404` grąžina `{ status: "unpublished" }` ir išvalo „Intel“ talpyklą. Kitos HTTP klaidos išsaugo talpyklą. Pagrindiniame radaro puslapyje rodoma „Intel“ nuoroda, kai vietinė būsena praneša apie laisvą talpyklą. Atidarius `/dashboard/radar/intel` tiesiogiai rodoma tuščia būsena, kai nėra momentinės nuotraukos.
 
-Ženklelis `radar-supporter` atpažįsta ankstyvuosius „Radar“ rėmėjus. Jau suteikti apdovanojimai išlieka įrašyti. „Radar“ sinchronizavimas šio ženklelio nebesuteikia.
+`radar-supporter` ženklelis pripažįsta ankstyvuosius „Radar“ rėmėjus. Esami apdovanojimai lieka įrašyti. Radaro sinchronizavimas nebeišduoda ženklelio.
 
-CLI suteikia komandas `omniroute radar status` ir `omniroute radar sync`. Abi jos palaiko ryšį su vietine „OmniRoute“ API. `status` nuskaito `GET /api/radar/status`. `sync` išsiunčia vieną `POST /api/radar/sync-all` užklausą ir išveda kiekvieno sklaidos kanalo rezultatą.
+CLI atskleidžia `omniroute radar status` ir `omniroute radar sync`. Abu bendrauja su vietiniu OmniRoute API. `status` skaito `GET /api/radar/status`. `sync` siunčia vieną `POST /api/radar/sync-all` ir išspausdina kiekvieno tiekimo rezultatą.
 
 ---
 
-## Nuorodų rekomendavimo nuorodos (nemokami kreditai)
+## Siuntimo nuorodos (nemokami kreditai)
 
-„Radar“ sinchronizuoja rekomendavimo nuorodas iš atskiro `GET /v1/referrals/latest` sklaidos kanalo
-pagal savo tvarkaraštį. Sklaidos kanalas pasiekiamas ir be „GitHub“ žvaigždutės.
+Radaras pagal savo tvarkaraštį sinchronizuoja persiuntimo nuorodas iš atskiro `GET /v1/referrals/latest` sklaidos kanalo. Tiekimas atidarytas be GitHub žvaigždutės.
 
 ```ts
-// GET /v1/referrals/latest atsakymo turinys (pasirašytas naudojant Ed25519, tas pats prisegtas raktas kaip
-// katalogo sklaidos kanale):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministinis: max(updatedAt) per rekomendavimo
-                                  // nuorodas, todėl dvi identiškos užklausos sukuria visiškai
-                                  // tuos pačius pasirašytus baitus / parašą
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure išplečia RadarReferral pasirenkamais atskleidimo laukais.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Turinyje nėra `tier` lauko. Atsakymo antraštė `x-omniroute-feed-tier` yra pateikto lygio
-šaltinis
-(`referralsSync.ts::syncRadarReferrals`); jei antraštės nėra arba ji neatpažįstama, taikoma
-`"community"` reikšmė — mažiausiai privilegijuota prielaida. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) patikrina visą turinį. Abiejuose sąrašuose naudojama
-`RadarReferralWithDisclosureSchema`, kuri išplečia `RadarReferralSchema` pasirenkamais
-`officialUrl`, `userBenefit`, `projectBenefit` ir `termsUrl` laukais. Analizatorius ignoruoja
-netinkamą pasirenkamą lauką ir išsaugo likusią įrašo dalį. Kiekviena rekomendavimo nuoroda turi
-naudoti HTTPS.
+Kūnas neturi `tier` lauko. `x-omniroute-feed-tier` atsakymo antraštė yra aptarnaujamos pakopos (`referralsSync.ts::syncRadarReferrals`) šaltinis; absent/unrecognized antraštė pablogėja iki `"community"`, mažiausiai privilegijuota prielaida. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) patvirtina visą kūną. Abiejuose sąrašuose naudojamas `RadarReferralWithDisclosureSchema`, kuris pratęsia `RadarReferralSchema` pasirenkamais `officialUrl`, `userBenefit`, `projectBenefit` ir `termsUrl` laukais. Analizatorius nepaiso netinkamai suformuoto pasirenkamo lauko ir išsaugo likusį įrašą. Kiekvienas persiuntimas URL turi naudoti HTTPS.
 
-Senas kataloge įterptas `referrals` laukas `RadarFeedSchema` (`feedSchema.ts`) išsaugomas dėl
-suderinamumo su jau podėlyje esančiais katalogo sklaidos kanalais, tačiau `getRadarReferrals()`
-jo daugiau neskaito — žr. toliau pateiktą [Prieigos funkciją](#accessor).
+OLD kataloge įterptas `referrals` laukas `RadarFeedSchema` (`feedSchema.ts`) saugomas atgaliniam suderinamumui su jau talpykloje esančiais katalogo sklaidos kanalais, bet `getRadarReferrals()` jo nebeskaito — žr. toliau [pateiktą Priedus](#accessor).
 
-### Sinchronizavimas
+### Sinchronizuoti
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) yra VIENINTELIS modulis, kuris
-rekomendavimo nuorodoms jungiasi prie tinklo, tiksliai atkartodamas `syncRadar()` sutartį: vėliavėlė
-išjungta → `disabled`; atsisakymas dalyvauti → `opt_out`; atsisiunčia
-`${RADAR_FEED_URL}/v1/referrals/latest`
-(tie patys `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` šakos perrašymai kaip ir katalogui), patikrina
-Ed25519 parašą pagal tikslius atsakymo baitus (`verifyFeedBytes`), patikrina pagal
-`RadarReferralsFeedSchema` ir podėliuoja į `radar_referrals_cache` lentelę
-(migracija `142_radar_referrals_cache.sql`) — visiškai atskirą lentelę nuo katalogo
-`radar_feed_cache`. 10 MB atsakymo dydžio riba ir `generatedAt` apatinė riba atmeta gaunamą
-sklaidos kanalą, jei jis senesnis už podėlyje esantį, taip apsaugodamos nuo senesnio pasirašyto
-artefakto pakartotinio panaudojimo. Vienoda laiko žyma priimama: serveris tyčia suteikia bendruomenės
-ir tiesioginėms rekomendavimo nuorodų versijoms tą patį deterministinį `generatedAt`, todėl
-pasirašytas turinys ir pateikiamas lygis gali pasikeisti nepasikeitus pagrindiniam nuorodų rinkiniui.
-Niekada nekelia išimčių — visada grąžina būsenos objektą; klaidose `reason` niekada nebūna
-stekso.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) tvarko tinklo užklausas dėl persiuntimo. Jis grąžina `disabled` kai vėliavėlė išjungta, ir `opt_out` kai sinchronizavimas išjungtas. Jis atsisiunčia `${RADAR_FEED_URL}/v1/referrals/latest` naudodamas tuos pačius `RADAR_FEED_URL` ir `RADAR_FEED_PUBKEY` fork nepaisymus kaip ir katalogas. Persiuntimų kanalas lieka atidarytas be radaro leidimo. Klientas patikrina Ed25519 parašą per tikslius atsakymo baitus (`verifyFeedBytes`), patikrina tiekimą pagal `RadarReferralsFeedSchema` ir talpyklą įkelia į `radar_referrals_cache` lentelę (perkėlimas `142_radar_referrals_cache.sql`), atskirai nuo `radar_feed_cache`. 10 MB atsako dangtelis ir `generatedAt` grindys atmeta gaunamą tiekimą, senesnį nei talpykloje esantis, apsaugodamas nuo senesnio pasirašyto artefakto pakartotinio atkūrimo. Priimama vienoda laiko žyma: oficialus rengėjas kiekviename leidinyje paskelbia vieną persiuntimo failą, kuris pateikiamas su `community` pakopa ir pažymėtas to leidinio `generatedAt`, taigi, pakartotinai gavus tą patį leidinį, pateikiama ta pati laiko žyma. Niekada neišmeta — visada grąžina būsenos objektą; klaidos niekada neturi dėklo pėdsakų `reason`.
 
-Du trigeriai palaiko rekomendavimo nuorodų podėlį aktualų, abu nepriklausomai nuo paties katalogo
-24 val. intervalo:
+Du aktyvikliai palaiko persiuntimo talpyklą šiltą, abu nepriklauso nuo paties katalogo 24 valandų ritmo:
 
-- **Sinchronizavimas skaitant** — po pasirinkimo dalyvauti `GET /api/radar/referrals` iškviečia `syncRadarReferrals()`
-  įterptiniu būdu, kai podėlio nėra arba jis yra bent `REFERRALS_STALE_MS` senumo (6 val.,
-  `shouldSyncReferralsOnRead()`), prieš pateikdamas atsakymą. Taip fiksuotos nuorodos tampa
-  „visada aktualios“ jau kitą prietaisų skydelio įkėlimą, nelaukiant jokio foninio laikmačio.
-- **Šoninis sinchronizavimas planuoklyje** — `radarSchedulerTick()` (`scheduler.ts`) nepriklausomai
-  įvertina rekomendavimo nuorodų pasenimą tuo pačiu kas valandą vykdomu taktu, naudojamu katalogui,
-  ir atėjus laikui iškviečia `syncRadarReferrals()`. Tai vykdoma neatsižvelgiant į tai, ar katalogas
-  tuo taktu turėjo būti atnaujintas, ir niekada nepaveikia `RadarTickResult` struktūros (tik
-  geriausiomis pastangomis atliekamas šalutinis poveikis, klaidos nuslopinamos).
+- **Sinchronizavimas skaitymo metu** — po pasirinkimo, `GET /api/radar/referrals` iškviečia `syncRadarReferrals()` inline, kai trūksta talpyklos arba bent jau `REFERRALS_STALE_MS` sena (6h, `shouldSyncReferralsOnRead()`), prieš pateikdama atsakymą. Dėl šios priežasties fiksuotos nuorodos yra „visada aktualios“ kitą kartą įkeliant prietaisų skydelį, nelaukiant jokio fono laikmačio.
+- **Šoninis planuoklio sinchronizavimas** — `radarSchedulerTick()` (`scheduler.ts`) nepriklausomai įvertina persiuntimo pasenimą pagal tą patį valandinį varnelę, naudojamą kataloge, ir skambina `syncRadarReferrals()` kai reikia. Tai veikia neatsižvelgiant į tai, ar pats katalogas atsirado dėl tos varnelės, ir niekada nedaro įtakos `RadarTickResult` formai (tik geriausios pastangos šalutinis poveikis, praryjamas dėl klaidos).
 
-### Prieigos funkcija
+### Priedas
 
-`src/lib/radar/index.ts` eksportuoja dvi tik skaitymo prieigos funkcijas. Jos grąžina tuščius
-rezultatus, kai vėliavėlė išjungta, sinchronizavimui nesuteiktas sutikimas arba podėlio nėra ar
-jis negaliojantis.
+`src/lib/radar/index.ts` eksportuoja du tik skaitymo priedus. Jie pateikia tuščius rezultatus, kai vėliavėlė išjungta, sinchronizavimas nesutinka arba trūksta talpyklos arba ji netinkama.
 
-- `getRadarReferrals()` skaito fiksuotas nuorodas ir kampanijas iš `radar_referrals_cache`
-  bei patikrina jas naudodama `RadarReferralsFeedSchema`. `filterLiveCampaigns()` išsaugo
-  kampanijas, neturinčias pabaigos datos, ir tas, kurių `validUntil` yra ateityje. Kampanija
-  pašalinama iš atsakymo jos pabaigos laiku.
-- `getDefaultReferralFor(provider)` → `fixed` rekomendavimo nuoroda su `isDefault: true`, skirta
-  tam teikėjui, arba `null`. Ieškoma tik `fixed` sąraše — kampanija niekada nenaudojama kaip
-  teikėjo „numatytoji“ nuoroda.
+- `getRadarReferrals()` nuskaito fiksuotas nuorodas ir kampanijas iš `radar_referrals_cache` ir patvirtina jas su `RadarReferralsFeedSchema`. `filterLiveCampaigns()` saugo kampanijas be pabaigos datos ir tas, kurių `validUntil` yra ateityje. Kampanija nebegauna atsakymo jos pabaigos laiku.
+- `getDefaultReferralFor(provider)` → to teikėjo `fixed` persiuntimas su `isDefault: true` arba `null`. Tik žiūrint į `fixed` — kampanija niekada nenaudojama kaip „numatytoji“ teikėjo nuoroda.
 
-Tikroji taisyklė, nustatanti, „kuri rekomendavimo nuoroda yra numatytoji teikėjui“, yra
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`) — maža grynoji funkcija, **neimportuojanti
-DB** — ją saugu importuoti į `"use client"` komponentą. `getRadarReferrals`/
-`getDefaultReferralFor` (esančios `index.ts`) įtraukia `@/lib/db/radar`, todėl lieka skirtos tik
-serveriui; teikėjų prietaisų skydelis tiesiogiai importuoja `referrals.ts`, o ne `index.ts`,
-kad naršyklėje nebūtų susiejamas `better-sqlite3`.
+Faktinė taisyklė „kuris persiuntimas yra numatytasis teikėjui“ yra `findDefaultReferral()` (`src/lib/radar/referrals.ts`), mažoje grynoje funkcijoje su** ne DB importas** — saugu importuoti į `"use client"` komponentą. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) patraukti `@/lib/db/radar` ir todėl likti tik serveriui; teikėjų prietaisų skydelis importuoja `referrals.ts` tiesiogiai vietoj `index.ts` (žr. toliau), kad būtų išvengta `better-sqlite3` susiejimo su naršykle.
 
 ### `GET /api/radar/referrals`
 
-Naudoja lygiai tokią pačią vartų tikrinimo tvarką kaip ir visi kiti „Radar“ maršrutai:
-`RADAR_ENABLED` išjungta → `404` (tikrinama pirmiausia, baitais identiška inercija);
-neautentifikuotas → `401`; kitu atveju, kai podėlis pasenęs, inicijuoja sinchronizavimą skaitant
-(žr. pirmiau), tada grąžina `200` su `{ fixed, campaigns, tier }` — `tier` gaunamas tiesiai iš
-(galėjo ką tik būti atnaujintos) podėlio eilutės ir yra tik informacinis. Niekada neperduoda
-sklaidos kanalo tiesiogiai — paties maršruto šaltinyje nėra `fetch(` iškvietimo;
-tinklas naudojamas tik `syncRadarReferrals()` viduje, taikant tą patį tik vietinio podėlio principą
-kaip ir `/api/radar/catalog`.
+Vykdo lygiai tą pačią vartų tvarką kaip ir visi kiti radaro maršrutai: `RADAR_ENABLED` off → `404` (pirmiausia patikrinama, baitų identiška inercija); neautentifikuotas → `401`; kitu atveju suaktyvina skaitymo sinchronizavimą (žr. aukščiau), kai pasenęs, tada `200` su `{ fixed, campaigns, tier }` — `tier` gaunamas tiesiai iš (galbūt ką tik atnaujintos) talpyklos eilutės ir yra tik informatyvus. Niekada neperduoda tiekimo serverio tiesiogiai — maršruto šaltinyje nėra `fetch(` iškvietimo; tinklas visada veikia tik `syncRadarReferrals()` viduje, tuo pačiu tik vietinės talpyklos principu kaip ir `/api/radar/catalog`.
 
-### Prietaisų skydelio sąsaja — skirtukas „Nemokami kreditai“ `/dashboard/radar`
+### Prietaisų skydelis UI — `/dashboard/radar` skirtukas „Nemokami kreditai“.
 
-Pakartotinai naudoja esamą „Radar“ puslapį (`src/app/(dashboard)/dashboard/radar/page.tsx`) kaip
-antrą skirtuką, o ne naują maršrutą — mažesnis maršrutų ir i18n paviršius funkcijai, kuri yra
-jau puslapio gaunamų duomenų variacija. Pasirinkus dalyvauti, skirtukų juostoje pateikiami
-**Katalogas** (esama lentelė) ir **Nemokami kreditai**:
+Pakartotinai naudojamas esamas radaro puslapis (`src/app/(dashboard)/dashboard/radar/page.tsx`) kaip antrasis skirtukas vietoj naujo maršruto — mažiau routing/i18n paviršiaus funkcijai, kuri yra puslapyje jau gautų duomenų variantas. Kai pasirinksite, skirtukų juosta siūlo** Katalogas** (esama lentelė) ir** Nemokami kreditai** :
 
-- Kortelėse, kurių `requiredAction` prasideda `Referral link · Prefer no referral?`, rodoma
-  **Referral nuoroda** šalia **Registruotis**, o šalia jos – **Oficialus puslapis (be rekomendacijos)**.
-  Oficialioji nuoroda yra pagrindinė, kai `userBenefit` nėra arba yra `null`. Programos sąlygos,
-  jei įmanoma, turi atskirą nuorodą.
-- Kortelėse, kurių veiksmas prasideda `No referral ·`, rodoma tik oficialioji nuoroda. Senesnėse
-  kortelėse rodomos esamos instrukcijos ir nuoroda **Gauti kreditus**.
-- Kampanijose rodoma pabaigos data, jei ji nurodyta. Nuorodos atidaromos naujame skirtuke su
-  `noopener noreferrer`.
+- Rodomos kortelės, kurių `requiredAction` prasideda `Referral link · Prefer no referral?`** Siuntimo nuoroda** šalia** Užsiregistruoti** , su** Oficialus puslapis (be siuntimo)** šalia jo. Oficiali nuoroda yra pirminė, kai `userBenefit` nėra arba `null`. Programos sąlygos turi savo nuorodą, kai jos yra prieinamos.
+- Kortelės, kurių veiksmas prasideda raide `No referral ·` rodo tik oficialią nuorodą. Pasenusiose kortelėse rodomos esamos instrukcijos ir a** Reikalauti kreditų** nuoroda.
+- Kai yra, kampanijos rodo pabaigos datą. Nuorodos atidaromos naujame skirtuke su `noopener noreferrer`.
 
 ### Teikėjo antraštė
 
-Teikėjo pavadinimas yra nuoroda į oficialią svetainę. Kai galima naudoti rekomendaciją,
-`ReferralDisclosure` šalia **Registruotis** rodo **Referral nuoroda**. Oficialus puslapis yra
-pagrindinis veiksmas. Programos sąlygos, jei įmanoma, turi atskirą nuorodą.
+Teikėjo pavadinimas nukreipia į oficialią svetainę. Kai yra siuntimas, rodoma `ReferralDisclosure`** Siuntimo nuoroda** šalia** Užsiregistruoti** . Oficialus puslapis yra pagrindinis veiksmas. Programos sąlygos turi savo nuorodą, kai jos yra prieinamos.
 
-`ProviderDetailPageClient` nuskaito fiksuotą sąrašą iš `GET /api/radar/referrals`.
-Radar įrašas pateikia antraštės nuorodas, kai jo rūšis yra `fixo`, `isDefault` yra `true`,
-`referralDisclosureOf(requiredAction)` grąžina `"referral"`, o `officialUrl` yra nurodytas.
-Jo oficialus URL ir rekomendacija turi pirmenybę prieš katalogo nuorodas.
+`ProviderDetailPageClient` nuskaito fiksuotą sąrašą iš `GET /api/radar/referrals`. Radaro įrašas pateikia antraštės nuorodas, kai jo rūšis yra `fixo`, `isDefault` yra tiesa, `referralDisclosureOf(requiredAction)` grąžina `"referral"` ir yra `officialUrl`. Jo oficialus URL ir persiuntimas turi viršenybę prieš katalogo nuorodas.
 
-Jei nė vienas Radar įrašas neatitinka kriterijų, `resolveProviderHeaderLinks()` naudoja katalogo
-`website` ir pasirenkamą `referral`. Tai apima išjungtą Radar, sinchronizavimą be sutikimo,
-tuščią talpyklą ir teikėją be numatytosios rekomendacijos.
-Senesnėse rėmėjo nuorodose naudojamas katalogo URL.
+Jei joks radaro įrašas neatitinka reikalavimų, `resolveProviderHeaderLinks()` naudoja katalogą `website` ir pasirenkamą `referral`. Tai apima išjungtą radarą, sinchronizavimą be sutikimo, tuščią talpyklą ir teikėją be numatytojo persiuntimo. Pasenusios rėmėjų nuorodos naudoja katalogą URL.
 
-`ProviderSchema` tikrina pasirenkamą `referral` lauką teikėjų konstantose:
+`ProviderSchema` patvirtina pasirenkamą `referral` lauką teikėjo konstantose:
 
-- `url` yra HTTPS rekomendacijos URL.
-- `userBenefitKey` yra raktas anglų kalbos sąsajos pranešimuose arba `null`.
-- `termsUrl` yra privalomas HTTPS programos sąlygų URL.
+- `url` yra HTTPS persiuntimo URL.
+- `userBenefitKey` yra angliškų UI pranešimų arba `null` raktas.
+- `termsUrl` yra būtinas programos sąlygų HTTPS URL.
 
-## Kaip savarankiškai talpinti sklaidos kanalą
+---
 
-Forkas arba savarankiškai talpinantis operatorius, norintis visiškai valdyti katalogą, gali paleisti savo sklaidos kanalo
-paslaugą nekeisdamas kliento kodo:
+## Kaip savarankiškai priglobti sklaidos kanalą
 
-1. Pateikite `GET /v1/catalog/latest` galinį tašką, grąžinantį JSON turinį, atitinkantį
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — aukščiausio lygio `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` ir `totals`. Palaikykite `x-omniroute-radar-schema: 2`; su perėjimu suderinamas serveris
-   užklausoms be šios antraštės pagal numatytuosius nustatymus turėtų grąžinti atskirai pasirašytą v1 artefaktą.
-2. Pasirašykite tikslius atsakymo baitus Ed25519 raktų pora ir grąžinkite base64
-   parašą atsakymo antraštėje `x-omniroute-feed-signature`.
-3. Nustatykite `RADAR_FEED_URL` į naują bazinį URL, o `RADAR_FEED_PUBKEY` — į atitinkamą
-   viešąjį raktą (base64-DER SPKI arba PEM); žr.
-   [aplinkos kintamųjų nuorodą](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Įjungę Radar ekranus, pasirinkite naudoti funkciją per `POST /api/radar/settings` (`{ optIn: true }`).
+Šakės arba savarankiškas prieglobos serveris, norintis visiškai valdyti katalogą, gali paskelbti savo sklaidos kanalą neliesdamas kliento kodo. Bet kuris statinis kompiuteris, kuris nustato atsakymo antraštes kiekvienam keliui, gali jį aptarnauti.
 
-Daugiau jokių kodo pakeitimų nereikia — `verifyFeedBytes()` automatiškai perima perrašymą
-(`getFeedPublicKeys()` faile `src/lib/radar/pinnedKeys.ts`), o versijų palyginimas, schemos
-tikrinimas ir suliejimo taisyklės savarankiškai talpinamam sklaidos kanalui taikomi taip pat.
+1. Sukurkite JSON katalogą, atitinkantį `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) su `schemaVersion: 2`. Kiekvienai naujai momentinei nuotraukai suteikite didesnį `version` nei ankstesnė. Žr. [versijos aukštas](#version-floor).
+2. Pasirašykite tikslius failo baitus naudodami Ed25519 raktų porą. Pateikite failą `GET /v1/catalog/latest` su base64 parašu `x-omniroute-feed-signature` atsakymo antraštėje. Paskelbkite failą ir jo parašą kartu, nes OmniRoute atmeta tekstą, kuris neatitinka jo parašo. Taip pat nustatykite `x-omniroute-feed-tier` į `community`. Be šios antraštės OmniRoute naudoja pasirašyto kūno `tier` lauką. OmniRoute siunčia `x-omniroute-radar-schema: 2` su katalogo užklausa, o statinis kompiuteris gali jo nepaisyti.
+3. Nustatykite `RADAR_FEED_URL` į naują bazę URL ir `RADAR_FEED_PUBKEY` į atitinkamą viešąjį raktą (base64-DER SPKI arba PEM) — žr. [env var nuorodą](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Įjungę radaro ekranus, pasirinkite per `POST /api/radar/settings` (`{ optIn: true }`).
 
-Persiuntimo nuorodos (žr. aukščiau pateiktą skiltį [Persiuntimo nuorodos (nemokami kreditai)](#referral-links-free-credits))
-yra atskiras, pasirenkamas artefaktas: forkas, teikiantis tik `/v1/catalog/latest`,
-vis tiek veikia visiškai — `syncRadarReferrals()` gavus `404` iš
-`/v1/referrals/latest` pereina į būseną `{ status: "error" }`, o podėlis tiesiog lieka tuščias, todėl
-`GET /api/radar/referrals` ir toliau grąžina `{ fixed: [], campaigns: [], tier: null }`,
-užuot nutraukęs likusios puslapio dalies veikimą. Jei taip pat norite teikti persiuntimo nuorodas, pateikite
-`GET /v1/referrals/latest`, atitinkantį `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), ir pasirašykite jį ta pačia Ed25519 raktų pora kaip
-katalogo sklaidos kanalą.
+Jokių kitų kodo pakeitimų nereikia — `verifyFeedBytes()` automatiškai pasiima nepaisymą (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), o versijų palyginimas, schemos patvirtinimas ir sujungimo taisyklės identiškai taikomos savarankiškai priglobtam sklaidos kanalui.
 
-Akcijoms naudojamas pasirenkamas `GET /v1/promotions/latest` artefaktas. Pateikite formą,
-kurią priima `parseRadarPromotionsFeed()` faile `src/lib/radar/promotionsSchema.ts`.
-Nustatykite atsakymo antraštę `x-omniroute-feed-tier` į `live` ir pasirašykite tikslius baitus
-tuo pačiu raktu.
+Persiuntimo nuorodos (žr. [Siuntimo nuorodas (nemokami kreditai)](#referral-links-free-credits) aukščiau) yra atskiras, neprivalomas artefaktas: šakutė, kuri aptarnauja tik `/v1/catalog/latest`, vis tiek veikia visiškai — `syncRadarReferrals()` pablogėja į `{ status: "error" }` ant `404` iš `/v1/referrals/latest`, o talpykla tiesiog lieka tuščia, todėl `GET /api/radar/referrals` vis grąžina `{ fixed: [], campaigns: [], tier: null }` o ne sugenda. Jei norite pasiūlyti ir persiuntimo nuorodas, pateikite `GET /v1/referrals/latest` satisfing `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) ir pasirašykite ją ta pačia Ed25519 raktų pora kaip ir katalogo sklaidos kanale.
 
-„Intel“ yra pasirenkamas tokiu pačiu būdu. Savarankiškai talpinantis operatorius gali pateikti `GET /v1/intel/latest`, naudodamas
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), ir pasirašyti tikslius baitus
-bendru Ed25519 raktu. Gavus `404` iš šio galinio taško, vietinė „Intel“ podėlio talpykla išvaloma.
+Reklamose naudojamas pasirenkamas `GET /v1/promotions/latest` artefaktas. Pateikite `parseRadarPromotionsFeed()` priimtą formą `src/lib/radar/promotionsSchema.ts`. Nustatykite `x-omniroute-feed-tier` atsakymo antraštę į `live` ir tuo pačiu raktu pasirašykite tikslius baitus.
+
+„Intel“ yra neprivaloma tokiu pat būdu. Savarankiškas prieglobos serveris gali aptarnauti `GET /v1/intel/latest` naudodamas `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) ir pasirašyti tikslius baitus bendrintu Ed25519 raktu. `404` iš šio galutinio taško išvalo vietinę „Intel“ talpyklą.
 
 ---
 

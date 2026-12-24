@@ -478,7 +478,7 @@ Deux valeurs par défaut OmniRoute peuvent saboter silencieusement des sessions 
 | La session continue de changer de compte / la continuité du cache d'invite est perdue entre les tours | L'affinité de session TTL est `0` (désactivée)                                             | `sessionAffinityTtlMs`   |
 | La connexion s'interrompt en cours de raisonnement sans invite destinée au client                     | Le chien de garde inactif du flux s'est déclenché après 10 minutes sans fragment en amont. | `STREAM_IDLE_TIMEOUT_MS` |
 
-Discussions connexes : [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (longues tâches abandonnées), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (pourquoi l'affinité est désactivée par défaut). Suivi : [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
+Discussions connexes : [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (longues tâches supprimées), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (pourquoi l'affinité est désactivée par défaut). Suivi : [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
 ### 1. L'affinité de session — épingle une conversation sur un compte
 
@@ -490,6 +490,8 @@ Discussions connexes : [#7126](https://github.com/cheaper-inference/OmniRoute/d
 - Ou paramètres PATCH avec `sessionAffinityTtlMs` dans** millisecondes** (plage Zod `0`–`86_400_000`, soit jusqu'à 24 heures)
 
 > Renommé en #7274 à partir du `codexSessionAffinityTtlMs` réservé au Codex. La clé héritée est toujours acceptée comme alias en lecture seule ; les nouvelles configurations devraient utiliser `sessionAffinityTtlMs`. L'affinité s'applique désormais à** n'importe lequel** fournisseur une fois que le TTL est supérieur `0`, non seulement Codex — voit l'affinité de session [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) →.
+
+> **Qoder et d'autres fournisseurs.** Le paramètre est global et le code PIN est conservé par fournisseur, donc un TTL supérieur `0` conserve également un compte Qoder pour une session. OmniRoute récupère la clé de session d'un en-tête de session (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), du corps (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), ou bien d'un hachage du premier message utilisateur. Avec le TTL sur `0` (la valeur par défaut), un combo peut envoyer chaque tour vers un compte Qoder différent, et un tour qui se déplace vers un autre compte perd le cache d'invite du premier. Sur le transport PAT OmniRoute démarre un nouveau processus `qodercli` pour chaque requête, donc l'affinité conserve le compte mais pas une session client Qoder. Voir [Qoder dans le Guide des fournisseurs](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Qu'est-ce qui casse quand il reste à 0**
 

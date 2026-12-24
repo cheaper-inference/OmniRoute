@@ -14,7 +14,7 @@ Välittäjä allekirjoittaa jokaisen toimituksen HMAC-SHA256:lla, yrittää uude
 
 `WebhookEvent` -tyyppi (`src/lib/webhooks/eventDescriptions.ts`) määrittää tuetut tapahtumat:
 
-| Tapahtuma                 | Tulee kun                                                                                                                  |
+| Tapahtuma                 | Syttyy kun                                                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `request.completed`       | Välityspalvelinpyyntö valmistuu onnistuneesti                                                                              |
 | `request.failed`          | Välityspalvelinpyyntö epäonnistuu kaiken retries/fallback jälkeen                                                          |
@@ -23,12 +23,36 @@ Välittäjä allekirjoittaa jokaisen toimituksen HMAC-SHA256:lla, yrittää uude
 | `proxy.pool.exhausted`    | Jokainen välityspalvelimen laajuuden jäsen on varattu                                                                      |
 | `provider.reset_redeemed` | Käytä automaattisesti pankin palautuksia, jotka lunastivat palautushyvityksen tai Claude viikoittaisen istunnon nollauksen |
 | `provider.exhausted`      | Jokainen palveluntarjoajan tili jäähtyy (korkeintaan kerran per palveluntarjoaja 10 minuutin välein)                       |
+| `connection.auth_failed`  | Yhden tilin todennus epäonnistui tai se vaatii uudelleentodennuksen (edellyttää nimenomaista tilausta)                     |
 | `token.refresh_failed`    | OAuth -tunnuksen päivitys epäonnistuu palveluntarjoajan yhteydessä (edellyttää nimenomaista tilausta)                      |
 | `test.ping`               | Testin päätepisteen käyttämä synteettinen tapahtuma                                                                        |
 
-Tilaukset hyväksyvät `"*"` tavallisiin tapahtumiin. Lisää `"token.refresh_failed"` nimenomaisesti saadaksesi OAuth -päivityshälytyksiä, mukaan lukien tilattaessa `"*"`. Päivityshälytykset sisältävät palveluntarjoajan, yhteyden ID ja kiinteän `refresh_failed` -luokituksen. Tunnistetiedot ja alkuvirran virhetiedot eivät sisälly.
+Tilaukset hyväksyvät `"*"` vakiotapahtumiin. Lisää `"token.refresh_failed"` nimenomaisesti saadaksesi OAuth -päivityshälytyksiä, mukaan lukien tilattaessa `"*"`. Päivityshälytykset sisältävät palveluntarjoajan, yhteyden ID ja kiinteän `refresh_failed` -luokituksen. Tunnistetiedot ja alkuvirran virhetiedot eivät sisälly.
 
 > Huomautus: API lähettäjä on langallinen, mutta joidenkin muiden kuin `test.ping` -tapahtumien tuotantokutsupaikat laskeutuvat edelleen. Tarkista `grep dispatchEvent` nähdäksesi, mitkä polut kutsuvat tällä hetkellä julkaisusi lähettäjää.
+
+### `connection.auth_failed`
+
+Nimeä palveluntarjoajapoolin yhden tilin (yhteyden), jonka todennus epäonnistui, joten operaattori saa tietää peruutetusta kirjautumisesta samalla, kun reititin palvelee asiakkaita muilta tileiltä. Kaksi lähdettä lähettää sen:
+
+- `stage: "request"`: live-pyyntö sai 401/403 -todennuspäätöksen tälle tilille ja reititin siirtyi eteenpäin. Korkeintaan kerran tiliä kohden 10 minuutin välein. Pyyntö, jonka tunnus päivitettiin ajoissa ja jonka uudelleenyritys onnistui, ei lähetä mitään.
+- `needsReauth: true`: tilin tila on siirretty `expired` :hen (hylätty päivitystunnus, puuttuva päivitystunnus, peruutettu kirjautuminen). Lähetetty kerran per jakso, ei koskaan poistettu; `stage` on `"request"`, kun live-pyyntö pysäköi tilin, ja `"refresh"` taustapäivityksiä ja terveystarkastuksia varten. Eläkkeellä olevaa palveluntarjoajaa ei ilmoiteta.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` on yhteyden näyttönimi tai sen peitetty sähköposti. `code` on lyhyt konekoodi (ylävirran virhekoodi tai OmniRoute:n virheluokka); vapaa teksti jätetään pois. Hyötykuorma ei koskaan sisällä tunnuksia, virkistystunnuksia tai ylävirran vastauskappaleita.
+
+Kuten `token.refresh_failed`, tämä tapahtuma ei kuulu `*` -tilauksen piiriin: webhook vastaanottaa sen vain, kun sen tapahtumaluettelon nimi on `connection.auth_failed`.
 
 ## Arkkitehtuuri
 
