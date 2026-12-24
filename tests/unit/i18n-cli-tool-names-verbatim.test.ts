@@ -117,3 +117,14 @@ test("a file path under the home directory is the same in every locale", () => {
   }
   assert.deepEqual(violations, []);
 });
+
+// Translation left markers such as @@PH0@@ where a code span belongs. @@om-usage is a real command.
+test("no locale shows an internal translation marker", () => {
+  const violations: string[] = [];
+  for (const locale of locales) {
+    for (const [key, value] of flatten(load(locale))) {
+      if (/@@\s*PH\s*\d/i.test(value)) violations.push(`${locale} ${key}: ${value}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
