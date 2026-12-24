@@ -963,6 +963,7 @@ async function handleComboChatInner({
   // falls through to the target iteration loop below. Implementations live in
   // combo/dispatchPrelude.ts; only the chaos + round-robin hand-offs are short
   // enough to stay inline.
+  let pinnedConcurrencySaturated = false;
   if (pinnedModel && !hasAccountPreferences) {
     const pinnedDispatch = await tryPinnedModelDispatch({
       body,
@@ -976,9 +977,13 @@ async function handleComboChatInner({
       handleSingleModelWithTimeout,
       log,
       hiddenModelsByProvider,
+      apiKeyAllowedConnections,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
       enforceComboMembership: hasScheduleExclusions,
       signal,
+      onConcurrencySaturated: () => {
+        pinnedConcurrencySaturated = true;
+      },
     });
     if (pinnedDispatch) return pinnedDispatch;
   }
@@ -1374,6 +1379,7 @@ async function handleComboChatInner({
 
   const state: AttemptLoopState = {
     orderedTargets,
+    saturatedPinnedModel: pinnedConcurrencySaturated ? pinnedModel : null,
     fallbackCount: 0,
     deadlineFailures: 0,
     recordedAttempts: 0,
@@ -1426,6 +1432,7 @@ async function handleComboChatInner({
     handleSingleModelWithTimeout,
     requestHeaders,
     isModelAvailable,
+    apiKeyAllowedConnections,
     perTargetAdmission,
     signal,
     body: body as Record<string, unknown>,

@@ -1,3 +1,8 @@
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
+import { parseModel } from "@omniroute/open-sse/services/model.ts";
 import type { getProviderCredentialsWithQuotaPreflight } from "../../services/auth";
 import { getComboCredentialAvailability } from "../comboCredentialAvailability.ts";
 
@@ -23,8 +28,22 @@ export function createComboCredentialPreflight(
     // Even another child combo can have left credentials under the same step key.
     if (target?.pinnedSessionAdmission === true) return undefined;
     const key = getComboCredentialCacheKey(modelString, target);
-    const credentials = comboPreselectedCredentials.get(key);
+    const credentials = comboPreselectedCredentials.get(key) as
+      { connectionId?: string | null; provider?: string | null } | undefined;
     comboPreselectedCredentials.delete(key);
+    const activeTurn = getActiveAccountQueueTurn();
+    if (
+      credentials &&
+      activeTurn?.isHeld() &&
+      !accountQueueTurnMatchesConnection(
+        activeTurn,
+        parseModel(modelString).provider || credentials.provider || "",
+        credentials.connectionId,
+        credentials.provider
+      )
+    ) {
+      return undefined;
+    }
     return credentials;
   };
   const evaluateComboCredentials = (

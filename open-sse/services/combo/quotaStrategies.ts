@@ -77,6 +77,8 @@ import {
   isQuotaRefusalMarked,
 } from "../../../src/domain/quotaCache.ts";
 
+export { isQuotaExhaustedForRequest };
+
 export type SyncedAvailableModelEntry = string | { id?: unknown; name?: unknown; model?: unknown };
 
 export type SyncedAvailableModelsReader = (
