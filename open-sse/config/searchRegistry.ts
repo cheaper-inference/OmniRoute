@@ -697,6 +697,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
     honorRetryAfter: true,
   },
+
+  "serpbase-search": {
+    id: "serpbase-search",
+    name: "SerpBase",
+    baseUrl: "https://api.serpbase.dev/google/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://serpbase.dev/pricing: one credit per page; the entry plan is $3 for 10,000 credits.
+    costPerQuery: 0.0003,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */

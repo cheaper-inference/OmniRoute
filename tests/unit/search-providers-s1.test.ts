@@ -23,11 +23,15 @@ const { orderAutoSearchFallbacks } =
 const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch.ts");
 const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
-const { SEARCH_VALIDATOR_CONFIGS } =
+const { serpbaseEnvelopeStatus } = await import("../../open-sse/handlers/search/serpbaseSearch.ts");
+const { SEARCH_VALIDATOR_CONFIGS, validateSearchProvider } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { createProviderConnection, getProviderConnections } =
+  await import("../../src/lib/db/providers.ts");
+const { deleteProviderConnectionsByProvider } =
+  await import("../../src/lib/db/providers/deletion.ts");
 const { POST } = await import("../../src/app/api/v1/search/route.ts");
 
 const WAVE: MediaWaveExpectation[] = [
@@ -61,6 +65,17 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 999_999, unit: "queries", period: "month" },
     keyless: true,
   },
+  {
+    id: "serpbase-search",
+    alias: "serpbase-search",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: {
+      webSearch: { url: "https://api.serpbase.dev/google/search", authHeader: "x-api-key" },
+    },
+    hasFree: true,
+    quota: { amount: 0, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -74,18 +89,18 @@ test.after(async () => {
 
 const keyFor = (provider: string) => `<${provider}-key>`;
 
-for (const { id } of WAVE.filter(({ keyless }) => !keyless)) {
-  test.before(() =>
-    createProviderConnection({
-      provider: id,
-      authType: "apikey",
-      name: `${id} unit test`,
-      apiKey: keyFor(id),
-      isActive: true,
-      testStatus: "active",
-      providerSpecificData: { baseUrl: "https://connection.example.invalid" },
-    })
-  );
+/** Leaves the provider with one fresh connection, so an earlier failure never cools a test. */
+async function connect(provider: string) {
+  await deleteProviderConnectionsByProvider(provider);
+  await createProviderConnection({
+    provider,
+    authType: "apikey",
+    name: `${provider} unit test`,
+    apiKey: keyFor(provider),
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { baseUrl: "https://connection.example.invalid" },
+  });
 }
 
 /** Runs one /v1/search call against a mocked upstream. The test name keeps the cache out. */
@@ -95,6 +110,7 @@ async function search(
   upstream: () => Response,
   body: Record<string, unknown> = {}
 ) {
+  if (WAVE.some(({ id, keyless }) => id === provider && !keyless)) await connect(provider);
   const fetchMock = t.mock.method(globalThis, "fetch", async () => upstream());
   const response = await POST(
     new Request("http://localhost/api/v1/search", {
@@ -385,7 +401,77 @@ test("the keyless wait defaults to one minute and is capped at ten", () => {
   assert.equal(remainingWaitMs("never-limited"), 0);
 });
 
-// Last on purpose: a 500 cools the provider's connection down for the calls that follow.
+const serpbasePage = {
+  status: 0,
+  organic: [{ title: "First", link: "https://example.com/1", snippet: "One" }],
+};
+
+test("serpbase posts the page, the locale and Google's time filter", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "serpbase-search",
+    () => Response.json(serpbasePage),
+    { offset: 10, country: "br", language: "pt-BR", time_range: "week" }
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
+  assert.equal(data.usage.search_cost_usd, 0.0003);
+  assert.equal(url.href, "https://api.serpbase.dev/google/search");
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("X-API-Key"), keyFor("serpbase-search"));
+  assert.deepEqual(JSON.parse(String(init.body)), {
+    q: t.name,
+    page: 2,
+    gl: "br",
+    hl: "pt-BR",
+    tbs: "qdr:w",
+  });
+});
+
+test("serpbase body codes stand for HTTP statuses", () => {
+  const codes = [0, 1000, 1001, 1003, 1020, 1029, 1502, undefined];
+  assert.deepEqual(
+    codes.map((status) => serpbaseEnvelopeStatus({ status })),
+    [200, 400, 401, 401, 402, 429, 502, 502]
+  );
+});
+
+test("an invalid key in a 200 body is a 401, not an empty result", async (t) => {
+  const { status, data } = await search(t, "serpbase-search", () =>
+    Response.json({ status: 1001, error: "unauthorized sk-live-SECRET" })
+  );
+  assert.equal(status, 401, JSON.stringify(data));
+  assert.doesNotMatch(JSON.stringify(data), /unauthorized|sk-live/);
+  // Same rule as a plain HTTP 401: search does not cool the connection down.
+  const [connection] = await getProviderConnections({ provider: "serpbase-search" });
+  assert.equal(connection.testStatus, "active");
+});
+
+test("an exhausted balance in a 200 body is a 402, cools the connection and records no cost", async (t) => {
+  const { status, data } = await search(t, "serpbase-search", () =>
+    Response.json({ status: 1020, error: "insufficient credits" })
+  );
+  assert.equal(status, 402, JSON.stringify(data));
+  assert.equal(data.usage, undefined);
+  const [connection] = await getProviderConnections({ provider: "serpbase-search" });
+  assert.notEqual(connection.testStatus, "active");
+});
+
+test("the serpbase key check reads the balance and rejects a 200 body that reports a bad key", async (t) => {
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS["serpbase-search"]("probe-key");
+  assert.equal(url, "https://api.serpbase.dev/account/credits");
+  assert.equal(new Headers(init.headers).get("X-API-Key"), "probe-key");
+
+  const check = async (body: object) => {
+    t.mock.method(globalThis, "fetch", async () => Response.json(body));
+    return (await validateSearchProvider(url, init, {}, false, "serpbase-search")).valid;
+  };
+  assert.equal(await check({ status: 0, credits: 12 }), true);
+  assert.equal(await check({ status: 1001 }), false);
+  // No balance or too many requests still proves the key.
+  assert.equal(await check({ status: 1020 }), true);
+});
+
 for (const { id } of WAVE) {
   test(`${id}: upstream errors never leak bodies or stacks`, async (t) => {
     const { status, data } = await search(

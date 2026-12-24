@@ -3,6 +3,7 @@
 // dispatcher-state captures; behavior is byte-identical to the original inline defs.
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
+import { serpbaseEnvelopeStatus } from "@omniroute/open-sse/handlers/search/serpbaseSearch.ts";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { withCustomUserAgent } from "./headers";
 import { toValidationErrorResult, validationWrite } from "./transport";
@@ -38,6 +39,17 @@ const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
   "google-pse-search": "Google PSE validation failed. Check the base URL.",
 };
 
+// Providers that answer HTTP 200 to every request and put the outcome in the body.
+const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
+  "serpbase-search": serpbaseEnvelopeStatus,
+};
+
+/** The status an answer stands for, read from the body when the provider keeps it there. */
+async function answerStatus(response: Response, providerId = ""): Promise<number> {
+  const readEnvelope = response.ok ? ENVELOPE_STATUS[providerId] : undefined;
+  return readEnvelope ? readEnvelope(await response.json()) : response.status;
+}
+
 // Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong
 // endpoint), or undefined when the lenient policy below applies.
 function strictStatusError(status: number, providerId?: string): string | undefined {
@@ -69,19 +81,20 @@ export async function validateSearchProvider(
     // Uses its own outbound guard, so it bypasses fetchWithProxyFallback —
     // record the response explicitly for verdict refinement + the log line.
     await recordValidationResponse(url, response);
-    if (response.ok) return { valid: true, error: null, unsupported: false };
-    if (response.status === 401 || response.status === 403) {
+    const status = await answerStatus(response, providerId);
+    if (status >= 200 && status < 300) return { valid: true, error: null, unsupported: false };
+    if (status === 401 || status === 403) {
       return { valid: false, error: "Invalid API key", unsupported: false };
     }
-    const strictError = strictStatusError(response.status, providerId);
+    const strictError = strictStatusError(status, providerId);
     if (strictError) return { valid: false, error: strictError, unsupported: false };
     // For provider setup we only need to confirm authentication passed.
     // Search providers may return non-auth statuses for exhausted credits,
     // rate limiting, or request-shape quirks while still accepting the key.
-    if (response.status < 500 && providerId !== "aimlapi") {
+    if (status < 500 && providerId !== "aimlapi") {
       return { valid: true, error: null, unsupported: false };
     }
-    return { valid: false, error: `Validation failed: ${response.status}`, unsupported: false };
+    return { valid: false, error: `Validation failed: ${status}`, unsupported: false };
   } catch (error: any) {
     return toValidationErrorResult(error);
   }
@@ -337,6 +350,11 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       method: "GET",
       headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
     },
+  }),
+  // Reads the credit balance, so the check never spends credits.
+  "serpbase-search": (apiKey) => ({
+    url: "https://api.serpbase.dev/account/credits",
+    init: { method: "GET", headers: { Accept: "application/json", "X-API-Key": apiKey } },
   }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their

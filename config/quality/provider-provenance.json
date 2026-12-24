@@ -1947,6 +1947,19 @@
         "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "serpbase-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpbase.dev/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "Every new account starts with 500 free credits, no card needed.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpbase.dev/terms",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12554,6 +12567,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://www.mediawiki.org/wiki/API:Search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpbase-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpbase.dev/docs/google_web_search",
           "checkedAt": "2026-12-24"
         }
       ],

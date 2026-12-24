@@ -12,6 +12,7 @@ import { saveCallLog } from "@/lib/usageDb";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
 import { readResponseTextWithinCap } from "../../utils/responseBodyCap.ts";
 import { formatSearchProviderFailure } from "./providerFailure.ts";
+import { envelopeErrorStatus, SearchEnvelopeError } from "./envelopeError.ts";
 import { noteRateLimit, remainingWaitMs } from "./keylessBackoff.ts";
 import { validSearchResultUrl } from "./resultFilters.ts";
 import { fetchWithCheckedRedirects, isRegistryEndpoint } from "./redirectGuard.ts";
@@ -415,14 +416,15 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
     clearTimeout(timer);
     const error = err instanceof Error ? err : new Error(String(err));
     // Envelope-level provider failure surfaced by a normalizer (e.g. AnySearch
-    // `{ code: -1 }`): not a transport fault. Quota signals map to 402 so
-    // quota-aware failover treats them as exhausted; anything else is 502.
-    if (error.name === "AnysearchSearchEnvelopeError") {
-      const quota = (error as { quota?: boolean }).quota === true;
-      const status = quota ? 402 : 502;
+    // `{ code: -1 }`): not a transport fault.
+    const status = envelopeErrorStatus(error);
+    if (status !== null) {
       const safeMsg = sanitizeErrorMessage(error.message) || "provider envelope error";
       if (log) {
         log.error("SEARCH", `${config.id} envelope error: ${safeMsg}`);
+      }
+      if (error instanceof SearchEnvelopeError) {
+        await coolDownSearchConnection(config.id, connectionId, status, safeMsg);
       }
       logCall({ status, duration: Date.now() - startTime, error: safeMsg });
       await emitEvent("error");

@@ -351,4 +351,18 @@ export const SEARCH_PROVIDERS = {
       "No API key. Name it as the provider in /v1/search; the MCP tool needs a saved connection, which can stay without a key.",
     serviceKinds: ["webSearch"],
   },
+  "serpbase-search": {
+    id: "serpbase-search",
+    alias: "serpbase-search",
+    name: "SerpBase",
+    icon: "travel_explore",
+    color: "#2563EB",
+    textIcon: "SB",
+    website: "https://serpbase.dev",
+    hasFree: true,
+    // https://serpbase.dev/pricing
+    freeNote: "500 one-time credits at signup, with no card. One credit per search.",
+    authHint: "API key from the SerpBase dashboard",
+    serviceKinds: ["webSearch"],
+  },
 };

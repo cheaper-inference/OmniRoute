@@ -59,3 +59,8 @@ export function normalizeOrganicResults(
 export function tenResultPage(offset = 0): number {
   return Math.floor(Math.max(0, offset) / 10) + 1;
 }
+
+/** First letter of the time range (h, d, w, m, y), as Google's `qdr` filter writes it. */
+export function timeRangeLetter(timeRange?: string): string | undefined {
+  return timeRange && timeRange !== "any" ? timeRange[0] : undefined;
+}

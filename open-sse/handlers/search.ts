@@ -46,6 +46,7 @@ import * as desearchSearch from "./search/desearchSearch.ts";
 import * as serpsearchSearch from "./search/serpsearchSearch.ts";
 import * as outcrawlSearch from "./search/outcrawlSearch.ts";
 import * as wikipediaSearch from "./search/wikipediaSearch.ts";
+import * as serpbaseSearch from "./search/serpbaseSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -819,6 +820,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
   outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
   "wikipedia-search": wikipediaSearch.buildWikipediaSearchRequest,
+  "serpbase-search": serpbaseSearch.buildSerpbaseSearchRequest,
 };
 
 function buildRequest(
@@ -1478,6 +1480,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
   outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
   "wikipedia-search": withDomainFilter(wikipediaSearch.normalizeWikipediaSearchResponse),
+  "serpbase-search": withDomainFilter(serpbaseSearch.normalizeSerpbaseSearchResponse),
 };
 
 function normalizeResponse(
