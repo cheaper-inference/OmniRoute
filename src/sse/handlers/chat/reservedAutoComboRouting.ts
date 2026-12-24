@@ -1,6 +1,7 @@
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { isDecisionsOnlyModel } from "@omniroute/open-sse/config/decisionsProviders.ts";
+import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getComboByName } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -8,7 +9,12 @@ import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEnd
 import type { ReasoningRuleDecision } from "@/lib/reasoningRouting/policy";
 import { validateResolvedAutoComboAccess, type ApiKeyMetadata } from "@/shared/utils/apiKeyPolicy";
 import { getComboForModel } from "../../services/model";
-import { createVirtualAutoCombo, type AutoRoutingState } from "../autoRouting";
+import { logHandlerRejection } from "../admissionRejectionLog";
+import {
+  createVirtualAutoCombo,
+  emptyAutoRouteResponse,
+  type AutoRoutingState,
+} from "../autoRouting";
 
 async function isNonComboMatch(model: string, matches: (m: string) => boolean): Promise<boolean> {
   if (isReservedComboName(model) || !matches(model)) return false;
@@ -72,7 +78,8 @@ export async function resolveChatCombo(
   request: Request,
   apiKeyInfo: ApiKeyMetadata | null,
   autoRouting: AutoRoutingState,
-  routing: { modelStr: string; reasoningDecision: ReasoningRuleDecision | null }
+  routing: { modelStr: string; reasoningDecision: ReasoningRuleDecision | null; body?: unknown },
+  correlationId?: string
 ) {
   const { modelStr, reasoningDecision } = routing;
   const isVirtualAutoCombo = autoRouting.recognizedBuiltInAuto;
@@ -94,6 +101,16 @@ export async function resolveChatCombo(
   if (combo) {
     const rejection = validateResolvedAutoComboAccess(request, apiKeyInfo, modelStr, combo.name);
     if (rejection) return rejection;
+  }
+  if (isVirtualAutoCombo && isEmptyClosedRoute(combo)) {
+    return logHandlerRejection(emptyAutoRouteResponse(modelStr, combo, { adviseRetry: true }), {
+      path: new URL(request.url).pathname,
+      model: modelStr,
+      requestBody: routing.body ?? null,
+      apiKeyId: apiKeyInfo?.id ?? null,
+      apiKeyName: apiKeyInfo?.name ?? null,
+      correlationId: correlationId ?? null,
+    });
   }
   // Stored legacy routes use the selected combo name in target authorization.
   const comboPolicyName =

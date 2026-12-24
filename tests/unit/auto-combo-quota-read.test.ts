@@ -175,12 +175,12 @@ for (const stream of [false, true]) {
     });
     t.after(release);
     serveQuota(() => late);
-    const { status, text } = await ask({ stream });
+    const { status, headers, text } = await ask({ stream });
     assert.deepEqual(h.calls, [], "no provider may be called");
+    assert.match(text, /the remaining quota is not known/);
     // A streaming client already has its 200 by then, so the refusal arrives as an event.
-    if (stream) assert.equal(status, 200, text);
-    else assert.ok(status >= 400, text);
-    assert.match(text, /"error"/);
+    assert.equal(status, stream ? 200 : 503, text);
+    assert.equal(headers.get("Retry-After"), stream ? null : "5");
   });
 }
 

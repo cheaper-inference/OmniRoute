@@ -15,6 +15,7 @@ import {
   isValidModelFamily,
   type ModelFamily,
 } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
+import type { EmptyPoolKind } from "@omniroute/open-sse/services/autoCombo/emptyPoolReason.ts";
 import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
 import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
@@ -22,6 +23,7 @@ import { getCachedSettings } from "@/lib/db/readCache";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
 import {
   createInvocationId,
+  finishComboTrace,
   restartAutoEvaluationTrace,
   startAutoEvaluationTrace,
   startComboTrace,
@@ -30,6 +32,24 @@ import * as log from "../utils/logger";
 
 /** How long a request waits for the quota reading that decides whether its route has anyone. */
 const QUOTA_READ_WAIT_MS = 2_500;
+
+/** Past this wait a client does better to give up than to hold the request and repeat it. */
+const MAX_CLIENT_WAIT_MS = 60_000;
+
+const EMPTY_ROUTE_MESSAGES: Record<EmptyPoolKind, (model: string) => string> = {
+  quota_unread: (model) =>
+    `No account can serve '${model}' yet: the remaining quota is not known. Try again shortly, or use a different auto route.`,
+  paused: (model) =>
+    `No account can serve '${model}' right now: the matching ones are paused. Try again later, or use a different auto route.`,
+  quota_spent: (model) =>
+    `No account can serve '${model}' right now: the matching ones have no quota left. Try again after it resets, or use a different auto route.`,
+  tos: (model) =>
+    `The connected accounts for '${model}' belong to providers that auto routes skip by default. Turn on "Include providers marked ToS: avoid in auto" on the Combos page, or request the model directly.`,
+  settings: (model) =>
+    `No connected account can serve '${model}' with the current routing settings. Change them, or connect another account.`,
+  no_match: (model) =>
+    `No connected provider can serve '${model}'. Connect one, or use a different auto route.`,
+};
 
 export type AutoRoutingState = {
   model: string;
@@ -138,6 +158,35 @@ export function unknownAutoComboResponse(model: string): Response {
     HTTP_STATUS.BAD_REQUEST,
     `Model '${model}' is not a valid combo or provider. Unknown built-in auto combo.`
   );
+}
+
+/**
+ * The 503 for an `auto` route nobody can serve. `adviseRetry` tells the client when to come back,
+ * or not to. A step of a stored combo leaves it out: the combo reads `Retry-After` from its steps.
+ */
+export function emptyAutoRouteResponse(
+  model: string,
+  route: Pick<VirtualAutoCombo, "explainEmpty" | "traceInvocationId">,
+  { adviseRetry = false } = {}
+): Response {
+  const reason = route.explainEmpty?.();
+  const kind = reason?.kind ?? "no_match";
+  const waitMs = reason?.retryAfterMs ?? null;
+  const message = EMPTY_ROUTE_MESSAGES[kind](model);
+  log.warn("AUTO", message, { model, reason: kind, retryAfterMs: waitMs });
+
+  const response = errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, message, {
+    code: "no_eligible_targets",
+    ...(adviseRetry && waitMs !== null ? { retryAfter: Math.ceil(waitMs / 1_000) } : {}),
+  });
+  if (adviseRetry && (waitMs === null || waitMs > MAX_CLIENT_WAIT_MS)) {
+    response.headers.set("x-should-retry", "false");
+  }
+  if (route.traceInvocationId) {
+    finishComboTrace(route.traceInvocationId, { status: response.status });
+    response.headers.set("X-OmniRoute-Combo-Trace", route.traceInvocationId);
+  }
+  return response;
 }
 
 /**
