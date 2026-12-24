@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b4",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b4-9be4a7db2124",
-    "candidateSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-    "baseSha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-    "treeSha": "8246c4a1b843b542e201a029132690b84fd9b238",
-    "prs": [
-      {
-        "n": 24002,
-        "head": "c2af7f4496536c941983bfe8f19ee6d85eec9d9a",
-        "title": "docs(providers): add the provenance record to the new-provider recipe",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T16:11:56Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T16:15:13.565Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
-    "chainPrs": [
-      {
-        "n": 23997,
-        "head": "16b05d0643fff7aee39e1b20356bad7ff6339b32",
-        "title": "fix(api): await route params and look up Agent Bridge agents by id",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T16:07:15Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
+      "ref": "omni-queue/release-v3.8.57/b4-9be4a7db2124",
+      "status": "green",
+      "startedAt": "2026-12-24T16:15:13.565Z",
+      "signatures": []
+    },
     {
       "baseSha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
       "ref": "omni-queue/release-v3.8.57/b3-c3d6c9417d74",
@@ -63,8 +39,8 @@
   "counters": {
     "batchSeq": 4,
     "ciRuns": 4,
-    "landedPrs": 3,
-    "landedBatches": 3,
+    "landedPrs": 4,
+    "landedBatches": 4,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -236,12 +212,28 @@
       ],
       "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
+    },
+    {
+      "at": "2026-12-24T16:42:55.517Z",
+      "type": "land-blessed",
+      "batchId": "b4",
+      "prs": [
+        24002
+      ],
+      "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
+    },
+    {
+      "at": "2026-12-24T16:42:58.699Z",
+      "type": "landed",
+      "batchId": "b4",
+      "prs": [
+        24002
+      ],
+      "sha": "9be4a7db2124d138ec73051ddee96c16168cf017",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51627160892"
     }
   ],
-  "updatedAt": "2026-12-24T16:42:53.540Z",
-  "lastFullReadAt": "2026-12-24T16:35:01.729Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T16:42:53.540Z"
-  }
+  "updatedAt": "2026-12-24T16:43:04.296Z"
 }
