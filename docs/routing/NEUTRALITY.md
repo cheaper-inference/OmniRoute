@@ -6,8 +6,6 @@ lastUpdated: 2026-12-11
 
 # Routing neutrality
 
-> **Draft.** This page is under maintainer review and is not final.
-
 This page covers OmniRoute Community Edition at `release/v3.8.56`. Each statement names the file that implements it.
 
 ## What sponsorship changes
@@ -69,8 +67,6 @@ Keyless providers start off on every Enterprise install for privacy. Turn on the
 ## How this is enforced
 
 The neutrality regression suite in `tests/unit/services/neutrality/` runs as part of the unit tests for code changes. The suite compares sponsor providers with otherwise equivalent peers. A test fails if the sponsor gets a different score, rank, combo order, tier default, auto-pool membership, fallback decision or lockout. The provider-specific behavior listed above is allowlisted by file, so new sponsor-specific code in routing fails the suite until it is listed and reviewed. A canary test checks that the suite catches an injected sponsor bonus.
-
-> **TODO (maintainers):** decide whether changes to routing and pricing code also need a named reviewer.
 
 ## License
 

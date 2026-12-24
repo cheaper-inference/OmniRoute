@@ -90,9 +90,12 @@ export async function scrubSystemApiKeySecretsInCopy(
     let scrubbed = false;
     let failed = false;
     let failureReason: string | null = null;
+    let sqliteCode: string | number | null = null;
     const stop = (reason: string) => {
+      // The first reason wins. A failed kill also emits "error", which must not kill again.
+      if (failed) return;
       failed = true;
-      failureReason = failureReason ?? reason;
+      failureReason = reason;
       child.kill("SIGKILL");
     };
     const timer = setTimeout(() => stop("timed out"), EXPORT_COPY_TIMEOUT_MS);
@@ -101,8 +104,10 @@ export async function scrubSystemApiKeySecretsInCopy(
     const onAbort = () => stop("aborted");
     child.on("message", (msg) => {
       scrubbed = msg === "scrubbed";
+      sqliteCode = (msg as { sqliteCode?: string | number } | null)?.sqliteCode ?? null;
     });
-    child.once("error", () => {
+    // Not once(): a second "error" with no listener would throw in the server process.
+    child.on("error", () => {
       // Never settle early: close is the point at which the route may drop the
       // staged file and admit the next export, even after a child/IPC error.
       stop("worker error");
@@ -128,6 +133,7 @@ export async function scrubSystemApiKeySecretsInCopy(
         reason,
         code,
         signal: exitSignal,
+        sqliteCode,
       });
       reject(new Error("Database export copy preparation failed"));
     });

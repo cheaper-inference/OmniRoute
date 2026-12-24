@@ -101,13 +101,27 @@ Ritheann an query/URL céanna trasna suas go dtí** 4 sholáthraí ag an am céa
 
 ## Catalóg Soláthraí
 
+### DeepSeek Cuardach agus Fetch
+
+Tá an**DeepSeek Cuardach** mbaineann cárta faoi** Soláthraithe Cuardaigh** ag `/dashboard/providers`, le cumais Cuardaigh agus Fetch araon. Úsáideann sé na huirlisí neamhspleácha DeepSeek APIs, neamhspleách ar mhúnla comhrá DeepSeek. Cuir eochair DeepSeek API le `deepseek-search`, nó lig do na bealaí cuardaigh agus bealaigh nasc comhrá gníomhach `deepseek` a athúsáid. Tá srianta nasc API-eochair fós i bhfeidhm maidir leis an ais-ais sin.
+
+Ní úsáideann `POST /v1/search` ach DeepSeek Search nuair a ainmníonn an t-iarratas é. Coinníonn iarratas gan `provider` á roghnú i measc na soláthraithe cuardaigh eile, fiú nuair a bhíonn nasc DeepSeek gníomhach.
+
+Bain úsáid as `provider: "deepseek-search"` le `POST /v1/search` nó `POST /v1/web/fetch` (ar fáil freisin trí na huirlisí gréasáin MCP atá ann cheana féin). Glacann Cuardach freisin leis an iarratas alias `deepseek`. Tacaíonn Cuardach le torthaí gréasáin, 1–50 toradh, agus ceisteanna ó 1–128 carachtar Unicode lena n-áirítear scagairí. léarscáil `domain_filter`, `language`, agus day/week/month/year `time_range` chun oibreoirí a cheistiú. Caomhnaítear oibreoirí fiosrúcháin atá ann cheana féin. tacaíonn `provider_options` le `need_content`, `ori_question`, agus `localization` bunaithe ar IP ; Cuireann `content_options.full_page` ar chumas `need_content` freisin.
+
+Diúltaítear tír, fritháireamh uimhriúcháin, raonta in aghaidh na huaire, agus `content_options.max_characters` seachas neamhaird go ciúin. Glacann Fetch le HTTP(S) URLs gan dintiúir leabaithe, filleann sé Markdown amháin, cuireann caipíní ar ais ábhar ag 100,000 carachtar, agus ní thacaíonn sé le doimhneacht crawl nó ag fanacht le roghnóirí. Socraítear an dá chríochphointe in aghaidh an tsrutha agus díchumasaítear atreoruithe chun an eochair API a chosaint.
+
+Cosnaíonn gach iarratas in aghaidh an tsrutha rathúil neamhfholamh** $0.00075** , neamhspleách ar chomhaireamh na dtorthaí. Cosnaíonn torthaí cuardaigh folamh agus teipeanna nialas; ní dhéanann freagraí cuardaigh i dtaisce glao réamhtheachtacha eile. Is é seo an praghsáil aonair API : ní dhéantar bille in aghaidh an iarratais ar chuardaigh a ritheann an tsamhail trí uirlisí freastalaí DeepSeek(níl ann ach comharthaí samhla). Féach an [treoir oifigiúil Cuardach & Fetch](https://api-docs.deepseek.com/guides/search/).
+
+### Freagra catalóige
+
 nochtar `ProviderCatalog.tsx` liosta iomlán na soláthróirí ó `GET /api/search/providers` (sínte i F4 chun soláthraithe beir a áireamh):
 
 | `kind` | `"search"` (24 soláthraí) nó `"fetch"` (crawl dóiteáin, léitheoir jina, cuardach tavily, iasc beag bídeach, cuardach nimble, aon chuardach-cuardach, cuardach comhthreomhar, cuardach fonnmhar) |
 
-Tá an stádas** díorthaithe ag am iarratais** trí sheiceáil cibé an bhfuil dintiúir ann agus an bhfuil na heochracha go léir faoi chuimsiú faoi láthair.
+Tá an stádas** díorthaithe ag am iarratais** trí sheiceáil cibé an bhfuil dintiúir ann agus cibé an bhfuil na heochracha go léir faoi chuimsiú faoi láthair.
 
-Níl aon eochair dá chuid féin ag `codex-search` (Codex Web Search): déanann sé cuntas Codex (ChatGPT) ceangailte a athúsáid, mar sin caitheann gach cuardach cuóta síntiúis ChatGPT agus tógann sé thart ar 10-40 s. Ritheann sé nuair a ainmníonn iarratas é; Teastaíonn bratach na gné `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` le roghnú uathoibríoch (amach de réir réamhshocraithe).
+Níl aon eochair dá chuid féin ag `codex-search` (Codex Web Search): déanann sé cuntas ceangailte Codex (ChatGPT) a athúsáid, mar sin caitheann gach cuardach cuóta síntiúis ChatGPT agus tógann sé thart ar 10-40 s. Ritheann sé nuair a ainmníonn iarratas é; Teastaíonn bratach na gné `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` le roghnú uathoibríoch (mídhleathach de réir réamhshocraithe).
 
 ---
 

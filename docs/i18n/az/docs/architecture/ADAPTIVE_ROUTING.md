@@ -229,15 +229,13 @@ Fayllar: `open-sse/services/routing/otel.ts`
   `OTEL_EXPORTER_OTLP_ENDPOINT`) təyin edilməlidir; əks halda qəbuledici
   qeydiyyata alınmır və heç bir OTel kodu işləmir.
 
-## 5. İzaholunma
+## 5. Açıqlama qabiliyyəti
 
-- `GET /v1/explain/routing` son `RoutingEvent`-ləri (real
-  qərarlar, ən yenilər əvvəl olmaqla) və hər provayder/model üzrə keyfiyyət görüntüsünü qaytarır.
-- Autentifikasiya `/v1/combos` ilə eynidir (Bearer API açarı və ya idarə paneli sessiyası;
-  `REQUIRE_API_KEY=false` olan tək istifadəçili lokal yerləşdirmələrdə anonim giriş).
-- Kombinasiya səviyyəli hər çağırış üzrə treyslər mövcud
-  `decisionTrace.ts` vasitəsilə əlçatan olaraq qalır (`X-OmniRoute-Combo-Trace` başlığı).
-- Təhlükəsizlik: hadisələr yalnız marşrutlaşdırma metadatasını daşıyır, heç vaxt promptları/sorğu gövdələrini/giriş məlumatlarını daşımır.
+- `GET /v1/explain/routing` son `RoutingEvent` s (əsl qərarlar, ən yeni ilk) və per-provider/model keyfiyyət snapshotını qaytarır.
+- Auth güzgüləri `/v1/combos` (Daşıyıcı API açarı və ya idarə paneli sessiyası; `REQUIRE_API_KEY=false` ilə tək istifadəçili yerli yerləşdirmələrdə anonimdir).
+- Hadisə onun sorğusunun API açarına aiddir. Adi açar yalnız öz hadisələrini oxuyur. `manage` -scope açarı və açarsız idarə paneli sessiyası bütün hadisələri oxuyur. Naməlum və ya ləğv edilmiş açar 401 alır. `REQUIRE_API_KEY=false` ilə anonim oxunuş bütün hadisələri alır, ona görə də bu əhatə dairəsi hadisələri yalnız API düymələri tələb olunduqda qoruyur.
+- Hər bir çağırış üçün birləşmiş səviyyəli izlər mövcud `decisionTrace.ts` (başlıq `X-OmniRoute-Combo-Trace`) vasitəsilə əlçatan olaraq qalır.
+- Təhlükəsizlik: hadisələr yalnız marşrut metadatasını daşıyır, heç vaxt prompts/bodies/credentials.
 
 ## 6. Qiymətləndirmə müstəvisi ilə inteqrasiya (Future AGI hazırlığı)
 
@@ -297,11 +295,13 @@ qiymətləndirici olmadan tam işləyir.
 
 ## 8. Konfiqurasiya arayışı
 
-| Dəyişən                       | Standart dəyər  | Təsiri                                                                                    |
-| ----------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | təyin edilməyib | Təyin edildikdə OTLP/HTTP iz ixracatçısını aktivləşdirir (məs., `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | təyin edilməyib | OTLP son nöqtəsi üçün ehtiyat alias.                                                      |
-| `OTEL_SERVICE_NAME`           | `omniroute`     | `service.name` resurs atributu.                                                           |
+| Dəyişən                             | Defolt         | Effekt                                                                                                                                                        |
+| ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | təyin olunmadı | Ayarlandıqda, OTLP/HTTP izləri ixracatçısını aktivləşdirir (məsələn, `http://collector:4318`). İstiqamətləndirmələrə əməl edilmir.                            |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | təyin olunmadı | OTLP son nöqtəsi üçün ehtiyat ləqəb.                                                                                                                          |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | təyin olunmadı | Faizlə kodlanmış dəyərlərlə `name=value` cütləri kimi iz ixracçısı üçün başlıqlar.                                                                            |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | təyin olunmadı | İz başlıqları üçün geri dönüş. `OMNIROUTE_OTEL_ENDPOINT` təyin edildikdə, yalnız `OTEL_EXPORTER_OTLP_ENDPOINT` eyni kollektoru adlandırdığı halda göndərilir. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`    | `service.name` resurs atributu.                                                                                                                               |
 
 ## 9. Testlər
 

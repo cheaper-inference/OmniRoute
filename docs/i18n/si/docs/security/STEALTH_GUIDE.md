@@ -111,9 +111,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 "සැබෑ Claude කේතය" ගමනාගමනය පමණක් පිළිගන්නා තෙවන පාර්ශවීය Anthropic රිලේ සඳහා:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - පෙරනිමියෙන්`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - CC ගැළපෙන උඩු ප්‍රවාහයකට විශේෂයෙන් නැවත සකස් කළ චින්තන ප්‍රවාහයන් අවශ්‍ය වූ විට එක් සම්බන්ධතාවකට "Redact-thinking beta සබල කරන්න" ටොගලය `redact-thinking-2026-02-12` එක් කරයි.
 - එක් සම්බන්ධකයකට "සාරාංශගත චින්තන සංදර්ශකය සබල කරන්න" ටොගල `providerSpecificData.requestDefaults.summarizeThinking` ගබඩා කරන අතර CC වෙත `display: "summarized"` එකතු කරයි, දැනටමත් සංදර්ශක මාදිලියක් සකසා නොමැති අනුකූල චින්තන ඉල්ලීම්
@@ -153,7 +153,7 @@ Antigravity ඉල්ලීම් ඇමතුම්කරු පෙළ byte-for
 1. ක්‍රියාකරු පැහැදිලිවම ගෙවූ-ණය සහ ගිණුම්-බලාත්මක කිරීමේ අවදානම පිළිගන්නේ නම් මිස පෙරනිමි `ANTIGRAVITY_CREDITS=off` තබා ගන්න. `retry` ප්‍රථමයෙන් සාමාන්‍ය ඉල්ලීම යවන අතර සුදුසුකම් ලත් කෝටාව 429 ට පසුව වැඩිම වාර ගණනක් ණය එන්නත් කරයි; `always` පළමු ඉල්ලීම මත ණය එන්නත් කරයි.
 2. **ඔටෝ-කොම්බෝ හරහා සැපයුම්කරුවන් හරහා පැටවීම පතුරුවන්න** (`model: "auto"` හෝ `kr/glm/etc` -combo) තනි Antigravity ගිණුමක් සංතෘප්ත කිරීම වෙනුවට.
 3. **එක් සම්බන්ධතාවයකට RPM සීමාවන් සකසන්න** Antigravity සපයන්නාගේ සංස්කරණ පිටුවෙහි (උපකරණ පුවරුව → සපයන්නන් → Antigravity → සම්බන්ධතා → අනුපාත සීමාව). 30-60 RPM යනු තිරසාර භාවිතය සඳහා ආරක්ෂිත ඉහළ සීමාවකි.
-4. **ස්ථාවර, ක්‍රියාකරු-පාලිත උඩු ප්‍රවාහ ජාලකරණය භාවිතා කරන්න** සහ සම්බන්ධ නොවන පරිශීලකයන් හෝ වැඩ බර හරහා එක් ගිණුමක් බෙදා ගැනීමෙන් වළකින්න.
+4. **ස්ථාවර, ක්‍රියාකරු-පාලිත උඩුගං ජාලකරණය භාවිතා කරන්න** සහ සම්බන්ධයක් නැති පරිශීලකයන් හෝ වැඩ බර හරහා එක් ගිණුමක් බෙදා ගැනීමෙන් වළකින්න.
 5. **තහනම් නම්** : `support.google.com` → හරහා ආයාචනා කරන්න " Workspace/Account ප්‍රවේශය ප්‍රතිසාධනය කරන්න" යවන ලද නියම `quota_exceeded` / `service disabled` ප්‍රතිචාරය Google සමඟ. ප්රතිෂ්ඨාපනය සහතික නොවේ.
 
 පාරිසරික යොමුව ගිණුම ලේඛනගත කරන අතර එක් එක් ණය මාදිලියේ ඇඟවුම් කරයි.
@@ -185,6 +185,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` කියවයි
 - `src/lib/oauth/providers/antigravity.ts` — අක්තපත්‍ර ජලනල
 - මුල් සිද්ධි වාර්තාව: සාකච්ඡාව [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` පැතිකඩ සඳහා විකල්ප Go TLS සයිඩ්කාර්
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` විශේෂාංග ධජය (පෙරනිමි `false`) කුඩා Go උපකාරකයෙකු හරහා `antigravity` සහ `agy` සපයන්නන්ගේ `cli` සේවාදායක පැතිකඩෙහි පිටතට යන HTTP ඉල්ලීම් යවයි, එබැවින් TLS හෑන්ඩ්ෂේක් සහ HTTP/1.1 රාමු Antigravity CLI සඳහාම කරන පරිදි Go හි සම්මත පුස්තකාලයෙන් පැමිණේ. වෙනත් සේවාදායක පැතිකඩ සහ වෙනත් සපයන්නන් එය කිසි විටෙක භාවිතා නොකරයි. එය ප්‍රවේශ ප්‍රවාහනයක් ලෙස #21477 හි නැව්ගත කරන ලදී (සහාය සමාලෝචනය: #22565), සහ එය ඉහත ගිණුම් අවදානම් සටහන් වෙනස් නොකරයි.
+
+**සහාය දක්වන පරිසරයන්**
+
+- උපකාරකය යනු x64 හෝ arm64 මත Linux, macOS හෝ Windows වූ විට, ගොඩනඟන සත්කාරක වේදිකාව සඳහා, Go 1.22 හෝ ඊට වඩා අලුත් සමග `open-sse/native/antigravity-go-tls/` වෙතින් සාදන ලද වෙනම ද්විමයයකි. `npm run build` PATH මත `go` ඇති විට එය ගොඩනඟා එය ස්වාධීන බණ්ඩලයට පිටපත් කරයි; යන්නෙන් තොරව, ගොඩනැගීම ලොග් `Antigravity Go TLS sidecar skipped` සහ ඉදිරියට යයි. මූලාශ්‍ර පිරික්සුමකදී, `npm run build:native:antigravity-go-tls` එය තැනින් තැන ගොඩනඟයි.
+- ආරම්භයේදී, OmniRoute යෙදුම් මූලය යටතේ `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` මත Windows) සොයයි: ව්‍යාපෘති මූලය `next.config.mjs` හි සකසයි, නැතහොත් ස්වාධීන ගොඩනැගීමේ `server.js` නාමාවලිය.
+- `Dockerfile` ගබඩාවෙන් ගොඩනගා ඇති පින්තූරවල සහායකය අඩංගු නොවේ, මන්ද ගොඩනැගීමේ වේදිකාවට Go මෙවලම් දාමයක් නොමැත. එහිදී කොඩියට බලපෑමක් නැත.
+
+**දන්නා සීමාවන්**
+
+- සහායකයා ආරම්භ වන්නේ සේවාදායකය ආරම්භ වූ විට පමණි, එබැවින් ධජය ක්‍රියාත්මක කිරීමට නැවත ආරම්භ කිරීම අවශ්‍ය වේ.
+- ද්විමය අස්ථානගත වී ඇත්නම්, තත්පර 5ක් ඇතුළත සූදානම් බව වාර්තා නොකරන්නේ නම් හෝ පසුව පිටවන්නේ නම්, ඉල්ලීම් සම්මත `fetch` මාර්ගය භාවිත කරයි. සේවාදායකය නැවත ආරම්භ වන තුරු OmniRoute උපකාරකය නැවත ආරම්භ නොකරයි.
+- ඉල්ලීමක් රිලේ ප්‍රොක්සියක් හරහා යන විට හෝ `http`, `https`, `socks5` හෝ `socks5h` නොවන ප්‍රොක්සියක් හරහා යන විට , එහි සිරුර ප්‍රවාහයක් හෝ `FormData` වන විට , හෝ අභිරුචි ඩිස්පචර් එකක් හෝ DNS පින් කිරීම අවශ්‍ය වූ විට එය සම්මත `fetch` මාර්ගය භාවිත කරයි.
+- ඉල්ලීමක් කිසිදා උපකාරකයා වෙත නොපැමිණි විට, හෝ කිසිවක් උඩුගං බලා යවා නැති බව පෙන්වන දෝෂයක් සහායකයා වාර්තා කළ විට, ඉල්ලීමක් නැවත සම්මත `fetch` මාර්ගයට වැටේ: සම්බන්ධතාව ප්‍රතික්ෂේප විය, ධාරකය හමු නොවීය, ප්‍රතික්ෂේප කළ TLS සහතිකයක්, භාවිත කළ නොහැකි ප්‍රොක්සි සැකසුම, හෝ එය කියවිය නොහැකි පාර-දත්ත ඉල්ලීම. ඇමතුම්කරු අවලංගු කළ ඉල්ලීමක්, ගමනාන්තයක් පිටතට යන ආරක්ෂකයා විසින් අවහිර කර ඇත, සහ යළි-යොමු කිරීමක් වෙනුවට ඉල්ලීම අසාර්ථක වීමට ඉඩ නොදේ. වෙනත් කිසියම් දෝෂයකින් පසුව, කල් ඉකුත්වීම් ඇතුළත්, `GET`, `HEAD` සහ `OPTIONS` ඉල්ලීම් පමණක් නැවත උත්සාහ කරනු ලැබේ; chat `POST` වැනි වෙනත් ඕනෑම ඉල්ලීමක් දෙවරක් යැවීම වෙනුවට අසාර්ථක වේ.
+- සහායකයා සවන් දෙන්නේ `127.0.0.1` මත පමණි, OS පවරන වරායක, සහ ආරම්භයේදී OmniRoute ටෝකනය රැගෙන යන ඉල්ලීම් පමණක් පිළිගනී.
+
+ස්පර්ශ ස්ථාන:
+
+- `open-sse/utils/antigravityGoFetch.ts` — සහායකයා භාවිතා කරන ලෙස ඉල්ලා සිටින අතර, පසුබැසීමේ නීති
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ද්විමය සෙවීම සහ ආරම්භය
+- `scripts/build/build-antigravity-go-tls.mjs` — විකල්ප ගොඩනැගීම
 
 ---
 
@@ -257,14 +281,16 @@ interface CliFingerprint {
 
 | විචල්ය              | පෙරනිමිය                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(නොසකසා ඇත; පහත සටහන බලන්න)_                 |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ගතික සෙවීම හරහා `open-sse/executors/base.ts::buildHeaders()` විසින් පරිභෝජනය කරයි.** සපයන්නන් නව CLI අනුවාද නිකුත් කරන විට මේවා බම්ප් කරන්න** — පරණ UA තන්තු යල් පැන ගිය සේවාදායකයින් ලෙස ප්‍රතික්ෂේප වීමට පටන් ගනී.
+
+Kiro එහි අනන්‍යතාවය `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ගිණුම් හඳුනාගැනීමේ machineId a hash) තුළ ගොඩනගා ගන්නා අතර `open-sse/executors/kiro.ts` හි `KIRO_USER_AGENT` යෙදෙන්නේ එය pin එකට වඩා අලුත් Kiro IDE අනුවාදයක් නම් කරන විට පමණි. Kiro අනුවාදය-මහල් bump එකක් අනුගමනය කිරීමට, ඒ වෙනුවට `KIRO_IDE_VERSION` සකසන්න.
 
 ## CLI අනුකූලතා මාදිලියේ ටොගල (`.env.example` කොටස 13)
 

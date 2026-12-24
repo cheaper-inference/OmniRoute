@@ -4,23 +4,13 @@
 
 ---
 
-> **A forrás igazsága:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **A hosztolt szolgáltatásra vonatkozó bizonyíték határa:** Az itt leírt szerveroldali szabályokat
-> 2026-09-01-én ellenőriztük a szándékosan privát Radar-kiszolgálón, a pontos
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` revízión. Ez a megvalósítás nincs terjesztve
-> ebben az OSS-tárolóban; a hosztolt elérhetőség továbbra is külön üzemeltetési állapot.
+> **Az igazság forrása:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Hosted-szolgáltatás bizonyíték határa:** Az itt leírt szerveroldali szabályokat 2026-12-18-án ellenőrizték a szándékosan magánjellegű Radar-kiszolgálóval szemben a pontos `main@13c768c1649439566a4979a67dc0b388df09d224` revízióban. Ez a megvalósítás nincs terjesztve ebben OSS tárolóban; a hosztolt elérhetőség külön működési állapot marad.
+>
+> **Nyilvános oldal:** [A radar.omniroute.online](https://radar.omniroute.online/) az élő katalógust mutatja angolul, a teljes táblázattal [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo) címen. A portugál oldal a [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-A Radar egy **opcionális kiegészítő**, amely egy aláírt, frissen összeállított ingyenesmodell-katalógust
-helyez a kiadási alapértékek (`FREE_MODEL_BUDGETS` az
-`open-sse/config/freeModelCatalog.data.ts` fájlban) fölé. Erre azért van szükség, mert az ingyenes
-csomagok környezete gyorsabban változik, mint a kiadási ciklus — a szolgáltatók új ingyenes
-kvótákat adnak hozzá, csökkentik vagy megszüntetik azokat a kiadások között, az alapul szolgáló
-katalógus pedig csak új verzió megjelenésekor frissíthető.
+A radar egy** opcionális kiegészítő** amely egy aláírt, frissen összeállított ingyenes modellkatalógust fed le a kiadás alapvonala (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`) tetején. Létezik, mert a szabadszintű környezet gyorsabban mozog, mint — szolgáltatók a kiadások között hozzáadják, csökkentik vagy megszüntetik az ingyenes kvótákat, és az alapkatalógus csak akkor frissíthető, amikor új verzió érkezik.
 
-A kiadási katalógus GitHub-csillag nélkül is elérhető. A Radar olvasáskor frissíti a korlátokat és
-az állapotot, valamint a kiadások között felfedezett új modelleket is hozzáadhat. Az üzemeltetők
-helyileg elrejthetik és visszaállíthatják a modelleket. Lásd: [Az olvasáskor végrehajtott
-overlay-egyesítés szabályai](#read-time-overlay-merge-rules).
+A kiadási katalógus GitHub csillag nélkül is elérhető. A radar olvasási időben frissíti a korlátokat és állapotokat, és újonnan felfedezett modelleket adhat hozzá a kiadások között. Az operátorok elrejthetik és helyben visszaállíthatják a modelleket. Lásd: [Olvasási idejű fedvényegyesítési szabályok](#read-time-overlay-merge-rules).
 
 ---
 
@@ -161,174 +151,158 @@ Használjon hitelesítő adatok nélküli HTTPS-alagút- vagy tailnet-URL-t. A s
 
 ## Biztonsági modell
 
-### Ed25519-aláírás a pontos bájtok felett
+### Ed25519 aláírás pontos bájtok felett
 
-A feed hasznos adatai Ed25519-dal vannak aláírva. A `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) a vezetéken fogadott **pontos válasz bájtjai** felett
-ellenőrzi az aláírást — a hasznos adatokat az ellenőrzés előtt soha nem szerializálja újra, így
-a bájtonkénti újrakódolás nem érvénytelenítheti vagy kerülheti meg észrevétlenül az
-aláírás-ellenőrzést. Az ellenőrzés sikertelensége (`invalid_signature`) megszakítja a szinkronizálást,
-mielőtt a hasznos adatokat feldolgozná vagy gyorsítótárazná.
+A takarmány hasznos terhe az Ed25519-cel van aláírva. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ellenőrzi az aláírást a** pontos válasz bájtok** — vezetéken keresztül fogadva a hasznos adatot soha nem sorosítják újra az ellenőrzés előtt, így a bájtonkénti újrakódolás nem érvénytelenítheti vagy megkerülheti az aláírás-ellenőrzést. Az ellenőrzési hiba (`invalid_signature`) megszakítja a szinkronizálást, mielőtt a hasznos adatot elemzik vagy gyorsítótárazza.
 
-### Rögzített nyilvános kulcs + rotáció
+### Rögzített nyilvános kulcs + elforgatása
 
-Az ellenőrzéshez használt nyilvános kulcsok a következő helyen vannak rögzítve: `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). A jelenleg aláíró kulcs áll elöl, és egy offline tartalékkulcs
-már mögötte rögzítve van, így a rotáció nem vár klienskiadásra. Egy feed akkor
-ellenőrizhető, ha bármelyik rögzített kulcs elfogadja az aláírását. Rotációkor az új aláíró kulcs
-kerül előre, a régi pedig addig marad, amíg minden gyorsítótárazott feedet újra nem írtak alá.
-A `RADAR_FEED_PUBKEY` a teljes tömböt lecseréli, így egy fork nem örökli a tartalékkulcsot.
+Az ellenőrző nyilvános kulcsok `src/lib/radar/pinnedKeys.ts` ban (`PINNED_FEED_PUBLIC_KEYS`) vannak rögzítve. A ma aláírt kulcs az első, az offline tartalék kulcs pedig már rögzítve van utána, így a forgatás nem várja meg az ügyfél kiadását. A hírcsatorna ellenőrzi, hogy egy rögzített kulcs elfogadja-e az aláírását. A forgatás során az új aláíró kulcs elölre kerül, a régi pedig mindaddig megmarad, amíg minden gyorsítótárazott hírfolyamot újra alá nem írnak. `RADAR_FEED_PUBKEY` lecseréli a teljes tömböt, így a fork nem örökli a tartalék kulcsot.
 
-### Forkbarát környezeti változó-felülbírálások
+### Villabarát env felülírja
 
-Két környezeti változóval a forkok és az önálló üzemeltetők a kliens alapértelmezett OmniRoute-szolgáltatás
-helyett a saját feedjükre irányíthatják a klienst — lásd alább:
-[How to self-host a feed](#how-to-self-host-a-feed):
+Két env var lehetővé teszi, hogy a forkok és az önkiszolgálók a saját hírcsatornájukra irányítsák az ügyfelet az alapértelmezett OmniRoute szolgáltatás helyett. — lásd az alábbi [, Hogyan lehet saját hírfolyamot tárolni](#how-to-self-host-a-feed) :
 
-| Változó             | Cél                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Felülbírálja a feed alap-URL-jét (alapértelmezés: `https://radar.omniroute.online`).                                      |
-| `RADAR_FEED_PUBKEY` | Felülbírálja a rögzített nyilvános kulcsot (base64-DER SPKI vagy PEM), és a beépített tömböt erre az egy kulcsra cseréli. |
+| Var                 | Cél                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Felülbírálja a URL takarmánybázist (alapértelmezett `https://radar.omniroute.online`).                                                |
+| `RADAR_FEED_PUBKEY` | Felülbírálja a rögzített nyilvános kulcsot (base64-DER SPKI vagy PEM), és a beépített tömböt ezzel az egyetlen kulccsal helyettesíti. |
 
-### Verzió alsó korlátja
+### Verzió padló
 
-A `syncRadar()` elutasítja a letöltött feedet, ha annak `version` értéke nem szigorúan újabb az
-aktuálisan gyorsítótárazott verziónál (`compareVersions()`, pontokkal tagolt `YYYY.MM.DD.n` összehasonlítás) —
-`{ status: "stale" }`. Ez megakadályozza, hogy egy kompromittált vagy hibásan konfigurált feedvégpont
-egy régebbi, eltérő módon aláírt hasznos adatra állítsa vissza a klienst.
+`syncRadar()` összehasonlítja a letöltött katalógus aláírt `version` a gyorsítótárazott verzióval. `compareVersions()` egyszerre egy numerikus komponenst olvas be `YYYY.MM.DD.n`. Egy magasabb verzió váltja fel a gyorsítótárat. Egy régebbi vagy azzal egyenértékű verzió `{ status: "stale" }` ad vissza, és a gyorsítótárazott hasznos adat megmarad. Ez megakadályozza, hogy egy feltört vagy rosszul konfigurált hírcsatorna-végpont visszaállítsa az ügyfelet egy régebbi hasznos adatra. Az azonos szinttel kiszolgált egyenlő változat továbbra is megújítja `fetchedAt`.
 
-### Két dátum, és miért marad meg mindkettő
+Két kompatibilitási eset cseréli ki a gyorsítótárat az emeleten vagy az alatt:
 
-A gyorsítótárazott feed két különböző dátumot tartalmaz, és összekeverésük éppen az oka annak,
-hogy mindkettőt megőrizzük:
+- A `community` ként szolgáló katalógus felváltja a gyorsítótárazott `live` katalógust, még akkor is, ha annak régebbi verziója.
+- A séma v2 katalógusa lecseréli a gyorsítótárazott séma v1 katalógusát ugyanazzal a verzióval és kiszolgálási szinttel.
 
-| Mező          | Innen származik       | Mire ad választ                                              |
-| ------------- | --------------------- | ------------------------------------------------------------ |
-| `generatedAt` | az aláírt feed törzse | milyen régi az **adat**                                      |
-| `fetchedAt`   | a telepítés órája     | mikor erősítette meg utoljára ez a telepítés a gyorsítótárat |
+### Két dátum, és miért tartják mindkettőt
 
-A néhány perce lekért feed hetek óta érvényes adatokat is tartalmazhat, ezért a
-`fetchedAt` önmagában nem árulja el az üzemeltetőnek, hogy a ráhelyezett overlay frissebb-e, mint
-az alap, amelyen nyugszik. Mindkettő megmarad a `radar_feed_cache` táblában, a
-`getRadarCatalog().meta` visszaadja őket, a `GET /api/radar/status` pedig külön-külön jelenti őket.
-Egy olyan sor, amelyet a `generated_at` oszlop létezése előtt (a 163-as migrációban)
-gyorsítótáraztak, `null` értékként olvasódik vissza — az ismeretlen marad ismeretlen, nem
-veszi kölcsön a lekérés idejét. A `radar_referrals_cache` a 142-es migráció óta saját `generated_at`
-mezőt tart fenn.
+A gyorsítótárazott hírcsatornák két különböző dátumot tartalmaznak, és ezek összekeverése a lényeg, hogy mindkettőt megtartsuk:
 
-A fent leírt verzió-alsókorlát a `version` értéket hasonlítja össze, nem egyik dátumot sem.
+| Mező          | innen származik               | Válaszok                                                     |
+| ------------- | ----------------------------- | ------------------------------------------------------------ |
+| `generatedAt` | az aláírt takarmánytörzs      | hány éves a** adat** van                                     |
+| `fetchedAt`   | ennek a telepítésnek az órája | amikor ez a telepítés utoljára megerősítette a gyorsítótárat |
 
-A vezérlőpult a `Last fetched` értéket jeleníti meg. Az ajánlatok és az Intel gyorsítótárai csak a
-`fetchedAt` értéket tárolják, ezért a `GET /api/radar/status` válaszában szereplő bejegyzéseikből
-hiányzik a `generatedAt`.
+A percekkel ezelőtt letöltött hírfolyam hetek óta régi figurákat tartalmazhat, így `fetchedAt` önmagában nem tudja megmondani a kezelőnek, hogy a fedvény frissebb-e, mint az alapvonal, amelyen ül. Mindkettő megmarad `radar_feed_cache`-ben, `getRadarCatalog().meta` visszaadja, és `GET /api/radar/status` külön jelenti. A `generated_at` oszlop létezése előtt gyorsítótárazott sor (163-as migráció) visszaolvasásra kerül, mivel `null` — unknown ismeretlen marad, nem pedig kölcsönkéri a lekérés idejét. `radar_referrals_cache` megtartja saját `generated_at` a 142-es migráció óta.
 
-### Sémavalidáció
+A fenti verzió szintje összehasonlítja `version`, nem pedig a dátumokat.
 
-A letöltött bájtokat a rendszer az aláírás ellenőrzése **után** elemzi és validálja a
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, egy Zod-séma) alapján. A séma eltérése
-`{ status: "invalid_schema" }` eredményt ad, és a gyorsítótár érintetlen marad. A gyorsítótárazott
-hasznos adatokat minden olvasáskor (`getRadarCatalog()`) védekező módon újra validálja a rendszer —
-egy sérült vagy kézzel szerkesztett gyorsítótár-sor esetén az alapértékre áll vissza ahelyett, hogy
-kiszolgálná azt.
+A műszerfalon `Last fetched` látható. Az ajánlatok és az Intel gyorsítótárak csak `fetchedAt` tárolják, így `GET /api/radar/status` ben lévő bejegyzéseik kihagyják `generatedAt`.
 
-### Válaszméret-korlát (10 MB)
+### Sémaellenőrzés
 
-A `syncRadar()` **10 MB-os kemény korlátot** érvényesít a feed válasz törzsére — az aláírt
-feed egy KB méretű JSON-dokumentum, ezért minden, ami ezt meghaladja, hibásan konfigurált vagy
-rosszindulatú `RADAR_FEED_URL`-re (vagy hulladékot kiszolgáló upstreamre) utal, nem pedig
-legitim katalógusra. Az érvényesítés két rétegű:
+A letöltött bájtokat elemzi és ellenőrzi `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod séma) ellen.** után** aláírás ellenőrzése. A séma eltérése `{ status: "invalid_schema" }` adja vissza, és a gyorsítótár érintetlenül marad. A gyorsítótárazott hasznos adatot védekezésképpen újra érvényesíti minden olvasáskor (`getRadarCatalog()`) — egy sérült vagy kézzel szerkesztett gyorsítótársor visszaesik az alapvonalra, ahelyett, hogy kiszolgálnák.
 
-1. A `Content-Length` előzetes ellenőrzése teljesen kihagyja a törzs olvasását, ha
-   a fejléc már a korlátnál nagyobb értéket jelez.
-2. Az olvasás közbeni folyamatos összegző ellenőrzés akkor is érvényesíti a korlátot, ha
-   a `Content-Length` hiányzik, vagy a tényleges méretnél kisebb értéket ad meg — a fejlécet
-   soha nem bízza a rendszer önmagában. Az összegyűjtött részek összefűzése megőrzi az
-   Ed25519-aláírás későbbi ellenőrzéséhez szükséges pontos bájtokat.
+### Válaszméret felső határa (10 MB)
 
-A korlát túllépése `{ status: "too_large" }` eredményt ad, és érintetlenül hagyja a gyorsítótárat,
-ugyanazt a nem romboló mintát követve, mint minden más szinkronizálási hiba
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` kikényszeríti a** 10 MB kemény sapka** a — hírfolyam választörzsben az aláírt hírfolyam egy KB méretű JSON dokumentum, tehát bármi, ami ezen túl van, rosszul konfigurált vagy ellenséges `RADAR_FEED_URL` (vagy egy upstream kiszolgáló hulladékra) mutat, nem pedig egy legitim katalógusra. A végrehajtás kétszintű:
+
+1. A `Content-Length` repülés előtti ellenőrzése teljesen kihagyja a törzs beolvasását, ha a fejléc már deklarál egy értéket a felső határ felett.
+2. A törzs olvasása közben végzett futó-összeg ellenőrzés még akkor is érvényesíti a sapkát, ha `Content-Length` hiányzik, vagy alábecsüli a — valós méretet, és a fejlécben önmagában soha nem lehet megbízni. A felhalmozott darabok összefűzése megőrzi az Ed25519 aláírás-ellenőrzéséhez szükséges pontos bájtokat.
+
+A felső határ túllépése visszaadja `{ status: "too_large" }`, és érintetlenül hagyja a gyorsítótárat, ugyanazt a roncsolásmentes mintát követve, mint minden más szinkronizálási hiba (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Rétegek: `community` és `live`
+## Tárhely- és takarmányszerződés
 
-A katalógusséma elfogadja a `community` és a `live` értéket. A régebbi feedek továbbra is kiszolgálhatnak egy
-`community` pillanatképet. Ha a csillag-ellenőrzés aktív, a live feedhez intézett kéréshez érvényes pass szükséges. Ha a szolgáltatás érvényes pass hiánya miatt elutasítja a kérést,
-a szinkronizálás `star_required` értéket adhat vissza, és megtarthatja a meglévő gyorsítótárat.
+A hivatalos Radar gazdagép egy statikus oldal. Aláírt JSON fájlokat tesz közzé, és nem hoz kérésenkénti döntést a tartalmukról. OmniRoute a pontos válaszbájtokon ellenőrzi az Ed25519 aláírást, mielőtt elemzi vagy gyorsítótárazza a hírfolyamot. Lásd: [Biztonsági modell](#security-model).
 
-### Így olvassa be az OmniRoute a kiszolgált réteget
+Egy hírcsatorna-gazda válaszol ezekre a kérésekre. Csak a katalógus szükséges.
 
-A `syncRadar()` a `community` vagy `live` értéket az
-`x-omniroute-feed-tier` válaszfejlécből fogadja el. Ha a fejléc hiányzik vagy érvénytelen, az aláírt törzs
-`tier` mezőjét használja. Az OmniRoute gyorsítótárazza a feloldott értéket, és megjeleníti az irányítópulton.
+| Kér                         | Amit OmniRoute olvas                                            |
+| --------------------------- | --------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Az aláírt ingyenes minta katalógus.                             |
+| `GET /v1/referrals/latest`  | Az aláírt hivatkozási linkek hírcsatornája.                     |
+| `GET /v1/promotions/latest` | Az aláírt promóciós hírcsatorna.                                |
+| `GET /v1/offers/latest`     | Az aláírt örökölt hírfolyamot kínál.                            |
+| `GET /v1/intel/latest`      | Az aláírt Intel feed.                                           |
+| `GET /health`               | A csillagkapu állapota a `starGate`. Ez a válasz nincs aláírva. |
 
-## Csillag feloldása
+A szerződés három fejlécet használ.
 
-A feed `GET /health` végpontja `starGate` értéket jelent `mode` (`off` vagy `enforce`) és
-`enforceAfter` (időbélyeg vagy `null`) mezőkkel. A kapu jelenleg `off` állapotú. A hozzáférés
-csak akkor változik, amikor a feed szervere a `mode` értékét `enforce` értékre állítja, és az
-`enforceAfter` időbélyeg elérkezett. Ha az `enforceAfter` értéke `null`, a kényszerítés azonnal
-elkezdődik.
+| Fejléc                       | Irány           | Szerződés                                                                                         |
+| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Válasz          | A pontos törzsbájtok Base64 Ed25519 aláírása minden aláírt hírfolyamon.                           |
+| `x-omniroute-feed-tier`      | Válasz          | Kompatibilitási címke. Lásd [Szintek](#tiers-community-and-live).                                 |
+| `x-omniroute-radar-schema`   | Katalógus kérés | OmniRoute `2` küld. A hivatalos gazdagép ugyanazt a séma v2 fájlt szolgálja ki vele vagy anélkül. |
 
-A kényszerítés kezdetétől az élő katalógusfrissítésekhez, promóciókhoz, ajánlatokhoz és az Intelhez
-csillagra van szükség az [OmniRoute GitHub-tárolóján](https://github.com/cheaper-inference/OmniRoute).
-A nyilvános oldalak, a katalógus összesített adatai és módszertana, a hivatkozások, valamint a feed
-állapota csillag nélkül is elérhetők. A kiadási katalógus szintén elérhető marad. Az útválasztás,
-a `/v1/models` és az `auto` a kiadási katalógust használják.
+### Verziók és publikációs ütem
 
-### Engedélyezés és ellenőrzés
+A hivatalos kiadó a `version` katalógust a megjelenés UTC percéből származtatja. A formátum `YYYY.MM.DD.n`, ahol `n` 100 plusz az éjfél óta eltelt percek száma UTC. Egy későbbi perc magasabb verziót ad, így minden kiadvány akkor is átmegy a [verziószinten](#version-floor), ha a katalógusadatok nem változtak. A hivatalos házigazda naponta legalább egyszer publikál.
 
-1. Válassza az **Unlock with GitHub** lehetőséget a Radar vagy a Free Tiers irányítópultján, amikor
-   megjelenik a feloldókártya. Terminálban futtassa az `omniroute radar star` parancsot.
-2. Adja meg a megjelenő kódot a [github.com/login/device](https://github.com/login/device) oldalon,
-   majd engedélyezze az eszközt. A GitHub-eszközfolyamat nem kér OAuth-hatóköröket.
-3. Az OmniRoute elküldi a tokent a Radar feed szerverének. A Radar ellenőrzi a csillagot, majd
-   aláírt belépőt küld vissza. Az irányítópult újrapróbálja a szinkronizálást, amikor az ellenőrzés
-   sikeres, és a szinkronizálás engedélyezve van. Ha a Radar nem találja a csillagot, csillagozza a
-   tárolót, majd válassza az **Check again** lehetőséget, vagy használja a `--recheck` kapcsolót a
-   tárolt token újbóli felhasználásához.
+A feliratkozás után OmniRoute óránként ellenőrzi gyorsítótárainak korát. 24 óra elteltével újra letölti a katalógust, a régi ajánlatokat és az Intelt. Az ajánlások és promóciók hatórás ablakkal rendelkeznek.
 
-Az OmniRoute a `POST https://github.com/login/device/code` kéréssel kéri le a kódot, majd a
-`POST https://github.com/login/oauth/access_token` kéréssel kérdezi le a tokent. A Radar a
-tároló csillagának ellenőrzését a feed szerverén végzi. A szinkronizálás során az OmniRoute
-megpróbálja megújítani a belépőt a lejárathoz közeledve, illetve azt követően, hogy a feed
-lejártként jelenti.
+### Additív katalógusmezők
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` és `priceReference` opcionális kiegészítései a katalógusnak. Ha valamelyikük ellenőrzése sikertelen, az ügyfél hiányzóként kezeli, és továbbra is elfogadja a hírfolyamot. `priceReference` egy objektum két pozitív számmal, `yearlyUsd` és `lifetimeUsd`, valamint egy `checkedAt` dátummal `YYYY-MM-DD` formátumban.
+
+### Sorok kapukkal
+
+A hivatalos kiadó egy katalógussort ad, amelyben `gates` és a `rate_only` `budget.kind` szerepel, amely nem jár havi kiosztással. Ha ismert a zárt kvóta, a sor külön hordozza `gatedTokensPerMonth`-ben, egy opcionális `gatedPoolId`-vel. OmniRoute csak akkor használja ezt az összeget, ha a sorban `new-accounts-only` től eltérő kapu van.
+
+---
+
+## Szintek: `community` és `live`
+
+A statikus gazdagép hírcsatornánként egy aláírt fájlt tesz közzé. Minden kliens, aki képes hírfolyamot lekérni, ugyanazt a tartalmat kapja. A szint egy kompatibilitási címke. A gazdagép `community` küld a katalógussal és ajánlásokkal, `live` pedig promóciókkal, örökölt ajánlatokkal és Intellel. A katalógusséma továbbra is mindkét értéket elfogadja.
+
+Ha a csillagok betartatása aktív, a csillagkapukkal ellátott hírfolyam kéréséhez érvényes belépő szükséges. Ha a szolgáltatás érvényes engedély hiánya miatt elutasítja a kérést, a szinkronizálás visszaadhatja `star_required`, és megtarthatja a meglévő gyorsítótárat.
+
+### Hogyan olvassa OmniRoute a kiszolgálási szintet
+
+A kiszolgált szint a `x-omniroute-feed-tier` válaszfejlécből származik. A hivatalos gazdagépen az aláírt katalógus törzsében `live`, a fejlécben pedig `community` szerepel. OmniRoute megbízik a fejlécben.
+
+A katalógus és az ajánlások esetében `parseServedTierHeader()` elfogadja `community` vagy `live`. Ha a fejléc hiányzik vagy érvénytelen, a katalógusolvasó az aláírt törzs `tier` mezőjét, a hivatkozásolvasó pedig `community` használja. OmniRoute gyorsítótárazza a feloldott értéket, és megjeleníti az irányítópulton.
+
+A promóciók fejlécében `live` kell megadni, és bármely más értéknél `wrong_tier` kell visszaadni. A régi ajánlatok és az Intel nem olvassa be a fejlécet. `live` tárolják, miután elfogadják az aláírt hírfolyamot.
+
+---
+
+## Csillag feloldás
+
+The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and `enforceAfter` (a timestamp or `null`). Access changes only when the feed server sets `mode` to `enforce` and any `enforceAfter` timestamp has been reached. With `enforceAfter` set to `null`, enforcement starts immediately.
+
+A betartatás megkezdése után az élő katalógusfrissítések, promóciók, ajánlatok és az Intel csillagot igényel a [OmniRoute GitHub adattárán](https://github.com/cheaper-inference/OmniRoute). A nyilvános oldalak, a katalógusok összesítése és módszertana, az ajánlások és a takarmány állapota csillag nélkül vannak nyitva. A kiadási katalógus is elérhető marad. Az útválasztás, `/v1/models` és `auto` a kiadási katalógust használják.
+
+### Engedélyezze és ellenőrizze
+
+1. Válassza ki** Oldja fel a GitHub** a Radar vagy a Free Tiers irányítópulton, amikor megjelenik a feloldókártya. A terminálban futtassa `omniroute radar star` parancsot.
+2. Írja be a megjelenített kódot [github.com/login/device](https://github.com/login/device) oldalon, és engedélyezze az eszközt. A GitHub eszközfolyam nem kér OAuth hatóköröket.
+3. OmniRoute elküldi a tokent a Radar feed szervernek. A radar ellenőrzi a csillagot, és aláírt igazolványt ad vissza. Az irányítópult újra megpróbálja a szinkronizálást, ha az ellenőrzés sikeres és a szinkronizálás engedélyezve van. Ha a Radar nem találja a csillagot, csillagozza meg a tárolót, és válassza ki** Ellenőrizze újra** vagy használja `--recheck` a tárolt token újrafelhasználásához.
+
+OmniRoute meghívja `POST https://github.com/login/device/code` a kód kéréséhez, `POST https://github.com/login/oauth/access_token` a token lekérdezéséhez. A radar kezeli az adattár-csillag ellenőrzést a hírcsatorna-szerverén. A szinkronizálás során OmniRoute megpróbálja megújítani a bérletet a lejárat közeledtével, vagy miután a hírfolyam jelentések lejárt.
 
 ### Tárolás és eltávolítás
 
-Az OmniRoute a belépőt, a GitHub-tokent, a bejelentkezési nevet és a belépő lejárati idejét a helyi
-SQLite `radar_settings` táblában tárolja. A belépőt és a tokent nyugalmi állapotban titkosítja, ha
-a `STORAGE_ENCRYPTION_KEY` be van állítva. Ennek a kulcsnak a hiányában egyszerű szövegként tárolja
-őket. A feed szervere nem tárolja tartósan a tokent vagy a belépőt.
+OmniRoute a helyi SQLite `radar_settings` táblában tárolja a belépést, GitHub tokent, a bejelentkezést és az engedély lejáratát. Titkosítja a belépést és a tokent nyugalmi állapotban, amikor `STORAGE_ENCRYPTION_KEY` be van állítva. A kulcs nélkül ezeket egyszerű szövegként tárolja. A hírcsatorna-szerver nem őrzi meg a jogkivonatot vagy a passzot.
 
-Az engedélyezés eltávolításához futtassa az `omniroute radar star --forget` parancsot, vagy küldjön
-hitelesített `DELETE /api/radar/star` kérést az irányítópultnak. Mindkettő törli a tárolt belépőt és
-tokent, valamint a bejelentkezési nevet és a belépő lejárati idejét. A Radar szinkronizálásának
-kikapcsolása szintén törli ezeket.
+A jogosultság eltávolításához futtassa `omniroute radar star --forget`, vagy küldjön egy hitelesített `DELETE /api/radar/star` az irányítópultra. Mindkettő törli a tárolt belépőt és tokent, valamint a bejelentkezést és a kártya lejáratát. A radar szinkronizálás kikapcsolása ezeket is törli.
 
-### CLI-beállítások
+### CLI opciók
 
-| Beállítás   | Működés                                                                    |
-| ----------- | -------------------------------------------------------------------------- |
-| `--status`  | Megjeleníti a jelenlegi feloldási állapotot.                               |
-| `--forget`  | Törli a helyi engedélyezést.                                               |
-| `--recheck` | Újra ellenőrzi a csillagot a tárolt tokennel.                              |
-| `--json`    | Az eredményt JSON formátumban írja ki. Az eszközpromptot a stderrre küldi. |
+| Opció       | Viselkedés                                                              |
+| ----------- | ----------------------------------------------------------------------- |
+| `--status`  | Az aktuális feloldási állapot megjelenítése.                            |
+| `--forget`  | Törölje a helyi jogosultságot.                                          |
+| `--recheck` | Ellenőrizze újra a csillagot a tárolt tokennel.                         |
+| `--json`    | Írja az eredményt JSON ként. Küldje el az eszközparancsot a stderr-nek. |
 
-Meghívásonként használja a `--status`, `--forget` vagy `--recheck` egyikét. A `--json` bármelyikkel
-kombinálható.
+Hívásonként használja `--status`, `--forget` vagy `--recheck` egyikét. `--json` bármelyikkel kombinálható.
 
-### Helyi irányítópult-útvonalak
+### Helyi irányítópult útvonalak
 
 Ezek az útvonalak hitelesítést és engedélyezett `RADAR_ENABLED` jelzőt igényelnek.
 
-| Metódus  | Útvonal                   | Működés                                                               |
-| -------- | ------------------------- | --------------------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Elindítja az eszközengedélyezést, és visszaadja a felhasználói kódot. |
-| `POST`   | `/api/radar/star/poll`    | Lekérdezi az engedélyezést, és ellenőrzi a csillagot.                 |
-| `POST`   | `/api/radar/star/recheck` | A mentett token használatával ellenőrzi a csillagot.                  |
-| `DELETE` | `/api/radar/star`         | Törli a mentett engedélyezést.                                        |
+| Módszer  | Útvonal                   | Viselkedés                                                               |
+| -------- | ------------------------- | ------------------------------------------------------------------------ |
+| `POST`   | `/api/radar/star/start`   | Indítsa el az eszköz hitelesítését, és adja vissza a felhasználói kódot. |
+| `POST`   | `/api/radar/star/poll`    | Szavazzon az engedélyezésért, és ellenőrizze a csillagot.                |
+| `POST`   | `/api/radar/star/recheck` | Ellenőrizze a csillagot a mentett token segítségével.                    |
+| `DELETE` | `/api/radar/star`         | Törölje a mentett jogosultságot.                                         |
 
 ---
 
@@ -423,355 +397,180 @@ Minden egyesített bejegyzés tartalmaz egy `origin` mezőt, amelyet a felhaszn�
 
 ---
 
-## Helyi felületek — soha nem feed-proxy
+## Helyi felületek — soha nem takarmány proxy
 
-Az alábbi helyi Radar-útvonalcsaládok szolgálják ki a felületet a `src/app/api/radar/` alatt:
+Az alábbi helyi radarútvonal-családok visszaadják a UI `src/app/api/radar/` alatt:
 
-| Route                                 | Method | Purpose                                                                                                                                                                 |
-| ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | A helyi gyorsítótárból visszaadja az egyesített katalógust (`getRadarCatalog()`).                                                                                       |
-| `/api/radar/sync`                     | POST   | Kiszolgálóoldalon elindítja a `syncRadar()` függvényt; visszaadja az eredményül kapott állapotot.                                                                       |
-| `/api/radar/settings`                 | GET    | Visszaadja ezt: `{ optIn }`.                                                                                                                                            |
-| `/api/radar/settings`                 | POST   | Beállítja a feliratkozást ebből: `{ optIn: boolean }`.                                                                                                                  |
-| `/api/radar/referrals`                | GET    | A helyi gyorsítótárból visszaadja ezt: `{ fixed, campaigns, tier }` — lásd alább: [Ajánlói linkek](#referral-links-free-credits).                                       |
-| `/api/radar/promotions`               | GET    | Visszaadja ezt: `{ promotions, meta }` a helyi promóciós gyorsítótárból.                                                                                                |
-| `/api/radar/promotions/sync`          | POST   | Feliratkozás esetén kiszolgálóoldalon futtatja a `syncRadarPromotions()` függvényt.                                                                                     |
-| `/api/radar/promotions/{id}/feedback` | POST   | Névtelen `works` vagy `ended` szavazatot küld be, ha a Radar-szinkronizálás engedélyezve van.                                                                           |
-| `/api/radar/offers`                   | GET    | Az örökölt ajánlati gyorsítótár aktív bejegyzéseit adja vissza.                                                                                                         |
-| `/api/radar/offers/sync`              | POST   | Feliratkozás esetén kiszolgálóoldalon futtatja a `syncRadarOffers()` függvényt.                                                                                         |
-| `/api/radar/intel`                    | GET    | Visszaadja az ellenőrzött helyi Intelt és annak gyorsítótár-metaadatait.                                                                                                |
-| `/api/radar/intel/sync`               | POST   | Feliratkozás esetén kiszolgálóoldalon elindítja a `syncRadarIntel()` függvényt.                                                                                         |
-| `/api/radar/status`                   | GET    | Titkok nélkül visszaadja a katalógus, az ajánlások, az ajánlatok és az Intel csak olvasható helyi beállítás- és gyorsítótár-állapotát.                                  |
-| `/api/radar/sync-all`                 | POST   | Kiszolgálóoldali szinkronizálást futtat a katalógushoz, az ajánlásokhoz, az örökölt ajánlatokhoz, a promóciókhoz és az Intelhez. Minden feedhez visszaad egy állapotot. |
-| `/api/radar/local-model-state`        | GET    | Felsorolja a szerkesztési/visszaállítási vezérlőkhöz mentett felülírásokat és törlési jelöléseket.                                                                      |
-| `/api/radar/local-model-state`        | PATCH  | Beállítja vagy törli az ellenőrzött `displayName`/`enabled` felülírási mezőket.                                                                                         |
-| `/api/radar/local-model-state`        | PUT    | Létrehoz vagy eltávolít egy törlési jelölést ezzel: `{ provider, modelId, tombstoned }`.                                                                                |
-| `/api/radar/local-model-state`        | DELETE | Törli a szerkeszthető felülírási mezőket, miközben megőrzi az esetleges törlési jelölést.                                                                               |
+| Útvonal                               | Módszer | Cél                                                                                                                                                          |
+| ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/radar/catalog`                  | GET     | Visszaadja az egyesített katalógust (`getRadarCatalog()`) a helyi gyorsítótárból.                                                                            |
+| `/api/radar/sync`                     | POST    | Kiváltja `syncRadar()` szerveroldalt; visszaadja a kapott állapotot.                                                                                         |
+| `/api/radar/settings`                 | GET     | `{ optIn }` adja vissza.                                                                                                                                     |
+| `/api/radar/settings`                 | POST    | Beállítja `{ optIn: boolean }` feliratkozását.                                                                                                               |
+| `/api/radar/referrals`                | GET     | `{ fixed, campaigns, tier }` értéket adja vissza a helyi gyorsítótárból — lásd az alábbi [hivatkozásokat](#referral-links-free-credits).                     |
+| `/api/radar/promotions`               | GET     | `{ promotions, meta }` értéket adja vissza a helyi promóciós gyorsítótárból.                                                                                 |
+| `/api/radar/promotions/sync`          | POST    | `syncRadarPromotions()` szerveroldalt futtatja, ha engedélyezve van.                                                                                         |
+| `/api/radar/promotions/{id}/feedback` | POST    | Névtelen `works` vagy `ended` -szavazatot küld be, ha engedélyezte a Radar-szinkronizálást.                                                                  |
+| `/api/radar/offers`                   | GET     | Aktív bejegyzéseket ad vissza a régi ajánlatok gyorsítótárából.                                                                                              |
+| `/api/radar/offers/sync`              | POST    | `syncRadarOffers()` szerveroldalt futtatja, ha engedélyezve van.                                                                                             |
+| `/api/radar/intel`                    | GET     | Ellenőrzött helyi Intelt és gyorsítótárának metaadatait adja vissza.                                                                                         |
+| `/api/radar/intel/sync`               | POST    | Kiváltja `syncRadarIntel()` szerveroldalt, ha engedélyezve van.                                                                                              |
+| `/api/radar/status`                   | GET     | Csak olvasható helyi settings/cache állapotot ad vissza a katalógus, az ajánlások, az ajánlatok és az Intel számára, titkok nélkül.                          |
+| `/api/radar/sync-all`                 | POST    | Szerveroldali szinkronizálást futtat a katalógusok, hivatkozások, régi ajánlatok, promóciók és Intel számára. Minden hírcsatornához egy állapotot ad vissza. |
+| `/api/radar/local-model-state`        | GET     | edit/restore vezérlőkhöz fennmaradt felülírások és sírkövek listája.                                                                                         |
+| `/api/radar/local-model-state`        | PATCH   | Beállítja vagy törli az érvényes `displayName`/`enabled` felülírási mezőket.                                                                                 |
+| `/api/radar/local-model-state`        | PUT     | Sírkövet hoz létre vagy eltávolít a `{ provider, modelId, tombstoned }` segítségével.                                                                        |
+| `/api/radar/local-model-state`        | DELETE  | Törli a szerkeszthető felülírási mezőket, miközben megőrzi a sírkövet.                                                                                       |
 
-A böngésző a helyi OmniRoute-kiszolgálóval kommunikál. A feedek letöltése kiszolgálóoldalon fut a következő fájlokban:
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` és
-`intelSync.ts`.
+A böngésző a helyi OmniRoute szerverrel beszél. A feedek letöltése szerveroldali `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` és `intelSync.ts` nyelven fut.
 
-Minden Radar-végpont `404` választ ad, ha a `RADAR_ENABLED` ki van kapcsolva (lásd fent a
-[jelzőt](#flag-radar_enabled-default-off)), és a repozitórium egészére érvényes hibatisztítási szabály
-(`docs/security/ERROR_SANITIZATION.md`) szerint a `buildErrorBody()`/`sanitizeErrorMessage()` függvényeken
-keresztül kezeli a válaszokat.
+Minden radar-végpont visszaadja `404` ha `RADAR_ENABLED` ki van kapcsolva (lásd a fenti [jelzőt](#flag-radar_enabled-default-off) ), és a hibaválaszokat `buildErrorBody()`/`sanitizeErrorMessage()` keresztül irányítja a repo-szintű hiba-tisztítási szabály (`docs/security/ERROR_SANITIZATION.md`) szerint.
 
 ### Hitelesítés
 
-Minden Radar-végpont hitelesítést igényel az `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) használatával — ez lehet egy irányítópult-munkamenet cookie-ja vagy egy kezelésre korlátozott hatókörű
-API-kulcs; ugyanaz az ellenőrzés védi a `/api/settings/*` többi részét is. A jelző kikapcsolását ellenőrző `404`
-vizsgálat mindig **a hitelesítés ellenőrzése előtt** fut le, így egy `RADAR_ENABLED`
-értékét kikapcsolva tartalmazó telepítés bájtszinten azonos marad (nincs hitelesítési kérés
-csak azért, hogy kiderüljön: a felület nem létezik); ha a jelző be van kapcsolva,
-egy nem hitelesített kérés `401` választ kap, még bármilyen adatbázis-olvasás vagy -írás előtt.
+Minden Radar-végpont hitelesítést igényel `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — egy irányítópult-munkamenet-cookie-n vagy egy kezelési hatókörű API kulcson keresztül, amely ugyanaz a kapu, amely a `/api/settings/*` többi részét is védi. A flag-off `404` ellenőrzés mindig lefut** előtt** a hitelesítési ellenőrzés, így `RADAR_ENABLED` kikapcsolt állapotú telepítés bájt-azonos marad (nincs hitelesítési prompt, csak azért, hogy megtudja, hogy a felület nem létezik); ha a jelző be van kapcsolva, egy hitelesítetlen kérés `401` kap, mielőtt bármilyen DB olvasna vagy írna.
 
-A `GET /api/free-tier/summary` szolgáltatja az irányítópult által használt ingyenes csomagszintű katalógust.
-Egy aktuális Radar-réteg minden hívó számára elérhető. Ha az aktuális réteg nem érhető el, a kiadási katalógus szolgál
-tartalékként.
-A meglévő összesítések és a `perModel` figyelembe veszik a `?excludeTosAvoid=1` paramétert. A példány használati adatai
-és a fennmaradó tokenek csak hitelesítéssel érhetők el.
+`GET /api/free-tier/summary` a műszerfal által használt szabadszintű katalógust szolgálja ki. Az aktuális Radar átfedés minden hívó számára elérhető. A kiadási katalógus tartalékként szolgál, ha az aktuális fedvény nem érhető el. A meglévő összegek és `perModel` tisztelet `?excludeTosAvoid=1`. A példány használata és a fennmaradó tokenek csak hitelesítéssel érhetők el.
 
-- A `source` tartalmazza a katalógus `kind` értékét (`release` vagy `radar`), a
-  `version`, a `generatedAt` és a `servedAt` értékét UTC szerint. Kiadás esetén a
-  `version` értéke `null`, a `generatedAt` pedig a kiadási katalógus összeállításának dátuma.
-- A `realTokens` az elszámolásra jogosult, ismétlődő tokeneket számolja, minden megosztott kvótát
-  egyszer számítva, a ToS-`avoid` bejegyzések kizárásával. A `socialGatedTokens` a közösségi
-  kapuk mögötti külön összeget jelenti. Mindkettő a kiszolgált katalógust használja, és a lekérdezési
-  szűrőtől függetlenül alkalmazza a nyilvános kiemelt szabályokat.
-- A `rowSum` tartalmazza a `row-sum-v1` metódust, a `liveTokens`, a `retiredTokens`,
-  a `totalTokens` és a `retiredShare` értékét. Az ismétlődő kvótákat soronként adja össze,
-  beleértve a jogosult, lejárt ajánlatokat is. A `rowSumSource` az adatfolyamot vagy a kiadási
-  számítást azonosítja. Hiányzó vagy nem támogatott adatfolyam-metódus esetén a kiadási számítást
-  használja. Az ügyfelek csak akkor jelenítsék meg a sorösszeget a `realTokens` mellett, ha a
-  `rowSumSource` megegyezik a `source.kind` értékével.
-- A `priceReference` értéke `{ yearlyUsd, lifetimeUsd, checkedAt }`, amikor a kiszolgált Radar
-  adatfolyam érvényes referenciaértéket tartalmaz. Egyébként `null`. A `checkedAt` formátuma:
-  `YYYY-MM-DD`.
-- Minden `perModel` sor tartalmazza az `inRelease` értéket a kiadott ingyenesmodell-katalógusban
-  való tagság jelzésére, valamint a `routable` értéket a helyi nyilvántartásban való szolgáltatói
-  tagság jelzésére.
-- Az `activePromotions` a helyi promóciós gyorsítótárból származó `{ tokens, count, nextExpiry, asOf }`
-  értékeket jelenti. `null`, ha a Radar le van tiltva, vagy a gyorsítótár nem érhető el.
-  A jogosultsági szabályokat a [Promóciók](#promotions) rész sorolja fel.
+- `source` a katalógus `kind` (`release` vagy `radar`), `version`, `generatedAt` és `servedAt` értékét adja meg UTC-ban. Egy kiadás esetében `version` a `null`, `generatedAt` pedig a kiadási katalógus kurátori dátuma.
+- `realTokens` a jogosult ismétlődő tokeneket számolja, és minden megosztott kvótát egyszer számolnak, kivéve a ToS-`avoid` bejegyzéseket. `socialGatedTokens` a társadalmi kapuk mögötti különálló összegről számol be. Mindkettő a kiszolgált katalógust használja, és a nyilvános címsorra vonatkozó szabályokat alkalmazza a lekérdezésszűrőtől függetlenül.
+- `rowSum` tartalmazza a `row-sum-v1` metódust, `liveTokens`, `retiredTokens`, `totalTokens` és `retiredShare`. Soronként hozzáadja az ismétlődő kvótákat, beleértve a jogosult befejezett ajánlatokat. `rowSumSource` azonosítja a takarmányozási vagy kiadási számítást. A hiányzó vagy nem támogatott feed-módszer a kiadási számítást használja. Az ügyfelek csak akkor jelenítsék meg a sor összegét `realTokens` mellett, ha `rowSumSource` megegyezik `source.kind`.
+- `priceReference` a `{ yearlyUsd, lifetimeUsd, checkedAt }`, ha a kiszolgált radar feed érvényes hivatkozást tartalmaz. Ez egyébként `null`. `checkedAt` `YYYY-MM-DD` használja.
+- Minden `perModel` sor tartalmazza `inRelease` a szállított ingyenes modellkatalógusban és `routable` a szolgáltatói tagsághoz a helyi nyilvántartásban.
+- `activePromotions` `{ tokens, count, nextExpiry, asOf }` jelenti a helyi promóciós gyorsítótárból. `null`, ha a radar le van tiltva, vagy a gyorsítótár nem elérhető. A jogosultsági szabályok [a Promóciók](#promotions) alatt találhatók.
 
-### Promóciós ajánlat beküldése
+### Promóciós lead küldése
 
-Használd a [Radar promóciós ajánlati űrlapját a GitHubon](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml),
-hogy tájékoztass minket egy szolgáltatói ajánlatról. Add meg a szolgáltató nevét, az ajánlat saját
-webhelyén található hivatkozását, valamint azt, hogy mit tartalmaz az ajánlat. Ha a szolgáltatónak
-nincs külön ajánlati oldala, hivatkozz a kezdőlapjára, és a részletekben írd le, hol találkoztál
-az ajánlattal.
+Használja a [Radar promóciós lead űrlapját GitHub n,](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) hogy közölje velünk a szolgáltatói ajánlatot. Adja meg a szolgáltató nevét, az ajánlat hivatkozását a saját webhelyén, és az ajánlat tartalmát. Ha a szolgáltatónak nincs ajánlati oldala, hivatkozzon a kezdőlapjára, és a részletekben magyarázza el, hol látta az ajánlatot.
 
-Ha ismered, add meg a lejárati dátumot, azt, hogy hol láttad az ajánlatot, valamint egy külön
-forráshivatkozást is, ha rendelkezel vele. Erősítsd meg mindkét megerősítést. A jutalom jelölőnégyzete
-nem kötelező.
-A partnerhivatkozás és a partnerprogram feltételeinek mezője egyaránt opcionális és nyilvános.
+Adja hozzá a befejezési dátumot, ha tudja, hol látta az ajánlatot, és külön forráshivatkozást, ha van ilyen. Töltse ki mindkét megerősítést. A jutalom jelölőnégyzet nem kötelező. Az ajánlói hivatkozás és az ajánlóprogram feltételeinek mezői opcionálisak és nyilvánosak.
 
-Minden ajánlati leadet egy személy ellenőriz, mielőtt bármilyen ajánlat közzétételre kerül.
+Az ajánlat közzététele előtt egy személy minden érdeklődőt ellenőriz.
 
-### Az ajánlatklub szabályzata
+### Klubszabályzatot kínál
 
-1. Egy bejegyzés lead, nem bizonyíték. Minden ajánlatot ellenőrzünk, mielőtt felkerül a listára. Ha a
-   szolgáltató saját webhelyén megtaláljuk, „Ellenőrizve” jelvényt és az ellenőrzés dátumát kapja.
-   Ha ott nem találjuk meg, akkor is felkerülhet a listára, de nem ellenőrzöttként megjelölve.
-2. Mi kerülhet be: regisztrációs jóváírások, ismétlődő jóváírások, időkorlátozott promóciók, korlátozott
-   ideig ingyenes modellek, a szolgáltató hivatalos partnerprogramjából származó bónuszok, valamint
-   az általunk kialkudott ajánlatok.
-3. Mi nem kerülhet be soha: harmadik féltől származó kódok, megosztott kulcsok, rövidített
-   hivatkozások, a szolgáltató domainjén kívüli hivatkozások, többfiókos trükkök, számlázási
-   kiskapuk, „csatlakoztasd a tárcádat” típusú ajánlatok és minden olyan megoldás, amelyhez
-   harmadik féltől származó szoftver szükséges. Csak valódi ajánlatok. Nincsenek trükkök.
-4. Egyes hivatkozások partnerhivatkozások. A legtöbb a miénk. Ha olyan ajánlatot javasolsz, amelyet
-   jóváhagyunk, és mellékeled a saját partnerhivatkozásodat, akkor 7 napig a te hivatkozásod jelenik
-   meg az ajánlatnál, feltéve, hogy a program feltételei engedélyezik a nyilvános közzétételt. Ezt
-   követően az ajánlat visszakerül a mi hivatkozásunkhoz vagy a hivatalos oldalhoz. Minden
-   partnerhivatkozásnál a gomb mellett szerepel a „Partnerhivatkozás” felirat, mellette pedig a
-   hivatalos hivatkozás. Csak olyan partnerprogramokat listázunk, amelyek feltételei engedélyezik
-   a nyilvános közzétételt.
-5. A promóciók nem módosítják az ingyenes tokenekre vonatkozó számainkat. Amíg egy promóció aktív,
-   címkézett kiegészítésként jelenik meg a hivatalos szám fölött, és eltűnik, amikor a promóció
-   véget ér. Csak a szolgáltató által tokenekben megadott promóciók számítanak bele ebbe a
-   kiegészítésbe. A dollárban megadott jóváírások dollárban maradnak.
-6. A robotok csak ajánlatokat keresnek. Minden egyes ajánlatot egy személy hagy jóvá. Egy robot csak
-   akkor távolít el egy ajánlatot, ha az lejár, vagy ha az általunk ellenőrzött oldal egymás után
-   kétszer nem érhető el.
-7. Alapértelmezés szerint nem őrizzük meg annak a nevét, felhasználónevét vagy szövegét, aki egy
-   leadet beküldött. Jutalmat szeretnél? Jelöld be a jelölőnégyzetet az ajánlati űrlapon, add meg
-   a partnerhivatkozásodat, vagy tedd meg mindkettőt. Az első személy, aki érvényesnek bizonyuló
-   ajánlatot küld be, jutalmat kap, amint az ajánlat élesedik. Az általad küldött partnerhivatkozás
-   7 napig marad az ajánlatnál (lásd a 4. pontot), és a program által az azon keresztüli
-   regisztrációkért fizetett összeg téged illet. Mindkét partnermező nyilvános, akárcsak az issue
-   többi része.
-8. Bárki megjelölhet egy ajánlatot „Működik” vagy „Lejárt” állapotúként. A számlálók megjelennek a
-   kártyán, és minden alkalommal újraindulnak, amikor ismét ellenőrizzük az ajánlatot. Három vagy
-   több „Lejárt” szavazat, amelyek száma meghaladja a „Működik” szavazatokét, az ajánlatot az
-   ellenőrzési lista elejére helyezi, és hozzáadja az „Ellenőrzés alatt” megjegyzést. A szavazatok
-   soha nem távolítanak el ajánlatot. Nem tároljuk, ki szavazott. A szavazat csak egy összekevert
-   azonosítót őriz meg, a visszaélések elleni korlátozás pedig 10 percig tárolja az IP-címed
-   összekevert formáját.
+1. A poszt vezetés, nem bizonyíték. Minden ajánlatot ellenőrizünk, mielőtt felkerülne a listára. Ha megtaláljuk a szolgáltató saját oldalán, akkor az "Ellenőrzött" jelvényt és az ellenőrzés dátumát kapja. Ha ott nem találjuk, akkor is felkerülhet a listára, nem ellenőrzöttként megjelölve.
+2. Ami bekerül: regisztrációs kreditek, ismétlődő kreditek, korlátozott ideig tartó promóciók, korlátozott ideig ingyenes modellek, bónuszok a szolgáltató hivatalos ajánlóprogramjából, valamint az általunk megbeszélt ajánlatok.
+3. Ami soha nem kerül be: harmadik féltől származó kódok, megosztott kulcsok, rövidített linkek, a szolgáltató domainjén kívüli linkek, több fiókos trükkök, számlázási kiskapuk, „csatlakoztassa pénztárcáját” ajánlatok és minden, amihez harmadik féltől származó szoftverre van szükség. Csak valódi ajánlatok. Semmi trükk.
+4. Egyes linkek hivatkozási hivatkozások. A legtöbb a miénk. Ha olyan ajánlatot javasol, amelyet jóváhagyunk, és elküldi hozzá a saját hivatkozási linkjét, akkor 7 napig megjelenítjük az ajánlaton a linket, ameddig a program feltételei lehetővé teszik a nyilvános közzétételt. Ezt követően az ajánlat visszakerül a linkünkre vagy a hivatalos oldalra. Minden hivatkozási linken a gomb mellett a „Referral link” felirat szerepel, mellette a hivatalos link. Csak azokat az ajánlóprogramokat soroljuk fel, amelyek feltételei lehetővé teszik a nyilvános közzétételt.
+5. A promóciók nem változtatják meg ingyenes token számainkat. Amíg a promóció aktív, felcímkézett extraként jelenik meg a hivatalos szám felett, és a promóció végén eltűnik. Csak azok a promóciók számítanak bele ebbe az extrákba, amelyeket a szolgáltató tokenben jelez. A dollárhitelek dollárban maradnak.
+6. A robotok csak ajánlatokat találnak. Egy személy mindegyiket jóváhagyja, egyenként. Egy bot csak akkor von le egy ajánlatot, ha az lejár, vagy ha az általunk ellenőrzött oldal kétszer egymás után leáll.
+7. Alapértelmezés szerint nem őrizzük meg annak a nevét, elérhetőségét vagy szövegét, aki érdeklődőt küld. Jutalmat szeretnél? Jelölje be a jelölőnégyzetet a potenciális ügyfelek űrlapján, adja hozzá hivatkozási linkjét, vagy mindkettőt. Az elsőként érvényesnek bizonyuló ajánlatot küldő személy jutalmat kap, amint az ajánlat életbe lép. Az Ön által küldött ajánló link 7 napig az ajánlatban marad (lásd a 4. pontot), és bármit is fizet a program a rajta keresztül történő regisztrációkért, az Önhöz kerül. Mindkét hivatkozási mező nyilvános, akárcsak a probléma többi része.
+8. Bárki megjelölheti az ajánlatot "Működő" vagy "Befejezett"-ként. A számlálások megjelennek a kártyán, és visszaállnak, amikor az ajánlat megváltozik, vagy ha egy csapattag újra jóváhagyja. Három vagy több „Befejeződött” szavazat, több mint „működik”, helyezze át az ajánlatot a csekkek elejére, és adjon hozzá egy „Ellenőrizzük” megjegyzést. A szavazatok soha nem vesznek el egy ajánlatot. Nem tároljuk, hogy ki szavazott. A szavazat csak egy kódolt ID, a visszaélések elleni korlát pedig 10 percig IP cím kódolt alakját tartja meg.
+
+---
 
 ## Promóciók
 
-Nyissa meg a **Promóciók** részt a Radarban a `GET /v1/promotions/latest`
-végpontról származó, aláírt ajánlatok megtekintéséhez. Az irányítópult oldala a
-`/dashboard/radar/offers`. Az oldal elrejti a bejegyzéseket a végidejük után,
-és megjeleníti a kezdési és befejezési dátumokat, ha az adatfolyam biztosítja ezeket.
+Nyitott** Promóciók** a Radarban, hogy megtekinthesse az aláírt `GET /v1/promotions/latest` feed ajánlatait. Az irányítópult oldala `/dashboard/radar/offers`. Elrejti a bejegyzéseket a befejezési időpontjukban, és megjeleníti a kezdő és befejező dátumokat, amikor a hírcsatorna ellátja őket.
 
-Minden kártya felsorolja a feltételeket, beleértve az olyan korlátozásokat is, mint
-a kötelező kártya vagy telefonszám. A csak egy szolgáltató eszközén belül elérhető
-ajánlatokon a **Csak az eszközön belül** jelvény látható.
-A kártyák a `verified` alapján a **Szolgáltató oldalán ellenőrizve** vagy a
-**Nincs ellenőrizve** szöveget jelenítik meg. Az ellenőrzés dátuma külön jelenik meg
-az **Ellenőrizve a szolgáltató oldalán ekkor:** vagy az
-**Manuálisan ellenőrizve ekkor:** szöveg után, az ellenőrzés módjától függően.
-A dollárban megadott kreditek dollárban jelennek meg.
-Ha egy kártya hivatkozói linket tartalmaz, a **Hivatkozói link** jelenik meg a
-**Regisztráció** mellett. A **Hivatalos oldal (hivatkozó nélkül)** link ezzel
-együtt látható.
+Minden kártya felsorolja a feltételeket, beleértve a kapukat, például a szükséges kártyát vagy telefonszámot. A csak a szolgáltató eszközén belül elérhető ajánlatok tartalmazzák a** Csak a szerszám belsejében** jelvény. A kártyák mutatják** Ellenőrizve a szolgáltató oldalán** vagy** Nincs ellenőrizve** `verified` alapján. Az ellenőrzés dátuma ezután külön jelenik meg** A szolgáltató oldalán ellenőrizve** vagy** Manuálisan ellenőrizve** , az ellenőrzési módszertől függően. A dollárban kifejezett kreditek dollárban jelennek meg. Ha egy kártyán hivatkozási hivatkozás található,** Ajánló link** megjelenik mellette** Regisztráljon** . A** Hivatalos oldal (nincs utalás)** link mellette ül.
 
-A böngésző a `GET /api/radar/promotions` végpontot olvassa a helyi gyorsítótár
-betöltéséhez. A frissítés a `POST /api/radar/promotions/sync` végponton keresztül
-kérhető. A `syncRadarPromotions()` a felhasználói engedélyezést követően letölti az
-adatfolyamot, és az adattartalom feldolgozása és gyorsítótárazása előtt ellenőrzi az
-aláírást. Az óránként futó ütemező frissíti a promóciók gyorsítótárát, ha az legalább
-hat órája elavult. Az azonos adatfolyamverzió frissíti a lekérés időpontját.
-A sikertelen frissítés esetén a gyorsítótár továbbra is elérhető marad.
+A böngésző beolvassa `GET /api/radar/promotions` a helyi gyorsítótár betöltéséhez. `POST /api/radar/promotions/sync` keresztül kérhet frissítést. `syncRadarPromotions()` a feliratkozás után letölti a hírcsatornát, és ellenőrzi az aláírást a hasznos terhelés elemzése és gyorsítótárazása előtt. Az óránkénti ütemező frissíti a promóciós gyorsítótárat, ha az legalább hat órás. Az egyenlő hírfolyam verzió frissíti a lekérés idejét. A sikertelen frissítés a gyorsítótárat elérhetővé teszi.
 
-A `GET /api/free-tier/summary` végpont az aktív promóciókat külön számolja az
-`activePromotions` értékben. Egy ajánlat akkor jogosult, ha már elkezdődött,
-jövőbeli befejezési dátummal rendelkezik, API-tokeneket biztosít, és nincsenek
-korlátozó feltételei. Az összegzés figyelembe veszi a napi, havi és egyszeri
-tokenmennyiségeket. A napi mennyiségek esetén 30 nappal számol. Minden szolgáltatónál
-az összegzés a legnagyobb jogosult mennyiséget veszi figyelembe. Mindkét ellenőrzési
-állapot jogosultságot adhat. Az ismétlődő érték, a `rowSum` és a
-`socialGatedTokens` a free-tier-katalógusból kerül kiszámításra.
+`GET /api/free-tier/summary` az aktív promóciókat külön számolja `activePromotions`. Az ajánlat akkor minősül megfelelőnek, ha már elkezdődött, jövőbeli befejezési dátuma van, API tokeneket tartalmaz, és nincs kapuja. Az összeg napi, havi és egyszeri jelképes összegeket fogad el. Napi mennyiség 30 napig használható. Minden szolgáltató esetében az összeg a legnagyobb támogatható összeget veszi fel. Mindkét ellenőrzési állapot megfelelhet. Az ismétlődő szám, `rowSum` és `socialGatedTokens` a szabadszintű katalógusból lett kiszámítva.
+
+Az ajánlatok saját aláírt műterméket, `GET /v1/offers/latest` és egy külön gyorsítótárat használnak. `syncRadarOffers()` letölti a hírfolyamot, ha a funkciójelző engedélyezve van, és a kezelő engedélyezte.
 
 ---
 
-## Radar-intelligencia, támogatói jelvény és CLI
+## Radar Intel, támogatói jelvény és CLI
 
-Az intelligencia egy aláírt artefaktum a következő címen: `GET /v1/intel/latest`. A zárt `RadarIntelFeedSchema` csak a Radar tulajdonában lévő, a privát kurátor által megerősített összehasonlításokból származtatott ELO-rangsorokat, valamint az aláírt katalóguspillanatképekből származó, tényszerű katalóguskor-/darabszám-eltéréseket fogadja el. A módszertan a kezdeti 1000-es értéket és a K=32-t rögzíti. Üres rangsor akkor érvényes, ha egyetlen összehasonlítást sem erősítettek meg; a kliens soha nem állít elő ilyet.
+Az Intel egy aláírt műtermék `GET /v1/intel/latest` nál. A zárt `RadarIntelFeedSchema` csak a Radar tulajdonában lévő ELO rangsorokat fogadja el, amelyeket a magánkurátor a megerősített összehasonlításokból származtat, és a tényszerű katalógus age/count deltáit, amelyek aláírt katalógus-pillanatképekből származnak. A módszertan kezdeti besorolása 1000 és K = 32. Az üres rangsor akkor érvényes, ha az összehasonlítást nem erősítették meg; a kliens soha nem szintetizál ilyet.
 
-A `syncRadarIntel()` a felhasználói engedélyezést követően letölti a nyilvános feedet, és sémaellenőrzés előtt Ed25519 segítségével ellenőrzi a válasz pontos bájtjait. Az újabb verzió lecseréli a helyi pillanatképet, az azonos verzió pedig csak a lekérés idejét frissíti. A felsőbb szintű `404` válasz értéke `{ status: "unpublished" }`, és törli az intelligencia-gyorsítótárat. Az egyéb HTTP-hibák megőrzik a gyorsítótárat. A Radar főoldala akkor jeleníti meg az intelligencia hivatkozását, ha a helyi állapot elérhető gyorsítótárat jelez. A `/dashboard/radar/intel` közvetlen megnyitásakor az üres állapot jelenik meg, ha nem áll rendelkezésre pillanatkép.
+`syncRadarIntel()` a feliratkozás után letölti a hírcsatornát, és a séma érvényesítése előtt az Ed25519 segítségével ellenőrzi a pontos válaszbájtokat. A levágás után a takarmányozáshoz érvényes radarbérlet is szükséges. Egy újabb verzió váltja fel a helyi pillanatképet, és egy azonos verzió csak a lekérés idejét frissíti. Az upstream `404` visszaadja `{ status: "unpublished" }`, és törli az Intel gyorsítótárat. Más HTTP hibák megőrzik a gyorsítótárat. A fő Radar oldalon megjelenik az Intel hivatkozás, amikor a helyi állapot elérhető gyorsítótárat jelent. `/dashboard/radar/intel` megnyitása közvetlenül az üres állapotot mutatja, amikor nem áll rendelkezésre pillanatkép.
 
-A `radar-supporter` jelvény a Radar korai támogatóit ismeri el. A már odaítélt jelvények továbbra is rögzítve maradnak. A Radar szinkronizálása többé nem osztja ki a jelvényt.
+A `radar-supporter` jelvény a Radar korai támogatóit ismeri el. A meglévő díjak rögzítve maradnak. A radar szinkronizálása már nem adja ki a jelvényt.
 
-A CLI a következő parancsokat teszi elérhetővé: `omniroute radar status` és `omniroute radar sync`. Mindkettő a helyi OmniRoute API-val kommunikál. A `status` a `GET /api/radar/status` végpontot olvassa. A `sync` egyetlen `POST /api/radar/sync-all` kérést küld, és minden feed eredményét kiírja.
+A CLI kiteszi `omniroute radar status` és `omniroute radar sync`. Mindkettő a helyi OmniRoute API-vel kommunikál. `status` `GET /api/radar/status` t olvas. `sync` küld egy `POST /api/radar/sync-all`, és minden feedhez kinyomtatja az eredményt.
 
 ---
 
-## Ajánlói linkek (ingyenes kreditek)
+## Ajánló linkek (ingyenes kredit)
 
-A Radar a különálló `GET /v1/referrals/latest` adatfolyamból, saját ütemezése szerint
-szinkronizálja az ajánlói linkeket. Az adatfolyam GitHub-csillag nélkül is elérhető.
+A radar a saját ütemezése szerint szinkronizálja a hivatkozó linkeket az önálló `GET /v1/referrals/latest` feedből. A feed GitHub csillag nélkül nyitva van.
 
 ```ts
-// A GET /v1/referrals/latest válaszának törzse (Ed25519-aláírással, ugyanazzal a rögzített
-// kulccsal, mint a katalógus-adatfolyam):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — determinisztikus: az ajánlói linkek updatedAt
-                                  // értékeinek maximuma, így két azonos kérés pontosan
-                                  // ugyanazokat az aláírt bájtokat/aláírást eredményezi
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// A RadarReferralWithDisclosure a RadarReferral típust egészíti ki opcionális közzétételi mezőkkel.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-A törzs nem tartalmaz `tier` mezőt. A kiszolgált szint forrása az
-`x-omniroute-feed-tier` válaszfejléc
-(`referralsSync.ts::syncRadarReferrals`); a hiányzó vagy fel nem ismert fejléc esetén
-a rendszer a legkevesebb jogosultságot feltételező `"community"` szintre áll vissza.
-A `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) a teljes törzset ellenőrzi. Mindkét lista a
-`RadarReferralWithDisclosureSchema` sémát használja, amely a `RadarReferralSchema`
-sémát az opcionális `officialUrl`, `userBenefit`, `projectBenefit` és `termsUrl`
-mezőkkel egészíti ki. Az elemző figyelmen kívül hagyja a hibás opcionális mezőket,
-és megtartja a bejegyzés többi részét. Minden ajánlói URL-nek HTTPS-t kell használnia.
+A test nem hordoz `tier` mezőt. A `x-omniroute-feed-tier` válaszfejléc a kiszolgált szint (`referralsSync.ts::syncRadarReferrals`) forrása; a absent/unrecognized fejléc `"community"`-re degradálódik, ez a legkevésbé kiváltságos feltételezés. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) az egész testet érvényesíti. Mindkét lista `RadarReferralWithDisclosureSchema` használja, amely kiterjeszti `RadarReferralSchema` opcionális `officialUrl`, `userBenefit`, `projectBenefit` és `termsUrl` mezőkkel. Az értelmező figyelmen kívül hagy egy hibásan formázott opcionális mezőt, és megtartja a bejegyzés többi részét. Minden URL hivatkozásnak HTTPS kell használnia.
 
-A RÉGI, katalógusba ágyazott `referrals` mező a `RadarFeedSchema` sémában
-(`feedSchema.ts`) megmarad a már gyorsítótárazott katalógus-adatfolyamokkal való
-visszafelé kompatibilitás érdekében, de a `getRadarReferrals()` már nem olvassa —
-lásd alább a [Hozzáférő](#accessor) szakaszt.
+A OLD katalógusba ágyazott `referrals` mező `RadarFeedSchema` -n (`feedSchema.ts`) megmarad a már gyorsítótárazott katalógus-hírcsatornákkal való visszafelé kompatibilitás érdekében, de `getRadarReferrals()` már nem olvassa be. — lásd alább [az Accessort](#accessor).
 
-### Szinkronizálás
+### Szinkronizál
 
-A `syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) az EGYETLEN modul, amely
-az ajánlásokhoz hálózati hozzáférést használ, és pontosan tükrözi a `syncRadar()`
-szerződését: kikapcsolt jelző → `disabled`; nincs engedélyezve → `opt_out`; letölti a
-`${RADAR_FEED_URL}/v1/referrals/latest` erőforrást (ugyanazokkal a
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` forkfelülírásokkal, mint a katalógus), ellenőrzi
-az Ed25519-aláírást a válasz pontos bájtsorozatán (`verifyFeedBytes`), ellenőrzi a
-`RadarReferralsFeedSchema` sémának való megfelelést, majd gyorsítótárazza az eredményt
-a `radar_referrals_cache` táblában (`142_radar_referrals_cache.sql` migráció) — ez a
-tábla teljesen elkülönül a katalógus `radar_feed_cache` táblájától. A 10 MB-os
-válaszkorlát és a `generatedAt` alsó korlátja elutasítja a gyorsítótárazott változatnál
-régebbi beérkező adatfolyamot, ezzel védve egy korábbi aláírt összetevő
-visszajátszása ellen. Azonos időbélyeg elfogadott: a kiszolgáló szándékosan ugyanazt
-a determinisztikus `generatedAt` értéket adja a közösségi és az élő ajánlói
-változatoknak, így az aláírt tartalom és a kiszolgált szint anélkül változhat, hogy az
-alapul szolgáló linkkészlet módosulna. Soha nem dob kivételt — mindig állapotobjektumot
-ad vissza; a hibák `reason` mezője soha nem tartalmaz veremkövetést.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) kezeli a hálózati hivatkozási kéréseket. `disabled` adja vissza, ha a jelző ki van kapcsolva, és `opt_out` ha a szinkronizálás ki van kapcsolva. `${RADAR_FEED_URL}/v1/referrals/latest` fájlt ugyanazokkal a `RADAR_FEED_URL` és `RADAR_FEED_PUBKEY` fork felülírásokkal tölti le, mint a katalógus. Az ajánlói hírfolyam Radar-bérlet nélkül is nyitva marad. A kliens ellenőrzi az Ed25519 aláírást a pontos válaszbájtokon (`verifyFeedBytes`), ellenőrzi a feedet `RadarReferralsFeedSchema` ellen, és gyorsítótárba helyezi a `radar_referrals_cache` táblában ( `142_radar_referrals_cache.sql` migráció ), külön `radar_feed_cache`-től. A 10 MB válaszsapka és a `generatedAt` padló elutasítja a gyorsítótárazottnál régebbi bejövő hírfolyamot, megvédve a régebbi aláírt műterméket. Egyenlő időbélyeg elfogadott: a hivatalos gazdagép publikációnként egy hivatkozási fájlt tesz közzé, amelyet a `community` szinttel szolgál ki, és az adott kiadvány `generatedAt` jével látja el, így ugyanazon kiadvány ismételt lekérése ugyanazt az időbélyeget adja vissza. Soha nem dob — mindig állapotobjektumot ad vissza; a hibák soha nem hordoznak veremnyomot a `reason`.
 
-Két trigger tartja frissen az ajánlások gyorsítótárát, mindkettő a katalógus saját
-24 órás ütemezésétől függetlenül:
+Két trigger tartja melegen a hivatkozások gyorsítótárát, mindkettő független a katalógus saját 24 órás ütemétől:
 
-- **Szinkronizálás olvasáskor** — az engedélyezés után a `GET /api/radar/referrals`
-  közvetlenül meghívja a `syncRadarReferrals()` függvényt a válasz kiszolgálása előtt,
-  ha a gyorsítótár hiányzik, vagy legalább `REFERRALS_STALE_MS` ideje elavult (6 óra,
-  `shouldSyncReferralsOnRead()`). Ez biztosítja, hogy a rögzített linkek a műszerfal
-  következő betöltésekor már „mindig aktuálisak” legyenek, háttéridőzítőre való
-  várakozás nélkül.
-- **Ütemező oldalsó szinkronizálása** — a `radarSchedulerTick()` (`scheduler.ts`) a
-  katalógushoz használt óránkénti ütemezésben, önállóan ellenőrzi az ajánlások
-  elavultságát, és szükség esetén meghívja a `syncRadarReferrals()` függvényt. Ez attól
-  függetlenül fut, hogy az adott ütemezési ciklusban esedékes volt-e maga a katalógus,
-  és soha nem befolyásolja a `RadarTickResult` alakját (csak „best effort” jellegű
-  mellékhatás, hiba esetén a hibát elnyeli).
+- **Szinkronizálás olvasáskor** — az engedélyezés után `GET /api/radar/referrals` a válasz kiszolgálása előtt meghívja `syncRadarReferrals()` inline-t, ha a gyorsítótár hiányzik vagy legalább `REFERRALS_STALE_MS` régi (6h, `shouldSyncReferralsOnRead()`). Ez az, ami miatt a rögzített hivatkozások „mindig aktuálisak” a műszerfal következő betöltésénél, anélkül, hogy bármilyen háttéridőzítőre várakoznánk.
+- **Ütemező oldalszinkron** — `radarSchedulerTick()` (`scheduler.ts`) függetlenül értékeli az utalások elavultságát ugyanazon az óránkénti jelölésen, amelyet a katalógushoz használt, és amikor esedékes, meghívja `syncRadarReferrals()`. Ez attól függetlenül fut, hogy maga a katalógus volt-e az adott pipa miatt, és soha nem befolyásolja `RadarTickResult` alakját (csak a legjobb erőfeszítés mellékhatása, hiba esetén lenyelve).
 
-### Hozzáférő
+### Kiegészítő
 
-A `src/lib/radar/index.ts` két csak olvasható hozzáférőt exportál. Üres eredményeket
-adnak vissza, ha a jelző ki van kapcsolva, a szinkronizáláshoz nincs hozzájárulás,
-vagy a gyorsítótár hiányzik, illetve érvénytelen.
+`src/lib/radar/index.ts` két csak olvasható hozzáférést exportál. Üres eredményeket adnak vissza, ha a jelző ki van kapcsolva, a szinkronizáláshoz nincs hozzájárulás, vagy a gyorsítótár hiányzik vagy érvénytelen.
 
-- A `getRadarReferrals()` a rögzített linkeket és kampányokat a
-  `radar_referrals_cache` táblából olvassa, és a `RadarReferralsFeedSchema` sémával
-  ellenőrzi őket. A `filterLiveCampaigns()` megtartja a befejezési dátum nélküli
-  kampányokat, valamint azokat, amelyek `validUntil` értéke a jövőben van. A kampány
-  a befejezési időpontjában kikerül a válaszból.
-- A `getDefaultReferralFor(provider)` → az adott szolgáltatóhoz tartozó, `isDefault: true`
-  értékű `fixed` ajánlás, vagy `null`. Csak a `fixed` listát vizsgálja — kampány soha
-  nem használható a szolgáltató „alapértelmezett” linkjeként.
+- `getRadarReferrals()` beolvassa a rögzített hivatkozásokat és kampányokat `radar_referrals_cache` ből, és `RadarReferralsFeedSchema` vel érvényesíti azokat. `filterLiveCampaigns()` megtartja a befejezési dátum nélküli kampányokat és azokat, amelyeknek `validUntil` a jövőben van. A kampány lemarad a válaszból a végén.
+- `getDefaultReferralFor(provider)` → a `fixed` hivatkozást `isDefault: true` -vel az adott szolgáltatóhoz, vagy `null`. Csak `fixed` — nézi, a kampány soha nem használja a szolgáltató „alapértelmezett” hivatkozását.
 
-Annak tényleges szabályát, hogy „melyik ajánlás legyen egy szolgáltató alapértelmezett
-ajánlása”, a `findDefaultReferral()` (`src/lib/radar/referrals.ts`) tartalmazza, amely
-egy kis, tiszta függvény **DB-import nélkül** — biztonságosan importálható egy
-`"use client"` komponensbe. A `getRadarReferrals`/`getDefaultReferralFor`
-(az `index.ts` fájlban) behúzza az `@/lib/db/radar` modult, ezért csak szerveroldalon
-marad; a szolgáltatói műszerfal közvetlenül a `referrals.ts` fájlt importálja az
-`index.ts` helyett (lásd alább), hogy ne csomagolja a `better-sqlite3` csomagot a
-böngészőbe.
+A tényleges "melyik hivatkozás az alapértelmezett egy szolgáltatónál" szabály `findDefaultReferral()` ban (`src/lib/radar/referrals.ts`) található, egy kis, tiszta függvényben** nincs DB import** — biztonságosan importálható `"use client"` komponensbe. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) behúzza `@/lib/db/radar`, és ezért csak a szerveren marad; a szolgáltatók irányítópultja közvetlenül importálja `referrals.ts` `index.ts` helyett (lásd alább), hogy elkerülje `better-sqlite3` a böngészőben.
 
 ### `GET /api/radar/referrals`
 
-Pontosan ugyanazt az ellenőrzési sorrendet követi, mint minden más Radar-útvonal:
-`RADAR_ENABLED` kikapcsolva → `404` (ezt ellenőrzi először, bájtszinten azonos
-változatlanság); nincs hitelesítve → `401`; egyébként elavulás esetén olvasáskori
-szinkronizálást indít (lásd fent), majd `200` választ ad
-`{ fixed, campaigns, tier }` tartalommal — a `tier` közvetlenül a (lehetséges, hogy
-éppen frissített) gyorsítótárrekordból származik, és kizárólag tájékoztató jellegű.
-Soha nem proxizza közvetlenül az adatfolyam-kiszolgálót — az útvonal saját forrása nem
-tartalmaz `fetch(` hívást; hálózati hozzáférés kizárólag a `syncRadarReferrals()`
-belsejében történik, ugyanazon, kizárólag helyi gyorsítótárat használó elv szerint,
-mint a `/api/radar/catalog`.
+Pontosan ugyanazt a kapusorrendet követi, mint minden más radarútvonal: `RADAR_ENABLED` off → `404` (először ellenőrizve, bájt-azonos tehetetlenség); nem hitelesített → `401`; egyébként kiváltja az olvasáskor szinkronizálást (lásd fent) `tier` amikor elavult, akkor `200` -vel `{ fixed, campaigns, tier }` — egyenesen a (talán éppen frissült) gyorsítótár sorából származik, és pusztán tájékoztató jellegű. Soha nem proxyzik közvetlenül a feed szerverrel — az útvonal saját forrása nem tartalmaz `fetch(` hívást; a hálózat mindig csak `syncRadarReferrals()` belül történik, ugyanaz a helyi gyorsítótár-elv, mint `/api/radar/catalog`.
 
-### A műszerfal felülete — „Ingyenes kreditek” lap a `/dashboard/radar` oldalon
+### Irányítópult UI — „Ingyenes kreditek” lap a `/dashboard/radar`
 
-Az új útvonal helyett a meglévő Radar-oldalt
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) használja újra második lapként —
-kevesebb útválasztási/i18n-felület egy olyan funkcióhoz, amely az oldal által már
-lekért adatok egy változata. Az engedélyezést követően a lapsáv a **Katalógus**
-(meglévő táblázat) és az **Ingyenes kreditek** lapot kínálja:
+Újra felhasználja a meglévő Radar oldalt (`src/app/(dashboard)/dashboard/radar/page.tsx`) második lapként egy új útvonal — kevesebb routing/i18n felület helyett egy olyan funkcióhoz, amely az oldal által már letöltött adatok egy változata. A feliratkozás után a lapsáv felajánlja** Katalógus** (meglévő táblázat) és** Ingyenes kreditek** :
 
-- Azok a kártyák, amelyeknél a `requiredAction` ezzel kezdődik: `Referral link · Prefer no referral?`, a **Referral link** hivatkozást jelenítik meg a **Sign up** mellett, mellette pedig az **Official page (no referral)** hivatkozást.
-  A hivatalos hivatkozás az elsődleges, ha a `userBenefit` hiányzik vagy `null`. A program feltételeihez külön hivatkozás tartozik, ha elérhető.
-- Azok a kártyák, amelyeknél a művelet ezzel kezdődik: `No referral ·`, csak a hivatalos hivatkozást jelenítik meg. A régi kártyák a meglévő utasításaikat és egy **Claim credits** hivatkozást jelenítenek meg.
-- A kampányok megjelenítik a befejezés dátumát, ha az elérhető. A hivatkozások új lapon nyílnak meg `noopener noreferrer` használatával.
+- Megjelennek azok a kártyák, amelyek `requiredAction` `Referral link · Prefer no referral?` -vel kezdődik** Ajánló link** mellett** Regisztráljon** , -val** Hivatalos oldal (nincs utalás)** mellette. A hivatalos hivatkozás az elsődleges, ha `userBenefit` hiányzik vagy `null`. A programfeltételeknek saját hivatkozásuk van, ha elérhetők.
+- `No referral ·` val kezdődő kártyák csak a hivatalos linket mutatják. A régebbi kártyák a meglévő utasításaikat és a** Hitelkövetelés** link.
+- A kampányok a befejezési dátumot jelenítik meg. A hivatkozások új lapon nyílnak meg `noopener noreferrer` segítségével.
 
-### Szolgáltatói fejléc
+### Szolgáltató fejléce
 
-A szolgáltató neve a hivatalos webhelyre mutató hivatkozás. Ha elérhető ajánlói hivatkozás,
-a `ReferralDisclosure` a **Referral link** hivatkozást jeleníti meg a **Sign up** mellett. A hivatalos oldal az elsődleges művelet. A program feltételeihez külön hivatkozás tartozik, ha elérhető.
+A szolgáltató neve a hivatalos webhelyre mutat. Amikor elérhető az ajánlás, megjelenik `ReferralDisclosure`** Ajánló link** mellett** Regisztráljon** . A hivatalos oldal az elsődleges akció. A programfeltételeknek saját hivatkozásuk van, ha elérhetők.
 
-A `ProviderDetailPageClient` a rögzített listát a `GET /api/radar/referrals` végpontról olvassa be.
-Egy Radar-bejegyzés akkor biztosítja a fejléc hivatkozásait, ha a típusa `fixo`, az `isDefault` értéke `true`,
-a `referralDisclosureOf(requiredAction)` értéke `"referral"`, és az `officialUrl` jelen van.
-A hivatalos URL-címe és az ajánlói hivatkozása elsőbbséget élvez a katalógus hivatkozásaival szemben.
+`ProviderDetailPageClient` beolvassa a rögzített listát `GET /api/radar/referrals` ből. Egy radarbejegyzés biztosítja a fejléc hivatkozásokat, ha típusa `fixo`, `isDefault` igaz, `referralDisclosureOf(requiredAction)` `"referral"` értéket ad vissza, és `officialUrl` jelen van. A hivatalos URL és az utalás elsőbbséget élvez a katalógus hivatkozásaival szemben.
 
-Ha egyetlen Radar-bejegyzés sem felel meg a feltételeknek, a `resolveProviderHeaderLinks()` a katalógus
-`website` és opcionális `referral` mezőjét használja. Ez lefedi a letiltott Radart, a hozzájárulás nélküli szinkronizálást, az üres gyorsítótárat és azt az esetet, amikor egy szolgáltatónak nincs alapértelmezett ajánlói hivatkozása.
-A régi szponzori hivatkozások a katalógus URL-címét használják.
+Ha egyetlen radar bejegyzés sem felel meg, `resolveProviderHeaderLinks()` a `website` katalógust és az opcionális `referral` használja. Ez vonatkozik a letiltott Radarra, a beleegyezés nélküli szinkronizálásra, az üres gyorsítótárra és az alapértelmezett hivatkozás nélküli szolgáltatóra. A régebbi szponzori linkek a URL katalógust használják.
 
-A `ProviderSchema` ellenőrzi a szolgáltatói konstansok opcionális `referral` mezőjét:
+`ProviderSchema` érvényesíti az opcionális `referral` mezőt a szolgáltatói állandókon:
 
-- az `url` a HTTPS-protokollt használó ajánlói URL;
-- a `userBenefitKey` az angol felületi üzenetek egyik kulcsa vagy `null`;
-- a `termsUrl` a program feltételeihez tartozó kötelező HTTPS-URL.
+- `url` a HTTPS hivatkozási URL.
+- `userBenefitKey` egy kulcs az angol UI üzenetekben vagy `null`.
+- `termsUrl` a programfeltételekhez szükséges HTTPS URL.
 
 ---
 
-## Saját feed üzemeltetése
+## Hírcsatorna önálló tárolása
 
-Az a fork vagy saját üzemeltető, amely teljes ellenőrzést szeretne a katalógus felett, klienskód módosítása nélkül futtathatja a saját feed
-szolgáltatását:
+A katalógus felett teljes irányítást kívánó fork vagy self-hoster közzéteheti saját hírfolyamát anélkül, hogy hozzáérne az ügyfélkódhoz. Bármely statikus gazdagép, amely elérési útvonalonként állítja be a válaszfejléceket, ki tudja szolgálni.
 
-1. Tegyen elérhetővé egy `GET /v1/catalog/latest` végpontot, amely olyan JSON-törzset ad vissza, amely megfelel a
-   `RadarFeedSchema` sémának (`src/lib/radar/feedSchema.ts`) — legfelső szinten a következő mezőkkel: `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` és `totals`. Kezelje az `x-omniroute-radar-schema: 2` fejlécet; egy átmenetileg kompatibilis szervernek az ezt nem tartalmazó kéréseket alapértelmezés szerint egy külön aláírt v1-artifactumra kell irányítania.
-2. Írja alá a válasz pontos bájtjait egy Ed25519-kulcspárral, és adja vissza a base64 kódolású
-   aláírást az `x-omniroute-feed-signature` válaszfejlécben.
-3. Állítsa a `RADAR_FEED_URL` változót az új alap URL-re, a `RADAR_FEED_PUBKEY` változót pedig a hozzá tartozó nyilvános kulcsra (base64-DER SPKI vagy PEM) — lásd a
-   [környezeti változók referenciáját](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. A Radar képernyőinek engedélyezése után iratkozzon fel a `POST /api/radar/settings` (`{ optIn: true }`) végponttal.
+1. Hozzon létre egy JSON katalógust, amely kielégíti `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) `schemaVersion: 2` vel. Adjon minden új pillanatképnek nagyobb `version` mint az előzőnek. Lásd [az emeleti verziót](#version-floor).
+2. Írja alá a pontos fájl bájtokat egy Ed25519 kulcspárral. A `GET /v1/catalog/latest` lévő fájl kiszolgálása a base64 aláírással a `x-omniroute-feed-signature` válaszfejlécében. Tegye közzé a fájlt és az aláírását együtt, mert OmniRoute elutasítja azt a törzset, amely nem egyezik az aláírásával. Állítsa be a `x-omniroute-feed-tier` t is `community`. E fejléc nélkül OmniRoute az aláírt törzs `tier` mezőjét használja. OmniRoute elküldi `x-omniroute-radar-schema: 2` a katalóguskéréssel, és egy statikus gazdagép figyelmen kívül hagyhatja azt.
+3. Állítsa be `RADAR_FEED_URL` az új alap URL re és `RADAR_FEED_PUBKEY` a megfelelő nyilvános kulcsra (base64-DER SPKI vagy PEM). — lásd az [env var hivatkozást](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ha a radarképernyők engedélyezve vannak, iratkozzon fel `POST /api/radar/settings` (`{ optIn: true }`) segítségével.
 
-Nincs szükség más kódmódosításra — a `verifyFeedBytes()` automatikusan felveszi a felülbírálást
-(`getFeedPublicKeys()` a `src/lib/radar/pinnedKeys.ts` fájlban), a verzió-összehasonlítás, a sémavalidáció és az egyesítési szabályok pedig ugyanúgy érvényesek a saját üzemeltetésű feedre is.
+Nincs szükség más kódmódosításra, — `verifyFeedBytes()` automatikusan felveszi a felülírást (`getFeedPublicKeys()` `src/lib/radar/pinnedKeys.ts`-ben), és a verzió-összehasonlítás, a sémaellenőrzés és az egyesítési szabályok ugyanúgy vonatkoznak a saját hosztolt hírcsatornákra.
 
-A hivatkozási linkek (lásd fent: [Hivatkozási linkek (ingyenes kreditek)](#referral-links-free-credits)) különálló, opcionális artifactumot alkotnak: egy olyan fork, amely csak a `/v1/catalog/latest` végpontot szolgálja ki, továbbra is teljes értékűen működik — a `syncRadarReferrals()` `{ status: "error" }` értékre vált, ha a `/v1/referrals/latest` végpont `404` választ ad, a gyorsítótár pedig egyszerűen üres marad, így a `GET /api/radar/referrals` továbbra is `{ fixed: [], campaigns: [], tier: null }` értéket ad vissza az oldal többi részének meghibásodása helyett. Ha hivatkozási linkeket is szeretne biztosítani, tegye elérhetővé a `GET /v1/referrals/latest` végpontot, amely megfelel a `RadarReferralsFeedSchema` sémának
-(`src/lib/radar/referralsFeedSchema.ts`), és írja alá ugyanazzal az Ed25519-kulcspárral, mint a katalógusfeedet.
+Az ajánlóhivatkozások (lásd fent [Hivatkozási linkek (ingyenes kreditek)](#referral-links-free-credits) ) egy különálló, opcionális műtermék: a csak `/v1/catalog/latest` kiszolgáló fork továbbra is teljesen működik — A `syncRadarReferrals()` `{ status: "error" }` -re bomlik a `/v1/referrals/latest` ből származó `404`, és a gyorsítótár egyszerűen üres marad, így `GET /api/radar/referrals` folyamatosan `{ fixed: [], campaigns: [], tier: null }` ad vissza az oldal meghibásodása helyett. Ha hivatkozó linkeket is szeretne kínálni, adja meg `GET /v1/referrals/latest` kielégítő `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), és írja alá ugyanazzal az Ed25519 kulcspárral, mint a katalógus hírfolyamában.
 
-A promóciók az opcionális `GET /v1/promotions/latest` artifactumot használják. Adja vissza a `parseRadarPromotionsFeed()` által elfogadott struktúrát a `src/lib/radar/promotionsSchema.ts` fájlban leírtak szerint.
-Állítsa az `x-omniroute-feed-tier` válaszfejléc értékét `live` értékre, és írja alá a pontos bájtokat ugyanazzal a kulccsal.
+A promóciók az opcionális `GET /v1/promotions/latest` műterméket használják. A `parseRadarPromotionsFeed()` által elfogadott alakzat kiszolgálása `src/lib/radar/promotionsSchema.ts`-ben. Állítsa a `x-omniroute-feed-tier` válaszfejlécet `live` -re, és írja alá a pontos bájtokat ugyanazzal a kulccsal.
 
-Az Intel ugyanilyen módon opcionális. A saját üzemeltető a `RadarIntelFeedSchema` használatával (`src/lib/radar/intelFeedSchema.ts`) kiszolgálhatja a `GET /v1/intel/latest` végpontot, és aláírhatja a pontos bájtokat a megosztott Ed25519-kulccsal. Az ettől a végponttól érkező `404` válasz törli a helyi Intel-gyorsítótárat.
+Az Intel ugyanúgy opcionális. Az önkiszolgáló `GET /v1/intel/latest` `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) használatával tudja kiszolgálni, és a pontos bájtokat aláírhatja a megosztott Ed25519 kulccsal. Egy `404` ebből a végpontból törli a helyi Intel gyorsítótárat.
 
 ---
 

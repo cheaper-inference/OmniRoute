@@ -1,22 +1,7 @@
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
-
-const EVENT_TYPES = [
-  "request.completed",
-  "request.failed",
-  "rate_limit.exceeded",
-  "budget.exceeded",
-  "quota.reset",
-  "provider.down",
-  "provider.up",
-  "combo.switched",
-  "circuit.opened",
-  "circuit.closed",
-  "skill.executed",
-  "memory.added",
-  "audit.created",
-];
+import { WEBHOOK_EVENT_VALUES } from "../../../src/lib/webhooks/eventDescriptions.ts";
 
 function truncate(v, len = 40) {
   if (v == null) return "-";
@@ -148,7 +133,7 @@ export function registerWebhooks(program) {
     .description(t("webhooks.events.description"))
     .action(async (opts, cmd) => {
       emit(
-        EVENT_TYPES.map((e) => ({ event: e })),
+        WEBHOOK_EVENT_VALUES.map((e) => ({ event: e })),
         cmd.optsWithGlobals()
       );
     });

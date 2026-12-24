@@ -132,32 +132,32 @@ Birinchi mos kelgan sozlama ishlatiladi. Bu global proksini zaxira variant sifat
 
 ---
 
-## Proksi reyestri (CRUD)
+## Proksi registr (CRUD)
 
-Proksi reyestri barcha proksilaringizni saqlaydigan SQLite jadvalidir (`proxy_registry`). Har bir proksi quyidagilarga ega:
+Proksi-server registri barcha proksi-serverlaringizni saqlaydigan SQLite jadvali (`proxy_registry`). Har bir proksi-server quyidagilarga ega:
 
-| Maydon     | Tur     | Tavsif                                                      |
-| ---------- | ------- | ----------------------------------------------------------- |
-| `id`       | UUID    | Noyob identifikator                                         |
-| `name`     | String  | Inson oʻqishi uchun qulay yorliq                            |
-| `type`     | String  | Protokol: `http`, `https`, `socks5`                         |
-| `host`     | String  | Proksi xost nomi yoki IP manzili                            |
-| `port`     | Integer | Port raqami                                                 |
-| `username` | String  | Autentifikatsiya foydalanuvchi nomi (saqlashda shifrlangan) |
-| `password` | String  | Autentifikatsiya paroli (saqlashda shifrlangan)             |
-| `region`   | String  | Geografik hudud yorligʻi                                    |
-| `notes`    | String  | Erkin matnli qaydlar                                        |
-| `status`   | String  | `active` yoki `inactive`                                    |
-| `source`   | String  | `manual` yoki `oneproxy`                                    |
+| Maydon     | Turi      | Tavsif                                            |
+| ---------- | --------- | ------------------------------------------------- |
+| `id`       | UUID      | Noyob identifikator                               |
+| `name`     | String    | Odam o'qiy oladigan yorliq                        |
+| `type`     | String    | Protokol: `http`, `https`, `socks5`               |
+| `host`     | String    | Proksi-server nomi yoki IP                        |
+| `port`     | Butun son | Port raqami                                       |
+| `username` | String    | Auth foydalanuvchi nomi (dam olishda shifrlangan) |
+| `password` | String    | Auth paroli (dam olishda shifrlangan)             |
+| `region`   | String    | Geografik mintaqa yorlig'i                        |
+| `notes`    | String    | Erkin matnli eslatmalar                           |
+| `status`   | String    | `active` yoki `inactive`                          |
+| `source`   | String    | `manual` yoki `oneproxy`                          |
 
 ### Proksi yaratish
 
 **Boshqaruv paneli orqali:**
 
-1. **Sozlamalar → Proksi** boʻlimiga oʻting
-2. **Proksi qoʻshish** tugmasini bosing
-3. Tur, xost, port va ixtiyoriy autentifikatsiya maʼlumotlarini kiriting
-4. Saqlang
+1. ga boring** Proksi → sozlamalari**
+2. bosing** Proksi qo'shing**
+3. Tur, xost, port va ixtiyoriy autentifikatsiya ma'lumotlarini to'ldiring
+4. Saqlash
 
 **API orqali:**
 
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Proksini yangilash
+### Proksi-server yangilanmoqda
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Eslatma:** Agar boʻsh boʻlmagan yangi qiymatlarni ochiq yubormasangiz, hisob maʼlumotlari saqlanib qoladi. `username`/`password` uchun boʻsh satrlar yuborilsa, saqlangan qiymatlar oʻzgarmaydi.
+HTTP, HTTPS va SOCKS5 uchun saqlangan hisob ma'lumotlarini saqlash uchun `username` va `password` tashlab qo'ying. Aniq bo'sh satr bu maydonni tozalaydi.
 
-### Proksini oʻchirish
+### Releyni tahrirlash
+
+Cloudflare, Vercel va Deno uchun xostni faqat bir xil o'tish uchun ishonchli so'nggi nuqtaga o'zgartiring. OmniRoute ushbu releyning hisob ma'lumotlarini sozlangan xostga yuboradi. Oddiy tahrirlar uni, shu jumladan shifrlangan tasvirini saqlaydi. Boshqaruv paneli operator qaydlarini alohida tahrir qiladi. Bo'sh yoki null qaydlar faqat o'sha matnni tozalaydi. 1000 ta belgidan iborat chegara har qanday shaxsiy metamaʼlumotlarni oʻz ichiga oladi. Backendlarni almashtirish uchun alohida yozuv yarating.
+
+### Proksi-serverni o'chirish
 
 ```bash
-# Proksi biror doiraga biriktirilgan boʻlsa, bajarilmaydi
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Majburan oʻchirish (biriktirishlarni ham olib tashlaydi)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Proksilarni roʻyxatlash
+### Proksi-serverlarni ro'yxatga olish
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Proksilarni doiralarga biriktirish
+### Scopelarga proksi-serverlarni tayinlash
 
 ```bash
-# Global doiraga biriktirish
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Muayyan provayderga biriktirish
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Muayyan ulanish/kalitga biriktirish
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Amaldagi proksini aniqlash
+### Samarali proksi-serverni hal qilish
 
-Berilgan ulanish uchun qaysi proksi ishlatilishini tekshiring:
+Berilgan ulanish uchun qaysi proksi-server ishlatilishini tekshiring:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Aniqlangan proksini uning darajasi (`account`, `provider` yoki `global`) va manbasi bilan qaytaradi.
+Yechilgan proksi-serverni darajasi (`account`, `provider` yoki `global`) va manbasi bilan qaytaradi.
 
-### Ommaviy biriktirish
+### Ommaviy topshiriq
 
-Bitta proksini bir vaqtning oʻzida bir nechta provayder yoki ulanishga biriktiring:
+Bir vaqtning o'zida bir nechta provayderlar yoki ulanishlarga bitta proksi-server tayinlang:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Import/Eksport
+### Import/Export
 
-Proksilar **Zaxiralash/Tiklash** tizimiga kiritilgan. OmniRoute konfiguratsiyangizni eksport qilganingizda:
+Proksi-serverlar tarkibiga kiritilgan**Backup/Restore** tizimi. OmniRoute konfiguratsiyasini eksport qilganingizda:
 
-1. **Boshqaruv paneli → Sozlamalar → Zaxiralash** boʻlimiga oʻting
-2. **Eksport** tugmasini bosing — proksi reyestri va biriktirishlar ham kiritiladi
-3. Tiklash uchun **Import** tugmasini bosing va zaxira faylini yuklang
+1. ga boring** Boshqaruv paneli → sozlamalari → Zaxiralash**
+2. bosing** Eksport** — proksi registrlari va topshiriqlari kiritilgan
+3. Qayta tiklash uchun bosing** Import** va zaxira faylni yuklang
 
-Proksi reyestri **host+port boʻyicha upsert** funksiyasini ham qoʻllab-quvvatlaydi — agar allaqachon mavjud boʻlgan proksini (xost va porti bir xil) import qilsangiz, dublikat yaratish oʻrniga u yangilanadi.
+Proksi registr ham qo'llab-quvvatlaydi** xost + porti orqali yuklang** — agar siz allaqachon mavjud bo'lgan proksi-serverni import qilsangiz (bir xil xost va port), u dublikat yaratish o'rniga yangilanadi.
 
-### Eski versiyadan migratsiya
+### Eski migratsiya
 
-Agar proksilarni eski versiyada (reyestrdan oldingi) sozlagan bo‘lsangiz, OmniRoute ularni avtomatik ravishda ko‘chiradi:
+Agar proksi-serverlarni eski versiyada (oldindan ro'yxatga olish) sozlagan bo'lsangiz, OmniRoute ularni avtomatik ravishda ko'chiradi:
 
 ```
-Eski key_value ombori → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Bu yangilangandan keyingi ilk ishga tushirishda bir marta amalga oshadi. Qayta ishga tushirish uchun `migrateLegacyProxyConfigToRegistry({ force: true })` dan foydalaning.
+Bu yangilanishdan keyin birinchi ishga tushirilganda bir marta sodir bo'ladi. Qayta ishga tushirish uchun `migrateLegacyProxyConfigToRegistry({ force: true })` foydalaning.
 
 ---
 

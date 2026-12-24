@@ -1,4 +1,5 @@
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { inOrder } from "../utils/orderedText.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -163,14 +164,15 @@ export const CONTEXT_OVERFLOW_SIGNALS = [
   "token limit",
   "too many tokens",
   "context length",
-  "exceed.*context",
   "messages exceed",
 ];
 
-export const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const CONTEXT_OVERFLOW_REGEX = new RegExp(CONTEXT_OVERFLOW_SIGNALS.join("|"), "i");
+const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
-  return CONTEXT_OVERFLOW_REGEX.test(String(errorText || ""));
+  const text = String(errorText || "");
+  return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 
 // Operator-actionable account-state prompts — the account is NOT dead, the human
@@ -658,7 +660,12 @@ export function classifyProviderError(
   // Claude's native weekly 429 wording is provider-scoped; omitting provider
   // silently classified the long-window quota as a short RPM rate limit. On 400 the
   // phrase needs a structured code (same contract as the credit signal above).
-  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(statusCode, provider, bodyStr);
+  const subscriptionQuotaExhausted = isSubscriptionQuotaForStatus(
+    statusCode,
+    provider,
+    bodyStr,
+    creditStructured ?? upstreamErrorBody
+  );
   const accountDeactivated = isAccountDeactivated(bodyStr);
   const oauthInvalid = isOAuthInvalidToken(bodyStr);
   const preserveQuota429 = shouldPreserveQuotaSignalsFor429(provider);

@@ -99,7 +99,7 @@ SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 
 ### `claudeCodeCCH.ts` (کلائنٹ کا مواد ہیش)
 
-سرور کی طرف سے سالمیت `xxhash-wasm` کے ساتھ Bun/Zig. OmniRoute reimplements کے ذریعے آفیشل Claude کوڈ CLI کمپیوٹ کو چیک کریں:
+سرور کی طرف سے سالمیت `xxhash-wasm` کے ساتھ Bun/Zig. OmniRoute reimplements کے ذریعے سرکاری Claude کوڈ CLI کمپیوٹ کو چیک کریں:
 
 1. `cch=00000;` پلیس ہولڈر کے ساتھ باڈی کو سیریلائز کریں۔
 2. اس ترتیب میں دو سادہ متن کی تبدیلی کے ساتھ ہیش ویو بنائیں (`hashView()`):
@@ -129,9 +129,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 فریق ثالث کے Anthropic ریلے کے لیے جو صرف "اصلی Claude کوڈ" ٹریفک کو قبول کرتے ہیں:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` بطور ڈیفالٹ
 - فی کنکشن "ریڈیکٹ-تھنکنگ بیٹا کو فعال کریں" ٹوگل `redact-thinking-2026-02-12` شامل کرتا ہے جب CC مطابقت پذیر اپ اسٹریم کو خاص طور پر redacted سوچ کے سلسلے کی ضرورت ہوتی ہے۔
 - فی کنکشن "اختصاری سوچ ڈسپلے کو فعال کریں" ٹوگل اسٹورز `providerSpecificData.requestDefaults.summarizeThinking` اور `display: "summarized"` کو CC میں شامل کرتا ہے ہم آہنگ سوچ کی درخواستیں جنہوں نے پہلے سے ڈسپلے موڈ سیٹ نہیں کیا تھا۔
@@ -192,7 +192,7 @@ Please submit an appeal to continue using this product.
 | فراہم کنندہ کی شناخت | ڈیش بورڈ کا نام            | اسناد                                                                   |
 | -------------------- | -------------------------- | ----------------------------------------------------------------------- |
 | `gemini`             | Gemini (Google AI اسٹوڈیو) | Gemini API کلید Google AI اسٹوڈیو سے (مفت درجے میں دستیاب)              |
-| `vertex`             | Vertex AI                  | سروس اکاؤنٹ JSON، OAuth رسائی ٹوکن یا ورٹیکس ایکسپریس API کلید (Gemini) |
+| `vertex`             | Vertex AI                  | سروس اکاؤنٹ JSON, OAuth رسائی ٹوکن یا ورٹیکس ایکسپریس API کلید (Gemini) |
 
 یہ فراہم کنندگان API تک رسائی کے لیے اسناد Google ایشوز کا استعمال کرتے ہیں، Antigravity پروڈکٹ سیشن کے برعکس۔ وہ ہر استعمال کو موافق نہیں بناتے ہیں اور نہ ہی نفاذ کے خطرے کو ختم کرتے ہیں: ہر ایک کی اپنی شرائط کے تحت حکومت ہوتی ہے، جسے آپریٹر کو ان کی تعیناتی کی جانچ کرنا ہوتی ہے۔ مثال کے طور پر، [Gemini API سروس کی اضافی شرائط](https://ai.google.dev/gemini-api/terms) صرف اس وقت ادا شدہ خدمات کی اجازت دیتی ہیں جب API کلائنٹس کو یورپی اکنامک ایریا، سوئٹزرلینڈ یا یونائیٹڈ کنگڈم میں صارفین کے لیے دستیاب کرایا جاتا ہے، اور بلا معاوضہ سروسز کو بھیجے گئے مواد کو Google کی مصنوعات کو بہتر بنانے کے لیے استعمال کیا جا سکتا ہے۔ Vertex AI اس کے بجائے Google کلاؤڈ کی شرائط کے تحت آتا ہے ( [سروس کی مخصوص شرائط](https://cloud.google.com/terms/service-terms) )۔ قیمتوں کا تعین اور کوٹہ Antigravity سبسکرپشن کے بجائے ان API شرائط کی پیروی کرتے ہیں۔
 
@@ -203,6 +203,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` پڑھتا ہے۔
 - `src/lib/oauth/providers/antigravity.ts` — سندی پلمبنگ
 - اصل واقعہ رپورٹ: بحث [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` پروفائل کے لیے اختیاری Go TLS سائڈ کار
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` فیچر فلیگ (پہلے سے طے شدہ `false`) `antigravity` اور `agy` فراہم کنندگان کے `cli` کلائنٹ پروفائل کی آؤٹ باؤنڈ HTTP درخواستیں ایک چھوٹے Go مددگار کے ذریعے بھیجتا ہے، اس لیے TLS ہینڈ شیک اور HTTP/1.1 فریمنگ Go کی معیاری لائبریری سے آتی ہے، جیسا کہ وہ خود Antigravity CLI کے لیے کرتے ہیں۔ دوسرے کلائنٹ پروفائلز اور دوسرے فراہم کنندگان اسے کبھی استعمال نہیں کرتے۔ اسے #21477 میں آپٹ ان ٹرانسپورٹ کے طور پر بھیج دیا گیا ہے (سپورٹ ریویو: #22565)، اور یہ اوپر اکاؤنٹ کے خطرے کے نوٹس کو تبدیل نہیں کرتا ہے۔
+
+**معاون ماحول**
+
+- مددگار ایک علیحدہ بائنری ہے جو `open-sse/native/antigravity-go-tls/` سے Go 1.22 یا اس سے جدید تر کے ساتھ بنائی گئی ہے، جب کہ وہ x64 یا arm64 پر Linux، macOS یا Windows ہو، بلڈ ہوسٹ کے پلیٹ فارم کے لیے۔ `npm run build` اسے اس وقت بناتا ہے جب `go` PATH پر ہوتا ہے اور اسے اسٹینڈ اسٹون بنڈل میں کاپی کرتا ہے۔ Go کے بغیر، بلڈ لاگز `Antigravity Go TLS sidecar skipped` اور آگے بڑھتا ہے۔ ایک ماخذ چیک آؤٹ میں، `npm run build:native:antigravity-go-tls` اسے جگہ پر بناتا ہے۔
+- سٹارٹ اپ پر، OmniRoute ایپ روٹ کے تحت `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` پر Windows) کو تلاش کرتا ہے: `next.config.mjs` میں سیٹ پروجیکٹ روٹ، یا اسٹینڈ اسٹون بلڈ میں `server.js` کی ڈائرکٹری۔
+- ریپوزٹری `Dockerfile` سے بنائی گئی تصاویر میں مددگار نہیں ہوتا ہے، کیونکہ تعمیراتی مرحلے میں گو ٹول چین نہیں ہوتا ہے۔ وہاں جھنڈے کا کوئی اثر نہیں ہوتا۔
+
+**معلوم حدود**
+
+- مددگار صرف اس وقت شروع ہوتا ہے جب سرور بوٹ ہوتا ہے، لہذا پرچم کو آن کرنے کے لیے دوبارہ شروع کرنے کی ضرورت ہے۔
+- اگر بائنری غائب ہے، 5 سیکنڈ کے اندر تیار ہونے کی اطلاع نہیں دیتا، یا بعد میں باہر نکل جاتا ہے، درخواستیں معیاری `fetch` پاتھ کا استعمال کرتی ہیں۔ جب تک سرور دوبارہ شروع نہیں ہوتا OmniRoute مددگار کو دوبارہ شروع نہیں کرتا ہے۔
+- ایک درخواست معیاری `fetch` پاتھ کا بھی استعمال کرتی ہے جب وہ ریلے پراکسی یا ایسی پراکسی سے گزرتی ہے جس کی اسکیم `http`، `https`، `socks5` یا `socks5h` نہیں ہے، جب اس کا باڈی ایک اسٹریم یا `FormData` ہے، یا جب اسے کسٹم ڈسپیچر یا DNS پننگ کی ضرورت ہوتی ہے۔
+- ایک درخواست معیاری `fetch` پاتھ پر واپس آجاتی ہے جب وہ کبھی مددگار تک نہیں پہنچتی ہے، یا جب مددگار کسی غلطی کی اطلاع دیتا ہے جس سے پتہ چلتا ہے کہ کچھ بھی نہیں بھیجا گیا تھا: کنکشن سے انکار، میزبان نہیں ملا، ایک مسترد شدہ TLS سرٹیفکیٹ، ایک ناقابل استعمال پراکسی ترتیب، یا درخواست میٹا ڈیٹا جسے یہ پڑھ نہیں سکتا۔ کال کرنے والے کی جانب سے کینسل کی گئی ایک درخواست، آؤٹ باؤنڈ گارڈ کے ذریعے بلاک کردہ منزل، اور درخواست کو ری ڈائریکٹ کرنے کی بجائے ناکام ہونے کی اجازت نہیں دیتی۔ کسی دوسری غلطی کے بعد، ٹائم آؤٹ شامل ہیں، صرف `GET`، `HEAD` اور `OPTIONS` درخواستوں پر دوبارہ کوشش کی جاتی ہے۔ کوئی دوسری درخواست، جیسے کہ چیٹ `POST`، دو بار بھیجے جانے کے بجائے ناکام ہو جاتی ہے۔
+- مددگار صرف `127.0.0.1` پر سنتا ہے، ایک پورٹ پر جو OS تفویض کرتا ہے، اور صرف ان درخواستوں کو قبول کرتا ہے جو سٹارٹ اپ کے وقت اس کے پاس ٹوکن OmniRoute پاس لے جاتی ہیں۔
+
+ٹچ پوائنٹس:
+
+- `open-sse/utils/antigravityGoFetch.ts` — جس میں مددگار کو استعمال کرنے کی درخواست کی جاتی ہے، اور فال بیک کے قواعد
+- `open-sse/utils/antigravityGoTlsStartup.ts` — بائنری تلاش اور آغاز
+- `scripts/build/build-antigravity-go-tls.mjs` — اختیاری تعمیر
 
 ---
 
@@ -275,14 +299,16 @@ interface CliFingerprint {
 
 | متغیر               | طے شدہ                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(غیر سیٹ؛ نیچے نوٹ دیکھیں)_                  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 متحرک تلاش کے ذریعے `open-sse/executors/base.ts::buildHeaders()` کے ذریعے استعمال کیا جاتا ہے۔** جب فراہم کنندگان نئے CLI ورژن جاری کرتے ہیں تو ان کو ٹکرائیں۔** — stale UA سٹرنگز پرانے کلائنٹس کے طور پر مسترد ہونے لگتی ہیں۔
+
+Kiro اپنی شناخت `open-sse/shared/kiroIdentity.ts` میں بناتا ہے (`KiroIDE-<version>-<machineId>`، اکاؤنٹ کے شناخت کنندہ کا machineId ایک ہیش) اور `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` میں صرف اس وقت لاگو کرتا ہے جب یہ پن سے نئے Kiro IDE ورژن کا نام دیتا ہے۔ Kiro ورژن فلور ٹکرانے کے لیے، اس کے بجائے `KIRO_IDE_VERSION` سیٹ کریں۔
 
 ## CLI مطابقت موڈ ٹوگلز (`.env.example` سیکشن 13)
 

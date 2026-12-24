@@ -98,7 +98,21 @@ Runs l-istess query/URL madwar sa** 4 fornituri b'mod parallel** (D22):
 
 ---
 
-## Il-Katalgu tal-Fornitur
+## Katalgu tal-Fornitur
+
+### DeepSeek Fittex u Fetch
+
+Il-**DeepSeek Fittex** karta tappartjeni taħt** Fittex Fornituri** fi `/dashboard/providers`, b'kapaċitajiet kemm ta' Fittex kif ukoll ta' Fetch. Juża l-għodod DeepSeek standalone APIs, indipendentement mill-mudell taċ-chat DeepSeek. Żid ċavetta DeepSeek API ma' `deepseek-search`, jew ħalli r-rotot tat-tiftix u jġibu jerġgħu jużaw konnessjoni attiva `deepseek` chat. Ir-restrizzjonijiet tal-konnessjoni tal-API-key għadhom japplikaw għal dak ir-riżerva.
+
+`POST /v1/search` juża biss DeepSeek Fittex meta t-talba isimha. Talba mingħajr `provider` tibqa' tagħżel fost il-fornituri l-oħra tat-tiftix, anke meta konnessjoni DeepSeek tkun attiva.
+
+Uża `provider: "deepseek-search"` ma `POST /v1/search` jew `POST /v1/web/fetch` (disponibbli wkoll permezz tal-għodod tal-web eżistenti MCP ). Fittex taċċetta wkoll it-talba alias `deepseek`. It-tfittxija tappoġġja riżultati tal-web, 1–50 riżultat, u mistoqsijiet ta’ 1–128 karattru Unicode inklużi filtri. `domain_filter`, `language`, and day/week/month/year `time_range` map to query operators. Operaturi ta' mistoqsijiet eżistenti huma ppreservati. `provider_options` jappoġġja `need_content`, `ori_question`, u `localization` ibbażat fuq IP ; `content_options.full_page` jippermetti wkoll `need_content`.
+
+Pajjiż, paġnar offset, firxiet fis-siegħa, u `content_options.max_characters` huma miċħuda aktar milli skiet injorati. Fetch jaċċetta HTTP(S) URLs mingħajr kredenzjali inkorporati, jirritorna Markdown biss, jillimitaw il-kontenut lura f'100,000 karattru, u ma jappoġġjax crawl depth jew stennija għal seletturi. Iż-żewġ endpoints upstream huma fissi u r-ridirezzjonijiet huma diżattivati biex jipproteġu ċ-ċavetta API.
+
+Kull talba upstream mhux vojta b'suċċess tiswa** $0.00075** , indipendenti mill-għadd tar-riżultati. Ir-riżultati tat-tfittxija vojta u l-fallimenti jiswew żero; tweġibiet tat-tiftix fil-cache ma jagħmlux sejħa upstream oħra. Dan huwa prezzijiet API waħedhom: it-tfittxijiet li l-mudell jgħaddi mill-għodod tan-naħa tas-server ta' DeepSeek ma jiġux fatturati għal kull talba (it-tokens tal-mudell biss huma). Ara l [-gwida uffiċjali Fittex u Ġib](https://api-docs.deepseek.com/guides/search/).
+
+### Rispons katalogu
 
 `ProviderCatalog.tsx` jesponi l-lista sħiħa tal-fornituri minn `GET /api/search/providers` (estiż f'F4 biex jinkludi fornituri ta' fetch):
 

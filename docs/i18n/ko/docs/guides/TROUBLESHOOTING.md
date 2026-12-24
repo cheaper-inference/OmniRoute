@@ -37,39 +37,41 @@ OmniRoute의 일반적인 문제와 해결 방법입니다.
 
 ---
 
-### 무료 제공업체의 속도 제한 (429 / 400 / 401)
+### 무료 공급자에 대한 요금 제한(429 / 400 / 401)
 
-**증상**: 무료/인증 없음 제공업체(auggie 등)에서 `model: "auto"`를 사용할 때 답변 대신 간헐적으로 `HTTP 429`, `400` 또는 `401`이 발생합니다. 잠시 후 같은 프롬프트를 재시도하면 요청이 성공하지만, 자동화(cron 작업, 에이전트, 스크립트)는 첫 번째 실패에서 중단됩니다.
+**징후** : free/no-auth 공급자(auggie 등)와 함께 `model: "auto"` 사용할 때 간헐적으로 응답 대신 `HTTP 429`, `400` 또는 `401` 얻습니다. 잠시 후 동일한 프롬프트를 다시 시도하면 요청이 성공하지만 첫 번째 실패 시 자동화(크론 작업, 에이전트, 스크립트)가 중단됩니다.
 
-**근본 원인**: 서로 독립적인 세 가지 실패 모드가 겹쳐서 발생합니다.
+**근본 원인** : 세 가지 독립적인 실패 모드가 누적됩니다.
 
-1. **제공업체 속도 제한(`429`)**: 무료 등급에서는 일정 기간별 할당량을 적용할 수 있습니다. 병렬 호출이 급증하면 할당량을 소진하므로, 기간이 초기화될 때까지 다음 요청이 거부됩니다.
-2. **패스스루의 손상된 모델(`400`/`401`)**: `auto/*` 풀에는 카탈로그에는 등록되어 있지만 유효한 인증 정보가 없는 패스스루 모델이 포함될 수 있습니다(→ `401`). 자동 라우터가 해당 모델을 시도한 뒤 실패하면, 대체 처리가 시작되기 전에 오류가 전파됩니다.
-3. **동시성 증폭(`429`, 부하 발생 시)**: 여러 에이전트/cron 세션이 동시에 `auto`를 호출하면 전체 요청률이 무료 제공업체가 허용하는 수준을 초과하여, 정상적인 호출도 악성 요청으로 표시될 수 있습니다.
+1. **공급자 속도 제한(`429`)** : 무료 계층은 창당 할당량을 적용할 수 있습니다. 병렬 호출이 급증하면 해당 요청이 소진되므로 창이 재설정될 때까지 다음 요청이 거부됩니다.
+2. **패스스루에서 손상된 모델(`400`/`401`)** : `auto/*` 풀에는 카탈로그에 등록되어 있지만 라이브 자격 증명이 없는 패스스루 모델이 포함될 수 있습니다(→ `401`). 자동 라우터가 시도하고 실패하며 폴백이 시작되기 전에 오류가 전파됩니다.
+3. **동시성 증폭(로드 중인 `429` )** : 여러 agent/cron 세션이 동시에 `auto` 에 도달하면 총 요청 비율이 무료 공급자가 허용하는 수준을 초과하므로 합법적인 호출은 악의적인 것으로 표시됩니다.
 
-**검증된 해결 방법(커뮤니티 보고, 2026-08-10)**: 세 가지 환경 변수를 조정하여 무료 등급의 변동을 그대로 처리하고 중단되지 않도록 순환, 동시성 및 대체 처리를 구성합니다.
+**확인된 수정 사항(커뮤니티 보고, 2026-08-10)** : 회전, 동시성 및 폴백이 프리 티어 이탈을 포기하는 대신 흡수하도록 세 가지 환경 변수를 조정합니다.
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # 400/401 발생 시 다른 모델/제공업체로 전환(손상된 패스스루 모델 건너뛰기)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # 명시적인 중량 요청 동시 처리 상한(기본적으로 설정되지 않음: 아래 참고 사항에 설명된 대로 요청 수 제한 없음)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # 느린 업스트림을 위해 RATE_LIMIT_MAX_WAIT_MS 기본값보다 제한된 대기 시간 상향
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-이 값을 OmniRoute 프로세스 환경(예: LaunchAgent plist 또는 `systemctl edit`를 통한 데몬)에 설정한 다음 OmniRoute를 다시 시작합니다. 순환 플래그는 가장 효과가 큰 단일 설정입니다. 이 설정은 치명적인 실패를 풀 내 정상 제공업체에 대한 투명한 재시도로 전환합니다.
+OmniRoute 프로세스 환경(예: LaunchAgent plist 또는 `systemctl edit` 통해 데몬)에서 이를 설정한 다음 OmniRoute 다시 시작합니다. 교체 플래그는 단일 최고 레버리지 레버입니다. 이는 심각한 오류를 풀의 정상 공급자에 대한 투명한 재시도로 변환합니다.
 
-**참고**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`는 한 번에 실행되는 중량 요청(긴 컨텍스트 요청)의 수를 제한합니다. 이 제한은 제공업체 속도 제한기가 아니라 요청 허용 게이트입니다. **#503-fanout 업데이트:** 이 변수는 더 이상 기본적으로 설정되지 않습니다(이제 위와 같이 명시적으로 구성한 경우에만 적용됨). 대신 중량 요청 허용은 호스트의 실제 메모리 상한을 기준으로 자동 도출되어 자체 조정되는 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`)에 의해 제어됩니다. 따라서 새로 배포하면 이 변수를 전혀 설정하지 않아도 `503 chat_admission_busy` 거부가 훨씬 줄어듭니다. 여기에서 명시적으로 설정해도 문서에 설명된 대로 정확히 작동합니다. 명시적인 바이트 예산 재정의 값은 8 MiB~2 GiB로 제한됩니다. `413 body_exceeds_budget`는 일시적인 오류가 아닙니다. 해당 바이트 예산을 늘리거나, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` 또는 저장된 요청 본문 제한을 낮추거나, 프로세스 메모리 상한을 높이세요. `inflight_bytes_budget`로 인한 요청 차단은 일시적인 경합이므로 계속 재시도할 수 있습니다. 제공업체별 속도 제한(`open-sse/services/rateLimitManager.ts`)은 `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` 및 `RATE_LIMIT_AUTO_ENABLE`에 의해 별도로 관리됩니다. 자세한 내용은 `.env.example`을 참조하세요.
+**메모** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` 한 번에 실행되는 중량급 — 긴 컨텍스트 — 요청 수를 제한합니다. 경계는 제공자 속도 제한기가 아닌 입장 게이트입니다.**#503-팬아웃 업데이트:** 이 변수는 더 이상 기본적으로 설정되지 않습니다(이제는 위와 같이 명시적으로 구성된 경우에만 바인딩됩니다). 대신에 — 헤비웨이트 허용은 호스트의 실제 메모리 한도에서 자체적으로 확장되는 자동 파생 바이트 예산(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`)에 의해 제어되므로 새로운 배포에서는 이 변수를 전혀 설정하지 않고도 `503 chat_admission_busy` 거부가 훨씬 적게 발생합니다. 여기에서 명시적으로 설정하면 문서에 나온 대로 정확하게 작동합니다. 명시적 바이트 예산은 클램프를 8 MiB–2 GiB 로 재정의합니다. `413 body_exceeds_budget` 는 일시적이지 않습니다. 바이트 예산을 늘리거나, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` 또는 저장된 요청 본문 제한을 낮추거나, 프로세스 메모리 한도를 늘리세요. `inflight_bytes_budget` shed는 일시적인 경합이며 재시도 가능한 상태로 유지됩니다. 공급자별 속도 제한(`open-sse/services/rateLimitManager.ts`)은 `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` 및 `RATE_LIMIT_AUTO_ENABLE` — 에 의해 별도로 관리됩니다. `.env.example` 참조하세요.
 
-**업그레이드 참고 사항: 이제 저장된 요청 본문 제한이 채팅에도 적용됩니다.** 이전에 설정 > 고급 > 요청 본문 제한(`maxBodySizeMb`)에서 저장한 제한이 이제 `/v1/chat/completions` 및 `/v1/responses`에도 적용됩니다. 이 변경 전에는 저장된 값과 관계없이 두 라우트가 최대 50 MB까지 허용했으므로, 저장된 제한이 더 낮은 설치 환경에서는 그 제한을 초과하는 채팅 본문이 거부되기 시작합니다. 제한을 저장한 적이 없는 설치 환경에서는 50 MB 기본값이 유지됩니다.
+**업그레이드 참고 사항: 이제 저장된 요청 본문 제한이 채팅에도 적용됩니다.** 이전에 설정 > 고급 > 요청 본문 제한(`maxBodySizeMb`)에 저장된 제한이 이제 `/v1/chat/completions` 및 `/v1/responses` 에도 적용됩니다. 이 변경 전에는 두 경로가 저장된 내용을 최대 MB 까지 허용했기 때문에 저장 한도가 낮은 설치는 그 위의 채팅 본문을 거부하기 시작합니다. 제한을 저장하지 않은 설치는 50 MB 기본값을 유지합니다.
 
-거부 응답은 `error.code`가 `PAYLOAD_TOO_LARGE`로, `error.type`이 `payload_too_large`로 설정된 HTTP `413`입니다. 메시지에는 적용 중인 제한이 표시됩니다. 선언된 `Content-Length`가 제한을 초과하면 `Request body too large. Maximum allowed: 10 MB`가 표시되고, 실제로 읽은 바이트 수가 제한을 초과하면 `Request body too large for chat completions (max 10 MB).`가 표시됩니다. 이는 위의 `413 body_exceeds_budget`와는 다릅니다. 후자는 메모리 예산에서 발생하며 이 설정으로 변경되지 않습니다.
+거부는 `error.code` `PAYLOAD_TOO_LARGE` 설정되고 `error.type` `payload_too_large` 로 설정된 HTTP `413`. 메시지에는 적용되는 제한의 이름이 지정됩니다. 선언된 `Content-Length` 이를 초과하면 `Request body too large. Maximum allowed: 10 MB` 이고, 실제로 읽은 바이트가 초과하면 `Request body too large for chat completions (max 10 MB).` 입니다. 이는 위의 `413 body_exceeds_budget` 와 동일하지 않습니다. 이는 메모리 예산에서 발생하며 이 설정으로 변경되지 않습니다.
 
-제한을 늘리려면 `/dashboard/settings/advanced`에서 더 높은 값을 저장하거나, `{"maxBodySizeMb": 50}`와 함께 `PATCH /api/settings`를 전송하세요. 1~500 MB 사이의 값이 허용되며, 재시작 없이 적용됩니다. 50으로 설정하면 이전 채팅 제한이 복원됩니다. 더 큰 본문을 여전히 차단할 수 있는 다른 제한도 두 가지 있습니다. 설정된 경우 `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`도 저장된 제한을 상한으로 제한하며, Kubernetes 인그레스 주석 `proxy-body-size`(배포된 매니페스트에서는 `50m`)도 50 MB를 초과하는 값을 허용하려면 별도로 높여야 합니다.
+제한을 높이려면 `/dashboard/settings/advanced` 에 더 높은 값을 저장하거나 `{"maxBodySizeMb": 50}` 와 함께 `PATCH /api/settings` 보내세요. 1에서 500 MB 사이의 값이 허용되며 다시 시작하지 않고도 적용되며 50은 이전 채팅 제한을 복원합니다. 두 가지 다른 한도는 여전히 더 큰 본문을 중지할 수 있습니다. `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` 설정하면 저장된 한도도 제한되며, Kubernetes 수신 주석 `proxy-body-size` (제공된 매니페스트의 `50m` )는 50 MB 초과하는 모든 항목에 대해 별도로 제기되어야 합니다.
 
-**작동 여부 확인 방법**: 에이전트/cron을 짧은 간격으로 두 번 실행하여 두 번 모두 성공하는지 확인합니다. 해결 전에는 두 번째 실행에서 일반적으로 `429`/`401`이 발생합니다. 해결 후에는 오류가 발생하더라도 투명하게 재시도되어 호출이 완료됩니다. 또한 `curl /monitoring/health`를 실행하고, 해당 제공업체 연결의 `rateLimitedUntil` 필드와 영향을 받는 제공업체의 `circuitBreakers.providerBreakers[].state`를 확인할 수 있습니다. 상태는 `CLOSED`, `DEGRADED`, `OPEN` 또는 `HALF_OPEN` 중 하나입니다(`src/shared/utils/circuitBreaker.ts` 참조). 계속 실패하는 제공업체는 재설정 기간이 지나 프로브가 통과할 때까지(`HALF_OPEN`) `CLOSED → DEGRADED → OPEN`으로 전환됩니다.
+**요청 본문 제한은 실제로 읽은 바이트 수를 계산합니다.** `Content-Length` (청크) 없이 전송된 본문은 이제 `/v1/embeddings`, `/v1/messages/count_tokens` 및 `/v1beta/models/*` 에서 경로 제한을 통과하면 `413` 로 거부됩니다.
 
-**여전히 429가 표시되는 경우**: 해당 제공업체의 활성 계정이 단순히 속도 제한이 아니라 실제로 _할당량_을 모두 소진한 것입니다. OmniRoute 대시보드 → Providers → Accounts에서 같은 제공업체의 두 번째 계정을 추가하거나, 다른 무료 제공업체(예: `routeway`, `auggie`)를 함께 사용하세요. 순환은 일시적인 속도 제한/400/401에만 도움이 됩니다. 할당량이 완전히 소진된 경우에는 두 번째 인증 정보나 다른 제공업체가 필요합니다.
+**작동했는지 확인하는 방법** : agent/cron 를 빠르게 연속해서 두 번 실행하고 둘 다 성공했는지 확인합니다. 수정 전 두 번째 실행에서는 일반적으로 `429`/`401` 가 발생합니다. 수정 후에는 실패(있는 경우)가 투명하게 재시도되고 호출이 완료됩니다. 또한 `curl /monitoring/health` `OPEN` 하여 공급자 연결에서 `rateLimitedUntil` `DEGRADED` 와 `src/shared/utils/circuitBreaker.ts` `HALF_OPEN` 받는 `HALF_OPEN` 에 대한 `circuitBreakers.providerBreakers[].state` `CLOSED` `CLOSED → DEGRADED → OPEN` 있습니다 —
 
-**비전 모델(`auto/vision`, `bazaarlink/*`)에서 403이 표시되는 경우**: 연결된 계정에 비전을 포함하는 유료 요금제가 없거나 API 키에 필요한 권한이 없습니다. 제공업체 대시보드에서 키 범위에 비전/멀티모달 권한이 포함되어 있는지 확인하거나, 유료 등급 계정을 연결하여 비전 대상으로 유지하세요.
+**여전히 429가 표시되는 경우** : 해당 제공업체의 활성 계정이 (요율뿐만 아니라) _할당량_을 완전히 소진했습니다. OmniRoute 대시보드 → 공급자 → 계정에서 동일한 공급자에 대한 두 번째 계정을 추가하거나 다른 무료 공급자(예: `routeway`, `auggie`)를 혼합합니다. 회전은 일시적인 rate/400/401 에만 도움이 됩니다. 엄격한 할당량 소진에는 두 번째 자격 증명이나 다른 공급자가 필요합니다.
+
+**비전 모델(`auto/vision`, `bazaarlink/*`)에 403이 표시되는 경우** : 연결된 계정에 비전이 포함된 유료 플랜이 없거나 API 키에 권한이 부족합니다. 공급자 대시보드에서 키 범위에 vision/multimodal 포함되어 있는지 확인하거나 유료 계층 계정을 연결하고 비전 대상으로 유지하세요.
 
 ---
 

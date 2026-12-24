@@ -5,8 +5,10 @@ import {
   type ProviderCredentials,
   type ExecutorLog,
 } from "./base.ts";
+import { hoistOpenAIResponsesInstructionsToInput } from "./default/openaiResponsesInstructions.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { hasChatGptPlanScope } from "../config/chatgpt.ts";
+import { sanitizeCodexWebSearchAction } from "../services/responsesInputSanitizer.ts";
 import { getAccessToken, runWithOnPersist } from "../services/tokenRefresh.ts";
 import { errorResponse } from "../utils/error.ts";
 import { deriveCodexConversationCacheKey } from "./codex/promptCacheKey.ts";
@@ -67,9 +69,9 @@ export function prepareChatGptRequest(model: string, source: unknown) {
         ? body.input
         : [];
   body.input = input.map((value) => {
-    const item = record.parse(value);
+    const item = record.parse(sanitizeCodexWebSearchAction(value));
     if (item.type === "additional_tools") checkTools(item.tools);
-    // Preserve opaque reasoning and tool items; normalize only message roles.
+    // Preserve opaque reasoning and tool items; normalize only message roles and web-search actions.
     return item.role === "system" ? { ...item, role: "developer" } : { ...item };
   });
   if (body.tools !== undefined) {
@@ -100,6 +102,24 @@ function withoutToolPackaging(request: Record<string, unknown>): Record<string, 
   return { ...request, input };
 }
 
+/**
+ * Moves top-level `instructions` into `input` as a developer message with the OpenAI provider's
+ * own hoist: GPT-6.2 does not cache `instructions` on this API (#20846). The hoist writes to the
+ * front of `input`, so leading `additional_tools` items are set aside to keep the tools first.
+ * @param request - Prepared ChatGPT request body.
+ * @returns The request with its text system prompt right after the leading tools.
+ */
+function moveInstructionsAfterTools(request: Record<string, unknown>): Record<string, unknown> {
+  const input = request.input as Record<string, unknown>[];
+  const firstOther = input.findIndex((item) => item.type !== "additional_tools");
+  const toolCount = firstOther === -1 ? input.length : firstOther;
+  const moved = hoistOpenAIResponsesInstructionsToInput({
+    ...request,
+    input: input.slice(toolCount),
+  });
+  return { ...moved, input: [...input.slice(0, toolCount), ...moved.input] };
+}
+
 export class ChatGptExecutor extends BaseExecutor {
   constructor() {
     super("chatgpt", PROVIDERS.chatgpt);
@@ -121,7 +141,8 @@ export class ChatGptExecutor extends BaseExecutor {
   /**
    * Builds the public Responses payload and gives it a per-conversation `prompt_cache_key`.
    * A client key is kept; otherwise one is derived from the turn-1 anchor (#23635), and the
-   * base executor repeats it as the `session_id` header.
+   * base executor repeats it as the `session_id` header. The key is derived before the system
+   * prompt moves into `input`, so a client's own developer message still counts in it.
    * @param model - Upstream model id.
    * @param body - Client request body.
    * @param _stream - Unused; ChatGPT requests always stream.
@@ -141,7 +162,7 @@ export class ChatGptExecutor extends BaseExecutor {
       const derived = deriveCodexConversationCacheKey(withoutToolPackaging(request), credentials);
       if (derived) request.prompt_cache_key = derived;
     }
-    return request;
+    return moveInstructionsAfterTools(request);
   }
 
   async refreshCredentials(credentials: ProviderCredentials, log: ExecutorLog | null) {

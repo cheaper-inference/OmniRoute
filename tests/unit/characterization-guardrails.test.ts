@@ -76,6 +76,7 @@ test("guardrails barrel (src/lib/guardrails/index.ts) exports exactly this surfa
     "guardrailRegistry",
     "normalizePatternEntry",
     "redactCredentials",
+    "refusesPiiResponses",
     "registerDefaultGuardrails",
     "resetGuardrailsForTests",
     "resolveDisabledGuardrails",
