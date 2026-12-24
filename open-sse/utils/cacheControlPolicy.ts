@@ -106,6 +106,7 @@ const CACHING_PROVIDERS = new Set([
   // `prompt_cache_key` cache-routing hint for OpenAI in chatCore.
   "openai",
   "codex",
+  "chatgpt",
   "azure",
   // `azure` is only the alias; the Azure OpenAI provider id (and its model prefix) is `azure-openai`.
   "azure-openai",
@@ -157,6 +158,7 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
 const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set([
   "openai",
   "codex",
+  "chatgpt",
   "azure",
   "azure-openai",
   "mistral",
