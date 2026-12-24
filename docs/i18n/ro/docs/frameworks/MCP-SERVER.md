@@ -4,9 +4,9 @@
 
 ---
 
-> Server Model Context Protocol cu 110 instrumente pentru operațiuni de rutare, cache, compresie, memorie, abilități, proxy, pool, Radar și surse de context.
+> Server Model Context Protocol cu 129 instrumente pentru operațiuni de rutare, cache, compresie, memorie, abilități, proxy, pool, Radar și surse de context.
 >
-> Sursa de adevăr: `open-sse/mcp-server/server.ts` calculează **110 instrumente unice** cu `countUniqueMcpTools()`: 45 de definiții canonice (inclusiv cele șase instrumente pentru ciclul de viață CCR, trioul agent-skills, `omniroute_radar_catalog` și `omniroute_x_search`), plus memorie (3), abilități (4), abilități GitHub (3), pool (6), gamificare (8), pluginuri (8), Notion (6), Obsidian (22), corpus local (3) și două instrumente de compresie exclusiv RTK.
+> Sursa adevărului: `open-sse/mcp-server/server.ts` numără nume distincte de instrumente cu `countUniqueMcpTools()`. Se alătură definițiilor canonice din `schemas/tools.ts` cu modulele de memorie, abilități, abilități de agent, abilități GitHub, pool, gamification, plugin, Notion, Obsidian, corpus local, compresie și Rosebud. Un instrument definit în mai mult de un modul contează o dată. Pentru numărul curent, rulați `npm run facts -- --key=code.mcpTools` dintr-o verificare sursă.
 
 ## Instalare
 
@@ -50,6 +50,8 @@ Serverul MCP expune trei transporturi, toate susținute de aceeași fabrică `cr
 Transportul HTTP activ (`sse` sau `streamable-http`) este selectat de setarea `mcpTransport`. Comutarea transporturilor închide sesiunile existente pe celălalt transport.
 
 ### Acces de la distanță (manage-scope bypass)
+
+[Instrumentele și instrumentele de joc Rosebud](../providers/ROSEBUD.md) necesită o acreditări de gestionare și un apelant local sau LAN. Se aplică și restricțiile de conectare cu cheia API.
 
 `/api/mcp/*` se află în nivelul LOCAL_ONLY (`src/server/authz/routeGuard.ts`). Protectorul de rută recunoaște loopback-ul și peer-ul LAN privat de încredere. Alți clienți pot ajunge la transporturi atunci când bypass-ul `/api/mcp/` configurat este activat și prezintă un `Authorization: Bearer <api-key>` cu `mcp:connect`, `manage` sau `admin`. O sesiune de tablou de bord autentificată poate satisface și această ocolire.
 
@@ -238,9 +240,7 @@ Consultați [AGENT-SKILLS.md](./AGENT-SKILLS.md) pentru catalogul complet și mo
 
 ## Cadre conexe (v3.8.0)
 
-Inventarul de instrumente MCP de mai sus (110 instrumente unice, calculat de `countUniqueMcpTools()`) este în mod intenționat
-limitat la operațiunile de rutare/cache/comprimare/memorie/abilități/proxy/surse de context din timpul execuției. Două cadre adiacente
-sunt livrate împreună cu serverul MCP în v3.8.0 și sunt documentate separat:
+Inventarul instrumentului MCP de mai sus (numărât cu `countUniqueMcpTools()`) este în mod intenționat acoperit pentru operațiunile routing/cache/compression/memory/skills/proxy/context-source din timpul de execuție. Două cadre adiacente sunt livrate împreună cu serverul MCP în v3.8.0 și sunt documentate separat:
 
 ### Agenți cloud
 
@@ -434,7 +434,7 @@ Registrele MCP de instrumente, prompturi și resurse pot comprima descrierile î
 
 Comprimarea descrierilor micșorează metadatele fiecărui instrument; **reducerea cardinalității instrumentelor** merge cu un pas mai departe, reducând _numărul_ instrumentelor anunțate. Publicarea unui număr mai mic de instrumente în manifestul `tools/list` reduce costul în tokenuri per solicitare pe care îl suportă modelul clientului pentru catalogul de instrumente (comprimarea „stratului 5”). Implementarea este un filtru pur, fără stare, în `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrat în bucla de înregistrare din `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opțional, dezactivat implicit.** Filtrul rulează numai atunci când este setată cel puțin una dintre cele două variabile de mediu; dacă niciuna nu este setată, toate cele 110 instrumente sunt anunțate fără modificări.
+**Opțional, dezactivat implicit.** Filtrul rulează numai atunci când este setată cel puțin una dintre cele două variabile de mediu; dacă niciuna nu este setată, toate cele 129 instrumente sunt anunțate fără modificări.
 
 | Variabilă        | Mod                                                                                                                           |
 | :--------------- | :---------------------------------------------------------------------------------------------------------------------------- |

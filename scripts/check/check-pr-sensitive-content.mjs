@@ -43,6 +43,13 @@
 // API does not answer, nothing is waived. Labels, timeline and statuses are read live, so a re-run
 // after the label sees them.
 //
+// Release pull request: a release/vX.Y.Z branch of this repository into main lists the findings as
+// warnings, in the log and in the summary, and does not fail on them. Its diff is the whole cycle,
+// reviewed pull request by pull request on the way into the release branch, and the waiver above
+// cannot serve it: the queue records approvals only on pull requests into a release branch. The
+// repositories and the two branch names come from the event payload of the run. A fork branch with
+// the same name, any other head or base, and a range git cannot read keep failing.
+//
 // Usage (CI, in a pull_request job with full history and the base branch fetched):
 //   PR_HEAD_SHA=<sha> PR_NUMBER=<n> GITHUB_REPOSITORY=<owner/repo> GH_TOKEN=<token> \
 //     node check-pr-sensitive-content.mjs --base=origin/<base> --summary-file=<path>
@@ -69,6 +76,7 @@ export const PROTECTED_APPROVAL_CONTEXT = "omni-queue/protected-approval";
 const STATUS_BEFORE_LABEL_TOLERANCE_MS = 60 * 1000;
 const MAX_API_PAGES = 10;
 const QUEUE_CONFIG_PATH = "config/merge-queue/config.json";
+const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+$/;
 /** Rules reported as warnings: they point at something to read but never fail the job. */
 const ADVISORY_RULES = new Set(["copied-commit"]);
 
@@ -666,7 +674,33 @@ async function checkWaiver(args) {
   }
 }
 
-function summaryMarkdown(result, waiver) {
+/**
+ * Whether the run's event payload is the release pull request: release/vX.Y.Z of this repository
+ * into its main. Never decided from the title or a label, which anyone who edits the PR can set.
+ * @param {any} event the pull_request payload
+ * @param {string | undefined} repository GITHUB_REPOSITORY, "owner/name"
+ */
+export function isReleasePullRequest(event, repository) {
+  const { base, head } = event?.pull_request ?? {};
+  return (
+    Boolean(repository) &&
+    base?.repo?.full_name === repository &&
+    head?.repo?.full_name === repository &&
+    base.ref === "main" &&
+    RELEASE_BRANCH.test(head.ref)
+  );
+}
+
+/** The event payload GitHub wrote for this run, or null outside CI and when it is not JSON. */
+function readEvent() {
+  try {
+    return JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function summaryMarkdown(result, waiver, releasePr) {
   const waived = waiver.waived;
   const lines = ["## Sensitive content, commit by commit", ""];
   lines.push(
@@ -680,16 +714,21 @@ function summaryMarkdown(result, waiver) {
     "",
     waived
       ? `Findings waived by the \`${WAIVER_LABEL}\` label, approved on this head by ${waiver.actor}.`
-      : result.findings.some((f) => !ADVISORY_RULES.has(f.rule))
-        ? "Someone has to read these lines before this PR lands."
-        : "Advisory only: worth a look, the job does not fail on these.",
+      : releasePr
+        ? "Warnings, not errors: this is the release pull request. Its diff is the whole cycle, " +
+          "reviewed pull request by pull request on the way into the release branch, and the merge " +
+          "queue records no approval on a pull request into `main`. Read the list before the merge."
+        : result.findings.some((f) => !ADVISORY_RULES.has(f.rule))
+          ? "Someone has to read these lines before this PR lands."
+          : "Advisory only: worth a look, the job does not fail on these.",
     ""
   );
   if (!waived && waiver.reason) {
     lines.push(`The \`${WAIVER_LABEL}\` label does not waive them yet: ${waiver.reason}.`, "");
   }
   lines.push("| Rule | Commit | File | Line | What |", "| --- | --- | --- | --- | --- |");
-  for (const f of result.findings.slice(0, MAX_REPORTED)) {
+  const limit = releasePr ? Infinity : MAX_REPORTED;
+  for (const f of result.findings.slice(0, limit)) {
     const cell = (v) =>
       String(v ?? "")
         .replaceAll("|", "\\|")
@@ -698,8 +737,8 @@ function summaryMarkdown(result, waiver) {
       `| ${f.rule} | ${f.commit} | ${cell(f.file)} | ${f.line ?? ""} | ${cell(f.detail)} |`
     );
   }
-  if (result.findings.length > MAX_REPORTED)
-    lines.push("", `… and ${result.findings.length - MAX_REPORTED} more.`);
+  if (result.findings.length > limit)
+    lines.push("", `… and ${result.findings.length - limit} more.`);
   return lines.join("\n") + "\n";
 }
 
@@ -733,19 +772,23 @@ async function main() {
     return 1;
   }
   const blocking = result.findings.filter((f) => !ADVISORY_RULES.has(f.rule));
+  const releasePr = args.waiver && isReleasePullRequest(readEvent(), process.env.GITHUB_REPOSITORY);
   const waiver =
-    blocking.length && args.waiver ? await checkWaiver(args) : { waived: false, reason: null };
+    blocking.length && args.waiver && !releasePr
+      ? await checkWaiver(args)
+      : { waived: false, reason: null };
   const waived = waiver.waived;
   if (args.summaryFile) {
     fs.mkdirSync(path.dirname(args.summaryFile), { recursive: true });
-    fs.writeFileSync(args.summaryFile, summaryMarkdown(result, waiver));
+    fs.writeFileSync(args.summaryFile, summaryMarkdown(result, waiver, releasePr));
   }
   if (args.json) {
     console.log(JSON.stringify({ ...result, waived, waiverReason: waiver.reason }, null, 2));
   }
-  for (const f of result.findings.slice(0, MAX_REPORTED)) {
+  // Nothing else stops the release pull request on a finding, so its list is never cut short.
+  for (const f of result.findings.slice(0, releasePr ? Infinity : MAX_REPORTED)) {
     const where = f.file ? `file=${escapeProperty(f.file)}${f.line ? `,line=${f.line}` : ""},` : "";
-    const level = waived || ADVISORY_RULES.has(f.rule) ? "warning" : "error";
+    const level = waived || releasePr || ADVISORY_RULES.has(f.rule) ? "warning" : "error";
     console.log(
       `::${level} ${where}title=${escapeProperty(`${TAG} ${f.rule}`)}::${escapeCommandData(`${f.commit}: ${f.detail}`)}`
     );
@@ -761,6 +804,12 @@ async function main() {
   if (waived) {
     console.log(
       `${TAG} OK: ${result.findings.length} finding(s) waived by ${WAIVER_LABEL}, approved on this head by ${waiver.actor}.`
+    );
+    return 0;
+  }
+  if (releasePr) {
+    console.log(
+      `${TAG} OK: ${result.findings.length} finding(s) listed as warnings: this is the release pull request. Read them before the merge.`
     );
     return 0;
   }

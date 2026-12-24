@@ -6,152 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` gửi các yêu cầu trò chuyện theo định dạng OpenAI thông qua một phiên trình duyệt `claude.ai`
-đã được xác thực. Bộ thực thi chuẩn hóa cookie được cung cấp, phân giải một tổ chức đã xác thực,
-chuẩn bị trạng thái hội thoại, chọn phương thức truyền tải trực tiếp hoặc qua trình duyệt và
-chuyển đổi nghiêm ngặt phản hồi SSE từ thượng nguồn. Logic điều phối nằm tại
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` gửi yêu cầu trò chuyện ở định dạng OpenAI thông qua phiên trình duyệt `claude.ai` đã được xác thực. Người thực thi bình thường hóa cookie được cung cấp, giải quyết một tổ chức được xác thực, chuẩn bị trạng thái hội thoại, chọn truyền tải trực tiếp hoặc trình duyệt và dịch nghiêm ngặt phản hồi SSE ngược dòng. Sự phối hợp ở dạng `open-sse/executors/claude-web.ts:320`.
 
-> **Bạn mới sử dụng các nhà cung cấp Web Cookie?**
+> **Bạn mới sử dụng nhà cung cấp Cookie Web?**
 >
-> Hãy đọc **`docs/getting-started/WEB-COOKIE-GUIDE.md`** để tìm hiểu quy trình thiết lập chung, hướng dẫn xác thực, các giới hạn và cách khắc phục sự cố trước khi làm theo hướng dẫn dành riêng cho nhà cung cấp này.
+> Đọc**`docs/getting-started/WEB-COOKIE-GUIDE.md`** để biết quy trình thiết lập chung, hướng dẫn xác thực, các hạn chế và khắc phục sự cố trước khi làm theo hướng dẫn dành riêng cho nhà cung cấp này.
 
-### Danh mục mô hình
+### Danh mục mẫu
 
-Registry của nhà cung cấp hiện công khai chính xác bảy ID mô hình tĩnh sau
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Cơ quan đăng ký nhà cung cấp hiển thị chính xác bốn mô hình tĩnh IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID mô hình                  | Tên hiển thị            |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| người mẫu ID             | Tên hiển thị            |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Nhà cung cấp này chưa triển khai tính năng khám phá mô hình động. Danh sách trên là
-danh mục tại thời gian chạy.
+Bất kỳ mô hình ID nào khác đều bị từ chối với 400 trước khi mọi thứ được gửi tới `claude.ai`.
 
-### Thông tin xác thực và phân giải tổ chức
+> **Người mẫu đã nghỉ hưu:** `claude-sonnet-4-6` không còn được cung cấp bởi công cụ chọn claude.ai miễn phí nữa (nó được liệt kê là ngừng hoạt động trong đợt chụp 2026-12-07 và bị xóa trước 15-12-2026), vì vậy nó không có trong sổ đăng ký. Các yêu cầu được ghim vào `cw/claude-sonnet-4-6` hiện trả về 400; thay vào đó hãy sử dụng mô hình được liệt kê (`claude-haiku-5-5` là mặc định).
 
-Cung cấp toàn bộ header Cookie của `claude.ai` hoặc một giá trị phiên đơn thuần. Các giá trị đơn thuần được
-chuẩn hóa thành `sessionKey`; các cookie khác vẫn được giữ nguyên nếu được cung cấp. Bộ thực thi chấp nhận
-cookie thông qua `cookie` hoặc `apiKey` và
-đọc các giá trị `deviceId` và `orgId` không bắt buộc từ dữ liệu kết nối
-(`open-sse/executors/claude-web.ts:72`).
+Khám phá mô hình động không được triển khai cho nhà cung cấp này. Danh sách trên là danh mục thời gian chạy.
 
-Nếu không có `orgId`, bộ thực thi gọi `GET https://claude.ai/api/organizations` và sử dụng tổ chức đầu tiên
-do phiên Claude Web đã xác thực trả về
-(`open-sse/executors/claude-web.ts:141`). Bộ thực thi từ chối theo nguyên tắc an toàn khi không có tổ chức hợp lệ nào
-được trả về, báo cáo việc ủy quyền phiên bị từ chối bằng mã 401 và phân biệt một thử thách Cloudflare
-với lỗi xác thực.
+> [!WARNING]
+> **Claude Web là cách để người dùng claude.ai miễn phí tiếp cận Claude, không phải là cách dành cho người dùng trả phí.** Tài khoản trả phí sử dụng nó rất có thể bị cấm vĩnh viễn vì vi phạm Điều khoản dịch vụ. Vì lý do đó, danh sách mẫu của nhà cung cấp này chỉ chứa những mẫu mà tài khoản miễn phí có thể sử dụng, cộng với Opus 3 mà Claude Code không cung cấp.** Người dùng trả phí được khuyên nên sử dụng Mã Claude hoặc Anthropic API thay thế** , trừ khi họ cần Opus 3.
+
+### Thông tin xác thực và độ phân giải của tổ chức
+
+Cung cấp tiêu đề Cookie `claude.ai` đầy đủ hoặc giá trị phiên trần. Giá trị trần được chuẩn hóa thành `sessionKey`; các cookie khác được giữ nguyên nếu được cung cấp. Người thực thi chấp nhận cookie thông qua `cookie` hoặc `apiKey` và đọc các giá trị `deviceId` và `orgId` tùy chọn từ dữ liệu kết nối (`open-sse/executors/claude-web.ts:72`).
+
+Nếu `orgId` vắng mặt, người thực thi gọi `GET https://claude.ai/api/organizations` và sử dụng tổ chức đầu tiên được trả về bởi phiên Web Claude đã xác thực (`open-sse/executors/claude-web.ts:141`). Nó không đóng được khi không có tổ chức hợp lệ nào được trả về, báo cáo từ chối ủy quyền phiên là 401 và phân biệt thử thách Cloudflare với lỗi xác thực.
 
 ### Thao tác hội thoại
 
-Đối tượng `claude_web` cấp cao nhất không bắt buộc được kiểm tra nghiêm ngặt. Các trường không xác định sẽ bị từ chối. Những
-trường được chấp nhận được định nghĩa trong `open-sse/executors/claude-web/session.ts:50`:
+Đối tượng `claude_web` cấp cao nhất tùy chọn là nghiêm ngặt. Các trường không xác định sẽ bị từ chối. Các trường được chấp nhận của nó được xác định trong `open-sse/executors/claude-web/session.ts:50`:
 
-| Trường                | Ý nghĩa                                                              |
-| --------------------- | -------------------------------------------------------------------- |
-| `operation`           | Mặc định là `completion`; sử dụng `retry` cho lượt thử lại           |
-| `conversation_id`     | UUID rõ ràng cho một hội thoại hiện có                               |
-| `parent_message_uuid` | UUID rõ ràng cho thông điệp trợ lý cha                               |
-| `timezone`            | Tên múi giờ IANA hợp lệ                                              |
-| `locale`              | Locale hợp lệ về cấu trúc                                            |
-| `tool_states`         | Mảng trạng thái công cụ tài khoản không bắt buộc, giới hạn ở 128 mục |
+| Cánh đồng             | Nghĩa                                                          |
+| --------------------- | -------------------------------------------------------------- |
+| `operation`           | `completion` theo mặc định; sử dụng `retry` để thử lại         |
+| `conversation_id`     | UUID rõ ràng cho cuộc trò chuyện hiện có                       |
+| `parent_message_uuid` | UUID rõ ràng cho tin nhắn trợ lý phụ huynh                     |
+| `timezone`            | Tên múi giờ IANA hợp lệ                                        |
+| `locale`              | Ngôn ngữ hợp lệ về mặt cấu trúc                                |
+| `tool_states`         | Mảng trạng thái công cụ tài khoản tùy chọn, giới hạn ở 128 mục |
 
-Các yêu cầu đã chuẩn bị sử dụng một trong hai endpoint thượng nguồn
-(`open-sse/executors/claude-web.ts:203`):
+Các yêu cầu đã chuẩn bị sử dụng một trong hai điểm cuối ngược dòng (`open-sse/executors/claude-web.ts:203`):
 
-- Một lượt mới hoặc lượt tiếp theo gửi yêu cầu đến
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Một lượt thử lại gửi yêu cầu đến
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+- Một lượt đăng bài mới hoặc tiếp theo lên `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Thử lại bài viết lên `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-Một lượt mới bao gồm `create_conversation_params`. Một lượt tiếp theo được lưu trong bộ nhớ đệm hoặc được liên kết rõ ràng
-bao gồm `parent_message_uuid` và bỏ qua `create_conversation_params`. Thao tác thử lại yêu cầu cả
-trạng thái hội thoại và thông điệp cha, đồng thời không gửi prompt
-(`open-sse/executors/claude-web/session.ts:254`). Các hội thoại mới mở giao diện người dùng đã xác thực
-tại `/new`; các lượt tiếp theo được lưu trong bộ nhớ đệm hoặc được liên kết rõ ràng sẽ mở đúng trang hội thoại
-(`open-sse/executors/claude-web/session.ts:324`).
+Một lượt mới bao gồm `create_conversation_params`. Phần tiếp theo được lưu trong bộ nhớ đệm hoặc được liên kết rõ ràng bao gồm `parent_message_uuid` và bỏ qua `create_conversation_params`. Thử lại yêu cầu cả trạng thái hội thoại và thông báo gốc và không gửi lời nhắc (`open-sse/executors/claude-web/session.ts:254`). Các cuộc hội thoại mới mở UI đã xác thực tại `/new`; các phần tiếp theo được lưu trong bộ nhớ đệm hoặc được liên kết rõ ràng sẽ mở ra trang hội thoại chính xác (`open-sse/executors/claude-web/session.ts:324`).
 
-Trạng thái hội thoại là một bộ nhớ đệm trong bộ nhớ, được định khóa bằng phạm vi tài khoản SHA-256 và bản chép lời chuẩn hóa
-của bên gọi. Các mục hết hạn sau 30 phút và bộ nhớ đệm được giới hạn ở 5.000 mục
-(`open-sse/executors/claude-web/session.ts:12`). Trạng thái chỉ được ghi nhận sau khi
-bộ phân tích luồng nghiêm ngặt quan sát thấy `message_stop`; việc khởi động lại tiến trình sẽ loại bỏ trạng thái đó. Khi không tìm thấy trong bộ nhớ đệm,
-một yêu cầu có nhiều thông điệp được tuần tự hóa thành một prompt khôi phục duy nhất thay vì âm thầm loại bỏ
-các thông điệp trước đó.
+Trạng thái hội thoại là bộ nhớ đệm trong bộ nhớ được khóa bằng phạm vi tài khoản SHA-256 và bản ghi chuẩn của người gọi. Các mục nhập sẽ hết hạn sau 30 phút và bộ đệm được giới hạn ở mức 5.000 mục nhập (`open-sse/executors/claude-web/session.ts:12`). Trạng thái chỉ được cam kết sau khi trình phân tích cú pháp luồng nghiêm ngặt tuân theo `message_stop`; quá trình khởi động lại loại bỏ nó. Khi thiếu bộ nhớ đệm, yêu cầu nhiều thư sẽ được tuần tự hóa thành một dấu nhắc khôi phục thay vì âm thầm loại bỏ các thư trước đó.
 
-Locale và múi giờ sử dụng thứ tự ưu tiên sau: giá trị `claude_web` trong yêu cầu, giá trị kết nối,
-giá trị tại thời gian chạy, sau đó là `en-US` cho locale hoặc `UTC` cho múi giờ
-(`open-sse/executors/claude-web/session.ts:218`).
+Ngôn ngữ và múi giờ sử dụng quyền ưu tiên này: yêu cầu giá trị `claude_web`, giá trị kết nối, giá trị thời gian chạy, sau đó là `en-US` cho ngôn ngữ hoặc `UTC` cho múi giờ (`open-sse/executors/claude-web/session.ts:218`).
 
-### Công cụ và payload yêu cầu
+### Công cụ và tải trọng yêu cầu
 
-Các yêu cầu trực tiếp chỉ chuyển đổi những công cụ hàm OpenAI hợp lệ về cấu trúc do
-bên gọi cung cấp. Không có danh sách công cụ mặc định tĩnh được tạo giả
-(`open-sse/executors/claude-web/payload.ts:102`).
+Yêu cầu trực tiếp chỉ chuyển đổi các công cụ chức năng OpenAI hợp lệ về mặt cấu trúc do người gọi cung cấp. Không có danh sách công cụ mặc định tĩnh được chế tạo (`open-sse/executors/claude-web/payload.ts:102`).
 
-Thay vào đó, các yêu cầu qua trình duyệt ghi lại yêu cầu của giao diện người dùng đã xác thực và giữ lại các công cụ tài khoản,
-trạng thái công cụ và kiểu cá nhân hóa của yêu cầu đó. Các trường hội thoại, mô hình, suy luận, prompt và
-UUID thông điệp đã chuẩn bị vẫn ghi đè yêu cầu được ghi lại
-(`open-sse/executors/claude-web/browserTransport.ts:175`). Các mẫu trình duyệt được phân phạm vi bằng một
-giá trị băm của tài khoản, tổ chức, cookie, locale và múi giờ, đồng thời hết hạn sau 30 phút
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Khi một yêu cầu trực tiếp không có công cụ từ bên gọi,
-yêu cầu đó có thể tái sử dụng mẫu trong phạm vi này; các công cụ được bên gọi cung cấp rõ ràng sẽ được ưu tiên
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Thay vào đó, các yêu cầu của trình duyệt nắm bắt yêu cầu UI đã được xác thực và giữ lại các công cụ tài khoản, trạng thái công cụ và kiểu được cá nhân hóa. Các trường UUID cuộc trò chuyện, mô hình, lý luận, lời nhắc và tin nhắn đã chuẩn bị sẵn vẫn ghi đè yêu cầu đã ghi lại (`open-sse/executors/claude-web/browserTransport.ts:175`). Các mẫu trình duyệt được xác định phạm vi theo hàm băm của tài khoản, tổ chức, cookie, ngôn ngữ và múi giờ và hết hạn sau 30 phút (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Khi một yêu cầu trực tiếp không có công cụ người gọi, nó có thể sử dụng lại mẫu có phạm vi đó; công cụ người gọi rõ ràng được ưu tiên (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-### Lựa chọn phương thức truyền tải
+### Lựa chọn phương tiện di chuyển
 
-Luồng mặc định là `sendClaudeWebDirect()`, gọi `tlsFetchClaude()` bằng cấu hình
-Chrome 146 đã định cấu hình và cookie được cung cấp (`open-sse/services/claudeTlsClient.ts:23`). Luồng này
-không khởi chạy trình giải hoặc tạo một cookie thay thế.
+Đường dẫn mặc định là `sendClaudeWebDirect()`, gọi `tlsFetchClaude()` với cấu hình Chrome 146 đã định cấu hình và cookie được cung cấp (`open-sse/services/claudeTlsClient.ts:23`). Nó không khởi chạy bộ giải hoặc tạo cookie thay thế.
 
-Đặt `WEB_COOKIE_USE_BROWSER` thành `1`, `true` hoặc `on` để dùng adapter trình duyệt theo phạm vi tài khoản làm phương thức truyền tải chính. Đặt `OMNIROUTE_BROWSER_POOL` thành một trong các giá trị tương tự để cho phép một thử thách Cloudflare 403 đã được nhận diện chuyển dự phòng từ phương thức truyền tải trực tiếp sang adapter trình duyệt (`open-sse/executors/claude-web.ts:195`). Các lỗi HTTP khác không kích hoạt cơ chế chuyển dự phòng đó.
+Đặt `WEB_COOKIE_USE_BROWSER` thành `1`, `true` hoặc `on` để đặt bộ điều hợp trình duyệt trong phạm vi tài khoản làm phương tiện chính. Đặt `OMNIROUTE_BROWSER_POOL` thành một trong các giá trị giống nhau để cho phép thử thách Cloudflare 403 được nhận dạng quay trở lại từ quá trình truyền trực tiếp tới bộ điều hợp trình duyệt (`open-sse/executors/claude-web.ts:195`). Các lỗi HTTP khác không kích hoạt dự phòng đó.
 
-Adapter trình duyệt lưu cookie trong cùng ngữ cảnh Playwright dùng chung, sử dụng khóa băm theo phạm vi được mô tả ở trên và gửi kết quả hoàn thành từ ngữ cảnh đó (`open-sse/executors/claude-web/browserTransport.ts:444`). Adapter này không bao giờ xuất cookie do trình duyệt xử lý sang máy khách TLS trực tiếp. Việc thử lại bằng trình duyệt yêu cầu một mẫu giao diện người dùng chưa hết hạn, được liên kết với chính ngữ cảnh Playwright thực tế đó (`open-sse/executors/claude-web/browserTransport.ts:467`). Quá trình đọc phản hồi của trình duyệt diễn ra tăng dần trong trang đã xác thực, tuân thủ việc hủy yêu cầu và hủy nội dung phản hồi phía máy chủ ngay khi vượt quá 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+Bộ điều hợp trình duyệt giữ cookie bên trong cùng một ngữ cảnh Playwright gộp, sử dụng khóa băm theo phạm vi được mô tả ở trên và gửi phần hoàn thành từ ngữ cảnh đó (`open-sse/executors/claude-web/browserTransport.ts:444`). Nó không bao giờ xuất cookie được trình duyệt giải quyết vào ứng dụng khách TLS trực tiếp. Việc thử lại trình duyệt yêu cầu mẫu UI chưa hết hạn được liên kết với cùng ngữ cảnh Playwright thực tế (`open-sse/executors/claude-web/browserTransport.ts:467`). Phản hồi của trình duyệt sẽ chạy tăng dần trong trang được xác thực, tôn trọng việc hủy yêu cầu và hủy phần nội dung ngược dòng ngay khi vượt quá 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Bộ thực thi trả về một phép chiếu kiểm toán đã biên tập cho trình ghi nhật ký yêu cầu dùng chung: UUID của tổ chức, cuộc hội thoại và tin nhắn, văn bản lời nhắc, định nghĩa công cụ, cookie và mã định danh thiết bị đều bị loại trừ (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Các ngoại lệ truyền tải cũng trả về lỗi kết nối chung thay vì thông báo được ném ra.
+Người thực thi trả về một phép chiếu kiểm tra đã được xử lý lại cho trình ghi yêu cầu được chia sẻ: tổ chức, cuộc hội thoại và tin nhắn UUIDs, văn bản nhắc nhở, định nghĩa công cụ, cookie và số nhận dạng thiết bị đều bị loại trừ (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Các ngoại lệ vận chuyển cũng trả về lỗi kết nối chung thay vì thông báo được đưa ra.
 
-### Hành vi SSE
+### hành SSE
 
-`createClaudeWebResponse()` xử lý định dạng khung LF hoặc CRLF và các trường `data:` nhiều dòng. Hàm này ánh xạ các phần thay đổi văn bản sang `content`, các phần thay đổi suy luận sang `reasoning_content` và các sự kiện siêu dữ liệu đã biết sang phần mở rộng phản hồi `claude_web`. Mỗi sự kiện siêu dữ liệu được chiếu qua danh sách cho phép riêng theo trường của sự kiện đó (`open-sse/executors/claude-web/stream.ts:37`). Siêu dữ liệu về cuộc hội thoại, tin nhắn cha, tin nhắn của trợ lý và thao tác cũng được trả về trong các header `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` xử lý các trường `data:` và khung LF hoặc CRLF. Nó ánh xạ các delta văn bản tới `content`, suy nghĩ các delta tới `reasoning_content` và các sự kiện siêu dữ liệu đã biết tới phần mở rộng phản hồi `claude_web`. Mỗi sự kiện siêu dữ liệu được chiếu thông qua danh sách cho phép của trường riêng (`open-sse/executors/claude-web/stream.ts:37`). Siêu dữ liệu về cuộc trò chuyện, tin nhắn gốc, tin nhắn trợ lý và thao tác cũng được trả về trong tiêu đề `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
 
-Trình phân tích dừng an toàn khi gặp JSON không hợp lệ, các sự kiện `error` từ phía máy chủ, loại sự kiện không xác định, thứ tự không hợp lệ, khối nội dung không khớp hoặc EOF trước `message_stop`. Đầu ra dạng luồng phát ra một khối kết thúc và một `[DONE]`; đầu ra có bộ đệm sử dụng cùng trình phân tích. Trình phân tích coi `message_stop` là trạng thái kết thúc ngay lập tức, hủy dữ liệu còn lại từ phía máy chủ và truyền việc hủy từ phía máy khách đến trình đọc phía máy chủ (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Các dòng SSE chưa kết thúc và các sự kiện tích lũy bị giới hạn ở 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Trình phân tích cú pháp không đóng được trên JSON không đúng định dạng, các sự kiện `error` ngược dòng, loại sự kiện không xác định, thứ tự không hợp lệ, khối nội dung không khớp hoặc EOF trước `message_stop`. Đầu ra phát trực tuyến phát ra một đoạn kết thúc và một `[DONE]`; đầu ra được đệm sử dụng cùng một trình phân tích cú pháp. Trình phân tích cú pháp coi `message_stop` là thiết bị đầu cuối ngay lập tức, hủy dữ liệu ngược dòng và truyền tính năng hủy dữ liệu xuôi dòng tới trình đọc ngược dòng (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Các dòng SSE chưa kết thúc và các sự kiện tích lũy được giới hạn ở mức 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
-### Tệp
+### Tập tin
 
-| Tệp                                                      | Mục đích                                   |
-| -------------------------------------------------------- | ------------------------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Registry mô hình nhà cung cấp tĩnh         |
-| `open-sse/executors/claude-web.ts`                       | Điều phối bộ thực thi                      |
-| `open-sse/executors/claude-web/payload.ts`               | Chuyển đổi payload và công cụ              |
-| `open-sse/executors/claude-web/session.ts`               | Trạng thái lượt và bộ nhớ đệm bản chép     |
-| `open-sse/executors/claude-web/transport.ts`             | Adapter truyền tải trực tiếp               |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter trình duyệt theo phạm vi tài khoản |
-| `open-sse/executors/claude-web/stream.ts`                | Chuyển đổi SSE nghiêm ngặt                 |
-| `open-sse/services/claudeTlsClient.ts`                   | Phương thức truyền tải TLS gốc             |
-| `open-sse/services/browserPool.ts`                       | Các ngữ cảnh Playwright dùng chung         |
+| Tài liệu                                                 | Mục đích                                        |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Đăng ký mô hình nhà cung cấp tĩnh               |
+| `open-sse/executors/claude-web.ts`                       | Người thực hiện điều phối                       |
+| `open-sse/executors/claude-web/payload.ts`               | Tải trọng và chuyển đổi công cụ                 |
+| `open-sse/executors/claude-web/session.ts`               | Bộ nhớ đệm trạng thái và bản ghi                |
+| `open-sse/executors/claude-web/transport.ts`             | Bộ chuyển đổi vận chuyển trực tiếp              |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Bộ điều hợp trình duyệt trong phạm vi tài khoản |
+| `open-sse/executors/claude-web/stream.ts`                | Bản dịch SSE nghiêm ngặt                        |
+| `open-sse/services/claudeTlsClient.ts`                   | Vận chuyển TLS bản địa                          |
+| `open-sse/services/browserPool.ts`                       | Bối cảnh Playwright gộp                         |
 
-### Kiểm thử
+### Kiểm tra
 
-Chạy bộ kiểm thử Claude Web có tính xác định mà không cần thông tin xác thực thật:
+Chạy bộ Web Claude xác định mà không có thông tin xác thực thực sự:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Các trường hợp phụ thuộc vào Playwright trong `tests/unit/claude-web-auto-refresh.test.ts` được bỏ qua một cách rõ ràng. Kho lưu trữ này hiện không định nghĩa script kiểm thử trực tiếp Claude Web có sử dụng thông tin xác thực, vì vậy các trường hợp bị bỏ qua đó không phải là bằng chứng về hành vi khi chạy thực tế.
+Các trường hợp phụ thuộc vào Nhà viết kịch trong `tests/unit/claude-web-auto-refresh.test.ts` được bỏ qua rõ ràng. Kho lưu trữ này hiện không xác định tập lệnh kiểm tra trực tiếp Web Claude được chứng nhận, vì vậy những trường hợp bị bỏ qua đó không phải là bằng chứng khi chạy.
 
-### Thiết lập
+### Cài đặt
 
-1. Khởi động OmniRoute bằng `npm run dev` hoặc từ một bản cài đặt đã được dựng.
-2. Mở Dashboard → Providers → Add Provider.
-3. Chọn danh mục Web Cookie và Claude Web.
-4. Dán toàn bộ header Cookie được sao chép từ một yêu cầu `claude.ai` đã xác thực.
+1. Bắt đầu OmniRoute với `npm run dev` hoặc cài đặt được xây dựng.
+2. Mở Bảng điều khiển → Nhà cung cấp → Thêm nhà cung cấp.
+3. Chọn danh mục Cookie Web và Claude Web.
+4. Dán tiêu đề Cookie đầy đủ được sao chép từ yêu cầu `claude.ai` đã xác thực.

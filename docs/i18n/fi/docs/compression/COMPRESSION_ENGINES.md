@@ -37,93 +37,75 @@ Tässä koodikannassa mitattuna: `coding-safe` ja `balanced` nostavat `minCompre
 
 Paketti ratkaisee oman mallin laajuutensa ja profiilinsa ympäristökonfiguraatiostaan. OmniRoute ei koskaan delegoi päätöstä: sovitin kiinnittää malliportin paketin rajoittavimpaan laajuuteen, joten isäntäympäristön asetukset voivat vain kaventaa sallittujen luetteloa, eivät koskaan laajentaa sitä OmniRouten mitattujen kuittien ohi.
 
-## Moottorirekisteri
+## Moottorin rekisteri
 
-Rekisteri sijaitsee tiedostossa `open-sse/services/compression/engines/registry.ts`. Moottorit toteuttavat yhteisen
-sopimuksen:
+Rekisteri sijaitsee `open-sse/services/compression/engines/registry.ts`. Moottorit paljastavat yhteisen sopimuksen:
 
-- `id`: vakaa moottoritunniste, kuten `caveman` tai `rtk`
-- `apply(text, config)`: pinotuissa käsittelyketjuissa käytetty vanha suorituspolku
-- `compress(input, config)`: ensisijainen suorituspolku, joka palauttaa tekstin ja tilastot
-- `getConfigSchema()`: palauttaa kelvollisen konfiguraation JSON-Schema-tyyppisen rakenteen
-- `validateConfig(config)`: palauttaa arvon `{ valid, errors[] }`
+- `id`: vakaa moottorin tunnus, kuten `caveman` tai `rtk`
+- `apply(text, config)`: pinottujen putkien käyttämä vanha suorituspolku
+- `compress(input, config)`: ensisijainen suorituspolku, joka palauttaa tekstin + -tilastot
+- `getConfigSchema()`: palauttaa kelvollisen konfiguraation JSON-skeeman kaltaisen muodon
+- `validateConfig(config)`: palauttaa `{ valid, errors[] }`
 
-Rekisteröinti käyttää funktiota `registerCompressionEngine(engine)` (tai edistyneissä tapauksissa funktiota `registerEngine`),
-joka kutsuu funktioita `assertValidEngine()` ja `validateConfig(defaultConfig)` ennen hyväksymistä.
-Poista moottori ajon aikana funktiolla `unregisterCompressionEngine(id)`.
+Rekisteröinnissa käytetään `registerCompressionEngine(engine)` (tai `registerEngine` edistyneissä tapauksissa), joka kutsuu `assertValidEngine()` ja `validateConfig(defaultConfig)` ennen hyväksymistä. Käytä `unregisterCompressionEngine(id)` moottorin poistamiseen käytön aikana.
 
-`strategySelector.ts` rekisteröi sisäänrakennetut moottorit ennen pakkauksen suorittamista. Näin esikatselu,
-ajonaikainen pakkaus, pinottu tila, testit ja tulevat moottorit voivat käyttää samaa suorituspolkua.
+`strategySelector.ts` rekisteröi sisäänrakennetut moottorit ennen puristusajoa. Näin esikatselu, ajonaikainen pakkaus, pinottu tila, testit ja tulevat moottorit voivat käyttää samaa suorituspolkua.
 
-### MCP-kuvausten pakkaus (liittyvä)
+### MCP -kuvauksen pakkaus (liittyy)
 
-Erillinen rekisteri pakkaa MCP-työkalujen kuvausmetadataa rekisteritasolla — katso
-`open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Se käyttää uudelleen
-Caveman-sääntöjä, mutta käsittelee työkalumetadataa eikä pyyntöjen hyötykuormia.
+Erillinen rekisteri pakkaa MCP -työkalun kuvausmetatiedot rekisteritasolla — katso `open-sse/mcp-server/descriptionCompressor.ts` ja [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Se käyttää uudelleen Caveman-sääntöjä, mutta toimii työkalun metatiedoilla, ei pyydä hyötykuormia.
 
-### Muut sisäänrakennetut moottorit
+### Sisäänrakennetut lisämoottorit
 
-Cavemanin, RTK:n ja LLMLingua-2:n lisäksi rekisteri sisältää useita erikoistuneita häviöttömiä /
-rakenteellisia moottoreita (joita käytetään pinotuissa käsittelyketjuissa, kokeiluympäristössä ja testeissä):
+Cavemanin, RTK ja LLMLingua-2:n lisäksi rekisteri toimittaa useita erikoistuneita häviöttömiä / rakenteellisia moottoreita (käytetään pinottuissa putkissa, leikkikentällä ja testeissä):
 
-| Moottori      | Tunniste        | Toiminta                                                                                                                                                                                   |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): korvaa suuret yhtenäiset tekstilohkot sisältöosoitteisilla viittauksilla, jolloin toistuvat/suuret lohkot lähetetään kerran ja niihin viitataan myöhemmin. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): pakkaa homogeeniset JSON-taulukkohyötykuormat häviöttömästi sarakepohjaiseen `[N rows]`-muotoon.                                                                   |
-| ionizer       | `ionizer`       | Ottaa erittäin suurista homogeenisista lohkoista otoksen alun, keskiosan ja lopun riveistä sekä tallentaa pois jätetyn keskiosan CCR:n sisältöosoitteisena viittauksena.                   |
-| session-dedup | `session-dedup` | Sisältöosoitteinen keskusteluvuorojen välinen deduplikointi (TokenMizerin innoittama): jättää pois tekstin, joka on jo esiintynyt saman istunnon aiemmissa vuoroissa.                      |
+| Moottori       | Id               | Mitä se tekee                                                                                                                                                                                                          |
+| -------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR            | `ccr`            | Content-Compress-Retrieve (H4): korvaa suuret vierekkäiset tekstilohkot sisältöosoitteellisilla viittauksilla, joten repeated/large -lohkot lähetetään kerran ja viitataan sen jälkeen.                                |
+| päätilaa       | `headroom`       | SmartCrusher (H3 + N5): homogeenisten JSON-matriisin hyötykuormien häviötön taulukkopakkaus pylväsmäiseen `[N rows]` muotoon.                                                                                          |
+| ionisaattori   | `ionizer`        | Head/middle/tail -rivien näytteenotto erittäin suurille homogeenisille lohkoille, tallentamalla elided keskikohdan CCR -sisältökohdistukseksi.                                                                         |
+| session-dedup  | `session-dedup`  | Sisältökohtainen käännösten päällekkäisyyden poistaminen (TokenMizer-vaikutteinen): eliminoi tekstin, joka on jo nähty saman istunnon aikaisemmissa käännöksissä.                                                      |
+| luku-elinkaari | `read-lifecycle` | Ota käyttöön, oletuksena pois päältä. Tiivistää lukutyökalun tuloksen lyhyeksi tynkäksi, kun tiukasti myöhempi Read/Write koskettaa samaa polkua. Hämärä ja semanttinen: se kirjoittaa uudelleen jo lähetetyn viestin. |
 
-**CCR:n noutoprotokollan ohje (#8033):** kun CCR korvaa pyynnössä ensimmäisen kerran ≥1 lohkon,
-moottori lisää alkuun yhden idempotentin `system`-viestin (jonka alussa on
-`[CCR protocol]`-vartioarvo) ja opettaa kutsujalle merkinnän ja työkalun välisen sopimuksen: mitä
-`[CCR retrieve hash=<24hex> chars=N]`-merkintä tarkoittaa, että tiiviste on kopioitava sanatarkasti
-(kaikki 24 heksadesimaalimerkkiä — väärin kopioidut tiivisteet ovat todennäköinen syy "lohkoa ei löydy"
--virheisiin) ja että `[dedup:ref sha=...]`-merkintä tarkoittaa "katso taaksepäin historiasta", ei "kutsu
-työkalua". Huomautus lisätään **vain, kun kutsujan ilmoittama `tools[]` osoittaa, että se todella voi
-käyttää `omniroute_ccr_retrieve`-työkalua** (`callerSupportsCcrRetrieve()` tiedostossa
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavallinen
-OpenAI-yhteensopiva kutsuja, jolla ei ole kyseistä työkalua, ei koskaan saa ohjetta kutsua kohdetta,
-jota se ei voi käyttää. Idempotenssi varmistetaan etsimällä vartioarvo viestihistoriasta
-ennen lisäämistä, joten monen vuoron pyynnöt (jotka toistavat aiemmat viestit) eivät kasaa
-huomautusta kerran jokaisella vuorolla.
+**CCR retrieve-protocol -ohje (#8033):** Ensimmäistä kertaa CCR korvaa pyynnön ≥ 1 -lohkon, moottori lisää yhden idempotentin `system` -sanoman (jossa on `[CCR protocol]` sentinel), joka opettaa soittajalle merkin → työkalun sopimus: mitä `[CCR retrieve hash=<24hex> chars=N]` -merkki tarkoittaa, että hash on kopioitava sanatarkasti (kaikki 24 hex-merkkiä ovat todennäköisiä — -merkkiä) ei löydy" puuttuu), ja että `[dedup:ref sha=...]` -merkki tarkoittaa "katsoa taaksepäin historiassa", ei "soita työkalulle". Setti ruiskutetaan** vain kun soittajan mainostama `tools[]` osoittaa, että se voi todella saavuttaa `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — tavallinen OpenAI-yhteensopiva soittaja ilman tätä työkalua ei saa koskaan käskyä soittaa johonkin, jota se ei voi tavoittaa. Idempotenssi vahvistetaan skannaamalla vartijan viestihistoria ennen pistämistä, joten usean kierroksen pyynnöt (jotka toistavat aiempia viestejä) eivät pinoa nuottia kerran vuorossa.
 
-## Caveman
+### Relevanssi
 
-Caveman-tila keskittyy tavallisen proosan semanttiseen tiivistämiseen:
+`compressToolResults` -askelasetus on oletuksena pois päältä. Tämä häviöllinen osallistuminen saa aikaan vähintään 1 000 merkin pituiset OpenAI -chat- ja Anthropic -työkalutulokset viimeisimmän käyttäjän tekstin kanssa. Se pitää tulokset merkittyinä virheinä ja lähdekoodilta näyttävän tulosteen ennallaan. Tyhjät rivit, Markdown-otsikot, rivikoodi, aidatut koodilohkot ja rivit, joissa on numeroita, polkuja, URLs, virheetuliiteitä, pinokehyksiä tai `key=value` pareja, säilytetään merkkibudjetin ulkopuolella.
 
-- säilyttää koodilohkot, URL-osoitteet, JSON-datan, polut ja rakenteisen datan
-- poistaa täytesanat, varaukset, toistetun kontekstin ja monisanaiset yhdysilmaukset
-- tukee kielikohtaisia tiedostosääntöpaketteja hakemistossa `open-sse/services/compression/rules/`
-- on edelleen käytettävissä vanhojen `standard`-, `aggressive`- ja `ultra`-tilojen kautta
+## Luolaihminen
 
-Hallintapaneelin sijainti on `Dashboard -> Context & Cache -> Caveman`.
+Caveman-tila keskittyy normaalin proosan semanttiseen tiivistymiseen:
 
-Cavemanin upstream-versio ilmoittaa tuottavansa `~75%` vähemmän tulostetokeneita ja saavuttavansa vertailutesteissä keskimäärin `65%`:n tulossäästön vaihteluvälillä `22-87%` sekä tarjoavansa `~46%`:n syötteenpakkaustyökalun. OmniRoute käyttää Cavemanin syötepuolen lukua dokumentoidessaan ketjutettuja kehote- ja kontekstisäästöjä; Cavemanin tulostila on edelleen erillinen vastauksen toimintaa ohjaava ominaisuus.
+- säilyttää aidatut koodilohkot, URLs, JSON, polut ja strukturoidut tiedot; rajaamaton monirivinen koodi on suojattu vain, kun suurin osa sen riveistä näyttää koodilta (`caveman.ts:241`)
+- poistaa täyteaineen, suojauksen, toistuvan kontekstin ja monisanaisen yhdistävän ilmaisun
+- tukee kielitietoisia tiedostosääntöpaketteja `open-sse/services/compression/rules/`:ssa
+- on edelleen käytettävissä vanhojen `standard`, `aggressive` ja `ultra` -tilojen kautta
+
+Kojelaudan pinta on `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman upstream raportoi `~75%` vähemmän lähtötunnisteita, `65%` keskimääräisiä tuotossäästöjä `22-87%` -alueen vertailuarvoissa ja `~46%` -syötteen pakkaustyökalun. OmniRoute käyttää Caveman-syötepuolen numeroa dokumentoidessaan pinottuja prompt/context säästöjä; Luolamiesten ulostulotila on edelleen erillinen vaste-käyttäytymisominaisuus.
 
 ## RTK
 
-RTK-tila keskittyy komentojen ja työkalujen tulosteisiin:
+RTK -tila keskittyy komentojen ja työkalujen ulostuloon:
 
-- tunnistaa tulosteluokkia, kuten `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go-testit, TypeScript/Vite/Webpack-koontiversiot, ESLint, npm-tarkastukset/asennukset, Docker-lokit,
-  komentotulkin `find`/`grep`, pinon jäljitykset ja yleiset lokit
-- käyttää 49:ää JSON-suodatinta hakemistosta `open-sse/services/compression/engines/rtk/filters/`
-- tukee RTK-tyylistä deklaratiivista käsittelyketjua: ANSI-koodien poisto, korvaus, match-output-oikotie,
-  rivien poisto/säilytys, rivikohtainen katkaisu, alku-/loppu-/enimmäisrivikatkaisu ja varatoiminto tyhjälle tulokselle
-- tukee luottamukseen perustuvia projektisuodattimia tiedostossa `.rtk/filters.json` ja yleisiä suodattimia tiedostossa
-  `DATA_DIR/rtk/filters.json`
-- poistaa ANSI-sekvenssit, edistymisilmoitusten kohinan, toistuvat rivit ja hyödyttömät vakiotekstit
-- säilyttää toimenpiteitä edellyttävät virheet, varoitukset, yhteenvedot, muuttuneet tiedostot ja loppuosan kontekstin
-- voi valinnaisesti säilyttää peitetyn raakatuotteen palautusta ja virheenkorjausta varten todennettujen hallintareittien
-  kautta
+- havaitsee tulosluokat, kuten `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go -testit, TypeScript/Vite/Webpack koontiversiot, ESLint, npm audit/installs, Docker -lokit, komentotulkki `find`/`grep`, pinojäljet ja yleiset lokit
+- käyttää sisäänrakennettuja JSON -suodattimia `open-sse/services/compression/engines/rtk/filters/` :stä (suorita `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` laskeaksesi)
+- tukee RTK-tyylistä deklaratiivista liukuhihnaa: ANSI kuoppaus, korvaaminen, sovitusulostulon oikosulku, strip/keep rivit, rivikohtainen katkaisu, head/tail/max-line lyhennys ja tyhjennyksen palautus.
+- tukee `.rtk/filters.json` ssa luotettavia projektisuodattimia ja `DATA_DIR/rtk/filters.json`:n globaaleja suodattimia
+- poistaa ANSI sekvenssejä, edistymiskohinaa, toistuvia rivejä ja hyödytöntä kattilalevyä
+- säilyttää toimintakelpoiset viat, varoitukset, yhteenvedot, muuttuneet tiedostot ja loppukontekstit
+- säilyttää ajon tulosrivit (`VET_OK`, `exit code 0`, `SUCCESS`, omat `[rtk:...]` -merkit) rivivaiheiden läpi: vain `error`/`fail` -tyyliset diagnostiikka oli suojattu aiemmin, joten yhtä `warning:` riviä vastaava sisällytyslista poisti ainoat todisteet ajon läpäisystä
+- suorittaa suodattimen rivinpoistovaiheet (`includePatterns` / `dropPatterns` / `collapsePatterns`) vain, kun komento vahvistetaan (ilmaisimen luottamus `>= 0.5` tai suodattimen oma komentokuvio osui), koska suodattimen valinta palaa myös sisällön regexeihin ja yksi sisältöosuma on luottamus `0.25`: `cat README.md` oli tulossa takaisin kahtena rivinä, jotka vastasivat `* bullet` `git-branch` suodatinta.
+- eliminoi työkalutuloksen, joka ketjuttaa useita tiedostoja tiedostoa kohden (`--- path ---`, `=== path ===`, `<file path=...>`), joten keskellä olevat tiedostot säilyttävät otsikon ja sisällön sen sijaan, että ne katoaisivat yhden kokonaisen blobin head/tail -leikkauksen taakse
+- voi valinnaisesti säilyttää redigoidun raakatulosteen recovery/debugging todennettujen hallintareittien kautta
 
-Hallintapaneelin sijainti on `Dashboard -> Context & Cache -> RTK`.
+Kojelaudan pinta on `Dashboard -> Context & Cache -> RTK`.
 
-Mukautettujen suodattimien, luottamuksen, varmennuksen ja raakatuotteen palautuksen operatiiviset tiedot ovat tiedostossa
-[`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Mukautettujen suodattimien, luottamuksen, varmistuksen ja raakatulosteen palautuksen toiminnalliset tiedot näkyvät [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK:n upstream-versio ilmoittaa komentotulosteiden pakkauksen säästöksi `60-90%`. Sen README-esimerkissä
-30 minuutin Claude Code -istunnon tokenimäärä pienenee `~118,000` tokenista `~23,900` tokeniin eli säästö on `79.7%`.
+RTK upstream raportoi `60-90%` säästöjä komento-lähtöpakkauksessa. Sen README esimerkki näyttää 30 minuutin Claude -koodiistunnon, joka siirtyy `~118,000` tokeneista `~23,900` tai `79.7%` tallennettuun tilaan.
 
 ## LLMLingua-2 (semanttinen karsiminen)
 

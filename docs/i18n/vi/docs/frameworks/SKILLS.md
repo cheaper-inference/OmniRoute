@@ -8,7 +8,7 @@
 
 OmniRoute đưa ra một khung Kỹ năng có thể mở rộng cho phép các mô hình ngôn ngữ (và toán tử) tổng hợp các khả năng có thể sử dụng lại — từ các lần đọc hệ thống tệp và các yêu cầu HTTP đến thực thi mã hộp cát và các kỹ năng thị trường được quản lý.
 
-Kỹ năng là một đơn vị công việc được xác định bằng lược đồ, được phiên bản hóa. OmniRoute có thể đưa các kỹ năng dưới dạng định nghĩa công cụ vào các yêu cầu gửi đi, chặn các cuộc gọi công cụ quay trở lại từ mô hình, chạy trình xử lý phù hợp và cung cấp kết quả trở lại mô hình để cuộc trò chuyện có thể tiếp tục. Mô hình không bao giờ chỉ nhìn thấy phần triển khai — trên giao diện công cụ.
+Kỹ năng là một đơn vị công việc được xác định bằng lược đồ, được phiên bản hóa. OmniRoute có thể đưa các kỹ năng dưới dạng định nghĩa công cụ vào các yêu cầu gửi đi, chặn các cuộc gọi công cụ quay trở lại từ mô hình, chạy trình xử lý phù hợp và đối với các yêu cầu không phát trực tuyến khi bật vòng lặp công cụ do máy chủ sở hữu, hãy đưa kết quả trở lại mô hình để cuộc trò chuyện có thể tiếp tục (xem [Truyền phát và Vòng lặp công cụ do máy chủ sở hữu](#streaming-and-the-server-owned-tool-loop) ). Mô hình không bao giờ chỉ nhìn thấy phần triển khai — trên giao diện công cụ.
 
 ---
 
@@ -36,41 +36,42 @@ OmniRoute có hai hệ thống kỹ năng riêng biệt nhưng bổ sung cho nha
 
 ## Khái niệm
 
-### Nguồn Skill
+### Nguồn kỹ năng
 
-Ba nguồn skill cùng tồn tại trong một registry:
+Ba nguồn kỹ năng cùng tồn tại trong cùng một sổ đăng ký:
 
-1. **Skill tích hợp sẵn** (`src/lib/skills/builtins.ts`) — được phân phối cùng OmniRoute. Bao quát các trường hợp phổ biến:
-   - `file_read`, `file_write` — workspace sandbox theo từng khóa API tại `<DATA_DIR>/skills/workspaces/<hashed-key>/`
-   - `http_request` — HTTP gửi ra ngoài thông qua `safeOutboundFetch` với `guard: "public-only"`
-   - `web_search` — nhà cung cấp tìm kiếm có thể thay thế với cơ chế lưu cache (`executeWebSearch`)
-   - `eval_code` — thực thi `node` hoặc `python` trong sandbox Docker
-   - `execute_command` — lệnh shell trong sandbox Docker
-   - `browser` — cấu trúc nền tảng dựa trên Playwright, bị tắt theo mặc định (`builtin/browser.ts`)
-2. **SkillsMP** (Marketplace của OmniRoute) — được tải từ `https://skillsmp.com/api/v1/skills/search`. Yêu cầu `skillsmpApiKey` trong phần Cài đặt.
-3. **SkillsSH** (danh mục cộng đồng `skills.sh`) — được tải từ `https://skills.sh/api/search`. Không cần xác thực; nội dung SKILL.md được lấy từ dữ liệu thô trên GitHub.
+1. **Kỹ năng tích hợp** (`src/lib/skills/builtins.ts`) — được vận chuyển cùng với OmniRoute. Bao gồm các trường hợp phổ biến:
+   - `file_read`, `file_write` — không gian làm việc hộp cát trên mỗi khóa API trong `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+   - `http_request` — gửi HTTP qua `safeOutboundFetch` với `guard: "public-only"`
+   - `web_search` — nhà cung cấp dịch vụ tìm kiếm có thể cắm được với bộ nhớ đệm (`executeWebSearch`)
+   - `eval_code` — Thực thi `node` hoặc `python` trong hộp cát Docker
+   - `execute_command` — Lệnh shell-sandboxed của Docker
+2. **SkillsMP** (Thị trường OmniRoute ) — được lấy từ `https://skillsmp.com/api/v1/skills/search`. Yêu cầu `skillsmpApiKey` trong Cài đặt.
+3. **SkillsSH** (danh mục cộng đồng `skills.sh` ) — được lấy từ `https://skills.sh/api/search`. Không cần xác thực; nội dung SKILL.md được lấy từ GitHub raw.
 
-Một "nhà cung cấp đang hoạt động" duy nhất kiểm soát dashboard sẽ cài đặt từ danh mục nào (`src/lib/skills/providerSettings.ts`). Chuyển đổi trong **Cài đặt → Bộ nhớ & Skill**. Mặc định: `skillsmp`.
+Một "nhà cung cấp hoạt động" duy nhất kiểm soát danh mục cài đặt trang tổng quan từ (`src/lib/skills/providerSettings.ts`). Chuyển nó dưới** Cài đặt → Bộ nhớ & Kỹ năng** . Mặc định: `skillsmp`.
 
-### Danh tính Skill
+### Nhận dạng kỹ năng
 
-Các skill được định danh bằng `name@version` trong registry trong bộ nhớ (`src/lib/skills/registry.ts`). Phiên bản phải tuân theo semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` hiểu các ràng buộc `^`, `~`, `>`, `>=`, `<`, `<=`, `==` và khớp chính xác.
+Các kỹ năng được khóa bởi `name@version` trong sổ đăng ký trong bộ nhớ (`src/lib/skills/registry.ts`). Phiên bản phải là semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` hiểu các ràng buộc `^`, `~`, `>`, `>=`, `<`, `<=`, `==` và đối sánh chính xác.
 
-### Chế độ Skill
+### Chế độ kỹ năng
 
-Mỗi skill có một chế độ runtime kiểm soát thời điểm skill được chèn:
+Mỗi kỹ năng có một chế độ thời gian chạy để kiểm soát thời điểm nó được đưa vào:
 
-| Chế độ | Hành vi                                                                                        |
-| ------ | ---------------------------------------------------------------------------------------------- |
-| `on`   | Luôn được chèn dưới dạng định nghĩa công cụ                                                    |
-| `off`  | Không bao giờ được chèn, không bao giờ có thể thực thi                                         |
-| `auto` | Được chấm điểm dựa trên yêu cầu đến; chỉ được chèn nếu điểm ≥ `AUTO_MIN_SCORE` (mặc định là 3) |
+| Cách thức | Hành vi                                                                            |
+| --------- | ---------------------------------------------------------------------------------- |
+| `on`      | Luôn được chèn dưới dạng định nghĩa công cụ                                        |
+| `off`     | Không bao giờ được tiêm, không bao giờ thực thi được                               |
+| `auto`    | Tính điểm theo yêu cầu đến; chỉ được tiêm nếu điểm ≥ `AUTO_MIN_SCORE` (mặc định 3) |
 
-`auto` là chế độ mặc định cho các skill được cài đặt từ marketplace. `enabled=true` kết hợp với `mode="off"` có nghĩa là "đã đăng ký nhưng không hoạt động" — việc chuyển đổi `enabled` qua cột cũ cũng cập nhật `mode` để các luồng mã cũ vẫn nhất quán (`src/app/api/skills/[id]/route.ts`).
+`auto` là mặc định cho các kỹ năng được cài đặt trên thị trường. `enabled=true` và `mode="off"` cùng nhau có nghĩa là `enabled` — qua cột kế thừa cũng va chạm với `mode` để các đường dẫn mã cũ hơn luôn nhất quán (`src/app/api/skills/[id]/route.ts`).
+
+Các kỹ năng chỉ được đưa vào các yêu cầu mà OmniRoute chạy không phát trực tuyến, do đó, yêu cầu với `"stream": true` thường không nhận được yêu cầu nào, bất kể chế độ nào. Xem [Truyền phát và Vòng lặp công cụ do máy chủ sở hữu](#streaming-and-the-server-owned-tool-loop).
 
 ### Trạng thái (thực thi)
 
-Các lần thực thi skill được theo dõi trong bảng `skill_executions` với các trạng thái sau (`src/lib/skills/types.ts`):
+Việc thực hiện kỹ năng được theo dõi trong bảng `skill_executions` với các trạng thái sau (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Cache Registry
+### Bộ đệm đăng ký
 
-`SkillRegistry` là một singleton với cache TTL 60 giây (`registry.ts:14`). `loadFromDatabase()` có tính lũy đẳng và loại bỏ các lệnh gọi đồng thời trùng lặp thông qua `pendingLoad`. Mọi thao tác ghi (`register`/`unregister`/`unregisterById`) đều làm mất hiệu lực cache. Tra cứu các phiên bản qua `getSkillVersions(name)` và `resolveVersion(name, constraint)`.
+`SkillRegistry` là một singleton có bộ đệm TTL 60 giây (`registry.ts:14`). `loadFromDatabase()` là bình thường và loại bỏ các cuộc gọi đồng thời thông qua `pendingLoad`. Bất kỳ thao tác ghi nào (`register`/`unregister`/`unregisterById`) đều làm mất hiệu lực bộ đệm. Tra cứu phiên bản qua `getSkillVersions(name)` và `resolveVersion(name, constraint)`.
 
-### Chèn theo Nhà cung cấp
+### Tính năng tiêm nhận biết của nhà cung cấp
 
-`injectSkills()` trong `src/lib/skills/injection.ts` là điểm vào chuyển đổi các skill đã đăng ký thành các định nghĩa công cụ dành riêng cho từng nhà cung cấp:
+`injectSkills()` trong `src/lib/skills/injection.ts` là điểm đầu vào để biến các kỹ năng đã đăng ký thành định nghĩa công cụ dành riêng cho nhà cung cấp:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Tên công cụ được mã hóa dưới dạng `name@version` để trình xử lý có thể chọn đúng phiên bản khi mô hình gọi lại công cụ đó.
+Tên công cụ được mã hóa thành `name@version` để người xử lý có thể chọn đúng phiên bản khi mô hình gọi lại.
 
-### Chấm điểm AUTO
+### tính điểm AUTO
 
-Khi `mode="auto"`, mỗi kỹ năng ứng viên được chấm điểm dựa trên ngữ cảnh yêu cầu (`scoreAutoSkill()` trong `injection.ts`):
+Khi `mode="auto"`, mỗi kỹ năng của ứng viên sẽ được tính điểm theo ngữ cảnh yêu cầu (`scoreAutoSkill()` trong `injection.ts`):
 
-| Tín hiệu                                                       | Điểm         |
-| -------------------------------------------------------------- | ------------ |
-| Tên kỹ năng xuất hiện nguyên văn trong ngữ cảnh                | +6           |
-| Mỗi token trong tên khớp với một token trong ngữ cảnh          | +2           |
-| Mỗi chuỗi con của thẻ khớp với ngữ cảnh                        | +3           |
-| Mỗi token trong phần mô tả khớp với ngữ cảnh                   | +1           |
-| Lý do nền khớp với một token trong tên                         | +2 mỗi token |
-| Lý do nền khớp với một thẻ                                     | +2 mỗi token |
-| Gợi ý nhà cung cấp trong thẻ khớp với nhà cung cấp của yêu cầu | +2 / −2      |
+| Tín hiệu                                                   | Điểm                 |
+| ---------------------------------------------------------- | -------------------- |
+| Tên kỹ năng xuất hiện nguyên văn trong ngữ cảnh            | +6                   |
+| Mỗi mã thông báo tên khớp với mã thông báo ngữ cảnh        | +2                   |
+| Mỗi chuỗi con thẻ khớp với ngữ cảnh                        | +3                   |
+| Mỗi mã thông báo mô tả phù hợp với ngữ cảnh                | +1                   |
+| Lý do nền khớp với mã thông báo tên                        | + 2 mỗi mã thông báo |
+| Lý do nền khớp với thẻ                                     | + 2 mỗi mã thông báo |
+| Gợi ý nhà cung cấp trong thẻ khớp với nhà cung cấp yêu cầu | +2 / −2              |
 
-Tối đa `AUTO_MAX_SKILLS = 5` kỹ năng có `score >= AUTO_MIN_SCORE = 3` được chèn vào. Trường hợp hòa điểm được phân định theo `installCount` (giảm dần), sau đó theo tên theo thứ tự bảng chữ cái (`injection.ts:225-235`).
+Kỹ năng `AUTO_MAX_SKILLS = 5` hàng đầu với `score >= AUTO_MIN_SCORE = 3` được tiêm. Các mối quan hệ bị phá vỡ bởi `installCount` (desc), sau đó là tên theo bảng chữ cái (`injection.ts:225-235`).
 
-### Chặn lệnh gọi công cụ
+### Công cụ chặn cuộc gọi
 
-`handleToolCallExecution()` trong `src/lib/skills/interception.ts` được trình xử lý trò chuyện gọi sau khi dịch vụ thượng nguồn trả về phản hồi có lệnh gọi công cụ:
+`handleToolCallExecution()` trong `src/lib/skills/interception.ts` được trình xử lý trò chuyện gọi ra sau khi luồng ngược dòng trả về phản hồi gọi công cụ:
 
-1. `extractToolCalls()` đọc các cấu trúc riêng của từng nhà cung cấp (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Các bí danh của công cụ tích hợp sẵn (ví dụ: `omniroute_web_search` → `web_search`) được phân giải trước. Các trình xử lý tích hợp sẵn được chạy trực tiếp.
-3. Mọi trường hợp khác được định tuyến qua `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Kết quả được chèn trở lại vào phản hồi — dưới dạng các mục `tool_results`, `function_call_output` hoặc các khối `tool_result` của Anthropic, tùy trường hợp.
+1. `extractToolCalls()` đọc các hình dạng dành riêng cho nhà cung cấp (OpenAI `tool_calls` / Phản hồi `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Các bí danh công cụ tích hợp (ví dụ `omniroute_web_search` → `web_search`) được giải quyết trước tiên. Trình xử lý tích hợp chạy nội tuyến.
+3. Mọi thứ khác đều đi qua `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Kết quả được ghép lại vào phản hồi: một mảng `tool_results` trên phần Hoàn thành trò chuyện, các mục `function_call_output` trên Phản hồi API và các khối văn bản trợ lý đơn giản trên Tin nhắn Anthropic, vì Anthropic chỉ chấp nhận các khối `tool_result` trong tin nhắn của người dùng. Ngoại lệ là `omniroute_web_search`, trở thành cặp `server_tool_use` + `web_search_tool_result`.
 
-`customSkillExecutionEnabled` trong ngữ cảnh thực thi có thể được đặt thành `false` để chỉ cho phép chặn các công cụ tích hợp sẵn (được sử dụng bởi các đường dẫn yêu cầu vô hiệu hóa rõ ràng các trình xử lý do người dùng định nghĩa).
+`customSkillExecutionEnabled` trong ngữ cảnh thực thi có thể được đặt thành `false` để chỉ cho phép chặn tích hợp (được sử dụng bởi các đường dẫn yêu cầu vô hiệu hóa rõ ràng các trình xử lý do người dùng xác định).
+
+### Truyền trực tuyến và Vòng lặp công cụ do máy chủ sở hữu
+
+Các kỹ năng và công cụ bộ nhớ tích hợp chỉ được đưa vào các yêu cầu OmniRoute chạy không phát trực tuyến (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute chỉ chặn các cuộc gọi công cụ trên đường dẫn không phát trực tuyến và ứng dụng khách phát trực tuyến tự chạy các công cụ của nó, do đó, yêu cầu với `"stream": true` sẽ không nhận được các công cụ được chèn và không bao giờ được trao một công cụ mà nó không khai báo. Ngoại lệ là ứng dụng khách API Phản hồi trực tuyến hoặc ứng dụng khách Claude được định tuyến đến Cursor, khai báo công cụ `web_search` OmniRoute thay thế bằng dự phòng của chính nó: OmniRoute chạy yêu cầu đó không phát trực tuyến và phát lại câu trả lời cuối cùng dưới dạng SSE (`open-sse/handlers/chatCore.ts`), do đó, nó tuân theo các quy tắc không phát trực tuyến bên dưới. Thay vào đó, tác nhân phát trực tuyến cần kỹ năng hoặc bộ nhớ có thể gọi chúng qua MCP bằng các công cụ `omniroute_skills_*` (xem [Công cụ MCP](#mcp-tools) ) và công cụ `omniroute_memory_*`.
+
+Đối với yêu cầu không phát trực tuyến, điều gì xảy ra sau khi mô hình gọi một kỹ năng được chèn tùy thuộc vào cờ tính năng `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), cờ này bị tắt theo mặc định:
+
+- **Tắt cờ (mặc định).** OmniRoute chạy kỹ năng và thêm kết quả vào phản hồi, như được mô tả trong [Tool Call Interception](#tool-call-interception), nhưng nó không gọi lại mô hình nên mô hình không bao giờ nhìn thấy kết quả. Khi hoàn thành trò chuyện, phản hồi vẫn kết thúc bằng lệnh gọi công cụ của mô hình (`finish_reason: "tool_calls"`) và mang đầu ra ở `tool_results`. Để tiếp tục, khách hàng phải gửi lại kết quả.
+- **Gắn cờ.** Đối với Tin nhắn hoàn thành trò chuyện (`/v1/chat/completions`) và Anthropic (`/v1/messages`), OmniRoute sẽ gửi kết quả kỹ năng trở lại mô hình và trả về câu trả lời tiếp theo của mô hình (`src/lib/skills/serverOwnedToolLoop.ts`). Nó thực hiện tối đa 3 cuộc gọi tiếp theo (`MAX_FOLLOW_UPS`) trong ngân sách 120 giây (`LOOP_BUDGET_MS`). Vòng lặp dừng sớm và phản hồi mang kết quả kỹ năng đã thu thập được cho đến nay, khi mô hình cũng gọi một công cụ mà khách hàng đã khai báo, khi đầu ra của công cụ đạt đến giới hạn kích thước của nó hoặc khi hết số lượng theo dõi hoặc hết ngân sách thời gian.
+
+Vòng lặp chỉ chạy cho hai APIs đó. Nó không bao giờ chạy cho các yêu cầu phát trực tuyến hoặc cho Phản hồi API (`/v1/responses`), bất kể cờ nói gì (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Việc chạy nó theo yêu cầu phát trực tuyến được theo dõi trong [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Các image được phép theo mặc định: `alpine:3.20`, `node:22-alpine`, `
 
 ---
 
-## Trình thực thi kết hợp (bản xem trước)
-
-`src/lib/skills/hybrid.ts` định nghĩa một `HybridExecutor` quyết định giữa thực thi `direct` (trong tiến trình) và `sandbox` cho từng lần gọi, với cơ chế thử lại `autoUpgrade` khi xảy ra lỗi hết thời gian chờ/bộ nhớ. Các triển khai `directExecutor` / `sandboxRunner` được tích hợp sẵn hiện chỉ là các stub (`executeDirect`, `executeInSandbox` trả về các đối tượng giữ chỗ) — hãy xem mô-đun này như một giao kèo đang được xây dựng. Quá trình thực thi thực tế vẫn đi qua `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Lưu trữ
 
 Lược đồ nằm trong hai migration:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Chuỗi `handlerCode` là một** tra cứu tên xử lý** — không phải là mã thực thi được. Người thi hành ánh xạ nó thông qua `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Các bản cài đặt Marketplace lưu trữ văn bản SKILL.md trong trường này dưới dạng tài liệu và thực hiện định tuyến thông qua lệnh gọi công cụ do mô hình tạo. Nguồn do người dùng cung cấp tùy ý không được đánh giá.
+Chuỗi `handlerCode` là một** tra cứu tên xử lý** — không phải là mã thực thi được. Người thi hành ánh xạ nó thông qua `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Thay vào đó, các bản cài đặt Marketplace lưu trữ văn bản `SKILL.md` trong trường này: khi mô hình gọi một công cụ như vậy, OmniRoute sẽ trả về văn bản đó dưới dạng kết quả của công cụ, tối đa 32.000 ký tự và kèm theo thông báo khi nó bị cắt bớt. Nguồn do người dùng cung cấp tùy ý không được đánh giá và không có mã nào từ thị trường được thực thi.
 
 ---
 
@@ -257,21 +263,15 @@ Xem [MCP-SERVER.md](./MCP-SERVER.md) để biết cách thiết lập phương t
 
 ---
 
-## Tích hợp A2A
+## Thêm một kỹ năng tích hợp mới
 
-`src/lib/skills/a2a.ts` xuất bộ mô tả skill A2A `memory_aware_routing` và hàm trợ giúp `registerA2ASkill(registry)`. Các skill A2A tùy chỉnh nằm trong `src/lib/a2a/skills/` và được điều phối thông qua `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết toàn bộ vòng đời của tác vụ.
-
----
-
-## Thêm một skill tích hợp sẵn mới
-
-1. **Định nghĩa trình xử lý** trong `src/lib/skills/builtins.ts` (hoặc một tệp cùng cấp trong `src/lib/skills/builtin/`). Chữ ký: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Đường dẫn mã được sandbox hóa?** Gọi `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Sử dụng `normalizeImage()` để đối chiếu với danh sách cho phép.
-3. **Đường dẫn hệ thống tệp?** Luôn truyền qua `resolveWorkspacePath(input, context)` trước khi truy cập ổ đĩa.
-4. **Lệnh gọi mạng?** Sử dụng `safeOutboundFetch` với `guard: "public-only"`; làm sạch các header thông qua `sanitizeHeaders()`.
-5. **Đăng ký** bằng cách thêm mục vào `builtinSkills` (hoặc gọi theo kiểu `registerBrowserSkill(executor)` khi khởi động).
-6. **Kết nối các bí danh công cụ tích hợp sẵn** (tùy chọn) trong `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) nếu mô hình thượng nguồn phát ra một tên khác.
-7. **Kiểm thử** trong `src/lib/skills/__tests__/` (Vitest).
+1. **Xác định trình xử lý** trong `src/lib/skills/builtins.ts`. Chữ ký: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Đường dẫn mã hộp cát?** Gọi `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Sử dụng `normalizeImage()` đối với danh sách cho phép.
+3. **Đường dẫn hệ thống tập tin?** Luôn đi qua `resolveWorkspacePath(input, context)` trước khi chạm vào đĩa.
+4. **Cuộc gọi mạng?** Sử dụng `safeOutboundFetch` với `guard: "public-only"`; vệ sinh các tiêu đề thông qua `sanitizeHeaders()`.
+5. **Đăng ký** bằng cách thêm mục vào `builtinSkills`.
+6. **Bí danh công cụ tích hợp dây** (tùy chọn) trong `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) nếu mô hình ngược dòng phát ra một tên khác.
+7. **Kiểm tra** trong `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ Xem [MCP-SERVER.md](./MCP-SERVER.md) để biết cách thiết lập phương t
 
 ---
 
-## Vòng đời thực thi (v3.8.16+)
+## Vòng đời thực thi (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) là một **singleton** quản lý mọi lần gọi skill. Việc hiểu vòng đời của nó rất quan trọng để gỡ lỗi timeout, thử lại và trạng thái thực thi.
+`SkillExecutor` (`src/lib/skills/executor.ts`) là một** người độc thân** quản lý mọi lời gọi kỹ năng. Hiểu được vòng đời của nó là rất quan trọng để gỡ lỗi hết thời gian chờ, thử lại và trạng thái thực thi.
 
-### Vòng đời gồm 5 giai đoạn
+### Vòng đời 5 giai đoạn
 
 ```
-   execute() được gọi
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← đã xếp hàng, chưa bắt đầu (đã tạo hàng DB)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ khởi chạy handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler được gọi với timeout
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (không có đường dẫn nào khác — bị tiến trình cha chấm dứt)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   Hàng DB được cập nhật với trạng thái, đầu ra, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Cấu hình mặc định
 
-| Thiết lập    | Mặc định          | Có thể cấu hình qua                  |
-| ------------ | ----------------- | ------------------------------------ |
-| `timeout`    | `30000` (30 giây) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`               | `skillExecutor.setMaxRetries(count)` |
+| Cài đặt   | Mặc định      | Có thể cấu hình thông qua      |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Quan trọng**: Executor là một singleton — việc gọi `setTimeout()` sẽ ảnh hưởng đến tất cả các lần gọi tiếp theo trên toàn cục. Timeout theo từng skill hiện chưa được hỗ trợ; nếu cần timeout khác nhau cho từng skill, hãy gửi các tiến trình riêng biệt hoặc phân nhánh executor.
+> **Quan trọng** : Người thực thi là một — đơn lẻ gọi `setTimeout()` sẽ ảnh hưởng đến tất cả các lệnh gọi tiếp theo trên toàn cầu. Thời gian chờ cho mỗi kỹ năng hiện không được hỗ trợ; nếu bạn cần thời gian chờ khác nhau cho mỗi kỹ năng, hãy gửi các quy trình riêng biệt hoặc phân nhánh người thực thi.
 
-### Các giá trị trạng thái
+### Giá trị trạng thái
 
 Từ `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // Đã xếp hàng, chưa bắt đầu
-  RUNNING = "running", // Handler đã được gọi
-  SUCCESS = "success", // Handler trả về đầu ra hợp lệ
-  ERROR = "error", // Handler đã ném ra một ngoại lệ
-  TIMEOUT = "timeout", // Vượt quá timeout của executor
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Lưu ý**: Trạng thái `TIMEOUT` được định nghĩa trong enum nhưng **thực tế không được ghi vào DB** bởi cách triển khai executor hiện tại — timeout xuất hiện dưới dạng `ERROR` với thông báo `"Skill execution timed out"`. Enum trạng thái này được dành riêng để sử dụng trong tương lai.
+> **Ghi chú** : Trạng thái `TIMEOUT` được xác định trong enum nhưng** không thực sự được ghi vào DB** bởi trình thực thi hiện tại — thời gian chờ hiển thị dưới dạng `ERROR` với thông báo `"Skill execution timed out"`. Trạng thái enum được dành riêng để sử dụng trong tương lai.
 
-### Kiểm tra các lần thực thi
+### Kiểm tra thực thi
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Lấy một lần thực thi cụ thể theo ID
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Liệt kê các lần thực thi gần đây cho một API key
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Đếm tổng số lần thực thi
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Hành vi thử lại
+### Thử lại hành vi
 
-Thiết lập `maxRetries` được lưu trữ nhưng **hiện chưa được sử dụng** bởi phương thức `execute()` của executor — phương thức này chỉ thực hiện một lần thử duy nhất. Giá trị `maxRetries` được cung cấp để phục vụ việc triển khai trong tương lai và cho các hook cần đọc giá trị đó.
+Người thi hành không thử lại. Phương pháp `execute()` của nó chỉ thực hiện một lần thử. `maxRetries` vẫn là một trường của cấu hình kỹ năng (`SkillConfigSchema` trong `src/lib/skills/schemas.ts`, `3` mặc định), nhưng người thực thi không đọc nó.
 
-Hiện tại, logic thử lại phải được triển khai bên trong chính skill handler. Các skill
-tích hợp sẵn được đăng ký với executor (ví dụ: `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` trong `src/lib/skills/builtin/`); bất kỳ handler nào
-bạn đăng ký đều có thể bao bọc vòng lặp thử lại riêng:
+Hiện tại, việc thử lại phải được thực hiện bên trong trình xử lý kỹ năng. Các kỹ năng tích hợp được đăng ký đối với người thực thi (ví dụ `registerBuiltinSkills(executor)`); bất kỳ trình xử lý nào bạn đăng ký đều có thể thực hiện vòng lặp thử lại của chính nó:
 
 ```ts
-// bên trong một skill handler
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ tài liệu này; không có ngưỡng số thực kiểu `0.6` và không có v
 
 ---
 
-## Danh mục skill tích hợp sẵn
+## Danh mục kỹ năng tích hợp
 
-OmniRoute đi kèm một tập hợp skill tích hợp sẵn đã được tuyển chọn trong `src/lib/skills/builtin/`. Những skill phổ biến nhất:
+OmniRoute cung cấp một bộ kỹ năng tích hợp được tuyển chọn (`src/lib/skills/builtins.ts`). Những cái phổ biến nhất:
 
-### Skill tự động hóa trình duyệt
+### Các danh mục tích hợp khác
 
-Skill trình duyệt (`src/lib/skills/builtin/browser.ts`) cung cấp khả năng tự động hóa trình duyệt headless thông qua Playwright/Puppeteer. **Nó đã được triển khai nhưng không nằm trong danh mục skill mặc định** — để sử dụng, hãy cài đặt riêng plugin tiện ích mở rộng trình duyệt.
+| Loại        | Kỹ năng                                            | Cách thức |
+| ----------- | -------------------------------------------------- | --------- |
+| tập I/O     | `file_read`, `file_write`                          | AUTO      |
+| HTTP        | `http_request`                                     | AUTO      |
+| Tìm kiếm    | `web_search`                                       | AUTO      |
+| Mã thực thi | `eval_code` ( JavaScript/Python được đóng hộp cát) | HYBRID    |
+| Hệ thống    | `execute_command` (thực thi CLI trong hộp cát)     | MANUAL    |
 
-```ts
-// Bật trong cấu hình của bạn
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Luôn yêu cầu gọi một cách rõ ràng
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60 giây để tải trang
-  maxRetries: 1,
-};
-```
+### Thêm một kỹ năng tùy chỉnh
 
-### Các danh mục tích hợp sẵn khác
-
-| Danh mục    | Skill                                          | Chế độ |
-| ----------- | ---------------------------------------------- | ------ |
-| I/O tệp     | `file_read`, `file_write`                      | AUTO   |
-| HTTP        | `http_request`                                 | AUTO   |
-| Tìm kiếm    | `web_search`                                   | AUTO   |
-| Thực thi mã | `eval_code` (JavaScript/Python trong sandbox)  | HYBRID |
-| Hệ thống    | `execute_command` (thực thi CLI trong sandbox) | MANUAL |
-
-### Thêm skill tùy chỉnh
-
-Xem [SDK plugin & Tích hợp skill](./PLUGIN_SDK.md) để biết cách thêm một skill tùy chỉnh thông qua hệ thống plugin.
+Xem [Plugin SDK & Tích hợp kỹ năng](./PLUGIN_SDK.md) để biết cách thêm kỹ năng tùy chỉnh thông qua hệ thống plugin.
 
 ---
 
