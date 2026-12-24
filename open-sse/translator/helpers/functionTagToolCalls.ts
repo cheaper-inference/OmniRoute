@@ -20,6 +20,8 @@ const PARAMETER_OPEN = "<parameter=";
 const PARAMETER_CLOSE = "</parameter>";
 const MAX_NAME_LENGTH = 256;
 const TAG_NAME = /^[^\s<>"'=]+$/;
+const NESTED_PARAMETER =
+  /^<tool_call>\s*<function=[^\s<>"'=]{1,256}>\s*<parameter=[^\s<>"'=]{1,256}>/;
 
 export type FunctionTagScan =
   /** The body is not a `<function=…>` body at all. */
@@ -61,26 +63,28 @@ function unwrapValue(value: string): string {
   return value.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
 }
 
-/**
- * Whether a value holds the end of its own call, so its `</parameter>` is missing and the text
- * after the call must not become part of it. A lone `</tool_call>` may still be content.
- */
-function runsPastItsCall(value: string): boolean {
-  if (/<\/function>\s*<\/tool_call>/.test(value)) return true;
-  const callClose = value.indexOf(TOOL_CALL_CLOSE);
-  return callClose !== -1 && value.includes(TOOL_CALL_OPEN, callClose);
+/** Whether the text ends inside a parameter of a `<function=…>` call that it opens itself. */
+function endsInsideNestedParameter(text: string): boolean {
+  const opener = text.lastIndexOf(TOOL_CALL_OPEN);
+  if (opener === -1 || text.includes(TOOL_CALL_CLOSE, opener)) return false;
+  return NESTED_PARAMETER.test(text.slice(opener));
 }
 
-type ParameterValue =
-  { kind: "incomplete" | "malformed" } | { kind: "value"; value: string; end: number };
-
-/** Read a parameter's value and its `</parameter>`, starting just after `<parameter=NAME>`. */
-function readParameterValue(text: string, from: number): ParameterValue {
-  const close = text.indexOf(PARAMETER_CLOSE, from);
-  const value = text.slice(from, close === -1 ? undefined : close);
-  if (runsPastItsCall(value)) return { kind: "malformed" };
-  if (close === -1) return { kind: "incomplete" };
-  return { kind: "value", value: unwrapValue(value), end: close + PARAMETER_CLOSE.length };
+/**
+ * Find the `</parameter>` that closes a value. A value may quote a whole call, and the
+ * `</parameter>` inside that call is not the end of the value.
+ *
+ * @returns The position of the closing tag, or -1 when it has not arrived.
+ */
+function findParameterClose(text: string, from: number): number {
+  let pos = from;
+  for (;;) {
+    const close = text.indexOf(PARAMETER_CLOSE, pos);
+    if (close === -1 || !endsInsideNestedParameter(text.slice(pos, close))) return close;
+    const nestedEnd = text.indexOf(TOOL_CALL_CLOSE, close);
+    if (nestedEnd === -1) return -1;
+    pos = nestedEnd + TOOL_CALL_CLOSE.length;
+  }
 }
 
 /**
@@ -103,10 +107,10 @@ export function scanFunctionTagCall(text: string): FunctionTagScan {
   while (matchLiteral(text, pos, PARAMETER_OPEN) === "full") {
     const param = readTagName(text, pos + PARAMETER_OPEN.length);
     if (param.kind !== "name") return { kind: param.kind };
-    const content = readParameterValue(text, param.end);
-    if (content.kind !== "value") return { kind: content.kind };
-    args[param.name] = content.value;
-    pos = skipWhitespace(text, content.end);
+    const close = findParameterClose(text, param.end);
+    if (close === -1) return { kind: "incomplete" };
+    args[param.name] = unwrapValue(text.slice(param.end, close));
+    pos = skipWhitespace(text, close + PARAMETER_CLOSE.length);
   }
 
   const functionClose = matchLiteral(text, pos, FUNCTION_CLOSE);

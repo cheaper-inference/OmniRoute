@@ -57,6 +57,7 @@ import { plaintextCollaborationFields } from "./openai-responses/collaborationPl
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
 import {
   extractTextualToolCalls,
+  finishTextualToolCalls,
   planTextualToolCalls,
   takeHeldTextualToolCallText,
 } from "./openai-responses/textualToolCalls.ts";
@@ -927,7 +928,7 @@ function mayPromoteTextualToolCalls(state): boolean {
 /**
  * Whether a tool name from textual markup may become a function_call: it is one of the
  * request's tools (after the same identity mapping and canonicalization emitted names get),
- * and the request's tool_choice permits it ("none" permits nothing, a forced function only
+ * and the request's tool_choice permits the tool it is published as ("none" permits nothing, a forced function only
  * that function, `allowed_tools` only the listed names). Without declared tools nothing is.
  *
  * @param state - The Responses translator stream state.
@@ -938,47 +939,50 @@ function isDeclaredTextualToolName(state, name: string): boolean {
   const declared = getDeclaredToolNames(state);
   const canonical = canonicalizeDeclaredToolName(name, declared).name;
   const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
-  if (choice && !choice.has(name) && !choice.has(canonical)) return false;
   // The request's own tools[] is the current turn's tool list (an allowed_tools choice from
   // a Responses client is already narrowed into it); the identity ledger also carries tools
   // that are not offered this turn, so it cannot admit a name on its own.
   const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
-  if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
-  if (!permitsPublishedTool(state, name, [choice, requestTools])) return false;
+  const tool = publishedTool(state, name);
+  for (const list of [choice, requestTools]) {
+    if (list && ![...list].some((entry) => namesPublishedTool(state, entry, tool))) return false;
+  }
   if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
   return declared.has(canonical);
 }
 
+type PublishedTool = ReturnType<ReturnType<typeof translatorToolCallLifecycle>["resolve"]>;
+
 /** The tool the client receives for a name: the same steps as for an emitted call. */
-function publishedTool(state, name: string) {
+function publishedTool(state, name: string): PublishedTool {
   const isLedgerName = resolveRequestToolIdentity(state.requestToolIdentityMap, name) !== null;
   const canonical = canonicalizeDeclaredToolName(name, getDeclaredToolNames(state)).name;
   return translatorToolCallLifecycle(state).resolve(isLedgerName ? name : canonical);
 }
 
 /**
- * Whether every list of names allows the tool a name is published as. `ns.exec` ends in the
- * name of a flat `exec` but is published as the namespaced tool, so `exec` does not allow it
- * when the request offers both.
+ * Whether an entry of the request's tools or tool_choice stands for a published tool. A flat
+ * `exec` does not stand for the `exec` of a namespace, even when a call spells that `ns.exec`.
  */
-function permitsPublishedTool(
-  state,
-  name: string,
-  lists: Array<ReadonlySet<string> | null | undefined>
-): boolean {
-  const { name: leaf, namespace, wireName } = publishedTool(state, name);
-  if (!namespace || !wireName) return true;
-  const offered: ReadonlySet<string> | null | undefined = state.declaredToolNames;
-  const leafIsFlatTool = Boolean(offered?.has(leaf) && offered.has(wireName));
-  const spellings = [wireName, `${namespace}.${leaf}`, ...(leafIsFlatTool ? [] : [leaf])];
-  return lists.every((list) => !list || spellings.some((spelling) => list.has(spelling)));
+function namesPublishedTool(state, entry: string, tool: PublishedTool): boolean {
+  if (tool.wireName === entry) return true;
+  const isFlat = Boolean(state.flatToolNames?.has(entry));
+  if ((isFlat && tool.wireName) || !entry.endsWith(tool.name)) return false;
+  const named = publishedTool(state, entry);
+  if (named.name === tool.name && named.namespace === tool.namespace) return true;
+  // The bare name of a namespaced tool, when the request has no flat tool of that name.
+  return !isFlat && Boolean(tool.namespace) && tool.name === entry;
 }
 
-/** One key for every spelling of a tool name that the client receives as the same tool. */
-function toolIdentityKey(state, name: string): string {
-  const { name: published, namespace } = publishedTool(state, name);
-  return JSON.stringify([namespace ?? "", published]);
+/** What the client receives for a call: the tool, under one key for every spelling, and its arguments. */
+function publishedCall(state, name: string, rawArgs: string): { tool: string; args: string } {
+  const tool = publishedTool(state, name);
+  const schema = tool.custom ? undefined : findToolCallSchemaFor(tool, state.toolSchemas);
+  return {
+    tool: JSON.stringify([tool.namespace ?? "", tool.name]),
+    args: repairToolCallJson(rawArgs, schema),
+  };
 }
 
 /**
@@ -994,13 +998,12 @@ function toolIdentityKey(state, name: string): string {
  */
 function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
   const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-  const plan = planTextualToolCalls(
-    state,
-    completed,
-    (name) => isDeclaredTextualToolName(state, name),
-    (name) => toolIdentityKey(state, name)
+  const isDeclared = (name: string) => isDeclaredTextualToolName(state, name);
+  const rest = completed ? finishTextualToolCalls(state, isDeclared) : "";
+  const plan = planTextualToolCalls(state, completed, isDeclared, (name, args) =>
+    publishedCall(state, name, args)
   );
-  const text = plan.releaseText + takeHeldTextualToolCallText(state);
+  const text = rest + plan.releaseText + takeHeldTextualToolCallText(state);
   if (text) emitTextContent(state, emit, msgIdx, text);
   const calls = plan.promote;
   if (calls.length === 0) return false;

@@ -30,6 +30,8 @@ export type MarkdownCodeState = {
   continued: InlineState;
   /** The current line read as the start of a new block, where no span is open. */
   fresh: InlineState;
+  /** The text ends with a carriage return; a line feed right after it is the same line end. */
+  afterReturn: boolean;
 };
 
 const MAX_LINE_HEAD = 256;
@@ -37,13 +39,20 @@ const MAX_LINE_HEAD = 256;
 const newLine = (): LineStart => ({
   head: "",
   repeats: 0,
+  repeatsEnded: false,
   hasMoreText: false,
   hasMoreBackticks: false,
 });
 const newInline = (spanTicks = 0): InlineState => ({ spanTicks, runTicks: 0, escaped: false });
 
 export function createMarkdownCodeState(): MarkdownCodeState {
-  return { blocks: NO_BLOCKS, line: newLine(), continued: newInline(), fresh: newInline() };
+  return {
+    blocks: NO_BLOCKS,
+    line: newLine(),
+    continued: newInline(),
+    fresh: newInline(),
+    afterReturn: false,
+  };
 }
 
 /** The span that is open once the run of backticks at the end of the text is over. */
@@ -71,13 +80,14 @@ function trackLine(line: LineStart, text: string): void {
   const room = MAX_LINE_HEAD - line.head.length;
   line.head += text.slice(0, room);
   let tail = text.slice(room);
-  if (!line.hasMoreText) {
+  if (!line.repeatsEnded) {
     const last = line.head[line.head.length - 1];
     let repeats = 0;
     while (repeats < tail.length && tail[repeats] === last) repeats++;
     line.repeats += repeats;
     tail = tail.slice(repeats);
   }
+  if (tail) line.repeatsEnded = true;
   if (tail.trim()) line.hasMoreText = true;
   if (tail.includes("`")) line.hasMoreBackticks = true;
 }
@@ -87,8 +97,7 @@ function inlineOf(state: MarkdownCodeState, result: LineResult): InlineState {
 }
 
 function endLine(state: MarkdownCodeState): void {
-  const { line } = state;
-  const result = readLine(state.blocks, { ...line, head: line.head.replace(/\r$/, "") });
+  const result = readLine(state.blocks, state.line);
   state.continued = newInline(result.state.paragraph ? openSpan(inlineOf(state, result)) : 0);
   state.fresh = newInline();
   state.blocks = result.state;
@@ -97,7 +106,10 @@ function endLine(state: MarkdownCodeState): void {
 
 /** Advance the state over text of the stream. */
 export function trackMarkdownCode(state: MarkdownCodeState, text: string): void {
-  text.split("\n").forEach((part, index) => {
+  if (!text) return;
+  const added = state.afterReturn && text.startsWith("\n") ? text.slice(1) : text;
+  state.afterReturn = text.endsWith("\r");
+  added.split(/\r\n|\r|\n/).forEach((part, index) => {
     if (index > 0) endLine(state);
     trackLine(state.line, part);
     trackInline(state.continued, part);

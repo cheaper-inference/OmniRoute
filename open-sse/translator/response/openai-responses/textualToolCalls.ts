@@ -10,6 +10,7 @@
  * calls, and decide at the end of the turn which calls become `function_call` items and which
  * go back to the client as text.
  */
+import { isDeepStrictEqual } from "node:util";
 import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
 import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
 
@@ -23,6 +24,7 @@ export type TextualToolCallState = {
   _xmlEnvelopeOpen?: boolean;
   _pendingTextualToolCalls?: TextualToolCall[];
   _holdTextAfterCalls?: boolean;
+  _textEnded?: boolean;
   _textualToolCallSeq?: number;
   /** Structured calls that another call replaced at their index. */
   _replacedToolCalls?: Array<{ name: unknown; args: unknown }>;
@@ -83,6 +85,23 @@ export function extractTextualToolCalls(
 }
 
 /**
+ * Read the held text once more at the end of the turn. A `<function=…>` call that is still open
+ * can no longer be completed: it stays text, and the calls after it are queued like any other.
+ *
+ * @param state - The Responses translator stream state.
+ * @param isDeclared - Whether a tool name belongs to the request's tools.
+ * @returns The text to send now.
+ */
+export function finishTextualToolCalls(
+  state: TextualToolCallState,
+  isDeclared: (name: string) => boolean
+): string {
+  if (!state._xmlInvokeBuffer) return "";
+  state._textEnded = true;
+  return extractTextualToolCalls(state, "", isDeclared);
+}
+
+/**
  * Queue the calls of one chunk and, from the first `<function=…>` call on, the text after them.
  *
  * @param state - The Responses translator stream state.
@@ -127,28 +146,44 @@ export function takeHeldTextualToolCallText(state: TextualToolCallState): string
   return held;
 }
 
+/** What the client receives for a call: one key per tool, and the arguments after repair. */
+type PublishedCall = (name: string, rawArgs: string) => { tool: string; args: string };
+
 /**
- * Normalize one argument value for comparison: textual markup carries every scalar as a
- * string, so `5` and `"5"` compare equal.
+ * Whether two argument values are the same apart from their type: textual markup carries every
+ * value as a string, so `5` and `"5"` match, and so do `1` and `"1.0"`.
  *
- * @param value - An argument value.
- * @returns A comparable string.
+ * @param textual - A value of the textual call.
+ * @param structured - The value of the structured call.
+ * @returns True when the string form of one is the other.
  */
-function comparableArg(value: unknown): string {
-  return value !== null && typeof value === "object" ? JSON.stringify(value) : String(value);
+function sameValueUntyped(textual: unknown, structured: unknown): boolean {
+  if (String(textual) === String(structured)) return true;
+  if (typeof textual !== "string" || typeof structured === "string") return false;
+  try {
+    return isDeepStrictEqual(JSON.parse(textual), structured);
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Whether two argument objects carry the same keys and values.
+ * Compare two argument objects.
  *
  * @param a - Arguments of the textual call.
- * @param b - Parsed arguments of the structured call.
- * @returns True when every key and value matches.
+ * @param b - Arguments of the structured call.
+ * @returns "same", "untyped" when they differ only in the type of a value, or "different".
  */
-function sameArgs(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+function compareArgs(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>
+): "same" | "untyped" | "different" {
+  if (isDeepStrictEqual(a, b)) return "same";
   const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  return keys.every((key) => key in b && comparableArg(a[key]) === comparableArg(b[key]));
+  const isUntypedCopy =
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameValueUntyped(a[key], b[key]));
+  return isUntypedCopy ? "untyped" : "different";
 }
 
 type StructuredMatch = "copy" | "uncomparable" | "distinct";
@@ -169,32 +204,36 @@ function parseStructuredArgs(raw: unknown): Record<string, unknown> | null {
 }
 
 /**
- * Compare a textual call with the structured calls the upstream already sent this turn.
- * "copy" means a structured call has the same name and arguments. "uncomparable" means a
- * structured call has the same name but arguments that are not a JSON object, so it cannot be
- * told apart: such a call is delivered as text, never run a second time and never lost.
+ * Compare a textual call with the structured calls the upstream already sent this turn, by what
+ * the client receives for each. "copy" means a structured call has the same tool and arguments.
+ * "uncomparable" means a structured call has the same tool but cannot be told apart: its
+ * arguments are not a JSON object, or they differ from a JSON call only in the type of a value.
+ * Such a call is delivered as text, never run a second time and never lost.
  *
  * @param state - The Responses translator stream state.
  * @param call - The textual call.
- * @param toolKey - Maps every spelling of a tool name to one key.
+ * @param publish - What the client receives for a call.
  * @returns How the textual call relates to the structured calls.
  */
 function matchStructuredCall(
   state: TextualToolCallState,
   call: TextualToolCall,
-  toolKey: (name: string) => string
+  publish: PublishedCall
 ): StructuredMatch {
   let match: StructuredMatch = "distinct";
-  const callKey = toolKey(call.name);
+  const textual = publish(call.name, JSON.stringify(call.args ?? {}));
+  const textualArgs = parseStructuredArgs(textual.args) ?? {};
   const current = Object.keys(state.funcNames ?? {}).map((idx) => ({
     name: state.funcNames?.[idx],
     args: state.funcArgsBuf?.[idx],
   }));
-  for (const structured of [...(state._replacedToolCalls ?? []), ...current]) {
-    if (toolKey(String(structured.name ?? "")) !== callKey) continue;
+  for (const { name, args: rawArgs } of [...(state._replacedToolCalls ?? []), ...current]) {
+    const structured = publish(String(name ?? ""), String(rawArgs || "{}"));
+    if (structured.tool !== textual.tool) continue;
     const args = parseStructuredArgs(structured.args);
-    if (!args) match = "uncomparable";
-    else if (sameArgs(call.args ?? {}, args)) return "copy";
+    const result = args ? compareArgs(textualArgs, args) : "untyped";
+    if (result === "same" || (args && result === "untyped" && !call.typedArgs)) return "copy";
+    if (result === "untyped") match = "uncomparable";
   }
   return match;
 }
@@ -241,14 +280,14 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
  * @param state - The Responses translator stream state.
  * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
  * @param isDeclared - Whether a tool name belongs to the request's tools.
- * @param toolKey - Maps every spelling of a tool name to one key.
+ * @param publish - What the client receives for a call.
  * @returns The calls to promote and the text to release; the queue is cleared.
  */
 export function planTextualToolCalls(
   state: TextualToolCallState,
   completed: boolean,
   isDeclared: (name: string) => boolean,
-  toolKey: (name: string) => string
+  publish: PublishedCall
 ): TextualToolCallPlan {
   const pending = state._pendingTextualToolCalls ?? [];
   state._pendingTextualToolCalls = [];
@@ -256,7 +295,7 @@ export function planTextualToolCalls(
   const plan: TextualToolCallPlan = { promote: [], releaseText: "" };
   let index = nextFreeToolCallIndex(state);
   for (const call of pending) {
-    const match = matchStructuredCall(state, call, toolKey);
+    const match = matchStructuredCall(state, call, publish);
     if (
       match === "uncomparable" ||
       (match === "distinct" && !(completed && isDeclared(call.name)))

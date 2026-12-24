@@ -24,6 +24,8 @@ export type LineStart = {
   head: string;
   /** How many times the last character of `head` is repeated right after it. */
   repeats: number;
+  /** Another character followed those repeats. */
+  repeatsEnded: boolean;
   /** Whether the line holds anything but spaces after `head` and those repeats. */
   hasMoreText: boolean;
   hasMoreBackticks: boolean;

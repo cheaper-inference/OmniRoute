@@ -10,6 +10,8 @@ type XmlToolCall = {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  /** The arguments were JSON, so their values have a type; in the tag forms all are strings. */
+  typedArgs?: boolean;
   /** The markup as the model wrote it, for a `<function=…>` call that ends up as text. */
   source?: string;
   /** Position in the cleaned text the call was taken from, when the caller passes tool names. */
@@ -35,6 +37,10 @@ type XmlInvokeState = {
   _xmlInvokeBuffer?: string;
   _xmlEnvelopeOpen?: boolean;
   _markdownCode?: MarkdownCodeState;
+  /** No more text follows, so a `<function=…>` call that is still open will never be closed. */
+  _textEnded?: boolean;
+  /** Set while the buffer starts with an open `<tool_call>`: the last characters of the text. */
+  _openCallTail?: string;
 };
 
 /** Whether a tool name written in the text belongs to a tool the request offers. */
@@ -126,7 +132,8 @@ function parseToolCallTag(rest: string, callIndex: number): Consumed | null {
     const args: Record<string, unknown> =
       typeof rawArgs === "string" ? JSON.parse(rawArgs) : (rawArgs as Record<string, unknown>);
     if (!name) return { length };
-    return { length, toolCall: { id: `toolu_txt_${Date.now()}_${callIndex}`, name, args } };
+    const id = `toolu_txt_${Date.now()}_${callIndex}`;
+    return { length, toolCall: { id, name, args, typedArgs: true } };
   } catch {
     return { length, passthrough: rest.slice(0, length) };
   }
@@ -145,7 +152,7 @@ function parseFunctionTagCall(
   state: XmlInvokeState
 ): Consumed | null | undefined {
   const scan = scanFunctionTagCall(rest);
-  if (scan.kind === "incomplete") return null;
+  if (scan.kind === "incomplete" && !state._textEnded) return null;
   if (scan.kind !== "call") return undefined;
   const source = rest.slice(0, scan.length);
   const isExample = state._markdownCode ? isInsideMarkdownCode(state._markdownCode) : false;
@@ -191,7 +198,12 @@ function parseToolCallText(
     const args = JSON.parse(afterPrefix.slice(0, jsonEnd)) as Record<string, unknown>;
     return {
       length,
-      toolCall: { id: `toolu_txt_${Date.now()}_${callIndex}`, name: startMatch[1], args },
+      toolCall: {
+        id: `toolu_txt_${Date.now()}_${callIndex}`,
+        name: startMatch[1],
+        args,
+        typedArgs: true,
+      },
     };
   } catch {
     return { length, passthrough: rest.slice(0, length) };
@@ -235,6 +247,29 @@ function consumeCandidate(
   return parseToolCallText(rest, candidate.match, callIndex);
 }
 
+const TOOL_CALL_CLOSE = "</tool_call>";
+
+/**
+ * Whether the held `<tool_call>` is still open after `text`. Nothing held can be decided before
+ * a new `</tool_call>` arrives, so a long call is not read again for every chunk.
+ */
+function staysOpen(state: XmlInvokeState, text: string): boolean {
+  if (!state._xmlInvokeBuffer || state._openCallTail === undefined || state._textEnded)
+    return false;
+  const tail = state._openCallTail + text;
+  if (tail.includes(TOOL_CALL_CLOSE)) return false;
+  state._openCallTail = tail.slice(1 - TOOL_CALL_CLOSE.length);
+  return true;
+}
+
+/** Keep an unfinished candidate until more text arrives. */
+function holdCandidate(state: XmlInvokeState, candidate: ToolCallCandidate, rest: string): void {
+  state._xmlInvokeBuffer = rest;
+  if (candidate.type === "tool_call_tag") {
+    state._openCallTail = rest.slice(1 - TOOL_CALL_CLOSE.length);
+  }
+}
+
 /** Text before a candidate. Whitespace between the tags of a wrapping envelope is markup. */
 function takeText(text: string, state: XmlInvokeState): string {
   if (!state._xmlEnvelopeOpen) return text;
@@ -268,7 +303,12 @@ export function extractXmlInvokeBlocks(
 } {
   const toolCalls: XmlToolCall[] = [];
   let remaining = (state._xmlInvokeBuffer || "") + text;
+  if (staysOpen(state, text)) {
+    state._xmlInvokeBuffer = remaining;
+    return { cleaned: "", toolCalls };
+  }
   state._xmlInvokeBuffer = "";
+  state._openCallTail = undefined;
   let cleaned = "";
   if (acceptToolName) state._markdownCode ??= createMarkdownCodeState();
   const keepText = (kept: string): void => {
@@ -289,7 +329,7 @@ export function extractXmlInvokeBlocks(
     const rest = remaining.slice(first.index);
     const consumed = consumeCandidate(first, rest, toolCalls.length, state, acceptToolName);
     if (!consumed) {
-      state._xmlInvokeBuffer = rest;
+      holdCandidate(state, first, rest);
       break;
     }
     if (consumed.passthrough) keepText(consumed.passthrough);
