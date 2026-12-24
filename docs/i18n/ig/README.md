@@ -366,7 +366,7 @@ Njikọ ndị amachibidoro, kubie ume ma ọ bụ kredit ha agwụla bụ ọn�
 
 ## Ihe Na-eme Ka OmniRoute Dị Iche
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nlele atụmatụ nwere ụbọchị tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ikike 13. OmniRoute: ndị na-enye ọrụ 541, ndị na-enye ọrụ karịrị 140 nwere onyinye efu, atụmatụ nhazi ụzọ 22, mkpakọ token nke injin 12, sava MCP arụnyere n'ime ya nwere ngwaọrụ 129, usoro iwu onye nnọchi anya A2A, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya igwe ojii, nzuzo fingerprint TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ikike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro e jikọtara na ya."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Ihe na-eme ka OmniRoute dị iche — nlele atụmatụ nwere ụbọchị tụnyere 9router, OpenRouter, CLIProxyAPI na LiteLLM n'ofe ikike 13. OmniRoute: ndị na-enye ọrụ 541, ndị na-enye ọrụ karịrị 140 nwere onyinye efu, atụmatụ nhazi ụzọ 22, mkpakọ token nke injin 13, sava MCP arụnyere n'ime ya nwere ngwaọrụ 129, usoro iwu onye nnọchi anya A2A, ebe nchekwa na-adịgide adịgide, guardrails, ndị nnọchi anya igwe ojii, nzuzo fingerprint TLS, Desktop/Termux/PWA na mpaghara UI i18n 67. OmniRoute nwere ikikere MIT ma enwere ike ịnabata ya n'onwe gị. Ikike na ọnụọgụ ndị asọmpi nwere ike ịgbanwe; lee usoro e jikọtara na ya."/>
 
 <sub>📊 Usoro zuru ezu &amp; nkọwa atụmatụ n'otu n'otu ma e jiri ya tụnyere 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Ntọhapụ kacha ọhụrụ. [Ihe ndekọ ntọhapụ](https://github.com/chea
 
 - **Iwu mmefu.** Tọọ oke mmefu maka onye ọ bụla n'ìgwè API-key, jiri ọdọ ego nkekọrịta na mgbanwe nkeonwe. Ọ dịghị ihe ga-agbanwe ruo mgbe ị mepụtara iwu. [Iwu Mmefu](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Ụdị Claude 5.6.** Claude Opus 5.6 na Claude Sonnet 5.6 dị na Anthropic, Claude Code, Amazon Bedrock na Vertex AI. Ụdị ndabara ka bụ otu. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Echiche na-adịgide adịgide.** Họrọ ọnọdụ Persistent maka Codex na OpenAI Responses API, wee gụọ, duzie ma ọ bụ kagbuo azịza mgbe ọ na-agba n'azụ. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Echiche na-adịgide adịgide.** Họrọ ọnọdụ Persistent na `/v1/responses` maka njikọ Codex app-server na igodo API OpenAI, ka otu arịrịọ wee nwee ike ịga n’ihu n’iche echiche ruo awa 24. Jiri streaming na ụdị a. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Hazie ma malite `omp` site na CLI, họrọkwa model maka ọrụ nke ọ bụla n'ime ya na dashboard. [Njikọ CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Ọchụchọ na OCR.** Jiri DeepSeek Search na Fetch APIs, ma ọ bụ ziga akwụkwọ na OCR.space, LlamaParse, Datalab, Unstructured na Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Okwu na ụdị ndị dị na mpaghara.** Text-to-speech na-agbakwunye Azure AI Speech, Vercel AI Gateway na Ollama nke mpaghara. Jan, KoboldCpp, GPT4All, SGLang na TabbyAPI esonyela dị ka runtime nkata mpaghara. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -913,7 +913,7 @@ Wụnye **OmniCopilot**, malite sava OmniRoute gị (ndọtị ahụ na-eji `htt
   <tr><td align="left" nowrap><b>Idobe igodo n’udo</b></td><td align="left">API key dị na VS Code SecretStorage (OS keychain), jikọtara na sava e chekwara ya maka. Enwere ike ịnwe igodo nhọrọ maka workspace ọ bụla</td></tr>
   <tr><td align="left" nowrap><b>CLI maka ide koodu</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> na-ede profaịlụ OmniRoute maka Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode na ndị ọzọ</td></tr>
   <tr><td align="left" nowrap><b>Dashboard n’ime taabụ</b></td><td align="left">Ọ na-emepe dashboard OmniRoute n’ime taabụ nchịkọta mgbe e jiri <code>DASHBOARD_ALLOW_EMBED=vscode</code> wuo sava ahụ; ma ọ bụghị ya, ọ na-alaghachi na ihe nchọgharị</td></tr>
-  <tr><td align="left" nowrap><b>Asụsụ 42</b></td><td align="left">Ọdịdị nj扩rịta nke extension na-agbaso asụsụ ngosi VS Code gị</td></tr>
+  <tr><td align="left" nowrap><b>Asụsụ 42</b></td><td align="left">Interface nke extension na-agbaso asụsụ ngosi VS Code gị</td></tr>
 </table>
 
 > [!NOTE]

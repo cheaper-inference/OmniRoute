@@ -179,7 +179,7 @@ OmniRoute zpřístupňuje bezplatné tarify desítek AI poskytovatelů prostřed
 
 ## Brána se neustále rozrůstá
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Vývojová větev vydání OmniRoute. Přípravné okno: v3.8.50 až v3.8.53 (registr, dekompozice, bezhlavý režim) a v3.8.54 (infrastruktura vydání, poslední přípravné vydání). Ověřovací okno, nejprve opravy, přičemž vylepšení se stále přidávají: v3.8.55 charakterizační testy a hraniční případy, v3.8.56 canary a výkonnostní základ, v3.8.57 kontrola zabezpečení a souladu, v3.8.58 zkouška vydání verze 3.9.0, v3.8.59 konečné zmrazení a GO/NO-GO. Poté v3.9.0 LTS: stabilní řada v3, přičemž v4 se otevírá ve vývojové větvi. Verze v3.8.60 neexistuje."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="Vývojová větev vydání OmniRoute. Přípravné okno: v3.8.50 až v3.8.53 (registr, dekompozice, bezhlavý režim) a v3.8.54 (infrastruktura vydání, poslední přípravné vydání). Ověřovací okno, nejprve opravy, přičemž vylepšení se stále přidávají: v3.8.55 charakterizační testy a hraniční případy, v3.8.56 canary a výkonnostní základ, v3.8.57 kontrola zabezpečení a souladu, v3.8.58 zkouška vydání verze 3.9.0, v3.8.59 konečné zmrazení a GO/NO-GO. Poté v3.9.0 LTS: řada stable/v3, přičemž v4 se otevírá ve vývojové větvi. Verze v3.8.60 neexistuje."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">Plán vývoje</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Strategie vydávání</a> · <a href="../../ops/LTS_GO_NO_GO.md">Kontrolní seznam LTS GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">Okno podpory LTS</a></p>
 
@@ -366,7 +366,7 @@ Zablokovaná, vypršelá a kreditově vyčerpaná připojení jsou terminální 
 
 ## Čím se OmniRoute odlišuje
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Čím se OmniRoute odlišuje — aktuální snímek funkcí ve srovnání s 9router, OpenRouter, CLIProxyAPI a LiteLLM napříč 13 schopnostmi. OmniRoute: 541 poskytovatelů, 140+ poskytovatelů s bezplatnou nabídkou, 22 strategií směrování, komprese tokenů pomocí 12 enginů, vestavěný server MCP se 129 nástroji, protokol agentů A2A, perzistentní paměť, ochranné mechanismy, cloudoví agenti, utajení otisku TLS, Desktop/Termux/PWA a 67 lokalizací uživatelského rozhraní i18n. OmniRoute je licencován pod MIT a lze jej hostovat samostatně. Schopnosti a počty konkurentů se mohou měnit; viz odkazovaná metodika."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Čím se OmniRoute odlišuje — aktuální snímek funkcí ve srovnání s 9router, OpenRouter, CLIProxyAPI a LiteLLM napříč 13 schopnostmi. OmniRoute: 541 poskytovatelů, 140+ poskytovatelů s bezplatnou nabídkou, 22 strategií směrování, komprese tokenů pomocí 13 enginů, vestavěný server MCP se 129 nástroji, protokol agentů A2A, perzistentní paměť, ochranné mechanismy, cloudoví agenti, utajení otisku TLS, Desktop/Termux/PWA a 67 lokalizací uživatelského rozhraní i18n. OmniRoute je licencován pod MIT a lze jej hostovat samostatně. Schopnosti a počty konkurentů se mohou měnit; viz odkazovaná metodika."/>
 
 <sub>📊 Kompletní metodika a podrobnosti o jednotlivých funkcích ve srovnání s 9router, OpenRouter, CLIProxyAPI a LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Nejnovější verze. [Poznámky k vydání](https://github.com/cheaper-inference
 
 - **Pravidla rozpočtu.** Nastavte limity výdajů pro jednotlivé osoby ve skupinách klíčů API se sdílenými fondy a osobními přepsáními. Nic se nezmění, dokud pravidlo nevytvoříte. [Pravidla rozpočtu](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Modely Claude 5.6.** Claude Opus 5.6 a Claude Sonnet 5.6 jsou dostupné na Anthropic, Claude Code, Amazon Bedrock a Vertex AI. Výchozí modely zůstávají stejné. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Perzistentní uvažování.** Zapněte režim Persistent pro Codex a OpenAI Responses API a poté čtěte, řiďte nebo zrušte odpověď, zatímco běží na pozadí. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Perzistentní uvažování.** Povolte režim Persistent na `/v1/responses` pro připojení Codex app-server a s klíčem OpenAI API, aby jeden požadavek mohl zachovat uvažování až po dobu 24 hodin. V této verzi používejte streamování. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Nastavte a spusťte `omp` z CLI a v řídicím panelu vyberte model pro každou z jeho rolí. [Integrace CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Vyhledávání a OCR.** Používejte API DeepSeek Search a Fetch nebo odesílejte dokumenty do OCR.space, LlamaParse, Datalab, Unstructured a Nutrient. [Studio vyhledávacích nástrojů](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Řeč a lokální modely.** Převod textu na řeč nyní podporuje Azure AI Speech, Vercel AI Gateway a lokální Ollama. Jan, KoboldCpp, GPT4All, SGLang a TabbyAPI se přidávají jako lokální běhová prostředí pro chat. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

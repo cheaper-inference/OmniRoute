@@ -366,7 +366,7 @@ CLI는 22가지 전략 중 15가지를 지원합니다. 대시보드와 콤보 A
 
 ## OmniRoute를 차별화하는 요소
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 541개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 12개 엔진 토큰 압축, 129개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 13개 기능을 비교한 시점별 기능 스냅샷. OmniRoute: 541개 제공업체, 무료 혜택을 제공하는 140개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 129개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 스텔스, Desktop/Termux/PWA 및 67개 i18n UI 로케일. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능과 수는 변경될 수 있으므로, 링크된 방법론을 참조하세요."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과의 전체 방법론 및 기능별 상세 비교 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar는 릴리스 사이에도 서명된 무료 티어 카탈로그를 최신 �
 
 - **예산 규칙.** API 키 그룹에서 사용자별 지출 한도를 설정하고, 공유 풀과 개인별 재정의를 사용할 수 있습니다. 규칙을 만들기 전까지는 아무것도 변경되지 않습니다. [예산 규칙](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 모델.** Claude Opus 5.6 및 Claude Sonnet 5.6을 Anthropic, Claude Code, Amazon Bedrock 및 Vertex AI에서 사용할 수 있습니다. 기본 모델은 그대로 유지됩니다. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **지속적 추론.** Codex 및 OpenAI Responses API에서 Persistent 모드를 선택하면 응답이 백그라운드에서 실행되는 동안 읽거나, 방향을 제시하거나, 취소할 수 있습니다. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **지속적 추론.** Codex app-server 및 OpenAI API 키 연결에서 `/v1/responses`의 Persistent 모드를 선택하면 하나의 요청에서 최대 24시간 동안 추론을 계속할 수 있습니다. 이 버전에서는 스트리밍을 사용하세요. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** CLI에서 `omp`를 설정하고 실행한 다음, 대시보드에서 각 역할에 사용할 모델을 선택할 수 있습니다. [CLI 통합](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **검색 및 OCR.** DeepSeek Search 및 Fetch API를 사용하거나, 문서를 OCR.space, LlamaParse, Datalab, Unstructured 및 Nutrient로 보낼 수 있습니다. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **음성 및 로컬 모델.** 텍스트 음성 변환에 Azure AI Speech, Vercel AI Gateway 및 로컬 Ollama가 추가됩니다. Jan, KoboldCpp, GPT4All, SGLang 및 TabbyAPI가 로컬 채팅 런타임으로 추가됩니다. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -1035,7 +1035,7 @@ omniroute contexts use default                   # 로컬 서버로 다시 전�
 
 - **HTTP를 통한 MCP는 기본적으로 비활성화되어 있습니다.** `omniroute mcp enable --transport streamable-http`를 사용하거나 대시보드의 Endpoints 페이지에서 활성화하세요. 한 번에 하나의 HTTP 전송만 활성화됩니다. `streamable-http`는 `/api/mcp/stream`을 제공하고 `sse`는 `/api/mcp/sse`를 제공합니다.
 - **A2A는 기본적으로 비활성화되어 있습니다.** 대시보드의 Endpoints 페이지에서 활성화하세요. 그러면 `POST /a2a`는 `/v1`과 동일한 API 키 규칙을 따릅니다.
-- **원격 MCP에는 적절한 키가 필요합니다.** `/api/mcp/*`는 기본적으로 루프백 요청에만 응답합니다. 다른 호스트에서는 `manage` 또는 `admin`이 있는 키(모든 도구 사용 가능), 또는 필요한 도구의 범위와 함께 `mcp:connect`가 있는 키를 보내세요. `manage`/`admin`이 없는 키에서는 도구 범위가 항상 적용됩니다。
+- **원격 MCP에는 적절한 키가 필요합니다.** `/api/mcp/*`는 기본적으로 루프백 요청에만 응답합니다. 다른 호스트에서는 `manage` 또는 `admin`이 있는 키(모든 도구 사용 가능), 또는 필요한 도구의 범위와 함께 `mcp:connect`가 있는 키를 보내세요. `manage`/`admin`이 없는 키에서는 도구 범위가 항상 적용됩니다.
 
 ```bash
 # MCP를 통해 Claude Code에 OmniRoute 도구 모음 제공:

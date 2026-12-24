@@ -179,7 +179,7 @@ OmniRoute 将数十个 AI 提供者的免费层级置于单一 `/v1` API 之后�
 
 ## 网关不断壮大
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute 发布轨道。准备窗口：v3.8.50 至 v3.8.53（注册表、分解、无头模式）以及 v3.8.54（发布基础设施，最后一个准备版本）。验证窗口，优先修复，同时持续加入改进：v3.8.55 特征测试和边界，v3.8.56 金丝雀测试和性能基线，v3.8.57 安全与合规检查，v3.8.58 3.9.0 版本切出的演练，v3.8.59 最终冻结和 GO/NO-GO。随后是 v3.9.0 LTS：稳定的/v3 线路，同时 v4 在 develop 上启动。不存在 v3.8.60。"/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute 发布轨道。准备窗口：v3.8.50 至 v3.8.53（注册表、分解、无头模式）以及 v3.8.54（发布基础设施，最后一个准备版本）。验证窗口，优先修复，同时持续加入改进：v3.8.55 特征测试和边界，v3.8.56 金丝雀测试和性能基线，v3.8.57 安全与合规检查，v3.8.58 3.9.0 版本切出的演练，v3.8.59 最终冻结和 GO/NO-GO。随后是 v3.9.0 LTS：stable/v3 线路，同时 v4 在 develop 上启动。不存在 v3.8.60。"/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">路线图</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">发布策略</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO 检查清单</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS 支持窗口</a></p>
 
@@ -366,7 +366,7 @@ CLI 接受 22 种策略中的 15 种。控制面板和 combos API 接受全部 2
 
 ## OmniRoute 的独特之处
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的差异化优势 — 与 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 项能力上的截至当前日期的功能快照对比。OmniRoute：541 个提供者，140+ 个提供者提供免费方案，22 种路由策略，12 引擎令牌压缩，内置包含 129 个工具的 MCP 服务器，A2A 代理协议，持久化记忆，护栏，云代理，TLS 指纹隐身，Desktop/Termux/PWA 以及 67 个 i18n UI 本地化语言。OmniRoute 采用 MIT 许可证并支持自行托管。竞争者的能力和数量可能会发生变化；请参阅链接的方法说明。"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的差异化优势 — 与 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 项能力上的截至当前日期的功能快照对比。OmniRoute：541 个提供者，140+ 个提供者提供免费方案，22 种路由策略，13 引擎令牌压缩，内置包含 129 个工具的 MCP 服务器，A2A 代理协议，持久化记忆，护栏，云代理，TLS 指纹隐身，Desktop/Termux/PWA 以及 67 个 i18n UI 本地化语言。OmniRoute 采用 MIT 许可证并支持自行托管。竞争者的能力和数量可能会发生变化；请参阅链接的方法说明。"/>
 
 <sub>📊 与 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 的完整方法说明及逐项功能详情 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar 会在版本发布之间持续更新已签名的免费层目录。实时 R
 
 - **预算规则。** 在 API 密钥组中按人员设置支出上限，并支持共享池和个人覆盖设置。在您创建规则之前，不会有任何变化。[预算规则](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 模型。** Claude Opus 5.6 和 Claude Sonnet 5.6 已在 Anthropic、Claude Code、Amazon Bedrock 和 Vertex AI 上提供。默认模型保持不变。[PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **持久化推理。** 为 Codex 和 OpenAI Responses API 选择启用 Persistent 模式，然后在响应于后台运行时读取、引导或取消该响应。[PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **持久化推理。** 在 Codex 应用服务器和 OpenAI API 密钥连接的 `/v1/responses` 上选择启用 Persistent 模式，以便单个请求持续推理最长 24 小时。本版本使用流式传输。[PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi。** 从 CLI 设置并启动 `omp`，并在控制面板中为其每个角色选择模型。[CLI 集成](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **搜索和 OCR。** 使用 DeepSeek Search 和 Fetch API，或将文档发送至 OCR.space、LlamaParse、Datalab、Unstructured 和 Nutrient。[搜索工具工作室](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **语音和本地模型。** 文本转语音新增 Azure AI Speech、Vercel AI Gateway 和本地 Ollama。Jan、KoboldCpp、GPT4All、SGLang 和 TabbyAPI 加入本地聊天运行时。[PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

@@ -179,7 +179,7 @@ OmniRoute কয়েক ডজন AI প্রদানকারীর বি�
 
 ## গেটওয়ে ক্রমেই বাড়ছে
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute-এর রিলিজ রেল। প্রস্তুতি পর্ব: v3.8.50 থেকে v3.8.53 (রেজিস্ট্রি, ডিকম্পোজিশন, হেডলেস মোড) এবং v3.8.54 (রিলিজ অবকাঠামো, শেষ প্রস্তুতি রিলিজ)। যাচাই পর্ব, উন্নতিগুলো এখনও যুক্ত হওয়ার সময় প্রথমে ফিক্স: v3.8.55 ক্যারেক্টারাইজেশন টেস্ট ও সীমারেখা, v3.8.56 ক্যানারি ও পারফরম্যান্স বেসলাইন, v3.8.57 নিরাপত্তা ও কমপ্লায়েন্স পর্যালোচনা, v3.8.58 3.9.0 কাটের ড্রাই রান, v3.8.59 চূড়ান্ত ফ্রিজ এবং GO/NO-GO। এরপর v3.9.0 LTS: স্থিতিশীল/v3 লাইন, আর v4 develop-এ শুরু হবে। কোনো v3.8.60 নেই।"/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute-এর রিলিজ রেল। প্রস্তুতি পর্ব: v3.8.50 থেকে v3.8.53 (রেজিস্ট্রি, ডিকম্পোজিশন, হেডলেস মোড) এবং v3.8.54 (রিলিজ অবকাঠামো, শেষ প্রস্তুতি রিলিজ)। যাচাই পর্ব, উন্নতিগুলো এখনও যুক্ত হওয়ার সময় প্রথমে ফিক্স: v3.8.55 ক্যারেক্টারাইজেশন টেস্ট ও সীমারেখা, v3.8.56 ক্যানারি ও পারফরম্যান্স বেসলাইন, v3.8.57 নিরাপত্তা ও কমপ্লায়েন্স পর্যালোচনা, v3.8.58 3.9.0 কাটের ড্রাই রান, v3.8.59 চূড়ান্ত ফ্রিজ এবং GO/NO-GO। এরপর v3.9.0 LTS: stable/v3 লাইন, আর v4 develop-এ শুরু হবে। কোনো v3.8.60 নেই।"/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">রোডম্যাপ</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">রিলিজ কৌশল</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO চেকলিস্ট</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS সাপোর্ট উইন্ডো</a></p>
 
@@ -366,7 +366,7 @@ CLI ২২টির মধ্যে ১৫টি কৌশল গ্রহণ �
 
 ## OmniRoute-কে যা আলাদা করে
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute-কে আলাদা করে কী — 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় ১৩টি সক্ষমতা নিয়ে তারিখসহ একটি ফিচার স্ন্যাপশট। OmniRoute: ৫৪১টি প্রোভাইডার, বিনামূল্যের অফারসহ ১৪০+ প্রোভাইডার, ২২টি রাউটিং কৌশল, ১২-ইঞ্জিনের টোকেন কমপ্রেশন, ১২৯টি টুলসহ বিল্ট-ইন MCP সার্ভার, A2A এজেন্ট প্রোটোকল, স্থায়ী মেমরি, গার্ডরেল, ক্লাউড এজেন্ট, TLS ফিঙ্গারপ্রিন্ট স্টেলথ, Desktop/Termux/PWA এবং ৬৭টি i18n UI লোকেল। OmniRoute MIT-লাইসেন্সপ্রাপ্ত এবং নিজস্ব অবকাঠামোয় হোস্ট করা যায়। প্রতিযোগীদের সক্ষমতা ও সংখ্যা পরিবর্তিত হতে পারে; লিঙ্ক করা পদ্ধতিবিবরণ দেখুন।"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute-কে আলাদা করে কী — 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় ১৩টি সক্ষমতা নিয়ে তারিখসহ একটি ফিচার স্ন্যাপশট। OmniRoute: ৫৪১টি প্রোভাইডার, বিনামূল্যের অফারসহ ১৪০+ প্রোভাইডার, ২২টি রাউটিং কৌশল, ১৩-ইঞ্জিনের টোকেন কমপ্রেশন, ১২৯টি টুলসহ বিল্ট-ইন MCP সার্ভার, A2A এজেন্ট প্রোটোকল, স্থায়ী মেমরি, গার্ডরেল, ক্লাউড এজেন্ট, TLS ফিঙ্গারপ্রিন্ট স্টেলথ, Desktop/Termux/PWA এবং ৬৭টি i18n UI লোকেল। OmniRoute MIT-লাইসেন্সপ্রাপ্ত এবং নিজস্ব অবকাঠামোয় হোস্ট করা যায়। প্রতিযোগীদের সক্ষমতা ও সংখ্যা পরিবর্তিত হতে পারে; লিঙ্ক করা পদ্ধতিবিবরণ দেখুন।"/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI এবং LiteLLM-এর তুলনায় সম্পূর্ণ methodology ও প্রতিটি feature-এর বিস্তারিত → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Pix কপি-পেস্ট:
 
 - **বাজেটের নিয়ম।** API-key গ্রুপে ব্যক্তি-প্রতি খরচের সীমা নির্ধারণ করুন, শেয়ার করা পুল এবং ব্যক্তিগত ওভাররাইডসহ। আপনি কোনো নিয়ম তৈরি না করা পর্যন্ত কিছুই পরিবর্তন হবে না। [বাজেটের নিয়ম](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 মডেল।** Claude Opus 5.6 এবং Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock এবং Vertex AI-এ উপলভ্য। ডিফল্ট মডেল একই থাকবে। [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **স্থায়ী রিজনিং।** Codex এবং OpenAI Responses API-এর জন্য Persistent mode-এ অপ্ট-ইন করুন, তারপর ব্যাকগ্রাউন্ডে চলার সময় কোনো রেসপন্স পড়ুন, নির্দেশনা দিন বা বাতিল করুন। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **স্থায়ী রিজনিং।** Codex app-server এবং OpenAI API-key সংযোগের জন্য `/v1/responses`-এ Persistent মোড বেছে নিন, যাতে একটি অনুরোধ সর্বোচ্চ ২৪ ঘণ্টা পর্যন্ত reasoning চালিয়ে যেতে পারে। এই সংস্করণে streaming ব্যবহার করুন। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi।** CLI থেকে `omp` সেটআপ ও চালু করুন, এবং ড্যাশবোর্ডে এর প্রতিটি ভূমিকার জন্য একটি মডেল বেছে নিন। [CLI ইন্টিগ্রেশন](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **সার্চ এবং OCR।** DeepSeek Search এবং Fetch API ব্যবহার করুন, অথবা OCR.space, LlamaParse, Datalab, Unstructured এবং Nutrient-এ ডকুমেন্ট পাঠান। [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **স্পিচ এবং স্থানীয় মডেল।** Text-to-speech-এ Azure AI Speech, Vercel AI Gateway এবং স্থানীয় Ollama যোগ হয়েছে। Jan, KoboldCpp, GPT4All, SGLang এবং TabbyAPI স্থানীয় চ্যাট রানটাইম হিসেবে যুক্ত হয়েছে। [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

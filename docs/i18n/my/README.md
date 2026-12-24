@@ -366,7 +366,7 @@ Banned၊ expired နှင့် credit ကုန်ဆုံးသွားသ
 
 ## OmniRoute ကို ထူးခြားစေသောအချက်များ
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအရာများ — လုပ်ဆောင်နိုင်စွမ်း 13 မျိုးအပေါ် 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် နှိုင်းယှဉ်ထားသော ရက်စွဲပါ feature snapshot။ OmniRoute တွင် provider 541 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်၊ routing strategy 22 မျိုး၊ engine 12 မျိုးအတွက် token compression၊ tool 129 ခုပါဝင်သော built-in MCP server၊ A2A agent protocol၊ persistent memory၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI locale 67 ခု ပါဝင်သည်။ OmniRoute ကို MIT လိုင်စင်ဖြင့် ထုတ်ဝေထားပြီး ကိုယ်တိုင် host လုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ လုပ်ဆောင်နိုင်စွမ်းများနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် ချိတ်ဆက်ထားသော methodology ကို ကြည့်ပါ။"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute ကို ထူးခြားစေသောအရာများ — လုပ်ဆောင်နိုင်စွမ်း 13 မျိုးအပေါ် 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် နှိုင်းယှဉ်ထားသော ရက်စွဲပါ feature snapshot။ OmniRoute တွင် provider 541 ခု၊ အခမဲ့ကမ်းလှမ်းချက်ရှိသော provider 140 ကျော်၊ routing strategy 22 မျိုး၊ engine 13 မျိုးအတွက် token compression၊ tool 129 ခုပါဝင်သော built-in MCP server၊ A2A agent protocol၊ persistent memory၊ guardrails၊ cloud agents၊ TLS fingerprint stealth၊ Desktop/Termux/PWA နှင့် i18n UI locale 67 ခု ပါဝင်သည်။ OmniRoute ကို MIT လိုင်စင်ဖြင့် ထုတ်ဝေထားပြီး ကိုယ်တိုင် host လုပ်နိုင်သည်။ ပြိုင်ဘက်များ၏ လုပ်ဆောင်နိုင်စွမ်းများနှင့် အရေအတွက်များ ပြောင်းလဲနိုင်သောကြောင့် ချိတ်ဆက်ထားသော methodology ကို ကြည့်ပါ။"/>
 
 <sub>📊 9router၊ OpenRouter၊ CLIProxyAPI နှင့် LiteLLM တို့နှင့် အပြည့်အစုံသော နည်းလမ်းရှင်းလင်းချက်နှင့် အင်္ဂါရပ်တစ်ခုချင်းစီ အသေးစိတ် နှိုင်းယှဉ်ချက် → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar သည် release များကြားကာလအတွင်း လ�
 
 - **ဘတ်ဂျက်စည်းမျဉ်းများ။** API-key အုပ်စုများပေါ်တွင် လူတစ်ဦးချင်းစီအတွက် သုံးစွဲမှုအများဆုံးကန့်သတ်ချက်များ သတ်မှတ်နိုင်ပြီး shared pool များနှင့် ကိုယ်ပိုင် override များကို အသုံးပြုနိုင်သည်။ စည်းမျဉ်းတစ်ခု မဖန်တီးမချင်း မည်သည့်အရာမျှ ပြောင်းလဲမည်မဟုတ်ပါ။ [Budget Rules](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 models။** Claude Opus 5.6 နှင့် Claude Sonnet 5.6 ကို Anthropic၊ Claude Code၊ Amazon Bedrock နှင့် Vertex AI တို့တွင် အသုံးပြုနိုင်သည်။ မူလ models များမှာ အတူတူပင် ရှိနေမည်ဖြစ်သည်။ [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Persistent reasoning။** Codex နှင့် OpenAI Responses API အတွက် Persistent mode ကို ရွေးချယ်ဖွင့်ပြီးနောက် response တစ်ခုကို နောက်ခံတွင် အလုပ်လုပ်နေစဉ် ဖတ်ရှုခြင်း၊ လမ်းညွှန်ခြင်း သို့မဟုတ် ပယ်ဖျက်ခြင်း ပြုလုပ်နိုင်သည်။ [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Persistent reasoning။** Codex app-server နှင့် OpenAI API-key ချိတ်ဆက်မှုများအတွက် `/v1/responses` တွင် Persistent မုဒ်ကို ရွေးချယ်အသုံးပြုပါ၊ ထို့ကြောင့် တောင်းဆိုချက်တစ်ခုသည် ဆင်ခြင်တွေးခေါ်မှုကို ၂၄ နာရီအထိ ဆက်လက်ထိန်းသိမ်းနိုင်ပါသည်။ ဤဗားရှင်းတွင် streaming ကို အသုံးပြုပါ။ [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi။** CLI မှ `omp` ကို သတ်မှတ်ပြင်ဆင်ပြီး စတင်ဖွင့်နိုင်သကဲ့သို့ dashboard တွင် ၎င်း၏ role တစ်ခုစီအတွက် model တစ်ခုကို ရွေးချယ်နိုင်သည်။ [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Search နှင့် OCR။** DeepSeek Search နှင့် Fetch APIs များကို အသုံးပြုနိုင်သကဲ့သို့ documents များကို OCR.space၊ LlamaParse၊ Datalab၊ Unstructured နှင့် Nutrient တို့ထံ ပေးပို့နိုင်သည်။ [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Speech နှင့် local models။** Text-to-speech တွင် Azure AI Speech၊ Vercel AI Gateway နှင့် local Ollama တို့ ပါဝင်လာသည်။ Jan၊ KoboldCpp၊ GPT4All၊ SGLang နှင့် TabbyAPI တို့သည် local chat runtime များအဖြစ် ပါဝင်လာသည်။ [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -550,7 +550,7 @@ Coding tools အတွက် `omniroute launch`၊ API key တစ်ခုစီ
 
 ### v3.8.54 (2026-11-17)
 
-Auto combo များအတွက် account preferences၊ `expiry-first` နှင့် `jev` strategies များ၊ endpoint အလိုက် combo များ၊ ပြန်လည်အသုံးပြုနိုင်သော API key policy များနှင့် ChatGPT သို့မဟုတ် Microsoft 365 Copilot ဖြင့် sign-in ပြုလုပ်နိုင်မှုတို့ ပါဝင်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)。
+Auto combo များအတွက် account preferences၊ `expiry-first` နှင့် `jev` strategies များ၊ endpoint အလိုက် combo များ၊ ပြန်လည်အသုံးပြုနိုင်သော API key policy များနှင့် ChatGPT သို့မဟုတ် Microsoft 365 Copilot ဖြင့် sign-in ပြုလုပ်နိုင်မှုတို့ ပါဝင်သည်။ [Release notes](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)။
 
 <a id="v3853"></a>
 

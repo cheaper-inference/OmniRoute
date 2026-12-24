@@ -366,7 +366,7 @@ Connection ដែលត្រូវបានហាមឃាត់, ផុតក�
 
 ## អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក — រូបភាពសង្ខេបនៃមុខងារតាមកាលបរិច្ឆេទ ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM លើសមត្ថភាព 13 ប្រភេទ។ OmniRoute៖ អ្នកផ្តល់សេវា 541, អ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ, យុទ្ធសាស្ត្របញ្ជូន 22, ការបង្រួម token ដោយម៉ាស៊ីន 12, ម៉ាស៊ីនមេ MCP ភ្ជាប់មកជាមួយឧបករណ៍ 129, ពិធីការ A2A agent, អង្គចងចាំអចិន្ត្រៃយ៍, guardrails, cloud agents, ភាពលាក់បាំងស្នាមមេ TLS, Desktop/Termux/PWA និងមូលដ្ឋានភាសា UI i18n 67។ OmniRoute មានអាជ្ញាបណ្ណ MIT និងអាចបង្ហោះដោយខ្លួនឯងបាន។ សមត្ថភាព និងចំនួនរបស់គូប្រជែងអាចផ្លាស់ប្តូរ; សូមមើលវិធីសាស្ត្រដែលបានភ្ជាប់។"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="អ្វីដែលធ្វើឱ្យ OmniRoute ខុសប្លែក — រូបភាពសង្ខេបនៃមុខងារតាមកាលបរិច្ឆេទ ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM លើសមត្ថភាព 13 ប្រភេទ។ OmniRoute៖ អ្នកផ្តល់សេវា 541, អ្នកផ្តល់សេវា 140+ ដែលមានការផ្តល់ជូនឥតគិតថ្លៃ, យុទ្ធសាស្ត្របញ្ជូន 22, ការបង្រួម token ដោយម៉ាស៊ីន 13, ម៉ាស៊ីនមេ MCP ភ្ជាប់មកជាមួយឧបករណ៍ 129, ពិធីការ A2A agent, អង្គចងចាំអចិន្ត្រៃយ៍, guardrails, cloud agents, ភាពលាក់បាំងស្នាមមេ TLS, Desktop/Termux/PWA និងមូលដ្ឋានភាសា UI i18n 67។ OmniRoute មានអាជ្ញាបណ្ណ MIT និងអាចបង្ហោះដោយខ្លួនឯងបាន។ សមត្ថភាព និងចំនួនរបស់គូប្រជែងអាចផ្លាស់ប្តូរ; សូមមើលវិធីសាស្ត្រដែលបានភ្ជាប់។"/>
 
 <sub>📊 វិធីសាស្ត្រពេញលេញ និងព័ត៌មានលម្អិតតាមលក្ខណៈពិសេស ប្រៀបធៀបជាមួយ 9router, OpenRouter, CLIProxyAPI និង LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Release ចុងក្រោយបំផុត។ [កំណត់ហេតុ�
 
 - **ច្បាប់ថវិកា។** កំណត់កម្រិតចំណាយសម្រាប់មនុស្សម្នាក់ៗលើក្រុម API-key ដោយមាន pool រួម និងការកំណត់ផ្ទាល់ខ្លួនជំនួស។ គ្មានអ្វីផ្លាស់ប្តូរទេ រហូតដល់អ្នកបង្កើតច្បាប់មួយ។ [ច្បាប់ថវិកា](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **ម៉ូដែល Claude 5.6។** Claude Opus 5.6 និង Claude Sonnet 5.6 មាននៅលើ Anthropic, Claude Code, Amazon Bedrock និង Vertex AI។ ម៉ូដែលលំនាំដើមនៅដដែល។ [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **ការគិតវែកញែកអចិន្ត្រៃយ៍។** ជ្រើសរើសប្រើ Persistent mode សម្រាប់ Codex និង OpenAI Responses API បន្ទាប់មកអាន បញ្ជូនទិសដៅ ឬបោះបង់ response ខណៈពេលវាដំណើរការនៅផ្ទៃខាងក្រោយ។ [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **ការគិតវែកញែកអចិន្ត្រៃយ៍។** ជ្រើសរើសរបៀប Persistent នៅលើ `/v1/responses` សម្រាប់ Codex app-server និងការតភ្ជាប់ OpenAI API-key ដើម្បីឱ្យសំណើមួយអាចបន្តវែកញែកបានរហូតដល់ 24 ម៉ោង។ ប្រើការផ្សាយទិន្នន័យក្នុងកំណែនេះ។ [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi។** រៀបចំ និងបើកដំណើរការ `omp` ពី CLI ហើយជ្រើសរើសម៉ូដែលសម្រាប់តួនាទីនីមួយៗរបស់វានៅក្នុង dashboard។ [ការរួមបញ្ចូល CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **ការស្វែងរក និង OCR។** ប្រើ DeepSeek Search និង Fetch APIs ឬផ្ញើឯកសារទៅ OCR.space, LlamaParse, Datalab, Unstructured និង Nutrient។ [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **សំឡេង និងម៉ូដែលក្នុងតំបន់។** Text-to-speech បន្ថែម Azure AI Speech, Vercel AI Gateway និង Ollama ក្នុងតំបន់។ Jan, KoboldCpp, GPT4All, SGLang និង TabbyAPI ចូលរួមជាមួយ runtime ជជែកក្នុងតំបន់។ [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -1112,7 +1112,7 @@ Code blocks, URLs និង structured data ត្រូវបាន **រក្
 >
 > **ចម្លើយដដែល។ Tokens តិចជាងមុន 72%។ គ្មានការបាត់បង់ភាពត្រឹមត្រូវ។** ✅
 
-**ឧទាហរណ៍ PT-BR — របៀប [Troglodita](https://github.com/leninejunior/troglodita)：**
+**ឧទាហរណ៍ PT-BR — របៀប [Troglodita](https://github.com/leninejunior/troglodita):**
 
 > **មុន (42 ថូខឹន):** _"បញ្ហាគឺ សមាសភាគកំពុងបង្ហាញឡើងវិញ ព្រោះសេចក្តីយោងវត្ថុថ្មីមួយត្រូវបានបង្កើតនៅគ្រប់វដ្តនៃការបង្ហាញ។ ខ្ញុំសូមណែនាំឱ្យប្រើ useMemo។"_
 >

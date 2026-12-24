@@ -366,7 +366,7 @@ CLI รองรับกลยุทธ์ 15 จากทั้งหมด 22
 
 ## สิ่งที่ทำให้ OmniRoute แตกต่าง
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="สิ่งที่ทำให้ OmniRoute แตกต่าง — ภาพรวมฟีเจอร์ ณ วันที่เปรียบเทียบกับ 9router, OpenRouter, CLIProxyAPI และ LiteLLM ใน 13 ความสามารถ OmniRoute: ผู้ให้บริการ 541 ราย, ผู้ให้บริการกว่า 140 รายที่มีข้อเสนอฟรี, กลยุทธ์การกำหนดเส้นทาง 22 แบบ, การบีบอัดโทเค็นด้วย 12 เอนจิน, เซิร์ฟเวอร์ MCP ในตัวพร้อมเครื่องมือ 129 รายการ, โปรโตคอลเอเจนต์ A2A, หน่วยความจำถาวร, guardrails, เอเจนต์บนคลาวด์, การพรางลายนิ้วมือ TLS, Desktop/Termux/PWA และ UI 67 ภาษา OmniRoute ใช้สัญญาอนุญาต MIT และโฮสต์ด้วยตนเองได้ ความสามารถและจำนวนของคู่แข่งอาจเปลี่ยนแปลง โปรดดูวิธีการที่ลิงก์ไว้"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="สิ่งที่ทำให้ OmniRoute แตกต่าง — ภาพรวมฟีเจอร์ ณ วันที่เปรียบเทียบกับ 9router, OpenRouter, CLIProxyAPI และ LiteLLM ใน 13 ความสามารถ OmniRoute: ผู้ให้บริการ 541 ราย, ผู้ให้บริการกว่า 140 รายที่มีข้อเสนอฟรี, กลยุทธ์การกำหนดเส้นทาง 22 แบบ, การบีบอัดโทเค็นด้วย 13 เอนจิน, เซิร์ฟเวอร์ MCP ในตัวพร้อมเครื่องมือ 129 รายการ, โปรโตคอลเอเจนต์ A2A, หน่วยความจำถาวร, guardrails, เอเจนต์บนคลาวด์, การพรางลายนิ้วมือ TLS, Desktop/Termux/PWA และ UI 67 ภาษา OmniRoute ใช้สัญญาอนุญาต MIT และโฮสต์ด้วยตนเองได้ ความสามารถและจำนวนของคู่แข่งอาจเปลี่ยนแปลง โปรดดูวิธีการที่ลิงก์ไว้"/>
 
 <sub>📊 วิธีการโดยละเอียดและรายละเอียดรายฟีเจอร์เมื่อเทียบกับ 9router, OpenRouter, CLIProxyAPI และ LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar ทำให้แค็ตตาล็อก free tier ที่มีล
 
 - **กฎงบประมาณ** ตั้งเพดานการใช้จ่ายต่อบุคคลสำหรับกลุ่ม API key พร้อมพูลที่ใช้ร่วมกันและการแทนที่สำหรับแต่ละบุคคล จะไม่มีอะไรเปลี่ยนแปลงจนกว่าคุณจะสร้างกฎ [กฎงบประมาณ](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **โมเดล Claude 5.6** Claude Opus 5.6 และ Claude Sonnet 5.6 พร้อมใช้งานบน Anthropic, Claude Code, Amazon Bedrock และ Vertex AI โมเดลเริ่มต้นยังคงเหมือนเดิม [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **การให้เหตุผลแบบถาวร** เลือกเข้าร่วมโหมด Persistent สำหรับ Codex และ OpenAI Responses API จากนั้นอ่าน ควบคุม หรือยกเลิกคำตอบได้ขณะที่กำลังทำงานอยู่เบื้องหลัง [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **การให้เหตุผลแบบถาวร** เปิดใช้โหมด Persistent ที่ `/v1/responses` สำหรับการเชื่อมต่อ Codex app-server และ OpenAI API-key เพื่อให้คำขอหนึ่งรายการสามารถให้เหตุผลต่อเนื่องได้นานสูงสุด 24 ชั่วโมง เวอร์ชันนี้ให้ใช้การสตรีม [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi** ตั้งค่าและเปิดใช้ `omp` จาก CLI และเลือกโมเดลสำหรับแต่ละบทบาทได้ในแดชบอร์ด [การผสานรวม CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **การค้นหาและ OCR** ใช้ DeepSeek Search และ Fetch APIs หรือส่งเอกสารไปยัง OCR.space, LlamaParse, Datalab, Unstructured และ Nutrient [สตูดิโอเครื่องมือการค้นหา](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **เสียงพูดและโมเดลภายในเครื่อง** การแปลงข้อความเป็นเสียงเพิ่ม Azure AI Speech, Vercel AI Gateway และ Ollama ภายในเครื่อง ส่วน Jan, KoboldCpp, GPT4All, SGLang และ TabbyAPI เข้ามาเป็นรันไทม์แชตภายในเครื่อง [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -1491,7 +1491,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>การยืนยันตัวตน &amp; ความปลอดภัย</b></td><td>OAuth 2.0 (PKCE) + JWT + คีย์ API + การยืนยันตัวตนแบบกำหนดขอบเขตของ MCP · การเข้าสู่ระบบด้วย Entra ID, OIDC และ TOTP เป็นตัวเลือกเสริม · AES-256-GCM ขณะจัดเก็บ · DOMPurify</td></tr>
   <tr><td nowrap><b>การพรางตัว</b></td><td>wreq-js — การเลียนแบบลายนิ้วมือ TLS ของ JA3 / JA4, พร็อกซี 3 ระดับ</td></tr>
   <tr><td nowrap><b>ความทนทาน</b></td><td>ตัวตัดวงจรของผู้ให้บริการ, คูลดาวน์การเชื่อมต่อ, การล็อกโมเดล, exponential backoff, การอนุญาตแบบปรับตามสถานการณ์</td></tr>
-  <tr><td nowrap><b>การบันทึก日志</b></td><td>pino — บันทึก JSON แบบมีโครงสร้างพร้อมบริบทของคำขอ</td></tr>
+  <tr><td nowrap><b>การบันทึก Log</b></td><td>pino — บันทึก JSON แบบมีโครงสร้างพร้อมบริบทของคำขอ</td></tr>
   <tr><td nowrap><b>การทดสอบ</b></td><td>ตัวรันการทดสอบของ Node.js + Vitest + Playwright — ไฟล์ทดสอบมากกว่า 9,500 ไฟล์ภายใต้ <code>tests/</code> (ยูนิต, การผสานรวม, E2E, ความปลอดภัย, ระบบนิเวศ)</td></tr>
   <tr><td nowrap><b>แพลตฟอร์ม</b></td><td>npm (Windows / macOS / Linux) · Docker (linux/amd64, linux/arm64) · Kubernetes (Kustomize + Helm) · เดสก์ท็อป (Electron) · Android (Termux) · PWA</td></tr>
   <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — เผยแพร่ npm ผ่าน Trusted Publishing (OIDC) และอิมเมจ Docker Hub เมื่อมีการรีลีส</td></tr>

@@ -16,7 +16,7 @@
 
 <br/>
 
-_*ପ୍ରତି ମାସ ~11.8B* ମାଗଣା ଟୋକେନ୍। 541 ପ୍ରଦାତା, 78ଟିରେ ମାଗଣା ପ୍ରବେଶ। 311ଟି ସ୍ୱତନ୍ତ୍ର ମାଗଣା ମଡେଲ୍।_*
+**ପ୍ରତି ମାସ ~11.8B\* ମାଗଣା ଟୋକେନ୍। 541 ପ୍ରଦାତା, 78ଟିରେ ମାଗଣା ପ୍ରବେଶ। 311ଟି ସ୍ୱତନ୍ତ୍ର ମାଗଣା ମଡେଲ୍।**
 
 OmniRoute ଦଶଦଶଟି AI ପ୍ରଦାତାଙ୍କର ମାଗଣା ଟିଅର୍ଗୁଡ଼ିକୁ ଗୋଟିଏ `/v1` API ପଛରେ ରଖେ, ଏହା ସହିତ ଆପଣଙ୍କର ପେଡ୍ କୀ ଏବଂ ଯେକୌଣସି କଷ୍ଟମ୍ OpenAI-ସୁସଙ୍ଗତ କିମ୍ବା Anthropic ଏଣ୍ଡପଏଣ୍ଟ ମଧ୍ୟ ରହେ। ଏହା ପ୍ରତ୍ୟେକ ଅନୁରୋଧ ପାଇଁ ଗୋଟିଏ ରୁଟ୍ ବାଛେ ଏବଂ କୌଣସି ପ୍ରଦାତା ନିଜ ସୀମାରେ ପହଞ୍ଚିଲେ ପରବର୍ତ୍ତୀ ପ୍ରଦାତାକୁ ଯାଏ। ଏହା ପ୍ରତ୍ୟେକ କୋଟାକୁ ଟ୍ରାକ୍ କରେ, ତେଣୁ କେତେ ବାକି ଅଛି ଆପଣ ଜାଣିପାରନ୍ତି, ଏବଂ ପ୍ରମ୍ପ୍ଟ ସଙ୍କୋଚନ ପ୍ରତ୍ୟେକ କୋଟାକୁ ଅଧିକ ସମୟ ଚାଲିବାରେ ସାହାଯ୍ୟ କରେ। ଏସବୁ ସମ୍ପୂର୍ଣ୍ଣ ମାଗଣା ଏବଂ ଓପନ୍ ସୋର୍ସ୍।
 
@@ -366,7 +366,7 @@ Banned, expired ଏବଂ out-of-credit connection-ଗୁଡ଼ିକ terminal s
 
 ## OmniRouteକୁ କ’ଣ ଅଲଗା କରେ
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteକୁ ଅଲଗା କରୁଥିବା ବିଶେଷତା — 9router, OpenRouter, CLIProxyAPI ଏବଂ LiteLLM ସହ 13ଟି କ୍ଷମତାର ଏକ ତାରିଖ-ସହିତ ବିଶେଷତା ସ୍ନାପ୍ଶଟ୍। OmniRoute: 541 providers, ମାଗଣା ଅଫର୍ ଥିବା 140+ providers, 22ଟି routing strategies, 12-engine token compression, 129ଟି tools ସହ built-in MCP server, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA ଏବଂ 67ଟି i18n UI locales। OmniRoute MIT-licensed ଏବଂ self-hostable। ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱୀମାନଙ୍କର କ୍ଷମତା ଏବଂ ସଂଖ୍ୟା ବଦଳିପାରେ; ସଂଯୁକ୍ତ methodology ଦେଖନ୍ତୁ।"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteକୁ ଅଲଗା କରୁଥିବା ବିଶେଷତା — 9router, OpenRouter, CLIProxyAPI ଏବଂ LiteLLM ସହ 13ଟି କ୍ଷମତାର ଏକ ତାରିଖ-ସହିତ ବିଶେଷତା ସ୍ନାପ୍ଶଟ୍। OmniRoute: 541 providers, ମାଗଣା ଅଫର୍ ଥିବା 140+ providers, 22ଟି routing strategies, 13-engine token compression, 129ଟି tools ସହ built-in MCP server, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA ଏବଂ 67ଟି i18n UI locales। OmniRoute MIT-licensed ଏବଂ self-hostable। ପ୍ରତିଦ୍ୱନ୍ଦ୍ୱୀମାନଙ୍କର କ୍ଷମତା ଏବଂ ସଂଖ୍ୟା ବଦଳିପାରେ; ସଂଯୁକ୍ତ methodology ଦେଖନ୍ତୁ।"/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI ଏବଂ LiteLLM ସହ ସମ୍ପୂର୍ଣ୍ଣ ପଦ୍ଧତି ଓ ପ୍ରତି-ବୈଶିଷ୍ଟ୍ୟ ବିବରଣୀ → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Pix କପି-ଏବଂ-ପେଷ୍ଟ:
 
 - **ବଜେଟ୍ ନିୟମ।** API-key groups ଉପରେ ପ୍ରତ୍ୟେକ ବ୍ୟକ୍ତିଙ୍କ ପାଇଁ spending caps ସେଟ୍ କରନ୍ତୁ, shared pools ଏବଂ personal overrides ସହିତ। ଆପଣ ଏକ ନିୟମ ତିଆରି ନକରିବା ପର୍ଯ୍ୟନ୍ତ କିଛି ବଦଳିବ ନାହିଁ। [Budget Rules](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 models।** Claude Opus 5.6 ଏବଂ Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock ଏବଂ Vertex AIରେ ଉପଲବ୍ଧ। Default models ସମାନ ରହିବ। [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **ସ୍ଥାୟୀ reasoning।** Codex ଏବଂ OpenAI Responses API ପାଇଁ Persistent modeରେ opt in କରନ୍ତୁ, ତାପରେ ଏକ response ପୃଷ୍ଠଭୂମିରେ ଚାଲୁଥିବାବେଳେ ଏହାକୁ ପଢ଼ନ୍ତୁ, ନିର୍ଦ୍ଦେଶ ଦିଅନ୍ତୁ କିମ୍ବା ବାତିଲ୍ କରନ୍ତୁ। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **ସ୍ଥାୟୀ reasoning।** Codex app-server ଏବଂ OpenAI API-key ସଂଯୋଗଗୁଡ଼ିକ ପାଇଁ `/v1/responses` ରେ Persistent ମୋଡ୍କୁ ଅପ୍ଟ୍ ଇନ୍ କରନ୍ତୁ, ଯାହାଫଳରେ ଗୋଟିଏ ଅନୁରୋଧ ୨୪ ଘଣ୍ଟା ପର୍ଯ୍ୟନ୍ତ ରିଜନିଂ ଜାରି ରଖିପାରିବ। ଏହି ସଂସ୍କରଣରେ ଷ୍ଟ୍ରିମିଂ ବ୍ୟବହାର କରନ୍ତୁ। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi।** CLIରୁ `omp` ସେଟ୍ ଅପ୍ ଏବଂ ଲଞ୍ଚ୍ କରନ୍ତୁ, ଏବଂ dashboardରେ ଏହାର ପ୍ରତ୍ୟେକ role ପାଇଁ ଏକ model ବାଛନ୍ତୁ। [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **ସନ୍ଧାନ ଏବଂ OCR।** DeepSeek Search ଏବଂ Fetch APIs ବ୍ୟବହାର କରନ୍ତୁ, କିମ୍ବା documentsକୁ OCR.space, LlamaParse, Datalab, Unstructured ଏବଂ Nutrientକୁ ପଠାନ୍ତୁ। [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Speech ଏବଂ local models।** Text-to-speechରେ Azure AI Speech, Vercel AI Gateway ଏବଂ local Ollama ଯୋଡ଼ାଯାଇଛି। Jan, KoboldCpp, GPT4All, SGLang ଏବଂ TabbyAPI local chat runtimes ଭାବେ ଯୋଗ ହୋଇଛନ୍ତି। [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

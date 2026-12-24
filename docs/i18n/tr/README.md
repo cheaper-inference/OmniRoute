@@ -179,7 +179,7 @@ OmniRoute, düzinelerce AI sağlayıcısının ücretsiz katmanlarını, ücretl
 
 ## Ağ Geçidi Büyümeye Devam Ediyor
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute sürüm hattı. Hazırlık penceresi: v3.8.50 - v3.8.53 (kayıt defteri, ayrıştırma, başsız mod) ve v3.8.54 (sürüm altyapısı, son hazırlık sürümü). Doğrulama penceresi; iyileştirmeler eklenmeye devam ederken önce düzeltmeler: v3.8.55 karakterizasyon testleri ve sınırlar, v3.8.56 canary ve performans tabanı, v3.8.57 güvenlik ve uyumluluk taraması, v3.8.58 3.9.0 sürümünün prova çalışması, v3.8.59 son dondurma ve GO/NO-GO. Ardından v3.9.0 LTS: kararlı/v3 hattı; v4 ise develop üzerinde açılır. v3.8.60 yoktur."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute sürüm hattı. Hazırlık penceresi: v3.8.50 - v3.8.53 (kayıt defteri, ayrıştırma, başsız mod) ve v3.8.54 (sürüm altyapısı, son hazırlık sürümü). Doğrulama penceresi; iyileştirmeler eklenmeye devam ederken önce düzeltmeler: v3.8.55 karakterizasyon testleri ve sınırlar, v3.8.56 canary ve performans tabanı, v3.8.57 güvenlik ve uyumluluk taraması, v3.8.58 3.9.0 sürümünün prova çalışması, v3.8.59 son dondurma ve GO/NO-GO. Ardından v3.9.0 LTS: stable/v3 hattı; v4 ise develop üzerinde açılır. v3.8.60 yoktur."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">Yol Haritası</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Sürüm stratejisi</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontrol listesi</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS destek dönemi</a></p>
 
@@ -366,7 +366,7 @@ Yasaklanmış, süresi dolmuş ve kredisi tükenmiş bağlantılar bekleme süre
 
 ## OmniRoute'u Farklı Kılanlar
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute'u farklı kılan nedir — 13 yetenek genelinde 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tarihli bir özellik anlık görüntüsü. OmniRoute: 541 sağlayıcı, ücretsiz teklif sunan 140'tan fazla sağlayıcı, 22 yönlendirme stratejisi, 12 motorlu token sıkıştırma, 129 araç içeren yerleşik MCP sunucusu, A2A agent protokolü, kalıcı bellek, güvenlik korkulukları, bulut agent'ları, TLS parmak izi gizliliği, Desktop/Termux/PWA ve 67 i18n arayüz yereli. OmniRoute MIT lisanslıdır ve kendi sunucunuzda barındırılabilir. Rakiplerin yetenekleri ve sayıları değişebilir; bağlantılı metodolojiye bakın."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute'u farklı kılan nedir — 13 yetenek genelinde 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tarihli bir özellik anlık görüntüsü. OmniRoute: 541 sağlayıcı, ücretsiz teklif sunan 140'tan fazla sağlayıcı, 22 yönlendirme stratejisi, 13 motorlu token sıkıştırma, 129 araç içeren yerleşik MCP sunucusu, A2A agent protokolü, kalıcı bellek, güvenlik korkulukları, bulut agent'ları, TLS parmak izi gizliliği, Desktop/Termux/PWA ve 67 i18n arayüz yereli. OmniRoute MIT lisanslıdır ve kendi sunucunuzda barındırılabilir. Rakiplerin yetenekleri ve sayıları değişebilir; bağlantılı metodolojiye bakın."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tam yöntem ve özellik bazında ayrıntılı karşılaştırma → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ En son sürüm. [Sürüm notları](https://github.com/cheaper-inference/OmniRout
 
 - **Bütçe kuralları.** API anahtarı gruplarında kişi başına harcama limitleri belirleyin; paylaşılan havuzlar ve kişisel geçersiz kılmalar kullanın. Siz bir kural oluşturana kadar hiçbir şey değişmez. [Bütçe Kuralları](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 modelleri.** Claude Opus 5.6 ve Claude Sonnet 5.6; Anthropic, Claude Code, Amazon Bedrock ve Vertex AI üzerinde kullanılabilir. Varsayılan modeller aynı kalır. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Kalıcı akıl yürütme.** Codex ve OpenAI Responses API için Persistent modunu etkinleştirin; ardından arka planda çalışırken bir yanıtı okuyun, yönlendirin veya iptal edin. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Kalıcı akıl yürütme.** Codex app-server ve OpenAI API anahtarı bağlantıları için `/v1/responses` üzerinde Kalıcı modu etkinleştirerek tek bir isteğin akıl yürütmeyi 24 saate kadar sürdürmesini sağlayın. Bu sürümde akış özelliğini kullanın. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** `omp` uygulamasını CLI üzerinden kurup başlatın ve panoda rollerinin her biri için bir model seçin. [CLI Entegrasyonları](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Arama ve OCR.** DeepSeek Search ve Fetch API'lerini kullanın veya belgeleri OCR.space, LlamaParse, Datalab, Unstructured ve Nutrient'e gönderin. [Arama Araçları Stüdyosu](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Konuşma ve yerel modeller.** Metinden konuşmaya özelliğine Azure AI Speech, Vercel AI Gateway ve yerel Ollama eklenir. Jan, KoboldCpp, GPT4All, SGLang ve TabbyAPI yerel sohbet çalışma zamanları olarak katılır. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -651,7 +651,7 @@ Her komut etkin uzak bağlama (`omniroute connect <host>`) uyar. `--dry-run`, hi
 | [Continue](https://docs.continue.dev/)                                                       | `omniroute configure continue` | ~/.continue/config.yaml                         |
 | [Kilo Code](https://github.com/Kilo-Org/kilocode)                                            | `omniroute configure kilo`     | ~/.local/share/kilo/auth.json                   |
 | [5dive](https://5dive.ai)                                                                    | `omniroute configure 5dive`    | 5dive kimlik doğrulama profili                  |
-| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Nothing; prints the Cursor settings steps       |
+| [Cursor](https://docs.cursor.com/settings/models)                                            | `omniroute setup-cursor`       | Hiçbir şey; Cursor ayar adımlarını yazdırır     |
 | [Roo Code](https://docs.roocode.com/)                                                        | `omniroute setup-roo`          | Roo içe aktarma JSON'u ve autoImport işaretçisi |
 | [Crush](https://github.com/charmbracelet/crush)                                              | `omniroute setup-crush`        | ~/.config/crush/crush.json                      |
 | [Zed](https://zed.dev/docs/ai/llm-providers#openai-api-compatible)                           | `omniroute setup-zed`          | Zed settings.json                               |

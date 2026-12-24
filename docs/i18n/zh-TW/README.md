@@ -366,7 +366,7 @@ CLI 接受 22 種策略中的 15 種。儀表板和組合 API 接受全部 22 �
 
 ## OmniRoute 的特色
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的獨特之處 — 與 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 項功能上的截至特定日期功能快照比較。OmniRoute：541 個提供者、140+ 個提供免費方案的提供者、22 種路由策略、支援 12 種引擎的 token 壓縮、內建含 129 個工具的 MCP 伺服器、A2A 代理程式通訊協定、持久記憶、護欄、雲端代理程式、TLS 指紋隱匿、Desktop/Termux/PWA，以及 67 種 i18n UI 語系。OmniRoute 採用 MIT 授權並可自行託管。競爭產品的功能與數量可能變動；請參閱連結的方法說明。"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute 的獨特之處 — 與 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 在 13 項功能上的截至特定日期功能快照比較。OmniRoute：541 個提供者、140+ 個提供免費方案的提供者、22 種路由策略、支援 13 種引擎的 token 壓縮、內建含 129 個工具的 MCP 伺服器、A2A 代理程式通訊協定、持久記憶、護欄、雲端代理程式、TLS 指紋隱匿、Desktop/Termux/PWA，以及 67 種 i18n UI 語系。OmniRoute 採用 MIT 授權並可自行託管。競爭產品的功能與數量可能變動；請參閱連結的方法說明。"/>
 
 <sub>📊 完整方法論與相較於 9router、OpenRouter、CLIProxyAPI 和 LiteLLM 的各功能詳細資訊 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar 會在版本發布之間持續更新已簽署的免費方案目錄。即�
 
 - **預算規則。** 為 API 金鑰群組中的每位人員設定支出上限，並支援共用額度池與個人覆寫設定。除非您建立規則，否則不會有任何變更。[預算規則](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 模型。** Claude Opus 5.6 和 Claude Sonnet 5.6 現已可在 Anthropic、Claude Code、Amazon Bedrock 和 Vertex AI 上使用。預設模型維持不變。[PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **持久推理。** 為 Codex 和 OpenAI Responses API 選擇加入 Persistent 模式，接著即可在回應於背景執行時讀取、引導或取消回應。[PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **持久推理。** 在 Codex app-server 和 OpenAI API 金鑰連線上，於 `/v1/responses` 選擇啟用 Persistent 模式，讓單一請求最多可持續推理 24 小時。此版本請使用串流。[PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi。** 從 CLI 設定並啟動 `omp`，並在儀表板中為其各個角色選擇模型。[CLI 整合](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **搜尋與 OCR。** 使用 DeepSeek Search 和 Fetch API，或將文件傳送至 OCR.space、LlamaParse、Datalab、Unstructured 和 Nutrient。[搜尋工具工作室](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **語音與本機模型。** 文字轉語音新增 Azure AI Speech、Vercel AI Gateway 和本機 Ollama。Jan、KoboldCpp、GPT4All、SGLang 和 TabbyAPI 加入本機聊天執行環境。[PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

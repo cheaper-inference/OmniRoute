@@ -16,7 +16,7 @@
 
 <br/>
 
-_*~11,8 млрд.* безплатни токена месечно. 541 доставчика, 78 с безплатен достъп. 311 различни безплатни модела._*
+**~11,8 млрд.\* безплатни токена месечно. 541 доставчика, 78 с безплатен достъп. 311 различни безплатни модела.**
 
 OmniRoute предоставя безплатните нива на десетки AI доставчици чрез единен `/v1` API, заедно с вашите платени ключове и всеки персонализиран OpenAI-съвместим или Anthropic ендпойнт. Той избира маршрут за всяка заявка и преминава към следващия доставчик, когато някой достигне лимита си. Проследява всяка квота, за да знаете какво ви остава, а компресията на подсказките удължава използването на всяка квота. Всичко това е безплатно и с отворен код.
 
@@ -366,7 +366,7 @@ CLI приема 15 от 22-те стратегии. Таблото и API за 
 
 ## С какво OmniRoute се отличава
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Какво отличава OmniRoute — актуална към определена дата моментна снимка на функциите спрямо 9router, OpenRouter, CLIProxyAPI и LiteLLM в 13 възможности. OmniRoute: 541 доставчика, 140+ доставчика с безплатна оферта, 22 стратегии за маршрутизиране, компресия на токени с 12 двигателя, вграден MCP сървър със 129 инструмента, A2A протокол за агенти, постоянна памет, предпазни ограничения, облачни агенти, TLS fingerprint stealth, Desktop/Termux/PWA и 67 локали на интерфейса за i18n. OmniRoute е с лиценз MIT и може да се хоства самостоятелно. Възможностите и броят на функциите на конкурентите може да се променят; вижте свързаната методология."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Какво отличава OmniRoute — актуална към определена дата моментна снимка на функциите спрямо 9router, OpenRouter, CLIProxyAPI и LiteLLM в 13 възможности. OmniRoute: 541 доставчика, 140+ доставчика с безплатна оферта, 22 стратегии за маршрутизиране, компресия на токени с 13 двигателя, вграден MCP сървър със 129 инструмента, A2A протокол за агенти, постоянна памет, предпазни ограничения, облачни агенти, TLS fingerprint stealth, Desktop/Termux/PWA и 67 локали на интерфейса за i18n. OmniRoute е с лиценз MIT и може да се хоства самостоятелно. Възможностите и броят на функциите на конкурентите може да се променят; вижте свързаната методология."/>
 
 <sub>📊 Пълна методология и подробности за всяка функция спрямо 9router, OpenRouter, CLIProxyAPI и LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar поддържа подписания каталог на безплатн
 
 - **Правила за бюджета.** Задавайте лимити на разходите за всеки човек в групи от API ключове, със споделени пулове и лични замествания. Нищо не се променя, докато не създадете правило. [Правила за бюджета](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Модели Claude 5.6.** Claude Opus 5.6 и Claude Sonnet 5.6 са налични в Anthropic, Claude Code, Amazon Bedrock и Vertex AI. Моделите по подразбиране остават същите. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Постоянно разсъждение.** Включете режим Persistent за Codex и OpenAI Responses API, след което четете, насочвайте или отменяйте отговор, докато се изпълнява във фонов режим. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Постоянно разсъждение.** Включете режим Persistent за `/v1/responses` при връзки с Codex app-server и OpenAI API ключове, така че една заявка да може да продължи разсъждението до 24 часа. В тази версия използвайте поточно предаване. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Настройте и стартирайте `omp` от CLI и изберете модел за всяка от ролите му в таблото. [CLI интеграции](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Търсене и OCR.** Използвайте DeepSeek Search и Fetch APIs или изпращайте документи към OCR.space, LlamaParse, Datalab, Unstructured и Nutrient. [Студио за инструменти за търсене](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Реч и локални модели.** Преобразуването на текст в реч добавя Azure AI Speech, Vercel AI Gateway и локален Ollama. Jan, KoboldCpp, GPT4All, SGLang и TabbyAPI се присъединяват като локални среди за чат. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

@@ -366,7 +366,7 @@ CLI は 22 種類のうち 15 種類の戦略を受け付けます。ダッシ�
 
 ## OmniRouteを他と差別化する点
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteを際立たせるもの — 9router、OpenRouter、CLIProxyAPI、LiteLLMと13の機能を比較した、日付入りの機能スナップショット。OmniRoute：541のプロバイダー、無料オファーのある140以上のプロバイダー、22のルーティング戦略、12エンジンのトークン圧縮、129ツールを備えた組み込みMCPサーバー、A2Aエージェントプロトコル、永続メモリ、ガードレール、クラウドエージェント、TLSフィンガープリントステルス、Desktop/Termux/PWA、67のi18n UIロケール。OmniRouteはMITライセンスで、セルフホスト可能です。競合製品の機能や数は変更される場合があります。リンク先の方法論をご覧ください。"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteを際立たせるもの — 9router、OpenRouter、CLIProxyAPI、LiteLLMと13の機能を比較した、日付入りの機能スナップショット。OmniRoute：541のプロバイダー、無料オファーのある140以上のプロバイダー、22のルーティング戦略、13エンジンのトークン圧縮、129ツールを備えた組み込みMCPサーバー、A2Aエージェントプロトコル、永続メモリ、ガードレール、クラウドエージェント、TLSフィンガープリントステルス、Desktop/Termux/PWA、67のi18n UIロケール。OmniRouteはMITライセンスで、セルフホスト可能です。競合製品の機能や数は変更される場合があります。リンク先の方法論をご覧ください。"/>
 
 <sub>📊 9router、OpenRouter、CLIProxyAPI、LiteLLMとの完全な方法論および機能別詳細 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -536,7 +536,7 @@ Radarはリリース間で署名済みの無料ティアカタログを最新に
 
 - **予算ルール。** APIキーグループごとにユーザー単位の支出上限を設定し、共有プールと個人ごとの上書きを利用できます。ルールを作成するまで何も変更されません。[予算ルール](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6モデル。** Claude Opus 5.6とClaude Sonnet 5.6は、Anthropic、Claude Code、Amazon Bedrock、Vertex AIで利用できます。デフォルトモデルは変わりません。[PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **永続的な推論。** CodexとOpenAI Responses APIでPersistentモードをオプトインすると、バックグラウンドで実行中のレスポンスを読み取り、制御、キャンセルできます。[PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **永続的な推論。** Codex app-server および OpenAI API キー接続向けに、`/v1/responses` で Persistent モードをオプトインすると、1 回のリクエストで最大 24 時間にわたって推論を継続できます。このバージョンではストリーミングを使用してください。 [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi。** CLIから`omp`をセットアップして起動し、ダッシュボードで各ロールのモデルを選択できます。[CLI統合](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **検索とOCR。** DeepSeek Search and Fetch APIを使用するか、ドキュメントをOCR.space、LlamaParse、Datalab、Unstructured、Nutrientに送信できます。[Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **音声とローカルモデル。** Text-to-speechにAzure AI Speech、Vercel AI Gateway、ローカルOllamaが追加されました。Jan、KoboldCpp、GPT4All、SGLang、TabbyAPIがローカルチャットランタイムとして加わりました。[PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
