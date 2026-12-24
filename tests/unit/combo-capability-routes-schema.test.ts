@@ -4,6 +4,7 @@ import { createComboSchema, updateComboSchema } from "../../src/shared/validatio
 import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
+  summarizeCapabilityRoutes,
 } from "../../src/lib/combos/capabilityRoutes.ts";
 
 test("combo schemas accept independent capability plans", () => {
@@ -66,4 +67,27 @@ test("normalization preserves account pins and exposes route refs to DAG validat
     routes,
   });
   assert.equal(combined.models.length, 3);
+});
+
+test("the card summary lists routes that hold targets, skipping chat and empty routes (#23977)", () => {
+  assert.deepEqual(
+    summarizeCapabilityRoutes({
+      chat: { models: ["openai/gpt-4o"], strategy: "priority" },
+      search: { models: ["tavily-search", "brave-search"], strategy: "priority" },
+      "web-fetch": { models: [], strategy: "priority" },
+    }),
+    [
+      { endpoint: "search", targetCount: 2 },
+      // An empty route is not a target; nothing about it belongs on the card.
+    ]
+  );
+  // A routes-only combo (empty Chat plan) is exactly what the card must describe.
+  assert.deepEqual(
+    summarizeCapabilityRoutes({
+      search: { models: [{ providerId: "tavily-search", model: "web" }] },
+    }),
+    [{ endpoint: "search", targetCount: 1 }]
+  );
+  assert.deepEqual(summarizeCapabilityRoutes(undefined), []);
+  assert.deepEqual(summarizeCapabilityRoutes({ search: { models: [] } }), []);
 });

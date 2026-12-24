@@ -36,6 +36,28 @@ export function normalizeComboCapabilityRoutes(
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
+export type ComboCapabilityRouteSummary = {
+  endpoint: ComboEndpoint;
+  targetCount: number;
+};
+
+/**
+ * Non-chat routes that hold targets, in COMBO_ENDPOINTS order. A combo may serve
+ * only capability routes, so its `models` list is empty; the combo card uses this
+ * summary to show what the combo actually targets (#23977).
+ */
+export function summarizeCapabilityRoutes(routes: unknown): ComboCapabilityRouteSummary[] {
+  if (!isRecord(routes)) return [];
+  const summaries: ComboCapabilityRouteSummary[] = [];
+  for (const endpoint of COMBO_ENDPOINTS) {
+    if (endpoint === "chat") continue;
+    const route = routes[endpoint];
+    if (!isRecord(route) || !Array.isArray(route.models) || route.models.length === 0) continue;
+    summaries.push({ endpoint, targetCount: route.models.length });
+  }
+  return summaries;
+}
+
 /** Include route references in the existing DAG validator without changing its contract. */
 export function comboWithCapabilityRouteSteps<T extends Record<string, unknown>>(combo: T): T {
   const routes = isRecord(combo.routes) ? combo.routes : {};

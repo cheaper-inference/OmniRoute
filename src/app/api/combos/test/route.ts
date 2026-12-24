@@ -15,7 +15,22 @@ import {
   isChatProbeRefusal,
 } from "@/lib/providers/chatProbePolicy";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
+import { resolveComboProviderId } from "@omniroute/open-sse/services/combo/comboStructure.ts";
+import {
+  COMBO_SCHEDULE_INACTIVE_CODE,
+  COMBO_SCHEDULE_INACTIVE_MESSAGE,
+} from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
 import type { ComboLike, ResolvedComboTarget } from "@omniroute/open-sse/services/combo/types.ts";
+import { summarizeCapabilityRoutes } from "@/lib/combos/capabilityRoutes";
+import {
+  CAPABILITY_PROBE_ENDPOINTS,
+  buildCapabilityProbeRequest,
+  capabilityProbeResponseProvider,
+  capabilityProbeResponseText,
+  resolveCapabilityRouteProbe,
+  type CapabilityProbeEndpoint,
+  type CapabilityRouteTarget,
+} from "@/lib/combos/capabilityRouteProbe";
 import {
   buildJevComboTestSummary,
   type JevComboTestSummary,
@@ -33,6 +48,8 @@ import { isAutoComboId, materializeAutoCombo } from "@/lib/combos/autoVirtual";
 import type { ComboRecord } from "@/domain/persistence/comboRepositories";
 
 export const COMBO_TEST_TIMEOUT_MS = 60_000;
+/** Route endpoints the test route can probe. */
+const PROBEABLE_ENDPOINTS = new Set<string>(CAPABILITY_PROBE_ENDPOINTS);
 /**
  * Virtual auto combos can hold every connected model in the pool — probing all
  * of them would create excessive upstream health probes. Cap the smoke test at the
@@ -268,6 +285,118 @@ async function testComboTarget(
   }
 }
 
+/**
+ * Probe one capability-route target through its native endpoint (/v1/search or /v1/web/fetch).
+ * The combo's route order is the fallback order the route uses; each target is probed on its own.
+ */
+async function testCapabilityComboTarget(
+  target: ResolvedComboTarget,
+  endpoint: CapabilityProbeEndpoint,
+  baseInternalUrl: string,
+  internalApiKey: string | null,
+  parentSignal: AbortSignal | null = null
+): Promise<ComboTestResult> {
+  const startTime = Date.now();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  const timeoutMs = COMBO_TEST_TIMEOUT_MS;
+  try {
+    const probe = buildCapabilityProbeRequest(endpoint, target.provider);
+    const controller = new AbortController();
+    const combinedSignal = parentSignal
+      ? AbortSignal.any([parentSignal, controller.signal])
+      : controller.signal;
+    timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
+    const res = await fetch(`${baseInternalUrl}${probe.path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(internalApiKey ? { Authorization: `Bearer ${internalApiKey}` } : {}),
+        "X-Internal-Test": "combo-health-check",
+        [SELF_HOP_HEADER]: ownListenerSelfHopToken(),
+        "X-OmniRoute-No-Cache": "true",
+        "X-OmniRoute-Compression": "off",
+        ...(target.connectionId ? { "X-OmniRoute-Connection": target.connectionId } : {}),
+        "X-Request-Id": `combo-test-${randomUUID()}`,
+      },
+      body: JSON.stringify(probe.body),
+      signal: combinedSignal,
+    });
+
+    if (res.ok) {
+      // Parse before the deadline check so a body read that outlived the deadline is a
+      // timeout, not a success; latency then covers the whole response.
+      const body = await res.json();
+      if (timedOut) throw new Error("Model test deadline exceeded");
+      const latencyMs = Date.now() - startTime;
+      // An explicit provider never falls back, but a provider that answers under another
+      // name would attribute a green result to the wrong target. Compare canonical ids: a
+      // stored step may keep an alias (`keenable`) that the endpoint answers as its catalog
+      // id (`keenable-search`).
+      const answeredBy = capabilityProbeResponseProvider(body);
+      if (
+        answeredBy &&
+        resolveComboProviderId(answeredBy) !== resolveComboProviderId(target.provider)
+      ) {
+        return buildComboTestResult(target, {
+          status: "error",
+          statusCode: res.status,
+          error: `Probe answered by ${answeredBy}, not ${target.provider}.`,
+          latencyMs,
+        });
+      }
+      const responseText = capabilityProbeResponseText(endpoint, body);
+      if (!responseText) {
+        return buildComboTestResult(target, {
+          status: "error",
+          statusCode: res.status,
+          error: `Provider returned HTTP 200 but no ${endpoint} answer.`,
+          latencyMs,
+        });
+      }
+      return buildComboTestResult(target, { status: "ok", latencyMs, responseText });
+    }
+
+    let errorMsg = "";
+    try {
+      errorMsg = extractProviderErrorMessage(await res.json(), res.statusText);
+    } catch {
+      errorMsg = res.statusText;
+    }
+    return buildComboTestResult(target, {
+      status: "error",
+      statusCode: res.status,
+      error: sanitizeErrorMessage(errorMsg),
+      latencyMs: Date.now() - startTime,
+    });
+  } catch (error) {
+    const latencyMs = Date.now() - startTime;
+    const err = error as Error;
+    let errorMessage: string;
+    if (parentSignal?.aborted) {
+      errorMessage = "Client disconnected";
+    } else if (timedOut) {
+      errorMessage = `No ${endpoint} answer within ${Math.round(timeoutMs / 1000)}s`;
+    } else if (err.name === "AbortError") {
+      errorMessage = "Model test aborted";
+    } else {
+      errorMessage = sanitizeErrorMessage(err.message);
+    }
+    return buildComboTestResult(target, {
+      status: "error",
+      error: errorMessage,
+      ...(timedOut && !parentSignal?.aborted ? { statusCode: 504, isTimeout: true } : {}),
+      latencyMs,
+    });
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
+
 async function hasTypesafeApiKey(): Promise<boolean> {
   try {
     const credentials = await getProviderCredentials(TYPESAFE_PROVIDER_ID);
@@ -345,20 +474,49 @@ export async function POST(request) {
 
     const allCombos = await getCombos();
     const targets = resolveNestedComboTargets(combo as unknown as ComboLike, allCombos);
+    const capabilityResolution =
+      targets.length === 0
+        ? resolveCapabilityRouteProbe(combo as unknown as ComboLike, allCombos as ComboLike[])
+        : null;
+    const capabilityTargets = capabilityResolution?.targets ?? [];
 
-    if (targets.length === 0) {
-      return NextResponse.json({ error: "Combo has no models" }, { status: 400 });
+    if (targets.length === 0 && capabilityTargets.length === 0) {
+      if (capabilityResolution?.hasScheduleExclusions) {
+        return NextResponse.json(
+          { error: COMBO_SCHEDULE_INACTIVE_MESSAGE, code: COMBO_SCHEDULE_INACTIVE_CODE },
+          { status: 503 }
+        );
+      }
+      // A route that has no probe endpoint yet (embeddings, images, …) says so; a probeable
+      // route with nothing left to probe says that instead of claiming there are no models.
+      const summaries = summarizeCapabilityRoutes((combo as unknown as ComboLike).routes);
+      const unprobeable = summaries.some((route) => !PROBEABLE_ENDPOINTS.has(route.endpoint));
+      const probeableEmpty = summaries.some((route) => PROBEABLE_ENDPOINTS.has(route.endpoint));
+      return NextResponse.json(
+        {
+          error: unprobeable
+            ? "Combo has no testable targets: its routes have no probe endpoint yet"
+            : probeableEmpty
+              ? "Combo has no testable targets at this time"
+              : "Combo has no models",
+        },
+        { status: 400 }
+      );
     }
 
     const baseInternalUrl = getInternalBaseUrl();
     const internalApiKey = await getInternalApiKey();
-    const results = await probeComboTargets(
-      targets,
-      baseInternalUrl,
-      internalApiKey,
-      request.signal ?? null
-    );
-    const jev = await buildJevSummaryForComboTest(combo, targets, results);
+    const results =
+      targets.length > 0
+        ? await probeComboTargets(targets, baseInternalUrl, internalApiKey, request.signal ?? null)
+        : await probeCapabilityComboTargets(
+            capabilityTargets,
+            baseInternalUrl,
+            internalApiKey,
+            request.signal ?? null
+          );
+    const jev =
+      targets.length > 0 ? await buildJevSummaryForComboTest(combo, targets, results) : null;
 
     return NextResponse.json(
       buildComboTestResponse(comboName, combo, results, totalAutoCandidates, jev)
@@ -383,6 +541,22 @@ async function probeComboTargets(
       break;
     }
     results.push(await testComboTarget(target, baseInternalUrl, internalApiKey, signal));
+  }
+  return results;
+}
+
+async function probeCapabilityComboTargets(
+  targets: CapabilityRouteTarget[],
+  baseInternalUrl: string,
+  internalApiKey: string | null,
+  signal: AbortSignal | null
+): Promise<ComboTestResult[]> {
+  const results: ComboTestResult[] = [];
+  for (const { endpoint, target } of targets) {
+    if (signal?.aborted) break;
+    results.push(
+      await testCapabilityComboTarget(target, endpoint, baseInternalUrl, internalApiKey, signal)
+    );
   }
   return results;
 }

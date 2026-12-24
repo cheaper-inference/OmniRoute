@@ -104,6 +104,7 @@ import {
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
 import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
+import ComboRouteSummary from "./ComboRouteSummary";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -2194,7 +2195,7 @@ function ComboCardInner({
 
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {models.length === 0 ? (
-                <span className="text-xs text-text-muted italic">{t("noModels")}</span>
+                <ComboRouteSummary routes={combo.routes} />
               ) : (
                 previewModels.map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
