@@ -10,6 +10,12 @@ import type {
 } from "@/lib/skills/toolLoopTypes.ts";
 import { parseRetryFromErrorText } from "../../services/accountFallback.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
+import { inheritApiKeyFailureFence } from "./apiKeyFailureFence.ts";
+import {
+  classifyProviderSafetyError,
+  isOpenRouterGuardrailRefusalBody,
+  OPENROUTER_GUARDRAIL_CODE,
+} from "../../utils/providerSafety.ts";
 import { normalizeStreamFailurePayload } from "../../utils/streamErrorFormat.ts";
 import { isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { extractUpstreamErrorEnvelope } from "./upstreamErrorEnvelope.ts";
@@ -148,6 +154,41 @@ function resolveBufferedFailure(responseBody: Record<string, unknown>, provider:
   };
 }
 
+function projectBufferedErrorClassification(
+  status: number,
+  code: string | undefined,
+  type: string | undefined,
+  message: string,
+  responseBody: Record<string, unknown>,
+  rawEnvelope: Record<string, unknown> | null
+) {
+  if (isOpenRouterGuardrailRefusalBody(status, responseBody)) {
+    return {
+      code: OPENROUTER_GUARDRAIL_CODE,
+      type: "invalid_request_error",
+      upstreamDetails: undefined,
+      upstreamErrorBody: {
+        error: { code: OPENROUTER_GUARDRAIL_CODE, type: "invalid_request_error", message },
+      },
+    };
+  }
+  const safety = classifyProviderSafetyError({ status, code, type, message });
+  if (safety) {
+    return {
+      code: safety.code,
+      type: "invalid_request_error",
+      upstreamDetails: undefined,
+      upstreamErrorBody: responseBody,
+    };
+  }
+  return {
+    code,
+    type,
+    upstreamDetails: rawEnvelope ?? undefined,
+    upstreamErrorBody: responseBody,
+  };
+}
+
 export function bufferedResponsesFailure<TInput extends PhaseInput>(
   input: TInput,
   params: BufferedResponsesFailureParams,
@@ -161,22 +202,31 @@ export function bufferedResponsesFailure<TInput extends PhaseInput>(
   const resolved = resolveBufferedFailure(responseBody, provider);
   if (!resolved) return null;
 
-  const { failure, quota, envelope, message, status, retryAfterMs } = resolved;
+  const { failure, envelope, message, status, retryAfterMs } = resolved;
   const usage = helpers.extractUsage(responseBody, provider);
+  const projected = projectBufferedErrorClassification(
+    status,
+    failure?.code,
+    failure?.type,
+    message,
+    responseBody,
+    envelope?.rawEnvelope ?? null
+  );
   const result = helpers.legError(
     status,
     message,
     undefined,
     retryAfterMs,
-    failure?.code,
-    failure?.type,
-    envelope ? { upstreamDetails: envelope.rawEnvelope } : undefined
+    projected.code,
+    projected.type,
+    projected.upstreamDetails ? { upstreamDetails: projected.upstreamDetails } : undefined
   );
   result.rawMessage = message;
   result.upstreamHeaders = params.upstreamResponse?.headers ?? params.headers;
-  result.upstreamErrorBody = responseBody;
-  if (quota && params.upstreamResponse) {
+  result.upstreamErrorBody = projected.upstreamErrorBody;
+  if (params.upstreamResponse) {
     inheritCodexResponseFence(params.upstreamResponse, result.response);
+    inheritApiKeyFailureFence(params.upstreamResponse, result.response);
   }
   return {
     kind: "error",
@@ -184,7 +234,7 @@ export function bufferedResponsesFailure<TInput extends PhaseInput>(
     usage,
     receipt: helpers.buildReceipt(input, {
       httpStatus: status,
-      errorType: envelope?.failureUsageCode ?? failure?.code ?? null,
+      errorType: envelope?.failureUsageCode ?? projected.code ?? null,
       usage,
       termination: "provider_error",
       latencyMs: Date.now() - params.startMs,

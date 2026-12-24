@@ -3042,6 +3042,19 @@ export function checkFallbackError(
   );
   if (concurrencyFallback) return concurrencyFallback;
 
+  // Request-scoped prefill memory overflow (e.g. oMLX `prefill_memory_exceeded`)
+  // must trigger target failover with zero connection cooldown regardless of status.
+  if (
+    typeof structuredError?.code === "string" &&
+    structuredError.code.toLowerCase() === "prefill_memory_exceeded"
+  ) {
+    return {
+      shouldFallback: true,
+      cooldownMs: 0,
+      reason: RateLimitReason.MODEL_CAPACITY,
+    };
+  }
+
   const configuredRule =
     isRateLimitStatus && !preserveQuota429
       ? matchErrorRuleByStatus(status)

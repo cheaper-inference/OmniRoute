@@ -51,9 +51,7 @@ function frameErrorStatus(err: unknown): number | undefined {
  * Like {@link extractSSEErrorMessage}, but also returns the frame's own HTTP status (400-599)
  * when it has one, so a 429 inside an error frame keeps its class for fallback and client retry.
  */
-export function extractSSEErrorFrame(
-  rawSSE: unknown
-): { message: string; status?: number; errorEnvelope?: Record<string, unknown> } | null {
+export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status?: number } | null {
   const lines = String(rawSSE || "").split("\n");
 
   for (const line of lines) {
@@ -100,8 +98,7 @@ export function extractSSEErrorFrame(
     }
 
     const sanitized = sanitizeErrorMessage(message);
-    if (sanitized)
-      return { message: sanitized, status: frameErrorStatus(err), errorEnvelope: record };
+    if (sanitized) return { message: sanitized, status: frameErrorStatus(err) };
   }
 
   return null;

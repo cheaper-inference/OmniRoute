@@ -23,7 +23,6 @@ import type {
   ProviderExecutionPolicy,
 } from "./providerExecutionPipeline.ts";
 import { bufferedResponsesFailure, isBufferedUpstreamError } from "./bufferedResponsesFailure.ts";
-import { extractUpstreamErrorEnvelope } from "./upstreamErrorEnvelope.ts";
 import { translateNonStreamingClientResponse } from "./nonStreamingClientTranslate.ts";
 import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingResponseParse.ts";
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
@@ -1035,16 +1034,10 @@ export async function runNonStreamingProviderLeg(
   });
 
   if (parsed.kind === "invalid_sse") {
-    const sseEnvelope = parsed.errorEnvelope
-      ? extractUpstreamErrorEnvelope(parsed.errorEnvelope)
-      : null;
-    const sseStatus = parsed.status ?? sseEnvelope?.statusCode ?? 502;
-    const sseCode = sseEnvelope?.errorCode ?? "invalid_sse_payload";
-    const sseType = sseEnvelope?.errorType ?? "invalid_sse_payload";
-    const sseMessage = sseEnvelope?.message ?? parsed.message;
+    const sseStatus = parsed.status ?? 502;
     const receipt = buildReceipt(input, {
       httpStatus: sseStatus,
-      errorType: sseEnvelope?.isContextOverflow ? "context_overflow" : sseCode,
+      errorType: "invalid_sse_payload",
       usage: null,
       termination: "provider_error",
       latencyMs: Date.now() - startMs,
@@ -1055,18 +1048,13 @@ export async function runNonStreamingProviderLeg(
     });
     const errorResult = legError(
       sseStatus,
-      sseMessage,
-      new Error(sseMessage),
+      parsed.message,
+      new Error(parsed.message),
       // #20533: a 429 error frame's "Try again in N seconds" is the wait the upstream asked for.
-      sseStatus === 429 ? (sseEnvelope?.retryAfterMs ?? parseProseRetryDelayMs(sseMessage)) : null,
-      sseCode,
-      sseType,
-      sseEnvelope ? { upstreamDetails: sseEnvelope.rawEnvelope } : undefined
+      sseStatus === 429 ? parseProseRetryDelayMs(parsed.message) : null,
+      "invalid_sse_payload",
+      "invalid_sse_payload"
     );
-    if (sseEnvelope) {
-      errorResult.rawMessage = sseMessage;
-      errorResult.upstreamErrorBody = sseEnvelope.rawEnvelope;
-    }
     return {
       kind: "error",
       upstreamHttpSelection,

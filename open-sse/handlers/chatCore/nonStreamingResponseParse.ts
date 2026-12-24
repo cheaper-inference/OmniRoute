@@ -51,7 +51,6 @@ export type NonStreamingParseResult =
       message: string;
       /** HTTP status (400-599) the upstream error frame carried; absent means 502. */
       status?: number;
-      errorEnvelope?: JsonRecord;
       looksLikeSSE: true;
       normalizedProviderPayload: unknown;
     }
@@ -119,7 +118,6 @@ function parseBufferedEventStream(
       kind: "invalid_sse",
       message: midStreamError.message,
       status: midStreamError.status,
-      ...(midStreamError.errorEnvelope ? { errorEnvelope: midStreamError.errorEnvelope } : {}),
       looksLikeSSE: true,
       normalizedProviderPayload,
     };
@@ -150,7 +148,6 @@ function parseBufferedEventStream(
       kind: "invalid_sse",
       message: invalidSseMessage,
       status: surfacedSseError?.status,
-      ...(surfacedSseError?.errorEnvelope ? { errorEnvelope: surfacedSseError.errorEnvelope } : {}),
       looksLikeSSE: true,
       normalizedProviderPayload,
     };

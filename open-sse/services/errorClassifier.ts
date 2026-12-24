@@ -6,6 +6,7 @@ import {
   isAccountDeactivated,
   isDailyQuotaExhausted,
   isOAuthInvalidToken,
+  isTokenRateLimitWording,
 } from "./accountFallback.ts";
 import { isSubscriptionQuotaForStatus } from "./quotaTextCooldowns.ts";
 import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedForStatus.ts";
@@ -175,6 +176,7 @@ const EXCEEDS_CONTEXT = inOrder(/exceed/i, /context/i);
 
 export function isContextOverflow(errorText: string): boolean {
   const text = String(errorText || "");
+  if (isTokenRateLimitWording(text)) return false;
   return CONTEXT_OVERFLOW_REGEX.test(text) || EXCEEDS_CONTEXT.test(text);
 }
 

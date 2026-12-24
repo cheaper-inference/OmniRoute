@@ -1,6 +1,6 @@
 /**
  * Detection and classification of structured upstream error envelopes returned
- * inside HTTP 200 non-streaming JSON or buffered SSE responses.
+ * inside HTTP 200 non-streaming JSON or buffered Responses failure bodies.
  *
  * Some OpenAI-compatible upstreams (e.g. oMLX prefill memory guard) return a
  * structured error JSON body (`{ error: { message, type, code, omlx_code, ... }, type: "error" }`)
@@ -13,7 +13,7 @@
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { isContextOverflowText } from "../../services/accountFallback.ts";
 import { isContextOverflow } from "../../services/errorClassifier.ts";
-import { parseAntigravityRetryTime, sanitizeErrorMessage } from "../../utils/error.ts";
+import { parseProseRetryDelayMs, sanitizeErrorMessage } from "../../utils/error.ts";
 
 export interface UpstreamErrorEnvelope {
   statusCode: number;
@@ -97,57 +97,47 @@ function normalizeNonEmptyString(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+function normalizeNumericCode(value: unknown): string | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : undefined;
+}
+
 function normalizeHttpErrorStatus(value: unknown): number | null {
   if (typeof value === "number" && Number.isInteger(value) && value >= 400 && value <= 599) {
     return value;
   }
   if (typeof value === "string" && /^\d{3}$/.test(value.trim())) {
     const parsed = Number.parseInt(value.trim(), 10);
-    if (parsed >= 400 && parsed <= 599) return parsed;
+    return parsed >= 400 && parsed <= 599 ? parsed : null;
   }
   return null;
 }
 
 function hasCompletionOutput(body: Record<string, unknown>): boolean {
-  if (Array.isArray(body.choices) && body.choices.length > 0) return true;
-  if (Array.isArray(body.candidates) && body.candidates.length > 0) return true;
-  if (body.type === "message" && Array.isArray(body.content) && body.content.length > 0) {
-    return true;
-  }
-  if (body.object === "response" && Array.isArray(body.output) && body.output.length > 0) {
-    return true;
-  }
-  return false;
+  const hasChoices = Array.isArray(body.choices) && body.choices.length > 0;
+  const hasCandidates = Array.isArray(body.candidates) && body.candidates.length > 0;
+  const hasClaudeContent =
+    body.type === "message" && Array.isArray(body.content) && body.content.length > 0;
+  const hasResponsesOutput =
+    body.object === "response" && Array.isArray(body.output) && body.output.length > 0;
+  return hasChoices || hasCandidates || hasClaudeContent || hasResponsesOutput;
 }
 
-function parseRetryAfterFromMessage(statusCode: number, message: string): number | null {
-  if (statusCode !== HTTP_STATUS.RATE_LIMITED) return null;
-  let retryAfterMs = parseAntigravityRetryTime(message);
-  if (!retryAfterMs) {
-    const retryMatch = message.match(/retry\s+after\s+(\d+)\s*s/i);
-    if (retryMatch) {
-      retryAfterMs = Number.parseInt(retryMatch[1], 10) * 1000;
-    }
-  }
-  const MAX_RETRY_MS = 24 * 60 * 60 * 1000;
-  if (retryAfterMs && retryAfterMs > MAX_RETRY_MS) {
-    retryAfterMs = MAX_RETRY_MS;
-  }
-  return retryAfterMs;
+function unwrapNestedResponseEnvelope(body: Record<string, unknown>): Record<string, unknown> {
+  if (body.error != null || !isPlainRecord(body.response)) return body;
+  if (hasCompletionOutput(body.response) || body.response.error == null) return body;
+  return body.response;
 }
 
-function inferUpstreamErrorStatus(params: {
-  body: Record<string, unknown>;
-  errObj?: Record<string, unknown>;
-  errorType?: string;
-  errorCode?: string;
-  omlxCode?: string;
-  grpcStatus?: string;
-  isOverflow: boolean;
-}): number {
-  const { body, errObj, errorType, errorCode, omlxCode, grpcStatus, isOverflow } = params;
+function resolveOuterErrorType(value: unknown): string | undefined {
+  const normalized = normalizeNonEmptyString(value);
+  return normalized && normalized.toLowerCase() !== "error" ? normalized : undefined;
+}
 
-  const explicitCandidates = [
+function resolveExplicitStatus(
+  body: Record<string, unknown>,
+  errObj?: Record<string, unknown>
+): number | null {
+  const candidates = [
     errObj?.status_code,
     errObj?.statusCode,
     errObj?.http_status,
@@ -157,35 +147,32 @@ function inferUpstreamErrorStatus(params: {
     body.statusCode,
     body.status,
   ];
-  for (const candidate of explicitCandidates) {
-    const httpStatus = normalizeHttpErrorStatus(candidate);
-    if (httpStatus !== null) return httpStatus;
+  for (const candidate of candidates) {
+    const status = normalizeHttpErrorStatus(candidate);
+    if (status !== null) return status;
   }
+  return null;
+}
 
-  if (grpcStatus) {
-    const mappedGrpc = GRPC_STATUS_MAP[grpcStatus.toUpperCase()];
-    if (mappedGrpc) return mappedGrpc;
-  }
-
-  if (omlxCode) {
-    const mappedOmlx = ERROR_CODE_STATUS_MAP[omlxCode.toLowerCase()];
-    if (mappedOmlx) return mappedOmlx;
-  }
-  if (errorCode) {
-    const mappedCode = ERROR_CODE_STATUS_MAP[errorCode.toLowerCase()];
-    if (mappedCode) return mappedCode;
-  }
-
-  if (errorType) {
-    const mappedType = ERROR_TYPE_STATUS_MAP[errorType.toLowerCase()];
-    if (mappedType) return mappedType;
-  }
-
-  if (isOverflow) {
-    return HTTP_STATUS.BAD_REQUEST;
-  }
-
-  return HTTP_STATUS.BAD_GATEWAY;
+function resolveMappedStatus(params: {
+  errorType?: string;
+  errorCode?: string;
+  omlxCode?: string;
+  grpcStatus?: string;
+  isOverflow: boolean;
+}): number {
+  const { errorType, errorCode, omlxCode, grpcStatus, isOverflow } = params;
+  const grpcMapped = grpcStatus ? GRPC_STATUS_MAP[grpcStatus.toUpperCase()] : undefined;
+  const omlxMapped = omlxCode ? ERROR_CODE_STATUS_MAP[omlxCode.toLowerCase()] : undefined;
+  const codeMapped = errorCode ? ERROR_CODE_STATUS_MAP[errorCode.toLowerCase()] : undefined;
+  const typeMapped = errorType ? ERROR_TYPE_STATUS_MAP[errorType.toLowerCase()] : undefined;
+  return (
+    grpcMapped ??
+    omlxMapped ??
+    codeMapped ??
+    typeMapped ??
+    (isOverflow ? HTTP_STATUS.BAD_REQUEST : HTTP_STATUS.BAD_GATEWAY)
+  );
 }
 
 function isOverflowEnvelope(
@@ -193,12 +180,110 @@ function isOverflowEnvelope(
   errorCode: string | undefined,
   omlxCode: string | undefined
 ): boolean {
+  const hasOmlxOverflow =
+    omlxCode !== undefined && CONTEXT_OVERFLOW_CODES.has(omlxCode.toLowerCase());
+  const hasCodeOverflow =
+    errorCode !== undefined && CONTEXT_OVERFLOW_CODES.has(errorCode.toLowerCase());
   return (
-    (omlxCode !== undefined && CONTEXT_OVERFLOW_CODES.has(omlxCode.toLowerCase())) ||
-    (errorCode !== undefined && CONTEXT_OVERFLOW_CODES.has(errorCode.toLowerCase())) ||
+    hasOmlxOverflow ||
+    hasCodeOverflow ||
     isContextOverflow(message) ||
     isContextOverflowText(message)
   );
+}
+
+function buildEnvelopeResult(params: {
+  envelope: Record<string, unknown>;
+  rawEnvelope: Record<string, unknown>;
+  errObj?: Record<string, unknown>;
+  message: string;
+  errorType?: string;
+  errorCode?: string;
+  omlxCode?: string;
+  grpcStatus?: string;
+}): UpstreamErrorEnvelope {
+  const { envelope, rawEnvelope, errObj, message, errorType, errorCode, omlxCode, grpcStatus } =
+    params;
+  const isOverflow = isOverflowEnvelope(message, errorCode, omlxCode);
+  const statusCode =
+    resolveExplicitStatus(envelope, errObj) ??
+    resolveMappedStatus({ errorType, errorCode, omlxCode, grpcStatus, isOverflow });
+  const retryAfterMs =
+    statusCode === HTTP_STATUS.RATE_LIMITED ? parseProseRetryDelayMs(message) : null;
+
+  return {
+    statusCode,
+    message,
+    ...(errorType ? { errorType } : {}),
+    ...(errorCode ? { errorCode } : {}),
+    ...(omlxCode ? { omlxCode } : {}),
+    retryAfterMs,
+    isContextOverflow: isOverflow,
+    failureUsageCode: isOverflow ? "context_overflow" : errorCode || `upstream_${statusCode}`,
+    rawEnvelope,
+  };
+}
+
+function extractStringErrorEnvelope(
+  rawError: string,
+  envelope: Record<string, unknown>,
+  rawEnvelope: Record<string, unknown>
+): UpstreamErrorEnvelope | null {
+  const message = normalizeNonEmptyString(rawError);
+  if (!message) return null;
+
+  const omlxCode = normalizeNonEmptyString(envelope.omlx_code);
+  const rawCode = normalizeNonEmptyString(envelope.code) ?? normalizeNumericCode(envelope.code);
+  return buildEnvelopeResult({
+    envelope,
+    rawEnvelope,
+    message,
+    errorType: resolveOuterErrorType(envelope.type),
+    errorCode: rawCode || omlxCode,
+    omlxCode,
+  });
+}
+
+function readObjectErrorMessage(
+  errObj: Record<string, unknown>,
+  envelope: Record<string, unknown>
+): string | undefined {
+  return (
+    normalizeNonEmptyString(errObj.message) ??
+    normalizeNonEmptyString(errObj.detail) ??
+    normalizeNonEmptyString(errObj.error_description) ??
+    normalizeNonEmptyString(envelope.message)
+  );
+}
+
+function extractObjectErrorEnvelope(
+  errObj: Record<string, unknown>,
+  envelope: Record<string, unknown>,
+  rawEnvelope: Record<string, unknown>
+): UpstreamErrorEnvelope | null {
+  const omlxCode =
+    normalizeNonEmptyString(errObj.omlx_code) ?? normalizeNonEmptyString(envelope.omlx_code);
+  const grpcStatus = normalizeNonEmptyString(errObj.status);
+  const rawStringCode =
+    normalizeNonEmptyString(errObj.code) ?? normalizeNonEmptyString(envelope.code);
+  const rawNumericCode = normalizeNumericCode(errObj.code) ?? normalizeNumericCode(envelope.code);
+  const errorCode = rawStringCode || omlxCode || grpcStatus || rawNumericCode;
+  const errorType = normalizeNonEmptyString(errObj.type) ?? resolveOuterErrorType(envelope.type);
+  const explicitMessage = readObjectErrorMessage(errObj, envelope);
+
+  const fallbackMessage = explicitMessage || omlxCode || errorCode || errorType || grpcStatus;
+  if (!fallbackMessage) return null;
+
+  return buildEnvelopeResult({
+    envelope,
+    rawEnvelope,
+    errObj,
+    message: fallbackMessage,
+    errorType,
+    errorCode,
+    omlxCode,
+    grpcStatus,
+  });
 }
 
 /**
@@ -209,117 +294,14 @@ function isOverflowEnvelope(
  * so genuinely malformed/empty responses continue to flow to `detectMalformedNonStream`.
  */
 export function extractUpstreamErrorEnvelope(responseBody: unknown): UpstreamErrorEnvelope | null {
-  if (!isPlainRecord(responseBody)) return null;
-  if (hasCompletionOutput(responseBody)) return null;
+  if (!isPlainRecord(responseBody) || hasCompletionOutput(responseBody)) return null;
 
-  let envelope: Record<string, unknown> = responseBody;
-  if (
-    (envelope.error === null || envelope.error === undefined) &&
-    isPlainRecord(envelope.response) &&
-    !hasCompletionOutput(envelope.response) &&
-    envelope.response.error !== null &&
-    envelope.response.error !== undefined
-  ) {
-    envelope = envelope.response;
-  }
-
+  const envelope = unwrapNestedResponseEnvelope(responseBody);
   const rawError = envelope.error;
-  if (rawError === null || rawError === undefined || rawError === false) {
-    return null;
-  }
-
+  if (rawError == null || rawError === false) return null;
   if (typeof rawError === "string") {
-    const message = normalizeNonEmptyString(rawError);
-    if (!message) return null;
-
-    const omlxCode = normalizeNonEmptyString(envelope.omlx_code);
-    const rawCode =
-      normalizeNonEmptyString(envelope.code) ??
-      (typeof envelope.code === "number" && Number.isFinite(envelope.code)
-        ? String(envelope.code)
-        : undefined);
-    const errorCode = rawCode || omlxCode;
-    const outerType = normalizeNonEmptyString(envelope.type);
-    const errorType = outerType && outerType.toLowerCase() !== "error" ? outerType : undefined;
-    const isOverflow = isOverflowEnvelope(message, errorCode, omlxCode);
-    const statusCode = inferUpstreamErrorStatus({
-      body: envelope,
-      errorType,
-      errorCode,
-      omlxCode,
-      isOverflow,
-    });
-
-    return {
-      statusCode,
-      message,
-      ...(errorType ? { errorType } : {}),
-      ...(errorCode ? { errorCode } : {}),
-      ...(omlxCode ? { omlxCode } : {}),
-      retryAfterMs: parseRetryAfterFromMessage(statusCode, message),
-      isContextOverflow: isOverflow,
-      failureUsageCode: isOverflow ? "context_overflow" : errorCode || `upstream_${statusCode}`,
-      rawEnvelope: responseBody,
-    };
+    return extractStringErrorEnvelope(rawError, envelope, responseBody);
   }
-
   if (!isPlainRecord(rawError)) return null;
-
-  const omlxCode =
-    normalizeNonEmptyString(rawError.omlx_code) ?? normalizeNonEmptyString(envelope.omlx_code);
-  const grpcStatus = normalizeNonEmptyString(rawError.status);
-  const rawStringCode =
-    normalizeNonEmptyString(rawError.code) ?? normalizeNonEmptyString(envelope.code);
-  const rawNumericCode =
-    typeof rawError.code === "number" && Number.isFinite(rawError.code)
-      ? String(rawError.code)
-      : typeof envelope.code === "number" && Number.isFinite(envelope.code)
-        ? String(envelope.code)
-        : undefined;
-
-  const errorCode = rawStringCode || omlxCode || grpcStatus || rawNumericCode;
-  const innerType = normalizeNonEmptyString(rawError.type);
-  const outerType = normalizeNonEmptyString(envelope.type);
-  const errorType =
-    innerType || (outerType && outerType.toLowerCase() !== "error" ? outerType : undefined);
-
-  const explicitMessage =
-    normalizeNonEmptyString(rawError.message) ??
-    normalizeNonEmptyString(rawError.detail) ??
-    normalizeNonEmptyString(rawError.error_description) ??
-    normalizeNonEmptyString(envelope.message);
-
-  if (!explicitMessage && !errorCode && !errorType && !omlxCode && !grpcStatus) {
-    return null;
-  }
-
-  const message =
-    explicitMessage ||
-    omlxCode ||
-    errorCode ||
-    errorType ||
-    grpcStatus ||
-    "Upstream returned an error";
-  const isOverflow = isOverflowEnvelope(message, errorCode, omlxCode);
-  const statusCode = inferUpstreamErrorStatus({
-    body: envelope,
-    errObj: rawError,
-    errorType,
-    errorCode,
-    omlxCode,
-    grpcStatus,
-    isOverflow,
-  });
-
-  return {
-    statusCode,
-    message,
-    ...(errorType ? { errorType } : {}),
-    ...(errorCode ? { errorCode } : {}),
-    ...(omlxCode ? { omlxCode } : {}),
-    retryAfterMs: parseRetryAfterFromMessage(statusCode, message),
-    isContextOverflow: isOverflow,
-    failureUsageCode: isOverflow ? "context_overflow" : errorCode || `upstream_${statusCode}`,
-    rawEnvelope: responseBody,
-  };
+  return extractObjectErrorEnvelope(rawError, envelope, responseBody);
 }

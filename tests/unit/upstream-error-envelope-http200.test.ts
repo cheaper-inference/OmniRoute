@@ -28,6 +28,8 @@ const { extractUpstreamErrorEnvelope } =
 const { isContextOverflow, classifyProviderError, PROVIDER_ERROR_TYPES } =
   await import("../../open-sse/services/errorClassifier.ts");
 const { handleComboChat, isContextOverflow400 } = await import("../../open-sse/services/combo.ts");
+const { isRequestScopedUpstreamFailure } =
+  await import("../../open-sse/services/combo/comboPredicates.ts");
 const { resetPayloadRulesConfigForTests } = await import("../../open-sse/services/payloadRules.ts");
 
 const originalFetch = globalThis.fetch;
@@ -157,6 +159,12 @@ test("extractUpstreamErrorEnvelope maps standard error types and Gemini gRPC/num
   });
   assert.equal(rateLimited?.statusCode, 429);
   assert.equal(rateLimited?.retryAfterMs, 30_000);
+
+  const proseRetry = extractUpstreamErrorEnvelope({
+    error: { message: "Too many requests. Try again in 42 seconds", type: "rate_limit_error" },
+  });
+  assert.equal(proseRetry?.statusCode, 429);
+  assert.equal(proseRetry?.retryAfterMs, 42_000);
 
   assert.equal(
     extractUpstreamErrorEnvelope({
@@ -562,4 +570,29 @@ test("oMLX prefill_memory_exceeded is classified as context_overflow and eligibl
     "openai-compatible-chat-omlx/Qwen4-35B-A3B",
     "openai/gpt-4o-mini",
   ]);
+});
+
+test("prefill_memory_exceeded stays request-scoped on 503 and TPM rate limits are excluded from isContextOverflow", () => {
+  assert.equal(
+    isContextOverflow("context too large for remaining tokens per minute rate limit"),
+    false
+  );
+  assert.equal(
+    isRequestScopedUpstreamFailure({ code: "prefill_memory_exceeded", status: 503 }),
+    true
+  );
+
+  const fallback503 = checkFallbackError(
+    503,
+    "Prefill memory exceeded",
+    0,
+    null,
+    "openai-compatible-chat-omlx",
+    null,
+    null,
+    { code: "prefill_memory_exceeded", type: "invalid_request_error" }
+  );
+  assert.equal(fallback503.shouldFallback, true);
+  assert.equal(fallback503.cooldownMs, 0);
+  assert.equal(fallback503.reason, "model_capacity");
 });
