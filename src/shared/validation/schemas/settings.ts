@@ -100,12 +100,13 @@ export const waitForCooldownSettingsSchema = z
   })
   .strict();
 
-// Quota-share combo cooldown-aware retry (Variante A). Bounds mirror
-// normalizeComboCooldownWaitSettings: a single wait <= 30s, <= 10 attempts.
+// Combo cooldown-aware retry. Bounds mirror normalizeComboCooldownWaitSettings: a single
+// wait <= 5 min, <= 10 attempts, a total budget <= 5 min. The dashboard card always sends all
+// four fields, so a bound below a default makes the card impossible to save.
 export const comboCooldownWaitSettingsSchema = z
   .object({
     enabled: z.boolean().optional(),
-    maxWaitMs: z.number().int().min(0).max(30000).optional(),
+    maxWaitMs: z.number().int().min(0).max(300000).optional(),
     maxAttempts: z.number().int().min(0).max(10).optional(),
     budgetMs: z.number().int().min(0).max(300000).optional(),
   })
