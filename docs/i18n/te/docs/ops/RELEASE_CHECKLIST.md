@@ -118,7 +118,7 @@ Tests-only diffs (`tests/` కింద ఉన్న అన్ని files, `tes
 - [ ] `npm run lint` — 0 లోపాలు (హెచ్చరికలు ముందే ఉన్నాయి)
 - [ ] `npm run typecheck:core` — శుభ్రంగా
 - [ ] `npm run typecheck:noimplicit:core` — క్లీన్ (స్ట్రిక్ట్)
-- [ ] ఘనీభవించిన `metrics.cycles` సీలింగ్లో`npm run check:cycles:ratchet` — (బేర్ `check:cycles` ఏదైనా చక్రంలో 1 నుండి నిష్క్రమిస్తుంది, #15281)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceilingలోపు ఉండాలి (bare `check:cycles` ఏ cycle ఉన్నా 1తో exit అవుతుంది, #15281)
 - [ ] బడ్జెట్లో`npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — శుభ్రంగా
 - [ ] `npm run check:node-runtime` — మద్దతు ఉన్న రన్టైమ్ ఫ్లోర్ మెట్ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` లో `SUPPORTED_NODE_RANGE` కి; `package.json` `engines` తో సమలేఖనం చేయబడింది)
@@ -213,10 +213,10 @@ Tests-only diffs (`tests/` కింద ఉన్న అన్ని files, `tes
 
 రిపోజిటరీ మూడు విభిన్న అవుట్పుట్ డైరెక్టరీలను ఉపయోగిస్తుంది — వాటిని ఎప్పుడూ కలపదు:
 
-| డైరెక్టరీ | ప్రయోజనం                                                                  | ట్రాక్ చేసారా?         |
-| --------- | ------------------------------------------------------------------------- | ---------------------- |
-| `src/`    | అప్లికేషన్ మూలం (TypeScript / TSX)                                        | అవును                  |
-| `.build/` | మధ్యవర్తుల — `next build` అవుట్పుట్ (`distDir`) బిల్డ్ చేయండి             | లేదు (విస్మరించబడినవి) |
+| డైరెక్టరీ     | ప్రయోజనం                                                      | ట్రాక్ చేసారా?         |
+| --------- | ----------------------------------------------------------- | ---------------- |
+| `src/`    | అప్లికేషన్ మూలం (TypeScript / TSX)                              | అవును            |
+| `.build/` | మధ్యవర్తుల — `next build` అవుట్పుట్ (`distDir`) బిల్డ్ చేయండి        | లేదు (విస్మరించబడినవి) |
 | `dist/`   | రవాణా చేయదగిన npm బండిల్ — `assembleStandalone` ద్వారా అసెంబుల్ చేయబడింది | లేదు (విస్మరించబడినవి) |
 
 > **ఆపరేటర్ గమనిక:** రిమోట్ VPS ఇమేజ్ డైరెక్టరీ `/usr/lib/node_modules/omniroute/app/` మిగిలిపోయింది. మాత్రమే** ఇన్-రెపో** బిల్డ్ అవుట్పుట్ తరలించబడింది (`app/` → `dist/`). రిమోట్ `app/` dir — లోకి `dist/` విషయాలను rsync చేసే నైపుణ్యాలు VPS పాత్ మార్పులు అవసరం లేదు.

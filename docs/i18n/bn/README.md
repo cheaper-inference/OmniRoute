@@ -1481,7 +1481,7 @@ Linux/systemd Quadlet সেটআপ।
   <tr><td nowrap><b>রানটাইম</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x-এর ক্ষেত্রে 22.22.2 থেকে, এবং 24.x থেকে 26.x পর্যন্ত)। Bun 1.4.5 কেবল কয়েকটি বিল্ড স্ক্রিপ্ট চালানো এবং সর্বোচ্চ প্রচেষ্টার সামঞ্জস্যতা পথের জন্য পিন করা; এটি সমর্থিত রানটাইম নয়</td></tr>
   <tr><td nowrap><b>ভাষা</b></td><td>অ্যাপ এবং স্ট্রিমিং ইঞ্জিনের জন্য TypeScript 6 (<code>src/</code> এবং <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-এ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ফ্রেমওয়ার্ক</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)-সহ</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ ১৭৮টি module, ২৮১টি migration</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3-এর মাধ্যমে WAL journaling-সহ SQLite, একটি driver fallback chain-সহ — <code>src/lib/db/</code>-এ 178টি module, 281টি migration</td></tr>
   <tr><td nowrap><b>মেমরি</b></td><td>SQLite FTS5 full-text search + typed decay-সহ int8-quantized vector embeddings; ঐচ্ছিক Qdrant</td></tr>
   <tr><td nowrap><b>স্কিমা</b></td><td>Zod 4 — API contract এবং MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 129টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>

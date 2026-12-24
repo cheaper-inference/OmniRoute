@@ -22,45 +22,45 @@ Microsoft Store සංස්කරණයේ, කළමනාකරණ ප්‍�
 
 **සම්පූර්ණ LOCAL_ONLY කට්ටලය.** `src/server/authz/routeGuard.ts` හි බලයලත් මූලාශ්‍රය `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` වේ; පහත වගුව වත්මන් තත්වය පිළිබිඹු කරයි. `check-route-guard-membership` ද්වාරය ස්පෝන්-හැකි උපසර්ග යටතේ සෑම `route.ts` ගණනය කරන අතර ඒවා දේශීයව පමණක් වර්ගීකරණය කර නොමැති නම් CI අසමත් වේ.
 
-| උපසර්ගය / රටාව                                                                                           | ඇයි එය දේශීය-පමණක්                                                                                        |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP server — spawns stdio bridges + SSE handlers                                                          |
-| `/api/cli-tools/runtime/`                                                                                | CLI මෙවලම් ධාවන කාලය — අත්තනෝමතික ප්ලගින කේතය ක්‍රියාත්මක කරයි                                            |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | සත්කාරකයේ binaries/config මෙවලම ස්පර්ශ කළ හැකි එක්-මෙවලම් සැකසුම් ලේඛකයන්                                 |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ඉහත සහෝදර සහෝදරියන් හය දෙනාගේම `getCliRuntimeStatus()` බිත්තරය (GHSA-35fw-cv32-2373)                      |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI ඉන්වෙන්ටරි පරීක්ෂණ — ස්පෝන් `command -v` / `--version` එක් මෙවලමක් (GHSA-35fw-cv32-2373)              |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM ප්‍රොක්සි පාලනය (spawns/points පද්ධති ප්‍රොක්සි)                                         |
-| `/api/modality-bridge/video/`                                                                            | දැඩි විශ්වාසනීය-ලූප්බැක් වීඩියෝ පාලම ධාවන කාල පරීක්ෂණය සහ අභ්‍යන්තර නිස්සාරණ පාලම                         |
-| `/api/services/`                                                                                         | කාවැද්දූ සේවා (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                        |
-| `/dashboard/providers/services/`                                                                         | Embedded-service UIs වෙත ප්‍රතිලෝම ප්‍රොක්සි                                                              |
-| `/api/tunnels/cloudflared`                                                                               | Installs/spawns cloudflared ද්විමය                                                                        |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls ධාරකය මත tailscaled                                                                     |
-| `/api/copilot/`                                                                                          | සත්‍යාපනය නොකළ LLM ධාවකය — CLI-පෙරනිමියෙන් පමණි                                                           |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM සේවාදායකය + DNS සංස්කරණ බිහි කරයි                                                      |
-| `/api/tools/traffic-inspector/`                                                                          | රථවාහන පරීක්ෂක — http-proxy සවන්දෙන්නා + පද්ධති ප්‍රොක්සි                                                 |
-| `/api/settings/mitm`                                                                                     | MITM අන්තර්ක්‍රියා සක්‍රීය කරයි (පද්ධති මට්ටමේ ප්‍රොක්සි තත්ත්වය)                                         |
-| `/api/issue-agent/`                                                                                      | නිකුතු නියෝජිත — රෙපෝවට එරෙහිව දේශීය මෙවලම් බිහි කරයි                                                     |
-| `/api/plugins/`, `/api/plugins`                                                                          | ප්ලගින — load/execute `worker_threads` + `child_process`                                                  |
+| උපසර්ගය / රටාව                                                                                            | ඇයි එය දේශීය-පමණක්                                                                              |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP server — spawns stdio bridges + SSE handlers                                             |
+| `/api/cli-tools/runtime/`                                                                                | CLI මෙවලම් ධාවන කාලය — අත්තනෝමතික ප්ලගින කේතය ක්‍රියාත්මක කරයි                                        |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | සත්කාරකයේ binaries/config මෙවලම ස්පර්ශ කළ හැකි එක්-මෙවලම් සැකසුම් ලේඛකයන්                             |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | ඉහත සහෝදර සහෝදරියන් හය දෙනාගේම `getCliRuntimeStatus()` බිත්තරය (GHSA-35fw-cv32-2373)             |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI ඉන්වෙන්ටරි පරීක්ෂණ — ස්පෝන් `command -v` / `--version` එක් මෙවලමක් (GHSA-35fw-cv32-2373)          |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM ප්‍රොක්සි පාලනය (spawns/points පද්ධති ප්‍රොක්සි)                                    |
+| `/api/modality-bridge/video/`                                                                            | දැඩි විශ්වාසනීය-ලූප්බැක් වීඩියෝ පාලම ධාවන කාල පරීක්ෂණය සහ අභ්‍යන්තර නිස්සාරණ පාලම                           |
+| `/api/services/`                                                                                         | කාවැද්දූ සේවා (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn             |
+| `/dashboard/providers/services/`                                                                         | Embedded-service UIs වෙත ප්‍රතිලෝම ප්‍රොක්සි                                                      |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns cloudflared ද්විමය                                                             |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls ධාරකය මත tailscaled                                                        |
+| `/api/copilot/`                                                                                          | සත්‍යාපනය නොකළ LLM ධාවකය — CLI-පෙරනිමියෙන් පමණි                                                   |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM සේවාදායකය + DNS සංස්කරණ බිහි කරයි                                             |
+| `/api/tools/traffic-inspector/`                                                                          | රථවාහන පරීක්ෂක — http-proxy සවන්දෙන්නා + පද්ධති ප්‍රොක්සි                                             |
+| `/api/settings/mitm`                                                                                     | MITM අන්තර්ක්‍රියා සක්‍රීය කරයි (පද්ධති මට්ටමේ ප්‍රොක්සි තත්ත්වය)                                           |
+| `/api/issue-agent/`                                                                                      | නිකුතු නියෝජිත — රෙපෝවට එරෙහිව දේශීය මෙවලම් බිහි කරයි                                                   |
+| `/api/plugins/`, `/api/plugins`                                                                          | ප්ලගින — load/execute `worker_threads` + `child_process`                                       |
 | `/api/middleware/`                                                                                       | පරිශීලක මිඩ්ල්වෙයාර් — loads/executes ක්‍රියාකරු කේතය ක්‍රියාවලියේ පවතී                                   |
-| `/api/system/version`                                                                                    | ස්වයං-යාවත්කාලීන (POST පමණි; GET/HEAD/OPTIONS නිදහස්) — `git checkout` + `npm install` බිහි කරයි          |
-| `/api/db-backups/exportAll`                                                                              | අපනයන ලේඛනාගාරය සඳහා `tar` බිහි කරයි                                                                      |
+| `/api/system/version`                                                                                    | ස්වයං-යාවත්කාලීන (POST පමණි; GET/HEAD/OPTIONS නිදහස්) — `git checkout` + `npm install` බිහි කරයි      |
+| `/api/db-backups/exportAll`                                                                              | අපනයන ලේඛනාගාරය සඳහා `tar` බිහි කරයි                                                            |
 | `/api/local/`                                                                                            | 1-ක්ලික් කරන්න දේශීය දියත් කිරීම් (Redis අද) — podman/docker බිහි කරයි                                    |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy lifecycle — python CLI / signals PID                                                       |
-| `/api/jobs`, `/api/jobs/`                                                                                | රැකියා ධාවන පාලක — නියමිත සත්කාරක පැත්තේ වැඩ ක්‍රියාත්මක කරයි                                             |
-| `/api/oauth/cursor/auto-import`                                                                          | ණයපත් ආනයනය කිරීමට පෙර `execFile("which", ["cursor"])`                                                    |
-| `/api/oauth/kiro/auto-import`                                                                            | ධාරකයෙන් Kiro CLI අක්තපත්‍ර ගොනු කියවයි                                                                   |
-| `/api/oauth/cliproxy-import`                                                                             | ධාරකයෙන් CLIProxyAPI auth ගොනු කියවා ඒවා සම්බන්ධතා ලෙස ආයාත කරයි                                          |
-| `/api/skills/collect/`                                                                                   | නිපුණතා එකතු කිරීම — detects/installs දේශීය මෙවලම්                                                        |
-| `/api/skills/install`, `/api/skills/executions`                                                          | නිපුණතා හසුරුවන්නා ලියාපදිංචි කිරීම + ක්‍රියාත්මක කිරීම — වැලිපිල්ල බහාලුම් ස්පෝන් වෙත ළඟා වේ (GHSA-jx89) |
-| `/api/discovery/`                                                                                        | දේශීය network/provider සොයාගැනීමේ පරීක්ෂණ                                                                 |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | අන්තර්ක්‍රියාකාරී පිවිසුම් සඳහා ප්‍රධාන බ්‍රවුසර + VNC සැසියක් බිහි කරයි                                  |
-| `/api/acp/agents`                                                                                        | ACP — දේශීය CLI නියෝජිත ද්විමය සොයා ගනී                                                                   |
-| `/api/resilience/connections`                                                                            | එක් ගිණුමකට ඔරොත්තු දීමේ හැකියාව JSON (cooldown, breaker, lockout). උපකරණ පුවරුව HTML දේශීය පමණක් නොවේ.   |
-| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — spawns `cursor-agent status --format json`                                |
-| `/api/providers/{id}/login` (regex)                                                                      | වෙබ් කුකී පුරනය වීම සඳහා Playwright Chromium ආරම්භ කරයි                                                   |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | අතින් හිස් ප්‍රවාහ + සැසිය මත පදනම් වූ phone/SMS ස්වයංක්‍රීය-පිවිසුම (spawns Playwright)                  |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | අතින් Cursor සැසිය අලුත් කිරීම — `cursor-agent` nudges                                                    |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | දේශීය Codex CLI ස්ථාපනය රෝග විනිශ්චය කරයි (ද්විමය උත්පාදනය කරයි)                                          |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy lifecycle — python CLI / signals PID                                          |
+| `/api/jobs`, `/api/jobs/`                                                                                | රැකියා ධාවන පාලක — නියමිත සත්කාරක පැත්තේ වැඩ ක්‍රියාත්මක කරයි                                         |
+| `/api/oauth/cursor/auto-import`                                                                          | ණයපත් ආනයනය කිරීමට පෙර `execFile("which", ["cursor"])`                                          |
+| `/api/oauth/kiro/auto-import`                                                                            | ධාරකයෙන් Kiro CLI අක්තපත්‍ර ගොනු කියවයි                                                            |
+| `/api/oauth/cliproxy-import`                                                                             | ධාරකයෙන් CLIProxyAPI auth ගොනු කියවා ඒවා සම්බන්ධතා ලෙස ආයාත කරයි                                   |
+| `/api/skills/collect/`                                                                                   | නිපුණතා එකතු කිරීම — detects/installs දේශීය මෙවලම්                                                  |
+| `/api/skills/install`, `/api/skills/executions`                                                          | නිපුණතා හසුරුවන්නා ලියාපදිංචි කිරීම + ක්‍රියාත්මක කිරීම — වැලිපිල්ල බහාලුම් ස්පෝන් වෙත ළඟා වේ (GHSA-jx89)          |
+| `/api/discovery/`                                                                                        | දේශීය network/provider සොයාගැනීමේ පරීක්ෂණ                                                        |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | අන්තර්ක්‍රියාකාරී පිවිසුම් සඳහා ප්‍රධාන බ්‍රවුසර + VNC සැසියක් බිහි කරයි                                      |
+| `/api/acp/agents`                                                                                        | ACP — දේශීය CLI නියෝජිත ද්විමය සොයා ගනී                                                            |
+| `/api/resilience/connections`                                                                            | එක් ගිණුමකට ඔරොත්තු දීමේ හැකියාව JSON (cooldown, breaker, lockout). උපකරණ පුවරුව HTML දේශීය පමණක් නොවේ. |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — spawns `cursor-agent status --format json`                   |
+| `/api/providers/{id}/login` (regex)                                                                      | වෙබ් කුකී පුරනය වීම සඳහා Playwright Chromium ආරම්භ කරයි                                             |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | අතින් හිස් ප්‍රවාහ + සැසිය මත පදනම් වූ phone/SMS ස්වයංක්‍රීය-පිවිසුම (spawns Playwright)                   |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | අතින් Cursor සැසිය අලුත් කිරීම — `cursor-agent` nudges                                              |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | දේශීය Codex CLI ස්ථාපනය රෝග විනිශ්චය කරයි (ද්විමය උත්පාදනය කරයි)                                       |
 
 **උල්ලංඝනය පිළිබඳ ප්රතිචාරය:** `403 LOCAL_ONLY`
 
@@ -76,23 +76,23 @@ LOCAL_ONLY මාර්ග කිහිපයක් `GET`/`HEAD`/`OPTIONS` ස�
 
 **#7895 — `mcp:connect` පටු විෂය පථය:** `/api/mcp/` කැටයම්- ALSO පටු `mcp:connect` විෂය පථය (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) දරණ දරන්නා යතුරක් පිළිගනී, `src/server/authz/policies/management.ts` හි `hasMcpConnectOrManageScope()` හරහා පරීක්ෂා කර ඇත. මෙය MCP ප්‍රවාහන මාර්ග ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` ප්‍රතිපත්තියේ) — අනෙකුත් සෑම `/api/mcp/*` මාර්ගයකටම විකාශනය වේ, `/api/mcp/restart` ඇතුළත්, `manage`/`admin` අවශ්‍ය වේ. `mcp:connect` වෙනත් කළමනාකරණ මාර්ගයක් සඳහා කිසිවක් ලබා නොදේ (අනෙක් සෑම LOCAL_ONLY බයිපාස් උපසර්ගයක්ම ඇතුළුව, එකක් කවදා හෝ එකතු කළ යුතුය), සහ එය හිතාමතාම `MANAGEMENT_API_KEY_SCOPES` වෙතින් බැහැර කර ඇත. `manage`/`admin` රඳවන යතුරක් තවමත් පෙර පරිදිම කැටයම් කිරීම පසු කරයි; `mcp:connect` යනු පුළුල් කළමනාකරණ ප්‍රවේශයක් අවශ්‍ය නොවන දුරස්ථ MCP පමණක් අමතන්නන් සඳහා අඩු වරප්‍රසාද සහිත විකල්පයකි.
 
-| ඉල්ලීම                                              | මාර්ගය                               | ප්රතිඵලය               |
-| --------------------------------------------------- | ------------------------------------ | ---------------------- |
-| ලූප්බැක් නොවන, දරන්නා නැත                           | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
-| ලූප්බැක් නොවන, `manage` විෂය පථය සහිත දරන්නා        | `/api/mcp/*`                         | ඉඩ දෙන්න               |
-| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා   | `/api/mcp/{stream,sse,status,tools}` | ඉඩ දෙන්න               |
-| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා   | වෙනත් `/api/mcp/*` (උදා `restart`)   | 403 LOCAL_ONLY         |
-| ලූප්බැක් නොවන, `manage`/`mcp:connect` නොමැති දරන්නා | `/api/mcp/*`                         | 403 LOCAL_ONLY         |
-| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා   | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
-| ලූප්බැක් නොවන, `manage` විෂය පථය සහිත දරන්නා        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY         |
-| Loopback, any/no Bearer                             | ඕනෑම LOCAL_ONLY                      | ඉඩ දෙන්න (ගේට්ටු පාස්) |
+| ඉල්ලීම                                           | මාර්ගය                                | ප්රතිඵලය             |
+| ---------------------------------------------- | ------------------------------------ | ------------------ |
+| ලූප්බැක් නොවන, දරන්නා නැත                          | `/api/mcp/*`                         | 403 LOCAL_ONLY     |
+| ලූප්බැක් නොවන, `manage` විෂය පථය සහිත දරන්නා         | `/api/mcp/*`                         | ඉඩ දෙන්න            |
+| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා    | `/api/mcp/{stream,sse,status,tools}` | ඉඩ දෙන්න            |
+| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා    | වෙනත් `/api/mcp/*` (උදා `restart`)    | 403 LOCAL_ONLY     |
+| ලූප්බැක් නොවන, `manage`/`mcp:connect` නොමැති දරන්නා | `/api/mcp/*`                         | 403 LOCAL_ONLY     |
+| ලූප්බැක් නොවන, `mcp:connect` විෂය පථය සහිත දරන්නා    | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY     |
+| ලූප්බැක් නොවන, `manage` විෂය පථය සහිත දරන්නා         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY     |
+| Loopback, any/no Bearer                        | ඕනෑම LOCAL_ONLY                      | ඉඩ දෙන්න (ගේට්ටු පාස්) |
 
 #### ක්රියාකරු මාර්ගෝපදේශනය සහ විගණනය
 
 ඔබ ප්‍රතිලෝම ප්‍රොක්සියක් හෝ උමගක් පිටුපසින් OmniRoute ධාවනය කරන්නේ නම් (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), loopback චෙක්පත තවමත් — ඉහළින් ඇති ස්පෝන්-හැකි මාර්ග ආරක්ෂා කරයි, එහි සේවාදායක ලිපිනය loopback නොවන ඉල්ලීම `403 LOCAL_ONLY` සමඟ ප්‍රතික්ෂේප වේ.** auth ධාවනය වීමට පෙර** , එබැවින් කාන්දු වූ JWT ස්පෝන් වෙත ළඟා විය නොහැක. ක්රියාකරු වගකීම් දෙකක් ඉතිරිව ඇත:
 
 - **සේවාදායක IP ලූප්බැක් ලෙස ව්‍යාජ ලෙස සකස් කිරීමෙන් 403 "සවි කරන්න" එපා.** `X-Forwarded-For: 127.0.0.1` සැකසීම, හෝ මූලාශ්‍ර ලිපිනය ලූප්බැක් වෙත නැවත ලියන ප්‍රොක්සියක්, මෙම ස්ථරය වැසෙන RCE පන්තිය හරියටම නැවත විවෘත කරයි. ප්‍රොක්සි — හරහා dashboard/API හෙළිදරව් කරන්න කිසිවිටෙකත් ස්පෝන්-හැකි මාර්ග.
-- **Keep the manage-scope bypass minimal.** By default only `/api/mcp/` and the read-only `/api/resilience/connections` are bypassable, and only with a `manage`-scoped API key or an authenticated dashboard session. The `SPAWN_CAPABLE_PREFIXES` can never be added to the bypass list — the zod schema rejects them and `isLocalOnlyBypassableByManageScope` denies them at runtime (defence-in-depth), which is what the dashboard means by "cannot be made bypassable". The same deny-list also holds a few LOCAL_ONLY routes that do not spawn but must never be remotely reachable either — `/api/oauth/kiro/auto-import` (reads host-local Kiro credential files), `/api/oauth/cliproxy-import` (reads the CLIProxyAPI auth directory on the host), `/api/discovery/` and `/api/issue-agent/`. The runtime snapshot loader also drops such entries from a stored settings row, and the legacy JSON import (`/api/settings/import-json`) never writes the bypass keys. Every `LOCAL_ONLY_API_PREFIXES` entry must be either in the deny-list or reviewed as bypass-eligible (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment and static-path spawn-capable routes under `/api/providers/` (e.g. `/login`, `/refresh-cursor`) are covered by the regex-based `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion in `src/shared/constants/spawnCapablePrefixes.ts`, not by the flat `SPAWN_CAPABLE_PREFIXES` array — the flat array would have to cover the entire `/api/providers/` prefix to catch them, over-broadening a route tree remote dashboards legitimately use for provider CRUD.
+- **manage-scope bypass එක අවම මට්ටමක තබන්න.** පෙරනිමියෙන් `/api/mcp/` සහ read-only `/api/resilience/connections` පමණක් bypass කළ හැකි අතර, ඒ සඳහා `manage`-scoped API key එකක් හෝ සත්යාපිත dashboard session එකක් අවශ්ය වේ. `SPAWN_CAPABLE_PREFIXES` කිසිවිටෙකත් bypass ලැයිස්තුවට එක් කළ නොහැක — zod schema එක ඒවා ප්රතික්ෂේප කරන අතර, `isLocalOnlyBypassableByManageScope` runtime අවස්ථාවේදීද ඒවා ප්රතික්ෂේප කරයි (defence-in-depth). Dashboard එකේ "cannot be made bypassable" යන්නෙන් අදහස් කරන්නේ මෙයයි. Spawn නොකරන නමුත් දුරස්ථව කිසිවිටෙකත් ප්රවේශ විය නොයුතු LOCAL_ONLY routes කිහිපයක්ද එම deny-list එකේ ඇත — `/api/oauth/kiro/auto-import` (host-local Kiro credential files කියවයි), `/api/oauth/cliproxy-import` (host එකේ ඇති CLIProxyAPI auth directory එක කියවයි), `/api/discovery/` සහ `/api/issue-agent/`. Runtime snapshot loader එකද ගබඩා කළ settings row එකකින් එවැනි entries ඉවත් කරයි, තවද legacy JSON import (`/api/settings/import-json`) bypass keys කිසිවිටෙකත් ලියන්නේ නැත. සෑම `LOCAL_ONLY_API_PREFIXES` entry එකක්ම deny-list එකේ තිබිය යුතුය, නැතහොත් bypass-eligible ලෙස සමාලෝචනය කළ යුතුය (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). `/api/providers/` යටතේ ඇති dynamic-segment සහ static-path spawn-capable routes (උදාහරණ ලෙස `/login`, `/refresh-cursor`) flat `SPAWN_CAPABLE_PREFIXES` array එකෙන් නොව, `src/shared/constants/spawnCapablePrefixes.ts` හි regex-පාදක `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion එකෙන් ආවරණය වේ — ඒවා හඳුනාගැනීමට flat array එකට සම්පූර්ණ `/api/providers/` prefix එක ආවරණය කිරීමට සිදුවනු ඇත. එය provider CRUD සඳහා දුරස්ථ dashboards නීත්යානුකූලව භාවිත කරන route tree එක අතිශය පුළුල් ලෙස ආවරණය කරනු ඇත.
 
 **විගණන ප්රවේශය** — මෙම මාර්ග වෙත ධාරකයෙන් බැහැර කිසිවක් ළඟා නොවන බව තහවුරු කිරීමට:
 
@@ -104,14 +104,14 @@ LOCAL_ONLY මාර්ග කිහිපයක් `GET`/`HEAD`/`OPTIONS` ස�
 
 සමහර මාර්ග දුරස්ථ උපකරණ පුවරුවකින් ළඟා විය හැකි නමුත් දේශීය ඇමතුම්කරුවන් සඳහා සත්කාරක පැති පරීක්ෂණයක් (`which <binary>`, `<binary> --version`, `tailscale status --json`) ධාවනය කළ යුතුය. ඒවා `GET` සඳහා LOCAL_ONLY නොවේ; ඒ වෙනුවට හසුරුවන්නා `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) සමඟ විශ්වාසදායී සම වයසේ තීන්දුව කියවන අතර `loopback` / `lan` අමතන්නන් සඳහා පමණක් පරීක්ෂණය ධාවනය කරයි. `remote` ඇමතුම්කරුවෙකුට බිහි නොවන මූලාශ්‍රවලින් (පවත්නා තත්ත්වය, සිටුවම්, fs චෙක්පත්), සලකුණු කළ `probed: false` ගෙන් සාදන ලද ප්‍රතිචාර හැඩයම ලැබේ.
 
-| මාර්ගය                                                           | දුරස්ථ ඇමතුම්කරුවන් සඳහා පරීක්ෂණය මඟ හැරුණි                            |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| මාර්ගය                                                            | දුරස්ථ ඇමතුම්කරුවන් සඳහා පරීක්ෂණය මඟ හැරුණි                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI ධාවන කාල පරීක්ෂණය (`allowLocalRuntimeProbe`) සහ CLI-Fallback spawn |
-| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI නාමාවලිය සොයා ගැනීම; දුරස්ථ ඇමතුම්කරුවෙකුට 403 ලැබේ        |
-| `POST /api/v1/images/generations`                                | Rosebud CLI පරම්පරාව; ඕනෑම වැඩකට පෙර දුරස්ථ ඇමතුම්කරුවෙකුට 403 ලැබේ    |
-| `GET /api/headroom/status`                                       | `which headroom` සහ python `--version` probes                          |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`      |
-| `GET /api/tunnels/cloudflared` (GET- LOCAL_ONLY වෙතින් නිදහස්)   | `which cloudflared` PATH සෙවීම                                         |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI නාමාවලිය සොයා ගැනීම; දුරස්ථ ඇමතුම්කරුවෙකුට 403 ලැබේ              |
+| `POST /api/v1/images/generations`                                | Rosebud CLI පරම්පරාව; ඕනෑම වැඩකට පෙර දුරස්ථ ඇමතුම්කරුවෙකුට 403 ලැබේ         |
+| `GET /api/headroom/status`                                       | `which headroom` සහ python `--version` probes                        |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`    |
+| `GET /api/tunnels/cloudflared` (GET- LOCAL_ONLY වෙතින් නිදහස්)       | `which cloudflared` PATH සෙවීම                                        |
 
 ධාරකය පරීක්‍ෂා කරන නව කියවීමේ මාර්ගයක් එම රටාවම අනුගමනය කරයි, නැතහොත් LOCAL_ONLY සම්පූර්ණයෙන්ම වර්ග කර ඇත.
 
@@ -121,25 +121,25 @@ LOCAL_ONLY මාර්ග කිහිපයක් `GET`/`HEAD`/`OPTIONS` ස�
 
 මෙම මාර්ග විනාශකාරී හෝ ආපසු හැරවිය නොහැකි ය. ඔවුන්ට "මුරපද රහිත" ස්ථාපනයකට ඉඩ දීමෙන් අදහස් වන්නේ එකම LAN හි සිටින ඕනෑම කෙනෙකුට දත්ත සමුදාය මකා දැමීමට හෝ සේවාදායක ක්‍රියාවලිය විනාශ කිරීමට හැකි බවයි.
 
-| මාර්ගය                                    | හේතුව                                                      |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `/api/shutdown`                           | සේවාදායක ක්‍රියාවලිය අවසන් කරයි                            |
-| `/api/settings/database`                  | දත්ත සමුදාය අපනයනය, ආනයනය සහ පිසදැමීම                      |
-| `/api/db-backups`                         | සම්පූර්ණ දත්ත සමුදා උපස්ථ සංරක්ෂිත ප්‍රවේශය                |
-| `/api/settings/export-json`               | සම්පූර්ණ සැකසුම් බ්ලොබ් අපනයනය කරයි (රහස් ඇතුළුව)          |
-| `/api/settings/import-json`               | සම්පූර්ණ සැකසුම් බ්ලොබ් ප්‍රතිස්ථාපනය කරයි                 |
-| `/api/providers/health-autopilot/actions` | ස්වයංක්‍රීය නියමු ප්‍රතිකර්ම ක්‍රියාවන් ක්‍රියාත්මක කරයි   |
+| මාර්ගය                                     | හේතුව                                                 |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `/api/shutdown`                           | සේවාදායක ක්‍රියාවලිය අවසන් කරයි                           |
+| `/api/settings/database`                  | දත්ත සමුදාය අපනයනය, ආනයනය සහ පිසදැමීම                    |
+| `/api/db-backups`                         | සම්පූර්ණ දත්ත සමුදා උපස්ථ සංරක්ෂිත ප්‍රවේශය                   |
+| `/api/settings/export-json`               | සම්පූර්ණ සැකසුම් බ්ලොබ් අපනයනය කරයි (රහස් ඇතුළුව)               |
+| `/api/settings/import-json`               | සම්පූර්ණ සැකසුම් බ්ලොබ් ප්‍රතිස්ථාපනය කරයි                      |
+| `/api/providers/health-autopilot/actions` | ස්වයංක්‍රීය නියමු ප්‍රතිකර්ම ක්‍රියාවන් ක්‍රියාත්මක කරයි            |
 | `/api/settings/obsidian`                  | ඕනෑම සුරක්ෂිතාගාරයක් සඳහා නැවත භාවිතා කළ හැකි WebDAV creds |
-| `/api/relay/tokens`                       | රිලේ ටෝකන මින්ට්, ලැයිස්තු, සංස්කරණ සහ අවලංගු කරයි         |
-| `/api/agent-skills/generate`              | ධාරකයෙහි කුසලතා ෆෝල්ඩර ලිවීම සහ කප්පාදු කිරීම              |
-| `/api/skills/marketplace/install`         | සෑම යතුරක් සඳහාම ගෝලීය කුසලතාවයක් ස්ථාපනය කරයි             |
-| `/api/skills/skillssh/install`            | සෑම යතුරක් සඳහාම ගෝලීය කුසලතාවයක් ස්ථාපනය කරයි             |
-| `/api/cli-tools/apply`                    | ක්‍රියාකරුගේ සත්කාරක CLI වින්‍යාසය නැවත ලියයි              |
+| `/api/relay/tokens`                       | රිලේ ටෝකන මින්ට්, ලැයිස්තු, සංස්කරණ සහ අවලංගු කරයි             |
+| `/api/agent-skills/generate`              | ධාරකයෙහි කුසලතා ෆෝල්ඩර ලිවීම සහ කප්පාදු කිරීම                 |
+| `/api/skills/marketplace/install`         | සෑම යතුරක් සඳහාම ගෝලීය කුසලතාවයක් ස්ථාපනය කරයි              |
+| `/api/skills/skillssh/install`            | සෑම යතුරක් සඳහාම ගෝලීය කුසලතාවයක් ස්ථාපනය කරයි              |
+| `/api/cli-tools/apply`                    | ක්‍රියාකරුගේ සත්කාරක CLI වින්‍යාසය නැවත ලියයි                |
 | `/api/cli-tools/guide-settings`           | මාර්ගෝපදේශ-ධාවනය කරන ලද CLI වින්‍යාස ගොනු ලියයි            |
-| `/api/cli-tools/hermes-agent-settings`    | හර්මීස් නියෝජිත වින්‍යාසය ලියයි                            |
+| `/api/cli-tools/hermes-agent-settings`    | හර්මීස් නියෝජිත වින්‍යාසය ලියයි                               |
 | `/api/cli-tools/backups`                  | CLI වින්‍යාස උපස්ථ ප්‍රතිසාධනය කර මකා දමයි                 |
-| `/api/log-export`                         | නැව් වින්‍යාසගත ගමනාන්තයකට ලඝු-සටහන් අමතයි                 |
-| `/api/restart`                            | සේවාදායක ක්‍රියාවලිය නැවත ආරම්භ කරයි                       |
+| `/api/log-export`                         | නැව් වින්‍යාසගත ගමනාන්තයකට ලඝු-සටහන් අමතයි                  |
+| `/api/restart`                            | සේවාදායක ක්‍රියාවලිය නැවත ආරම්භ කරයි                      |
 
 **උල්ලංඝනය පිළිබඳ ප්රතිචාරය:** `401 Authentication required`
 
@@ -198,10 +198,10 @@ managementPolicy.evaluate(ctx)
 
 ## ගොනු
 
-| ගොනුව                                        | අරමුණ                        |
-| -------------------------------------------- | ---------------------------- |
-| `src/server/authz/routeGuard.ts`             | නියත සහ උපකාරක ශ්රිත         |
-| `src/server/authz/policies/management.ts`    | ඇගයීම් තර්කනය                |
+| ගොනුව                                         | අරමුණ                       |
+| -------------------------------------------- | -------------------------- |
+| `src/server/authz/routeGuard.ts`             | නියත සහ උපකාරක ශ්රිත          |
+| `src/server/authz/policies/management.ts`    | ඇගයීම් තර්කනය                 |
 | `tests/unit/authz/routeGuard.test.ts`        | tier උපකාරක සඳහා ඒකක පරීක්ෂණ |
 | `tests/unit/authz/management-policy.test.ts` | evaluate() සඳහා ඒකක පරීක්ෂණ  |
 
@@ -209,13 +209,13 @@ managementPolicy.evaluate(ctx)
 
 `docs/openapi.yaml` වෙත නව මාර්ගයක් එක් කරන විට, මාර්ගය `routeGuard.ts` මගින් වර්ගීකරණය කර ඇත්නම්, අනුරූප විකුණුම් දිගුව යොදන්න:
 
-| routeGuard.ts වර්ගීකරණය              | YAML විවරණ                           | බලාත්මක කිරීම                                                     |
-| ------------------------------------ | ------------------------------------ | ----------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`            | `x-loopback-only: true`              | නිදහස් කර නොමැති නම් දේශීය මට්ටම අදාළ වේ                          |
-| `LOCAL_ONLY_API_GET_EXEMPTIONS`      | නිදහස් කරන ලද මෙහෙයුම මත කිසිවක් නැත | ආරක්ෂිත ක්‍රම (GET/HEAD/OPTIONS) එම මාර්ගවල ළඟා විය හැකි ලෙස පවතී |
-| `ALWAYS_PROTECTED_API_PATHS`         | `x-always-protected: true`           | `requireLogin=false` සමඟ පවා සත්‍යාපනය අවශ්‍ය වේ                  |
-| අභ්‍යන්තර admin/debug මාර්ගය         | `x-internal: true`                   | පෙරනිමියෙන් /dashboard/api-endpoints වෙතින් සැඟවී ඇත              |
-| කිසිවක් නැත (පොදු / සම්මත සත්‍යාපනය) | (සටහන් අවශ්‍ය නොවේ)                  | සම්මත `requireLogin` -controlled ප්රවේශය                          |
+| routeGuard.ts වර්ගීකරණය           | YAML විවරණ                      | බලාත්මක කිරීම                                                 |
+| ------------------------------- | ------------------------------ | ---------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`        | නිදහස් කර නොමැති නම් දේශීය මට්ටම අදාළ වේ                         |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | නිදහස් කරන ලද මෙහෙයුම මත කිසිවක් නැත | ආරක්ෂිත ක්‍රම (GET/HEAD/OPTIONS) එම මාර්ගවල ළඟා විය හැකි ලෙස පවතී |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true`     | `requireLogin=false` සමඟ පවා සත්‍යාපනය අවශ්‍ය වේ             |
+| අභ්‍යන්තර admin/debug මාර්ගය       | `x-internal: true`             | පෙරනිමියෙන් /dashboard/api-endpoints වෙතින් සැඟවී ඇත             |
+| කිසිවක් නැත (පොදු / සම්මත සත්‍යාපනය)  | (සටහන් අවශ්‍ය නොවේ)              | සම්මත `requireLogin` -controlled ප්රවේශය                     |
 
 ### වලංගුකරණය
 

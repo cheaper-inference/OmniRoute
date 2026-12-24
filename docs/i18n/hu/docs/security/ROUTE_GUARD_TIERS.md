@@ -92,7 +92,28 @@ Néhány LOCAL_ONLY útvonal csak `GET`/`HEAD`/`OPTIONS` esetén mentesül, pont
 Ha OmniRoute egy fordított proxy vagy alagút mögött futtatja (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), a visszacsatolási ellenőrzés továbbra is védi a spawn-képes útvonalakat — felett, ha a kérést, amelynek ügyfélcíme nem loopback, `403 LOCAL_ONLY` elutasítja.** mielőtt lefutna az aut** , tehát a kiszivárgott JWT nem tud elérni spawn-t. Két kezelői felelősség marad:
 
 - **Ne "javítsa meg" a 403-at úgy, hogy a kliens IP visszahurkolja.** `X-Forwarded-For: 127.0.0.1` beállítása, vagy egy proxy, amely átírja a forráscímet loopback-re, pontosan azt a RCE osztályt nyitja meg újra, amelyet ez a réteg bezár. Tedd közzé a dashboard/API a proxy — keresztül, soha ne a spawn-képes útvonalakat.
-- **Keep the manage-scope bypass minimal.** By default only `/api/mcp/` and the read-only `/api/resilience/connections` are bypassable, and only with a `manage`-scoped API key or an authenticated dashboard session. The `SPAWN_CAPABLE_PREFIXES` can never be added to the bypass list — the zod schema rejects them and `isLocalOnlyBypassableByManageScope` denies them at runtime (defence-in-depth), which is what the dashboard means by "cannot be made bypassable". The same deny-list also holds a few LOCAL_ONLY routes that do not spawn but must never be remotely reachable either — `/api/oauth/kiro/auto-import` (reads host-local Kiro credential files), `/api/oauth/cliproxy-import` (reads the CLIProxyAPI auth directory on the host), `/api/discovery/` and `/api/issue-agent/`. The runtime snapshot loader also drops such entries from a stored settings row, and the legacy JSON import (`/api/settings/import-json`) never writes the bypass keys. Every `LOCAL_ONLY_API_PREFIXES` entry must be either in the deny-list or reviewed as bypass-eligible (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamic-segment and static-path spawn-capable routes under `/api/providers/` (e.g. `/login`, `/refresh-cursor`) are covered by the regex-based `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` companion in `src/shared/constants/spawnCapablePrefixes.ts`, not by the flat `SPAWN_CAPABLE_PREFIXES` array — the flat array would have to cover the entire `/api/providers/` prefix to catch them, over-broadening a route tree remote dashboards legitimately use for provider CRUD.
+- **A manage-hatókör megkerülését tartsd minimális szinten.** Alapértelmezés szerint csak az
+  `/api/mcp/` és a csak olvasható `/api/resilience/connections` kerülhetők meg, és csak
+  `manage` hatókörű API-kulccsal vagy hitelesített dashboard-munkamenettel. A
+  `SPAWN_CAPABLE_PREFIXES` elemei soha nem adhatók hozzá a megkerülési listához — a zod
+  séma elutasítja őket, az `isLocalOnlyBypassableByManageScope` pedig futásidőben is tiltja
+  őket (mélységi védelem), ezt jelenti a dashboardon a „nem tehető megkerülhetővé”
+  kifejezés. Ugyanez a tiltólista néhány olyan LOCAL_ONLY útvonalat is tartalmaz, amelyek
+  ugyan nem indítanak folyamatot, de távolról szintén soha nem lehetnek elérhetők —
+  `/api/oauth/kiro/auto-import` (a gép helyi Kiro hitelesítési fájljait olvassa), `/api/oauth/cliproxy-import` (a gépen lévő CLIProxyAPI hitelesítési könyvtárat olvassa), `/api/discovery/` és `/api/issue-agent/`. A futásidejű pillanatkép-betöltő a tárolt
+  beállítássorból is eltávolítja az ilyen bejegyzéseket, a régi JSON-import
+  (`/api/settings/import-json`) pedig soha nem írja be a megkerülési kulcsokat. Minden
+  `LOCAL_ONLY_API_PREFIXES` bejegyzésnek vagy a tiltólistán kell szerepelnie, vagy
+  felülvizsgálat után megkerülésre jogosultnak kell lennie
+  (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Az
+  `/api/providers/` alatti dinamikus szegmensű és statikus útvonalú spawn-képes útvonalakat
+  (például `/login`, `/refresh-cursor`) a
+  `src/shared/constants/spawnCapablePrefixes.ts` fájlban található, reguláris kifejezésen
+  alapuló `SPAWN_CAPABLE_PATTERNS` /
+  `SPAWN_CAPABLE_PATTERN_ANCESTORS` kiegészítő kezeli, nem pedig az egyszerű
+  `SPAWN_CAPABLE_PREFIXES` tömb — az egyszerű tömbnek a teljes `/api/providers/`
+  előtagot le kellene fednie ahhoz, hogy ezeket elkapja, ami túlságosan kibővítené azt az
+  útvonalfát, amelyet a távoli dashboardok jogszerűen használnak a szolgáltatói CRUD-műveletekhez.
 
 **Hozzáférés ellenőrzése** — annak ellenőrzésére, hogy a gépen kívüli gép nem éri el ezeket az útvonalakat:
 
