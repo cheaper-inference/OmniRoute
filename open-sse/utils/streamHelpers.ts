@@ -149,9 +149,10 @@ type ClaudeFrameVerdict =
 /**
  * Validate one native Claude frame against the shared SSE framing rules.
  * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`. An unnamed `[DONE]` is the
- * OpenAI sentinel some gateways append: ignored after a valid `message_stop`
- * (#24005), invalid before one so a cut stream cannot pass as complete.
+ * only legal when it is not a phantom `message_stop`. A lone `[DONE]` is the OpenAI
+ * sentinel some gateways append: ignored after a valid `message_stop` (#24005),
+ * invalid before one so a cut stream cannot pass as complete. A frame that also
+ * carries an `event:` or a loose line (a bare error, #23768) is not a lone sentinel.
  */
 function claudeFrameVerdict(
   passthroughLines: string[],
@@ -160,7 +161,8 @@ function claudeFrameVerdict(
 ): ClaudeFrameVerdict {
   const named = passthroughLines.filter((line) => line.startsWith("event:"));
   const event = named.length ? named[named.length - 1].slice(6).trim() : "";
-  if (stopped && event === "" && dataLines.join("\n").trim() === "[DONE]") {
+  const onlyControlLines = passthroughLines.every((line) => SSE_ID_RETRY_RE.test(line));
+  if (stopped && onlyControlLines && dataLines.join("\n").trim() === "[DONE]") {
     return { kind: "ignore" };
   }
   const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;

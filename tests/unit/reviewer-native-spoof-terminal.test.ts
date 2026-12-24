@@ -102,6 +102,12 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
     assert.deepEqual(r.errors, []);
     assert.equal(r.rejected, false);
   });
+  test(`a bare error sharing the [DONE] frame is no success for ${format}`, async () => {
+    const wire = prefix() + event("message_stop", { type: "message_stop" });
+    const r = await run(wire + '{"error":{"message":"busy"}}\ndata: [DONE]\n\n', format);
+    assert.ok(!r.statuses.includes(200), JSON.stringify(r));
+    assert.deepEqual(r.errors, ["invalid_sse_payload"]);
+  });
   for (const [label, cut] of [
     ["before message_delta", prefix().split("event: message_delta")[0]],
     ["after message_delta", prefix()],

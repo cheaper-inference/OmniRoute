@@ -81,6 +81,11 @@ for (const mode of ["translate", "passthrough"]) {
     ],
     ["bare [DONE] without stop", start + delta + end + "data: [DONE]\n\n", "invalid_sse_payload"],
     [
+      "bare error sharing the [DONE] frame",
+      start + delta + end + stop + '{"error":{"message":"busy"}}\ndata: [DONE]\n\n',
+      "invalid_sse_payload",
+    ],
+    [
       "named [DONE] after stop",
       start + delta + end + stop + "event: message_stop\ndata: [DONE]\n\n",
       "invalid_sse_payload",
@@ -137,7 +142,12 @@ for (const mode of ["translate", "passthrough"]) {
     assert.deepEqual(r.failures, []);
   });
   // #24005: some Claude-wire gateways append the OpenAI end-of-stream sentinel.
-  for (const tail of ["data: [DONE]\n\n", "data: [DONE]\n", "data: [DONE]"]) {
+  for (const tail of [
+    "data: [DONE]\n\n",
+    "data: [DONE]\n",
+    "data: [DONE]",
+    ": keepalive\ndata: [DONE]\n\n",
+  ]) {
     test(`${mode} ignores ${JSON.stringify(tail)} after message_stop`, async () => {
       const r = await run(mode, start + delta + end + stop + tail);
       assert.deepEqual(r.completed, [200], JSON.stringify(r));
