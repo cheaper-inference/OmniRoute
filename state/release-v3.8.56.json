@@ -3,37 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b657",
+    "batchId": "b658",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b657-bdb75f3d996b",
-    "candidateSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
-    "baseSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
-    "treeSha": "ae6e0afcc3eb9f0692d90a78a443c6c594548c65",
+    "candidateRef": "omni-queue/release-v3.8.56/b658-7cbb3db98190",
+    "candidateSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
+    "baseSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+    "treeSha": "0940ea3f0ddb9d4d65ed625dcd87ada52df91657",
     "prs": [
       {
-        "n": 23890,
-        "head": "30ffcc0f9c2ce2f1507a78507080129b4990a35a",
-        "title": "fix(providers): key ChatGPT prompt cache by client session through /v1/messages",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-23T23:53:50Z"
-      },
-      {
-        "n": 23903,
-        "head": "1c98500e1fb69ca82bcb91e4ae9a7aae5067bbd4",
-        "title": "fix(antigravity): resolve opt-in effort tiers from account discovery and support xhigh",
-        "author": "fidelix",
-        "labeledAt": "2026-12-23T23:54:24Z"
-      },
-      {
-        "n": 23962,
-        "head": "48ea74fb5fdfc7bb57a43cba81e18918148bd6a3",
-        "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
+        "n": 23964,
+        "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
+        "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-23T23:55:25Z"
+        "labeledAt": "2026-12-24T00:20:24Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T00:07:08.248Z",
+    "stage": "testing",
+    "startedAt": "2026-12-24T00:21:44.275Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
@@ -65,11 +51,38 @@
         "title": "fix(combo): keep the model available when a provider refuses part of the request",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T23:27:08Z"
+      },
+      {
+        "n": 23890,
+        "head": "30ffcc0f9c2ce2f1507a78507080129b4990a35a",
+        "title": "fix(providers): key ChatGPT prompt cache by client session through /v1/messages",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T23:53:50Z"
+      },
+      {
+        "n": 23903,
+        "head": "1c98500e1fb69ca82bcb91e4ae9a7aae5067bbd4",
+        "title": "fix(antigravity): resolve opt-in effort tiers from account discovery and support xhigh",
+        "author": "fidelix",
+        "labeledAt": "2026-12-23T23:54:24Z"
+      },
+      {
+        "n": 23962,
+        "head": "48ea74fb5fdfc7bb57a43cba81e18918148bd6a3",
+        "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T23:55:25Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "ref": "omni-queue/release-v3.8.56/b657-bdb75f3d996b",
+      "status": "green",
+      "startedAt": "2026-12-24T00:07:08.248Z",
+      "signatures": []
+    },
     {
       "baseSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
       "ref": "omni-queue/release-v3.8.56/b656-dbc8860f140e",
@@ -132,71 +145,21 @@
       "status": "green",
       "startedAt": "2026-12-23T20:12:46.082Z",
       "signatures": []
-    },
-    {
-      "baseSha": "eed921111cdc942d0feb67fa382eba20ee15c00a",
-      "ref": "omni-queue/release-v3.8.56/b647-eed921111cdc",
-      "status": "green",
-      "startedAt": "2026-12-23T20:05:57.718Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 658,
-    "ciRuns": 538,
-    "landedPrs": 1271,
-    "landedBatches": 489,
+    "batchSeq": 659,
+    "ciRuns": 539,
+    "landedPrs": 1274,
+    "landedBatches": 490,
     "redBatches": 51,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T13:56:44.404Z",
-      "type": "checks-green",
-      "batchId": "b608",
-      "prs": [
-        23735,
-        19862,
-        23755,
-        23751,
-        23746
-      ],
-      "sha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51075408698"
-    },
-    {
-      "at": "2026-12-22T13:57:13.382Z",
-      "type": "land-blessed",
-      "batchId": "b608",
-      "prs": [
-        23735,
-        19862,
-        23755,
-        23751,
-        23746
-      ],
-      "sha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51075408698"
-    },
-    {
-      "at": "2026-12-22T13:57:16.656Z",
-      "type": "landed",
-      "batchId": "b608",
-      "prs": [
-        23735,
-        19862,
-        23755,
-        23751,
-        23746
-      ],
-      "sha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51075408698"
-    },
     {
       "at": "2026-12-22T14:11:29.410Z",
       "type": "batch-started",
@@ -2799,9 +2762,52 @@
       ],
       "sha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51474294080"
+    },
+    {
+      "at": "2026-12-24T00:35:33.216Z",
+      "type": "land-blessed",
+      "batchId": "b657",
+      "prs": [
+        23890,
+        23903,
+        23962
+      ],
+      "sha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51474294080"
+    },
+    {
+      "at": "2026-12-24T00:35:36.765Z",
+      "type": "landed",
+      "batchId": "b657",
+      "prs": [
+        23890,
+        23903,
+        23962
+      ],
+      "sha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51474294080"
+    },
+    {
+      "at": "2026-12-24T00:36:21.466Z",
+      "type": "batch-started",
+      "batchId": "b659",
+      "prs": [
+        23779,
+        23781
+      ],
+      "sha": "1553473c24490f6643328c59cc211908c32bca19",
+      "detail": "2 PR(s) on 7cbb3db98190; window 11; stacked on b658, compared with 7ffe806cbaec",
+      "labeledAt": {
+        "23779": "2026-12-24T00:25:38Z",
+        "23781": "2026-12-24T00:26:08Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51474294080"
     }
   ],
-  "updatedAt": "2026-12-24T00:35:31.085Z",
+  "updatedAt": "2026-12-24T00:36:22.859Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2812,22 +2818,29 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-24T00:21:06.708Z",
+  "lastFullReadAt": "2026-12-24T00:35:48.644Z",
   "stack": [
     {
-      "batchId": "b658",
-      "candidateRef": "omni-queue/release-v3.8.56/b658-7cbb3db98190",
-      "candidateSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
-      "baseSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "batchId": "b659",
+      "candidateRef": "omni-queue/release-v3.8.56/b659-1553473c2449",
+      "candidateSha": "1553473c24490f6643328c59cc211908c32bca19",
+      "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
       "compareSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-      "treeSha": "0940ea3f0ddb9d4d65ed625dcd87ada52df91657",
+      "treeSha": "803b6845eb21596c3aed4c4b9230271c69c8e3d0",
       "prs": [
         {
-          "n": 23964,
-          "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
-          "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T00:20:24Z"
+          "n": 23779,
+          "head": "331561d76354482e345fdaa0bfa8f5a2e70f86ac",
+          "title": "fix(api): wake queued chat admission waiters on healthyHeadroom release and log headroom in shed events",
+          "author": "insoln",
+          "labeledAt": "2026-12-24T00:25:38Z"
+        },
+        {
+          "n": 23781,
+          "head": "b10179cd64af4f43add53127d68eaa86cc45a5ab",
+          "title": "fix(api): clear stale quotaPreflightEnabled opt-out on cutoff save and surface opt-out state in UI",
+          "author": "insoln",
+          "labeledAt": "2026-12-24T00:26:08Z"
         }
       ],
       "chainPrs": [
@@ -2879,14 +2892,17 @@
           "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-23T23:55:25Z"
+        },
+        {
+          "n": 23964,
+          "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
+          "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T00:20:24Z"
         }
       ],
-      "startedAt": "2026-12-24T00:21:44.275Z",
+      "startedAt": "2026-12-24T00:36:17.198Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T00:35:31.085Z"
-  }
+  ]
 }
