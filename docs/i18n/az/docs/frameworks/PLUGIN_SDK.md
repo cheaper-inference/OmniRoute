@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Qarmaq nəticəsi sabit əhatə dairəsi olan yamaqdır. `stream` həmişə sorğunun qəbul edildiyi dəyəri saxlayır, ona görə də çəngəl axın və yayımsız bir zəng arasında keçid edə bilməz. `model` dəyişən qarmaq yenidən API açarının model qaydalarına uyğun olaraq yoxlanılır: açarın istifadə edə biləcəyi model tətbiq edilir və açarın istifadə edə bilməyəcəyi model sorğunu 403 `plugin_block` etiketli bloklayır ( `plugin_body_patch_denied` jurnalı onu qeyd edir). API açarı olmayan sorğu və ya model qaydası olmayan açar məhdudlaşdırılmır. Mesajlar və seçmə sahələri hələ də dəyişdirilə bilər.
+
 ### `addMetadata(metadata): PluginResult`
 
 Sorğu kontekstinə metadata əlavə edin.
@@ -164,14 +166,14 @@ Plugin məlumat kataloqu plagin kökünün yanında `plugin-data/<plugin-name>` 
 
 Bayrağın yandırılması faylları öz kataloqundan kənarda oxuyan (məsələn, ana `node_modules` dan həll olunan modul), onların məlumat kataloqundan başqa hər hansı yerə yazan və ya `exec` elan etmədən prosesləri yaradan plaginləri pozur. Plugin üzərindəki bayraq olsa belə, şəbəkəyə girişi saxlayır və OmniRoute istifadəçisi kimi işləyir, ona görə də yalnız mənbəsinə etibar etdiyiniz plaginləri quraşdırın.
 
-## Konfiqurasiya Sxemi
+## Konfiqurasiya sxemi
 
-Konfiqurasiya edilə bilən parametrləri `configSchema` daxilində müəyyənləşdirin:
+`configSchema`-da konfiqurasiya edilə bilən parametrləri müəyyənləşdirin:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Xarici API açarı" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Sahə növləri: `string`, `number`, `boolean`, `select`
 
 Sahə seçimləri: `default`, `min`, `max`, `enum`, `description`
 
-Konfiqurasiya dəyərləri verilənlər bazasında saxlanılır və idarəetmə panelinin konfiqurasiya səhifəsi vasitəsilə əlçatandır.
+Konfiqurasiya dəyərləri verilənlər bazasında saxlanılır və tablosuna konfiqurasiya səhifəsi vasitəsilə daxil olmaq mümkündür.
+
+Diskdə quraşdırılmış plagin hər qarmaqda `ctx.config` kimi öz konfiqurasiyasını alır: `configSchema` defoltları saxlanmış dəyərlərlə ləğv edilir, zəng zamanı oxunur. `onResponse` `(ctx, response)`, `onError` isə `(ctx, error)` adlanır, `error` `{ name, message }`-ə endirilir; hər iki dəyər də `ctx.response` və `ctx.error` kimi mövcuddur.
+
+`onRequest` `ctx.metadata`-ə yazdığı, qaytarılıb-qaytarılmadığı eyni müştəri sorğusunun `onResponse` və `onError` lərinə görünür, o cümlədən `onRequest` atlayan uğursuzluq cəhdi. Axın tamamlama hadisəsi heç bir metadata daşımır: onu `requestId` ilə əlaqələndirin.
 
 ## Daxili Hadisələr
 

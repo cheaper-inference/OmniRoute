@@ -476,7 +476,7 @@ Du numatytieji OmniRoute nustatymai gali tyliai sabotuoti kelių valandų trukm�
 | Simptomas                                                                                            | Tikėtina priežastis                                                              | Rankenėlė                |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------ |
 | Sesijos metu nuolat perjungiamos paskyros / tarp posūkių prarandamas greitosios talpyklos tęstinumas | Seanso bendrumas TTL yra `0` (išjungtas)                                         | `sessionAffinityTtlMs`   |
-| Ryšys nutrūksta dėl priežasties, nesant kliento raginimo                                             | Neveikiantis srauto sargybinis šuo paleistas po 10 minučių be priešsrovės gabalo | `STREAM_IDLE_TIMEOUT_MS` |
+| Ryšys nutrūksta įpusėjus samprotavimui, nesant kliento raginimo                                      | Neveikiantis srauto sargybinis šuo paleistas po 10 minučių be priešsrovės gabalo | `STREAM_IDLE_TIMEOUT_MS` |
 
 Susijusios diskusijos: [#7126](https://github.com/cheaper-inference/OmniRoute/discussions/7126) (ilgi užduočių kritimai), [#5718](https://github.com/cheaper-inference/OmniRoute/discussions/5718) (kodėl giminingumas išjungtas pagal nutylėjimą). Stebėjimas: [#7287](https://github.com/cheaper-inference/OmniRoute/issues/7287).
 
@@ -490,6 +490,8 @@ Susijusios diskusijos: [#7126](https://github.com/cheaper-inference/OmniRoute/di
 - Arba PATCH nustatymai su `sessionAffinityTtlMs` in** milisekundės** (Zod diapazonas `0`–`86_400_000`, ty iki 24 valandų)
 
 > Pervadintas į #7274 iš tik Codex `codexSessionAffinityTtlMs`. Senas raktas vis dar priimamas kaip tik skaitomas pseudonimas; naujos konfigūracijos turėtų naudoti `sessionAffinityTtlMs`. Bendrumas dabar taikomas** bet koks** teikėjas, kai TTL yra didesnis nei `0`, žr. ne tik Codex — [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → seanso giminingumą.
+
+> **Qoder ir kiti tiekėjai.** Nustatymas yra visuotinis, o PIN kodas saugomas kiekvienam teikėjui, todėl TTL virš `0` taip pat išlaiko vieną Qoder paskyrą vienai seansui. OmniRoute paima seanso raktą iš seanso antraštės (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), iš turinio (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`) arba iš pirmojo vartotojo pranešimo maišos. Kai TTL yra `0` (numatytasis), derinys gali nusiųsti kiekvieną posūkį į kitą Qoder paskyrą, o posūkis, kuris perkeliamas į kitą paskyrą, praranda pirmosios sparčiąją talpyklą. Naudojant PAT transportavimą, OmniRoute pradeda naują `qodercli` procesą kiekvienai užklausai, todėl giminingumas išlaiko paskyrą, bet ne Qoder kliento seansą. Žr. [Qoder teikėjų vadove](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
 
 **Kas nutrūksta, kai lieka 0**
 
@@ -513,9 +515,9 @@ Pasirinkimas yra apgalvotas: išjungus bendrumą, paskyrų apkrova paskirstoma; 
 
 **Kas sugenda esant nutylėjimui**
 
-Codex samprotavimas / įrankio posūkis, kuris tyli ilgiau nei 10 minučių** jokio tikro prieš srovę gabalo** yra priverstinai uždarytas SSE idle watchdog (`open-sse/utils/stream.ts`). Klientas dažnai mato tuščią ryšio nutrūkimą — atitinkantį „sustabdomas automatiškai be jokio įspėjimo“.
+Codex samprotavimas / įrankio posūkis, kuris tyli ilgiau nei 10 minučių** jokio tikro prieš srovę gabalo** yra priverstinai uždarytas SSE idle watchdog (`open-sse/utils/stream.ts`). Klientas dažnai mato tiesioginio ryšio nutrūkimą — atitinkantį „sustabdomas automatiškai be jokio įspėjimo“.
 
-Kritinė detalė: OmniRoute sintetinis SSE** širdies plakimas nenustatomas iš naujo** tuščiosios eigos laikrodis. Tik tikras prieš srovę esantis korpuso gabalas atnaujina `lastChunkTime`. Tylus modelis, kuris vis dar „mąstantis“ atrodo identiškas užstrigusiam prieš srovę žiūrint iš sargybinio pusės.
+Kritinė detalė: OmniRoute sintetinis SSE** širdies plakimas nenustatomas iš naujo** tuščiosios eigos laikrodis. Tik tikras prieš srovę esantis korpuso gabalas atnaujina `lastChunkTime`. Tylus, vis dar „mąstantis“ modelis sargybinio požiūriu atrodo identiškas užstrigusiam prieš srovę.
 
 Susijęs Undici kūno neveiklumas: `FETCH_BODY_TIMEOUT_MS` (taip pat nustatyta ta pati 10 minučių pradinė linija; `0` jį išjungia). Srautiniam perdavimui `FETCH_TIMEOUT_MS` apima tik ryšio sąranką / pirmąsias antraštes — kai srautas yra aktyvus, sustojimus valdo `STREAM_IDLE_TIMEOUT_MS` ir `FETCH_BODY_TIMEOUT_MS`.
 
@@ -554,12 +556,12 @@ FETCH_BODY_TIMEOUT_MS=0
 
 ### Numatytasis sprendimas (#7287)
 
-| Rankenėlė                | Numatytasis pristatymas | Pakeisti šiame vadove?                                                                    |
-| ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------- |
-| `sessionAffinityTtlMs`   | `0` (išjungta)          | **Nr** — lieka pasirenkamas (apkrovos balansavimas ir tęstinumas; žr. diskusiją #5718)    |
-| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min.)      | **Nr** — lieka 10 minučių bendram eismui; ilgi Codex operatoriai jį pakelia arba išjungia |
+| Rankenėlė                | Numatytasis pristatymas | Pakeisti šiame vadove?                                                                      |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------------------------------- |
+| `sessionAffinityTtlMs`   | `0` (išjungta)          | **Nr** — lieka pasirenkamas (apkrovos balansavimas ir tęstinumas; žr. diskusiją #5718)      |
+| `STREAM_IDLE_TIMEOUT_MS` | `600000` (10 min.)      | **Nr** — lieka 10 minučių bendrajam eismui; ilgi Codex operatoriai jį pakelia arba išjungia |
 
-Pakeitus bet kurį numatytąjį parametrą visame pasaulyje, pasikeistų kiekvieno egzemplioriaus kliento elgesys, o ne tik Codex. Dokumentuokite rankenėles; palikite numatytuosius nustatymus, kol aiškus operatoriaus sprendimas nenurodys kitaip.
+Pakeitus bet kurį numatytąjį parametrą visame pasaulyje, pasikeistų kiekvieno egzemplioriaus kliento elgsena, o ne tik Codex. Dokumentuokite rankenėles; palikite numatytuosius nustatymus, kol aiškus operatoriaus sprendimas nenurodys kitaip.
 
 ### Tuščiosios eigos pjūvių diagnozavimas
 
@@ -569,7 +571,7 @@ Kai neveikiantis sarginis šuo užsidega, OmniRoute įrašo tokią liniją:
 [STREAM] Idle timeout: no data from codex for 600000ms (model: cx/gpt-5.5)
 ```
 
-Grep `Idle timeout: no data from` (arba kodas `stream_idle_timeout` / klaidos pavadinimas `StreamIdleTimeoutError`). Teikėjo segmentas yra bet koks OmniRoute naudojamas tai užklausai (`codex`, kito teikėjo ID arba `provider`, jei nežinomas) — tai ne visada yra pažodinė eilutė `codex`.
+Grep, skirtas `Idle timeout: no data from` (arba kodas `stream_idle_timeout` / klaidos pavadinimas `StreamIdleTimeoutError`). Teikėjo segmentas yra bet koks OmniRoute naudojamas tai užklausai (`codex`, kito teikėjo ID arba `provider`, jei nežinomas) — tai ne visada yra pažodinė eilutė `codex`.
 
 ---
 

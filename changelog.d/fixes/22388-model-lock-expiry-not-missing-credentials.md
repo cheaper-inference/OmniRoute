@@ -1,1 +1,0 @@
-- **fix(auth):** a model cooldown that ends while an account is being selected stays a retryable cooldown instead of answering "No active credentials" (`provider_not_configured`) ([#22388](https://github.com/cheaper-inference/OmniRoute/pull/22388)) — thanks @DavyMassoneto

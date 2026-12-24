@@ -34,7 +34,11 @@ import {
   type CompatModelRow,
 } from "../providerPageHelpers";
 import { ModelVisibilityToolbar } from "./ModelRow";
-import { sortModelsFreeFirst, isModelFreeBadge } from "@/shared/utils/freeModels";
+import {
+  sortModelsFreeFirst,
+  isModelFreeBadge,
+  stripProviderQualifier,
+} from "@/shared/utils/freeModels";
 import { useStrictFreeBadge } from "./useStrictFreeBadge";
 import PassthroughModelRow from "./PassthroughModelRow";
 import { useModelVisionOverrides } from "../hooks/useModelVisionOverrides";
@@ -66,7 +70,7 @@ export interface PassthroughModelsSectionProps {
   inputPlaceholder: string;
   copied?: string;
   onCopy: (text: string, key: string) => void;
-  onSetAlias: (modelId: string, alias: string) => Promise<void>;
+  onSetAlias: (modelId: string, alias: string, providerAlias: string) => Promise<void>;
   onDeleteAlias: (alias: string) => void;
   t: (key: string, values?: Record<string, unknown>) => string;
   effectiveModelNormalize: (alias: string) => boolean;
@@ -383,12 +387,17 @@ export default function PassthroughModelsSection({
 
   const handleAdd = async () => {
     if (!newModel.trim() || adding) return;
-    const modelId = newModel.trim();
+    const typedId = newModel.trim();
+    // Accept a pasted `<provider>/<model>`, but keep a listed id that begins with the
+    // provider's own name (`poolside/laguna-…` on Poolside).
+    const modelId = allModels.some((model) => model.modelId === typedId)
+      ? typedId
+      : stripProviderQualifier(providerId, typedId);
 
     // #1850: block re-adding the SAME model, but disambiguate DISTINCT models
     // that would otherwise collapse to the same last-segment alias (e.g.
     // enx/gpt-5.5 vs enx/codebuddy/gpt-5.5 → both "gpt-5.5").
-    if (Object.values(modelAliases).includes(modelId)) {
+    if (Object.values(modelAliases).includes(`${providerAlias}/${modelId}`)) {
       notify.warning(t("aliasExistsAlert", { alias: modelId }));
       return;
     }
@@ -396,7 +405,7 @@ export default function PassthroughModelsSection({
 
     setAdding(true);
     try {
-      await onSetAlias(modelId, defaultAlias);
+      await onSetAlias(modelId, defaultAlias, providerAlias);
       setNewModel("");
     } catch (error) {
       console.error("Error adding model:", error);
@@ -510,7 +519,7 @@ export default function PassthroughModelsSection({
                     onDeleteAlias={
                       source === "alias" && alias ? () => onDeleteAlias(alias) : undefined
                     }
-                    onSetAlias={(a) => onSetAlias(modelId, a)}
+                    onSetAlias={(a) => onSetAlias(modelId, a, providerAlias)}
                     t={t}
                     showDeveloperToggle
                     effectiveModelNormalize={effectiveModelNormalize}

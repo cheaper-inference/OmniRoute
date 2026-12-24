@@ -8,6 +8,8 @@
 
 すべての OmniRoute 管理 API ルートは、3 つの保護ティアのいずれかに分類されます。分類は静的で、`src/server/authz/routeGuard.ts` で定義され、他の認証分岐が実行される前に評価されます。
 
+Microsoft Store エディションでは、管理ポリシーは最初に`LOCAL_ONLY`を適用し、次に制限されたルートに対して`403 STORE_EDITION_DISABLED`を返します。これは、 `/api/services`の下の組み込みサービス ハンドラー (ステータスとモデルの読み取りを含む) および`/api/version-manager/check-update`の下のCLIProxyAPI更新ルックアップでのすべてのメソッドをブロックします。また、制限されたMITM、トラフィック検査、トンネル バイナリ、およびバージョン マネージャーの操作とともに、 `/api/local` (ローカル サービス ランチャー)、 `/api/vnc-session`、 `/api/system/version` (ダッシュボード更新)、および`/api/plugins/marketplace/install`での変更もブロックします。認可パイプラインは、 CORSプリフライトに直接応答します。組み込みスキル`eval_code`および`execute_command`サンドボックス ランナーを呼び出す前にエディション制限を適用します。
+
 ## ティア
 
 ### ティア 1 — LOCAL_ONLY
@@ -48,6 +50,7 @@
 | `/api/jobs`, `/api/jobs/`                                                                                | ジョブランナー制御 — ホスト側でスケジュールされた作業を実行                                                                     |
 | `/api/oauth/cursor/auto-import`                                                                          | 認証情報をインポートする前に `execFile("which", ["cursor"])` を実行                                                             |
 | `/api/oauth/kiro/auto-import`                                                                            | ホストから Kiro CLI の認証情報ファイルを読み取る                                                                                |
+| `/api/oauth/cliproxy-import`                                                                             | CLIProxyAPI認証ファイルをホストから読み取り、接続としてインポートします。                                                       |
 | `/api/skills/collect/`                                                                                   | スキル収集 — ローカルツールを検出・インストール                                                                                 |
 | `/api/skills/install`, `/api/skills/executions`                                                          | スキルハンドラーの登録 + 実行 — サンドボックスコンテナの起動に到達（GHSA-jx89）                                                 |
 | `/api/discovery/`                                                                                        | ローカルネットワーク/プロバイダー検出プローブ                                                                                   |
@@ -93,25 +96,18 @@ CVE クラスそのものだからです。
 `POST /api/skills/executions` は、引き続きループバック限定です。例外対象の読み取りは
 MANAGEMENT ティアに移行します。
 
-**#7895 — `mcp:connect` の限定スコープ:** `/api/mcp/` の例外は、限定された
-`mcp:connect` スコープ（`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`）を
-保持する Bearer キーも受け入れます。これは
-`src/server/authz/policies/management.ts` の `hasMcpConnectOrManageScope()` を通じて
-チェックされます。このスコープは `/api/mcp/` **のみ**に適用されます。`mcp:connect` は
-他の管理ルート（将来追加される場合の、その他すべての LOCAL_ONLY バイパスプレフィックスを
-含む）では何も許可せず、意図的に `MANAGEMENT_API_KEY_SCOPES` から除外されています。
-`manage`/`admin` を保持するキーは、これまでどおり例外を通過します。`mcp:connect` は、
-広範な管理アクセスを必要としないリモート MCP 専用の呼び出し元向けの、より低い権限の代替です。
+**#7895 — `mcp:connect`狭い範囲:** `/api/mcp/`カーブアウトALSO 、 `src/server/authz/policies/management.ts`の`hasMcpConnectOrManageScope()`を介してチェックされる、狭い`mcp:connect`スコープ (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) を保持するベアラー キーを受け入れます。これは、 MCPトランスポート ルートONLY (`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`; ポリシー内の`MCP_CONNECT_PATHS` ) —にスコープされ、 `/api/mcp/restart`を含む他のすべての`/api/mcp/*`ルートには`manage`/`admin`が必要です。 `mcp:connect`他の管理ルート (追加される場合は他のすべてのLOCAL_ONLYバイパス プレフィックスを含む) には何も許可せず、 `MANAGEMENT_API_KEY_SCOPES`から意図的に除外されます。 `manage`/`admin`を保持しているキーは、以前とまったく同じようにカーブアウトを通過します。 `mcp:connect` 、広範な管理アクセスを必要としないリモート MCP のみの呼び出し元にとって、権限が低い代替手段です。
 
-| リクエスト                                             | パス                       | 結果                 |
-| ------------------------------------------------------ | -------------------------- | -------------------- |
-| ループバック以外、Bearer なし                          | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| ループバック以外、`manage` スコープ付き Bearer         | `/api/mcp/*`               | 許可                 |
-| ループバック以外、`mcp:connect` スコープ付き Bearer    | `/api/mcp/*`               | 許可                 |
-| ループバック以外、`manage`/`mcp:connect` なしの Bearer | `/api/mcp/*`               | 403 LOCAL_ONLY       |
-| ループバック以外、`mcp:connect` スコープ付き Bearer    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| ループバック以外、`manage` スコープ付き Bearer         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY       |
-| ループバック、Bearer の有無を問わない                  | 任意の LOCAL_ONLY          | 許可（ゲートを通過） |
+| リクエスト                                            | パス                                 | 結果               |
+| ----------------------------------------------------- | ------------------------------------ | ------------------ |
+| 非ループバック、ベアラーなし                          | `/api/mcp/*`                         | 403 LOCAL_ONLY     |
+| 非ループバック、 `manage`スコープのベアラー           | `/api/mcp/*`                         | 許可する           |
+| 非ループバック、 `mcp:connect`スコープのベアラー      | `/api/mcp/{stream,sse,status,tools}` | 許可する           |
+| 非ループバック、 `mcp:connect`スコープのベアラー      | その他の`/api/mcp/*` (例`restart`)   | 403 LOCAL_ONLY     |
+| 非ループバック、 `manage`/`mcp:connect`なしのベアラー | `/api/mcp/*`                         | 403 LOCAL_ONLY     |
+| 非ループバック、 `mcp:connect`スコープのベアラー      | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY     |
+| 非ループバック、 `manage`スコープのベアラー           | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY     |
+| ループバック、 any/noベアラー                         | 任意のLOCAL_ONLY                     | 許可（ゲート通過） |
 
 #### オペレーター向けガイダンスと監査
 
@@ -122,7 +118,7 @@ Tunnel、Tailscale、Ngrok）の背後で実行する場合でも、ループバ
 起動に到達することはできません。オペレーターには、引き続き次の 2 つの責任があります。
 
 - **ループバックとしてクライアント IP を偽装して 403 を「修正」しないでください。** `X-Forwarded-For: 127.0.0.1` を設定したり、送信元アドレスをループバックに書き換えるプロキシを使用したりすると、この層が阻止する RCE クラスをまさに再び開くことになります。ダッシュボード/API はプロキシ経由で公開し、spawn が可能なルートは決して公開しないでください。
-- **manage スコープのバイパスは最小限に保ってください。** デフォルトでは `/api/mcp/` と読み取り専用の `/api/resilience/connections` のみがバイパス可能であり、`manage` スコープの API キーまたは認証済みダッシュボードセッションがある場合に限られます。`SPAWN_CAPABLE_PREFIXES` は決してバイパスリストに追加できません。zod スキーマがこれらを拒否し、`isLocalOnlyBypassableByManageScope` が実行時にも拒否するためです（多層防御）。これが、ダッシュボードで「バイパス可能にできない」と表示される意味です。同じ拒否リストには、spawn は行わないものの、リモートから決して到達可能にしてはならないいくつかの LOCAL_ONLY ルートも含まれます — `/api/oauth/kiro/auto-import`（ホストローカルの Kiro 認証情報ファイルを読み取る）、`/api/discovery/`、`/api/issue-agent/` です。実行時のスナップショットローダーも、保存済みの settings 行からそのようなエントリを削除します。また、従来の JSON インポート（`/api/settings/import-json`）がバイパスキーを書き込むことはありません。すべての `LOCAL_ONLY_API_PREFIXES` エントリは、拒否リストに含めるか、バイパス対象として適格であることをレビューする必要があります（`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`）。`/api/providers/` 配下の動的セグメントおよび静的パスの spawn 可能なルート（例: `/login`、`/refresh-cursor`）は、フラットな `SPAWN_CAPABLE_PREFIXES` 配列ではなく、`src/shared/constants/spawnCapablePrefixes.ts` にある正規表現ベースの `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` という補助定義でカバーされます。これらを捕捉するにはフラット配列で `/api/providers/` プレフィックス全体をカバーする必要があり、リモートダッシュボードがプロバイダー CRUD に正当に使用するルートツリーまで過剰に対象化してしまうためです。
+- **管理スコープのバイパスは最小限に抑えてください。**デフォルトでは、 `/api/mcp/`と読み取り専用`/api/resilience/connections`のみがバイパス可能で、 `manage` -scoped APIキーまたは認証されたダッシュボード セッションを使用した場合にのみバイパスできます。 `SPAWN_CAPABLE_PREFIXES`バイパス リスト—に追加することはできません。zod スキーマはそれらを拒否し、 `isLocalOnlyBypassableByManageScope`実行時にそれらを拒否します (多層防御)。これがダッシュボードの「バイパス可能にできない」という意味です。同じ拒否リストには、生成されないが、 LOCAL_ONLY `/api/oauth/kiro/auto-import` (ホストローカルのKiro認証情報ファイルを読み取る)、 `/api/oauth/cliproxy-import` (ホスト上のCLIProxyAPI auth ディレクトリを読み取る)、 `/api/discovery/`および`/api/issue-agent/`のいずれかに決してリモートで到達できない—ルートもいくつか保持されています。ランタイム スナップショット ローダーも、保存されている設定行からそのようなエントリを削除し、従来のJSON import (`/api/settings/import-json`) がバイパス キーを書き込むことはありません。すべての`LOCAL_ONLY_API_PREFIXES`エントリは、拒否リストに含まれるか、バイパス適格 (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`) としてレビューされる必要があります。 `/api/providers/`の下の動的セグメントおよび静的パスの生成可能なルート (例`/login`、 `/refresh-cursor`) は、フラット`SPAWN_CAPABLE_PREFIXES`配列—ではなく、 `src/shared/constants/spawnCapablePrefixes.ts`の正規表現ベースの`SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`コンパニオンによってカバーされます。フラット配列は、それらをキャッチするために`/api/providers/`プレフィックス全体をカバーする必要があり、リモート ダッシュボードがプロバイダーに正当に使用するルート ツリーを拡大しすぎます。 CRUD。
 
 **アクセスの監査** — これらのルートにホスト外からアクセスされていないことを確認するには、次の手順を実行します。
 
@@ -137,6 +133,8 @@ Tunnel、Tailscale、Ngrok）の背後で実行する場合でも、ループバ
 | ルート                                                           | リモート呼び出し元でスキップされるプローブ                                        |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `POST /api/providers/{id}/test`、`/api/providers/test-batch`     | CLI ランタイムプローブ（`allowLocalRuntimeProbe`）および CLI フォールバック spawn |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLIカタログの発見。リモート発信者は 403 を受け取ります                    |
+| `POST /api/v1/images/generations`                                | ローズバッドCLI世代。リモート呼び出し者は作業を行う前に 403 を取得します          |
 | `GET /api/headroom/status`                                       | `which headroom` および Python の `--version` プローブ                            |
 | `GET /api/tunnels/tailscale`、`GET /api/tunnels/tailscale/check` | `which tailscale`、`tailscale status/funnel --json`、`which brew`                 |
 | `GET /api/tunnels/cloudflared`（LOCAL_ONLY の `GET` 例外）       | `which cloudflared` PATH ルックアップ                                             |
@@ -238,12 +236,13 @@ Step 1 の manage-scope ブランチは、LOCAL_ONLY ルートを満たせる唯
 
 `docs/openapi.yaml` に新しいルートを追加する際、そのルートが `routeGuard.ts` によって分類される場合は、対応するベンダー拡張を適用してください。
 
-| routeGuard.ts の分類           | YAML アノテーション        | 適用内容                                               |
-| ------------------------------ | -------------------------- | ------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`      | `x-loopback-only: true`    | non-loopback から無条件にブロックする                  |
-| `ALWAYS_PROTECTED_API_PATHS`   | `x-always-protected: true` | `requireLogin=false` の場合でも認証を要求する          |
-| 内部 admin/debug ルート        | `x-internal: true`         | デフォルトで /dashboard/api-endpoints から非表示にする |
-| なし（public / standard auth） | （アノテーション不要）     | 標準の `requireLogin` 制御によるアクセス               |
+| routeGuard.ts分類               | YAMLアノテーション         | 執行                                                                         |
+| ------------------------------- | -------------------------- | ---------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | 免除されない限り、地域レベルが適用されます                                   |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | 免除された操作ではなし     | 安全なメソッド (GET/HEAD/OPTIONS) はそれらのパス上で到達可能なままになります |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | `requireLogin=false`でも認証が必要                                           |
+| 内部admin/debugルート           | `x-internal: true`         | デフォルトでは /dashboard/api-endpoints から非表示になります                 |
+| なし (パブリック/標準認証)      | (注釈は必要ありません)     | 標準の`requireLogin` -controlledアクセス                                     |
 
 ### 検証
 
@@ -256,6 +255,8 @@ Step 1 の manage-scope ブランチは、LOCAL_ONLY ルートを満たせる唯
 両方のスクリプトは pre-commit hook と CI で実行されます。
 
 ### False Positive ルール
+
+`LOCAL_ONLY_API_GET_EXEMPTIONS`にリストされているパスは、安全なメソッドの操作で`x-loopback-only`実行してはなりません。ランタイムは意図的にパスに到達できるようにしておく (トンネルで提供されるダッシュボードがポーリングする) ため、アノテーションが過剰要求されてしまいます。チェッカーはこの方向も強制します。
 
 `routeGuard.ts` の定数に存在しないルートに `x-always-protected` または `x-loopback-only` を付けると、カバレッジスクリプトが失敗します。修正方法は常に、YAML を `routeGuard.ts` が実際に適用している内容に合わせることです — 強制ロジックを実装せずに `routeGuard.ts` へルートを追加してはいけません。
 

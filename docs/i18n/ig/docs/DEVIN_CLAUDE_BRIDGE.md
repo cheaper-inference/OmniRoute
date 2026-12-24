@@ -13,26 +13,26 @@ na-eweta nwere ike iji ngwaọrụ n'ụdị Claude. ACP executor ochie `devin-c
 naanị ederede: ọ na-agba summarizer Devin na-enweghị ngwaọrụ, ọ pụghịkwa iweghachi oku ngwaọrụ. Akara
 metadata model ya n'ụzọ kwekọrọ na nke a ka routing combo chọrọ-ngwaọrụ ghara ịhọrọ ya.
 
-> **Ọnọdụ ugbu a: Claude Code `2.1.258` ka e kpọchiri; validation offline na live ikpeazụ edekọtara
-> bụ na `2.1.220`.** Mkpọchi `2.1.220` mezuru ọnọdụ atọ e kewapụrụ iche site na Devin CLI
-> `3000.2.17` na model `swe-1-7-lightning`; ọsọ live ikpeazụ ahụ gosipụtara ntụgharị `Read`,
-> `Edit`, na `Bash` nke client na-achịkwa, nsonaazụ `npm test` gara nke ọma, nchọpụta command na skill
-> nke project, routing naanị site na Devin, na egress Claude efu. E mechaziri bulie mkpọchi ahụ gaa `2.1.258`
-> (ọgbọ CLI nke njirimara Claude nke OmniRoute na-eme onwe ya ka ọ bụrụ ya, nakwa ahịrị mbụ na-ebunye
-> ọkwa Fable 5.1 n'ụzọ native). Na mkpọchi ọhụrụ ahụ, e nyochara layer install na `claude --version`
-> n'elu base image ahụ a kpọchiri, ma bridge unit suite, `compose config`, na
-> ihe akaebe static isolation na-agafe — mana emebeghịgharị ọnọdụ mock offline na suite live nwere ọnọdụ atọ
-> ahụ. Mee ha ọzọ (lee "Imelite ngwaọrụ ndị a kpọchiri") tupu ịdabere na
-> bridge ahụ na mkpọchi a.
+> **Ọkwa dị ugbu a: Kpọọ Claude `2.1.337` na Devin CLI `3000.16.16`; offline na ndụ
+> nkwado ikpeazụ e dekọrọ na `2.1.220`.** Ntụtụ `2.1.220` mezuru ọnọdụ atọ dịpụrụ adịpụ
+> site Devin CLI `3000.2.17` na ihe nlereanya `swe-1-7-lightning`; ọsọ ndụ ikpeazụ ahụ gosipụtara
+> onye ahịa nwere `Read`, `Edit`, na `Bash` ntụgharị, nsonaazụ `npm test` na-aga nke ọma, iwu oru ngo
+> na nchọpụta nka, ụzọ Devin naanị, yana efu Claude egress. E welitere ntụtụ ndị ahụ
+> ka `2.1.258` na emesia gaa `2.1.337` na Devin CLI `3000.16.16` na Node `26.15.1`. Na mbụ
+> nkwado mpaghara na foto ntọala pinned (linux/arm64) kpuchiri n'ígwé arụnyere ngwá ọrụ, nke
+> Devin Archive checksum, `claude --version` / `devin --version`, na `compose config`;
+> nkwado na Node `26.15.1` ka na-echere. Ihe ngosi ihe ọchị na-anọghị n'ịntanetị na nke dị ndụ
+> Ụlọ ihe nkiri atọ emebeghị ọzọ kemgbe `2.1.220`. Tinyegharịa ha (lee "Ekelite pinned
+> ngwá ọrụ") tupu ị dabere na àkwà mmiri na ntụtụ ndị a.
 
 ## Nhazi ụlọ
 
 ```text
-Claude Code 2.1.258 (container Linux non-root e kewapụrụ iche)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (ụdị Claude, onye na-eweta anaghị achọ auth)
-  -> devin acp --agent-type summarizer (ACP stdio gọọmenti, enweghị ngwaọrụ Devin)
-  -> Akaụntụ Devin n'ime volume devin-auth raara onwe ya nye
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
 ACP agent ndabara nke CLI gọọmenti nwere ike iji ngwaọrụ nke ya, ya mere bridge a anaghị eji
@@ -186,9 +186,7 @@ Wepụ gburugburu ebe bridge ahụ nwere kpamkpam, gụnyere volumes ndị a kp�
 
 ## Oke
 
-- Bridge ahụ na-adabere na role `summarizer` edobere nke na-enweghị ngwaọrụ n'ihi na Devin CLI `3000.2.17`
-  anaghị enye agent ACP na-anọpụ iche nke na-enweghị ngwaọrụ. Adapter ahụ na-emezi nzaghachi etiti
-  ndị yiri nchịkọta, mana otu mgbazi nwere oke ka nwere ike ịda ma gosipụta ọdịda ahụ n'ụzọ doro anya.
+- Àkwà mmiri ahụ na-adabere na ọrụ `summarizer` enweghị ngwá ọrụ a kapịrị ọnụ n'ihi na Devin CLI (enyocha ya na `3000.2.17`) anaghị ekpughe onye na-anọpụ iche na-abụghị ngwá ọrụ ACP. Ihe nkwụnye ahụ na-akwụ ụgwọ maka nzaghachi etiti nwere ụdị nchịkọta, mana otu nrụzi nwere oke nwere ike daa nke ọma.
 - Oku ACP kpọmkwem nwere ike iweghachi nzaghachi `502`/`504` nwa oge. Harness ahụ na-enye oghere oge n'etiti ọnọdụ;
   ọdịda na-adịgide adịgide na-eme ka usoro ahụ mechie mgbe ọdịda mere, ọ naghịkwa ahọrọ provider ọzọ.
 - A na-ewughachi context ACP site na arịrịọ Anthropic ọ bụla; enweghị njikọ pụrụ iche na process/session.

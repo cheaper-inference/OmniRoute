@@ -32,7 +32,10 @@ import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./bas
 import { PROVIDERS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { initState } from "../translator/index.ts";
-import { openaiToClaudeRequest } from "../translator/request/openai-to-claude.ts";
+import {
+  forcesClaudeToolChoice,
+  openaiToClaudeRequest,
+} from "../translator/request/openai-to-claude.ts";
 import { openaiToGeminiRequest } from "../translator/request/openai-to-gemini.ts";
 import { openaiToOpenAIResponsesRequest } from "../translator/request/openai-responses/toResponses.ts";
 import { claudeToOpenAIResponse } from "../translator/response/claude-to-openai.ts";
@@ -130,6 +133,18 @@ function adaptResponsesRequestForZed(request: unknown): unknown {
   return request;
 }
 
+// Zed hosted is not in config/thinkingDisabledProviders.ts (#19862): the disabled thinking that
+// an effort opt-out (none or off) becomes goes out as no thinking field, as before. A thinking
+// object of the client's own is translated as it is, unless a forced tool drops it, as before.
+function withoutEffortOptOutThinking(request: unknown, body: unknown): unknown {
+  const record = asMutableRecord(request);
+  if (!record || asMutableRecord(record.thinking)?.type !== "disabled") return request;
+  const client = asMutableRecord(body);
+  if (asMutableRecord(client?.thinking) && !forcesClaudeToolChoice(client)) return request;
+  delete record.thinking;
+  return record;
+}
+
 function buildProviderRequest(
   provider: ZedProviderName,
   model: string,
@@ -138,7 +153,7 @@ function buildProviderRequest(
   credentials: ProviderCredentials
 ): unknown {
   if (provider === ZED_PROVIDER.anthropic) {
-    return openaiToClaudeRequest(model, body, true);
+    return withoutEffortOptOutThinking(openaiToClaudeRequest(model, body, true), body);
   }
   if (provider === ZED_PROVIDER.google) {
     return adaptGeminiRequestForZed(

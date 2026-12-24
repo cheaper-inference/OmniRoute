@@ -100,6 +100,20 @@ Działa na tym samym query/URL aż do** 4 dostawców równolegle** (D22):
 
 ## Katalog dostawców
 
+### DeepSeek Wyszukaj i pobierz
+
+The**DeepSeek** karta należy do** Dostawcy wyszukiwania** w `/dashboard/providers`, z funkcjami wyszukiwania i pobierania. Używa samodzielnych narzędzi DeepSeek APIs, niezależnie od modelu czatu DeepSeek. Dodaj klucz DeepSeek API do `deepseek-search` lub pozwól, aby trasy wyszukiwania i pobierania ponownie korzystały z aktywnego połączenia czatu `deepseek`. W przypadku tego rozwiązania zastępczego nadal obowiązują ograniczenia dotyczące połączeń z kluczem API.
+
+`POST /v1/search` używa wyszukiwania DeepSeek tylko wtedy, gdy żądanie nadaje mu nazwę. Żądanie bez `provider` wybiera spośród innych dostawców wyszukiwania, nawet jeśli połączenie DeepSeek jest aktywne.
+
+Użyj `provider: "deepseek-search"` z `POST /v1/search` lub `POST /v1/web/fetch` (dostępne również za pośrednictwem istniejących narzędzi internetowych MCP ). Wyszukiwanie dodatkowo akceptuje żądanie aliasu `deepseek`. Wyszukiwanie obsługuje wyniki internetowe, wyniki od 1 do 50 i zapytania o długości od 1 do 128 znaków Unicode, łącznie z filtrami. `domain_filter`, `language` i day/week/month/year `time_range` mapują do operatorów zapytań. Istniejące operatory zapytań zostaną zachowane. `provider_options` obsługuje `need_content`, `ori_question` i `localization` oparty na protokole IP; `content_options.full_page` umożliwia również `need_content`.
+
+Kraj, przesunięcie paginacji, zakresy godzinowe i `content_options.max_characters` są raczej odrzucane niż dyskretnie ignorowane. Fetch akceptuje HTTP(S) URLs bez osadzonych poświadczeń, zwraca tylko Markdown, ogranicza zwracaną treść do 100 000 znaków i nie obsługuje głębokości indeksowania ani oczekiwania na selektory. Oba nadrzędne punkty końcowe są naprawione, a przekierowania są wyłączone, aby chronić klucz API.
+
+Każde pomyślne, niepuste żądanie nadrzędne kosztuje** 0,00075 USD** , niezależnie od liczby wyników. Puste wyniki wyszukiwania i niepowodzenia kosztują zero; odpowiedzi wyszukiwania w pamięci podręcznej nie wykonują kolejnego wywołania nadrzędnego. Jest to samodzielny cennik API : wyszukiwania przeprowadzane przez model za pomocą narzędzi po stronie serwera DeepSeek nie są rozliczane na podstawie żądania (tylko tokeny modelu). Zobacz [oficjalny przewodnik dotyczący wyszukiwania i pobierania](https://api-docs.deepseek.com/guides/search/).
+
+### Odpowiedź katalogowa
+
 `ProviderCatalog.tsx` udostępnia pełną listę dostawców z `GET /api/search/providers` (rozszerzoną w F4 o dostawców pobierania):
 
 | `kind` | `"search"` (24 dostawców) lub `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, zwinne-wyszukiwanie, anysearch-wyszukiwanie, równoległe wyszukiwanie, Keeable-search) |

@@ -264,6 +264,11 @@ port. Use `--port N` or stop it with `omniroute gateway stop`.
 **`StateLocked` (75).** Another launch held `DATA_DIR/launch/lock` for too long. If no other
 launch is running, remove that file.
 
+**`AuthFailed` (77) with no `--api-key`.** A local gateway accepts a launch without a
+credential only while it has no dashboard password or OIDC sign-in, no API key and no
+`REQUIRE_API_KEY`. Once any of them is set, create an API key on the dashboard's API Keys page
+and pass it with `--api-key`, `--api-key-env <NAME>` or `OMNIROUTE_API_KEY`.
+
 **`GatewayTooOld` (69).** The gateway has no launch-session API. Upgrade it, or use
 `omniroute run <tool>`.
 

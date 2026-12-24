@@ -1,1 +1,0 @@
-- **fix(call-logs):** graceful shutdown now closes the directory handles that the resumable orphan-artifact scan keeps between bounded passes (at most the call-log base directory and the active day directory), and each pass stays bounded by its scan budget ([#21166](https://github.com/cheaper-inference/OmniRoute/pull/21166))

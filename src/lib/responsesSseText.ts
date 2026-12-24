@@ -1,4 +1,6 @@
-import type { EnvelopeLocation, FieldCategory } from "./sseTextTransform";
+import { IN_PLACE_METADATA_KEYS, shouldSkipSseMetering } from "./sseMetadataKeys";
+import type { EnvelopeLocation } from "./sseTextTransform";
+import { escapePathSegment, type FieldCategory } from "./sseTextFields";
 
 type JsonObject = Record<string, unknown>;
 type Processor = (
@@ -23,14 +25,17 @@ export interface ResponsesSseTextOptions {
    * Without it, non-payload strings are not redacted.
    */
   classify?: (key: string, parentKey?: string, location?: EnvelopeLocation) => FieldCategory | null;
-  /** Skip recursing into envelope metering/telemetry subtrees (`usage`, `usage_evidence`, etc.). */
-  isMetadataSubtree?: (key: string, location?: EnvelopeLocation) => boolean;
-  /** Advance envelope location when stepping into a child property. */
+  isMetadataSubtree?: (key: string, location: EnvelopeLocation) => boolean;
   nextEnvelopeLocation?: (
     location: EnvelopeLocation,
     key: string,
-    isArray?: boolean
+    isArray: boolean
   ) => EnvelopeLocation;
+  /**
+   * Windowed redaction, in place, for the metadata keys that can carry a credential, keyed by
+   * path, so a value split across frames still redacts. Absent, those keys are masked per frame.
+   */
+  metadata?: (holder: JsonObject, key: string, path: string) => void;
 }
 
 const DELTA_FIELDS: Record<string, [string, FieldCategory]> = {
@@ -133,7 +138,13 @@ class ResponsesLaneRouter {
     this.learnIdentity(event);
     this.payload = [];
     const flushed = this.routePayload(event, type);
-    this.redactMetadata(event);
+    // Item-scoped metadata keeps a window per item: the learned identity is stable whether a
+    // later event names the item by item_id or by output_index.
+    const identity = this.identities.get(this.identityKeys(event)[0] ?? "");
+    this.redactMetadata(
+      event,
+      identity === undefined ? "" : `item/${escapePathSegment(String(identity))}`
+    );
     this.payload = [];
     return flushed;
   }
@@ -279,52 +290,54 @@ class ResponsesLaneRouter {
    * results, annotations, instructions…), as a standalone value. A metadata key skips a
    * string value only; any object or array under it is still walked.
    */
-  private stepLocation(
-    location: EnvelopeLocation,
-    key: string,
-    isArray: boolean
-  ): EnvelopeLocation {
-    return this.options.nextEnvelopeLocation
-      ? this.options.nextEnvelopeLocation(location, key, isArray)
-      : "payload";
+  private redactMetadata(
+    value: unknown,
+    path = "",
+    inMetadata = false,
+    parentKey = "",
+    location: EnvelopeLocation = "root"
+  ): void {
+    const classify = this.options.classify;
+    if (!classify || !value || typeof value !== "object") return;
+    const obj = value as JsonObject;
+    const isArray = Array.isArray(value);
+    for (const key of Object.keys(obj)) {
+      if (RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) continue;
+      this.redactMetadataEntry(obj, key, path, inMetadata, parentKey, location, isArray, classify);
+    }
   }
 
   private redactMetadataEntry(
     obj: JsonObject,
     key: string,
+    path: string,
+    inMetadata: boolean,
     parentKey: string,
     location: EnvelopeLocation,
-    isArray: boolean
+    isArray: boolean,
+    classify: NonNullable<ResponsesSseTextOptions["classify"]>
   ): void {
-    const classify = this.options.classify;
-    if (!classify || RESPONSES_OPAQUE_KEYS.has(key) || this.isPayload(obj, key)) return;
     const field = obj[key];
+    const childPath = path ? `${path}/${escapePathSegment(key)}` : escapePathSegment(key);
+    const metadataKey = IN_PLACE_METADATA_KEYS.has(key);
+    const metadata = inMetadata || metadataKey;
     if (typeof field === "string") {
-      if (classify(key, parentKey, location) !== null) {
+      if (metadata && this.options.metadata) this.options.metadata(obj, key, childPath);
+      else if (classify(key, parentKey, location) !== null || metadataKey) {
         obj[key] = this.processor(field, "content", false, "responses:snapshot", true);
       }
       return;
     }
-    if (!this.options.isMetadataSubtree?.(key, location)) {
-      this.redactMetadata(
-        field,
-        isArray ? parentKey : key,
-        this.stepLocation(location, key, isArray)
-      );
-    }
-  }
 
-  private redactMetadata(
-    value: unknown,
-    parentKey = "",
-    location: EnvelopeLocation = "root"
-  ): void {
-    if (!this.options.classify || !value || typeof value !== "object") return;
-    const obj = value as JsonObject;
-    const isArray = Array.isArray(value);
-    for (const key of Object.keys(obj)) {
-      this.redactMetadataEntry(obj, key, parentKey, location, isArray);
-    }
+    const metering = this.options.isMetadataSubtree?.(key, location);
+    if (shouldSkipSseMetering(metering, Boolean(this.options.metadata), metadata, key)) return;
+    this.redactMetadata(
+      field,
+      childPath,
+      metadata || Boolean(metering),
+      isArray ? parentKey : key,
+      this.options.nextEnvelopeLocation?.(location, key, isArray) ?? "payload"
+    );
   }
 
   private isPayload(holder: JsonObject, key: string): boolean {

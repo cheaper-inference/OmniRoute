@@ -380,7 +380,6 @@ describe("binaryManager", () => {
       fs.writeFileSync(
         path.join(fakeTarDir, "tar"),
         '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$OMNI_TEST_TAR_LOG"\n' +
-          'case "$1" in -tzf|-tvzf) exit 0 ;; esac\n' +
           "printf 'arm-binary' > \"$4/cli-proxy-api\"\n"
       );
       fs.chmodSync(path.join(fakeTarDir, "tar"), 0o755);

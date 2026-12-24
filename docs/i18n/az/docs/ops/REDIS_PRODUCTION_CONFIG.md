@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Parametrləri Yarat
 
-Prod compose (`docker-compose.prod.yml`) `redis:8.6.2-alpine` istifadə edir . Əlavə edin:
+Prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` istifadə edir . Əlavə edin:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Baxılacaq əsas göstəricilər:
 
 ### 6. Redis-ə uyğun gələn serverlər
 
-Burada istifadə olunan istənilən server Lua skriptlərini işlətməlidir: sürət məhdudlaşdırıcısı bir `EVAL`. Lua olmayan bir serverdə `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` qeyd edir və hər bir prosesi hesablayır, buna görə də hər bir replika limiti özbaşına tətbiq edir. Daxil olan paylaşılan sessiya yaxınlıq mağazası (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) həmçinin `EVAL` ilə pinləri oxuyur və yeniləyir; Lua olmadan `[SESSION_AFFINITY] Redis error; falling back to SQLite.` qeyd edir və hər replika öz pinlərini saxlayır. Digər iş yükləri sadə əmrlərdən istifadə edir (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes and sets) və semantik keşin Redis backend heç bir `FT.*` əmri göndərmir.
+Burada istifadə olunan istənilən server Lua skriptlərini işlətməlidir: sürət məhdudlaşdırıcısı bir `EVAL`. Lua olmayan bir serverdə `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` qeyd edir və hər bir prosesi hesablayır, buna görə də hər bir replika limiti özbaşına tətbiq edir. Daxil olan paylaşılan sessiya yaxınlıq mağazası (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) həmçinin `EVAL` ilə pinləri oxuyur və yeniləyir; Lua olmadan `[SESSION_AFFINITY] Redis error; falling back to SQLite.` qeyd edir və hər bir replika öz pinlərini saxlayır. Digər iş yükləri sadə əmrlərdən istifadə edir (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, hashes and sets) və semantik keşin Redis backend heç bir `FT.*` əmri göndərmir.
 
 OmniRoute 3.8.52 ilə sınaqdan keçirilib: KiviDB 1.2.0 Lua təsviri ilə (`kividb/kividb:v1.2.0-lua`). Dərəcə məhdudlaşdırıcı (sayğacları paylaşan ikinci proses daxil olmaqla), auth keşi, kvota anbarı, istiləşmə dövrə açarı, semantik keş anbarı və söhbət idarəedicisi vasitəsilə `/v1/chat/completions` sorğusu Redis 8.10.3-də keçən 19 yoxlamadan 18-ni keçdi. Fərqli olan: `INCRBYFLOAT` `0.1 + 0.2` `0.30000000000000004` kimi saxlayır, burada Redis `0.3` saxlayır ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvota anbarı hər ikisini `parseFloat` ilə təhlil edir, lakin iki rəqəm son rəqəmlərdə fərqlənir, buna görə də tam olaraq kvota sərhədinə düşən müqayisə fərqli şəkildə çıxa bilər. Sessiya yaxınlıq mağazası bu qaçışın bir hissəsi deyildi. ( [quraşdırma](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [nəticələr](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite fallback                                       |
 | `src/lib/quota/redisQuotaStore.ts` | Əlavə kvota mağazası üçün ayrıca Redis müştərisi                         |
 | `src/lib/quota/storeFactory.ts`    | `sqlite` və `redis` kvota sürücüləri arasında keçid edir                 |
-| `docker-compose.prod.yml`          | Prod Redis konteyneri (şəkil `redis:8.6.2-alpine`)                       |
+| `docker-compose.prod.yml`          | Prod Redis konteyneri (şəkil `redis:8.8.5-alpine`)                       |
 | `.env.example`                     | Redis env vars sənədləri                                                 |
 | `src/app/api/local/redis/`         | dev konteyner orkestrasiyası üçün API marşrutları                        |
 | `bin/cli/commands/redis.mjs`       | dev konteyner orkestrasiyası üçün CLI əmrləri                            |

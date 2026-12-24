@@ -1,1 +1,0 @@
-- **feat(electron):** the Microsoft Store edition also blocks plugin marketplace installs and the CLIProxyAPI update check (`/api/version-manager/check-update`, every method), and the built-in skills `eval_code` and `execute_command` reject before starting a sandbox container

@@ -9,6 +9,7 @@ import {
   hasToolCallShim,
   applyToolCallShimToBuffer,
   findToolCallSchema,
+  applyToolCallShimToValue,
 } from "../helpers/toolCallShim.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
@@ -982,14 +983,20 @@ export function openaiToClaudeResponse(chunk, state) {
     const xmlToolCalls = state._pendingXmlToolCalls || [];
     for (const tc of xmlToolCalls) {
       const blockIndex = state.nextBlockIndex++;
+      // XML/DSML calls never pass through a JSON arguments string, so the schema
+      // repair and the registered shim run on the parsed value here. Without a
+      // schema there is nothing to repair, and the registered shim would rewrite
+      // path aliases the model already spelled correctly.
+      const restoredName = restoreDeclaredToolName(tc.name, state.toolNameMap, state.clientTools);
+      const xmlSchema = findToolCallSchema(restoredName, state.toolSchemas);
       results.push({
         type: "content_block_start",
         index: blockIndex,
         content_block: {
           type: "tool_use",
           id: tc.id,
-          name: restoreDeclaredToolName(tc.name, state.toolNameMap, state.clientTools),
-          input: tc.args,
+          name: restoredName,
+          input: xmlSchema ? applyToolCallShimToValue(restoredName, tc.args, xmlSchema) : tc.args,
         },
       });
       results.push({
