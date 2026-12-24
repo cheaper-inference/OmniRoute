@@ -176,6 +176,19 @@ export async function buildAutoRoute(
   return build();
 }
 
+/** False only when `model` is a built-in `auto` route that this server would refuse. */
+export async function canServeAutoRoute(model: string, apiKeyId?: string): Promise<boolean> {
+  const state = await resolveAutoRoutingState(model);
+  if (state.response) return false;
+  if (!state.isAutoRouting || !state.recognizedBuiltInAuto) return true;
+  try {
+    return !isEmptyClosedRoute(await buildAutoRoute(state, apiKeyId));
+  } catch (err) {
+    log.warn("AUTO", `Could not check whether ${model} can be served`, { err });
+    return true;
+  }
+}
+
 export async function createVirtualAutoCombo(
   state: AutoRoutingState,
   combo: any,
