@@ -1,0 +1,1 @@
+- **fix(dashboard):** the example body in the API docs and the Codex preview on the quota sharing screens now name `gpt-6-luna`. They named models that OpenAI has shut down or is about to, such as `gpt-4o` and `o3`.
