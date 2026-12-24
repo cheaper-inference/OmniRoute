@@ -87,6 +87,7 @@ import { createBareSseErrorBuffer } from "./bareSseError.ts";
 import { createStreamFailureAborter, clearIdleTimerOnError } from "./streamFailureBoundary.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
 import { nativeFinishFailure, readPassthroughChatId } from "./streamPassthroughFinish.ts";
+import { createPassthroughEof, mergeClaudePassthroughUsage } from "./streamPassthroughEof.ts";
 import { createReasoningStreamObserver } from "./responsesReasoningObservation.ts";
 import { recordToolLatency } from "../services/toolLatencyTracker.ts";
 import { extractToolSchemaMap } from "../translator/response/openai-responses/toolSchemas.ts";
@@ -307,8 +308,6 @@ type TranslateState = ReturnType<typeof initState> & {
   pendingClaudeFinishChoice?: unknown;
 };
 
-type UsageTokenRecord = Record<string, number>;
-
 /** Calls of a Claude client summary, as chat tool calls: the exact calls the client received. */
 function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
   const content = asRecord(summary).content;
@@ -331,12 +330,6 @@ function toolCallsFromClaudeSummary(summary: unknown): ToolCall[] {
 
 function asRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
-}
-
-/** A Claude `message_delta` that carries a stop_reason: the turn is over even before `message_stop`. */
-function isClaudeStopDelta(payload: unknown): boolean {
-  const record = asRecord(payload);
-  return record.type === "message_delta" && Boolean(asRecord(record.delta).stop_reason);
 }
 
 /** True for a `data:` line whose payload is neither `[DONE]` nor JSON. Empty `data:` is not counted. */
@@ -1149,7 +1142,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughFinishReason: string | null = null;
   /** Passthrough: a terminal event (finish reason, [DONE], response.completed, message_stop) was seen */
   let passthroughSawTerminalEvent = false;
-  let passthroughSawClaudeStop = false;
+  const tailEof = createPassthroughEof(shouldEmitDoneTerminator || clientExpectsResponsesStream);
   /** Passthrough: the newest `data:` payload was not JSON and no valid payload followed it */
   let passthroughUnparsableDataTail = false;
   /**
@@ -1295,45 +1288,12 @@ export function createSSEStream(options: StreamOptions = {}) {
   /** Translate: usage already reached the client, or no trailing usage chunk applies. */
   let translateForwardedUsage = sourceFormat !== FORMATS.OPENAI || !shouldEmitDoneTerminator;
   let lastTranslatedUsage: unknown;
-  /** Claude passthrough usage: message_start holds input, message_delta holds output; a 0 never erases a count. */
-  const mergeClaudePassthroughUsage = (extracted: unknown) => {
-    if (!usage) usage = {};
-    const u = usage;
-    const eu = extracted as UsageTokenRecord;
-    Object.assign(
-      u,
-      { usage_evidence: mergeUsageEvidence(u, extracted) },
-      mergeCacheCreationFields(u, extracted)
-    );
-    if (eu.prompt_tokens > 0) u.prompt_tokens = eu.prompt_tokens;
-    if (eu.completion_tokens > 0) u.completion_tokens = eu.completion_tokens;
-    if (eu.total_tokens > 0) u.total_tokens = eu.total_tokens;
-    if (eu.cache_read_input_tokens !== undefined)
-      u.cache_read_input_tokens = eu.cache_read_input_tokens;
-    if (eu.cache_creation_input_tokens !== undefined)
-      u.cache_creation_input_tokens = eu.cache_creation_input_tokens;
-  };
-  /** EOF-tail frames skip the main loop: record the usage and finish evidence it would have kept. */
   const noteTailPayload = (payload: unknown) => {
-    if (isTerminalStreamPayload(payload)) passthroughSawTerminalEvent = true;
-    if (isClaudeStopDelta(payload)) passthroughSawClaudeStop = true;
-    const extracted = extractUsage(payload as never);
-    if (extracted) {
-      if (clientExpectsClaudeStream) {
-        mergeClaudePassthroughUsage(extracted);
-      } else {
-        usage = {
-          ...mergeUsageSnapshot(usage, extracted),
-          ...mergeCacheCreationFields(usage, extracted),
-        };
-        // The tail frame already carries the usage to the client: flush adds no estimate.
-        if (hasValidUsage(extracted)) passthroughForwardedUsage = true;
-      }
-    }
-    const choices = asRecord(payload).choices;
-    if (Array.isArray(choices) && asRecord(choices[0]).finish_reason) {
-      passthroughSawFinishReason = true;
-    }
+    const tail = tailEof.readTail(payload, usage, clientExpectsClaudeStream);
+    usage = tail.usage;
+    passthroughSawTerminalEvent ||= tail.terminal;
+    passthroughSawFinishReason ||= tail.finished;
+    passthroughForwardedUsage ||= tail.forwarded;
   };
   // Passthrough Responses SSE: snapshots of items seen via `response.output_item.done`,
   // used to backfill `response.completed.response.output` when upstream returns it
@@ -2313,7 +2273,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 observeProviderPayload(providerPayload);
                 passthroughUnparsableDataTail = false;
                 if (isTerminalStreamPayload(providerPayload)) passthroughSawTerminalEvent = true;
-                if (isClaudeStopDelta(providerPayload)) passthroughSawClaudeStop = true;
+                tailEof.observe(providerPayload);
                 if ((providerPayload as { done?: unknown }).done === true) {
                   continue;
                 }
@@ -2768,7 +2728,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // Claude SSE: extract usage, track content, forward as-is
                   const thinkingSignatureInjected = injectThinkingSignature(parsed, provider);
                   const extracted = extractUsage(parsed);
-                  if (extracted) mergeClaudePassthroughUsage(extracted);
+                  if (extracted) mergeClaudePassthroughUsage((usage ||= {}), extracted);
                   if (
                     shouldInjectClaudeEmptyResponseBeforeCurrentEvent(
                       claudeEmptyResponseLifecycle,
@@ -3494,13 +3454,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               },
               pushProviderPayload: observeProviderPayload,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
-              // Runs once per tail data frame, after projection: read usage and finish evidence
-              // from the same payload the client receives.
-              sanitizeUsagePayload: (payload: unknown) => {
-                const changed = usageGuard.sanitizePassthrough(payload);
-                noteTailPayload(payload);
-                return changed;
-              },
+              sanitizeUsagePayload: tailEof.tap(usageGuard.sanitizePassthrough, noteTailPayload),
               setPassthroughResponsesId: (value: string) => {
                 passthroughResponsesId = value;
               },
@@ -3544,9 +3498,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                 restoreResponsesToolNames(parsed, responsesToolAliasMap, requestToolIdentityMap),
               restoreOpenAIToolNames: (parsed: JsonRecord) =>
                 restoreOpenAIToolNames(parsed, toolNameMap),
-              abortFailure: (failure: StreamFailurePayload, publicMessage: string) =>
+              abortFailure: (failure: StreamFailurePayload, publicMessage: string, more?: object) =>
                 abortStreamFailure(controller, failure, publicMessage, {
                   ...failureBoundaryOptions(),
+                  ...more,
                 }),
               bareLines: passthroughBareLines,
             };
@@ -3846,37 +3801,9 @@ export function createSSEStream(options: StreamOptions = {}) {
               forward(controller, encoder.encode(thinkFlush.flushOutput));
             }
 
-            // EOF with output but no provider terminal is a cut answer: fail it in the
-            // client protocol instead of faking a stop and recording a 200.
-            if (
-              (shouldEmitDoneTerminator || clientExpectsResponsesStream) &&
-              !passthroughSawTerminalEvent &&
-              !passthroughSawClaudeStop &&
-              !passthroughSawFinishReason &&
-              (totalContentLength > 0 || passthroughHasToolCalls)
-            ) {
-              const message = "Upstream stream ended without a terminal marker";
-              const failure: StreamFailurePayload = {
-                status: 502,
-                message,
-                code: "stream_early_eof",
-                type: "server_error",
-                streamSnapshot: buildStreamFailureSnapshot(providerPayloadCollector),
-              };
-              const errorFrame = formatTranslatedStreamError(
-                failure,
-                clientResponseFormat ?? undefined
-              );
-              reqLogger?.appendConvertedChunk?.(errorFrame);
-              forward(controller, encoder.encode(errorFrame));
-              upstreamErrorForwarded = true;
-              doneSent = true;
-              abortStreamFailure(controller, failure, message, {
-                notifyComplete: true,
-                ...failureBoundaryOptions(),
-              });
-              return;
-            }
+            const sawEnd = passthroughSawTerminalEvent || passthroughSawFinishReason;
+            const sawOutput = totalContentLength > 0 || passthroughHasToolCalls;
+            if (tailEof.cut(sawEnd, sawOutput, clientResponseFormat, tailProcessorContext)) return;
 
             // Estimate usage if provider didn't return valid usage
             usage = getAccountingUsage();
