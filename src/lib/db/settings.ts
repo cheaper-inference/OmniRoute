@@ -29,6 +29,7 @@ import {
   requestBodyLimitMbFromEnv,
 } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
+import { resolveUnsavedRetrySettings } from "@/lib/resilience/settings/cooldownWaitEnv";
 import { decodeUserinfo } from "@/shared/utils/decodeUserinfo";
 import { isInsecureDefaultPassword } from "@/shared/constants/insecureDefaultPasswords";
 import { type JsonRecord, toRecord } from "./settings/shared";
@@ -225,8 +226,7 @@ export async function getSettings() {
     // #13917: operator-configurable ceiling for POST /api/settings/proxies/bulk-import.
     // Resolved through resolveProxyBulkImportLimit at both enforcement points.
     proxyBulkImportLimit: PROXY_BULK_IMPORT_LIMIT_DEFAULT,
-    requestRetry: 3,
-    maxRetryIntervalSec: 30,
+    ...resolveUnsavedRetrySettings(), // requestRetry, maxRetryIntervalSec
     antigravitySignatureCacheMode: "enabled",
     // Null means inherit ANTIGRAVITY_CREDITS. Keep it distinct from a saved "off".
     antigravityCreditsMode: null,

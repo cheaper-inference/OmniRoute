@@ -1,0 +1,1 @@
+- **feat(resilience):** `WAIT_FOR_COOLDOWN_*` and `COMBO_COOLDOWN_WAIT_*` env vars set the defaults for how long a request waits for a cooldown (on/off, longest wait, attempts, total budget). A value saved in Settings → Resilience still wins, and the built-in defaults are unchanged.
