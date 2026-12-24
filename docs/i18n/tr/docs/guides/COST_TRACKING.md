@@ -219,19 +219,22 @@ Sütunlar: grup, istekler, giriş/çıkış token'ları, maliyet (USD) ve toplam
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # sağlayıcı başına maliyet özeti
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Bütçeler
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Antigravity CLI oturum açtığınız makinede `omniroute usage agy` çalıştırın. [Yerel kota raporunu](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) `agy usage` iletir. Hem `--json` hem de `--output json` yerel JSON yanıtını döndürür. Rapor, söz konusu yerel CLI oturum açmış olan hesaba aittir. Satın alınan kredi bakiyeleri için yerel [`/credits` panelini](https://antigravity.google/docs/cli/commands/credits/) açın. Kredi kullanımı isteğe bağlıdır. Plan kotanız dolduktan sonra uygun bir kişisel hesabın kredi harcaması için Antigravity CLI ayarlarında [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) etkinleştirin.
 
 ### `omniroute pricing`
 

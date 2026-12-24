@@ -1,1 +1,0 @@
-- **fix(providers):** Gemini Web connections accept cookie pairs pasted with commas, spaces or newlines between them instead of `;`, in either order, and the executor now strips a pasted `Cookie:` prefix like the connection test does. Headers that already use `;` are sent unchanged ([#23609](https://github.com/cheaper-inference/OmniRoute/pull/23609)) — thanks @gaurav0107

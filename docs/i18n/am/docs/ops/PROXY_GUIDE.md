@@ -132,34 +132,34 @@ OmniRoute ወደ ላይኛው አቅራቢ ጥያቄ ሲልክ፣ እያንዳ�
 
 ---
 
-## የፕሮክሲ መዝገብ (CRUD)
+## የተኪ መዝገብ ቤት (CRUD)
 
-የፕሮክሲ መዝገቡ ሁሉንም ፕሮክሲዎችዎን የሚያከማች SQLite ሰንጠረዥ (`proxy_registry`) ነው። እያንዳንዱ ፕሮክሲ የሚከተሉት አሉት፦
+የተኪ መዝገብ ቤት ሁሉንም ፕሮክሲዎችዎን የሚያከማች SQLite ሰንጠረዥ (`proxy_registry`) ነው። እያንዳንዱ ፕሮክሲ አለው፡-
 
-| መስክ        | ዓይነት   | መግለጫ                              |
-| ---------- | ------ | --------------------------------- |
-| `id`       | UUID   | ልዩ መለያ                            |
-| `name`     | ሕብረቁምፊ | ለሰው በቀላሉ የሚነበብ ስያሜ                |
-| `type`     | ሕብረቁምፊ | ፕሮቶኮል፦ `http`፣ `https`፣ `socks5`  |
-| `host`     | ሕብረቁምፊ | የፕሮክሲ አስተናጋጅ ስም ወይም IP            |
-| `port`     | ኢንቲጀር  | የፖርት ቁጥር                          |
-| `username` | ሕብረቁምፊ | የማረጋገጫ የተጠቃሚ ስም (በማከማቻ ላይ የተመሰጠረ) |
-| `password` | ሕብረቁምፊ | የማረጋገጫ የይለፍ ቃል (በማከማቻ ላይ የተመሰጠረ)  |
-| `region`   | ሕብረቁምፊ | የጂኦግራፊያዊ ክልል ስያሜ                  |
-| `notes`    | ሕብረቁምፊ | ነፃ-ጽሑፍ ማስታወሻዎች                    |
-| `status`   | ሕብረቁምፊ | `active` ወይም `inactive`           |
-| `source`   | ሕብረቁምፊ | `manual` ወይም `oneproxy`           |
+| መስክ        | ዓይነት   | መግለጫ                            |
+| ---------- | ------ | ------------------------------- |
+| `id`       | UUID   | ልዩ መለያ                          |
+| `name`     | ሕብረቁምፊ | በሰው ሊነበብ የሚችል መለያ               |
+| `type`     | ሕብረቁምፊ | ፕሮቶኮል `http`, `https`, `socks5` |
+| `host`     | ሕብረቁምፊ | የተኪ አስተናጋጅ ስም ወይም IP            |
+| `port`     | ኢንቲጀር  | የወደብ ቁጥር                        |
+| `username` | ሕብረቁምፊ | አረጋጋጭ የተጠቃሚ ስም (በእረፍት የተመሰጠረ)   |
+| `password` | ሕብረቁምፊ | የማረጋገጫ ይለፍ ቃል (በእረፍት የተመሰጠረ)    |
+| `region`   | ሕብረቁምፊ | የጂኦግራፊያዊ ክልል መለያ                |
+| `notes`    | ሕብረቁምፊ | ነፃ የጽሑፍ ማስታወሻዎች                 |
+| `status`   | ሕብረቁምፊ | `active` ወይም `inactive`         |
+| `source`   | ሕብረቁምፊ | `manual` ወይም `oneproxy`         |
 
-### ፕሮክሲ መፍጠር
+### ተኪ መፍጠር
 
-**በዳሽቦርድ በኩል፦**
+**በዳሽቦርድ በኩል፡**
 
-1. ወደ **ቅንብሮች → ፕሮክሲ** ይሂዱ
-2. **ፕሮክሲ ጨምር**ን ጠቅ ያድርጉ
-3. ዓይነቱን፣ አስተናጋጁን፣ ፖርቱን እና አማራጭ የማረጋገጫ መረጃዎችን ይሙሉ
-4. ያስቀምጡ
+1. ወደ ሂድ** ቅንብሮች → ተኪ**
+2. ጠቅ ያድርጉ** ተኪ ጨምር**
+3. ዓይነት፣ አስተናጋጅ፣ ወደብ እና አማራጭ የማረጋገጫ ምስክርነቶችን ይሙሉ
+4. አስቀምጥ
 
-**በAPI በኩል፦**
+**በ API በኩል:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### ፕሮክሲን ማዘመን
+### ተኪ በማዘመን ላይ
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,56 +187,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **ማስታወሻ፦** ባዶ ያልሆኑ ምትኮችን በግልጽ ካልላኩ በስተቀር የማረጋገጫ መረጃዎቹ እንዳሉ ይቆያሉ። ለ`username`/`password` ባዶ ሕብረቁምፊዎችን መላክ የተከማቹትን እሴቶች እንዳሉ ያቆያል።
+ለ HTTP፣ HTTPS እና SOCKS5፣ የተከማቹ ምስክርነቶችን ለማቆየት `username` እና `password` ን አስወግዱ። ግልጽ ባዶ ሕብረቁምፊ ያንን መስክ ያጸዳል።
 
-### ፕሮክሲን መሰረዝ
+### ቅብብል ማረም
+
+ለ Cloudflare፣ Vercel እና Deno፣ አስተናጋጁ ለተመሳሳይ ቅብብሎሽ ወደ የታመነ የመጨረሻ ነጥብ ብቻ ይቀይሩት። OmniRoute የዚያን ቅብብሎሽ ምስክርነት ወደ የተዋቀረው አስተናጋጅ ይልካል። የተመሰጠረ ውክልናውን ጨምሮ ተራ አርትዖቶች ጠብቀውታል። ዳሽቦርዱ የኦፕሬተር ማስታወሻዎችን በተናጠል ያስተካክላል። ባዶ ወይም ባዶ ማስታወሻዎች ያ ጽሁፍ ብቻ ግልጽ ነው። የ1,000-ቁምፊ ገደብ ማንኛውንም የግል ሜታዳታ ያካትታል። የኋላ ሽፋኖችን ለመቀየር የተለየ ግቤት ይፍጠሩ።
+
+### ተኪን በመሰረዝ ላይ
 
 ```bash
-# ፕሮክሲው ለማንኛውም ወሰን ከተመደበ አይሳካም
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# በግድ ሰርዝ (ምደባዎችንም ያስወግዳል)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### ፕሮክሲዎችን መዘርዘር
+### ተኪዎችን መዘርዘር
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### ፕሮክሲዎችን ለወሰኖች መመደብ
+### ፕሮክሲዎችን ወደ ወሰን መመደብ
 
 ```bash
-# ለዓለም አቀፍ ወሰን መድብ
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# ለተወሰነ አቅራቢ መድብ
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# ለተወሰነ ግንኙነት/ቁልፍ መድብ
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### ተግባራዊውን ፕሮክሲ መወሰን
+### ውጤታማ ተኪ መፍታት
 
-ለአንድ የተወሰነ ግንኙነት የትኛው ፕሮክሲ ጥቅም ላይ እንደሚውል ያረጋግጡ፦
+ለአንድ የተወሰነ ግንኙነት የትኛው ተኪ ጥቅም ላይ እንደሚውል ያረጋግጡ፡
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-የተወሰነውን ፕሮክሲ ከደረጃው (`account`፣ `provider` ወይም `global`) እና ከምንጩ ጋር ይመልሳል።
+የተፈታውን ፕሮክሲ ከደረጃው (`account`፣ `provider` ወይም `global`) እና ምንጭ ጋር ይመልሳል።
 
-### በጅምላ መመደብ
+### የጅምላ ምደባ
 
-አንድን ፕሮክሲ በአንድ ጊዜ ለብዙ አቅራቢዎች ወይም ግንኙነቶች ይመድቡ፦
+አንድ ተኪ ለብዙ አቅራቢዎች ወይም ግንኙነቶች በአንድ ጊዜ መድብ፡
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,25 +252,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### ማስመጣት/ላክ
+### Import/Export
 
-ፕሮክሲዎች በ**ምትኬ/መልሶ ማግኛ** ስርዓቱ ውስጥ ተካትተዋል። የOmniRoute ውቅርዎን ሲልኩ፦
+ፕሮክሲዎች በ ውስጥ ተካትተዋል።**Backup/Restore** ስርዓት. OmniRoute ውቅርህን ወደ ውጭ ስትልክ፡-
 
-1. ወደ **ዳሽቦርድ → ቅንብሮች → ምትኬ** ይሂዱ
-2. **ላክ**ን ጠቅ ያድርጉ — የፕሮክሲ መዝገቡ እና ምደባዎቹ ተካትተዋል
-3. መልሶ ለማግኘት፣ **አስመጣ**ን ጠቅ ያድርጉ እና የምትኬ ፋይሉን ይስቀሉ
+1. ወደ ሂድ** ዳሽቦርድ → ቅንብሮች → ምትኬ**
+2. ጠቅ ያድርጉ** ወደ ውጪ ላክ** — የተኪ መዝገብ እና ምደባዎች ተካትተዋል።
+3. ወደነበረበት ለመመለስ ጠቅ ያድርጉ** አስመጣ** እና የመጠባበቂያ ፋይሉን ይስቀሉ
 
-የፕሮክሲ መዝገቡ **በhost+port upsert**ንም ይደግፋል — ቀድሞ ያለን ፕሮክሲ (ተመሳሳይ አስተናጋጅ እና ፖርት) ካስመጡ፣ የተባዛ ከመፍጠር ይልቅ ያዘምነዋል።
+የተኪ መዝገቡም ይደግፋል** በአስተናጋጅ + ወደብ መሻሻል** — አስቀድሞ ያለውን ፕሮክሲ (ተመሳሳይ አስተናጋጅ እና ወደብ) ካስመጣችሁ ብዜት ከመፍጠር ይልቅ ይዘምናል።
 
-### ከድሮ ስርዓት ማዛወር
+### የቆየ ስደት
 
-በቀድሞ ስሪት (ከregistry በፊት) proxies ካዋቀሩ፣ OmniRoute በራስ-ሰር ያዛውራቸዋል፦
+ፕሮክሲዎችን በአሮጌው ስሪት (ቅድመ-ምዝገባ) ካዋቀሩ OmniRoute በራስ-ሰር ያፈልሳቸዋል።
 
 ```
-የቀድሞ key_value store → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-ይህ ከማሻሻያው በኋላ ለመጀመሪያ ጊዜ ሲጀመር አንድ ጊዜ ይከናወናል። እንደገና ለማስኬድ `migrateLegacyProxyConfigToRegistry({ force: true })`ን ይጠቀሙ።
+ይህ ከተሻሻለ በኋላ በመጀመሪያ ጅምር ላይ አንድ ጊዜ ይከሰታል። እንደገና ለማሄድ `migrateLegacyProxyConfigToRegistry({ force: true })` ይጠቀሙ።
 
 ---
 

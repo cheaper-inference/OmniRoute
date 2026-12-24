@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Tarlaíonn gabháil i `open-sse/handlers/chatCore.ts` (dhá shuíomh, ag an dá shuíomh glaonna `cacheReasoningFromAssistantMessage` ). Tarlaíonn athimirt i `open-sse/translator/index.ts` tar éis comhéigean scéimre ach sula seolta.
 
-Stóráiltear iontrálacha glao-uirlis faoi `buildToolCallCacheKey()`, achoimre ar scóip an iarratais agus an t-aitheantas glao uirlisí, mar sin ní roghnaíonn an t-aitheantas céanna a úsáideann eochair nó seisiún API eile an iontráil. Tagann an raon feidhme ó `buildReasoningCacheScope()`: an eochair-aitheantas API, móide an eochair seisiúin nuair a bhíonn ceann ag an iarratas. Dá bhrí sin, taispeánann an colún `tool_call_id` agus an deais an achoimre seo do na hiontrálacha sin.
+Stóráiltear iontrálacha glao-uirlisí faoi `buildToolCallCacheKey()`, achoimre ar scóip an iarratais, an soláthraí agus an tsamhail, agus an t-aitheantas glao uirlisí, mar sin ní roghnaíonn nó forscríobh an t-aitheantas céanna a úsáideann eochair, seisiún nó sprioc API eile an iontráil. Tagann an raon feidhme ó `buildReasoningCacheScope()`: an eochair-aitheantas API, móide an eochair seisiúin nuair a bhíonn ceann ag an iarratas. Dá bhrí sin, taispeánann an colún `tool_call_id` agus an deais an achoimre seo do na hiontrálacha sin. Bain úsáid as an aitheantas provider/model iarrtha a ghabháil agus a athsheoladh, sula n-athróidh ailiasanna saolré nó normalú athraitheach iarracht an tsamhail in aghaidh an tsrutha, agus mar sin déanann an dá thaobh an iontráil chéanna a eochair agus a bhailíochtú.
 
-Déantar casadh difriúil cúntóirí (neamhghlao ar uirlisí) a eochair: déanann `buildAssistantMessageCacheKey()` scóip an tseisiúin chomh maith leis an tras-scríbhinn normalaithe OpenAI-format suas go dtí an cas sin, toisc go n-éilíonn DeepSeek réasúnaíocht _every_ seal a luaithe a bhíonn `tools` i láthair. Maidir le spriocanna Freagraí-API (mar shampla `opencode-go/deepseek-v4-flash`, treoraithe go `/responses`) iompraíonn an comhlacht in aghaidh an tsrutha `input`, ní `messages`, mar sin tuairiscíonn `translateRequest()` (`open-sse/translator/index.ts`) an tras-scríbhinn mhaighdeog a dhíleáigh sé trí rogha aisghlao agus déanann na suíomhanna gabhála an tras-scríbhinn chéanna sin a dhíleá. Ritheann an pas athimeartha Freagraí ar an maighdeog OpenAI do gach formáid foinse, mar sin déantar cliaint Teachtaireachtaí Anthropic (Claude → OpenAI → Responses) a athsheinn freisin.
+Déantar casadh difriúil cúntóirí (neamhghlao uirlis) a eochair: déanann `buildAssistantMessageCacheKey()` scóip an tseisiúin, an soláthraí agus an tsamhail, chomh maith leis an tras-scríbhinn normalaithe i bhformáid OpenAI suas go dtí an casadh sin, toisc go n-éilíonn DeepSeek réasúnaíocht _gach cas roimhe sin nuair a bhíonn `tools` i láthair. Maidir le spriocanna Freagraí-API (mar shampla `opencode-go/deepseek-v4-flash`, treoraithe go `/responses`) iompraíonn an comhlacht in aghaidh an tsrutha `input`, ní `messages`, mar sin tuairiscíonn `translateRequest()` (`open-sse/translator/index.ts`) an tras-scríbhinn mhaighdeog a dhíleáigh sé trí rogha aisghlao agus déanann na suíomhanna gabhála an tras-scríbhinn chéanna sin a dhíleá. Ritheann an pas athimeartha Freagraí ar an maighdeog OpenAI do gach formáid foinse, mar sin déantar cliaint Teachtaireachtaí Anthropic (Claude → OpenAI → Responses) a athsheinn freisin.
 
 ## Stóráil — Cuimhne Hibrideach + SQLite
 
@@ -158,6 +158,7 @@ Nochtann an taisce dhá chríochphointe faoi `src/app/api/cache/reasoning/route.
 
 - **Glanta:** Glanann `cleanupReasoningCache()` iontrálacha cuimhne imithe in éag agus ritheann `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Glaonn oibrithe seiceála sláinte air seo go tréimhsiúil.
 - **Aisghabháil tuairteála:** Tar éis atosú, tá an chuimhne folamh ach tá iontrálacha neamhéagtha fós ag an DB. Is é an chéad chuardach le haghaidh `tool_call_id` tugtha ná buille DB ; is amas cuimhne iad cuardaigh ina dhiaidh sin.
+- **Nóta uasghrádaithe:** úsáideann iontrálacha a d’fhan roimh an athrú ainmspás provider/model an achoimre roimhe sin agus ní meaitseálann siad a thuilleadh; fanann siad i SQLite go dtí go dtéann a 2 h TTL in éag agus go ndéantar iad a ghlanadh suas ansin.
 - **Gan réasúnaíocht, gan taisce:** Filleann `cacheReasoningFromAssistantMessage` `0` nuair nach bhfuil aon réimse `reasoning_content` / `reasoning` ag teachtaireacht an chúntóra, mar sin ní chosnaíonn freagraí neamhsmaoinimh rud ar bith.
 - **Tá geata ag scríobh freisin:** Ní ghlaonn an dá shuíomh glaonna in `chatCore.ts` (neamhshruthaithe agus sruthú) ach ar `cacheReasoningFromAssistantMessage()` nuair a bhíonn `requiresReasoningReplay(provider, model)` `true` — mar an gcéanna leis na seiceálacha taobh léite. Ní stopann suiteálacha nach dteagmháil le soláthraí athimeartha go brách ag íoc as an scríobh, an nuashonrú innéacs, agus an try/catch ar gach freagra réasúnaíochta.
 - **Soláthraithe neamhdhian:** Nuair is `requiresReasoningReplay` é `false` agus is é OpenAI, an t-aistritheoir an spriocfhormáid** stiallacha** ní ghlacann aon réimse `reasoning_content` ó theachtaireachtaí amach — OpenAI Críochnaithe Comhrá leis.

@@ -99,6 +99,7 @@ import {
   validatePoeProvider,
 } from "./validation/audioMiscProviders";
 import { validateTypesafeProvider } from "./validation/typesafe";
+import { withMistralVibePlanWarning } from "./validation/mistralVibePlan";
 import { validateZaiWebProvider } from "./validation/zaiWeb";
 import { validateSearchProvider, SEARCH_VALIDATOR_CONFIGS } from "./validation/searchProviders";
 import {
@@ -657,7 +658,7 @@ async function dispatchProviderValidation({
     }
 
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
-      return await validateOpenAILikeProvider({
+      const result = await validateOpenAILikeProvider({
         apiKey,
         baseUrl,
         headers: {
@@ -672,6 +673,11 @@ async function dispatchProviderValidation({
         modelsUrl: usesAlibabaRegionalEndpoint ? "" : entry.testKeyModelsUrl || entry.modelsUrl,
         isLocal,
       });
+      // A Vibe plan key passes the Studio probe and then spends api_budget, so
+      // name the other provider while the operator is still looking at the key.
+      return provider === "mistral"
+        ? await withMistralVibePlanWarning(result, apiKey, baseUrl, providerSpecificData?.modelsUrl)
+        : result;
     }
 
     if (entry.format === "claude") {

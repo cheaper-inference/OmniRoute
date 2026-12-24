@@ -20,6 +20,17 @@
   - 연결(`x-omniroute-connection`)에 고정된 요청은 그대로 유지됩니다.
   - 접두사가 붙은 ID(`provider/model`)는 다른 공급자로 다시 라우팅되지 않습니다.
 
-회로 상태는 `closed`, `open` 및 `half_open` 입니다. 휴지는 제한된 프로브를 예약합니다. 성공적인 프로브는 회로를 닫고 실패한 프로브는 회로를 다시 엽니다.
+## 베어 모델 ID가 공급자를 선택하는 방법
+
+`provider/` 접두사가 없는 모델 ID는 OmniRoute 알 수 있는 모델 자체 공급업체로 이동합니다. 규칙은 `resolveModelByProviderInference` (`open-sse/services/model.ts`)에 있으며 이름은 Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic 및 Gemini 뿐입니다. 스폰서 제공자를 지정하는 규칙은 없습니다. `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` 실패하면 실패합니다.
+
+- `gpt-5.5` 와 같은 OpenAI 카탈로그의 ID는 OpenAI 연결이 없는 경우에도 OpenAI 로 이동합니다. 예외는 Codex 입니다. Codex 연결이 활성화되면 `gpt-5.5` 와 같은 Codex CLI 의 기본 모델은 OpenAI 연결되어 있어도 Codex 로 이동하고 두 카탈로그가 공유하는 다른 ID는 OpenAI 연결되지 않을 때 Codex 로 이동합니다.
+- Claude 코드는 다음을 켤 때만 기본 `claude-*` ID를 얻습니다.**Claude 코드 기본값** Claude 코드 제공자 페이지를 토글합니다. 기본적으로 꺼져 있습니다.
+- `claude-sonnet-4-6` 와 같은 Claude 코드의 하이픈으로 연결된 ID는 다른 카탈로그에서 사용하는 점 형식(`claude-sonnet-4.6`)과도 일치합니다. 하나의 활성 공급자가 점으로 구분된 형식을 제공하면 요청을 받습니다. 여러 개가 수행되고 Anthropic 그 중 하나이면 Anthropic 이를 얻습니다. 그렇지 않으면 먼저 연결한 공급자가 이를 가져오고 다른 공급자는 장애 조치 대상이 됩니다. 동일한 밀리초 내에 생성된 연결은 카탈로그 순서를 유지합니다. 활성화된 항목이 없으면 ID가 모호하며 접두사가 필요합니다.
+- 규칙이 적용되지 않으면 카탈로그 순서의 첫 번째 활성 공급자가 ID를 제공합니다. 즉 OmniRoute 의 내장 모델 카탈로그 순서, 그 다음 동기화된 모델 목록에 해당 ID가 있는 공급자가 제공됩니다. 이를 제공하는 다른 활성 공급자는 장애 조치 대상이 됩니다(위 참조). 후보가 여러 개이고 활성화된 후보가 없으면 요청이 모호하게 실패합니다.
+- 동기화된 모델 또는 사용자 정의 모델 목록에만 ID를 나열하는 제공자는 각각에 대한 가장 오래된 활성 연결을 기준으로 정렬되므로 먼저 연결한 제공자가 리드합니다.
+- `provider/model` 접두사가 항상 승리합니다.
+
+회로 상태는 `closed`, `open` 및 `half_open` 입니다. 쿨다운은 제한된 프로브를 예약합니다. 성공적인 프로브는 회로를 닫고 실패한 프로브는 회로를 다시 엽니다.
 
 공급자 장애 조치는 게이트웨이 내부에서 실행됩니다. 게이트웨이 중단 중 클라이언트 동작에 대해서는 [OmniRoute 자체에 연결할 수 없는 경우를](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) 참조하세요.

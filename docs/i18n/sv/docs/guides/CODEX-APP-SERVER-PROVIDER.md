@@ -51,22 +51,43 @@ behövs.
 
 1. Lägg till en anslutning för i instrumentpanelen**OpenAI Codex (App-server)** . Ingen API nyckel eller token krävs (det är en no-auth-leverantör — sidovagnen äger auth).
 2. Om sidovagnens Codex CLI är** ännu inte inloggad** , rapporterar anslutningshälsokontrollen _"kör men inte inloggad"_ (inte ett rött autentiseringsfel). Använda** Logga in med ChatGPT** : detta kör standard Codex device-OAuth i din webbläsare och skriver sedan `~/.codex/auth.json` till den delade volymen via** Tillämpa autentisering** (samma inloggning tjänar både `codex` och `codex-app-server` leverantörerna).
-3. När du har loggat in blir hälsokontrollen grön (den verifierar både `/readyz`** och** `account/read` — dvs upp _och_ autentiserade) och vändningar fungerar.
+3. Kör anslutningstestet efter inloggning. Det kräver att `/readyz` returnerar HTTP 200 och OmniRouteWebSocket transport för att vara tillgänglig. Den undersöker `account/read` och rapporterar ett inloggningskrav om CLI är känt för att vara utloggad. En ofullständig kontosond kan fortfarande lämna testet grönt.
 
 Instrumentpanelen klipper aldrig en hälsosam existerande `~/.codex/auth.json` — den skriver bara när filen saknas eller dess token är inaktuell (en säkerhetskopia tas alltid).
 
-## 4. Driftsättningsscenarier
+### Kontoanvändning och krediter
 
-- **Operatör med ett redan autentiserat Codex CLI** — montera värdens
-  `~/.codex` i sidovagnen (`codex-appserver-home`) och hoppa över
-  inloggningssteget.
-- **Offentlig användare utan lokalt installerad codex** — irrelevant:
-  sidovagnen innehåller CLI:t. Användaren autentiserar sig endast via
-  instrumentpanelen.
-- **OmniRoute på fysisk server (ingen sidovagn, codex på värden)** — låt
-  `OMNIROUTE_CODEX_APPSERVER_WS` peka på din egen `codex app-server` och se till
-  att codex på värden är inloggat; tipset "codex är inte installerat" visas om
-  binärfilen saknas.
+Öppna** Användningsgränser för → leverantörer** för att se det inloggade Codex App Server-kontots användningsfönster, betalda kreditsaldo och bankåterställningskrediter när de tillhandahålls av Codex. Detta fungerar även för Codex -anslutningar som uttryckligen konfigurerats för att använda App Server-transporten. Logga in på instrumentpanelen, välj och bekräfta sedan en bankkredit i kreditväljaren för att återställa appserverkontots användningsgränser. API -klienter behöver en hanteringsuppgifter för att lista eller lösa in bankkrediter. Appserverversioner eller konton som utelämnar återställningskreditinformation kan visa en räkning utan att erbjuda en återställning.
+
+En bekräftad återställning rensar inte OmniRoute lokala kvotnedkylning för anslutningen som standard: nedkylningen löper till slutet. Slå på `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -funktionsflaggan för att rensa den, och anslutningens Codex -kvotfamiljemodell låser, så snart en ny läsning från samma demon och konto rapporterar att vanlig användning är tillåten igen.
+
+### Beständigt läge
+
+Skicka `persistent_mode: true` (eller `reasoning.effort: "persistent"`) till `POST /v1/responses` för att låta en sväng pågå i upp till 24 timmar. App-servern måste köra Codex CLI 0.178.0 eller nyare, vara inloggad och lista `persistent` bland modellens stödda insatser. Annars misslyckas begäran med en `persistent_*` felkod innan svängen börjar.
+
+På en icke-strömmande begäran, lägg till `background: true` för att få tillbaka ett svars-ID medan turen fortsätter. Använd det id:t för att läsa status, avbryta svängen eller styra den. Se [Bakgrund och ihållande svar](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Installationsscenarier
+
+- **Operatör med en redan autentiserad Codex CLI** — montera din värd `~/.codex` i sidovagnen (`codex-appserver-home`) och hoppa över inloggningssteget.
+- **Offentlig användare, ingen codex installerad lokalt** — irrelevant: sidovagnen har CLI. Användaren autentiserar endast via instrumentpanelen.
+- **Bare-metal OmniRoute (ingen sidvagn, host codex)** — peka `OMNIROUTE_CODEX_APPSERVER_WS` på din egen `codex app-server` och se till att värdkoden är inloggad; tipset "codex inte installerat" visas om binären saknas.
+
+### Återställ när en nyare modell misslyckas
+
+Identifiera först transporten på den berörda anslutningen. En lokal Codex CLI konfigurerad för att skicka förfrågningar till OmniRoute är en** klient** ; kontrollera dess version på maskinen där du startar den. `codex-app-server` leverantören (eller en `codex` anslutning som använder app-servertransporten) använder istället CLI bakom den konfigurerade app-servern URL. Kontrollera att körtiden, inte en annan `codex` på din arbetsstation eller i OmniRoute -appbehållaren. En vanlig `codex` anslutning som använder HTTP eller Responses WebSocket använder inte en värd CLI för uppströmsförfrågningar.
+
+- **Skickat Compose sidvagn:** från Compose-projektkatalogen, kontrollera CLI installerad i sidovagnen:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Din egen app-server:** kör `codex --version` på sin värd under samma användare och miljö som startar tjänsten. Om dess startkommando använder en explicit körbar sökväg, kör den körbara med `--version` istället.
+
+Om du bekräftar att körtiden är föråldrad uppdaterar du den med den befintliga installationsmetoden. Den levererade sidovagnen ärver det exakta `@openai/codex` stiftet från [Dockerfilen](../../Dockerfile), så att ombygga samma källa behåller samma CLI version. Återskapa sidovagnen från en kompatibel bild som redan innehåller den nyare CLI, eller bygg om från källan med en nyare stift innan du återskapar den. För en värdinstallation, starta om app-servertjänsten efter uppdatering av den körbara filen. Kontrollera versionen igen, testa samma OmniRoute anslutning och försök igen med samma modell.
+
+Ett grönt anslutningstest bekräftar beredskap, inte nödvändigtvis inloggning eller modellåtkomst. Om samma modell fortfarande misslyckas, kontrollera att CLI är inloggad och att modellen är tillgänglig för den anslutningen och kontot innan du antar att CLI är föråldrad.
 
 ## 5. Utgående trafik via hemnätverk/UDP (operatörstillägg, medföljer inte)
 

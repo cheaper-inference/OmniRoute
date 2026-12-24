@@ -37,6 +37,7 @@ import {
   type DeleteByPeriodTarget,
 } from "./cleanup/usagePurge";
 import { archiveAndDeleteUsageHistoryBefore } from "./cleanup/usageArchive";
+import { runRetentionPassExclusive } from "./cleanup/retentionPassGate";
 import { ensureCompressionRunTelemetryTable } from "./compressionRunTelemetry";
 import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -793,7 +794,7 @@ export async function cleanupAgenticConversations(): Promise<CleanupResult> {
 /**
  * Run all cleanup functions if auto-cleanup is enabled.
  */
-export async function runAutoCleanup(): Promise<{
+async function runAutoCleanupUnlocked(): Promise<{
   totalDeleted: number;
   totalErrors: number;
   results: Record<string, CleanupResult>;
@@ -840,6 +841,14 @@ export async function runAutoCleanup(): Promise<{
   console.log(`[Cleanup] Auto-cleanup complete: ${totalDeleted} deleted, ${totalErrors} errors`);
 
   return { totalDeleted, totalErrors, results };
+}
+
+export async function runAutoCleanup(): Promise<{
+  totalDeleted: number;
+  totalErrors: number;
+  results: Record<string, CleanupResult>;
+}> {
+  return runRetentionPassExclusive(runAutoCleanupUnlocked);
 }
 
 /**

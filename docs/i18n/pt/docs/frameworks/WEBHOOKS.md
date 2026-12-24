@@ -23,12 +23,36 @@ O tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) define os evento
 | `proxy.pool.exhausted`    | Cada membro de um âmbito de pool de proxy é reservado                                                                     |
 | `provider.reset_redeemed` | A aplicação automática de redefinições bancárias resgatou um crédito de reposição ou a reposição da sessão semanal Claude |
 | `provider.exhausted`      | Cada conta de um prestador está a arrefecer (no máximo uma vez por prestador a cada 10 minutos)                           |
+| `connection.auth_failed`  | Uma conta falhou a autenticação ou necessita de nova autenticação (requer assinatura explícita)                           |
 | `token.refresh_failed`    | Uma atualização de token OAuth falha para uma ligação de fornecedor (requer assinatura explícita)                         |
 | `test.ping`               | Evento sintético utilizado pelo endpoint de teste                                                                         |
 
 As assinaturas aceitam `"*"` para eventos padrão. Adicione `"token.refresh_failed"` explicitamente para receber alertas de atualização OAuth, incluindo ao subscrever o `"*"`. Os alertas de atualização transportam o fornecedor, a ligação ID e a classificação `refresh_failed` fixa. As credenciais e os detalhes de erro upstream são excluídos.
 
 > Nota: o despachante API está ligado, mas os locais de chamada de produção para alguns dos eventos não `test.ping` ainda estão a chegar. Verifique `grep dispatchEvent` para ver quais os caminhos que invocam atualmente o despachante na sua versão.
+
+### `connection.auth_failed`
+
+Nomeia a única conta (ligação) de um conjunto de fornecedores que falhou a autenticação, para que um operador saiba de um login revogado enquanto o router continua a servir clientes de outras contas. Duas fontes enviam:
+
+- `stage: "request"`: um pedido ao vivo obteve um veredicto de autenticação 401/403 para esta conta e o router avançou. No máximo uma vez por conta a cada 10 minutos. Um pedido cujo token foi atualizado a tempo e cuja nova tentativa foi bem-sucedida não envia nada.
+- `needsReauth: true`: o estado da conta mudou para `expired` (um token de atualização rejeitado, um token de atualização em falta, um login revogado). Enviado uma vez por episódio, nunca desduplicado; `stage` é `"request"` quando um pedido ativo estacionou a conta e `"refresh"` para atualizações em segundo plano e verificações de integridade. Um prestador aposentado não é comunicado.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` é o nome de apresentação da ligação ou o seu e-mail mascarado. `code` é um código de máquina curto (um código de erro upstream ou classe de erro de OmniRoute); o texto livre é eliminado. A carga nunca carrega tokens, tokens de atualização ou corpos de resposta upstream.
+
+Tal como `token.refresh_failed`, este evento não é coberto por uma subscrição `*` : um webhook recebe-o apenas quando a sua lista de eventos nomeia `connection.auth_failed`.
 
 ## Arquitetura
 

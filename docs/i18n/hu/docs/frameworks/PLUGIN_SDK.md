@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+A hook eredménye egy fix hatótávolságú patch. `stream` mindig megtartja azt az értéket, amellyel a kérést elfogadták, így a hook nem tudja átkapcsolni a hívást a streaming és a nem adatfolyam között. A `model` megváltoztató horog ismét ellenőrzi a API kulcs modellszabályait: a kulcs által használt modell kerül alkalmazásra, és egy olyan modell, amelyet a kulcs nem használhat, blokkolja a kérést a 403 `plugin_block` címkével (a `plugin_body_patch_denied` naplósor rögzíti). API kulcs nélküli kérések vagy a modellszabály nélküli kulcsok nincsenek korlátozva. Az üzenetek és a mintavételi mezők továbbra is módosíthatók.
+
 ### `addMetadata(metadata): PluginResult`
 
 Csatolja metaadatokat a kéréskörnyezethez.
@@ -166,12 +168,12 @@ A jelző bekapcsolása megszakítja azokat a beépülő modulokat, amelyek a saj
 
 ## Konfigurációs séma
 
-A konfigurálható beállításokat a `configSchema` objektumban adhatja meg:
+Konfigurálható beállítások megadása `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Külső API-kulcs" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -183,7 +185,11 @@ Mezőtípusok: `string`, `number`, `boolean`, `select`
 
 Mezőbeállítások: `default`, `min`, `max`, `enum`, `description`
 
-A konfigurációs értékek az adatbázisban maradandóan tárolódnak, és az irányítópult konfigurációs oldalán érhetők el.
+A konfigurációs értékek megmaradnak az adatbázisban, és elérhetők az irányítópult konfigurációs oldalán.
+
+A lemezre telepített beépülő modul minden hook-on megkapja a saját konfigurációját `ctx.config` néven: a `configSchema` alapértékeit felülírják a mentett, híváskor beolvasott értékek. `onResponse` `(ctx, response)`, a `onError` `(ctx, error)` nevezzük, a `error` `{ name, message }` ra redukáljuk; mindkét érték `ctx.response` és `ctx.error` néven is elérhető.
+
+Amit `onRequest` ír `ctx.metadata`-re, akár visszaadott, akár nem, az ugyanazon ügyfélkérelem `onResponse` és `onError` számára látható, beleértve `onRequest` kihagyó feladatátvételi kísérletet is. Az adatfolyam-befejezési esemény nem hordoz metaadatokat: korrelálja `requestId` el.
 
 ## Beépített események
 

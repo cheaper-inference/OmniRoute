@@ -8,7 +8,7 @@
 >
 > Uporabite ta zemljevid, da se poiščete po zbirki kode, nato sledite povezavam do namenskih dokumentov. Število datotek prihaja iz `git ls-files` in se spreminja s skoraj vsako izdajo. Obravnavajte jih kot redove velikosti.
 
-## Drevo na najvišji ravni
+## Drevo najvišje ravni
 
 ```
 OmniRoute/
@@ -476,7 +476,7 @@ Pogosto uporabljene vstopne točke:
 
 Popis vrat in pravilniki: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` konfiguracija z različico — in stanje vrat
+## `config/` konfiguracija različice — in stanje vrat
 
 | Pot                                      | Namen                                                                                                                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -484,16 +484,15 @@ Popis vrat in pravilniki: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `payloadRules.json`                      | Pravila koristne obremenitve navzgor (`open-sse/services/payloadRules.ts`)                                                                 |
 | `cli-tools-manifest.json`                | Manifest integrabilnih orodij CLI (`bin/cli/cli-manifest.mjs`)                                                                             |
 | `alibaba-free-tier-allowlist.json`       | dovoljen seznam brezplačnih modelov Alibaba                                                                                                |
-| `ci/toolchain.json`                      | CI toolchain različice                                                                                                                     |
+| `ci/toolchain.json`                      | različice CI toolchain                                                                                                                     |
 | `quality/quality-baseline.json`          | Osnovna linija večmetričnega zaskoka (pokritost, opozorila, podvajanje, …)                                                                 |
 | `quality/*-baseline.json`                | Zamrznjene osnovne črte za posamezna vrata (kompleksnost, podvajanje, velikost datoteke, rezine za preverjanje tipa, odkrivanje testov, …) |
 | `quality/*-allowlist.json`               | Seznami dovoljenih vrat (odvisnosti, licence, dodeljevanje AI, testi pozabljenih sorodnikov, …)                                            |
 | `quality/eslint-suppressions.json`       | Zamrznjena zatiranja ESLint, ki jih uporablja `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Gate manifest preveril `scripts/quality/gate-manifest.mjs`                                                                                 |
 | `quality/vitest-exclusions.json`         | Karantenski popis za `vitest.quarantine.config.ts`                                                                                         |
-| `quality/skill-templates/`               | Kanonične predloge SKILL.md preveril `scripts/quality/check-skill-contract.mjs`                                                            |
-| `quality/release-acceptance.schema.json` | Shema dokazov o izdaji in sprejemu — glejte [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                   |
-| `release/`                               | Usklajevanja dnevnika sprememb in izvorni manifest wreq-js, popis licenc in obvestila                                                      |
+| `quality/release-acceptance.schema.json` | Shema dokazov o sprostitvi in sprejemu — glejte [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                               |
+| `release/`                               | Usklajevanja dnevnikov sprememb in izvorni manifest wreq-js, popis licenc in obvestila                                                     |
 
 ## `changelog.d/` — fragmenti dnevnika sprememb
 

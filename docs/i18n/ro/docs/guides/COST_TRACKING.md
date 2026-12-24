@@ -212,40 +212,41 @@ Toate acestea necesită autentificare de gestionare (loopback/JWT, prin `require
 
 ## CLI
 
-CLI-ul OmniRoute expune comenzi pentru costuri, utilizare și prețuri (înregistrate în
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRoute de la CLI expune comenzile de cost, utilizare și preț (înregistrate în [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Un raport de costuri agregat din `/api/usage/analytics`.
+Un raport de cost agregat din `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # ultimele 30 de zile, grupate după furnizor
-omniroute cost --period 7d              # ultimele 7 zile
-omniroute cost --group-by model         # grupare după provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Coloane: grup, solicitări, tokenuri de intrare/ieșire, cost (USD) și % din total. La final
-este afișată o linie cu totalul general (suprimată cu `--quiet` sau `--output json`).
+Coloane: grup, solicitări, simboluri in/out, cost (USD) și % din total. O linie total mare este tipărită la sfârșit (suprimată cu `--quiet` sau `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # rezumatul costurilor pentru fiecare furnizor
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Bugete
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Rulați `omniroute usage agy` pe computerul pe care vă conectați la Antigravity CLI. Redirecționează [raportul de cotă nativ](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) de la `agy usage`. Atât `--json` cât și `--output json` returnează răspunsul JSON nativ. Raportul aparține contului conectat la acel CLI local. Pentru soldurile creditare achiziționate, deschideți [panoul nativ `/credits`](https://antigravity.google/docs/cli/commands/credits/). Utilizarea creditului este opt-in. Activați [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) în setările Antigravity CLI pentru un cont personal eligibil pentru a cheltui credite după expirarea cotei planului.
 
 ### `omniroute pricing`
 
@@ -258,8 +259,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` citește `GET /api/pricing/defaults`. Pentru a edita în schimb
-> prețurile modelelor individuale, utilizați pagina **Pricing** din panoul de control sau `PATCH /api/pricing`.
+> `pricing defaults show` citește `GET /api/pricing/defaults`. Pentru a edita prețurile individuale ale modelului, utilizați** Prețuri** pagina tabloului de bord sau `PATCH /api/pricing`.
 
 ---
 

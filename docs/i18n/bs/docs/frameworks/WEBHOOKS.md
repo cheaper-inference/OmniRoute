@@ -14,21 +14,45 @@ Dispečer potpisuje svaku isporuku sa HMAC-SHA256, pokušava ponovo u slučaju p
 
 Tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definira podržane događaje:
 
-| Događaj                   | Pali kada                                                                                                               |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Zahtjev s proxyjem je uspješno završen                                                                                  |
-| `request.failed`          | Proxy zahtjev ne uspijeva nakon svih retries/fallback                                                                   |
-| `quota.exceeded`          | API ključ prelazi budget/quota prag                                                                                     |
-| `proxy.set_aside`         | Član skupa proksija se izdvaja nakon ponovljenih odbijanja (samo prijelaz)                                              |
-| `proxy.pool.exhausted`    | Svaki član opsega proxy pool-a je izdvojen                                                                              |
-| `provider.reset_redeemed` | Automatska primjena bankovnih poništavanja iskoristila je kredit za poništavanje ili resetiranje Claude sedmične sesije |
-| `provider.exhausted`      | Svaki račun provajdera se hladi (najviše jednom po provajderu svakih 10 minuta)                                         |
-| `token.refresh_failed`    | Osvježavanje OAuth tokena nije uspjelo za vezu provajdera (potrebna je eksplicitna pretplata)                           |
-| `test.ping`               | Sintetički događaj koji koristi krajnja točka testa                                                                     |
+| Događaj                   | Pali kada                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Proxy zahtjev je uspješno završen                                                                                              |
+| `request.failed`          | Proxy zahtjev ne uspijeva nakon svih retries/fallback                                                                          |
+| `quota.exceeded`          | API ključ prelazi budget/quota prag                                                                                            |
+| `proxy.set_aside`         | Član skupa proksija se izdvaja nakon ponovljenih odbijanja (samo prijelaz)                                                     |
+| `proxy.pool.exhausted`    | Svaki član opsega proxy pool-a je izdvojen                                                                                     |
+| `provider.reset_redeemed` | Automatska primjena bankovnih poništavanja iskoristila je kredit za poništavanje ili resetiranje Claude sedmične sesije        |
+| `provider.exhausted`      | Svaki račun provajdera se hladi (najviše jednom po provajderu svakih 10 minuta)                                                |
+| `connection.auth_failed`  | Jedan račun nije uspio u autentifikaciji ili mu je potrebna ponovna provjera autentičnosti (potrebna je eksplicitna pretplata) |
+| `token.refresh_failed`    | Osvježavanje OAuth tokena nije uspjelo za vezu provajdera (potrebna je eksplicitna pretplata)                                  |
+| `test.ping`               | Sintetički događaj koji koristi krajnja točka testa                                                                            |
 
 Pretplate prihvataju `"*"` za standardne događaje. Eksplicitno dodajte `"token.refresh_failed"` za primanje upozorenja o osvježavanju OAuth, uključujući i kada se pretplatite na `"*"`. Upozorenja o osvježavanju nose provajdera, vezu ID i fiksnu `refresh_failed` klasifikaciju. Isključuju se vjerodajnice i detalji o grešci u uzvodnom toku.
 
 > Napomena: dispečer API je povezan, ali proizvodne pozivne lokacije za neke od događaja koji nisu `test.ping` još uvijek slijeću. Provjerite `grep dispatchEvent` da vidite koje staze trenutno pozivaju dispečera u vašem izdanju.
+
+### `connection.auth_failed`
+
+Imenuje jedan nalog (vezu) skupa provajdera koji nije uspeo u autentifikaciji, tako da operater sazna za opozvanu prijavu dok ruter nastavlja da opslužuje klijente sa drugih naloga. Šalju ga dva izvora:
+
+- `stage: "request"`: zahtjev uživo je dobio 401/403 auth presudu za ovaj račun i ruter je krenuo dalje. Najviše jednom po računu svakih 10 minuta. Zahtjev čiji je token osvježen na vrijeme i čiji je ponovni pokušaj uspio ne šalje ništa.
+- `needsReauth: true`: status naloga premješten na `expired` (odbijen token za osvježavanje, token za osvježavanje nedostaje, opozvana prijava). Šalje se jednom po epizodi, nikad ne dedupirano; `stage` je `"request"` kada je zahtjev uživo parkirao račun i `"refresh"` za pozadinsko osvježavanje i zdravstvene provjere. Penzionisani provajder nije prijavljen.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` je ime za prikaz veze ili njen maskirani email. `code` je kratak mašinski kod (uzvodni kod greške ili OmniRoute klasa greške); slobodni tekst je izbačen. Korisni teret nikada ne nosi tokene, tokene za osvježavanje ili tijela odgovora uzvodno.
+
+Kao i `token.refresh_failed`, ovaj događaj nije pokriven `*` pretplatom: webhook ga prima samo kada njegova lista događaja ima naziv `connection.auth_failed`.
 
 ## Arhitektura
 
