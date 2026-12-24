@@ -1125,7 +1125,11 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId,
         status: `FAILED ${HTTP_STATUS.BAD_GATEWAY}`,
       }).catch(() => {});
-      const malformed = describeMalformedNonStream(translatedResponse, malformedTranslatedReason);
+      const malformed = describeMalformedNonStream(
+        translatedResponse,
+        malformedTranslatedReason,
+        responseBody
+      );
       const malformedMessage = `[${provider}/${model}] ${malformed.message}`;
       const malformedClientBody = buildErrorBody(
         HTTP_STATUS.BAD_GATEWAY,
