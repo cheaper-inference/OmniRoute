@@ -366,7 +366,7 @@ CLI ከ22 ስትራቴጂዎች ውስጥ 15ቱን ይቀበላል። ዳሽቦ�
 
 ## OmniRouteን የሚለየው ምንድን ነው?
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው ምንድን ነው — በ13 ችሎታዎች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 541 አቅራቢዎች፣ ነፃ አቅርቦት ያላቸው ከ140 በላይ አቅራቢዎች፣ 22 የማዘዋወሪያ ስልቶች፣ 12-ሞተር የቶከን ጭመቃ፣ 129 መሳሪያዎች ያለው አብሮ የተሰራ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ዘላቂ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ የTLS አሻራ ስውርነት፣ Desktop/Termux/PWA እና 67 የi18n UI አካባቢያዊ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች ችሎታዎችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteን የሚለየው ምንድን ነው — በ13 ችሎታዎች ላይ ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር የተደረገ የቀን ማህተም ያለው የባህሪያት ንጽጽር። OmniRoute፦ 541 አቅራቢዎች፣ ነፃ አቅርቦት ያላቸው ከ140 በላይ አቅራቢዎች፣ 22 የማዘዋወሪያ ስልቶች፣ 13-ሞተር የቶከን ጭመቃ፣ 129 መሳሪያዎች ያለው አብሮ የተሰራ MCP አገልጋይ፣ A2A የወኪል ፕሮቶኮል፣ ዘላቂ ማህደረ ትውስታ፣ የጥበቃ መመሪያዎች፣ የደመና ወኪሎች፣ የTLS አሻራ ስውርነት፣ Desktop/Termux/PWA እና 67 የi18n UI አካባቢያዊ ቋንቋዎች። OmniRoute በMIT ፈቃድ የተሰጠ እና በራስዎ ማስተናገድ የሚችሉት ነው። የተወዳዳሪዎች ችሎታዎችና ቁጥሮች ሊለወጡ ይችላሉ፤ የተገናኘውን የአሰራር ዘዴ ይመልከቱ።"/>
 
 <sub>📊 ሙሉ የአሰራር ዘዴ እና በእያንዳንዱ ባህሪ ላይ ዝርዝር ንጽጽር ከ9router፣ OpenRouter፣ CLIProxyAPI እና LiteLLM ጋር → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar በልቀቶች መካከል የተፈረመውን የነፃ ደረጃ ካ
 
 - **የበጀት ደንቦች።** በAPI-ቁልፍ ቡድኖች ላይ ለእያንዳንዱ ሰው የወጪ ጣሪያ ያዘጋጁ፤ የጋራ ገንዳዎችን እና የግል ማስተካከያዎችን ይጠቀሙ። ህግ እስኪፈጥሩ ድረስ ምንም ነገር አይቀየርም። [የበጀት ደንቦች](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 ሞዴሎች።** Claude Opus 5.6 እና Claude Sonnet 5.6 በAnthropic፣ Claude Code፣ Amazon Bedrock እና Vertex AI ላይ ይገኛሉ። ነባሪ ሞዴሎቹ እንደነበሩ ይቀጥላሉ። [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **ዘላቂ ምክንያታዊ አስተሳሰብ።** ለCodex እና OpenAI Responses API የPersistent ሁነታን በፈቃደኝነት ያብሩ፤ ከዚያም ምላሽ በጀርባ እየሰራ ሳለ ያንብቡት፣ አቅጣጫ ይስጡት ወይም ይሰርዙት። [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **ዘላቂ ምክንያታዊ አስተሳሰብ።** ለCodex app-server እና ለOpenAI API-key ግንኙነቶች በ`/v1/responses` ላይ የPersistent ሁነታን ይምረጡ፤ ስለዚህ አንድ ጥያቄ እስከ 24 ሰዓት ድረስ አስተሳሰቡን ማስቀጠል ይችላል። በዚህ ስሪት የstreaming አጠቃቀም ያድርጉ። [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi።** `omp`ን ከCLI ያዘጋጁና ያስጀምሩ፤ በዳሽቦርዱም ለእያንዳንዱ ሚናው ሞዴል ይምረጡ። [የCLI ውህደቶች](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **ፍለጋ እና OCR።** DeepSeek Search እና Fetch APIዎችን ይጠቀሙ፤ ወይም ሰነዶችን ወደ OCR.space፣ LlamaParse፣ Datalab፣ Unstructured እና Nutrient ይላኩ። [የፍለጋ መሳሪያዎች ስቱዲዮ](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **ንግግር እና አካባቢያዊ ሞዴሎች።** ከጽሑፍ ወደ ንግግር ባህሪ የAzure AI Speech፣ Vercel AI Gateway እና አካባቢያዊ Ollamaን ይጨምራል። Jan፣ KoboldCpp፣ GPT4All፣ SGLang እና TabbyAPI እንደ አካባቢያዊ የውይይት አሂድ ጊዜዎች ተጨምረዋል። [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

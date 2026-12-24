@@ -16,7 +16,7 @@
 
 <br/>
 
-_*نحو 11.8 مليار* رمز مجاني شهريًا. 541 مزودًا، 78 منها تتيح وصولًا مجانيًا. 311 نموذجًا مجانيًا متميزًا._*
+**نحو 11.8 مليار\* رمز مجاني شهريًا. 541 مزودًا، 78 منها تتيح وصولًا مجانيًا. 311 نموذجًا مجانيًا متميزًا.**
 
 يضع OmniRoute المستويات المجانية لعشرات مزودي الذكاء الاصطناعي خلف واجهة API واحدة `/v1`، إلى جانب مفاتيحك المدفوعة وأي نقطة نهاية مخصصة متوافقة مع OpenAI أو Anthropic. يختار مسارًا لكل طلب وينتقل إلى المزود التالي عندما يصل أحدها إلى حدوده. ويتتبع كل حصة، حتى تعرف المقدار المتبقي، كما يؤدي ضغط المطالبات إلى إطالة مدة استخدام كل حصة. كل ذلك مجاني ومفتوح المصدر.
 
@@ -366,7 +366,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 ## ما الذي يميز OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="ما الذي يميز OmniRoute — لقطة ميزات مؤرخة مقارنةً بـ 9router وOpenRouter وCLIProxyAPI وLiteLLM عبر 13 قدرة. OmniRoute: ‏541 موفرًا، وأكثر من 140 موفرًا يقدم عرضًا مجانيًا، و22 استراتيجية توجيه، وضغط رموز مميزًا بمحركات 12، وخادم MCP مدمجًا مع 129 أداة، وبروتوكول وكلاء A2A، وذاكرة مستمرة، ووسائل حماية، ووكلاء سحابيين، وتخفّي بصمة TLS، وDesktop/Termux/PWA، و67 لغة لواجهة المستخدم ضمن i18n. OmniRoute مرخّص بموجب MIT وقابل للاستضافة الذاتية. قد تتغير قدرات المنافسين وأعدادهم؛ راجع المنهجية المرتبطة."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="ما الذي يميز OmniRoute — لقطة ميزات مؤرخة مقارنةً بـ 9router وOpenRouter وCLIProxyAPI وLiteLLM عبر 13 قدرة. OmniRoute: ‏541 موفرًا، وأكثر من 140 موفرًا يقدم عرضًا مجانيًا، و22 استراتيجية توجيه، وضغط رموز مميزًا بمحركات 13، وخادم MCP مدمجًا مع 129 أداة، وبروتوكول وكلاء A2A، وذاكرة مستمرة، ووسائل حماية، ووكلاء سحابيين، وتخفّي بصمة TLS، وDesktop/Termux/PWA، و67 لغة لواجهة المستخدم ضمن i18n. OmniRoute مرخّص بموجب MIT وقابل للاستضافة الذاتية. قد تتغير قدرات المنافسين وأعدادهم؛ راجع المنهجية المرتبطة."/>
 
 <sub>📊 المنهجية الكاملة والتفاصيل حسب كل ميزة مقارنةً بـ 9router وOpenRouter وCLIProxyAPI وLiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ OmniRoute مرخص بموجب MIT ويُصان بشكل مفتوح. إذا وف�
 
 - **قواعد الميزانية.** عيّن حدود إنفاق لكل شخص على مجموعات مفاتيح API، مع مجموعات مشتركة وتجاوزات شخصية. لا يتغير شيء حتى تنشئ قاعدة. [قواعد الميزانية](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **نماذج Claude 5.6.** يتوفر Claude Opus 5.6 وClaude Sonnet 5.6 على Anthropic وClaude Code وAmazon Bedrock وVertex AI. تظل النماذج الافتراضية كما هي. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **الاستدلال المستمر.** فعّل وضع Persistent اختياريًا لـ Codex وواجهة OpenAI Responses API، ثم اقرأ الاستجابة أو وجّهها أو ألغها أثناء تشغيلها في الخلفية. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **الاستدلال المستمر.** فعِّل وضع الاستمرارية في `/v1/responses` لاتصالات Codex app-server ومفتاح OpenAI API، بحيث يمكن لطلب واحد مواصلة الاستدلال لمدة تصل إلى 24 ساعة. استخدم البث في هذا الإصدار. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** أعد إعداد `omp` وشغّله من CLI، واختر نموذجًا لكل دور من أدواره في لوحة المعلومات. [تكاملات CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **البحث وOCR.** استخدم واجهتي DeepSeek Search وFetch، أو أرسل المستندات إلى OCR.space وLlamaParse وDatalab وUnstructured وNutrient. [استوديو أدوات البحث](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **النطق والنماذج المحلية.** يضيف تحويل النص إلى كلام Azure AI Speech وVercel AI Gateway وOllama المحلي. وتنضم Jan وKoboldCpp وGPT4All وSGLang وTabbyAPI كبيئات تشغيل محلية للدردشة. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

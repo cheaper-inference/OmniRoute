@@ -16,7 +16,7 @@
 
 <br/>
 
-_*~11,8 mia.* gratis tokens om måneden. 541 udbydere, 78 med gratis adgang. 311 forskellige gratis modeller._*
+**~11,8 mia.\* gratis tokens om måneden. 541 udbydere, 78 med gratis adgang. 311 forskellige gratis modeller.**
 
 OmniRoute stiller gratisniveauerne hos snesevis af AI-udbydere til rådighed via en enkelt `/v1`-API sammen med dine betalte nøgler og ethvert brugerdefineret OpenAI-kompatibelt eller Anthropic-endpoint. Den vælger en rute for hver anmodning og går videre til den næste udbyder, når en udbyder rammer sin grænse. Den holder styr på alle kvoter, så du ved, hvor meget der er tilbage, og promptkomprimering får hver kvote til at holde længere. Alt dette er gratis og open source.
 
@@ -179,7 +179,7 @@ OmniRoute stiller gratisniveauerne hos snesevis af AI-udbydere til rådighed via
 
 ## Gatewayen bliver ved med at vokse
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoutes releaseforløb. Forberedelsesvindue: v3.8.50 til v3.8.53 (registry, dekomponering, headless-tilstand) og v3.8.54 (releaseinfrastruktur, seneste forberedelsesrelease). Valideringsvindue, rettelser først, mens forbedringer stadig lander: v3.8.55 karakteriseringstests og grænser, v3.8.56 canary og performance-baseline, v3.8.57 sikkerheds- og compliance-gennemgang, v3.8.58 prøvekørsel af udgivelsen af 3.9.0, v3.8.59 endelig frysning og GO/NO-GO. Derefter v3.9.0 LTS: den stabile/v3-linje, mens v4 åbnes på develop. Der findes ingen v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoutes releaseforløb. Forberedelsesvindue: v3.8.50 til v3.8.53 (registry, dekomponering, headless-tilstand) og v3.8.54 (releaseinfrastruktur, seneste forberedelsesrelease). Valideringsvindue, rettelser først, mens forbedringer stadig lander: v3.8.55 karakteriseringstests og grænser, v3.8.56 canary og performance-baseline, v3.8.57 sikkerheds- og compliance-gennemgang, v3.8.58 prøvekørsel af udgivelsen af 3.9.0, v3.8.59 endelig frysning og GO/NO-GO. Derefter v3.9.0 LTS: stable/v3-linjen, mens v4 åbnes på develop. Der findes ingen v3.8.60."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">Køreplan</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Udgivelsesstrategi</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO-tjekliste</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-supportperiode</a></p>
 
@@ -366,7 +366,7 @@ Forbindelser, der er banned, expired eller out-of-credit, er terminaltilstande, 
 
 ## Hvad adskiller OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Det, der adskiller OmniRoute — et dateret funktionsøjebliksbillede sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM på tværs af 13 funktioner. OmniRoute: 541 udbydere, 140+ udbydere med et gratis tilbud, 22 routingstrategier, 12-motorers tokenkomprimering, indbygget MCP-server med 129 værktøjer, A2A-agentprotokol, vedvarende hukommelse, guardrails, cloud-agenter, TLS-fingeraftryks-stealth, Desktop/Termux/PWA og 67 i18n-UI-lokaliteter. OmniRoute er MIT-licenseret og kan hostes selv. Konkurrenternes funktioner og antal kan ændre sig; se den linkede metodebeskrivelse."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Det, der adskiller OmniRoute — et dateret funktionsøjebliksbillede sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM på tværs af 13 funktioner. OmniRoute: 541 udbydere, 140+ udbydere med et gratis tilbud, 22 routingstrategier, 13-motorers tokenkomprimering, indbygget MCP-server med 129 værktøjer, A2A-agentprotokol, vedvarende hukommelse, guardrails, cloud-agenter, TLS-fingeraftryks-stealth, Desktop/Termux/PWA og 67 i18n-UI-lokaliteter. OmniRoute er MIT-licenseret og kan hostes selv. Konkurrenternes funktioner og antal kan ændre sig; se den linkede metodebeskrivelse."/>
 
 <sub>📊 Fuld metodebeskrivelse og detaljer pr. funktion sammenlignet med 9router, OpenRouter, CLIProxyAPI og LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Seneste version. [Versionsnoter](https://github.com/cheaper-inference/OmniRoute/
 
 - **Budgetregler.** Angiv forbrugsgrænser pr. person for API-nøglegrupper med delte puljer og personlige tilsidesættelser. Intet ændres, før du opretter en regel. [Budgetregler](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6-modeller.** Claude Opus 5.6 og Claude Sonnet 5.6 er tilgængelige på Anthropic, Claude Code, Amazon Bedrock og Vertex AI. Standardmodellerne forbliver de samme. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Vedvarende ræsonnering.** Tilmeld dig Persistent mode for Codex og OpenAI Responses API, og læs, styr eller annuller derefter et svar, mens det kører i baggrunden. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Vedvarende ræsonnering.** Tilvælg vedvarende tilstand på `/v1/responses` for Codex app-server- og OpenAI API-key-forbindelser, så én anmodning kan fortsætte med at ræsonnere i op til 24 timer. Brug streaming i denne version. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Konfigurer og start `omp` fra CLI'en, og vælg en model til hver af dens roller i dashboardet. [CLI-integrationer](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Søgning og OCR.** Brug DeepSeek Search- og Fetch-API'erne, eller send dokumenter til OCR.space, LlamaParse, Datalab, Unstructured og Nutrient. [Studio for søgeværktøjer](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Tale og lokale modeller.** Tekst-til-tale tilføjer Azure AI Speech, Vercel AI Gateway og lokal Ollama. Jan, KoboldCpp, GPT4All, SGLang og TabbyAPI tilføjes som lokale chat-runtime-miljøer. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

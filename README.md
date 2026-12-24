@@ -340,7 +340,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 541 providers, 140+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 129 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -502,7 +502,7 @@ Latest release. [Release notes](https://github.com/cheaper-inference/OmniRoute/r
 
 - **Budget rules.** Set spending caps per person on API-key groups, with shared pools and personal overrides. Nothing changes until you create a rule. [Budget Rules](docs/guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 models.** Claude Opus 5.6 and Claude Sonnet 5.6 are available on Anthropic, Claude Code, Amazon Bedrock and Vertex AI. The default models stay the same. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Persistent reasoning.** Opt in to Persistent mode for Codex and the OpenAI Responses API, then read, steer or cancel a response while it runs in the background. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Persistent reasoning.** Opt in to Persistent mode on `/v1/responses` for the Codex app-server and OpenAI API-key connections, so one request can keep reasoning for up to 24 hours. Use streaming in this version. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Set up and launch `omp` from the CLI, and pick a model for each of its roles in the dashboard. [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Search and OCR.** Use the DeepSeek Search and Fetch APIs, or send documents to OCR.space, LlamaParse, Datalab, Unstructured and Nutrient. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Speech and local models.** Text-to-speech adds Azure AI Speech, Vercel AI Gateway and local Ollama. Jan, KoboldCpp, GPT4All, SGLang and TabbyAPI join as local chat runtimes. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
@@ -1402,6 +1402,7 @@ Snapshot of 2026-12-23: **4,028 unique videos** (YouTube 2,528 · TikTok 825 · 
 
 <br/>
 <br/>
+
 ## Tech Stack
 
 What OmniRoute is built with, as declared in [`package.json`](package.json) on `release/v3.8.56`.

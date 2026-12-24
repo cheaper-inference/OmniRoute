@@ -179,7 +179,7 @@ OmniRoute samlar gratisnivåerna från dussintals AI-leverantörer bakom ett end
 
 ## Gatewayen fortsätter att växa
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoutes releasekedja. Förberedelsefönster: v3.8.50 till v3.8.53 (register, dekomposition, headless-läge) och v3.8.54 (releaseinfrastruktur, senaste förberedelsereleasen). Valideringsfönster, korrigeringar först medan förbättringar fortfarande tillkommer: v3.8.55 karakteriseringstester och gränser, v3.8.56 canary och prestandabaslinje, v3.8.57 säkerhets- och efterlevnadskontroll, v3.8.58 torrkörning av 3.9.0-releasen, v3.8.59 slutlig frysning och GO/NO-GO. Därefter v3.9.0 LTS: den stabila/v3-linjen, medan v4 öppnas i develop. Det finns ingen v3.8.60."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoutes releasekedja. Förberedelsefönster: v3.8.50 till v3.8.53 (register, dekomposition, headless-läge) och v3.8.54 (releaseinfrastruktur, senaste förberedelsereleasen). Valideringsfönster, korrigeringar först medan förbättringar fortfarande tillkommer: v3.8.55 karakteriseringstester och gränser, v3.8.56 canary och prestandabaslinje, v3.8.57 säkerhets- och efterlevnadskontroll, v3.8.58 torrkörning av 3.9.0-releasen, v3.8.59 slutlig frysning och GO/NO-GO. Därefter v3.9.0 LTS: stable/v3-linjen, medan v4 öppnas i develop. Det finns ingen v3.8.60."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">Färdplan</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Utgåvestrategi</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS-checklista för GO/NO-GO</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-supportfönster</a></p>
 
@@ -366,7 +366,7 @@ Avstängda anslutningar, anslutningar med utgången giltighet och anslutningar u
 
 ## Vad som särskiljer OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Vad som skiljer OmniRoute åt — en daterad ögonblicksbild av funktioner jämfört med 9router, OpenRouter, CLIProxyAPI och LiteLLM över 13 funktioner. OmniRoute: 541 leverantörer, 140+ leverantörer med ett gratiserbjudande, 22 routningsstrategier, tokenkomprimering med 12 motorer, inbyggd MCP-server med 129 verktyg, A2A-agentprotokoll, beständigt minne, guardrails, molnagenter, TLS-fingeravtrycksstealth, Desktop/Termux/PWA och 67 i18n-gränssnittslokaler. OmniRoute är MIT-licensierat och kan hostas själv. Konkurrenternas funktioner och antal kan ändras; se den länkade metodiken."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Vad som skiljer OmniRoute åt — en daterad ögonblicksbild av funktioner jämfört med 9router, OpenRouter, CLIProxyAPI och LiteLLM över 13 funktioner. OmniRoute: 541 leverantörer, 140+ leverantörer med ett gratiserbjudande, 22 routningsstrategier, tokenkomprimering med 13 motorer, inbyggd MCP-server med 129 verktyg, A2A-agentprotokoll, beständigt minne, guardrails, molnagenter, TLS-fingeravtrycksstealth, Desktop/Termux/PWA och 67 i18n-gränssnittslokaler. OmniRoute är MIT-licensierat och kan hostas själv. Konkurrenternas funktioner och antal kan ändras; se den länkade metodiken."/>
 
 <sub>📊 Fullständig metodbeskrivning och detalj per funktion jämfört med 9router, OpenRouter, CLIProxyAPI och LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Senaste versionen. [Versionsanteckningar](https://github.com/cheaper-inference/O
 
 - **Budgetregler.** Ange utgiftstak per person för API-nyckelgrupper, med delade potter och personliga åsidosättningar. Ingenting ändras förrän du skapar en regel. [Budgetregler](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6-modeller.** Claude Opus 5.6 och Claude Sonnet 5.6 är tillgängliga på Anthropic, Claude Code, Amazon Bedrock och Vertex AI. Standardmodellerna förblir desamma. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Beständigt resonemang.** Aktivera Persistent mode för Codex och OpenAI Responses API och läs, styr eller avbryt sedan ett svar medan det körs i bakgrunden. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Beständigt resonemang.** Aktivera Persistent-läget på `/v1/responses` för Codex app-server och OpenAI API-nyckelanslutningar, så att en begäran kan fortsätta resonera i upp till 24 timmar. Använd streaming i den här versionen. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Konfigurera och starta `omp` från CLI:t och välj en modell för var och en av dess roller i instrumentpanelen. [CLI-integreringar](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Sökning och OCR.** Använd DeepSeek Search- och Fetch-API:erna eller skicka dokument till OCR.space, LlamaParse, Datalab, Unstructured och Nutrient. [Studio för sökverktyg](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Tal och lokala modeller.** Text-till-tal lägger till Azure AI Speech, Vercel AI Gateway och lokala Ollama. Jan, KoboldCpp, GPT4All, SGLang och TabbyAPI ansluter som lokala chatkörmiljöer. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

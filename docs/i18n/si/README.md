@@ -366,7 +366,7 @@ Banned, expired සහ out-of-credit connections යනු cooldowns නොව t
 
 ## OmniRoute වෙනස් කරන දේ
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute වෙනස් වන්නේ කෙසේද — 9router, OpenRouter, CLIProxyAPI සහ LiteLLM සමඟ හැකියාවන් 13ක් හරහා දින සඳහන් කළ විශේෂාංග සැසඳීමක්. OmniRoute: providers 541ක්, නොමිලේ දීමනාවක් ඇති providers 140කට වැඩි ගණනක්, routing strategies 22ක්, engines 12ක් සඳහා token compression, tools 129ක් සහිත අන්තර්ගත MCP server, A2A agent protocol, ස්ථිර memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA සහ i18n UI locales 67ක්. OmniRoute MIT බලපත්රය යටතේ වන අතර ඔබටම host කළ හැක. තරගකරුවන්ගේ හැකියාවන් සහ ගණන් වෙනස් විය හැක; සබැඳි methodology බලන්න."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute වෙනස් වන්නේ කෙසේද — 9router, OpenRouter, CLIProxyAPI සහ LiteLLM සමඟ හැකියාවන් 13ක් හරහා දින සඳහන් කළ විශේෂාංග සැසඳීමක්. OmniRoute: providers 541ක්, නොමිලේ දීමනාවක් ඇති providers 140කට වැඩි ගණනක්, routing strategies 22ක්, engines 13ක් සඳහා token compression, tools 129ක් සහිත අන්තර්ගත MCP server, A2A agent protocol, ස්ථිර memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA සහ i18n UI locales 67ක්. OmniRoute MIT බලපත්රය යටතේ වන අතර ඔබටම host කළ හැක. තරගකරුවන්ගේ හැකියාවන් සහ ගණන් වෙනස් විය හැක; සබැඳි methodology බලන්න."/>
 
 <sub>📊 සම්පූර්ණ ක්රමවේදය සහ 9router, OpenRouter, CLIProxyAPI සහ LiteLLM සමඟ එක් එක් විශේෂාංගයේ විස්තරය → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar විසින් releases අතරතුර signed free-tier catalog �
 
 - **අයවැය නීති.** API-key groups මත එක් එක් පුද්ගලයා සඳහා වියදම් සීමා සකසන්න; shared pools සහ පුද්ගලික overrides ද ඇත. ඔබ rule එකක් සාදන තුරු කිසිවක් වෙනස් නොවේ. [අයවැය නීති](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 models.** Claude Opus 5.6 සහ Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock සහ Vertex AI මත ලබා ගත හැක. Default models එලෙසම පවතී. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **ස්ථිර reasoning.** Codex සහ OpenAI Responses API සඳහා Persistent mode වෙත opt in වී, response එක පසුබිමේ ධාවනය වන අතරතුර එය කියවන්න, මෙහෙයවන්න හෝ අවලංගු කරන්න. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **ස්ථිර reasoning.** Codex app-server සහ OpenAI API-key සම්බන්ධතා සඳහා `/v1/responses` මත Persistent මාදිලිය සක්රීය කරන්න, එවිට එක් ඉල්ලීමකට පැය 24ක් දක්වා තර්කනය පවත්වාගෙන යා හැක. මෙම අනුවාදයේ streaming භාවිත කරන්න. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** CLI වෙතින් `omp` සකසා launch කර, dashboard එකේ එහි එක් එක් role සඳහා model එකක් තෝරන්න. [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **සෙවීම සහ OCR.** DeepSeek Search සහ Fetch APIs භාවිත කරන්න, නැතහොත් documents OCR.space, LlamaParse, Datalab, Unstructured සහ Nutrient වෙත යවන්න. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Speech සහ local models.** Text-to-speech සඳහා Azure AI Speech, Vercel AI Gateway සහ local Ollama එක් කර ඇත. Jan, KoboldCpp, GPT4All, SGLang සහ TabbyAPI local chat runtimes ලෙස එක් වී ඇත. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

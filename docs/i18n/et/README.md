@@ -179,7 +179,7 @@ OmniRoute koondab kümnete tehisintellekti pakkujate tasuta paketid ühe `/v1` A
 
 ## Gateway kasvab pidevalt
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute'i väljalaske teekond. Ettevalmistusaken: v3.8.50 kuni v3.8.53 (register, dekompositsioon, peata režiim) ja v3.8.54 (väljalaske taristu, viimane ettevalmistusväljalase). Valideerimisaken, esmalt parandused, samal ajal jätkuvad täiustused: v3.8.55 iseloomustustestid ja piirid, v3.8.56 kanaari- ja jõudluse baasnäitaja, v3.8.57 turbe- ja vastavuskontroll, v3.8.58 versiooni 3.9.0 väljalaske kuivkäivitus, v3.8.59 lõplik külmutamine ja GO/NO-GO. Seejärel v3.9.0 LTS: stabiilne/v3-liin, kus v4 avaneb harus develop. Väljalaset v3.8.60 ei ole."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute'i väljalaske teekond. Ettevalmistusaken: v3.8.50 kuni v3.8.53 (register, dekompositsioon, peata režiim) ja v3.8.54 (väljalaske taristu, viimane ettevalmistusväljalase). Valideerimisaken, esmalt parandused, samal ajal jätkuvad täiustused: v3.8.55 iseloomustustestid ja piirid, v3.8.56 kanaari- ja jõudluse baasnäitaja, v3.8.57 turbe- ja vastavuskontroll, v3.8.58 versiooni 3.9.0 väljalaske kuivkäivitus, v3.8.59 lõplik külmutamine ja GO/NO-GO. Seejärel v3.9.0 LTS: stable/v3-liin, kus v4 avaneb harus develop. Väljalaset v3.8.60 ei ole."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">Teekaart</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">Väljalaskestrateegia</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO kontroll-loend</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS-i tugiperiood</a></p>
 
@@ -366,7 +366,7 @@ Bännitud, aegunud ja krediidita ühendused on lõplikud olekud, mitte ooteajad:
 
 ## Mille poolest OmniRoute erineb
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mis eristab OmniRoute'i — kuupäevaga funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimaluse lõikes. OmniRoute: 541 pakkujat, 140+ pakkujat tasuta pakkumisega, 22 marsruutimisstrateegiat, 12 mootoriga tokenite tihendamine, sisseehitatud 129 tööriistaga MCP-server, A2A agendiprotokoll, püsiv mälu, piirangud, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaat. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vaadake lingitud metoodikat."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="Mis eristab OmniRoute'i — kuupäevaga funktsioonide ülevaade võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga 13 võimaluse lõikes. OmniRoute: 541 pakkujat, 140+ pakkujat tasuta pakkumisega, 22 marsruutimisstrateegiat, 13 mootoriga tokenite tihendamine, sisseehitatud 129 tööriistaga MCP-server, A2A agendiprotokoll, püsiv mälu, piirangud, pilveagendid, TLS-i sõrmejälje varjamine, Desktop/Termux/PWA ja 67 i18n-i kasutajaliidese lokaat. OmniRoute on MIT-litsentsiga ja ise hostitav. Konkurentide võimalused ja arvud võivad muutuda; vaadake lingitud metoodikat."/>
 
 <sub>📊 Täielik metoodika ja funktsioonide üksikasjad võrreldes 9routeri, OpenRouteri, CLIProxyAPI ja LiteLLM-iga → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Viimane väljalase. [Väljalaskemärkmed](https://github.com/cheaper-inference/O
 
 - **Eelarvereeglid.** Määrake API-võtme rühmade kaupa inimesele kululimiidid, kasutades jagatud kogumeid ja isiklikke ülekirjutusi. Midagi ei muutu enne, kui loote reegli. [Eelarvereeglid](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 mudelid.** Claude Opus 5.6 ja Claude Sonnet 5.6 on saadaval teenustes Anthropic, Claude Code, Amazon Bedrock ja Vertex AI. Vaikemudelid jäävad samaks. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **Püsiv arutlus.** Lubage Codexi ja OpenAI Responses API jaoks režiim Persistent ning seejärel lugege taustal töötavat vastust, suunake seda või tühistage see. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **Püsiv arutlus.** Lubage Codexi rakenduseserveri ja OpenAI API-võtmega ühenduste puhul `/v1/responses`-i Persistent-režiim, et üks päring saaks arutlemist jätkata kuni 24 tundi. Kasutage selles versioonis voogedastust. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** Seadistage ja käivitage CLI-st `omp` ning valige juhtpaneelil iga selle rolli jaoks mudel. [CLI-integratsioonid](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **Otsing ja OCR.** Kasutage DeepSeek Searchi ja Fetchi API-sid või saatke dokumendid teenustesse OCR.space, LlamaParse, Datalab, Unstructured ja Nutrient. [Otsingutööriistade stuudio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **Kõne ja lokaalsed mudelid.** Tekst kõneks lisab Azure AI Speechi, Vercel AI Gateway ja kohaliku Ollama. Jan, KoboldCpp, GPT4All, SGLang ja TabbyAPI liituvad kohalike vestlusruntimitega. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

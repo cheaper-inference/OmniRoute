@@ -366,7 +366,7 @@ CLI 22માંથી 15 વ્યૂહરચનાઓ સ્વીકારે
 
 ## OmniRoute ને અલગ શું બનાવે છે
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteને અલગ શું બનાવે છે — 9router, OpenRouter, CLIProxyAPI અને LiteLLMની સરખામણીમાં 13 ક્ષમતાઓનું તારીખવાળું ફીચર સ્નૅપશૉટ. OmniRoute: 541 પ્રદાતાઓ, મફત ઑફર ધરાવતા 140થી વધુ પ્રદાતાઓ, 22 રૂટિંગ વ્યૂહરચનાઓ, 12-એન્જિન ટોકન કમ્પ્રેશન, 129 ટૂલ્સવાળો બિલ્ટ-ઇન MCP સર્વર, A2A એજન્ટ પ્રોટોકોલ, સતત મેમરી, ગાર્ડરેલ્સ, ક્લાઉડ એજન્ટ્સ, TLS ફિંગરપ્રિન્ટ સ્ટેલ્થ, Desktop/Termux/PWA અને 67 i18n UI લોકેલ. OmniRoute MIT-લાઇસન્સ ધરાવે છે અને તેને સ્વયં હોસ્ટ કરી શકાય છે. સ્પર્ધકોની ક્ષમતાઓ અને ગણતરીઓ બદલાઈ શકે છે; લિંક કરેલી પદ્ધતિ જુઓ."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteને અલગ શું બનાવે છે — 9router, OpenRouter, CLIProxyAPI અને LiteLLMની સરખામણીમાં 13 ક્ષમતાઓનું તારીખવાળું ફીચર સ્નૅપશૉટ. OmniRoute: 541 પ્રદાતાઓ, મફત ઑફર ધરાવતા 140થી વધુ પ્રદાતાઓ, 22 રૂટિંગ વ્યૂહરચનાઓ, 13-એન્જિન ટોકન કમ્પ્રેશન, 129 ટૂલ્સવાળો બિલ્ટ-ઇન MCP સર્વર, A2A એજન્ટ પ્રોટોકોલ, સતત મેમરી, ગાર્ડરેલ્સ, ક્લાઉડ એજન્ટ્સ, TLS ફિંગરપ્રિન્ટ સ્ટેલ્થ, Desktop/Termux/PWA અને 67 i18n UI લોકેલ. OmniRoute MIT-લાઇસન્સ ધરાવે છે અને તેને સ્વયં હોસ્ટ કરી શકાય છે. સ્પર્ધકોની ક્ષમતાઓ અને ગણતરીઓ બદલાઈ શકે છે; લિંક કરેલી પદ્ધતિ જુઓ."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI અને LiteLLM સામેની સંપૂર્ણ પદ્ધતિ અને દરેક ફીચરની વિગત → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar રિલીઝ વચ્ચે સહી કરેલા મફત-સ્
 
 - **બજેટ નિયમો.** API-key જૂથો પર વ્યક્તિદીઠ ખર્ચની મર્યાદા સેટ કરો, જેમાં શેર કરેલા પૂલ્સ અને વ્યક્તિગત ઓવરરાઇડ્સનો સમાવેશ થાય છે. તમે કોઈ નિયમ બનાવો ત્યાં સુધી કંઈ બદલાતું નથી. [Budget Rules](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 મોડલ્સ.** Claude Opus 5.6 અને Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock અને Vertex AI પર ઉપલબ્ધ છે. ડિફૉલ્ટ મોડલ્સ એ જ રહે છે. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **સતત reasoning.** Codex અને OpenAI Responses API માટે Persistent modeમાં opt in કરો, ત્યારબાદ જવાબ બૅકગ્રાઉન્ડમાં ચાલી રહ્યો હોય ત્યારે તેને વાંચો, દિશા આપો અથવા રદ કરો. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **સતત reasoning.** Codex app-server અને OpenAI API-key કનેક્શન્સ માટે `/v1/responses` પર Persistent mode પસંદ કરો, જેથી એક વિનંતી 24 કલાક સુધી રીઝનિંગ ચાલુ રાખી શકે. આ વર્ઝનમાં સ્ટ્રીમિંગનો ઉપયોગ કરો. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** CLIમાંથી `omp` સેટ અપ કરો અને લૉન્ચ કરો, તેમજ ડૅશબોર્ડમાં તેની દરેક ભૂમિકા માટે એક મોડલ પસંદ કરો. [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **શોધ અને OCR.** DeepSeek Search અને Fetch APIsનો ઉપયોગ કરો અથવા દસ્તાવેજો OCR.space, LlamaParse, Datalab, Unstructured અને Nutrientને મોકલો. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **સ્પીચ અને સ્થાનિક મોડલ્સ.** Text-to-speechમાં Azure AI Speech, Vercel AI Gateway અને સ્થાનિક Ollama ઉમેરાયા છે. Jan, KoboldCpp, GPT4All, SGLang અને TabbyAPI સ્થાનિક ચેટ રનટાઇમ્સ તરીકે જોડાય છે. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

@@ -179,7 +179,7 @@ OmniRoute డజన్ల కొద్దీ AI ప్రొవైడర్ల �
 
 ## గేట్వే పెరుగుతూనే ఉంది
 
-<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute విడుదల రైలు. సిద్ధం విండో: v3.8.50 నుంచి v3.8.53 వరకు (రిజిస్ట్రీ, డీకంపోజిషన్, హెడ్లెస్ మోడ్) మరియు v3.8.54 (విడుదల ఇన్ఫ్రాస్ట్రక్చర్, చివరి సిద్ధం విడుదల). ధ్రువీకరణ విండో, మెరుగుదలలు ఇంకా వస్తున్నప్పటికీ ముందుగా పరిష్కారాలు: v3.8.55 క్యారెక్టరైజేషన్ పరీక్షలు మరియు సరిహద్దులు, v3.8.56 కానరీ మరియు పనితీరు బేస్లైన్, v3.8.57 భద్రత మరియు అనుగుణత సమీక్ష, v3.8.58 3.9.0 కట్ యొక్క డ్రై రన్, v3.8.59 తుది ఫ్రీజ్ మరియు GO/NO-GO. ఆ తర్వాత v3.9.0 LTS: స్థిరమైన/v3 లైన్, developలో v4 ప్రారంభమవుతుంది. v3.8.60 లేదు."/>
+<img src="../../diagrams/readme-lts-rail.svg" width="100%" alt="OmniRoute విడుదల రైలు. సిద్ధం విండో: v3.8.50 నుంచి v3.8.53 వరకు (రిజిస్ట్రీ, డీకంపోజిషన్, హెడ్లెస్ మోడ్) మరియు v3.8.54 (విడుదల ఇన్ఫ్రాస్ట్రక్చర్, చివరి సిద్ధం విడుదల). ధ్రువీకరణ విండో, మెరుగుదలలు ఇంకా వస్తున్నప్పటికీ ముందుగా పరిష్కారాలు: v3.8.55 క్యారెక్టరైజేషన్ పరీక్షలు మరియు సరిహద్దులు, v3.8.56 కానరీ మరియు పనితీరు బేస్లైన్, v3.8.57 భద్రత మరియు అనుగుణత సమీక్ష, v3.8.58 3.9.0 కట్ యొక్క డ్రై రన్, v3.8.59 తుది ఫ్రీజ్ మరియు GO/NO-GO. ఆ తర్వాత v3.9.0 LTS: stable/v3 లైన్, developలో v4 ప్రారంభమవుతుంది. v3.8.60 లేదు."/>
 
 <p align="center"><b><a href="../../../ROADMAP.md">రోడ్మ్యాప్</a></b> · <a href="../../ops/RELEASE_STRATEGY.md">విడుదల వ్యూహం</a> · <a href="../../ops/LTS_GO_NO_GO.md">LTS GO/NO-GO చెక్లిస్ట్</a> · <a href="SECURITY.md#lts-support-window-v39x">LTS మద్దతు విండో</a></p>
 
@@ -366,7 +366,7 @@ CLI 22 వ్యూహాల్లో 15ను అంగీకరిస్తు
 
 ## OmniRouteను ప్రత్యేకంగా నిలబెట్టేవి
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteను ప్రత్యేకంగా నిలబెట్టేవి — 9router, OpenRouter, CLIProxyAPI మరియు LiteLLMతో 13 సామర్థ్యాలపై తేదీతో కూడిన ఫీచర్ స్నాప్షాట్ పోలిక. OmniRoute: 541 ప్రొవైడర్లు, ఉచిత ఆఫర్ ఉన్న 140+ ప్రొవైడర్లు, 22 రూటింగ్ వ్యూహాలు, 12-ఇంజిన్ టోకెన్ కంప్రెషన్, 129 టూల్లతో అంతర్నిర్మిత MCP సర్వర్, A2A ఏజెంట్ ప్రోటోకాల్, నిరంతర మెమరీ, గార్డ్రెయిల్స్, క్లౌడ్ ఏజెంట్లు, TLS ఫింగర్ప్రింట్ స్టెల్త్, Desktop/Termux/PWA మరియు 67 i18n UI లోకేల్స్. OmniRoute MIT-లైసెన్స్డ్ మరియు స్వయంగా హోస్ట్ చేసుకోవచ్చు. పోటీదారుల సామర్థ్యాలు మరియు సంఖ్యలు మారవచ్చు; లింక్ చేసిన మెథడాలజీని చూడండి."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRouteను ప్రత్యేకంగా నిలబెట్టేవి — 9router, OpenRouter, CLIProxyAPI మరియు LiteLLMతో 13 సామర్థ్యాలపై తేదీతో కూడిన ఫీచర్ స్నాప్షాట్ పోలిక. OmniRoute: 541 ప్రొవైడర్లు, ఉచిత ఆఫర్ ఉన్న 140+ ప్రొవైడర్లు, 22 రూటింగ్ వ్యూహాలు, 13-ఇంజిన్ టోకెన్ కంప్రెషన్, 129 టూల్లతో అంతర్నిర్మిత MCP సర్వర్, A2A ఏజెంట్ ప్రోటోకాల్, నిరంతర మెమరీ, గార్డ్రెయిల్స్, క్లౌడ్ ఏజెంట్లు, TLS ఫింగర్ప్రింట్ స్టెల్త్, Desktop/Termux/PWA మరియు 67 i18n UI లోకేల్స్. OmniRoute MIT-లైసెన్స్డ్ మరియు స్వయంగా హోస్ట్ చేసుకోవచ్చు. పోటీదారుల సామర్థ్యాలు మరియు సంఖ్యలు మారవచ్చు; లింక్ చేసిన మెథడాలజీని చూడండి."/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI మరియు LiteLLMతో పూర్తి పద్ధతి &amp; ప్రతి ఫీచర్ వివరాలు → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar విడుదలల మధ్య సంతకం చేయబడిన �
 
 - **బడ్జెట్ నియమాలు.** API-కీ గ్రూప్లలో ప్రతి వ్యక్తికి ఖర్చు పరిమితులను సెట్ చేయండి; భాగస్వామ్య పూల్లు మరియు వ్యక్తిగత ఓవర్రైడ్లను ఉపయోగించండి. మీరు ఒక నియమాన్ని సృష్టించే వరకు ఏదీ మారదు. [బడ్జెట్ నియమాలు](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 మోడళ్లు.** Claude Opus 5.6 మరియు Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock మరియు Vertex AIలో అందుబాటులో ఉన్నాయి. డిఫాల్ట్ మోడళ్లు మారవు. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **నిరంతర రీజనింగ్.** Codex మరియు OpenAI Responses API కోసం Persistent మోడ్కు ఆప్ట్ ఇన్ చేసి, బ్యాక్గ్రౌండ్లో ప్రతిస్పందన నడుస్తున్నప్పుడు దాన్ని చదవండి, దిశానిర్దేశం చేయండి లేదా రద్దు చేయండి. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **నిరంతర రీజనింగ్.** Codex app-server మరియు OpenAI API-key కనెక్షన్ల కోసం `/v1/responses` లో Persistent మోడ్ను ఎంచుకోండి, తద్వారా ఒక అభ్యర్థన గరిష్ఠంగా 24 గంటల వరకు తార్కిక ప్రక్రియను కొనసాగించగలదు. ఈ వెర్షన్లో స్ట్రీమింగ్ను ఉపయోగించండి. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** CLI నుంచి `omp`ను సెటప్ చేసి ప్రారంభించండి, అలాగే డ్యాష్బోర్డ్లో దాని ప్రతి పాత్రకు ఒక మోడల్ను ఎంచుకోండి. [CLI ఇంటిగ్రేషన్లు](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **శోధన మరియు OCR.** DeepSeek Search మరియు Fetch APIలను ఉపయోగించండి, లేదా పత్రాలను OCR.space, LlamaParse, Datalab, Unstructured మరియు Nutrientకు పంపండి. [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **స్పీచ్ మరియు లోకల్ మోడళ్లు.** టెక్స్ట్-టు-స్పీచ్లో Azure AI Speech, Vercel AI Gateway మరియు లోకల్ Ollama జోడించబడ్డాయి. Jan, KoboldCpp, GPT4All, SGLang మరియు TabbyAPIలు లోకల్ చాట్ రన్టైమ్లుగా చేరాయి. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

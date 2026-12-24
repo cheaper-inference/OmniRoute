@@ -366,7 +366,7 @@ CLI ले २२ मध्ये १५ रणनीतिहरू स्व�
 
 ## OmniRoute लाई अलग बनाउने विशेषताहरू
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute लाई अलग बनाउने कुरा — 13 वटा क्षमतामा 9router, OpenRouter, CLIProxyAPI र LiteLLM सँगको मिति-सहितको सुविधा झलक। OmniRoute: 541 प्रदायक, निःशुल्क प्रस्ताव भएका 140+ प्रदायक, 22 राउटिङ रणनीति, 12-इन्जिन टोकन कम्प्रेसन, 129 उपकरणसहितको बिल्ट-इन MCP सर्भर, A2A एजेन्ट प्रोटोकल, स्थायी मेमोरी, गार्डरेल, क्लाउड एजेन्ट, TLS फिङ्गरप्रिन्ट स्टेल्थ, Desktop/Termux/PWA र 67 i18n UI लोकेल। OmniRoute MIT-लाइसेन्स प्राप्त र आफैं होस्ट गर्न मिल्ने छ। प्रतिस्पर्धीका क्षमता र संख्या परिवर्तन हुन सक्छन्; लिङ्क गरिएको विधि हेर्नुहोस्।"/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="OmniRoute लाई अलग बनाउने कुरा — 13 वटा क्षमतामा 9router, OpenRouter, CLIProxyAPI र LiteLLM सँगको मिति-सहितको सुविधा झलक। OmniRoute: 541 प्रदायक, निःशुल्क प्रस्ताव भएका 140+ प्रदायक, 22 राउटिङ रणनीति, 13-इन्जिन टोकन कम्प्रेसन, 129 उपकरणसहितको बिल्ट-इन MCP सर्भर, A2A एजेन्ट प्रोटोकल, स्थायी मेमोरी, गार्डरेल, क्लाउड एजेन्ट, TLS फिङ्गरप्रिन्ट स्टेल्थ, Desktop/Termux/PWA र 67 i18n UI लोकेल। OmniRoute MIT-लाइसेन्स प्राप्त र आफैं होस्ट गर्न मिल्ने छ। प्रतिस्पर्धीका क्षमता र संख्या परिवर्तन हुन सक्छन्; लिङ्क गरिएको विधि हेर्नुहोस्।"/>
 
 <sub>📊 9router, OpenRouter, CLIProxyAPI र LiteLLM सँगको पूर्ण विधिशास्त्र र प्रत्येक सुविधाको विवरण → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar ले रिलिजहरूबीच हस्ताक्षरित
 
 - **बजेट नियमहरू।** साझा पूल र व्यक्तिगत ओभरराइडसहित API-key समूहहरूमा प्रत्येक व्यक्तिका लागि खर्च सीमा सेट गर्नुहोस्। तपाईंले नियम नबनाएसम्म केही पनि परिवर्तन हुँदैन। [बजेट नियमहरू](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **Claude 5.6 मोडेलहरू।** Claude Opus 5.6 र Claude Sonnet 5.6 Anthropic, Claude Code, Amazon Bedrock र Vertex AI मा उपलब्ध छन्। डिफल्ट मोडेलहरू उस्तै रहन्छन्। [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **स्थायी रिजनिङ।** Codex र OpenAI Responses API का लागि Persistent मोडमा सहभागी हुनुहोस्, त्यसपछि ब्याकग्राउन्डमा चलिरहेको response लाई पढ्न, निर्देशन दिन वा रद्द गर्न सक्नुहुन्छ। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **स्थायी रिजनिङ।** Codex app-server र OpenAI API-key जडानहरूका लागि `/v1/responses` मा Persistent मोड रोज्नुहोस्, ताकि एउटै अनुरोधले २४ घण्टासम्म तर्क कायम राख्न सकोस्। यस संस्करणमा streaming प्रयोग गर्नुहोस्। [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi।** CLI बाट `omp` सेटअप गरी सुरु गर्नुहोस्, र ड्यासबोर्डमा यसको प्रत्येक भूमिकाका लागि मोडेल छान्नुहोस्। [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **खोज र OCR।** DeepSeek Search र Fetch APIs प्रयोग गर्नुहोस्, वा कागजातहरू OCR.space, LlamaParse, Datalab, Unstructured र Nutrient मा पठाउनुहोस्। [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **स्पिच र स्थानीय मोडेलहरू।** Text-to-speech मा Azure AI Speech, Vercel AI Gateway र स्थानीय Ollama थपिएका छन्। Jan, KoboldCpp, GPT4All, SGLang र TabbyAPI स्थानीय chat runtime का रूपमा समावेश भएका छन्। [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

@@ -366,7 +366,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 ## چه چیزی OmniRoute را متمایز میکند
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="چه چیزی OmniRoute را متمایز میکند — تصویری بهروز از قابلیتها در مقایسه با 9router، OpenRouter، CLIProxyAPI و LiteLLM در 13 قابلیت. OmniRoute: 541 ارائهدهنده، بیش از 140 ارائهدهنده با پیشنهاد رایگان، 22 راهبرد مسیریابی، فشردهسازی توکن با 12 موتور، سرور MCP داخلی با 129 ابزار، پروتکل عامل A2A، حافظه پایدار، محافظها، عاملهای ابری، پنهانسازی اثرانگشت TLS، Desktop/Termux/PWA و 67 زبان رابط کاربری i18n. مجوز OmniRoute از نوع MIT است و میتوان آن را روی زیرساخت خودتان میزبانی کرد. قابلیتها و تعدادهای رقبا ممکن است تغییر کنند؛ به روششناسی پیوند دادهشده مراجعه کنید."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="چه چیزی OmniRoute را متمایز میکند — تصویری بهروز از قابلیتها در مقایسه با 9router، OpenRouter، CLIProxyAPI و LiteLLM در 13 قابلیت. OmniRoute: 541 ارائهدهنده، بیش از 140 ارائهدهنده با پیشنهاد رایگان، 22 راهبرد مسیریابی، فشردهسازی توکن با 13 موتور، سرور MCP داخلی با 129 ابزار، پروتکل عامل A2A، حافظه پایدار، محافظها، عاملهای ابری، پنهانسازی اثرانگشت TLS، Desktop/Termux/PWA و 67 زبان رابط کاربری i18n. مجوز OmniRoute از نوع MIT است و میتوان آن را روی زیرساخت خودتان میزبانی کرد. قابلیتها و تعدادهای رقبا ممکن است تغییر کنند؛ به روششناسی پیوند دادهشده مراجعه کنید."/>
 
 <sub>📊 روششناسی کامل و جزئیات هر ویژگی در مقایسه با 9router، OpenRouter، CLIProxyAPI و LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar فهرست امضاشده لایه رایگان را بین انتشاره
 
 - **قوانین بودجه.** برای هر فرد روی گروههای کلید API سقف هزینه تعیین کنید، با استخرهای اشتراکی و لغو تنظیمات شخصی. تا زمانی که قانونی ایجاد نکنید، هیچچیز تغییر نمیکند. [قوانین بودجه](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **مدلهای Claude 5.6.** Claude Opus 5.6 و Claude Sonnet 5.6 در Anthropic، Claude Code، Amazon Bedrock و Vertex AI در دسترس هستند. مدلهای پیشفرض بدون تغییر باقی میمانند. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **استدلال پایدار.** حالت Persistent را برای Codex و OpenAI Responses API فعال کنید، سپس هنگام اجرای پاسخ در پسزمینه، آن را بخوانید، هدایت کنید یا لغو کنید. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **استدلال پایدار.** حالت Persistent را در `/v1/responses` برای اتصالهای Codex app-server و OpenAI API-key فعال کنید تا یک درخواست بتواند تا ۲۴ ساعت به استدلال ادامه دهد. در این نسخه از streaming استفاده کنید. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** `omp` را از CLI راهاندازی و اجرا کنید و برای هر نقش آن در داشبورد یک مدل انتخاب کنید. [یکپارچهسازیهای CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **جستوجو و OCR.** از APIهای Search و Fetch در DeepSeek استفاده کنید یا اسناد را به OCR.space، LlamaParse، Datalab، Unstructured و Nutrient ارسال کنید. [استودیو ابزارهای جستوجو](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **گفتار و مدلهای محلی.** تبدیل متن به گفتار، Azure AI Speech، Vercel AI Gateway و Ollama محلی را اضافه میکند. Jan، KoboldCpp، GPT4All، SGLang و TabbyAPI بهعنوان محیطهای اجرای گفتوگوی محلی اضافه میشوند. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)

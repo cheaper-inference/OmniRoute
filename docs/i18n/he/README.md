@@ -366,7 +366,7 @@ omniroute combo create my-pool --strategy fill-first \
 
 ## מה מייחד את OmniRoute
 
-<img src="../../diagrams/comparison-table.svg" width="100%" alt="מה מייחד את OmniRoute — תמונת מצב עדכנית של תכונות בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM ב־13 יכולות. OmniRoute: 541 ספקים, יותר מ־140 ספקים עם הצעה חינמית, 22 אסטרטגיות ניתוב, דחיסת טוקנים ב־12 מנועים, שרת MCP מובנה עם 129 כלים, פרוטוקול סוכנים A2A, זיכרון מתמשך, אמצעי הגנה, סוכני ענן, הסוואת טביעת TLS, ממשקי Desktop/Termux/PWA ו־67 שפות ממשק i18n. OmniRoute מופץ ברישיון MIT וניתן לאירוח עצמי. היכולות והמספרים של המתחרים עשויים להשתנות; ראו את המתודולוגיה המקושרת."/>
+<img src="../../diagrams/comparison-table.svg" width="100%" alt="מה מייחד את OmniRoute — תמונת מצב עדכנית של תכונות בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM ב־13 יכולות. OmniRoute: 541 ספקים, יותר מ־140 ספקים עם הצעה חינמית, 22 אסטרטגיות ניתוב, דחיסת טוקנים ב־13 מנועים, שרת MCP מובנה עם 129 כלים, פרוטוקול סוכנים A2A, זיכרון מתמשך, אמצעי הגנה, סוכני ענן, הסוואת טביעת TLS, ממשקי Desktop/Termux/PWA ו־67 שפות ממשק i18n. OmniRoute מופץ ברישיון MIT וניתן לאירוח עצמי. היכולות והמספרים של המתחרים עשויים להשתנות; ראו את המתודולוגיה המקושרת."/>
 
 <sub>📊 מתודולוגיה מלאה ופרטים לפי תכונה בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -534,7 +534,7 @@ Radar שומר על קטלוג השכבה החינמית החתום ומעודכ
 
 - **כללי תקציב.** הגדירו מגבלות הוצאה לכל אדם בקבוצות מפתחות API, עם מאגרים משותפים וחריגות אישיות. שום דבר לא משתנה עד שתיצרו כלל. [כללי תקציב](../../guides/BUDGET_RULES.md) · [PR #22334](https://github.com/cheaper-inference/OmniRoute/pull/22334)
 - **מודלי Claude 5.6.** Claude Opus 5.6 ו־Claude Sonnet 5.6 זמינים ב־Anthropic, ב־Claude Code, ב־Amazon Bedrock וב־Vertex AI. מודלי ברירת המחדל נשארים ללא שינוי. [PR #23794](https://github.com/cheaper-inference/OmniRoute/pull/23794)
-- **הסקה מתמשכת.** הפעילו את מצב Persistent עבור Codex ועבור OpenAI Responses API, ולאחר מכן קראו תגובה, כוונו אותה או בטלו אותה בזמן שהיא פועלת ברקע. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
+- **הסקה מתמשכת.** הפעילו מצב מתמשך ב־`/v1/responses` עבור חיבורי Codex app-server ומפתח API של OpenAI, כדי שבקשה אחת תוכל להמשיך בתהליך ההיגיון למשך עד 24 שעות. השתמשו בסטרימינג בגרסה זו. [PR #23118](https://github.com/cheaper-inference/OmniRoute/pull/23118)
 - **Oh My Pi.** הגדירו והפעילו את `omp` מ־CLI, ובחרו מודל עבור כל אחד מהתפקידים שלו בלוח הבקרה. [אינטגרציות CLI](docs/guides/CLI-INTEGRATIONS.md) · [PR #12816](https://github.com/cheaper-inference/OmniRoute/pull/12816)
 - **חיפוש ו־OCR.** השתמשו בממשקי ה־API של DeepSeek Search ו־Fetch, או שלחו מסמכים אל OCR.space, LlamaParse, Datalab, Unstructured ו־Nutrient. [סטודיו כלי החיפוש](docs/frameworks/SEARCH_TOOLS_STUDIO.md#deepseek-search-and-fetch) · [PR #22790](https://github.com/cheaper-inference/OmniRoute/pull/22790)
 - **דיבור ומודלים מקומיים.** המרת טקסט לדיבור מוסיפה את Azure AI Speech, את Vercel AI Gateway ואת Ollama המקומי. Jan, KoboldCpp, GPT4All, SGLang ו־TabbyAPI מצטרפים כסביבות ריצה מקומיות לצ׳אט. [PR #18786](https://github.com/cheaper-inference/OmniRoute/pull/18786) · [PR #22465](https://github.com/cheaper-inference/OmniRoute/pull/22465)
