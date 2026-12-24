@@ -3,23 +3,58 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b8",
+    "batchId": "b9",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b8-fa54a80a7b96",
-    "candidateSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
-    "baseSha": "2dabbec7c91f5a9b144dbfb6d194151c6dbc6fc6",
-    "treeSha": "edeccba3325814d667dfcce7e6ce4475c3c06f19",
+    "candidateRef": "omni-queue/release-v3.8.57/b9-f21a9d09578b",
+    "candidateSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
+    "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+    "treeSha": "3c1e8aa42a70fd32fdd807bcf5f3e97d9fd334e8",
     "prs": [
       {
-        "n": 23950,
-        "head": "48e225a15c92cd70c3b7a1700c44cc6a065acf23",
-        "title": "fix(bedrock): send visible text for an empty turn or tool result",
+        "n": 24000,
+        "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
+        "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T18:14:53Z"
+      },
+      {
+        "n": 23999,
+        "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
+        "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T18:15:27Z"
+      },
+      {
+        "n": 23952,
+        "head": "5312e75cb971f075e75626b28c398be40cbd5322",
+        "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
         "author": "serenity-X",
-        "labeledAt": "2026-12-24T18:14:16Z"
+        "labeledAt": "2026-12-24T18:16:28Z"
+      },
+      {
+        "n": 23954,
+        "head": "3f440b0caf5560668e3b7498875ef7d769119468",
+        "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-24T18:17:13Z"
+      },
+      {
+        "n": 23951,
+        "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
+        "title": "fix(credential-health): make global interval 0 disable background sweeps",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-24T18:18:05Z"
+      },
+      {
+        "n": 23969,
+        "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
+        "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-24T18:18:53Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T18:15:35.398Z",
+    "stage": "testing",
+    "startedAt": "2026-12-24T18:25:48.484Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9be4a7db2124d138ec73051ddee96c16168cf017",
@@ -58,11 +93,24 @@
         "title": "fix(executors): retry once without stream_options or cache_control when a gateway refuses it",
         "author": "serenity-X",
         "labeledAt": "2026-12-24T17:46:16Z"
+      },
+      {
+        "n": 23950,
+        "head": "48e225a15c92cd70c3b7a1700c44cc6a065acf23",
+        "title": "fix(bedrock): send visible text for an empty turn or tool result",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-24T18:14:16Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "ref": "omni-queue/release-v3.8.57/b8-fa54a80a7b96",
+      "status": "green",
+      "startedAt": "2026-12-24T18:15:35.398Z",
+      "signatures": []
+    },
     {
       "baseSha": "2dabbec7c91f5a9b144dbfb6d194151c6dbc6fc6",
       "ref": "omni-queue/release-v3.8.57/b7-2dabbec7c91f",
@@ -117,10 +165,10 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 9,
-    "ciRuns": 9,
-    "landedPrs": 9,
-    "landedBatches": 7,
+    "batchSeq": 10,
+    "ciRuns": 10,
+    "landedPrs": 10,
+    "landedBatches": 8,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -516,60 +564,62 @@
       ],
       "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
+    },
+    {
+      "at": "2026-12-24T18:43:29.291Z",
+      "type": "land-blessed",
+      "batchId": "b8",
+      "prs": [
+        23950
+      ],
+      "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
+    },
+    {
+      "at": "2026-12-24T18:43:32.826Z",
+      "type": "landed",
+      "batchId": "b8",
+      "prs": [
+        23950
+      ],
+      "sha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
+    },
+    {
+      "at": "2026-12-24T18:44:16.391Z",
+      "type": "batch-started",
+      "batchId": "b10",
+      "prs": [
+        23928
+      ],
+      "sha": "52f165f4d008adc0db27239e01516b86ac111821",
+      "detail": "1 PR(s) on f21a9d09578b; window 6; stacked on b9, compared with 9be4a7db2124",
+      "labeledAt": {
+        "23928": "2026-12-24T18:19:59Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51646124491"
     }
   ],
-  "updatedAt": "2026-12-24T18:43:27.092Z",
-  "lastFullReadAt": "2026-12-24T18:25:02.715Z",
+  "updatedAt": "2026-12-24T18:44:17.760Z",
+  "lastFullReadAt": "2026-12-24T18:43:37.064Z",
   "stack": [
     {
-      "batchId": "b9",
-      "candidateRef": "omni-queue/release-v3.8.57/b9-f21a9d09578b",
-      "candidateSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
-      "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
+      "batchId": "b10",
+      "candidateRef": "omni-queue/release-v3.8.57/b10-52f165f4d008",
+      "candidateSha": "52f165f4d008adc0db27239e01516b86ac111821",
+      "baseSha": "f21a9d09578b758720b4d6e5bb90af3981416bd8",
       "compareSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-      "treeSha": "3c1e8aa42a70fd32fdd807bcf5f3e97d9fd334e8",
+      "treeSha": "296e7c071106b88bb6fccf1c6a8fbd25ebc846b5",
       "prs": [
         {
-          "n": 24000,
-          "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
-          "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T18:14:53Z"
-        },
-        {
-          "n": 23999,
-          "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
-          "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T18:15:27Z"
-        },
-        {
-          "n": 23952,
-          "head": "5312e75cb971f075e75626b28c398be40cbd5322",
-          "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
+          "n": 23928,
+          "head": "29d8cdb287f32a787b46f9f0c35df6f21e68fc60",
+          "title": "fix(oauth): keep the granted scopes when a Claude browser login is exported",
           "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:16:28Z"
-        },
-        {
-          "n": 23954,
-          "head": "3f440b0caf5560668e3b7498875ef7d769119468",
-          "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T18:17:13Z"
-        },
-        {
-          "n": 23951,
-          "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
-          "title": "fix(credential-health): make global interval 0 disable background sweeps",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-24T18:18:05Z"
-        },
-        {
-          "n": 23969,
-          "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
-          "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
-          "author": "gaurav0107",
-          "labeledAt": "2026-12-24T18:18:53Z"
+          "labeledAt": "2026-12-24T18:19:59Z"
         }
       ],
       "chainPrs": [
@@ -614,14 +664,52 @@
           "title": "fix(bedrock): send visible text for an empty turn or tool result",
           "author": "serenity-X",
           "labeledAt": "2026-12-24T18:14:16Z"
+        },
+        {
+          "n": 24000,
+          "head": "e515d90b0f485a3824a9831fecec4a81f85d6d77",
+          "title": "fix(settings): purge expired logs by the retention saved in the dashboard",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T18:14:53Z"
+        },
+        {
+          "n": 23999,
+          "head": "f3291f734a2226276cf2e9bd17435d9226269ce4",
+          "title": "fix(dashboard): line up the switches of the Modality Bridge settings",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T18:15:27Z"
+        },
+        {
+          "n": 23952,
+          "head": "5312e75cb971f075e75626b28c398be40cbd5322",
+          "title": "fix(bedrock): declare a placeholder tool when history holds tool blocks",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-24T18:16:28Z"
+        },
+        {
+          "n": 23954,
+          "head": "3f440b0caf5560668e3b7498875ef7d769119468",
+          "title": "fix(bedrock): mark DeepSeek R1 as a model without tool calling",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-24T18:17:13Z"
+        },
+        {
+          "n": 23951,
+          "head": "00f428b929b20141bdd0227a852d3ec6533f98da",
+          "title": "fix(credential-health): make global interval 0 disable background sweeps",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-24T18:18:05Z"
+        },
+        {
+          "n": 23969,
+          "head": "37cf232744d3a7d8020f41e07ac72a5d4fb62784",
+          "title": "test(resilience): answer every pipelined command in the fake Redis (Node 26 nightly)",
+          "author": "gaurav0107",
+          "labeledAt": "2026-12-24T18:18:53Z"
         }
       ],
-      "startedAt": "2026-12-24T18:25:48.484Z",
+      "startedAt": "2026-12-24T18:44:12.340Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T18:43:27.092Z"
-  }
+  ]
 }
