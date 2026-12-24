@@ -120,24 +120,23 @@ stejně jako jakéhokoli jiného poskytovatele.
 
 ---
 
-## Podrobnosti o podobě požadavků na síťové úrovni
+## Detaily obrazu drátu
 
-Pro informaci: most kompatibilní s cc odesílá v každém upstreamovém požadavku
-následující údaje (viz `open-sse/services/claudeCodeCompatible.ts`):
+Pro informaci, cc-kompatibilní můstek odešle následující při každém upstream požadavku (viz `open-sse/services/claudeCodeCompatible.ts`):
 
-| Hlavička                                                     | Hodnota                                                                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `Authorization`                                              | `Bearer <api-key>`                                                                                                 |
-| `User-Agent`                                                 | `claude-cli/2.1.280 (external, sdk-cli)`                                                                           |
-| `anthropic-version`                                          | `2023-06-01`                                                                                                       |
-| `anthropic-beta`                                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                           |
-| Přepínač beta verze redact-thinking pro jednotlivá připojení | Přidá `redact-thinking-2026-02-12` pro upstreamy, které výslovně vyžadují streamy s redigovaným uvažováním         |
-| Přepínač souhrnného uvažování pro jednotlivá připojení       | Přidá `display: "summarized"` k požadavkům CC Compatible na uvažování, které ještě nemají nastaven režim zobrazení |
-| `anthropic-dangerous-direct-browser-access`                  | `true`                                                                                                             |
-| `x-app`                                                      | `cli`                                                                                                              |
-| `X-Stainless-*`                                              | Různé hlavičky sady Stainless SDK (jazyk, verze balíčku, OS, architektura atd.)                                    |
+| Záhlaví                                       | Hodnota                                                                                                     |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `Authorization`                               | `Bearer <api-key>`                                                                                          |
+| `User-Agent`                                  | `claude-cli/2.1.347 (external, sdk-cli)`                                                                    |
+| `anthropic-version`                           | `2023-06-01`                                                                                                |
+| `anthropic-beta`                              | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                    |
+| Přepínač beta redakce myšlení podle připojení | Přidá `redact-thinking-2026-02-12` pro upstreamy, které konkrétně vyžadují redigované toky myšlení          |
+| Přepínač souhrnného myšlení podle připojení   | Přidá `display: "summarized"` do CC Kompatibilní požadavky myšlení, které ještě nenastavily režim zobrazení |
+| `anthropic-dangerous-direct-browser-access`   | `true`                                                                                                      |
+| `x-app`                                       | `cli`                                                                                                       |
+| `X-Stainless-*`                               | Různé nerezové hlavičky SDK (lang, verze balíčku, OS, arch atd.)                                            |
 
-Díky tomu mohou požadavky projít upstreamovým WAF / seznamem povolených klientů.
+To umožňuje požadavkům předat upstream WAF / whitelist klienta.
 
 ---
 

@@ -8,7 +8,7 @@
 
 OmniRoute izlaže proširivi okvir vještina koji omogućava modelima jezika (i operaterima) da sastave mogućnosti za višekratnu upotrebu — od čitanja sistema datoteka i HTTP zahtjeva do izvršavanja koda u zaštićenom okruženju i kuriranih tržišnih vještina.
 
-Vještina je verzionirana, shema definirana jedinica rada. OmniRoute može ubaciti vještine kao definicije alata u izlazne zahtjeve, presresti pozive alata koji se vraćaju iz modela, pokrenuti obrađivač podudaranja i vratiti rezultat nazad modelu kako bi se razgovor mogao nastaviti. Model nikada ne vidi implementaciju — samo interfejs alata.
+Vještina je verzionirana, shema definirana jedinica rada. OmniRoute može ubaciti vještine kao definicije alata u izlazne zahtjeve, presresti pozive alata koji se vraćaju iz modela, pokrenuti obrađivač podudaranja i, na zahtjeve koji se ne emituju s uključenom petljom alata u vlasništvu poslužitelja, vratiti rezultat nazad modelu kako bi se razgovor mogao nastaviti (pogledajte [Streaming i petlja alata u vlasništvu servera](#streaming-and-the-server-owned-tool-loop) ). Model nikada ne vidi implementaciju — samo interfejs alata.
 
 ---
 
@@ -40,37 +40,38 @@ Za katalog vještina agenta, generator, MCP alate i A2A vještinu pogledajte [do
 
 Tri izvora vještina koegzistiraju u istom registru:
 
-1. **Ugrađene vještine** (`src/lib/skills/builtins.ts`) — isporučuju se uz OmniRoute. Pokrivaju uobičajene slučajeve:
-   - `file_read`, `file_write` — sandbox radni prostor po API ključu ispod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
+1. **Ugrađene vještine** (`src/lib/skills/builtins.ts`) — se isporučuje sa OmniRoute. Pokrijte uobičajene slučajeve:
+   - `file_read`, `file_write` — po-API-ključu sandbox radni prostor pod `<DATA_DIR>/skills/workspaces/<hashed-key>/`
    - `http_request` — odlazni HTTP kroz `safeOutboundFetch` sa `guard: "public-only"`
-   - `web_search` — priključivi provajder pretrage sa keširanjem (`executeWebSearch`)
-   - `eval_code` — izvršavanje `node` ili `python` koda u Docker izolovanom okruženju
-   - `execute_command` — shell komanda u Docker izolovanom okruženju
-   - `browser` — skela podržana Playwright-om, onemogućeno po zadanim postavkama (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute tržište) — preuzeto sa `https://skillsmp.com/api/v1/skills/search`. Zahtijeva `skillsmpApiKey` u Postavkama.
-3. **SkillsSH** (katalog zajednice `skills.sh`) — preuzeto sa `https://skills.sh/api/search`. Nije potrebna autentifikacija; SKILL.md sadržaj se povlači iz GitHub raw-a.
+   - `web_search` — pluggable search provider sa keširanjem (`executeWebSearch`)
+   - `eval_code` — Izvršenje `node` ili `python` u Docker sandboxu
+   - `execute_command` — Docker-sandbox naredba ljuske
+2. **SkillsMP** ( OmniRoute Marketplace) — preuzet iz `https://skillsmp.com/api/v1/skills/search`. Zahtijeva `skillsmpApiKey` u Postavkama.
+3. **SkillsSH** ( katalog `skills.sh` zajednice) — preuzet iz `https://skills.sh/api/search`. Nije potrebna autorizacija; SKILL.md sadržaj preuzet iz GitHub raw.
 
-Jedan "aktivni provajder" kontroliše iz kojeg kataloga kontrolna tabla vrši instalaciju (`src/lib/skills/providerSettings.ts`). Promijenite ga pod **Settings → Memory & Skills**. Zadano: `skillsmp`.
+Jedan "aktivni provajder" kontroliše iz kojeg kataloga se kontrolna tabla instalira (`src/lib/skills/providerSettings.ts`). Prebacite ga ispod** Postavke → Memory & Skills** . Zadano: `skillsmp`.
 
-### Identitet vještine
+### Identitet vještina
 
-Vještine su ključirane sa `name@version` u registru u memoriji (`src/lib/skills/registry.ts`). Verzija mora biti semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` razumije `^`, `~`, `>`, `>=`, `<`, `<=`, `==` i ograničenja tačnog podudaranja.
+Vještine su ključne pomoću `name@version` u registru u memoriji (`src/lib/skills/registry.ts`). Verzija mora biti semver (`^\d+\.\d+\.\d+$`). `resolveVersion()` razumije `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, i ograničenja preciznog podudaranja.
 
-### Režim vještine
+### Skill Mode
 
-Svaka vještina ima runtime režim koji kontroliše kada se ubacuje:
+Svaka vještina ima način rada koji kontrolira kada se ubrizgava:
 
-| Režim  | Ponašanje                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------- |
-| `on`   | Uvijek ubrizgano kao definicija alata                                                          |
-| `off`  | Nikada nije ubrizgano, nikada nije izvršivo                                                    |
-| `auto` | Bodovano prema dolaznom zahtjevu; ubrizgano samo ako je rezultat ≥ `AUTO_MIN_SCORE` (zadano 3) |
+| Mode   | Ponašanje                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------ |
+| `on`   | Uvijek se ubrizgava kao definicija alata                                                   |
+| `off`  | Nikada ubrizgan, nikada izvršljiv                                                          |
+| `auto` | Bodovan prema dolaznom zahtjevu; ubrizgano samo ako rezultat ≥ `AUTO_MIN_SCORE` (zadano 3) |
 
-`auto` je zadano za vještine instalirane sa tržišta. `enabled=true` i `mode="off"` zajedno znače "registrovano, ali neaktivno" — prebacivanje `enabled` putem naslijeđene kolone takođe mijenja `mode` tako da stariji kodni putevi ostanu konzistentni (`src/app/api/skills/[id]/route.ts`).
+`auto` je zadana vrijednost za vještine instalirane na tržištu. `enabled=true` i `mode="off"` zajedno znače "registrovan, ali neaktivan" — preklapanje `enabled` preko naslijeđene kolone također narušava `mode` tako da starije kodne putanje ostaju dosljedne (`src/app/api/skills/[id]/route.ts`).
 
-### Status (izvršenja)
+Veštine se ubrizgavaju samo u zahteve koje OmniRoute pokreće bez striminga, tako da zahtev sa `"stream": true` obično ne dobija nijedan, bez obzira na režim. Pogledajte [Streaming i petlja alata u vlasništvu servera](#streaming-and-the-server-owned-tool-loop).
 
-Izvršenja vještina se prate u tabeli `skill_executions` sa sljedećim statusima (`src/lib/skills/types.ts`):
+### Status (pogubljenja)
+
+Izvršavanja vještina se prate u tabeli `skill_executions` sa sljedećim statusima (`src/lib/skills/types.ts`):
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Keš registra
+### Predmemorija registra
 
-`SkillRegistry` je singleton sa TTL kešom od 60 sekundi (`registry.ts:14`). `loadFromDatabase()` je idempotentna i deduplicira istovremene pozive putem `pendingLoad`. Svako pisanje (`register`/`unregister`/`unregisterById`) poništava keš. Potražite verzije putem `getSkillVersions(name)` i `resolveVersion(name, constraint)`.
+`SkillRegistry` je singleton sa 60-sekundnom TTL keš memorijom (`registry.ts:14`). `loadFromDatabase()` je idempotentan i dedupira istovremene pozive preko `pendingLoad`. Bilo kakvo pisanje (`register`/`unregister`/`unregisterById`) poništava keš memoriju. Potražite verzije putem `getSkillVersions(name)` i `resolveVersion(name, constraint)`.
 
-### Ubrizgavanje svjesno provajdera
+### Provider-Aware Injection
 
-`injectSkills()` u `src/lib/skills/injection.ts` je ulazna tačka koja pretvara registrovane vještine u definicije alata specifične za provajdera:
+`injectSkills()` u `src/lib/skills/injection.ts` je ulazna točka koja pretvara registrirane vještine u definicije alata specifične za provajdera:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-Naziv alata je kodiran kao `name@version` tako da handler može odabrati ispravnu verziju kada ga model pozove nazad.
+Ime alata je kodirano kao `name@version` tako da rukovalac može odabrati pravu verziju kada je model pozove nazad.
 
-### AUTO bodovanje
+### AUTO Scoring
 
-Kada je `mode="auto"`, svaka vještina kandidat se boduje u odnosu na kontekst zahtjeva (`scoreAutoSkill()` u `injection.ts`):
+Kada `mode="auto"`, svaka vještina kandidata se boduje prema kontekstu zahtjeva (`scoreAutoSkill()` u `injection.ts`):
 
-| Signal                                                                | Bodovi       |
-| --------------------------------------------------------------------- | ------------ |
-| Naziv vještine se pojavljuje doslovno u kontekstu                     | +6           |
-| Svaki token naziva se podudara sa tokenom konteksta                   | +2           |
-| Svaki podniz oznake (tag) se podudara sa kontekstom                   | +3           |
-| Svaki token opisa se podudara sa kontekstom                           | +1           |
-| Razlog pozadine se podudara sa tokenom naziva                         | +2 po tokenu |
-| Razlog pozadine se podudara sa oznakom                                | +2 po tokenu |
-| Nagovještaj provajdera u oznakama se podudara sa provajderom zahtjeva | +2 / −2      |
+| Signal                                                      | Poeni         |
+| ----------------------------------------------------------- | ------------- |
+| Naziv vještine se pojavljuje doslovno u kontekstu           | +6            |
+| Svaki token imena odgovara kontekstualnom tokenu            | +2            |
+| Svaki podniz oznake odgovara kontekstu                      | +3            |
+| Svaki opisni token odgovara kontekstu                       | +1            |
+| Razlog u pozadini odgovara tokenu imena                     | + 2 po tokenu |
+| Pozadinski razlog odgovara oznaci                           | + 2 po tokenu |
+| Nagoveštaj provajdera u oznakama odgovara zahtev provajderu | +2 / −2       |
 
-Najboljih `AUTO_MAX_SKILLS = 5` vještina sa `score >= AUTO_MIN_SCORE = 3` se ubacuju. Izjednačenja se rješavaju pomoću `installCount` (opadajuće), a zatim abecednim redom naziva (`injection.ts:225-235`).
+Vrhunske `AUTO_MAX_SKILLS = 5` vještine sa `score >= AUTO_MIN_SCORE = 3` se ubrizgavaju. Veze se prekidaju pomoću `installCount` (desc), zatim abecednim imenom (`injection.ts:225-235`).
 
-### Presretanje poziva alata
+### Presretanje poziva alatom
 
-`handleToolCallExecution()` u `src/lib/skills/interception.ts` poziva chat handler nakon što upstream vrati odgovor sa pozivom alata:
+`handleToolCallExecution()` u `src/lib/skills/interception.ts` je pozvan od strane rukovaoca chatom nakon što upstream vrati odgovor za pozivanje alata:
 
-1. `extractToolCalls()` čita oblike specifične za provajdera (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
-2. Ugrađeni aliasi alata (npr. `omniroute_web_search` → `web_search`) se prvo razrješavaju. Ugrađeni handler-i se izvršavaju inline.
-3. Sve ostalo se usmjerava kroz `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
-4. Rezultati se spajaju nazad u odgovor — `tool_results`, `function_call_output` stavke, ili Anthropic `tool_result` blokovi, zavisno od slučaja.
+1. `extractToolCalls()` čita oblike specifične za dobavljača (OpenAI `tool_calls` / Odgovori `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. Ugrađeni aliasi alata (npr. `omniroute_web_search` → `web_search`) se prvo rješavaju. Ugrađeni rukovaoci rade inline.
+3. Sve ostalo ide kroz `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })`.
+4. Rezultati su spojeni nazad u odgovor: `tool_results` niz na Dovršenjima ćaskanja, `function_call_output` stavke na Odgovorima API i obični tekstualni blokovi pomoćnika na Anthropic porukama, jer Anthropic prihvata `tool_result` blokove samo u korisničkim porukama. Izuzetak je `omniroute_web_search`, koji postaje `server_tool_use` + `web_search_tool_result` par.
 
-`customSkillExecutionEnabled` u kontekstu izvršavanja se može postaviti na `false` kako bi se omogućilo samo ugrađeno presretanje (koristi se za putanje zahtjeva koje eksplicitno onemogućavaju handler-e definisane od strane korisnika).
+`customSkillExecutionEnabled` u kontekstu izvršavanja može se postaviti na `false` kako bi se omogućilo samo ugrađeno presretanje (koristi ga putanje zahtjeva koje eksplicitno onemogućuju korisnički definirane rukovaoce).
+
+### Streaming i petlja alata u vlasništvu servera
+
+Vještine i ugrađeni memorijski alati se ubacuju samo u zahtjeve koje OmniRoute pokreće bez strujanja (`open-sse/handlers/chatCore/memorySkillsInjection.ts`). OmniRoute presreće pozive alata samo na putu koji nije streaming, a klijent za striming sam pokreće svoje alate, tako da zahtjev sa `"stream": true` ne dobija ubačene alate i nikada mu se ne predaje alat koji nije deklarirao. Izuzetak je API klijent za striming Responses, ili Claude klijent koji je preusmjeren na Cursor, koji deklarira `web_search` alat OmniRoute zamjenjuje vlastitim rezervnim: OmniRoute pokreće taj zahtjev bez strujanja i reproducira konačni odgovor kao SSE (`open-sse/handlers/chatCore.ts`), tako da slijedi pravila za nestriming ispod. Agent za striming kojem su potrebne vještine ili memorija može ih umjesto toga pozvati preko MCP, pomoću `omniroute_skills_*` alata (pogledajte [MCP alate](#mcp-tools) ) i `omniroute_memory_*` alata.
+
+Na zahtjevu koji se ne emituje, ono što se događa nakon što model pozove ubačenu vještinu ovisi o zastavici funkcije `SERVER_OWNED_TOOL_LOOP_ENABLED` ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ), koja je po defaultu isključena:
+
+- **Zastavica isključena (podrazumevano).** OmniRoute pokreće vještinu i dodaje rezultat odgovoru, kao što je opisano u [Presretanje poziva alata](#tool-call-interception), ali ne poziva model ponovo, tako da model nikada ne vidi rezultat. Na dovršenjima ćaskanja odgovor se i dalje završava pozivom alata modela (`finish_reason: "tool_calls"`) i nosi izlaz u `tool_results`. Da bi nastavio, klijent mora sam poslati rezultat nazad.
+- **Zastava uključena.** Za završetak razgovora (`/v1/chat/completions`) i Anthropic poruke (`/v1/messages`), OmniRoute šalje rezultate vještina nazad u model i vraća sljedeći odgovor modela (`src/lib/skills/serverOwnedToolLoop.ts`). Obavlja najviše 3 naknadna poziva (`MAX_FOLLOW_UPS`) u okviru budžeta od 120 sekundi (`LOOP_BUDGET_MS`). Petlja se rano zaustavlja, a odgovor prenosi dosad prikupljene rezultate vještina, kada model također pozove alat koji je klijent deklarirao, kada izlaz alata dostigne ograničenje veličine, ili kada ponestane broj praćenja ili vremenski budžet.
+
+Petlja se izvodi samo za ta dva APIs. Nikada se ne pokreće za zahtjeve za striming ili za odgovore API (`/v1/responses`), šta god oznaka kaže (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`). Pokretanje na zahtjevima za streaming se prati u [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478).
 
 ---
 
@@ -183,12 +195,6 @@ Zadane dozvoljene slike: `alpine:3.20`, `node:22-alpine`, `python:3.12-alpine`. 
 
 ---
 
-## Hybrid Executor (pregled)
-
-`src/lib/skills/hybrid.ts` definiše `HybridExecutor` koji odlučuje između `direct` (u procesu) i `sandbox` izvršavanja po pozivu, sa `autoUpgrade` putanjom ponovnog pokušaja u slučaju grešaka sa vremenskim ograničenjem/memorijom. Ugrađene implementacije `directExecutor` / `sandboxRunner` su stubovi (`executeDirect`, `executeInSandbox` vraćaju objekte čuvare mjesta) — tretirajte ovaj modul kao ugovor u izradi. Stvarno izvršavanje i dalje ide kroz `skillExecutor` + `SandboxRunner`.
-
----
-
 ## Skladištenje
 
 Šema se nalazi u dvije migracije:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` niz je a** traženje imena rukovaoca** — nije izvršni kod. Izvršitelj ga mapira preko `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Instalacije Marketplace-a pohranjuju SKILL.md tekst u ovo polje kao dokumentaciju i rutiranje izvršavanja kroz pozive alata generiranim modelom. Ne ocjenjuje se proizvoljni izvor koji je dostavio korisnik.
+`handlerCode` niz je a** traženje imena rukovaoca** — nije izvršni kod. Izvršitelj ga mapira preko `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Instalacije na tržištu umjesto toga pohranjuju `SKILL.md` tekst u ovo polje: kada model pozove takav alat, OmniRoute vraća taj tekst kao rezultat alata, do 32.000 znakova i uz obavijest kada je skraćen. Ne procjenjuje se proizvoljni izvor koji je dostavio korisnik i ne izvršava se kod s tržišta.
 
 ---
 
@@ -257,20 +263,14 @@ Pogledajte [MCP-SERVER.md](./MCP-SERVER.md) za podešavanje transporta i dodjelu
 
 ---
 
-## A2A integracija
-
-`src/lib/skills/a2a.ts` izvozi `memory_aware_routing` A2A deskriptor vještine i `registerA2ASkill(registry)` pomoćnu funkciju. Prilagođene A2A vještine se nalaze u `src/lib/a2a/skills/` i šalju se putem `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`). Pogledajte [A2A-SERVER.md](./A2A-SERVER.md) za kompletan životni ciklus zadatka.
-
----
-
 ## Dodavanje nove ugrađene vještine
 
-1. **Definišite rukovaoca (handler)** u `src/lib/skills/builtins.ts` (ili srodnoj datoteci unutar `src/lib/skills/builtin/`). Potpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **Putanja koda u sandbox-u?** Pozovite `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Koristite `normalizeImage()` u odnosu na listu dozvoljenih (allowlist).
-3. **Putanja do sistema datoteka?** Uvijek prođite kroz `resolveWorkspacePath(input, context)` prije pristupa disku.
-4. **Mrežni poziv?** Koristite `safeOutboundFetch` sa `guard: "public-only"`; očistite zaglavlja putem `sanitizeHeaders()`.
-5. **Registrujte** dodavanjem unosa u `builtinSkills` (ili pozivanjem `registerBrowserSkill(executor)` stila pri pokretanju).
-6. **Povežite alijase ugrađenih alata** (opciono) u `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ako uzvodni model emituje drugačije ime.
+1. **Definirajte rukovatelja** u `src/lib/skills/builtins.ts`. Potpis: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **Putanja koda u zaštićenom okruženju?** Zovi `sandboxRunner.run(image, command, env, sandboxConfig({...}))`. Koristite `normalizeImage()` protiv liste dozvoljenih.
+3. **Putanja sistema datoteka?** Uvek prođite kroz `resolveWorkspacePath(input, context)` pre nego što dodirnete disk.
+4. **Mrežni poziv?** Koristite `safeOutboundFetch` sa `guard: "public-only"`; sanirati zaglavlja preko `sanitizeHeaders()`.
+5. **Registrirajte se** dodavanjem unosa u `builtinSkills`.
+6. **Žica ugrađeni pseudonimi alata** (opciono) u `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) ako uzvodni model emituje drugačije ime.
 7. **Testovi** u `src/lib/skills/__tests__/` (Vitest).
 
 ---
@@ -295,90 +295,89 @@ Pogledajte [MCP-SERVER.md](./MCP-SERVER.md) za podešavanje transporta i dodjelu
 - **Invalidacija keša:** pozovite `skillRegistry.invalidateCache()` nakon ručnih izmjena baze podataka; u suprotnom sačekajte 60 s.
 - **Anonimni radni prostor:** kada je `apiKeyId` prazan, svi pozivi se heširaju u isti `"anonymous"` radni prostor — kod koji je svjestan dijeljenja (share-aware) treba uvijek da proslijedi pravi ključ.
 
-## Životni ciklus izvršavanja (v3.8.16+)
+## Životni ciklus izvršenja (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) je **singleton** koji upravlja svakim pozivom vještine. Razumijevanje njegovog životnog ciklusa je ključno za otklanjanje grešaka vezanih za vremenska ograničenja (timeouts), ponovne pokušaje (retries) i stanje izvršavanja.
+`SkillExecutor` (`src/lib/skills/executor.ts`) je a** singleton** koji upravlja svakim prizivanjem vještina. Razumijevanje njegovog životnog ciklusa je kritično za otklanjanje grešaka u vremenskom ograničenju, ponovnim pokušajima i stanju izvršenja.
 
-### Životni ciklus u 5 faza
+### Životni ciklus od 5 faza
 
 ```
-   pozvan execute()
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← u redu čekanja, još nije pokrenuto (kreiran red u bazi podataka)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ pokreni handler
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← handler pozvan sa vremenskim ograničenjem
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (nema druge putanje — prekinuto od strane roditelja)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   red u bazi podataka ažuriran sa statusom, izlazom, durationMs
+   DB row updated with status, output, durationMs
 ```
 
 ### Zadana konfiguracija
 
-| Postavka     | Zadano        | Konfigurabilno putem                 |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| Podešavanje | Default       | Konfigurabilno preko           |
+| ----------- | ------------- | ------------------------------ |
+| `timeout`   | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **Važno**: Executor je singleton — pozivanje `setTimeout()` globalno utiče na sve naknadne pozive. Vremenska ograničenja po vještini trenutno nisu podržana; ako su vam potrebna različita vremenska ograničenja po vještini, pošaljite zasebne procese ili forkirajte executor.
+> **Važno** : Izvršitelj je singleton — pozivajući `setTimeout()` globalno utječe na sve naredne pozive. Vremenska ograničenja po vještini trenutno nisu podržana; ako su vam potrebna različita vremenska ograničenja po vještini, pošaljite odvojene procese ili razdvojite izvršioca.
 
-### Vrijednosti statusa
+### Statusne vrijednosti
 
-Iz `src/lib/skills/types.ts`:
+Od `src/lib/skills/types.ts`:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // U redu čekanja, još nije pokrenuto
-  RUNNING = "running", // Handler pozvan
-  SUCCESS = "success", // Handler vratio validan izlaz
-  ERROR = "error", // Handler bacio izuzetak
-  TIMEOUT = "timeout", // Prekoračeno vremensko ograničenje executora
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **Napomena**: Status `TIMEOUT` je definisan u enumu, ali ga trenutna implementacija executora **zapravo ne upisuje u bazu podataka** — vremenska ograničenja se pojavljuju kao `ERROR` sa porukom `"Skill execution timed out"`. Statusni enum je rezervisan za buduću upotrebu.
+> **Napomena** : `TIMEOUT` status je definiran u enum-u, ali jeste** zapravo nije napisano u DB** po trenutnoj implementaciji izvršioca — timeouts pojavljuju se kao `ERROR` sa porukom `"Skill execution timed out"`. Status enum je rezerviran za buduću upotrebu.
 
-### Provjera izvršavanja
+### Inspecting Executions
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// Dobavi određeno izvršavanje po ID-u
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// Izlistaj nedavna izvršavanja za API ključ
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// Prebroj ukupna izvršavanja
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### Ponašanje pri ponovnom pokušaju (Retry)
+### Ponovite ponašanje
 
-Postavka `maxRetries` je pohranjena, ali je trenutno **ne koristi** metoda `execute()` executora — ona vrši samo jedan pokušaj. Vrijednost `maxRetries` je izložena za buduću implementaciju i za hookove koji je žele pročitati.
+Izvršitelj ne pokušava ponovo. Njegova `execute()` metoda čini samo jedan pokušaj. `maxRetries` je još uvijek polje konfiguracije vještine (`SkillConfigSchema` u `src/lib/skills/schemas.ts`, default `3`), ali ga izvršitelj ne čita.
 
-Za sada, ponovni pokušaji se moraju implementirati unutar samog handlera vještine. Ugrađene vještine se registruju na executor (npr. `registerBuiltinSkills(executor)` / `registerBrowserSkill(executor)` u `src/lib/skills/builtin/`); koji god handler registrujete, on može obuhvatiti vlastitu petlju za ponovne pokušaje:
+Za sada, ponovni pokušaji moraju biti implementirani unutar samog rukovatelja vještinom. Ugrađene vještine se registruju kod izvršioca (npr. `registerBuiltinSkills(executor)`); koji god obrađivač koji registrirate može umotati vlastitu petlju za ponovni pokušaj:
 
 ```ts
-// unutar handlera vještine
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -427,38 +426,23 @@ Kada je aktivan `AUTO` način rada, svaka kandidatska vještina se boduje u odno
 
 ---
 
-## Katalog ugrađenih vještina
+## Ugrađeni katalog vještina
 
-OmniRoute dolazi sa odabranim skupom ugrađenih vještina u `src/lib/skills/builtin/`. Najčešće su:
-
-### Vještina automatizacije pretraživača
-
-Vještina pretraživača (`src/lib/skills/builtin/browser.ts`) omogućava automatizaciju pretraživača bez grafičkog interfejsa (headless) putem Playwright/Puppeteer. **Implementirana je, ali nije u zadanom katalogu vještina** — da biste je koristili, instalirajte dodatak za pretraživač zasebno.
-
-```ts
-// Omogućite u svojoj konfiguraciji
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // Uvijek zahtijeva eksplicitno pozivanje
-  allowedSkills: ["browser"],
-  timeout: 60000, // 60s za učitavanje stranica
-  maxRetries: 1,
-};
-```
+OmniRoute se isporučuje s odabranim skupom ugrađenih vještina (`src/lib/skills/builtins.ts`). Najčešći:
 
 ### Ostale ugrađene kategorije
 
-| Kategorija       | Vještine                                    | Način rada |
-| ---------------- | ------------------------------------------- | ---------- |
-| Datotečni I/O    | `file_read`, `file_write`                   | AUTO       |
-| HTTP             | `http_request`                              | AUTO       |
-| Pretraga         | `web_search`                                | AUTO       |
-| Izvršavanje koda | `eval_code` (sandboxed JavaScript/Python)   | HYBRID     |
-| Sistem           | `execute_command` (sandboxed CLI execution) | MANUAL     |
+| Kategorija | Vještine                                                 | Mode   |
+| ---------- | -------------------------------------------------------- | ------ |
+| File I/O   | `file_read`, `file_write`                                | AUTO   |
+| HTTP       | `http_request`                                           | AUTO   |
+| Traži      | `web_search`                                             | AUTO   |
+| Code Exec  | `eval_code` ( JavaScript/Python u sandboxu)              | HYBRID |
+| Sistem     | `execute_command` (izvršenje CLI u zaštićenom okruženju) | MANUAL |
 
 ### Dodavanje prilagođene vještine
 
-Pogledajte [Plugin SDK & Integracija vještina](./PLUGIN_SDK.md) za informacije o tome kako dodati prilagođenu vještinu putem sistema dodataka.
+Pogledajte [Plugin SDK & Skills Integration](./PLUGIN_SDK.md) kako biste dodali prilagođenu vještinu putem sistema dodataka.
 
 ---
 

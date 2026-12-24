@@ -26,22 +26,19 @@ Maliyetler      ← YENİ (Grup B, plan 16)
 
 ---
 
-## Maliyetler bölümü (yeni, düzey 1)
+## Maliyetler bölümü (yeni, seviye 1)
 
 Yol öneki: `/dashboard/costs/`
 
-| Öğe                 | URL                                  | Açıklama                                     |
-| ------------------- | ------------------------------------ | -------------------------------------------- |
-| Genel Bakış         | `/dashboard/costs`                   | Toplu maliyet panosu (Analizler'den taşındı) |
-| Fiyatlandırma       | `/dashboard/costs/pricing`           | Model bazında fiyatlandırma tablosu          |
-| Bütçe               | `/dashboard/costs/budget`            | Bütçe eşikleri + uyarılar                    |
-| Kota Paylaşımı      | `/dashboard/costs/quota-share`       | Kota Paylaşımı havuzları + kullanım          |
-| Plan Yapılandırması | `/dashboard/costs/quota-share/plans` | Sağlayıcı bazında plan geçersiz kılmaları    |
+| Öğe                   | URL                                  | Tanım                                                |
+| --------------------- | ------------------------------------ | ---------------------------------------------------- |
+| Genel Bakış           | `/dashboard/costs`                   | Toplu maliyet kontrol paneli (Analytics'ten taşındı) |
+| Fiyatlandırma         | `/dashboard/costs/pricing`           | Model başına fiyatlandırma tablosu                   |
+| Bütçe                 | `/dashboard/costs/budget`            | Bütçe eşikleri + uyarıları                           |
+| Kota Paylaşımı        | `/dashboard/costs/quota-share`       | Kota Paylaşımı havuzları + kullanımı                 |
+| Yapılandırmayı Planla | `/dashboard/costs/quota-share/plans` | Sağlayıcı başına plan geçersiz kılmaları             |
 
-**Gerekçe**: Fiyatlandırma, Bütçe ve Kota Paylaşımı daha önce
-`İzleme > Maliyet Parametreleri` altında bulunuyordu. Bunların özel bir üst düzey
-bölüme taşınması, gözlemlenebilirlik araçları arasında gezinmeden bulunabilmelerini
-sağlar.
+**Gerekçe** : Fiyatlandırma, Bütçe ve Kota Paylaşımı daha önce `Monitoring > Costs Parameters` kapsamındaydı. Bunları özel bir üst düzey bölüme taşımak, gözlemlenebilirlik araçlarında gezinmeye gerek kalmadan keşfedilmelerini sağlar.
 
 ---
 
@@ -79,41 +76,34 @@ sağlar.
 
 Bu ikisi artık birbirinden farklıdır:
 
-| Boyut                  | Etkinlik (`/dashboard/activity`)                                         | Denetim Günlüğü (`/dashboard/audit`)           |
-| ---------------------- | ------------------------------------------------------------------------ | ---------------------------------------------- |
-| **Amaç**               | Kullanıcı odaklı olay akışı ("yakın zamanda ne oldu")                    | Uyumluluk / güvenlik günlüğü                   |
-| **Veri kaynağı**       | `GET /api/compliance/audit-log?level=high`                               | `GET /api/compliance/audit-log?level=all`      |
-| **Biçim**              | Güne göre gruplandırılmış zaman çizelgesi, okunabilir fiiller + simgeler | Yoğun, sayfalandırılmış tablo, sayfa başına 50 |
-| **Filtreler**          | Olay türü kategorisi                                                     | Eylem, önem derecesi, aktör, tarih aralığı     |
-| **Dışa aktarma**       | Kullanılamaz                                                             | JSON dışa aktarma                              |
-| **Aktör filtresi**     | Uygulanamaz                                                              | Aktöre göre filtrelenebilir                    |
-| **Gösterilen olaylar** | Yalnızca üst düzey eylemler (izin verilenler listesi)                    | Tüm denetim olayları                           |
+| Boyut                      | Etkinlik (`/dashboard/activity`)                                                              | Denetim Günlüğü (`/dashboard/audit`)       |
+| -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Amaç**                   | Kullanıcıya yönelik etkinlik akışı ("son zamanlarda olanlar")                                 | Uyumluluk / güvenlik günlüğü               |
+| **Veri kaynağı**           | `GET /api/compliance/audit-log?level=high`                                                    | `GET /api/compliance/audit-log?level=all`  |
+| **Biçim**                  | Güne göre gruplandırılmış zaman çizelgesi, insanlar tarafından okunabilen fiiller + simgeleri | Yoğun sayfalandırılmış tablo, 50/page      |
+| **Filtreler**              | Etkinlik türü kategorisi                                                                      | İşlem, önem derecesi, aktör, tarih aralığı |
+| **İhracat**                | Müsait değil                                                                                  | JSON ihracatı                              |
+| **Aktör filtresi**         | Uygulanamaz                                                                                   | Aktöre göre filtrelenebilir                |
+| **Gösterilen etkinlikler** | Yalnızca üst düzey işlemler (izin verilenler listesi)                                         | Tüm denetim etkinlikleri                   |
 
-### Üst Düzey Eylemler izin verilenler listesi
+### Üst Düzey İşlemler izin verilenler listesi
 
-`src/lib/audit/highLevelActions.ts` içinde tanımlanır. Etkinlik akışında hangi
-olayların görüneceğini denetler. İzin verilenler listesi şunları içerir:
+`src/lib/audit/highLevelActions.ts` tanımlıdır. Etkinlik akışında hangi etkinliklerin görüneceğini kontrol eder. İzin verilenler listesi şunları içerir:
 
-- Sağlayıcı ekleme/kaldırma/test etme olayları
-- Kombo oluşturma/güncelleme/silme
-- API anahtarı yaşam döngüsü (oluşturma, iptal etme, döndürme)
-- Bütçe eşiğine ulaşılması
-- Kimlik doğrulama ile giriş/çıkış
-- Bulut aracısı oturumu oluşturma
-- MCP aracı kaydı
-- Webhook oluşturma/silme
-- Kota havuzu/planı değişiklikleri (`quota.*` eylemleri, Grup B)
-- Platform olayları (güncelleme, dağıtım)
-- Beceri yükleme/kaldırma
+- Sağlayıcı kimlik bilgileri oluşturuldu, uygulandı, güncellendi, iptal edildi, içe veya dışa aktarıldı ve SSRF girişimleri engellendi
+- API anahtarlarının oluşturulması, yeniden oluşturulması, silinmesi, yasaklanması, yasağının kaldırılması, etkinleştirilmesi veya devre dışı bırakılması ve kapsam değişiklikleri
+- Model senkronizasyonu tarafından bulunan, sağlayıcı kataloğundan çıkan bir modeli kaybeden veya hala kullanan kombinasyonlar. Birleşik kayıt oluşturma, düzenleme ve silme, olay yok
+- Şifreyle oturum açma işlemleri, çoğu başarısız girişim ve oturum kapatma. `auth.passkey.*`, `auth.mfa.*` ve `cli.connect.*` olayları yalnızca Denetim Günlüğünde bulunur
+- Başarısız olanlar da dahil olmak üzere ayar güncellemeleri
+- Web kancası create/update/delete
+- Kota havuzu, plan ve depolama değişiklikleri (`quota.*` eylemleri, Grup B)
+- Oluşturulan veya iptal edilen jetonları senkronize edin ve bir hizmet API anahtarının ortaya çıkmasını sağlayın
 
-Bu listede bulunmayan olaylar yalnızca Denetim Günlüğü'nde görünür.
+Bu listede bulunmayan olaylar yalnızca Denetim Günlüğünde görünür.
 
 ### Yeni bir üst düzey eylem ekleme
 
-`src/lib/audit/highLevelActions.ts` dosyasını düzenleyin ve eylem dizesini
-`HIGH_LEVEL_ACTIONS` öğesine ekleyin. Bunun için bir PR gerekir (liste koddadır,
-DB üzerinden yapılandırılamaz). İlgili simge `src/lib/audit/activityIcons.ts`
-dosyasına eklenebilir.
+`src/lib/audit/highLevelActions.ts` düzenleyin ve eylem dizesini `HIGH_LEVEL_ACTIONS` ekleyin. Bu, bir PR gerektirir (liste koddur, DB tarafından yapılandırılabilir değildir). İlgili simge `src/lib/audit/activityIcons.ts` eklenebilir.
 
 ---
 

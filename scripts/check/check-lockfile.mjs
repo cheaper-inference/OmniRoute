@@ -5,7 +5,7 @@
 // Objetivo: detectar supply-chain poisoning no package-lock.json antes que código
 // malicioso entre no repo. Verifica:
 //   --validate-https       → toda URL "resolved" deve usar HTTPS (bloqueia http://)
-//   --validate-integrity   → todo pacote deve ter hash de integridade sha512
+//   --validate-integrity-strict → todo pacote do registry deve ter hash sha512 completo
 //   --allowed-hosts npm    → apenas registry.npmjs.org é host permitido
 //   npm ls --workspaces    → entradas do lockfile satisfazem cada workspace
 //
@@ -70,7 +70,7 @@ export function getLockfileLintConfig(lockfile = "package-lock.json") {
 export function buildLockfileLintArgs(cfg) {
   const args = ["--path", cfg.lockfilePath, "--type", cfg.type];
   if (cfg.validateHttps) args.push("--validate-https");
-  if (cfg.validateIntegrity) args.push("--validate-integrity");
+  if (cfg.validateIntegrity) args.push("--validate-integrity-strict");
   if (cfg.allowedHosts.length) {
     args.push("--allowed-hosts", ...cfg.allowedHosts);
   }

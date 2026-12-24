@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Izobe Ozi Mgbe Echekwara Ya
+## Izo ya ezo na ezumike
 
-A na-ezobe mpaghara nwere ozi nzuzo (igodo API, token OAuth, eriri njikọ) mgbe echekwara ha site na iji **AES-256-GCM**.
+A na-ezobe mpaghara ndị nwere mmetụta (igodo API, akara OAuth, eriri njikọ) na iji izu ike.**AES-256-GCM** .
 
-### Otu O Si Arụ Ọrụ
+### Ka o si arụ ọrụ
 
 ```ts
-// src/lib/db/encryption.ts (nke e mere ka ọ dị mfe)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,33 +340,36 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Ebe A Na-eji Ya
+### Ebe eji ya
 
-- `provider_connections.api_key` — ezobere ya n’ogo ngwa
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ezobere ha n’ogo ngwa
-- Ndenye `key_value` nwere `namespace = "secrets"` — ezobere ha n’ogo ngwa
-- `proxy_registry.auth` — ezobere ya n’ogo ngwa (ma ọ bụrụ na ọ dị)
+- `provider_connections.api_key` — ezoro ezo na ọkwa ngwa
+- `provider_connections.access_token`, `refresh_token`, `id_token` — ezoro ezo na ọkwa ngwa
+- ndenye `key_value` nwere `namespace = "secrets"` — ezoro ezo na ọkwa ngwa
+- `proxy_registry.password` — ezoro ezo na ọkwa ngwa
+- `webhooks.secret` — ezoro ezo na ọkwa ngwa (a na-eji igodo mbinye aka webụ)
 
-### Igodo Nzobe Ozi
+A na-ezobe okwuntughe proxy na nzuzo webụ mgbe ejiri `STORAGE_ENCRYPTION_KEY` setịpụ chekwaa ha. A naghị edegharị ahịrị ndị echekwara tupu edobe igodo ahụ na mmalite: ha na-anọ n'edemede edoghị anya ruo mgbe edezigharịrị ma chekwaa ọzọ, ma ha na-aga n'ihu na-arụ ọrụ ugbu a. Iji zoo ahiri ochie, mepee proxy ma ọ bụ webhook na dashboard wee chekwaa ya ọzọ.
 
-A na-emepụta igodo nzobe ozi site na **passphrase** (nke edobere site na env var `STORAGE_ENCRYPTION_KEY`) na **salt** (nke echekwara na DB). Ha abụọ dị mkpa iji kpughee data ahụ.
+### Igodo nzuzo
+
+Isi igodo ezoro ezo site na a** okwu ngafe** (set site `STORAGE_ENCRYPTION_KEY` env var) na a** nnu** (echekwara na DB). Ha abụọ a chọrọ iji decrypt data.
 
 ```bash
-# Mepụta passphrase siri ike
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Tọọ ya na .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Ihe dị oke mkpa**: Itufu igodo nzobe ozi pụtara na ị gaghịzi enweta data niile ezobere. **Chekwaa oyiri igodo ahụ iche na nchekwa data**.
+> **Dị oke egwu** : Itufu igodo ezoro ezo pụtara ịhapụ ịnweta data niile ezoro ezo.** Kwado igodo ahụ iche na nchekwa data** .
 
-### Ihe Ndị A Na-adịghị Ezobe
+### Gịnị bụ NOT ezoro ezo
 
-Maka ịrụ ọrụ ngwa ngwa, a na-echekwa ihe ndị a dị ka ederede nkịtị:
+Maka ebumnuche arụmọrụ, a na-echekwa ihe ndị a na ederede doro anya:
 
-- Aha ngosi ndị na-eweta ọrụ
-- Nkọwa model (ha adịlarị n’ihu ọha)
+- Aha ngosi ndị na-eweta
+- Nkọwa ụdị (ọha adịlarị)
 - Iwu nhazi ụzọ
 - Ndekọ ojiji (enweghị PII)
 

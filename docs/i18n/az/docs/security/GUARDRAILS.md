@@ -60,7 +60,7 @@ Axın:
    Heç biri tapılmadıqda buraxılır.
 3. İşləmə zamanı konfiqurasiya `resolveVisionBridgeRuntimeSettings()` vasitəsilə həll edilir
    (`src/shared/constants/modalityBridgeDefaults.ts`): yeni `modalityBridge*` parametrləri üstünlük qazanır; köhnə `visionBridge*` parametrləri bir dövrlük **ehtiyat variantı** olaraq qalır (geri qaytarma pəncərəsi). Körpü deaktivdirsə, hər hansı media keçidi başlamazdan əvvəl buraxılır.
-4. Rejim seçicisi (`modalityBridgeVisionMode`, aşağıdakı cədvələ baxın) yenidən yönləndirmə və ya təsvir etmə qərarını verir. Yenidən yönləndirmə yalnız `model` sahəsi dəyişdirilmiş `modifiedPayload`, həmçinin `{ rerouted, fromModel, toModel, imagesKept }` metadatasını qaytarır.
+4. Rejim seçicisi (`modalityBridgeVisionMode`, aşağıdakı cədvələ baxın) marşrutun dəyişdirilməsi və təsvir edilməsinə qərar verir. Yenidən marşrut yalnız dəyişdirilmiş `model` və meta `{ rerouted, fromModel, toModel, imagesKept }` ilə `modifiedPayload` qaytarır. `auto/vision` sorğusu avtomatik və ya marşrutun dəyişdirilməsi rejimində yenidən `auto/vision` -ə həll edildikdə, seçilmiş model orijinal təsviri alır. Router seçilmiş modeldə və defolt bağlantı ilə seçilmiş model də daxil olmaqla istənilən ehtiyatda yerli görüntü dəstəyi tələb edir. Uzaqdan URL təsviri üçün marşrutlaşdırıcı üçüncü tərəfin Claude formatlı daşınmalarını və MiniMax Kodunu yalnız inline kimi qəbul edir və URL-ə uyğun ehtiyatı sınaya bilər. Anthropic-nin öz API URL birbaşa qəbul edə bilər. Açıq təsvir rejimi hələ də başlıq yolundan istifadə edir.
 5. Təsvir yolunda: şəkillər `maxImages` ilə məhdudlaşdırılır, tapşırığa uyğun sorğu tərtib edilir, təsvir keşinə müraciət olunur, görmə modelinə **paralel** şəkildə çağırış edilir (`Promise.allSettled`) və onların yerlərinə `[Image N]: <description>` mətn hissələri daxil edilir. Uğursuz təsvir `null` qaytarır: xam şəkil naməlum/görmə dəstəkli hədəflər üçün qorunur (#4012), lakin **təsdiqlənmiş, yalnız mətn dəstəkləyən birbaşa hədəf** və ya sıfır görmə dəstəkli combo üçün təsviri verilməyən hər şəkilə, o cümlədən qismən uğursuzluqlarda və təsvir çağırışı limitini aşan şəkillərdə açıq
    `(unavailable — no vision-capable provider connected)` mətn əvəzedicisi daxil edilir (#17069). Mövcud bütün təsvirlərin uğursuz olduğu combo təsvir ehtiyatı qüvvədə qalır (#8430).
 6. `modifiedPayload` və meta (`imagesProcessed`, `descriptions`,
@@ -122,13 +122,7 @@ Zod dəyəridir (`z.union([z.literal(0), z.number().int().min(100).max(50000)])`
 
 #### Təsvir keşləməsi (`modalityBridge/bridgeCache.ts`)
 
-Təsvir çıxışları üçün proses üzrə paylaşılan yaddaşdaxili LRU + TTL keşi.
-Açar uzunluq-prefiksli çərçivələmədən istifadə etməklə
-`sha256(imageRef + composedPrompt + configuredBridgeModel)` dəyərinə bərabərdir
-(sahə sərhədləri arasında toqquşmalar baş vermir). Model komponenti faktiki cavabı
-vermiş model deyil, **konfiqurasiya edilmiş** körpü modelidir —
-`callVisionModel` daxildə ehtiyat modelə keçə bilər və hər cəhd üzrə açar yaratmaq
-keşi parçalayardı. Uğursuz təsvirlər heç vaxt keşlənmir. Parametrlər:
+Təsvir çıxışları üçün yaddaşdaxili LRU + TTL keş, bütün proses boyunca paylaşılır. Görmə açarı seriallaşdırılmış şəkil istinadını, əsas sorğunu və konfiqurasiya edilmiş körpü modelini heşləşdirir. Buraya tapşırığı bilən sorğu və ya faktiki cavab verən model daxil deyil, geri qayıtdıqdan sonra fərqlənə bilər, buna görə də müştərinin sonradan yenidən göndərdiyi dəyişməz şəkil öz təsvirindən yenidən istifadə edir. Konkret təyinat yerinə həll olunan provayder prefiksi olmayan model adı eyni paylaşılan keşdən istifadə edir. Uğursuz təsvirlər heç vaxt keşlənmir. Parametrlər:
 
 | Açar                            | Defolt | Aralıq  |
 | ------------------------------- | ------ | ------- |
@@ -421,8 +415,7 @@ Audio seqmentlərini silmədən mərkəzi
   `output_text` və `output[].content[].text` sahələrini əhatə edir) işlədir.
   Hər hansı redaktə baş verərsə, dəyişdirilmiş cavab orijinalı əvəz edir.
 
-Qoruyucu mexanizm heç vaxt bloklamır; yalnız annotasiya əlavə edir
-(`meta.detections`, `meta.redacted`) və ya yenidən yazır.
+Qoruyucu blok heç vaxt sorğuya mane olmur; yalnız annotasiya edir (`meta.detections`, `meta.redacted`) və ya yenidən yazır. O, axın etməyən cavabı bloklayır, sonra `PII_RESPONSE_SANITIZATION_MODE=block` uyğunluq tapdıqda və cavabı yoxlamaq mümkün olmadıqda `400` alır. Bu rejimdə semantik yaddaşdan gələn cavab təkrar çalınmazdan əvvəl zəng sonrası qarmaqlardan keçir. Onlardan biri onu bloklayır və ya dəyişdirirsə, sorğu provayderə gedir.
 
 **Bərpa edilə bilən seyf (`PII_REVERSIBLE_VAULT_ENABLED`, standart dəyər `false`).** Həm
 `PII_REDACTION_ENABLED`, həm də `PII_REVERSIBLE_VAULT_ENABLED` aktiv olduqda (DB override >
@@ -550,15 +543,7 @@ konstruktor seçimləri ilə idarə olunur:
 | Rejim          | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                        | `warn`  | İnyeksiya siyasəti: `block`, `warn` və ya `log`. (`redact` geriyə uyğunluq üçün qəbul edilir, lakin inyeksiya mətnini silmir; sorğunun PII yenidən yazılması `PII_REDACTION_ENABLED` ilə idarə olunur.) |
 | Bloklama həddi | `blockThreshold` seçimi / `INPUT_SANITIZER_BLOCK_THRESHOLD` (`INJECTION_GUARD_BLOCK_THRESHOLD` ləqəbi) | `high`  | Bloklama üçün tələb olunan minimum ciddilik. Standart olaraq orta səviyyə yalnız müşahidə edilir.                                                                                                       |
 
-**Rejim üstünlüyü** (`getMode`): çağıranın `options.mode` →
-`INJECTION_GUARD_MODE` **DB funksiya bayrağı üzərindən əvəzləmə** (Panel →
-Ayarlar → Funksiya bayraqları) → `INJECTION_GUARD_MODE` mühit dəyişəni →
-`INPUT_SANITIZER_MODE` mühit dəyişəni → `warn`. Buna görə paneldəki əvəzləmə
-mühit dəyişənlərindən üstün olur və Funksiya bayraqları interfeysi işləyən
-qoruyucunu canlı şəkildə idarə edir (yenidən başlatma tələb olunmur). DB-dən
-oxuma təhlükəsiz uğursuzluq prinsipi ilə işləyir: xəta baş verərsə, qoruyucu
-mühit dəyişənlərinə əsaslanan davranışa qayıdır və heç bir əvəzləmə
-təyin edilmədikdə davranış yalnız mühit dəyişənləri ilə həll etmə ilə eyni olur.
+**Rejimin üstünlüyü** (`resolveInjectionMode`): zəng edən `options.mode` → `INJECTION_GUARD_MODE`**DB xüsusiyyət-bayraq ləğvi** (İdarə paneli → Parametrləri → Xüsusiyyət Bayraqları) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Buna görə də, tablosunun ləğvi env varsları üzərində qalib gəlir, buna görə də Xüsusiyyət Bayraqları UI işləyən qoruyucuya canlı nəzarət edir (yenidən işə salınmır). DB oxunuşu uğursuzluqdan qorunur: səhv olarsa, qoruyucu env əsaslı davranışa qayıdır və heç bir ləğv edilmədikdə davranış yalnız env həlli ilə eynidir.
 
 Aşkarlama mənbələri:
 
@@ -576,7 +561,7 @@ hadisəni jurnala yazır, lakin çağırışa icazə verir. Ortaq
 `evaluatePromptInjection()` köməkçi funksiyası registrdən keçmədən promptları
 qiymətləndirməyə ehtiyacı olan çağıranlar üçün də ixrac olunur.
 
-**Skan sərhədi (v3.8.20):** detektor yalnız birləşdirilmiş sorğu mətninin **ilk 16 KB** hissəsini yoxlayır — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bayt) `src/shared/utils/inputSanitizer.ts` faylında müəyyən edilir. Həm `detectInjection()`, həm də `evaluatePromptInjection()` pattern dövrünü işə salmazdan əvvəl `slice(0, MAX_INJECTION_SCAN_BYTES)` tətbiq edir. İnjeksiya direktivləri girişin yuxarı hissəsinə yaxın yerləşir; buna görə bu məhdudiyyət bir neçə yüz KB-lıq yüklərdə regex CPU/GC xərclərini aşkarlamanı zəiflətmədən məhdudlaşdırır (bax: #3932, #4041).
+**Skan bağlıdır (v3.8.20):** detektor ən çox yoxlayır** 16 KB** `src/shared/utils/inputSanitizer.ts` də birləşdirilmiş sorğu mətni — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 simvol) . Daha uzun mətn nümunə döngəsindən əvvəl ilk və sonuncu 8 KB qədər azaldılır. Bu, çox yüz KB yüklənmələrdə regex CPU/GC əhatə edir (müq. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -589,7 +574,7 @@ Hər iki mərhələdə işləyir, standart zəncirdə sondadır (prioritet `95`)
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (etiketlər: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
   `api_key`, `access_token`, `refresh_token`, `auth_token`; `DB_` kimi istənilən prefikslə). Etiket və ayırıcı saxlanılır, dəyər isə `[REDACTED:secret]` olur. Dəyər ən azı 12 simvoldan ibarət olmalıdır; buna görə `password: required` kimi nəsr mətnləri oxunaqlı qalır. `$` və ya `%` ilə başlayan dəyər (dəyişənə istinad) olduğu kimi saxlanılır.
-- Qoruyucu mexanizm heç vaxt bloklamır; yalnız yenidən yazır (`modifiedPayload` / `modifiedResponse`) və annotasiya əlavə edir (`meta.credentialsRedacted`, `meta.count`).
+- Qoruyucu qoruyucu yenidən yazır (`modifiedPayload` / `modifiedResponse`) və şərh edir (`meta.credentialsRedacted`, `meta.count`). O, yalnız bir halda bloklanır: 64 səviyyədən daha dərinə yerləşdirilmiş faydalı yük etimadnamələr üçün yoxlanıla bilməz, ona görə də maskalanmadan göndərilməkdənsə, rədd edilir.
 
 Reqressiya qoruması: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -761,7 +746,7 @@ Hər iki icraçı `{ blocked, payload|response, results, guardrail?, message? }`
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` cari sorğu üçün ötürülməli qoruyucu mexanizm adlarının təkrarsız siyahısını toplayır. Beş kanal aşağıdakı ardıcıllıqla oxunur və vahid siyahıda birləşdirilir (təkrarlardan təmizləmə zamanı ilk rast gəlinən saxlanılır):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (oxu, lakin heç bir parametr onu bu gün saxlamır)
 2. Sorğu gövdəsindəki `disabledGuardrails` (yuxarı səviyyədə)
 3. Sorğu gövdəsindəki `metadata.disabledGuardrails` (yalnız `metadata` obyekt olduqda)
 4. `x-omniroute-disabled-guardrails` başlığı
@@ -778,6 +763,8 @@ Dəyərlər sətirlərdən ibarət massiv və ya vergüllə ayrılmış sətir o
 normallaşdırılır (`pii_masker` → `pii-masker`), boş elementlər isə silinir. Nəticə
 `context.disabledGuardrails` vasitəsilə reyestrə ötürülür və reyestr uyğun gələn
 qoruyucu mexanizmləri ötürür (`results` daxilində `skipped: true`).
+
+`block` rejimində operatorun seçimi qalib gəlir: `prompt-injection` 2-dən 5-ə qədər kanaldan çıxarılır, sorğunun yerinə yetirə biləcəyi kanallar. Bu gün heç bir şey kanal 1-i saxlamadığı üçün API açarı üçün heç bir istisna yoxdur: birinə ehtiyacı olan server `warn` və ya `log` rejimindən istifadə edir. Bu rejimlərdə və hər bir digər qoruyucu barmaqlıqlar üçün kanallar yuxarıda göstərildiyi kimi işləyir.
 
 Deaktiv etmə siyahısı yalnız **reyestrə** təsir edir. Prompt inyeksiyasının `block`
 rejimi məcburi sərhəddir: inyeksiyadan qorunma middleware-i
@@ -799,8 +786,7 @@ Bax: [Əhatə dairəsi və məhdudiyyətlər](#coverage-and-limits).
 `open-sse/handlers/chatCore.ts` üzərindən keçən hər bir sorğu üçün
 ([Əhatə dairəsi və məhdudiyyətlər](#coverage-and-limits) bölməsində sadalanan chat ailəsi marşrutları):
 
-1. `resolveDisabledGuardrails(...)` API açarından, gövdədən
-   və başlıqlardan istifadə edərək buraxılacaq siyahını yaradır.
+1. `resolveDisabledGuardrails(...)` API açarı, gövdə və başlıqlardan ( `block` rejimində bədəndən `prompt-injection` və başlıqlar olmadan) keçid siyahısını qurur.
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` qoruyucu qaydaları artan
    prioritet sırası ilə işə salır:
    - Deaktiv edilmiş qoruyucu qaydalar `skipped` kimi qeyd olunur.
@@ -826,7 +812,7 @@ sabitlənib; davranış dəyişdikdə həmin testləri məqsədli şəkildə yen
 | Hook / nəzarət                        | İşlədiyi yerlər                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                     | `handleChat` (`src/sse/handlers/chat.ts`) tərəfindən idarə olunan sorğular: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (və `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` və Telegram çat proksisi. Həmçinin dashboard test endpoint-i `/api/guardrails/test`. Pre-call bloklaması HTTP 400 qaytarır. |
-| `runPostCallHooks`                    | Yalnız **axınsız** çat cavabları (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Axınla ötürülən cavablar heç vaxt ona çatmır.                                                                                                                                                                                                                                                                                                      |
+| `runPostCallHooks`                    | **Yayımsız** yalnız söhbət cavabları (`open-sse/handlers/chatCore/nonStreamingResponse.ts`) və PII filtri `block` rejimində olduqda (`postCallGuardrailContext.ts`) semantik keş daxiletmələri. Yayınlanan cavablar heç vaxt ona çatmır.                                                                                                                                                                                                    |
 | Axın PII-si                           | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), `PII_RESPONSE_SANITIZATION` aktiv olduqda `streamingPipeline.ts` daxilində pipeline-a qoşulur. Bu, qoruyucu qayda deyil, ona görə də deaktivasiya kanalları ona təsir etmir.                                                                                                                                                                                                  |
 | Geri qaytarıla bilən PII vault-u      | Yalnız `handleChat` tərəfindən idarə olunan sorğular, `PII_REDACTION_ENABLED` və `PII_REVERSIBLE_VAULT_ENABLED` aktiv olduqda. Tokenlər pre-call `pii-masker` tərəfindən yaradılır və `handleChat` çıxışında (`src/lib/pii/requestTokenVaultScope.ts`) bərpa edilir. Sorğu üçün `pii-masker` deaktiv edilərsə, heç nə yaradılmır.                                                                                                           |
 | Injection-guard middleware-i (legacy) | Çat ailəsi də daxil olmaqla, prompt daşıyan hər `/v1` route-u ([route əhatə dairəsi](#injection-guard-route-coverage--red-team-phase-8--block-d)). Yalnız prompt injection.                                                                                                                                                                                                                                                                 |
@@ -967,7 +953,7 @@ təqdim edir. Beləliklə, testlər DB və ya şəbəkə girişi olmadan hər ik
 | Generativ     | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn           |
 | Məlumat       | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn           |
 
-Mətn çıxarışı (`extractMessageContents`) `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` sahələrini əhatə edir.
+Mətn çıxarma (`extractMessageContents`) `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` əhatə edir. Alət nəticələri üç sorğu formatında oxunur: Chat `role: "tool"` mesajları, Claude `tool_result` blokları və Cavab elementləri ( `*_output` elementlərinin `output` sahəsi, `mcp_call`, `file_search_call`, `code_interpreter_call`; bax `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (gecəlik, `nightly-llm-security.yml`):** promptfoo `INJECTION_GUARD_MODE=block` rejimində hər bir marşrutun OWASP-LLM korpusunu blokladığını təsdiqləyir; garak yoxlamalar icra edir (gizli açar olmadan ötürülür).
 `moderations` ardıcıllıq üçün daxil edilib. Blok rejimi məcburi sərhəddir: `evaluatePromptInjection()`

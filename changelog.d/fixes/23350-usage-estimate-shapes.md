@@ -1,1 +1,0 @@
-- **fix(sse):** the usage estimate for a reply with no provider usage now measures the reply text in Claude and Responses formats too, not only in OpenAI chat format, and no longer adds a `usage` key to a Gemini reply that already has `usageMetadata`. ([#23350](https://github.com/cheaper-inference/OmniRoute/pull/23350))

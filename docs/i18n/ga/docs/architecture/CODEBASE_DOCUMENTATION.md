@@ -301,7 +301,7 @@ tábla na comhadlanna iarbhír agus na comhaid shuntasacha barrleibhéil.
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `services/`       | Creat seirbhísí leabaithe: `ServiceSupervisor.ts` (maoirseoir cineálach próiseas linbh le glas oibríochta, maolán fáinne agus seiceálaí sláinte), `bootstrap.ts` (clárú ar leibhéal an phróisis agus uath-thosú), `registry.ts` (mapáil uirlise → maoirseora), `apiKey.ts` (stór eochracha AES-256-GCM), `modelSync.ts` (sioncronú tréimhsiúil samhlacha), `ringBuffer.ts` (maolán logála ciorclach 5 MB), `healthCheck.ts` (tóra sláinte HTTP), `types.ts`, `embedWsProxy.ts` (seachfhreastalaí WebSocket), `installers/{ninerouter,cliproxy}.ts`. Féach `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                            |
 | `agentSkills/`    | Catalóg + gineadóir Scileanna Gníomhairí: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → scríobhann sé `skills/{id}/SKILL.md`), `openapiParser.ts` (baineann sé críochphointí REST amach as sonraíocht OpenAPI), `cliRegistryParser.ts` (baineann sé fo-orduithe CLI amach as bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Úsáideann bealaí REST (`/api/agent-skills/*`), uirlisí MCP (`omniroute_agent_skills_*`), agus scil A2A `list-capabilities` é. Féach [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Creat scileanna: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, chomh maith le `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `skills/`         | Creat scileanna: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `spend/`          | `batchWriter.ts` (maol iarchurtha)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `system/`         | Cúntóirí ar leibhéal an chórais                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -419,39 +419,18 @@ server/
 └── cors/origins.ts        Liosta cheadaithe bunús CORS
 ```
 
-### 3.5 `src/shared/` — Sábháilte le comhroinnt
+### 3.5 `src/shared/` — Sábháilte le roinnt
 
-Roinn i bhfochomhadlanna dírithe:
+Roinnte i bhfochomhadlanna dírithe:
 
-- `constants/` — `providers.ts` (catalóg soláthraithe atá bailíochtaithe le Zod), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (liosta diúltaithe), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (~80 scéimre Zod), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — Conarthaí API poiblí a sheoltar chuig npm.
-- `types/` — Cineálacha comhroinnte TS.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
-  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`,
-  `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`,
-  `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`,
-  `providerHints.ts`, `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, chomh maith le hooks/comhpháirteanna an deais faoi
-  `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`,
-  `components/`.
-- `components/` — API chomhpháirteanna an deais (`index.tsx` barrel: `Button`, `Input`,
-  `Select`, `Modal`, `Card`, `DataTable`, …). Is cuibheoirí thar an trealamh díoltóra iad
-  na primitiveanna (`packages/ui-kit`, arna n-allmhairiú trí fhochonair chomhpháirte
-  amhail `@omniroute/ui-kit/button`), ionas go gcoimeádann na scáileáin a n-allmhairí
-  agus gurb é marcáil an trealaimh atá iontu. Is é blaosc an chórais
-  `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
-  (`SidebarProvider`/`SidebarInset` de chuid an trealaimh) le `Sidebar.tsx` agus
-  `Header.tsx`; téann deilbhíní trí `Icon.tsx` agus `constants/iconMap.ts`. Féach
-  `docs/architecture/DESIGN_SYSTEM.md`.
+- `constants/` — `providers.ts` (catalóg soláthraithe deimhnithe Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` `sidebarVisibility.ts` denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `config.ts`, `colors.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
+- `validation/` — `schemas.ts` (~ 80 Zod ), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- Conarthaí `contracts/` — poiblí API seolta chuig npm.
+- `types/` — roinnte cineálacha TS.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, , `parseApiKeys.ts` `rateLimiter.ts` `providerHints.ts` `providerModelAliases.ts`, `releaseNotes.ts` `a11yAudit.ts` móide hooks/components painéal faoi `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — an chomhpháirt painéal API ( bairille `index.tsx` : `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Is cuibheoirí iad na primitives thar an trealamh díoltóra (`packages/ui-kit`, a allmhairítear de réir subpath comhpháirte ar nós `@omniroute/ui-kit/button`), agus mar sin coinníonn scáileáin a n-allmhairí agus is é an trealamh marcála. Is é an bhlaosc `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (kit `SidebarProvider`/`SidebarInset`) le `Sidebar.tsx` agus `Header.tsx`; Téann deilbhíní trí `Icon.tsx` agus `constants/iconMap.ts`. Féach `docs/architecture/DESIGN_SYSTEM.md`.
+
+---
 
 ## 4. `open-sse/` — Spás oibre an innill sruthaithe
 
@@ -460,18 +439,18 @@ iarratas, forghníomhaitheoirí, aistritheoirí, seirbhísí, an trasfhoirmeoir 
 
 ```
 open-sse/
-├── index.ts                Easpórtálacha poiblí
-├── package.json            Léiriú an spáis oibre
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Cláir soláthraithe, próifílí ceanntásca, aitheantas, …
-├── handlers/               Láimhseálaithe iarratas (comhrá, leabaithe, fuaim, íomhá, …)
-├── executors/              170 modúl forghníomhaitheora soláthraithe (ranganna forghníomhaitheora + cúntóirí in aghaidh an tsoláthraí)
-├── translator/             Tiontú formáide (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Trasfhoirmeoir srutha Responses API ↔ Chat Completions
-├── services/               80+ modúl seirbhíse (teaglamaí, cúltaca, cuótaí, aitheantas, …)
-├── utils/                  Cúntóirí sruthaithe, cliant TLS, AWS SigV4, fáil trí sheachfhreastalaí, …
-└── mcp-server/             Freastalaí MCP (3 iompar, 33 raon feidhme, 110 uirlis)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -508,7 +487,7 @@ atá fágtha (scéimeanna uirlisí, cuibheoirí fetch/TTS, láimhseálaithe corr
 `claudeIdentity.ts` (cúntóir comhroinnte aitheantais) agus `index.ts` (clár).
 
 > Nóta: freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo, agus úsáideann sé an forghníomhaitheoir cineálach
-> atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (541 soláthraí) in
+> Seiceadóir comhoiriúnach le OpenAI. Cónaíonn an chatalóg soláthraithe iomlán (541 soláthraí) i
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -556,11 +535,9 @@ Buaicphointí (tá an liosta iomlán faoi `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 uirlis uathúla** sreangaithe in `server.ts` (45 uirlis chanónacha in `schemas/tools.ts` +
-  modúil chuimhne, scileanna, scileanna GitHub, linnte, gamaithe, breiseán, Notion, Obsidian,
-  corpas áitiúil agus comhbhrú — comhaontar an t-aontas le `countUniqueMcpTools`).
+- **Uirlisí** wired in `server.ts`: an tacar canonical i `schemas/tools.ts` móide na modúil cuimhne, scileanna, scileanna gníomhaire, GitHub-scileanna, linn snámha, gamification, breiseán, Notion, Obsidian, local-corpus, comhbhrú agus Rosebud. Déanann `countUniqueMcpTools` gach ainm uirlise a chomhaireamh uair amháin.
 - **3 iompar**: stdio, HTTP Streamable, SSE.
-- **33 raon feidhme** curtha i bhfeidhm ag am rite — an bhunliosta in `src/shared/constants/mcpScopes.ts`, is é an tacar iomlán aontas na raonta feidhme a dhearbhaíonn gach modúl uirlise.
+- **Scóip** forfheidhmithe ag am rite: tá an liosta bonn i `src/shared/constants/mcpScopes.ts`, agus is é an tacar iomlán aontas na scóip a dhearbhaíonn gach modúl uirlisí.
 - Tábla iniúchta: `mcp_tool_audit` (líonta ag `audit.ts`).
 - Comhaid: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
