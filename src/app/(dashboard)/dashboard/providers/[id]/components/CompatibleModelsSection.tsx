@@ -333,8 +333,10 @@ export default function CompatibleModelsSection({
         throw new Error(errorData.error?.message || t("failedSaveCustomModel"));
       }
 
-      // Only create alias after customModel is saved successfully
-      await onSetAlias(modelId, resolvedAlias, providerStorageAlias);
+      // Only create alias after customModel is saved successfully, under the id the server
+      // stored: it drops this node's own prefix from a pasted `<prefix>/<model>`.
+      const { model } = await customModelRes.json();
+      await onSetAlias(model.id, resolvedAlias, providerStorageAlias);
       setNewModel("");
       notify.success(t("modelAddedSuccess", { modelId }));
       onModelsChanged?.();
