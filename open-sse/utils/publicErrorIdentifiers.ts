@@ -245,6 +245,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "persistent_unsupported_transport",
   "persistent_version_mismatch",
   "pplx_error",
+  "prefill_memory_exceeded",
   "premium_model_requires_key",
   "previous_response_not_found",
   "prompt_attachment_integrity",

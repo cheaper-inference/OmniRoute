@@ -470,7 +470,8 @@ export const DASHSCOPE_DEAD_ACCOUNT_RE =
 export const CONTEXT_OVERFLOW_PATTERNS = [
   /\binput is too long\b/i,
   /\binput too long\b/i,
-  /\bcontext.*(too long|exceeded|overflow|limit)/i,
+  /\bcontext.*(too long|too large|exceeded|overflow|limit)/i,
+  /\bprefill_memory_exceeded\b/i,
   /\btoo many tokens\b/i,
   /\bprompt is too long\b/i,
   /\bcontext window/i,
@@ -500,7 +501,7 @@ export function isTokenRateLimitWording(errorText: string | null | undefined): b
 
 // Phrases that only a real context overflow uses; they outrank the validation exclusion below.
 const STRONG_CONTEXT_OVERFLOW_RE =
-  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|\b(?:prompt is |input (?:is )?)too long\b/i;
+  /\b(?:maximum context|context (?:length|window))\b|context_length_exceeded|prefill_memory_exceeded|\b(?:prompt is |input (?:is )?)too long\b/i;
 
 /** Shared context-overflow text match with TPM/RPM and parameter-validation exclusions. */
 export function isContextOverflowText(errorText: string | null | undefined): boolean {
@@ -3196,7 +3197,10 @@ export function checkFallbackError(
         // access denial when the message text confirms it is about the model.
         (MODEL_ACCESS_AMBIGUOUS_TYPES.has(structuredType) && matchesModelAccessPattern));
 
-    const isOverflow = isContextOverflowText(errorStr);
+    const isOverflow =
+      isContextOverflowText(errorStr) ||
+      structuredCode === "context_length_exceeded" ||
+      structuredCode === "prefill_memory_exceeded";
     const isMalformed = MALFORMED_REQUEST_PATTERNS.some((p) => p.test(errorStr));
     const isParamValidation = PARAM_VALIDATION_PATTERNS.some((p) => p.test(errorStr));
     const isModelAccessDenied = isModelAccessDeniedStructured || matchesModelAccessPattern;

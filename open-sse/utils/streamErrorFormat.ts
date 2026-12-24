@@ -237,7 +237,8 @@ function isRequestScopedStreamInputFailure(
     type === "context_length_exceeded" ||
     code === "context_length_exceeded" ||
     type === "context_window_exceeded" ||
-    code === "context_window_exceeded"
+    code === "context_window_exceeded" ||
+    code === "prefill_memory_exceeded"
   );
 }
 
@@ -254,7 +255,13 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
       : Object.keys(asRecord(rootError)).length
         ? asRecord(rootError)
         : record;
-  const code = typeof error.code === "string" ? error.code : "upstream_error";
+  const rawCode =
+    typeof error.code === "string" && error.code.trim()
+      ? error.code.trim()
+      : typeof error.omlx_code === "string" && error.omlx_code.trim()
+        ? error.omlx_code.trim()
+        : "";
+  const code = rawCode || "upstream_error";
   const type = typeof error.type === "string" ? error.type : undefined;
   const message =
     typeof error.message === "string" && error.message.trim()
