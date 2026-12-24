@@ -305,6 +305,14 @@ test("combo test rejects a probe answered by a different provider", async () => 
   assert.match(String(body.results[2].error), /answered by jina-reader, not firecrawl/);
 });
 
+test("a context7 fetch probe uses a library reference, not a page URL", () => {
+  const probe = probeHelpers.buildCapabilityProbeRequest("web-fetch", {
+    provider: "context7",
+  } as never);
+  assert.equal(probe.body.url, "https://context7.com/reactjs/react.dev");
+  assert.equal(probe.body.provider, "context7");
+});
+
 test("search probes use a fresh query per call so the search cache cannot answer them", async () => {
   const queries = new Set<string>();
   const first = probeHelpers.buildCapabilityProbeRequest("search", {

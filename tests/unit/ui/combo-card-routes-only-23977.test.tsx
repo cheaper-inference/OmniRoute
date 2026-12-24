@@ -89,3 +89,46 @@ it("keeps 'No models' for a combo with no targets at all", async () => {
   expect(within(card).getByText("No models")).toBeInTheDocument();
   expect(within(card).queryByTestId(/combo-route-summary-/)).toBeNull();
 });
+
+it("drops a late test response for another combo instead of showing its results", async () => {
+  let release: (() => void) | null = null;
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === "/api/combos") return Response.json({ combos: [searchOnlyCombo, emptyCombo] });
+    if (url === "/api/combos/metrics") return Response.json({ metrics: {} });
+    if (url === "/api/providers") return Response.json({ connections: [] });
+    if (url === "/api/provider-nodes") return Response.json({ nodes: [] });
+    if (url === "/api/combos/test") {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      // The server answers about a different combo than the one this card asked about.
+      return Response.json({
+        comboName: "empty-combo",
+        results: [
+          {
+            model: "openai/gpt-4o",
+            provider: "openai",
+            stepId: "chat-step-1",
+            status: "error",
+            statusCode: 400,
+            error: "bad key",
+          },
+        ],
+      });
+    }
+    return Response.json({});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<CombosPage />);
+  const card = await screen.findByTestId("combo-card-hermes-search");
+  await within(card).findByRole("button", { name: "Test combo" }).then((b) => b.click());
+  await vi.waitFor(() => expect(release).not.toBeNull());
+  release!();
+
+  // The mismatched response must not open the results modal for this card: its foreign
+  // target never reaches the results view.
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText("openai/gpt-4o")).toBeNull();
+  expect(screen.queryByText(/Test Results/)).toBeNull();
+});
