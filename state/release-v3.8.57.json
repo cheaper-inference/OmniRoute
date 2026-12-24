@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b2",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b2-7d6fe892e6f1",
-    "candidateSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
-    "baseSha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
-    "treeSha": "c6bf2d76a8fc70c7fe65023f6373c6df53a096f2",
-    "prs": [
-      {
-        "n": 23988,
-        "head": "742c4889bc43c809660097bd740ceb9263f7b7f7",
-        "title": "fix(routing): keep constrained auto pools closed when empty",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-24T15:02:28Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T15:03:32.912Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+      "ref": "omni-queue/release-v3.8.57/b2-7d6fe892e6f1",
+      "status": "green",
+      "startedAt": "2026-12-24T15:03:32.912Z",
+      "signatures": []
+    },
     {
       "baseSha": "a99a59b189402b0e39f1ebb3b682764ff4c773e0",
       "ref": "omni-queue/release-v3.8.57/b1-a99a59b18940",
@@ -39,8 +25,8 @@
   "counters": {
     "batchSeq": 2,
     "ciRuns": 2,
-    "landedPrs": 1,
-    "landedBatches": 1,
+    "landedPrs": 2,
+    "landedBatches": 2,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -118,12 +104,28 @@
       ],
       "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
+    },
+    {
+      "at": "2026-12-24T15:30:43.075Z",
+      "type": "land-blessed",
+      "batchId": "b2",
+      "prs": [
+        23988
+      ],
+      "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
+    },
+    {
+      "at": "2026-12-24T15:30:47.375Z",
+      "type": "landed",
+      "batchId": "b2",
+      "prs": [
+        23988
+      ],
+      "sha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51615136702"
     }
   ],
-  "updatedAt": "2026-12-24T15:30:40.976Z",
-  "lastFullReadAt": "2026-12-24T15:22:15.189Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T15:30:40.976Z"
-  }
+  "updatedAt": "2026-12-24T15:30:53.346Z"
 }
