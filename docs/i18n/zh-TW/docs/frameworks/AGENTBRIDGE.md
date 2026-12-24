@@ -185,137 +185,123 @@ AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 
 ## §3 設定
 
-### 3.1 啟動／停止 MITM 伺服器
+### 3.1 Start/stop MITM伺服器
 
-使用位於 `/dashboard/tools/agent-bridge` 的 AgentBridge 伺服器卡片：
+Use the AgentBridge Server Card at `/dashboard/tools/agent-bridge`:
 
-| 操作           | 說明                                                                                                                                                                                                                                                              |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 啟動伺服器     | 在連接埠 443 上啟動 `src/mitm/server.cjs`。在根 CA 模型下，首次啟動時會建立 `ca.crt`，並在可取得 sudo 密碼時信任目前使用中的憑證                                                                                                                                  |
-| 停止伺服器     | 正常關閉子程序                                                                                                                                                                                                                                                    |
-| 重新啟動伺服器 | 停止後再啟動（套用目標變更及重新產生的憑證）                                                                                                                                                                                                                      |
-| 信任憑證       | 將目前使用中的憑證安裝至作業系統信任存放區：根 CA 模型下為 `DATA_DIR/mitm/ca.crt`，舊版葉憑證安裝則為 `DATA_DIR/mitm/server.crt`                                                                                                                                  |
-| 下載憑證       | 下載目前使用中的憑證以供手動安裝（`omniroute-mitm-ca.crt` = `ca.crt`；舊版葉憑證安裝則為 `omniroute-mitm.crt` = `server.crt`）                                                                                                                                    |
-| 重新產生憑證   | 絕不變更憑證模型。舊版葉憑證安裝：簽發新的 `server.crt`/`server.key`（重新啟動伺服器以使用該憑證）。根 CA 模型：輪替 `ca.crt`/`ca.key`，伺服器執行期間會拒絕此操作；若舊 CA 已受信任，會先取消信任（需要 sudo 密碼），否則中止輪替。之後用戶端必須再次信任新的 CA |
+| 行動         | 描述                                                                                                                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 啟動伺服器   | 在端口 443 上生成`src/mitm/server.cjs` 。在 root-CA 模型下，它會在首次啟動時建立`ca.crt` ，並在 sudo 密碼可用時信任活動證書                                                                                                                               |
+| 停止伺服器   | 優雅地關閉子進程                                                                                                                                                                                                                                          |
+| 重啟伺服器   | 停止+啟動（取得目標變更和重新產生的憑證）                                                                                                                                                                                                                 |
+| 信任憑證     | 將活動憑證安裝到OS信任儲存：根 CA 模型下的`DATA_DIR/mitm/ca.crt` ，舊葉安裝上的`DATA_DIR/mitm/server.crt`                                                                                                                                                 |
+| 下載證書     | 下載用於手動安裝的活動證書（舊葉安裝上的`omniroute-mitm-ca.crt` = `ca.crt`或`omniroute-mitm.crt` = `server.crt` ）                                                                                                                                        |
+| 重新產生證書 | 永远不要更改证书模型。 Legacy-leaf 安裝：建立一個新的`server.crt`/`server.key` （重新啟動伺服器以提供服務）。 Root-CA 模型：輪換`ca.crt`/`ca.key`，在伺服器運行時拒絕；受信任的舊CA首先不受信任（需要 sudo 密碼），或輪換中止。之后客户必须再次信任新的CA |
 
-### 3.2 信任憑證
+### 3.2 信任證書
 
-作業系統必須先信任 AgentBridge CA 憑證，IDE 才會接受 MITM 連線。
+AgentBridge CA憑證必須被OS信任， IDEs才會接受MITM連線。
 
-**Linux（NSS — Chrome/Firefox）：**
+**Linux (NSS — Chrome/Firefox):**
 
 ```bash
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS（鑰匙圈）：**
+**macOS （鑰匙圈）：**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
   -k /Library/Keychains/System.keychain ~/.omniroute/mitm/ca.crt
 ```
 
-**Windows（certmgr）：**
+**Windows （certmgr）：**
 
 ```powershell
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-或者使用儀表板中的「信任憑證」按鈕（會執行適用於您作業系統的命令，並在需要時提示輸入 sudo 密碼）。
+或使用儀表板中的「信任憑證」按鈕（為您的OS執行適當的命令，如果需要，請使用 sudo 提示符號）。
 
-#### 基於 Electron 的 IDE 會忽略作業系統信任存放區（`NODE_EXTRA_CA_CERTS`）
+#### Electron-based IDEs ignore the OS trust store (`NODE_EXTRA_CA_CERTS`)
 
-某些 IDE——尤其是 **Antigravity IDE**，以及其他衍生自 Electron / VS Code 的應用程式——內建了自己的 Node.js 執行階段，而該執行階段在進行對外 `fetch`/HTTPS 連線時**不會查閱作業系統信任存放區**。在作業系統／NSS 層級信任 CA，足以供 IDE 的原生**後端**使用（例如使用作業系統 CA 套件組合的 Go 語言伺服器），但 **Electron 前端**仍會發生 TLS 失敗——表現為應用程式顯示為_已登出_或出現_"連線錯誤"_，即使 MITM 記錄顯示後端的啟動呼叫傳回 `200`。需要執行兩個步驟，且兩者都不可或缺：
+Some IDEs — notably**Antigravity IDE** ，以及其他Electron / VS程式碼衍生應用程式—捆綁自己的Node.js運行時**不諮詢OS信託商店**對於出站`fetch`/HTTPS。對於IDE的本機來說，在OS/NSS等級信任CA就夠了**後端**（例如，使用OS CA捆綁包的 Go 語言伺服器。據報道， macOS上的Antigravity 2.25.0 中的伺服器拒絕作業系統信任的CA，請參閱§5 中的已知限制），但是**Electron前端**即使MITM日誌顯示後端的引導呼叫返回`200`， TLS —仍然會失敗，因為應用程式正在_註銷_或顯示_「連線錯誤」_。需要两个步骤，并且都很重要：
 
-1. 明確將執行階段指向 CA：
+1. Point the runtime at the CA explicitly:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **從該 shell 啟動 IDE。** 從桌面圖示／Dock／開始功能表啟動時，**不會**繼承 shell 匯出的變數，而 `~/.config/environment.d/*.conf` 僅會在重新登入圖形介面後生效。請先完全結束 IDE——Electron 的單一執行個體鎖定機制會使第二次啟動僅聚焦現有程序，而忽略新的環境設定。
+2. **Launch the IDE from that shell.** Starting it from the desktop icon / Dock / Start menu does**不是**繼承 shell 匯出，並且`~/.config/environment.d/*.conf`僅在全新的圖形登入後套用。完全退出IDE第一次— Electron的單例鎖定意味著第二次啟動僅專注於現有進程，而忽略新環境。
 
-上述作業系統信任 + NSS 步驟仍然必要（部分驗證流程使用的 Chromium 網路堆疊會讀取個別使用者的 NSS 存放區，且針對 `*.googleapis.com` 設有自己的靜態憑證釘選，而本機信任的 CA 可覆寫該釘選）。`NODE_EXTRA_CA_CERTS` 則另外涵蓋 Node 的 `fetch` 路徑。
+上面的作業系統信任+ NSS步驟仍然是必要的（某些身份驗證流程使用的 Chromium 網路堆疊讀取每個用戶的NSS存儲，並且有自己的`*.googleapis.com`靜態引腳，本地可信CA會覆蓋該引腳）。 `NODE_EXTRA_CA_CERTS`覆寫了其上的 Node `fetch`路徑。
 
-### 3.3 DNS 路由
+### 3.3 DNS路由
 
-對於您想攔截的每個代理，其 API 主機都必須解析至 `127.0.0.1`。當您在設定精靈中切換代理的 DNS 設定時，AgentBridge 會自動管理 `/etc/hosts` 項目。
+對於您要攔截的每個代理，其API主機必須解析為`127.0.0.1`。當您在設定精靈中切換代理程式的DNS時， AgentBridge會自動管理`/etc/hosts`條目。
 
-以下是 GitHub Copilot 的 `/etc/hosts` 項目範例：
+GitHub Copilot的`/etc/hosts`條目範例：
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 模型對應
+### 3.4 模型映射
 
-使用每張代理卡片中的模型對應表，定義來源 → 目標對應：
+使用每個代理卡中的模型映射表來定義來源→目標映射：
 
-| 來源模型（代理原生） | 目標模型（OmniRoute） |
+| 來源模型（代理本機） | 目標模型（OmniRoute） |
 | -------------------- | --------------------- |
 | `gpt-4o`             | `claude-sonnet-4.7`   |
-| `*`（萬用字元）      | `claude-haiku-4.7`    |
+| `*` （通配符）       | `claude-haiku-4.7`    |
 
-萬用字元 `*` 會將任何無法辨識的模型對應至指定目標。設定會保存於 `agent_bridge_mappings` 資料表中。
+通配符`*`將任何無法辨識的模型對應到指定的目標。保留在`agent_bridge_mappings`表中。
 
-> **提示 — 找出代理程式真正的模型 ID。** IDE 傳送的模型名稱可能與
-> 其 UI 標籤不同，且可能隨主要版本而變更。例如，**Antigravity 2** 實際傳送的是
-> `gemini-3.1-pro-low`、`gemini-pro-agent` 和 `gemini-3.1-flash-lite`，而不是
-> 舊版文件中所示的 `gemini-2.5-pro`。在沒有任何相符對應的情況下傳送一次聊天：MITM
-> 會記錄確切傳入的 `model:`，並直接轉送請求。對該字面值建立對應後，
-> 下一個請求就會被攔截並路由至您的目標。
+> **提示—發現代理人的真實模型IDs。** IDE可能會傳送與其UI標籤不同且在主要版本之間發生變化的模型名稱。例如**Antigravity 2**透過線路—發送`gemini-3.1-pro-low`、 `gemini-pro-agent`和`gemini-3.1-flash-lite` ，而不是舊文件中顯示的`gemini-2.5-pro` 。傳送一場沒有符合映射的聊天： MITM記錄確切的傳入`model:`並傳遞請求。映射該文字值，然後攔截下一個請求並將其路由到您的目標。
 
-### 3.5 風險通知
+### 3.5 風險提示
 
-AgentBridge 會攔截 IDE 用來向上游提供者進行驗證的憑證（OAuth 權杖、API 金鑰）。這些憑證在寫入記錄前會**經過遮罩處理**（請參閱 §2.7），但 OmniRoute 的 MITM 層仍可看見它們。首次啟用各個代理程式時，會顯示一個可關閉的風險通知對話方塊。
+AgentBridge攔截IDE用於向上游提供者進行身份驗證的憑證（OAuth令牌、 API金鑰）。這些都是**記錄前屏蔽**（參見§2.7）但對OmniRoute的MITM層可見。每個代理程式的首次啟動都會顯示可忽略的風險通知模式。
 
 ### 3.6 維護與診斷
 
-儀表板提供一張**維護與診斷**卡片（`AgentBridgeMaintenanceCard`，位於 `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`），用來呈現先前沒有 UI 的 MITM 操作路由。其副標題為：_"對擷取管線執行自我測試、復原殘留的系統狀態，並在不同機器之間移轉您的設定。"_ 此卡片的用戶端輔助程式位於 `src/lib/inspector/agentBridgeMaintenanceApi.ts`。
+儀表板暴露了一個**維護與診斷**卡（`AgentBridgeMaintenanceCard`，在`src/app/(dashboard)/dashboard/tools/agent-bridge/components/`中），顯示以前沒有UI可操作MITM路線。它的副標題：_“自測試捕獲管道，撤消剩餘的系統狀態，並在機器之間移動您的設定。”_卡客戶端助手位於`src/lib/inspector/agentBridgeMaintenanceApi.ts`中。
 
-| 按鈕         | 路由                                   | 功能                                                                                                                                     |
-| ------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **診斷**     | `GET /api/tools/agent-bridge/diagnose` | 執行擷取管線自我測試，並顯示各項檢查報告（✓/✗ + 修復提示）。                                                                             |
-| **修復**     | `POST /api/tools/agent-bridge/repair`  | 復原因當機或 SIGKILL 而殘留的孤立 MITM 系統狀態（DNS 欺騙項目、根 CA、系統 Proxy）。此操作具冪等性；當狀態乾淨時會回報「無需修復」。     |
-| **移除 CA**  | `DELETE /api/tools/agent-bridge/cert`  | 取消信任 MITM 根 CA，並將其從作業系統信任存放區中移除（明確且具冪等性）。僅在 CA 目前受信任時顯示；需要透過行內的「移除 CA？」進行確認。 |
-| **匯出設定** | `GET /api/tools/agent-bridge/config`   | 下載可攜式設定 JSON（請參閱 §3.7）。                                                                                                     |
-| **匯入設定** | `POST /api/tools/agent-bridge/config`  | 上傳先前匯出的設定 JSON（請參閱 §3.7）。                                                                                                 |
+| 按鈕         | 路線                                   | 它的作用                                                                                                             |
+| ------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **診斷**     | `GET /api/tools/agent-bridge/diagnose` | 執行捕獲管道自檢並顯示每次檢查報告（✓/✗ +修復提示）。                                                                |
+| **維修**     | `POST /api/tools/agent-bridge/repair`  | 撤銷崩潰或SIGKILL留下的孤立MITM系統狀態（DNS欺騙條目、根CA、系統代理）。當狀態乾淨時，冪等—報告“Nothing to Repair”。 |
+| **刪除CA**   | `DELETE /api/tools/agent-bridge/cert`  | 取消信任MITM根CA並將其從OS信任儲存中刪除（明確、冪等）。僅當CA目前受信任時顯示；需要內嵌「刪除CA？」確認。           |
+| **匯出配置** | `GET /api/tools/agent-bridge/config`   | 下載可移植設定JSON （請參閱第 3.7 節）。                                                                             |
+| **導入配置** | `POST /api/tools/agent-bridge/config`  | 上傳先前匯出的設定JSON （請參閱第 3.7 節）。                                                                         |
 
-每張代理程式卡片也有自己的**還原預設值**按鈕（`POST
-/api/tools/agent-bridge/agents/{id}/reset`）— 這是一項針對單一代理程式的一鍵復原操作，只會取消欺騙該
-代理程式的主機、清除其已儲存的模型對應，並重設其 `dns_enabled`/`setup_completed`
-狀態，使 IDE 在完整重新啟動後再次與真正的上游通訊。它**不會**影響共用的
-MITM 伺服器或根 CA（其他代理程式可能仍相依於它們）— 您仍可透過伺服器卡片與上述的
-**移除 CA** 操作存取這些項目。在 Windows 上，它也會盡力執行
-`ipconfig /flushdns`，因為 Windows DNS Client 會快取 hosts 檔案項目，否則不會捨棄
-剛移除的欺騙項目。
+每個代理卡也有自己的**恢復預設值**按鈕 (`POST /api/tools/agent-bridge/agents/{id}/reset`) —一鍵式、每個代理撤消，僅取消欺騙該代理的主機，清除其保存的模型映射，並重置其`dns_enabled`/`setup_completed`狀態，以便IDE在完全重新啟動後再次與真正的上游對話。確實如此**不是**觸摸共享MITM伺服器或根CA （其他代理可能仍依賴它們） —那些透過伺服器卡和**刪除CA**上面的動作。在Windows上，它也會盡力執行`ipconfig /flushdns`，因為Windows DNS客戶端會快取主機檔案條目，否則不會丟棄剛剛刪除的欺騙內容。
 
-**診斷檢查**（`src/mitm/inspector/diagnostics.ts` 中的 `summarizeDiagnostics()`）。該路由會針對每個項目執行有副作用的探測，並將布林值傳入純摘要函式；其會傳回單一 `healthy` 判定，以及每項失敗的提示：
+**診斷檢查**（ `src/mitm/inspector/diagnostics.ts`中的`summarizeDiagnostics()` ）。該路徑對每個路徑運行有效的探測，並將布林值輸入純摘要器；返回單一`healthy`判決以及每次失敗的提示：
 
-| 檢查名稱           | 驗證內容                                    | 失敗時的提示                                                                                             |
-| ------------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM 伺服器程序正在執行                     | 「MITM 伺服器未執行。請從 AgentBridge 分頁啟動它。」                                                     |
-| `server-reachable` | MITM 伺服器會在其連接埠接受連線（TCP 探測） | 「MITM 伺服器未在其連接埠接受連線。請檢查該連接埠是否可用，以及您是否具有繫結該連接埠的權限。」          |
-| `cert-exists`      | MITM 憑證已在磁碟上產生                     | 「尚未產生 MITM 憑證。請從 AgentBridge 分頁產生憑證。」                                                  |
-| `cert-trusted`     | MITM 根 CA 位於作業系統信任存放區中         | 「作業系統存放區不信任 MITM 根 CA，因此 TLS 攔截將會失敗。請從 AgentBridge 分頁信任該憑證。」            |
-| `dns-configured`   | 目標主機名稱已在 `/etc/hosts` 中受到欺騙    | 「目標主機名稱未在 /etc/hosts 中受到欺騙，因此流量永遠不會到達 Proxy。請為您要擷取的代理程式啟用 DNS。」 |
+| 檢查姓名           | 它驗證什麼                                | 失敗提示                                                                                         |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `server-running`   | MITM伺服器進程處於活動狀態                | “ MITM伺服器未運行。從AgentBridge選項卡啟動它。”                                                 |
+| `server-reachable` | MITM伺服器接受其連接埠上的連接（TCP探針） | “ MITM伺服器不接受其連接埠上的連接。請檢查該連接埠是否空閒以及您是否有綁定它的權限。”            |
+| `cert-exists`      | MITM憑證已在磁碟上生成                    | “尚未產生MITM憑證。請從AgentBridge選項卡產生一個。”                                              |
+| `cert-trusted`     | MITM根CA位於OS信任儲存中                  | “ MITM根CA不受OS儲存信任，因此TLS攔截將失敗。信任AgentBridge選項卡中的憑證。”                    |
+| `dns-configured`   | 目標主機名稱在`/etc/hosts`中被欺騙        | “目標主機名稱不會在 /etc/hosts 中被欺騙，因此流量永遠不會到達代理。為您想要捕獲的代理啟用DNS 。” |
 
-**孤立狀態橫幅：**當頁面偵測到因當機而殘留的狀態（DNS 欺騙 / CA / 系統 Proxy）時，卡片會顯示琥珀色橫幅 — *"先前的工作階段留下了系統狀態（DNS 欺騙、CA 或系統 Proxy）。請執行「修復」以將其清除。"* — 並醒目顯示**修復**按鈕。`Repair` 是 ProxyBridge `--cleanup` 旗標在應用程式層的對應功能（它會委派給 `src/mitm/manager.ts` 中的 `repairMitm()`）。
+**孤兒州旗：**當頁面偵測到崩潰留下的狀態（DNS spoof / CA / 系統代理）時，該卡會顯示琥珀色橫幅— *“上一個會話留下系統狀態（DNS spoof、 CA或系統代理）。運行修復以清理它。”* —並突出顯示**維修**按鈕。 `Repair`是ProxyBridge的`--cleanup`標誌的應用層類似物（它委託給`src/mitm/manager.ts`中的`repairMitm()` ）。
 
-> MITM 根 CA 會在停止/啟動之間保持安裝狀態，以避免重複出現 sudo
-> 提示（行為與 mitmproxy/Charles 相同），因此移除它是一個明確的
-> **移除 CA** 操作，而不是停止時自動執行的動作。
+> MITM根CA保持安裝在stop/start中以避免重複的 sudo 提示（與mitmproxy/Charles行為相同），因此刪除它是一個明確的操作**刪除CA**動作而不是停止時自動發生的事情。
 
-### 3.7 可攜式設定匯入/匯出
+### 3.7 便攜式配置import/export
 
-AgentBridge 可將**操作人員可調整的**狀態序列化為帶版本的 JSON 資料，使設定能夠在不同機器之間複製。序列化程式位於 `src/lib/inspector/configPortability.ts`（`exportConfig()` / `importConfig()`），並由 `AgentBridgeConfigSchema` 驗證。
+AgentBridge可以序列化**操作員可調**狀態到版本化的JSON blob 中，以便可以跨機器複製設定。序列化器是`src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`)，由`AgentBridgeConfigSchema`驗證。
 
-匯出內容恰好包含三個部分（內建預設值刻意**不會**匯出，因此匯入時絕不會複製它們或與其衝突）：
+導出正好包含三個部分（內建預設值是故意的**NOT**匯出，因此匯入永遠不會重複或對抗它們）：
 
-| 欄位             | 來源                                                   | 備註                                                                   |
-| ---------------- | ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `bypassPatterns` | 使用者定義的略過模式（`agent_bridge_bypass`）          | 不包含預設的銀行/政府/okta 模式                                        |
-| `customHosts`    | Traffic Inspector 自訂主機（`inspector_custom_hosts`） | 每個項目：`{ host, kind: "llm"\|"app"\|"custom", label? }`             |
-| `agentMappings`  | 各代理程式的模型對應（`agent_bridge_mappings`）        | 對每個具有對應設定的代理程式使用 `{ [agentId]: [{ source, target }] }` |
+| 場地             | 來源                                          | 筆記                                                          |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `bypassPatterns` | 使用者定義的旁路模式 (`agent_bridge_bypass`)  | 排除預設bank/gov/okta模式                                     |
+| `customHosts`    | 流量檢查器自訂主機 (`inspector_custom_hosts`) | 每個： `{ host, kind: "llm"\|"app"\|"custom", label? }`       |
+| `agentMappings`  | 每個代理模型映射 (`agent_bridge_mappings`)    | `{ [agentId]: [{ source, target }] }`適用於每個具有映射的代理 |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -323,19 +309,17 @@ AgentBridge 可將**操作人員可調整的**狀態序列化為帶版本的 JSO
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**匯入行為**（`POST /api/tools/agent-bridge/config`）：略過模式和各代理程式的對應設定會**全部取代**；自訂主機則以**冪等方式**新增（`INSERT OR IGNORE`）。回應會報告各類項目套用的數量：
+**導入行為**(`POST /api/tools/agent-bridge/config`)：繞過模式和每個代理映射**替換批發**;新增自訂主機**冪等地**（`INSERT OR IGNORE`）。回應報告了每種應用的數量：
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-設定中**不包含**的內容：伺服器執行狀態、憑證路徑、各代理程式的 DNS 狀態、上游 CA 路徑，以及 TPROXY 設定——這些屬於主機/執行階段狀態，而不是可攜式偏好設定。
+什麼是**NOT**在設定中：伺服器運作狀態、憑證路徑、每個代理DNS狀態、上游CA路徑和TPROXY設定—這些是host/runtime狀態，而不是可移植首選項。
 
 ---
 
@@ -374,122 +358,117 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ---
 
-## §5 安全性
+## §5 安全
 
-### 套用的強制規則
+### 應用硬性規則
 
-| 規則                              | 套用方式                                                                                 |
-| --------------------------------- | ---------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | 所有處理常式錯誤都會在回應或寫入緩衝區之前進行清理                                       |
-| **#13** Shell 環境傳遞            | `/etc/hosts` 編輯使用 `env` 選項，不對路徑進行字串插值                                   |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` 為 LOCAL_ONLY + SPAWN_CAPABLE，在驗證前強制限制為回送介面存取 |
+| 規則                              | 應用                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| **#12** `sanitizeErrorMessage`    | 所有處理程序錯誤在回應或進入緩衝區之前都會清除                                 |
+| **#13** Shell 環境傳遞            | `/etc/hosts`編輯使用`env`選項—無路徑字串插值                                   |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/`是LOCAL_ONLY + SPAWN_CAPABLE —在驗證之前強制執行環回 |
 
-### 敏感主機的略過清單
+### 繞過敏感主機列表
 
-略過清單可確保金融機構、OAuth/SSO 提供者及其他敏感主機的流量**永遠不會被解密**。其 TLS 流量會透過透明 TCP 通道傳遞，因此 OmniRoute 永遠無法看到純文字內容。
+繞過清單可確保金融機構、 OAuth/SSO提供者和其他敏感主機**從未解密**。他們的TLS流量作為透明的TCP隧道— OmniRoute永遠不會看到明文。
 
-預設略過模式包括：
+預設繞過模式包括：
 
-- `*.bank.*`、`*.gov.*`（金融／政府）
-- `*.okta.com`、`*.auth0.com`、`*.microsoft.com`（SSO／身分識別）
-- `*.apple.com`、`*.icloud.com`（Apple 系統服務）
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`、 `*.icloud.com` （蘋果系統服務）
 
-使用者新增的略過模式儲存在 `agent_bridge_bypass` 資料表中，其優先順序高於其他所有設定。
+使用者新增的旁路模式儲存在`agent_bridge_bypass`表中，並優先於所有內容。
 
-### 機密資訊遮罩
+### 秘密掩蔽
 
-會套用來自 `src/mitm/maskSecrets.ts` 的 `maskSecrets()`：
+應用`src/mitm/maskSecrets.ts`中的`maskSecrets()` ：
 
-- 在每個請求主體傳入 `TrafficBuffer.push()` 之前
-- 在記錄或廣播每個標頭之前
+- 在`TrafficBuffer.push()`之前的每個請求正文上
+- 在錄音或廣播之前的每個標頭上
 
-模式：帶有 `sk-`／`ak-`／`pk-` 前綴的權杖、`Bearer` 權杖，以及長度 ≥40 個字元的一般權杖。
+模式： `sk-`/`ak-`/`pk-`前綴標記、 `Bearer`標記和通用標記≥ 40 個字元。
 
-### 上游 CA 憑證
+### 上游CA證書
 
-設定 `AGENTBRIDGE_UPSTREAM_CA_CERT` 後，系統會在啟動時讀取該檔案。如果路徑存在但檔案無法讀取，AgentBridge 會記錄明確的錯誤並拒絕啟動（防止企業環境中出現無提示的 TLS 失敗）。
+設定`AGENTBRIDGE_UPSTREAM_CA_CERT`時，啟動時讀取該檔案。如果路徑存在但檔案不可讀， AgentBridge會記錄一個明確的錯誤並拒絕啟動（防止企業環境中出現靜默TLS故障）。
 
-### 已知限制
+### 已知的限制
 
-- **連接埠 443 需要權限**：在 Linux 上，AgentBridge 需要於 Node 二進位檔設定 `setcap 'cap_net_bind_service=+ep'`，或透過 `authbind` 執行。設定精靈會顯示作業系統特定的指示。
-- **需要重新啟動 IDE**：DNS 重新導向後，必須重新啟動 IDE，新主機解析才會生效。
-- **硬編碼的 OAuth 權杖**：某些代理程式（Kiro、Antigravity）會在本機儲存 OAuth 重新整理權杖。這些對 AgentBridge 而言是透明的——它會在每個請求中看到 Bearer 權杖，並在記錄前將其遮罩。
-- **Electron 前端需要 `NODE_EXTRA_CA_CERTS`**：前端在隨附 Node/Electron 執行階段上執行的 IDE 會忽略作業系統／NSS 信任存放區，必須從已設定 `NODE_EXTRA_CA_CERTS` 的 shell 啟動（請參閱 §3.2）。缺少此設定時的症狀：IDE 後端驗證成功（MITM 顯示 `200`），但 UI 仍維持登出狀態。
-- **同一 IDE 的多個安裝彼此獨立**：系統安裝（例如 `/usr/share/antigravity/antigravity`）與使用者本機的「Full」安裝（例如 `~/AntigravityIDE_Full/antigravity-ide`）是各自使用獨立執行階段的不同程序——每個程序都必須在注入 CA 後重新啟動。重新啟動前，請透過二進位檔路徑確認目前執行的是哪一個。
-- **身分是由代理程式的系統提示設定，而不是由路由模型設定**：當您將代理程式的模型重新對應至不同提供者時，回覆仍會宣稱其為代理程式的原生身分（例如 Antigravity 回答「我由 Gemini 驅動」），因為 IDE 會將該資訊注入系統提示。請在 `call_logs`／`proxy_logs` 中確認實際後端（`provider`、`model`、`target_format`），而不是詢問模型本身是誰。
+- **連接埠 443 需要權限**：在Linux上， AgentBridge需要 Node 二進位檔案上的`setcap 'cap_net_bind_service=+ep'` ，或透過`authbind`運行。設定精靈顯示作業系統特定的說明。
+- **需要重新啟動IDE** ： DNS重定向後，必須重新啟動IDE才能使新的主機解析生效。
+- **硬編碼的OAuth令牌**：某些代理程式（Kiro、 Antigravity）在本機儲存OAuth刷新令牌。這些對AgentBridge —來說是透明的，它可以在每個請求中看到承載令牌，該令牌在記錄之前被屏蔽。
+- **Electron前端需要`NODE_EXTRA_CA_CERTS`** ：前端在捆綁的Node/Electron運行時上運行的IDEs會忽略OS/NSS信任存儲，並且必須從設定了`NODE_EXTRA_CA_CERTS` shell 啟動（請參閱第 3.2 節）。缺失時的症狀： IDE後端進行身份驗證（MITM顯示`200`），但UI保持註銷狀態。
+- **macOS上的Antigravity 2.25.0 ：語言伺服器不接受橋接CA** ：在Antigravity 2.25.0 (#18016) 的報告中，Go `language_server`因`x509: certificate signed by unknown authority`失敗，而`security verify-cert`和`curl`在同一台機器上接受橋接證書。該二進位檔案帶有嵌入的Google根列表，並且沒有自訂根的標誌。它的字串命名了一個`ca_cert_path`字段，但沒有找到任何設定它的內容。沒有已知的支援方式讓該構建接受橋接CA ，因此AgentBridge無法攔截它。其他Antigravity版本和其他平台未檢查。
+- **同一IDE的多次安裝是獨立的**：系統安裝（例如`/usr/share/antigravity/antigravity`）和使用者本機「完整」安裝（例如`~/AntigravityIDE_Full/antigravity-ide`）是單獨的進程，具有自己的執行時間—每個進程都必須使用注入的CA重新啟動。在重新啟動之前，透過二進位路徑識別正在執行的程式。
+- **身份由代理的系統提示符設置，而不是路由模型**：當您將代理程式的模型重新對應到不同的提供者時，回應仍然會聲明代理程式的本機身分（例如Antigravity回答「我由Gemini提供支援」），因為IDE會將其註入系統提示字元中。確認`call_logs` / `proxy_logs` （`provider`、 `model`、 `target_format`）中的真實後端，而不是透過詢問模型是誰。
 
 ---
 
-## §6 疑難排解
+## §6 故障排除
 
-### 連接埠 443 衝突
+### 443埠衝突
 
-如果已有其他程序正在監聽連接埠 443（網頁伺服器、VPN 等）：
+如果另一個進程已經在監聽連接埠 443（Web 伺服器、 VPN等）：
 
 ```bash
-lsof -i :443          # 尋找該程序
-sudo fuser -k 443/tcp  # 強制終止（請謹慎使用）
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-或者，在 AgentBridge 設定中配置非特權連接埠，並設定 `iptables` / `pf` 重新導向規則。
+或者，在AgentBridge設定中配置非特權連接埠並設定`iptables` / `pf`重定向規則。
 
 ### 憑證不受信任
 
-如果啟動 AgentBridge 後 IDE 顯示 TLS 錯誤：
+如果啟動AgentBridge後IDE顯示TLS錯誤：
 
-1. 確認憑證已安裝：`security find-certificate -c "OmniRoute AgentBridge"`（macOS）或 `certutil -L -d sql:$HOME/.pki/nssdb`（Linux/NSS）
-2. 某些應用程式會維護自己的信任存放區（Firefox、Linux 上的 Chrome）。再次執行「Trust Cert」，並檢查 NSS/Firefox 專用的憑證存放區。
-3. 信任憑證後重新啟動 IDE——進行中的 TLS 工作階段會使用舊的信任狀態。
+1. 驗證是否安裝了憑證： `security find-certificate -c "OmniRoute AgentBridge"` (macOS) 或`certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. 一些應用程式維護自己的信任儲存（Firefox、Chrome on Linux）。再次執行“Trust Cert”並檢查NSS/Firefox-specific憑證儲存。
+3. 信任—後重新啟動IDE正在進行的TLS會話使用舊的信任狀態。
 
-### 儘管 CA 受信任，IDE 仍登出／顯示「connection error」
+### 儘管有受信任的CA，但IDE已註銷/“連接錯誤”
 
-症狀：重新導向 DNS 並信任 CA 後，基於 Electron 的 IDE（例如 Antigravity）
-啟動時顯示為**已登出**或顯示驗證／連線錯誤，但 MITM 記錄顯示
-啟動呼叫（`loadCodeAssist`、`fetchAvailableModels`，…）均傳回 `200`。
+症狀：重定向DNS並信任CA後，基於 Electron 的IDE （例如Antigravity）打開**註銷**或顯示authentication/connection錯誤，但MITM日誌顯示引導呼叫（`loadCodeAssist`、 `fetchAvailableModels`等）傳回`200`。
 
-原因：IDE **內附的 Node/Electron 執行階段會忽略作業系統的信任存放區**。原生
-後端（Go 語言伺服器）信任作業系統 CA 並能完成驗證，但 Electron 前端
-不信任——因此 UI 認為其處於離線狀態。
+原因： IDE的**捆綁的Node/Electron運行時忽略OS信任存儲**。本機後端（Go 語言伺服器）信任OS CA並進行身份驗證，但Electron前端不信任—因此UI認為它已離線。
 
-修正方式（兩個步驟皆須執行）：匯出 `NODE_EXTRA_CA_CERTS=<ca.crt>`，**並從該
-shell 重新啟動 IDE**，不要從桌面圖示啟動。請先完全結束 IDE——Electron 的單一執行個體鎖定機制
-表示第二次啟動只會聚焦既有程序，而新的環境設定會被忽略。請參閱 §3.2。
-這與一份尚未結案的上游報告情況相同：獨立代理程式可透過 MITM 運作，但 IDE
-版本在相同設定下會失敗。
+如果語言伺服器日誌（`~/Library/Logs/Antigravity/language_server.log` on macOS）顯示`x509: certificate signed by unknown authority`，則後端本身拒絕CA且下列修復不適用。請參閱第 5 節中的已知限制。
 
-### DNS 尚未傳播
+修復（兩個步驟）：導出`NODE_EXTRA_CA_CERTS=<ca.crt>`**並從該 shell 重新啟動IDE** ，而不是來自桌面圖示。完全退出IDE第一次— Electron的單例鎖定意味著第二次啟動僅專注於現有進程，而忽略新環境。請參閱第 3.2 節。這鏡像了一個開放的上游報告，其中獨立代理透過MITM工作，但IDE變體在相同的設定下失敗。
 
-檢查 `/etc/hosts` 是否已更新：
+### DNS未傳播
+
+檢查`/etc/hosts`是否已更新：
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-清除 DNS 快取：
+刷新DNS快取：
 
 ```bash
 # macOS
 sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
-# Linux（systemd-resolved）
+# Linux (systemd-resolved)
 sudo systemctl restart systemd-resolved
 # Windows
 ipconfig /flushdns
 ```
 
-### 未偵測到 IDE
+### 未檢測到IDE
 
-自動偵測會使用常見的安裝路徑。如果偵測失敗，但 IDE 已安裝：
+自動偵測使用通用安裝路徑。如果偵測失敗但IDE已安裝：
 
-- 檢查 IDE 二進位檔是否位於非標準位置
-- Setup Wizard 仍可運作——偵測失敗只表示徽章不會顯示安裝路徑
+- 檢查IDE二進位檔案是否位於非標準位置
+- 安裝精靈仍然有效—偵測失敗只是表示徽章不會顯示安裝路徑
 
-### 處理常式錯誤（上游擷取失敗）
+### 處理程序錯誤（上游獲取失敗）
 
-如果 AgentBridge 已攔截請求，但所有請求皆失敗：
+如果AgentBridge攔截但所有請求都失敗：
 
-1. 確認至少有一個提供者已在 `/dashboard/providers` 連線
-2. 檢查 OmniRoute 伺服器記錄：`.env` 中的 `APP_LOG_LEVEL=debug`
-3. 確認 `OMNIROUTE_BASE_URL` 指向正確的路由器端點（預設值：`http://127.0.0.1:20128`）
+1. 驗證`/dashboard/providers`上至少連接了一個提供者
+2. 檢查OmniRoute伺服器日誌： `APP_LOG_LEVEL=debug` in `.env`
+3. 驗證`OMNIROUTE_BASE_URL`指向正確的路由器端點（預設值： `http://127.0.0.1:20128`）
 
 ---
 

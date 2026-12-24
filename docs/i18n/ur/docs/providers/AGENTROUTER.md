@@ -121,22 +121,21 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ## وائر امیج کی تفصیلات
 
-حوالے کے لیے، cc-compatible bridge ہر upstream درخواست کے ساتھ درج ذیل بھیجتا ہے
-(`open-sse/services/claudeCodeCompatible.ts` دیکھیں):
+حوالہ کے لیے، cc-مطابقت برج ہر اپ اسٹریم درخواست پر درج ذیل بھیجتا ہے (دیکھیں `open-sse/services/claudeCodeCompatible.ts`):
 
-| Header                                      | Value                                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                             | `Bearer <api-key>`                                                                                                  |
-| `User-Agent`                                | `claude-cli/2.1.280 (external, sdk-cli)`                                                                            |
-| `anthropic-version`                         | `2023-06-01`                                                                                                        |
-| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                            |
-| فی connection redact-thinking beta toggle   | ان upstreams کے لیے `redact-thinking-2026-02-12` شامل کرتا ہے جنہیں بالخصوص redacted thinking streams درکار ہوں     |
-| فی connection summarized thinking toggle    | ان CC Compatible thinking درخواستوں میں `display: "summarized"` شامل کرتا ہے جن میں پہلے سے display mode مقرر نہ ہو |
-| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                              |
-| `x-app`                                     | `cli`                                                                                                               |
-| `X-Stainless-*`                             | مختلف Stainless SDK headers (زبان، package version، OS، architecture وغیرہ)                                         |
+| ہیڈر                                        | قدر                                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                                                   |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                                             |
+| `anthropic-version`                         | `2023-06-01`                                                                                                         |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                             |
+| فی کنکشن ریڈیکٹ تھنکنگ بیٹا ٹوگل            | اپ اسٹریمز کے لیے `redact-thinking-2026-02-12` جوڑتا ہے جن کے لیے خاص طور پر redacted سوچ کے سلسلے کی ضرورت ہوتی ہے۔ |
+| فی کنکشن خلاصہ سوچ ٹوگل                     | `display: "summarized"` کو CC میں شامل کرتا ہے ہم آہنگ سوچ کی درخواستیں جنہوں نے پہلے سے ڈسپلے موڈ سیٹ نہیں کیا تھا۔ |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                                               |
+| `x-app`                                     | `cli`                                                                                                                |
+| `X-Stainless-*`                             | مختلف سٹینلیس SDK ہیڈر (lang، پیکیج ورژن، OS، arch، وغیرہ)                                                           |
 
-یہی درخواستوں کو upstream WAF / client whitelist سے گزرنے کے قابل بناتا ہے۔
+یہ وہی ہے جو درخواستوں کو اپ اسٹریم WAF / کلائنٹ وائٹ لسٹ کو پاس کرنے کی اجازت دیتا ہے۔
 
 ---
 

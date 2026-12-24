@@ -245,15 +245,13 @@ OTel sink کے ذریعے GenAI/OmniRoute span attributes کے طور پر expor
   `OTEL_EXPORTER_OTLP_ENDPOINT`) کا متعین ہونا ضروری ہے؛ بصورتِ دیگر sink
   register نہیں ہوتا اور کوئی OTel code نہیں چلتا۔
 
-## 5. وضاحت پذیری
+## 5. وضاحت
 
-- `GET /v1/explain/routing` حالیہ `RoutingEvent`s (حقیقی
-  فیصلے، جدید ترین پہلے) اور فی provider/model معیار کا snapshot واپس کرتا ہے۔
-- Auth، `/v1/combos` کے طرز پر ہے (Bearer API key یا dashboard session؛
-  `REQUIRE_API_KEY=false` والی single-user local deployments پر anonymous رسائی)۔
-- Combo-level فی invocation traces موجودہ `decisionTrace.ts` کے ذریعے دستیاب
-  رہتے ہیں (header `X-OmniRoute-Combo-Trace`)۔
-- حفاظت: events میں صرف routing metadata ہوتا ہے، کبھی prompts/bodies/credentials نہیں ہوتے۔
+- `GET /v1/explain/routing` حالیہ `RoutingEvent` s (حقیقی فیصلے، تازہ ترین پہلے) اور per-provider/model کوالٹی سنیپ شاٹ واپس کرتا ہے۔
+- Auth mirrors `/v1/combos` (Bearer API کلید یا ڈیش بورڈ سیشن؛ `REQUIRE_API_KEY=false` کے ساتھ واحد صارف کی مقامی تعیناتیوں پر گمنام)۔
+- ایک واقعہ اس کی درخواست کی API کلید سے تعلق رکھتا ہے۔ ایک عام کلید صرف اپنے واقعات پڑھتی ہے۔ ایک `manage` -scope کلید اور کلید کے بغیر ڈیش بورڈ سیشن تمام واقعات کو پڑھتا ہے۔ ایک نامعلوم یا منسوخ شدہ کلید کو 401 ملتا ہے۔ `REQUIRE_API_KEY=false` کے ساتھ، ایک گمنام پڑھنے کو تمام واقعات مل جاتے ہیں، لہذا یہ دائرہ کار واقعات کی حفاظت صرف اس صورت میں کرتا ہے جب API کیز کی ضرورت ہو۔
+- کومبو لیول فی انووکیشن ٹریس موجودہ `decisionTrace.ts` (ہیڈر `X-OmniRoute-Combo-Trace`) کے ذریعے دستیاب ہیں۔
+- حفاظت: واقعات میں صرف روٹنگ میٹا ڈیٹا ہوتا ہے، کبھی بھی prompts/bodies/credentials.
 
 ## 6. Evaluation-plane انضمام (مستقبل کی AGI تیاری)
 
@@ -314,11 +312,13 @@ intelligence/evaluation backend سمجھتا ہے، dependency نہیں**۔ دس
 
 ## 8. کنفیگریشن کا حوالہ
 
-| متغیر                         | طے شدہ قدر  | اثر                                                                                 |
-| ----------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | غیر متعین   | سیٹ ہونے پر OTLP/HTTP ٹریسز ایکسپورٹر فعال کرتا ہے (مثلاً `http://collector:4318`)۔ |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | غیر متعین   | OTLP اینڈ پوائنٹ کے لیے متبادل عرف۔                                                 |
-| `OTEL_SERVICE_NAME`           | `omniroute` | `service.name` ریسورس وصف۔                                                          |
+| متغیر                               | طے شدہ      | اثر                                                                                                                                                          |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | غیر سیٹ     | سیٹ ہونے پر، OTLP/HTTP ٹریس برآمد کنندہ (جیسے `http://collector:4318`) کو فعال کرتا ہے۔ ری ڈائریکٹس کی پیروی نہیں کی جاتی ہے۔                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | غیر سیٹ     | OTLP اینڈ پوائنٹ کے لیے فال بیک عرف۔                                                                                                                         |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | غیر سیٹ     | ٹریس ایکسپورٹر کے لیے ہیڈرز، بطور فیصد انکوڈ شدہ اقدار کے ساتھ `name=value` جوڑے۔                                                                            |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | غیر سیٹ     | ٹریس ہیڈرز کے لیے فال بیک۔ جب `OMNIROUTE_OTEL_ENDPOINT` سیٹ کیا جاتا ہے، صرف اس صورت میں بھیجا جاتا ہے جب `OTEL_EXPORTER_OTLP_ENDPOINT` اسی کلکٹر کا نام لے۔ |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` وسائل کی خصوصیت۔                                                                                                                              |
 
 ## 9. ٹیسٹس
 

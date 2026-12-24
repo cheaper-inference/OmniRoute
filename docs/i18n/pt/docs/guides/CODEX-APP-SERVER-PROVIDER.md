@@ -51,21 +51,43 @@ configuração manual do token.
 
 1. No painel, adicione uma ligação para**OpenAI Codex (servidor de aplicações)** . Não é necessária chave ou token API (é um fornecedor sem autenticação — o sidecar tem autenticação).
 2. Se o Codex CLI do sidecar for** ainda não fez login** , a verificação da integridade da ligação reporta _"em execução, mas não ligado"_ (não é um erro de autenticação vermelho). Usar** Iniciar sessão com ChatGPT** : isto executa o Codex device-OAuth padrão no seu browser e, em seguida, escreve `~/.codex/auth.json` no volume partilhado através** Aplicar autenticação** (o mesmo login serve os fornecedores `codex` e `codex-app-server` ).
-3. Uma vez ligado, a verificação de integridade fica verde (verifica `/readyz`** e** `account/read` — seja, up _and_ autenticado) e transforma-se em trabalho.
+3. Execute o teste de ligação após iniciar sessão. Requer que `/readyz` devolva HTTP 200 e que o transporte WebSocket de OmniRoute esteja disponível. Investiga `account/read` e reporta um requisito de login se o CLI estiver desligado. Uma investigação inconclusiva da conta pode ainda deixar o teste verde.
 
 O painel nunca destrói um `~/.codex/auth.json` — existente e íntegro; grava apenas quando o ficheiro está em falta ou o seu token está obsoleto (é sempre feito um backup).
 
-## 4. Cenários de implementação
+### Utilização e créditos da conta
 
-- **Operador com uma Codex CLI já autenticada** — monte o diretório
-  `~/.codex` do anfitrião no sidecar (`codex-appserver-home`) e ignore o passo de
-  início de sessão.
-- **Utilizador público, sem o codex instalado localmente** — irrelevante: o
-  sidecar contém a CLI. O utilizador autentica-se apenas através do dashboard.
-- **OmniRoute em bare metal (sem sidecar, codex no anfitrião)** — aponte
-  `OMNIROUTE_CODEX_APPSERVER_WS` para o seu próprio `codex app-server` e
-  certifique-se de que o codex no anfitrião tem uma sessão iniciada; a indicação
-  "codex não instalado" é apresentada caso o binário esteja em falta.
+Aberto** Limites de utilização do fornecedor →** para ver as janelas de utilização da conta Codex App Server ligada, o saldo de crédito pago e os créditos de reposição bancária quando fornecidos por Codex. Isto também funciona para ligações Codex explicitamente configuradas para utilizar o transporte do App Server. Inicie sessão no painel e selecione e confirme um crédito bancário no seletor de crédito para repor os limites de utilização da conta do App Server. Os clientes API precisam de uma credencial de gestão para listar ou resgatar créditos bancários. As versões ou contas do App Server que omitem os detalhes de crédito de reposição podem mostrar uma contagem sem oferecer uma reposição.
+
+Uma reposição confirmada não limpa o tempo de espera da quota local de OmniRoute para a ligação por predefinição: o tempo de espera chega ao fim. Ative o sinalizador de recurso `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` para o limpar e o modelo Codex quota-family da ligação será bloqueado assim que uma nova leitura do mesmo daemon e conta reportar que o uso normal é permitido novamente.
+
+### Modo persistente
+
+Envie `persistent_mode: true` (ou `reasoning.effort: "persistent"`) para `POST /v1/responses` para deixar uma curva funcionar até 24 horas. O servidor de aplicações deve executar Codex CLI 0.178.0 ou mais recente, estar ligado e listar `persistent` entre os esforços suportados pelo modelo. Caso contrário, o pedido falhará com um código de erro `persistent_*` antes do início do turno.
+
+Num pedido sem streaming, adicione `background: true` para obter um ID de resposta enquanto o turno continua a ser executado. Utilize este id para ler o estado, cancelar a curva ou conduzi-la. Consulte [Respostas em segundo plano e persistentes](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Cenários de implantação
+
+- **Operador com um CLICodex já autenticado** — monte o seu host `~/.codex` no ficheiro secundário (`codex-appserver-home`) e ignore o passo de login.
+- **Utilizador público, sem codex instalado localmente** — irrelevante: o sidecar tem o CLI. O utilizador só se autentica através do painel.
+- **OmniRoute bare-metal (sem sidecar, host codex)** — aponte `OMNIROUTE_CODEX_APPSERVER_WS` no seu próprio `codex app-server` e certifique-se de que o codex do host está ligado; a dica "codex não instalado" aparece se o binário estiver em falta.
+
+### Recuperar quando um modelo mais recente falha
+
+Primeiro identifique o transporte na ligação afetada. Um Codex CLI local configurado para enviar pedidos ao OmniRoute é um** cliente** ; verifique a sua versão na máquina onde o inicia. O fornecedor `codex-app-server` (ou uma ligação `codex` utilizando o transporte app-server) utiliza o CLI por trás do app-server URL configurado. Verifique este tempo de execução, e não um `codex` diferente na sua estação de trabalho ou no contentor da aplicação OmniRoute. Uma ligação `codex` simples utilizando HTTP ou Responses WebSocket não utiliza um host CLI para pedidos upstream.
+
+- **Sidecar do Compose enviado:** no diretório do projeto Compose, verifique o CLI instalado no ficheiro secundário:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **O seu próprio servidor de aplicações:** execute `codex --version` no seu host sob o mesmo utilizador e ambiente que inicia o serviço. Se o comando de arranque utilizar um caminho executável explícito, execute esse executável com `--version`.
+
+Se confirmar que o tempo de execução está desatualizado, atualize-o através do método de instalação existente. O sidecar enviado herda o pin `@openai/codex` exato do [Dockerfile](../../Dockerfile), pelo que a reconstrução da mesma fonte mantém a mesma versão CLI. Recrie o ficheiro secundário a partir de uma imagem compatível que já contenha o CLI mais recente ou reconstrua a partir da fonte com um pino mais recente antes de o voltar a criar. Para uma instalação de host, reinicie o serviço app-server após atualizar o executável. Verifique novamente a versão, teste a mesma ligação OmniRoute e tente novamente o mesmo modelo.
+
+Um teste de ligação verde confirma a prontidão, não necessariamente o login ou o acesso ao modelo. Se o mesmo modelo ainda falhar, verifique se o CLI está ligado e se o modelo está disponível para essa ligação e conta antes de assumir que o CLI está desatualizado.
 
 ## 5. Saída residencial/UDP (extra para operadores, não incluído)
 

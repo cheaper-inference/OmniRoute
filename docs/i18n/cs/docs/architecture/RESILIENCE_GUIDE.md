@@ -103,7 +103,7 @@ Pod prahovou hodnotou je poskytovatel** ne** považováno za chlazení; úspěch
 
 **Zastavení streamovaného obsahu účet neochlazuje.** Když se hlídací pes zablokování obsahu (`open-sse/utils/streamHandler.ts`) vzdá streamu, který včas neodeslal žádný modelový výstup, `markAccountUnavailable()` zaznamená chybu na připojení, ale nenastaví žádné cooldown: zablokování patří k tomuto požadavku, nejčastěji jde o dlouhé uvažování, zatím bez výstupu. Operátoři se mohou znovu přihlásit pomocí `resilienceSettings.streamStallCooldown.enabled` (výchozí `false`).
 
-**Signál latence přihlášení pro výběr účtu `p2c`.** Každý odeslaný pokus zaznamená svůj čas do prvního bajtu a výsledek na připojení (a na model + připojení) v průběžném okně v paměti: posledních 20 vzorků do 15 minut (`open-sse/services/connectionLatencyTracker.ts`, zaznamenané z `safeLogEvents()` v `src/sse/handlers/chatHelpers.ts`). Když je `resilienceSettings.p2cLatency.weight` nad `0` (rozsah 0-20, výchozí `0` = vypnuto), `compareP2CConnections()` v `src/sse/services/auth.ts` přidá až `weight` bodů ke každému kandidátovi z dvojice. Polovina z toho pochází z latence jako poměr k rychlejšímu kandidátovi (dvakrát pomalejší trvá celou polovinu) a polovina z průběžné chybovosti. Termín platí pouze v případě, že oba kandidáti mají alespoň 3 vzorky, takže nové účty nejsou penalizovány a jeho strop zůstává pod sankcemi za blokování a vyčerpání kvót. Nepřidává žádný vlastní okruh: neúspěšné účty jsou stále řešeny vrstvami cooldown, lockout a breaker. Nastavte jej pomocí `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Signál latence přihlášení pro výběr účtu `p2c`.** Každý odeslaný pokus zaznamená svůj čas do prvního bajtu a výsledek na připojení (a na model + připojení) v průběžném okně v paměti: posledních 20 vzorků do 15 minut (`open-sse/services/connectionLatencyTracker.ts`, zaznamenané z `safeLogEvents()` v `src/sse/handlers/chatHelpers.ts`). Když je `resilienceSettings.p2cLatency.weight` nad `0` (rozsah 0-20, výchozí `0` = vypnuto), `compareP2CConnections()` v `src/sse/services/auth.ts` přidá až `weight` bodů ke každému kandidátovi z dvojice. Polovina z toho pochází z latence jako poměr k rychlejšímu kandidátovi (dvakrát pomalejší trvá celou polovinu) a polovina z průběžné chybovosti. Termín platí pouze v případě, že oba kandidáti mají alespoň 3 vzorky, takže nové účty nejsou penalizovány a jeho strop zůstává pod sankcemi za blokování a vyčerpání kvót. Toto pravidlo znamená, že pomalý účet udržuje remízu proti účtu, který nikdy nebyl vyzkoušen, takže nevyzkoušený nikdy nedostane své první vzorky. `p2cLatency.oneSidedFloorMs` (rozsah 0-600000, výchozí `0` = vypnuto) volí jednostranné srovnání: když má pouze jeden kandidát 3 vzorky, dostane penalizaci za latenci, pokud je jeho průměrný TTFB nad podlahou, měřeno vůči podlaze (dvojnásobek minimální hodnoty zabere celou polovinu), plus jeho polovina chybovosti. Nevyzkoušený kandidát není nikdy penalizován. Nepřidává žádný vlastní okruh: neúspěšné účty jsou stále řešeny vrstvami cooldown, lockout a breaker. Nastavte ji pomocí `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` nebo `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` pro přidání jednostranné podlahy.
 
 **Rámce uvažování restartují rozpočet na zastavení obsahu.** Model uvažování může myslet celé minuty před svým prvním viditelným tokenem: Claude streamuje snímky `thinking_delta`, jejichž text může být prázdný, a API Responses streamuje jednu položku uvažování za druhou. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) rozpozná tyto snímky a hlídací pes na každém z nich znovu spustí rozpočet, místo aby tah zrušil. Stále nejsou výstupem modelu, takže tah, který končí pouze uvažováním, je stále hlášen jako prázdný, a tah, který zastaví uvažování a vysílá pouze tlukot srdce, stále vypne hlídacího psa.
 
@@ -118,6 +118,16 @@ Binární rámce `reasoningContentEvent` Kiro s neprázdným podpisem zachováva
 Ty přetrvávají, dokud se nezmění pověření nebo je operátor neobnoví. Nepřepisujte stavy svorek přechodným stavem ochlazení.
 
 **Líné zotavení:** když `rateLimitedUntil` skončí, připojení se znovu stane způsobilým. Při úspěšném použití `clearAccountError()` vymaže všechna chybová pole.
+
+### Odhlášení chlazení na připojení (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` udržuje spojení směrovatelné přes každé přechodné selhání. Chyba je stále zaznamenána (`lastError`, `errorCode`), ale:
+
+- trvalé ochlazování nikdy nedrží: `buildMergedConnectionUpdate()` v `src/lib/db/providers.ts` klesne budoucí `rateLimitedUntil`, přechodné `testStatus` (`unavailable` / `rate_limited`) a `backoffLevel` přes `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), podle toho, který zapisovač je vytvořil; `setConnectionRateLimitUntil()` je neoperace;
+- povolením příznaku se vymaže to, co již přetrvávalo, a `clearCoolingForOptedOutConnections()` takové řádky při spuštění vymaže;
+- uzamčení modelu (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldown, jistič v rozsahu připojení, kombinovaný sledovač ochlazení na připojení, blok semaforu účtu a upstream pauzy správce rychlostního limitu všechny čtené `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2s cache).
+
+Terminálové stavy (`banned`, `expired`, `credits_exhausted`, `deactivated`) stále odpojují připojení, stejně jako Claude „blokovat extra využití“ hlídač výdajů (`lastErrorSource: "extra_usage"`), což je spíše politika operátora než chlazení. Mechanismy na úrovni poskytovatele (jistič poskytovatele, chladící okno poskytovatele) nejsou ovlivněny.
 
 ### Claude OAuth use wall: + relace limitu s nižší prioritou reset
 
@@ -204,6 +214,18 @@ Regresní stráže: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked
 Před #7274 bylo `resolveSessionAffinityTtlMs()` tvrdě zálohováno na `0` pro každého poskytovatele kromě `codex`, takže nastavení TTL (a hlavičky relací) nemělo žádný účinek nikde jinde, i když mechanismus připínání a extrakce hlaviček již byly bez ohledu na poskytovatele. Oprava odstranila předčasný návrat; TTL se nyní jednotně vztahuje na každého poskytovatele, který byl globálně nastaven nad `0`.
 
 Tyto tři hlavičky s afinitou k relaci nejsou nikdy předávány upstream — exekutorům, kteří vytvářejí své vlastní upstream hlavičky od nuly, místo aby procházeli klientskými hlavičkami, takže toto zůstává pouze interním korelačním id.
+
+### převzetí služeb při selhání po odvolaném pověření (`revokedCredentialFailover`)
+
+**Rozsah:** jeden požadavek klienta (každý cíl kombinovaného požadavku jej sdílí). Přihlásit se; chybí nebo `any-account` zachovává výchozí převzetí služeb při selhání.
+
+**Účel:** když účet odpoví s třídou odvolání 401 (`token_invalidated`, `token_revoked`, odmítnutý obnovovací token, deaktivovaný účet), výchozí router přehraje požadavek na dalším účtu. U sedadel OAuth, která sdílejí jeden upstream pracovní prostor (například několik sedadel ChatGPT Business/Team ), se přehraje konverzace, která začala na odvolaném sedadle na sourozeneckém sedadle stejného pracovního prostoru. Operátoři, kteří by raději uvedli na povrch 401, mohou toto převzetí služeb při selhání omezit nebo vypnout.
+
+- Nastavení: `revokedCredentialFailover: { mode, providers }` — `mode` je `any-account` (výchozí), `other-workspace` (přeskočit účty se stejným `providerSpecificData.workspaceId`, hodnota Codex odesílá jako `chatgpt-account-id`) nebo `none` (žádný jiný účet poskytovatele, klient dostane 401). `providers` přepíše `mode` na ID poskytovatele. Schéma: `src/shared/validation/settingsSchemas.ts`; rozlišení: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Vynucení: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klasifikátor a ochrana v rozsahu požadavků), zapojeno do `handleSingleModelChat` v `src/sse/handlers/chat.ts`. Kombinovaný cíl, který strážce blokuje, je zodpovězen lokálně pomocí `revoked_credential_failover_blocked`, kódu s rozsahem požadavku, takže účet, který nikdy nevytočil, není ochlazen.
+- Změní se pouze převzetí služeb při selhání v požadavku. Odvolaný účet je stále označen `markAccountUnavailable` a obnovovací cestou jako dříve a pozdější požadavek je směrován normálně. Účty bez ID pracovního prostoru nejsou nikdy považovány za sdílené; použijte `none` když je to příliš tolerantní.
+
+Regresní stráž: `tests/unit/revoked-credential-failover.test.ts`.
 
 ### Exkluzivní zapůjčení připojení ke spravované relaci
 
@@ -324,6 +346,25 @@ volá `open-sse/services/combo.ts` funkci `decayModelFailureCount()`
 smaže. Protějšek `recordModelLockoutFailure()` zvyšuje počet (a eskaluje ochlazení)
 při selháních v rámci eskalačního okna. Tento útlum po úspěchu doplňuje prosté vypršení časovače —
 oběma cestami lze model znovu povolit.
+
+### Cross-Key Model Cooldown (přihlášení, ve výchozím nastavení vypnuto)
+
+**Rozsah:** model + poskytovatele, napříč každým connection/key tohoto poskytovatele.
+
+**Účel:** zabránit násobení jediného přechodného výpadku proti proudu dat velikostí fondu klíčů. Když několik různých klíčů poskytovatele odpovídá na stejný model přechodnou chybou serveru, otočení zbývajících klíčů pouze spálí každý pokus o stejné selhání. Jakmile strážník zasáhne, na krátkou dobu ochladí model na klávesách ALL, takže směrování okamžitě přejde na sourozenecký model nebo cíl; ostatní modely u stejného poskytovatele zůstávají způsobilé.
+
+**Implementace:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), zaznamenané z `markAccountUnavailable()` v `src/sse/services/auth.ts`, konzultované pomocí `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` v `open-sse/services/accountFallback.ts` a vyčištěné pomocí `clearModelLock()`, `decayModelFailureCount()` (zdravá reakce) a `clearAllModelLockouts()`. `scanTransientModelLock()` a pomocník cooldown komba klasifikují důvod `cross_key_model_cooldown` jako přechodný pro krátké čekání na opakování komba.
+
+**Invarianty:**
+
+- Vypnuto, pokud není `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (výchozí `false`).
+- Výlety pouze po >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (výchozí `2`)** odlišný** `connectionId` s selže se stejným `(provider, model)` s kvalifikačním stavem v rámci `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (výchozí `120000`).
+- Jeden klíč opakovaně selhávající jej nikdy nevypne; okno poruchy se resetuje, když dojde k ochlazení.
+- `429` se nikdy nepočítá, i když je uvedena; jsou akceptovány pouze přechodné kódy 5xx (výchozí `502,503,504`).
+- Doba ochlazení je `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (výchozí `45000`); expirace je líná a zastaralé failures/entries jsou ořezávány při čtení a zápisu, s ohraničenou mapou, takže stav nemůže prosakovat paměť.
+- Volitelný filtr poskytovatelů: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (kanonická ID oddělená čárkami, zrušte nastavení = všech poskytovatelů).
+
+Regresní stráž: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **Stav:** blokace jsou uchovávány **v paměti** (`Map`s pro každý proces obsahující
 `ModelLockoutEntry`, jejichž klíčem je `provider:connectionId:model`, blokace s přesným rozsahem mají klíč
@@ -472,10 +513,7 @@ fallback engine klasifikoval jako `AUTH_ERROR` namísto události kvóty.
 
 **Implementace:**
 
-- Registr a matcher: `open-sse/config/upstreamStatusRestatement.ts` — seznam
-  pravidel pro jednotlivé poskytovatele (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), který se vyhodnocuje pomocí
-  `applyStatusRestatement()`.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — seznam pravidel pro poskytovatele (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), spárovaných pomocí `applyStatusRestatement()`.
 - Místo volání: blok `providerFailure:` v `open-sse/handlers/chatCore.ts`
   (přibližně řádek 3654), bezprostředně poté, co `parseUpstreamError()` zpracuje
   upstreamovou odpověď s chybovým stavem HTTP (`!providerResponse.ok`), a před
@@ -539,41 +577,8 @@ a umožňující automatické zotavení (rozsah `"connection"`, důvod
 budoucím spojením rozsahu `"connection"` s trvalým stavem účtu). Volají ji
 dva příjemci:
 
-- **Perzistence** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  místo přechodu do větve **per-model** uzamčení passthrough poskytovatele
-  (agentrouter má `passthroughModels: true` → `hasPerModelQuota()`
-  vrací `true`) použije **dočasné ochlazení připojení** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, nikdy koncový stav
-  (`credits_exhausted`/`banned`/`expired`) — takže se připojení po uplynutí
-  ochlazení samo obnoví, místo aby vyžadovalo ruční reset přihlašovacích údajů.
-  U připojení s `disableCooling: true` (#2997) se přeskočí: tato možnost
-  deaktivace místo toho pokračuje do uzamčení per-model (zdokumentovaný
-  kompromis — viz komentář v kódu nad větví).
-- **Směrování kombinace v rámci stejného požadavku** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): stejná ochrana označí
-  připojení v paměťové sadě `exhaustedConnections`, jejímž klíčem je
-  `${provider}:${connectionId}`. To přeskočí pouze zbývající cíl SAME-REQUEST,
-  který _sám již obsahuje přesně toto `connectionId`_ ve vlastním objektu cíle
-  (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` před vyhledáním v `exhaustedConnections`) — běžná kombinace
-  seznamu modelů, kde sousední cíle nemají vlastní připnuté `connectionId` a
-  jedno se řeší až při každém odeslání z hlavičky odpovědi
-  `X-OmniRoute-Selected-Connection-Id`, se k tomuto klíči nikdy neshoduje. V
-  tomto běžném případě skutečnou ochranou proti tomu, aby zbývající část znovu
-  použila právě vyčerpaný účet, NENÍ tato sada — je jí výše uvedená vrstva
-  perzistence (připojení má nyní `rateLimitedUntil` v budoucnosti) v kombinaci
-  s tím, že stejná ochrana potlačí `transientRateLimitedProviders` pro tuto
-  chybu (viz „Dvoustupňový návrh“ a komentář v kódu u větve
-  `isAgentrouterConnectionQuotaScope` v `targetExhaustion.ts`): protože sada
-  zůstane neoznačená, vynucené povolení `allowRateLimitedConnection` v
-  `combo.ts` (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) se pro
-  zbývající části daného poskytovatele NEAKTIVUJE, takže filtr
-  `rateLimitedUntil` při výběru přihlašovacích údajů
-  (`src/sse/services/auth.ts:1238`) je běžně respektován a zbývající část buď
-  vybere jiné, stále způsobilé připojení agentrouter, nebo selže bez dostupných
-  přihlašovacích údajů — nevynutí si návrat k připojení, které tato větev právě
-  ochladila.
+- **Perzistence** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): místo toho, abychom spadli do passthrough-provider** na model** lockout větev (agentrouter je `passthroughModels: true` → `hasPerModelQuota()` vrací `true`), aplikuje** dočasné ochlazení připojení** — `testStatus: "unavailable"` + `rateLimitedUntil`, nikdy stav terminálu (`credits_exhausted`/`banned`/`expired`) —, takže připojení se samo obnoví, jakmile vyprší ochlazení, místo toho, aby bylo vyžadováno ruční resetování přihlašovacích údajů. Vynecháno pro připojení s `disableCooling: true` (#2997): toto odhlášení také vynechá uzamčení pro každý model, takže připojení zůstane směrovatelné (viz „Odhlášení chlazení na připojení“ níže).
+- **Kombinované směrování stejného požadavku** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): stejný ochranný prvek označuje připojení k sadě `exhaustedConnections` v paměti s klíčem `${provider}:${connectionId}`. Tím se pouze přeskočí zbývající cíl SAME-REQUEST, který _samotný již nese toto přesné `connectionId`_ na svém vlastním cílovém objektu (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` před vyhledáním `exhaustedConnections` ) — prosté kombo seznamu modelů, kde sourozenecké cíle nenesou žádné vlastní připnuté `connectionId` a nikdy se nevyřeší pouze ta správná odeslaná klíčová odpověď `X-OmniRoute-Selected-Connection-Id`. V tomto běžném případě je skutečná ochrana proti zbývající části znovu používající právě vyčerpaný účet NOT tato sada — je to perzistentní vrstva výše ( `rateLimitedUntil` připojení je nyní v budoucnosti) v kombinaci se stejným ochranným krytem potlačujícím `transientRateLimitedProviders` pro selhání (viz "Dvoufázový design" a komentář ke kódu pro větev `isAgentrouterConnectionQuotaScope` v `targetExhaustion.ts`): s tímto nastavením `combo.ts` `allowRateLimitedConnection` force ,`open-sse/services/combo.ts:1005-1013`) spustí NOT pro zbývající větve poskytovatele, takže filtr `rateLimitedUntil` výběru pověření (`src/sse/services/auth.ts:1238`) je normálně dodržován a zbývající větev buď vybere jiné, stále vhodné připojení agentrouteru, nebo selže `:2734-2738` když nejsou k dispozici pověření — nevytlačí se zpět na připojení, která právě vychladla.
 
 ### Dvoustupňový návrh: nové vyjádření stavu a následná klasifikace
 
@@ -697,37 +702,20 @@ poskytovatele.
 
 Nejsou potřeba žádné změny v `chatCore.ts`, `classifyError` ani combo.
 
-#### Zámek segmentovaný podle egressu (#10880)
+#### Egress-bucket lock (#10880)
 
-Poskytovatelé v `EGRESS_BUCKETED_LOCK_PROVIDERS` (řada opencode) jsou považováni
-za upstream segmentovaný podle IP (bezplatná úroveň opencode je segmentovaná podle
-IP, nikoli podle účtu — viz #9611): stav 429 klasifikovaný jako
-`quota_exhausted` **nebo** `rate_limit_exceeded` aktivuje cooldown pro každé
-připojení z povolené rodiny, jehož poslední známá egress IP odpovídá IP
-selhávajícího připojení, ještě předtím, než se rotace pokusí použít tato připojení
-— čímž se zabrání N-1 zaručeně neúspěšným voláním upstreamu (stejný princip jako
-u #10460/#10525). `rate_limit_exceeded` je zahrnuto záměrně: na cestě
-`markAccountUnavailable` se pravidla specifická pro opencode nikdy neshodují
-(do `checkFallbackError` se nepředávají žádné hlavičky ani tělo, opencode není v
-`FULL_TEXT_RULE_PROVIDERS`), takže 429, jehož tělo obsahuje text o kvótě
-předplatného („měsíční limit využití byl dosažen“), je klasifikováno jako
-`quota_exhausted` pomocí záložní klasifikace podle textu kvóty
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown 1 hodina)
-ještě před dosažením pravidla `status_429` — zatímco 429 bez textu o kvótě
-(běžné omezení rychlosti) se klasifikuje pomocí pravidla `status_429` jako
-`rate_limit_exceeded` a rodina IP se rovněž ochladí. Pro poskytovatele
-z povoleného seznamu je omezení rychlosti podle IP stejným signálem jako
-vyčerpaná kvóta. Reálná omezení:
+Poskytovatelé v `EGRESS_BUCKETED_LOCK_PROVIDERS` (rodina opencode) jsou považováni za upstream se segmentem IP (bezplatná vrstva opencode je segmentovaná podle IP, nikoli — spadající pod účet, viz #9611): klasifikace status-429 `quota_exhausted`** nebo** `rate_limit_exceeded` zchladí každé připojení ze seznamu povolených, jehož poslední známý výstup IP odpovídá chybujícímu připojení, než je může vyzkoušet rotace — aby se zabránilo N-1 zaručeně neúspěšným upstream voláním (stejný tvar jako #10460/#10525). `rate_limit_exceeded` je zahrnuto záměrně: na cestě `markAccountUnavailable` se pravidla specifická pro opencode nikdy neshodují (žádný headers/body předán `checkFallbackError`, opencode není v `FULL_TEXT_RULE_PROVIDERS`), takže 429, jehož tělo nese text kvóty předplatného ("dosaženo měsíčního limitu využití"), je klasifikováno `quota_exhausted` pomocí záložního textu kvóty (`buildSubscriptionQuotaFallback`, `accountFallback.ts`), dokud je vždy dosaženo `status_429` cool — bez kvóty 429 (prosté omezení rychlosti) klasifikuje prostřednictvím pravidla `status_429` jako `rate_limit_exceeded` a stále ochlazuje rodinu IP. Pro poskytovatele na seznamu povolených je limit rychlosti IP segmentu stejným signálem jako vyčerpaná kvóta. Poctivé limity:
 
-- **Nejlepší možný výsledek**: zámek vyhledá poslední známou `egress_ip` připojení v `proxy_logs` (časové okno 24 hodin, synchronně, bez mezipaměti). Prázdná mezipaměť (`egress_ip` nebyla nikdy zjištěna) nebo žádný řádek → selhávající připojení se stále ochladí větví (zaznamená se stejně jako dnes), pouze se nezamkne žádné sourozenecké připojení.
-- **Nikdy terminální**: ochlazení je obnovované kvótové okno
-  (`testStatus: "unavailable"`); trvalý stav se nikdy neodvozuje ze signálu na úrovni IP. Připojení `disableCooling` větev zcela přeskočí.
-- **Granularita zámku se pro povolenou rodinu mění**: jde o změnu rozsahu, nikoli pouze o optimalizaci sourozeneckých připojení. opencode je poskytovatel `passthroughModels`, takže před touto větví vedla chyba 429 k uzamčení na úrovni MODEL; nyní vede k ochlazení připojení — včetně operátora provozujícího jediné připojení bez jakéhokoli sourozence. To je granularita, kterou tabulka pravidel opencode již označuje jako správnou (`scope: "connection"`, `providerErrorRules.ts`), dosud však nebyla nikdy respektována, protože opencode není v `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Větev sama zapíše ochlazení selhávajícího připojení + `backoffLevel`, čímž napodobí větev agentrouteru s rozsahem připojení, a vrátí se — blokování podle modelu ani obecná cesta níže se nikdy nedosáhnou.
-- **Zahrnuta jsou i kombinovaná volání**: stejně jako větev agentrouteru rozsah záměrně ignoruje snížení `persistUnavailableState`/`isCombo`, které volající kombinace aplikuje na chybu 429. Uzamčení podle modelu není slabší formou tohoto rozsahu, ale nesprávnou jednotkou: neříká nic o vyčerpané IP, takže rotace kombinace by nadále spotřebovávala jedno zaručeně neúspěšné volání na každé sourozenecké připojení.
-- **Bezpečnost sourozeneckých připojení**: sourozenecké připojení, které je již terminální (banned/credits_exhausted) nebo je již v delším ochlazení, se nikdy nepřepíše.
-- **Výhradní seznam povolených**: rozšíření `EGRESS_BUCKETED_LOCK_PROVIDERS` je explicitním rozhodnutím vlastníka; žádné obecné napojení (vzory #10334/#10419). Dotaz na sourozenecká připojení používá stejný seznam povolených připojení namísto jeho opakování jako SQL literálu, takže jeho rozšíření zůstává změnou na jednom řádku.
-- **Rotace odchozí IP v obou směrech**: vyhledávací okno (24 hodin) je mnohem širší než TTL mezipaměti odchozí IP (5 minut), takže „poslední známá IP“ představuje historii, nikoli aktuální stav. Pokud proxy připojení během tohoto okna změnila IP, zámek může **minout** skutečně sdílenou IP (zaznamenaná IP je nová a dosud nevyčerpaná) — a symetricky může **ochladit sourozenecké připojení, které se mezitím od vyčerpané IP odpojilo**. Druhý případ toto sourozenecké připojení připraví o jedno okno ochlazení; obě situace jsou akceptovanými omezeními nejlepšího možného výsledku při vyhledávání založeném na historii.
-- **Náklady**: dva omezené průchody tabulkou `proxy_logs` (filtrované podle okna prostřednictvím `idx_pl_timestamp`), pouze s frekvencí chyb 429. Žádný nový index (migrace 134 YAGNI). Měřeno na kopii databáze se skutečným provozem střední velikosti; instance s vysokou propustností obsahuje ve stejném okně úměrně více řádků.
+- **Nejlepší úsilí** : zámek řeší poslední známou `egress_ip` připojení ze `proxy_logs` (24h okno, synchronní, bez mezipaměti). Cold cache (výstupní IP nikdy neprozkoumáno) nebo žádný řádek → selhání spojení je stále chlazeno větví (zaznamenáno jako dnes), pouze není uzamčen žádný sourozenec.
+- **Nikdy terminál** : cooldown je okno pro obnovení kvóty (`testStatus: "unavailable"`); trvalý stav není nikdy odvozen ze signálu na úrovni IP. připojení `disableCooling` větev úplně přeskakují.
+- **Uzamknout změny podrobnosti pro rodinu na seznamu povolených** : toto je změna rozsahu, nikoli pouze sourozenecká optimalizace. opencode je poskytovatel `passthroughModels`, takže před touto větví 429 produkoval uzamčení pro každý MODEL; nyní vytváří — cooldown připojení včetně pro operátora provozujícího jediné připojení bez sourozence. To je granularita, kterou tabulka pravidel opencode již deklaruje jako správnou (`scope: "connection"`, `providerErrorRules.ts`), dosud nikdy nedodržována, protože opencode není v `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Větev sama zapíše cooldown + `backoffLevel` selhání připojení, zrcadlí větev agentrouter s rozsahem připojení a vrátí — blok pro model a obecná cesta níže nejsou nikdy dosaženy.
+- **V ceně kombo** : stejně jako větev agentrouter, rozsah záměrně ignoruje downgrade `persistUnavailableState`/`isCombo`, který combo caller aplikuje na 429. Uzamčení podle modelu není slabší formou tohoto rozsahu, je to špatná jednotka: neříká nic o vyčerpaném IP, takže rotace komba by neustále spalovala jedno zaručeně neúspěšné volání na sourozence.
+- **Sourozenecká bezpečnost** : sourozenec, který je již terminálem (banned/credits_exhausted) nebo již v delším cooldownu, není nikdy přepsán.
+- **Exkluzivní seznam povolených** : rozšíření `EGRESS_BUCKETED_LOCK_PROVIDERS` je výslovným rozhodnutím vlastníka; žádné obecné zapojení (vzor #10334/#10419). Sourozenecký dotaz váže stejný seznam povolených spíše než aby jej opakoval jako literál SQL, takže jeho rozšíření zůstane změnou jednoho řádku.
+- **Rotace výstupu IP, oba směry** : vyhledávací okno (24h) je mnohem širší než mezipaměť výstupní IP mezipaměti TTL (5 min), takže "poslední známý IP" je historie, nikoli aktuální stav. Pokud se proxy připojení v okně otáčí, může dojít k zámku** miss** skutečně sdílený IP (zaznamenaný IP je nový, nevyčerpaný) — a symetricky může** cool sourozence, který se od té doby otočil pryč** z vyčerpaného IP. Druhý případ stojí tohoto sourozence jedno cooldown okno; oba jsou akceptovány limity nejlepšího úsilí při vyhledávání založeném na historii.
+- **Náklady** : dva ohraničené skeny `proxy_logs` (filtrované oknem přes `idx_pl_timestamp`), pouze na frekvenci 429. Žádný nový index (migrace 134 YAGNI). Měřeno na kopii DB se skutečným provozem střední velikosti; instance s vysokou propustností obsahuje proporcionálně více řádků ve stejném okně.
+
+---
 
 ## Další funkce odolnosti
 
@@ -735,7 +723,7 @@ vyčerpaná kvóta. Reálná omezení:
 - **Resetovat směrování** (v3.8.0) — upřednostňuje připojení podle času resetování kvóty.
 - **Degradace režimu na pozadí** — Odpovědi API `background: true` degradovány na synchronizaci s varováním.
 - **Dynamická detekce limitu nástroje** — ustoupí od poskytovatelů, když narazí na limity počtu nástrojů.
-- **Nouzové nouzové řešení** — ovládaná `OMNIROUTE_EMERGENCY_FALLBACK`; Operátoři jej mohou přepsat ze stránky Feature Flags bez restartu.
+- **Nouzové nouzové řešení** — ovládaná `OMNIROUTE_EMERGENCY_FALLBACK`; Operátoři jej mohou přepsat ze stránky Feature Flags bez restartu. Kombinované cíle a automatizované sondy (test účtu na dashboardu, kombinovaný živý test, hodnocení) to nikdy neudělají, takže test hlásí vlastní chybu testovaného účtu.
 
 ---
 
@@ -743,7 +731,10 @@ vyčerpaná kvóta. Reálná omezení:
 
 Uvnitř brány běží jistič poskytovatele, ochlazení připojení a uzamčení modelu. Pokud klient nemůže dosáhnout brány, obdrží chybu připojení. OmniRoute nemůže toto selhání zachytit. Klient se rozhodne, zda to zkusit znovu a jakou zprávu zobrazí.
 
-OmniRoute v současné době neposkytuje žádné záložní řešení na straně klienta a nedefinuje pro něj žádné zásady. Nakonfigurujte jakoukoli alternativní trasu v klientovi nebo před bránou.
+OmniRoute rychle selže a nedodává žádnou automatickou zálohu na straně klienta. Odesílání požadavků přímo poskytovateli, když je brána mimo provoz, by přeskočily rozpočty, klíčové zásady, ochranné zábradlí a protokoly požadavků a bez upozornění by fakturovaly účet vlastního poskytovatele uživatele. Chcete-li použít klienta bez OmniRoute, přepněte jej explicitně:
+
+- `omniroute config disconnect claude` (nebo `codex`) odkazuje klienta zpět na jeho vlastního poskytovatele. Funguje se zastavenou bránou: upravuje pouze konfigurační soubor klienta a znovu používá zálohy v `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (nebo `codex`) odkazuje klienta zpět na OmniRoute s nastavením uloženým během připojení.
 
 - `GET /api/health` kontroluje živost bez ověření.
 - `GET /api/health/ping` kontroluje připravenost, včetně toho, zda databáze odpovídá.

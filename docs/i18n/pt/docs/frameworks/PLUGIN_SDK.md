@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Um resultado de gancho é um patch com um âmbito fixo. `stream` mantém sempre o valor com o qual o pedido foi admitido, pelo que um gancho não pode alternar uma chamada entre streaming e não streaming. Um gancho que altera `model` é novamente verificado em relação às regras do modelo da chave API : é aplicado um modelo que a chave pode utilizar e um modelo que a chave não pode utilizar bloqueia o pedido com o rotulado 403 `plugin_block` (a linha de registo `plugin_body_patch_denied` regista-o). Um pedido sem chave API ou uma chave sem regra de modelo não está restrito. As mensagens e os campos de amostragem ainda podem ser alterados.
+
 ### `addMetadata(metadata): PluginResult`
 
 Anexe metadados ao contexto do pedido.
@@ -164,9 +166,9 @@ O diretório de dados do plugin é `plugin-data/<plugin-name>` junto à raiz do 
 
 Ativar o sinalizador interrompe os plug-ins que leem ficheiros fora do seu próprio diretório (por exemplo, um módulo resolvido a partir de um pai `node_modules`), escrevem em qualquer lugar, exceto no seu diretório de dados, ou geram processos sem declarar `exec`. Mesmo com a flag no plugin mantém o acesso à rede e corre como utilizador OmniRoute, por isso instale apenas plugins cuja fonte confie.
 
-## Esquema de Configuração
+## Esquema de configuração
 
-Defina as opções configuráveis em `configSchema`:
+Defina as definições configuráveis em `configSchema`:
 
 ```json
 {
@@ -183,7 +185,11 @@ Tipos de campo: `string`, `number`, `boolean`, `select`
 
 Opções de campo: `default`, `min`, `max`, `enum`, `description`
 
-Os valores de configuração são guardados na base de dados e estão acessíveis através da página de configuração do painel.
+Os valores de configuração são mantidos na base de dados e acessíveis através da página de configuração do painel.
+
+Um plugin instalado em disco recebe a sua própria configuração como `ctx.config` em cada gancho: os padrões `configSchema` substituídos pelos valores guardados, lidos no momento da chamada. `onResponse` é designado por `(ctx, response)` e `onError` de `(ctx, error)`, com `error` reduzido a `{ name, message }`; ambos os valores estão também disponíveis como `ctx.response` e `ctx.error`.
+
+O que `onRequest` escreve em `ctx.metadata`, devolvido ou não, é visível para `onResponse` e `onError` a partir do mesmo pedido do cliente, incluindo uma tentativa de failover que ignora `onRequest`. O evento de conclusão do fluxo não carrega metadados: correlacione-os por `requestId`.
 
 ## Eventos Incorporados
 

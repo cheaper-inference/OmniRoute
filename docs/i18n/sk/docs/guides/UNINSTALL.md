@@ -8,106 +8,100 @@
 
 Táto príručka vysvetľuje, ako úplne odstrániť OmniRoute zo systému.
 
-## Vrátenie konfigurácie klienta
+## Vráťte konfiguráciu klienta
 
-Odinštalačný program zastaví proces OmniRoute spravovaný nástrojom PM2, ak existuje, a ponechá
-konfiguráciu klienta na mieste. Klienti, ktorí stále smerujú na OmniRoute, po jeho zastavení
-stratia pripojenie. Úplné odstránenie tiež vymaže dátový adresár, predvolene `~/.omniroute`,
-spolu so zálohami konfigurácie klienta.
+Odinštalačný program zastaví proces OmniRoute riadený PM2, ak je prítomný, a ponechá konfiguráciu klienta na mieste. Klienti, ktorí stále ukazujú na OmniRoute stratia svoje pripojenie, keď sa zastaví. Úplné odstránenie vymaže dátový adresár, ktorý používa OmniRoute (pozri [Data Directories](#data-directories) ). Najprv skopíruje zálohy konfigurácie klienta zo `<DATA_DIR>/backups/<tool>/` do priečinka vedľa neho, napríklad `~/.omniroute-client-backups-<timestamp>`, a vytlačí túto cestu. Neobnovuje ich. Kópia môže obsahovať kľúče a tokeny API a môže ju čítať iba váš používateľ; odstráňte ho, keď ho už nebudete potrebovať.
 
-### 1. Použite dashboard, kým OmniRoute beží
+### 1. Použite CLI, aj keď je OmniRoute zastavený
 
-V dashboarde otvorte **CLI Code** (`/dashboard/cli-code`) a nájdite kartu
-**Claude Code**. **Apply** zapíše nastavenia Claude Code do konfiguračného súboru hostiteľa
-OmniRoute, predvolene `~/.claude/settings.json`. Ak máte zálohu vytvorenú pred použitím
-nastavení OmniRoute, otvorte **Backups** a obnovte ju. V opačnom prípade vyberte **Reset**,
-čím odstránite nastavenia gateway z `env`. Akcie Apply a Reset najskôr zálohujú existujúci
-súbor. Zálohy sa ukladajú do adresára `<DATA_DIR>/backups`.
+Pre kód Claude a Codex spustite príkaz na počítači, na ktorom je spustený klient:
 
-Ak je nastavené `CLI_ALLOW_CONFIG_WRITES=false` alebo dashboard nie je dostupný, vráťte súbor
-späť ručne. Ak OmniRoute beží v Dockeri a klient beží na hostiteľovi, vráťte konfiguráciu
-hostiteľa. Súbory v nepripojenom domovskom adresári kontajnera nemajú na klienta hostiteľa
-žiadny vplyv.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Ručne vráťte ostatné zmeny
+Príkaz nepotrebuje bránu. Upravuje konfiguračný súbor klienta a ponecháva všetky ostatné nastavenia tak, ako sú:
 
-V prípade Claude Code skontrolujte `~/.claude/settings.json`, súbor `settings.json` v
-`CLAUDE_CONFIG_DIR`, ak je nastavený, a súbor `.claude/settings.json` projektu. Reset odstráni
-z `env` nasledujúce kľúče. Odstráňte hodnoty, ktoré ste pridali pre OmniRoute, alebo obnovte
-svoje predchádzajúce hodnoty.
+- Kód Claude : kľúče `env` uvedené v kroku 3 sa vrátia späť na hodnoty, ktoré mali v najnovšej zálohe pred použitím OmniRoute. Kľúče, ktoré záloha nemá, sú odstránené.
+- Codex: `model_provider`, `model` a `model_context_window` sa vrátia rovnakým spôsobom a `[model_providers.omniroute]` sa odstráni. Ak OmniRoute napísal `OPENAI_API_KEY` do `~/.codex/auth.json`, kľúč sa odstráni. prihlasovacie tokeny ChatGPT zostávajú.
+
+Pred zápisom príkaz zálohuje súbor do `<DATA_DIR>/backups/<tool>/`. Potom klient odošle svoje požiadavky priamo svojmu poskytovateľovi, na váš vlastný účet, mimo rozpočtov OmniRoute, kľúčových zásad a protokolov požiadaviek. Ak chcete prepnúť späť, spustite `omniroute config reconnect claude` alebo `omniroute config reconnect codex`. Skopíruje nastavenia OmniRoute späť z najnovšej zálohy urobenej počas pripojenia klienta. Opätovným spustením ktoréhokoľvek príkazu sa nič nezmení.
+
+Palubná doska uchováva päť záloh na súbor. Po mnohých kolách použitia a resetovania môže byť záloha z obdobia pred OmniRoute preč a `disconnect` potom odstráni nastavenia OmniRoute namiesto obnovenia starších hodnôt. Ak `auth.json` držal svoj vlastný `OPENAI_API_KEY` pred pripojením Codex, pridajte ho späť ručne.
+
+### 2. Počas spustenia OmniRoute používajte palubnú dosku
+
+OTVORENÉ**CLI kód** (`/dashboard/cli-code`) na prístrojovej doske a nájdite**Claude kód** kartu.** Použiť** zapisuje do súboru nastavení Claude kódu hostiteľa OmniRoute, štandardne `~/.claude/settings.json`. Ak máte zálohu z obdobia pred použitím nastavení OmniRoute, otvorte** Zálohy** a obnoviť ho. V opačnom prípade vyberte** Resetovať** na odstránenie nastavení brány z `env`. Použiť a obnoviť najprv zálohu existujúceho súboru. Zálohy sú uložené pod `<DATA_DIR>/backups`.
+
+Ak `CLI_ALLOW_CONFIG_WRITES=false` alebo dashboard nie sú k dispozícii, použite CLI z kroku 1 alebo vráťte súbor ručne. Ak OmniRoute beží v Docker a klient beží na hostiteľovi, vráťte konfiguráciu hostiteľa. Súbory v domove nepripojeného kontajnera nemajú žiadny vplyv na hostiteľského klienta.
+
+### 3. Vráťte zostávajúce zmeny ručne
+
+Pre kód Claude skontrolujte `~/.claude/settings.json`, `settings.json` v `CLAUDE_CONFIG_DIR` ak je nastavený, a `.claude/settings.json` projektu. Reset odstráni zo `env` nasledujúce kľúče. Odstráňte hodnoty, ktoré ste pridali pre OmniRoute, alebo obnovte predchádzajúce hodnoty.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` a `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` a
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` a `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset ponechá v `env` položku `ANTHROPIC_MODEL` a nastavenia najvyššej úrovne `model` a
-`apiKeyHelper`. Ak vyberajú model alebo prihlasovací údaj OmniRoute, odstráňte ich alebo ich
-ručne obnovte. Prestaňte používať profil OmniRoute vytvorený príkazom `omniroute setup-claude`
-v adresári `~/.claude/profiles/<name>/`, prípadne vráťte jeho `settings.json` do pôvodného
-stavu. Príkaz setup zapíše profil bez zmeny predvoleného súboru nastavení alebo uloženia
-tokenu. Odstráňte alebo obnovte zodpovedajúce exporty v spúšťacích súboroch shellu a vymažte
-staré hodnoty z aktuálneho shellu. `omniroute launch` a `omniroute run claude` nastavia URL
-gateway a token iba pre podriadený proces.
+Resetovanie ponechá `ANTHROPIC_MODEL` v `env` a nastavenia `model` a `apiKeyHelper` najvyššej úrovne na mieste. Odstráňte alebo obnovte ich ručne, ak si vyberú model alebo poverenia OmniRoute. Prestaňte používať akýkoľvek profil OmniRoute vytvorený `omniroute setup-claude` pod `~/.claude/profiles/<name>/` alebo vráťte jeho `settings.json` späť. Príkaz setup zapíše profil bez zmeny súboru predvolených nastavení alebo uloženia tokenu. Odstráňte alebo obnovte zodpovedajúce exporty v spúšťacích súboroch shellu a vymažte staré hodnoty z aktuálneho shellu. `omniroute launch` a `omniroute run claude` nastavujú bránu URL a token len pre podradený proces.
 
-V prípade Codexu obnovte predchádzajúceho poskytovateľa a model v
-`~/.codex/config.toml`, ak obsahuje `model_provider = "omniroute"`. Odstráňte
-`[model_providers.omniroute]`, ak bol pridaný pre túto gateway. Obnovte alebo odstráňte
-`openai_base_url`, ak smeruje na OmniRoute.
-V prípade klientov kompatibilných s OpenAI obnovte alebo vymažte `OPENAI_BASE_URL` všade,
-kde ste ho nastavili pre OmniRoute.
+Pre Codex obnovte predchádzajúceho poskytovateľa a model v `~/.codex/config.toml`, ak obsahuje `model_provider = "omniroute"`. Odstráňte `[model_providers.omniroute]`, ak bol pridaný pre túto bránu. Obnovte alebo odstráňte `openai_base_url`, ak ukazuje na OmniRoute. V prípade klientov kompatibilných s OpenAI obnovte alebo vymažte `OPENAI_BASE_URL` kdekoľvek, kde ho nastavíte pre OmniRoute.
 
-### 3. Overte, že klient funguje so zastaveným OmniRoute
+### 4. Overte, či klient pracuje so zastaveným OmniRoute
 
-Skontrolujte predvolené nastavenia Claude Code a prostredie aktuálneho shellu.
+Skontrolujte predvolené nastavenia kódu Claude a aktuálne prostredie shellu.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Ani jedna kontrola by nemala zobrazovať `ANTHROPIC_BASE_URL` smerujúce na OmniRoute. Ak
-používate profil alebo nastavenia projektu, skontrolujte aj tieto súbory. Po zastavení
-OmniRoute a obnovení obvyklého overenia spustite Claude Code priamo.
+Ani jedna kontrola by nemala ukazovať `ANTHROPIC_BASE_URL` smerujúce na OmniRoute. Ak používate nastavenia profilu alebo projektu, skontrolujte aj tieto súbory. Po zastavení OmniRoute a obnovení zvyčajného overenia spustite priamo Claude kód.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code by mal odpovedať s použitím obnovenej konfigurácie. Ak stále smeruje na zastavenú
-gateway, požiadavka zlyhá s chybou pripojenia.
+Kód Claude by mal reagovať pomocou obnovenej konfigurácie. Ak stále ukazuje na zastavenú bránu, požiadavka zlyhá s chybou pripojenia.
 
 ---
 
-## Rýchle odinštalovanie (v3.6.2+)
+## Rýchla odinštalovanie (v3.6.2 +)
 
 > Najprv [vráťte konfiguráciu klienta](#revert-client-configuration), kým je OmniRoute stále spustený.
 
-OmniRoute poskytuje dva vstavané skripty na úplné odstránenie:
+Globálna inštalácia npm má príkaz `omniroute uninstall` (v3.8.56 +). Vymaže proces `omniroute` PM2, ak nejaký existuje, a odstráni globálny balík npm. Z pokladne zdroja sa spustí rovnaký odinštalačný program ako `npm run uninstall` a `npm run uninstall:full`. `npm run uninstall` preskočí globálny balík, takže jeden odstráňte pomocou `npm uninstall -g omniroute`.
 
-### Zachovanie údajov
+### Udržujte svoje údaje
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Týmto sa odstráni aplikácia OmniRoute, ale **zachová sa** databáza, konfigurácie, kľúče API a nastavenia poskytovateľov v `~/.omniroute/`. Použite túto možnosť, ak plánujete neskoršiu opätovnú inštaláciu a chcete zachovať svoje nastavenie.
+Tým sa odstráni aplikácia OmniRoute ale** konzervuje** vašu databázu, konfigurácie, kľúče API a nastavenia poskytovateľa v dátovom adresári a vytlačí tam, kde sa tento adresár nachádza. Použite to, ak plánujete preinštalovať neskôr a chcete si ponechať svoje nastavenie.
 
 ### Úplné odstránenie
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Týmto sa odstráni aplikácia **a natrvalo vymažú** všetky údaje:
+`omniroute uninstall --full` sa pýta predtým, ako vymaže dátový adresár. Ak chcete otázku preskočiť, pridajte `--yes` ; bez terminálu, ako v skripte, sa príkaz zastaví, pokiaľ nie je zadané `--yes`. Odinštalačný program odmietne vymazať koreňový adresár súborového systému, domovský adresár alebo adresár, ktorý ho obsahuje (napríklad `DATA_DIR` nastavený na `/` alebo `$HOME`) a zastaví sa skôr, ako niečo zmení.
+
+Tým sa aplikácia odstráni** a natrvalo sa vymaže** všetky údaje:
 
 - Databáza (`storage.sqlite`)
-- Konfigurácie poskytovateľov a kľúče API
-- Záložné súbory
-- Súbory denníkov
-- Všetky súbory v adresári `~/.omniroute/`
+- Konfigurácie poskytovateľa a kľúče API
+- Zálohy databázy (najskôr sa skopírujú zálohy konfigurácie klienta, ako je popísané v časti [Vrátiť konfiguráciu klienta](#revert-client-configuration) )
+- Log súbory
+- Všetky ostatné súbory v dátovom adresári. Odinštalátor ho nájde rovnakým spôsobom ako aplikácia (pozri [Data Directories](#data-directories) ).
 
-> ⚠️ **Varovanie:** `npm run uninstall:full` je nevratný príkaz. Všetky vaše pripojenia k poskytovateľom, kombinácie, kľúče API a história používania budú natrvalo vymazané.
+> ⚠️** POZOR:** `omniroute uninstall --full` a `npm run uninstall:full` sú nezvratné. Všetky pripojenia k poskytovateľovi, kombá, kľúče API a história používania budú natrvalo odstránené.
 
 ---
 
@@ -117,11 +111,13 @@ Týmto sa odstráni aplikácia **a natrvalo vymažú** všetky údaje:
 
 ### Globálna inštalácia NPM
 
+`omniroute uninstall --full` vykoná obidva kroky uvedené nižšie a uchová zálohy konfigurácie klienta (pozri [Úplné odstránenie](#full-removal) ). Ručne:
+
 ```bash
-# Odstránenie globálneho balíka
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Voliteľné) Odstránenie dátového adresára
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -135,30 +131,30 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Zastavenie a odstránenie kontajnera
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Odstránenie zväzku (odstránia sa všetky údaje)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Voliteľné) Odstránenie obrazu
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Staršie inštalácie používali starší názov:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Komponovať
 
 ```bash
-# Zastavenie a odstránenie kontajnerov
+# Stop and remove containers
 docker compose down
 
-# Odstránenie aj zväzkov (odstránia sa všetky údaje)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Desktopová aplikácia Electron
+### Electron Desktop App
 
 **Windows:**
 
@@ -167,48 +163,48 @@ docker compose down -v
 
 **macOS:**
 
-- Presuňte `OmniRoute.app` z `/Applications` do Koša
-- Odstráňte údaje: `rm -rf ~/Library/Application Support/omniroute`
+- Presuňte `OmniRoute.app` z `/Applications` do koša
+- Odstrániť údaje: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Odstráňte súbor AppImage
-- Odstráňte údaje: `rm -rf ~/.omniroute`
+- Odstrániť údaje: `rm -rf ~/.omniroute`
 
-### Inštalácia zo zdrojového kódu (git clone)
+### Inštalácia zdroja (klon git)
 
 ```bash
-# Odstránenie klonovaného adresára
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Voliteľné) Odstránenie dátového adresára
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Dátové adresáre
+## Adresáre údajov
 
-OmniRoute predvolene ukladá údaje do nasledujúcich umiestnení:
+OmniRoute štandardne ukladá údaje do nasledujúcich umiestnení:
 
-| Platforma          | Predvolená cesta                | Prepísanie                            |
-| ------------------ | ------------------------------- | ------------------------------------- |
-| Linux              | `~/.omniroute/`                 | premenná prostredia `DATA_DIR`        |
-| macOS              | `~/.omniroute/`                 | premenná prostredia `DATA_DIR`        |
-| Windows            | `%APPDATA%/omniroute/`          | premenná prostredia `DATA_DIR`        |
-| Docker             | `/app/data/` (pripojený zväzok) | premenná prostredia `DATA_DIR`        |
-| Kompatibilné s XDG | `$XDG_CONFIG_HOME/omniroute/`   | premenná prostredia `XDG_CONFIG_HOME` |
+| Platforma      | Predvolená cesta                   | Prepísať                  |
+| -------------- | ---------------------------------- | ------------------------- |
+| Linux          | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| macOS          | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| Windows        | `%APPDATA%/omniroute/`             | `DATA_DIR` env var        |
+| Docker         | `/app/data/` (pripojená hlasitosť) | `DATA_DIR` env var        |
+| V súlade s XDG | `$XDG_CONFIG_HOME/omniroute/`      | `XDG_CONFIG_HOME` env var |
 
 ### Súbory v dátovom adresári
 
-| Súbor/adresár        | Popis                                                           |
-| -------------------- | --------------------------------------------------------------- |
-| `storage.sqlite`     | Hlavná databáza (poskytovatelia, kombinácie, nastavenia, kľúče) |
-| `storage.sqlite-wal` | Denník SQLite s predstihovým zápisom (dočasný)                  |
-| `storage.sqlite-shm` | Zdieľaná pamäť SQLite (dočasná)                                 |
-| `call_logs/`         | Archívy dát požiadaviek                                         |
-| `backups/`           | Automatické zálohy databázy                                     |
-| `log.txt`            | Starší denník požiadaviek (voliteľný)                           |
+| File/Directory       | Popis                                                      |
+| -------------------- | ---------------------------------------------------------- |
+| `storage.sqlite`     | Hlavná databáza (poskytovatelia, kombá, nastavenia, kľúče) |
+| `storage.sqlite-wal` | SQLite zápis vopred (dočasný)                              |
+| `storage.sqlite-shm` | SQLite zdieľaná pamäť (dočasná)                            |
+| `call_logs/`         | Vyžiadajte si archívy užitočného zaťaženia                 |
+| `backups/`           | Zálohy databázy a zálohy konfigurácie klienta              |
+| `log.txt`            | Starší denník žiadostí (voliteľné)                         |
 
 ---
 

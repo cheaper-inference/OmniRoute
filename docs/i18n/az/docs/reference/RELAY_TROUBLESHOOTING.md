@@ -4,7 +4,21 @@
 
 ---
 
-Relelər (Vercel, Deno, Cloudflare) yuxarı axın bağlantısını serverless backend-də sonlandırır ki, OmniRoute provayderin API açarını server tərəfində saxlayaraq sabit regiondan çıxış edə bilsin. Bu sənəddə operatorların istehsal mühitində qarşılaşdığı iki nasazlıq rejimi və OmniRoute-un hər biri üçün təqdim etdiyi bərpa yolları izah olunur.
+Relaylar (Vercel, Deno, Cloudflare) serversiz arxa hissədə yuxarı axın bağlantısını dayandırır ki, OmniRoute provayderi API əsas server tərəfində saxlayaraq sabit regiondan çıxa bilsin. Bu sənəd yerli etimadnamə yoxlamasını, birbaşa Cloudflare problem diaqnozunu və bərpa yollarını əhatə edir.
+
+## Əvvəlcə seçilmiş sıranı yoxlayın
+
+In** Parametrlər → Proxy Pool** , tapşırığınızın istifadə etdiyi son nöqtəni tapın və klikləyin** Test** (`POST /api/settings/proxy/test` ilə `proxyId`). `proxyId` təmin edildikdə, zond zəng edənin təmin etdiyi sahələrin təyinatı ləğv etməsinə icazə vermək əvəzinə, saxlanılan host, növü və server tərəfi etimadnaməsini verilənlər bazasından birlikdə həll edir.
+
+| Tapmaq                                  | Məna / `authStatus`                                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth yoxdur və ya maskalanıb            | Rele ilə əlaqə saxlamazdan əvvəl boş və ya redaktə edilmiş (`***`) dəyəri — `authStatus: "missing"`.                                          |
+| Lokal olaraq şifrəni açmaq mümkün deyil | Saxlanılan `relayAuthEnc` rele ilə əlaqə saxlamazdan əvvəl `STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"` ilə deşifrə edilə bilməz. |
+| Relay etimadnaməsini rədd etdi          | Cloudflare İşçi `401` — `authStatus: "rejected"` ilə birbaşa, hədəfsiz çağırışı (`x-omniroute-relay-check`) rədd etdi.                        |
+| Relay etimadnaməsini qəbul etdi         | Cloudflare İşçi birbaşa çağırışdan keçdi (`204`) — `authStatus: "accepted"` (401/403 hostinq siyasətindən və ya yuxarı axınından gəldi).      |
+| 401 və ya 403-ün naməlum mənşəyi        | Heç bir problem sübutu qaytarılmadı (məsələn, köhnə İşçi, Deno, Vercel) — `authStatus: "unknown"`.                                            |
+
+Yenilənmiş Cloudflare İşçiləri yüklənmiş skript gövdəsinə işarəni daxil etmək əvəzinə İşçi `secret_text` bağlama `OMNIROUTE_RELAY_AUTH` vasitəsilə relay sirrini bağlayır və `x-omniroute-relay-check` daşıyan birbaşa hədəfsiz `GET` zonduna cavab verir.
 
 ## Rele autentifikasiya məlumatlarının saxlanması
 
@@ -16,24 +30,19 @@ Relelər (Vercel, Deno, Cloudflare) yuxarı axın bağlantısını serverless ba
 
 Sorğu zamanı `extractRelayAuth(notes)` mövcud olan formanı qaytarır, buna görə də rele yenidən başlatmalardan sonra işləməyə davam edir.
 
-## Nasazlıq rejimi 1 — açar rotasiyasından sonra deşifrə edilə bilməyən token
+## Uğursuzluq rejimi 1 — açarın fırlanmasından sonra şifrəsi açılmayan nişan
 
-**Əlamət:** əvvəllər işləyən relelər mühitdə və ya məxfi məlumat menecerində `STORAGE_ENCRYPTION_KEY` rotasiyasından sonra yuxarı axından `401`/autentifikasiya xətaları qaytarır. Saxlanmış `relayAuthEnc` bloku artıq deşifrə edilə bilmir, buna görə `extractRelayAuth` boş sətir qaytarır və rele autentifikasiya məlumatı göndərmir.
+**Simptom:** Əvvəllər işləmiş relelər indi mühitdən və ya gizli menecer `STORAGE_ENCRYPTION_KEY` fırlanmasından sonra yuxarı axın `401`/auth xətalarını qaytarır. Saxlanılan `relayAuthEnc` blob artıq deşifrə edilə bilməz, ona görə də `extractRelayAuth` boş sətri qaytarır və relay heç bir auth göndərmir.
 
-**Bərpa — yerində təmir (yenidən yerləşdirmə olmadan):**
+**Bərpa — təmiri yerində (yenidən yerləşdirmə yoxdur):**
 
-1. **Settings → Proxy Pool** bölməsini açın.
-2. Autentifikasiya məlumatı olmayan rele sətirlərində sarı `auth missing` nişanı və
-   **Repair** düyməsi göstərilir.
-3. **Repair** düyməsinə klikləyin. OmniRoute
-   `POST /api/settings/proxies/[id]/repair-relay` çağırışını edir və bu çağırış:
-   - `relayAuthEnc` məlumatını **cari** açarla deşifrə edir,
-   - açıq mətn şəklindəki `relayAuth` məlumatını yenidən `notes` sahəsinə yazır,
-   - `{ repaired: true, mode: "recovered" }` qaytarır.
+1. Açıq** Parametrlər → Proxy Pool** .
+2. Doğruluğu olmayan relay sıralarında sarı `auth missing` nişanı və a** Təmir** düyməsi.
+3. basın** Təmir** . OmniRoute yerli oxunaqlılığı yoxlamaq üçün `POST /api/settings/proxies/[id]/repair-relay` ə zəng edir:
+   - oxuna bilən açıq mətn və ya şifrələnmiş etimadnamə varsa, o, saxlanılan qeydləri mutasiya etmədən `200 { repaired: false, mode: "noop" }` qaytarır;
+   - etimadnamə çatışmırsa və ya şifrəni açmaq mümkün deyilsə (`STORAGE_ENCRYPTION_KEY` uyğunsuzluğu və ya itki), o, `error.details.mode: "redeploy"` və `error.details.authState` ilə `409` qaytarır, beləliklə bərpa açıq şəkildə yenidən yerləşdirilə bilər.
 
-Rele heç bir yerləşdirmə giriş məlumatını yenidən daxil etmədən xidmət göstərməyə davam edir.
-
-Bu, yalnız cari `STORAGE_ENCRYPTION_KEY` hələ də bloku deşifrə edə bildiyi halda işləyir. Açarı miqrasiya **etmədən** rotasiya etmisinizsə, bloku bərpa etmək mümkün deyil.
+Bu, yalnız cari `STORAGE_ENCRYPTION_KEY` blobun şifrəsini aça bildiyi halda işləyir. Açarı döndərsəniz** olmadan** bir köç, blob bərpa olunmazdır.
 
 ## Nasazlıq rejimi 2 — bərpa edilə bilməyən token (köhnə açar artıq mövcud deyil)
 
@@ -60,10 +69,10 @@ OmniRoute-un avtomatik test yoxlaması tərəfindən qaytarılan rele məlumatl�
 
 Aşağı `relayAlive` göstəricisi ilə birlikdə yüksək `x-relay-fallback` tezliyi sidecar backend-inin işlək olmadığını göstərir və siz onu düzəltməli və ya rele backend strategiyasını `ts` olaraq dəyişməlisiniz (`RELAY_BACKEND_STRATEGY.md` sənədinə baxın).
 
-## API arayışı
+## API istinad
 
-| Metod  | Yol                                       | Gövdə                   | Uğurlu nəticə                                                                                                                              | Uğursuz nəticə                                                                                   |
-| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | Yenidən əldə edildikdə `200 { repaired: true, mode: "recovered" }`; açıq mətn artıq mövcud olduqda `200 { repaired: false, mode: "noop" }` | Bərpa edilə bilmədikdə `409 { mode: "redeploy" }`; rele növü olmadıqda `400`; tapılmadıqda `404` |
+| Metod  | Yol                                       | Bədən                   | Uğur                                                                                        | Uğursuzluq                                                                                               |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }` açıq mətn və ya şifrəli auth yerli oxunaqlı olduqda | `409 { mode: "redeploy", details: { authState } }` bərpa olunmaz; `400` rele növü deyil; `404` tapılmadı |
 
-Siyahı marşrutu `GET /api/settings/proxies` hər elementə məxfi məlumat ehtiva etməyən `relayInfo: { isRelay, authMissing, repairMode }` əlavə edir ki, idarəetmə paneli tokeni heç vaxt ifşa etmədən təmir imkanını göstərə bilsin.
+Siyahı marşrutu `GET /api/settings/proxies` hər bir elementə gizli bir `relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }` əlavə edir ki, tablosuna heç vaxt nişanı ifşa etmədən təmir imkanlarını təmin edə və istifadəçi qeydlərini redaktə edə bilsin.

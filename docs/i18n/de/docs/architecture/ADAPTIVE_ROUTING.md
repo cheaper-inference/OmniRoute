@@ -254,14 +254,11 @@ Dateien: `open-sse/services/routing/otel.ts`
 
 ## 5. Erklärbarkeit
 
-- `GET /v1/explain/routing` gibt die neuesten `RoutingEvent`s (die tatsächlichen
-  Entscheidungen, neueste zuerst) sowie die Qualitätsübersicht pro Anbieter/Modell zurück.
-- Die Authentifizierung entspricht `/v1/combos` (Bearer-API-Schlüssel oder Dashboard-Sitzung;
-  anonymer Zugriff bei lokalen Einzelbenutzer-Bereitstellungen mit `REQUIRE_API_KEY=false`).
-- Aufrufbezogene Traces auf Combo-Ebene bleiben über die bestehende
-  `decisionTrace.ts` verfügbar (Header `X-OmniRoute-Combo-Trace`).
-- Sicherheit: Ereignisse enthalten ausschließlich Routing-Metadaten, niemals Prompts,
-  Request-Bodys oder Zugangsdaten.
+- `GET /v1/explain/routing` gibt die aktuellen `RoutingEvent` s (die tatsächlichen Entscheidungen, neueste zuerst) und den per-provider/model Qualitäts-Snapshot zurück.
+- Auth spiegelt `/v1/combos` wider (Träger- API Schlüssel oder Dashboard-Sitzung; anonym bei lokalen Einzelbenutzerbereitstellungen mit `REQUIRE_API_KEY=false`).
+- Ein Ereignis gehört zum API -Schlüssel seiner Anfrage. Ein gewöhnlicher Schlüssel liest nur seine eigenen Ereignisse. Ein `manage` -scope Schlüssel und eine Dashboard-Sitzung ohne Schlüssel lesen alle Ereignisse. Ein unbekannter oder widerrufener Schlüssel erhält 401. Mit `REQUIRE_API_KEY=false` ruft ein anonymer Lesevorgang alle Ereignisse ab, sodass dieser Bereich Ereignisse nur schützt, wenn API -Schlüssel erforderlich sind.
+- Ablaufverfolgungen pro Aufruf auf Combo-Ebene bleiben über die vorhandene `decisionTrace.ts` (Header `X-OmniRoute-Combo-Trace`) verfügbar.
+- Sicherheit: Ereignisse enthalten nur Routing-Metadaten, niemals prompts/bodies/credentials.
 
 ## 6. Integration der Evaluierungsebene (Vorbereitung auf Future AGI)
 
@@ -325,11 +322,13 @@ funktioniert auch ohne Evaluator vollständig.
 
 ## 8. Konfigurationsreferenz
 
-| Variable                      | Standardwert  | Auswirkung                                                                             |
-| ----------------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nicht gesetzt | Aktiviert, wenn gesetzt, den OTLP/HTTP-Trace-Exporter (z. B. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nicht gesetzt | Fallback-Alias für den OTLP-Endpunkt.                                                  |
-| `OTEL_SERVICE_NAME`           | `omniroute`   | Ressourcenattribut `service.name`.                                                     |
+| Variable                            | Standard      | Wirkung                                                                                                                                                              |
+| ----------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | nicht gesetzt | Wenn festgelegt, wird der OTLP/HTTP -Traces-Exporter aktiviert (z. B. `http://collector:4318`). Weiterleitungen werden nicht befolgt.                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | nicht gesetzt | Fallback-Alias für den OTLP Endpunkt.                                                                                                                                |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | nicht gesetzt | Header für den Traces-Exporter, als `name=value` Paare mit prozentcodierten Werten.                                                                                  |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | nicht gesetzt | Fallback für die Traces-Header. Wenn `OMNIROUTE_OTEL_ENDPOINT` festgelegt ist, wird es nur gesendet, wenn `OTEL_EXPORTER_OTLP_ENDPOINT` denselben Collector benennt. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`   | `service.name` Ressourcenattribut.                                                                                                                                   |
 
 ## 9. Tests
 

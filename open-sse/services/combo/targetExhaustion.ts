@@ -48,6 +48,7 @@ import { readClaudeScopeHeaders } from "../claudeScopeHeaders.ts";
 import { resolveProviderId } from "@/shared/constants/providers";
 import { LOCAL_MODEL_COOLDOWN_HEADER } from "../../utils/localCooldownHeader.ts";
 import { isExplicitModelCapacityFailure } from "../accountFallback/perModelFailureScope.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { targetSupportsEndpoint } from "./endpointCapabilities.ts";
 import { isModelScopedAccessDenial } from "../accountFallback/modelScopedAccessDenial.ts";
 import type { ComboLogger, ResolvedComboTarget } from "./types.ts";
@@ -316,7 +317,25 @@ export function applyComboTargetExhaustion(
   // can now resolve to "no credentials available" instead of retrying a
   // rate-limited sibling account, which is the intended, safer outcome.
   if (isAgentrouterConnectionQuotaScope(provider, opts.fallbackResult)) {
-    markAgentrouterConnectionQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    markConnectionScopedQuotaExhaustion(effectiveTarget, { sets, log, tag });
+    return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
+  }
+
+  // #23854: ChatGPT's Subscription Sharing usage limit is an account-wide quota
+  // window behind a single OAuth connection. Like agentrouter above, mark the
+  // connection exhausted for the remaining same-request legs (and never as a
+  // transient provider throttle that would force-allow reusing it).
+  if (
+    markChatGPTSubscriptionSharingQuotaExhaustion(effectiveTarget, {
+      status: result.status,
+      errorText,
+      structuredError,
+      sets,
+      log,
+      tag,
+      upstreamErrorBody: opts.upstreamErrorBody,
+    })
+  ) {
     return { ...derived, providerExhausted: true, durableExhaustion: durableMark };
   }
 
@@ -616,15 +635,15 @@ function markSharedWalletCreditsExhaustion(
 }
 
 /**
- * #10334: connection-scope account quota exhaustion (agentrouter-exclusive in
- * practice — see above). Mirrors
+ * #10334 / #23854: connection-scope account quota exhaustion (agentrouter's
+ * "额度不足" rule and ChatGPT's Subscription Sharing quota). Mirrors
  * markAuthLevelExhaustion's connectionId-present/absent split — when the target carries a
- * connectionId, only that connection's account is exhausted (sibling agentrouter connections
- * for the same user may still have quota); fall back to whole-provider exhaustion only when no
+ * connectionId, only that connection's account is exhausted (sibling connections for the
+ * same provider may still have quota); fall back to whole-provider exhaustion only when no
  * connectionId is available.
  */
-function markAgentrouterConnectionQuotaExhaustion(
-  target: ResolvedComboTarget,
+function markConnectionScopedQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
   opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag">
 ): void {
   const { sets, log, tag } = opts;
@@ -643,6 +662,34 @@ function markAgentrouterConnectionQuotaExhaustion(
       `Provider ${provider} account quota exhausted (rule scope=connection, no connectionId) — marking for skip on remaining targets (#10334)`
     );
   }
+}
+
+/**
+ * #23854: mark the ChatGPT connection exhausted for the current request when
+ * the upstream failure is a Subscription Sharing quota refusal. Shared by the
+ * non-OK result path and the HTTP-200 stream-quality rejection path.
+ */
+export function markChatGPTSubscriptionSharingQuotaExhaustion(
+  target: Pick<ResolvedComboTarget, "provider" | "connectionId">,
+  opts: Pick<ApplyComboTargetExhaustionOptions, "sets" | "log" | "tag"> & {
+    status: number;
+    errorText: unknown;
+    structuredError?: { code?: string | null; type?: string | null; message?: string | null };
+    upstreamErrorBody?: unknown;
+  }
+): boolean {
+  const structured = {
+    code: opts.structuredError?.code,
+    type: opts.structuredError?.type,
+    upstreamBody: opts.upstreamErrorBody,
+  };
+  // Checked one by one: only the text that opens with the refusal counts.
+  const isQuota = [opts.errorText, opts.structuredError?.message].some((text) =>
+    isChatGPTSubscriptionSharingQuota(target.provider, opts.status, text, structured)
+  );
+  if (!isQuota) return false;
+  markConnectionScopedQuotaExhaustion(target, opts);
+  return true;
 }
 
 /**

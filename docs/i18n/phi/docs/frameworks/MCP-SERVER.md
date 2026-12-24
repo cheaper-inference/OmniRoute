@@ -4,9 +4,9 @@
 
 ---
 
-> Server ng Model Context Protocol na may 110 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
+> Server ng Model Context Protocol na may 129 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
 >
-> Pinagmumulan ng katotohanan: kinakalkula ng `open-sse/mcp-server/server.ts` ang **110 natatanging tool** gamit ang `countUniqueMcpTools()`: 45 canonical na definition (kabilang ang anim na CCR lifecycle tool, ang agent-skills trio, `omniroute_radar_catalog`, at `omniroute_x_search`), kasama ang memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), at dalawang RTK-only compression tool.
+> Pinagmulan ng katotohanan: binibilang ng `open-sse/mcp-server/server.ts` ang mga natatanging pangalan ng tool na may `countUniqueMcpTools()`. Pinagsasama nito ang mga canonical na kahulugan sa `schemas/tools.ts` sa memorya, mga kasanayan, mga kasanayan sa ahente, mga kasanayan GitHub, pool, gamification, plugin, Notion, Obsidian, lokal na corpus, compression at Rosebud na mga module. Ang isang tool na tinukoy sa higit sa isang module ay binibilang nang isang beses. Para sa kasalukuyang numero, patakbuhin ang `npm run facts -- --key=code.mcpTools` mula sa isang source checkout.
 
 ## Pag-install
 
@@ -50,6 +50,8 @@ Inilalantad ng MCP server ang tatlong transport, lahat ay sinusuportahan ng pare
 Ang aktibong HTTP transport (`sse` o `streamable-http`) ay pinili ng `mcpTransport` na setting. Ang paglipat ng mga sasakyan ay nagsasara ng mga kasalukuyang session sa kabilang transportasyon.
 
 ### Malayong pag-access (pamahalaan ang saklaw ng bypass)
+
+Ang [asset ng Rosebud at mga tool sa laro](../providers/ROSEBUD.md) ay nangangailangan ng kredensyal sa pamamahala at lokal o LAN na tumatawag. Nalalapat din ang mga paghihigpit sa koneksyon API key.
 
 `/api/mcp/*` ay nasa LOCAL_ONLY tier (`src/server/authz/routeGuard.ts`). Kinikilala ng bantay ng ruta ang loopback at mga pinagkakatiwalaang private-LAN na mga kapantay. Maaaring maabot ng ibang mga kliyente ang mga transport kapag pinagana ang naka-configure `/api/mcp/` bypass at nagpapakita sila ng `Authorization: Bearer <api-key>` na may `mcp:connect`, `manage` o `admin`. Ang isang authenticated na session ng dashboard ay maaari ding matugunan ang bypass na ito.
 
@@ -238,9 +240,7 @@ Tingnan ang [AGENT-SKILLS.md](./AGENT-SKILLS.md) para sa buong catalog at kung p
 
 ## Mga Kaugnay na Framework (v3.8.0)
 
-Ang imbentaryo ng MCP tool sa itaas (110 natatanging tool, kinalkula ng `countUniqueMcpTools()`) ay sadyang
-nilimitahan sa mga operasyon ng runtime routing/cache/compression/memory/skills/proxy/context-source. Dalawang katabing
-framework ang kasama ng MCP server sa v3.8.0 at hiwalay na nakadokumento:
+Ang imbentaryo ng MCP tool sa itaas (binibilang ng `countUniqueMcpTools()`) ay sadyang saklaw sa mga pagpapatakbo routing/cache/compression/memory/skills/proxy/context-source ng runtime. Dalawang katabing framework ang ipinapadala sa tabi ng MCP server sa v3.8.0 at nakadokumento nang hiwalay:
 
 ### Mga Cloud Agent
 
@@ -434,7 +434,7 @@ Maaaring i-compress ng mga registry ng tool, prompt, at resource ng MCP ang mga 
 
 Pinapaliit ng compression ng paglalarawan ang metadata ng bawat tool; lumalampas pa rito ang **pagbabawas ng bilang ng tool** sa pamamagitan ng pagbawas sa _dami_ ng mga tool na ipinapahayag. Ang pagpapakita ng mas kaunting tool sa manifest na `tools/list` ay nagpapababa sa token cost kada request na binabayaran ng modelo ng client para sa catalog ng tool ("layer 5" compression). Ang implementasyon ay isang purong stateless na filter sa `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), na nakakabit sa registration loop sa `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 110 tool nang walang pagbabago.
+**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 129 tool nang walang pagbabago.
 
 | Variable         | Mode                                                                                                                            |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ |

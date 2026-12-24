@@ -143,64 +143,64 @@ A2A திறனான `list-capabilities`, 45 திறன்கள் கொ�
 
 ---
 
-## பட்டியல் — 45 திறன் ID-கள்
+## பட்டியல் — 45 திறன் IDs
 
 ### API திறன்கள் (23)
 
-| ID                     | Area            | Entry Point                                         |
-| :--------------------- | :-------------- | :-------------------------------------------------- |
-| `omni-auth`            | auth            | அங்கீகாரம் + அமர்வு மேலாண்மை                        |
-| `omni-providers`       | providers       | வழங்குநர் இணைப்பு மேலாண்மை                          |
-| `omni-models`          | models          | மாதிரிப் பட்டியல் மற்றும் திறன்கள்                  |
-| `omni-combos-routing`  | combos-routing  | கூட்டிணைப்பு வழிப்படுத்தல் உத்திகள்                 |
-| `omni-api-keys`        | api-keys        | API விசை மேலாண்மை                                   |
-| `omni-usage-logs`      | usage-logs      | பயன்பாடு மற்றும் செலவுப் பதிவுகள்                   |
-| `omni-budget`          | budget          | பட்ஜெட் பாதுகாப்புகள்                               |
-| `omni-settings`        | settings        | உலகளாவிய அமைப்புகள்                                 |
-| `omni-proxies`         | proxies         | ப்ராக்ஸி தொகுப்பு மேலாண்மை                          |
-| `omni-cache`           | cache           | சொற்பொருள் + prompt தற்காலிகச் சேமிப்பு             |
-| `omni-compression`     | compression     | சூழல் சுருக்க இயந்திரங்கள்                          |
-| `omni-context-rtk`     | context-rtk     | RTK சுருக்கம்                                       |
-| `omni-resilience`      | resilience      | சர்க்யூட் பிரேக்கர்கள் + குளிர்வுக் காலங்கள்        |
-| `omni-cli-tools`       | cli-tools       | CLI கருவிகளுக்கான REST ப்ராக்ஸி                     |
-| `omni-tunnels`         | tunnels         | சுரங்க மேலாண்மை                                     |
-| `omni-sync-cloud`      | sync-cloud      | மேக ஒத்திசைவு                                       |
-| `omni-db-backups`      | db-backups      | தரவுத்தளக் காப்புப்பிரதிகள்                         |
-| `omni-webhooks`        | webhooks        | Webhook நிகழ்வு விநியோகி                            |
-| `omni-mcp`             | mcp             | MCP சேவையகம் (110 கருவிகள், 3 போக்குவரத்து முறைகள்) |
-| `omni-agents-a2a`      | agents-a2a      | A2A முகவர் நெறிமுறை                                 |
-| `omni-version-manager` | version-manager | பதிப்பு மற்றும் புதுப்பிப்பு மேலாண்மை               |
-| `omni-inference`       | inference       | நேரடி அனுமானம் / நிறைவுகள்                          |
+| ID                     | பகுதி               | நுழைவு புள்ளி                               |
+| :--------------------- | :------------------ | :------------------------------------------ |
+| `omni-auth`            | அங்கீகாரம்          | Auth + அமர்வு மேலாண்மை                      |
+| `omni-providers`       | வழங்குபவர்கள்       | வழங்குநர் இணைப்பு மேலாண்மை                  |
+| `omni-models`          | மாதிரிகள்           | மாதிரி பட்டியல் மற்றும் திறன்கள்            |
+| `omni-combos-routing`  | காம்போஸ்-ரூட்டிங்   | காம்போ ரூட்டிங் உத்திகள்                    |
+| `omni-api-keys`        | api-விசைகள்         | API முக்கிய மேலாண்மை                        |
+| `omni-usage-logs`      | பயன்பாட்டு பதிவுகள் | பயன்பாடு மற்றும் செலவு பதிவுகள்             |
+| `omni-budget`          | பட்ஜெட்             | பட்ஜெட் காவலர்கள்                           |
+| `omni-settings`        | அமைப்புகள்          | உலகளாவிய அமைப்புகள்                         |
+| `omni-proxies`         | பினாமிகள்           | ப்ராக்ஸி குளம் மேலாண்மை                     |
+| `omni-cache`           | தற்காலிக சேமிப்பு   | சொற்பொருள் + ப்ராம்ட் கேச்                  |
+| `omni-compression`     | சுருக்கம்           | சூழல் சுருக்க இயந்திரங்கள்                  |
+| `omni-context-rtk`     | சூழல்-rtk           | RTK சுருக்க                                 |
+| `omni-resilience`      | மீள்தன்மை           | சர்க்யூட் பிரேக்கர்ஸ் + கூல்டவுன்கள்        |
+| `omni-cli-tools`       | கிளி-கருவிகள்       | CLI கருவிகள் REST ப்ராக்ஸி                  |
+| `omni-tunnels`         | சுரங்கங்கள்         | சுரங்கப்பாதை மேலாண்மை                       |
+| `omni-sync-cloud`      | ஒத்திசைவு-மேகம்     | கிளவுட் ஒத்திசைவு                           |
+| `omni-db-backups`      | db-backups          | தரவுத்தள காப்புப்பிரதிகள்                   |
+| `omni-webhooks`        | வெப்ஹூக்குகள்       | Webhook நிகழ்வு அனுப்பியவர்                 |
+| `omni-mcp`             | mcp                 | MCP சேவையகம் (110 கருவிகள், 3 போக்குவரத்து) |
+| `omni-agents-a2a`      | agents-a2a          | A2A முகவர் நெறிமுறை                         |
+| `omni-version-manager` | பதிப்பு மேலாளர்     | பதிப்பு மற்றும் மேம்படுத்தல் மேலாண்மை       |
+| `omni-inference`       | அனுமானம்            | நேரடி அனுமானம் / நிறைவுகள்                  |
 
 ### CLI திறன்கள் (21)
 
-| ID                    | Area               | CLI Command Root        |
+| ID                    | பகுதி              | CLI கட்டளை ரூட்         |
 | :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
+| `cli-serve`           | கிளி-சேவை          | `omniroute serve`       |
+| `cli-health`          | கிளி-ஆரோக்கியம்    | `omniroute health`      |
+| `cli-providers`       | கிளி-வழங்குபவர்கள் | `omniroute providers`   |
+| `cli-keys`            | கிளி-விசைகள்       | `omniroute keys`        |
+| `cli-models`          | கிளை மாதிரிகள்     | `omniroute models`      |
+| `cli-chat`            | கிளி-அரட்டை        | `omniroute chat`        |
+| `cli-routing`         | கிளை-ரூட்டிங்      | `omniroute combo`       |
+| `cli-resilience`      | க்ளி-எதிர்ப்பு     | `omniroute resilience`  |
+| `cli-compression`     | கிளி-அமுக்கம்      | `omniroute compression` |
+| `cli-contexts`        | கிளி-சூழல்கள்      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-செலவு-பயன்பாடு | `omniroute cost`        |
+| `cli-mcp`             | கிளி-எம்சிபி       | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | கிளி-டன்னல்        | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | கிளி-தொகுதிகள்     | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugin`      |
+| `cli-setup`           | கிளி-அமைப்பு       | `omniroute setup`       |
+| `cli-skill-collector` | கிளி-அமைப்பு       | `omniroute skills`      |
 
 ### உள்ளமைவு பணிப்பாய்வு (1)
 
-| ID                 | பகுதி            | நுழைவுப் புள்ளி                |
+| ID                 | பகுதி            | நுழைவு புள்ளி                  |
 | :----------------- | :--------------- | :----------------------------- |
 | `config-codex-cli` | config-codex-cli | Codex CLI உள்ளமைவு பணிப்பாய்வு |
 
