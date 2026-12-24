@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b15",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b15-bc48f521eb9f",
+    "candidateSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+    "baseSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
+    "treeSha": "b3a577927d083d1b2bf75172c2c826aa93c733ac",
+    "prs": [
+      {
+        "n": 24001,
+        "head": "aad43e5385a576f9f90d8d23f6f9a91c5708ee74",
+        "title": "fix(api): keep the key of /v1/vscode/<key> URLs out of the request log",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T21:02:04Z"
+      },
+      {
+        "n": 24003,
+        "head": "a3159e803d29f3226041d9c81e2659e63e9f8e1b",
+        "title": "fix(media): keep generated media for the retention saved in the dashboard",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T21:02:26Z"
+      },
+      {
+        "n": 24006,
+        "head": "1f9cefaf4329b870252dae31b93ac1ccff921e22",
+        "title": "fix(sse): ignore a bare [DONE] in Claude streams",
+        "author": "0xvectr",
+        "labeledAt": "2026-12-24T21:04:07Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T21:10:24.843Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 14,
-    "ciRuns": 14,
+    "batchSeq": 15,
+    "ciRuns": 15,
     "landedPrs": 23,
     "landedBatches": 14,
     "redBatches": 0,
@@ -790,8 +824,28 @@
       ],
       "sha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51664700520"
+    },
+    {
+      "at": "2026-12-24T21:10:27.265Z",
+      "type": "batch-started",
+      "batchId": "b15",
+      "prs": [
+        24001,
+        24003,
+        24006
+      ],
+      "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "detail": "3 PR(s) on 2b506de2c80c; window 7",
+      "labeledAt": {
+        "24001": "2026-12-24T21:02:04Z",
+        "24003": "2026-12-24T21:02:26Z",
+        "24006": "2026-12-24T21:04:07Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51667487596"
     }
   ],
-  "updatedAt": "2026-12-24T20:50:42.520Z",
+  "updatedAt": "2026-12-24T21:10:29.003Z",
   "batchWindow": 7
 }
