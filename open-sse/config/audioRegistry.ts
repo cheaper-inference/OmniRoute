@@ -386,10 +386,13 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "x-goog-api-key",
     format: "gemini-live",
-    // Only Live-capable models run over BidiGenerateContent; other Gemini models
-    // tagged audio-transcriptions keep having no adapter (#16929).
+    // Live models run over BidiGenerateContent, gemini-transcribe-1 over generateContent;
+    // other Gemini models tagged audio-transcriptions keep having no adapter (#16929).
     modelScoped: true,
-    models: [{ id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" }],
+    models: [
+      { id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live" },
+      { id: "gemini-transcribe-1", name: "Gemini Transcribe 1" },
+    ],
   },
   "minimax-cn": {
     id: "minimax-cn",

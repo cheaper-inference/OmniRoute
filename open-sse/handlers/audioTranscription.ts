@@ -33,6 +33,10 @@ import {
   GEMINI_LIVE_MAX_INPUT_BYTES,
   geminiLiveTranscribe,
 } from "../executors/geminiLiveTranscribe.ts";
+import {
+  handleGeminiTranscription,
+  isGeminiTranscribeModel,
+} from "../executors/geminiTranscribe.ts";
 import { errorResponse } from "../utils/error.ts";
 import {
   ASSIGNED_PROXY_UNAVAILABLE,
@@ -1209,6 +1213,15 @@ async function transcribeAudio(
     return handleMiniMaxTranscription(providerConfig, file, modelId, token, formData, signal);
   }
   if (providerConfig.format === "gemini-live") {
+    if (isGeminiTranscribeModel(modelId)) {
+      return handleGeminiTranscription(credentials ?? {}, {
+        model: modelId,
+        file,
+        contentType: resolveAudioContentType(file),
+        language: optionalFormString(formData, "language"),
+        signal,
+      });
+    }
     return handleGeminiLiveTranscription(
       providerConfig,
       file,
