@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b658",
+    "batchId": "b659",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b658-7cbb3db98190",
-    "candidateSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
-    "baseSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
-    "treeSha": "0940ea3f0ddb9d4d65ed625dcd87ada52df91657",
+    "candidateRef": "omni-queue/release-v3.8.56/b659-1553473c2449",
+    "candidateSha": "1553473c24490f6643328c59cc211908c32bca19",
+    "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
+    "treeSha": "803b6845eb21596c3aed4c4b9230271c69c8e3d0",
     "prs": [
       {
-        "n": 23964,
-        "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
-        "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T00:20:24Z"
+        "n": 23779,
+        "head": "331561d76354482e345fdaa0bfa8f5a2e70f86ac",
+        "title": "fix(api): wake queued chat admission waiters on healthyHeadroom release and log headroom in shed events",
+        "author": "insoln",
+        "labeledAt": "2026-12-24T00:25:38Z"
+      },
+      {
+        "n": 23781,
+        "head": "b10179cd64af4f43add53127d68eaa86cc45a5ab",
+        "title": "fix(api): clear stale quotaPreflightEnabled opt-out on cutoff save and surface opt-out state in UI",
+        "author": "insoln",
+        "labeledAt": "2026-12-24T00:26:08Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T00:21:44.275Z",
+    "stage": "testing",
+    "startedAt": "2026-12-24T00:36:17.198Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
@@ -72,11 +79,24 @@
         "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T23:55:25Z"
+      },
+      {
+        "n": 23964,
+        "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
+        "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T00:20:24Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
+      "ref": "omni-queue/release-v3.8.56/b658-7cbb3db98190",
+      "status": "green",
+      "startedAt": "2026-12-24T00:21:44.275Z",
+      "signatures": []
+    },
     {
       "baseSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
       "ref": "omni-queue/release-v3.8.56/b657-bdb75f3d996b",
@@ -139,13 +159,6 @@
       "status": "green",
       "startedAt": "2026-12-23T21:14:26.223Z",
       "signatures": []
-    },
-    {
-      "baseSha": "51119fc137cc4427e5d8ba760ae192749551f2f9",
-      "ref": "omni-queue/release-v3.8.56/b648-51119fc137cc",
-      "status": "green",
-      "startedAt": "2026-12-23T20:12:46.082Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -154,40 +167,13 @@
   "counters": {
     "batchSeq": 659,
     "ciRuns": 539,
-    "landedPrs": 1274,
-    "landedBatches": 490,
+    "landedPrs": 1275,
+    "landedBatches": 491,
     "redBatches": 51,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T14:18:13.380Z",
-      "type": "batch-started",
-      "batchId": "b610",
-      "prs": [
-        20367
-      ],
-      "sha": "7684accab2e3267127011207ee25724867d24c57",
-      "detail": "1 PR(s) on 748b26bda1b9; window 9; stacked on b609, compared with c5f8c1396548",
-      "labeledAt": {
-        "20367": "2026-12-22T14:16:38Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51079827449"
-    },
-    {
-      "at": "2026-12-22T14:37:15.155Z",
-      "type": "checks-green",
-      "batchId": "b609",
-      "prs": [
-        23747,
-        23759
-      ],
-      "sha": "748b26bda1b9624f695539084aa793cc585d0f5c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51084317169"
-    },
     {
       "at": "2026-12-22T14:37:39.217Z",
       "type": "land-blessed",
@@ -2798,9 +2784,30 @@
       ],
       "sha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51476315666"
+    },
+    {
+      "at": "2026-12-24T00:48:31.827Z",
+      "type": "land-blessed",
+      "batchId": "b658",
+      "prs": [
+        23964
+      ],
+      "sha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51476315666"
+    },
+    {
+      "at": "2026-12-24T00:48:35.689Z",
+      "type": "landed",
+      "batchId": "b658",
+      "prs": [
+        23964
+      ],
+      "sha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51476315666"
     }
   ],
-  "updatedAt": "2026-12-24T00:48:29.816Z",
+  "updatedAt": "2026-12-24T00:48:45.281Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2811,95 +2818,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-24T00:35:48.644Z",
-  "stack": [
-    {
-      "batchId": "b659",
-      "candidateRef": "omni-queue/release-v3.8.56/b659-1553473c2449",
-      "candidateSha": "1553473c24490f6643328c59cc211908c32bca19",
-      "baseSha": "7cbb3db981903cf41d9d2b4e9bbb8b98d632c33d",
-      "compareSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-      "treeSha": "803b6845eb21596c3aed4c4b9230271c69c8e3d0",
-      "prs": [
-        {
-          "n": 23779,
-          "head": "331561d76354482e345fdaa0bfa8f5a2e70f86ac",
-          "title": "fix(api): wake queued chat admission waiters on healthyHeadroom release and log headroom in shed events",
-          "author": "insoln",
-          "labeledAt": "2026-12-24T00:25:38Z"
-        },
-        {
-          "n": 23781,
-          "head": "b10179cd64af4f43add53127d68eaa86cc45a5ab",
-          "title": "fix(api): clear stale quotaPreflightEnabled opt-out on cutoff save and surface opt-out state in UI",
-          "author": "insoln",
-          "labeledAt": "2026-12-24T00:26:08Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 23958,
-          "head": "e14d95f263ecd29a189a592932d153e26902513a",
-          "title": "fix(sse): keep a model answering until its shutdown date",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T23:16:34Z"
-        },
-        {
-          "n": 23936,
-          "head": "67b7f224e5be07db5dd9be80e4c36a3ec0df90ab",
-          "title": "fix(auth): use one model check for the combo targets of OIDC users",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T23:25:06Z"
-        },
-        {
-          "n": 23774,
-          "head": "566df5df9d74869e1319ba0123a7d22ee7a87b0f",
-          "title": "fix(combo): fail over custom nodes on empty-body 5xx and socket resets",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-23T23:26:24Z"
-        },
-        {
-          "n": 23918,
-          "head": "0fd06ebcfd169b9102fa71f62a729002d2451848",
-          "title": "fix(combo): keep the model available when a provider refuses part of the request",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T23:27:08Z"
-        },
-        {
-          "n": 23890,
-          "head": "30ffcc0f9c2ce2f1507a78507080129b4990a35a",
-          "title": "fix(providers): key ChatGPT prompt cache by client session through /v1/messages",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-23T23:53:50Z"
-        },
-        {
-          "n": 23903,
-          "head": "1c98500e1fb69ca82bcb91e4ae9a7aae5067bbd4",
-          "title": "fix(antigravity): resolve opt-in effort tiers from account discovery and support xhigh",
-          "author": "fidelix",
-          "labeledAt": "2026-12-23T23:54:24Z"
-        },
-        {
-          "n": 23962,
-          "head": "48ea74fb5fdfc7bb57a43cba81e18918148bd6a3",
-          "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T23:55:25Z"
-        },
-        {
-          "n": 23964,
-          "head": "0360f4ee6cd306dcde94457340a119fb6225c51c",
-          "title": "test(auto-combo): load the combo factory outside the auto/glm test timeout",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T00:20:24Z"
-        }
-      ],
-      "startedAt": "2026-12-24T00:36:17.198Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T00:48:29.816Z"
-  }
+  "lastFullReadAt": "2026-12-24T00:48:41.062Z"
 }
