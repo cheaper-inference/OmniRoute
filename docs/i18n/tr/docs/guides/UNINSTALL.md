@@ -8,57 +8,47 @@
 
 Bu kılavuz, OmniRoute'u sisteminizden temiz bir şekilde nasıl kaldıracağınızı açıklar.
 
-## İstemci yapılandırmasını geri alma
+## İstemci yapılandırmasını geri döndür
 
-Kaldırıcı, varsa PM2 tarafından yönetilen OmniRoute işlemini durdurur ve istemci
-yapılandırmasını yerinde bırakır. Hâlâ OmniRoute'a işaret eden istemciler, işlem
-durduğunda bağlantılarını kaybeder. Tam kaldırma ayrıca varsayılan olarak `~/.omniroute`
-olan veri dizinini ve istemci yapılandırması yedeklerini de siler.
+Kaldırıcı, varsa PM2 tarafından yönetilen OmniRoute işlemini durdurur ve istemci yapılandırmasını yerinde bırakır. Hala OmniRoute işaret eden istemciler, durduktan sonra bağlantılarını kaybederler. Tamamen kaldırma, OmniRoute kullandığı veri dizinini siler (bkz. [Veri Dizinleri](#data-directories) ). İlk önce istemci yapılandırma yedeklerini `<DATA_DIR>/backups/<tool>/` `~/.omniroute-client-backups-<timestamp>` gibi yanındaki bir klasöre kopyalar ve bu yolu yazdırır. Bunları geri yüklemez. Kopya API anahtarlarını ve belirteçlerini tutabilir ve yalnızca kullanıcınız okuyabilir; artık ihtiyacınız kalmadığında silin.
 
-### 1. OmniRoute çalışırken dashboard'u kullanın
+### 1. OmniRoute durdurulmuş olsa bile CLI kullanın
 
-Dashboard'da **CLI Code** (`/dashboard/cli-code`) sayfasını açın ve **Claude Code** kartını
-bulun. **Apply**, OmniRoute ana bilgisayarının Claude Code ayar dosyasına (varsayılan olarak
-`~/.claude/settings.json`) yazar. OmniRoute ayarlarını uygulamadan önce alınmış bir
-yedek varsa **Backups** bölümünü açıp geri yükleyin. Aksi takdirde `env` içindeki ağ geçidi
-ayarlarını kaldırmak için **Reset** seçeneğini belirleyin. Apply ve Reset, önce mevcut dosyanın
-yedeklemesini alır. Yedekler `<DATA_DIR>/backups` altında depolanır.
+Claude Code ve Codex için istemcinin çalıştığı makinede komutu çalıştırın:
 
-`CLI_ALLOW_CONFIG_WRITES=false` ise veya dashboard kullanılamıyorsa dosyayı elle geri alın.
-OmniRoute Docker'da çalışıyor ve istemci ana bilgisayarda çalışıyorsa ana bilgisayar
-yapılandırmasını geri alın. Bağlanmamış bir konteyner ana dizinindeki dosyaların ana
-bilgisayardaki istemci üzerinde hiçbir etkisi yoktur.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Kalan değişiklikleri elle geri alın
+Komutun ağ geçidine ihtiyacı yoktur. İstemcinin yapılandırma dosyasını düzenler ve diğer tüm ayarları olduğu gibi tutar:
 
-Claude Code için `~/.claude/settings.json` dosyasını, ayarlanmışsa `CLAUDE_CONFIG_DIR` içindeki
-`settings.json` dosyasını ve projenin `.claude/settings.json` dosyasını kontrol edin. Reset,
-`env` içindeki aşağıdaki anahtarları kaldırır. OmniRoute için eklediğiniz değerleri kaldırın
-veya önceki değerlerinizi geri yükleyin.
+- Claude Kodu: 3. adımda listelenen `env` anahtarları, OmniRoute uygulanmadan önce alınan en yeni yedeklemedeki değerlerine geri döner. Yedeklemenin sahip olmadığı anahtarlar kaldırılır.
+- Codex: `model_provider`, `model` ve `model_context_window` aynı şekilde geri döner ve `[model_providers.omniroute]` kaldırılır. OmniRoute, `~/.codex/auth.json` içine `OPENAI_API_KEY` yazdıysa anahtar kaldırılır. ChatGPT oturum açma jetonları kalır.
+
+Komut, yazmadan önce dosyayı `<DATA_DIR>/backups/<tool>/` yedekler. Daha sonra müşteri, OmniRoute bütçeleri, temel politikaları ve istek günlükleri dışında, kendi hesabınız üzerinden isteklerini doğrudan sağlayıcısına gönderir. Geri dönmek için `omniroute config reconnect claude` veya `omniroute config reconnect codex` komutunu çalıştırın. OmniRoute ayarlarını, istemci bağlıyken alınan en yeni yedeklemeden geri kopyalar. Her iki komutun da tekrar çalıştırılması hiçbir şeyi değiştirmez.
+
+Kontrol paneli dosya başına beş yedek tutar. Birçok Uygula ve Sıfırla turundan sonra, OmniRoute önceki yedekleme kaybolabilir ve `disconnect` eski değerleri geri yüklemek yerine OmniRoute ayarlarını kaldırır. `auth.json` Codex bağlamadan önce kendi `OPENAI_API_KEY` tuttuysa, onu elle geri ekleyin.
+
+### 2. OmniRoute çalışırken kontrol panelini kullanın
+
+Açık**CLI Kodu** (`/dashboard/cli-code`) kontrol panelinde bulun ve**Claude Kodu** kart.** Uygula** OmniRoute ana bilgisayarının Claude Code ayarları dosyasına (varsayılan olarak `~/.claude/settings.json` yazar. OmniRoute ayarlarını uygulamadan önceki bir yedeğiniz varsa, açın.** Yedeklemeler** ve geri yükleyin. Aksi halde seçin** Sıfırla** ağ geçidi ayarlarını `env` kaldırmak için. Önce mevcut dosyayı Uygula ve Sıfırla yedekleyin. Yedeklemeler `<DATA_DIR>/backups` altında saklanır.
+
+`CLI_ALLOW_CONFIG_WRITES=false` veya kontrol paneli kullanılamıyorsa 1. adımdaki CLI kullanın veya dosyayı elle geri alın. OmniRoute Docker çalışıyorsa ve istemci ana bilgisayarda çalışıyorsa, ana bilgisayar yapılandırmasını geri alın. Bağlanmamış bir konteyner evindeki dosyaların ana bilgisayar istemcisi üzerinde hiçbir etkisi yoktur.
+
+### 3. Kalan değişiklikleri elle geri alın
+
+Claude Code için `~/.claude/settings.json`, ayarlanmışsa `CLAUDE_CONFIG_DIR` içindeki `settings.json` öğesini ve projenin `.claude/settings.json` kontrol edin. Sıfırla aşağıdaki anahtarları `env` kaldırır. OmniRoute için eklediğiniz değerleri kaldırın veya önceki değerlerinizi geri yükleyin.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` ve `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ve
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ve `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset, `env` içindeki `ANTHROPIC_MODEL` değerini ve en üst düzeydeki `model` ile
-`apiKeyHelper` ayarlarını yerinde bırakır. Bunlar bir OmniRoute modeli veya kimlik bilgisi
-seçiyorsa elle kaldırın ya da geri yükleyin.
-`~/.claude/profiles/<name>/` altında `omniroute setup-claude` tarafından oluşturulan OmniRoute
-profillerini kullanmayı bırakın veya bunların `settings.json` dosyasını geri alın. Kurulum
-komutu, varsayılan ayar dosyasını değiştirmeden veya bir belirteç kaydetmeden profili yazar.
-Kabuk başlangıç dosyalarınızdaki eşleşen dışa aktarımları kaldırın veya geri yükleyin ve
-mevcut kabuktaki eski değerleri temizleyin. `omniroute launch` ve `omniroute run claude`,
-ağ geçidi URL'si ile belirtecini yalnızca alt işlem için ayarlar.
+Sıfırlama `ANTHROPIC_MODEL` `env` ve üst düzey `model` ve `apiKeyHelper` ayarlarını yerinde bırakır. Bir OmniRoute modeli veya kimlik bilgisi seçerlerse bunları elle kaldırın veya geri yükleyin. `omniroute setup-claude` tarafından `~/.claude/profiles/<name>/` altında oluşturulan herhangi bir OmniRoute profilini kullanmayı bırakın veya `settings.json` geri döndürün. Kurulum komutu, varsayılan ayarlar dosyasını değiştirmeden veya bir belirteci kaydetmeden profili yazar. Kabuk başlangıç dosyalarınızdaki eşleşen dışa aktarmaları kaldırın veya geri yükleyin ve mevcut kabuktaki eski değerleri temizleyin. `omniroute launch` ve `omniroute run claude` yalnızca alt süreç için ağ geçidi URL ve belirtecini ayarlar.
 
-Codex için, `~/.codex/config.toml` içinde `model_provider = "omniroute"` bulunuyorsa önceki
-sağlayıcıyı ve modeli geri yükleyin. Bu ağ geçidi için eklenmişse
-`[model_providers.omniroute]` bölümünü kaldırın. `openai_base_url`, OmniRoute'a işaret ediyorsa
-geri yükleyin veya kaldırın.
-OpenAI uyumlu istemciler için, OmniRoute amacıyla ayarladığınız her yerde
-`OPENAI_BASE_URL` değerini geri yükleyin veya temizleyin.
+Codex için, `model_provider = "omniroute"` içeriyorsa `~/.codex/config.toml` önceki sağlayıcıyı ve modeli geri yükleyin. Bu ağ geçidi için eklenmişse `[model_providers.omniroute]` kaldırın. OmniRoute işaret ediyorsa `openai_base_url` geri yükleyin veya kaldırın. OpenAI uyumlu istemciler için, OmniRoute için ayarladığınız her yerde `OPENAI_BASE_URL` geri yükleyin veya temizleyin.
 
-### 3. OmniRoute durdurulmuşken istemcinin çalıştığını doğrulayın
+### 4. İstemcinin OmniRoute durdurulmuş halde çalıştığını doğrulayın
 
 Varsayılan Claude Code ayarlarını ve mevcut kabuk ortamını kontrol edin.
 
@@ -67,66 +57,71 @@ grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Her iki kontrolde de OmniRoute'a işaret eden `ANTHROPIC_BASE_URL` görünmemelidir. Profil veya
-proje ayarları kullanıyorsanız bu dosyaları da kontrol edin. OmniRoute durdurulmuş ve alışılmış
-kimlik doğrulamanız geri yüklenmiş durumdayken Claude Code'u doğrudan çalıştırın.
+Her iki kontrol de `ANTHROPIC_BASE_URL` OmniRoute işaret ettiğini göstermemelidir. Bir profil veya proje ayarları kullanıyorsanız bu dosyaları da kontrol edin. OmniRoute durdurulduğunda ve her zamanki kimlik doğrulamanız geri yüklendiğinde Claude Code'u doğrudan çalıştırın.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code, geri yüklenen yapılandırmayı kullanarak yanıt vermelidir. Hâlâ durdurulmuş ağ
-geçidine işaret ediyorsa istek bir bağlantı hatasıyla başarısız olur.
+Claude Code, geri yüklenen yapılandırmayı kullanarak yanıt vermelidir. Hala durdurulan ağ geçidine işaret ediyorsa istek, bir bağlantı hatasıyla başarısız olur.
 
 ---
 
-## Hızlı Kaldırma (v3.6.2+)
+## Hızlı Kaldırma (v3.6.2 +)
 
 > OmniRoute hâlâ çalışırken önce [istemci yapılandırmasını geri alın](#revert-client-configuration).
 
-OmniRoute, temiz bir kaldırma işlemi için iki yerleşik betik sağlar:
+Genel bir npm kurulumunda `omniroute uninstall` komutu (v3.8.56 +) bulunur. Varsa `omniroute` PM2 işlemini siler ve global npm paketini kaldırır. Kaynak kontrolünden aynı kaldırıcı `npm run uninstall` ve `npm run uninstall:full` olarak çalışır. `npm run uninstall` genel paketi atlar, bu nedenle `npm uninstall -g omniroute` ile birini kaldırın.
 
-### Verilerinizi Koruyun
+### Verilerinizi Saklayın
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Bu işlem OmniRoute uygulamasını kaldırır, ancak veritabanınızı, yapılandırmalarınızı, API anahtarlarınızı ve sağlayıcı ayarlarınızı `~/.omniroute/` içinde **korur**. Kurulumu daha sonra yeniden yapmayı planlıyorsanız ve ayarlarınızı korumak istiyorsanız bu seçeneği kullanın.
+Bu OmniRoute uygulamasını kaldırır ancak** korur** veritabanınız, konfigürasyonlarınız, API anahtarlarınız ve sağlayıcı ayarlarınız veri dizininde bulunur ve bu dizinin olduğu yere yazdırılır. Daha sonra yeniden yüklemeyi planlıyorsanız ve kurulumunuzu korumak istiyorsanız bunu kullanın.
 
-### Tamamen Kaldırma
+### Tam Kaldırma
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Bu işlem uygulamayı kaldırır ve **tüm verileri kalıcı olarak siler**:
+`omniroute uninstall --full` veri dizinini silmeden önce sorar. Soruyu atlamak için `--yes` ekleyin; komut dosyasında olduğu gibi terminal olmadan, `--yes` verilmediği sürece komut durur. Kaldırıcı, bir dosya sistemi kökünü, ana dizini veya onu içeren bir dizini (örneğin, `/` veya `$HOME` olarak ayarlanmış bir `DATA_DIR` ) silmeyi reddeder ve herhangi bir şeyi değiştirmeden durur.
+
+Bu, uygulamayı kaldırır** ve kalıcı olarak siler** tüm veriler:
 
 - Veritabanı (`storage.sqlite`)
 - Sağlayıcı yapılandırmaları ve API anahtarları
-- Yedek dosyaları
+- Veritabanı yedekleri (İstemci yapılandırmasını [geri alma bölümünde açıklandığı gibi önce istemci yapılandırması](#revert-client-configuration) yedekleri kopyalanır)
 - Günlük dosyaları
-- `~/.omniroute/` dizinindeki tüm dosyalar
+- Veri dizinindeki diğer tüm dosyalar. Kaldırıcı, uygulamanın bulduğu şekilde bulur (bkz. [Veri Dizinleri](#data-directories) ).
 
-> ⚠️ **Uyarı:** `npm run uninstall:full` geri alınamaz. Tüm sağlayıcı bağlantılarınız, kombinasyonlarınız, API anahtarlarınız ve kullanım geçmişiniz kalıcı olarak silinir.
+> ⚠️** Uyarı:** `omniroute uninstall --full` ve `npm run uninstall:full` geri döndürülemez. Tüm sağlayıcı bağlantılarınız, kombinasyonlarınız, API anahtarlarınız ve kullanım geçmişiniz kalıcı olarak silinecektir.
 
 ---
 
 ## Manuel Kaldırma
 
-> OmniRoute hâlâ çalışırken önce [istemci yapılandırmasını geri al](#revert-client-configuration).
+> OmniRoute hâlâ çalışırken önce [istemci yapılandırmasını geri alın](#revert-client-configuration).
 
-### NPM Genel Kurulumu
+### NPM Küresel Kurulum
+
+`omniroute uninstall --full` aşağıdaki adımların her ikisini de gerçekleştirir ve istemci yapılandırma yedeklerini saklar (bkz. [Tam Kaldırma](#full-removal) ). Elle:
 
 ```bash
-# Genel paketi kaldır
+# Remove the global package
 npm uninstall -g omniroute
 
-# (İsteğe bağlı) Veri dizinini kaldır
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### pnpm Genel Kurulumu
+### npm Küresel Kurulum
 
 ```bash
 pnpm uninstall -g omniroute
@@ -136,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Container'ı durdur ve kaldır
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Volume'ü kaldır (tüm verileri siler)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (İsteğe bağlı) İmajı kaldır
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Eski kurulumlar eski adı çekiyordu:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Oluştur
 
 ```bash
-# Container'ları durdur ve kaldır
+# Stop and remove containers
 docker compose down
 
-# Volume'leri de kaldır (tüm verileri siler)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -163,26 +158,26 @@ docker compose down -v
 
 **Windows:**
 
-- `Settings → Apps → OmniRoute → Uninstall` öğesini açın
-- Veya kurulum dizinindeki NSIS kaldırma aracını çalıştırın
+- `Settings → Apps → OmniRoute → Uninstall` aç
+- Veya NSIS kaldırıcıyı kurulum dizininden çalıştırın
 
 **macOS:**
 
-- `OmniRoute.app` dosyasını `/Applications` dizininden Çöp Kutusu'na sürükleyin
-- Verileri kaldırın: `rm -rf ~/Library/Application Support/omniroute`
+- `OmniRoute.app` `/Applications` Çöp Kutusu'na sürükleyin
+- Verileri kaldır: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - AppImage dosyasını kaldırın
-- Verileri kaldırın: `rm -rf ~/.omniroute`
+- Verileri kaldır: `rm -rf ~/.omniroute`
 
-### Kaynak Kurulumu (git clone)
+### Kaynak Kurulumu (git klonu)
 
 ```bash
-# Klonlanan dizini kaldır
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (İsteğe bağlı) Veri dizinini kaldır
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -190,25 +185,25 @@ rm -rf ~/.omniroute
 
 ## Veri Dizinleri
 
-OmniRoute, verileri varsayılan olarak aşağıdaki konumlarda depolar:
+OmniRoute verileri varsayılan olarak aşağıdaki konumlarda saklar:
 
-| Platform   | Varsayılan Yol                | Geçersiz Kılma                    |
-| ---------- | ----------------------------- | --------------------------------- |
-| Linux      | `~/.omniroute/`               | `DATA_DIR` ortam değişkeni        |
-| macOS      | `~/.omniroute/`               | `DATA_DIR` ortam değişkeni        |
-| Windows    | `%APPDATA%/omniroute/`        | `DATA_DIR` ortam değişkeni        |
-| Docker     | `/app/data/` (bağlı birim)    | `DATA_DIR` ortam değişkeni        |
-| XDG uyumlu | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` ortam değişkeni |
+| platformu  | Varsayılan Yol                | Geçersiz kıl              |
+| ---------- | ----------------------------- | ------------------------- |
+| Linux      | `~/.omniroute/`               | `DATA_DIR` env var        |
+| macOS      | `~/.omniroute/`               | `DATA_DIR` env var        |
+| Windows    | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
+| Docker     | `/app/data/` (bağlı birim)    | `DATA_DIR` env var        |
+| XDG uyumlu | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
 
 ### Veri dizinindeki dosyalar
 
-| Dosya/Dizin          | Açıklama                                                           |
+| File/Directory       | Tanım                                                              |
 | -------------------- | ------------------------------------------------------------------ |
 | `storage.sqlite`     | Ana veritabanı (sağlayıcılar, kombinasyonlar, ayarlar, anahtarlar) |
-| `storage.sqlite-wal` | SQLite önceden yazma günlüğü (geçici)                              |
-| `storage.sqlite-shm` | SQLite paylaşımlı belleği (geçici)                                 |
-| `call_logs/`         | İstek yükü arşivleri                                               |
-| `backups/`           | Otomatik veritabanı yedekleri                                      |
+| `storage.sqlite-wal` | SQLite yazma öncesi günlüğü (geçici)                               |
+| `storage.sqlite-shm` | SQLite paylaşılan hafıza (geçici)                                  |
+| `call_logs/`         | Yük arşivlerini talep edin                                         |
+| `backups/`           | Veritabanı yedeklemeleri ve istemci yapılandırma yedeklemeleri     |
 | `log.txt`            | Eski istek günlüğü (isteğe bağlı)                                  |
 
 ---

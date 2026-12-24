@@ -4,9 +4,9 @@
 
 ---
 
-> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerini kapsayan 110 araca sahip Model Context Protocol sunucusu.
+> Yönlendirme, önbellek, sıkıştırma, bellek, beceriler, proxy, havuz, Radar ve bağlam kaynağı işlemlerini kapsayan 129 araca sahip Model Context Protocol sunucusu.
 >
-> Doğruluk kaynağı: `open-sse/mcp-server/server.ts`, `countUniqueMcpTools()` ile **110 benzersiz araç** hesaplar: 45 standart tanım (altı CCR yaşam döngüsü aracı, agent-skills üçlüsü, `omniroute_radar_catalog` ve `omniroute_x_search` dâhil); ayrıca bellek (3), beceriler (4), GitHub becerileri (3), havuz (6), oyunlaştırma (8), eklentiler (8), Notion (6), Obsidian (22), yerel derlem (3) ve yalnızca RTK'ye özgü iki sıkıştırma aracı.
+> Gerçeğin kaynağı: `open-sse/mcp-server/server.ts` `countUniqueMcpTools()` ile farklı araç adlarını sayar. Bellek, beceriler, temsilci becerileri, GitHub becerileri, havuz, oyunlaştırma, eklenti, Notion, Obsidian, yerel derlem, sıkıştırma ve Rosebud modülleri ile `schemas/tools.ts` kanonik tanımları birleştirir. Birden fazla modülde tanımlanan bir araç bir kez sayılır. Geçerli sayı için kaynak ödemesinden `npm run facts -- --key=code.mcpTools` çalıştırın.
 
 ## Kurulum
 
@@ -50,6 +50,8 @@ MCP sunucusu, tümü aynı `createMcpServer()` fabrikası tarafından desteklene
 Aktif HTTP aktarımı (`sse` veya `streamable-http`), `mcpTransport` ayarıyla seçilir. Aktarımların değiştirilmesi diğer aktarımdaki mevcut oturumları kapatır.
 
 ### Uzaktan erişim (kapsam yönetimi bypass'ı)
+
+[Rosebud varlığı ve oyun araçları,](../providers/ROSEBUD.md) bir yönetim kimlik bilgisi ve yerel veya LAN arayanını gerektirir. API anahtar bağlantısı kısıtlamaları da geçerlidir.
 
 `/api/mcp/*` LOCAL_ONLY katmanındadır (`src/server/authz/routeGuard.ts`). Rota koruması geridöngüyü ve güvenilir özel LAN eşlerini tanır. Diğer istemciler, yapılandırılmış `/api/mcp/` bypass etkinleştirildiğinde aktarımlara erişebilir ve `mcp:connect`, `manage` veya `admin` ile bir `Authorization: Bearer <api-key>` sunarlar. Kimliği doğrulanmış bir kontrol paneli oturumu da bu bypassı karşılayabilir.
 
@@ -237,7 +239,7 @@ Kataloğun tamamı ve harici agent'ların bunu nasıl kullandığı için [AGENT
 
 ## İlgili Framework'ler (v3.8.0)
 
-Yukarıdaki MCP araç envanteri (`countUniqueMcpTools()` tarafından hesaplanan 110 benzersiz araç), çalışma zamanı yönlendirme/önbellek/sıkıştırma/bellek/yetenekler/proxy/bağlam kaynağı işlemleriyle bilinçli olarak sınırlandırılmıştır. v3.8.0 sürümünde MCP sunucusuyla birlikte iki ilişkili framework sunulur ve bunlar ayrı olarak belgelenmiştir:
+Yukarıdaki MCP araç envanterinin ( `countUniqueMcpTools()` tarafından sayılır) kapsamı kasıtlı olarak çalışma zamanı routing/cache/compression/memory/skills/proxy/context-source işlemlerine göre ayarlanmıştır. İki bitişik çerçeve v3.8.0'da MCP sunucusuyla birlikte gönderilir ve ayrı ayrı belgelenir:
 
 ### Cloud Agents
 
@@ -424,7 +426,7 @@ MCP araç, istem ve kaynak kayıtları, istemcilere sunulan meta veri miktarın�
 
 Açıklama sıkıştırması her aracın meta verisini küçültür; **araç sayısı azaltma** ise hangi araçların duyurulacağını azaltarak bunu bir adım ileri taşır. `tools/list` bildiriminde daha az aracın tanıtılması, istemci modelinin araç kataloğu için ödediği istek başına token maliyetini ("katman 5" sıkıştırması) düşürür. Uygulama, `open-sse/mcp-server/toolCardinality.ts` içindeki (`reduceToolManifest`) saf ve durumsuz bir filtredir; `createMcpServer()` içindeki (`open-sse/mcp-server/server.ts`) kayıt döngüsüne bağlanmıştır.
 
-**İsteğe bağlıdır ve varsayılan olarak kapalıdır.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; ikisi de ayarlanmamışsa 110 aracın tamamı değiştirilmeden duyurulur.
+**İsteğe bağlıdır ve varsayılan olarak kapalıdır.** Filtre yalnızca iki ortam değişkeninden en az biri ayarlandığında çalışır; ikisi de ayarlanmamışsa 129 aracın tamamı değiştirilmeden duyurulur.
 
 | Değişken         | Mod                                                                                            |
 | :--------------- | :--------------------------------------------------------------------------------------------- |

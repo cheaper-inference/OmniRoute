@@ -121,6 +121,12 @@ Selle väljalülitamiseks määrake `"geminiSanitization": false`.
 
 Keskkonnamuutujad peavad jõudma avatud koodi serveri protsessi: kui host töötab teenusena, on `opencode models` käivitav shell ja serverikeskkond erinevad, seega eksportige võti sinna, kuhu server seda loeb.
 
+### PDF lisad Codex OAuth mudelitel
+
+OpenCode v2 kasutab teie OmniRoute lüüsi reklaamitud sisestusviise. OpenAI otseühendusel on oma kataloog, nii et sama mudeli nimi võib näidata erinevaid võimalusi. Prefiks `cx/` valib OmniRouteCodex OAuth pakkuja, mitte otsese OpenAI API.
+
+If a `cx/` entry in your gateway's `GET /v1/models` lists only `text` and `image` in `input_modalities`, the plugin does not advertise PDF input for that entry. An image attachment flag does not imply PDF support. If the gateway already lists `pdf` but OpenCode does not, allow the plugin to refresh its cached catalog and then restart OpenCode if the picker is still stale. A change to input modalities alone can update the cached catalog without triggering a reload in the running host. If the gateway does not list `pdf`, neither a refresh nor a restart will add it. Use a route that explicitly advertises PDF input when you need PDF attachments.
+
 ## Vaadake ka
 
 - [CLI-INTEGRATIONS.md](CLI-INTEGRATIONS.md) — kõik `setup-*` CLI-integratsioonid, sealhulgas

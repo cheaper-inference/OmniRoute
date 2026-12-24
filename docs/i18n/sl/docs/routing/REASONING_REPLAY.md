@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Zajem poteka v `open-sse/handlers/chatCore.ts` (dve mesti, na dveh klicnih mestih `cacheReasoningFromAssistantMessage` ). Ponovno predvajanje se zgodi v `open-sse/translator/index.ts` po prisili sheme, vendar pred pošiljanjem.
 
-Vnosi klica orodja so shranjeni pod `buildToolCallCacheKey()`, povzetkom obsega zahteve in ID-ja klica orodja, tako da isti ID, ki ga uporablja drug ključ API ali seja, ne izbere vnosa. Obseg izvira iz `buildReasoningCacheScope()`: ID ključa API in ključ seje, če ga ima zahteva. Stolpec `tool_call_id` in nadzorna plošča torej prikazujeta ta izvleček za te vnose.
+Vnosi klica orodja so shranjeni pod `buildToolCallCacheKey()`, povzetkom obsega zahteve, ponudnika in modela ter ID-ja klica orodja, tako da isti ID, ki ga uporablja drug ključ, seja ali cilj API, ne izbere ali prepiše vnosa. Obseg izvira iz `buildReasoningCacheScope()`: ID ključa API in ključ seje, če ga ima zahteva. Stolpec `tool_call_id` in nadzorna plošča torej prikazujeta ta izvleček za te vnose. Zajem in ponovno predvajanje uporabljata zahtevano identiteto provider/model, preden vzdevki življenjskega cikla ali normalizacija različice napora spremenijo navzgornji model, tako da obe strani vneseta in potrdita isti vnos.
 
-Navadni (brez klica orodja) zavoji pomočnika so vneseni drugače: `buildAssistantMessageCacheKey()` prebavi obseg seje in normaliziran prepis v formatu OpenAI do tega zavoja, ker DeepSeek zahteva obrazložitev _vsakega_ prejšnjega zavoja, ko je `tools` prisoten. Za cilje Responses-API (na primer `opencode-go/deepseek-v4-flash`, usmerjen v `/responses`) telo navzgor nosi `input`, ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) poroča o vrtilnem prepisu, ki ga je prebavil prek možnosti povratnega klica, in mesta za zajemanje prebavijo ta isti prepis. Prepustnica za predvajanje odgovorov se izvaja na vrtišču OpenAI za vsako izvorno obliko, tako da se ponovno predvajajo tudi odjemalci sporočil Anthropic (odzivi Claude → OpenAI → ).
+Navadni (brez klica orodja) zavoji pomočnika so vneseni drugače: `buildAssistantMessageCacheKey()` prebavi obseg seje, ponudnika in model ter normaliziran prepis v formatu OpenAI do tega zavoja, ker DeepSeek zahteva obrazložitev _vsakega_ prejšnjega zavoja, ko je `tools` prisoten. Za cilje Responses-API (na primer `opencode-go/deepseek-v4-flash`, usmerjen v `/responses`) telo navzgor nosi `input`, ne `messages`, tako da `translateRequest()` (`open-sse/translator/index.ts`) poroča o vrtilnem prepisu, ki ga je prebavil prek možnosti povratnega klica, in mesta za zajemanje prebavijo ta isti prepis. Prepustnica za predvajanje odgovorov se izvaja na vrtišču OpenAI za vsako izvorno obliko, tako da se ponovno predvajajo tudi odjemalci sporočil Anthropic (odzivi Claude → OpenAI → ).
 
 ## Hibridni pomnilnik — + SQLite
 
@@ -158,6 +158,7 @@ Predpomnilnik izpostavi dve končni točki pod `src/app/api/cache/reasoning/rout
 
 - **Čiščenje:** `cleanupReasoningCache()` očisti potekle vnose v pomnilnik in zažene `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Delavci zdravstvenega pregleda to občasno kličejo.
 - **Obnovitev po zrušitvi:** Po ponovnem zagonu je pomnilnik prazen, vendar DB še vedno vsebuje nepotečene vnose. Prvo iskanje za dani `tool_call_id` je zadetek DB ; nadaljnja iskanja so spominski zadetki.
+- **Opomba nadgradnje:** vnosi, ki so obstajali pred spremembo imenskega prostora provider/model uporabljajo prejšnji izvleček in se ne ujemajo več; ostanejo v SQLite dokler jim ne poteče 2 h TTL, nato pa se očistijo.
 - **Brez obrazložitve, brez predpomnilnika:** `cacheReasoningFromAssistantMessage` vrne `0`, ko sporočilo pomočnika nima polja `reasoning_content` / `reasoning`, tako da odgovori brez razmišljanja ne stanejo nič.
 - **Tudi pisanje je zaprto:** obe klicni mesti v `chatCore.ts` (nepretočno in pretočno) kličeta samo `cacheReasoningFromAssistantMessage()`, ko je `requiresReasoningReplay(provider, model)` `true` — isti predikat preverja stran za branje. Namestitve, ki se nikoli ne dotaknejo ponudnika ponovnega predvajanja, nehajo plačevati za pisanje, posodobitev indeksa in try/catch za vsak razumni odgovor.
 - **Nestriktni ponudniki:** Ko je `requiresReasoningReplay` `false` in je ciljni format OpenAI, prevajalnik** trakovi** katero koli polje `reasoning_content` iz odhodnih sporočil — OpenAI Dokončanje klepeta ga ne sprejme.

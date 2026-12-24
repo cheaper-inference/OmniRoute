@@ -21,11 +21,17 @@ import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConn
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboStep } from "@/lib/combos/steps";
 import { isComboNamedByKeyGroup } from "@/lib/db/apiKeyGroups";
-import { isModelBlockedByPatterns, isModelDeniedForKey } from "@/lib/db/apiKeys";
+import {
+  isModelAllowedByKeyGroups,
+  isModelBlockedByPatterns,
+  isModelDeniedForKey,
+} from "@/lib/db/apiKeys";
+import { getProviderNodePrefixSync } from "@/lib/db/providers/nodePrefix";
 import { getCachedComboByName, getCachedProviderNodes } from "@/lib/db/readCache";
 import { hasOidcGroupBinding, oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { getProviderById, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 import { isComboNameAllowedForKey } from "@/shared/utils/apiKeyPolicy";
 import { hasApiKeyModelRestrictions } from "@/shared/utils/resolvedModelAccess";
 
@@ -46,7 +52,11 @@ export type ComboTargetKeyPolicyOptions = {
   /** The combo record that runs; a group's combo grant needs it (absent = no grant). */
   executedCombo?: ExecutedCombo | null;
   targetModelStr: string;
-  isModelAllowedForKey: (key: string, model: string) => Promise<boolean>;
+  isModelAllowedForKey: (
+    key: string,
+    model: string,
+    resolvedModel?: string | null
+  ) => Promise<boolean>;
 };
 
 export type ComboTargetPreflightDecision = "deny" | "check-availability" | "bypass-availability";
@@ -161,6 +171,72 @@ async function isComboGrantedByKeyGroup(
   return listsItsTargets(combo, executed?.endpoint ?? "chat", new Set());
 }
 
+/** A custom provider's target under its public prefix, or null for any other target. */
+function publicNodeTarget(targetModelStr: string): string | null {
+  const slash = targetModelStr.indexOf("/");
+  const prefix = slash > 0 ? getProviderNodePrefixSync(targetModelStr.slice(0, slash)) : null;
+  if (!prefix || isReservedProviderPrefix(prefix)) return null;
+  return `${prefix}${targetModelStr.slice(slash)}`;
+}
+
+/**
+ * The key group's answer for a combo target of an OIDC user, or null for any other key.
+ * The key's own allowedCombos never widens an OIDC group's per-model permission; only a group
+ * rule naming the combo does, and denies always win. Check the binding on every target so
+ * group deletion cannot unlock the key.
+ */
+export async function oidcGroupAllowsComboTarget(
+  opts: Pick<
+    ComboTargetKeyPolicyOptions,
+    | "apiKey"
+    | "apiKeyInfo"
+    | "targetModelStr"
+    | "isModelAllowedForKey"
+    | "isVirtualAutoCombo"
+    | "executedCombo"
+  > & { scopedKeyId?: string }
+): Promise<boolean | null> {
+  const oidcIdentity = opts.apiKeyInfo?.id ? oidcIdentityForApiKeyId(opts.apiKeyInfo.id) : null;
+  if (!oidcIdentity) return null;
+  if (!opts.apiKey || !hasOidcGroupBinding(oidcIdentity)) return false;
+  const otherForms = await nodeModelForms(opts.targetModelStr);
+  if (
+    await isModelDeniedForKey(opts.apiKey, opts.targetModelStr, {
+      otherForms,
+      scopedKeyId: opts.scopedKeyId,
+    })
+  ) {
+    return false;
+  }
+  if (
+    !opts.isVirtualAutoCombo &&
+    (await isComboGrantedByKeyGroup(opts.apiKeyInfo?.id, opts.executedCombo))
+  ) {
+    return true;
+  }
+  if (await opts.isModelAllowedForKey(opts.apiKey, opts.targetModelStr)) return true;
+  // The combo builder saves a custom provider's target under its node id, while group rules
+  // use the public prefix. Ask for that pair, as a direct request does.
+  const publicTarget = publicNodeTarget(opts.targetModelStr);
+  if (!publicTarget) return false;
+  return opts.isModelAllowedForKey(opts.apiKey, publicTarget, opts.targetModelStr);
+}
+
+/**
+ * The key groups' answer for a combo target of any other key. A combo the key admits grants its
+ * targets past `allowedModels` (#14197), never past the key's groups. The target is asked for
+ * under its public prefix too, as above.
+ */
+export async function keyGroupsAllowComboTarget(
+  apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined,
+  targetModelStr: string
+): Promise<boolean> {
+  if (await isModelAllowedByKeyGroups(apiKeyInfo?.id, targetModelStr)) return true;
+  const publicTarget = publicNodeTarget(targetModelStr);
+  if (!publicTarget) return false;
+  return isModelAllowedByKeyGroups(apiKeyInfo?.id, publicTarget, targetModelStr);
+}
+
 export async function comboTargetPassesKeyModelPolicy(
   opts: ComboTargetKeyPolicyOptions
 ): Promise<boolean> {
@@ -174,22 +250,12 @@ export async function comboTargetPassesKeyModelPolicy(
   } = opts;
   if (!apiKey || !apiKeyInfo) return true;
 
-  const oidcIdentity = apiKeyInfo.id ? oidcIdentityForApiKeyId(apiKeyInfo.id) : null;
-  if (oidcIdentity) {
-    // The key's own allowedCombos never widens an OIDC group's per-model permission;
-    // only a group rule naming the combo does. Check the binding on every target so
-    // group deletion cannot unlock the key.
-    if (!hasOidcGroupBinding(oidcIdentity)) return false;
-    const otherForms = await nodeModelForms(targetModelStr);
-    if (await isModelDeniedForKey(apiKey, targetModelStr, { otherForms })) return false;
-    return (
-      (!isVirtualAutoCombo &&
-        (await isComboGrantedByKeyGroup(apiKeyInfo.id, opts.executedCombo))) ||
-      isModelAllowedForKey(apiKey, targetModelStr)
-    );
-  }
+  const groupAnswer = await oidcGroupAllowsComboTarget(opts);
+  if (groupAnswer !== null) return groupAnswer;
 
   if (!hasApiKeyModelRestrictions(apiKeyInfo)) return true;
+
+  if (!(await keyGroupsAllowComboTarget(apiKeyInfo, targetModelStr))) return false;
 
   if (isComboNamedForKey(apiKeyInfo, requestedModelStr, isVirtualAutoCombo)) return true;
 

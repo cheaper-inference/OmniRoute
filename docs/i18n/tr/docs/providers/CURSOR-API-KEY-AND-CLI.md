@@ -54,39 +54,35 @@ Cursor yürütücüsü, canlı katalogdaki tam eşleşmeyi korur; eşleşme olma
 
 Bu, doğrudan Claude, Claude uyumlu veya Vertex rotaları için efor normalleştirmesini değiştirmez. Kullanılabilirlik yine de seçilen Cursor hesabının kataloğuna ve yetkilerine bağlıdır.
 
-## Cursor CLI doğrudan geçişi
+## Belirteç kullanımı ve önbelleğe alınan belirteçler
 
-Rota: `src/app/api/cursor-cli/[...path]/route.ts` →
-`open-sse/handlers/cursorCliProxy.ts`. `/api/cursor-cli/` öneki,
-işleyici kendi kimlik doğrulamasını uyguladığı için
-`src/shared/constants/publicApiRoutes.ts` içinde kayıtlıdır:
+Cursor yalnızca bir dönüşü kapatan `turn_ended` güncellemesinde tam jeton sayımlarını, önbellek okumalarını ve önbellek yazmalarını bildirir ve bu güncelleme tüm çalıştırmayı toplar. `tool_calls` duraklayan ve aynı akışta devam eden bir segmentin böyle bir güncellemesi yoktur, bu nedenle OmniRoute onun kullanımını tahmin eder: `usage.estimated` `true`, bilgi istemi istekten sayılır ve `prompt_tokens_details.cached_tokens` önceki segmentin istemidir, bu segmentin isteminde sınırlanır (ilk bölüm önbelleğe alınmış belirteç olmadığını bildirir). Devam ettirilen bir dönüşün son bölümü de aynı şekilde tahmin edilir: Cursor toplam koşusunu yok sayar ve kendi istemini bildirir (`buildCursorUsage` in `open-sse/executors/cursor.ts`). Çalıştırma toplamı eksi önceki segmentlerin bildirdiği tutar, o segmentin isteminin boyutu değil, faturalandırma kalanıdır ve müşteriler bağlamlarını `prompt_tokens` boyutlandırır. `estimated: true` bir segmentteki `cached_tokens` Cursor kendi rakamı olarak değil, bir tahmin olarak ele alın.
 
-| Yol                                                                                                                          | CLI'dan beklenen kimlik doğrulaması | OmniRoute'un yaptığı                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>`        | Anahtarı doğrular, 1 saatlik bir HS256 JWT (`JWT_SECRET` ile imzalanmış) oluşturur ve döndürür                                                                                               |
-| diğer tüm yollar (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`                 | Veren/hedef kitle/süre sonu bilgilerini doğrular, etkin bir `cursor-api` bağlantısı seçer, Authorization başlığını takas edilmiş Cursor belirteciyle değiştirir ve yanıtı akışla geri iletir |
+## Cursor CLI geçidi
 
-CLI, aldığı herhangi bir belirteçten `exp` değerini çözümler; bu nedenle ona opak
-bir belirteç vermek, neredeyse her istekten önce yeniden takas yapmasına neden
-olur. Oluşturulan JWT bunu önler. OmniRoute'tan gelen bir 401 yanıtı, CLI'ın
-yeniden takas yapmasını sağlar.
+Rota: `src/app/api/cursor-cli/[...path]/route.ts` → `open-sse/handlers/cursorCliProxy.ts`. İşleyici kendi kimlik doğrulamasını zorunlu kıldığından `/api/cursor-cli/` öneki `src/shared/constants/publicApiRoutes.ts` kayıtlıdır:
 
-### Kurulum
+| Yol                                                                                                                          | CLI kimlik doğrulaması bekleniyor | OmniRoute ne yapar                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/exchange_user_api_key`                                                                                           | `Bearer <OmniRoute API key>`      | Anahtarı doğrular, 1h HS256 JWT ( `JWT_SECRET` ile imzalanmış) basar ve onu döndürür                                                                                 |
+| diğer tüm yollar (`/aiserver.v1.*`, `/agent.v1.AgentService/RunSSE`, `/aiserver.v1.BidiService/BidiAppend`, `/v1/traces`, …) | `Bearer <that JWT>`               | issuer/audience/expiry doğrular, etkin bir `cursor-api` bağlantısını seçer, Yetkilendirme başlığını değiştirilen Cursor jetonuyla değiştirir ve yanıtı geri gönderir |
 
-1. Bir OmniRoute API anahtarı (Dashboard → API keys) ve bir `cursor-api`
-   bağlantısı oluşturun.
-2. CLI'a agent akışı için HTTP/1.1 kullanmasını söyleyin.
-   `~/.cursor/cli-config.json` içinde:
+Yalnızca `/aiserver.v1.*`, `/agent.v1.*` ve `/v1/traces` iletilir. Başka herhangi bir yol 404 yanıtını verir ve hiçbir zaman Cursor öğesine gönderilmez. Bağlantı, OmniRoute API anahtarının kullanmasına izin verilen `cursor-api` bağlantılarından seçilir (sohbette olduğu gibi `allowedConnections` listesi); bu listeye sahip olmayan bir anahtar bunlardan herhangi birini kullanabilir.
+
+CLI aldığı jetondan `exp` kodunu çözer, bu nedenle ona opak bir jeton vermek neredeyse her istekten önce yeniden değişimini sağlar; basılan JWT bunu önler. OmniRoute gelen bir 401, CLI değişimini tekrar yapar.
+
+### Kurmak
+
+1. Bir OmniRoute API anahtarı (Kontrol Paneli → API anahtarları) ve bir `cursor-api` bağlantısı oluşturun.
+2. CLI aracı akışı için HTTP/1.1 kullanmasını söyleyin. `~/.cursor/cli-config.json`:
 
    ```json
    { "network": { "useHttp1ForAgent": true } }
    ```
 
-   Bu ayar olmadan CLI, agent etkileşimini ayrı olarak yapılandırılmış bir agent
-   sunucusuna HTTP/2 üzerinden açar ve yalnızca kontrol düzlemi RPC'leri uç nokta
-   üzerinden geçer.
+   Bu olmadan CLI aracının HTTP/2 ayrı olarak yapılandırılmış bir aracı ana bilgisayarına devretmesini açar ve yalnızca kontrol düzlemi RPCs uç noktadan geçer.
 
-3. CLI'ı OmniRoute'a karşı çalıştırın:
+3. CLI OmniRoute karşı çalıştırın:
 
    ```bash
    export CURSOR_API_ENDPOINT=http://localhost:20128/api/cursor-cli
@@ -94,19 +90,19 @@ yeniden takas yapmasını sağlar.
    agent -p --trust "Reply with exactly OK"
    ```
 
-Her geçiş Logs bölümünde sağlayıcı `cursor-api`, istek türü `cursor-cli`,
-yol `/api/cursor-cli/<rpc>` olarak görünür ve ilgili OmniRoute API anahtarı ile
-isteği sunan bağlantıya atfedilir.
+Her atlama, OmniRoute API anahtarına ve ona hizmet eden bağlantıya atfedilen sağlayıcı `cursor-api`, istek türü `cursor-cli`, `/api/cursor-cli/<rpc>` yolu olarak Günlüklere girer.
 
-### Hata durumları
+### Arıza modları
 
-| Durum                                                   | CLI'a verilen yanıt                                     |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-| Bilinmeyen OmniRoute anahtarı ve `REQUIRE_API_KEY=true` | Takas sırasında 401 `unauthenticated`                   |
-| `REQUIRE_API_KEY=false`                                 | anonim oturum (`/v1/*` davranışını yansıtır)            |
-| Süresi dolmuş / yabancı / değiştirilmiş oturum JWT'si   | 401, CLI yeniden takas yapar                            |
-| OmniRoute API anahtarının takastan sonra iptal edilmesi | Sonraki RPC'de 401                                      |
-| Etkin `cursor-api` bağlantısının olmaması               | 503 `unavailable`                                       |
-| Cursor'ın bağlantının anahtarını reddetmesi             | 401 `unauthenticated`, önbelleğe alınmış oturum silinir |
-| Yukarı akışa erişilememesi                              | 502 `unavailable` (arındırılmış ileti)                  |
-| `JWT_SECRET` ayarlanmamış                               | Takas sırasında 503                                     |
+| Durum                                                   | CLI yanıt                                                |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| Bilinmeyen OmniRoute anahtarı ve `REQUIRE_API_KEY=true` | Borsada 401 `unauthenticated`                            |
+| `REQUIRE_API_KEY=false`                                 | anonim oturum ( `/v1/*` davranışını yansıtır)            |
+| Süresi dolmuş / yabancı / tahrif edilmiş oturum JWT     | 401, CLI yeniden alışverişi                              |
+| OmniRoute API anahtarı değişimden sonra iptal edildi    | Bir sonraki RPC 401                                      |
+| Aktif `cursor-api` bağlantısı yok                       | 503 `unavailable`                                        |
+| Anahtar yalnızca diğer bağlantılara izin veriyor        | 403 `permission_denied`                                  |
+| İletilen öneklerin dışındaki yol                        | 404 `unimplemented`                                      |
+| Cursor bağlantının anahtarını reddediyor                | 401 `unauthenticated`, önbelleğe alınan oturum bırakıldı |
+| Yukarı akışa ulaşılamıyor                               | 502 `unavailable` (sterilize edilmiş mesaj)              |
+| `JWT_SECRET` bozuldu                                    | 503 takasta                                              |

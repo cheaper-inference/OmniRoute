@@ -201,7 +201,7 @@ describe("Radar guided setup provider action", () => {
       try {
         if (outcome === "compatible") {
           fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);
-          fireEvent.change(screen.getByPlaceholderText("gpt-4o-mini"), {
+          fireEvent.change(screen.getByPlaceholderText("gpt-6-luna"), {
             target: { value: "test-model" },
           });
         }

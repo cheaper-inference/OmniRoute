@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Yerli, yaradılan və ya şəxsi yollar (hamısı yoxlanılır, heç vaxt törədilmir, daha ətraflı təsvir edilmir):
+Yerli, yaradılan və ya şəxsi yollar (hamısı yoxlanılıb, heç vaxt törədilməyib, daha ətraflı təsvir edilməyib):
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ Gate inventar və siyasətləri: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## `config/` — versiyalı konfiqurasiya və qapı vəziyyəti
 
-| Yol                                      | Məqsəd                                                                                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Dəstəklənən yerli dillər (yerli sayının mənbəyi) və onların sxemi                                                                |
-| `payloadRules.json`                      | Upstream faydalı yük qaydaları (`open-sse/services/payloadRules.ts`)                                                             |
-| `cli-tools-manifest.json`                | İnteqrasiya edilə bilən CLI alətlərinin manifestləri (`bin/cli/cli-manifest.mjs`)                                                |
-| `alibaba-free-tier-allowlist.json`       | Alibaba pulsuz səviyyəli model icazə siyahısı                                                                                    |
-| `ci/toolchain.json`                      | CI alət zəncirinin versiyaları                                                                                                   |
-| `quality/quality-baseline.json`          | Çox metrik ratchet bazası (əhatə, xəbərdarlıqlar, təkrarlama, ...)                                                               |
-| `quality/*-baseline.json`                | Fərdi qapılar üçün dondurulmuş əsas xətlər (mürəkkəblik, təkrarlama, fayl ölçüsü, yazının yoxlanılması dilimləri, test kəşfi, …) |
-| `quality/*-allowlist.json`               | Gate icazə siyahıları (asılılıqlar, lisenziyalar, AI atributları, unudulmuş qardaş testləri, …)                                  |
-| `quality/eslint-suppressions.json`       | `npm run lint` tərəfindən tətbiq edilən dondurulmuş ESLint bastırmaları                                                          |
-| `quality/gate-manifest.json`             | Qapı manifesti `scripts/quality/gate-manifest.mjs` tərəfindən yoxlanılıb                                                         |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` üçün karantin inventar                                                                             |
-| `quality/skill-templates/`               | Kanonik SKILL.md şablonları `scripts/quality/check-skill-contract.mjs` tərəfindən yoxlanılır                                     |
-| `quality/release-acceptance.schema.json` | Buraxılış-qəbul sübut sxemi — bax [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                   |
-| `release/`                               | Dəyişikliklərin uzlaşması və wreq-js yerli manifest, lisenziya inventar və bildirişlər                                           |
+| Yol                                      | Məqsəd                                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Dəstəklənən yerli dillər (yerli sayının mənbəyi) və onların sxemi                                                          |
+| `payloadRules.json`                      | Upstream faydalı yük qaydaları (`open-sse/services/payloadRules.ts`)                                                       |
+| `cli-tools-manifest.json`                | İnteqrasiya edilə bilən CLI alətlərinin manifestidir (`bin/cli/cli-manifest.mjs`)                                          |
+| `alibaba-free-tier-allowlist.json`       | Alibaba pulsuz səviyyəli model icazə siyahısı                                                                              |
+| `ci/toolchain.json`                      | CI toolchain versiyaları                                                                                                   |
+| `quality/quality-baseline.json`          | Çox metrik ratchet bazası (əhatə, xəbərdarlıqlar, təkrarlama, ...)                                                         |
+| `quality/*-baseline.json`                | Fərdi qapılar üçün dondurulmuş əsas xətlər (mürəkkəblik, dublikasiya, fayl ölçüsü, tip yoxlanışı dilimləri, test kəşfi, …) |
+| `quality/*-allowlist.json`               | Gate icazə siyahıları (asılılıqlar, lisenziyalar, AI atributları, unudulmuş qardaş testləri, …)                            |
+| `quality/eslint-suppressions.json`       | `npm run lint` tərəfindən tətbiq edilən dondurulmuş ESLint bastırmaları                                                    |
+| `quality/gate-manifest.json`             | Qapı manifesti `scripts/quality/gate-manifest.mjs` tərəfindən yoxlanılır                                                   |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` üçün karantin inventar                                                                       |
+| `quality/release-acceptance.schema.json` | Buraxılış-qəbul sübut sxemi — bax [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                             |
+| `release/`                               | Dəyişikliklər loqosu uzlaşması və wreq-js yerli manifest, lisenziya inventar və bildirişlər                                |
 
 ## `changelog.d/` — changelog fraqmentləri
 
