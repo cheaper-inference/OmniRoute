@@ -4,6 +4,7 @@ import { createComboSchema, updateComboSchema } from "../../src/shared/validatio
 import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
+  summarizeCapabilityRoutes,
 } from "../../src/lib/combos/capabilityRoutes.ts";
 
 test("combo schemas accept independent capability plans", () => {
@@ -66,4 +67,27 @@ test("normalization preserves account pins and exposes route refs to DAG validat
     routes,
   });
   assert.equal(combined.models.length, 3);
+});
+
+test("summarizeCapabilityRoutes reports non-chat routes that hold targets", () => {
+  assert.deepEqual(
+    summarizeCapabilityRoutes({
+      chat: { models: [{ id: "c1", model: "openai/gpt-4o" }], strategy: "priority" },
+      search: {
+        strategy: "fill-first",
+        models: [
+          { id: "s1", model: "keenable-search/web" },
+          { id: "s2", model: "parallel-search/web" },
+        ],
+      },
+      "web-fetch": { models: [], strategy: "priority" },
+      embeddings: { models: [{ id: "e1", model: "openai/text-embedding-3-small" }] },
+    }),
+    [
+      { endpoint: "search", targetCount: 2, strategy: "fill-first" },
+      { endpoint: "embeddings", targetCount: 1, strategy: "priority" },
+    ]
+  );
+  assert.deepEqual(summarizeCapabilityRoutes(null), []);
+  assert.deepEqual(summarizeCapabilityRoutes({ chat: { models: [{ id: "c1" }] } }), []);
 });

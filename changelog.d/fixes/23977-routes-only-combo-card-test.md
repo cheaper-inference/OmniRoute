@@ -1,0 +1,1 @@
+- **fix(dashboard):** a combo that serves only capability routes (search, web-fetch) shows its route targets on the Combos card, and Test probes those targets through `/v1/search` and `/v1/web/fetch` instead of answering "Combo has no models" ([#23977](https://github.com/cheaper-inference/OmniRoute/issues/23977))

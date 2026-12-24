@@ -104,6 +104,7 @@ import {
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
 import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
+import { summarizeCapabilityRoutes } from "@/lib/combos/capabilityRoutes";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -2097,6 +2098,9 @@ function ComboCardInner({
 }) {
   const strategy = combo.strategy || "priority";
   const models = combo.models || [];
+  // A combo may serve only capability routes (search, web-fetch, embeddings, …) and hold no
+  // chat models. Show those routes instead of "No models".
+  const capabilityRoutes = models.length === 0 ? summarizeCapabilityRoutes(combo.routes) : [];
   const hiddenChatModels = buildHiddenModelSet(combo.hiddenMembers, "chat");
   const batchOnlyChatModels = buildHiddenModelSet(combo.batchOnlyMembers, "chat");
   const previewModels = models.filter(
@@ -2193,7 +2197,22 @@ function ComboCardInner({
             </div>
 
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-              {models.length === 0 ? (
+              {models.length === 0 && capabilityRoutes.length > 0 ? (
+                capabilityRoutes.map((route) => (
+                  <span
+                    key={route.endpoint}
+                    className="inline-flex items-center gap-1 max-w-full"
+                    data-testid={`combo-route-summary-${route.endpoint}`}
+                  >
+                    <Badge size="sm" variant="info">
+                      {t(`endpointTabs.${route.endpoint}`)}
+                    </Badge>
+                    <span className="text-3xs text-text-muted">
+                      {t("liveTargetCount", { count: route.targetCount })}
+                    </span>
+                  </span>
+                ))
+              ) : models.length === 0 ? (
                 <span className="text-xs text-text-muted italic">{t("noModels")}</span>
               ) : (
                 previewModels.map((entry, index) => {
