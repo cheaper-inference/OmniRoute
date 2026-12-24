@@ -137,27 +137,36 @@ async function callAndLog(
   return { status: response.status, row: await findRow() };
 }
 
+/** The call succeeds, is attributed to the key in the path, and leaves no copy of that key. */
+async function assertUsedButNotRecorded(
+  route: ChatRoute,
+  key: { id: string; key: string },
+  buildPath: (key: string) => string,
+  headers?: Record<string, string>
+) {
+  const output = captureOutput();
+  let result: Awaited<ReturnType<typeof callAndLog>>;
+  try {
+    result = await callAndLog(route, key, buildPath(encodeURIComponent(key.key)), headers);
+  } finally {
+    output.restore();
+  }
+
+  assert.equal(result.status, 200);
+  assert.ok(result.row, "the call stays attributed to the key in the path");
+  assert.equal(result.row.path, `/api/v1/${buildPath("[redacted]")}`);
+  assert.deepEqual(columnsContaining(key.key), []);
+  assert.deepEqual(filesContaining(harness.TEST_DATA_DIR, key.key), []);
+  assert.equal(
+    output.lines.some((line) => line.includes(key.key)),
+    false,
+    "the key was printed"
+  );
+}
+
 for (const [name, route, buildPath] of ROUTES) {
   test(`${name}: the key in the path is used but not recorded`, async () => {
-    const key = await seedApiKey({ name });
-    const output = captureOutput();
-    let result: Awaited<ReturnType<typeof callAndLog>>;
-    try {
-      result = await callAndLog(route, key, buildPath(encodeURIComponent(key.key)));
-    } finally {
-      output.restore();
-    }
-
-    assert.equal(result.status, 200);
-    assert.ok(result.row, "the call stays attributed to the key in the path");
-    assert.equal(result.row.path, `/api/v1/${buildPath("[redacted]")}`);
-    assert.deepEqual(columnsContaining(key.key), []);
-    assert.deepEqual(filesContaining(harness.TEST_DATA_DIR, key.key), []);
-    assert.equal(
-      output.lines.some((line) => line.includes(key.key)),
-      false,
-      "the key was printed"
-    );
+    await assertUsedButNotRecorded(route, await seedApiKey({ name }), buildPath);
   });
 }
 
@@ -171,15 +180,8 @@ const CLIENT_HEADERS: Array<[string, Record<string, string>]> = [
 ];
 
 for (const [name, headers] of CLIENT_HEADERS) {
-  test(`the key in the path still authenticates a client that sends ${name}`, async () => {
-    const key = await seedApiKey({ name });
-    const { status, row } = await callAndLog(
-      groupedChat as ChatRoute,
-      key,
-      `vscode/${key.key}/chat/completions`,
-      headers
-    );
-    assert.equal(status, 200);
-    assert.ok(row, "the call stays attributed to the key in the path");
+  test(`the key in the path is used but not recorded when the client sends ${name}`, async () => {
+    const [, route, buildPath] = ROUTES[0];
+    await assertUsedButNotRecorded(route, await seedApiKey({ name }), buildPath, headers);
   });
 }
