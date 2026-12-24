@@ -267,12 +267,8 @@ export function createSSEDataLineNormalizer(
 
     if (options.guardClaude) {
       const verdict = claudeFrameVerdict(passthroughLines, dataLines, stopped);
-      if (verdict?.kind === "invalid") {
-        invalid = true;
-        resetPending();
-        return;
-      }
-      if (verdict?.kind === "ignore") {
+      if (verdict?.kind === "invalid" || verdict?.kind === "ignore") {
+        invalid ||= verdict.kind === "invalid";
         resetPending();
         return;
       }
