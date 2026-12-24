@@ -323,6 +323,13 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       },
     };
   },
+  "serpsearch-search": (apiKey) => ({
+    url: "https://api.serpsearch.com/api/v1/search?query=test",
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    },
+  }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
   // own executors but no validator, so the dashboard "Validate" step returned

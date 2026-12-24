@@ -117,6 +117,11 @@
       "status": 400,
       "throws": true
     },
+    "serpsearch-search": {
+      "message": "Provider \"serpsearch-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "tavily-search": {
       "message": "Provider \"tavily-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,

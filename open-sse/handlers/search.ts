@@ -43,6 +43,7 @@ import * as parallelSearch from "./search/parallelSearch.ts";
 import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
+import * as serpsearchSearch from "./search/serpsearchSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -809,6 +810,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
+  "serpsearch-search": serpsearchSearch.buildSerpsearchSearchRequest,
 };
 
 function buildRequest(
@@ -1424,6 +1426,18 @@ type SearchResponseNormalizer = (
   domainFilter?: string[]
 ) => { results: SearchResult[]; totalResults: number | null };
 
+/** Adapts a normalizer that applies the caller's domain filter to its own results. */
+const withDomainFilter =
+  (
+    normalize: (
+      data: unknown,
+      make: typeof makeResult,
+      domainFilter?: string[]
+    ) => ReturnType<SearchResponseNormalizer>
+  ): SearchResponseNormalizer =>
+  (data, _query, _searchType, domainFilter) =>
+    normalize(data, makeResult, domainFilter);
+
 const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "serper-search": normalizeSerperResponse,
   "brave-search": normalizeBraveResponse,
@@ -1453,6 +1467,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),
+  "serpsearch-search": withDomainFilter(serpsearchSearch.normalizeSerpsearchSearchResponse),
 };
 
 function normalizeResponse(

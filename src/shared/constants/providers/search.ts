@@ -307,4 +307,18 @@ export const SEARCH_PROVIDERS = {
       "API key optional (ctx7sk-...) — anonymous tier works without a key; a key raises the rate limit",
     serviceKinds: ["webSearch", "webFetch"],
   },
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    alias: "serpsearch-search",
+    name: "SerpSearch",
+    icon: "search",
+    color: "#2563EB",
+    textIcon: "SS",
+    website: "https://serpsearch.com",
+    hasFree: true,
+    // https://serpsearch.com/pricing
+    freeNote: "1,000 requests a month, with no credit card.",
+    authHint: "API key (gt_live_...) from the SerpSearch dashboard",
+    serviceKinds: ["webSearch"],
+  },
 };

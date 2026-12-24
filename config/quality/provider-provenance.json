@@ -1908,6 +1908,19 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "serpsearch-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://serpsearch.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "The free tier includes 1,000 requests/month with no credit card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://serpsearch.com/terms",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12420,6 +12433,38 @@
           "source": "listing-api",
           "sourceUrl": "https://gw.lunaroute.com/v1/models",
           "checkedAt": "2026-12-16"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "serpsearch-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://serpsearch.com/docs",
+          "checkedAt": "2026-12-24"
         }
       ],
       "historicalGaps": []

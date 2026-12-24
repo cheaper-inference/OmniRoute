@@ -38,6 +38,8 @@ export interface SearchProviderConfig {
   maxMaxResults: number;
   timeoutMs: number;
   cacheTTLMs: number;
+  /** Day the price and the free allowance were last read on the provider's own pages. */
+  checkedAt?: string;
   /**
    * Last-resort provider: excluded from automatic (cost-based) selection so a
    * cost-0 free provider never overrides a configured paid one. Only used when no
@@ -623,6 +625,26 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     timeoutMs: 60_000,
     cacheTTLMs: 10 * 60 * 1000,
     fallbackOnly: true,
+  },
+
+  "serpsearch-search": {
+    id: "serpsearch-search",
+    name: "SerpSearch",
+    baseUrl: "https://api.serpsearch.com/api/v1/search",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    // https://serpsearch.com/pricing: the Starter plan is $40 for 80,000 requests.
+    costPerQuery: 0.0005,
+    freeMonthlyQuota: 1_000,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    // One page holds ten results and the API has no page-size parameter.
+    maxMaxResults: 10,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
   },
 };
 
