@@ -54,6 +54,7 @@ import {
 } from "../services/cloudCodeThinking.ts";
 import { buildGeminiTools } from "../translator/helpers/geminiToolsSanitizer.ts";
 import { sanitizeGeminiPartFunctionResponse } from "../translator/request/openai-to-gemini/helpers.ts";
+import { modelIdRejectsForcedToolChoice } from "../utils/toolChoice.ts";
 import { logger } from "../utils/logger.ts";
 import { readErrorBodyText } from "../utils/error.ts";
 import {
@@ -347,6 +348,32 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /**
+ * Decide the `toolConfig` this Antigravity request should carry.
+ *
+ * The Claude 5.5/5.6, Fable 5.x and Mythos 5.1 families reject forced function-calling
+ * modes (`ANY`/tool). For those models keep only an explicit `NONE` (the caller asked to
+ * disable tools); otherwise omit toolConfig so the upstream default `AUTO` still exposes
+ * the declared tools — the shape the native `agy` client sends (#23896). Other models keep
+ * the historical `VALIDATED` default while honoring any config the translator already
+ * derived from the caller's tool_choice. Claude honors only `NONE` there: Antigravity lists
+ * these as thinking models, and Anthropic refuses a forced tool while thinking is on.
+ */
+function resolveAntigravityToolConfig(model: string, tools: unknown, incoming: unknown): unknown {
+  const hasTools = Array.isArray(tools) && tools.length > 0;
+  if (!hasTools) return incoming;
+  const incomingConfig = asRecord(incoming);
+  const functionCallingConfig = asRecord(incomingConfig?.functionCallingConfig);
+  const mode =
+    typeof functionCallingConfig?.mode === "string" ? functionCallingConfig.mode.toUpperCase() : "";
+  if (modelIdRejectsForcedToolChoice(model)) {
+    return mode === "NONE" ? incomingConfig : undefined;
+  }
+  const isClaude = model.toLowerCase().includes("claude");
+  if (incomingConfig && (!isClaude || mode === "NONE")) return incomingConfig;
+  return { functionCallingConfig: { mode: "VALIDATED" } };
+}
+
+/**
  * Known competing-agent identity sentences that Antigravity's server-side
  * filter flags, answering with a 429 RESOURCE_EXHAUSTED (port of
  * decolua/9router b566b20, generalized). Only the identity sentence is
@@ -618,8 +645,10 @@ function sanitizeAntigravityGeminiRequest(
   const geminiTools = buildGeminiTools(request.tools);
   if (geminiTools) {
     clean.tools = geminiTools;
-    clean.toolConfig = { functionCallingConfig: { mode: "VALIDATED" } };
-  } else if (asRecord(request.toolConfig)) {
+  }
+  // Preserve the toolConfig decided in transformRequest (omitted for rejecting models
+  // when the caller did not explicitly disable tools) instead of forcing VALIDATED here.
+  if (asRecord(request.toolConfig)) {
     clean.toolConfig = request.toolConfig;
   }
 
@@ -1093,15 +1122,17 @@ export class AntigravityExecutor extends BaseExecutor {
     });
 
     const safetySettings = getAntigravitySafetySettings(normalizedRequest?.safetySettings);
+    const toolConfig = resolveAntigravityToolConfig(
+      upstreamModel,
+      normalizedRequest?.tools,
+      normalizedRequest?.toolConfig
+    );
     const rawTransformedRequest = {
       ...normalizedRequest,
       ...(contents.length > 0 && { contents }),
       sessionId: identity.sessionId,
       ...(safetySettings !== undefined && { safetySettings }),
-      toolConfig:
-        Array.isArray(normalizedRequest?.tools) && normalizedRequest.tools.length > 0
-          ? { functionCallingConfig: { mode: "VALIDATED" } }
-          : normalizedRequest?.toolConfig,
+      toolConfig,
     };
 
     // Note: sanitizeAntigravityGeminiRequest() applies a Claude-only field whitelist
