@@ -949,6 +949,13 @@ function isDeclaredTextualToolName(state, name: string): boolean {
   return declared.has(canonical);
 }
 
+/** One key for every spelling of a tool name that the client receives as the same tool. */
+function toolIdentityKey(state, name: string): string {
+  const identity = resolveRequestToolIdentity(state.requestToolIdentityMap, name);
+  if (identity) return JSON.stringify([identity.namespace, identity.name]);
+  return canonicalizeDeclaredToolName(name, getDeclaredToolNames(state)).name;
+}
+
 /**
  * End-of-turn half of #23658: deliver the text that stays text (markup held for a
  * possibly-cut tag, and calls that are not promoted), then emit the promoted textual tool
@@ -962,8 +969,11 @@ function isDeclaredTextualToolName(state, name: string): boolean {
  */
 function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
   const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-  const plan = planTextualToolCalls(state, completed, (name) =>
-    isDeclaredTextualToolName(state, name)
+  const plan = planTextualToolCalls(
+    state,
+    completed,
+    (name) => isDeclaredTextualToolName(state, name),
+    (name) => toolIdentityKey(state, name)
   );
   const text = plan.releaseText + takeHeldTextualToolCallText(state);
   if (text) emitTextContent(state, emit, msgIdx, text);

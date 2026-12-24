@@ -1,10 +1,10 @@
+import { scanFunctionTagCall } from "./functionTagToolCalls.ts";
 import {
   createMarkdownCodeState,
   isInsideMarkdownCode,
-  scanFunctionTagCall,
   trackMarkdownCode,
   type MarkdownCodeState,
-} from "./functionTagToolCalls.ts";
+} from "./markdownCode.ts";
 
 type XmlToolCall = {
   id: string;
@@ -12,6 +12,8 @@ type XmlToolCall = {
   args: Record<string, unknown>;
   /** The markup as the model wrote it, for a `<function=…>` call that ends up as text. */
   source?: string;
+  /** Position in the cleaned text the call was taken from, when the caller passes tool names. */
+  offset?: number;
 };
 
 type ToolCallCandidate = {
@@ -133,7 +135,8 @@ function parseToolCallTag(rest: string, callIndex: number): Consumed | null {
 /**
  * A `<tool_call>` with a `<function=…>` body. It becomes a call only for a tool the request
  * offers and only outside Markdown code; otherwise the markup stays where the model wrote it.
- * Returns undefined when the body is not a `<function=…>` body.
+ * Returns undefined when the body is not a valid `<function=…>` body: parseToolCallTag then
+ * passes the whole block through as text, so nothing inside a broken block is run.
  */
 function parseFunctionTagCall(
   rest: string,
@@ -142,11 +145,8 @@ function parseFunctionTagCall(
   state: XmlInvokeState
 ): Consumed | null | undefined {
   const scan = scanFunctionTagCall(rest);
-  if (scan.kind === "other") return undefined;
   if (scan.kind === "incomplete") return null;
-  if (scan.kind === "malformed") {
-    return { length: "<tool_call>".length, passthrough: "<tool_call>" };
-  }
+  if (scan.kind !== "call") return undefined;
   const source = rest.slice(0, scan.length);
   const isExample = state._markdownCode ? isInsideMarkdownCode(state._markdownCode) : false;
   if (isExample || !acceptToolName(scan.name)) {
@@ -244,6 +244,14 @@ function takeText(text: string, state: XmlInvokeState): string {
   return text;
 }
 
+/** Record where a call was taken from, for a caller that passes tool names. */
+function placeCall(toolCall: XmlToolCall, offset: number, state: XmlInvokeState): XmlToolCall {
+  if (!state._markdownCode) return toolCall;
+  // The text on both sides of the call is not adjacent for Markdown.
+  trackMarkdownCode(state._markdownCode, "<tool_call>");
+  return { ...toolCall, offset };
+}
+
 /**
  * Parse textual tool calls while retaining incomplete bodies across chunks.
  *
@@ -285,7 +293,7 @@ export function extractXmlInvokeBlocks(
       break;
     }
     if (consumed.passthrough) keepText(consumed.passthrough);
-    if (consumed.toolCall) toolCalls.push(consumed.toolCall);
+    if (consumed.toolCall) toolCalls.push(placeCall(consumed.toolCall, cleaned.length, state));
     if (consumed.envelopeOpen !== undefined) state._xmlEnvelopeOpen = consumed.envelopeOpen;
     remaining = rest.slice(consumed.length);
   }

@@ -140,7 +140,21 @@ for (const [label, source] of [
   ["a tilde fence", `Example:\n~~~\n${MULTILINE}\n~~~\n`],
   ["a longer fence that holds a shorter one", `${FENCE}\`\n${FENCE}\n${COMPACT}\n${FENCE}\`\n`],
   ["a quoted fence", `> ${FENCE}\n> ${COMPACT}\n> ${FENCE}\n`],
+  ["a fence with CRLF line ends", `${FENCE}xml\r\n${COMPACT}\r\n${FENCE}\r\n`],
+  ["a fence on a bullet line", `- ${FENCE}xml\n  ${COMPACT}\n  ${FENCE}\n`],
+  ["a fence on a numbered line", `1. ${FENCE}xml\n   ${COMPACT}\n   ${FENCE}\n`],
+  ["a fence after a closing marker with text", `~~~\n~~~ no close\n${COMPACT}\n~~~\n`],
+  [
+    "a fence after a closing marker with text far along the line",
+    `~~~\n~~~${" ".repeat(253)}no close\n${COMPACT}\n~~~\n`,
+  ],
+  ["a fence that holds an indented marker", `${FENCE}\n    ${FENCE}\n${COMPACT}\n${FENCE}\n`],
+  ["a fence opened right after a quoted one", `> ${FENCE}\n> x\n${FENCE}\n${COMPACT}\n${FENCE}\n`],
   ["an inline code span", `Write \`${COMPACT}\` to call it.`],
+  ["a span of two backticks", `Write \`\`${COMPACT}\`\` to call it.`],
+  ["a span that holds a shorter run", `Write \`\` \` ${COMPACT} \`\` to call it.`],
+  ["a span over two lines", `Write \`this:\n${COMPACT}\` to call it.`],
+  ["a span after an escaped backtick", `Use \\\` or \`${COMPACT}\` here.`],
 ]) {
   test(`an example inside ${label} stays text (#23845)`, () => {
     assert.deepEqual(run([source]), { text: source, calls: [] });
@@ -154,11 +168,40 @@ test("a call after a closed fence or code span is still converted (#23845)", () 
   assert.deepEqual(run([...(prose + MULTILINE)]), { text: prose, calls: PROBE_CALL });
 });
 
+for (const [label, prose] of [
+  ["a fence on a bullet line", `- ${FENCE}xml\n  x\n  ${FENCE}\n`],
+  ["a fence with CRLF line ends", `${FENCE}xml\r\nx\r\n${FENCE}\r\n`],
+  ["a span of two backticks", "Run ``a ` b`` now. "],
+  ["a span over two lines", "Run `a\nb` now. "],
+  ["an escaped backtick", "Type \\` now. "],
+  ["a stray backtick in an earlier paragraph", "Type ` now.\n\n"],
+]) {
+  test(`a call after ${label} is converted (#23845)`, () => {
+    assert.deepEqual(run([prose + COMPACT]), { text: prose, calls: PROBE_CALL });
+    assert.deepEqual(run([...(prose + COMPACT)]), { text: prose, calls: PROBE_CALL });
+  });
+}
+
+test("a code span right after a call does not hide the next call (#23845)", () => {
+  const source = `\`x\`${COMPACT}\`y\` ${COMPACT.replace(">a<", ">b<")}`;
+  const { text, calls } = run([source]);
+  assert.equal(text, "`x``y` ");
+  assert.equal(calls.length, 2);
+});
+
 for (const [label, source] of [
   ["text between the tags", COMPACT.replace("<parameter", "oops <parameter")],
   ["an empty tool name", COMPACT.replace("control_probe", "")],
   ["a missing </function>", COMPACT.replace("</function>", "")],
   ["an unfinished body", COMPACT.slice(0, COMPACT.indexOf("</parameter>"))],
+  [
+    "a declared call inside a broken one",
+    `<tool_call><function=read>oops ${COMPACT}</function></tool_call>`,
+  ],
+  [
+    "an <invoke> block inside a broken one",
+    '<tool_call><function=read>oops <invoke name="control_probe"></invoke></function></tool_call>',
+  ],
 ]) {
   test(`markup with ${label} is delivered as text (#23845)`, () => {
     assert.deepEqual(run([source]), { text: source, calls: [] });
@@ -166,10 +209,32 @@ for (const [label, source] of [
   });
 }
 
-test("a truncated turn delivers the call as the model wrote it (#23845)", () => {
-  const { text, calls } = run([MULTILINE], { finish: "length" });
-  assert.deepEqual(calls, []);
-  assert.equal(text.trim(), MULTILINE);
+test("a truncated turn delivers the call as the model wrote it, in place (#23845)", () => {
+  const second = COMPACT.replace(">a<", ">b<");
+  for (const source of [MULTILINE, `Before ${COMPACT} between\n${second} after`]) {
+    const expected = { text: source, calls: [] };
+    assert.deepEqual(run([source], { finish: "length" }), expected);
+    assert.deepEqual(run([...source], { finish: "length" }), expected, "one character per chunk");
+  }
+});
+
+test("a parameter named __proto__ reaches the tool (#23845)", () => {
+  const { calls } = run([COMPACT.replace("marker", "__proto__")]);
+  assert.equal(JSON.stringify(calls[0].args), '{"__proto__":"a"}');
+});
+
+test("a structured call is recognized under another spelling of the tool name (#23845)", () => {
+  const fn = { name: "control_probe", arguments: '{"marker":"a"}' };
+  const toolCalls = [{ index: 0, id: "call_1", type: "function", function: fn }];
+  const prefixed = COMPACT.replace("control_probe", "functions.control_probe");
+  const options = { toolCalls, finish: "tool_calls" };
+  assert.deepEqual(run([prefixed], options), { text: "", calls: PROBE_CALL });
+  const other = run([prefixed.replace(">a<", ">b<")], options);
+  assert.deepEqual(
+    other.calls.map((call) => call.args.marker),
+    ["a", "b"],
+    "different arguments are a different call"
+  );
 });
 
 test("a <function=…> copy of a structured call is not emitted twice (#23845)", () => {

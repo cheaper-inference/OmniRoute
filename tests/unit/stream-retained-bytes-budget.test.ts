@@ -32,6 +32,7 @@ async function runStream(
     targetFormat: string;
     sourceFormat: string;
     requestedThinking?: boolean;
+    tools?: unknown[];
   }
 ) {
   let failure: Failure | null = null;
@@ -51,7 +52,7 @@ async function runStream(
         ...(opts.mode === "passthrough" ? { clientResponseFormat: opts.sourceFormat } : {}),
         provider: "custom-upstream",
         model: "custom-model",
-        body: { messages: [{ role: "user", content: "hi" }] },
+        body: { messages: [{ role: "user", content: "hi" }], tools: opts.tools },
         onFailure(payload: Failure) {
           failure = payload;
           return true;
@@ -318,6 +319,44 @@ test("openai-to-responses: an oversized stream ends with exactly one error frame
   });
   assertOneBudgetErrorFrame(result);
 });
+
+const textCall = (value: string) => ({
+  content: `<tool_call><function=run><parameter=cmd>${value}</parameter></function></tool_call>`,
+});
+const structuredCall = (args: string) => ({
+  tool_calls: [
+    { index: 0, id: "call_1", type: "function", function: { name: "run", arguments: args } },
+  ],
+});
+
+for (const [label, first, last] of [
+  ["a queued text call", textCall("ls"), textCall("x".repeat(BUDGET))],
+  ["a cut-off structured call", structuredCall('{"cmd":"'), structuredCall("x".repeat(BUDGET))],
+] as const) {
+  test(`openai-to-responses: a last frame over the budget does not complete ${label}`, async () => {
+    const chunk = (delta: unknown, finish_reason: string | null) =>
+      data({
+        id: "c1",
+        object: "chat.completion.chunk",
+        model: "m",
+        choices: [{ index: 0, delta, finish_reason }],
+      });
+    // Without the blank line after it, the last frame is translated when the stream closes. A
+    // frame on one line and a frame over two `data:` lines take different paths there.
+    const lastFrame = chunk(last, "tool_calls").trimEnd();
+    for (const frame of [lastFrame, lastFrame.replace(',"choices"', ',\ndata: "choices"')]) {
+      const result = await runStream([chunk(first, null), frame], {
+        mode: "translate",
+        targetFormat: FORMATS.OPENAI,
+        sourceFormat: FORMATS.OPENAI_RESPONSES,
+        tools: [{ type: "function", function: { name: "run", parameters: { type: "object" } } }],
+      });
+      assertOneBudgetErrorFrame(result);
+      const lines = `${frame.split("\n").length} line(s)`;
+      assert.doesNotMatch(result.output, /function_call_arguments\.done|output_item\.done/, lines);
+    }
+  });
+}
 
 test("openai-to-gemini: accumulated tool arguments stay under the retained budget", () => {
   const state = initState(FORMATS.GEMINI);

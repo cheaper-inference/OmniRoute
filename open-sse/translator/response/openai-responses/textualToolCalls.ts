@@ -13,12 +13,16 @@
 import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
 import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
 
-type TextualToolCall = ReturnType<typeof extractXmlInvokeBlocks>["toolCalls"][number];
+type TextualToolCall = ReturnType<typeof extractXmlInvokeBlocks>["toolCalls"][number] & {
+  /** Visible text between this call and the next one, held until the end of the turn. */
+  textAfter?: string;
+};
 
 export type TextualToolCallState = {
   _xmlInvokeBuffer?: string;
   _xmlEnvelopeOpen?: boolean;
   _pendingTextualToolCalls?: TextualToolCall[];
+  _holdTextAfterCalls?: boolean;
   _textualToolCallSeq?: number;
   funcNames?: Record<string, unknown>;
   funcArgsBuf?: Record<string, unknown>;
@@ -46,11 +50,14 @@ export type TextualToolCallPlan = {
  * of the held text and of the queue is charged to the stream's retained-state budget; once the
  * budget refuses it the stream driver aborts the stream.
  *
+ * Text after a queued `<function=…>` call is held as well: whether the call runs or stays text is
+ * known only at the end of the turn, and as text it belongs before what follows it.
+ *
  * @param state - The Responses translator stream state.
  * @param text - Visible text of this chunk (after reasoning has been split off).
  * @param isDeclared - Whether a tool name belongs to the request's tools; a `<function=…>`
  *   call to any other name stays in the text.
- * @returns The text with every complete tool call removed.
+ * @returns The text to send now, with every complete tool call removed.
  */
 export function extractTextualToolCalls(
   state: TextualToolCallState,
@@ -63,15 +70,46 @@ export function extractTextualToolCalls(
     (sum, call) => sum + JSON.stringify(call.args ?? {}).length + (call.source?.length ?? 0),
     0
   );
-  const growth = Math.max(0, (state._xmlInvokeBuffer?.length ?? 0) - heldBefore) + queued;
+  const visible = queueTextualToolCalls(state, cleaned, toolCalls);
+  const held = cleaned.length - visible.length;
+  const growth = Math.max(0, (state._xmlInvokeBuffer?.length ?? 0) - heldBefore) + queued + held;
   if (!chargeRetained(state, growth)) {
     state._xmlInvokeBuffer = "";
-    return cleaned;
+    state._pendingTextualToolCalls = [];
   }
-  if (toolCalls.length > 0) {
-    state._pendingTextualToolCalls = [...(state._pendingTextualToolCalls ?? []), ...toolCalls];
+  return visible;
+}
+
+/**
+ * Queue the calls of one chunk and, from the first `<function=…>` call on, the text after them.
+ *
+ * @param state - The Responses translator stream state.
+ * @param cleaned - The text of the chunk without its calls.
+ * @param calls - The calls, in order, each with its position in `cleaned`.
+ * @returns The text before the first held part.
+ */
+function queueTextualToolCalls(
+  state: TextualToolCallState,
+  cleaned: string,
+  calls: TextualToolCall[]
+): string {
+  const pending = (state._pendingTextualToolCalls ??= []);
+  let visible = "";
+  let from = 0;
+  const takeUntil = (end: number) => {
+    const text = cleaned.slice(from, end);
+    from = end;
+    const last = pending[pending.length - 1];
+    if (state._holdTextAfterCalls && last) last.textAfter = (last.textAfter ?? "") + text;
+    else visible += text;
+  };
+  for (const call of calls) {
+    takeUntil(call.offset ?? from);
+    pending.push(call);
+    if (call.source) state._holdTextAfterCalls = true;
   }
-  return cleaned;
+  takeUntil(cleaned.length);
+  return visible;
 }
 
 /**
@@ -136,12 +174,18 @@ function parseStructuredArgs(raw: unknown): Record<string, unknown> | null {
  *
  * @param state - The Responses translator stream state.
  * @param call - The textual call.
+ * @param toolKey - Maps every spelling of a tool name to one key.
  * @returns How the textual call relates to the structured calls.
  */
-function matchStructuredCall(state: TextualToolCallState, call: TextualToolCall): StructuredMatch {
+function matchStructuredCall(
+  state: TextualToolCallState,
+  call: TextualToolCall,
+  toolKey: (name: string) => string
+): StructuredMatch {
   let match: StructuredMatch = "distinct";
+  const callKey = toolKey(call.name);
   for (const idx of Object.keys(state.funcNames ?? {})) {
-    if (state.funcNames?.[idx] !== call.name) continue;
+    if (toolKey(String(state.funcNames?.[idx] ?? "")) !== callKey) continue;
     const args = parseStructuredArgs(state.funcArgsBuf?.[idx]);
     if (!args) match = "uncomparable";
     else if (sameArgs(call.args ?? {}, args)) return "copy";
@@ -157,7 +201,7 @@ function matchStructuredCall(state: TextualToolCallState, call: TextualToolCall)
  * @returns The markup.
  */
 function renderTextualToolCall(call: TextualToolCall): string {
-  if (call.source) return `${call.source}\n`;
+  if (call.source) return call.source;
   const params = Object.entries(call.args ?? {}).map(
     ([key, value]) =>
       `<parameter name="${key}">${typeof value === "string" ? value : JSON.stringify(value)}</parameter>\n`
@@ -185,36 +229,43 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
  *   one of the request's tools, and it is distinct from every structured call;
  * - any other call (including one a structured call with unreadable arguments cannot be told
  *   apart from) goes back to the client as text at the end of the turn (renderTextualToolCall).
- * Promoted calls get a stream-unique id and an unused tool-call index.
+ * Promoted calls get a stream-unique id and an unused tool-call index. Text held after a call
+ * is released in its place.
  *
  * @param state - The Responses translator stream state.
  * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
  * @param isDeclared - Whether a tool name belongs to the request's tools.
+ * @param toolKey - Maps every spelling of a tool name to one key.
  * @returns The calls to promote and the text to release; the queue is cleared.
  */
 export function planTextualToolCalls(
   state: TextualToolCallState,
   completed: boolean,
-  isDeclared: (name: string) => boolean
+  isDeclared: (name: string) => boolean,
+  toolKey: (name: string) => string
 ): TextualToolCallPlan {
   const pending = state._pendingTextualToolCalls ?? [];
   state._pendingTextualToolCalls = [];
+  state._holdTextAfterCalls = false;
   const plan: TextualToolCallPlan = { promote: [], releaseText: "" };
   let index = nextFreeToolCallIndex(state);
   for (const call of pending) {
-    const match = matchStructuredCall(state, call);
-    if (match === "copy") continue;
-    if (match === "uncomparable" || !completed || !isDeclared(call.name)) {
+    const match = matchStructuredCall(state, call, toolKey);
+    if (
+      match === "uncomparable" ||
+      (match === "distinct" && !(completed && isDeclared(call.name)))
+    ) {
       plan.releaseText += renderTextualToolCall(call);
-      continue;
+    } else if (match === "distinct") {
+      state._textualToolCallSeq = (state._textualToolCallSeq ?? 0) + 1;
+      plan.promote.push({
+        index: index++,
+        id: `${call.id}_${state._textualToolCallSeq}`,
+        type: "function",
+        function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
+      });
     }
-    state._textualToolCallSeq = (state._textualToolCallSeq ?? 0) + 1;
-    plan.promote.push({
-      index: index++,
-      id: `${call.id}_${state._textualToolCallSeq}`,
-      type: "function",
-      function: { name: call.name, arguments: JSON.stringify(call.args ?? {}) },
-    });
+    plan.releaseText += call.textAfter ?? "";
   }
   return plan;
 }

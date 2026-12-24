@@ -9,8 +9,7 @@
  *   </function>
  *   </tool_call>
  *
- * xmlToolCalls.ts parses the JSON body of `<tool_call>`; this module parses the tag body and
- * tells whether the markup sits in Markdown code, where it is an example and not a call.
+ * xmlToolCalls.ts parses the JSON body of `<tool_call>`; this module parses the tag body.
  */
 
 const TOOL_CALL_OPEN = "<tool_call>";
@@ -75,7 +74,8 @@ export function scanFunctionTagCall(text: string): FunctionTagScan {
 
   const fn = readTagName(text, pos + FUNCTION_OPEN.length);
   if (fn.kind !== "name") return { kind: fn.kind };
-  const args: Record<string, string> = {};
+  // No prototype, so a parameter named __proto__ is kept like any other.
+  const args: Record<string, string> = Object.create(null);
   pos = skipWhitespace(text, fn.end);
 
   while (matchLiteral(text, pos, PARAMETER_OPEN) === "full") {
@@ -97,55 +97,4 @@ export function scanFunctionTagCall(text: string): FunctionTagScan {
   const callClose = matchLiteral(text, pos, TOOL_CALL_CLOSE);
   if (callClose !== "full") return { kind: callClose === "partial" ? "incomplete" : "malformed" };
   return { kind: "call", length: pos + TOOL_CALL_CLOSE.length, name: fn.name, args };
-}
-
-/** Where the visible text of a stream stands with respect to Markdown code. */
-export type MarkdownCodeState = {
-  /** Marker of the open code fence (for example three backticks), or "" outside a fence. */
-  fence: string;
-  /** Start of the current line, enough to recognize a fence marker. */
-  lineHead: string;
-  /** True after an odd number of backticks in the current line: an inline span is open. */
-  oddBackticks: boolean;
-};
-
-const FENCE_LINE = /^[\s>]*(`{3,}|~{3,})(.*)$/;
-const MAX_LINE_HEAD = 256;
-
-export function createMarkdownCodeState(): MarkdownCodeState {
-  return { fence: "", lineHead: "", oddBackticks: false };
-}
-
-function endLine(state: MarkdownCodeState): void {
-  const match = state.lineHead.match(FENCE_LINE);
-  if (match) {
-    const [, marker, rest] = match;
-    if (!state.fence) {
-      // An info string after backticks cannot hold a backtick; that line is inline code.
-      if (marker[0] === "~" || !rest.includes("`")) state.fence = marker;
-    } else if (
-      marker[0] === state.fence[0] &&
-      marker.length >= state.fence.length &&
-      !rest.trim()
-    ) {
-      state.fence = "";
-    }
-  }
-  state.lineHead = "";
-  state.oddBackticks = false;
-}
-
-/** Advance the state over text the client will see. */
-export function trackMarkdownCode(state: MarkdownCodeState, text: string): void {
-  const lines = text.split("\n");
-  lines.forEach((line, index) => {
-    if (index > 0) endLine(state);
-    state.lineHead += line.slice(0, MAX_LINE_HEAD - state.lineHead.length);
-    if ((line.split("`").length - 1) % 2 === 1) state.oddBackticks = !state.oddBackticks;
-  });
-}
-
-/** Whether the next character of the stream falls inside a code fence or an inline span. */
-export function isInsideMarkdownCode(state: MarkdownCodeState): boolean {
-  return state.fence !== "" || state.oddBackticks || FENCE_LINE.test(state.lineHead);
 }

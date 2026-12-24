@@ -4075,6 +4075,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   );
                 }
                 const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+                if (isRetainedBudgetExceeded(state)) return; // aborted after the drain
                 for (const item of getOpenAIIntermediateChunks(translated)) {
                   const openaiOutput = formatSSE(item, FORMATS.OPENAI);
                   reqLogger?.appendOpenAIChunk?.(openaiOutput);
@@ -4162,6 +4163,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 );
               }
               const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+              if (isRetainedBudgetExceeded(state)) return abortRetainedBudget(controller);
               if (state?.cacheEvidence !== lastPropagatedCacheEvidence) {
                 usage = { ...usage, cache_evidence: state?.cacheEvidence };
                 lastPropagatedCacheEvidence = state?.cacheEvidence;
