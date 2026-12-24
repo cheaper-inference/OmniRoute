@@ -321,26 +321,24 @@ async function listenLocally(t: TestContext, server: Server) {
 }
 
 async function redirectFixture(t: TestContext, status: number) {
+  // One server, so the hop stays same-origin: a cross-origin 307/308 with a body is refused.
   const calls = { source: 0, target: 0 };
-  const targetUrl = await listenLocally(
-    t,
-    createServer((request, response) => {
-      calls.target++;
-      request.resume();
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ choices: [{ message: { content: "fixture" } }] }));
-    })
-  );
   const sourceUrl = await listenLocally(
     t,
     createServer((request, response) => {
-      calls.source++;
       request.resume();
-      response.writeHead(status, { location: targetUrl });
+      if (request.url?.startsWith("/redirect-target")) {
+        calls.target++;
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ choices: [{ message: { content: "fixture" } }] }));
+        return;
+      }
+      calls.source++;
+      response.writeHead(status, { location: "/redirect-target" });
       response.end();
     })
   );
-  // Use the real HTTP transport only for two ephemeral loopback servers.
+  // Use the real HTTP transport only for an ephemeral loopback server.
   // A genuinely local provider keeps production SSRF rules unchanged.
   t.mock.method(globalThis, "fetch", nativeFetch);
   return {

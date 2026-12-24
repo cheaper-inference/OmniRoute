@@ -1,1 +1,0 @@
-- **fix(db):** Keep SQLite closed after graceful shutdown releases its handle ([#23160](https://github.com/cheaper-inference/OmniRoute/pull/23160), thanks @megamen32).

@@ -133,34 +133,34 @@ L-ewwel taqbila tirbaħ. Dan ifisser li tista’ tissettja proxy globali bħala 
 
 ---
 
-## Reġistru tal-Proxy (CRUD)
+## Reġistru tal-Prokura (CRUD)
 
-Ir-reġistru tal-proxy huwa tabella SQLite (`proxy_registry`) li taħżen il-proxies kollha tiegħek. Kull proxy għandu:
+Ir-reġistru tal-prokura hija tabella SQLite (`proxy_registry`) li taħżen il-prokuri kollha tiegħek. Kull prokura għandha:
 
-| Qasam      | Tip     | Deskrizzjoni                                                 |
-| ---------- | ------- | ------------------------------------------------------------ |
-| `id`       | UUID    | Identifikatur uniku                                          |
-| `name`     | String  | Tikketta li tinqara mill-bniedem                             |
-| `type`     | String  | Protokoll: `http`, `https`, `socks5`                         |
-| `host`     | String  | Isem tal-host jew IP tal-proxy                               |
-| `port`     | Integer | Numru tal-port                                               |
-| `username` | String  | Isem tal-utent għall-awtentikazzjoni (kriptat waqt il-ħażna) |
-| `password` | String  | Password għall-awtentikazzjoni (kriptata waqt il-ħażna)      |
-| `region`   | String  | Tikketta tar-reġjun ġeografiku                               |
-| `notes`    | String  | Noti b’test liberu                                           |
-| `status`   | String  | `active` jew `inactive`                                      |
-| `source`   | String  | `manual` jew `oneproxy`                                      |
+| Qasam      | Tip     | Deskrizzjoni                                               |
+| ---------- | ------- | ---------------------------------------------------------- |
+| `id`       | UUID    | Identifikatur uniku                                        |
+| `name`     | Spag    | Tikketta li tinqara mill-bniedem                           |
+| `type`     | Spag    | Protokoll: `http`, `https`, `socks5`                       |
+| `host`     | Spag    | Proxy hostname jew IP                                      |
+| `port`     | Integer | Numru tal-port                                             |
+| `username` | Spag    | Awth username (kriptat waqt il-mistrieħ)                   |
+| `password` | Spag    | Password ta' awtorizzazzjoni (kodifikata waqt il-mistrieħ) |
+| `region`   | Spag    | Tikketta tar-reġjun ġeografiku                             |
+| `notes`    | Spag    | Noti b'test liberu                                         |
+| `status`   | Spag    | `active` jew `inactive`                                    |
+| `source`   | Spag    | `manual` jew `oneproxy`                                    |
 
-### Ħolqien ta’ Proxy
+### Ħolqien ta 'Prokura
 
 **Permezz tad-Dashboard:**
 
-1. Mur f’**Settings → Proxy**
-2. Ikklikkja **Add Proxy**
-3. Imla t-tip, il-host, il-port, u l-kredenzjali fakultattivi tal-awtentikazzjoni
-4. Issejvja
+1. Mur fuq** Settings → Proxy**
+2. Ikklikkja** Żid Prokura**
+3. Imla t-tip, l-ospitant, il-port, u l-kredenzjali tal-awtentikazzjoni fakultattivi
+4. Ħlief
 
-**Permezz tal-API:**
+**Via API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Aġġornament ta’ Proxy
+### Aġġornament ta' Prokura
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,56 +188,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Nota:** Il-kredenzjali jinżammu sakemm ma tibgħatx sostituzzjonijiet mhux vojta b’mod espliċitu. Jekk tibgħat strings vojta għal `username`/`password`, il-valuri maħżuna jinżammu.
+Għal HTTP, HTTPS u SOCKS5, tħalli barra `username` u `password` biex iżżomm kredenzjali maħżuna. String vojta espliċita tikklerja dak il-qasam.
 
-### Tħassir ta’ Proxy
+### Editjar ta' relay
+
+Għal Cloudflare, Vercel u Deno, ibdel l-host biss għal endpoint fdat għall-istess relay. OmniRoute jibgħat il-kredenzjali ta' dak ir-relay lill-host konfigurat. Modifiki ordinarji jippreservawh, inkluża r-rappreżentazzjoni kriptata tagħha. Id-dashboard jeditja n-noti tal-operatur separatament. Noti vojta jew nulli ċari biss dak it-test. Il-limitu ta' 1,000 karattru jinkludi kwalunkwe metadejta privata. Biex taqleb backends, oħloq entrata separata.
+
+### Tħassir ta' Prokura
 
 ```bash
-# Ifalli jekk il-proxy ikun assenjat lil xi ambitu
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Tħassir sfurzat (ineħħi wkoll l-assenjazzjonijiet)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Elenkar tal-Proxies
+### Elenkar ta' Prokuri
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Assenjazzjoni ta’ Proxies lill-Ambiti
+### Assenjazzjoni ta' Prokuri għal Ambiti
 
 ```bash
-# Assenja lill-ambitu globali
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Assenja lil fornitur speċifiku
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Assenja lil konnessjoni/ċavetta speċifika
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Riżoluzzjoni tal-Proxy Effettiv
+### Riżoluzzjoni ta' Prokura Effettiva
 
-Iċċekkja liema proxy jintuża għal konnessjoni partikolari:
+Iċċekkja liema proxy se jintuża għal konnessjoni partikolari:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Jirritorna l-proxy riżolt flimkien mal-livell tiegħu (`account`, `provider`, jew `global`) u s-sors.
+Jirritorna l-prokura riżolta bil-livell tagħha (`account`, `provider`, jew `global`) u s-sors.
 
-### Assenjazzjoni tal-Massa
+### Assenjament bl-ingrossa
 
-Assenja proxy wieħed lil diversi fornituri jew konnessjonijiet f’daqqa:
+Assenja prokura waħda lil fornituri jew konnessjonijiet multipli f'daqqa:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importazzjoni/Esportazzjoni
+### Import/Export
 
-Il-proxies huma inklużi fis-sistema ta’ **Backup/Restore**. Meta tesporta l-konfigurazzjoni tiegħek ta’ OmniRoute:
+Prokuri huma inklużi fil-**Backup/Restore** sistema. Meta tesporta l-konfigurazzjoni OmniRoute tiegħek:
 
-1. Mur f’**Dashboard → Settings → Backup**
-2. Ikklikkja **Export** — ir-reġistru tal-proxy u l-assenjazzjonijiet huma inklużi
-3. Biex tirrestawra, ikklikkja **Import** u tella’ l-fajl tal-backup
+1. Mur fuq** Dashboard → Settings → Backup**
+2. Ikklikkja** Esportazzjoni** — proxy reġistru u assenjazzjonijiet huma inklużi
+3. Biex tirrestawra, ikklikkja** Importazzjoni** u ttella' l-fajl tal-backup
 
-Ir-reġistru tal-proxy jappoġġja wkoll **upsert skont host+port** — jekk timporta proxy li diġà jeżisti (bl-istess host u port), dan jiġi aġġornat minflok ma tinħoloq kopja duplikata.
+Ir-reġistru tal-prokura jappoġġja wkoll** upsert by host + port** — jekk timporta proxy li diġà jeżisti (l-istess host u port), jaġġorna minflok ma joħloq duplikat.
 
-### Migrazzjoni Legata
+### Migrazzjoni Legat
 
-Jekk ikkonfigurajt proxies f’verżjoni eqdem (qabel ir-reġistru), OmniRoute jemigrahom awtomatikament:
+Jekk kkonfigurajt prokuri f'verżjoni eqdem (pre-reġistru), OmniRoute jemigrahom awtomatikament:
 
 ```
 Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Dan iseħħ darba biss mal-ewwel tnedija wara l-aġġornament. Uża `migrateLegacyProxyConfigToRegistry({ force: true })` biex terġa’ tħaddem il-migrazzjoni.
+Dan jiġri darba fl-ewwel bidu wara l-aġġornament. Uża `migrateLegacyProxyConfigToRegistry({ force: true })` biex terġa' tmexxi.
 
 ---
 

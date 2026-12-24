@@ -130,35 +130,35 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 
 ---
 
-## 儀表板上的新手設定區塊
+## 儀表板上的入職區塊
 
-Claude 工具卡片（**儀表板 → CLI Code**）會在探索別名資訊按鈕旁，呈現此執行個體的確切 `settings.json` 片段，並附有複製按鈕：
+Claude工具卡（**儀表板→ CLI代碼**) 渲染此實例的精確`settings.json`片段，位於發現別名資訊按鈕旁邊，並帶有複製按鈕：
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<您的 OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<您的 OmniRoute API 金鑰>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-基礎 URL 是卡片解析出的 URL（包括您輸入的自訂覆寫值），且已經正規化——沒有 `/v1` 後綴，也沒有結尾斜線。**絕不會呈現金鑰**：此區塊使用預留位置，因此螢幕截圖或貼上的片段都不會洩漏金鑰。請以您的金鑰取代該預留位置。
+基本URL是由卡片解析的（包括您輸入的自訂覆蓋），已經規範化— ，沒有`/v1`後綴，沒有尾部斜線。**密鑰永遠不會被渲染**：該區塊附帶一個佔位符，因此螢幕截圖或貼上的片段不會洩漏。將您的密鑰貼到上面。
 
-若任何模型的實際上下文視窗並非 200K，請在相同的 `env` 區塊下新增 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`——Claude Code 會假設每個無法辨識的 id 都具有 200K 的上下文視窗，因此若未設定，自動壓縮便會在錯誤的時機觸發（請參閱上一節的警告）。片段建構器也接受此值，因此知道目標模型視窗大小的呼叫端可直接將其輸出。
+對於真實上下文視窗不是 200K — Claude的任何模型，在同一`env`區塊下方新增`CLAUDE_CODE_AUTO_COMPACT_WINDOW`程式碼假定它無法識別的每個 id 為 200K，因此自動壓縮會在錯誤的點觸發（請參閱上一節的警告）。要讓該區塊為您編寫，請填寫**自動壓縮視窗（令牌，可選）**大於 0 的整數；然後複製的程式碼片段包含該變數。此欄位開始為空，並且只接受數字； 0 被標記並被排除在程式碼片段之外。
 
-來源：`src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet`（純建構器，已通過單元測試），由 `ClaudeGatewayOnboardingBlock` 呈現。
+來源： `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` （純建構器，經過單元測試）由`ClaudeGatewayOnboardingBlock`渲染。
 
-### 鎖定一個帳戶（選用）
+### 固定一個帳戶（可選）
 
-若要透過某個特定提供者帳戶傳送每個 Claude Code 請求，請在相同的 `env` 區塊中，透過 `ANTHROPIC_CUSTOM_HEADERS` 新增 `x-omniroute-connection` 標頭：
+若要透過特定的提供者帳戶傳送每個Claude代碼請求，請在同一`env`區塊中透過`ANTHROPIC_CUSTOM_HEADERS`新增`x-omniroute-connection`標頭：
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-請從提供者頁面連線列上的 `xxxxxxxx…` 標籤複製 id。鎖定僅適用於單一模型 id（`provider/model`），不適用於組合。確切的後援行為請參閱[依請求鎖定帳戶](../reference/API_REFERENCE.md#account-pinning-per-request)。
+將 id 從`xxxxxxxx…`晶片複製到提供者頁面的連線行上。此引腳僅適用於單模型 ID (`provider/model`)，不適用於組合。有關確切的後備行為，請參閱[按請求固定帳戶](../reference/API_REFERENCE.md#account-pinning-per-request)。
 
 ---
 
@@ -249,11 +249,17 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 故障排除
 
+### Anthropic拒絕的延遲工具定義
+
+完整工具定義的中間對話`tool_addition`需要Anthropic的`inline-tools-2026-09-15` beta。當OmniRoute將該區塊發送到官方Anthropic訊息端點時，即使操作員配置了其他 beta 代幣，它也會在最終請求中保留所需的 beta 代幣。這也適用於直接指向Anthropic官方端點的兼容連接。對請求中已聲明的工具的引用可以保留客戶端協商的`mid-conversation-tool-changes-2026-07-01` beta， OmniRoute僅將其轉發到官方Anthropic訊息端點。
+
+對於第三方 Anthropic 相容端點， OmniRoute轉送除`mid-conversation-tool-changes-2026-07-01`之外受支援的用戶端協商的 beta，並且不會從請求推斷內聯工具支援。請參閱[Anthropic的對話中工具變更指南，](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)以了解可用性和支援的格式。
+
 **Claude代碼忽略網關**—確認`ANTHROPIC_BASE_URL`有**沒有`/v1`**並重新啟動`claude` （env在啟動時讀取一次）。 `omniroute launch`為您處理這個問題。
 
 **`/model`選擇器為空/缺少網關模型**—需要Claude代碼 v2.1.219 +和`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`。選擇器中僅出現`claude*` / `anthropic*`型號IDs ；使用`ANTHROPIC_MODEL=<id>`強制任何其他模型（這就是設定檔所做的）。
 
-**`400 Ambiguous model 'claude-…'`** — Claude代碼總是發送**無前綴**模型IDs （例如`claude-opus-4-8`），因此當Claude代碼（`cc/…`）和Claude （`claude/…`）提供者都連接時，裸 ID 匹配兩條路由，並且OmniRoute拒絕猜測。可以透過以下任一方式修復此問題：使用`ANTHROPIC_MODEL=cc/claude-opus-4-8`固定前綴 id，或啟用**對於無前綴的Claude模型，首選Claude程式碼**— Claude提供者頁面上的開關，或`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` （預設為關閉；請參閱[環境](../reference/ENVIRONMENT.md)） —將裸`claude-*` IDs路由到Claude代碼。顯式提供者前綴總是獲勝。
+**`400 Ambiguous model 'claude-…'`** — Claude代碼總是發送**無前綴**模型IDs （例如`claude-opus-4-8`），因此當Claude代碼（`cc/…`）和Claude （`claude/…`）提供者都連接時，裸 ID 匹配兩條路由，並且OmniRoute拒絕猜測。可以透過以下任一方式修復此問題：使用`ANTHROPIC_MODEL=cc/claude-opus-4-8`固定前綴 id，或開啟**Claude代碼預設**— Claude代碼提供者頁面上的開關，或`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` （預設為關閉；請參閱[環境](../reference/ENVIRONMENT.md)） —將裸`claude-*` IDs路由到Claude代碼。顯式提供者前綴總是獲勝。如果兩者均未連接，則連字元 id（例如`claude-sonnet-4-6` ）也與點形式的其他提供者清單 (`claude-sonnet-4.6`) 相符：為其提供服務的活動提供者收到請求。當有幾個這樣做時，如果它是其中之一，則Anthropic會獲取它，否則您首先連接的提供者會獲取它，而其他提供者則作為故障轉移目標（[裸模型 ID 如何選擇其提供者](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)）。在同一毫秒內建立的連線保持目錄順序。
 
 **「自動模式......此會話不符合資格」（分類器請求計費）**自動模式下的— Claude程式碼要求伺服器檢查自己的模型請求中的操作（ [Anthropic文件](https://code.claude.com/docs/en/auto-mode-classifier-billing)）。這需要`anthropic-beta`值`dangerous-tool-use-2026-09-03`和`safeguards`主體欄位成對到達Anthropic ，並且`safeguard_results`加上上游工具-使用IDs不變地返回。當請求路由到本機`claude`提供者或`anthropic-compatible-*`節點（無論是否串流）時， OmniRoute都會執行此操作（回歸防護： `tests/integration/claude-auto-mode-classifier-e2e.test.ts`）。其他目標無法返回評論，因此Claude Code 退回到其自己的分類器請求並顯示通知：
 
@@ -261,8 +267,8 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 - 相容於 Claude-Code 的中繼節點（`anthropic-compatible-cc-*`），重建請求體且不攜帶`safeguards`；
 - 早於列入白名單的測試版的舊版OmniRoute ，或低於Anthropic頁面列出的網關會話版本的Claude程式碼版本。
 
-在Claude中運行`/status`程式碼：**自動模式伺服器**當伺服器的審核處於活動狀態時，行讀取`Enabled` 。這些請求是否計費由Anthropic決定，而不是由OmniRoute決定。
+Run `/status` in Claude Code: the**自動模式伺服器**當伺服器的審核處於活動狀態時，行讀取`Enabled` 。這些請求是否計費由Anthropic決定，而不是由OmniRoute決定。
 
-**驗證錯誤**—該設定檔不包含令牌。使用`omniroute launch --profile` （注入它）或導出`ANTHROPIC_AUTH_TOKEN`。
+**驗證錯誤**— the profile holds no token. Use `omniroute launch --profile` (injects it) or export `ANTHROPIC_AUTH_TOKEN`.
 
 **設定檔不隔離**—每個設定檔都是一個不同的`CLAUDE_CONFIG_DIR`；驗證會話內的`echo $CLAUDE_CONFIG_DIR`指向`~/.claude/profiles/<name>`。

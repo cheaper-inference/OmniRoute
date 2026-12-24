@@ -31,6 +31,7 @@ export async function loadCatalogConnections(
         authType,
         providerSpecificData: {
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
+          baseUrl: (connection.providerSpecificData as { baseUrl?: unknown } | undefined)?.baseUrl,
         },
         qoderImageEligible:
           includeModels &&

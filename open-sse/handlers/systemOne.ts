@@ -57,6 +57,7 @@ export interface SystemOneProxyOptions {
   credentials: SystemOneCredentials | null;
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
+  signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   /** Optional upstream request timeout ceiling in ms (used by Gemini Decisions and tests). */
   timeoutMs?: number;
@@ -79,6 +80,10 @@ interface SystemOneUpstreamResponse {
   };
   error?: { message?: string } | string;
   message?: string;
+}
+
+function usesOpenRouterRouting(target: SystemOneTarget): boolean {
+  return target.backend === "openrouter" || target.backend === "openrouter-eu";
 }
 
 function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
@@ -114,7 +119,10 @@ const SECRET_FRAGMENT_LEN = 8;
 
 function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
   return (
-    target.backend === "cloudflare" || target.backend === "custom" || target.backend === "gemini"
+    target.backend === "cloudflare" ||
+    target.backend === "custom" ||
+    target.backend === "gemini" ||
+    target.backend === "openrouter-eu"
   );
 }
 
@@ -313,17 +321,59 @@ function postDecision(
     init.redirect = "error";
     return (fetchImpl ?? fetch)(request.url, init);
   }
-  if (target.backend !== "custom" && target.backend !== "alibaba") {
+  if (
+    target.backend !== "custom" &&
+    target.backend !== "alibaba" &&
+    target.backend !== "openrouter-eu"
+  ) {
     return (fetchImpl ?? fetch)(request.url, init);
   }
 
-  // A configured URL (a custom node, or the alibaba connection's DashScope host) must never
-  // forward the decision body or key to a redirect target.
+  // Never forward the decision body or key outside the configured or regional endpoint.
   init.redirect = "error";
+  if (target.backend === "openrouter-eu" && options.signal) {
+    init.signal = signal ? AbortSignal.any([signal, options.signal]) : options.signal;
+  }
   if (fetchImpl) return fetchImpl(request.url, init);
   return dispatchGuarded(target.provider, request.url, init, {
     providerSpecificData: { baseUrl: target.upstreamUrl },
   });
+}
+
+function decisionRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isValidRegionalAnswer(question: unknown, value: unknown): boolean {
+  const expected = decisionRecord(question)?.type;
+  const answer = decisionRecord(value);
+  if (!answer || answer.type !== expected) return false;
+  switch (answer.type) {
+    case "choice":
+      return typeof answer.choice === "string" && answer.choice.length > 0;
+    case "noul":
+      return isFiniteNumber(answer.noul) && answer.noul >= 0 && answer.noul <= 1;
+    case "score":
+      return isFiniteNumber(answer.score);
+    default:
+      return false;
+  }
+}
+
+function hasUsableRegionalAnswers(questions: unknown, parsed: SystemOneUpstreamResponse | null) {
+  const requested = Object.entries(decisionRecord(questions) ?? {});
+  const answers = decisionRecord(parsed?.answers);
+  if (!answers || parsed?.error || requested.length === 0) return false;
+  return requested.every(
+    ([name, question]) =>
+      Object.hasOwn(answers, name) && isValidRegionalAnswer(question, answers[name])
+  );
 }
 
 /**
@@ -368,17 +418,35 @@ function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null,
+  options: SystemOneProxyOptions,
   expectedQuestionKeys?: readonly string[]
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
   if (target.backend === "gemini") {
-    return normalizeGeminiBackendBody(target, status, parsed, credentials, expectedQuestionKeys);
+    return normalizeGeminiBackendBody(
+      target,
+      status,
+      parsed,
+      options.credentials,
+      expectedQuestionKeys
+    );
+  }
+  if (
+    target.backend === "openrouter-eu" &&
+    status >= 200 &&
+    status < 300 &&
+    !hasUsableRegionalAnswers(options.body.questions, parsed)
+  ) {
+    return {
+      status: 502,
+      parsed: { message: "Regional provider returned no valid decision result" },
+    };
   }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
   const native = unwrapCloudflareDecision(parsed);
-  if (native) return { status, parsed: projectCloudflareResult(native, target, credentials) };
+  if (native)
+    return { status, parsed: projectCloudflareResult(native, target, options.credentials) };
   return { status: 502, parsed: { message: message || "Cloudflare returned no decision result" } };
 }
 
@@ -421,7 +489,7 @@ interface DecisionOutcome {
   status: number;
   ok: boolean;
   parsed: SystemOneUpstreamResponse | null;
-  /** Upstream text, with connection secrets removed from Cloudflare and custom errors. */
+  /** Upstream text, with connection secrets removed from errors for protected backends. */
   text: string;
   usage: SystemOneUpstreamResponse["usage"];
   answeredModel: string;
@@ -445,12 +513,12 @@ async function readDecisionResponse(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials,
+    options,
     expectedQuestionKeys
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
-  // A failed Cloudflare or custom call never reports an upstream-supplied model name.
+  // A failed call with secret redaction enabled never reports an upstream-supplied model name.
   const answeredModel =
     ok || !redact
       ? resolveAnsweredModel(parsed, options)
@@ -552,7 +620,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       : undefined;
 
   try {
-    if (options.target.backend === "openrouter") {
+    if (usesOpenRouterRouting(options.target)) {
       const routing = await applyOpenRouterRouting(
         { ...request.body, provider: options.body.provider },
         "completion"

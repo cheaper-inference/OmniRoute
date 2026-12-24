@@ -1,1 +1,0 @@
-- **ci(docker):** Add a manual candidate image build for frozen releases, with login and passkey smoke checks and an optional 3-day run artifact.

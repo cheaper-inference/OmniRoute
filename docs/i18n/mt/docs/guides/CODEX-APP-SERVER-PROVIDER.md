@@ -49,22 +49,45 @@ kkonfigurat manwalment.
 
 ## 3. Qabbad + sign in
 
-1. Fid-dashboard, żid konnessjoni għal**OpenAI Codex (App-Server)** . L-ebda ċavetta jew token API mhi meħtieġa (huwa fornitur mingħajr awtorizzazzjoni — is-sidecar tippossjedi awth).
+1. Fid-dashboard, żid konnessjoni għal**OpenAI Codex (App-Server)** . L-ebda ċavetta jew token API mhi meħtieġa (huwa fornitur bla awtorizzazzjoni — is-sidecar tippossjedi awth).
 2. Jekk is-sidecar Codex CLI hu** għadu mhux iffirmat** , ir-rapporti tal-kontroll tas-saħħa tal-konnessjoni _"running but not signed in"_ (mhux żball ta' awtifikazzjoni aħmar). Użu** Idħol ma ChatGPT** : dan imexxi l-apparat Codex standard-OAuth fil-browser tiegħek u mbagħad jikteb `~/.codex/auth.json` fil-volum kondiviż permezz** Applika awth** (l-istess login wieħed iservi kemm lill-fornituri `codex` kif ukoll `codex-app-server` ).
-3. Ladarba tkun iffirmata, il-verifika tas-saħħa tmur aħdar (jivverifika kemm `/readyz`** u** `account/read` — ie up _u_ awtentikati) u dawriet xoghol.
+3. Mexxi t-test tal-konnessjoni wara li tidħol. Jeħtieġ li `/readyz` jirritorna HTTP 200 u t-trasport OmniRoute ta' WebSocket ikun disponibbli. Jissonda `account/read` u jirrapporta rekwiżit ta' dħul jekk l- CLI huwa magħruf li jkun illoggjat. Sonda tal-kont inkonklussiv xorta tista' tħalli t-test aħdar.
 
 Id-dashboard qatt ma jaqla' `~/.codex/auth.json` eżistenti b'saħħtu — jikteb biss meta l-fajl ikun assenti jew it-token tiegħu huwa skadut (dejjem jittieħed backup).
 
-## 4. Xenarji ta’ skjerament
+### Użu tal-kont u krediti
 
-- **Operatur b’Codex CLI diġà awtentikat** — immonta `~/.codex` tal-host tiegħek
-  fis-sidecar (`codex-appserver-home`) u aqbeż il-pass tal-login.
-- **Utent pubbliku, mingħajr codex installat lokalment** — dan ma jimpurtax:
-  is-sidecar għandu s-CLI. L-utent jawtentika ruħu biss permezz tad-dashboard.
-- **OmniRoute fuq bare metal (mingħajr sidecar, codex fuq il-host)** — issettja
-  `OMNIROUTE_CODEX_APPSERVER_WS` biex jipponta lejn il-`codex app-server` tiegħek
-  u żgura li codex fuq il-host ikun illoggjat; il-ħjiel "codex mhux installat"
-  jidher jekk il-binary ikun nieqes.
+Miftuħa** Użu → Limiti tal-Fornitur** biex tara t-twieqi tal-użu tal-kont tal-App Server Codex iffirmat, il-bilanċ tal-kreditu imħallas, u l-krediti ta' reset bankarji meta pprovduti minn Codex. Dan jaħdem ukoll għal konnessjonijiet Codex konfigurati b'mod espliċitu biex jużaw it-trasport tal-App Server. Idħol fid-dashboard, imbagħad agħżel u kkonferma kreditu bankarju fil-picker tal-kreditu biex tirrisettja l-limiti tal-użu tal-kont tal-App Server. Il-klijenti API jeħtieġu kredenzjali ta' ġestjoni biex jelenkaw jew jifdu krediti bankarji. Verżjonijiet tal-App Server jew kontijiet li jħallu barra d-dettalji tal-kreditu reset jistgħu juru għadd mingħajr ma joffru reset.
+
+Reset ikkonfermat ma jneħħix it-tkessiħ tal-kwota lokali OmniRoute għall-konnessjoni b'mod awtomatiku: il-cooldown jibqa' għaddej sa tmiemu. Ixgħel il-bandiera tal-karatteristika `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` biex tneħħiha, u l-illokkjar tal-mudell tal-familja tal-kwota Codex tal-konnessjoni, hekk kif qari ġdid mill-istess daemon u kont jirrapporta li l-użu ordinarju huwa permess mill-ġdid.
+
+### Modalità persistenti
+
+Ibgħat `persistent_mode: true` (jew `reasoning.effort: "persistent"`) lil `POST /v1/responses` biex tħalli dawra tiġri sa 24 siegħa. L-app-server għandu jħaddem Codex CLI 0.178.0 jew aktar ġdid, ikun iffirmat, u jelenka `persistent` fost l-isforzi appoġġjati tal-mudell. Inkella t-talba tonqos b'kodiċi ta' żball `persistent_*` qabel ma jibda d-dawran.
+
+Fuq talba mhux streaming, żid `background: true` biex tikseb id-rispons lura waqt li d-dawra tibqa għaddejja. Uża dik l-id biex taqra l-istatus, tikkanċella d-dawran jew tmexxiha. Ara [Sfond u Risposti Persistenti](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Xenarji ta' skjerament
+
+- **Operatur bi Codex CLI diga awtentikata** — mmunta l-host tiegħek `~/.codex` fis-sidecar (`codex-appserver-home`) u aqbeż il-pass tas-sign-in.
+- **Utent pubbliku, l-ebda codex installat lokalment** — irrelevanti: is-sidecar ghandu l- CLI. L-utent jawtentika biss permezz tad-dashboard.
+- **Bare-metal OmniRoute (l-ebda sidecar, host codex)** — punt `OMNIROUTE_CODEX_APPSERVER_WS` fuq `codex app-server` tiegħek u żgura li l-codex ospitanti huwa ffirmat; il-ħjiel "codex mhux installat" jidher jekk il-binarju jkun nieqes.
+
+### Jirkupra meta mudell ġdid ifalli
+
+L-ewwel identifika t-trasport fuq il-konnessjoni affettwata. CLI Codex kkonfigurat biex jibgħat talbiet lil OmniRoute huwa a** klijent** ; iċċekkja l-verżjoni tagħha fuq il-magna fejn tniedi. Il-fornitur `codex-app-server` (jew konnessjoni `codex` bl-użu tat-trasport app-server) minflok juża l- CLI wara l-app-server konfigurat URL. Iċċekkja dak ir-runtime, mhux `codex` differenti fuq il-workstation tiegħek jew fil-kontenitur tal-app OmniRoute. Konnessjoni `codex` sempliċi li tuża HTTP jew Responses WebSocket ma tużax host CLI għal talbiet upstream.
+
+- **Mibgħut Kompose sidecar:** mid-direttorju tal-proġett Compose, iċċekkja ż- CLI installata fis-sidecar:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **App-server tiegħek stess:** mexxi `codex --version` fuq il-host tiegħu taħt l-istess utent u ambjent li jniedi s-servizz. Jekk il-kmand tat-tnedija tiegħu juża mogħdija eżekutibbli espliċita, ħaddem dak l-eżekutibbli `--version` minflok.
+
+Jekk tikkonferma li r-runtime huwa skadut, aġġornah permezz tal-metodu ta 'installazzjoni eżistenti tiegħu. Is-sidecar mibgħuta jiret il-pin `@openai/codex` eżatt mid- [Dockerfile](../../Dockerfile), għalhekk il-bini mill-ġdid tal-istess sors iżomm l-istess verżjoni CLI. Oħloq mill-ġdid is-sidecar minn immaġni kompatibbli li diġà fiha l CLI l-aktar ġdid, jew ibni mill-ġdid mis-sors b'pin aktar ġdid qabel ma terġa' toħloqha. Għal installazzjoni ospitanti, ibda mill-ġdid is-servizz app-server wara li taġġorna l-eżekutibbli. Iċċekkja mill-ġdid il-verżjoni, ittestja l-istess konnessjoni OmniRoute, u erġa' pprova l-istess mudell.
+
+Test tal-konnessjoni ħadra jikkonferma r-rieda, mhux neċessarjament il-firma jew l-aċċess għall-mudell. Jekk l-istess mudell xorta jonqos, ivverifika li ż CLI huwa ffirmat u li l-mudell huwa disponibbli għal dik il-konnessjoni u l-kont qabel tassumi li CLI huwa skadut.
 
 ## 5. Ħruġ residenzjali / UDP (żieda għall-operatur, mhux inkluża)
 

@@ -8,6 +8,9 @@ import {
   type SystemOneCredentials,
 } from "@omniroute/open-sse/handlers/systemOne.ts";
 import {
+  isOpenRouterEuApiBaseUrl,
+  OPENROUTER_EU_DECISION_MODEL,
+  OPENROUTER_EU_DECISIONS_URL,
   resolveSystemOneTarget,
   type SystemOneTarget,
 } from "@omniroute/open-sse/config/systemOneRegistry.ts";
@@ -45,6 +48,7 @@ import {
   isSystemOneOllamaLocalBackendEnabled,
 } from "@/shared/utils/featureFlags";
 import { getCachedProviderNodes, getCachedRawProviderConnections } from "@/lib/db/readCache";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import {
   SYSTEM_ONE_NODE_ID_PREFIX,
   SYSTEM_ONE_NODE_TYPE,
@@ -92,7 +96,9 @@ function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel
   return { prefix, upstreamModel };
 }
 
-async function resolveCustomTarget(model: string): Promise<SystemOneTarget | null> {
+export async function resolveConfiguredSystemOneTarget(
+  model: string
+): Promise<SystemOneTarget | null> {
   const parsed = readCustomUpstreamModel(model);
   if (!parsed) return null;
 
@@ -103,6 +109,22 @@ async function resolveCustomTarget(model: string): Promise<SystemOneTarget | nul
   );
   if (matches.length !== 1) return null;
   const node = matches[0];
+  // Reuse a regional OpenRouter chat connection, but only for the supported
+  // Decisions model and only at the fixed EU Decisions URL.
+  if (
+    node?.type === "openai-compatible" &&
+    node.apiType === "chat" &&
+    isOpenAICompatibleProvider(node.id) &&
+    parsed.upstreamModel === OPENROUTER_EU_DECISION_MODEL &&
+    isOpenRouterEuApiBaseUrl(node.baseUrl)
+  ) {
+    return {
+      backend: "openrouter-eu",
+      provider: node.id,
+      upstreamModel: parsed.upstreamModel,
+      upstreamUrl: OPENROUTER_EU_DECISIONS_URL,
+    };
+  }
   if (node?.type !== SYSTEM_ONE_NODE_TYPE) return null;
   if (typeof node.id !== "string" || !node.id.startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) return null;
   if (typeof node.baseUrl !== "string" || !node.baseUrl) return null;
@@ -142,7 +164,8 @@ const OPT_IN_SYSTEMONE_BACKENDS: Partial<
 async function resolveEnabledTarget(
   model: string | undefined
 ): Promise<{ target: SystemOneTarget } | { rejection: Response }> {
-  const target = resolveSystemOneTarget(model) ?? (await resolveCustomTarget(model ?? ""));
+  const target =
+    resolveSystemOneTarget(model) ?? (await resolveConfiguredSystemOneTarget(model ?? ""));
   if (!target) {
     return {
       rejection: errorResponse(
@@ -181,12 +204,24 @@ async function resolveEnabledTarget(
  * Backends whose URL depends on the selected connection: `ollama-local` (#14667) posts
  * to that connection's base URL, never to a request field; `alibaba` posts to the
  * connection's DashScope host (general or a dedicated business space) rewritten to
- * `…/compatible-mode/v1/systemone`.
+ * `…/compatible-mode/v1/systemone`. For EU OpenRouter, verify the connection's base
+ * URL without changing the fixed regional endpoint.
  */
 function bindConnectionUrl(
   target: SystemOneTarget,
   credentials: SystemOneCredentials
 ): { target: SystemOneTarget } | { rejection: Response } {
+  if (
+    target.backend === "openrouter-eu" &&
+    !isOpenRouterEuApiBaseUrl(credentials.providerSpecificData?.baseUrl)
+  ) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "The selected OpenRouter connection is not configured for the EU API"
+      ),
+    };
+  }
   if (target.backend === "alibaba") {
     try {
       const upstreamUrl = buildAlibabaSystemOneUrl(credentials.providerSpecificData?.baseUrl);
@@ -377,6 +412,7 @@ async function postHandler(request: Request): Promise<Response> {
       body,
       credentials,
       requestedModel: model ?? null,
+      signal: request.signal,
       recordUsage: (usage) => recordSystemOneUsage(target, identity, usage),
     })
   );

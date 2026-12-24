@@ -26,22 +26,19 @@ Kostnader       ← NYTT (Grupp B, plan 16)
 
 ---
 
-## Avsnittet Kostnader (nytt, nivå 1)
+## Kostnadsavsnitt (ny, nivå 1)
 
 Sökvägsprefix: `/dashboard/costs/`
 
-| Objekt            | URL                                  | Beskrivning                                         |
-| ----------------- | ------------------------------------ | --------------------------------------------------- |
-| Översikt          | `/dashboard/costs`                   | Sammanställd kostnadsöversikt (flyttad från Analys) |
-| Prissättning      | `/dashboard/costs/pricing`           | Pristabell per modell                               |
-| Budget            | `/dashboard/costs/budget`            | Budgettrösklar + aviseringar                        |
-| Kvotdelning       | `/dashboard/costs/quota-share`       | Kvotdelningspooler + användning                     |
-| Plankonfiguration | `/dashboard/costs/quota-share/plans` | Planspecifika åsidosättningar per leverantör        |
+| Punkt        | URL                                  | Beskrivning                                              |
+| ------------ | ------------------------------------ | -------------------------------------------------------- |
+| Översikt     | `/dashboard/costs`                   | Översikt över samlade kostnader (flyttad från Analytics) |
+| Prissättning | `/dashboard/costs/pricing`           | Pristabell per modell                                    |
+| Budget       | `/dashboard/costs/budget`            | Budgettrösklar + varningar                               |
+| Kvotdelning  | `/dashboard/costs/quota-share`       | Quota Share pooler + användning                          |
+| Plan Config  | `/dashboard/costs/quota-share/plans` | Åsidosätter planen per leverantör                        |
 
-**Motivering**: Prissättning, Budget och Kvotdelning låg tidigare under
-`Övervakning > Kostnadsparametrar`. Genom att flytta dem till ett eget avsnitt
-på översta nivån blir de lättare att hitta utan att behöva navigera genom
-observerbarhetsverktygen.
+**Logisk grund** : Prissättning, budget och kvotdelning var tidigare under `Monitoring > Costs Parameters`. Att flytta dem till en dedikerad toppnivåsektion gör dem upptäckbara utan att behöva navigera genom observerbarhetsverktyg.
 
 ---
 
@@ -75,44 +72,38 @@ Avsnittet Övervakning har nu **Aktivitet överst**, följt av **3 undergrupper*
 
 ---
 
-## Aktivitet jämfört med Granskningslogg
+## Aktivitet vs revisionslogg
 
-Dessa två är nu separata:
+Dessa två är nu åtskilda:
 
-| Dimension            | Aktivitet (`/dashboard/activity`)                     | Granskningslogg (`/dashboard/audit`)             |
-| -------------------- | ----------------------------------------------------- | ------------------------------------------------ |
-| **Syfte**            | Användarinriktat händelseflöde ("vad hände nyligen")  | Efterlevnads-/säkerhetslogg                      |
-| **Datakälla**        | `GET /api/compliance/audit-log?level=high`            | `GET /api/compliance/audit-log?level=all`        |
-| **Format**           | Tidslinje, grupperad per dag, lättlästa verb + ikoner | Kompakt sidindelad tabell, 50/sida               |
-| **Filter**           | Händelsetypskategori                                  | Åtgärd, allvarlighetsgrad, aktör, datumintervall |
-| **Export**           | Inte tillgänglig                                      | JSON-export                                      |
-| **Aktörsfilter**     | Inte tillämpligt                                      | Kan filtreras efter aktör                        |
-| **Visade händelser** | Endast åtgärder på hög nivå (tillåtelselista)         | Alla granskningshändelser                        |
+| Dimensionera            | Aktivitet (`/dashboard/activity`)                               | Granskningslogg (`/dashboard/audit`)                 |
+| ----------------------- | --------------------------------------------------------------- | ---------------------------------------------------- |
+| **Ändamål**             | Användarinriktat händelseflöde ("vad som hände nyligen")        | Överensstämmelse / säkerhetslogg                     |
+| **Datakälla**           | `GET /api/compliance/audit-log?level=high`                      | `GET /api/compliance/audit-log?level=all`            |
+| **Formatera**           | Tidslinje, grupperad efter dag, mänskligt läsbara verb + ikoner | Tät paginerad tabell, 50/page                        |
+| **Filter**              | Händelsetypkategori                                             | Åtgärd, svårighetsgrad, skådespelare, datumintervall |
+| **Exportera**           | Ej tillgängligt                                                 | JSON export                                          |
+| **Skådespelare filter** | Ej tillämpligt                                                  | Filtrera efter skådespelare                          |
+| **Händelser visas**     | Endast åtgärder på hög nivå (tillåtelselista)                   | Alla revisionshändelser                              |
 
-### Tillåtelselista för åtgärder på hög nivå
+### Tillståndslista för åtgärder på hög nivå
 
-Definieras i `src/lib/audit/highLevelActions.ts`. Styr vilka händelser som visas i
-aktivitetsflödet. Tillåtelselistan innehåller:
+Definierat i `src/lib/audit/highLevelActions.ts`. Styr vilka händelser som visas i aktivitetsflödet. Tillståndslistan inkluderar:
 
-- Händelser för att lägga till, ta bort och testa leverantörer
-- Skapande, uppdatering och borttagning av kombinationer
-- API-nycklars livscykel (skapa, återkalla, rotera)
-- Uppnådd budgettröskel
-- Inloggning/utloggning för autentisering
-- Skapande av molnagentssessioner
-- Registrering av MCP-verktyg
-- Skapande/borttagning av webhooks
-- Ändringar av kvotpooler/-planer (`quota.*`-åtgärder, Grupp B)
-- Plattformshändelser (uppdatering, driftsättning)
-- Installation/borttagning av färdigheter
+- Leverantörsuppgifter skapade, tillämpade, uppdaterade, återkallade, importerade eller exporterade och blockerade SSRF försök
+- API nycklar skapade, återskapade, raderade, förbjudna, avförda, aktiverade eller inaktiverade och omfattningsändringar
+- Kombinationer som förlorade eller fortfarande använder en modell som lämnade leverantörskatalogen, hittad av modellsynkroniseringen. Att skapa, redigera och ta bort en kombination registrerar ingen händelse
+- Lösenordsinloggningar, de flesta misslyckade försöken och utloggning. Händelserna `auth.passkey.*`, `auth.mfa.*` och `cli.connect.*` finns bara i granskningsloggen
+- Inställningsuppdateringar, inklusive de som misslyckades
+- Webhook create/update/delete
+- Kvotpool, planera och lagra ändringar (`quota.*` åtgärder, grupp B)
+- Synkroniseringstokens skapade eller återkallade, och avslöjar en tjänst API nyckel
 
-Händelser som inte finns i denna lista visas endast i Granskningsloggen.
+Händelser som inte finns i den här listan visas bara i granskningsloggen.
 
-### Lägga till en ny åtgärd på hög nivå
+### Lägger till en ny åtgärd på hög nivå
 
-Redigera `src/lib/audit/highLevelActions.ts` och lägg till åtgärdssträngen i
-`HIGH_LEVEL_ACTIONS`. Detta kräver en PR (listan är kod och kan inte konfigureras
-via databasen). Motsvarande ikon kan läggas till i `src/lib/audit/activityIcons.ts`.
+Redigera `src/lib/audit/highLevelActions.ts` och lägg till åtgärdssträngen i `HIGH_LEVEL_ACTIONS`. Detta kräver en PR (listan är kod, inte DB-konfigurerbar). Motsvarande ikon kan läggas till i `src/lib/audit/activityIcons.ts`.
 
 ---
 

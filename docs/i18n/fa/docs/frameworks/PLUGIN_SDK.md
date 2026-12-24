@@ -29,11 +29,11 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-تابع Factory که یک شی پلاگین با پیش فرض ایجاد می کند.
+تابع کارخانه که یک شیء Plugin با پیش فرض ایجاد می کند.
 
 **پارامترها:**
 
-- `name` (رشته، مورد نیاز) — نام افزونه در کباب
+- `name` (رشته، مورد نیاز) — نام پلاگین در کباب
 - `priority` (تعداد، اختیاری، پیشفرض: 100) — Lower ابتدا اجرا میشود
 - `enabled` (بولی، اختیاری، پیشفرض: درست) — شروع فعال است؟
 - `onRequest` (عملکرد، اختیاری) — قبل از کنترل کننده چت اجرا می شود
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+نتیجه هوک یک پچ با محدوده ثابت است. `stream` همیشه مقداری را که درخواست پذیرفته شده است حفظ می کند، بنابراین یک قلاب نمی تواند یک تماس را بین جریان و غیر استریم تغییر دهد. قلابی که `model` تغییر میدهد دوباره بر اساس قوانین مدل کلید API بررسی میشود: مدلی که کلید ممکن است استفاده کند اعمال میشود، و مدلی که ممکن است کلید استفاده نکند، درخواست را با برچسب 403 `plugin_block` مسدود میکند (خط ورود به سیستم `plugin_body_patch_denied` آن را ثبت میکند). درخواست بدون کلید API ، یا کلید بدون قانون مدل، محدود نمی شود. پیام ها و فیلدهای نمونه همچنان قابل تغییر هستند.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -166,12 +168,12 @@ onRequest: (ctx) => {
 
 ## طرحواره پیکربندی
 
-تنظیمات قابل پیکربندی را در `configSchema` تعریف کنید:
+تنظیمات قابل تنظیم را در `configSchema` تعریف کنید:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "کلید API خارجی" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ onRequest: (ctx) => {
 }
 ```
 
-انواع فیلد: `string`، `number`، `boolean`، `select`
+انواع زمینه: `string`، `number`، `boolean`، `select`
 
-گزینههای فیلد: `default`، `min`، `max`، `enum`، `description`
+گزینه های فیلد: `default`، `min`، `max`، `enum`، `description`
 
-مقادیر پیکربندی در پایگاه داده ذخیره میشوند و از طریق صفحه پیکربندی داشبورد قابل دسترسی هستند.
+مقادیر پیکربندی در پایگاه داده وجود دارند و از طریق صفحه پیکربندی داشبورد قابل دسترسی هستند.
+
+یک افزونه نصب شده روی دیسک پیکربندی خود را به صورت `ctx.config` در هر هوک دریافت میکند: `configSchema` پیشفرض با مقادیر ذخیرهشده لغو میشود و در زمان تماس خوانده میشود. `onResponse` را `(ctx, response)` و `onError` به `(ctx, error)` می گویند که `error` به `{ name, message }` کاهش می یابد. هر دو مقدار نیز به صورت `ctx.response` و `ctx.error` در دسترس هستند.
+
+چیزی که `onRequest` در `ctx.metadata` می نویسد، چه برگردانده شده باشد یا نه، برای `onResponse` و `onError` درخواست مشتری یکسان قابل مشاهده است، از جمله تلاش شکستی که `onRequest` را رد می کند. رویداد تکمیل جریان هیچ ابرداده ای ندارد: آن را با `requestId` مرتبط کنید.
 
 ## رویدادهای داخلی
 

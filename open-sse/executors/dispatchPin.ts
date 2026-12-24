@@ -8,6 +8,7 @@ import {
   getProviderValidationGuard,
 } from "@/shared/network/outboundUrlGuardPolicy";
 import { fetchWithConnectGuard } from "../utils/connectGuardDispatcher.ts";
+import { REDIRECT_STATUSES, nextRedirectHop, setRedirectUrlGuard } from "../utils/redirectHop.ts";
 import {
   hasAmbientProxyContext,
   isDirectFetchContext,
@@ -40,6 +41,9 @@ export function assertDispatchUrlAllowed(provider: string, url: string): void {
   }
   parseAndValidateNonMetadataUrl(url);
 }
+
+// Every redirect hop, direct or through an edge relay, passes this guard (redirectHop.ts).
+setRedirectUrlGuard(assertDispatchUrlAllowed);
 
 /**
  * True when a request to `url`, issued from the current async scope, would take the ordinary
@@ -119,7 +123,6 @@ function dispatchOnce(
   return fetchWithConnectGuard(url, init, guard);
 }
 
-const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
 const redirectedResponses = new WeakSet<Response>();
 
@@ -127,39 +130,12 @@ export function wasProviderResponseRedirected(response: Response): boolean {
   return response.redirected || redirectedResponses.has(response);
 }
 
-const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|cookie)$|key|token|secret/i;
-const BODY_HEADERS = ["content-type", "content-length", "content-encoding", "content-language"];
-
-/** Request options for the next hop: drops credentials across origins, applies Fetch method rules. */
-function redirectHopOptions(
-  options: RequestInit,
-  status: number,
-  fromUrl: string,
-  toUrl: string
-): RequestInit {
-  const headers = new Headers(options.headers);
-  if (new URL(toUrl).origin !== new URL(fromUrl).origin) {
-    for (const name of [...headers.keys()]) {
-      if (CREDENTIAL_HEADER.test(name)) headers.delete(name);
-    }
-  }
-  const method = (options.method || "GET").toUpperCase();
-  const switchesToGet = status === 303 ? method !== "HEAD" : status <= 302 && method === "POST";
-  if (!switchesToGet) return { ...options, headers: Object.fromEntries(headers.entries()) };
-  for (const name of BODY_HEADERS) headers.delete(name);
-  return {
-    ...options,
-    method: "GET",
-    body: undefined,
-    headers: Object.fromEntries(headers.entries()),
-  };
-}
-
 /**
  * Follows redirects by hand: an auto-followed redirect would reach a Location target
  * that neither guard above ever saw, and on 307/308 forward the POST body and the key to it.
  * Every hop gets the string guard and the connect-time guard; credential headers are dropped
- * when the origin changes; method rules follow the Fetch standard.
+ * when the origin changes; method rules follow the Fetch standard, except that an https -> http
+ * hop and a cross-origin 307/308 that would re-send the body are refused (`nextRedirectHop`).
  */
 async function dispatchFollowingRedirects(
   provider: string,
@@ -182,9 +158,12 @@ async function dispatchFollowingRedirects(
     if (hop >= MAX_REDIRECTS) {
       throw new Error(`Provider dispatch stopped after ${MAX_REDIRECTS} redirects`);
     }
-    const nextUrl = new URL(location, currentUrl).toString();
-    assertDispatchUrlAllowed(provider, nextUrl);
-    options = redirectHopOptions(options, response.status, currentUrl, nextUrl);
-    currentUrl = nextUrl;
+    ({ url: currentUrl, options } = nextRedirectHop(
+      provider,
+      options,
+      response.status,
+      currentUrl,
+      location
+    ));
   }
 }
