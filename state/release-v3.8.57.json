@@ -2,116 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b18",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b18-ef178ebfd8d2",
-    "candidateSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-    "baseSha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-    "treeSha": "449cb01fcdf7da43f0596ce63dec9e4e77151b07",
-    "prs": [
-      {
-        "n": 24038,
-        "head": "9ec6512d32c941ce94d68ec9a3018291fbda0876",
-        "title": "docs(i18n): repair broken text and links in eight translated pages",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T22:11:14Z"
-      },
-      {
-        "n": 24036,
-        "head": "4cde578e425248ed65a21d61bc4592dc878f5d3e",
-        "title": "docs(routing): complete the limits of the output headroom option",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T22:11:33Z"
-      },
-      {
-        "n": 24052,
-        "head": "c006943c6e9cae77733177d7148463a8e2fbcdd2",
-        "title": "docs: correct v3.8.56 changelog notes and two guide sentences",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T23:09:27Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T23:16:32.695Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
-    "chainPrs": [
-      {
-        "n": 23814,
-        "head": "7f13c68fcfad31ac24e2078c494f744a06bbcfe0",
-        "title": "fix(chatgpt-web): preserve latest turn during compaction, cap tool prompt budget, and allow configurable prompt limit",
-        "author": "kundeng",
-        "labeledAt": "2026-12-24T22:04:24Z"
-      },
-      {
-        "n": 24018,
-        "head": "cfde7bddef1c01b90d73321800b3c7a7368d7306",
-        "title": "fix(api): answer 404 when PATCH or PUT names an unknown Agent Bridge agent",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T22:04:45Z"
-      },
-      {
-        "n": 23919,
-        "head": "431da6b83cf36f6b25beb7ae8924375abfc1c070",
-        "title": "fix(dashboard): translate the connect buttons of a provider without connections",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:05:05Z"
-      },
-      {
-        "n": 23920,
-        "head": "411afd684ea573933aa802e0ba5cc6fb8a75fc2b",
-        "title": "fix(dashboard): show the latency, date and case number the Evals tab drops from its labels",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:05:25Z"
-      },
-      {
-        "n": 23921,
-        "head": "8696a8e31290ae8c271f02f998dc5ce44ccf6bdf",
-        "title": "fix(logs): write the date of a proxy log event in the dashboard language",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:05:48Z"
-      },
-      {
-        "n": 23922,
-        "head": "2b5c6b4289edf896ac61f151acc98a2aa5112945",
-        "title": "fix(dashboard): stop the Codex card from showing cliTools.reasoningEffort as a label",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:06:11Z"
-      },
-      {
-        "n": 23923,
-        "head": "7be748e22c34613b8514ab014b5938aa1b7b39a8",
-        "title": "fix(dashboard): stop Agent Bridge from showing agentBridge.resetDone after a restore",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:06:28Z"
-      },
-      {
-        "n": 23924,
-        "head": "c659e08e94c68bfca670510d14a6e3b5d3a67b2c",
-        "title": "fix(cli): accept the yes letter shown by a translated providers rotate prompt",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:06:49Z"
-      },
-      {
-        "n": 23926,
-        "head": "7f9cab4c01f8c5b08a5a373c5f312cfd7eaf7550",
-        "title": "fix(cli): cache the configured providers for shell completion",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:07:11Z"
-      },
-      {
-        "n": 24008,
-        "head": "e9d4e5229cfc1fde9dc01f81f0f122bdfc9248c8",
-        "title": "fix(cli): apply the display language given as --lang=<code>",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-24T22:07:27Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+      "ref": "omni-queue/release-v3.8.57/b18-ef178ebfd8d2",
+      "status": "green",
+      "startedAt": "2026-12-24T23:16:32.695Z",
+      "signatures": []
+    },
     {
       "baseSha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
       "ref": "omni-queue/release-v3.8.57/b17-e00ac011a134",
@@ -174,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-24T18:25:48.484Z",
       "signatures": []
-    },
-    {
-      "baseSha": "fa54a80a7b96e56e2cbb8e359318f43e22050d3f",
-      "ref": "omni-queue/release-v3.8.57/b8-fa54a80a7b96",
-      "status": "green",
-      "startedAt": "2026-12-24T18:15:35.398Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -189,8 +81,8 @@
   "counters": {
     "batchSeq": 18,
     "ciRuns": 18,
-    "landedPrs": 36,
-    "landedBatches": 17,
+    "landedPrs": 39,
+    "landedBatches": 18,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1164,13 +1056,33 @@
       ],
       "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
+    },
+    {
+      "at": "2026-12-24T23:44:52.165Z",
+      "type": "land-blessed",
+      "batchId": "b18",
+      "prs": [
+        24038,
+        24036,
+        24052
+      ],
+      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
+    },
+    {
+      "at": "2026-12-24T23:44:54.578Z",
+      "type": "landed",
+      "batchId": "b18",
+      "prs": [
+        24038,
+        24036,
+        24052
+      ],
+      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
     }
   ],
-  "updatedAt": "2026-12-24T23:44:50.068Z",
-  "batchWindow": 8,
-  "lastFullReadAt": "2026-12-24T23:40:32.851Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T23:44:50.067Z"
-  }
+  "updatedAt": "2026-12-24T23:45:05.814Z",
+  "batchWindow": 8
 }
