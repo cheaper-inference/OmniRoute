@@ -67,7 +67,7 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
-  /** Set not-submitted only for a verified local rejection before any provider I/O. */
+  /** Set not-submitted only for a verified rejection before an image upload or edit submission. */
   submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
 
@@ -114,9 +114,11 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
   quotaOnlyFallback?: boolean;
 }
 
-/** Only these explicit local failures are proven safe before any provider I/O. */
+/** Explicit local failures before image upload or edit submission; never infer from status. */
 function isLocalImageRejection(result: ImageComboDispatchResult): boolean {
-  return [400, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted";
+  return (
+    [400, 401, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted"
+  );
 }
 
 /** Never replay an ambiguous submission or policy refusal in an Agnes-backed plan. */

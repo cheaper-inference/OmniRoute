@@ -1007,3 +1007,150 @@ test("edit proxy wrapper never marks exceptions after callback entry as not-subm
   assert.equal(result.status, 503);
   assert.equal(result.submissionState, undefined);
 });
+
+for (const provider of ["codex", "openai"] as const) {
+  for (const mode of [
+    "strict-lookup",
+    "strict-dead-pool",
+    "legacy-combo-lookup",
+    "direct-lookup",
+    "strict-assigned",
+  ] as const) {
+    if (provider === "codex" && mode === "direct-lookup") continue; // Direct Codex is unchanged.
+    const name = `${provider}-edit-assignment-${mode}`;
+    test(`${name}: failed proxy policy never authorizes egress`, async (t) => {
+      const primaryModel =
+        provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
+      const primary = await createProviderConnection({
+        provider,
+        authType: "apikey",
+        name,
+        apiKey: `${name}-key`,
+        isActive: true,
+        testStatus: "active",
+        providerSpecificData: {},
+      });
+      const backup = await createProviderConnection({
+        provider: "openrouter",
+        authType: "apikey",
+        name: `${name}-backup`,
+        apiKey: `${name}-backup-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const agnes = await createProviderConnection({
+        provider: "agnes",
+        authType: "apikey",
+        name: `${name}-agnes`,
+        apiKey: `${name}-agnes-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const strict = mode.startsWith("strict");
+      const direct = mode === "direct-lookup";
+      const combo = `${name}-combo`;
+      const created = await createCombo({
+        name: combo,
+        strategy: "priority",
+        models: [
+          { model: primaryModel, connectionId: primary.id },
+          { model: "openrouter/google/gemini-3.1-flash-image-preview", connectionId: backup.id },
+          ...(strict ? [{ model: AGNES_MODEL, connectionId: agnes.id }] : []),
+        ],
+      });
+      const caller = await createApiKey(name, "test-machine", [], {
+        allowedConnections: [primary.id, backup.id, agnes.id],
+      });
+      let expected: string | null = null;
+      if (mode === "strict-dead-pool" || mode === "strict-assigned") {
+        const port = await proxyListener(t);
+        const pool = await createProxyAndAssign(
+          { name: `${name}-pool`, type: "http", host: "127.0.0.1", port },
+          { scope: "combo", scopeId: created.id }
+        );
+        expected = `http://127.0.0.1:${port}`;
+        t.after(async () => {
+          await deleteProxyById(pool.proxy.id, { force: true });
+        });
+        if (mode === "strict-dead-pool") {
+          // A dead requested combo assignment must not use a valid lower-tier global proxy.
+          // Assign account scope instead to isolate rejection from the independently eligible backup.
+          await deleteProxyById(pool.proxy.id, { force: true });
+          const dead = await createProxyAndAssign(
+            { name: `${name}-dead`, type: "http", host: "127.0.0.1", port },
+            { scope: "account", scopeId: primary.id }
+          );
+          await updateProxy(dead.proxy.id, { status: "inactive" });
+          const lower = await createProxyAndAssign(
+            {
+              name: `${name}-global`,
+              type: "http",
+              host: "127.0.0.1",
+              port: await proxyListener(t),
+            },
+            { scope: "global", scopeId: null }
+          );
+          t.after(async () => {
+            await deleteProxyById(dead.proxy.id, { force: true });
+            await deleteProxyById(lower.proxy.id, { force: true });
+          });
+        }
+      } else {
+        const db = getDbInstance();
+        const prepare = db.prepare.bind(db);
+        t.mock.method(db, "prepare", (sql: string) => {
+          const statement = prepare(sql);
+          if (
+            !sql.includes(
+              "SELECT provider, proxy_enabled, per_key_proxy_enabled FROM provider_connections"
+            )
+          )
+            return statement;
+          const original = statement.get.bind(statement);
+          return {
+            ...statement,
+            get(...args: unknown[]) {
+              if (args[0] === primary.id)
+                throw new Error("synthetic assigned proxy policy lookup failure");
+              return original(...args);
+            },
+          };
+        });
+      }
+      const primaryUrl =
+        provider === "codex"
+          ? "https://chatgpt.com/backend-api/codex/images/edits"
+          : "https://api.openai.com/v1/images/edits";
+      const backupUrl = "https://openrouter.ai/api/v1/images";
+      const calls: string[] = [];
+      const routes: unknown[] = [];
+      t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        calls.push(String(input));
+        routes.push(resolveProxyForRequest(String(input)));
+        return Response.json({ created: 123, data: [{ b64_json: "result" }] });
+      });
+      const response = await POST(
+        new Request("http://localhost/v1/images/edits", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${caller.key}` },
+          body: JSON.stringify({
+            model: direct ? primaryModel : combo,
+            prompt: PRIVATE_PROMPT,
+            images: [REF],
+          }),
+        })
+      );
+      if (direct) {
+        assert.equal(response.status, 503);
+        assert.deepEqual(calls, []);
+      } else if (mode === "strict-assigned") {
+        assert.equal(response.status, 200);
+        assert.deepEqual(calls, [primaryUrl]);
+        assert.deepEqual(routes, [{ source: "context", proxyUrl: expected }]);
+      } else {
+        assert.equal(response.status, 200);
+        assert.deepEqual(calls, [backupUrl]);
+      }
+    });
+  }
+}

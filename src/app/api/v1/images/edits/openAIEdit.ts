@@ -2,7 +2,6 @@ import {
   isAllRateLimitedCredentials,
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
-import { resolveProxyForConnection } from "@/lib/db/settings";
 import { hasPngImageSignature, parseDataUrl } from "@/lib/images/imageRouteModel";
 import {
   runImageRequestWithAccounting,
@@ -22,7 +21,7 @@ import type { ImageProviderConfig } from "@omniroute/open-sse/config/imageRegist
 import { handleOpenAIImageEdit } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { invalidNativeOpenAIEditOptions } from "@omniroute/open-sse/handlers/imageGeneration/openAIEditMultipart.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import { runImageEditWithProxy } from "./editProxy.ts";
+import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import type { EditInput } from "./editInput.ts";
 
 type OpenAIEditInput = Pick<
@@ -66,7 +65,8 @@ export async function dispatchBuiltinOpenAIEdit(
   credentials: unknown,
   input: OpenAIEditInput,
   apiKeyId?: string,
-  mask?: Buffer
+  mask?: Buffer,
+  strictComboId?: string | null
 ) {
   const invalidOptions = invalidNativeOpenAIEditOptions(input.options ?? {});
   if (invalidOptions) {
@@ -97,16 +97,10 @@ export async function dispatchBuiltinOpenAIEdit(
       log,
     });
 
-  const { connectionId } = openAICredentials;
-  if (!connectionId) return editImage();
-
-  let proxyInfo = null;
-  try {
-    proxyInfo = await resolveProxyForConnection(connectionId, apiKeyId);
-  } catch {
-    log.debug("PROXY", "Failed to resolve proxy for image provider: openai");
-  }
-  return runImageEditWithProxy(proxyInfo?.proxy || null, editImage);
+  return resolveAndRunImageEditWithProxy(openAICredentials.connectionId, editImage, {
+    apiKeyId,
+    strictComboId,
+  });
 }
 
 export async function runDirectBuiltinOpenAIEdit(

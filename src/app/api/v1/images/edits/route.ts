@@ -71,14 +71,16 @@ import {
 import {
   resolveImageRouteModel,
   resolveImageModelPrefix,
+  validateCodexImageEditReference,
   validateCodexImageEditReferences,
+  MAX_CODEX_IMAGE_EDIT_TOTAL_BYTES,
   MAX_CODEX_IMAGE_EDIT_REFERENCES,
   MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES,
 } from "@/lib/images/imageRouteModel";
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
-import { runImageEditWithProxy } from "./editProxy.ts";
+import { resolveAndRunImageEditWithProxy } from "./editProxy.ts";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
@@ -138,6 +140,15 @@ function validateCodexReferencesForModel(
     ? MAX_CODEX_GPT_IMAGE_EDIT_REFERENCES
     : MAX_CODEX_IMAGE_EDIT_REFERENCES;
   return validateCodexImageEditReferences(images, maxReferences);
+}
+
+/** Provider-specific decoded-byte cap, not malformed references or unsupported MIME. */
+function isCodexEditSizeRejection(images: Array<{ bytes: Buffer; mime: string }>): boolean {
+  return (
+    images.reduce((total, image) => total + image.bytes.length, 0) >
+      MAX_CODEX_IMAGE_EDIT_TOTAL_BYTES &&
+    images.every((image) => !validateCodexImageEditReference(image, Number.POSITIVE_INFINITY))
+  );
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -426,6 +437,7 @@ async function dispatchImageEditTarget(
   credentials: unknown,
   ctx: ImageEditContext,
   comboId: string | null,
+  quotaOnlyFallback: boolean,
   openAIMask?: Buffer
 ): Promise<ImageComboDispatchResult> {
   const { parsed, providerConfig, resolvedModel: modelStr } = target;
@@ -455,7 +467,13 @@ async function dispatchImageEditTarget(
     }
     const imageValidationError = validateCodexReferencesForModel(images, parsed.model);
     if (imageValidationError) {
-      return { success: false, status: HTTP_STATUS.BAD_REQUEST, error: imageValidationError };
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: imageValidationError,
+        // A provider byte cap is local. Invalid MIME or signature stays terminal.
+        ...(isCodexEditSizeRejection(images) ? { submissionState: "not-submitted" as const } : {}),
+      };
     }
     const credentialDetails = credentials as {
       connectionId?: unknown;
@@ -471,14 +489,6 @@ async function dispatchImageEditTarget(
     }
     const connectionId =
       typeof credentialDetails.connectionId === "string" ? credentialDetails.connectionId : null;
-    let proxyInfo = null;
-    if (connectionId) {
-      try {
-        proxyInfo = await resolveProxyForConnection(connectionId);
-      } catch {
-        log.debug("PROXY", `Failed to resolve proxy for image provider: ${parsed.provider}`);
-      }
-    }
     const editImage = () =>
       handleCodexImageEdit({
         controls: ctx.controls,
@@ -496,9 +506,10 @@ async function dispatchImageEditTarget(
         log,
         signal: request.signal,
       });
-    return (await (connectionId
-      ? runImageEditWithProxy(proxyInfo?.proxy || null, editImage)
-      : editImage())) as ImageComboDispatchResult;
+    return resolveAndRunImageEditWithProxy(connectionId, editImage, {
+      apiKeyId: quotaOnlyFallback ? (ctx.accounting.apiKeyInfo?.id ?? undefined) : undefined,
+      strictComboId: quotaOnlyFallback ? comboId : undefined,
+    }) as Promise<ImageComboDispatchResult>;
   }
 
   const prepareFalInput = getFalCompatibilityPreparer();
@@ -672,7 +683,8 @@ async function dispatchImageEditTarget(
       credentials,
       ctx,
       ctx.accounting.apiKeyInfo?.id ?? undefined,
-      openAIMask
+      openAIMask,
+      quotaOnlyFallback ? comboId : undefined
     );
   }
 
@@ -872,8 +884,9 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
   const openAIMask = prepareOpenAIComboEdit(orderedTargets, ctx);
   if (openAIMask instanceof Response) return openAIMask;
 
+  const quotaOnlyFallback = orderedTargets.some((target) => target.parsed.provider === "agnes");
   const run = await runImageComboTargets(orderedTargets, {
-    quotaOnlyFallback: orderedTargets.some((target) => target.parsed.provider === "agnes"),
+    quotaOnlyFallback,
     resolveProvider: (target) => ({ provider: target.credKey, model: target.parsed.model }),
     requestedImageCount: resolveRequestedImageCount(ctx.options?.n),
     resolveCredentials: (_provider, target) =>
@@ -895,7 +908,14 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
           projected.combo.strategy || "priority"
         ),
         () =>
-          dispatchImageEditTarget(target, credentials, ctx, projected.combo.id ?? null, openAIMask)
+          dispatchImageEditTarget(
+            target,
+            credentials,
+            ctx,
+            projected.combo.id ?? null,
+            quotaOnlyFallback,
+            openAIMask
+          )
       ),
     onSuccess: async (credentials) => {
       await clearRecoveredProviderState(credentials as never);

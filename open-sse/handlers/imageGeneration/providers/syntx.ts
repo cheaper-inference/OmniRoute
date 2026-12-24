@@ -205,13 +205,16 @@ export async function handleSyntxImageGeneration({
     providerSpecificData: credentials?.providerSpecificData,
   });
   if (!looksLikeJwt(token)) {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 401,
-      startTime,
-      error: "Missing SYNTX JWT — paste the Authorization Bearer token from syntx.ai",
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 401,
+        startTime,
+        error: "Missing SYNTX JWT — paste the Authorization Bearer token from syntx.ai",
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
   try {
     return await runSyntxImageJob({

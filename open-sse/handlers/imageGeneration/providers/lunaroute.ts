@@ -26,7 +26,8 @@ interface LunaRouteImageEditOptions {
 }
 
 type LunaRouteImageEditResult =
-  { success: true; data: unknown } | { success: false; status: number; error: string };
+  | { success: true; data: unknown }
+  | { success: false; status: number; error: string; submissionState?: "not-submitted" };
 
 /** Build the authenticated content headers required by LunaRoute's image endpoints. */
 function bearerHeaders(token: string, contentType: string): Record<string, string> {
@@ -132,7 +133,14 @@ export async function handleLunaRouteImageEdit(
   input: LunaRouteImageEditOptions
 ): Promise<LunaRouteImageEditResult> {
   const token = input.credentials?.apiKey || input.credentials?.accessToken;
-  if (!token) return { success: false, status: 401, error: "Missing LunaRoute API key" };
+  if (!token) {
+    return {
+      success: false,
+      status: 401,
+      error: "Missing LunaRoute API key",
+      submissionState: "not-submitted",
+    };
+  }
   if (input.images.length === 0) {
     return { success: false, status: 400, error: "LunaRoute image edit requires an image" };
   }

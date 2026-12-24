@@ -712,7 +712,7 @@ for (const [label, primaryPin, current, backup, failure, expected, strict] of [
     false,
   ],
 ] as const) {
-  for (const status of strict ? [400, 503] : [503]) {
+  for (const status of strict ? [400, 401, 503] : [503]) {
     test(`Agnes predispatch account fallback ${status}: ${label}`, async () => {
       const dispatched: string[] = [];
       const result = await runImageComboTargets(
@@ -746,7 +746,9 @@ for (const [label, primaryPin, current, backup, failure, expected, strict] of [
                       ? "Safety policy refusal"
                       : status === 400
                         ? "Codex image editing requires a paid ChatGPT/Codex plan"
-                        : "Assigned proxy unavailable",
+                        : status === 401
+                          ? "Codex credentials missing accessToken — reconnect the Codex provider"
+                          : "Assigned proxy unavailable",
                   submissionState:
                     failure === "unknown"
                       ? undefined

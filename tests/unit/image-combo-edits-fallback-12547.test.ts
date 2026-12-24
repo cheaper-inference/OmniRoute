@@ -809,3 +809,173 @@ for (const [label, output, expected] of [
     );
   });
 }
+
+test("Codex local reference size limit skips to Agnes without sending malformed references", async () => {
+  await seedAgnesConnection();
+  await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "apikey",
+    name: "codex-size-limited",
+    apiKey: "codex-size-fixture",
+    isActive: true,
+    testStatus: "active",
+  });
+  const codexModel = "codex/gpt-image-2.5-flare";
+  const comboName = "codex-size-limited-then-agnes";
+  await combosDb.createCombo({
+    name: comboName,
+    strategy: "priority",
+    models: [codexModel, AGNES_MODEL],
+  });
+  const calls: string[] = [];
+  const oversized = Buffer.alloc(20 * 1024 * 1024 + 1);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(oversized);
+  globalThis.fetch = async (url, init) => {
+    calls.push(String(url));
+    assert.match(String(url), /apihub\.agnes-ai\.com\/v1\/images\/generations$/);
+    const body = JSON.parse(String(init?.body));
+    assert.equal(body.extra_body.image[0], `data:image/png;base64,${oversized.toString("base64")}`);
+    return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+  };
+  const makeRequest = (model: string) => {
+    const form = new FormData();
+    form.set("model", model);
+    form.set("prompt", "add a red hat");
+    form.set("image", new Blob([new Uint8Array(oversized)], { type: "image/png" }), "source.png");
+    return new Request("http://localhost/v1/images/edits", { method: "POST", body: form });
+  };
+  const direct = await imageEditRoute.POST(makeRequest(codexModel));
+  assert.equal(direct.status, 400);
+  assert.match((await direct.json()).error.message, /20 MiB limit/);
+  assert.equal(calls.length, 0);
+  const combo = await imageEditRoute.POST(makeRequest(comboName));
+  assert.equal(combo.status, 200, await combo.text());
+  assert.equal(calls.length, 1);
+  oversized[0] = 0;
+  const malformed = await imageEditRoute.POST(makeRequest(comboName));
+  assert.equal(malformed.status, 400);
+  assert.equal(calls.length, 1);
+  const smallMalformed = await imageEditRoute.POST(
+    editRequest(comboName, [dataUrlPng([0, 0, 0, 0])])
+  );
+  assert.equal(smallMalformed.status, 400);
+  assert.equal(calls.length, 1);
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    assert.match(String(url), /chatgpt\.com\/backend-api\/codex\/images\/edits$/);
+    return Response.json(
+      { error: { message: "Codex image edit reference exceeds the 20 MiB limit" } },
+      { status: 400 }
+    );
+  };
+  const upstream = await imageEditRoute.POST(editRequest(comboName));
+  assert.equal(upstream.status, 400);
+  assert.equal(calls.length, 2);
+});
+
+for (const [provider, model, apiKey, message, status = 401] of [
+  ["syntx", "syntx/sora-images/gpt-image-2", "invalid-jwt", /Missing SYNTX JWT/],
+  [
+    "codex",
+    "codex/gpt-image-2.5-flare",
+    null,
+    /Missing (?:Codex|access|OAuth|token|authentication)/i,
+  ],
+  ["lunaroute", "lunaroute/qwen-image-edit-2511", null, /Missing LunaRoute API key/],
+  [
+    "antigravity",
+    "antigravity/gemini-3.1-flash-image-preview",
+    "fake-ag-token",
+    /Missing Google projectId/,
+    400,
+  ],
+] as const) {
+  test(`Local invalid ${provider} edit credential is skipped before independent backup`, async () => {
+    await seedAgnesConnection();
+    const backup = await seedOpenRouterConnection();
+    const primary = await providersDb.createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: `${provider}-invalid-credential`,
+      apiKey,
+      isActive: true,
+      testStatus: "active",
+    });
+    const comboName = `${provider}-invalid-credential-combo`;
+    await combosDb.createCombo({
+      name: comboName,
+      strategy: "priority",
+      models: [
+        { model, connectionId: primary.id },
+        { model: "openrouter/google/gemini-3.1-flash-image-preview", connectionId: backup.id },
+        AGNES_MODEL,
+      ],
+    });
+    const calls: string[] = [];
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      assert.match(String(url), /openrouter\.ai\//);
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    };
+    const direct = await imageEditRoute.POST(editRequest(model));
+    assert.equal(direct.status, status);
+    assert.match((await direct.json()).error.message, message);
+    assert.equal(calls.length, 0);
+    const response = await imageEditRoute.POST(editRequest(comboName));
+    assert.equal(response.status, 200, await response.text());
+    assert.equal(calls.length, 1);
+
+    // Repair the local credentials, then simulate a real remote authentication refusal.
+    // The identical provider slot may no longer be replayed to any backup.
+    await resetStorage();
+    await seedAgnesConnection();
+    const repairedBackup = await seedOpenRouterConnection();
+    const repaired = await providersDb.createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: `${provider}-valid-credential-fixture`,
+      isActive: true,
+      testStatus: "active",
+      apiKey:
+        provider === "syntx" ? "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.fixture" : "valid-test-key",
+      projectId: provider === "antigravity" ? "test-project" : null,
+      providerSpecificData: provider === "antigravity" ? { projectId: "test-project" } : {},
+    });
+    const repairedCombo = `${comboName}-repaired`;
+    await combosDb.createCombo({
+      name: repairedCombo,
+      strategy: "priority",
+      models: [
+        { model, connectionId: repaired.id },
+        {
+          model: "openrouter/google/gemini-3.1-flash-image-preview",
+          connectionId: repairedBackup.id,
+        },
+        AGNES_MODEL,
+      ],
+    });
+    calls.length = 0;
+    globalThis.fetch = async (url) => {
+      const address = String(url);
+      calls.push(address);
+      if (provider === "syntx") {
+        assert.match(address, /syntx\.ai\//);
+        if (address.endsWith("/api/v1/chats/upload-files")) {
+          return Response.json({ files: [{ url: "https://r2.syntx.ai/ref.png" }] });
+        }
+        if (address.endsWith("/api/v1/chats")) return Response.json({ uuid: "fixture-chat" });
+        assert.match(address, /api\/v1\/design\/generate/);
+      } else if (provider === "codex") {
+        assert.match(address, /chatgpt\.com\/backend-api\/codex\/images\/edits$/);
+      } else if (provider === "antigravity") {
+        assert.match(address, /googleapis\.com/);
+      } else {
+        assert.match(address, /gw\.lunaroute\.com\/v1\/images\/uploads$/);
+      }
+      return Response.json({ error: { message: "Unauthorized" } }, { status: 401 });
+    };
+    const refused = await imageEditRoute.POST(editRequest(repairedCombo));
+    assert.equal(refused.status, 401, await refused.text());
+    assert.equal(calls.length, provider === "syntx" ? 3 : 1);
+  });
+}

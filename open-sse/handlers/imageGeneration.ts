@@ -1352,15 +1352,18 @@ async function handleGeminiImageGeneration({
   };
 
   if (!projectId || typeof projectId !== "string") {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 400,
-      startTime,
-      error:
-        "Missing Google projectId for Antigravity account. Please reconnect OAuth in Providers so OmniRoute can fetch your Cloud Code project.",
-      requestBody: logRequestBody,
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 400,
+        startTime,
+        error:
+          "Missing Google projectId for Antigravity account. Please reconnect OAuth in Providers so OmniRoute can fetch your Cloud Code project.",
+        requestBody: logRequestBody,
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
 
   const refs = geminiInline.buildGeminiImageUserParts(body, promptText);
@@ -2841,14 +2844,17 @@ async function handleCodexImageGeneration({
 
   const token = credentials?.accessToken || credentials?.apiKey;
   if (!token) {
-    return saveImageErrorResult({
-      provider,
-      model,
-      status: 401,
-      startTime,
-      error: "Codex credentials missing accessToken — reconnect the Codex provider",
-      path: logPath,
-    });
+    return {
+      ...saveImageErrorResult({
+        provider,
+        model,
+        status: 401,
+        startTime,
+        error: "Codex credentials missing accessToken — reconnect the Codex provider",
+        path: logPath,
+      }),
+      submissionState: "not-submitted" as const,
+    };
   }
 
   if (isCodexFreePlan(credentials?.providerSpecificData)) {
@@ -3105,7 +3111,7 @@ type CodexImageEditResult =
       success: false;
       status: number;
       error: unknown;
-      submissionState?: "ambiguous" | "definitive-failure";
+      submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
     };
 
 /**
