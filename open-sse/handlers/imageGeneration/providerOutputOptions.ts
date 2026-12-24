@@ -47,5 +47,8 @@ export function prepareAgnesOutputOptions(body: Record<string, unknown>) {
   if (response_format === undefined && return_base64 === undefined) {
     return { response_format: "b64_json", return_base64: true };
   }
-  return { response_format, return_base64 };
+  // Multipart form values are strings. Normalize only the two literal booleans.
+  const inline =
+    return_base64 === "true" ? true : return_base64 === "false" ? false : return_base64;
+  return { response_format, return_base64: inline };
 }

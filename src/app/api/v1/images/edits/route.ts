@@ -590,6 +590,7 @@ async function dispatchImageEditTarget(
         success: false,
         status: HTTP_STATUS.BAD_REQUEST,
         error: "This image edit provider currently supports only one reference image",
+        submissionState: "not-submitted",
       };
     }
     return (await handleLeonardoImageGeneration({

@@ -286,6 +286,98 @@ test("Agnes backup runs through the actual edit combo after skipped Codex creden
   assert.equal(calls.length, 1);
   assert.deepEqual((calls[0].body.extra_body as { image: string[] }).image, [REF_A, REF_B]);
 });
+for (const upstreamStatus of [200, 400]) {
+  test(`Two-reference Leonardo combo skips local rejection and handles Codex upstream ${upstreamStatus}`, async () => {
+    await seedAgnesConnection();
+    await providersDb.createProviderConnection({
+      provider: "leonardo",
+      authType: "apikey",
+      name: "leonardo-edit-candidate",
+      apiKey: "leonardo-fixture",
+      isActive: true,
+      testStatus: "active",
+    });
+    await providersDb.createProviderConnection({
+      provider: "codex",
+      authType: "apikey",
+      name: "codex-edit-candidate",
+      apiKey: "codex-fixture",
+      isActive: true,
+      testStatus: "active",
+    });
+    await combosDb.createCombo({
+      name: "leonardo-two-ref-then-codex",
+      strategy: "priority",
+      models: ["leonardo/phoenix", "codex/gpt-image-2.5-flare", AGNES_MODEL],
+    });
+    const calls: string[] = [];
+    globalThis.fetch = async (url, init) => {
+      calls.push(String(url));
+      assert.match(String(url), /chatgpt\.com\/backend-api\/codex\/images\/edits$/);
+      const body = JSON.parse(String(init?.body));
+      assert.deepEqual(
+        body.images,
+        [REF_A, REF_B].map((image_url) => ({ image_url }))
+      );
+      return upstreamStatus === 200
+        ? Response.json({ created: 123, data: [{ b64_json: "test-image" }] })
+        : Response.json(
+            { error: { message: "Ordinary upstream invalid request" } },
+            { status: 400 }
+          );
+    };
+    const direct = await imageEditRoute.POST(editRequest("leonardo/phoenix", [REF_A, REF_B]));
+    assert.equal(direct.status, 400);
+    assert.equal(calls.length, 0, "direct Leonardo must not upload unsupported references");
+    const response = await imageEditRoute.POST(
+      editRequest("leonardo-two-ref-then-codex", [REF_A, REF_B])
+    );
+    assert.equal(response.status, upstreamStatus, await response.text());
+    assert.equal(calls.length, 1, "neither Leonardo nor Agnes may receive a request");
+  });
+}
+
+test("Multipart Agnes output flag is boolean and explicit response format wins", async () => {
+  await seedAgnesConnection();
+  await combosDb.createCombo({
+    name: "agnes-multipart-output",
+    strategy: "priority",
+    models: [AGNES_MODEL],
+  });
+  const calls = captureAgnesRequests();
+  for (const model of [AGNES_MODEL, "agnes-multipart-output"]) {
+    for (const [returnBase64, format, expected] of [
+      ["false", undefined, false],
+      ["true", undefined, true],
+      ["false", "b64_json", true],
+      ["true", "url", false],
+    ] as const) {
+      const form = new FormData();
+      form.set("model", model);
+      form.set("prompt", "Edit reference");
+      form.set("return_base64", returnBase64);
+      if (format !== undefined) form.set("response_format", format);
+      form.set(
+        "image",
+        new Blob([Buffer.from(REF_A.split(",")[1], "base64")], { type: "image/png" }),
+        "source.png"
+      );
+      const response = await imageEditRoute.POST(
+        new Request("http://localhost/v1/images/edits", { method: "POST", body: form })
+      );
+      assert.equal(response.status, 200);
+      assert.equal(calls.at(-1)?.body.return_base64, expected);
+      if (format !== undefined) {
+        assert.equal(
+          (calls.at(-1)?.body.extra_body as { response_format?: string }).response_format,
+          format
+        );
+      }
+    }
+  }
+  assert.equal(calls.length, 8);
+});
+
 test("Direct and combo Agnes edits preserve ratio precedence including explicit null", async () => {
   await seedAgnesConnection();
   await combosDb.createCombo({

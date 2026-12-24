@@ -83,8 +83,9 @@ export async function dispatchAgnesEdit(
   if (typeof connectionId !== "string") return editImage();
   try {
     const proxy = await resolveAssignedConnectionProxy(connectionId);
-    // Never use a direct fallback when an assigned proxy cannot be resolved or reached.
-    return await runWithProxyContext(proxy, editImage);
+    // A committed edit may already be billed. Do not let an independent TCP probe
+    // discard its real response; assignment and transport still fail closed.
+    return await runWithProxyContext(proxy, editImage, { noFastFail: true });
   } catch {
     log.debug("PROXY", "Agnes image edit proxy error");
     return { success: false, status: 503, error: "Agnes image edit proxy error" };
