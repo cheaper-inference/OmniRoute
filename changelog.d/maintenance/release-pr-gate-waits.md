@@ -1,1 +1,0 @@
-- **fix(ci):** the pull request that merges a release into `main` no longer waits 15 minutes for a CodeQL analysis that never comes, and `main` no longer fails the provider image check right after that merge

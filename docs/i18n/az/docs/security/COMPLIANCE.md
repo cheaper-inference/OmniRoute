@@ -101,22 +101,22 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 İndekslər `timestamp`, `action`, `actor`, `resource_type`, `status` və `request_id` sütunları üzrə yaradılır. Köhnə verilənlər bazalarında çatışmayan sütunlar tələb olunduqda `ALTER TABLE` vasitəsilə əlavə edilir.
 
-## Saxlanma Müddəti və Təmizləmə
+## Saxlama və Təmizləmə
 
-İki ayrı saxlanma müddəti tətbiq olunur:
+İki ayrı saxlama pəncərəsi təqdir olunur:
 
-| Mühit dəyişəni              | Standart | Tətbiq olunduğu cədvəllər                                         |
+| Env var                     | Defolt   | üçün tətbiq edilir                                                |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` üçün sətir sayına əsaslanan ixtisar                   |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` üçün sətir sayına əsaslanan ixtisar                  |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` üçün cərgə qapağı kəsimi                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` üçün cərgə qapağı kəsimi                             |
 
-`cleanupExpiredLogs()` saxlanma müddətinə əsaslanan təmizləməni həyata keçirir. O, server işə salınarkən `src/instrumentation-node.ts` faylından çağırılır. Hər icra zamanı cədvəl üzrə silinən sətirlərin sayını ehtiva edən `compliance.cleanup` audit hadisəsi qeydə alınır. Uzunmüddətli yazma kilidlərinin qarşısını almaq üçün proksi/zəng jurnallarının ixtisarı paketlərlə (`BATCH_SIZE = 5000`) həyata keçirilir.
+`cleanupExpiredLogs()` saxlama keçidini idarə edir. O, gözlənilmədən `src/instrumentation-node.ts` dən server işə salındıqdan sonra planlaşdırılıb, ona görə də başlanğıc böyük bir vaxtı keçmiş `usage_history` ehtiyatının yığılmasını və silinməsini gözləmir. Keçid hər bəyanat üçün bir UTC gün arxa fonda işləyir və günlər arasında gəlir verir (hər günün yığımı və silinməsi hələ də SQLite də sinxron şəkildə yerinə yetirilir) və planlaşdırılmış saxlama keçidi üst-üstə düşmək əvəzinə onun arxasında seriallaşdırılır. Hər bir qaçış cədvəl üzrə silmə sayları ilə `compliance.cleanup` audit hadisəsini qeyd edir və istifadə tarixçəsi keçidi silinmiş gündə bir irəliləyiş xəttini qeyd edir. Uzun yazma kilidlərinin qarşısını almaq üçün proksi jurnalının kəsilməsi qruplaşdırılıb (`BATCH_SIZE = 5000`). Vaxtı keçmiş `call_logs` sətirləri və `call_logs` qapağının üstündəki sıralar bir dəfəyə 500 silinir. Keçid bu partiyaların hər birindən sonra hadisə dövrəsinə gəlir, beləliklə sorğular arasında xidmət göstərilir.
 
-Sorğu tarixçəsinin əl ilə təmizlənməsi saxlanma müddətinə əsaslanan təmizləmədən ayrıdır. Request Logs səhifəsi `POST /api/settings/purge-request-history` sorğusunu göndərir; bu sorğu `call_logs`, köhnə `request_detail_logs` cədvəllərini və `${DATA_DIR}/call_logs/` daxilindəki lokal sorğu artefaktlarını silir.
+Manual sorğu tarixçəsinin təmizlənməsi saxlanmadan ayrıdır. Sorğu Qeydləri səhifəsi `call_logs`, köhnə `request_detail_logs` və `${DATA_DIR}/call_logs/` altında yerli sorğu artefaktlarını silən `POST /api/settings/purge-request-history` çağırır .
 
-Standart dəyərlər `src/lib/logEnv.ts` faylında müəyyən edilib (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Defoltlar `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) ilə müəyyən edilir.
 
 ## `noLog` Opt-Out ( API açarı üçün)
 

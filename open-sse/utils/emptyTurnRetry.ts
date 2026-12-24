@@ -3,6 +3,7 @@ import { FORMATS } from "../translator/formats.ts";
 import { STREAM_READINESS_MAX_TIMEOUT_MS } from "../config/constants.ts";
 import { hasValidUsage } from "./usageTracking.ts";
 import { hasUsefulStreamContent } from "./streamReadiness.ts";
+import { isChatGPTSubscriptionSharingQuotaFrame } from "../services/accountFallback/chatgptSubscriptionQuota.ts";
 import {
   parseSSEDataPayload,
   parseSSELine,
@@ -588,6 +589,32 @@ export function formatBufferedVerdictLog(
   };
 }
 
+/** Retry reason of a turn ChatGPT refused because the account's plan is spent (#23854). */
+export const CHATGPT_QUOTA_RETRY_REASON = "ChatGPT Subscription Sharing usage limit reached";
+
+/**
+ * True when the buffered upstream stream ended in ChatGPT's Subscription Sharing
+ * refusal. The account is spent, so the turn may only go to another account (#23854).
+ */
+function hasChatGPTSubscriptionSharingQuotaFrame(text: string): boolean {
+  return text.split(/\r?\n\r?\n/).some(isChatGPTSubscriptionSharingQuotaFrame);
+}
+
+function classifyBufferedStreamVerdict(
+  text: string,
+  targetFormat: string,
+  clientFormat: string
+): BufferedTurnVerdict | null {
+  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
+  if (
+    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
+    textHasGeminiTransientFinish(text)
+  ) {
+    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
+  }
+  return null;
+}
+
 /**
  * Decide from a bounded read whether the buffered turn deserves a retry: an
  * empty turn, or a stream that dropped before anything reached the client
@@ -625,13 +652,8 @@ export function judgeBufferedTurn(
       ? { kind: "pass", why: "stream dropped after the client went away" }
       : { kind: "retry", reason: "stream dropped before any output" };
   }
-  // A Gemini parser rejection ends the turn with a transient finish; the loop replays it once.
-  if (
-    wantsGeminiTransientFinishRetry(targetFormat, clientFormat) &&
-    textHasGeminiTransientFinish(read.text)
-  ) {
-    return { kind: "retry", reason: TRANSIENT_FINISH_RETRY_REASON };
-  }
+  const specialVerdict = classifyBufferedStreamVerdict(read.text, targetFormat, clientFormat);
+  if (specialVerdict) return specialVerdict;
   const summary = summarizeReplayedUpstreamTurn(read.text, targetFormat, clientFormat);
   if (!summary) return { kind: "pass", why: "turn could not be summarized" };
   // The replay path picks the rule: the direct path judges the usable output,
@@ -640,9 +662,9 @@ export function judgeBufferedTurn(
     resolveEmptyTurnReplayPath(targetFormat, clientFormat) === "direct"
       ? isMuteDirectTurn(summary)
       : isUselessEmptyTurn(summary);
-  return mute
-    ? { kind: "retry", reason: "empty turn" }
-    : { kind: "pass", why: "turn has usable content" };
+  if (!mute) return { kind: "pass", why: "turn has usable content" };
+  const spent = hasChatGPTSubscriptionSharingQuotaFrame(read.text);
+  return { kind: "retry", reason: spent ? CHATGPT_QUOTA_RETRY_REASON : "empty turn" };
 }
 
 /** Text of a bounded read, or null when the body was skipped or failed. */

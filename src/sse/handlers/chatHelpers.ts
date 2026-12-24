@@ -57,6 +57,7 @@ import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/servic
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
 import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamFailureFinalization.ts";
+import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
 import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
 import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
@@ -836,6 +837,11 @@ export async function executeChatWithBreaker({
             isCombo,
             streamOutputEmitted,
             callerHeaders: clientRawRequest?.headers ?? null,
+            // #23854: preserve the typed ChatGPT quota code for account fallback;
+            // the message alone carries the wording on prose-only relays.
+            structuredError: isChatGPTSubscriptionSharingQuotaCode(failure?.code)
+              ? { code: failure?.code ?? null, type: failure?.type ?? null }
+              : undefined,
           })
         );
       },

@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-ဒေသန္တရ၊ ထုတ်လုပ်လိုက်သော သို့မဟုတ် သီးသန့်လမ်းကြောင်းများ (အားလုံးသည် လျစ်လျူရှုထားသော၊ မည်သည့်အခါမျှ မကျူးလွန်ဖူး၊ နောက်ထပ်ဖော်ပြမထားသော)
+ဒေသန္တရ၊ ထုတ်လုပ်ထားသော သို့မဟုတ် သီးသန့်လမ်းကြောင်းများ (အားလုံးသည် လျစ်လျူရှုထားသော၊ မည်သည့်အခါမျှ မကျူးလွန်ဖူး၊ နောက်ထပ်ဖော်ပြမထားသော)
 
 ```
 node_modules/            # npm dependencies
@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — ဗားရှင်းဖြင့် ဖွဲ့စည်းမှုပုံစံနှင့် ဂိတ်အခြေအနေ
 
-| မဂ်                                      | ရည်ရွယ်ချက်                                                                                                                                    |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | ပံ့ပိုးထားသော ဒေသများ (ဒေသအရေတွက် အရင်းအမြစ်) နှင့် ၎င်းတို့၏ အစီအစဉ်                                                                          |
-| `payloadRules.json`                      | အထက်စီးကြောင်း ပေးချေမှုစည်းမျဉ်းများ (`open-sse/services/payloadRules.ts`)                                                                    |
-| `cli-tools-manifest.json`                | ပေါင်းစပ်နိုင်သော CLI ကိရိယာများ (`bin/cli/cli-manifest.mjs`)                                                                                  |
-| `alibaba-free-tier-allowlist.json`       | Alibaba အခမဲ့အဆင့် မော်ဒယ်ခွင့်ပြုစာရင်း                                                                                                       |
-| `ci/toolchain.json`                      | CI toolchain ဗားရှင်းများ                                                                                                                      |
-| `quality/quality-baseline.json`          | Multi-metric ratchet အခြေခံလိုင်း (လွှမ်းခြုံမှု၊ သတိပေးချက်များ၊ ထပ်ပွားမှု၊ …)                                                               |
-| `quality/*-baseline.json`                | ဂိတ်တစ်ခုချင်းစီအတွက် အေးခဲနေသော အခြေခံစာကြောင်းများ (ရှုပ်ထွေးမှု၊ ပွားမှု၊ ဖိုင်အရွယ်အစား၊ စာရိုက်ချက်အချပ်များ၊ စမ်းသပ်ရှာဖွေတွေ့ရှိမှု၊ …) |
-| `quality/*-allowlist.json`               | ဂိတ်ခွင့်ပြုစာရင်းများ (မှီခိုမှု၊ လိုင်စင်များ၊ AI ထည့်တွက်မှု၊ ဖော်မပြသည့် စာမေးပွဲများ မေ့သွားခြင်း၊ …)                                     |
-| `quality/eslint-suppressions.json`       | `npm run lint` ဖြင့် အေးခဲနေသော ESLint နှိမ်နင်းမှုများ                                                                                        |
-| `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` မှစစ်ဆေးထားသောဂိတ်မန်နီးဖက်စ်                                                                              |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` အတွက် Quarantine စာရင်း                                                                                          |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` မှ စစ်ဆေးထားသော Canonical SKILL.md နမူနာများ                                                        |
-| `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) ကိုကြည့်ပါ။                                  |
-| `release/`                               | Changelog ပြန်လည်ပေါင်းစည်းမှုများနှင့် wreq-js မူရင်းဖော်ပြချက်၊ လိုင်စင်စာရင်းနှင့် သတိပေးချက်များ                                           |
+| မဂ်                                      | ရည်ရွယ်ချက်                                                                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `i18n.json` / `i18n-schema.json`         | ပံ့ပိုးထားသော ဒေသများ (ဒေသအရေတွက် အရင်းအမြစ်) နှင့် ၎င်းတို့၏ အစီအစဉ်                                                                      |
+| `payloadRules.json`                      | အထက်စီးကြောင်း ပေးချေမှုစည်းမျဉ်းများ (`open-sse/services/payloadRules.ts`)                                                                |
+| `cli-tools-manifest.json`                | ပေါင်းစပ်နိုင်သော CLI ကိရိယာများ (`bin/cli/cli-manifest.mjs`)                                                                              |
+| `alibaba-free-tier-allowlist.json`       | Alibaba အခမဲ့အဆင့် မော်ဒယ်ခွင့်ပြုစာရင်း                                                                                                   |
+| `ci/toolchain.json`                      | CI toolchain ဗားရှင်းများ                                                                                                                  |
+| `quality/quality-baseline.json`          | Multi-metric ratchet အခြေခံလိုင်း (လွှမ်းခြုံမှု၊ သတိပေးချက်များ၊ ထပ်ပွားမှု၊ …)                                                           |
+| `quality/*-baseline.json`                | ဂိတ်တစ်ခုချင်းစီအတွက် အေးခဲနေသော အခြေခံစာကြောင်းများ (ရှုပ်ထွေးမှု၊ ပွားမှု၊ ဖိုင်အရွယ်အစား၊ စာရိုက်ချက်အချပ်များ၊ စမ်းသပ်တွေ့ရှိမှု၊ ...) |
+| `quality/*-allowlist.json`               | ဂိတ်ခွင့်ပြုစာရင်းများ (မှီခိုမှု၊ လိုင်စင်များ၊ AI ထည့်တွက်မှု၊ ဖော်မပြသည့် စာမေးပွဲများ မေ့သွားခြင်း၊ …)                                 |
+| `quality/eslint-suppressions.json`       | `npm run lint` ဖြင့် အေးခဲနေသော ESLint နှိမ်နင်းမှုများ                                                                                    |
+| `quality/gate-manifest.json`             | `scripts/quality/gate-manifest.mjs` မှစစ်ဆေးထားသောဂိတ်မန်နီးဖက်စ်                                                                          |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` အတွက် Quarantine စာရင်း                                                                                      |
+| `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md) ကိုကြည့်ပါ။                              |
+| `release/`                               | Changelog ပြန်လည်ပေါင်းစည်းမှုများနှင့် wreq-js မူရင်းဖော်ပြချက်၊ လိုင်စင်စာရင်းနှင့် သတိပေးချက်များ                                       |
 
 ## `changelog.d/` — changelog အပိုင်းအစများ
 

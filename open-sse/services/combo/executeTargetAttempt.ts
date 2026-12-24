@@ -81,7 +81,10 @@ import {
   isReadinessDeadlineFailure,
 } from "./comboPredicates.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
-import { applyComboTargetExhaustion } from "./targetExhaustion.ts";
+import {
+  applyComboTargetExhaustion,
+  markChatGPTSubscriptionSharingQuotaExhaustion,
+} from "./targetExhaustion.ts";
 import { buildBudgetExhaustedResponse } from "./budgetExhaustion.ts";
 import { advanceNativeCodexTurnGeneration, pinNativeCodexTurn } from "./nativeCodexTurnPin.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
@@ -108,7 +111,7 @@ import { resolveRetryCooldownWait, waitForAuthorizedRetry } from "./authorizedRe
 import { recordLkgpPin } from "./recordLkgpPin.ts";
 import {
   extractEstimatedInputTokensFromOverflowText,
-  handlePreContentStreamRetry,
+  handlePreContentStreamRetryUnlessQuota,
   hasRemainingTargetWithLargerContext,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
@@ -490,6 +493,20 @@ export async function executeTargetAttempt(
         // Fix #1707: Set terminal state so the fallback doesn't emit
         // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
         const qualityFailure = classifyQualityFailure(quality);
+        // #23854: a ChatGPT Subscription Sharing quota error frame in a 200
+        // stream is a connection-scoped account refusal, not a model-quality
+        // failure: skip remaining same-connection legs and do not model-lock it.
+        const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
+          { provider, connectionId: effectiveConnectionId || target.connectionId },
+          {
+            status: quality.upstreamFailure?.status ?? qualityFailure.status,
+            errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+            structuredError: quality.upstreamFailure,
+            sets: state,
+            log: deps.log,
+            tag: "COMBO",
+          }
+        );
         state.lastError = `Upstream response failed quality validation: ${quality.reason}`;
         state.lastStatus = qualityFailure.status;
         // #10314: record quality failures as a FIRST-CLASS per-target outcome
@@ -509,6 +526,7 @@ export async function executeTargetAttempt(
           provider &&
           rawModel &&
           !qualityFailure.requestScoped &&
+          !chatGptQuotaFailure &&
           !(emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent)
         ) {
           const mlSettings = resolveModelLockoutSettings(deps.settings);
@@ -541,7 +559,15 @@ export async function executeTargetAttempt(
         // #17049: an in-stream provider safety stop is terminal — no same-target retry,
         // family sibling, or next target may replace it.
         if (isProviderSafetyStreamFailure(quality)) return qualityValidationFailure(quality);
-        if (handlePreContentStreamRetry(quality, retry, deps, modelStr)) {
+        if (
+          handlePreContentStreamRetryUnlessQuota(
+            quality,
+            retry,
+            deps,
+            modelStr,
+            chatGptQuotaFailure
+          )
+        ) {
           if (emptyStreamSiblingRecovery && quality.upstreamFailure?.emptyContent) {
             emptyTurnConnectionId = effectiveConnectionId || null;
           }
@@ -555,16 +581,17 @@ export async function executeTargetAttempt(
           return qualityValidationFailure(quality);
         familyTried.add(modelStr);
         // No quality-family hop for the bounded cached-quota recovery attempt.
-        const familyNext = targetForAttempt.ignoreCachedQuotaExhaustion
-          ? null
-          : await getNextComboFamilyFallback({
-              model: modelStr,
-              tried: familyTried,
-              provider,
-              connectionId: effectiveConnectionId,
-              headers: deps.requestHeaders,
-              requestScoped: quality.upstreamFailure?.requestScoped,
-            });
+        const familyNext =
+          chatGptQuotaFailure || targetForAttempt.ignoreCachedQuotaExhaustion
+            ? null
+            : await getNextComboFamilyFallback({
+                model: modelStr,
+                tried: familyTried,
+                provider,
+                connectionId: effectiveConnectionId,
+                headers: deps.requestHeaders,
+                requestScoped: quality.upstreamFailure?.requestScoped,
+              });
         if (familyNext && familyNext !== modelStr) {
           deps.log.info("COMBO", `Quality fail ${modelStr} -> family sibling ${familyNext}`);
           modelStr = familyNext;

@@ -1,1 +1,0 @@
-- **fix(quality):** the lockfile policy gate now runs `lockfile-lint` in its strict integrity mode ([#21014](https://github.com/cheaper-inference/OmniRoute/issues/21014))

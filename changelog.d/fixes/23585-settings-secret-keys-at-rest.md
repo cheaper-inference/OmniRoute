@@ -1,1 +1,0 @@
-- **fix(db):** the SkillsMP API key, the dedicated CLIProxyAPI key and the ngrok authtoken are now stored encrypted in SQLite, like the OIDC, Entra and Qdrant secrets. A value saved in plain text before is still read and is encrypted the next time it is saved. ([#23585](https://github.com/cheaper-inference/OmniRoute/pull/23585))

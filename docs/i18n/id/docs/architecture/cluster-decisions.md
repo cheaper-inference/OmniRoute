@@ -21,43 +21,43 @@ Bentuk deployment OmniRoute yang ada sudah ramping dan terbukti:
 
 Kedua profil ini merupakan **opsi scale-out untuk deployment yang telah mencapai batas SQLite** — bukan migrasi. Keduanya dinonaktifkan secara default.
 
-## Kedua profil
+## Kedua profil tersebut
 
-### `memory` — Sidecar Memori Vektor Qdrant
+### `memory` — Qdrant Sespan Memori Vektor
 
-**Kapan perlu diaktifkan:**
+**Kapan harus menyalakan:**
 
-- > 1 juta embedding per deployment (sqlite-vec mulai melambat pada skala besar).
-- Deployment multi-replika yang memerlukan status vektor bersama di seluruh `omniroute-1/2/3`.
-- Anda sudah memiliki klaster Qdrant eksternal (Qdrant Cloud, on-prem).
+- > 1 juta penyematan per penerapan (sqlite-vec mulai melambat dalam skala besar).
+- Penerapan multi-replika yang memerlukan status vektor bersama di `omniroute-1/2/3`.
+- Anda sudah memiliki klaster Qdrant eksternal (Qdrant Cloud, lokal).
 
-**Yang ditambahkan:**
+**Apa yang ditambahkannya:**
 
-| Layanan  | Image                   | Port        | Catatan                                               |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | Indeks HNSW; volume persisten `omniroute_qdrant_data` |
+| Melayani | Gambar                  | Pelabuhan   | Catatan                                                |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------ |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | indeks HNSW ; volume persisten `omniroute_qdrant_data` |
 
-**Aktivasi:** aktifkan `qdrantEnabled = true` di UI Pengaturan **atau** atur variabel lingkungan `QDRANT_HOST=qdrant`. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk aturan prioritas (tabel pengaturan → variabel lingkungan → default).
+**Pengaktifan:** balik `qdrantEnabled = true` di Pengaturan UI** atau** atur `QDRANT_HOST=qdrant` env. Lihat [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) untuk aturan prioritas (tabel pengaturan → env var → default).
 
-**Variabel lingkungan:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lihat `.env.example` baris 1672-1683).
+**Variabel lainnya:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (lihat baris `.env.example` 1672-1683).
 
-### `bifrost` — Sidecar Router Tier-1 Bifrost
+### `bifrost` — Bifrost Tier-1 Router Sidecar
 
-**Kapan perlu diaktifkan:**
+**Kapan harus menyalakan:**
 
-- Anda menjalankan ≥3 replika `omniroute` dan ingin rotasi penyedia dipusatkan dalam satu proses Go.
-- Anda menginginkan satu tempat audit/pencatatan untuk permintaan ke penyedia upstream di seluruh replika.
-- Anda menginginkan penskalaan horizontal lapisan perutean Tier-1 yang independen dari replika OmniRoute.
+- Anda menjalankan replika ≥ 3 `omniroute` dan ingin rotasi penyedia terpusat dalam satu proses Go.
+- Anda menginginkan satu permukaan audit/logging untuk permintaan penyedia upstream di semua replika.
+- Anda ingin penskalaan horizontal lapisan perutean Tier-1 tidak tergantung pada replika OmniRoute.
 
-**Yang ditambahkan:**
+**Apa yang ditambahkannya:**
 
-| Layanan   | Image                             | Port   | Catatan                                                                  |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Router Tier-1 berbasis Go; volume log persisten `omniroute_bifrost_logs` |
+| Melayani  | Gambar                            | Pelabuhan | Catatan                                                                  |
+| --------- | --------------------------------- | --------- | ------------------------------------------------------------------------ |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080`    | Router Tier-1 berbasis Go; volume log persisten `omniroute_bifrost_logs` |
 
-**Aktivasi:** atur `BIFROST_BASE_URL=http://bifrost:8080` di `.env.example`. Rute proksi sidecar yang sudah ada di [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (ditambahkan dalam PR #4381) akan menggunakannya secara otomatis.
+**Pengaktifan:** atur `BIFROST_BASE_URL=http://bifrost:8080` di `.env.example`. Rute proxy sespan yang ada di [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) (ditambahkan dalam PR #4381) akan mengambilnya secara otomatis.
 
-**Variabel lingkungan:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lihat `.env.example` baris 1685-1695).
+**Variabel lainnya:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (lihat baris `.env.example` 1685-1695).
 
 ## Hal yang secara eksplisit TIDAK dilakukan oleh PR ini
 
