@@ -1390,6 +1390,7 @@ _By commits in `2d2ca257f9..253d534ead`, author identities consolidated via the 
 - **fix(ci):** stop two gates from stalling the release merge and failing main after it ([#23962](https://github.com/cheaper-inference/OmniRoute/pull/23962))
 - **fix(ci):** list sensitive-content findings as warnings on the release pull request ([#23972](https://github.com/cheaper-inference/OmniRoute/pull/23972))
 - **fix(api):** the model rules of a key's groups now apply on the embeddings, image, video, moderation, rerank and audio routes and to the targets of a combo. A key no longer reaches, through a combo or one of these routes, a model that its groups do not allow. A group with only deny rules allows no model: add allow rules to it to keep these requests working. A group with no model rules, such as one used only for a budget, is not affected
+- **fix(api):** the CLI tools key list now includes the value of a key under the same rule as the key reveal route
 
 ### 📝 Maintenance
 
