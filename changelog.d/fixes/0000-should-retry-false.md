@@ -1,0 +1,1 @@
+- A provider that answers `x-should-retry: false` is no longer asked again after the account cooldown: the request is sent once per account and then returns the provider status.
