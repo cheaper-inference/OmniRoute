@@ -32,7 +32,7 @@
         "labeledAt": "2026-12-23T23:55:25Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-24T00:07:08.248Z",
     "attempts": 0,
     "bisect": null,
@@ -66,7 +66,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T23:27:08Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -153,30 +154,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T13:30:33.991Z",
-      "type": "batch-started",
-      "batchId": "b608",
-      "prs": [
-        23735,
-        19862,
-        23755,
-        23751,
-        23746
-      ],
-      "sha": "c5f8c139654849a94316cd2e045c416dbc7d72a4",
-      "detail": "5 PR(s) on ea96ddeb6da8; window 9",
-      "labeledAt": {
-        "19862": "2026-12-22T13:25:09Z",
-        "23735": "2026-12-22T13:24:49Z",
-        "23746": "2026-12-22T13:29:29Z",
-        "23751": "2026-12-22T13:25:34Z",
-        "23755": "2026-12-22T13:25:24Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51069761434"
-    },
     {
       "at": "2026-12-22T13:56:44.404Z",
       "type": "checks-green",
@@ -2810,9 +2787,21 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51472020206"
+    },
+    {
+      "at": "2026-12-24T00:35:10.966Z",
+      "type": "checks-green",
+      "batchId": "b657",
+      "prs": [
+        23890,
+        23903,
+        23962
+      ],
+      "sha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51474294080"
     }
   ],
-  "updatedAt": "2026-12-24T00:21:50.706Z",
+  "updatedAt": "2026-12-24T00:35:31.085Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2895,5 +2884,9 @@
       "startedAt": "2026-12-24T00:21:44.275Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-24T00:35:31.085Z"
+  }
 }
