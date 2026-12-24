@@ -12,7 +12,7 @@
 | **ස්ථාපනය කරන්න ( VSX විවෘත කරන්න)** | [විවෘත VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — සඳහා ගැළපෙන භාෂා-ආදර්ශ සපයන්නා සහ චැට් APIs අවශ්‍ය වේ |
 | **මූලාශ්රය / ගැටළු**                 | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                           |
 | **අවශ්ය වේ**                         | VS කේතය 1.104 + ( GitHub පුරනය වීමක් හෝ Copilot සැලැස්මක් නොමැතිව එය භාවිතා කිරීමට 1.122 + )                                 |
-| **වත්මන් නිකුතුව**                   | වෙළඳසැල් දෙකෙහිම OmniCopilot v1.5.3 (2026-11-29 නිකුත් කරන ලදී)                                                              |
+| **වත්මන් නිකුතුව**                   | වෙළඳසැල් දෙකෙහිම OmniCopilot v1.5.5 (2026-12-13 නිකුත් කරන ලදී)                                                              |
 
 ස්නැප්ෂොට් ගබඩා කරන්න** 2026-12-02 (13:25 UTC)** , වත්මන් නිකුතුව:** 54,469 Marketplace ස්ථාපනය කරයි** සහ** 23,856 විවෘත VSX බාගැනීම්** . මේවා විවිධ ගබඩා ප්‍රමිතික, ඒකාබද්ධ පරිශීලක සංඛ්‍යාවක් නොවේ. මූලාශ්ර: [වෙළඳපොළ](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) සහ [විවෘත VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
