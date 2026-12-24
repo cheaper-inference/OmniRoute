@@ -1,0 +1,1 @@
+- **fix(combo):** a `jev` combo no longer asks TypeSafe when the request has no user text to judge, as in a search, a page fetch or an image on its own. Before, it paid for a choice made on an empty excerpt, and that choice could drop providers from the fallback list. These requests now keep your order.
