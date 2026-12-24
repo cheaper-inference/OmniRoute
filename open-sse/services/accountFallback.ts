@@ -3042,17 +3042,8 @@ export function checkFallbackError(
   );
   if (concurrencyFallback) return concurrencyFallback;
 
-  // Request-scoped prefill memory overflow (e.g. oMLX `prefill_memory_exceeded`)
-  // must trigger target failover with zero connection cooldown regardless of status.
-  if (
-    typeof structuredError?.code === "string" &&
-    structuredError.code.toLowerCase() === "prefill_memory_exceeded"
-  ) {
-    return {
-      shouldFallback: true,
-      cooldownMs: 0,
-      reason: RateLimitReason.MODEL_CAPACITY,
-    };
+  if (String(structuredError?.code ?? "").toLowerCase() === "prefill_memory_exceeded") {
+    return { shouldFallback: true, cooldownMs: 0, reason: RateLimitReason.MODEL_CAPACITY };
   }
 
   const configuredRule =
@@ -3211,9 +3202,7 @@ export function checkFallbackError(
         (MODEL_ACCESS_AMBIGUOUS_TYPES.has(structuredType) && matchesModelAccessPattern));
 
     const isOverflow =
-      isContextOverflowText(errorStr) ||
-      structuredCode === "context_length_exceeded" ||
-      structuredCode === "prefill_memory_exceeded";
+      isContextOverflowText(errorStr) || structuredCode === "context_length_exceeded";
     const isMalformed = MALFORMED_REQUEST_PATTERNS.some((p) => p.test(errorStr));
     const isParamValidation = PARAM_VALIDATION_PATTERNS.some((p) => p.test(errorStr));
     const isModelAccessDenied = isModelAccessDeniedStructured || matchesModelAccessPattern;
