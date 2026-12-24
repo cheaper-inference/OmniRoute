@@ -132,13 +132,15 @@ test("isolateDataDir gives the catalog cold build room unless the caller set a b
 });
 
 // Asks the lifecycle policy about a model with a shutdown date, in a child whose clock reads
-// the year 2100: first as the suite sees it, then under a date the test sets for itself.
+// the year 2100: first as the suite sees it, then after the test asks to read `Date`.
 function lifecycleActionsFromChild(): string[] {
   const script = [
-    'const { getModelLifecycleDecision } = await import("./open-sse/services/modelLifecycle.ts");',
+    "const { getModelLifecycleDecision, __setModelLifecycleClockForTests } =",
+    '  await import("./open-sse/services/modelLifecycle.ts");',
     'const action = () => getModelLifecycleDecision("mistral", "codestral-latest").action;',
-    "const asTheSuiteSeesIt = action();",
     "Date.now = () => Date.UTC(2100, 0, 1);",
+    "const asTheSuiteSeesIt = action();",
+    "__setModelLifecycleClockForTests(null);",
     "console.log(JSON.stringify([asTheSuiteSeesIt, action()]));",
   ].join("\n");
   const result = spawnSync(
@@ -146,8 +148,6 @@ function lifecycleActionsFromChild(): string[] {
     [
       "--import",
       "tsx",
-      "--import",
-      "data:text/javascript,Date.now=()=>Date.UTC(2100,0,1)",
       "--import",
       "./tests/_setup/isolateDataDir.ts",
       "--input-type=module",

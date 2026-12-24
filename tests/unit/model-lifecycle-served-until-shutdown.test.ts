@@ -15,7 +15,11 @@ const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 const providerModelsRoute = await import("../../src/app/api/providers/[id]/models/route.ts");
 const syncModelsRoute = await import("../../src/app/api/providers/[id]/sync-models/route.ts");
 const scheduler = await import("../../src/shared/services/modelSyncScheduler.ts");
-const { getModelLifecycleDecision } = await import("../../open-sse/services/modelLifecycle.ts");
+const { getModelLifecycleDecision, __setModelLifecycleClockForTests } =
+  await import("../../open-sse/services/modelLifecycle.ts");
+
+// These tests are about the shutdown dates, so they read `Date` instead of the suite's fixed day.
+__setModelLifecycleClockForTests(null);
 
 const OWN_SERVER = "https://llm.example.com";
 const MISTRAL_API = "https://api.mistral.ai";
