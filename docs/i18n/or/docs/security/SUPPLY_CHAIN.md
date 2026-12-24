@@ -10,7 +10,7 @@ OmniRoute npm + Docker କଳାକୃତି ପ୍ରକାଶ କରେ। ଏ
 | ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
 | SLSA ପ୍ରମାଣ (npm)              | `npm --provenance` (OIDC)                                                                     | `npm-publish.yml`                              | କେବଳ ପ୍ରକାଶନ ବିଫଳ ହେଲେ।          | ବ୍ୟାଜ୍ npmjs / `npm audit signatures`                            |
 | SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                    | `npm-publish.yml`                              | କେବଳ ପି generation ଼ି ବିଫଳ ହେଲେ। | ସମ୍ପତ୍ତି + କଳାକୃତି ମୁକ୍ତ କରନ୍ତୁ।                                 |
-| SBOM ପ୍ରତିଛବି।                 | `anchore/sbom-action` (syft)                                                                  | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | CycloneDX କଳାକୃତି।                                               |
+| SBOM ପ୍ରତିଛବି।                 | `anchore/sbom-action` (syft)                                                                  | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | CycloneDX ୱାର୍କଫ୍ଲୋ ଚଲାଇବା କଳାକୃତି।                              |
 | SBOM ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର।      | `docker/build-push-action` ମାଧ୍ୟମରେBuildKit (`sbom: generator=…`, ପିନ୍ ହୋଇଥିବା ସିଫ୍ଟ ସ୍କାନର୍) | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | SPDX SBOM ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଛି।         |
 | ପ୍ରୋଭାନ୍ସ ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର। | `docker/build-push-action` (`provenance: mode=max`) ମାଧ୍ୟମରେBuildKit                          | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଥିବାSLSA ପ୍ରୋଭେନ୍ସନ୍। |
 | ଟ୍ରାଇଭି CVE (SARIF)            | `aquasecurity/trivy-action`                                                                   | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | SARIF (HIGH+CRITICAL) → ସୁରକ୍ଷା ଟ୍ୟାବ୍।                          |
@@ -18,13 +18,13 @@ OmniRoute npm + Docker କଳାକୃତି ପ୍ରକାଶ କରେ। ଏ
 | osv vulnCount                  | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                | `ci.yml` (`quality-extended`)                  | **ଅବରୋଧ**                        | ratchets `metrics.vulnCount` (ଦିଗ: ତଳ)                           |
 | OpenSSF ସ୍କୋରକାର୍ଡ।            | `ossf/scorecard-action`                                                                       | `scorecard.yml` (କ୍ରୋନ୍)                       | ପରାମର୍ଶଦାତା                      | SARIF → ସୁରକ୍ଷା + ବ୍ୟାଜ୍।                                        |
 
-ଉଭୟ `audit:deps` ଏବଂ `check:vuln-ratchet` ଏକ ସମୀକ୍ଷା ହୋଇଥିବା, `config/quality/dependency-audit-exceptions.json` ରେ ମିଆଦ ପୂର୍ଣ୍ଣ ଏଣ୍ଟ୍ରି (କେବଳ dev-paths, କେବଳ ତାଲିକାଭୁକ୍ତ ଏବଂ ଅଣ-ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଉପଦେଷ୍ଟା) ଦ୍ୱାରା ଆବଦ୍ଧ ହୋଇଥିବା ଉପଦେଷ୍ଟାଗୁଡ଼ିକୁ ଏଡ଼ାଇଦିଅ। `docs/architecture/QUALITY_GATES.md` → "ନିର୍ଭରଶୀଳ ପରାମର୍ଶଦାତା ବ୍ୟତିକ୍ରମ" ଦେଖନ୍ତୁ।
+ଉଭୟ `audit:deps` ଏବଂ `check:vuln-ratchet` ଏକ ସମୀକ୍ଷା ହୋଇଥିବା, `config/quality/dependency-audit-exceptions.json` ରେ ମିଆଦ ପୂର୍ଣ୍ଣ ଏଣ୍ଟ୍ରି (କେବଳ dev-paths, କେବଳ ତାଲିକାଭୁକ୍ତ ଏବଂ ଅଣ-ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ ଉପଦେଷ୍ଟା) ଦ୍ୱାରା ଅନ୍ତର୍ଭୁକ୍ତ ଉପଦେଷ୍ଟାଗୁଡ଼ିକୁ ଏଡ଼ାଇଦିଅ। `docs/architecture/QUALITY_GATES.md` → "ନିର୍ଭରଶୀଳ ପରାମର୍ଶଦାତା ବ୍ୟତିକ୍ରମ" ଦେଖନ୍ତୁ।
 
 ପ୍ରତିଛବି CVE ratchet ବ୍ୟବହାର କରେ।** ଦୁଇଟି ସୋପାନ।** `docker-publish.yml` ରେ: SARIF ଷ୍ଟେପ୍ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL ଅବରୋଧ ନକରି ସୁରକ୍ଷା ଟ୍ୟାବରେ ଦୃଶ୍ୟମାନ କରେ। _CRITICAL ଗେଟ୍_ ଷ୍ଟେପ୍ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ଏକ CRITICAL CVE ରେ ପ୍ରକାଶନରେ ବିଫଳ ହୁଏ।** ଏକ ଫିକ୍ସ ଉପଲବ୍ଧ ସହିତ।** । `ignore-unfixed` ଅପଷ୍ଟ୍ରିମ ପ୍ୟାଚ୍ ବିନା ଆଧାର-ପ୍ରତିଛବି CVE ପାଇଁ ପ୍ରକାଶନକୁ ଅବରୋଧ କରିଥାଏ।
 
 ## ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର ଯାଞ୍ଚ କରୁଛି।
 
-ପ୍ରମାଣିତ SPDX SBOM ଅନ୍ତିମ ପ୍ରତିଛବି ପର୍ଯ୍ୟାୟକୁ ଆବୃତ କରିଥାଏ, ଯାହାକି BuildKit ଡିଫଲ୍ଟ ଅଟେ। `merge` କାର୍ଯ୍ୟ ଏପର୍ଯ୍ୟନ୍ତ `anchore/sbom-action` ବ୍ୟବହାର କରିଥାଏ ଯାହାକି `main` ବ୍ୟତୀତ ଅନ୍ୟ ସଂସ୍କରଣଗୁଡ଼ିକ ପାଇଁ ଏକ ୱାର୍କଫ୍ଲୋ ରନ୍ ଆର୍ଟିଫାକ୍ଟ ଭାବରେ ଏକ ସପ୍ଲିମେଣ୍ଟାରୀ CycloneDX SBOM ପ୍ରକାଶ କରିଥାଏ।
+ପ୍ରମାଣିତ SPDX SBOM ଅନ୍ତିମ ପ୍ରତିଛବି ପର୍ଯ୍ୟାୟକୁ ଆବୃତ କରେ, ଯାହାକି BuildKit ଡିଫଲ୍ଟ ଅଟେ। `merge` କାର୍ଯ୍ୟଟି `main` ବ୍ୟତୀତ ଅନ୍ୟ ସଂସ୍କରଣଗୁଡ଼ିକ ପାଇଁ ଏକ ୱାର୍କଫ୍ଲୋ ରନ୍ ଆର୍ଟିଫାକ୍ଟ ଭାବରେ ଏକ ସପ୍ଲିମେଣ୍ଟାରୀ CycloneDX SBOM ପ୍ରକାଶ କରିବାକୁ `anchore/sbom-action` ବ୍ୟବହାର କରିଥାଏ। ଏହା GitHub ରିଲିଜ୍ ସହିତ ସଂଲଗ୍ନ ହୋଇନାହିଁ: ଚାକିରିରେ କେବଳ `contents: read` ଅଛି, ତେଣୁ ଆକ୍ସନ୍ ରିଲିଜ୍ ଅପଲୋଡ୍ ବନ୍ଦ ଅଛି।
 
 `<version>` ଏକ ପ୍ରକାଶିତ ସଂସ୍କରଣ ସହିତ ବଦଳାନ୍ତୁ ଯେଉଁଥିରେ ପ୍ରମାଣପତ୍ର ଅନ୍ତର୍ଭୁକ୍ତ ଏବଂ ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ।
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ `-web`, `-bun`, ଏବଂ `-web-bun` ଟ୍ୟାଗ୍ ସଫିକ୍ସ ସହିତ ଏବଂ Docker ହବରେ `diegosouzapw/omniroute` ପ୍ରତିଛବି ସହିତ କାମ କରେ।
+ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ `-web`, `-bun`, ଏବଂ `-web-bun` ଟ୍ୟାଗ୍ ସଫିକ୍ସ ଏବଂ Docker ହବରେ `diegosouzapw/omniroute` ପ୍ରତିଛବି ସହିତ କାମ କରେ।
 
 ## ⚠️ CVE ଭେରିଆନ୍ସ (osv/Trivy ଗେଟ୍ ବ୍ଲକ୍ କରୁଛି)
 

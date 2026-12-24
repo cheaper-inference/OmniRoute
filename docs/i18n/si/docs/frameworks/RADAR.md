@@ -4,21 +4,13 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Hosted-service සාක්ෂි සීමාව:** මෙහි විස්තර කර ඇති server-side නීති, හිතාමතාම private කර ඇති Radar server එකෙහි නිශ්චිත revision
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` වෙත එරෙහිව
-> 2026-09-01 දින සත්යාපනය කරන ලදී. එම implementation එක මෙම
-> OSS repository එක තුළ බෙදාහැර නොමැත; hosted availability වෙනම operational state එකක් ලෙස පවතී.
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** සත්කාරක-සේවා සාක්ෂි සීමාව:** මෙහි විස්තර කර ඇති සේවාදායක පාර්ශ්වයේ නීති 2026-12-18 දින හිතාමතාම පුද්ගලික රේඩාර් සේවාදායකයට එරෙහිව නිශ්චිත සංශෝධනයකදී සත්‍යාපනය කරන ලදී `main@13c768c1649439566a4979a67dc0b388df09d224`. එම ක්‍රියාත්මක කිරීම මෙම OSS ගබඩාව තුළ බෙදා හරිනු නොලැබේ; සත්කාරක ලබා ගැනීමේ හැකියාව වෙනම මෙහෙයුම් තත්වයක් පවතී.
+>
+> **පොදු පිටුව:** [radar.omniroute.online](https://radar.omniroute.online/) සජීවී නාමාවලිය ඉංග්‍රීසියෙන් පෙන්වයි, සම්පූර්ණ වගුව [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). පෘතුගීසි පිටුව [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/) වේ.
 
-Radar යනු release baseline (`open-sse/config/freeModelCatalog.data.ts` හි
-`FREE_MODEL_BUDGETS`) මත signed, අලුතින් සංරක්ෂණය කරන ලද free-model
-catalog එකක් overlay කරන **විකල්ප add-on** එකකි. මෙය පවතින්නේ free-tier පරිසරය release cadence එකට
-වඩා වේගයෙන් වෙනස් වන බැවිනි — providers විසින් releases අතරතුර free quotas එක් කිරීම, අඩු කිරීම හෝ
-අත්හිටුවීම සිදු කරන අතර, baseline catalog එක refresh කළ හැක්කේ නව version එකක් නිකුත් වූ විට පමණි.
+රේඩාර් යනු ඇ** විකල්ප ඇඩෝනය** එය නිකුත් කිරීමේ මූලික රේඛාවට ඉහලින් (`FREE_MODEL_BUDGETS` හි `open-sse/config/freeModelCatalog.data.ts`) අත්සන් කරන ලද, නැවුම් ලෙස සකස් කරන ලද නිදහස් මාදිලි නාමාවලියක් ආවරණය කරයි. එය පවතිනුයේ නිදහස් ස්ථර භූ — මුදා හැරීමට වඩා වේගයෙන් චලනය වන බැවිනි.
 
-Release catalog එක GitHub star එකක් නොමැතිව ලබා ගත හැක. Radar විසින්
-කියවන අවස්ථාවේ limits සහ status refresh කරන අතර, releases අතරතුර අලුතින් සොයාගත් models එකතු කළ හැක. Operators හට models
-දේශීයව සඟවා නැවත ප්රතිසාධනය කළ හැක. [කියවන අවස්ථාවේ overlay merge නීති](#read-time-overlay-merge-rules) බලන්න.
+නිකුත් කිරීමේ නාමාවලිය GitHub තරුවක් නොමැතිව ලබා ගත හැකිය. රේඩාර් කියවීමේ වේලාවේදී සීමාවන් සහ තත්ත්‍වය ප්‍රබෝධමත් කරන අතර නිකුත් කිරීම් අතර අලුතින් සොයාගත් මාදිලි එක් කළ හැක. ක්‍රියාකරුවන්ට දේශීයව ආකෘති සැඟවීමට සහ ප්‍රතිසාධන කිරීමට හැකිය. [කියවීමේ වේලාව උඩැතිරි ඒකාබද්ධ කිරීමේ නීති](#read-time-overlay-merge-rules) බලන්න.
 
 ---
 
@@ -178,168 +170,158 @@ loopback SSH forward එකක් සඳහා පමණක් සාමාන�
 
 ## ආරක්ෂක ආකෘතිය
 
-### නිවැරදි බයිට් මත Ed25519 අත්සන
+### Ed25519 නියම බයිට් වලට වඩා අත්සන
 
-Feed payload එක Ed25519 සමඟ අත්සන් කර ඇත. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) ජාලය හරහා ලැබුණු **නිවැරදි response bytes** මත අත්සන
-සත්යාපනය කරයි — සත්යාපනයට පෙර payload එක නැවත serialize නොකරන බැවින්, බයිට්-අනුබයිට්
-නැවත encoding කිරීමකින් අත්සන් පරීක්ෂාව නිහඬව අවලංගු කිරීමට හෝ මඟහැරීමට නොහැක.
-සත්යාපනය අසාර්ථක වුවහොත් (`invalid_signature`), payload එක කිසිදා parse කිරීම හෝ
-cache කිරීම සිදුවීමට පෙර sync ක්රියාව නවතී.
+පෝෂක ගෙවීම Ed25519 සමඟ අත්සන් කර ඇත. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) මගින් අත්සන තහවුරු කරයි** නිවැරදි ප්‍රතිචාර බයිට්** වයර් — හරහා ලැබුණු ගෙවීම් භාරය සත්‍යාපනයට පෙර කිසි විටෙක නැවත අනුක්‍රමික නොකරනු ඇත, එබැවින් byte-for-byte නැවත-කේතනයකට අත්සන් පරීක්ෂාව නිශ්ශබ්දව අවලංගු කිරීමට හෝ මඟ හැරිය නොහැක. සත්‍යාපන අසාර්ථකත්වය (`invalid_signature`) ගෙවීම් පැටවීම විග්‍රහ කිරීමට හෝ හැඹිලිගත කිරීමට පෙර සමමුහුර්ත කිරීම නවත්වයි.
 
-### Pin කර ඇති පොදු යතුර + rotation
+### Pined public key + භ්‍රමණය
 
-සත්යාපනය කරන පොදු යතුරු `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) තුළ pin කර ඇත. අද අත්සන් කරන යතුර පළමුවෙන් ඇති අතර, offline reserve යතුරක්
-දැනටමත් එයට පසුව pin කර ඇති බැවින් rotation එකක් client release එකක් තෙක් බලා නොසිටී. Pin කර ඇති
-ඕනෑම යතුරක් එහි අත්සන පිළිගත් විට feed එකක් සත්යාපනය වේ. Rotation අවස්ථාවකදී, නව අත්සන්
-යතුර ඉදිරියට ගෙන එන අතර, cache කර ඇති සෑම feed එකක්ම නැවත අත්සන් කරන තෙක් පැරණි යතුර
-තබා ගනී. `RADAR_FEED_PUBKEY` සම්පූර්ණ array එක ප්රතිස්ථාපනය කරන බැවින්, fork එකකට reserve
-යතුර උරුම නොවේ.
+සත්‍යාපනය කරන පොදු යතුරු `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) වලින් අමුණා ඇත. අද අත්සන් කරන යතුර මුලින්ම පැමිණේ, සහ නොබැඳි සංචිත යතුරක් ඊට පසුව දැනටමත් අමුණා ඇත, එබැවින් භ්‍රමණයක් සේවාදායක නිකුතුවක් සඳහා රැඳී නොසිටිනු ඇත. කිසියම් අමුණන ලද යතුරක් එහි අත්සන පිළිගන්නා විට සංග්‍රහයක් සත්‍යාපනය කරයි. කරකැවීමේදී, නව අත්සන් කිරීමේ යතුර ඉදිරිපසට ගමන් කරන අතර සෑම හැඹිලි සංග්‍රහයක්ම නැවත අත්සන් කරන තෙක් පැරණි එක පවතී. `RADAR_FEED_PUBKEY` මුළු අරාවම ප්‍රතිස්ථාපනය කරයි, එබැවින් දෙබලකට සංචිත යතුර උරුම නොවේ.
 
-### Fork සඳහා හිතකර env overrides
+### ගෑරුප්පු-හිතකාමී env අභිබවා යයි
 
-Env vars දෙකක් මඟින් forks සහ self-hosters හට default OmniRoute service එක වෙනුවට තමන්ගේම feed එකකට
-client එක යොමු කළ හැක — පහත
-[How to self-host a feed](#how-to-self-host-a-feed) බලන්න:
+env vars දෙකක් forks සහ self-hosters විසින් සේවාලාභියා පෙරනිමි OmniRoute සේවා — වෙනුවට ඔවුන්ගේම සංග්‍රහය වෙත යොමු කිරීමට ඉඩ දෙයි පහත [සංග්‍රහයක් ස්වයං-සත්කාරක කරන්නේ කෙසේදැයි](#how-to-self-host-a-feed) බලන්න:
 
-| Var                 | Purpose                                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Feed base URL එක override කරයි (default `https://radar.omniroute.online`).                                              |
-| `RADAR_FEED_PUBKEY` | Pin කර ඇති public key එක override කරයි (base64-DER SPKI හෝ PEM), built-in array එක මෙම තනි key එකෙන් ප්රතිස්ථාපනය කරයි. |
+| Var                 | අරමුණ                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | සංග්‍රහ පදනම URL (පෙරනිමි `https://radar.omniroute.online`) අභිබවා යයි.                                     |
+| `RADAR_FEED_PUBKEY` | අමුණන ලද පොදු යතුර අභිබවා යයි (base64-DER SPKI හෝ PEM), මෙම තනි යතුර සමඟ ගොඩනඟන ලද අරාව ප්‍රතිස්ථාපනය කරයි. |
 
-### Version floor
+### අනුවාදය තට්ටුව
 
-`syncRadar()` මඟින් බාගත කළ feed එකේ `version` දැනට cache කර ඇති version එකට වඩා
-දැඩි ලෙස අලුත් නොවේ නම් ප්රතික්ෂේප කරයි (`compareVersions()`, dotted `YYYY.MM.DD.n` comparison) —
-`{ status: "stale" }`. මෙය අවදානමට ලක් වූ හෝ වැරදි ලෙස සකසා ඇති feed endpoint එකකට client එක
-වඩා පැරණි, වෙනස් ලෙස අත්සන් කළ payload එකකට ආපසු ගෙන යාම වැළැක්වෙයි.
+`syncRadar()` බාගත කළ නාමාවලියක අත්සන් කළ `version` හැඹිලිගත අනුවාදය සමඟ සංසන්දනය කරයි. `compareVersions()` වරකට `YYYY.MM.DD.n` එක සංඛ්‍යාත්මක සංරචකයක් කියවයි. ඉහළ අනුවාදයක් හැඹිලිය ප්‍රතිස්ථාපනය කරයි. පැරණි හෝ සමාන අනුවාදයක් `{ status: "stale" }` ආපසු ලබා දෙන අතර හැඹිලිගත ගෙවුම් පැටවීම පවතී. එය සේවාදායකයෙකු පැරණි ගෙවීමකට පෙරළීමෙන් සම්මුතියට ලක් වූ හෝ වැරදි ලෙස වින්‍යාස කර ඇති සංග්‍රහ අන්ත ලක්ෂ්‍යයක් තබා ගනී. සමාන අනුවාදයක් එකම ස්ථරයක් සමඟ තවමත් `fetchedAt` අලුත් කරයි.
 
-### දින දෙක සහ දෙකම තබා ඇත්තේ ඇයි
+ගැළපෙන අවස්ථා දෙකක් බිම හෝ ඊට පහළින් හැඹිලිය ප්‍රතිස්ථාපනය කරයි:
 
-Cache කළ feed එකකට වෙනස් දින දෙකක් ඇත, ඒවා ව්යාකූල නොකිරීම දෙකම තබා ගැනීමේ ප්රධාන අරමුණයි:
+- `community` ලෙස සේවය කරන ලද නාමාවලියක් එහි අනුවාදය පැරණි වූ විට පවා හැඹිලිගත `live` නාමාවලියක් ප්‍රතිස්ථාපනය කරයි.
+- schema v2 නාමාවලියක් හැඹිලිගත schema v1 නාමාවලියක් එකම අනුවාදයක් සහ සේවා කළ ස්ථරයක් සමඟ ප්‍රතිස්ථාපනය කරයි.
 
-| Field         | Comes from               | Answers                                            |
-| ------------- | ------------------------ | -------------------------------------------------- |
-| `generatedAt` | අත්සන් කළ feed body එක   | **data** එක කොපමණ පැරණිද                           |
-| `fetchedAt`   | මෙම install එකේ clock එක | මෙම install එක cache එක අවසන් වරට තහවුරු කළේ කවදාද |
+### දින දෙකක්, සහ දෙකම තබා ඇත්තේ ඇයි
 
-මිනිත්තු කිහිපයකට පෙර fetch කළ feed එකක සති ගණනක් පැරණි සංඛ්යා අඩංගු විය හැකි බැවින්,
-overlay එක එය පදනම් වන baseline එකට වඩා අලුත්ද යන්න operator කෙනෙකුට පැවසීමට
-`fetchedAt` පමණක් ප්රමාණවත් නොවේ. දෙකම `radar_feed_cache` තුළ persist කර,
-`getRadarCatalog().meta` මඟින් ආපසු ලබා දී, `GET /api/radar/status` මඟින් වෙන වෙනම වාර්තා කරයි.
-`generated_at` column එක පැවතීමට පෙර cache කළ row එකක් (migration 163) නැවත කියවන විට
-`null` ලෙස ලැබේ — නොදන්නා අගයක් fetch time එකෙන් පුරවනවා වෙනුවට නොදන්නා ලෙසම පවතී.
-`radar_referrals_cache` විසින් migration 142 සිට තමන්ගේම `generated_at` තබාගෙන ඇත.
+හැඹිලිගත සංග්‍රහයක් වෙනස් දින දෙකක් රැගෙන යන අතර, ඒවා ව්‍යාකූල කිරීම දෙකම තබා ගැනීමේ සම්පූර්ණ කාරණය වේ:
 
-ඉහත version floor එක dates දෙකෙන් කිසිවක් නොව `version` සංසන්දනය කරයි.
+| ක්ෂේත්රය      | වෙතින් පැමිණේ        | පිළිතුරු                                     |
+| ------------- | -------------------- | -------------------------------------------- |
+| `generatedAt` | අත්සන් කළ ආහාර ශරීරය | කොපමණ පැරණි** දත්ත** වේ                      |
+| `fetchedAt`   | මෙම ස්ථාපනය ඔරලෝසුව  | මෙම ස්ථාපනය අවසන් වරට හැඹිලිය තහවුරු කරන විට |
 
-Dashboard එක `Last fetched` පෙන්වයි. Offers සහ Intel caches ගබඩා කරන්නේ `fetchedAt` පමණක් බැවින්,
-`GET /api/radar/status` තුළ ඒවායේ entries `generatedAt` නොපෙන්වයි.
+මිනිත්තු ගණනකට පෙර ලබා ගත් සංග්‍රහයකට සති ගණනක් පැරණි රූප රැගෙන යා හැක, එබැවින් `fetchedAt` පමණක් ක්‍රියාකරුට උඩ තට්ටුව එහි ඇති මූලික රේඛාවට වඩා නැවුම්ද යන්න පැවසිය නොහැක. දෙකම `radar_feed_cache` හි පවතිනු ඇත, `getRadarCatalog().meta` මගින් ආපසු ලබා දෙනු ලැබේ, සහ `GET /api/radar/status` මගින් වෙන වෙනම වාර්තා කෙරේ. `generated_at` තීරුව පැවතීමට පෙර හැඹිලිගත කරන ලද පේළියක් (සංක්‍රමණය 163) `null` — නොදන්නා ලෙස නැවත කියවනු ලැබේ, ලබා ගැනීමේ කාලය ණයට ගැනීම වෙනුවට. `radar_referrals_cache` සංක්‍රමණය 142 සිට තමන්ගේම `generated_at` තබා ඇත.
 
-### Schema validation
+ඉහත අනුවාද තට්ටුව `version` සංසන්දනය කරයි, දින දෙකම නොවේ.
 
-බාගත කළ bytes parse කර `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod schema එකක්) සමඟ **අත්සන සත්යාපනයෙන් පසුව**
-validate කරයි. Schema mismatch එකක් `{ status: "invalid_schema" }` ලබා දෙන අතර cache එක
-වෙනස් නොකර තබයි. Cache කළ payload එක සෑම read එකකදීම (`getRadarCatalog()`) ආරක්ෂිතව
-නැවත validate කරයි — දූෂිත හෝ අතින් සංස්කරණය කළ cache row එකක් serve කිරීම වෙනුවට
-baseline වෙත fallback වේ.
+උපකරණ පුවරුව `Last fetched` පෙන්වයි. පිරිනැමීම් සහ Intel හැඹිලි ගබඩා කරන්නේ `fetchedAt` පමණි, එබැවින් `GET /api/radar/status` හි ඔවුන්ගේ ඇතුළත් කිරීම් `generatedAt` මඟ හැරේ.
 
-### Response size cap (10 MB)
+### යෝජනා ක්රමය වලංගු කිරීම
 
-`syncRadar()` feed response body එක මත **10 MB hard cap** එකක් ක්රියාත්මක කරයි — අත්සන් කළ
-feed එක KB-scale JSON document එකක් බැවින්, මෙම සීමාව ඉක්මවන ඕනෑම දෙයක් legitimate catalog එකක්
-නොව, වැරදි ලෙස සකසා ඇති හෝ අහිතකර `RADAR_FEED_URL` එකක් (හෝ garbage serve කරන upstream එකක්)
-වෙත යොමු කරයි. Enforcement ස්ථර දෙකකින් සිදු වේ:
+බාගත් බයිට් `RadarFeedSchema` එරෙහිව විග්‍රහ කර වලංගු වේ (`src/lib/radar/feedSchema.ts`, a Zod schema)** පසු** අත්සන තහවුරු කිරීම. යෝජනා ක්‍රම නොගැලපීම `{ status: "invalid_schema" }` ආපසු ලබා දෙන අතර හැඹිලිය ස්පර්ශ නොවී ඉතිරි වේ. හැඹිලිගත පේලෝඩ් සෑම කියවන (`getRadarCatalog()`) — මත ආරක්ෂිතව නැවත වලංගු වේ.
 
-1. `Content-Length` preflight check එක මඟින් header එකේ දැනටමත් cap එක ඉක්මවන අගයක් සඳහන් කර
-   ඇත්නම් body එක සම්පූර්ණයෙන්ම කියවීම මඟහරියි.
-2. කියවන අතරතුර running-total check එකක් මඟින් `Content-Length` නොමැති විට හෝ සැබෑ size එකට වඩා
-   අඩු අගයක් සඳහන් කළ විට පවා cap එක ක්රියාත්මක කරයි — header එක තනිව කිසිවිටෙකත් විශ්වාස නොකරයි.
-   එකතු කළ chunks concatenate කිරීමෙන් පසුව Ed25519 signature check එකට අවශ්ය නිවැරදි bytes
-   සංරක්ෂණය වේ.
+### ප්‍රතිචාර ප්‍රමාණයේ තොප්පිය (10 MB)
 
-Cap එක ඉක්මවූ විට `{ status: "too_large" }` ලබා දෙන අතර cache එක වෙනස් නොකර තබයි,
-අනෙකුත් සෑම sync failure එකක්ම (`invalid_signature`, `invalid_schema`, `stale`) අනුගමනය කරන
-එම non-destructive pattern එකට අනුකූලව.
+`syncRadar()` බලාත්මක කරයි a** 10 MB දෘඩ තොප්පිය** සංග්‍රහ ප්‍රතිචාරයේ — හි අත්සන් කරන ලද සංග්‍රහය KB පරිමාණයේ JSON ලේඛනයක් වේ, එබැවින් මෙයින් පසු ඕනෑම දෙයක් වැරදි ලෙස වින්‍යාස කර ඇති හෝ සතුරු `RADAR_FEED_URL` (හෝ උඩුගං බලා සේවය කරන කසළ) වෙත යොමු කරයි, නීත්‍යානුකූල නාමාවලියක් නොවේ. බලාත්මක කිරීම ද්වි-ස්ථර වේ:
+
+1. `Content-Length` පෙර පියාසර චෙක්පතක් ශීර්ෂකය දැනටමත් තොප්පියට ඉහළින් අගයක් ප්‍රකාශ කරන විට ශරීරය සම්පූර්ණයෙන්ම කියවීම මග හරියි.
+2. `Content-Length` නොමැති විට හෝ ශීර්ෂකය කිසි විටෙක විශ්වාස නොකරන සැබෑ ප්‍රමාණය — අඩුවෙන් පෙන්වා දෙන විට පවා ශරීරය කියවන අතරතුර ධාවන-සම්පූර්ණ චෙක්පතක් තොප්පිය බලාත්මක කරයි. සමුච්චිත කුට්ටි එකතු කිරීමෙන් පසුව Ed25519 අත්සන් චෙක්පත සඳහා අවශ්‍ය නියම බයිට් ආරක්ෂා කරයි.
+
+තොප්පිය ඉක්මවීම `{ status: "too_large" }` ආපසු ලබා දෙන අතර හැඹිලිය ස්පර්ශ නොකර ඉතිරි කරයි, අනෙක් සෑම සමමුහුර්ත කිරීමේ අසාර්ථකත්වය (`invalid_signature`, `invalid_schema`, `stale`) ලෙසම විනාශකාරී නොවන රටාවම අනුගමනය කරයි.
+
+---
+
+## සත්කාරක සහ පෝෂණ ගිවිසුම
+
+නිල රේඩාර් ධාරකය ස්ථිතික අඩවියකි. එය අත්සන් කරන ලද JSON ගොනු ප්‍රකාශයට පත් කරන අතර ඒවායේ අන්තර්ගතය පිළිබඳව ඉල්ලීමකට අනුව තීරණයක් නොගනී. OmniRoute එය සංග්‍රහයක් විග්‍රහ කිරීමට හෝ හැඹිලි කිරීමට පෙර Ed25519 අත්සන නිශ්චිත ප්‍රතිචාර බයිට් හරහා සත්‍යාපනය කරයි. [ආරක්ෂක ආකෘතිය](#security-model) බලන්න.
+
+සංග්‍රහ සත්කාරකයකු මෙම ඉල්ලීම්වලට පිළිතුරු දෙයි. නාමාවලිය පමණක් අවශ්ය වේ.
+
+| ඉල්ලීම                      | OmniRoute කියවන දේ                                             |
+| --------------------------- | -------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | අත්සන් කළ නිදහස් මාදිලි නාමාවලිය.                              |
+| `GET /v1/referrals/latest`  | අත්සන් කරන ලද යොමු සබැඳි සංග්‍රහය.                             |
+| `GET /v1/promotions/latest` | අත්සන් කළ ප්‍රවර්ධන සංග්‍රහය.                                  |
+| `GET /v1/offers/latest`     | අත්සන් කළ උරුමය සංග්‍රහය පිරිනමයි.                             |
+| `GET /v1/intel/latest`      | අත්සන් කරන ලද Intel සංග්‍රහය.                                  |
+| `GET /health`               | `starGate` හි තරු දොරටු තත්ත්වය. මෙම ප්‍රතිචාරය අත්සන් කර නැත. |
+
+කොන්ත්රාත්තුව ශීර්ෂ තුනක් භාවිතා කරයි.
+
+| ශීර්ෂකය                      | දිශාව          | කොන්ත්රාත්තුව                                                            |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | ප්රතිචාරය      | සෑම අත්සන් කළ සංග්‍රහයකම, නියම ශරීර බයිට් වල Base64 Ed25519 අත්සන.       |
+| `x-omniroute-feed-tier`      | ප්රතිචාරය      | අනුකූලතා ලේබලය. [ස්ථර](#tiers-community-and-live) බලන්න.                 |
+| `x-omniroute-radar-schema`   | නාමාවලි ඉල්ලීම | OmniRoute `2` යවයි. නිල ධාරකය එය සමඟ හෝ නැතිව එකම schema v2 ගොනුව සපයයි. |
+
+### අනුවාද සහ ප්‍රකාශන කැඩෙන්ස්
+
+නිල ප්‍රකාශකයා `version` නාමාවලිය ලබා ගන්නේ ප්‍රකාශනයේ UTC මිනිත්තුවෙනි. ආකෘතිය `YYYY.MM.DD.n` වේ, එහිදී `n` 100 සහ මධ්‍යම රාත්‍රියේ සිට ගත වූ මිනිත්තු UTC. පසු මිනිත්තුවක් ඉහළ අනුවාදයක් ලබා දෙයි, එබැවින් සෑම ප්‍රකාශනයක්ම නාමාවලි දත්ත වෙනස් නොවූ විට පවා [අනුවාද තට්ටුව](#version-floor) පසු කරයි. නිල සත්කාරක සමාගම අවම වශයෙන් දිනකට වරක් ප්‍රකාශයට පත් කරයි.
+
+තේරීමෙන් පසු, OmniRoute සෑම පැයකටම එහි හැඹිලිවල වයස පරීක්ෂා කරයි. එය පැය 24කට පසු නැවත නාමාවලිය, ලෙගසි පිරිනැමීම් සහ Intel බාගත කරයි. යොමු කිරීම් සහ උසස්වීම් සඳහා පැය හයක කවුළුවක් ඇත.
+
+### ආකලන නාමාවලි ක්ෂේත්‍ර
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` සහ `priceReference` නාමාවලියට විකල්ප එකතු කිරීම් වේ. ඒවායින් එකක් වලංගු කිරීම අසමත් වුවහොත්, සේවාලාභියා එය නොපැමිණෙන ලෙස සලකන අතර තවමත් සංග්‍රහය පිළිගනී. `priceReference` යනු ධන අංක දෙකක්, `yearlyUsd` සහ `lifetimeUsd`, සහ `checkedAt` දිනයක් `YYYY-MM-DD` ආකෘතියෙන් ඇති වස්තුවකි.
+
+### ගේට්ටු සහිත පේළි
+
+නිල ප්‍රකාශකයා විසින් `gates` `rate_only` හි `budget.kind` ලැයිස්තුගත කරන නාමාවලි පේළියක් ලබා දෙන අතර, එය මාසික ප්‍රතිපාදන නොමැත. දොරටු කෝටාව දන්නා විට, පේළිය එය විකල්ප `gatedPoolId` සමඟ `gatedTokensPerMonth` වලින් වෙන වෙනම ගෙන යයි. OmniRoute එම මුදල භාවිතා කරන්නේ පේළියේ `new-accounts-only` හැර වෙනත් ගේට්ටුවක් ඇති විට පමණි.
 
 ---
 
 ## ස්ථර: `community` සහ `live`
 
-නාමාවලි ස්කීමාව `community` සහ `live` පිළිගනී. පැරණි feed වලට තවමත්
-`community` snapshot එකක් සැපයිය හැක. star enforcement සක්රිය විට, live feed වෙත
-කරන ඉල්ලීමකට වලංගු pass එකක් අවශ්ය වේ. වලංගු pass එකක් නොමැති වීම හේතුවෙන්
-service එක ඉල්ලීම ප්රතික්ෂේප කළහොත්, sync මඟින් `star_required` ලබා දී පවතින
-cache එක තබා ගත හැක.
+ස්ථිතික ධාරකය එක් සංග්‍රහයකට අත්සන් කළ ගොනුවක් ප්‍රකාශයට පත් කරයි. සංග්‍රහයක් ලබා ගත හැකි සෑම සේවාදායකයෙකුටම එකම අන්තර්ගතය ලැබේ. ස්ථරය යනු ගැළපෙන ලේබලයකි. සංග්‍රාහකයා නාමාවලිය සහ යොමු කිරීම් සමඟ `community` යවන අතර උසස්වීම්, උරුම පිරිනැමීම් සහ Intel සමඟ `live` යවයි. නාමාවලිය යෝජනා ක්රමය තවමත් අගයන් දෙකම පිළිගනී.
 
-### OmniRoute සේවය කරන ස්ථරය කියවන ආකාරය
+තරු බලාත්මක කිරීම සක්‍රිය සමගින්, තරු දොරටු සහිත සංග්‍රහයක් සඳහා වන ඉල්ලීමකට වලංගු අවසර පත්‍රයක් අවශ්‍ය වේ. වලංගු අවසර පත්‍රයක් නොමැතිකම සඳහා වන ඉල්ලීම සේවාව ප්‍රතික්ෂේප කරන්නේ නම්, සමමුහුර්තකරණයට `star_required` ආපසු ලබා දී පවතින හැඹිලිය තබා ගත හැක.
 
-`syncRadar()` මඟින් `x-omniroute-feed-tier` response header එකෙන්
-`community` හෝ `live` පිළිගනී. header එක නොමැති නම් හෝ වලංගු නොවේ නම්, එය signed body හි
-`tier` field එක භාවිත කරයි. OmniRoute විසින් විසඳූ අගය cache කර dashboard එකෙහි පෙන්වයි।
+### OmniRoute සේවය කරන ලද ස්ථරය කියවන ආකාරය
 
-## තරු අගුළු හැරීම
+සේවය කරන ලද ස්ථරය `x-omniroute-feed-tier` ප්‍රතිචාර ශීර්ෂයෙන් පැමිණේ. නිල ධාරකයෙහි, අත්සන් කළ නාමාවලියෙහි `live` සහ ශීර්ෂකය `community` යැයි කියනු ලැබේ. OmniRoute ශීර්ෂකය විශ්වාස කරයි.
 
-Feed හි `GET /health` මඟින් `mode` (`off` හෝ `enforce`) සහ
-`enforceAfter` (වේලා මුද්රාවක් හෝ `null`) සමඟ `starGate` වාර්තා කරයි. Gate එක දැනට
-`off` වේ. ප්රවේශය වෙනස් වන්නේ feed සේවාදායකය `mode` `enforce` ලෙස සකසා,
-`enforceAfter` වේලා මුද්රාවක් තිබේ නම් එය ළඟා වූ පසුව පමණි. `enforceAfter` `null` ලෙස
-සකසා ඇති විට, enforcement වහාම ආරම්භ වේ.
+නාමාවලිය සහ යොමු කිරීම් සඳහා, `parseServedTierHeader()` `community` හෝ `live` පිළිගනී. ශීර්ෂකය අස්ථානගත වී හෝ අවලංගු නම්, නාමාවලි කියවනය අත්සන් කරන ලද ශරීරයේ `tier` ක්ෂේත්‍රය භාවිතා කරන අතර යොමු පාඨකයා `community` භාවිතා කරයි. OmniRoute විසඳන ලද අගය හැඹිලි කර එය උපකරණ පුවරුවේ පෙන්වයි.
 
-Enforcement ආරම්භ වූ පසු, සජීවී catalog යාවත්කාලීන, promotions, offers සහ Intel
-සඳහා [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute) වෙත
-තරුවක් ලබා දී තිබිය යුතුය. පොදු පිටු, catalog එකතුව සහ ක්රමවේදය, referrals සහ feed
-health තරුවක් නොමැතිව විවෘත වේ. Release catalog එකද තවදුරටත් ලබා ගත හැකිය. Routing,
-`/v1/models` සහ `auto` release catalog එක භාවිත කරයි.
+ප්‍රවර්ධන සඳහා ශීර්ෂයේ `live` අවශ්‍ය වන අතර වෙනත් ඕනෑම අගයක් සඳහා `wrong_tier` ආපසු ලබා දෙන්න. Legacy පිරිනැමීම් සහ Intel ශීර්ෂකය කියවන්නේ නැත. ඔවුන් අත්සන් කළ සංග්‍රහය පිළිගත් පසු `live` ගබඩා කරයි.
 
-### අධිකාරය ලබා දීම සහ සත්යාපනය
+---
 
-1. Unlock card එක දිස් වූ විට Radar හෝ Free Tiers dashboard මත **Unlock with GitHub** තෝරන්න. Terminal එකක, `omniroute radar star` ධාවනය කරන්න.
-2. [github.com/login/device](https://github.com/login/device) හි පෙන්වන code එක ඇතුළත් කර device එකට අවසර දෙන්න. GitHub device flow එක OAuth scopes කිසිවක් ඉල්ලා නොසිටී.
-3. OmniRoute token එක Radar feed සේවාදායකයට යවයි. Radar ඔබේ තරුව පරීක්ෂා කර, අත්සන් කළ pass එකක් ආපසු ලබා දෙයි. පරීක්ෂාව සාර්ථක වී sync සක්රීය කර තිබේ නම්, dashboard එක sync නැවත උත්සාහ කරයි. Radar හට තරුව සොයාගත නොහැකි නම්, repository එකට තරුවක් ලබා දී **Check again** තෝරන්න, නැතහොත් ගබඩා කර ඇති token එක නැවත භාවිත කිරීමට `--recheck` භාවිත කරන්න.
+## තරු අගුලු හැරීම
 
-Code එක ඉල්ලා ගැනීමට OmniRoute `POST https://github.com/login/device/code` වෙත
-අමතන අතර token එක සඳහා poll කිරීමට `POST https://github.com/login/oauth/access_token`
-වෙත අමතයි. Radar repository-star පරීක්ෂාව තම feed සේවාදායකය මත සිදු කරයි. Sync අතරතුර,
-feed එක pass එක කල් ඉකුත් වී ඇති බව වාර්තා කළ විට හෝ කල් ඉකුත්වීමට ආසන්න වූ විට,
-OmniRoute pass එක අලුත් කිරීමට උත්සාහ කරයි.
+සංග්‍රහයේ `GET /health` `starGate` `mode` (`off` හෝ `enforce`) සහ `enforceAfter` (වේලා මුද්‍රාවක් හෝ `null`) සමඟ වාර්තා කරයි. ප්‍රවේශය වෙනස් වන්නේ සංග්‍රහ සේවාදායකය `mode` `enforce` ලෙස සකසා ඕනෑම `enforceAfter` වේලා මුද්‍රාවක් ළඟා වූ විට පමණි. `enforceAfter` `null` ලෙස සකසා ඇති විට, බලාත්මක කිරීම වහාම ආරම්භ වේ.
+
+බලාත්මක කිරීම ආරම්භ වූ පසු, සජීවී නාමාවලි යාවත්කාලීන කිරීම්, ප්‍රවර්ධන, පිරිනැමීම් සහ Intel හට [OmniRoute GitHub ගබඩාවේ](https://github.com/cheaper-inference/OmniRoute) තරුවක් අවශ්‍ය වේ. පොදු පිටු, නාමාවලි එකතුව සහ ක්‍රමවේදය, යොමු කිරීම් සහ ආහාර සෞඛ්‍යය තරුවක් නොමැතිව විවෘතව පවතී. නිකුත් කිරීමේ නාමාවලිය ද පවතී. මාර්ගගත කිරීම, `/v1/models`, සහ `auto` නිකුත් කිරීමේ නාමාවලිය භාවිතා කරයි.
+
+### අවසර දීම සහ තහවුරු කිරීම
+
+1. තෝරන්න** GitHub සමඟ අගුළු හරින්න** අගුළු ඇරීමේ කාඩ්පත දිස්වන විට රේඩාර් හෝ නිදහස් ස්ථර උපකරණ පුවරුව මත. ටර්මිනලයක, `omniroute radar star` ධාවනය කරන්න.
+2. දර්ශනය වන කේතය [github.com/login/device](https://github.com/login/device) හිදී ඇතුළු කර උපාංගයට අවසර දෙන්න. GitHub උපාංග ප්‍රවාහය OAuth විෂය පථයන් කිසිවක් ඉල්ලා නැත.
+3. OmniRoute ටෝකනය රේඩාර් පෝෂක සේවාදායකයට යවයි. රේඩාර් ඔබේ තරුව පරීක්ෂා කර අත්සන් කළ අවසර පත්‍රයක් ආපසු ලබා දෙයි. චෙක්පත සාර්ථක වූ විට සහ සමමුහුර්ත කිරීම සබල කළ විට උපකරණ පුවරුව සමමුහුර්ත කිරීමට නැවත උත්සාහ කරයි. රේඩාර්ට තරුව සොයාගත නොහැකි නම්, ගබඩාව තරු කර තෝරන්න** නැවත පරීක්ෂා කරන්න** හෝ ගබඩා කර ඇති ටෝකනය නැවත භාවිතා කිරීමට `--recheck` භාවිතා කරන්න.
+
+OmniRoute කේතය ඉල්ලා සිටීමට `POST https://github.com/login/device/code` සහ ටෝකනය සඳහා ඡන්ද විමසීමට `POST https://github.com/login/oauth/access_token` අමතයි. රේඩාර් එහි පෝෂක සේවාදායකයේ ගබඩා තරු පරීක්ෂාව හසුරුවයි. සමමුහුර්ත කිරීමේදී, OmniRoute කල් ඉකුත් වීමට ආසන්නව හෝ සංග්‍රහය කල් ඉකුත් වූ පසු බලපත්‍රයක් අලුත් කිරීමට උත්සාහ කරයි.
 
 ### ගබඩා කිරීම සහ ඉවත් කිරීම
 
-OmniRoute pass, GitHub token, login සහ pass expiry දේශීය
-SQLite `radar_settings` වගුවේ ගබඩා කරයි. `STORAGE_ENCRYPTION_KEY` සකසා ඇති විට,
-එය pass සහ token විවේකයේදී encrypt කරයි. එම key එක නොමැති විට, ඒවා plaintext ලෙස
-ගබඩා කරයි. Feed සේවාදායකය token හෝ pass ස්ථිරව ගබඩා නොකරයි.
+OmniRoute ප්‍රාදේශීය SQLite `radar_settings` වගුවේ අවසර පත්‍රය, GitHub ටෝකනය, පුරනය වීම සහ අවසර පත්‍රය කල් ඉකුත්වීම ගබඩා කරයි. එය `STORAGE_ENCRYPTION_KEY` වින්‍යාස කර ඇති විට විවේකයේදී අවසර පත්‍රය සහ ටෝකනය සංකේතනය කරයි. එම යතුර නොමැතිව, එය සරල පාඨ ලෙස ඒවා ගබඩා කරයි. සංග්‍රහ සේවාදායකය ටෝකනය හෝ අවසරය නොපවතියි.
 
-අධිකාරය ඉවත් කිරීමට, `omniroute radar star --forget` ධාවනය කරන්න, නැතහොත්
-dashboard වෙත සත්යාපිත `DELETE /api/radar/star` යවන්න. දෙකම ගබඩා කර ඇති
-pass සහ token, login සහ pass expiry සමඟ මකා දමයි. Radar sync අක්රිය කිරීමෙන්ද
-ඒවා මකා දැමේ.
+අවසරය ඉවත් කිරීමට, `omniroute radar star --forget` ධාවනය කරන්න, නැතහොත් උපකරණ පුවරුව වෙත සත්‍යාපනය කළ `DELETE /api/radar/star` යවන්න. ඇතුළුවීම සහ අවසර පත්‍රය කල් ඉකුත්වීම සමඟ ගබඩා කර ඇති අවසර පත්‍රය සහ ටෝකනය දෙකම ඉවත් කරයි. රේඩාර් සමමුහුර්තකරණය ක්‍රියා විරහිත කිරීමෙන් ඒවා ද ඉවත් කරයි.
 
 ### CLI විකල්ප
 
-| විකල්පය     | හැසිරීම                                                      |
-| ----------- | ------------------------------------------------------------ |
-| `--status`  | වත්මන් unlock තත්ත්වය පෙන්වන්න.                              |
-| `--forget`  | දේශීය අධිකාරය හිස් කරන්න.                                    |
-| `--recheck` | ගබඩා කර ඇති token එක සමඟ තරුව නැවත සත්යාපනය කරන්න.           |
-| `--json`    | ප්රතිඵලය JSON ලෙස ලියන්න. Device prompt එක stderr වෙත යවන්න. |
+| විකල්පය     | හැසිරීම                                                  |
+| ----------- | -------------------------------------------------------- |
+| `--status`  | වත්මන් අගුළු හැරීමේ තත්ත්වය පෙන්වන්න.                    |
+| `--forget`  | දේශීය අවසරය හිස් කරන්න.                                  |
+| `--recheck` | ගබඩා කර ඇති ටෝකනය සමඟ නැවත තරුව තහවුරු කරන්න.            |
+| `--json`    | ප්රතිඵලය JSON ලෙස ලියන්න. උපාංග විමසුම stderr වෙත යවන්න. |
 
-එක් invocation එකකට `--status`, `--forget` හෝ `--recheck` වලින් එකක් භාවිත කරන්න.
-`--json` ඒවායින් ඕනෑම එකක් සමඟ ඒකාබද්ධ කළ හැකිය.
+එක් ආයාචනයකට `--status`, `--forget`, හෝ `--recheck` වලින් එකක් භාවිතා කරන්න. `--json` ඒවායින් ඕනෑම එකක් සමඟ ඒකාබද්ධ කළ හැකිය.
 
-### දේශීය dashboard routes
+### දේශීය උපකරණ පුවරු මාර්ග
 
-මෙම routes සඳහා සත්යාපනය සහ සක්රීය `RADAR_ENABLED` flag එකක් අවශ්ය වේ.
+මෙම මාර්ග සඳහා සත්‍යාපනය සහ සක්‍රීය `RADAR_ENABLED` ධජයක් අවශ්‍ය වේ.
 
-| Method   | Route                     | හැසිරීම                                                    |
-| -------- | ------------------------- | ---------------------------------------------------------- |
-| `POST`   | `/api/radar/star/start`   | Device authorization ආරම්භ කර user code එක ආපසු ලබා දෙන්න. |
-| `POST`   | `/api/radar/star/poll`    | Authorization සඳහා poll කර තරුව සත්යාපනය කරන්න.            |
-| `POST`   | `/api/radar/star/recheck` | සුරකින ලද token එක භාවිත කර තරුව සත්යාපනය කරන්න.           |
-| `DELETE` | `/api/radar/star`         | සුරකින ලද අධිකාරය හිස් කරන්න.                              |
+| ක්රමය    | මාර්ගය                    | හැසිරීම                                            |
+| -------- | ------------------------- | -------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | උපාංග අවසරය ආරම්භ කර පරිශීලක කේතය ආපසු ලබා දෙන්න.  |
+| `POST`   | `/api/radar/star/poll`    | අනුමැතිය සඳහා ඡන්ද විමසීම සහ තරුව සත්‍යාපනය කරන්න. |
+| `POST`   | `/api/radar/star/recheck` | සුරකින ලද ටෝකනය භාවිතයෙන් තරුව තහවුරු කරන්න.       |
+| `DELETE` | `/api/radar/star`         | සුරැකි අවසරය හිස් කරන්න.                           |
 
 ---
 
@@ -387,316 +369,180 @@ MCP clients හට `omniroute_radar_catalog` (`read:radar`) සමඟ එකම 
 
 ---
 
-## දේශීය surfaces — කිසිවිටෙක feed proxy එකක් නොවේ
+## දේශීය පෘෂ්ඨයන් — කිසි විටෙක පෝෂක ප්‍රොක්සියක් නොවේ
 
-පහත දේශීය Radar route පවුල් `src/app/api/radar/` යටතේ ඇති UI සඳහා පසුබලය සපයයි:
+`src/app/api/radar/` යටතේ UI ට පහළින් දේශීය රේඩාර් මාර්ග පවුල්:
 
-| Route                                 | Method | Purpose                                                                                                                                     |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET    | දේශීය cache එකෙන් ඒකාබද්ධ catalog එක (`getRadarCatalog()`) ආපසු ලබා දෙයි.                                                                   |
-| `/api/radar/sync`                     | POST   | server-side ලෙස `syncRadar()` ක්රියාත්මක කරයි; එහි ප්රතිඵල status එක ආපසු ලබා දෙයි.                                                         |
-| `/api/radar/settings`                 | GET    | `{ optIn }` ආපසු ලබා දෙයි.                                                                                                                  |
-| `/api/radar/settings`                 | POST   | `{ optIn: boolean }` වෙතින් opt-in තත්ත්වය සකසයි.                                                                                           |
-| `/api/radar/referrals`                | GET    | දේශීය cache එකෙන් `{ fixed, campaigns, tier }` ආපසු ලබා දෙයි — පහත [Referral links](#referral-links-free-credits) බලන්න.                    |
-| `/api/radar/promotions`               | GET    | දේශීය promotions cache එකෙන් `{ promotions, meta }` ආපසු ලබා දෙයි.                                                                          |
-| `/api/radar/promotions/sync`          | POST   | opt-in කර ඇති විට server-side ලෙස `syncRadarPromotions()` ක්රියාත්මක කරයි.                                                                  |
-| `/api/radar/promotions/{id}/feedback` | POST   | Radar sync සඳහා opt-in කර ඇති විට නිර්නාමික `works` හෝ `ended` ඡන්දයක් ඉදිරිපත් කරයි.                                                       |
-| `/api/radar/offers`                   | GET    | පැරණි offers cache එකෙන් සක්රිය entries ආපසු ලබා දෙයි.                                                                                      |
-| `/api/radar/offers/sync`              | POST   | opt-in කර ඇති විට server-side ලෙස `syncRadarOffers()` ක්රියාත්මක කරයි.                                                                      |
-| `/api/radar/intel`                    | GET    | සත්යාපිත දේශීය Intel සහ එහි cache metadata ආපසු ලබා දෙයි.                                                                                   |
-| `/api/radar/intel/sync`               | POST   | opt-in කර ඇති විට server-side ලෙස `syncRadarIntel()` ක්රියාත්මක කරයි.                                                                       |
-| `/api/radar/status`                   | GET    | රහස්ය දත්ත නොමැතිව catalog, referrals, offers සහ Intel සඳහා කියවීමට පමණක් ඇති දේශීය settings/cache තත්ත්වය ආපසු ලබා දෙයි.                   |
-| `/api/radar/sync-all`                 | POST   | catalog, referrals, පැරණි offers, promotions සහ Intel සඳහා server-side sync ක්රියාත්මක කරයි. සෑම feed එකක් සඳහාම status එකක් ආපසු ලබා දෙයි. |
-| `/api/radar/local-model-state`        | GET    | සංස්කරණ/ප්රතිස්ථාපන controls සඳහා සුරකින ලද overrides සහ tombstones ලැයිස්තුගත කරයි.                                                        |
-| `/api/radar/local-model-state`        | PATCH  | සත්යාපිත `displayName`/`enabled` override fields සකසයි හෝ ඉවත් කරයි.                                                                        |
-| `/api/radar/local-model-state`        | PUT    | `{ provider, modelId, tombstoned }` සමඟ tombstone එකක් සාදයි හෝ ඉවත් කරයි.                                                                  |
-| `/api/radar/local-model-state`        | DELETE | ඕනෑම tombstone එකක් පවත්වා ගනිමින් සංස්කරණය කළ හැකි override fields ඉවත් කරයි.                                                              |
+| මාර්ගය                                | ක්රමය  | අරමුණ                                                                                                                                              |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | දේශීය හැඹිලියෙන් ඒකාබද්ධ කළ නාමාවලිය (`getRadarCatalog()`) ආපසු ලබා දෙයි.                                                                          |
+| `/api/radar/sync`                     | POST   | `syncRadar()` සේවාදායක පැත්ත අවුලුවයි; ලැබෙන තත්ත්වය නැවත ලබා දෙයි.                                                                                |
+| `/api/radar/settings`                 | GET    | `{ optIn }` ආපසු ලබා දෙයි.                                                                                                                         |
+| `/api/radar/settings`                 | POST   | `{ optIn: boolean }` වෙතින් තෝරා ගැනීම සකසයි.                                                                                                      |
+| `/api/radar/referrals`                | GET    | දේශීය හැඹිලිය — වෙතින් `{ fixed, campaigns, tier }` ආපසු ලබා දෙයි පහත [යොමු සබැඳි](#referral-links-free-credits) බලන්න.                            |
+| `/api/radar/promotions`               | GET    | දේශීය ප්‍රවර්ධන හැඹිලියෙන් `{ promotions, meta }` ආපසු ලබා දෙයි.                                                                                   |
+| `/api/radar/promotions/sync`          | POST   | ඇතුළු වූ විට `syncRadarPromotions()` සේවාදායක පැත්ත ධාවනය කරයි.                                                                                    |
+| `/api/radar/promotions/{id}/feedback` | POST   | රේඩාර් සමමුහුර්ත කිරීමට තෝරා ගත් විට නිර්නාමික `works` හෝ `ended` ඡන්දයක් ඉදිරිපත් කරයි.                                                           |
+| `/api/radar/offers`                   | GET    | ලෙගසි පිරිනැමීම් හැඹිලියෙන් සක්‍රිය ඇතුළත් කිරීම් ලබා දෙයි.                                                                                        |
+| `/api/radar/offers/sync`              | POST   | ඇතුළු වූ විට `syncRadarOffers()` සේවාදායක පැත්ත ධාවනය කරයි.                                                                                        |
+| `/api/radar/intel`                    | GET    | සත්‍යාපිත දේශීය Intel සහ එහි හැඹිලි පාර-දත්ත ලබා දෙයි.                                                                                             |
+| `/api/radar/intel/sync`               | POST   | ඇතුළු වූ විට `syncRadarIntel()` සේවාදායක පැත්ත ක්‍රියාරම්භ කරයි.                                                                                   |
+| `/api/radar/status`                   | GET    | රහස් නොමැතිව නාමාවලිය, යොමු කිරීම්, පිරිනැමීම් සහ Intel සඳහා කියවීමට පමණක් දේශීය settings/cache තත්ත්වය ලබා දෙයි.                                  |
+| `/api/radar/sync-all`                 | POST   | නාමාවලිය, යොමු කිරීම්, උරුම පිරිනැමීම්, උසස්වීම් සහ Intel සඳහා සේවාදායක-පාර්ශවීය සමමුහුර්තකරණය ධාවනය කරයි. එක් එක් සංග්‍රහය සඳහා තත්වයක් ලබා දෙයි. |
+| `/api/radar/local-model-state`        | GET    | edit/restore පාලන සඳහා ප්‍රතික්‍ෂේප කිරීම් සහ සොහොන් ගල් ලැයිස්තු දිගටම පවතී.                                                                      |
+| `/api/radar/local-model-state`        | PATCH  | වලංගු `displayName`/`enabled` අභිබවා යන ක්ෂේත්‍ර සකසන්න හෝ හිස් කරන්න.                                                                             |
+| `/api/radar/local-model-state`        | PUT    | `{ provider, modelId, tombstoned }` සහිත සොහොන් ගලක් නිර්මාණය කරයි හෝ ඉවත් කරයි.                                                                   |
+| `/api/radar/local-model-state`        | DELETE | ඕනෑම සොහොන් ගලක් සංරක්ෂණය කරන අතරතුර සංස්කරණය කළ හැකි අභිබවා යන ක්ෂේත්‍ර හිස් කරයි.                                                                |
 
-බ්රවුසරය දේශීය OmniRoute server සමඟ සන්නිවේදනය කරයි. Feed downloads server-side ලෙස
-`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` සහ
-`intelSync.ts` තුළ ක්රියාත්මක වේ.
+බ්‍රවුසරය දේශීය OmniRoute සේවාදායකය සමඟ කතා කරයි. සංග්‍රහ බාගැනීම් `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, සහ `intelSync.ts` හි සේවාදායක පැත්තේ ධාවනය වේ.
 
-සියලුම Radar endpoints සඳහා `RADAR_ENABLED` off කර ඇති විට `404` ආපසු ලබා දෙයි (ඉහත
-[Flag](#flag-radar_enabled-default-off) බලන්න), සහ repo-wide error-sanitization rule
-(`docs/security/ERROR_SANITIZATION.md`) අනුව route error responses
-`buildErrorBody()`/`sanitizeErrorMessage()` හරහා යොමු කරයි.
+සියලුම රේඩාර් අන්ත ලක්ෂ්‍ය `RADAR_ENABLED` ක්‍රියාවිරහිත වූ විට `404` ලබා දෙයි (ඉහත [ධජය](#flag-radar_enabled-default-off) බලන්න), සහ repo-wide දෝෂ-සනීපාරක්‍ෂක රීතියට (`docs/security/ERROR_SANITIZATION.md`) අනුව `buildErrorBody()`/`sanitizeErrorMessage()` හරහා දෝෂ ප්‍රතිචාර මඟ පෙන්වයි.
 
-### Authentication
+### සත්යාපනය
 
-සියලුම Radar endpoints සඳහා `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) හරහා authentication අවශ්ය වේ — dashboard session cookie එකක් හෝ management-scoped
-API key එකක්; `/api/settings/*` හි ඉතිරි කොටස් ආරක්ෂා කරන එකම gate එක මෙයයි. Flag-off
-`404` පරීක්ෂාව සෑම විටම auth check එකට **පෙර** ක්රියාත්මක වන බැවින්, `RADAR_ENABLED`
-off කර ඇති install එකක් surface එක නොපවතින බව දැන ගැනීමට පමණක් auth prompt එකක් නොපෙන්වා byte-identical ලෙස පවතී;
-flag එක on කළ පසු, authentication නොමැති request එකකට කිසිදු DB read හෝ
-write එකකට පෙර `401` ලැබේ.
+සියලුම රේඩාර් අන්ත ලක්ෂ්‍ය සඳහා `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — උපකරණ පුවරු සැසි කුකියක් හෝ කළමනාකරණ විෂය පථය සහිත API යතුරක් හරහා සත්‍යාපනය අවශ්‍ය වේ, `/api/settings/*` හි ඉතිරි කොටස ආරක්ෂා කරන එම දොරටුවම වේ. ෆ්ලෑග්-ඕෆ් `404` චෙක්පත සැමවිටම ක්‍රියාත්මක වේ** පෙර** සත්‍යාපනය පරීක්ෂා කිරීම, එබැවින් `RADAR_ENABLED` ක්‍රියාවිරහිත වූ ස්ථාපනයක් බයිට සමානව පවතී (පෘෂ්ඨය නොපවතින බව දැන ගැනීමට සත්‍යාපන විමසුමක් නොමැත); ධජය ක්‍රියාත්මක වූ පසු, ඕනෑම DB කියවීමට හෝ ලිවීමට පෙර සත්‍යාපනය නොකළ ඉල්ලීමක් `401` ලැබේ.
 
-`GET /api/free-tier/summary` dashboard එක භාවිත කරන free-tier catalog එක සපයයි.
-වත්මන් Radar overlay එක සෑම caller කෙනෙකුටම ලබා ගත හැක. වත්මන් overlay එකක් නොමැති විට
-release catalog එක fallback එක ලෙස සේවය කරයි.
-පවතින totals සහ `perModel` `?excludeTosAvoid=1` ට ගරු කරයි. Instance එකේ usage
-සහ ඉතිරි tokens ලබා ගත හැක්කේ authentication ඇති විට පමණි.
+`GET /api/free-tier/summary` උපකරණ පුවරුව භාවිතා කරන නිදහස් ස්ථර නාමාවලිය සේවය කරයි. වත්මන් රේඩාර් ආවරණයක් සෑම අමතන්නෙකුටම තිබේ. මුදා හැරීමේ නාමාවලිය වත්මන් උඩ තට්ටුවක් නොමැති විට පසුබැසීම ලෙස ක්‍රියා කරයි. පවතින එකතුව සහ `perModel` ගෞරව `?excludeTosAvoid=1`. උදාහරණයේ භාවිතය සහ ඉතිරි ටෝකන් ලබා ගත හැක්කේ සත්‍යාපනය සමඟ පමණි.
 
-- `source` මඟින් නාමාවලියේ `kind` (`release` හෝ `radar`), `version`,
-  `generatedAt`, සහ UTC හි `servedAt` ලබා දෙයි. Release එකක් සඳහා `version` යනු `null` වන අතර,
-  `generatedAt` යනු release නාමාවලියේ සංස්කරණ දිනයයි.
-- `realTokens` මඟින් සුදුසුකම් ලබන පුනරාවර්තන ටෝකන් ගණනය කරයි. සෑම හවුල් කෝටාවක්ම එක් වරක් පමණක් ගණනය කරන අතර,
-  ToS-`avoid` ඇතුළත් කිරීම් ඉවත් කරයි. `socialGatedTokens` මඟින් සමාජ ද්වාර පිටුපස ඇති වෙනම එකතුව වාර්තා කරයි.
-  දෙකම සේවාගත නාමාවලිය භාවිත කරන අතර, විමසුම් පෙරහන නොසලකා පොදු ප්රධාන සංඛ්යා නීති යොදයි.
-- `rowSum` තුළ `row-sum-v1` ක්රමය, `liveTokens`, `retiredTokens`,
-  `totalTokens`, සහ `retiredShare` අඩංගු වේ. සුදුසුකම් ලබන අවසන් වූ දීමනාද ඇතුළුව,
-  එය පේළියෙන් පේළියට පුනරාවර්තන කෝටා එකතු කරයි. `rowSumSource` මඟින් feed එක හෝ release ගණනය හඳුනා ගනී.
-  නොමැති හෝ සහාය නොදක්වන feed ක්රමයක් release ගණනය භාවිත කරයි. `rowSumSource`
-  `source.kind` සමඟ ගැළපෙන විට පමණක් සේවාදායකයන් `realTokens` සමඟ row sum එක පෙන්විය යුතුය.
-- සේවාගත Radar feed එකේ වලංගු reference එකක් ඇතුළත් වූ විට `priceReference` යනු `{ yearlyUsd, lifetimeUsd, checkedAt }` වේ.
-  වෙනත් අවස්ථාවල එය `null` වේ. `checkedAt` `YYYY-MM-DD` ආකෘතිය භාවිත කරයි.
-- සෑම `perModel` පේළියකම, නිකුත් කළ නොමිලේ-මාදිලි නාමාවලියේ සාමාජිකත්වය සඳහා `inRelease` ද,
-  දේශීය registry හි provider සාමාජිකත්වය සඳහා `routable` ද ඇතුළත් වේ.
-- `activePromotions` මඟින් දේශීය promotions cache එකෙන් `{ tokens, count, nextExpiry, asOf }` වාර්තා කරයි.
-  Radar අක්රීය නම් හෝ cache එක ලබාගත නොහැකි නම් එය `null` වේ.
-  සුදුසුකම් නීති [Promotions](#promotions) යටතේ ලැයිස්තුගත කර ඇත.
+- `source` නාමාවලියෙහි `kind` (`release` හෝ `radar`), `version`, `generatedAt`, සහ `servedAt` UTC වලින් ලබා දෙයි. නිකුතුවක් සඳහා, `version` යනු `null` වන අතර `generatedAt` යනු නිකුතුවේ නාමාවලියෙහි එකතු කිරීමේ දිනය වේ.
+- `realTokens` ToS-`avoid` ඇතුළත් කිරීම් හැර, එක් එක් හවුල් කෝටාව එක් වරක් ගණන් කරන ලද සුදුසුකම් ලත් පුනරාවර්තන ටෝකන ගණන් කරයි. `socialGatedTokens` සමාජ දොරටු පිටුපස වෙනම එකතුව වාර්තා කරයි. දෙකම සේවා නාමාවලිය භාවිත කරන අතර විමසුම් පෙරහන කුමක් වුවත් පොදු සිරස්තල නීති යොදන්න.
+- `rowSum` `row-sum-v1` ක්‍රමය, `liveTokens`, `retiredTokens`, `totalTokens`, සහ `retiredShare` අඩංගු වේ. එය සුදුසුකම් ලත් අවසන් දීමනා ඇතුළුව, පේළියෙන් පුනරාවර්තන කෝටා එකතු කරයි. `rowSumSource` පෝෂණය හෝ මුදා හැරීම ගණනය කිරීම හඳුනා ගනී. නැතිවූ හෝ සහාය නොදක්වන පෝෂක ක්‍රමයක් මුදා හැරීමේ ගණනය භාවිතා කරයි. `rowSumSource` `source.kind` සමඟ ගැළපෙන විට පමණක් සේවාලාභීන් පේළි එකතුව `realTokens` සමඟ ප්‍රදර්ශනය කළ යුතුය.
+- සේවය කරන ලද රේඩාර් සංග්‍රහයේ වලංගු යොමුවක් ඇතුළත් වන විට `priceReference` `{ yearlyUsd, lifetimeUsd, checkedAt }` වේ. එය එසේ නොමැති නම් `null` වේ. `checkedAt` `YYYY-MM-DD` භාවිතා කරයි.
+- සෑම `perModel` පේළියකටම නැව්ගත කළ නිදහස් මාදිලි නාමාවලියෙහි සාමාජිකත්වය සඳහා `inRelease` සහ දේශීය ලේඛනයේ සපයන්නන්ගේ සාමාජිකත්වය සඳහා `routable` ඇතුළත් වේ.
+- `activePromotions` දේශීය ප්‍රවර්ධන හැඹිලියෙන් `{ tokens, count, nextExpiry, asOf }` වාර්තා කරයි. රේඩාර් අක්‍රිය වූ විට හෝ හැඹිලිය නොමැති විට එය `null` වේ. [උසස්වීම්](#promotions) යටතේ සුදුසුකම් නීති ලැයිස්තුගත කර ඇත.
 
-### promotion lead එකක් යවන ආකාරය
+### ප්‍රවර්ධන නායකත්වයක් යවන්නේ කෙසේද
 
-provider offer එකක් ගැන අපට දැනුම් දීමට [GitHub හි Radar promotion lead පෝරමය](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
-භාවිත කරන්න. provider නාමය, එහිම වෙබ් අඩවියේ offer සබැඳිය, සහ
-offer එකට ඇතුළත් දේ ඇතුළත් කරන්න. provider සතුව offer පිටුවක් නොමැති නම්, එහි මුල් පිටුවට සබැඳියක් යොදා,
-විස්තර තුළ offer එක දුටුවේ කොතැනදැයි පැහැදිලි කරන්න.
+සපයන්නාගේ දීමනාවක් ගැන අපට පැවසීමට [GitHub හි රේඩාර් ප්‍රවර්ධන ඊයම් පෝරමය](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) භාවිතා කරන්න. සපයන්නාගේ නම, එහිම වෙබ් අඩවියේ පිරිනැමීමේ සබැඳිය සහ පිරිනැමීමට ඇතුළත් දේ ඇතුළත් කරන්න. සපයන්නාට පිරිනැමීමේ පිටුවක් නොමැති නම්, එහි මුල් පිටුවට සම්බන්ධ කර විස්තර තුළ ඔබ පිරිනැමීම දුටු තැන පැහැදිලි කරන්න.
 
-ඔබ එය දන්නේ නම් අවසන් දිනයද, offer එක දුටුවේ කොතැනද යන්නද, ඔබ සතුව ඇත්නම් වෙනම මූලාශ්ර සබැඳියක්ද එක් කරන්න.
-තහවුරු කිරීම් දෙකම සම්පූර්ණ කරන්න. ත්යාග සලකුණු කොටුව විකල්පයකි.
-යොමු සබැඳිය සහ යොමු වැඩසටහන් කොන්දේසි යන ක්ෂේත්ර දෙකම විකල්ප සහ පොදු වේ.
+ඔබ එය දන්නේ නම් අවසන් දිනය, ඔබ පිරිනැමීම දුටු තැන, සහ ඔබට එකක් තිබේ නම් වෙනම මූලාශ්‍ර සබැඳියක් එක් කරන්න. තහවුරු කිරීම් දෙකම සම්පූර්ණ කරන්න. ත්‍යාග පිරික්සුම් කොටුව විකල්පමය වේ. යොමු සබැඳිය සහ යොමු වැඩසටහන් නියම ක්ෂේත්‍ර විකල්ප සහ පොදු වේ.
 
-ඕනෑම offer එකක් ප්රකාශයට පත් කිරීමට පෙර සෑම lead එකක්ම පුද්ගලයෙකු විසින් පරීක්ෂා කරයි.
+කිසියම් දීමනාවක් ප්‍රකාශයට පත් කිරීමට පෙර පුද්ගලයෙකු එක් එක් ඊයම් පරීක්ෂා කරයි.
 
-### Offers club ප්රතිපත්තිය
+### සමාජ ප්‍රතිපත්ති පිරිනමයි
 
-1. පළ කිරීමක් යනු lead එකක් මිස සාක්ෂියක් නොවේ. ලැයිස්තුවට එක් කිරීමට පෙර අපි සෑම offer එකක්ම පරීක්ෂා කරමු. එය provider ගේම වෙබ් අඩවියේ හමු වුවහොත්, එයට "සත්යාපිත" ලාංඡනයක් සහ අප පරීක්ෂා කළ දිනය එක් වේ. එය එහි සොයාගත නොහැකි වුවද, සත්යාපනය කර නොමැති බව සලකුණු කර ලැයිස්තුවට එක් කළ හැක.
-2. ඇතුළත් වන්නේ: ලියාපදිංචි වීමේ credits, පුනරාවර්තන credits, කාල සීමා කළ promotions, සීමිත කාලයක් සඳහා නොමිලේ වන models, provider ගේ නිල referral වැඩසටහනෙන් ලැබෙන bonuses, සහ අප විසින්ම සාකච්ඡා කළ deals ය.
-3. කිසිවිටෙක ඇතුළත් නොවන්නේ: තෙවන පාර්ශ්ව codes, හවුල් keys, කෙටි කළ links, provider ගේ domain එකෙන් පිටත links, ගිණුම් කිහිපයක් භාවිත කිරීමේ උපක්රම, billing හි හිඩැස්, "ඔබේ wallet එක සම්බන්ධ කරන්න" offers, සහ තෙවන පාර්ශ්ව software අවශ්ය වන ඕනෑම දෙයක් ය. සැබෑ offers පමණි. උපක්රම නැත.
-4. සමහර links referral links වේ. බොහෝ ඒවා අපගේ ඒවාය. ඔබ අප අනුමත කරන offer එකක් යෝජනා කර, ඔබගේම referral link එකද එය සමඟ යවන්නේ නම්, වැඩසටහනේ කොන්දේසි පොදු පළ කිරීමට ඉඩ දෙන තාක්, එම offer එකේ ඔබගේ link එක දින 7ක් පෙන්වමු. ඉන්පසු offer එක අපගේ link වෙත හෝ නිල පිටුව වෙත ආපසු යයි. සෑම referral link එකකම බොත්තම අසල "Referral link" යනුවෙන් සඳහන් වන අතර, නිල link එකද එයට අසල පෙන්වයි. අපි ලැයිස්තුගත කරන්නේ පොදු පළ කිරීමට ඉඩ දෙන කොන්දේසි සහිත referral වැඩසටහන් පමණි.
-5. Promotions අපගේ නොමිලේ-ටෝකන් සංඛ්යා වෙනස් නොකරයි. Promotion එකක් සක්රීයව තිබෙන විට, එය නිල සංඛ්යාවට ඉහළින් ලේබල් කළ අමතර අගයක් ලෙස පෙන්වනු ලබන අතර, promotion එක අවසන් වූ විට ඉවත් වේ. එම අමතර අගයට ගණනය වන්නේ provider විසින් ටෝකන් ලෙස සඳහන් කරන promotions පමණි. Dollar credits dollars ලෙසම පවතී.
-6. Bots කරන්නේ offers සොයා ගැනීම පමණි. එක් එක් offer එක පුද්ගලයෙකු විසින්, එකින් එක, අනුමත කරයි. එය කල් ඉකුත් වූ විට හෝ අප පරීක්ෂා කළ පිටුව පිටපිට දෙවරක් ක්රියා නොකරන විට පමණක් bot එකක් offer එකක් ඉවත් කරයි.
-7. පෙරනිමියෙන් lead එකක් යැවූ පුද්ගලයාගේ නම, handle එක හෝ පෙළ අපි තබා නොගනිමු. ත්යාගයක් අවශ්යද? Lead පෝරමයේ කොටුව සලකුණු කරන්න, ඔබගේ referral link එක එක් කරන්න, නැතහොත් දෙකම කරන්න. වලංගු බව තහවුරු වන offer එකක් යැවූ පළමු පුද්ගලයාට offer එක සජීවී වූ පසු ත්යාගයක් ලැබේ. ඔබ යවන referral link එක දින 7ක් offer එකේ පවතී (4 වන කරුණ බලන්න), එය හරහා සිදුවන sign-ups සඳහා වැඩසටහන ගෙවන ඕනෑම දෙයක් ඔබට ලැබේ. අනෙකුත් issue එක මෙන්ම referral ක්ෂේත්ර දෙකම පොදු වේ.
-8. ඕනෑම කෙනෙකුට offer එකක් "ක්රියා කරයි" හෝ "අවසන්" ලෙස සලකුණු කළ හැක. ගණන් card එකේ පෙන්වන අතර, අපි offer එක නැවත පරීක්ෂා කරන සෑම අවස්ථාවකම මුල සිට ආරම්භ වේ. "අවසන්" ඡන්ද තුනක් හෝ වැඩි ගණනක්, "ක්රියා කරයි" ඡන්ද අභිබවා ගිය විට, offer එක අපගේ පරීක්ෂණ ලැයිස්තුවේ ඉදිරියට ගෙන, "අපි පරීක්ෂා කරමින් සිටිමු" යන සටහන එක් කරයි. ඡන්ද කිසිවිටෙක offer එකක් ඉවත් නොකරයි. ඡන්දය දුන්නේ කවුරුන්දැයි අපි ගබඩා නොකරමු. ඡන්දයක තබාගන්නේ scrambled ID එකක් පමණක් වන අතර, අනිසි භාවිතයට එරෙහි සීමාව මඟින් ඔබගේ IP ලිපිනයේ scrambled ආකාරයක් මිනිත්තු 10ක් තබා ගනී.
+1. පෝස්ට් එකක් යනු ඊයම් මිස සාක්ෂියක් නොවේ. ලැයිස්තුවට යාමට පෙර අපි සෑම දීමනාවක්ම පරීක්ෂා කරන්නෙමු. අපි එය සපයන්නාගේම වෙබ් අඩවියෙන් සොයා ගන්නේ නම්, එයට "සත්‍යාපනය කළ" ලාංඡනයක් සහ අප පරීක්ෂා කළ දිනය ලැබේ. අපට එය එහි සොයාගත නොහැකි නම්, එය තවමත් සත්‍යාපනය නොකළ ලෙස ලකුණු කර ඇති ලැයිස්තුවට යා හැක.
+2. ලැබෙන දේ: ලියාපදිංචි වීමේ ණය, පුනරාවර්තන ණය, කාල සීමා සහිත ප්‍රවර්ධන, සීමිත කාලයක් සඳහා නොමිලේ ලැබෙන මාදිලි, සපයන්නෙකුගේ නිල යොමු කිරීමේ වැඩසටහනකින් ලැබෙන ප්‍රසාද දීමනා, සහ අප විසින්ම සාකච්ඡා කළ ගනුදෙනු.
+3. කිසිදා නොලැබෙන දේ: තෙවන පාර්ශ්ව කේත, බෙදාගත් යතුරු, කෙටි කරන ලද සබැඳි, සැපයුම්කරුගේ වසමෙන් පිටත සබැඳි, බහු ගිණුම් උපක්‍රම, බිල්පත් ලූප, "ඔබේ මුදල් පසුම්බිය සම්බන්ධ කරන්න" පිරිනැමීම්, සහ තෙවන පාර්ශවීය මෘදුකාංග අවශ්‍ය ඕනෑම දෙයක්. සැබෑ දීමනා පමණි. උපක්‍රම නැත.
+4. සමහර සබැඳි යොමු සබැඳි වේ. වැඩි හරියක් අපේ. ඔබ පිරිනැමීමක් යෝජනා කරන්නේ නම් අපි අනුමත කර එය සමඟ ඔබේම යොමු කිරීමේ සබැඳිය එවන්නේ නම්, වැඩසටහනේ නියමයන් පොදු පළ කිරීමට ඉඩ දෙන තාක් කල්, අපි එම පිරිනැමීමේ ඔබේ සබැඳිය දින 7ක් සඳහා පෙන්වමු. ඊට පසු, පිරිනැමීම අපගේ සබැඳියට හෝ නිල පිටුවට ආපසු යයි. සෑම යොමු සබැඳියක්ම බොත්තමට යාබදව "යොමු සබැඳිය" කියයි, ඒ අසල නිල සබැඳිය ඇත. අපි ලැයිස්තුගත කරන්නේ පොදු පළ කිරීමට අවසර දෙන නියමයන් පමණක් යොමු කිරීමේ වැඩසටහන් පමණි.
+5. උසස්වීම් අපගේ නොමිලේ-ටෝකන් අංක වෙනස් නොකරයි. ප්‍රවර්ධනයක් සක්‍රියව පවතින අතර, එය නිල අංකයට ඉහළින් ලේබල් කරන ලද අතිරේකයක් ලෙස පෙන්වන අතර, ප්‍රවර්ධනය අවසන් වූ විට එය පහව යයි. ටෝකන් වල සපයන්නා සඳහන් කරන ප්‍රවර්ධන පමණක් එම අමතර සඳහා ගණන් ගනී. ඩොලර් බැර ඩොලර් වල පවතී.
+6. බොට්ස් සොයා ගන්නේ දීමනා පමණි. පුද්ගලයෙකු එකින් එක, එකින් එක අනුමත කරයි. බොට් එකක් පිරිනැමීමක් අඩු කරන්නේ එය කල් ඉකුත් වූ විට හෝ අප පරීක්ෂා කළ පිටුව පේළියකට දෙවරක් ක්‍රියා විරහිත වූ විට පමණි.
+7. පෙරනිමියෙන් අපි නායකත්වය එවූ අයගේ නම, හසුරුව හෝ පෙළ තබා නොගනිමු. ත්‍යාගයක් අවශ්‍යද? ඊයම් පෝරමයේ ඇති කොටුව සලකුණු කරන්න, ඔබේ යොමු සබැඳිය එක් කරන්න, හෝ දෙකම. පිරිනැමීම සජීවී වූ පසු වලංගු බවට හැරෙන පිරිනැමීමක් එවන පළමු පුද්ගලයාට ත්‍යාගයක් ලැබේ. ඔබ එවන යොමු කිරීමේ සබැඳියක් දින 7ක් සඳහා පිරිනැමීමෙහි පවතිනු ඇත (4 වන කරුණ බලන්න), සහ ඒ හරහා ලියාපදිංචි වීම සඳහා වැඩසටහන ගෙවන ඕනෑම දෙයක් ඔබ වෙත යයි. යොමු ක්ෂේත්‍ර දෙකම සෙසු නිකුතුව මෙන් පොදු වේ.
+8. ඕනෑම කෙනෙකුට පිරිනැමීමක් "වැඩ" හෝ "අවසන්" සලකුණු කළ හැක. පිරිනැමීම වෙනස් වූ විට හෝ කණ්ඩායම් සාමාජිකයෙකු එය නැවත අනුමත කළ විට කාඩ්පතෙහි ගණන් දිස් වන අතර යළි පිහිටුවන්න. "වැඩ" ඉක්මවා යන "අවසන්" ඡන්ද තුනක් හෝ වැඩි ගණනක්, පිරිනැමීම අපගේ චෙක්පත් ඉදිරිපිටට ගෙන ගොස් "අපි පරීක්ෂා කරනවා" සටහනක් එක් කරන්න. ඡුන්ද කිසිවිටෙක පිරිනැමීමක් අඩු නොකරයි. අපි ඡන්දය දුන් අය ගබඩා කරන්නේ නැහැ. ඡන්දයක් තබා ගන්නේ තැළුණු ID පමණක් වන අතර, අපයෝජන-විරෝධී සීමාව විනාඩි 10ක් සඳහා ඔබේ IP ලිපිනයේ තැළුණු ආකාරයක් දරයි.
 
-## ප්රවර්ධන
+---
 
-අත්සන් කළ **Promotions** පෝෂකයෙන් ලැබෙන දීමනා බැලීමට Radar හි **Promotions** විවෘත කරන්න
-`GET /v1/promotions/latest`. ඩෑෂ්බෝඩ් පිටුව `/dashboard/radar/offers` වේ. එය දීමනා ඒවායේ අවසන්
-වේලාවට ළඟා වූ විට සඟවන අතර, පෝෂකය මඟින් ආරම්භක සහ අවසන් දින සපයන්නේ නම් ඒවා පෙන්වයි.
+## උසස්වීම්
 
-සෑම කාඩ්පතකම අවශ්ය කොන්දේසි ලැයිස්තුගත කරයි. ඒවාට අවශ්ය කාඩ්පතක් හෝ දුරකථන අංකයක් වැනි
-සීමා ඇතුළත් වේ. සැපයුම්කරුවෙකුගේ මෙවලම තුළ පමණක් ලබාගත හැකි දීමනාවල **මෙවලම තුළ පමණක්**
-බැජය දක්වයි. `verified` මත පදනම්ව කාඩ්පත් **සැපයුම්කරුගේ පිටුවේ සත්යාපනය කර ඇත** හෝ
-**සත්යාපනය කර නැත** ලෙස පෙන්වයි. පරීක්ෂා කළ දිනය පරීක්ෂා කිරීමේ ක්රමය අනුව වෙන වෙනම
-**සැපයුම්කරුගේ පිටුවේ පරීක්ෂා කළේ** හෝ **අතින් පරීක්ෂා කළේ** යන්නෙන් පසුව පෙන්වයි.
-ඩොලර්වලින් සඳහන් කළ ණය ඩොලර්වලින්ම පෙන්වයි.
-කාඩ්පතක යොමු සබැඳියක් ඇති විට, **ලියාපදිංචි වන්න** අසල **යොමු සබැඳිය** පෙන්වයි.
-**නිල පිටුව (යොමු කිරීමක් නැත)** සබැඳිය ද එයට යාබදව ඇත.
+විවෘත කරන්න** උසස්වීම්** අත්සන් කළ `GET /v1/promotions/latest` සංග්‍රහයෙන් පිරිනැමීම් බැලීමට රේඩාර් තුළ. උපකරණ පුවරු පිටුව `/dashboard/radar/offers` වේ. එය ඒවායේ අවසාන වේලාවේදී ඇතුළත් කිරීම් සඟවන අතර සංග්‍රහය ඒවා සපයන විට ආරම්භක සහ අවසන් දින පෙන්වයි.
 
-දේශීය හැඹිලිය පූරණය කිරීමට බ්රවුසරය `GET /api/radar/promotions` කියවයි. එයට
-`POST /api/radar/promotions/sync` හරහා නැවුම් කිරීමක් ඉල්ලා සිටිය හැක.
-`syncRadarPromotions()` අවසර ලබා දීමෙන් පසු පෝෂකය බාගත කර, ගෙවීමේ අත්සන සත්යාපනය කිරීමෙන්
-පසු payload එක විග්රහ කර හැඹිලිගත කරයි. පැයකට වරක් ක්රියාත්මක වන උපලේඛකය ප්රවර්ධන හැඹිලිය
-අවම වශයෙන් පැය හයක් පැරණි වූ විට එය නැවුම් කරයි. සමාන පෝෂක අනුවාදයක් ලබාගත් වේලාව යාවත්කාලීන
-කරයි. නැවුම් කිරීම අසාර්ථක වුවද හැඹිලිය ලබාගත හැකිව පවතී.
+සෑම කාඩ්පතක්ම අවශ්‍ය කාඩ්පතක් හෝ දුරකථන අංකයක් වැනි ගේට්ටු ඇතුළුව කොන්දේසි ලැයිස්තුගත කරයි. සපයන්නෙකුගේ මෙවලමක් තුළ පමණක් ලබා ගත හැකි දීමනා** මෙවලම ඇතුළත පමණි** ලාංඡනය. කාඩ්පත් පෙන්වයි** සපයන්නාගේ පිටුවෙහි තහවුරු කර ඇත** හෝ** සත්‍යාපනය කර නැත** `verified` මත පදනම්ව. චෙක්පත් දිනය පසුව වෙන වෙනම දිස්වේ** සපයන්නාගේ පිටුවේ පරීක්ෂා කර ඇත** හෝ** අතින් පරීක්ෂා කර ඇත** , චෙක්පත් ක්රමය අනුව. ඩොලර් වලින් ප්‍රකාශිත ණය ඩොලර් වලින් පෙන්වයි. කාඩ්පතකට යොමු කිරීමේ සබැඳියක් ඇති විට,** යොමු සබැඳිය** පසෙකින් දිස්වේ** ලියාපදිංචි වන්න** . ද** නිල පිටුව (යොමු කිරීමක් නැත)** සබැඳිය එය අසල පිහිටා ඇත.
 
-`GET /api/free-tier/summary` සක්රිය ප්රවර්ධන වෙන වෙනම `activePromotions` තුළ ගණනය කරයි.
-දීමනාවක් සුදුසුකම් ලබන්නේ එය ආරම්භ වී ඇති විට, අනාගත අවසන් දිනයක් ඇති විට, API ටෝකන සපයන විට සහ
-කිසිදු සීමාවක් නොමැති විටය. එකතුව දෛනික, මාසික සහ එක්වර ටෝකන ප්රමාණ පිළිගනී. දෛනික
-ප්රමාණ සඳහා දින 30ක් භාවිත කරයි. සෑම සැපයුම්කරුවෙකු සඳහාම එකතුව සුදුසුකම් ලබන විශාලතම
-ප්රමාණය ගනී. සත්යාපන තත්ත්ව දෙකටම සුදුසුකම් ලැබිය හැක. පුනරාවර්තන අගය, `rowSum` සහ
-`socialGatedTokens` නිදහස්-ස්ථර නාමාවලියෙන් ගණනය කරයි.
+දේශීය හැඹිලිය පූරණය කිරීමට බ්‍රවුසරය `GET /api/radar/promotions` කියවයි. එය `POST /api/radar/promotions/sync` හරහා නැවුම් කිරීමක් ඉල්ලා සිටිය හැක. `syncRadarPromotions()` තේරීමෙන් පසු සංග්‍රහය බාගත කර ගෙවීම් විග්‍රහ කිරීමට සහ හැඹිලි කිරීමට පෙර අත්සන සත්‍යාපනය කරයි. පැයක කාලසටහන්කරු එය අවම වශයෙන් පැය හයක් පැරණි වූ පසු ප්‍රවර්ධන හැඹිලිය නැවුම් කරයි. සමාන සංග්‍රහ අනුවාදයක් ලබා ගැනීමේ කාලය යාවත්කාලීන කරයි. අසාර්ථක නැවුම් කිරීමක් හැඹිලිය ලබා ගත හැක.
 
-## Radar Intel, සහායක ලාංඡනය සහ CLI
+`GET /api/free-tier/summary` සක්‍රීය ප්‍රවර්ධනයන් `activePromotions` හි වෙන වෙනම ගණන් කරයි. පිරිනැමීමක් ආරම්භ කර ඇත්නම්, අනාගත අවසන් දිනයක් තිබේ නම්, API ටෝකන සපයන්නේ නම් සහ දොරටු නොමැති නම් එය සුදුසුකම් ලබයි. එකතුව දෛනික, මාසික සහ එක් වරක් ටෝකන් ප්‍රමාණයන් පිළිගනී. දෛනික මුදල දින 30 ක් භාවිතා කරයි. එක් එක් සැපයුම්කරු සඳහා, එකතුව විශාලතම සුදුසුකම් ලත් මුදල ගනී. සත්‍යාපන අවස්ථා දෙකටම සුදුසුකම් ලැබිය හැක. පුනරාවර්තන අගය, `rowSum`, සහ `socialGatedTokens` නිදහස් ස්ථර නාමාවලියෙන් ගණනය කෙරේ.
 
-Intel යනු `GET /v1/intel/latest` හි ඇති අත්සන් කරන ලද artifact එකකි. වසා ඇති `RadarIntelFeedSchema` මඟින්
-පිළිගනු ලබන්නේ තහවුරු කළ සැසඳීම්වලින් පෞද්ගලික curator විසින් ලබාගත් Radar සතු ELO ශ්රේණිගත කිරීම් සහ අත්සන් කළ catalog snapshot වලින්
-ලබාගත් catalog වයස/ගණන් වෙනස්කම් පිළිබඳ සත්ය දත්ත පමණි. ක්රමවේදය ආරම්භක rating 1000 සහ K=32 ලෙස ස්ථිර කර ඇත. කිසිදු සැසඳීමක් තහවුරු කර නොමැති විට හිස් ශ්රේණිගත කිරීමක් වලංගු වන අතර; client එකක් කිසිවිටෙක එවැනි එකක් ස්වයංක්රීයව සාදන්නේ නැත.
+පිරිනැමීම් තමන්ගේම අත්සන් කළ පුරාවස්තුවක්, `GET /v1/offers/latest`, සහ වෙනම හැඹිලියක් භාවිතා කරයි. විශේෂාංග ධජය සක්‍රීය කර ක්‍රියාකරු තෝරා ගත් විට `syncRadarOffers()` සංග්‍රහය බාගත කරයි. කප්පාදුවෙන් පසුව, සංග්‍රහයට වලංගු රේඩාර් අවසර පත්‍රයක් ද අවශ්‍ය වේ.
 
-`syncRadarIntel()` මඟින් opt-in කිරීමෙන් පසු public feed එක බාගත කර, schema validation කිරීමට පෙර Ed25519 භාවිතයෙන් නිශ්චිත response bytes සත්යාපනය කරයි. නව අනුවාදයක් local snapshot එක ප්රතිස්ථාපනය කරන අතර, සමාන අනුවාදයක් එහි fetch time එක පමණක් යාවත්කාලීන කරයි. Upstream `404` එකක් `{ status: "unpublished" }` ලබාදී Intel cache එක හිස් කරයි. අනෙකුත් HTTP දෝෂ cache එක ආරක්ෂා කරයි. Local status මඟින් ලබාගත හැකි cache එකක් පවතින බව වාර්තා කරන විට, ප්රධාන Radar පිටුව Intel සබැඳිය පෙන්වයි. Snapshot එකක් නොමැති විට `/dashboard/radar/intel` සෘජුව විවෘත කිරීමෙන් හිස් තත්ත්වය පෙන්වයි.
+---
 
-`radar-supporter` ලාංඡනය මුල් අවධියේ Radar සහායකයන් හඳුනා ගනී. පවතින සම්මාන තවදුරටත් වාර්තාගතව පවතී. Radar sync මඟින් තවදුරටත් එම ලාංඡනය නිකුත් නොකරයි.
+## රේඩාර් ඉන්ටෙල්, ආධාරක ලාංඡනය සහ CLI
 
-CLI මඟින් `omniroute radar status` සහ `omniroute radar sync` හෙළි කරයි. දෙකම local OmniRoute API සමඟ සන්නිවේදනය කරයි. `status` මඟින් `GET /api/radar/status` කියවයි. `sync` මඟින් එක් `POST /api/radar/sync-all` යවා, සෑම feed එකක් සඳහාම ප්රතිඵලය මුද්රණය කරයි.
+Intel යනු `GET /v1/intel/latest` හි අත්සන් කරන ලද පුරාවස්තුවකි. සංවෘත `RadarIntelFeedSchema` පිළිගන්නේ පුද්ගලික භාරකරු විසින් තහවුරු කරන ලද සැසඳීම් සහ අත්සන් කරන ලද නාමාවලි ස්නැප්ෂොට් වලින් ලබාගත් සත්‍ය නාමාවලිය age/count ඩෙල්ටා වලින් ලබාගත් රේඩාර් සතු ELO ශ්‍රේණිගත කිරීම් පමණි. ක්‍රමවේදය මූලික ශ්‍රේණිගත කිරීම් 1000 සහ K = 32 ලෙස ස්ථාවර කර ඇත. කිසිදු සැසඳීමක් තහවුරු කර නොමැති විට හිස් ශ්‍රේණිගත කිරීමක් වලංගු වේ; සේවාදායකයා කිසි විටෙකත් එකක් සංස්ලේෂණය නොකරයි.
 
-## යොමු සබැඳි (නොමිලේ ක්රෙඩිට්)
+`syncRadarIntel()` තේරීමෙන් පසු සංග්‍රහය බාගත කරන අතර ක්‍රමානුකූල වලංගුකරණයට පෙර Ed25519 සමඟ නිවැරදි ප්‍රතිචාර බයිට් සත්‍යාපනය කරයි. කපා හැරීමෙන් පසුව, සංග්‍රහයට වලංගු රේඩාර් අවසර පත්‍රයක් ද අවශ්‍ය වේ. නව අනුවාදයක් දේශීය ස්නැප්ෂොට් ප්‍රතිස්ථාපනය කරයි, සහ සමාන අනුවාදයක් යාවත්කාලීන කරන්නේ එහි ලබා ගැනීමේ කාලය පමණි. upstream `404` එකක් `{ status: "unpublished" }` ආපසු ලබා දී Intel හැඹිලිය ඉවත් කරයි. වෙනත් HTTP දෝෂ හැඹිලිය ආරක්ෂා කරයි. ප්‍රධාන රේඩාර් පිටුව දේශීය තත්ත්වය පවතින හැඹිලියක් වාර්තා කරන විට ඉන්ටෙල් සබැඳිය පෙන්වයි. `/dashboard/radar/intel` විවෘත කිරීම ස්නැප්ෂොට් නොමැති විට හිස් තත්ත්වය කෙලින්ම පෙන්වයි.
 
-Radar ස්වාධීන `GET /v1/referrals/latest` feed එකෙන් යොමු සබැඳි එහිම කාලසටහනකට
-සමමුහුර්ත කරයි. GitHub star එකක් නොමැතිව වුවද feed එක විවෘතව ඇත.
+`radar-supporter` ලාංඡනය මුල් රේඩාර් ආධාරකරුවන් හඳුනා ගනී. පවතින සම්මාන වාර්තාගතව පවතී. රේඩාර් සමමුහුර්තකරණය තවදුරටත් ලාංඡනය නිකුත් නොකරයි.
+
+CLI `omniroute radar status` සහ `omniroute radar sync` නිරාවරණය කරයි. දෙකම දේශීය OmniRoute API සමඟ සන්නිවේදනය කරයි. `status` `GET /api/radar/status` කියවයි. `sync` එක් `POST /api/radar/sync-all` යවා එක් එක් සංග්‍රහය සඳහා ප්‍රතිඵලය මුද්‍රණය කරයි.
+
+---
+
+## යොමු සබැඳි (නොමිලේ බැර)
+
+රේඩාර් ස්වකීය කාලසටහනට අනුව ස්වාධීන `GET /v1/referrals/latest` සංග්‍රහයෙන් යොමු සබැඳි සමමුහුර්ත කරයි. GitHub තරුවක් නොමැතිව සංග්‍රහය විවෘත වේ.
 
 ```ts
-// GET /v1/referrals/latest ප්රතිචාරයේ අන්තර්ගතය (Ed25519-අත්සන් කළ, catalog feed
-// එකේම pin කළ යතුර භාවිත කරයි):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — නිර්ණායක: referral
-                                  // links හරහා max(updatedAt), එබැවින් සමාන requests දෙකක්
-                                  // හරියටම එකම අත්සන් කළ bytes/signature නිපදවයි
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
     fixed: RadarReferralWithDisclosure[],
     campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferralWithDisclosure, විකල්ප disclosure fields සහිතව RadarReferral දිගු කරයි.
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Body එකේ `tier` field එකක් නොමැත. සපයන ලද tier එක සඳහා මූලාශ්රය වන්නේ
-`x-omniroute-feed-tier` response header එකයි
-(`referralsSync.ts::syncRadarReferrals`); header එක නොමැති හෝ හඳුනාගත නොහැකි නම්
-අවම වරප්රසාද සහිත උපකල්පනය වන `"community"` වෙත පහත වැටේ.
-`RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) සම්පූර්ණ body එක validate කරයි. Lists දෙකම
-`RadarReferralWithDisclosureSchema` භාවිත කරයි; එය විකල්ප
-`officialUrl`, `userBenefit`, `projectBenefit`, සහ `termsUrl` fields සමඟ
-`RadarReferralSchema` දිගු කරයි. Parser එක malformed optional field එකක් නොසලකා
-entry එකේ ඉතිරිය තබා ගනී. සෑම referral URL එකක්ම HTTPS භාවිත කළ යුතුය.
+ශරීරය කිසිදු `tier` ක්ෂේත්රයක් ගෙන යන්නේ නැත. `x-omniroute-feed-tier` ප්‍රතිචාර ශීර්ෂය සේවා කරන ලද ස්ථරය (`referralsSync.ts::syncRadarReferrals`) සඳහා මූලාශ්‍රය වේ; absent/unrecognized ශීර්ෂයක් අඩුම වරප්‍රසාද සහිත උපකල්පනය වන `"community"` වෙත පිරිහෙයි. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) මුළු ශරීරයම වලංගු කරයි. ලැයිස්තු දෙකම `RadarReferralWithDisclosureSchema` භාවිතා කරයි, එය විකල්ප `officialUrl`, `userBenefit`, `projectBenefit`, සහ `termsUrl` ක්ෂේත්‍ර සමඟ `RadarReferralSchema` දිගු කරයි. විග්‍රහ කරන්නා විකෘති වූ විකල්ප ක්ෂේත්‍රයක් නොසලකා හරින අතර ඉතිරි ප්‍රවේශය තබා ගනී. එක් එක් යොමු URL HTTPS භාවිතා කළ යුතුය.
 
-`RadarFeedSchema` (`feedSchema.ts`) හි OLD catalog-embedded `referrals` field එක
-දැනටමත් cache කර ඇති catalog feeds සමඟ backward-compat සඳහා තබා ඇත, නමුත්
-`getRadarReferrals()` තවදුරටත් එය කියවන්නේ නැත — පහත [Accessor](#accessor) බලන්න.
+`RadarFeedSchema` (`feedSchema.ts`) හි OLD නාමාවලි-කාවැද්දූ `referrals` ක්ෂේත්‍රය දැනටමත් හැඹිලිගත නාමාවලි සංග්‍රහ සමඟ පසුගාමී-ගැළපීම සඳහා තබා ඇත, නමුත් `getRadarReferrals()` එය තවදුරටත් කියවන්නේ නැත — පහත [ප්‍රවේශය](#accessor) බලන්න.
 
-### සමමුහුර්තකරණය
+### සමමුහුර්ත කරන්න
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) යනු referrals සඳහා
-network එකට ප්රවේශ වන එකම module එකයි. එය `syncRadar()` හි contract එක හරියටම
-අනුකරණය කරයි: flag off → `disabled`; opt-in false → `opt_out`; catalog එකේ මෙන්ම
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` fork overrides භාවිත කර
-`${RADAR_FEED_URL}/v1/referrals/latest` download කරයි; නිශ්චිත response bytes මත
-Ed25519 signature එක (`verifyFeedBytes`) verify කරයි; `RadarReferralsFeedSchema`
-වලට එරෙහිව validate කරයි; සහ `radar_referrals_cache` table එකට cache කරයි
-(migration `142_radar_referrals_cache.sql`) — එය catalog හි
-`radar_feed_cache` වෙතින් සම්පූර්ණයෙන්ම වෙන් වූ table එකකි. 10 MB response සීමාවක් සහ
-`generatedAt` floor එකක්, cached එකට වඩා පැරණි incoming feed එකක් ප්රතික්ෂේප කරයි;
-මෙය පැරණි signed artifact එකක් නැවත ධාවනය කිරීමෙන් ආරක්ෂා කරයි. සමාන timestamp එකක්
-පිළිගනී: underlying link set එක වෙනස් නොවී signed payload එක සහ served tier එක
-වෙනස් විය හැකි පරිදි community සහ live referral variants සඳහා server එක හිතාමතාම
-එකම deterministic `generatedAt` ලබා දෙයි. කිසිවිටෙක throw නොකරයි — සෑම විටම status
-object එකක් ලබා දෙයි; errors වල `reason` තුළ කිසිවිටෙක stack trace එකක් නොමැත.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) යොමු කිරීම් සඳහා ජාල ඉල්ලීම් හසුරුවයි. එය ධජය අක්‍රිය වූ විට `disabled` සහ සමමුහුර්ත කිරීම අක්‍රිය විට `opt_out` ආපසු ලබා දෙයි. එය නාමාවලිය ලෙස එකම `RADAR_FEED_URL` සහ `RADAR_FEED_PUBKEY` fork overrides භාවිතා කරමින් `${RADAR_FEED_URL}/v1/referrals/latest` බාගත කරයි. රේඩාර් අවසර පත්‍රයක් නොමැතිව යොමු කිරීම් සංග්‍රහය විවෘතව පවතී. සේවාලාභියා Ed25519 අත්සන නිශ්චිත ප්‍රතිචාර බයිට් (`verifyFeedBytes`) හරහා සත්‍යාපනය කරයි, `RadarReferralsFeedSchema` එරෙහිව සංග්‍රහය වලංගු කරයි, සහ එය `radar_referrals_cache` වගුවේ (සංක්‍රමණ `142_radar_referrals_cache.sql`) හැඹිලි කරයි, `radar_feed_cache` වලින් වෙන් කරයි. 10 MB ප්‍රතිචාර තොප්පියක් සහ `generatedAt` තට්ටුවක් හැඹිලිගත එකට වඩා පැරණි එන සංග්‍රහයක් ප්‍රතික්ෂේප කරයි, පැරණි අත්සන් කරන ලද පුරාවස්තුවක් නැවත ධාවනය කිරීමෙන් ආරක්ෂා කරයි. සමාන වේලා මුද්දරයක් පිළිගනු ලැබේ: නිල ධාරකය එක් ප්‍රකාශනයකට එක් යොමු ගොනුවක් ප්‍රකාශයට පත් කරයි, `community` ස්ථරය සමඟ සේවය කර එම ප්‍රකාශනයේ `generatedAt` සමඟ මුද්‍රා තබා ඇත, එබැවින් එම ප්‍රකාශනයම නැවත ලබා ගැනීමෙන් එකම වේලා මුද්‍රාව ලැබේ. කිසි විටෙකත් — විසි නොකරන්න, සැමවිටම තත්ව වස්තුවක් ලබා දෙයි; දෝෂ කිසිවිටෙක `reason` හි අට්ටි හෝඩුවාවක් රැගෙන නොයයි.
 
-Triggers දෙකක් referrals cache එක උණුසුම්ව තබා ගනී; ඒ දෙකම catalog හිම
-24h cadence එකෙන් ස්වාධීන වේ:
+ප්‍රේරක දෙකක් යොමු කිරීම් හැඹිලිය උණුසුම්ව තබා ගනී, දෙකම නාමාවලියෙහිම 24h කේඩෙන්ස් වලින් ස්වාධීන වේ:
 
-- **කියවීමේදී සමමුහුර්තකරණය** — opt-in කළ පසු, `GET /api/radar/referrals` cache එක
-  නොමැති විට හෝ අවම වශයෙන් `REFERRALS_STALE_MS` පැරණි විට (6h,
-  `shouldSyncReferralsOnRead()`), response එක සපයන්නට පෙර inline ලෙස
-  `syncRadarReferrals()` කැඳවයි. කිසිදු background timer එකක් බලා නොසිට, ඊළඟම
-  dashboard load එකේදී fixed links "always current" බවට පත් කරන්නේ මෙයයි.
-- **Scheduler side-sync** — `radarSchedulerTick()` (`scheduler.ts`) catalog සඳහා
-  භාවිත කරන එම hourly tick එකේදීම referrals staleness ස්වාධීනව ඇගයීමට ලක් කර,
-  අවශ්ය විට `syncRadarReferrals()` කැඳවයි. එම tick එකේ catalog එකටම due වී තිබේද
-  යන්න නොසලකා මෙය ක්රියාත්මක වන අතර, `RadarTickResult` හි shape එකට කිසිවිටෙක
-  බලපාන්නේ නැත (best-effort side effect එකක් පමණි; error එකකදී නිහඬව ඉවත් වේ).
+- **කියවීමට සමමුහුර්ත කරන්න** — තේරීමෙන් පසුව, ප්‍රතිචාරය ලබා දීමට පෙර, හැඹිලිය නැති වූ විට හෝ අවම වශයෙන් `REFERRALS_STALE_MS` පැරණි (6h, `shouldSyncReferralsOnRead()`) `GET /api/radar/referrals` `syncRadarReferrals()` පේළිගතව අමතයි. කිසිදු පසුබිම් ටයිමරයක් මත රැඳී නොසිට, ඊළඟ උපකරණ පුවරු පැටවීම සඳහා ස්ථාවර සබැඳි "සැමවිටම වත්මන්" බවට පත් කරන්නේ මෙයයි.
+- **උපලේඛන පැති සමමුහුර්ත කිරීම** — `radarSchedulerTick()` (`scheduler.ts`) ස්වාධීනව නාමාවලිය සඳහා භාවිතා කරන පැයක ටික් එකෙහිම යොමු කිරීම් පල්වීම තක්සේරු කරයි, නියමිත වේලාවට `syncRadarReferrals()` අමතන්න. මෙම නාමාවලියම එම ටික් එක නිසා ඇති වූවක්ද යන්න නොසලකා මෙය ක්‍රියාත්මක වන අතර, කිසිවිටෙක `RadarTickResult` ගේ හැඩයට බලපාන්නේ නැත (හොඳම ප්‍රයත්නය අතුරු ආබාධය පමණක්, දෝෂයක් මත ගිලී ඇත).
 
-### Accessor
+### ප්රවේශය
 
-`src/lib/radar/index.ts` read-only accessors දෙකක් export කරයි. flag එක off නම්,
-sync එකට consent නොමැති නම්, හෝ cache එක නොමැති හෝ invalid නම් ඒවා හිස් results
-ලබා දෙයි.
+`src/lib/radar/index.ts` කියවීමට පමණක් ප්‍රවේශ දෙකක් අපනයනය කරයි. ධජය ක්‍රියාවිරහිත වූ විට, සමමුහුර්ත කිරීමට කැමැත්තක් නොමැති විට, හෝ හැඹිලිය නැති වූ විට හෝ වලංගු නොවන විට ඒවා හිස් ප්‍රතිඵල ලබා දෙයි.
 
-- `getRadarReferrals()` `radar_referrals_cache` වෙතින් fixed links සහ campaigns
-  කියවා `RadarReferralsFeedSchema` භාවිත කර ඒවා validate කරයි.
-  `filterLiveCampaigns()` end date එකක් නොමැති campaigns සහ ඒවායේ `validUntil`
-  අනාගතයේ පවතින campaigns තබා ගනී. campaign එකක් එහි අවසන් වේලාවේදී response එකෙන්
-  ඉවත් වේ.
-- `getDefaultReferralFor(provider)` → එම provider සඳහා `isDefault: true` වන
-  `fixed` referral එක, නැතහොත් `null`. එය `fixed` පමණක් බලයි — campaign එකක්
-  provider කෙනෙකුගේ "default" link එකක් ලෙස කිසිවිටෙක භාවිත නොවේ.
+- `getRadarReferrals()` `radar_referrals_cache` වෙතින් ස්ථාවර සබැඳි සහ ව්‍යාපාර කියවා ඒවා `RadarReferralsFeedSchema` සමඟ වලංගු කරයි. `filterLiveCampaigns()` ප්‍රචාරණ අවසන් දිනයක් නොමැතිව සහ අනාගතයේ `validUntil` ඇති අය තබා ගනී. ව්‍යාපාරයක් එහි අවසාන කාලයේ ප්‍රතිචාරයෙන් පහත වැටේ.
+- `getDefaultReferralFor(provider)` → එම සැපයුම්කරු සඳහා `isDefault: true` සමඟ `fixed` යොමු කිරීම හෝ `null`. `fixed` — දෙස බැලීම පමණක් ප්‍රචාරණ ව්‍යාපාරයක් සපයන්නෙකුගේ "පෙරනිමි" සබැඳිය ලෙස කිසි විටෙක භාවිතා නොවේ.
 
-Provider එකක් සඳහා සැබෑ "which referral is the default" rule එක
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`) තුළ පවතින කුඩා pure function
-එකකි; එයට **DB import** එකක් නොමැත — එය `"use client"` component එකකට import කිරීම
-ආරක්ෂිතය. `getRadarReferrals`/
-`getDefaultReferralFor` (`index.ts` තුළ) `@/lib/db/radar` ඇද ගන්නා බැවින්
-server-only ලෙස පවතී; browser එකට `better-sqlite3` bundle වීම වැළැක්වීමට providers
-dashboard එක `index.ts` වෙනුවට `referrals.ts` සෘජුවම import කරයි (පහත බලන්න).
+සත්‍ය "සැපයුම්කරුවෙකු සඳහා පෙරනිමිය වන්නේ කුමන යොමු කිරීමද" යන රීතිය `findDefaultReferral()` (`src/lib/radar/referrals.ts`) තුළ ජීවත් වේ, එය කුඩා පිරිසිදු ශ්‍රිතයකි** DB ආනයනය නැත** — `"use client"` සංරචකයකට ආයාත කිරීම ආරක්ෂිත වේ. `getRadarReferrals`/ `getDefaultReferralFor` ( `index.ts` හි) `@/lib/db/radar` අදින්න, එබැවින් සේවාදායකයට පමණක් රැඳී සිටින්න; සපයන්නන්ගේ උපකරණ පුවරුව `index.ts` වෙනුවට සෘජුවම `referrals.ts` ආයාත කරයි (පහත බලන්න) බ්‍රවුසරයට `better-sqlite3` බණ්ඩල් කිරීම වැළැක්වීම සඳහා.
 
 ### `GET /api/radar/referrals`
 
-අනෙක් සෑම Radar route එකක්ම අනුගමනය කරන නිශ්චිත gate order එකම අනුගමනය කරයි:
-`RADAR_ENABLED` off → `404` (පළමුව පරීක්ෂා කරයි, byte-identical inertia);
-authenticated නොමැති නම් → `401`; එසේ නොමැතිනම් stale වූ විට sync-on-read
-(ඉහත බලන්න) trigger කර, පසුව `{ fixed, campaigns, tier }` සමඟ `200` ලබා දෙයි —
-`tier` කෙලින්ම පැමිණෙන්නේ (අවශ්ය නම් දැන් refresh කළ) cache row එකෙන් වන අතර
-එය purely informative වේ. කිසිවිටෙක feed server එක proxy නොකරයි — route එකේම source
-තුළ `fetch(` call එකක් නොමැත; `/api/radar/catalog` හි local-cache-only
-principle එකට සමානව network එක සිදුවන්නේ `syncRadarReferrals()` තුළ පමණි.
+අනෙකුත් සෑම රේඩාර් මාර්ගයක් ලෙසම එකම ද්වාර අනුපිළිවෙල අනුගමනය කරයි: `RADAR_ENABLED` off → `404` (පළමුව පරීක්ෂා කර ඇත, බයිට්-සමාන අවස්ථිති); තහවුරු නොකළ → `401`; එසේ නොමැති නම් පරණ වූ විට සමමුහුර්ත-කියවීම (ඉහළ බලන්න) ක්‍රියාරම්භ කරයි, පසුව `{ fixed, campaigns, tier }` — `tier` සමඟ `200` (සමහරවිට යන්තම්-නැවුම් කර ඇති) හැඹිලි පේළියෙන් කෙළින්ම පැමිණෙන අතර එය සම්පූර්ණයෙන්ම තොරතුරු සපයයි. කිසිවිටක සංග්‍රහ සේවාදායකය සෘජුවම ප්‍රොක්සි නොකරන්න — මාර්ගයේ ම මූලාශ්‍රයේ `fetch(` ඇමතුමක් නොමැත; ජාලය `syncRadarReferrals()` තුළ පමණක් සිදු වේ, `/api/radar/catalog` වැනි දේශීය-හැඹිලි-පමණක් මූලධර්මය .
 
-### Dashboard UI — `/dashboard/radar` හි "Free credits" tab එක
+### උපකරණ පුවරුව UI — `/dashboard/radar` මත "නොමිලේ බැර" ටැබය
 
-නව route එකක් වෙනුවට පවතින Radar page එක
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) දෙවන tab එකක් ලෙස නැවත භාවිත කරයි —
-page එක දැනටමත් fetch කරන data හි variation එකක් වන feature එකක් සඳහා routing/i18n
-surface අඩු බැවිනි. Opt in කළ පසු, tab bar එක **Catalog** (පවතින table) සහ
-**Free credits** ලබා දෙයි:
+පිටුව දැනටමත් ලබා ගන්නා දත්තවල විචලනය වන විශේෂාංගයක් සඳහා නව මාර්ගයක් — අඩු routing/i18n මතුපිටක් වෙනුවට පවතින රේඩාර් පිටුව (`src/app/(dashboard)/dashboard/radar/page.tsx`) දෙවන ටැබයක් ලෙස නැවත භාවිත කරයි. ඇතුළත් වූ පසු, ටැබ් තීරුව පිරිනැමේ** නාමාවලිය** (පවතින වගුව) සහ** නොමිලේ ණය** :
 
-- `requiredAction` ආරම්භ වන්නේ `Referral link · Prefer no referral?` ලෙස නම්, කාඩ්පත්
-  **යොමු කිරීමේ සබැඳිය** සහ **ලියාපදිංචි වන්න** අසලින් **නිල පිටුව (යොමු කිරීමකින් තොරව)** ද පෙන්වයි.
-  `userBenefit` නොමැති විට හෝ `null` වූ විට නිල සබැඳිය ප්රධාන වේ. ලබා ගත හැකි විට
-  වැඩසටහන් නියමයන්ට වෙනම සබැඳියක් ඇත.
-- ක්රියාව `No referral ·` ලෙස ආරම්භ වන කාඩ්පත් නිල සබැඳිය පමණක් පෙන්වයි. පැරණි
-  කාඩ්පත් ඒවායේ පවතින උපදෙස් සහ **ක්රෙඩිට් ලබා ගන්න** සබැඳිය පෙන්වයි.
-- පවතින විට ප්රචාරණයේ අවසන් දිනය පෙන්වයි. සබැඳි `noopener noreferrer` සමඟ නව ටැබයක විවෘත වේ.
+- `requiredAction` ආරම්භ වන කාඩ්පත් `Referral link · Prefer no referral?` පෙන්වන්න** යොමු සබැඳිය** පසෙකින්** ලියාපදිංචි වන්න** , සමඟ** නිල පිටුව (යොමු කිරීමක් නැත)** එය සමග. `userBenefit` නොමැති විට හෝ `null` විට නිල සබැඳිය ප්‍රාථමික වේ. පවතින විට වැඩසටහන් නියමයන් ඔවුන්ගේම සබැඳියක් ඇත.
+- `No referral ·` වලින් ආරම්භ වන කාඩ්පත් නිල සබැඳිය පමණක් පෙන්වයි. ලෙගසි කාඩ්පත් ඒවායේ පවතින උපදෙස් පෙන්වයි සහ a** හිමිකම් ණය** සබැඳිය.
+- ව්‍යාපාර පවතින විට අවසන් දිනය පෙන්වයි. සබැඳි `noopener noreferrer` සමඟ නව ටැබයක විවෘත වේ.
 
-### සපයන්නාගේ ශීර්ෂය
+### සපයන්නාගේ ශීර්ෂකය
 
-සපයන්නාගේ නාමය නිල වෙබ් අඩවියට සබැඳේ. යොමු කිරීමක් ලබා ගත හැකි විට,
-`ReferralDisclosure` මඟින් **යොමු කිරීමේ සබැඳිය** සහ **ලියාපදිංචි වන්න** අසලින් පෙන්වයි. නිල පිටුව
-ප්රධාන ක්රියාව වේ. ලබා ගත හැකි විට වැඩසටහන් නියමයන්ට වෙනම සබැඳියක් ඇත.
+සපයන්නාගේ නම නිල වෙබ් අඩවියට සම්බන්ධ වේ. යොමු කිරීමක් ඇති විට, `ReferralDisclosure` පෙන්වයි** යොමු සබැඳිය** පසෙකින්** ලියාපදිංචි වන්න** . නිල පිටුව මූලික ක්‍රියාවයි. පවතින විට වැඩසටහන් නියමයන් ඔවුන්ගේම සබැඳියක් ඇත.
 
-`ProviderDetailPageClient` ස්ථාවර ලැයිස්තුව `GET /api/radar/referrals` වෙතින් කියවයි.
-එහි වර්ගය `fixo` නම්, `isDefault` true නම්,
-`referralDisclosureOf(requiredAction)` මඟින් `"referral"` ආපසු ලබා දෙන්නේ නම් සහ
-`officialUrl` පවතින්නේ නම්, Radar ඇතුළත් කිරීමක් ශීර්ෂ සබැඳි සපයයි. එහි නිල URL සහ
-යොමු කිරීම නාමාවලි සබැඳිවලට ප්රමුඛ වේ.
+`ProviderDetailPageClient` ස්ථාවර ලැයිස්තුව `GET /api/radar/referrals` වෙතින් කියවයි. රේඩාර් ප්‍රවේශයක් එහි වර්ගය `fixo`, `isDefault` සත්‍ය, `referralDisclosureOf(requiredAction)` returns `"referral"` සහ `officialUrl` පවතින විට ශීර්ෂ සබැඳි සපයයි. එහි නිල URL සහ යොමු කිරීම නාමාවලි සබැඳිවලට වඩා ප්‍රමුඛත්වය ගනී.
 
-කිසිදු Radar ඇතුළත් කිරීමක් සුදුසු නොවන්නේ නම්, `resolveProviderHeaderLinks()` නාමාවලියේ
-`website` සහ විකල්ප `referral` භාවිත කරයි. අක්රිය කළ Radar එකක්, කැමැත්තකින් තොර
-සමමුහුර්තකරණයක්, හිස් කෑෂයක් සහ පෙරනිමි යොමු කිරීමක් නොමැති සපයන්නෙකු මෙයින් ආවරණය වේ.
-පැරණි අනුග්රාහක සබැඳි නාමාවලි URL එක භාවිත කරයි.
+රේඩාර් ප්‍රවේශයක් සුදුසුකම් නොලබන්නේ නම්, `resolveProviderHeaderLinks()` `website` නාමාවලිය සහ විකල්ප `referral` භාවිතා කරයි. මෙය අක්‍රීය රේඩාර් එකක්, අනුමැතියකින් තොරව සමමුහුර්ත කිරීම, හිස් හැඹිලියක් සහ පෙරනිමි යොමු කිරීමක් නොමැති සැපයුම්කරුවෙකු ආවරණය කරයි. ලෙගසි අනුග්‍රාහක සබැඳි URL නාමාවලිය භාවිතා කරයි.
 
-`ProviderSchema` සපයන්නන්ගේ නියතවල විකල්ප `referral` ක්ෂේත්රය වලංගු කරයි:
+`ProviderSchema` සැපයුම්කරුගේ නියතයන් මත විකල්ප `referral` ක්ෂේත්‍රය වලංගු කරයි:
 
-- `url` යනු HTTPS යොමු කිරීමේ URL එකයි.
-- `userBenefitKey` යනු ඉංග්රීසි UI පණිවිඩවල යතුරක් හෝ `null` වේ.
-- `termsUrl` යනු වැඩසටහන් නියමයන් සඳහා අවශ්ය HTTPS URL එකයි.
+- `url` යනු HTTPS යොමු කිරීම URL.
+- `userBenefitKey` යනු ඉංග්‍රීසි UI පණිවිඩ හෝ `null` යතුරකි.
+- `termsUrl` යනු වැඩසටහන් නියමයන් සඳහා අවශ්‍ය HTTPS URL.
 
 ---
 
-## feed එකක් ස්වයං-හොස්ට් කරන්නේ කෙසේද
+## සංග්‍රහයක් ස්වයං-සත්කාරක කරන්නේ කෙසේද
 
-කැටලොගය පිළිබඳ පූර්ණ පාලනය අවශ්ය fork එකකට හෝ self-hoster කෙනෙකුට client කේතය වෙනස් නොකර තමන්ගේම feed සේවාවක් ධාවනය කළ හැක:
+නාමාවලියෙහි පූර්ණ පාලනය අවශ්‍ය දෙබලකට හෝ ස්වයං-සත්කාරකයකට සේවාදායක කේතය ස්පර්ශ නොකර ඔවුන්ගේම සංග්‍රහය ප්‍රකාශ කළ හැකිය. මාර්ගයකට ප්‍රතිචාර ශීර්ෂ සකසන ඕනෑම ස්ථිතික ධාරකයකට එය සේවය කළ හැක.
 
-1. `GET /v1/catalog/latest` endpoint එකක් ලබා දෙන්න. එය `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) සපුරාලන JSON body එකක් ආපසු ලබා දිය යුතුය — ඉහළ මට්ටමේ `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, සහ `totals` ඇතුළත් විය යුතුය. `x-omniroute-radar-schema: 2` සඳහා සහාය දක්වන්න; transition-compatible server එකක් එය නොමැති requests වෙනම අත්සන් කළ v1 artifact එකකට පෙරනිමියෙන් යොමු කළ යුතුය.
-2. නිශ්චිත response bytes Ed25519 key pair එකක් භාවිතයෙන් අත්සන් කර, base64 signature එක `x-omniroute-feed-signature` response header එකෙහි ලබා දෙන්න.
-3. `RADAR_FEED_URL` නව base URL එකටත්, `RADAR_FEED_PUBKEY` ගැළපෙන public key එකටත් (base64-DER SPKI හෝ PEM) සකසන්න — [env var reference](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) බලන්න.
-4. Radar screens සක්රිය කර ඇති විට, `POST /api/radar/settings` (`{ optIn: true }`) හරහා opt in වන්න.
+1. `schemaVersion: 2` සමඟ `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) තෘප්තිමත් කරන JSON නාමාවලියක් සාදන්න. සෑම නව ඡායාරූපයකටම පෙර එකට වඩා වැඩි `version` ලබා දෙන්න. [අනුවාදය බලන්න මහල](#version-floor).
+2. Ed25519 යතුරු යුගලයක් සමඟ නිවැරදි ගොනු බයිට් අත්සන් කරන්න. `x-omniroute-feed-signature` ප්‍රතිචාර ශීර්ෂයේ ඇති base64 අත්සන සමඟ ගොනුව `GET /v1/catalog/latest` හි සේවය කරන්න. ගොනුව සහ එහි අත්සන එකට ප්‍රකාශයට පත් කරන්න, මන්ද OmniRoute එහි අත්සනට නොගැලපෙන ශරීරයක් ප්‍රතික්ෂේප කරයි. `x-omniroute-feed-tier` `community` ලෙසද සකසන්න. එම ශීර්ෂකය නොමැතිව, OmniRoute විසින් අත්සන් කරන ලද ශරීරයේ `tier` ක්ෂේත්‍රය භාවිතා කරයි. OmniRoute නාමාවලි ඉල්ලීම සමඟ `x-omniroute-radar-schema: 2` යවන අතර, ස්ථිතික සත්කාරකයකුට එය නොසලකා හැරිය හැක.
+3. `RADAR_FEED_URL` නව පාදය URL සහ `RADAR_FEED_PUBKEY` ගැලපෙන පොදු යතුර (base64-DER SPKI හෝ PEM) — සකසන්න [env var යොමුව](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) බලන්න.
+4. රේඩාර් තිර සබල කර ඇති විට, `POST /api/radar/settings` (`{ optIn: true }`) හරහා ඇතුල් වන්න.
 
-වෙනත් කේත වෙනස්කම් අවශ්ය නොවේ — `verifyFeedBytes()` override එක ස්වයංක්රීයව ලබා ගනී
-(`src/lib/radar/pinnedKeys.ts` හි `getFeedPublicKeys()`), එසේම version comparison, schema validation, සහ merge rules self-hosted feed එකකටද එකම ආකාරයෙන් ක්රියා කරයි.
+වෙනත් කේත වෙනස් කිරීම් අවශ්‍ය නොවේ — `verifyFeedBytes()` ප්‍රතික්ෂේප කිරීම ස්වයංක්‍රීයව ලබා ගනී ( `src/lib/radar/pinnedKeys.ts` හි`getFeedPublicKeys()` ), සහ අනුවාද සංසන්දනය, යෝජනා ක්‍රම වලංගු කිරීම සහ ඒකාබද්ධ කිරීමේ නීති ස්වයං-සත්කාරක සංග්‍රහයකට සමානව අදාළ වේ.
 
-Referral links ([Referral links (free credits)](#referral-links-free-credits)
-ඉහත බලන්න) වෙනම, විකල්ප artifact එකකි: `/v1/catalog/latest` පමණක් ලබා දෙන fork එකක්
-සම්පූර්ණයෙන් ක්රියා කරයි — `/v1/referrals/latest` වෙතින් `404` ලැබුණු විට
-`syncRadarReferrals()` `{ status: "error" }` වෙත degrade වන අතර cache එක සරලව හිස්ව පවතී. එබැවින්
-`GET /api/radar/referrals` පිටුවේ ඉතිරි කොටස අසාර්ථක නොකර
-`{ fixed: [], campaigns: [], tier: null }` ආපසු ලබා දෙයි. Referral links ද ලබා දීමට,
-`RadarReferralsFeedSchema` සපුරාලන `GET /v1/referrals/latest`
-(`src/lib/radar/referralsFeedSchema.ts`) ලබා දී එය catalog feed එක සඳහා භාවිත කළ
-එම Ed25519 key pair එකෙන්ම අත්සන් කරන්න.
+යොමු කිරීමේ සබැඳි (ඉහත [යොමු කිරීමේ සබැඳි (නොමිලේ බැර කිරීම්)](#referral-links-free-credits) බලන්න) වෙනම, විකල්ප කෞතුක වස්තුවකි: `/v1/catalog/latest` පමණක් සේවය කරන දෙබලක තවමත් සම්පූර්ණයෙන්ම ක්‍රියා කරයි — `syncRadarReferrals()` `/v1/referrals/latest` වෙතින් `404` `{ status: "error" }` දක්වා පිරිහෙන අතර හැඹිලිය හුදෙක් හිස්ව පවතී, එබැවින් `GET /api/radar/referrals` පිටුව වෙනුවට `{ fixed: [], campaigns: [], tier: null }` ආපසු ලබා දීම වෙනුවට ඉතිරි වේ. යොමු සබැඳි පිරිනැමීමට, `GET /v1/referrals/latest` තෘප්තිමත් `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) සේවය කර නාමාවලි සංග්‍රහය ලෙස එකම Ed25519 යතුරු යුගලයෙන් එය අත්සන් කරන්න.
 
-Promotions සඳහා විකල්ප `GET /v1/promotions/latest` artifact එක භාවිත වේ. `src/lib/radar/promotionsSchema.ts` හි `parseRadarPromotionsFeed()` විසින් පිළිගන්නා shape එක ලබා දෙන්න.
-`x-omniroute-feed-tier` response header එක `live` ලෙස සකසා, නිශ්චිත bytes
-එම key එකෙන්ම අත්සන් කරන්න.
+ප්‍රවර්ධන සඳහා විකල්ප `GET /v1/promotions/latest` කෞතුක වස්තුව භාවිත කරයි. `parseRadarPromotionsFeed()` විසින් පිළිගත් හැඩය `src/lib/radar/promotionsSchema.ts` වලින් සේවය කරන්න. `x-omniroute-feed-tier` ප්‍රතිචාර ශීර්ෂය `live` ලෙස සකසා එම යතුරෙන් නියම බයිට අත්සන් කරන්න.
 
-Intel ද එලෙසම විකල්පයකි. Self-hoster කෙනෙකුට
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) භාවිතයෙන්
-`GET /v1/intel/latest` ලබා දී, නිශ්චිත bytes
-හවුල් Ed25519 key එකෙන් අත්සන් කළ හැක. මෙම endpoint එකෙන් `404` ලැබීමෙන් local Intel cache එක හිස් වේ.
+ඉන්ටෙල් එකම ආකාරයකින් විකල්ප වේ. ස්වයං-සත්කාරකයෙකුට `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) භාවිතයෙන් `GET /v1/intel/latest` සේවය කළ හැකි අතර බෙදාගත් Ed25519 යතුර සමඟ නිවැරදි බයිට් අත්සන් කළ හැකිය. මෙම අන්ත ලක්ෂ්‍යයෙන් `404` එකක් දේශීය Intel හැඹිලිය හිස් කරයි.
 
 ---
 

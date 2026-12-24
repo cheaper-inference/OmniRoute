@@ -26,6 +26,23 @@ Ajattele palveluntarjoajaa **puhelinoperaattorina**. Aivan kuten tarvitset puhel
 Katso yleiset määritysohjeet, rajoitukset, vianmääritysohjeet ja palveluntarjoajakohtaiset todennusohjeet tiedostosta **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)**.
 ---
 
+## Kimi API -yhteensopivuus
+
+Moonshot Open Platform API käyttää tarjoajaa ID ja mallietuliitettä `kimi`, esimerkiksi `kimi/k3`. Nykyiset `moonshot/...` -pyynnöt toimivat edelleen. Kimi Code, Kimi Code API-avain ja Kimi Web ovat edelleen erillisiä integraatioita.
+
+Kimi Code- ja Kimi Code API-avainyhteydet voivat myös käyttää Kimi:n Responses-päätepistettä. Muokkaa yhteyttä ja aseta**API -protokolla** to** Vastaukset yhteensopivia** . Ilman tätä valintaa olevat yhteydet säilyttävät nykyisen protokollansa.
+
+Päivityksen yhteydessä `20261115232030_canonical_kimi_provider` -siirto säilyttää yhteyden IDs, valtuustiedot ja mukautetun perus- URLs yhdistäen samalla tallennetut API palveluntarjoajan asetukset, reitityskohteet, käyttösäännöt ja palveluntarjoajan budjetit. Historiallinen käyttö ja puhelulokit säilyttävät tallennetut nimensä. Eksplisiittiset Kimi -asetukset voittaa tavalliset ristiriidat; manuaaliset mallien ohitukset säilyttävät prioriteetin. Palveluntarjoajan tunnusbudjetit säilyttävät käytetyn käytön ja tiukemman sallitun rajan. Mallin tunnuskäytännöt säilyttävät tarkat laajuusmerkkijonot, IDs, caps, aikataulut, laskurit ja nollauslokit itsenäisesti. Yhteensopimattomat käytössä olevat palveluntarjoajan nollausaikataulut, ristiriitaiset aktiiviset Kimi kiintiöikkunat tai Chaos-valitsimen ristiriita, joka laajentaisi tilin valintaa, pysäyttää siirron kokonaan. ratkaise nämä ristiriidat ennen kuin yrität päivittää uudelleen. Lukematon vanha JSON säilyy. Tallennettu kaaoksen ohitus, jonka nimi on `kimi` tai `moonshot` pysäyttää myös siirron, kun yhteys ID vastaa tätä nimeä ja toinen päivitystä edeltävä yhteys käyttää samaa raakapalveluntarjoajan nimeä, mukaan lukien poistetut ohitukset ja ei-aktiiviset yhteydet; Nimeä törmäävä yhteys uudelleen tai ratkaise ohitus ennen kuin yrität uudelleen.
+
+Mallin etsintä käyttää valitun yhteyden perustaa URL, mukaan lukien CN -päätepisteet. Sekä stream- että nonstream-asiakkaat käyttävät ylävirran SSE:tä; nonstream-asiakkaat saavat puskuroidun JSON.
+
+## Etuliitteen käyttämät palveluntarjoajat
+
+Nämä palveluntarjoajat käyttävät API -avainyhteyttä, ja heidän chat-mallinsa tarvitsevat palveluntarjoajan etuliitettä:
+
+- **LunaRoute** (`lunaroute/` tai `lr/`) kattaa chatin, vastaukset, viestit, upotukset, uudelleensijoituksen, äänen transkription, kuvien luomisen ja kuvankäsittelyn yhdellä näppäimellä. Esimerkiksi `lunaroute/glm-5.3-flash` toimii `/v1/chat/completions` ssä. Kuvanmuokkaus hyväksyy enintään 4 viitekuvaa. Sen päätösmallit on lueteltu kohdassa [Tyypilliset päätökset](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) tarjoaa `scaledown/summarize` ja `scaledown/extract` `/v1/chat/completions` ssä.
+
 ## Pika-aloitus: Yhdistä ensimmäinen palveluntarjoajasi
 
 ### Valinnainen maksuttoman palveluntarjoajan määritys ensimmäisellä käynnistyskerralla

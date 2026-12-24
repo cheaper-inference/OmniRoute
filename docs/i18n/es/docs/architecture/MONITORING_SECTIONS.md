@@ -26,21 +26,19 @@ Monitorización  ← REORGANIZADO (Grupo B, plan 16)
 
 ---
 
-## Sección Costes (nueva, nivel 1)
+## Sección de costos (nueva, nivel 1)
 
 Prefijo de ruta: `/dashboard/costs/`
 
-| Elemento                | URL                                  | Descripción                                             |
-| ----------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Resumen                 | `/dashboard/costs`                   | Panel de costes agregados (trasladado desde Analíticas) |
-| Precios                 | `/dashboard/costs/pricing`           | Tabla de precios por modelo                             |
-| Presupuesto             | `/dashboard/costs/budget`            | Umbrales de presupuesto + alertas                       |
-| Cuota compartida        | `/dashboard/costs/quota-share`       | Grupos de cuota compartida + uso                        |
-| Configuración de planes | `/dashboard/costs/quota-share/plans` | Personalizaciones de planes por proveedor               |
+| Artículo               | URL                                  | Descripción                                     |
+| ---------------------- | ------------------------------------ | ----------------------------------------------- |
+| Descripción general    | `/dashboard/costs`                   | Panel de costos agregados (movido de Analytics) |
+| Precios                | `/dashboard/costs/pricing`           | Tabla de precios por modelo                     |
+| Presupuesto            | `/dashboard/costs/budget`            | Umbrales de presupuesto alertas +               |
+| Compartir cuotas       | `/dashboard/costs/quota-share`       | Uso + de grupos de cuota compartida             |
+| Configuración del plan | `/dashboard/costs/quota-share/plans` | Anulaciones de planes por proveedor             |
 
-**Justificación**: Precios, Presupuesto y Cuota compartida estaban anteriormente en
-`Monitorización > Parámetros de costes`. Trasladarlos a una sección dedicada de nivel superior
-permite encontrarlos sin tener que navegar por las herramientas de observabilidad.
+**Razón fundamental** : Los precios, el presupuesto y el reparto de cuotas estaban anteriormente bajo `Monitoring > Costs Parameters`. Moverlos a una sección dedicada de nivel superior los hace visibles sin tener que navegar a través de herramientas de observabilidad.
 
 ---
 
@@ -74,45 +72,38 @@ Monitorización
 
 ---
 
-## Actividad frente a Registro de auditoría
+## Actividad frente a registro de auditoría
 
-Ahora son dos elementos distintos:
+Estos dos ahora son distintos:
 
-| Dimensión             | Actividad (`/dashboard/activity`)                                   | Registro de auditoría (`/dashboard/audit`)   |
-| --------------------- | ------------------------------------------------------------------- | -------------------------------------------- |
-| **Propósito**         | Fuente de eventos para el usuario ("qué ha ocurrido recientemente") | Registro de cumplimiento normativo/seguridad |
-| **Fuente de datos**   | `GET /api/compliance/audit-log?level=high`                          | `GET /api/compliance/audit-log?level=all`    |
-| **Formato**           | Cronología agrupada por día, verbos legibles e iconos               | Tabla densa paginada, 50/página              |
-| **Filtros**           | Categoría del tipo de evento                                        | Acción, gravedad, actor, intervalo de fechas |
-| **Exportación**       | No disponible                                                       | Exportación a JSON                           |
-| **Filtro por actor**  | No aplicable                                                        | Se puede filtrar por actor                   |
-| **Eventos mostrados** | Solo acciones de alto nivel (lista de permitidos)                   | Todos los eventos de auditoría               |
+| Dimensión             | Actividad (`/dashboard/activity`)                                       | Registro de auditoría (`/dashboard/audit`)    |
+| --------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
+| **Objetivo**          | Feed de eventos de cara al usuario ("lo que pasó recientemente")        | Registro de cumplimiento/seguridad            |
+| **fuente de datos**   | `GET /api/compliance/audit-log?level=high`                              | `GET /api/compliance/audit-log?level=all`     |
+| **Formato**           | Línea de tiempo, agrupada por día, verbos legibles por humanos íconos + | Tabla paginada densa, 50/page                 |
+| **Filtros**           | Categoría de tipo de evento                                             | Acción, gravedad, actor, intervalo de fechas. |
+| **Exportar**          | No disponible                                                           | exportación JSON                              |
+| **Filtro de actores** | No aplicable                                                            | Filtrable por actor                           |
+| **Eventos mostrados** | Solo acciones de alto nivel (lista de permitidos)                       | Todos los eventos de auditoría                |
 
-### Lista de acciones de alto nivel permitidas
+### Lista permitida de acciones de alto nivel
 
-Definida en `src/lib/audit/highLevelActions.ts`. Controla qué eventos aparecen en
-la fuente de Actividad. La lista de permitidos incluye:
+Definido en `src/lib/audit/highLevelActions.ts`. Controla qué eventos aparecen en el feed de actividades. La lista de permitidos incluye:
 
-- Eventos de adición/eliminación/prueba de proveedores
-- Creación/actualización/eliminación de combos
-- Ciclo de vida de las claves de API (creación, revocación, rotación)
-- Umbral de presupuesto alcanzado
-- Inicio/cierre de sesión de autenticación
-- Creación de sesiones de agentes en la nube
-- Registro de herramientas MCP
-- Creación/eliminación de webhooks
-- Cambios en grupos/planes de cuotas (acciones `quota.*`, Grupo B)
-- Eventos de la plataforma (actualización, despliegue)
-- Instalación/eliminación de habilidades
+- Credenciales de proveedor creadas, aplicadas, actualizadas, revocadas, importadas o exportadas y bloqueadas intentos SSRF
+- Claves API creadas, regeneradas, eliminadas, prohibidas, no prohibidas, activadas o desactivadas, y cambios de alcance
+- Combos que perdieron o aún usan un modelo que salió del catálogo del proveedor, encontrados por la sincronización del modelo. Crear, editar y eliminar un registro combinado sin evento
+- Inicios de sesión con contraseña, la mayoría de los intentos fallidos y cierres de sesión. Los eventos `auth.passkey.*`, `auth.mfa.*` y `cli.connect.*` solo están en el Registro de Auditoría
+- Actualizaciones de configuración, incluidas las que fallaron
+- Webhook create/update/delete
+- Cambios en el grupo de cuotas, el plan y la tienda (acciones `quota.*`, Grupo B)
+- Tokens de sincronización creados o revocados y revelaciones de una clave API de servicio
 
-Los eventos que no estén en esta lista solo aparecen en el Registro de auditoría.
+Los eventos que no están en esta lista aparecen solo en el Registro de auditoría.
 
-### Añadir una nueva acción de alto nivel
+### Agregar una nueva acción de alto nivel
 
-Edita `src/lib/audit/highLevelActions.ts` y añade la cadena de la acción a
-`HIGH_LEVEL_ACTIONS`. Esto requiere una PR (la lista está en el código y no se puede
-configurar mediante la base de datos). El icono correspondiente se puede añadir a
-`src/lib/audit/activityIcons.ts`.
+Edite `src/lib/audit/highLevelActions.ts` y agregue la cadena de acción a `HIGH_LEVEL_ACTIONS`. Esto requiere un PR (la lista es código, no configurable por base de datos). El icono correspondiente se puede agregar a `src/lib/audit/activityIcons.ts`.
 
 ---
 

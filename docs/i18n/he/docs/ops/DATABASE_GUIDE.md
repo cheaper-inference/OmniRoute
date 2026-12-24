@@ -326,12 +326,12 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ## הצפנה במנוחה
 
-שדות רגישים (מפתחות API, אסימוני OAuth ומחרוזות חיבור) מוצפנים במנוחה באמצעות **AES-256-GCM**.
+שדות רגישים (מפתחות API, אסימוני OAuth, מחרוזות חיבור) מוצפנים בזמן מנוחה באמצעות**AES-256-GCM** .
 
-### כיצד זה עובד
+### איך זה עובד
 
 ```ts
-// src/lib/db/encryption.ts (גרסה מפושטת)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### היכן נעשה בכך שימוש
+### איפה זה בשימוש
 
-- `provider_connections.api_key` — מוצפן ברמת היישום
-- `provider_connections.access_token`,‏ `refresh_token`,‏ `id_token` — מוצפנים ברמת היישום
-- רשומות `key_value` עם `namespace = "secrets"` — מוצפנות ברמת היישום
-- `proxy_registry.auth` — מוצפן ברמת היישום (אם קיים)
+- `provider_connections.api_key` — מוצפן ברמת האפליקציה
+- `provider_connections.access_token`, `refresh_token`, `id_token` — מוצפנים ברמת האפליקציה
+- ערכי `key_value` עם `namespace = "secrets"` — מוצפנים ברמת האפליקציה
+- `proxy_registry.password` — מוצפן ברמת האפליקציה
+- `webhooks.secret` — מוצפן ברמת האפליקציה (המפתח איתו נוצרה חתימת ה-webhook)
 
-### מפתח ההצפנה
+סיסמאות פרוקסי וסודות webhook מוצפנים כאשר הם נשמרים עם `STORAGE_ENCRYPTION_KEY` set. שורות שנשמרו לפני הגדרת המפתח אינן נכתבות מחדש בעת ההפעלה: הן נשארות בטקסט רגיל עד שהן נערכות ונשמרות שוב, והן ממשיכות לעבוד בינתיים. כדי להצפין שורה ישנה, פתח את ה-proxy או webhook בלוח המחוונים ושמור אותו שוב.
 
-מפתח ההצפנה נגזר מ**משפט סיסמה** (שמוגדר באמצעות משתנה הסביבה `STORAGE_ENCRYPTION_KEY`) ומ**מלח** (שמאוחסן במסד הנתונים). שניהם נדרשים כדי לפענח את הנתונים.
+### מפתח הצפנה
+
+מפתח ההצפנה נגזר מא** ביטוי סיסמה** (מוגדר באמצעות `STORAGE_ENCRYPTION_KEY` env var) ו-a** מֶלַח** (מאוחסן ב- DB). שניהם נדרשים כדי לפענח נתונים.
 
 ```bash
-# יצירת משפט סיסמה מאובטח
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# הגדרה בקובץ .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **קריטי**: אובדן מפתח ההצפנה משמעו אובדן הגישה לכל הנתונים המוצפנים. **גבו את המפתח בנפרד ממסד הנתונים**.
+> **קרִיטִי** : איבוד מפתח ההצפנה פירושו איבוד גישה לכל הנתונים המוצפנים.** גבה את המפתח בנפרד ממסד הנתונים** .
 
-### מה אינו מוצפן
+### מה זה NOT מוצפן
 
-משיקולי ביצועים, הפריטים הבאים מאוחסנים כטקסט גלוי:
+מטעמי ביצועים, הדברים הבאים מאוחסנים בטקסט פשוט:
 
-- שמות התצוגה של הספקים
-- הגדרות מודלים (כבר פומביות)
+- שמות תצוגה של ספקים
+- הגדרות מודל (כבר ציבוריות)
 - כללי ניתוב
-- רשומות שימוש (ללא מידע אישי מזהה)
+- רשומות שימוש (ללא PII)
 
 ---
 

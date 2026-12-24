@@ -323,6 +323,11 @@ local folders remain available. Local status reads for cloudflared and AgentBrid
 available. The built-in skills `eval_code` and `execute_command` reject requests before
 starting a sandbox container.
 
+Where a control is disabled, the dashboard shows "Unavailable in the Microsoft Store edition."
+instead of letting the action fail. The notice appears on the Antigravity MITM card, the Cloudflare
+tunnel and Tailscale install actions, the Agent Bridge, Traffic Inspector and embedded services
+pages, and the skills sandbox.
+
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 

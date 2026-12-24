@@ -60,7 +60,7 @@ test("the JS/TS analyzer leaves tests/ out of its TypeScript program", () => {
     assert.equal(error, undefined);
     const files = ts
       .parseJsonConfigFileContent(json, ts.sys, repoRoot)
-      .fileNames.map((name) => path.relative(repoRoot, name));
+      .fileNames.map((name) => path.relative(repoRoot, name).split(path.sep).join("/"));
     assert.ok(files.includes("src/lib/db/core.ts"), `${config} loads the shipped code`);
     assert.deepEqual(
       files.filter((name) => name.startsWith("tests/")),

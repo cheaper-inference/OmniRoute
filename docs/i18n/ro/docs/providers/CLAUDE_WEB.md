@@ -6,112 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` trimite solicitări de chat în format OpenAI printr-o sesiune de browser autentificată pe `claude.ai`. Executorul normalizează cookie-ul furnizat, identifică o organizație autentificată, pregătește starea conversației, selectează un transport direct sau prin browser și transpune cu strictețe răspunsul SSE din amonte. Orchestrarea se află în `open-sse/executors/claude-web.ts:320`.
+`claude-web` trimite cereri de chat în format OpenAI printr-o sesiune de browser `claude.ai` autentificată. Executorul normalizează cookie-ul furnizat, rezolvă o organizație autentificată, pregătește starea conversației, selectează un transport direct sau prin browser și traduce cu strictețe răspunsul SSE din amonte. Orchestrația este în `open-sse/executors/claude-web.ts:320`.
 
-> **Sunteți la început cu furnizorii Web Cookie?**
+> **Nou pentru furnizorii de cookie-uri web?**
 >
-> Citiți **`docs/getting-started/WEB-COOKIE-GUIDE.md`** pentru procesul general de configurare, îndrumări privind autentificarea, limitări și depanare înainte de a urma acest ghid specific furnizorului.
+> Citire**`docs/getting-started/WEB-COOKIE-GUIDE.md`** pentru procesul general de configurare, îndrumări de autentificare, limitări și depanare înainte de a urma acest ghid specific furnizorului.
 
-### Catalogul de modele
+### Catalog de modele
 
-Registrul furnizorului expune în prezent exact aceste șapte ID-uri statice de model (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Registrul furnizorului expune exact aceste patru modele statice IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID model                    | Nume afișat             |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Model ID                 | Numele de afișare       |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-Descoperirea dinamică a modelelor nu este implementată pentru acest furnizor. Lista de mai sus reprezintă catalogul disponibil în timpul execuției.
+Orice alt model ID este refuzat cu un 400 înainte ca ceva să fie trimis către `claude.ai`.
 
-### Acreditări și identificarea organizației
+> **Model retras:** `claude-sonnet-4-6` nu mai este oferit de selectorul gratuit de claude.ai (a fost listat ca fiind retras în captura din 2026-12-07 și eliminat până în 2026-12-15), așa că nu este în registru. Solicitările fixate în `cw/claude-sonnet-4-6` returnează acum un 400; utilizați în schimb un model listat (`claude-haiku-5-5` este implicit).
 
-Furnizați fie antetul Cookie complet pentru `claude.ai`, fie o valoare de sesiune simplă. Valorile simple sunt normalizate ca `sessionKey`; celelalte cookie-uri sunt păstrate dacă sunt furnizate. Executorul acceptă cookie-ul prin `cookie` sau `apiKey` și citește valorile opționale `deviceId` și `orgId` din datele conexiunii (`open-sse/executors/claude-web.ts:72`).
+Descoperirea modelului dinamic nu este implementată pentru acest furnizor. Lista de mai sus este catalogul de rulare.
 
-Dacă `orgId` lipsește, executorul apelează `GET https://claude.ai/api/organizations` și utilizează prima organizație returnată de sesiunea Claude Web autentificată (`open-sse/executors/claude-web.ts:141`). Acesta refuză continuarea dacă nu este returnată nicio organizație validă, raportează autorizarea respinsă a sesiunii cu codul 401 și face distincția între o verificare Cloudflare și o eroare de autentificare.
+> [!WARNING]
+> **Claude Web este o modalitate prin care utilizatorii gratuiti de claude.ai pot ajunge Claude, nu o modalitate pentru utilizatorii plătiți.** Un cont plătit care îl folosește este foarte probabil să fie interzis definitiv pentru încălcarea Termenilor și condițiilor. Din acest motiv, lista de modele a acestui furnizor conține doar modelele pe care un cont gratuit le poate folosi, plus Opus 3, pe care Claude Code nu le oferă.** Utilizatorii plătiți sunt foarte sfătuiți să folosească codul Claude sau Anthropic API** , cu excepția cazului în care au nevoie de Opus 3.
 
-### Operațiuni asupra conversației
+### Acreditările și rezoluția organizației
 
-Obiectul opțional de nivel superior `claude_web` este strict. Câmpurile necunoscute sunt respinse. Câmpurile acceptate sunt definite în `open-sse/executors/claude-web/session.ts:50`:
+Furnizați fie antetul complet `claude.ai` Cookie, fie o valoare de sesiune completă. Valorile goale sunt normalizate la `sessionKey`; alte cookie-uri sunt păstrate dacă sunt furnizate. Executorul acceptă cookie-ul prin `cookie` sau `apiKey` și citește valorile opționale `deviceId` și `orgId` din datele de conexiune (`open-sse/executors/claude-web.ts:72`).
 
-| Câmp                  | Semnificație                                                                     |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `operation`           | Implicit `completion`; utilizați `retry` pentru reîncercarea unui schimb         |
-| `conversation_id`     | UUID explicit pentru o conversație existentă                                     |
-| `parent_message_uuid` | UUID explicit pentru mesajul asistent părinte                                    |
-| `timezone`            | Nume valid de fus orar IANA                                                      |
-| `locale`              | Valoare locală validă structural                                                 |
-| `tool_states`         | Listă opțională de stări ale instrumentelor contului, limitată la 128 de intrări |
+Dacă `orgId` este absent, executorul apelează `GET https://claude.ai/api/organizations` și utilizează prima organizație returnată de sesiunea Web Claude autentificată (`open-sse/executors/claude-web.ts:141`). Închiderea eșuează atunci când nu se returnează nicio organizație validă, raportează autorizarea de sesiune respinsă ca 401 și distinge o provocare Cloudflare de un eșec de autentificare.
 
-Solicitările pregătite utilizează unul dintre cele două puncte finale din amonte (`open-sse/executors/claude-web.ts:203`):
+### Operațiuni de conversație
 
-- Un schimb nou sau ulterior trimite o solicitare la
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- O reîncercare trimite o solicitare la
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Obiectul opțional `claude_web` de nivel superior este strict. Câmpurile necunoscute sunt respinse. Câmpurile sale acceptate sunt definite în `open-sse/executors/claude-web/session.ts:50`:
 
-Un schimb nou include `create_conversation_params`. Un schimb ulterior memorat în cache sau asociat explicit include `parent_message_uuid` și omite `create_conversation_params`. Reîncercarea necesită atât starea conversației, cât și starea mesajului părinte și nu trimite niciun prompt (`open-sse/executors/claude-web/session.ts:254`). Conversațiile noi deschid interfața autentificată la `/new`; schimburile ulterioare memorate în cache sau asociate explicit deschid pagina exactă a conversației (`open-sse/executors/claude-web/session.ts:324`).
+| Domeniu               | Sens                                                                   |
+| --------------------- | ---------------------------------------------------------------------- |
+| `operation`           | `completion` implicit; utilizați `retry` pentru o reîncercare          |
+| `conversation_id`     | UUID explicit pentru o conversație existentă                           |
+| `parent_message_uuid` | UUID explicit pentru mesajul asistentului parental                     |
+| `timezone`            | Nume de fus orar IANA valid                                            |
+| `locale`              | Localizare validă din punct de vedere structural                       |
+| `tool_states`         | Matrice opțională a instrumentului de cont, limitată la 128 de intrări |
 
-Starea conversației este un cache în memorie, indexat după un domeniu de cont SHA-256 și transcrierea canonică a apelantului. Intrările expiră după 30 de minute, iar cache-ul este limitat la 5.000 de intrări (`open-sse/executors/claude-web/session.ts:12`). Starea este salvată numai după ce analizorul strict al fluxului observă `message_stop`; repornirea procesului o elimină. La o ratare a cache-ului, o solicitare cu mai multe mesaje este serializată într-un singur prompt de recuperare, în loc ca mesajele anterioare să fie omise în mod silențios.
+Solicitările pregătite folosesc unul dintre cele două puncte finale din amonte (`open-sse/executors/claude-web.ts:203`):
 
-Valoarea locală și fusul orar utilizează următoarea ordine de prioritate: valoarea `claude_web` din solicitare, valoarea conexiunii, valoarea din timpul execuției, apoi `en-US` pentru valoarea locală sau `UTC` pentru fusul orar (`open-sse/executors/claude-web/session.ts:218`).
+- Un turn nou sau ulterior postează pe `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- O reîncercare postează pe `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Instrumente și sarcini utile ale solicitărilor
+O nouă viraj include `create_conversation_params`. O urmărire stocată în cache sau conectată explicit include `parent_message_uuid` și omite `create_conversation_params`. Reîncercarea necesită atât starea conversației, cât și a mesajului părinte și nu trimite nicio solicitare (`open-sse/executors/claude-web/session.ts:254`). Conversațiile noi deschid UI autentificat la `/new`; urmăririle stocate în cache sau conectate explicit deschid pagina de conversație exactă (`open-sse/executors/claude-web/session.ts:324`).
 
-Solicitările directe transformă numai instrumentele funcționale OpenAI valide structural, furnizate de apelant. Nu există nicio listă statică implicită de instrumente generată artificial (`open-sse/executors/claude-web/payload.ts:102`).
+Starea conversației este o memorie cache introdusă de un cont SHA-256 și transcrierea canonică a apelantului. Intrările expiră după 30 de minute, iar memoria cache este limitată la 5.000 de intrări (`open-sse/executors/claude-web/session.ts:12`). Starea este comisă numai după ce parserul strict de flux observă `message_stop`; repornește procesul aruncați-l. La o pierdere a memoriei cache, o solicitare cu mai multe mesaje este serializată într-un singur prompt de recuperare, în loc să se renunțe la mesajele anterioare.
 
-În schimb, solicitările prin browser capturează solicitarea interfeței autentificate și păstrează instrumentele contului, stările instrumentelor și stilurile personalizate. Câmpurile pregătite pentru conversație, model, raționament, prompt și UUID-urile mesajelor suprascriu în continuare solicitarea capturată (`open-sse/executors/claude-web/browserTransport.ts:175`). Șabloanele browserului sunt delimitate pe baza unui hash al contului, organizației, cookie-ului, valorii locale și fusului orar și expiră după 30 de minute (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Atunci când o solicitare directă nu conține instrumente furnizate de apelant, aceasta poate reutiliza șablonul delimitat respectiv; instrumentele furnizate explicit de apelant au prioritate (`open-sse/executors/claude-web/browserTransport.ts:214`).
+Localitatea și fusul orar folosesc această prioritate: solicitați valoarea `claude_web`, valoarea conexiunii, valoarea timpului de rulare, apoi `en-US` pentru local sau `UTC` pentru fusul orar (`open-sse/executors/claude-web/session.ts:218`).
 
-### Selectarea transportului
+### Instrumente și solicitări de încărcături utile
 
-Calea implicită este `sendClaudeWebDirect()`, care apelează `tlsFetchClaude()` cu profilul Chrome 146 configurat și cookie-ul furnizat (`open-sse/services/claudeTlsClient.ts:23`). Aceasta nu lansează un instrument de rezolvare și nu generează un cookie înlocuitor.
+Solicitările directe transformă doar instrumentele funcționale OpenAI valide din punct de vedere structural, furnizate de apelant. Nu există nicio listă de instrumente implicite statică fabricată (`open-sse/executors/claude-web/payload.ts:102`).
 
-Setați `WEB_COOKIE_USE_BROWSER` la `1`, `true` sau `on` pentru a face din adaptorul de browser cu domeniu de aplicare la nivel de cont transportul principal. Setați `OMNIROUTE_BROWSER_POOL` la una dintre aceleași valori pentru a permite ca, în cazul unei provocări Cloudflare 403 recunoscute, transportul direct să recurgă la adaptorul de browser (`open-sse/executors/claude-web.ts:195`). Alte erori HTTP nu declanșează această soluție de rezervă.
+În schimb, solicitările de browser captează solicitarea UI autentificată și își păstrează instrumentele contului, stările instrumentelor și stilurile personalizate. Câmpurile pregătite pentru conversație, model, raționament, prompt și mesaj UUID încă prevalează pe cererea capturată (`open-sse/executors/claude-web/browserTransport.ts:175`). Șabloanele de browser sunt acoperite de un hash de cont, organizație, cookie, localitate și fus orar și expiră după 30 de minute (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Când o solicitare directă nu are instrumente pentru apelant, poate reutiliza acel șablon definit; instrumentele de apelare explicite au prioritate (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-Adaptorul de browser păstrează modulele cookie în același context Playwright din pool, utilizează cheia hash cu domeniu de aplicare descrisă mai sus și trimite finalizarea din acel context (`open-sse/executors/claude-web/browserTransport.ts:444`). Acesta nu exportă niciodată un modul cookie obținut prin browser în clientul TLS direct. Reîncercările prin browser necesită un șablon UI neexpirat, asociat aceluiași context Playwright efectiv (`open-sse/executors/claude-web/browserTransport.ts:467`). Citirile răspunsurilor din browser se execută incremental în pagina autentificată, respectă anularea cererii și anulează corpul din amonte imediat ce acesta depășește 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+### Alegerea transportului
 
-Executorul returnează către loggerul comun de cereri o proiecție de audit cu datele sensibile eliminate: UUID-urile organizației, conversației și mesajelor, textul promptului, definițiile instrumentelor, modulele cookie și identificatorii dispozitivului sunt excluse (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Excepțiile de transport returnează, de asemenea, o eroare generică de conexiune, în locul mesajului excepției generate.
+Calea implicită este `sendClaudeWebDirect()`, care apelează `tlsFetchClaude()` cu profilul Chrome 146 configurat și cookie-ul furnizat (`open-sse/services/claudeTlsClient.ts:23`). Nu lansează un solutor și nu produce un cookie de înlocuire.
 
-### Comportamentul SSE
+Setați `WEB_COOKIE_USE_BROWSER` la `1`, `true` sau `on` pentru a face ca adaptorul de browser pentru cont să fie transportul principal. Setați `OMNIROUTE_BROWSER_POOL` la una dintre aceleași valori pentru a permite unei provocări Cloudflare 403 recunoscute să se retragă de la transportul direct la adaptorul de browser (`open-sse/executors/claude-web.ts:195`). Alte eșecuri HTTP nu declanșează această alternativă.
 
-`createClaudeWebResponse()` gestionează încadrarea LF sau CRLF și câmpurile `data:` pe mai multe linii. Mapează diferențele de text la `content`, diferențele de raționament la `reasoning_content`, iar evenimentele de metadate cunoscute la extensia de răspuns `claude_web`. Fiecare eveniment de metadate este proiectat prin propria listă de câmpuri permise (`open-sse/executors/claude-web/stream.ts:37`). Metadatele conversației, mesajului-părinte, mesajului asistentului și operației sunt returnate și în anteturile `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+Adaptorul de browser păstrează cookie-urile în același context Playwright grupat, utilizează cheia hashed cu scop descris mai sus și trimite completarea din acel context (`open-sse/executors/claude-web/browserTransport.ts:444`). Nu exportă niciodată un cookie rezolvat de browser în clientul TLS direct. Reîncercările de browser necesită un șablon UI neexpirat legat de același context Playwright real (`open-sse/executors/claude-web/browserTransport.ts:467`). Citirile de răspuns ale browserului rulează progresiv în pagina autentificată, onorează anularea cererii și anulează corpul din amonte de îndată ce depășește 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Parserul se oprește în mod sigur în cazul unui JSON incorect, al evenimentelor `error` din amonte, al tipurilor de evenimente necunoscute, al ordonării nevalide, al nepotrivirilor blocurilor de conținut sau al atingerii EOF înainte de `message_stop`. Ieșirea în flux emite un fragment de finalizare și un `[DONE]`; ieșirea stocată în buffer utilizează același parser. Parserul tratează `message_stop` drept terminal imediat, anulează datele ulterioare din amonte și propagă anularea din aval către cititorul din amonte (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Liniile SSE neterminate și evenimentele acumulate sunt limitate la 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Executorul returnează o proiecție de audit redactată în înregistrarea de solicitare partajată: organizarea, conversația și mesajul UUIDs, textul prompt, definițiile instrumentelor, cookie-urile și identificatorii dispozitivului sunt excluse (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Excepțiile de transport returnează, de asemenea, o eroare de conexiune generică, mai degrabă decât mesajul aruncat.
+
+### comportamentul SSE
+
+`createClaudeWebResponse()` gestionează LF sau CRLF încadrarea și câmpurile `data:` cu mai multe linii. Mapează deltele de text la `content`, deltele de gândire la `reasoning_content` și evenimentele de metadate cunoscute la extensia de răspuns `claude_web`. Fiecare eveniment de metadate este proiectat prin propria listă permisă de câmp (`open-sse/executors/claude-web/stream.ts:37`). Metadatele conversației, mesajului părinte, mesajului asistent și operațiunii sunt returnate și în anteturile `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+
+Analizorul nu reușește să se închidă pe JSON malformat, evenimente `error` din amonte, tipuri de evenimente necunoscute, ordine nevalidă, nepotriviri ale blocurilor de conținut sau EOF înainte de `message_stop`. Ieșirea de streaming emite o bucată de finisare și un `[DONE]`; ieșirea tamponată folosește același parser. Analizorul tratează `message_stop` ca terminal imediat, anulează datele din amonte și propagă anularea în aval către cititorul din amonte (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Liniile SSE neterminate și evenimentele acumulate sunt limitate la 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Fișiere
 
-| Fișier                                                   | Scop                                             |
-| -------------------------------------------------------- | ------------------------------------------------ |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Registrul static al modelelor furnizorului       |
-| `open-sse/executors/claude-web.ts`                       | Orchestrarea executorului                        |
-| `open-sse/executors/claude-web/payload.ts`               | Transformarea sarcinii utile și a instrumentelor |
-| `open-sse/executors/claude-web/session.ts`               | Starea schimbului și cache-ul transcrierii       |
-| `open-sse/executors/claude-web/transport.ts`             | Adaptorul de transport direct                    |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Adaptorul de browser la nivel de cont            |
-| `open-sse/executors/claude-web/stream.ts`                | Traducerea SSE strictă                           |
-| `open-sse/services/claudeTlsClient.ts`                   | Transportul TLS nativ                            |
-| `open-sse/services/browserPool.ts`                       | Contexte Playwright gestionate în pool           |
+| Fişier                                                   | Scop                                     |
+| -------------------------------------------------------- | ---------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Registrul model de furnizor static       |
+| `open-sse/executors/claude-web.ts`                       | Orchestrarea executorului                |
+| `open-sse/executors/claude-web/payload.ts`               | Sarcina utilă și transformarea uneltelor |
+| `open-sse/executors/claude-web/session.ts`               | Rotiți starea și transcrierea cache-ului |
+| `open-sse/executors/claude-web/transport.ts`             | Adaptor de transport direct              |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adaptor de browser pentru cont           |
+| `open-sse/executors/claude-web/stream.ts`                | Traducere strictă SSE                    |
+| `open-sse/services/claudeTlsClient.ts`                   | Transport TLS                            |
+| `open-sse/services/browserPool.ts`                       | Contexte Playwright grupate              |
 
 ### Testare
 
-Rulați suita Claude Web deterministă fără acreditări reale:
+Rulați suita web deterministă Claude fără acreditări reale:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Cazurile care depind de Playwright din `tests/unit/claude-web-auto-refresh.test.ts` sunt omise în mod explicit. În prezent, acest depozit nu definește un script de testare live Claude Web cu acreditări, astfel încât aceste cazuri omise nu constituie o dovadă privind comportamentul la rulare.
+Cazurile dependente de dramaturg din `tests/unit/claude-web-auto-refresh.test.ts` sunt omise explicit. Acest depozit nu definește în prezent un script de testare live Claude Web cu acreditări, astfel încât acele cazuri ignorate nu sunt dovezi de rulare.
 
-### Configurare
+### Înființat
 
-1. Porniți OmniRoute cu `npm run dev` sau dintr-o instalare compilată.
+1. Porniți OmniRoute cu `npm run dev` sau cu o instalare construită.
 2. Deschideți Dashboard → Providers → Add Provider.
 3. Selectați categoria Web Cookie și Claude Web.
-4. Lipiți antetul Cookie complet, copiat dintr-o cerere `claude.ai` autentificată.
+4. Lipiți antetul complet Cookie copiat dintr-o solicitare `claude.ai` autentificată.

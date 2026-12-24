@@ -21,35 +21,35 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 ## အဆောက်အအုံ
 
 ```
-Turn N (assistant က ထုတ်ပေးသည်):
-  → response တွင် reasoning_content + tool_calls ပါဝင်သည်
-  → requiresReasoningReplay(provider, model) ဖြစ်ပါက: cacheReasoningFromAssistantMessage()
-      (memory + DB) သို့ ရေးသားပြီး request scope အတွင်း tool_call.id တစ်ခုစီအတွက် entry တစ်ခုစီ သိမ်းဆည်းသည်
-  → response ကို client ထံ ပေးပို့သည် (client က reasoning ကို သိမ်းဆည်းချင်မှ သိမ်းဆည်းမည်)
+Turn N (assistant generates):
+  → response contains reasoning_content + tool_calls
+  → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
+      writes (memory + DB), one entry per tool_call.id within the request scope
+  → forward response to client (which may or may not retain reasoning)
 
-Turn N+1 (client က follow-up ပေးပို့သည်):
-  → translator က requiresReasoningReplay(provider, model) === true ဖြစ်ကြောင်း ရှာဖွေတွေ့ရှိသည်
-  → tool_calls ပါရှိပြီး reasoning_content မပါသော assistant message တစ်ခုစီအတွက်:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
-      ရရှိပါက  → msg.reasoning_content = cached; recordReplay()
-      မရရှိပါက → msg.reasoning_content = "" (ယခင် DeepSeek များအတွက် legacy fallback)
-  → upstream က ကိုက်ညီညီဖြစ်သော history ကို မြင်ရသဖြင့် 400 မဖြစ်တော့ပါ
+Turn N+1 (client sends follow-up):
+  → translator detects: requiresReasoningReplay(provider, model) === true
+  → for each assistant message with tool_calls and no reasoning_content:
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
+      hit  → msg.reasoning_content = cached; recordReplay()
+      miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
+  → upstream sees consistent history → no 400
 ```
 
 Capture လုပ်ခြင်းသည် `open-sse/handlers/chatCore.ts` တွင် `cacheReasoningFromAssistantMessage` ခေါ်ဆိုသည့်နေရာနှစ်ခု၌ ဖြစ်ပေါ်သည်။ Replay လုပ်ခြင်းသည် schema coercion ပြီးနောက်၊ dispatch မလုပ်မီ `open-sse/translator/index.ts` တွင် ဖြစ်ပေါ်သည်။
 
-Tool-call entries များကို request scope နှင့် tool call id တို့၏ digest ဖြစ်သော `buildToolCallCacheKey()` အောက်တွင် သိမ်းဆည်းထားသောကြောင့် အခြား API key သို့မဟုတ် session တစ်ခုက အသုံးပြုထားသည့် id တူညီမှုဖြင့် entry ကို ရွေးချယ်မိမည်မဟုတ်ပါ။ Scope ကို `buildReasoningCacheScope()` မှ ရရှိပြီး API key id နှင့် request တွင် session key ပါရှိပါက ၎င်း session key တို့ ပါဝင်သည်။ ထို့ကြောင့် ထို entries များအတွက် `tool_call_id` column နှင့် dashboard တို့တွင် ဤ digest ကို ပြသမည်ဖြစ်သည်။
+ကိရိယာခေါ်ဆိုမှုထည့်သွင်းမှုများကို `buildToolCallCacheKey()`၊ တောင်းဆိုမှုနယ်ပယ်၊ ပံ့ပိုးပေးသူနှင့် မော်ဒယ်၏အနှစ်ချုပ်နှင့် တူးလ်ခေါ်ဆိုမှု ID အောက်တွင် သိမ်းဆည်းထားသောကြောင့် အခြား API သော့၊ စက်ရှင် သို့မဟုတ် ပစ်မှတ်က အသုံးပြုသည့် တူညီသော id သည် ထည့်သွင်းမှုကို ရွေးချယ်ခြင်း သို့မဟုတ် ထပ်ရေးမည်မဟုတ်ပါ။ နယ်ပယ်သည် `buildReasoningCacheScope()`: API သော့ id နှင့် တောင်းဆိုချက်တစ်ခုရှိသောအခါ ဆက်ရှင်သော့မှ ဆင်းသက်လာသည်။ `tool_call_id` ကော်လံနှင့် ဒက်ရှ်ဘုတ်သည် ထိုထည့်သွင်းမှုများအတွက် ဤအချက်များကို ပြသသည်။ ဓာတ်ပုံရိုက်ခြင်းနှင့် ပြန်ဖွင့်ခြင်း နှစ်ခုစလုံးသည် တောင်းဆိုထားသော provider/model အထောက်အထားကို အသုံးပြုပါ၊၊ lifecycle aliases သို့မဟုတ် effort-variant normalization သည် upstream model ကို မပြောင်းလဲမီ၊ ထို့ကြောင့် နှစ်ဖက်စလုံးက key လုပ်ပြီး တူညီသော entry ကို validate လုပ်ပါ။
 
-Plain (tool-call မပါသော) assistant turns များကို ကွဲပြားသောနည်းလမ်းဖြင့် key သတ်မှတ်သည်။ `buildAssistantMessageCacheKey()` သည် ထို turn အထိရှိသော normalized OpenAI-format transcript နှင့် session scope တို့ကို digest လုပ်ပေးသည်။ အကြောင်းမှာ `tools` ပါရှိလာသည်နှင့် DeepSeek သည် ယခင် turn အားလုံး၏ reasoning ကို လိုအပ်သောကြောင့် ဖြစ်သည်။ Responses-API targets များအတွက် (ဥပမာ `opencode-go/deepseek-v4-flash` ကို `/responses` သို့ route လုပ်ထားသည့်အခါ) upstream body တွင် `messages` မဟုတ်ဘဲ `input` ပါရှိသည်။ ထို့ကြောင့် `translateRequest()` (`open-sse/translator/index.ts`) သည် digest လုပ်ထားသော pivot transcript ကို callback option မှတစ်ဆင့် report လုပ်ပြီး capture sites များကလည်း ထို transcript ကိုပင် digest လုပ်သည်။ Responses replay pass သည် source format တိုင်းအတွက် OpenAI pivot ပေါ်တွင် လုပ်ဆောင်သောကြောင့် Anthropic Messages clients (Claude → OpenAI → Responses) များကိုလည်း replay လုပ်ပေးသည်။
+ရိုးရိုး (ကိရိယာမဟုတ်သော) လက်ထောက်အလှည့်အပြောင်းများကို သော့ခတ်ထားပုံ ကွဲပြားသည်- DeepSeek `tools` ရှိနေသည်နှင့်တစ်ပြိုင်နက် _every_ ကြိုတင်အလှည့်တွင် အကြောင်းပြချက်လိုအပ်သောကြောင့်`buildAssistantMessageCacheKey()` စက်ရှင်နယ်ပယ်၊ ပံ့ပိုးပေးသူနှင့် မော်ဒယ်နှင့် မော်ဒယ်အပြင် ပုံမှန်ပြုလုပ်ထားသော OpenAI ဖော်မတ်မှတ်တမ်းကို ထိုအလှည့်အထိ ချေဖျက်ပါသည်။ For Responses-API targets (for example `opencode-go/deepseek-v4-flash`, routed to `/responses`) the upstream body carries `input`, not `messages`, so `translateRequest()` (`open-sse/translator/index.ts`) reports the pivot transcript it digested through a callback option and the capture sites digest that same transcript. Replay Pass သည် အရင်းအမြစ် ဖော်မတ်တိုင်းအတွက် OpenAI pivot ပေါ်တွင် အလုပ်လုပ်သည်၊ ထို့ကြောင့် Anthropic Messages clients (Claude → OpenAI → Responses) ကိုလည်း ပြန်ဖွင့်ပါသည်။
 
 ## သိုလှောင်မှု — Hybrid Memory + SQLite
 
 hot path သည် ပျက်စီးမှုပြန်လည်ရယူရန်နှင့် ဒက်ရှ်ဘုတ်မြင်နိုင်မှုအတွက် SQLite ဇယားဖြင့် ပံ့ပိုးထားသော in-memory `Map` (LRU-by-creation) ကို အသုံးပြုသည်။
 
-| အလွှာ | အကောင်အထည်ဖော်ခြင်း။                             | ရည်ရွယ်ချက်                                                        |
-| ----- | ------------------------------------------------ | ------------------------------------------------------------------ |
-| ဉာဏ်  | `Map` တွင် `open-sse/services/reasoningCache.ts` | အမြန်ရှာဖွေမှုများ၊ အသက်အကြီးဆုံး 200 ကို နှင်ထုတ်သည်။             |
-| DB    | `reasoning_cache` ဇယား (`src/lib/db/`)           | ပြန်လည်စတင်ခြင်းများ၊ ဒရိုက်များ ကိန်းဂဏာန်းများ ဆက်လက်ရှိနေပါသည်။ |
+| အလွှာ | အကောင်အထည်ဖော်ခြင်း။                               | ရည်ရွယ်ချက်                                             |
+| --- | ---------------------------------------------- | --------------------------------------------------- |
+| ဉာဏ် | `Map` တွင် `open-sse/services/reasoningCache.ts` | အမြန်ရှာဖွေမှုများ၊ အသက်အကြီးဆုံး 200 ကို နှင်ထုတ်သည်။              |
+| DB  | `reasoning_cache` ဇယား (`src/lib/db/`)         | ပြန်လည်စတင်ခြင်းများ၊ ဒရိုက်များ ကိန်းဂဏာန်းများ ဆက်လက်ရှိနေပါသည်။ |
 
 နှစ်ယောက်လုံးဆီ သွားရေးတယ်။ မန်မိုရီကို ဦးစွာ တိုင်ပင်ပြီး ဖတ်ပြီးနောက် DB သို့ ပြန်သွားပါ (DB hits များကို memory သို့ ပြန်လည်မြှင့်တင်သည်)။ DB ကျရှုံးမှုများသည် မသေဆုံးနိုင်သော — ဖြစ်ပြီး မန်မိုရီကက်ရှ်သည် ပူသောလမ်းကြောင်းကို ဆက်လက်လုပ်ဆောင်နေပါသည်။
 
@@ -114,13 +114,13 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 ကက်ရှ်သည် `src/app/api/cache/reasoning/route.ts` အောက်တွင် အဆုံးမှတ်နှစ်ခုကို ထုတ်ပြသည်။ နှစ်ခုစလုံးသည် စီမံခန့်ခွဲမှုစစ်မှန်ကြောင်းအထောက်အထား (`isAuthenticated` မှ `@/shared/utils/apiAuth`) လိုအပ်သည်။
 
-| နည်းလမ်း | အဆုံးမှတ်                                                 | ဖော်ပြချက်                                                                                 |
-| -------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| GET      | `/api/cache/reasoning`                                    | ကိန်းဂဏာန်းစာရင်းများ +                                                                    |
-| GET      | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | စစ်ထုတ်ထားသောစာရင်း (`limit` ကို `[1, 200]` တွင် ချိတ်ထားသည် )                             |
-| DELETE   | `/api/cache/reasoning`                                    | အရာအားလုံးကို ရှင်းလင်းပြီး (memory + DB) နှင့် hit/miss အရေအတွက်များကို ပြန်လည်သတ်မှတ်ပါ။ |
-| DELETE   | `/api/cache/reasoning?provider=deepseek`                  | ဝန်ဆောင်မှုပေးသူတစ်ဦးအတွက်သာ ထည့်သွင်းမှုများကို ရှင်းလင်းပါ။                              |
-| DELETE   | `/api/cache/reasoning?toolCallId=call_abc`                | တစ်ခုတည်းသော entry ကိုဖျက်ပစ်ပါ။                                                           |
+| နည်းလမ်း | အဆုံးမှတ်                                                     | ဖော်ပြချက်                                                               |
+| ------ | --------------------------------------------------------- | ---------------------------------------------------------------------- |
+| GET    | `/api/cache/reasoning`                                    | ကိန်းဂဏာန်းစာရင်းများ +                                                    |
+| GET    | `/api/cache/reasoning?provider=deepseek&model=...&limit=` | စစ်ထုတ်ထားသောစာရင်း (`limit` ကို `[1, 200]` တွင် ချိတ်ထားသည် )                    |
+| DELETE | `/api/cache/reasoning`                                    | အရာအားလုံးကို ရှင်းလင်းပြီး (memory + DB) နှင့် hit/miss အရေအတွက်များကို ပြန်လည်သတ်မှတ်ပါ။ |
+| DELETE | `/api/cache/reasoning?provider=deepseek`                  | ဝန်ဆောင်မှုပေးသူတစ်ဦးအတွက်သာ ထည့်သွင်းမှုများကို ရှင်းလင်းပါ။                             |
+| DELETE | `/api/cache/reasoning?toolCallId=call_abc`                | တစ်ခုတည်းသော entry ကိုဖျက်ပစ်ပါ။                                              |
 
 **GET တုံ့ပြန်မှုပုံစံ**
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **သန့်ရှင်းရေးလုပ်သည်:** `cleanupReasoningCache()` သက်တမ်းကုန်ဆုံးနေသော မမ်မိုရီများကို ဖယ်ရှားပြီး `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` ကို လုပ်ဆောင်သည်။ ဒါကို ကျန်းမာရေးစစ်ဆေးတဲ့ ဝန်ထမ်းတွေက အခါအားလျော်စွာ ခေါ်ပါတယ်။
 - **ပျက်စီးမှု ပြန်လည်ရယူရေး-** ပြန်လည်စတင်ပြီးနောက်၊ မမ်မိုရီသည် ဗလာဖြစ်သော်လည်း DB သက်တမ်းမကုန်သေးသော ထည့်သွင်းမှုများကို ဆက်လက်ထိန်းသိမ်းထားဆဲဖြစ်သည်။ ပေးထားသော `tool_call_id` အတွက် ပထမဆုံးရှာဖွေမှုသည် DB hit တစ်ခုဖြစ်သည်။ နောက်ဆက်တွဲရှာဖွေမှုများသည် မှတ်ဉာဏ်ထိခိုက်မှုများဖြစ်သည်။
+- **အဆင့်မြှင့်မှတ်စု-** provider/model namespace မပြောင်းမီတွင် ဆက်လက်တည်ရှိနေသော စာသားများသည် ယခင်အချေအတင်ကို အသုံးပြုပြီး ထပ်တူမဟုတ်တော့ပါ။ ၎င်းတို့သည် ၎င်းတို့၏ 2 h TTL သက်တမ်းကုန်သည်အထိ SQLite တွင်ရှိနေကာ သန့်ရှင်းရေးလုပ်ပါ။
 - **အကြောင်းပြချက်မရှိ၊ ကက်ရှ်မရှိ၊** assistant မက်ဆေ့ဂျ်တွင် `reasoning_content` / `reasoning` အကွက်မရှိသောအခါ `cacheReasoningFromAssistantMessage` `0` ပြန်ပေးသည်၊ ထို့ကြောင့် စဉ်းစားခြင်းမရှိသော တုံ့ပြန်မှုများသည် ဘာမှမကုန်ကျပါ။
 - **ရေးသည်ကိုလည်း ကန့်သတ်ထားသည်။** `chatCore.ts` (စီးကြောင်းမဟုတ်သောနှင့် တိုက်ရိုက်ထုတ်လွှင့်ခြင်း) တွင် ခေါ်ဆိုသောဆိုက်နှစ်ခုစလုံးသည် `requiresReasoningReplay(provider, model)` သည် `true` — တူညီသောအခါတွင်သာ `cacheReasoningFromAssistantMessage()` ဟုခေါ်ဆိုရုံသာဖြစ်သည်။ ပြန်ဖွင့်ပေးသူအား ဘယ်သောအခါမှ မထိသော ထည့်သွင်းမှုများသည် ကျိုးကြောင်းဆီလျော်မှုရှိသော တုံ့ပြန်မှုတိုင်းတွင် စာရေးခြင်း၊ အညွှန်းမွမ်းမံခြင်းနှင့် try/catch တို့အတွက် ပေးဆောင်ခြင်းကို ရပ်တန့်စေသည်။
 - **မတင်းကျပ်သောဝန်ဆောင်မှုပေးသူများ-** `requiresReasoningReplay` သည် `false` ဖြစ်ပြီး ပစ်မှတ်ဖော်မတ်မှာ OpenAI ဖြစ်သောအခါ၊ ဘာသာပြန်သူ** strips တွေ** မည်သည့် `reasoning_content` အကွက်မှ အထွက်မက်ဆေ့ဂျ်များမှ — OpenAI Chat Complements များကို လက်မခံပါ။

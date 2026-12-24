@@ -270,6 +270,25 @@ export function handlePreContentStreamRetry(
 }
 
 /**
+ * #23854: a ChatGPT Subscription Sharing quota refusal is account-scoped;
+ * never re-dispatch the same target even if the quality result is retryable.
+ */
+export function handlePreContentStreamRetryUnlessQuota(
+  quality: ResponseQualityResult,
+  retry: number,
+  deps: {
+    maxRetries: number;
+    signal?: { aborted?: boolean } | null;
+    log: { info: (tag: string, msg: string) => void };
+  },
+  modelStr: string,
+  chatGptSubscriptionSharingQuota: boolean
+): boolean {
+  if (chatGptSubscriptionSharingQuota) return false;
+  return handlePreContentStreamRetry(quality, retry, deps, modelStr);
+}
+
+/**
  * PROVIDER_SAFETY_STOPS_TERMINAL (#17049): classify a pre-content stream failure that is an
  * explicit provider safety stop. A committed 200 stream hides the stop from the HTTP-level
  * safety latch, so quality-rejection branches must end the combo instead of failing over.

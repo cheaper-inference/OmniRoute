@@ -114,11 +114,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Koostamise seaded
 
-Prod-koostamine (`docker-compose.prod.yml`) kasutab `redis:8.6.2-alpine`. Lisa:
+Prod-koostamine (`docker-compose.prod.yml`) kasutab `redis:8.8.5-alpine`. Lisa:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -166,7 +166,7 @@ Peamised mõõdikud, mida vaadata:
 
 ### 6. Redis-ühilduvad serverid
 
-Iga siin kasutatav server peab käivitama Lua skripte: kiiruse piiraja on üks `EVAL`. Ilma Lua-ta serveris logib `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ja loendab protsessi kohta, nii et iga koopia jõustab piirangu ise. Valiku jagatud seansi affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) loeb ja värskendab ka kontakte `EVAL` abil; ilma Luata logib see `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ja iga koopia säilitab oma tihvtid. Teised töökoormused kasutavad tavalisi käske (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, räsid ja komplektid) ning semantilise vahemälu Redis -taustaprogramm ei saada `FT.*` -käske.
+Iga siin kasutatav server peab käivitama Lua skripte: kiiruse piiraja on üks `EVAL`. Ilma Lua-ta serveris logib `checkRateLimit()` `[RATE_LIMITER] Redis eval failed, falling back to in-memory rate limiting` ja loendab protsessi kohta, nii et iga koopia jõustab piirangu ise. Valiku jagatud seansi affinity store (`OMNIROUTE_SESSION_AFFINITY_STORE=redis`) loeb ja värskendab ka kontakte `EVAL` abil; ilma Luata logib see `[SESSION_AFFINITY] Redis error; falling back to SQLite.` ja iga koopia säilitab oma tihvtid. Teised töökoormused kasutavad tavalisi käske (`SET ... EX`, `GET`, `DEL`, `MGET`, `EXPIRE`, `INCRBYFLOAT`, räsid ja komplektid) ning semantilise vahemälu Redis taustaprogramm ei saada `FT.*` -käske.
 
 Testitud versiooniga OmniRoute 3.8.52: KiviDB 1.2.0 koos selle Lua kujutisega (`kividb/kividb:v1.2.0-lua`). Kiiruse piiraja (sealhulgas loendureid jagav teine protsess), autentimisvahemälu, kvoodisalv, soojenduskaitselüliti, semantilise vahemälu salvestusruum ja vestluse töötleja kaudu `/v1/chat/completions` päring läbisid 18 19-st kontrollist, mis edastavad Redis 8.10.3. See, mis erineb: `INCRBYFLOAT` salvestab `0.1 + 0.2` kui `0.30000000000000004`, kus Redis salvestab `0.3` ( [kividbio/kividb#387](https://github.com/kividbio/kividb/issues/387) ). Kvoodipood analüüsib mõlemat koodiga `parseFloat`, kuid need kaks numbrit erinevad viimaste numbrite poolest, nii et täpselt kvoodipiirile langev võrdlus võib välja tulla erinevalt. Seansi seotuse pood ei olnud selle käitamise osa. ( [seadistus](https://github.com/kividbio/kividb/blob/master/docs/integrations/omniroute.md), [tulemused](https://github.com/kividbio/kividb/tree/master/benchmarks/omniroute-compat) )
 
@@ -197,7 +197,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Vahemälu autentimine — Redis→SQLite varundus                         |
 | `src/lib/quota/redisQuotaStore.ts` | Eraldi Redis klient valikulise kvoodipoe jaoks                       |
 | `src/lib/quota/storeFactory.ts`    | Lülitab `sqlite` ja `redis` kvoodidraiverite vahel                   |
-| `docker-compose.prod.yml`          | Prod Redis konteiner (pilt `redis:8.6.2-alpine`)                     |
+| `docker-compose.prod.yml`          | Prod Redis konteiner (pilt `redis:8.8.5-alpine`)                     |
 | `.env.example`                     | Redis env vars dokumentatsioon                                       |
 | `src/app/api/local/redis/`         | API marsruudid arendaja konteinerite orkestreerimiseks               |
 | `bin/cli/commands/redis.mjs`       | CLI käsud arendaja konteineri orkestreerimiseks                      |
