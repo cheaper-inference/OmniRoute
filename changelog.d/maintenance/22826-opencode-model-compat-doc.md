@@ -1,1 +1,0 @@
-- **docs(cli):** CLI Integrations now lists the OpenCode 2.x `compatibility` settings that matter for OmniRoute models (`reasoningField` for thinking models, `supportsPromptCacheKey`) with a copyable provider block, and notes that `cacheFormat` has no effect for Claude models in the default cache mode ([#22826](https://github.com/cheaper-inference/OmniRoute/pull/22826))

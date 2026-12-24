@@ -1,1 +1,0 @@
-- **fix(routing):** a bare model id that only synced or custom model lists carry now goes to the provider connected first, and the others become failover targets. Before, those providers were tried in alphabetical order ([#23624](https://github.com/cheaper-inference/OmniRoute/pull/23624))

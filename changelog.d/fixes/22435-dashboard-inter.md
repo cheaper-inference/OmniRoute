@@ -1,1 +1,0 @@
-- **fix(dashboard):** Use self-hosted Inter for dashboard text, including localized copy and the profile's weight-900 badge. Remove the bundled Switzer font from the public UI kit. ([#22435](https://github.com/cheaper-inference/OmniRoute/pull/22435))

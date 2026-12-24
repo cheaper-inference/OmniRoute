@@ -143,66 +143,66 @@ Wo [A2A-SERVER.md](./A2A-SERVER.md) fún àwọn àlàyé ìlànà.
 
 ---
 
-## Katalọ́ọ̀gù — ID Ọgbọ́n 45
+## Catalog — 45 Olorijori IDs
 
-### Àwọn Ọgbọ́n API (23)
+### Ogbon API (23)
 
-| ID                     | Agbègbè         | Ibùdó Ìwọlé                             |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Ìṣàkóso ìfàṣẹsí + session               |
-| `omni-providers`       | providers       | Ìṣàkóso àsopọ̀ provider                  |
-| `omni-models`          | models          | Katalọ́ọ̀gù model àti àwọn agbára         |
-| `omni-combos-routing`  | combos-routing  | Àwọn ọ̀nà ìdarí combo                    |
-| `omni-api-keys`        | api-keys        | Ìṣàkóso kọ́kọ́rọ́ API                      |
-| `omni-usage-logs`      | usage-logs      | Àwọn àkọsílẹ̀ lílò àti iye owó           |
-| `omni-budget`          | budget          | Àwọn olùṣọ́ ètò ìnáwó                    |
-| `omni-settings`        | settings        | Àwọn ètò àgbáyé                         |
-| `omni-proxies`         | proxies         | Ìṣàkóso àkójọpọ̀ proxy                   |
-| `omni-cache`           | cache           | Cache ìtumọ̀ + prompt                    |
-| `omni-compression`     | compression     | Àwọn ẹ́ńjìnnì ìfúnpọ̀ context             |
-| `omni-context-rtk`     | context-rtk     | Ìfúnpọ̀ RTK                              |
-| `omni-resilience`      | resilience      | Àwọn olùdíwọ̀ circuit + àwọn àkókò ìtutù |
-| `omni-cli-tools`       | cli-tools       | Proxy REST fún àwọn irinṣẹ́ CLI          |
-| `omni-tunnels`         | tunnels         | Ìṣàkóso tunnel                          |
-| `omni-sync-cloud`      | sync-cloud      | Ìṣiṣẹ́pọ̀ cloud                           |
-| `omni-db-backups`      | db-backups      | Àwọn àfẹ́yìntì database                  |
-| `omni-webhooks`        | webhooks        | Olùpín ìṣẹ̀lẹ̀ webhook                    |
-| `omni-mcp`             | mcp             | Server MCP (irinṣẹ́ 110, ọ̀nà gbigbe 3)   |
-| `omni-agents-a2a`      | agents-a2a      | Ìlànà agent A2A                         |
-| `omni-version-manager` | version-manager | Ìṣàkóso version àti ìmúdójúìwọ̀n         |
-| `omni-inference`       | inference       | Inference tààrà / àwọn ìparí            |
+| ID                     | Agbegbe           | Ojuami titẹsi                               |
+| :--------------------- | :---------------- | :------------------------------------------ |
+| `omni-auth`            | afọwọsi           | Auth + igba isakoso                         |
+| `omni-providers`       | awọn olupese      | Isakoso asopọ olupese                       |
+| `omni-models`          | awọn awoṣe        | Katalogi awoṣe ati awọn agbara              |
+| `omni-combos-routing`  | combos- afisona   | Konbo afisona ogbon                         |
+| `omni-api-keys`        | api-bọtini        | API isakoso bọtini                          |
+| `omni-usage-logs`      | lilo-àkọọlẹ       | Lilo ati iye owo àkọọlẹ                     |
+| `omni-budget`          | isuna             | Awọn oluso isuna                            |
+| `omni-settings`        | eto               | Eto agbaye                                  |
+| `omni-proxies`         | awọn aṣoju        | Aṣoju pool isakoso                          |
+| `omni-cache`           | kaṣe              | Kaṣe kiakia + atunmọ                        |
+| `omni-compression`     | funmorawon        | Awọn enjini funmorawon ọrọ                  |
+| `omni-context-rtk`     | o tọ-rtk          | RTK funmorawon                              |
+| `omni-resilience`      | resilience        | Circuit breakers + cooldowns                |
+| `omni-cli-tools`       | cli-irinṣẹ        | CLI irinṣẹ REST aṣoju                       |
+| `omni-tunnels`         | tunnels           | Eefin isakoso                               |
+| `omni-sync-cloud`      | ìsiṣẹpọ-awọsanma  | Awọsanma amuṣiṣẹpọ                          |
+| `omni-db-backups`      | db-afẹyinti       | Awọn afẹyinti aaye data                     |
+| `omni-webhooks`        | webhooks          | Webhook iṣẹlẹ dispatcher                    |
+| `omni-mcp`             | mcp               | olupin MCP (awọn irinṣẹ 110, awọn gbigbe 3) |
+| `omni-agents-a2a`      | agents-a2a        | A2A aṣoju Ilana                             |
+| `omni-version-manager` | version-oluṣakoso | Ẹya ati iṣakoso imudojuiwọn                 |
+| `omni-inference`       | itọkasi           | Itọkasi taara / awọn ipari                  |
 
-### Àwọn Ọgbọ́n CLI (21)
+### Awọn ogbon CLI (21)
 
-| ID                    | Agbègbè            | Gbòngbò Àṣẹ CLI         |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Agbegbe              | CLI Òfin Gbongbo        |
+| :-------------------- | :------------------- | :---------------------- |
+| `cli-serve`           | cli-sin              | `omniroute serve`       |
+| `cli-health`          | cli-ilera            | `omniroute health`      |
+| `cli-providers`       | cli-olupese          | `omniroute providers`   |
+| `cli-keys`            | cli-awọn bọtini      | `omniroute keys`        |
+| `cli-models`          | cli-si dede          | `omniroute models`      |
+| `cli-chat`            | cli-iwiregbe         | `omniroute chat`        |
+| `cli-routing`         | cli- afisona         | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience       | `omniroute resilience`  |
+| `cli-compression`     | cli-funmorawon       | `omniroute compression` |
+| `cli-contexts`        | cli-context          | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-iye owo-lilo     | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp              | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a              | `omniroute a2a`         |
+| `cli-tunnel`          | cli-eefin            | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-afẹyinti-ìsiṣẹpọ | `omniroute backup`      |
+| `cli-policy-audit`    | cli-eto imulo-ayẹwo  | `omniroute policy`      |
+| `cli-batches`         | cli-batches          | `omniroute batches`     |
+| `cli-eval`            | cli-eval             | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-ogbon    | `omniroute plugin`      |
+| `cli-setup`           | cli-setup            | `omniroute setup`       |
+| `cli-skill-collector` | cli-setup            | `omniroute skills`      |
 
-### Ìṣàn iṣẹ́ ìṣètò (1)
+### Iṣatunṣe iṣẹ ṣiṣe (1)
 
-| ID                 | Àgbègbè          | Ojú-ọ̀nà Ìwọlé            |
-| :----------------- | :--------------- | :----------------------- |
-| `config-codex-cli` | config-codex-cli | Ìṣàn iṣẹ́ ìṣètò Codex CLI |
+| ID                 | Agbegbe           | Ojuami titẹsi                |
+| :----------------- | :---------------- | :--------------------------- |
+| `config-codex-cli` | konfigi-codex-cli | Codex CLI iṣeto ni bisesenlo |
 
 ---
 
