@@ -1,0 +1,1 @@
+- **feat(providers):** add OakLM, a pay-as-you-go OpenAI-compatible API for DeepSeek, GLM, Qwen and Nemotron models at `https://api.oaklm.com/v1`, with key-gated live model discovery and its published pricing

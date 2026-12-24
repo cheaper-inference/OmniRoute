@@ -434,6 +434,7 @@ import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
 import { modapiProvider } from "./registry/modapi/index.ts";
+import { oaklmProvider } from "./registry/oaklm/index.ts";
 import { scaledownProvider } from "./registry/scaledown/index.ts";
 import { iteracomputeProvider } from "./registry/iteracompute/index.ts";
 import { bf16Provider } from "./registry/bf16/index.ts";
@@ -877,6 +878,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   iteracompute: iteracomputeProvider,
   nodecode: nodecodeProvider,
   bf16: bf16Provider,
+  oaklm: oaklmProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

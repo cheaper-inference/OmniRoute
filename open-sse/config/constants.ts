@@ -216,6 +216,7 @@ export const PROVIDER_MAX_TOKENS: Record<string, number> = {
   anthropic: 65536, // Claude models
   gemini: 65536, // Gemini Studio
   sensenova: 65536, // SenseNova Token Plan rejects MaxTokens outside [1, 65536]
+  oaklm: 8192, // OakLM refuses a request that asks for more, on every model
 };
 
 export const DEFAULT_PROVIDER_MAX_TOKENS = 32000;

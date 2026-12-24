@@ -279,6 +279,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "cheapaimodel",
   "iteracompute",
   "modapi",
+  "oaklm",
   "trustedrouter",
 ]);
 

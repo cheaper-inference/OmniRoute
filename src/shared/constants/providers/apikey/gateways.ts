@@ -1905,4 +1905,19 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://modapi.ai/keys, then paste it here as a Bearer token. OpenAI-compatible base URL: https://modapi.ai/v1. Pay as you go, billed at a discount on each model's official rate.",
   },
+  // OakLM (https://oaklm.com) — pay-as-you-go API for DeepSeek, GLM, Qwen and Nemotron models.
+  // OpenAI-compatible /v1; /v1/models needs the key, so models are discovered live after the key is saved.
+  oaklm: {
+    id: "oaklm",
+    serviceKinds: ["llm"],
+    alias: "oaklm",
+    name: "OakLM",
+    icon: "hub",
+    color: "#2F6B3F",
+    textIcon: "OK",
+    passthroughModels: true,
+    website: "https://oaklm.com",
+    apiHint:
+      "Create an API key in the OakLM console, then paste it here as a Bearer token. OpenAI-compatible base URL: https://api.oaklm.com/v1. Paid by the token from prepaid credit or with a 30-day plan. Text only, up to 8,192 output tokens per reply.",
+  },
 };
