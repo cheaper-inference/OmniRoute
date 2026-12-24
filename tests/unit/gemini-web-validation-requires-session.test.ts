@@ -120,3 +120,60 @@ test("200 with SNlM0e token stays valid (control)", async () => {
   const result = await validateGeminiWebProvider({ apiKey: "__Secure-1PSID=g.a0abcdef" });
   assert.equal(result.valid, true);
 });
+
+const LIVE_REQUEST_HINT =
+  /full Cookie header from a live gemini\.google\.com request \(DevTools → Network\)/;
+
+test("a 403 is reported as a refusal by Google, not as an expired cookie (#22589)", async () => {
+  globalThis.fetch = async () => new Response("forbidden", { status: 403 });
+
+  const result = await validateProviderApiKey({
+    provider: "gemini-web",
+    apiKey: "__Secure-1PSID=FAKE-PSID",
+  });
+
+  assert.equal(result.valid, false);
+  assert.match(result.error || "", /Google refused the request \(403\)/);
+  assert.match(result.error || "", /cookie may not be the cause/);
+  assert.doesNotMatch(result.error || "", /Invalid or expired/i);
+});
+
+for (const [name, apiKey, respond, expected] of [
+  ["missing cookie", "foo=bar", null, /^No __Secure-1PSID cookie found/],
+  [
+    "401",
+    "__Secure-1PSID=FAKE-PSID",
+    () => new Response("unauthorized", { status: 401 }),
+    /^Invalid or expired __Secure-1PSID cookie \(401\)/,
+  ],
+  [
+    "signed-out page",
+    "__Secure-1PSID=FAKE-PSID",
+    () => new Response(SIGNED_OUT_HTML, { status: 200 }),
+    /^Not signed in/,
+  ],
+  [
+    "redirect to the Google login",
+    "__Secure-1PSID=FAKE-PSID",
+    () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://accounts.google.com/ServiceLogin?continue=x" },
+      }),
+    /^Session expired/,
+  ],
+] as const) {
+  test(`${name}: the message points to a live request, not to cookie storage (#22589)`, async () => {
+    globalThis.fetch = async () => {
+      assert.ok(respond, "no network call expected");
+      return respond();
+    };
+
+    const result = await validateGeminiWebProvider({ apiKey });
+
+    assert.equal(result.valid, false);
+    assert.match(result.error || "", expected);
+    assert.match(result.error || "", LIVE_REQUEST_HINT);
+    assert.doesNotMatch(result.error || "", /DevTools → Cookies/);
+  });
+}
