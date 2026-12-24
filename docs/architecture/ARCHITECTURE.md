@@ -492,6 +492,10 @@ A finite-state-machine driven router layered above combo selection to direct
 traffic based on the detected workflow stage (planning, execution,
 review) and background-task affinity.
 
+When the task-aware router picks an `auto` route that would be
+[refused](../routing/AUTO-COMBO.md#when-an-auto-route-is-refused-http-503), the request keeps
+the model it asked for (`src/sse/handlers/chat/taskAwareRoute.ts`).
+
 - Workflow FSM: `open-sse/services/workflowFSM.ts`
 - Task-aware router: `open-sse/services/taskAwareRouter.ts`
 - Background task detector: `open-sse/services/backgroundTaskDetector.ts`

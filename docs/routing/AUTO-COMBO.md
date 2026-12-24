@@ -53,14 +53,15 @@ OpenRouter-style suffixes separate **what kind of route** (category) from **how 
 Any valid `auto/<category>[:<tier>]` resolves on demand; a curated subset is advertised in
 `/v1/models` and the dashboard (`AUTO_SUFFIX_VARIANTS` in
 `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier filtering is **fail-closed by
-default**: if no eligible models match, the virtual combo has an empty pool and the chat
-resolver returns HTTP 503 (`src/sse/handlers/chatHelpers.ts`). The filter is
+default**: if no eligible models match, the route is
+[refused with HTTP 503](#when-an-auto-route-is-refused-http-503). The filter is
 `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
 `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` restores the legacy category/tier fallback
 to the full pool when the filter matches nothing; this can discard the requested tier or
-capability constraint. Model-family filters never use that fallback, and subscription-only
-routing still requires verified plan-included capacity.
+capability constraint. Model-family filters never use that fallback, subscription-only
+routing still requires verified plan-included capacity, and a route closed by an operator
+setting or by an account exclusion of the API key stays closed.
 
 > **Live model intelligence:** auto-routing fitness is informed by live **Arena ELO** rankings + **models.dev** tier data when the `ARENA_ELO_SYNC_ENABLED` flag is on (falls back to the static fitness map otherwise).
 
@@ -95,6 +96,40 @@ model: "auto/cheap"           # favor lower catalog cost
 - ✅ **Multi-account aware:** Logical provider/model candidates retain eligible account allowlists
 - ✅ **No saved combo required:** The virtual configuration stays in memory; normal routing metrics and runtime state can still persist
 
+### When an `auto` route is refused (HTTP 503)
+
+Some `auto` routes are **closed**: when nobody can serve them, OmniRoute answers HTTP 503
+before it calls any provider, instead of filling the route from the rest of the active
+catalog. The global fallback model does not answer for a refused route either. An empty route
+is closed when:
+
+- it filters by model family (`auto/glm`), by capability (`auto/vision`) or by the
+  `free`/`pro` tier (`auto/coding:free`), or it is `auto/subscription`;
+- an operator setting decides who may serve: `hidePaidModels`, `freeAccessPolicy: "strict"`, a
+  model visibility list, or `excludeTosAvoid` when it skips a connected account;
+- the API key excludes an account on that channel (see the next section).
+
+Any other empty route still expands to the active connections.
+
+When only a missing quota reading leaves a closed route empty, the request reads the quota
+once, waits up to 2.5 seconds for it and tries again before it is refused.
+
+The message gives the reason without naming accounts:
+
+| Reason                                                        | What helps                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The remaining quota is not known yet                          | Try again shortly                                                                                       |
+| The matching accounts are paused                              | Try again when the pause ends                                                                           |
+| The matching accounts have no quota left                      | Try again after the reset                                                                               |
+| The connected accounts belong to providers marked ToS "avoid" | Turn on "Include providers marked ToS: avoid in auto" on the Combos page, or request the model directly |
+| The current routing settings, or the key, leave nobody        | Change them, or connect another account                                                                 |
+| No connected provider matches                                 | Connect one, or use a different route                                                                   |
+
+When the wait is known, the answer carries `Retry-After`. `x-should-retry: false` tells the
+client not to repeat the request, because the wait is unknown or longer than 60 seconds.
+
+A step of a stored combo that points at a refused route hands over to the next step.
+
 ### Per-key candidate control (#7819, Level 1+2)
 
 `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = the suffix after `auto/`, or
@@ -115,7 +150,9 @@ identity — and enforced at the candidate-pool chokepoint in
 `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
 The filter is **fail-open**: an unset apiKeyId/channel or a DB lookup failure both
 leave the pool unfiltered, so an operator with no overrides configured sees routing
-byte-identical to before this feature.
+byte-identical to before this feature. Once a key does exclude an account on a channel, an
+empty pool stays empty there: the request is
+[refused](#when-an-auto-route-is-refused-http-503) instead of reaching the excluded account.
 
 **Deferred to a follow-up issue:** per-candidate weights + explicit ordering (Level 3
 — feeds into the existing weighted/priority strategy paths) and pinning a specific
