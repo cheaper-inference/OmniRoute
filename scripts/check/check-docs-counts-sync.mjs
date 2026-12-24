@@ -533,10 +533,10 @@ const MIGRATIONS_CLAIM = {
   what: "migrations",
   pattern: /(\d+)\+? (?:versioned )?(?:SQL )?migrations?\b/gi,
 };
-// The README's database row: "213 modules in <code>src/lib/db/</code>, 281 migrations".
+// "213 modules in <code>src/lib/db/</code>" (README) and "About 213 domain modules" (repository map).
 const DB_MODULES_CLAIM = {
   what: "modules in src/lib/db/",
-  pattern: /(\d+) modules in <code>src\/lib\/db\/<\/code>/gi,
+  pattern: /(\d+) (?:modules in <code>src\/lib\/db\/<\/code>|domain modules\b)/gi,
 };
 const SCORING_FACTORS_CLAIM = { what: "scoring factors", pattern: /(\d+)[- ]factors?\b/gi };
 // "N public strategies" / "N routing strategies" / "**N** strategies" / "(…, N strategies)".
@@ -1195,7 +1195,7 @@ function assembleChecks(facts, { checkReach = true } = {}) {
         claimId: "database-modules",
         actual: facts.dbModules,
         docKey: "db modules",
-        files: ["README.md"],
+        files: ["README.md", "docs/architecture/REPOSITORY_MAP.md"],
         claim: DB_MODULES_CLAIM,
       })
     ),

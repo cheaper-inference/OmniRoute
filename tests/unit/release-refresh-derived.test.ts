@@ -810,6 +810,23 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
     );
   });
 
+  it("the repository map's module count reaches its mirrors", async () => {
+    const facts = { ...(await snapshotFacts()), dbModules: 213 };
+    const map = "docs/architecture/REPOSITORY_MAP.md";
+    const mirror = `docs/i18n/pt-BR/${map}`;
+    const root = tree({
+      [map]: "About 175 domain modules (providers, combos, …)\n",
+      [mirror]: "Cerca de 175 módulos de domínio (provedores, combos, …)\n",
+    });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    assert.equal(read(root, map), "About 213 domain modules (providers, combos, …)\n");
+    assert.equal(read(root, mirror), "Cerca de 213 módulos de domínio (provedores, combos, …)\n");
+    assert.deepEqual(
+      result.manual.filter(({ path }) => path.endsWith(map)),
+      []
+    );
+  });
+
   it("migrations+1: source and every mirror carry the new count, state refreshed, no manual", async () => {
     const root = realFixture();
     const facts = await snapshotFacts();

@@ -327,6 +327,23 @@ test("the README's module count is managed next to its migration count", () => {
   );
 });
 
+test("the repository map's module count is managed too", () => {
+  const map = "docs/architecture/REPOSITORY_MAP.md";
+  const row = (modules: number) => `About ${modules} domain modules (providers, combos, …)\n`;
+  const plan = gate.planDerivedRewrites({ facts: FACTS, readFile: mem({ [map]: row(175) }) });
+  assert.equal(plan.files.find((f) => f.path === map)?.after, row(213));
+
+  const { violations } = gate.evaluatePrDiff({
+    checks: derived,
+    readBase: mem({ [map]: row(175) }),
+    readHead: mem({ [map]: row(213) }),
+  });
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.label, v.kind]),
+    [[map, "DB modules count", "edited-value"]]
+  );
+});
+
 test("a README mirror's module count is managed too, in the mirror's own digits", () => {
   const fa = "docs/i18n/fa/README.md";
   const row = (modules: string) => mirrorRow("۲۳۹").replace("137", modules);
