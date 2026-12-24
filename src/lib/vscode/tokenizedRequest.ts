@@ -21,29 +21,48 @@ function warnTokenInUrlOnce() {
   );
 }
 
+/** Stands in for the key in the forwarded URL. Same text the API-key audit rows use. */
+const PATH_KEY_PLACEHOLDER = "[redacted]";
+
+/** Position of the key segment in a `/vscode/<key>/…`, `/vscode/raw/<key>/…` or
+ *  `/vscode/combos/<key>/…` path split on "/", or -1. Empty segments are skipped. */
+function findKeySegment(segments: string[]): number {
+  const positions = segments.flatMap((segment, index) => (segment.trim() ? [index] : []));
+  const vscodeAt = positions.findIndex((index) => segments[index].trim() === "vscode");
+  if (vscodeAt === -1) return -1;
+
+  const next = positions[vscodeAt + 1];
+  if (next === undefined) return -1;
+  const isGroup = ["raw", "combos"].includes(segments[next].trim());
+  return isGroup ? (positions[vscodeAt + 2] ?? -1) : next;
+}
+
 function inferTokenFromVscodePath(request: Request) {
   try {
-    const url = new URL(request.url, "http://localhost");
-    const segments = url.pathname
-      .split("/")
-      .map((segment) => segment.trim())
-      .filter(Boolean);
-
-    const vscodeIndex = segments.indexOf("vscode");
-    if (vscodeIndex === -1) return null;
-
-    const candidate = segments[vscodeIndex + 1];
-    if (!candidate || candidate === "raw" || candidate === "combos") {
-      const nestedCandidate = segments[vscodeIndex + 2];
-      return nestedCandidate ? decodeURIComponent(nestedCandidate) : null;
-    }
-
-    return decodeURIComponent(candidate);
+    const segments = new URL(request.url, "http://localhost").pathname.split("/");
+    const keyAt = findKeySegment(segments);
+    return keyAt === -1 ? null : decodeURIComponent(segments[keyAt].trim());
   } catch {
     return null;
   }
 }
 
+/** The request URL with the key segment replaced; everything else stays as the client sent it. */
+function urlWithoutPathKey(requestUrl: string): string {
+  const url = new URL(requestUrl, "http://localhost");
+  const segments = url.pathname.split("/");
+  const keyAt = findKeySegment(segments);
+  if (keyAt === -1) return requestUrl;
+  segments[keyAt] = PATH_KEY_PLACEHOLDER;
+  url.pathname = segments.join("/");
+  return url.toString();
+}
+
+/**
+ * Moves the key of a path-token request to the headers and takes it out of the URL, so the request
+ * log and the usage history record a path without it. A route that has to hand the client its own
+ * endpoint URLs back must build them from the original request.
+ */
 export function withPathTokenApiKey(request: Request, token?: string) {
   const resolvedToken = token || inferTokenFromVscodePath(request);
   if (!resolvedToken) return request;
@@ -58,6 +77,10 @@ export function withPathTokenApiKey(request: Request, token?: string) {
 
   if (!headers.has("authorization")) {
     headers.set("authorization", `Bearer ${resolvedToken}`);
+  } else if (!headers.has("x-goog-api-key")) {
+    // The client sent an Authorization of its own (VS Code Copilot does). The path key used to be
+    // read from the URL after every header; this is the last header read, so the order holds.
+    headers.set("x-goog-api-key", resolvedToken);
   }
 
   const method = request.method;
@@ -71,7 +94,7 @@ export function withPathTokenApiKey(request: Request, token?: string) {
     init.duplex = "half";
   }
 
-  return new Request(request.url, init);
+  return new Request(urlWithoutPathKey(request.url), init);
 }
 
 export async function withSanitizedPathTokenApiKey(request: Request, token?: string) {

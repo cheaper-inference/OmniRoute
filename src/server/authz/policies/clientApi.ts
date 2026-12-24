@@ -274,7 +274,7 @@ export const clientApiPolicy: RoutePolicy = {
     // still observable in the request log.
     if (canFallbackToAnonymous(ctx)) {
       console.warn(
-        `[clientApiPolicy] invalid bearer presented to ${ctx.classification.normalizedPath} ` +
+        `[clientApiPolicy] invalid bearer presented to ${redactCredentials(ctx.classification.normalizedPath, credentials)} ` +
           `but REQUIRE_API_KEY=false — falling through to anonymous (key_id=${maskKeyId(credentials[0])})`
       );
       return allow({ kind: "anonymous", id: "local" });

@@ -265,3 +265,20 @@ test("#3504 — non-Bearer Authorization with NO URL token still rejects as unau
   assert.equal(out.allow, false);
   if (!out.allow) assert.equal(out.message, "Authentication required");
 });
+
+test("fallback warning does not print the key of a path-token endpoint", async () => {
+  const originalWarn = console.warn;
+  const warnings: string[] = [];
+  console.warn = (msg: string) => warnings.push(String(msg));
+  try {
+    const policy = await loadPolicy();
+    const out = await policy.evaluate(
+      ctx(new Headers(), "/api/v1/vscode/sk-secretprefix-secretmiddle-XYZW/chat/completions")
+    );
+    assert.equal(out.allow, true);
+    assert.ok(warnings.some((w) => w.includes("/api/v1/vscode/[redacted]/chat/completions")));
+    assert.ok(warnings.every((w) => !w.includes("secretprefix")));
+  } finally {
+    console.warn = originalWarn;
+  }
+});
