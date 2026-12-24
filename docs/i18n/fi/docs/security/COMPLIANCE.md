@@ -101,32 +101,22 @@ Indeksit luodaan sarakkeille `timestamp`, `action`, `actor`, `resource_type`,
 `status` ja `request_id`. Vanhoista tietokannoista puuttuvat sarakkeet lisätään
 tarvittaessa `ALTER TABLE` -komennolla.
 
-## Säilytys ja siivous
+## Säilytys ja puhdistus
 
-Käytössä on kaksi erillistä säilytysaikaa:
+Kaksi erillistä säilytysikkunaa kunnioitetaan:
 
-| Ympäristömuuttuja           | Oletus   | Koskee                                                            |
+| Env var                     | Oletus   | Koskee                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs`-taulun rivimäärän rajoitus                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs`-taulun rivimäärän rajoitus                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Rivikorkki `call_logs`                                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Rivikorkki `proxy_logs`                                           |
 
-`cleanupExpiredLogs()` suorittaa säilytysajan mukaisen siivouksen. Se kutsutaan
-palvelimen käynnistyessä tiedostosta `src/instrumentation-node.ts`. Jokainen
-suorituskerta kirjaa `compliance.cleanup`-tarkastuslokitapahtuman, joka sisältää
-taulukohtaiset poistettujen rivien määrät. Välityspalvelin- ja kutsulokien
-rajaaminen tehdään erissä (`BATCH_SIZE = 5000`) pitkien kirjoituslukitusten
-välttämiseksi.
+`cleanupExpiredLogs()` suorittaa säilytyspassin. Se ajoitetaan palvelimen käynnistyksen jälkeen `src/instrumentation-node.ts` stä odottamatta, joten käynnistys ei odota suuren vanhentuneen `usage_history` ruuhkan keräämistä ja poistamista. Passi suoritetaan taustalla yhden UTC päivän per lauseke ja tuottaa päivien välillä (jokainen päivä kooste ja poisto suoritetaan silti synkronisesti SQLite ssä), ja ajoitettu säilytyspassi sarjoitetaan sen takana päällekkäisyyden sijaan. Jokainen ajo kirjaa lokiin `compliance.cleanup` -tarkastustapahtuman taulukkokohtaisilla poistomäärillä, ja käyttöhistorian passi kirjaa yhden edistymisrivin poistettua päivää kohden. Välityspalvelimen lokin leikkaus on jaksotettu (`BATCH_SIZE = 5000`) pitkien kirjoituslukkien välttämiseksi. Vanhentuneet `call_logs` rivit ja `call_logs` korkin ylittävät rivit poistetaan 500 kerrallaan. Passi antaa periksi tapahtumasilmukalle kunkin erän jälkeen, joten pyynnöt toimitetaan välillä.
 
-Pyyntöhistorian manuaalinen siivous on erillinen säilytysaikaan perustuvasta
-siivouksesta. Pyyntölokisivu kutsuu päätepistettä
-`POST /api/settings/purge-request-history`, joka poistaa `call_logs`-taulun,
-vanhan `request_detail_logs`-taulun sekä paikalliset pyyntöartefaktit hakemistosta
-`${DATA_DIR}/call_logs/`.
+Manuaalinen pyyntöhistorian puhdistaminen on erillään säilyttämisestä. Pyyntölokit-sivu kutsuu `POST /api/settings/purge-request-history`, joka poistaa `call_logs`, vanhan `request_detail_logs` ja paikalliset pyyntöartefaktit `${DATA_DIR}/call_logs/`.
 
-Oletusarvot määritellään tiedostossa `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Oletusarvot määritellään muodossa `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (per API avain)
 
