@@ -2,7 +2,7 @@
 // #23977: a combo that serves only capability routes (search / web-fetch) holds no chat models.
 // Its card must show the routes it targets instead of "No models".
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CombosPage from "@/app/(dashboard)/dashboard/combos/page";
 
@@ -100,18 +100,20 @@ it("drops a response for a superseded test: only the latest card test lands", as
         releases.push(resolve);
       });
       // Each response is honestly about the combo its own request named, so only the
-      // active-test guard can drop the superseded one.
+      // active-test guard can drop the superseded one. Distinct markers tell the latest
+      // result apart from the stale one.
       const asked = JSON.parse(String(init?.body ?? "{}"));
+      const isSearch = asked.comboName === "hermes-search";
       return Response.json({
         comboName: asked.comboName,
         results: [
           {
-            model: "openai/gpt-4o",
-            provider: "openai",
-            stepId: "chat-step-1",
+            model: isSearch ? "keenable-search/superseded-model" : "openai/latest-model",
+            provider: isSearch ? "keenable-search" : "openai",
+            stepId: isSearch ? "search-step-1" : "empty-step-1",
             status: "error",
             statusCode: 400,
-            error: "bad key",
+            error: isSearch ? "superseded failure" : "latest failure",
           },
         ],
       });
@@ -127,13 +129,26 @@ it("drops a response for a superseded test: only the latest card test lands", as
     .findByRole("button", { name: "Test combo" })
     .then((b) => b.click());
   await vi.waitFor(() => expect(releases.length).toBe(1));
-  // A second card starts its own test before the first answers.
+  // A second card starts its own test before the first answers; it supersedes the first.
   await within(emptyCard)
     .findByRole("button", { name: "Test combo" })
     .then((b) => b.click());
   await vi.waitFor(() => expect(releases.length).toBe(2));
-  // The superseded first test answers last: its results must not land.
-  releases[0]();
-  await new Promise((r) => setTimeout(r, 50));
-  expect(screen.queryByText("openai/gpt-4o")).toBeNull();
+
+  // The latest (second) request answers first: its result and dialog land. The old test
+  // left releases[1] pending, so this positive case was never exercised.
+  releases[1]();
+  expect(await screen.findByText("openai/latest-model")).toBeInTheDocument();
+  const titleBefore = screen.getByText(/Test Results/).textContent;
+
+  // The superseded first request answers afterward. Flush its fetch -> json -> abort
+  // guard chain inside act; the active-test guard drops it, so it must not overwrite.
+  await act(async () => {
+    releases[0]();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  expect(screen.queryByText("keenable-search/superseded-model")).toBeNull();
+  expect(screen.getByText("openai/latest-model")).toBeInTheDocument();
+  expect(screen.getByText(/Test Results/).textContent).toBe(titleBefore);
 });
