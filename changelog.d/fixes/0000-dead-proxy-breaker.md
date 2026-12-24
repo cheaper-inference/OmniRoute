@@ -1,0 +1,1 @@
+- **Circuit breaker:** a connection proxy that cannot be reached no longer opens the circuit breaker of the whole provider; accounts that do not use the proxy keep working.

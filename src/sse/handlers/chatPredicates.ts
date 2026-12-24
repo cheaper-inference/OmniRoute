@@ -13,6 +13,16 @@ export { isChatGptWebBridgeFailure };
 
 export const PROVIDER_BREAKER_FAILURE_STATUSES = new Set([408, 500, 502, 503, 504]);
 
+/**
+ * The proxy path failed, so the failure says nothing about the provider. Direct connections carry
+ * the same error code, so the message of the proxy path is required too.
+ */
+export function isProxyPathFailure(error: unknown): boolean {
+  const e = error as { code?: unknown; message?: unknown } | null;
+  if (typeof error !== "string" && e?.code !== "PROXY_UNREACHABLE") return false;
+  return /\[Proxy Fast-Fail\]|^Proxy request failed/.test(String(e?.message ?? error));
+}
+
 export function isProviderBreakerFailureStatus(status: number): boolean {
   return PROVIDER_BREAKER_FAILURE_STATUSES.has(Number(status));
 }

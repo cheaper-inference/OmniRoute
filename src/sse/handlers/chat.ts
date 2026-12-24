@@ -207,6 +207,7 @@ import {
   classifyProviderBreakerResult,
   isAntigravityMissingProjectError,
   isProviderBreakerFailureStatus,
+  isProxyPathFailure,
   resolveStreamReadinessClassificationError,
 } from "./chatPredicates";
 import { markAntigravityMissingCloudCodeProject } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
@@ -438,7 +439,7 @@ const comboPromoteDeps = { updateCombo, info: log.info, warn: log.warn };
 // 100k-token /v1/messages body survived forced GC through `onStateChange` (JON-562). The
 // callbacks the breaker stores therefore never close over request state.
 function breakerCountsAsFailure(error: unknown): boolean {
-  return !isLocalStreamLifecycleError(error);
+  return !isProxyPathFailure(error) && !isLocalStreamLifecycleError(error);
 }
 
 /** The trusted live combo test's agent guard exemption, also when a safety-net redirect carries it. */
@@ -2196,7 +2197,7 @@ async function handleSingleModelChat(
   const breaker = getCircuitBreaker(resolveProviderId(provider), {
     failureThreshold: providerProfile.failureThreshold,
     resetTimeout: providerProfile.resetTimeoutMs,
-    // A local stream lifecycle error never reached the provider.
+    // A local stream error or a dead proxy never reached the provider.
     isFailure: breakerCountsAsFailure,
     onStateChange: logBreakerStateChange,
     ...(useHints429
@@ -2531,8 +2532,7 @@ async function handleSingleModelChat(
         // tagProxyUnreachable (proxyFetch.ts) and OmniRoute's own queue timeouts. Both mean
         // we never reached the provider, so they must not trip the provider breaker.
         const isNetworkError =
-          typeof lastError === "string" &&
-          (lastError.includes("proxy_unreachable") || lastError.includes("PROXY_UNREACHABLE"));
+          /proxy_unreachable/i.test(String(lastError)) || isProxyPathFailure(lastError);
         const isQueueTimeout =
           typeof lastError === "string" &&
           (lastError.includes("RATE_LIMIT_QUEUE_TIMEOUT") ||
