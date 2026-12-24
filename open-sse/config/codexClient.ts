@@ -114,7 +114,7 @@ function parseCodexReleaseTag(tagName: unknown): string | null {
   return match ? match[0] : null;
 }
 
-function compareDottedTriple(left: string, right: string): number {
+export function compareDottedTriple(left: string, right: string): number {
   const leftParts = left.split(".").map((part) => Number.parseInt(part, 10));
   const rightParts = right.split(".").map((part) => Number.parseInt(part, 10));
   for (let i = 0; i < 3; i += 1) {
@@ -199,6 +199,15 @@ export function clearCodexClientVersionCache(): void {
 }
 
 export function getCodexClientVersion(): string {
+  return currentCodexClientVersion(true);
+}
+
+/** Read the version used by the HTTP connector without starting a registry lookup. */
+export function peekCodexClientVersion(): string {
+  return currentCodexClientVersion(false);
+}
+
+function currentCodexClientVersion(allowRefresh: boolean): string {
   const override =
     getCliVersionOverride("codex") ||
     getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
@@ -207,6 +216,7 @@ export function getCodexClientVersion(): string {
   // Refresh expired caches too: long-lived inference traffic may never invoke
   // model discovery again. Return the last known version while refreshing.
   if (
+    allowRefresh &&
     canStartBackgroundRefresh() &&
     !process.env.NODE_TEST_CONTEXT &&
     (!versionCache || now - versionCache.fetchedAt >= CODEX_VERSION_CACHE_TTL_MS) &&

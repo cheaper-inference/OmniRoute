@@ -5,11 +5,15 @@
  */
 
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
-import { isForcedToolChoice } from "@omniroute/open-sse/utils/toolChoice.ts";
+import {
+  isForcedToolChoice,
+  modelIdRejectsForcedToolChoice,
+} from "@omniroute/open-sse/utils/toolChoice.ts";
 
 export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh";
 
 export interface ModelSpec {
+  maxInputTokens?: number;
   maxOutputTokens?: number;
   contextWindow?: number;
   defaultThinkingBudget?: number;
@@ -39,8 +43,8 @@ export interface ModelSpec {
   // but normalize a forced choice to the default auto behavior before dispatch. Fable 5.1 always runs
   // adaptive thinking, so forced tool use cannot be combined with any valid request.
   rejectsForcedToolChoice?: boolean;
-  // Highest effort accepted while `thinking.type:"disabled"` is present. Claude Opus 5
-  // rejects disabled thinking with xhigh/max, while accepting it through high.
+  // Highest effort accepted while `thinking.type:"disabled"` is present. Claude Opus 5 and
+  // Haiku 5.5 reject disabled thinking with xhigh/max, while accepting it through high.
   maxEffortWhenThinkingDisabled?: "high";
   // Explicit operator override for the no-thinking gateway alias (Fase 8.1). When unset,
   // the catalog auto-advertises a `no-think/…` variant for
@@ -172,8 +176,26 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
   supportsVision: true,
 } satisfies ModelSpec;
 
+// Gemini Helium exposes five thinking levels and rejects the legacy numeric
+// `thinking_budget` with HTTP 400. HIGH is the documented default.
+// https://docs.cloud.google.com/gemini/platform/models/gemini/helium
+const GEMINI_HELIUM_MODEL_SPEC = {
+  maxOutputTokens: 65536,
+  contextWindow: 1048576,
+  supportsThinking: true,
+  supportsTools: true,
+  supportsVision: true,
+  geminiThinkingLevels: ["minimal", "low", "medium", "high", "xhigh"],
+  defaultGeminiThinkingLevel: "high",
+} satisfies ModelSpec;
+
 export const MODEL_SPECS: Record<string, ModelSpec> = {
   // Public API limits; Codex's smaller window lives in its provider registry.
+  "openai/gpt-6.3-astra": {
+    contextWindow: 1_050_000,
+    maxInputTokens: 922_000,
+    maxOutputTokens: 128_000,
+  },
   "gpt-6.2-sol": {
     ...GPT_5_6_MODEL_SPEC,
     aliases: ["openai/gpt-6.2-sol"],
@@ -258,6 +280,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
     aliases: ["openai/gpt-4o"],
+  },
+
+  // ── Gemini Decisions API ─────────────────────────────────────────
+  "gemini-decision-1": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-1"],
+  },
+  "gemini-decision-2": {
+    maxOutputTokens: 0,
+    contextWindow: 262144,
+    supportsThinking: false,
+    supportsTools: false,
+    supportsVision: true,
+    aliases: ["gemini/gemini-decision-2"],
   },
 
   // ── Gemini 2.5 Flash ─────────────────────────────────────────────
@@ -427,6 +467,13 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     defaultGeminiThinkingLevel: "high",
   },
 
+  // ── Gemini Helium ───────────────────────────────────────────────
+  // Both the documented `gemini-helium` id and the `gemini-4-helium` alias
+  // expose the same five thinking levels. Numeric thinking budgets are rejected
+  // upstream, so translators must send only `thinkingLevel`.
+  "gemini-helium": GEMINI_HELIUM_MODEL_SPEC,
+  "gemini-4-helium": GEMINI_HELIUM_MODEL_SPEC,
+
   // Provider-neutral compatibility for providers that still serve Gemini 3.6.
   // Antigravity/AGY availability is governed by their own provider catalogs and
   // retirement filters; these shared specs must not be treated as an allowlist.
@@ -522,6 +569,24 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     aliases: BEDROCK_CLAUDE_ALIASES("claude-sonnet-4-6", "claude-sonnet-4.6"),
   },
 
+  // ── Claude Sonnet 5.6 ───────────────────────────────────────────
+  // Before Sonnet 5: a dated id resolves by prefix, and the first match wins. Unlike Sonnet 5.5
+  // it has no way to turn thinking off (`disabled` and `between_tools` both return 400).
+  "claude-sonnet-5-6": {
+    maxOutputTokens: 128000,
+    contextWindow: 1000000,
+    defaultThinkingBudget: 32000,
+    thinkingBudgetCap: 120000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    rejectsThinkingDisabled: true,
+    adaptiveThinkingOnly: true,
+    rejectsForcedToolChoice: true,
+    defaultReasoningEffort: "medium",
+    aliases: BEDROCK_CLAUDE_ALIASES("claude-sonnet-5-6", "claude-sonnet-5.6"),
+  },
+
   // ── Claude Sonnet 5 ─────────────────────────────────────────────
   "claude-sonnet-5": {
     // 1M context, 128K max output. Adaptive-thinking-only (manual
@@ -550,6 +615,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
     adaptiveThinkingOnly: true,
+    maxEffortWhenThinkingDisabled: "high",
     aliases: BEDROCK_CLAUDE_ALIASES("claude-haiku-5-5", "claude-haiku-5.5"),
   },
 
@@ -645,6 +711,22 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     // …and, like Opus 4.7+, rejects manual budgets/`type:"enabled"` (adaptive-only).
     adaptiveThinkingOnly: true,
     aliases: BEDROCK_CLAUDE_ALIASES("claude-fable-5"),
+  },
+
+  // ── Claude Opus 5.6 ─────────────────────────────────────────────
+  "claude-opus-5-6": {
+    maxOutputTokens: 128000,
+    contextWindow: 1000000,
+    defaultThinkingBudget: 32000,
+    thinkingBudgetCap: 120000,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    rejectsThinkingDisabled: true,
+    adaptiveThinkingOnly: true,
+    rejectsForcedToolChoice: true,
+    defaultReasoningEffort: "medium",
+    aliases: BEDROCK_CLAUDE_ALIASES("claude-opus-5-6", "claude-opus-5.6"),
   },
 
   // ── Claude Opus 5.5 ─────────────────────────────────────────────
@@ -1208,7 +1290,7 @@ function thinkingConstraintsApply(spec: ModelSpec): boolean {
   );
 }
 
-function rejectsThinkingDisabled(modelId: string): boolean {
+export function rejectsThinkingDisabled(modelId: string): boolean {
   const spec = getModelSpec(modelId);
   return spec?.rejectsThinkingDisabled === true && thinkingConstraintsApply(spec);
 }
@@ -1241,17 +1323,15 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
   return normalizeForcedToolChoiceForModel(body, modelId);
 }
 
-// Opus/Sonnet 5.5, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The spec
-// table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated or
-// `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
-// accepts forced choices. Match the id itself so every host that serves the model is covered.
-const FORCED_TOOL_CHOICE_REJECTING_ID =
-  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.]5|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
-
-function modelRejectsForcedToolChoice(modelId: string): boolean {
+// Opus/Sonnet 5.5 and 5.6, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The
+// spec table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated
+// or `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
+// accepts forced choices. Match the id itself (shared with the open-sse engine) so every host that
+// serves the model is covered.
+export function modelRejectsForcedToolChoice(modelId: string): boolean {
   return (
     getModelSpec(modelId)?.rejectsForcedToolChoice === true ||
-    FORCED_TOOL_CHOICE_REJECTING_ID.test(modelId)
+    modelIdRejectsForcedToolChoice(modelId)
   );
 }
 

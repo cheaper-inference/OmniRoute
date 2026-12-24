@@ -1,3 +1,4 @@
+import { runWithApiKeyFailureFence } from "./apiKeyFailureFence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Non-streaming response path, lifted out of handleChatCore.
@@ -242,6 +243,18 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     videoBridgeObserved,
     piiTokensMinted,
   } = deps;
+  // chatCore passes the once-only release it also uses in its catch; a caller without it releases directly.
+  const releasePendingRow: () => void =
+    deps.finalizePendingRow ??
+    (() =>
+      trackPendingRequest(
+        model,
+        provider,
+        pendingConnId,
+        false,
+        undefined,
+        pendingScope.owner ?? pendingRequestId
+      ));
   let upstreamHttpSelection: HttpAttemptSelection | null = null;
   const familyFallback = createRequestFamilyFallback(provider, {
     headers: clientRawRequest?.headers,
@@ -442,18 +455,20 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       const errUpstreamBody = err?.upstreamErrorBody;
       if (err) {
         await runWithCodexResponseFence(err.response, () =>
-          applyProviderFailureClassification({
-            statusCode: err.status,
-            message: errMessage,
-            headers: errHeaders,
-            upstreamErrorBody: errUpstreamBody,
-            // B12: an internal wait that is null (header discarded under a ceiling) stays null.
-            retryAfterMs:
-              err.internalRetryAfterMs !== undefined
-                ? err.internalRetryAfterMs
-                : (err.retryAfterMs ?? null),
-            targetModel: currentModel,
-          })
+          runWithApiKeyFailureFence(err.response, () =>
+            applyProviderFailureClassification({
+              statusCode: err.status,
+              message: errMessage,
+              headers: errHeaders,
+              upstreamErrorBody: errUpstreamBody,
+              // B12: an internal wait that is null (header discarded under a ceiling) stays null.
+              retryAfterMs:
+                err.internalRetryAfterMs !== undefined
+                  ? err.internalRetryAfterMs
+                  : (err.retryAfterMs ?? null),
+              targetModel: currentModel,
+            })
+          )
         );
       }
 
@@ -494,13 +509,15 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         status: `FAILED ${err.status}`,
       }).catch(() => {});
       await captureQuotaFailureForCallLog(provider, err.status, errUpstreamBody);
+      const providerLogBody = finalBody || translatedBody;
       persistAttemptLogs({
         servedModel: billingModel,
         upstreamHttpSelection,
         status: err.status,
         buyerCostMicro: legResult.buyerCostMicro,
         error: err.error || "Provider request failed",
-        providerRequest: finalBody || translatedBody,
+        providerRequest: providerLogBody,
+        providerRequestCaptured: providerLogBody != null && providerLogBody === captured?.body,
         providerResponse: persistedProviderErrorBody,
         // On a client abort the client already disconnected before we got here, so this
         // body is what we WOULD have sent, not what was delivered. The dashboard reads
@@ -569,14 +586,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         connectionId: getCurrentConnectionId(),
         apiKeyId: apiKeyInfo?.id,
       });
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       return {
         response: err,
         carry: {
@@ -740,7 +750,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
           ),
           persistFailureUsage,
           persistAttemptLogs,
-          trackPendingRequest,
+          trackPendingRequest: releasePendingRow,
           pendingRequestId: pendingScope.owner ?? pendingRequestId,
         }),
         carry: {
@@ -1152,14 +1162,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         );
         void scheduleQuotaShareConsumption(quotaShareConsumption);
       }
-      trackPendingRequest(
-        model,
-        provider,
-        pendingConnId,
-        false,
-        undefined,
-        pendingScope.owner ?? pendingRequestId
-      );
+      releasePendingRow();
       // Routing event (feedback foundation) — record the malformed outcome so
       // the quality tracker de-prioritizes this model over time.
       void emitRoutingEvent(
@@ -1403,14 +1406,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       },
     };
   } catch (error) {
-    trackPendingRequest(
-      model,
-      provider,
-      pendingConnId,
-      false,
-      undefined,
-      pendingScope.owner ?? pendingRequestId
-    );
+    releasePendingRow();
     const errorMetadata = getSafeErrorMetadata(error);
     const managedLeaseFenceCode = getManagedLeaseFenceErrorCode(errorMetadata.code);
     if (managedLeaseFenceCode)

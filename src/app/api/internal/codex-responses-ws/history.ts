@@ -145,8 +145,12 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
   // These three bodies are persisted; mask credential shapes before they leave the request.
   const requestBody = redactCredentialsForLog(getResponseCreateBody(body));
   const terminalMessage = redactCredentialsForLog(getTerminalMessage(body));
-  const responseBody = redactCredentialsForLog(getTerminalResponseBody(body));
-  const usage = isRecord(responseBody?.usage) ? responseBody.usage : {};
+  const originalResponseBody = getTerminalResponseBody(body);
+  const responseBody = redactCredentialsForLog(originalResponseBody);
+  // Accounting uses the original usage metadata, independently of the log body's budget.
+  const usage = isRecord(originalResponseBody?.usage)
+    ? redactCredentialsForLog(originalResponseBody.usage)
+    : {};
   const outcome = resolveOutcome(body, getErrorRecord(body, responseBody));
   const timestamp = getTimestamp(body.startedAt);
   const durationMs = Math.max(0, Math.round(toFiniteNumber(body.durationMs, 0)));
@@ -216,7 +220,9 @@ function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext)
     pipelinePayloads: {
       ...(isRecord(body.reasoningRouting) ? { routeDecision: body.reasoningRouting } : {}),
       clientRequest: context.requestBody,
-      providerRequest: context.requestBody,
+      providerRequest: isRecord(body.providerRequest)
+        ? redactCredentialsForLog(body.providerRequest)
+        : context.requestBody,
       providerResponse: context.responseBody,
       clientResponse: context.terminalMessage,
     },

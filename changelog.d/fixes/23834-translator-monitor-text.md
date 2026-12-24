@@ -1,0 +1,1 @@
+- **fix(dashboard):** the Translator Monitor tab says that translation-only previews are not recorded, and its empty state names the Translate mode that sends a request

@@ -18,6 +18,15 @@ export const GPT_6_2_ASTRA_PRICING = {
   cache_creation: 10,
 };
 
+// Public API Standard, 30-minute cache creation. OAuth estimates never add cache writes.
+export const GPT_6_3_ASTRA_PRICING = {
+  input: 8,
+  cached: 0.4,
+  output: 40,
+  reasoning: 40,
+  cache_creation: 10,
+};
+
 // OpenAI API Standard; Codex Standard has the same dollar-equivalent rates.
 // https://openai.com/index/gpt-6-astra/
 export const GPT_6_ASTRA_PRICING = {
@@ -180,6 +189,7 @@ export const CLAUDE_FABLE_5_1_PRICING = {
   cache_creation: 12.5,
 };
 
+// Claude Opus 5.5 and 5.6 — https://platform.claude.com/docs/en/about-claude/pricing
 export const CLAUDE_OPUS_5_5_PRICING = {
   input: 4.0,
   output: 20.0,
@@ -227,7 +237,7 @@ export const CLAUDE_SONNET_5_PRICING = {
   cache_creation: 2.5,
 };
 
-// Claude Sonnet 5.5 — https://platform.claude.com/docs/en/about-claude/pricing:
+// Claude Sonnet 5.5 and 5.6 — https://platform.claude.com/docs/en/about-claude/pricing:
 // Sonnet 5 rates, except that cache reads are 0.05x the input price ($0.10).
 export const CLAUDE_SONNET_5_5_PRICING = {
   ...CLAUDE_SONNET_5_PRICING,

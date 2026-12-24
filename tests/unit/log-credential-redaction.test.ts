@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 
 import { redactCredentialsForLog } from "../../src/lib/guardrails/logCredentialRedaction.ts";
 
+test("the log copy budget covers ordinary string entries without changing the input", () => {
+  const original = Array.from({ length: 20_005 }, () => "sample");
+  const copy = redactCredentialsForLog(original);
+  assert.ok(copy.length < original.length);
+  assert.ok(copy.every((item) => item === "sample"));
+  assert.equal(original.length, 20_005);
+});
+
 const openAiKey = "sk-" + "a".repeat(48);
 
 test("a credential anywhere in a log payload is masked", () => {

@@ -18,6 +18,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { surfacesValidationWarning } from "@/shared/providers/validationWarnings";
 import {
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -68,7 +69,9 @@ import {
   type CodexPromptCacheKeyScopeValue,
   getClaudeCodeCompatibleRequestDefaults,
   providerText,
+  validationBadgeProps,
   validationErrorMessage,
+  validationResultState,
   ERROR_TYPE_LABELS,
   formatTimeAgo,
 } from "../../providerPageHelpers";
@@ -241,6 +244,7 @@ export default function EditConnectionModal({
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const validationBadge = validationResult ? validationBadgeProps(validationResult) : null;
   const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validatedProviderSpecificData, setValidatedProviderSpecificData] = useState<
     Record<string, unknown> | undefined
@@ -557,7 +561,7 @@ export default function EditConnectionModal({
         valid: !!data.valid,
         diagnosis: data.diagnosis || null,
         message: validationErrorMessage(data.error),
-        warning: provider === "byteplus" ? validationErrorMessage(data.warning) : null,
+        warning: surfacesValidationWarning(provider) ? validationErrorMessage(data.warning) : null,
       });
     } catch {
       setTestResult({
@@ -583,14 +587,16 @@ export default function EditConnectionModal({
     );
   const needsNewCredentialForCheck =
     (!isCompatible && !apiKeyOptional) || (isVertex && Boolean(connection?.apiKey));
-  // Provider-specific feedback from /api/providers/validate: BytePlus reports a plan warning
-  // even on success, Vertex surfaces the failure reason next to the Save button.
+  // Provider-specific feedback from /api/providers/validate: the providers in
+  // `surfacesValidationWarning` report a plan warning even on success, and
+  // Vertex surfaces the failure reason next to the Save button.
   const applyValidationFeedback = (data: {
     valid?: boolean;
     warning?: unknown;
     error?: unknown;
   }) => {
-    if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
+    if (surfacesValidationWarning(provider))
+      setValidationWarning(validationErrorMessage(data.warning));
     if (isVertex && !data.valid) setSaveError(validationErrorMessage(data.error));
   };
   const handleValidate = async () => {
@@ -613,7 +619,7 @@ export default function EditConnectionModal({
         body: validateRequestBody(formData.apiKey),
       });
       const data = await res.json();
-      setValidationResult(data.valid ? "success" : "failed");
+      setValidationResult(validationResultState(data));
       applyValidationFeedback(data);
       if (
         data.valid &&
@@ -706,6 +712,8 @@ export default function EditConnectionModal({
       }
       if (!isOAuth && formData.apiKey) {
         let isValid = validationResult === "success";
+        // #23002: an unsupported check (no validator, or an inconclusive probe) saves the credential as-is, as the add dialog does.
+        let isUnsupported = false;
         if (!isValid) {
           try {
             setValidating(true);
@@ -717,8 +725,11 @@ export default function EditConnectionModal({
             });
             const data = await res.json();
             isValid = !!data.valid;
-            warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
-            setValidationResult(isValid ? "success" : "failed");
+            isUnsupported = !!data.unsupported;
+            warning = surfacesValidationWarning(provider)
+              ? validationErrorMessage(data.warning)
+              : null;
+            setValidationResult(validationResultState(data));
             if (
               isValid &&
               data.providerSpecificData &&
@@ -733,7 +744,7 @@ export default function EditConnectionModal({
             setValidating(false);
           }
         }
-        if (isValid) {
+        if (isValid || isUnsupported) {
           updates.apiKey = isChatGptWebCodex
             ? JSON.stringify({
                 version: 1,
@@ -768,6 +779,8 @@ export default function EditConnectionModal({
                 codexFingerprintMode: null,
                 codex_fingerprint_mode: null,
                 codexPromptCacheKeyScope: null,
+                openaiStoreEnabled:
+                  canStoreCodexResponses && formData.codexOpenaiStoreEnabled === true,
               }
             : {}),
         };
@@ -819,8 +832,9 @@ export default function EditConnectionModal({
               ? { serviceTier: formData.codexServiceTier }
               : {}),
           };
-          updates.providerSpecificData.openaiStoreEnabled =
-            formData.codexOpenaiStoreEnabled === true;
+          // Native Codex OAuth always sends store=false at request time; clear a
+          // stale opt-in so the connection does not keep advertising it.
+          updates.providerSpecificData.openaiStoreEnabled = false;
           updates.providerSpecificData.codexFingerprintMode = formData.codexFingerprintMode;
           updates.providerSpecificData.codexPromptCacheKeyScope = formData.codexPromptCacheKeyScope;
         }
@@ -878,8 +892,12 @@ export default function EditConnectionModal({
         } else {
           delete updates.providerSpecificData.preserveEncryptedReasoning;
         }
-        updates.providerSpecificData.openaiStoreEnabled =
-          formData.openaiResponsesStoreEnabled === true;
+        // Codex has a single credential-kind-specific writer in the branches
+        // above; do not let the generic responses field overwrite it.
+        if (!isCodex) {
+          updates.providerSpecificData.openaiStoreEnabled =
+            formData.openaiResponsesStoreEnabled === true;
+        }
       }
       const freeOnlyChanged =
         showFreeModelsToggle &&
@@ -915,6 +933,7 @@ export default function EditConnectionModal({
   };
   if (!connection) return null;
   const isOAuth = connection.authType === "oauth";
+  const canStoreCodexResponses = connection.authType === "apikey";
   const testErrorMeta =
     !testResult?.valid && testResult?.diagnosis?.type
       ? ERROR_TYPE_LABELS[testResult.diagnosis.type] || null
@@ -975,14 +994,15 @@ export default function EditConnectionModal({
       )}
     />
   ) : null;
-  const openaiResponsesStoreToggle = isResponsesConnection ? (
-    <Toggle
-      checked={formData.openaiResponsesStoreEnabled}
-      onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
-      label={t("openaiResponsesStoreLabel")}
-      description={t("openaiResponsesStoreDescription")}
-    />
-  ) : null;
+  const openaiResponsesStoreToggle =
+    isResponsesConnection && !isCodex ? (
+      <Toggle
+        checked={formData.openaiResponsesStoreEnabled}
+        onChange={(checked) => setFormData({ ...formData, openaiResponsesStoreEnabled: checked })}
+        label={t("openaiResponsesStoreLabel")}
+        description={t("openaiResponsesStoreDescription")}
+      />
+    ) : null;
   return (
     <Modal isOpen={isOpen} title={t("editConnection")} onClose={onClose}>
       <div className="flex flex-col gap-4">
@@ -1024,6 +1044,7 @@ export default function EditConnectionModal({
             fingerprintMode={formData.codexFingerprintMode}
             promptCacheKeyScope={formData.codexPromptCacheKeyScope}
             openaiStoreEnabled={formData.codexOpenaiStoreEnabled}
+            showOpenaiStore={canStoreCodexResponses}
             allowPaidCredits={formData.allowPaidCredits}
             showFingerprintMode={isOAuth}
             onChange={(patch) => setFormData({ ...formData, ...patch })}
@@ -1379,9 +1400,9 @@ export default function EditConnectionModal({
                 />
               </>
             )}
-            {validationResult && (
-              <Badge variant={validationResult === "success" ? "success" : "error"}>
-                {validationResult === "success" ? t("valid") : t("invalid")}
+            {validationBadge && (
+              <Badge variant={validationBadge.variant}>
+                {providerText(t, validationBadge.labelKey, validationBadge.fallback)}
               </Badge>
             )}
             <Button
@@ -1564,7 +1585,7 @@ export default function EditConnectionModal({
                 placeholder={
                   isAnthropicCompatibleProvider(provider)
                     ? "claude-3-5-sonnet-latest"
-                    : "gpt-4o-mini"
+                    : "gpt-6-luna"
                 }
                 hint={t("compatibleDefaultModelHint")}
                 data-testid="compat-default-model-input"

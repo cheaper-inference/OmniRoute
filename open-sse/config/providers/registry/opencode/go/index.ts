@@ -23,14 +23,16 @@ export const opencode_goProvider: RegistryEntry = {
   // ceiling well above the 110s global cap for long reasoning generations.
   fetchStartTimeoutCapMs: 600_000,
   models: [
-    // Port from decolua/9router 8efacc11: align with official Go endpoints —
-    // glm-5.2 is now advertised and Kimi chat traffic must route through
-    // `kimi-k2.7-code` (the live API rejects the plain `kimi-k2.7` alias for
-    // `/chat/completions`, even though the docs config example uses it).
-    // GLM-5.2 — base model + effort-tier aliases (#6922).
-    // #10788: the tier vocabulary is declared on the base row so the catalog's
-    // variant synthesis (#9485) and the effort sanitizer share one source of
-    // truth with OpencodeExecutor's EFFORT_TIERS.
+    // GLM-5.3 and GLM-5.3-Flash (#6922, #20686) come from OPENCODE_ZEN_GO_SHARED_MODELS,
+    // declared identically on opencode-zen; do not repeat them here. glm-5.3 goes first on this
+    // tier only: models[0] is the dashboard default and the probe model (LlmChatCard and
+    // ProviderTestSlideOver take models[0]).
+    ...OPENCODE_ZEN_GO_SHARED_MODELS.filter((model) => model.id === "glm-5.3"),
+    ...OPENCODE_ZEN_GO_SHARED_MODELS.filter((model) => model.id !== "glm-5.3"),
+
+    // #10788: the glm-5.2 base row keeps the tier vocabulary shared with OpencodeExecutor's
+    // EFFORT_TIERS. Requests for it still reach upstream (passthrough) and a 410 locks only
+    // that model (#20686).
     {
       id: "glm-5.2",
       name: "GLM-5.2",
@@ -39,12 +41,6 @@ export const opencode_goProvider: RegistryEntry = {
     },
     { id: "glm-5.2-high", name: "GLM-5.2 (high effort)", supportsReasoning: true },
     { id: "glm-5.2-max", name: "GLM-5.2 (max effort)", supportsReasoning: true },
-
-    ...OPENCODE_ZEN_GO_SHARED_MODELS,
-    // models[0] (glm-5.2) is the dashboard default (LlmChatCard/ProviderTestSlideOver take models[0]).
-
-    // glm-5.3 / glm-5.3-flash declared identically on opencode-zen — see
-    // OPENCODE_ZEN_GO_SHARED_MODELS.
     { id: "glm-5.1", name: "GLM-5.1" },
     { id: "glm-5", name: "GLM-5" },
     // kimi-k2.7-code declared identically on opencode-zen — see OPENCODE_ZEN_GO_SHARED_MODELS.

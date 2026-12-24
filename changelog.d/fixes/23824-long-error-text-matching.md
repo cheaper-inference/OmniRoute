@@ -1,0 +1,1 @@
+- **fix(sse):** Long error texts from providers are now matched in linear time. ([#23824](https://github.com/cheaper-inference/OmniRoute/pull/23824))

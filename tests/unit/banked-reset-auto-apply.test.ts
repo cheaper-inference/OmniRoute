@@ -502,7 +502,7 @@ test("an exclusive lease defers the account (no listing, no redemption)", async 
   assert.equal(w.calls.redeem.length, 0);
 });
 
-test("last-resort: no listing while another in-scope account has headroom", async () => {
+test("last-resort: no redemption while another in-scope account has headroom", async () => {
   const connections = [
     { id: "conn-a", provider: "codex" as Provider },
     { id: "conn-b", provider: "codex" as Provider },
@@ -510,7 +510,12 @@ test("last-resort: no listing while another in-scope account has headroom", asyn
   const windows = { "conn-a": walledSession(), "conn-b": idle(20) };
   const w = createWorld({ feature: { ...EAGER, mode: "last-resort" }, connections, windows });
   await w.tick();
-  assert.equal(w.calls.list.length, 0);
+  // Listed once to learn the credit expiry (#22706); none expires within 24 h, so no redemption.
+  assert.deepEqual(w.calls.list, ["conn-a"]);
+  assert.equal(w.calls.redeem.length, 0);
+  await w.tick(NOW + MINUTE_MS);
+  await w.tick(NOW + 30 * MINUTE_MS);
+  assert.equal(w.calls.list.length, 1, "the listing is memoised, not repeated every tick");
   assert.equal(w.calls.redeem.length, 0);
 
   const outOfPool = createWorld({
@@ -520,6 +525,47 @@ test("last-resort: no listing while another in-scope account has headroom", asyn
   });
   await outOfPool.tick();
   assert.equal(outOfPool.calls.redeem.length, 1);
+});
+
+test("last-resort: a walled account's expiring credit is redeemed even while the pool has headroom (#22706)", async () => {
+  const w = createWorld({
+    feature: { ...EAGER, mode: "last-resort" },
+    connections: [
+      { id: "conn-a", provider: "codex" },
+      { id: "conn-b", provider: "codex" },
+    ],
+    windows: { "conn-a": walledSession(), "conn-b": idle(20) },
+    credits: { "conn-a": [{ selectionToken: "credit-soon", expiresAt: iso(NOW + 2 * HOUR_MS) }] },
+  });
+  await w.tick();
+  assert.deepEqual(w.calls.list, ["conn-a"], "the walled account's credits are listed");
+  assert.equal(w.calls.redeem.length, 1, "the credit expiring in 2 h is not left to expire");
+  assert.equal(w.calls.redeem[0].creditId, "credit-soon");
+  assert.equal((w.audit[0].details as { trigger: string }).trigger, "expiring-credit");
+});
+
+test("last-resort: a memoised walled listing is redone once its credit enters the expiry window", async () => {
+  const w = createWorld({
+    feature: { ...EAGER, mode: "last-resort" },
+    connections: [
+      { id: "conn-a", provider: "codex" },
+      { id: "conn-b", provider: "codex" },
+    ],
+    windows: { "conn-a": walledSession(), "conn-b": idle(20) },
+    credits: { "conn-a": [{ selectionToken: "credit-x", expiresAt: iso(NOW + 24.5 * HOUR_MS) }] },
+  });
+  await w.tick();
+  assert.equal(w.calls.list.length, 1);
+  assert.equal(w.calls.redeem.length, 0, "24.5 h is outside the 24 h window");
+
+  await w.tick(NOW + 45 * MINUTE_MS);
+  assert.equal(
+    w.calls.list.length,
+    2,
+    "the remembered credit now qualifies, so it is listed again"
+  );
+  assert.equal(w.calls.redeem.length, 1);
+  assert.equal((w.audit[0].details as { trigger: string }).trigger, "expiring-credit");
 });
 
 test("expiring credit: memoised 6 h scan of busy accounts, redeemed once inside the window", async () => {

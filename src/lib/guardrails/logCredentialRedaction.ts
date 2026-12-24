@@ -21,16 +21,27 @@ function redactString(value: string): string {
 }
 
 function walk(value: unknown, depth: number, budget: { nodes: number }): unknown {
+  if (budget.nodes <= 0) return null;
+  budget.nodes -= 1;
   if (typeof value === "string") return redactString(value);
   if (value === null || typeof value !== "object") return value;
-  if (depth >= MAX_DEPTH || budget.nodes <= 0) return null;
-  budget.nodes -= 1;
-  if (Array.isArray(value)) return value.map((entry) => walk(entry, depth + 1, budget));
+  if (depth >= MAX_DEPTH) return null;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const entry of value) {
+      if (budget.nodes <= 0) break;
+      out.push(walk(entry, depth + 1, budget));
+    }
+    return out;
+  }
   const out: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+  const record = value as Record<string, unknown>;
+  for (const key in record) {
+    if (budget.nodes <= 0) break;
+    if (!Object.hasOwn(record, key)) continue;
     // Preserve each own JSON entry as a data property, independent of inherited setters.
     Object.defineProperty(out, redactString(key), {
-      value: walk(entry, depth + 1, budget),
+      value: walk(record[key], depth + 1, budget),
       writable: true,
       enumerable: true,
       configurable: true,
