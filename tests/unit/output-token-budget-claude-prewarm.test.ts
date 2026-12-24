@@ -155,3 +155,8 @@ test("a client reasoning_effort does not give a cache-warm request an output bud
   });
   assert.equal(upstream.max_tokens, 0);
 });
+
+test("a cache-warm ping without a stream field keeps max_tokens: 0 when it carries an effort", async (context) => {
+  const sent = await sendMessages(context, { max_tokens: 0, reasoning_effort: "high" });
+  assert.equal(sent.max_tokens, 0);
+});
