@@ -265,7 +265,7 @@ Módulos de alto nivel que vale la pena conocer:
 | Camino                | Objetivo                                                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (diario WAL )                                                                                                                   |
-| `db/migrations/`      | Migraciones `.sql` numeradas e idempotentes (236 archivos en el momento de escribir este artículo; numeración de guardias `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Migraciones `.sql` numeradas e idempotentes (281 archivos en el momento de escribir este artículo; numeración de guardias `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | corredor de migración                                                                                                                                       |
 | `db/adapters/`        | Adaptadores de controlador SQLite (better-sqlite3, nodo:sqlite, bun:sqlite, sql.js)                                                                         |
 | `db/repositories/`    | Implementaciones del repositorio SQLite (combos, ajustes preestablecidos del área de juegos, configuración de enrutamiento)                                 |

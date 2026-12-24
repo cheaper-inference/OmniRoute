@@ -265,7 +265,7 @@ API রুট `Route → CORS → Zod validation → optional auth → policy �
 | পথ                    | উদ্দেশ্য                                                                                               |
 | --------------------- | ---------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL জার্নালিং)                                                           |
-| `db/migrations/`      | সংখ্যাযুক্ত, অদম্য `.sql` মাইগ্রেশন (লেখার সময় 236 ফাইল; `check-migration-numbering.mjs` গার্ড সংখ্যায়ন)    |
+| `db/migrations/`      | সংখ্যাযুক্ত, অদম্য `.sql` মাইগ্রেশন (লেখার সময় 281 ফাইল; `check-migration-numbering.mjs` গার্ড সংখ্যায়ন)    |
 | `db/migrationRunner/` | মাইগ্রেশন রানার                                                                                       |
 | `db/adapters/`        | SQLite ড্রাইভার অ্যাডাপ্টার (better-sqlite3, নোড: sqlite, বান: sqlite, sql.js)                          |
 | `db/repositories/`    | SQLite সংগ্রহস্থল বাস্তবায়ন (কম্বোস, খেলার মাঠের প্রিসেট, রাউটিং কনফিগ)                                   |

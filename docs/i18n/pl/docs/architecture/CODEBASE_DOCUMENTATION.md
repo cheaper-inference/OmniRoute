@@ -316,7 +316,7 @@ Baza danych Singleton SQLite (`getDbInstance()` w `core.ts`, dziennikowanie WAL 
 
 Moduły domeny (każdy posiada jedną lub więcej tabel): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` przechowuje 168 wersjonowanych plików `.sql` (idempotentnych, transakcyjnych) i jest wykonywany przez `migrationRunner.ts` podczas startu systemu.
+`migrations/` przechowuje 281 wersjonowanych plików `.sql` (idempotentnych, transakcyjnych) i jest wykonywany przez `migrationRunner.ts` podczas startu systemu.
 
 Tabele utworzone podczas migracji (łącznie 123):
 

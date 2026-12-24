@@ -33,7 +33,7 @@ Zentrale Funktionen:
 - Bereinigung von Antworten für strikte Kompatibilität mit dem OpenAI SDK
 - Normalisierung von Rollen (developer→system, system→user) für anbieterübergreifende Kompatibilität
 - Konvertierung strukturierter Ausgaben (json_schema → Gemini responseSchema)
-- Lokale Persistenz für Anbieter, Schlüssel, Aliase, Kombinationen, Einstellungen und Preise (122 Datenbankmodule)
+- Lokale Persistenz für Anbieter, Schlüssel, Aliase, Kombinationen, Einstellungen und Preise (213 Datenbankmodule)
 - Nutzungs-/Kostenverfolgung und Anforderungsprotokollierung
 - Optionale Cloud-Synchronisierung für die Synchronisierung mehrerer Geräte/Zustände
 - IP-Allowlist/Blocklist zur Zugriffskontrolle der API

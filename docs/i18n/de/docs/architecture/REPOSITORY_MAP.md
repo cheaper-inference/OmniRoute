@@ -265,7 +265,7 @@ Wissenswerte Top-Level-Module:
 | Weg                   | Zweck                                                                                                                                        |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` Singleton (WAL Journaling)                                                                                                 |
-| `db/migrations/`      | Nummerierte, idempotente `.sql` Migrationen (236 Dateien zum Zeitpunkt des Schreibens; `check-migration-numbering.mjs` -Guards-Nummerierung) |
+| `db/migrations/`      | Nummerierte, idempotente `.sql` Migrationen (281 Dateien zum Zeitpunkt des Schreibens; `check-migration-numbering.mjs` -Guards-Nummerierung) |
 | `db/migrationRunner/` | Migrationsläufer                                                                                                                             |
 | `db/adapters/`        | SQLite -Treiberadapter (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                     |
 | `db/repositories/`    | SQLite -Repository-Implementierungen (Combos, Playground-Voreinstellungen, Routing-Konfiguration)                                            |

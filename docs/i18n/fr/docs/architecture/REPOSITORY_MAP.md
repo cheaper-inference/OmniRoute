@@ -265,7 +265,7 @@ Modules de haut niveau à connaître :
 | Chemin                | But                                                                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` singleton (journalisation WAL )                                                                                                |
-| `db/migrations/`      | Migrations `.sql` numérotées et idempotentes (236 fichiers au moment de la rédaction ; numérotation des gardes `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Migrations `.sql` numérotées et idempotentes (281 fichiers au moment de la rédaction ; numérotation des gardes `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Coureur de migration                                                                                                                             |
 | `db/adapters/`        | adaptateurs de pilote SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                                   |
 | `db/repositories/`    | Implémentations du référentiel SQLite (combos, préréglages de terrain de jeu, configuration de routage)                                          |

@@ -265,7 +265,7 @@ Moduły z najwyższej półki, które warto poznać:
 | Ścieżka               | Zamiar                                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (dziennikowanie WAL )                                                                                         |
-| `db/migrations/`      | Numerowane, idempotentne migracje `.sql` (236 plików w chwili pisania tego tekstu; numeracja strażników `check-migration-numbering.mjs` ) |
+| `db/migrations/`      | Numerowane, idempotentne migracje `.sql` (281 plików w chwili pisania tego tekstu; numeracja strażników `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Biegacz migracji                                                                                                                          |
 | `db/adapters/`        | adaptery sterowników SQLite (better-sqlite3, węzeł:sqlite, bun:sqlite, sql.js)                                                            |
 | `db/repositories/`    | Implementacje repozytorium SQLite (kombinacje, ustawienia wstępne placu zabaw, konfiguracja routingu)                                     |

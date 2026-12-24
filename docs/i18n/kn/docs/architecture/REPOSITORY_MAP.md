@@ -265,7 +265,7 @@ API ಮಾರ್ಗಗಳು `Route → CORS → Zod validation → optional aut
 | ಮಾರ್ಗ                  | ಉದ್ದೇಶ                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `db/core.ts`          | `getDbInstance()` ಸಿಂಗಲ್ಟನ್ (WAL ಜರ್ನಲಿಂಗ್)                                                                                    |
-| `db/migrations/`      | ಸಂಖ್ಯೆಯ, ಐಡೆಂಪೋಟೆಂಟ್ `.sql` ವಲಸೆಗಳು (ಬರೆಯುವ ಸಮಯದಲ್ಲಿ 236 ಫೈಲ್ಗಳು; `check-migration-numbering.mjs` ಗಾರ್ಡ್ಗಳ ಸಂಖ್ಯೆ)                     |
+| `db/migrations/`      | ಸಂಖ್ಯೆಯ, ಐಡೆಂಪೋಟೆಂಟ್ `.sql` ವಲಸೆಗಳು (ಬರೆಯುವ ಸಮಯದಲ್ಲಿ 281 ಫೈಲ್ಗಳು; `check-migration-numbering.mjs` ಗಾರ್ಡ್ಗಳ ಸಂಖ್ಯೆ)                     |
 | `db/migrationRunner/` | ವಲಸೆ ಓಟಗಾರ                                                                                                                |
 | `db/adapters/`        | SQLite ಡ್ರೈವರ್ ಅಡಾಪ್ಟರುಗಳು (better-sqlite3, ನೋಡ್: sqlite, ಬನ್: sqlite, sql.js)                                                |
 | `db/repositories/`    | SQLite ರೆಪೊಸಿಟರಿ ಅಳವಡಿಕೆಗಳು (ಕಾಂಬೋಸ್, ಆಟದ ಮೈದಾನ ಪೂರ್ವನಿಗದಿಗಳು, ರೂಟಿಂಗ್ ಸಂರಚನೆ)                                                       |

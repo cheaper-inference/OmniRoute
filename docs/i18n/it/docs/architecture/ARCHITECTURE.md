@@ -33,7 +33,7 @@ Funzionalità principali:
 - Sanificazione delle risposte per la compatibilità rigorosa con OpenAI SDK
 - Normalizzazione dei ruoli (developer→system, system→user) per la compatibilità tra provider
 - Conversione dell'output strutturato (json_schema → Gemini responseSchema)
-- Persistenza locale di provider, chiavi, alias, combinazioni, impostazioni e prezzi (122 moduli DB)
+- Persistenza locale di provider, chiavi, alias, combinazioni, impostazioni e prezzi (213 moduli DB)
 - Monitoraggio dell'utilizzo/dei costi e registrazione delle richieste
 - Sincronizzazione cloud opzionale per la sincronizzazione tra dispositivi e dello stato
 - Allowlist/blocklist IP per il controllo degli accessi API

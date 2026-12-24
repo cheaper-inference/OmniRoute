@@ -343,7 +343,7 @@ Alan modülleri (her biri bir veya daha fazla tablonun sahibidir): `apiKeys.ts`,
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/`, 168 sürümlü `.sql` dosyası (idempotent, işlemsel) içerir ve
+`migrations/`, 281 sürümlü `.sql` dosyası (idempotent, işlemsel) içerir ve
 başlangıçta `migrationRunner.ts` tarafından çalıştırılır.
 
 Migration'lar genelinde oluşturulan tablolar (toplam 123):

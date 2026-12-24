@@ -265,7 +265,7 @@ API मार्गहरू `Route → CORS → Zod validation → optional aut
 | बाटो                  | उद्देश्य                                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` सिंगलटन (WAL जर्नलिंग)                                                                      |
-| `db/migrations/`      | संख्यात्मक, idempotent `.sql` माइग्रेसनहरू (लेख्ने समयमा 236 फाइलहरू; `check-migration-numbering.mjs` गार्डहरू नम्बरिङ) |
+| `db/migrations/`      | संख्यात्मक, idempotent `.sql` माइग्रेसनहरू (लेख्ने समयमा 281 फाइलहरू; `check-migration-numbering.mjs` गार्डहरू नम्बरिङ) |
 | `db/migrationRunner/` | माइग्रेसन धावक                                                                                               |
 | `db/adapters/`        | SQLite ड्राइभर एडेप्टरहरू (better-sqlite3, नोड: sqlite, bun: sqlite, sql.js)                                   |
 | `db/repositories/`    | SQLite रिपोजिटरी कार्यान्वयनहरू (कम्बोज, खेल मैदान प्रिसेटहरू, राउटिंग कन्फिगरेसन)                                     |

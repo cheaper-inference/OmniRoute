@@ -316,7 +316,7 @@ Singleton SQLite database (`getDbInstance()` i `core.ts`, WAL journalføring).**
 
 Domenemoduler (hver eier en eller flere tabeller): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts` `compressionAnalytics.ts` `compressionCacheStats.ts` `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` s, `domainState.ts`, `encryption.ts`, `evals.ts`, zq , `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, p `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` har 168 versjonerte `.sql` filer (idempotente, transaksjonelle) og kjøres av `migrationRunner.ts` ved oppstart.
+`migrations/` har 281 versjonerte `.sql` filer (idempotente, transaksjonelle) og kjøres av `migrationRunner.ts` ved oppstart.
 
 Tabeller opprettet på tvers av migreringene (totalt 123):
 

@@ -33,7 +33,7 @@ Galvenās iespējas:
 - Atbilžu sanitizēšana stingrai saderībai ar OpenAI SDK
 - Lomu normalizēšana (developer→system, system→user) starppakalpojumu sniedzēju saderībai
 - Strukturētās izvades konvertēšana (json_schema → Gemini responseSchema)
-- Lokālā pakalpojumu sniedzēju, atslēgu, aizstājvārdu, kombināciju, iestatījumu un cenu saglabāšana (122 DB moduļi)
+- Lokālā pakalpojumu sniedzēju, atslēgu, aizstājvārdu, kombināciju, iestatījumu un cenu saglabāšana (213 DB moduļi)
 - Lietojuma un izmaksu uzskaite, kā arī pieprasījumu reģistrēšana
 - Neobligāta mākoņa sinhronizācija vairāku ierīču/stāvokļa sinhronizācijai
 - IP atļauto/aizliegto saraksts API piekļuves kontrolei

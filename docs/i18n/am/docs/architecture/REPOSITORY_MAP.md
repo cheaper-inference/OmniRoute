@@ -265,7 +265,7 @@ API መንገዶች `Route → CORS → Zod validation → optional auth → pol
 | መንገድ                  | ዓላማ                                                                                      |
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                             |
-| `db/migrations/`      | የተቆጠሩ፣ ኃይለኛ `.sql` ፍልሰቶች (በሚጻፉበት ጊዜ 236 ፋይሎች፣ `check-migration-numbering.mjs` ጠባቂዎች ቁጥር) |
+| `db/migrations/`      | የተቆጠሩ፣ ኃይለኛ `.sql` ፍልሰቶች (በሚጻፉበት ጊዜ 281 ፋይሎች፣ `check-migration-numbering.mjs` ጠባቂዎች ቁጥር) |
 | `db/migrationRunner/` | የስደት ሯጭ                                                                                  |
 | `db/adapters/`        | SQLite ነጂ አስማሚዎች (better-sqlite3፣ node:sqlite፣ bun:sqlite፣ sql.js)                       |
 | `db/repositories/`    | SQLite ማከማቻ አተገባበር (ኮምቦስ፣ የመጫወቻ ስፍራ ቅድመ-ቅምጦች፣ የማዞሪያ ውቅር)                                 |
