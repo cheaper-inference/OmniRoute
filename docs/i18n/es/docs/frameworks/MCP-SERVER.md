@@ -4,9 +4,9 @@
 
 ---
 
-> Servidor Model Context Protocol con 110 herramientas para operaciones de enrutamiento, caché, compresión, memoria, habilidades, proxy, pool, Radar y fuentes de contexto.
+> Servidor Model Context Protocol con 129 herramientas para operaciones de enrutamiento, caché, compresión, memoria, habilidades, proxy, pool, Radar y fuentes de contexto.
 >
-> Fuente de referencia: `open-sse/mcp-server/server.ts` calcula **110 herramientas únicas** con `countUniqueMcpTools()`: 45 definiciones canónicas (incluidas las seis herramientas del ciclo de vida de CCR, el trío de habilidades de agente, `omniroute_radar_catalog` y `omniroute_x_search`), además de memoria (3), habilidades (4), habilidades de GitHub (3), pool (6), gamificación (8), plugins (8), Notion (6), Obsidian (22), corpus local (3) y dos herramientas de compresión exclusivas de RTK.
+> Fuente de la verdad: `open-sse/mcp-server/server.ts` cuenta distintos nombres de herramientas con `countUniqueMcpTools()`. Une las definiciones canónicas en `schemas/tools.ts` con los módulos de memoria, habilidades, habilidades de agente, habilidades GitHub, pool, gamificación, complemento, Notion, Obsidian, corpus local, compresión y Rosebud. Una herramienta definida en más de un módulo cuenta una vez. Para el número actual, ejecute `npm run facts -- --key=code.mcpTools` desde una fuente de pago.
 
 ## Instalación
 
@@ -50,6 +50,8 @@ El servidor MCP expone tres transportes, todos respaldados por la misma fábrica
 El transporte HTTP activo (`sse` o `streamable-http`) se selecciona mediante la configuración `mcpTransport`. Al cambiar de transporte se cierran las sesiones existentes en el otro transporte.
 
 ### Acceso remoto (omisión de gestión del alcance)
+
+Las [herramientas de juego y activos de Rosebud](../providers/ROSEBUD.md) requieren una credencial de administración y una persona que llama local o LAN. También se aplican restricciones de conexión de clave API.
 
 `/api/mcp/*` está en el nivel LOCAL_ONLY (`src/server/authz/routeGuard.ts`). La protección de ruta reconoce loopback y pares de LAN privada confiables. Otros clientes pueden acceder a los transportes cuando el bypass `/api/mcp/` configurado está habilitado y presentan un `Authorization: Bearer <api-key>` con `mcp:connect`, `manage` o `admin`. Una sesión de panel autenticada también puede satisfacer esta omisión.
 
@@ -238,9 +240,7 @@ Consulta [AGENT-SKILLS.md](./AGENT-SKILLS.md) para ver el catálogo completo y c
 
 ## Frameworks relacionados (v3.8.0)
 
-El inventario de herramientas MCP anterior (110 herramientas únicas, calculadas mediante `countUniqueMcpTools()`) está limitado intencionadamente
-a las operaciones en tiempo de ejecución de enrutamiento/caché/compresión/memoria/habilidades/proxy/fuentes de contexto. Dos frameworks adyacentes
-se distribuyen junto con el servidor MCP en v3.8.0 y se documentan por separado:
+El inventario de herramientas MCP anterior (contado por `countUniqueMcpTools()`) tiene como alcance intencionalmente las operaciones routing/cache/compression/memory/skills/proxy/context-source en tiempo de ejecución. Dos marcos adyacentes se envían junto con el servidor MCP en v3.8.0 y se documentan por separado:
 
 ### Agentes en la nube
 
@@ -434,7 +434,7 @@ Los registros de herramientas, indicaciones y recursos de MCP pueden comprimir l
 
 La compresión de descripciones reduce los metadatos de cada herramienta; la **reducción de la cardinalidad de herramientas** va un paso más allá al reducir _cuántas_ herramientas se anuncian. Anunciar menos herramientas en el manifiesto `tools/list` reduce el coste de tokens por solicitud que el modelo del cliente paga por el catálogo de herramientas (compresión de «capa 5»). La implementación es un filtro puro y sin estado en `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrado en el bucle de registro de `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Activación voluntaria; desactivado de forma predeterminada.** El filtro solo se ejecuta cuando se establece al menos una de las dos variables de entorno; si no se establece ninguna, las 110 herramientas se anuncian sin cambios.
+**Activación voluntaria; desactivado de forma predeterminada.** El filtro solo se ejecuta cuando se establece al menos una de las dos variables de entorno; si no se establece ninguna, las 129 herramientas se anuncian sin cambios.
 
 | Variable         | Modo                                                                                                                  |
 | :--------------- | :-------------------------------------------------------------------------------------------------------------------- |

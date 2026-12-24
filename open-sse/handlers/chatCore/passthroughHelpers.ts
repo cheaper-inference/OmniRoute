@@ -127,7 +127,7 @@ export function connectionPreservesAgentMessageItems(providerSpecificData?: unkn
 // closure that still carries the original client request's `/responses` endpoint,
 // which otherwise makes `sourceFormat` resolve to "openai-responses" even though
 // the body itself was never translated. See issue #12129.
-function isResponsesShapedBody(body: unknown): boolean {
+export function isResponsesShapedBody(body: unknown): boolean {
   if (!body || typeof body !== "object") return false;
   const candidate = body as Record<string, unknown>;
   return candidate.input !== undefined && candidate.messages === undefined;

@@ -398,6 +398,12 @@ ta' Claude Code iżommu l-breakpoints tagħhom `cache_control` (massimu ta' 4) u
 jipproteġi l-prefiss, filwaqt li kull familja oħra ta' OpenRouter (`openai/`, `google/`,
 `qwen/`, …) tibqa' stripped u mingħajr guard.
 
+#### Stabbiltà tal-prefiss (rolling breakpoints)
+
+Fornitur jaqbel ma' prefiss cached skond il-kontenut, mhux skond fejn il-punt ta' waqfien ipoġġi — iżda l-punt ta' waqfien jiddeċiedi liema prefiss jiġi cache** fil-livelli kollha** . Meta klijent iċċaqlaq il-punt ta 'waqfien tiegħu kull dawra (il-Kodiċi Claude jimmarka t-tieni għall-aħħar messaġġ), trasformazzjoni li ġġib ruħha b'mod differenti fuq blokka mmarkata tipproduċi korp li l-messaġġi bikrija tiegħu jinbidlu hekk kif il-markatur javvanza. Il-fornitur imbagħad jaqbel biss sa l-aħħar breakpoint li għadu jaqbel ma — normalment is-sistema tħeġġeġ — u terġa 'tikkont kollox wara.
+
+Il-kompressjoni għalhekk trid tibqa' a** funzjoni pura tal-kontenut** : `cache_control` hija metadata li tinġarr mhux mittiefsa, qatt raġuni biex taqbeż blokk. Dik ir-regola torbot il-magni għal kull messaġġ; `session-dedup` (kontenut diġà mibgħut din is-sessjoni), `read-lifecycle` (biss wara li read/write aktar tard imiss l-istess triq) u tixjiħ progressiv (distanza tad-dawran) mhumiex funzjonijiet tal-messaġġ biss, u huwa għalhekk li dawk ids huma barra l-whitelist deterministiku tal-memo (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` jikkompressa `tool_result` immarkat eżattament bħal wieħed mhux immarkat għal din ir-raġuni (rigressjoni: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), u ż-żona live (`liveZone.ts`) tinforza l-istess regola livell wieħed 'il fuq billi tuża mill-ġdid prefiss iffriżat, byte-stabbli u tispiċċa biss il-markaturi tat-talba kurrenti.
+
 ### Tixjiħ Progressiv
 
 Konversazzjonijiet twal jakkumulaw ħafna turns ta' messaġġi, iżda t-turns aktar qodma jsiru
@@ -543,38 +549,20 @@ markatur wieħed tal-idempotenza (`[OmniRoute Output Styles]`), biex b'hekk appl
 l-lingwa riżolta (ara l-Għażla tal-lingwa hawn taħt) ikollha traduzzjoni, tiddaħħal l-
 istruzzjoni lokalizzata minflok dik bl-Ingliż.
 
-Fuq korp b'array `messages` mhux vojt, il-verifika tal-idempotenza titwettaq qabel il-
-qbiż tal-kontenut: meta l-markatur `[OmniRoute Output Styles]` ikun diġà fil-field `system`
-tal-ogħla livell (string jew array ta' blokok tal-kontenut) jew f'messaġġ tas-sistema b'kontenut
-ta' string, il-korp jitħalla mhux mibdul bħala `already_applied` u ma ssir l-ebda verifika tal-kliem ewlieni.
-Inkella, qbiż tal-kontenut (`shouldBypassCavemanOutputMode()` f'
-`open-sse/services/compression/outputMode.ts`) jivverifika t-test tal-aħħar tliet
-messaġġi, ikun xi jkun ir-rwol tagħhom, u jaqbeż l-istili għad-dawra kollha meta dak it-test
-jaqbel mal-kliem ewlieni tiegħu dwar is-sigurtà, azzjoni irriversibbli jew kjarifika, jew ma'
-sekwenza sensittiva għall-ordni: `first`, `then`, `after that`, `before`, `rollback` jew
-`backup` segwit fi żmien 240 karattru minn `delete`, `drop`, `migrate`, `deploy` jew
-`release`. Il-qbiż jitwettaq waqt li t-toggle **Qbiż Awtomatiku għall-Kjarezza**
-(`cavemanOutputMode.autoClarity`, attiv b'mod awtomatiku) ikun mixgħul; meta t-toggle jintefa,
-il-verifika tal-kliem ewlieni tinqabeż.
+Il-kontroll tal-idempotenza jibda qabel il-bypass tal-kontenut. Jekk il-markatur `[OmniRoute Output Styles]` diġà jidher fil-qasam `system` tal-ogħla livell, messaġġ tas-sistema b'kontenut ta' string, jew il-qasam Rispons `instructions` għall-format ta' talba korrispondenti, il-korp jitħalla mhux mibdul bħala `already_applied`. Il-** Bypass ta' Ċarezza Awtomatika** toggle (`cavemanOutputMode.autoClarity`, on by default) jiċċekkja t-test tal-utent uman għas-sigurtà, azzjoni irriversibbli, kjarifika jew kliem prinċipali sensittivi għall-ordni. Taqbeż it-tweġibiet tal-assistent, l-output tal-għodda, u s-segmenti `<system-reminder>` tal-arness fit-test tal-utent. It-test oriġinali tat-tfakkira għadu jilħaq il-mudell. B'mod awtomatiku l-aħħar test uman jiddeċiedi fuq kull dawra. `cavemanOutputMode.cacheStableDecision` mixgħul (off awtomatikament; issettjah permezz ta `PUT /api/settings/compression`), talba li l-mira tagħha tappoġġja l-caching fil-pront jew li ġġorr markatur tal-cache tħalli lill-ewwel pront uman jistabbilixxi l-għażla għall-konversazzjoni. Test aktar tard iħeġġeġ imbagħad żomm l-istess prefiss tas-sistema u l-konfini tas-sigurtà eżistenti tal-istil. It-tifi ta' Ċarezza Awtomatika taqbeż il-kontroll tal-keyword. It-talbiet li jġorru l-midja għadhom jaqbżu l-injezzjoni tal-istil biex jippreservaw l-ert multimodali.
 
-Meta l-qbiż iħalli d-dawra tgħaddi, `placeSystemInstruction()` (fl-istess file), li
-qatt ma joħloq `messages[0]` ġdid, iqiegħed il-blokka fl-ewwel wieħed minn dawn li jsib:
+Meta l-bypass iħalli dawra b'messaġġi, `placeSystemInstruction()` juża l-ewwel post li jaqbel:
 
 1. Messaġġ tas-sistema fil-bidu b'kontenut ta' string: il-blokka tiżdied wara t-test tiegħu.
 2. Il-field `system` tal-ogħla livell: il-blokka tiżdied wara t-test ta' string, jew
    tiżdied bħala blokka ta' test ġdida ma' array ta' blokok tal-kontenut.
 3. L-ewwel messaġġ tas-sistema sussegwenti b'kontenut ta' string: il-blokka tiżdied wara t-
    test tiegħu.
-4. L-ebda wieħed minn dawn ta' hawn fuq: il-blokka tidħol f'messaġġ tas-sistema ġdid fi tmiem `messages`.
+4. Talba ta' Messaġġi Claude cacheable mingħajr pront tas-sistema, `cacheStableDecision` attivat: il-qasam ġdid `system` tal-ogħla livell iżomm il-blokk fil-prefiss.
+5. Talba ta' Tlestija ta' Chat li tista' tintlaħaq fil-cache mingħajr pront tas-sistema, bi `cacheStableDecision` attivat: messaġġ ewlieni tas-sistema jżomm il-blokk fl-istess pożizzjoni.
+6. Inkella ehmeż messaġġ tas-sistema ta' wara. Claude translation jimmaniġġaha skont il-politika ta' dawran tas-sistema tar-rotta.
 
-Fuq korp mingħajr array `messages` (jew b'wieħed vojt), ma jitwettaq l-ebda qbiż tal-kontenut u
-field `system` tal-ogħla livell ma jiġix ikkonsultat. Il-blokka tiżdied wara t-test ta'
-field `instructions` ta' string, sakemm dak il-field ma jkunx diġà fih il-
-markatur `[OmniRoute Output Styles]`, f'liema każ il-korp jitħalla mhux mibdul bħala
-`already_applied`. Meta l-korp ma jkollux field `instructions` ta' string iżda jkollu `input`
-(string jew array), il-blokka ssir `instructions`, u tissostitwixxi kwalunkwe valur mhux ta' string
-li kien fih dak il-field. Korp li la għandu field `instructions` ta' string u lanqas `input`
-li jkun string jew array jitħalla mhux mibdul u jinqabeż bħala `no_messages`.
+Għal korp Responses, Auto-Clarity jiċċekkja l-istring `input` jew l-utent uman idawwar f'firxa `input`. Il-blokka hija mehmuża mal-sekwenza `instructions`, jew issir `instructions` jekk il-korp iġorr `input` u m'għandux spag `instructions`. Korp la string `instructions` field u lanqas string jew array `input` jitħalla mhux mibdul u maqbuż bħala `no_messages`.
 
 #### Kif tattivah
 
@@ -603,26 +591,7 @@ spazju żejjed wieħed qabel il-klawżola tal-limiti. `terse-prose` jiġi tradot
 fr, it, ru, zh, ja, id u vi, għalhekk talba li l-lingwa riżolta tagħha tkun `hu` tirċievi t-
 test bl-Ingliż fejn l-injettur legat kien juża dak bl-Ungeriż.
 
-Għażla tal-lingwa tal-istil tal-output (`resolveOutputStyleLanguage()` f'
-`outputStyles/apply.ts`): meta `languageConfig.enabled` ikun mixgħul, `autoDetect` jieħu kampjun mill-
-aktar messaġġ riċenti tal-utent fl-array `messages` tat-talba li jkollu test (kontenut ta' string, jew
-it-`text` tal-partijiet tal-kontenut tiegħu) u jħaddem fuqu d-detettur tal-magna Caveman
-(`detectCompressionLanguage()`). Id-detettur jirritorna `zh` għal test b'karattri Han
-u mingħajr kana; inkella jirritorna dik fost `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` u `id` li jkollha l-aktar tqabbil ta' ħjiel, u `en` meta ma jkun hemm l-ebda tqabbil —
-test li ma jkunx jista' jikklassifika jingħata l-Ingliż, qatt `defaultLanguage`, u `vi` qatt ma jiġi
-rilevat għalkemm l-istili jinkludu test `vi`. Korp tal-Responses API iżomm id-dawriet tiegħu f'
-`input`, li ma jitteħidx bħala kampjun, għalhekk jirċievi `defaultLanguage`, imbagħad l-Ingliż. Meta l-ebda messaġġ
-tal-utent f'`messages` ma jkollu test, jew meta `autoDetect` ikun mitfi, japplika `defaultLanguage`,
-imbagħad l-Ingliż. Meta `languageConfig.enabled` ikun mitfi, il-lingwa tkun l-Ingliż — sakemm ma
-tapplikax kombinazzjoni tal-kompressjoni għat-talba (kombinazzjoni assenjata lill-kombinazzjoni tar-routing tat-talba,
-jew il-kombinazzjoni tal-kompressjoni default li chatCore jaqa' lura għaliha għall-pipeline integrat
-f'saffi): l-applikazzjoni ta' kombinazzjoni tixgħel `languageConfig.enabled` għal dik it-talba u tissettja
-`defaultLanguage` mill-pakketti tal-lingwa tal-kombinazzjoni (il-valur issejvjat jekk ikun wieħed mill-
-pakketti tal-kombinazzjoni, inkella l-ewwel pakkett tal-kombinazzjoni, li b'mod default ikun `en`), filwaqt li
-l-`autoDetect` issejvjat (mixgħul b'mod awtomatiku) jibqa' japplika. Il-magna tal-input Caveman tagħżel il-
-lingwa tal-pakkett tar-regoli tagħha b'mod differenti — għal kull parti tat-test u, meta l-awtodetezzjoni tkun mitfija, soġġetta għal
-`enabledPacks`.
+Għażla tal-lingwa stil output (`resolveOutputStyleLanguage()` `outputStyles/apply.ts`): bi `languageConfig.enabled` mixgħul, `autoDetect` jieħu kampjuni tat-test tal-utent uman minn `messages` jew Responses `input` u jħaddem id-ditekter tal-lingwa tal-magna Caveman (`detectCompressionLanguage()`). Taqra l-aħħar utent li jġorr it-test fil-pront, jew l-ewwel wieħed fuq talba cacheable meta `cavemanOutputMode.cacheStableDecision` ikun mixgħul. Id-ditekter jirritorna `zh` għal test b'karattri Han u l-ebda kana; inkella jirritorna liema minn `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` u `id` għandu l-aktar ħjiel taqbila, u `en` meta l-ebda jaqbel — test li ma jistax jikklassifika gets English, qatt `defaultLanguage` l-istil huwa `vi` qatt misjub `vi`. Meta t-talba ma jkollha l-ebda test tal-utent uman, jew `autoDetect` off, japplika `defaultLanguage`, imbagħad bl-Ingliż. `languageConfig.enabled` off, il-lingwa hija l-Ingliż — sakemm ma tapplikax combo ta' kompressjoni għat-talba (combo assenjat lill-combo tar-routing tar-rikjesta, jew il-combo ta' kompressjoni default chatCore jaqa' lura għal għall-pipeline stacked inkorporat): l-applikazzjoni ta' combo tixgħel `languageConfig.enabled` għal dik it-talba u tistabbilixxi `defaultLanguage` mill-combo tal-lingwa jekk tkun il-valur tal-combo. pakketti, inkella l-ewwel pakkett tal-combo, li default `en`), filwaqt li l `autoDetect` issejvjat (on awtomatikament) għadu japplika. Il-magna tal-input Caveman tagħżel il-lingwa tal-pakkett tar-regoli tagħha b'mod differenti — għal kull parti tat-test u, bl-awto-detect mitfi, gated fuq `enabledPacks`.
 
 Il-matriċi tal-istili × lingwi hija ddefinita minn
 `tests/unit/compression/output-styles-i18n-matrix.test.ts`: kull stil tal-katalgu jeħtieġ

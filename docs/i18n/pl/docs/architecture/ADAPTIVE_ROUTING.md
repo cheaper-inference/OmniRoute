@@ -250,13 +250,11 @@ Pliki: `open-sse/services/routing/otel.ts`
 
 ## 5. Wyjaśnialność
 
-- `GET /v1/explain/routing` zwraca ostatnie zdarzenia `RoutingEvent` (rzeczywiste
-  decyzje, od najnowszych) oraz migawkę jakości dla poszczególnych dostawców/modeli.
-- Uwierzytelnianie działa tak samo jak w `/v1/combos` (klucz API typu Bearer lub sesja panelu; dostęp anonimowy
-  w lokalnych wdrożeniach dla jednego użytkownika z `REQUIRE_API_KEY=false`).
-- Ślady wywołań na poziomie combo pozostają dostępne za pośrednictwem istniejącego
-  `decisionTrace.ts` (nagłówek `X-OmniRoute-Combo-Trace`).
-- Bezpieczeństwo: zdarzenia zawierają wyłącznie metadane routingu, nigdy prompty/treści żądań/dane uwierzytelniające.
+- `GET /v1/explain/routing` zwraca ostatnie `RoutingEvent` s (prawdziwe decyzje, najpierw najnowsze) i migawkę jakości per-provider/model.
+- Auth odzwierciedla `/v1/combos` (klucz API nośnika lub sesja pulpitu nawigacyjnego; anonimowy w przypadku wdrożeń lokalnych z jednym użytkownikiem za pomocą `REQUIRE_API_KEY=false`).
+- Zdarzenie należy do klucza API jego żądania. Zwykły klucz odczytuje tylko własne zdarzenia. Klucz `manage` -scope i sesja dashboardu bez klucza odczytują wszystkie zdarzenia. Nieznany lub unieważniony klucz otrzymuje wartość 401. W przypadku `REQUIRE_API_KEY=false` anonimowy odczyt pobiera wszystkie zdarzenia, więc ten zakres chroni zdarzenia tylko wtedy, gdy wymagane są klucze API.
+- Ślady wywołań na poziomie kombi pozostają dostępne za pośrednictwem istniejącego `decisionTrace.ts` (nagłówek `X-OmniRoute-Combo-Trace`).
+- Bezpieczeństwo: zdarzenia przenoszą tylko metadane routingu, nigdy prompts/bodies/credentials.
 
 ## 6. Integracja z płaszczyzną ewaluacji (gotowość na Future AGI)
 
@@ -313,13 +311,15 @@ w pełni także bez ewaluatora.
     - Struktura `RoutingEvent` w języku Rust — płaszczyzna danych jest napisana w TypeScript; typ TS
       stanowi dostosowany odpowiednik.
 
-## 8. Dokumentacja konfiguracji
+## 8. Informacje o konfiguracji
 
-| Zmienna                       | Wartość domyślna | Działanie                                                                      |
-| ----------------------------- | ---------------- | ------------------------------------------------------------------------------ |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nieustawiona     | Po ustawieniu włącza eksporter śladów OTLP/HTTP (np. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nieustawiona     | Zapasowy alias punktu końcowego OTLP.                                          |
-| `OTEL_SERVICE_NAME`           | `omniroute`      | Atrybut zasobu `service.name`.                                                 |
+| Zmienny                             | Domyślny    | Efekt                                                                                                                                                                          |
+| ----------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_OTEL_ENDPOINT`           | nieoprawny  | Po ustawieniu włącza eksportera śladów OTLP/HTTP (np. `http://collector:4318`). Przekierowania nie są śledzone.                                                                |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | nieoprawny  | Alias zastępczy dla punktu końcowego OTLP.                                                                                                                                     |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | nieoprawny  | Nagłówki eksportera śladów w postaci pary `name=value` z wartościami zakodowanymi procentowo.                                                                                  |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | nieoprawny  | Wartość zastępcza dla nagłówków śladów. Gdy ustawione jest `OMNIROUTE_OTEL_ENDPOINT`, wysyłane tylko wtedy, gdy `OTEL_EXPORTER_OTLP_ENDPOINT` nazywa tego samego kolekcjonera. |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | atrybut zasobu `service.name`.                                                                                                                                                 |
 
 ## 9. Testy
 

@@ -212,40 +212,41 @@ Všechny tyto vyžadují oprávnění pro správu (loopback/JWT, via `requireMan
 
 ## CLI
 
-CLI nástroje OmniRoute zpřístupňuje příkazy pro náklady, využití a ceny (registrované v
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+OmniRouteCLI odhaluje náklady, použití a cenové příkazy (registrované v [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-Přehled nákladů agregovaný z `/api/usage/analytics`.
+Přehled nákladů agregovaný ze `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # posledních 30 dní, seskupeno podle poskytovatele
-omniroute cost --period 7d              # posledních 7 dní
-omniroute cost --group-by model         # seskupit podle provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-Sloupce: skupina, požadavky, vstupní/výstupní tokeny, náklady (USD) a % z celkové částky. Řádek s celkovým součtem
-se vypíše na konci (potlačí se pomocí `--quiet` nebo `--output json`).
+Sloupce: skupina, požadavky, tokeny in/out, cena (USD) a % z celku. Na konci je vytištěn řádek celkového součtu (potlačen pomocí `--quiet` nebo `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # souhrn nákladů podle poskytovatelů
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# Rozpočty
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Spusťte `omniroute usage agy` na počítači, kde se přihlašujete do Antigravity CLI. Přepošle [zprávu o nativní kvótě](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ze `agy usage`. `--json` i `--output json` vrátí nativní odezvu JSON. Přehled patří k účtu přihlášenému k tomuto místnímu CLI. Pro nakoupené kreditní zůstatky otevřete nativní [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/). Použití kreditu je opt-in. Povolte [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) v nastavení Antigravity CLI pro způsobilý osobní účet, aby mohl utrácet kredity po vyčerpání kvóty vašeho plánu.
 
 ### `omniroute pricing`
 
@@ -258,8 +259,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` načítá `GET /api/pricing/defaults`. Chcete-li místo toho upravit ceny
-> jednotlivých modelů, použijte stránku **Pricing** na řídicím panelu nebo `PATCH /api/pricing`.
+> `pricing defaults show` čte `GET /api/pricing/defaults`. Chcete-li místo toho upravit ceny jednotlivých modelů, použijte** Ceny** stránku řídicího panelu nebo `PATCH /api/pricing`.
 
 ---
 

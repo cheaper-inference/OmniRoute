@@ -58,7 +58,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // can say "Jev is not configured"; no request is made with it (class B).
     "src/app/api/combos/test/route.ts": 1,
     "src/app/api/compression/compare/verify/route.ts": 1,
-    "src/app/api/internal/codex-responses-ws/route.ts": 1,
+    // Two sites: the bound-session re-read that keeps a resumed turn on its own
+    // account, and the fresh selection loop that skips saturated accounts.
+    "src/app/api/internal/codex-responses-ws/route.ts": 2,
     // PR #11390: rerank listing endpoint probes configured credentials so the
     // dashboard rerank selector only offers providers that can actually serve.
     "src/app/api/memory/rerank-providers/route.ts": 1,
@@ -332,6 +334,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15485: the priority-0 move-to-top edit re-reads the row by id after reorderConnections (3 -> 4).
     // #18347: after an owner-fenced Codex update, re-read the durable row instead of returning
     // the pre-write snapshot. State lookup only; it does not select or dispatch (class C).
+    // The response-freshness check now uses a synchronous, single-row lookup by
+    // dispatched ID. No getProviderConnectionById call, selection, or dispatch.
     "src/lib/db/providers.ts": 5,
     "src/lib/db/readCache.ts": 2,
     // #16472: guarded session-affinity eviction resolves the failed connection's shared
@@ -393,7 +397,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15891: after a successful refresh, getRefreshRecoveryUpdate() re-reads the row's
     // rateLimitedUntil so it does not clear an active cooldown's diagnostics — a state
     // read, not connection selection or dispatch, class C like its siblings (3 -> 4).
-    "src/lib/tokenHealthCheck.ts": 4,
+    // #20809: the compare-and-swap guard re-reads the row's stored refresh token right
+    // before the refresh write, to skip it when another refresh already rotated the
+    // token. A state read, not connection selection or dispatch, class C (4 -> 5).
+    "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
@@ -419,6 +426,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // dispatch, so class C (same shape as resetCreditCooldownRelease.ts).
     "src/lib/usage/glmResetCardRecovery.ts": 1,
     "src/lib/usage/glmResetCards.ts": 1,
+    // Google AI Ultra quota fetcher re-reads the named connection row before persisting
+    // a rotated DPoP token; it never picks a connection for dispatch (class C).
+    "src/lib/usage/googleAiUltraQuotaFetcher.ts": 1,
     // v3.8.51 #12805 (c042a5188): grok-cli sibling of codexResetCredits.ts, same
     // shape — isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an
     // ACTIVE exclusive lease defers redemption (409 exclusive_lease_active).

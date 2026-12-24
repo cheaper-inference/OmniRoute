@@ -1,4 +1,5 @@
-import { CREDITS_EXHAUSTED_SIGNALS } from "./creditExhaustionSignals.ts";
+import { CREDITS_EXHAUSTED_SIGNALS, isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isChatGPTSubscriptionSharingQuotaText } from "./chatgptSubscriptionQuota.ts";
 import { isCreditsExhaustedWithSharedWallet } from "./sharedWalletCredits.ts";
 import {
   isAnthropicAccountCreditExhausted,
@@ -175,8 +176,37 @@ export function quotaTextSignalCountsForStatus(
   errorText: string,
   structured?: unknown
 ): boolean {
+  // #23854: the ChatGPT Subscription Sharing prose is a 429 quota window;
+  // keep explicit non-429 statuses (including 400 prose echoes) request-scoped.
+  if (
+    status !== 429 &&
+    provider?.trim().toLowerCase() === "chatgpt" &&
+    isChatGPTSubscriptionSharingQuotaText(errorText)
+  ) {
+    return false;
+  }
   if (status !== 400) return true;
   return isAnchoredCreditSignal(status, provider, String(errorText || ""), structured);
+}
+
+/**
+ * #21250/#21440: two provider forms are a credit/quota verdict by themselves, with no text
+ * signal and no further anchor: Anthropic's account credit or usage-limit 400 envelope, and a
+ * listed provider's free-quota 403. Both are fixed provider answers, never the caller's text.
+ * They count in the non-terminal verdict below and in isCreditsExhaustedForStatus; whether
+ * the connection is parked is still checkFallbackError's scope decision.
+ */
+function isProviderCreditForm(
+  status: number,
+  provider: string | null | undefined,
+  text: string
+): boolean {
+  return (
+    (status === 400 &&
+      isAnthropicCreditProvider(provider) &&
+      isAnthropicAccountCreditExhausted(text)) ||
+    isFreeQuotaExhausted403(status, provider, text)
+  );
 }
 
 /**
@@ -192,6 +222,7 @@ export function isCreditQuotaTextForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  if (isProviderCreditForm(status, provider, text)) return true;
   if (status === 402) return isCreditsExhaustedWithSharedWallet(text, CREDIT_SIGNALS_402);
   if (!isCreditsExhaustedWithSharedWallet(text, CREDITS_EXHAUSTED_SIGNALS)) return false;
   return quotaTextSignalCountsForStatus(status, provider, text, structured);
@@ -212,6 +243,7 @@ export function isCreditsExhaustedForStatus(
   structured?: unknown
 ): boolean {
   const text = String(errorText || "");
+  if (isProviderCreditForm(status, provider, text)) return true;
   if (!isCreditQuotaTextForStatus(status, provider, text, structured)) return false;
   if (status === 402 || !creditTextNeedsAnchor(status, provider)) return true;
   return isAnchoredCreditSignal(status, provider, text, structured);

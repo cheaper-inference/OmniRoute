@@ -598,6 +598,11 @@ export function isSystemOneOllamaLocalBackendEnabled(): boolean {
   return isDefaultOffFlagEnabled("SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED");
 }
 
+/** SYSTEMONE_GEMINI_BACKEND_ENABLED (default off): /v1/systemone serves gemini/gemini-decision-1|2. */
+export function isSystemOneGeminiBackendEnabled(): boolean {
+  return isDefaultOffFlagEnabled("SYSTEMONE_GEMINI_BACKEND_ENABLED");
+}
+
 /** OPENCODE_FREE_TIER_EGRESS_PROBE (default off): probe one other proxy after a FreeTierError. */
 export function isOpencodeFreeTierEgressProbeEnabled(): boolean {
   try {
@@ -713,6 +718,11 @@ export function isQuotaWindowBoundedParkEnabled(): boolean {
 
 export function isAntigravityFamilyAggregateAdvisoryEnabled(): boolean {
   return isDefaultOffFlagEnabled("ANTIGRAVITY_FAMILY_AGGREGATE_ADVISORY");
+}
+
+/** ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED (default off): a capacity 503 moves to another account. */
+export function isAntigravityCapacityAccountFailoverEnabled(): boolean {
+  return isDefaultOffFlagEnabled("ANTIGRAVITY_CAPACITY_ACCOUNT_FAILOVER_ENABLED");
 }
 
 /**

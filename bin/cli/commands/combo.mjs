@@ -222,7 +222,7 @@ export async function runComboListCommand(opts = {}) {
         const comboName = combo.name ?? combo.id ?? "?";
         const isActive = activeCombo && (comboName === activeCombo || combo.id === activeCombo);
         const icon = isActive ? "\x1b[32m●\x1b[0m" : "\x1b[2m○\x1b[0m";
-        const enabled = combo.enabled !== false;
+        const enabled = combo.isActive !== false;
         const status = enabled ? "\x1b[32menabled\x1b[0m" : "\x1b[31mdisabled\x1b[0m";
         const strategy = (combo.strategy ?? "priority").padEnd(12);
         console.log(`  ${icon} ${comboName.padEnd(25)} [${strategy}] ${status}`);

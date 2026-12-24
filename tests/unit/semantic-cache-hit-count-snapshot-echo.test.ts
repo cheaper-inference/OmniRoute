@@ -16,6 +16,7 @@ const { echoModelInObject } = await import("../../open-sse/services/responseMode
 const { snapshotBodyForCacheWrite } =
   await import("../../open-sse/handlers/chatCore/semanticCacheStore.ts");
 const sem = await import("../../src/lib/semanticCache.ts");
+const { flushSemanticCacheMetrics } = await import("../../src/lib/semanticCacheMetrics.ts");
 const core = await import("../../src/lib/db/core.ts");
 
 test.after(() => {
@@ -83,6 +84,7 @@ test("a legacy memory hit still increments the stored row's hit_count once", asy
   assert.deepEqual(hitCounts(), [0]);
   assert.ok(await lookup(body), "first hit (served from the memory tier)");
   assert.ok(await lookup(body), "second hit (served from the memory tier)");
+  flushSemanticCacheMetrics();
   assert.deepEqual(hitCounts(), [2]);
   const stats = sem.getCacheStats();
   assert.equal(stats.hits, 2);
@@ -213,7 +215,7 @@ test("chat pipeline: a request with a no-arg tool is a cache HIT the second time
   }
 });
 
-test("the row counter on a memory hit goes through the db module, not raw SQL in the lib", () => {
+test("a memory hit counts the stored row through the hit-count batch, and the lib has no UPDATE semantic_cache", () => {
   const source = fs.readFileSync(
     new URL("../../src/lib/semanticCache.ts", import.meta.url),
     "utf8"
@@ -223,7 +225,7 @@ test("the row counter on a memory hit goes through the db module, not raw SQL in
     source.indexOf("export function getCachedResponseEntry"),
     source.indexOf("// 2. Check SQLite")
   );
-  assert.match(memoryBranch, /incrementSemanticCacheEntryHitCount\(signature\)/);
+  assert.match(memoryBranch, /bufferCacheHitCount\(signature\)/);
 });
 
 test("the write snapshot is a top-level copy: nested values are not walked", () => {

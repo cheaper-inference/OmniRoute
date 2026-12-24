@@ -50,6 +50,7 @@ import {
 } from "@omniroute/open-sse/services/codexAccount/index.ts";
 import { selectAntigravityQuotaWindowNames } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { isClaudeExtraUsageBypassingQuota } from "./claudeExtraUsageCap";
+import { omitDisplayOnlyQuotas } from "@omniroute/open-sse/services/usage/quota.ts";
 import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
@@ -97,6 +98,8 @@ import {
 } from "./quotaCacheState";
 import { isCodexPaidCreditsEnabled } from "@/lib/providers/codexPaidCredits";
 import { updateQuotaBurnMetrics } from "./quotaBurnMetrics";
+import { shouldSkipIdleAntigravityPoll } from "./antigravityQuotaPollGate";
+import { getLastServedRequestAt } from "@/lib/db/connectionLocalUsage";
 import {
   persistQuotaWindowSnapshots,
   retireUnreportedQuotaWindows,
@@ -256,6 +259,87 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
   return earliest;
 }
 
+/** The latest reset of the given windows, or null when one of them has no known reset. */
+function latestResetAt(quotas: QuotaInfo[]): string | null {
+  let latest: string | null = null;
+  let latestMs = -Infinity;
+  for (const q of quotas) {
+    const ms = q.resetAt ? parseDate(q.resetAt) : null;
+    if (ms === null) return null;
+    if (ms > latestMs) {
+      latestMs = ms;
+      latest = q.resetAt;
+    }
+  }
+  return latest;
+}
+
+function pickWindows(quotas: Record<string, QuotaInfo>, names: string[]) {
+  return Object.fromEntries(
+    names.filter((name) => quotas[name]).map((name) => [name, quotas[name]])
+  );
+}
+
+// Antigravity blocks while any selected window is at its threshold: all of them must reset.
+function antigravityRecoveryResetAt(
+  connectionId: string,
+  entry: QuotaCacheEntry,
+  requestedModel: string
+): string | null {
+  const blocking = selectAntigravityQuotaWindowNames(Object.keys(entry.quotas), requestedModel, {
+    modelOnly: isAntigravityFamilyAggregateAdvisoryEnabled(),
+  }).filter(
+    (name) =>
+      getQuotaWindowStatus(connectionId, name, ANTIGRAVITY_EXHAUSTION_THRESHOLD_PERCENT)
+        ?.reachedThreshold
+  );
+  return blocking.length > 0 ? latestResetAt(blocking.map((name) => entry.quotas[name])) : null;
+}
+
+// Codex blocks only while every window in the request's scope is exhausted: one reset is enough.
+function codexRecoveryResetAt(
+  connectionId: string,
+  entry: QuotaCacheEntry,
+  requestedModel: string | null,
+  providerSpecificData?: unknown
+): string | null {
+  const windows = filterCodexQuotaWindows(entry.quotas, providerSpecificData);
+  const inScope = requestedModel ? getCodexQuotaWindowFilterForModel(requestedModel) : null;
+  const exhausted = Object.keys(windows).filter(
+    (name) =>
+      (!inScope || inScope(name)) && getQuotaWindowStatus(connectionId, name, 100)?.reachedThreshold
+  );
+  return earliestResetAt(pickWindows(entry.quotas, exhausted));
+}
+
+/**
+ * #23838 — when the windows that block this request reset. Unlike `nextResetAt`, this is not
+ * capped by the #14359 park window, so it tells when the quota itself comes back. Each provider
+ * family follows its own admission rule; Claude returns null because its preflight reset already
+ * names the blocking window.
+ */
+export function getExhaustedQuotaWindowResetAt(
+  connectionId: string,
+  provider: string,
+  requestedModel: string | null = null,
+  providerSpecificData?: unknown
+): string | null {
+  const entry = getQuotaCache(connectionId);
+  if (!entry || resolveProviderId(provider) === "claude") return null;
+  if (provider === "codex") {
+    return codexRecoveryResetAt(connectionId, entry, requestedModel, providerSpecificData);
+  }
+  if ((provider === "antigravity" || provider === "agy") && requestedModel) {
+    return antigravityRecoveryResetAt(connectionId, entry, requestedModel);
+  }
+  // Standard providers block while every reported window is exhausted: one reset is enough.
+  const exhausted = Object.keys(entry.quotas).filter(
+    (name) =>
+      entry.quotas[name].fractionReported !== false && entry.quotas[name].remainingPercentage <= 0
+  );
+  return earliestResetAt(pickWindows(entry.quotas, exhausted));
+}
+
 function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, QuotaInfo> {
   const result: Record<string, QuotaInfo> = {};
   for (const [key, q] of Object.entries(rawQuotas)) {
@@ -301,7 +385,7 @@ function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, Quo
 }
 
 export function normalizeConnectionQuotas(rawQuotas: Record<string, unknown>, provider: string) {
-  const quotas = normalizeQuotas(rawQuotas);
+  const quotas = normalizeQuotas(omitDisplayOnlyQuotas(rawQuotas));
   // Preserve unknown aggregate headroom through snapshots; raw usage retains the plan fraction.
   if (hasOllamaPurchasedCredits({ quotas: rawQuotas }, provider)) {
     for (const quota of Object.values(quotas)) quota.fractionReported = false;
@@ -823,9 +907,10 @@ function setQuotaCacheInner(
   rawModelQuotas: Record<string, unknown>,
   options: { complete?: boolean; observedAt?: number }
 ) {
-  // Display-only Codex windows (reserve pool) must never drive routing/exhaustion.
-  const rawQuotas =
-    provider === "codex" ? omitCodexDisplayOnlyQuotas(reportedQuotas) : reportedQuotas;
+  // Display-only rows (Codex reserve pool, Kilo coding plans) must never drive routing/exhaustion.
+  const rawQuotas = omitDisplayOnlyQuotas(
+    provider === "codex" ? omitCodexDisplayOnlyQuotas(reportedQuotas) : reportedQuotas
+  );
   const quotas = normalizeConnectionQuotas(rawQuotas, provider);
   const modelQuotas = normalizeQuotas(rawModelQuotas);
   // #4438 — capture the prior entry BEFORE overwriting the cache so we can skip
@@ -1298,6 +1383,17 @@ async function refreshEntry(entry: QuotaCacheEntry) {
       return;
     }
 
+    // Antigravity/agy: no background quota read for an account that has served no request lately.
+    if (
+      shouldSkipIdleAntigravityPoll(
+        connection as { provider?: string; lastUsedAt?: string },
+        entry,
+        Date.now(),
+        () => getLastServedRequestAt(entry.connectionId)
+      )
+    ) {
+      return;
+    }
     const fence =
       connection.provider === "codex"
         ? captureCodexConnectionFence(connection, entry.connectionId)

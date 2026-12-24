@@ -135,7 +135,6 @@ test("chatCore: x-omniroute-compression: off suppresses Output Styles injection 
     connectionId: connection.id,
     headers: new Headers(),
   });
-  // #13383: preserve the initial user turn; inject the style after it.
   assert.equal(withoutOptOut.capturedBody?.messages?.[0]?.role, "user");
   const styleMessage = withoutOptOut.capturedBody?.messages?.at(-1);
   assert.equal(styleMessage?.role, "system");

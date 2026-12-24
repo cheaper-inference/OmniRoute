@@ -299,7 +299,7 @@ này nhóm các thư mục thực tế và những tệp cấp cao nhất đáng
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `services/`       | Khung dịch vụ nhúng: `ServiceSupervisor.ts` (trình giám sát tiến trình con tổng quát với khóa thao tác, bộ đệm vòng và trình kiểm tra tình trạng), `bootstrap.ts` (đăng ký ở cấp tiến trình và tự động khởi động), `registry.ts` (ánh xạ công cụ → trình giám sát), `apiKey.ts` (kho khóa AES-256-GCM), `modelSync.ts` (đồng bộ mô hình định kỳ), `ringBuffer.ts` (bộ đệm nhật ký vòng 5 MB), `healthCheck.ts` (thăm dò tình trạng HTTP), `types.ts`, `embedWsProxy.ts` (proxy WebSocket), `installers/{ninerouter,cliproxy}.ts`. Xem `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                          |
 | `agentSkills/`    | Danh mục và trình tạo Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → ghi vào `skills/{id}/SKILL.md`), `openapiParser.ts` (trích xuất các endpoint REST từ đặc tả OpenAPI), `cliRegistryParser.ts` (trích xuất các lệnh con CLI từ bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Được sử dụng bởi các tuyến REST (`/api/agent-skills/*`), các công cụ MCP (`omniroute_agent_skills_*`) và skill A2A `list-capabilities`. Xem [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Khung skill: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, cùng với `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `skills/`         | Khung kỹ năng: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `spend/`          | `batchWriter.ts` (bộ đệm ghi phía sau)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Đồng bộ đám mây)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | Các trình trợ giúp cấp hệ thống                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -457,18 +457,18 @@ request, executor, translator, service, transformer và máy chủ MCP.
 
 ```
 open-sse/
-├── index.ts                Các export công khai
-├── package.json            Manifest của workspace
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Registry provider, profile header, identity, …
-├── handlers/               Handler request (chat, embeddings, audio, image, …)
-├── executors/              170 module executor cho provider (class executor + helper riêng cho từng provider)
-├── translator/             Chuyển đổi định dạng (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Transformer luồng Responses API ↔ Chat Completions
-├── services/               Hơn 80 module service (combo, fallback, quota, identity, …)
-├── utils/                  Helper streaming, client TLS, AWS SigV4, proxy fetch, …
-└── mcp-server/             Máy chủ MCP (3 transport, 33 scope, 110 tool)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -505,7 +505,7 @@ trực tiếp hoặc thông qua `DefaultExecutor` hay một executor khác; các
 (helper identity dùng chung) và `index.ts` (registry).
 
 > Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` sử dụng executor
-> tương thích OpenAI chung. Danh mục provider đầy đủ (540 provider) nằm trong
+> Trình thực thi tương thích với OpenAI. Danh mục nhà cung cấp đầy đủ (541 nhà cung cấp) có tại
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -553,11 +553,9 @@ Các điểm nổi bật (danh sách đầy đủ nằm trong `open-sse/services
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 công cụ duy nhất** được kết nối trong `server.ts` (45 công cụ chuẩn trong `schemas/tools.ts` +
-  các module memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus và compression — hợp nhất và được đếm bởi `countUniqueMcpTools`).
+- **Công cụ** có dây trong `server.ts`: bộ chuẩn trong `schemas/tools.ts` cộng với bộ nhớ, kỹ năng, kỹ năng tác nhân, kỹ năng GitHub, nhóm, gamification, plugin, Notion, Obsidian, mô-đun cục bộ, nén và Rosebud. `countUniqueMcpTools` đếm từng tên công cụ một lần.
 - **3 giao thức truyền tải**: stdio, HTTP Streamable, SSE.
-- **33 phạm vi** được thực thi trong thời gian chạy — danh sách cơ sở trong `src/shared/constants/mcpScopes.ts`, toàn bộ tập hợp là hợp của các phạm vi được khai báo bởi từng module công cụ.
+- **Phạm vi** được thực thi trong thời gian chạy: danh sách cơ sở nằm trong `src/shared/constants/mcpScopes.ts` và tập hợp đầy đủ là sự kết hợp của các phạm vi được khai báo bởi mỗi mô-đun công cụ.
 - Bảng kiểm tra: `mcp_tool_audit` (được điền bởi `audit.ts`).
 - Tệp: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,

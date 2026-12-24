@@ -5,7 +5,7 @@ import { OmniRouteLockup } from "@/shared/components/OmniRouteLogo";
 
 import { useTranslations } from "next-intl";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 // Direct module imports, not the "@/shared/components" barrel: the barrel
 // re-exports Sidebar/Header/composites (and transitively the whole dashboard
 // shell) which would otherwise ship in the /login page chunks.
@@ -16,8 +16,12 @@ import { Spinner } from "@/shared/components/Loading";
 import { Alert } from "@omniroute/ui-kit/alert";
 import { useRouter } from "next/navigation";
 import { withBasePath } from "@/shared/utils/basePath";
+import { oidcLoginErrorKey } from "./oidcLoginError";
 import { readLoginError, signInWithPasskey } from "./passkeyLogin";
 import { PasskeySignIn } from "./PasskeySignIn";
+
+// The OIDC callback opens this page with a full load, so its code never changes under it.
+const subscribeNever = () => () => {};
 
 export default function LoginPage() {
   const t = useTranslations("auth");
@@ -31,6 +35,11 @@ export default function LoginPage() {
   // Missing flags keep today's password form. The passkey button waits for an explicit true.
   const [passwordLoginAllowed, setPasswordLoginAllowed] = useState(true);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
+  const oidcErrorKey = useSyncExternalStore(
+    subscribeNever,
+    () => oidcLoginErrorKey(window.location.search),
+    () => null
+  );
   const [mounted, setMounted] = useState(false);
   // Opt-in TOTP: set when the password step answers `mfaRequired`.
   const [mfaStep, setMfaStep] = useState(false);
@@ -197,6 +206,16 @@ export default function LoginPage() {
         />
       </div>
     ) : null;
+  const oidcErrorAlert =
+    oidcErrorKey && !mfaStep ? (
+      <Alert
+        variant="critical"
+        dismissible={false}
+        className="mb-5"
+        icon={<Icon name="error" size={20} />}
+        description={t(oidcErrorKey)}
+      />
+    ) : null;
   // One element for every screen below: brand-pages-static.test.ts allows one lockup per file.
   const brandLockup = <OmniRouteLockup />;
 
@@ -235,6 +254,7 @@ export default function LoginPage() {
             <p className="text-text-muted mt-2">{t("configureInstance")}</p>
           </div>
 
+          {oidcErrorAlert}
           <Card padding="lg">
             <div className="text-center">
               <p className="text-text-muted leading-relaxed mb-6">{t("runOnboardingWizard")}</p>
@@ -272,6 +292,7 @@ export default function LoginPage() {
             <p className="text-text-muted mt-2">{t("passwordNotEnabled")}</p>
           </div>
 
+          {oidcErrorAlert}
           <Card padding="lg">
             <div className="text-center">
               <p className="text-text-muted leading-relaxed mb-6">{t("setPasswordDescription")}</p>
@@ -315,6 +336,8 @@ export default function LoginPage() {
                       : t("enterPassword")}
                 </p>
               </div>
+
+              {oidcErrorAlert}
 
               {mfaStep ? (
                 <form onSubmit={handleMfaVerify} className="space-y-5 w-full">

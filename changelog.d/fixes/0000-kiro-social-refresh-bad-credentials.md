@@ -1,1 +1,0 @@
-- **fix(oauth):** Kiro social logins: a dead refresh token (a `401` from Kiro's token endpoint, or a `400`/`403` that says "Bad credentials") now marks the connection for re-authentication instead of being retried on every health-check cycle (split from #21027 — thanks @GabrielToth)

@@ -1,4 +1,5 @@
 import { BaseExecutor, type ExecutorLog, type ProviderCredentials } from "./base.ts";
+import type { KeyHealth } from "../services/apiKeyRotator.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
 import { isResponsesEndpointPath } from "../utils/responsesEndpoint.ts";
@@ -8,6 +9,8 @@ import { applyStreamUsageOptions } from "./streamUsageOptions.ts";
 import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import { flattenNamespaceToolName } from "../translator/request/openai-responses/namespaceFlatten.ts";
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
+import { flattenXaiRootUnions, sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
+import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -182,7 +185,7 @@ function toXaiCustomFunctionTool(tool: JsonRecord): JsonRecord | null {
 function normalizeXaiResponsesBodyShape(out: JsonRecord): void {
   if (Array.isArray(out.tools)) {
     const tools = normalizeXaiResponsesTools(out.tools) ?? [];
-    if (tools.length > 0) out.tools = tools;
+    if (tools.length > 0) out.tools = sanitizeXaiToolSchemas(tools);
     else delete out.tools;
   }
   if (!Array.isArray(out.tools) || out.tools.length === 0) {
@@ -277,6 +280,28 @@ export class XaiExecutor extends BaseExecutor {
       return this.config.responsesBaseUrl || this.config.baseUrl;
     }
     return this.config.baseUrl;
+  }
+
+  // xAI routes a request to the server that holds the conversation's cached prefix by the
+  // `x-grok-conv-id` header (same effect as `prompt_cache_key`, on Chat and Responses). One id per
+  // conversation and account; a request with no conversation identity sends none.
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string,
+    health?: Record<string, KeyHealth>,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    const convId = stableSessionUuid(
+      `${this.provider}:${credentials.connectionId ?? ""}`,
+      body,
+      clientHeaders,
+      { leaveToolsOut: true }
+    );
+    if (convId) headers["x-grok-conv-id"] = convId;
+    return headers;
   }
 
   async refreshCredentials(
@@ -399,6 +424,7 @@ export class XaiExecutor extends BaseExecutor {
       if (effort) out.reasoning_effort = effort;
     }
 
+    if (Array.isArray(out.tools)) out.tools = flattenXaiRootUnions(out.tools);
     // xAI only streams a usage chunk when asked (#8).
     const bodyDisablesStream = out.stream !== undefined && out.stream !== true;
     const disableStreamOptions = credentials?.providerSpecificData?.disableStreamOptions;

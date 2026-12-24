@@ -127,24 +127,23 @@ Vagy adja hozzá egy kombinációhoz az útválasztás, a tartalék szolgáltat�
 
 ---
 
-## A kommunikációs profil részletei
+## A vezetékes kép részletei
 
-Tájékoztatásképpen: a cc-kompatibilis híd a következőket küldi minden egyes upstream
-kérésben (lásd: `open-sse/services/claudeCodeCompatible.ts`):
+Referenciaként a cc-kompatibilis híd minden felfelé irányuló kérésnél a következőket küldi (lásd: `open-sse/services/claudeCodeCompatible.ts`):
 
-| Fejléc                                           | Érték                                                                                                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                  | `Bearer <api-key>`                                                                                                                                         |
-| `User-Agent`                                     | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                                                   |
-| `anthropic-version`                              | `2023-06-01`                                                                                                                                               |
-| `anthropic-beta`                                 | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                                                   |
-| Kapcsolatonkénti redact-thinking béta kapcsoló   | Hozzáadja a `redact-thinking-2026-02-12` értéket azoknál az upstream szolgáltatóknál, amelyek kifejezetten kitakart gondolkodási adatfolyamokat igényelnek |
-| Kapcsolatonkénti összegzett gondolkodás kapcsoló | Hozzáadja a `display: "summarized"` beállítást azokhoz a CC Compatible gondolkodási kérésekhez, amelyek még nem adtak meg megjelenítési módot              |
-| `anthropic-dangerous-direct-browser-access`      | `true`                                                                                                                                                     |
-| `x-app`                                          | `cli`                                                                                                                                                      |
-| `X-Stainless-*`                                  | Különféle Stainless SDK-fejlécek (nyelv, csomagverzió, operációs rendszer, architektúra stb.)                                                              |
+| Fejléc                                             | Érték                                                                                                                             |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                    | `Bearer <api-key>`                                                                                                                |
+| `User-Agent`                                       | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                          |
+| `anthropic-version`                                | `2023-06-01`                                                                                                                      |
+| `anthropic-beta`                                   | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                          |
+| Kapcsolatonkénti redakt-gondolkodás béta kapcsoló  | Hozzáadja `redact-thinking-2026-02-12` azokhoz az upstreamekhez, amelyek kifejezetten redukált gondolkodási folyamokat igényelnek |
+| Kapcsolatonkénti összefoglaló gondolkodás kapcsoló | Hozzáadja `display: "summarized"` t CC Kompatibilis gondolkodási kérések, amelyek még nem állítottak be megjelenítési módot       |
+| `anthropic-dangerous-direct-browser-access`        | `true`                                                                                                                            |
+| `x-app`                                            | `cli`                                                                                                                             |
+| `X-Stainless-*`                                    | Különféle rozsdamentes SDK fejlécek (lang, csomag verzió, OS, arch stb.)                                                          |
 
-Ez teszi lehetővé, hogy a kérések átjussanak az upstream WAF-on / kliensengedélyezési listán.
+Ez az, ami lehetővé teszi, hogy a kérések átkerüljenek az upstream WAF / kliens engedélyezési listájára.
 
 ---
 

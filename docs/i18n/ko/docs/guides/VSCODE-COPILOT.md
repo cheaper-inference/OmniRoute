@@ -12,7 +12,7 @@
 | **설치( VSX 열기)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — 호환 가능한 언어 모델 공급자가 필요하며 APIs 채팅이 필요합니다. |
 | **출처/문제**       | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                    |
 | **필요하다**        | VS 코드 1.104 + ( GitHub 로그인 또는 Copilot 계획 없이 사용하려면 1.122 + )                                                           |
-| **현재 릴리스**     | 두 매장 모두에서 OmniCopilot v1.5.3(2026년 11월 29일 출시)                                                                            |
+| **현재 릴리스**     | 두 매장 모두에서 OmniCopilot v1.5.5(2026년 12월 13일 출시)                                                                            |
 
 스냅샷 저장 위치** 2026-12-02 (13:25 UTC)** , 현재 릴리스:** 54,469 마켓플레이스 설치** 그리고** 23,856 오픈 VSX 다운로드** . 이는 결합된 사용자 수가 아닌 다양한 매장 측정항목입니다. 출처: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) 및 [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

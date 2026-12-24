@@ -26,8 +26,8 @@
 
 import { Buffer } from "node:buffer";
 
-import { resolveChromiumOverride } from "../utils/playwrightChromium.ts";
-import { connectObscuraBrowser } from "./obscura.ts";
+import { hasPlaywrightChromium, resolveChromiumOverride } from "../utils/playwrightChromium.ts";
+import { connectObscuraBrowser, hasObscuraRuntime } from "./obscura.ts";
 import { ensureVirtualDisplay, stopVirtualDisplay } from "./virtualDisplay.ts";
 import { toPlaywrightProxy, isRelayProxyRecord } from "../utils/playwrightProxy.ts";
 
@@ -119,7 +119,8 @@ interface PoolState {
   idleTimer: NodeJS.Timeout | null;
   evictTimer: NodeJS.Timeout | null;
   cloakLaunch: ((opts: unknown) => Promise<Browser>) | null;
-  cloakLaunchResolved: boolean;
+  /** The one cloakbrowser import every caller awaits, so none reads it before it settles. */
+  cloakLaunchResolution: Promise<((opts: unknown) => Promise<Browser>) | null> | null;
   metrics: BrowserPoolMetrics;
 }
 
@@ -142,7 +143,7 @@ const state: PoolState = {
   idleTimer: null,
   evictTimer: null,
   cloakLaunch: null,
-  cloakLaunchResolved: false,
+  cloakLaunchResolution: null,
   metrics: createBrowserPoolMetrics(),
 };
 
@@ -152,21 +153,51 @@ function getCloakbrowserModuleId(): string {
   return ["cloak", "browser"].join("");
 }
 
-async function resolveCloakLaunch(): Promise<((opts: unknown) => Promise<Browser>) | null> {
-  if (state.cloakLaunchResolved) return state.cloakLaunch;
-  state.cloakLaunchResolved = true;
-  try {
-    const mod = (await import(
-      /* webpackIgnore: true */
-      getCloakbrowserModuleId()
-    )) as unknown as {
-      launch?: (opts: unknown) => Promise<Browser>;
-    };
-    state.cloakLaunch = mod.launch ?? null;
-  } catch {
-    state.cloakLaunch = null;
-  }
-  return state.cloakLaunch;
+type CloakbrowserModule = { launch?: (opts: unknown) => Promise<Browser> };
+
+const importCloakbrowser = async (): Promise<CloakbrowserModule> =>
+  (await import(
+    /* webpackIgnore: true */
+    getCloakbrowserModuleId()
+  )) as unknown as CloakbrowserModule;
+
+let loadCloakbrowser: () => Promise<CloakbrowserModule> = importCloakbrowser;
+
+function resolveCloakLaunch(): Promise<((opts: unknown) => Promise<Browser>) | null> {
+  // Cache the pending import, not a "resolved" flag: a concurrent caller (a launch or the
+  // availability probe below) must not read a null launcher while the import is in flight.
+  state.cloakLaunchResolution ??= (async () => {
+    try {
+      state.cloakLaunch = (await loadCloakbrowser()).launch ?? null;
+    } catch {
+      state.cloakLaunch = null;
+    }
+    return state.cloakLaunch;
+  })();
+  return state.cloakLaunchResolution;
+}
+
+/** Test seam: replace the cloakbrowser import (undefined restores it) and forget the cached result. */
+export function __setCloakbrowserLoaderForTesting(
+  loader: (() => Promise<CloakbrowserModule>) | undefined
+): void {
+  loadCloakbrowser = loader ?? importCloakbrowser;
+  state.cloakLaunch = null;
+  state.cloakLaunchResolution = null;
+}
+
+export type HeadlessBrowserAvailability = "available" | "pool_disabled" | "no_engine";
+
+/**
+ * Whether acquireBrowserContext() can run a default headless launch: the pool must be on, and
+ * one engine must be present, checked in the order launchBrowserInstance tries them (Obscura,
+ * cloakbrowser, then Playwright Chromium). Nothing is launched.
+ */
+export async function headlessBrowserAvailability(): Promise<HeadlessBrowserAvailability> {
+  if (!isPoolEnabled()) return "pool_disabled";
+  if (await hasObscuraRuntime()) return "available";
+  if (await resolveCloakLaunch()) return "available";
+  return (await hasPlaywrightChromium(resolveChromiumOverride())) ? "available" : "no_engine";
 }
 
 function isPoolEnabled(): boolean {

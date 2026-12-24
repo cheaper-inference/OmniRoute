@@ -860,6 +860,7 @@ export function normalizeDiscoveredModels(
         : providerId === "mistral" && typeof caps.function_calling === "boolean"
           ? { supportsTools: caps.function_calling }
           : {}),
+      ...(providerId === "codex" && record.supportsAudio === true ? { supportsAudio: true } : {}),
       ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
       // Keep a paid verdict through the cache round trip: dropping false would
       // let a :free suffix or a prior optimistic flag grant access again.
@@ -888,20 +889,25 @@ export async function getCachedDiscoveredModels(
     : models;
 }
 
-export function prepareDiscoveredModels(providerId: string, models: unknown) {
+/** `baseUrl` is the connection's own `providerSpecificData.baseUrl`, when it has one. */
+export function prepareDiscoveredModels(providerId: string, models: unknown, baseUrl?: unknown) {
   // #11088 (option 1): the synced store is endpoint-agnostic. Images/embeddings
   // models must persist so per-connection endpoint routing (#11088) and the
   // /v1/models catalog can see them. Chat selectability is applied at read time
   // (auto-pool expansion, chat projections), not at write time.
-  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId));
+  return filterSelectableModels(providerId, normalizeDiscoveredModels(models, providerId), {
+    includeDeprecated: true,
+    baseUrl,
+  });
 }
 
 export async function persistDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -914,9 +920,10 @@ export async function persistDiscoveredModels(
 export async function persistNonEmptyDiscoveredModels(
   providerId: string,
   connectionId: string,
-  models: unknown
+  models: unknown,
+  baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models);
+  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;

@@ -8,17 +8,17 @@
 
 |                        |                                                                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **نصب ( کد VS )**      | [بازار → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)           |
+| **نصب (VS Code)**      | [بازار → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)           |
 | **نصب (باز کردن VSX)** | [باز کردن VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — به ارائه دهنده مدل زبان سازگار و چت APIs نیاز دارد |
 | **منبع / مسائل**       | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                           |
 | **نیاز دارد**          | کد VS 1.104 + (1.122 + برای استفاده از آن بدون ورود به سیستم GitHub یا طرح Copilot )                                         |
-| **نسخه فعلی**          | OmniCopilot نسخه 1.5.3 در هر دو فروشگاه (منتشر شده در 29-11-2026)                                                            |
+| **نسخه فعلی**          | OmniCopilot نسخه 1.5.5 در هر دو فروشگاه (منتشر شده در 13-12-2026)                                                            |
 
 ذخیره عکس فوری روشن است** 02-12-2026 (13:25 UTC)** ، نسخه فعلی:** 54,469 نصب در Marketplace** و** 23,856 بارگیری VSX را باز کنید** . اینها معیارهای مختلف فروشگاه هستند، نه تعداد کاربر ترکیبی. منابع: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) و [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 در دسترس بودن VSX باز به خودی خود با هر ویرایشگری که از آن رجیستری استفاده می کند سازگاری ندارد. چت ویرایشگر و پشتیبانی از مدل زبان API را بررسی کنید.
 
-> **برای چت BYOK در کد VS 1.122 + به اشتراک Copilot نیاز نیست.** Microsoft از چت، ابزارها و MCP بدون ورود به سیستم GitHub در هنگام پیکربندی ارائهدهنده پشتیبانی میکند. در VS Code 1.104–1.121 برنامه افزودنی همچنان کار می کند، اما VS Code به یک طرح Copilot با سیستم نیاز دارد. پیشنهادات درون خطی و ویژگیهای مبتنی بر جاسازی خارج از ارائهدهنده API باقی میمانند و همچنان به Copilot نیاز دارند. ادمین های Copilot Business/Enterprise می توانند ارائه دهندگان مدل های شخص ثالث را با خط مشی غیرفعال کنند. یک فورک تنها در صورتی مدل ها را نشان می دهد که ارائه دهنده چت API را پیاده سازی کند. استفاده از ارائهدهنده بالادستی همچنان میتواند متحمل هزینه باشد. به [یادداشتهای انتشار کد VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) و [راهنمای مدل زبان](https://code.visualstudio.com/docs/agent-customization/language-models) مراجعه کنید.
+> **برای چت BYOK در کد VS 1.122 + به اشتراک Copilot نیاز نیست.** Microsoft از چت، ابزارها و MCP بدون ورود به سیستم GitHub در هنگام پیکربندی ارائهدهنده پشتیبانی میکند. در کد VS 1.104-1.121 برنامه افزودنی همچنان کار میکند، اما VS Code به یک طرح Copilot وارد شده نیاز دارد. پیشنهادات درون خطی و ویژگیهای مبتنی بر جاسازی خارج از ارائهدهنده API باقی میمانند و همچنان به Copilot نیاز دارند. ادمین های Copilot Business/Enterprise می توانند ارائه دهندگان مدل های شخص ثالث را با خط مشی غیرفعال کنند. یک فورک تنها در صورتی مدل ها را نشان می دهد که ارائه دهنده چت API را پیاده سازی کند. استفاده از ارائهدهنده بالادستی همچنان میتواند متحمل هزینه باشد. به [یادداشتهای انتشار کد VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) و [راهنمای مدل زبان](https://code.visualstudio.com/docs/agent-customization/language-models) مراجعه کنید.
 
 ---
 

@@ -17,14 +17,16 @@ import crypto from "crypto";
 import { canonicalJson } from "./skills/stableJson";
 import { LRUCache } from "./cacheLayer";
 import { getDbInstance } from "./db/core";
-import {
-  incrementSemanticCacheEntryHitCount,
-  readSemanticCacheResponse,
-  writeSemanticCacheResponse,
-} from "./db/semanticCache";
+import { readSemanticCacheResponse, writeSemanticCacheResponse } from "./db/semanticCache";
 import { toNumber } from "@/shared/utils/numeric";
 import { conversationSignatureFields } from "../../open-sse/utils/conversationSignatureFields";
 import { startSemanticCachePruneJob } from "./jobs/semanticCachePruneJob";
+import {
+  bufferCacheHitCount,
+  bufferCacheMetric,
+  discardSemanticCacheMetrics,
+  flushSemanticCacheMetrics,
+} from "./semanticCacheMetrics";
 import { isCompleteToolCallArguments } from "../../open-sse/handlers/sseParser/truncation";
 
 // Like reasoning-cache cleanup, start from the consumer module, independent of boot path.
@@ -74,14 +76,7 @@ export function ensureCacheMetricsTable() {
 }
 
 function incrementMetric(metric: "hits" | "misses" | "tokens_saved", amount = 1) {
-  try {
-    const db = getDbInstance();
-    db.prepare(
-      `UPDATE cache_metrics SET value = value + ?, updated_at = datetime('now') WHERE key = ?`
-    ).run(amount, metric);
-  } catch {
-    // DB not available — fall back to in-memory
-  }
+  bufferCacheMetric(metric, amount);
 }
 
 function getMetricValue(metric: string): number {
@@ -177,7 +172,7 @@ export function clearMemoryCache(): void {
  * These are stored under their raw request-body key only — no camelCase mirror exists,
  * because every caller passes `outputContractOf(body)` through untouched.
  */
-export const SEMANTIC_CACHE_KEY_SCHEMA = 2;
+export const SEMANTIC_CACHE_KEY_SCHEMA = 3;
 
 /**
  * Canonical (sorted-key) JSON serializer shared by both exact-cache hashes. Re-exported here so the
@@ -185,6 +180,11 @@ export const SEMANTIC_CACHE_KEY_SCHEMA = 2;
  * open-sse -> src boundary edge.
  */
 export { canonicalJson };
+
+/** Who may share an entry: the caller's x-omniroute-cache-key tenant namespace. */
+export interface SignatureScope {
+  cacheKey?: string | null;
+}
 
 export interface SignatureConstraints extends Partial<Record<GenerationParamKey, unknown>> {
   toolChoice?: unknown;
@@ -201,6 +201,9 @@ export interface SignatureConstraints extends Partial<Record<GenerationParamKey,
  * (seed 0, top_k 0, stop "").
  */
 const GENERATION_PARAM_KEYS = [
+  "previous_response_id",
+  "conversation",
+  "store",
   "reasoning",
   "reasoning_effort",
   "max_tokens",
@@ -286,6 +289,16 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
 }
 
 /**
+ * Absent when the caller passes no scoping, so unscoped signatures stay byte-identical to
+ * pre-#22632 ones. When scoped, the manager's rule applies: the actual provider with
+ * `cacheByProvider`, "*" without it.
+ */
+function providerScopeOf(scoping?: { provider?: string | null; cacheByProvider?: boolean }) {
+  if (!scoping) return undefined;
+  return scoping.cacheByProvider ? scoping.provider || "*" : "*";
+}
+
+/**
  * Generate deterministic cache signature from request params.
  * @param {string} model
  * @param {Array} messages - Normalized messages array
@@ -296,7 +309,9 @@ function pickGenerationParams(constraints?: SignatureConstraints | null): Record
  *   plus the Responses-API `text.format` spelling (#12307): these change model behavior
  *   and must not collide with a signature computed without them. Also carries the
  *   generation params (reasoning/max_tokens/top_k/seed/stop/penalties/logit_bias, #15149).
- * @param {{ provider?: string | null; cacheByProvider?: boolean }} [scoping] - #22632:
+ * @param {SignatureScope & { provider?: string | null; cacheByProvider?: boolean }} [scoping] -
+ *   `cacheKey` is the x-omniroute-cache-key tenant: an entry is shared only inside one tenant
+ *   namespace (the dual-layer manager scopes the same way). `provider` / `cacheByProvider`, #22632:
  *   the dual-layer SemanticCacheManager keys its direct hash by provider, so a
  *   temperature-0 response cached for one provider must never be served to another
  *   provider serving the same model id. The legacy store now mirrors that scoping:
@@ -313,7 +328,7 @@ export function generateSignature(
   topP = 1,
   apiKeyId?: string,
   constraints?: SignatureConstraints | null,
-  scoping?: { provider?: string | null; cacheByProvider?: boolean }
+  scoping?: SignatureScope & { provider?: string | null; cacheByProvider?: boolean }
 ) {
   // JSON round-trip retains JSON.stringify omission/default semantics before sorting
   // nested object keys. Versioning prevents reads of older incomplete signatures.
@@ -325,16 +340,14 @@ export function generateSignature(
         messages: normalizeConversation(conversation),
         temperature,
         top_p: topP,
-        // Absent when the caller passes no scoping, so unscoped signatures stay
-        // byte-identical to pre-#22632 ones. When scoped, the manager's rule applies:
-        // the actual provider with `cacheByProvider`, "*" without it.
-        provider: scoping ? (scoping.cacheByProvider ? scoping.provider || "*" : "*") : undefined,
+        provider: providerScopeOf(scoping),
         tool_choice: constraints?.toolChoice ?? constraints?.tool_choice,
         // Preserve native tool fields and strict schemas; dropping them changes policy.
         tools: constraints?.tools,
         response_format: constraints?.responseFormat ?? constraints?.response_format,
         text_format: constraints?.text_format,
         ...pickGenerationParams(constraints),
+        cache_key: scoping?.cacheKey || undefined,
       })
     )
   );
@@ -388,9 +401,9 @@ export function getCachedResponse(signature: string) {
   return entry ? entry.response : null;
 }
 
-/** BL-011: an empty completion is never replayed, so finding one is a miss, not a saving. */
+/** BL-011: an unreplayable completion is never served, so finding one is a miss, not a saving. */
 function countsAsEmptyMiss(response: unknown): boolean {
-  if (!isEmptyChatCompletion(response)) return false;
+  if (!isUnreplayableChatCompletion(response)) return false;
   incrementMetric("misses");
   return true;
 }
@@ -401,12 +414,8 @@ export function getCachedResponseEntry(signature: string) {
   if (memResult && countsAsEmptyMiss(memResult.response)) return null;
   if (memResult) {
     // The caller no longer records a legacy hit on top of this one, so the stored row's
-    // counter is kept here, as the SQLite branch below does.
-    try {
-      incrementSemanticCacheEntryHitCount(signature);
-    } catch {
-      // DB not available — the memory hit is still served
-    }
+    // counter is kept here through the hit-count batch, as the SQLite branch below does.
+    bufferCacheHitCount(signature);
     incrementMetric("hits");
     incrementMetric("tokens_saved", memResult.tokensSaved || 0);
     return memResult;
@@ -434,7 +443,8 @@ export function getCachedResponseEntry(signature: string) {
       if (!exceedsEntryCap(responsePayload)) {
         getMemoryCache().set(signature, entry);
       }
-      incrementSemanticCacheEntryHitCount(signature);
+      // Hit count and metrics are buffered (semanticCacheMetrics.ts), not written per hit.
+      bufferCacheHitCount(signature);
 
       incrementMetric("hits");
       incrementMetric("tokens_saved", entry.tokensSaved);
@@ -449,12 +459,13 @@ export function getCachedResponseEntry(signature: string) {
 }
 
 /**
- * Record a semantic cache hit: increments hit count for the entry in SQLite
- * and increments global hit metrics (hits and tokens_saved).
+ * Record a semantic cache hit: buffers the entry's hit count and the global hit metrics
+ * (hits and tokens_saved). Like getCachedResponse, nothing is written to SQLite per hit;
+ * the deltas reach it when semanticCacheMetrics.ts flushes.
  */
 export function recordSemanticCacheHit(signature: string, tokensSaved = 0): void {
   try {
-    if (signature) incrementSemanticCacheEntryHitCount(signature);
+    if (signature) bufferCacheHitCount(signature);
     incrementMetric("hits");
     if (tokensSaved > 0) {
       incrementMetric("tokens_saved", tokensSaved);
@@ -575,6 +586,7 @@ export function invalidateStale(maxAgeMs: number): number {
  */
 export function clearCache(): number {
   getMemoryCache().clear();
+  discardSemanticCacheMetrics();
   let removed = 0;
   try {
     const db = getDbInstance();
@@ -588,6 +600,7 @@ export function clearCache(): number {
 }
 
 export function getCacheStats() {
+  flushSemanticCacheMetrics();
   const memStats = getMemoryCache().getStats();
   let dbSize = 0;
   try {
@@ -622,15 +635,37 @@ export function getCacheStats() {
  * because the provider default may be non-deterministic (e.g. random/creative tasks).
  */
 export function isCacheableForRead(body, headers) {
+  if (isCacheBypassedByHeaders(headers)) return false;
+  if (typeof body.temperature !== "number" || body.temperature !== 0) return false;
+  // A Responses conversation grows upstream with every turn: the same body and conversation id
+  // can need a different answer later, so a cached reply is never current for it.
+  if (body.conversation !== undefined && body.conversation !== null) return false;
+  return true;
+}
+
+/**
+ * Same request controls as SemanticCacheManager.isBypassed: x-omniroute-no-cache, and
+ * no-cache in Cache-Control or Pragma. A write also honors no-store (Cache-Control) and
+ * x-omniroute-cache-no-store.
+ */
+function isCacheBypassedByHeaders(headers, forWrite = false): boolean {
   if ((getHeaderValue(headers, "x-omniroute-no-cache") || "").toLowerCase() === "true") {
-    return false;
+    return true;
   }
   const cacheControl = (getHeaderValue(headers, "cache-control") || "").toLowerCase();
-  if (cacheControl.includes("no-cache")) {
-    return false;
-  }
-  if (typeof body.temperature !== "number" || body.temperature !== 0) return false;
-  return true;
+  const pragma = (getHeaderValue(headers, "pragma") || "").toLowerCase();
+  if (cacheControl.includes("no-cache") || pragma.includes("no-cache")) return true;
+  if (!forWrite) return false;
+  const noStore = (getHeaderValue(headers, "x-omniroute-cache-no-store") || "").toLowerCase();
+  return noStore === "true" || cacheControl.includes("no-store");
+}
+
+/**
+ * Tenant scope of a legacy cache entry, read from the request headers. The caller adds the
+ * answering provider and `cacheByProvider` (#22632) to the same object.
+ */
+export function signatureScopeOf(headers): SignatureScope {
+  return { cacheKey: getHeaderValue(headers, "x-omniroute-cache-key") };
 }
 
 /**
@@ -640,14 +675,10 @@ export function isCacheableForRead(body, headers) {
  * because the provider default may be non-deterministic.
  */
 export function isCacheableForWrite(body, headers) {
-  if ((getHeaderValue(headers, "x-omniroute-no-cache") || "").toLowerCase() === "true") {
-    return false;
-  }
-  const cacheControl = (getHeaderValue(headers, "cache-control") || "").toLowerCase();
-  if (cacheControl.includes("no-cache")) {
-    return false;
-  }
+  if (isCacheBypassedByHeaders(headers, true)) return false;
   if (body.temperature !== 0) return false;
+  // Same rule as the read side: a conversation grows upstream, so a stored reply is never current.
+  if (body.conversation !== undefined && body.conversation !== null) return false;
   return true;
 }
 
@@ -795,6 +826,26 @@ export function isEmptyChatCompletion(response: unknown): boolean {
   const r = asJsonObject(response);
   if (!r || !Array.isArray(r.choices) || r.choices.length === 0) return false;
   return r.choices.every(isBlankChoice);
+}
+
+/** A choice that finished on a tool call but carries no call: its summary lost the call. */
+function lostItsToolCall(choice: unknown): boolean {
+  const c = asJsonObject(choice);
+  if (!c || (c.finish_reason !== "tool_calls" && c.finish_reason !== "function_call")) return false;
+  const message = asJsonObject(c.message) ?? {};
+  return isBlankValue(message.tool_calls) && isBlankValue(message.function_call);
+}
+
+/**
+ * A chat completion the cache must neither store nor serve: an empty one, or one with a choice
+ * that finished on a tool call without the call. A CLOVA stream that writes text before its
+ * tool call is summarised with the text alone, so a replay would hand back the text and skip
+ * the call.
+ */
+export function isUnreplayableChatCompletion(response: unknown): boolean {
+  if (isEmptyChatCompletion(response)) return true;
+  const r = asJsonObject(response);
+  return !!r && Array.isArray(r.choices) && r.choices.some(lostItsToolCall);
 }
 
 /** Push the non-empty `text` of every object part in a content array. */
