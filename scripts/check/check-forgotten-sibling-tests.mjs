@@ -257,12 +257,16 @@ export function changedEntries(root, base) {
     });
 }
 
-/** The declarations a file's diff adds. One git diff per file, so read only when asked, once. */
-function changedSymbolsReader(root, base) {
+/**
+ * The declarations a production file's diff adds; other files list none. One git diff per file,
+ * so it is read only when asked, and once.
+ */
+export function changedSymbolsReader(root, base) {
   const known = new Map();
   const declaration =
     /^\+\s*(?:export\s+)?(?:async\s+)?(?:function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
   return (file) => {
+    if (!isProduction(file)) return [];
     let symbols = known.get(file);
     if (!symbols) {
       const diff = git(root, ["diff", "--unified=0", `${base}...HEAD`, "--", file]);

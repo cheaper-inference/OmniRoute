@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 
 import {
   analyzeForgottenSiblingTests,
+  changedSymbolsReader,
   markdown,
 } from "../../scripts/check/check-forgotten-sibling-tests.mjs";
 
@@ -139,6 +140,30 @@ test("an item limit bounds the rows and keeps the totals exact", () => {
   assert.deepEqual(some.findings[0].changedSymbols, ["a", "b"]);
   // The symbols cost one git diff per file: only a file that has a kept row is asked for.
   assert.deepEqual([...new Set(asked)], ["src/lib/m0.ts"]);
+});
+
+test("only a production file lists the symbols its diff adds", () => {
+  // A script, a workflow or a document can have a row of its own (a test that reads it by path),
+  // and those rows never carried symbols.
+  const root = fixture({ "src/a.ts": "", "scripts/b.mjs": "", "docs/c.md": "" });
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], {
+      cwd: root,
+      encoding: "utf8",
+    });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  const base = git("rev-parse", "HEAD").trim();
+  for (const file of ["src/a.ts", "scripts/b.mjs", "docs/c.md"]) {
+    fs.writeFileSync(path.join(root, file), "export function added() {}\nconst other = 1;\n");
+  }
+  git("commit", "-q", "-a", "-m", "change");
+
+  const symbolsFor = changedSymbolsReader(root, base);
+  assert.deepEqual(symbolsFor("src/a.ts"), ["added", "other"]);
+  assert.deepEqual(symbolsFor("scripts/b.mjs"), []);
+  assert.deepEqual(symbolsFor("docs/c.md"), []);
 });
 
 test("the report counts the rows that were not kept", () => {
