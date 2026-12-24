@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b655",
+    "batchId": "b656",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b655-33a30369fb63",
-    "candidateSha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
-    "baseSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-    "treeSha": "27d82a0793646681249fe6a4daa5450fb3e60551",
+    "candidateRef": "omni-queue/release-v3.8.56/b656-dbc8860f140e",
+    "candidateSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
+    "baseSha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+    "treeSha": "5da7996df23147146f02b82b363f6eb6b36e30d8",
     "prs": [
+      {
+        "n": 23936,
+        "head": "67b7f224e5be07db5dd9be80e4c36a3ec0df90ab",
+        "title": "fix(auth): use one model check for the combo targets of OIDC users",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T23:25:06Z"
+      },
+      {
+        "n": 23774,
+        "head": "566df5df9d74869e1319ba0123a7d22ee7a87b0f",
+        "title": "fix(combo): fail over custom nodes on empty-body 5xx and socket resets",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-23T23:26:24Z"
+      },
+      {
+        "n": 23918,
+        "head": "0fd06ebcfd169b9102fa71f62a729002d2451848",
+        "title": "fix(combo): keep the model available when a provider refuses part of the request",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-23T23:27:08Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-23T23:32:24.584Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
+    "chainPrs": [
       {
         "n": 23958,
         "head": "e14d95f263ecd29a189a592932d153e26902513a",
@@ -17,26 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-23T23:16:34Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-23T23:17:29.025Z",
-    "attempts": 0,
-    "bisect": null,
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b655-33a30369fb63",
-      "requestedAt": "2026-12-23T23:41:21.008Z",
-      "afterMs": 1798069255000,
-      "runIds": [
-        51461856102
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (8/16)"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+      "ref": "omni-queue/release-v3.8.56/b655-33a30369fb63",
+      "status": "green",
+      "startedAt": "2026-12-23T23:17:29.025Z",
+      "signatures": []
+    },
     {
       "baseSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
       "ref": "omni-queue/release-v3.8.56/b654-7ffe806cbaec",
@@ -99,65 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-23T19:04:38.785Z",
       "signatures": []
-    },
-    {
-      "baseSha": "c6d087a76bc645525dddb82aa74e75a0229497c0",
-      "ref": "omni-queue/release-v3.8.56/b645-c6d087a76bc6",
-      "status": "green",
-      "startedAt": "2026-12-23T18:55:41.822Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 656,
-    "ciRuns": 536,
-    "landedPrs": 1267,
-    "landedBatches": 487,
+    "batchSeq": 657,
+    "ciRuns": 537,
+    "landedPrs": 1268,
+    "landedBatches": 488,
     "redBatches": 51,
     "bisections": 11,
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T12:50:45.743Z",
-      "type": "batch-started",
-      "batchId": "b607",
-      "prs": [
-        23063
-      ],
-      "sha": "ea96ddeb6da8ec12e59f4b16c6666ae207f5c192",
-      "detail": "1 PR(s) on 7b8187c88919; window 9; stacked on b606, compared with 907ca1c61a18",
-      "labeledAt": {
-        "23063": "2026-12-22T12:43:05Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51061689072"
-    },
-    {
-      "at": "2026-12-22T13:10:17.903Z",
-      "type": "checks-green",
-      "batchId": "b606",
-      "prs": [
-        23756
-      ],
-      "sha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51065709400"
-    },
-    {
-      "at": "2026-12-22T13:10:39.954Z",
-      "type": "land-blessed",
-      "batchId": "b606",
-      "prs": [
-        23756
-      ],
-      "sha": "7b8187c88919c2d021375c85d627acaa6a59e86d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51065709400"
-    },
     {
       "at": "2026-12-22T13:10:44.110Z",
       "type": "landed",
@@ -2762,9 +2736,50 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51469638626"
+    },
+    {
+      "at": "2026-12-24T00:06:22.576Z",
+      "type": "land-blessed",
+      "batchId": "b655",
+      "prs": [
+        23958
+      ],
+      "sha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51469638626"
+    },
+    {
+      "at": "2026-12-24T00:06:25.715Z",
+      "type": "landed",
+      "batchId": "b655",
+      "prs": [
+        23958
+      ],
+      "sha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51469638626"
+    },
+    {
+      "at": "2026-12-24T00:07:13.839Z",
+      "type": "batch-started",
+      "batchId": "b657",
+      "prs": [
+        23890,
+        23903,
+        23962
+      ],
+      "sha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "detail": "3 PR(s) on dbc8860f140e; window 11; stacked on b656, compared with 7ffe806cbaec",
+      "labeledAt": {
+        "23890": "2026-12-23T23:53:50Z",
+        "23903": "2026-12-23T23:54:24Z",
+        "23962": "2026-12-23T23:55:25Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51469638626"
     }
   ],
-  "updatedAt": "2026-12-24T00:06:20.510Z",
+  "updatedAt": "2026-12-24T00:07:15.290Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2775,16 +2790,46 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-23T23:31:50.610Z",
+  "lastFullReadAt": "2026-12-24T00:06:31.085Z",
   "stack": [
     {
-      "batchId": "b656",
-      "candidateRef": "omni-queue/release-v3.8.56/b656-dbc8860f140e",
-      "candidateSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
-      "baseSha": "33a30369fb630e7c12b8d9856df5a7b63570b54e",
+      "batchId": "b657",
+      "candidateRef": "omni-queue/release-v3.8.56/b657-bdb75f3d996b",
+      "candidateSha": "bdb75f3d996be39fb4c4b47a1bf59f49f6fb78b5",
+      "baseSha": "dbc8860f140e5f27e7d96700c331600aab8dfdc0",
       "compareSha": "7ffe806cbaec9a432c8c76c3bc53e62f89516ac5",
-      "treeSha": "5da7996df23147146f02b82b363f6eb6b36e30d8",
+      "treeSha": "ae6e0afcc3eb9f0692d90a78a443c6c594548c65",
       "prs": [
+        {
+          "n": 23890,
+          "head": "30ffcc0f9c2ce2f1507a78507080129b4990a35a",
+          "title": "fix(providers): key ChatGPT prompt cache by client session through /v1/messages",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-23T23:53:50Z"
+        },
+        {
+          "n": 23903,
+          "head": "1c98500e1fb69ca82bcb91e4ae9a7aae5067bbd4",
+          "title": "fix(antigravity): resolve opt-in effort tiers from account discovery and support xhigh",
+          "author": "fidelix",
+          "labeledAt": "2026-12-23T23:54:24Z"
+        },
+        {
+          "n": 23962,
+          "head": "48ea74fb5fdfc7bb57a43cba81e18918148bd6a3",
+          "title": "fix(ci): stop two gates from stalling the release merge and failing main after it",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T23:55:25Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23958,
+          "head": "e14d95f263ecd29a189a592932d153e26902513a",
+          "title": "fix(sse): keep a model answering until its shutdown date",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-23T23:16:34Z"
+        },
         {
           "n": 23936,
           "head": "67b7f224e5be07db5dd9be80e4c36a3ec0df90ab",
@@ -2807,21 +2852,8 @@
           "labeledAt": "2026-12-23T23:27:08Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 23958,
-          "head": "e14d95f263ecd29a189a592932d153e26902513a",
-          "title": "fix(sse): keep a model answering until its shutdown date",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-23T23:16:34Z"
-        }
-      ],
-      "startedAt": "2026-12-23T23:32:24.584Z",
-      "status": "green"
+      "startedAt": "2026-12-24T00:07:08.248Z",
+      "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T00:06:20.510Z"
-  }
+  ]
 }
