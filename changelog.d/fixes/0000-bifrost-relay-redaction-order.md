@@ -1,0 +1,1 @@
+- With the Bifrost sidecar configured and a redaction switch on, `/api/v1/relay/chat/completions` now takes the normal path, so redaction applies.
