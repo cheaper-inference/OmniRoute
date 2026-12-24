@@ -190,6 +190,13 @@ export interface SanitizeOpenAIResponseOptions {
   parseTextualReasoningTags?: boolean;
 }
 
+/** Search-grounded providers list the sources next to `choices`; without them `[1]` points nowhere. */
+function copySourceLists(source: JsonRecord, target: JsonRecord): void {
+  for (const key of ["citations", "search_results", "related_questions"]) {
+    if (Array.isArray(source[key])) target[key] = source[key];
+  }
+}
+
 export function sanitizeOpenAIResponse(
   body: JsonRecord,
   options?: SanitizeOpenAIResponseOptions
@@ -248,6 +255,7 @@ export function sanitizeOpenAIResponse(
   if (bodyRecord.system_fingerprint) {
     sanitized.system_fingerprint = bodyRecord.system_fingerprint;
   }
+  copySourceLists(bodyRecord, sanitized);
 
   return sanitized;
 }
@@ -1217,6 +1225,7 @@ export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string |
   if (parsedRecord.system_fingerprint) {
     sanitized.system_fingerprint = parsedRecord.system_fingerprint;
   }
+  copySourceLists(parsedRecord, sanitized);
 
   return sanitized;
 }

@@ -1250,3 +1250,23 @@ test("sanitizer leaves normal tool arguments byte-identical (no parse/restringif
   };
   assert.equal(nonStream.choices[0].message.tool_calls[0].function.arguments === rawArgs, true);
 });
+
+test("sanitizers keep the source lists of a search-grounded answer", () => {
+  const sources = {
+    citations: ["https://example.com/a"],
+    search_results: [{ title: "A", url: "https://example.com/a" }],
+    related_questions: ["Why?"],
+  };
+  const body = { id: "chatcmpl-1", model: "sonar", ...sources };
+  const reply = sanitizeOpenAIResponse({
+    ...body,
+    choices: [{ index: 0, message: { role: "assistant", content: "Yes [1]." } }],
+  }) as Record<string, unknown>;
+  const chunk = sanitizeStreamingChunk({
+    ...body,
+    choices: [{ index: 0, delta: { content: "Yes [1]." } }],
+  }) as Record<string, unknown>;
+  for (const out of [reply, chunk]) {
+    for (const [key, value] of Object.entries(sources)) assert.deepEqual(out[key], value, key);
+  }
+});
