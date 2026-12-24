@@ -1326,6 +1326,9 @@ export function createSSEStream(options: StreamOptions = {}) {
     lastSeenResponsesSequenceNumber = numeric;
     return false;
   };
+  const isReplayedResponsesEvent = (event: unknown): boolean =>
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    isDuplicateResponsesSequence((event as JsonRecord).sequence_number);
   const streamStartedAt = Date.now();
 
   let lastToolCallChunkTime: number | null = null;
@@ -1972,7 +1975,9 @@ export function createSSEStream(options: StreamOptions = {}) {
     try {
       const output = formatTranslatedStreamError(
         failure,
-        (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined
+        (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined,
+        // A translated Responses answer goes on under the id and the order the client has seen.
+        { id: state?.responseId, lastSequenceNumber: state?.seq }
       );
       reqLogger?.appendConvertedChunk?.(output);
       forward(controller, encoder.encode(output));
@@ -3206,7 +3211,6 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (!parsed || upstreamErrorForwarded) continue;
 
           if (emitTranslatedFailureAndAbort(controller, parsed)) return;
-          if (bareHold.dropsPayload(parsed)) continue;
 
           // OpenAI-format upstreams may stream `delta.content` as typed part arrays
           // (Mistral thinking chunks); translators expect a string.
@@ -3215,12 +3219,8 @@ export function createSSEStream(options: StreamOptions = {}) {
           // #5786 — drop replayed Responses-API events (identical/lower sequence_number
           // re-sent on an upstream reconnect) so their deltas are not glued twice into
           // the translated client stream.
-          if (
-            targetFormat === FORMATS.OPENAI_RESPONSES &&
-            isDuplicateResponsesSequence((parsed as JsonRecord).sequence_number)
-          ) {
-            continue;
-          }
+          if (isReplayedResponsesEvent(parsed)) continue;
+          const heldBack = bareHold.dropsPayload(parsed);
 
           // Encrypted-reasoning observation on the raw event (replay already
           // filtered above; never stores content, only presence + timing).
@@ -3311,6 +3311,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             }
           }
 
+          if (heldBack) continue;
           // Translate: targetFormat -> openai -> sourceFormat
           // #18600 — restore provider tool-name aliases (and #7936 identities) on
           // raw upstream Responses events BEFORE translation consumes them, so
@@ -4094,12 +4095,11 @@ export function createSSEStream(options: StreamOptions = {}) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            const isNew = parsed && !isReplayedResponsesEvent(parsed);
+            const heldBack = isNew && bareHold.dropsPayload(parsed);
             if (
-              parsed &&
-              !bareHold.dropsPayload(parsed) &&
+              isNew &&
               !markUpstreamDone(parsed, state) &&
-              (targetFormat !== FORMATS.OPENAI_RESPONSES ||
-                !isDuplicateResponsesSequence(parsed.sequence_number)) &&
               !(shouldDropResponsesCommentary && dropCommentary(parsed))
             ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
@@ -4161,7 +4161,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                   requestToolIdentityMap
                 );
               }
-              const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
+              const translated = heldBack
+                ? []
+                : translateResponse(targetFormat, sourceFormat, parsed, state);
               if (state?.cacheEvidence !== lastPropagatedCacheEvidence) {
                 usage = { ...usage, cache_evidence: state?.cacheEvidence };
                 lastPropagatedCacheEvidence = state?.cacheEvidence;
@@ -4182,7 +4184,8 @@ export function createSSEStream(options: StreamOptions = {}) {
           }
 
           if (isRetainedBudgetExceeded(state)) return abortRetainedBudget(controller);
-          if (bareHold.failure) return abortBareUpstreamFailure(controller, bareHold.failure);
+          if (bareHold.failure && !state?.upstreamError)
+            return abortBareUpstreamFailure(controller, bareHold.failure);
 
           if (state?.upstreamError) {
             const err = state.upstreamError;

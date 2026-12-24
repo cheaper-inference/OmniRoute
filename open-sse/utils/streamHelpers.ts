@@ -478,6 +478,16 @@ function hasPartValue(value: unknown): boolean {
   return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
 }
 
+/** True when a Gemini payload, wrapped in `response` or not, brings image bytes. */
+function carriesGeminiImage(payload: Record<string, unknown>): boolean {
+  const { candidates } = isRecord(payload.response) ? payload.response : payload;
+  if (!Array.isArray(candidates)) return false;
+  return candidates.some((candidate) => {
+    const parts = candidate?.content?.parts;
+    return Array.isArray(parts) && parts.some((p) => (p?.inlineData ?? p?.inline_data)?.data);
+  });
+}
+
 /**
  * True when a parsed payload delivers more of the answer: text, reasoning, a refusal, a tool
  * call or an image (#23768). Narrower than `isKnownNonClaudeStreamPayload`: Responses item,
@@ -501,7 +511,9 @@ export function carriesStreamContent(payload: unknown): boolean {
   }
   const choices = Array.isArray(payload.choices) ? payload.choices : [];
   const parts = choices.map((choice) => [choice?.delta?.images, choice?.delta?.content]);
-  return isKnownNonClaudeStreamPayload(payload) || hasPartValue(parts);
+  return (
+    isKnownNonClaudeStreamPayload(payload) || hasPartValue(parts) || carriesGeminiImage(payload)
+  );
 }
 
 // Check if chunk has valuable content (not empty)

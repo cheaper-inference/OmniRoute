@@ -113,26 +113,28 @@ function drainOneTailLine(
   context.tagPayload?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
-  if (context.dropsPayload?.(parsed)) return false;
+  if (isReplayedTailLine(parsed, context)) return false;
+  const heldBack = context.dropsPayload?.(parsed) ?? false;
   if (isSkippedTailLine(parsed, context)) return false;
   context.pushProviderPayload(parsed);
   sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat, context.usageBasis);
   trackTailToolTiming(parsed as JsonRecord, context);
   context.accumulateContent(parsed);
   mergeUsage(context.state, extractUsage(parsed));
-  context.translateAndEmit(controller, parsed);
+  if (!heldBack) context.translateAndEmit(controller, parsed);
   return false;
+}
+
+function isReplayedTailLine(parsed: unknown, context: TranslateFlushTailContext): boolean {
+  return (
+    context.targetFormat === context.openaiResponsesFormat &&
+    context.isDuplicateSequence((parsed as JsonRecord).sequence_number)
+  );
 }
 
 function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext): boolean {
   const record = parsed as JsonRecord;
   if (context.targetFormat === context.openaiFormat) normalizeArrayContentChunk(parsed);
-  if (
-    context.targetFormat === context.openaiResponsesFormat &&
-    context.isDuplicateSequence(record.sequence_number)
-  ) {
-    return true;
-  }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
   return record.done === true && markUpstreamDone(record, context.state);

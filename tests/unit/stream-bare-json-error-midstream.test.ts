@@ -1049,6 +1049,8 @@ test("#23768: only text, reasoning, a refusal, a tool call or an image counts as
     { type: "response.output_item.done", item: { type: "image_generation_call", result: "a" } },
     { type: "response.image_generation_call.partial_image", partial_image_b64: "a" },
     { candidates: [{ content: { parts: [{ text: "a" }] }, finishReason: "STOP" }] },
+    { candidates: [{ content: { parts: [{ inlineData: { data: "a" } }] } }] },
+    { response: { candidates: [{ content: { parts: [{ inline_data: { data: "a" } }] } }] } },
   ];
   const closing = [
     delta({ role: "assistant", content: "" }),
@@ -1074,6 +1076,7 @@ test("#23768: only text, reasoning, a refusal, a tool call or an image counts as
     { type: "response.image_generation_call.generating", item_id: "a" },
     { type: "response.completed", response: { output: [{ type: "message" }] } },
     { candidates: [{ content: { parts: [] }, finishReason: "STOP" }] },
+    { candidates: [{ content: { parts: [{ inlineData: { mimeType: "image/png", data: "" } }] } }] },
     null,
   ];
   for (const payload of content) {

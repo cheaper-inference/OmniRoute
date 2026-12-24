@@ -37,7 +37,23 @@ const ERROR_LINES = [
 ].join("\n");
 const ERROR_FRAME = `${ERROR_LINES}\n\n`;
 
-type Outcome = { status: number; message?: string };
+const responsesDelta = (sequence: number, delta: string) =>
+  frame({
+    type: "response.output_text.delta",
+    sequence_number: sequence,
+    item_id: "msg_1",
+    output_index: 0,
+    content_index: 0,
+    delta,
+  });
+const RESPONSES_CREATED = frame({
+  type: "response.created",
+  sequence_number: 0,
+  response: { id: "resp_1", model: "m" },
+});
+
+type Usage = { prompt_tokens?: number; completion_tokens?: number };
+type Outcome = { status: number; message?: string; usage?: Usage };
 
 async function translate(upstream: string, client: string, parts: string[]) {
   const completes: Outcome[] = [];
@@ -119,15 +135,8 @@ test("a Responses client gets response.failed, not response.completed", async ()
 
 test("a chat client gets the error when a Responses upstream fails mid-stream", async () => {
   const result = await translate(FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, [
-    frame({ type: "response.created", sequence_number: 0, response: { id: "resp_1", model: "m" } }),
-    frame({
-      type: "response.output_text.delta",
-      sequence_number: 1,
-      item_id: "msg_1",
-      output_index: 0,
-      content_index: 0,
-      delta: "partial answer",
-    }),
+    RESPONSES_CREATED,
+    responsesDelta(1, "partial answer"),
     ERROR_FRAME,
     DONE,
   ]);
@@ -300,4 +309,151 @@ test("bare lines that are not an error change nothing", async () => {
   ]);
   assertSucceeded(result);
   assert.match(result.text, /message_stop/);
+});
+
+test("the error keeps the id and the order of a Responses answer", async () => {
+  const result = await translate(FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES, [
+    chunk("partial answer"),
+    ERROR_FRAME,
+    DONE,
+  ]);
+  assertFailed(result);
+  const events = result.text
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice("data: ".length)));
+  const created = events.find((event) => event.type === "response.created");
+  const failed = events.at(-1);
+  assert.equal(failed.type, "response.failed");
+  assert.equal(failed.response.id, created.response.id);
+  const sequence = events.map((event) => event.sequence_number);
+  assert.deepEqual(
+    sequence,
+    [...sequence].sort((a, b) => a - b)
+  );
+});
+
+test("a keepalive block with an error body is not the error of the answer", async () => {
+  const keepalive = `event: keepalive\n${JSON.stringify({ error: { code: 503, message: "high demand" } })}`;
+  for (const parts of [
+    [chunk("full answer"), `${keepalive}\n\n`, chunk("", "stop"), DONE],
+    [chunk("full answer"), chunk("", "stop").trimEnd() + `\n\n${keepalive}`],
+  ]) {
+    const result = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, parts);
+    assertSucceeded(result);
+    assert.match(result.text, /message_stop/);
+  }
+  const later = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, [
+    chunk("partial answer"),
+    `${keepalive}\n\n`,
+    ERROR_FRAME,
+    DONE,
+  ]);
+  assertFailed(later);
+});
+
+test("a replayed Responses event after the error is not more answer", async () => {
+  for (const ending of [DONE, "", responsesDelta(1, "partial answer").trimEnd()]) {
+    const result = await translate(FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, [
+      RESPONSES_CREATED,
+      responsesDelta(1, "partial answer"),
+      ERROR_FRAME,
+      responsesDelta(1, "partial answer"),
+      ending,
+    ]);
+    assertFailed(result);
+    assert.doesNotMatch(result.text, /"finish_reason":"stop"/);
+  }
+});
+
+test("a CLOVA upstream follows the same rules", async () => {
+  const named = (event: string, payload: unknown) =>
+    `id: 1\nevent: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+  const token = (message: Record<string, unknown>) =>
+    named("token", { message: { role: "assistant", ...message }, finishReason: null });
+  const end = (content: string) =>
+    named("result", { message: { role: "assistant", content }, finishReason: "stop" });
+
+  const failed = await translate(FORMATS.CLOVA, FORMATS.CLAUDE, [
+    token({ content: "partial answer" }),
+    ERROR_FRAME,
+    end("partial answer"),
+  ]);
+  assertFailed(failed);
+  assert.doesNotMatch(failed.text, /message_stop/);
+
+  const finished = [token({ content: "full answer" }), end("full answer"), ERROR_FRAME];
+  assertSucceeded(await translate(FORMATS.CLOVA, FORMATS.CLAUDE, finished));
+
+  const toolCalls = [{ id: "call_1", type: "function", function: { name: "f" } }];
+  for (const more of [{ content: " and more" }, { thinkingContent: "more" }, { toolCalls }]) {
+    const parts = [token({ content: "full answer" }), ERROR_FRAME, token(more), end("full answer")];
+    assertSucceeded(await translate(FORMATS.CLOVA, FORMATS.CLAUDE, parts));
+  }
+});
+
+test("the upstream's own failure event wins over a bare error after it", async () => {
+  const result = await translate(FORMATS.CLOVA, FORMATS.OPENAI, [
+    'event: token\ndata: {"message":{"role":"assistant","content":"partial answer"}}\n\n',
+    'event: error\ndata: {"status":{"code":"42901","message":"Too many requests"}}\n\n',
+    ERROR_FRAME,
+  ]);
+  assert.deepEqual(
+    result.failures.map((failure) => failure.status),
+    [429]
+  );
+});
+
+test("a generated image after the error is more answer", async () => {
+  const image = { inlineData: { mimeType: "image/png", data: "aW1hZ2U=" } };
+  const gemini = (part: unknown, finishReason?: string) => ({
+    candidates: [{ content: { role: "model", parts: [part] }, finishReason }],
+  });
+  for (const wrap of [
+    (payload: unknown) => payload,
+    (payload: unknown) => ({ response: payload }),
+  ]) {
+    const upstream = wrap(null) === null ? FORMATS.GEMINI : FORMATS.ANTIGRAVITY;
+    const result = await translate(upstream, FORMATS.OPENAI, [
+      frame(wrap(gemini({ text: "here is " }))),
+      ERROR_FRAME,
+      frame(wrap(gemini(image, "STOP"))),
+    ]);
+    assertSucceeded(result);
+    assert.match(result.text, /aW1hZ2U=/);
+  }
+});
+
+test("a blocked-prompt payload after the error does not end the answer", async () => {
+  const blocked = { promptFeedback: { blockReason: "SAFETY" } };
+  const upstreams: Array<[string, (payload: unknown) => unknown]> = [
+    [FORMATS.GEMINI, (payload) => payload],
+    [FORMATS.ANTIGRAVITY, (payload) => ({ response: payload })],
+  ];
+  for (const [upstream, wrap] of upstreams) {
+    const result = await translate(upstream, FORMATS.OPENAI, [
+      frame(wrap({ candidates: [{ content: { parts: [{ text: "partial answer" }] } }] })),
+      ERROR_FRAME,
+      frame(wrap(blocked)),
+    ]);
+    assertFailed(result);
+    assert.doesNotMatch(result.text, /content_filter/);
+  }
+});
+
+test("the usage of a final chunk that is held back still reaches the call log", async () => {
+  const usage = { prompt_tokens: 500, completion_tokens: 222, total_tokens: 722 };
+  const last = JSON.parse(chunk("", "stop").slice("data: ".length));
+  const finalFrame = frame({ ...last, usage });
+  for (const ending of [finalFrame + DONE, finalFrame.trimEnd() + "\n", finalFrame.trimEnd()]) {
+    const result = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, [
+      chunk("partial answer"),
+      ERROR_FRAME,
+      ending,
+    ]);
+    assertFailed(result);
+    assert.doesNotMatch(result.text, /message_stop/);
+    assert.equal(result.completes[0].usage?.prompt_tokens, 500);
+    assert.equal(result.completes[0].usage?.completion_tokens, 222);
+  }
 });
