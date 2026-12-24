@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute webhooks list`, `get`, `add` and `update` show the webhooks. Their tables had one row of empty cells, because the commands read the answer of the API one level too high. With `--output json` they now print the list or the webhook itself. ([#24009](https://github.com/cheaper-inference/OmniRoute/pull/24009))
