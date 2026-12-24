@@ -20,9 +20,6 @@ export type ComboErrorBody = {
   error?:
     | {
         code?: string | null;
-        type?: string | null;
-        omlx_code?: string | null;
-        error_type?: string | null;
         message?: string | null;
         // buildModelCooldownBody (open-sse/utils/error.ts) nests its retry hint
         // here instead of at the top level — see the retryAfter fallback in
@@ -35,12 +32,7 @@ export type ComboErrorBody = {
         reset_seconds?: number | null;
       }
     | string;
-  code?: string | null;
-  type?: string | null;
-  omlx_code?: string | null;
-  error_type?: string | null;
   message?: string | null;
-  detail?: string | Record<string, unknown> | null;
   retryAfter?: ComboRetryAfter | null;
 } | null;
 

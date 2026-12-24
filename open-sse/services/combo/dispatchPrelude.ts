@@ -15,7 +15,11 @@
 import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
-import { getRuntimeProviderProfile, isModelLocked } from "../accountFallback.ts";
+import {
+  checkFallbackError,
+  getRuntimeProviderProfile,
+  isModelLocked,
+} from "../accountFallback.ts";
 import { normalizeRoutingStrategy } from "../../../src/shared/constants/routingStrategies.ts";
 import { getCircuitBreaker } from "../../../src/shared/utils/circuitBreaker";
 import { fisherYatesShuffle, getNextFromDeck } from "../../../src/shared/utils/shuffleDeck";
@@ -30,11 +34,13 @@ import type { resolveComboSetupConfig } from "../comboConfig.ts";
 import {
   clampComboDepth,
   clampGlobalAttempts,
+  isContextOverflowFailure,
+  isParamValidation400,
   resolveDelayMs,
   isLocalProcessPressureResponse,
 } from "./comboPredicates.ts";
 import { readAttemptFailure } from "./attemptFailure.ts";
-import { evaluatePinnedFailure } from "./pinnedFallback.ts";
+import { comboTargetDecision } from "./statusDecisionTable.ts";
 import {
   deriveRequestCompatibilityRequirements,
   isVisionIncompatibleTarget,
@@ -388,6 +394,61 @@ function recoveryAborted(recovery: boolean | undefined, signal?: AbortSignal | n
   return recovery === true && signal?.aborted === true;
 }
 
+const STRUCTURED_OVERFLOW_CODES = new Set([
+  "context_overflow",
+  "context_length_exceeded",
+  "context_window_exceeded",
+  "prefill_memory_exceeded",
+  "prompt_too_long",
+  "max_tokens_exceeded",
+]);
+
+function hasStructuredOverflowCode(body: unknown): boolean {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const rec = body as Record<string, unknown>;
+  for (const obj of [rec, rec.error, rec.detail]) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
+    const r = obj as Record<string, unknown>;
+    for (const key of ["omlx_code", "error_type", "code", "type"]) {
+      const val = r[key];
+      if (typeof val === "string" && STRUCTURED_OVERFLOW_CODES.has(val.trim().toLowerCase())) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function isFailoverEligiblePinned400(
+  pinnedResult: Response,
+  pinnedModel: string
+): Promise<boolean> {
+  const { errorText, errorBody, structuredError } = await readAttemptFailure(pinnedResult);
+  if (
+    isParamValidation400(errorText) ||
+    isContextOverflowFailure(errorText, structuredError) ||
+    hasStructuredOverflowCode(errorBody)
+  ) {
+    return true;
+  }
+  const parsed = parseModel(pinnedModel);
+  const provider = parsed.provider || parsed.providerAlias || null;
+  const profile = provider ? await getRuntimeProviderProfile(provider) : null;
+  const fallback = checkFallbackError(
+    400,
+    errorText,
+    0,
+    parsed.model || pinnedModel,
+    provider,
+    pinnedResult.headers,
+    profile,
+    structuredError
+  );
+  return fallback.shouldFallback && comboTargetDecision(400, errorText) !== "stop";
+}
+
+type PinFallbackCallback = (info: { modelStr: string; response: Response }) => void;
+
 /**
  * Decide whether the honored pin's response is good enough to return as-is.
  * Returns the response to serve it, or null to fall through to the combo
@@ -403,7 +464,7 @@ async function evaluatePinnedResponse(args: {
   log: ComboLogger;
   preContentTransportRecovery?: boolean;
   signal?: AbortSignal | null;
-  onPinFallback?: (info: { modelStr: string; response: Response; reason: string }) => void;
+  onPinFallback?: PinFallbackCallback;
 }): Promise<Response | null> {
   const {
     body,
@@ -457,22 +518,21 @@ async function evaluatePinnedResponse(args: {
     isLocalProcessPressureResponse(pinnedResult, (await readAttemptFailure(pinnedResult)).errorBody)
   )
     return pinnedResult;
-  const pinnedProvider = parseModel(pinnedModel).provider;
-  const pinnedProfile = pinnedProvider ? await getRuntimeProviderProfile(pinnedProvider) : null;
-  const pinnedDecision = await evaluatePinnedFailure(pinnedResult, pinnedModel, pinnedProfile);
-  if (!pinnedDecision.shouldFallback) {
-    return pinnedResult;
-  }
-  if (pinnedDecision.skipPinnedTarget) {
-    onPinFallback?.({
-      modelStr: pinnedModel,
-      response: pinnedResult,
-      reason: pinnedDecision.reason,
-    });
+  const pinnedStatus = pinnedResult.status || 500;
+  // 402 must fall through like 401: handleNoCredentials() surfaces a
+  // credits-exhausted account as 402 (#12441 kept 401 for expired/banned), and
+  // the pinned dispatch is bound to the member's account(s) — returning 402
+  // as-is would fail every following turn of the session while the combo loop
+  // would skip the exhausted account and serve from a healthy target.
+  if (![401, 402, 408, 429, 500, 502, 503, 504].includes(pinnedStatus)) {
+    if (pinnedStatus !== 400 || !(await isFailoverEligiblePinned400(pinnedResult, pinnedModel))) {
+      return pinnedResult;
+    }
+    onPinFallback?.({ modelStr: pinnedModel, response: pinnedResult });
   }
   log.warn(
     "COMBO",
-    `Pinned model ${pinnedModel} failed (${pinnedDecision.status}), falling through to combo retry/fallback`
+    `Pinned model ${pinnedModel} failed (${pinnedStatus}), falling through to combo retry/fallback`
   );
   return null;
 }
@@ -525,7 +585,7 @@ async function dispatchHonoredPin(args: {
   log: ComboLogger;
   preContentTransportRecovery: boolean;
   signal?: AbortSignal | null;
-  onPinFallback?: (info: { modelStr: string; response: Response; reason: string }) => void;
+  onPinFallback?: PinFallbackCallback;
 }): Promise<Response | null> {
   const {
     body,
@@ -626,7 +686,7 @@ export async function tryPinnedModelDispatch(args: {
   preContentTransportRecovery?: boolean;
   enforceComboMembership?: boolean;
   signal?: AbortSignal | null;
-  onPinFallback?: (info: { modelStr: string; response: Response; reason: string }) => void;
+  onPinFallback?: PinFallbackCallback;
 }): Promise<Response | null> {
   const {
     body,
@@ -1160,7 +1220,6 @@ type RuntimeUnitDispatchArgs = {
   sourceFormat?: string | null;
   endpointPath?: string | null;
   requestHeaders?: Headers | Record<string, unknown> | null;
-  failedPinnedResult?: Response | null;
   runCombo: RunCombo;
 };
 
@@ -1237,9 +1296,6 @@ export async function tryRuntimeUnitDispatch(
   const filteredExecuteUnits = skippedModels
     ? executeModeUnits.filter((unit) => unit.kind !== "model" || !skippedModels.has(unit.modelStr))
     : executeModeUnits;
-  if (filteredExecuteUnits.length === 0 && args.failedPinnedResult) {
-    return args.failedPinnedResult;
-  }
 
   const ordering = await orderRuntimeUnitsForStrategy(args, filteredExecuteUnits);
   if ("earlyResponse" in ordering) return ordering.earlyResponse;

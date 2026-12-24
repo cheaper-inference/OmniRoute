@@ -965,8 +965,7 @@ async function handleComboChatInner({
   // falls through to the target iteration loop below. Implementations live in
   // combo/dispatchPrelude.ts; only the chaos + round-robin hand-offs are short
   // enough to stay inline.
-  let failedPinnedModel: string | null = null;
-  let failedPinnedResult: Response | null = null;
+  let failedPin: { modelStr: string; response: Response } | null = null;
   if (pinnedModel && !hasAccountPreferences) {
     const pinnedDispatch = await tryPinnedModelDispatch({
       body,
@@ -983,23 +982,20 @@ async function handleComboChatInner({
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
       enforceComboMembership: hasScheduleExclusions,
       signal,
-      onPinFallback: ({ modelStr, response }) => {
-        failedPinnedModel = modelStr;
-        failedPinnedResult = response;
+      onPinFallback: (info) => {
+        failedPin = info;
       },
     });
     if (pinnedDispatch) return pinnedDispatch;
-    // Restore original body.model before falling through so fallback targets do
-    // not inherit the dropped/failed pinned model identifier in request body.
     if (originalBodyModel !== undefined) {
       body = { ...body, model: originalBodyModel };
     }
   }
-  const skippedModelsList = [
-    ...(nesting?.skippedModels || []),
-    ...(failedPinnedModel ? [failedPinnedModel] : []),
+  const skippedModels = [
+    ...(nesting?.skippedModels ?? []),
+    ...(failedPin ? [failedPin.modelStr] : []),
   ];
-  const effectiveSkippedModels = skippedModelsList.length > 0 ? skippedModelsList : undefined;
+  const effectiveSkippedModels = skippedModels.length > 0 ? skippedModels : undefined;
   const effectiveNesting = effectiveSkippedModels
     ? { ...buildDefaultNesting(nesting, combo.name, config), skippedModels: effectiveSkippedModels }
     : nesting;
@@ -1108,7 +1104,6 @@ async function handleComboChatInner({
     sourceFormat,
     endpointPath,
     requestHeaders,
-    failedPinnedResult,
     runCombo: (nestedOptions) =>
       handleComboChat(
         { ...nestedOptions, endpointCapability, disableFallbackCompression },
@@ -1164,7 +1159,7 @@ async function handleComboChatInner({
       perTargetAdmission,
       heldAttempt,
       skippedModels: effectiveSkippedModels,
-      failedPinnedResult,
+      failedPinnedResult: failedPin?.response ?? null,
       scheduleTime,
     });
     return resolveHeldTruncatedResponse(heldAttempt, roundRobinResponse);
@@ -1198,7 +1193,7 @@ async function handleComboChatInner({
     hiddenModelsByProvider,
     traceInvocationId,
     skippedModels: effectiveSkippedModels,
-    failedPinnedResult,
+    failedPinnedResult: failedPin?.response ?? null,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =
@@ -1510,8 +1505,8 @@ async function handleComboChatInner({
       () => dispatchWithCooldownRetry({ state, deps, extra }),
       getSettingsPricing
     );
-    if (failedPinnedResult && !state.lastStatus && state.recordedAttempts === 0) {
-      return failedPinnedResult;
+    if (failedPin && !state.lastStatus && state.recordedAttempts === 0) {
+      return failedPin.response;
     }
     return resolveHeldTruncatedResponse(state, dispatched);
   } finally {
