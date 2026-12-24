@@ -100,6 +100,14 @@ test("every Notion tool reads current settings and creates a fresh client per in
   const hook = registerHooks({
     resolve(id, context, next) {
       const result = next(id, context);
+      // The fast suite may already have loaded both modules with real dependencies.
+      if (
+        id === "../../open-sse/mcp-server/tools/notionTools.ts" ||
+        id === "../../../src/lib/notion/configuredClient.ts"
+      ) {
+        return { ...result, url: result.url + "?notion-tools-test" };
+      }
+      if (!context.parentURL?.endsWith("?notion-tools-test")) return result;
       for (const [path, source] of mocks) {
         if (new URL(result.url).pathname.endsWith(path)) {
           loaded.add(path);

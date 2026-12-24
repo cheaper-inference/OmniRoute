@@ -23,14 +23,25 @@ const mocks = new Set([
 ]);
 const hook = registerHooks({
   resolve(id, context, next) {
-    return mocks.has(id) ? { url: stub, shortCircuit: true } : next(id, context);
+    // Give the mocked tools and their client a separate cache entry in the fast suite.
+    if (
+      id === "../../open-sse/mcp-server/tools/obsidianTools.ts" ||
+      id === "./obsidianCallerClient.ts"
+    ) {
+      const result = next(id, context);
+      return { ...result, url: result.url + "?obsidian-config-test" };
+    }
+    return context.parentURL?.endsWith("?obsidian-config-test") && mocks.has(id)
+      ? { url: stub, shortCircuit: true }
+      : next(id, context);
   },
 });
 const { state } = (await import(stub)) as {
   state: { ids: (string | undefined)[]; syncToken: string | null; configured: boolean };
 };
-const { obsidianTools } = await import("../../open-sse/mcp-server/tools/obsidianTools.ts");
-hook.deregister();
+const { obsidianTools } = await import("../../open-sse/mcp-server/tools/obsidianTools.ts").finally(
+  () => hook.deregister()
+);
 
 const caller = (clientId: string) => ({ authInfo: { clientId } });
 function statusTool(name: "obsidian_sync_status" | "obsidian_check_status") {
