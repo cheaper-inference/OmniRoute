@@ -944,16 +944,41 @@ function isDeclaredTextualToolName(state, name: string): boolean {
   // that are not offered this turn, so it cannot admit a name on its own.
   const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
   if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
+  if (!permitsPublishedTool(state, name, [choice, requestTools])) return false;
   if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
   return declared.has(canonical);
 }
 
+/** The tool the client receives for a name: the same steps as for an emitted call. */
+function publishedTool(state, name: string) {
+  const isLedgerName = resolveRequestToolIdentity(state.requestToolIdentityMap, name) !== null;
+  const canonical = canonicalizeDeclaredToolName(name, getDeclaredToolNames(state)).name;
+  return translatorToolCallLifecycle(state).resolve(isLedgerName ? name : canonical);
+}
+
+/**
+ * Whether every list of names allows the tool a name is published as. `ns.exec` ends in the
+ * name of a flat `exec` but is published as the namespaced tool, so `exec` does not allow it
+ * when the request offers both.
+ */
+function permitsPublishedTool(
+  state,
+  name: string,
+  lists: Array<ReadonlySet<string> | null | undefined>
+): boolean {
+  const { name: leaf, namespace, wireName } = publishedTool(state, name);
+  if (!namespace || !wireName) return true;
+  const offered: ReadonlySet<string> | null | undefined = state.declaredToolNames;
+  const leafIsFlatTool = Boolean(offered?.has(leaf) && offered.has(wireName));
+  const spellings = [wireName, `${namespace}.${leaf}`, ...(leafIsFlatTool ? [] : [leaf])];
+  return lists.every((list) => !list || spellings.some((spelling) => list.has(spelling)));
+}
+
 /** One key for every spelling of a tool name that the client receives as the same tool. */
 function toolIdentityKey(state, name: string): string {
-  const identity = resolveRequestToolIdentity(state.requestToolIdentityMap, name);
-  if (identity) return JSON.stringify([identity.namespace, identity.name]);
-  return canonicalizeDeclaredToolName(name, getDeclaredToolNames(state)).name;
+  const { name: published, namespace } = publishedTool(state, name);
+  return JSON.stringify([namespace ?? "", published]);
 }
 
 /**
@@ -997,6 +1022,10 @@ function emitToolCall(state, emit, tc) {
     // A new id at a reused upstream index is a second call, not an edit of the first:
     // keep the first in the final output and give the new call its own output_index.
     closeToolCall(state, emit, tcIdx);
+    (state._replacedToolCalls ??= []).push({
+      name: state.funcNames[tcIdx],
+      args: state.funcArgsBuf[tcIdx],
+    });
     delete state.funcOutputIndex?.[tcIdx];
     delete state.toolCallLocalIndex?.[tcIdx];
     delete state.funcCallIds[tcIdx];

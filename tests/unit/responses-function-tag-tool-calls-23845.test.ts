@@ -12,7 +12,13 @@ import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/respo
 type Json = Record<string, unknown>;
 type Event = { event: string; data: Json };
 type Item = { type?: string; name?: string; arguments?: string };
-type RunOptions = { finish?: string; schemas?: Map<string, Json>; toolCalls?: Json[] };
+type RunOptions = {
+  finish?: string;
+  schemas?: Map<string, Json>;
+  toolCalls?: Json[];
+  /** More request metadata for the translator state. */
+  request?: Json;
+};
 
 const USAGE = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
 const FENCE = "```";
@@ -29,10 +35,14 @@ const MULTILINE =
  * @param options - Finish reason, tool schemas and structured calls of the last chunk.
  * @returns The visible text and the function_call items of the terminal event.
  */
-function run(contents: string[], { finish = "stop", schemas, toolCalls }: RunOptions = {}) {
+function run(
+  contents: string[],
+  { finish = "stop", schemas, toolCalls, request }: RunOptions = {}
+) {
   const state = initState("openai-responses") as Json;
   state.declaredToolNames = new Set(["control_probe", "write_file"]);
   if (schemas) state.toolSchemas = schemas;
+  Object.assign(state, request);
   const events: Event[] = [];
   const feed = (delta: Json, finishReason: string | null) => {
     const chunk = {
@@ -150,6 +160,13 @@ for (const [label, source] of [
   ],
   ["a fence that holds an indented marker", `${FENCE}\n    ${FENCE}\n${COMPACT}\n${FENCE}\n`],
   ["a fence opened right after a quoted one", `> ${FENCE}\n> x\n${FENCE}\n${COMPACT}\n${FENCE}\n`],
+  ["a fence longer than the start of a line", `${"~".repeat(300)}\n${"~".repeat(256)}\n${COMPACT}`],
+  ["a fence after a list item's own closing indent", `- ${FENCE}\n      ${FENCE}\n  ${COMPACT}\n`],
+  ["a fence in a quoted list", `> - ${FENCE}\n>   ${COMPACT}\n>   ${FENCE}\n`],
+  [
+    "a span that goes on past a fence-like line",
+    `See \`x\n    ${FENCE}\n    ${FENCE}\n${COMPACT}\``,
+  ],
   ["an inline code span", `Write \`${COMPACT}\` to call it.`],
   ["a span of two backticks", `Write \`\`${COMPACT}\`\` to call it.`],
   ["a span that holds a shorter run", `Write \`\` \` ${COMPACT} \`\` to call it.`],
@@ -171,6 +188,11 @@ test("a call after a closed fence or code span is still converted (#23845)", () 
 for (const [label, prose] of [
   ["a fence on a bullet line", `- ${FENCE}xml\n  x\n  ${FENCE}\n`],
   ["a fence with CRLF line ends", `${FENCE}xml\r\nx\r\n${FENCE}\r\n`],
+  ["a fence closed deeper in its list item", `- ${FENCE}xml\n  x\n    ${FENCE}\n`],
+  ["a quoted fence that ends with the quote", `> ${FENCE}\n> x\n`],
+  ["a fence that ends with its list item", `- ${FENCE}\n  x\n\n`],
+  ["a stray backtick in an earlier list item", "- Type ` now.\n- "],
+  ["a stray backtick in a heading", "# Type ` now\n"],
   ["a span of two backticks", "Run ``a ` b`` now. "],
   ["a span over two lines", "Run `a\nb` now. "],
   ["an escaped backtick", "Type \\` now. "],
@@ -188,6 +210,22 @@ test("a code span right after a call does not hide the next call (#23845)", () =
   assert.equal(text, "`x``y` ");
   assert.equal(calls.length, 2);
 });
+
+for (const [label, broken] of [
+  ["an unclosed parameter", COMPACT.replace("</parameter>", "")],
+  ["an unclosed parameter and function", COMPACT.replace("</parameter></function>", "")],
+]) {
+  test(`${label} does not swallow the next call (#23845)`, () => {
+    const second = COMPACT.replace(">a<", ">b<");
+    const json = '<tool_call>{"name":"control_probe","arguments":{"marker":"b"}}</tool_call>';
+    const calls = [{ name: "control_probe", args: { marker: "b" } }];
+    for (const next of [second, json]) {
+      const source = `${broken} then ${next}`;
+      assert.deepEqual(run([source]), { text: `${broken} then `, calls });
+      assert.deepEqual(run([...source]), { text: `${broken} then `, calls });
+    }
+  });
+}
 
 for (const [label, source] of [
   ["text between the tags", COMPACT.replace("<parameter", "oops <parameter")],
@@ -241,6 +279,73 @@ test("a <function=…> copy of a structured call is not emitted twice (#23845)",
   const fn = { name: "control_probe", arguments: '{"marker":"a"}' };
   const toolCalls = [{ index: 0, id: "call_1", type: "function", function: fn }];
   assert.deepEqual(run([MULTILINE], { toolCalls, finish: "tool_calls" }).calls, PROBE_CALL);
+});
+
+const EXEC = COMPACT.replace("control_probe", "ns__exec");
+const NAMESPACED = new Map([["ns__exec", { namespace: "ns", name: "exec" }]]);
+
+test("a prefixed copy of a structured namespaced call is not emitted twice (#23845)", () => {
+  const fn = { name: "ns__exec", arguments: '{"marker":"a"}' };
+  const result = run([EXEC.replace("ns__exec", "functions.ns__exec")], {
+    toolCalls: [{ index: 0, id: "call_1", type: "function", function: fn }],
+    finish: "tool_calls",
+    request: { declaredToolNames: new Set(["ns__exec"]), requestToolIdentityMap: NAMESPACED },
+  });
+  assert.deepEqual(result, { text: "", calls: [{ name: "exec", args: { marker: "a" } }] });
+});
+
+test("a choice of the flat tool does not admit a namespaced one (#23845)", () => {
+  const dotted = EXEC.replace("ns__exec", "ns.exec");
+  const request = {
+    declaredToolNames: new Set(["exec", "ns__exec"]),
+    requestToolIdentityMap: NAMESPACED,
+  };
+  const forced = { ...request, toolChoiceToolNames: new Set(["exec"]) };
+  assert.deepEqual(run([dotted], { request: forced }), { text: dotted, calls: [] });
+  const wire = { ...request, toolChoiceToolNames: new Set(["ns__exec"]) };
+  assert.equal(run([EXEC], { request: wire }).calls.length, 1);
+});
+
+/** The JSON body of `<tool_call>`, which the translator converted before #23845. */
+const jsonCall = (name: string) =>
+  `<tool_call>{"name":"${name}","arguments":{"marker":"a"}}</tool_call>`;
+
+test("a prefixed JSON copy of a structured namespaced call is not emitted twice (#23845)", () => {
+  const fn = { name: "ns__exec", arguments: '{"marker":"a"}' };
+  const { calls } = run([jsonCall("functions.ns__exec")], {
+    toolCalls: [{ index: 0, id: "call_1", type: "function", function: fn }],
+    finish: "tool_calls",
+    request: { declaredToolNames: new Set(["ns__exec"]), requestToolIdentityMap: NAMESPACED },
+  });
+  assert.deepEqual(calls, [{ name: "exec", args: { marker: "a" } }]);
+});
+
+test("a choice of the flat tool does not admit a namespaced JSON call (#23845)", () => {
+  const request = {
+    declaredToolNames: new Set(["exec", "ns__exec"]),
+    requestToolIdentityMap: NAMESPACED,
+    toolChoiceToolNames: new Set(["exec"]),
+  };
+  assert.deepEqual(run([jsonCall("ns.exec")], { request }).calls, []);
+});
+
+test("a copy of a structured call whose index was reused is not emitted twice (#23845)", () => {
+  const call = (id: string, marker: string) => ({
+    index: 0,
+    id,
+    type: "function",
+    function: { name: "control_probe", arguments: JSON.stringify({ marker }) },
+  });
+  for (const copy of [COMPACT, jsonCall("control_probe")]) {
+    const { calls } = run([copy], {
+      toolCalls: [call("call_1", "a"), call("call_2", "z")],
+      finish: "tool_calls",
+    });
+    assert.deepEqual(
+      calls.map((c) => c.args.marker),
+      ["a", "z"]
+    );
+  }
 });
 
 test("callers that do not know the request's tools still get the markup as text (#23845)", () => {

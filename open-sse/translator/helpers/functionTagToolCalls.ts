@@ -62,6 +62,28 @@ function unwrapValue(value: string): string {
 }
 
 /**
+ * Whether a value holds the end of its own call, so its `</parameter>` is missing and the text
+ * after the call must not become part of it. A lone `</tool_call>` may still be content.
+ */
+function runsPastItsCall(value: string): boolean {
+  if (/<\/function>\s*<\/tool_call>/.test(value)) return true;
+  const callClose = value.indexOf(TOOL_CALL_CLOSE);
+  return callClose !== -1 && value.includes(TOOL_CALL_OPEN, callClose);
+}
+
+type ParameterValue =
+  { kind: "incomplete" | "malformed" } | { kind: "value"; value: string; end: number };
+
+/** Read a parameter's value and its `</parameter>`, starting just after `<parameter=NAME>`. */
+function readParameterValue(text: string, from: number): ParameterValue {
+  const close = text.indexOf(PARAMETER_CLOSE, from);
+  const value = text.slice(from, close === -1 ? undefined : close);
+  if (runsPastItsCall(value)) return { kind: "malformed" };
+  if (close === -1) return { kind: "incomplete" };
+  return { kind: "value", value: unwrapValue(value), end: close + PARAMETER_CLOSE.length };
+}
+
+/**
  * Read a `<tool_call>` whose body is a `<function=…>` block.
  *
  * @param text - Text that starts with `<tool_call>`.
@@ -81,10 +103,10 @@ export function scanFunctionTagCall(text: string): FunctionTagScan {
   while (matchLiteral(text, pos, PARAMETER_OPEN) === "full") {
     const param = readTagName(text, pos + PARAMETER_OPEN.length);
     if (param.kind !== "name") return { kind: param.kind };
-    const valueEnd = text.indexOf(PARAMETER_CLOSE, param.end);
-    if (valueEnd === -1) return { kind: "incomplete" };
-    args[param.name] = unwrapValue(text.slice(param.end, valueEnd));
-    pos = skipWhitespace(text, valueEnd + PARAMETER_CLOSE.length);
+    const content = readParameterValue(text, param.end);
+    if (content.kind !== "value") return { kind: content.kind };
+    args[param.name] = content.value;
+    pos = skipWhitespace(text, content.end);
   }
 
   const functionClose = matchLiteral(text, pos, FUNCTION_CLOSE);

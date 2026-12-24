@@ -24,6 +24,8 @@ export type TextualToolCallState = {
   _pendingTextualToolCalls?: TextualToolCall[];
   _holdTextAfterCalls?: boolean;
   _textualToolCallSeq?: number;
+  /** Structured calls that another call replaced at their index. */
+  _replacedToolCalls?: Array<{ name: unknown; args: unknown }>;
   funcNames?: Record<string, unknown>;
   funcArgsBuf?: Record<string, unknown>;
 };
@@ -184,9 +186,13 @@ function matchStructuredCall(
 ): StructuredMatch {
   let match: StructuredMatch = "distinct";
   const callKey = toolKey(call.name);
-  for (const idx of Object.keys(state.funcNames ?? {})) {
-    if (toolKey(String(state.funcNames?.[idx] ?? "")) !== callKey) continue;
-    const args = parseStructuredArgs(state.funcArgsBuf?.[idx]);
+  const current = Object.keys(state.funcNames ?? {}).map((idx) => ({
+    name: state.funcNames?.[idx],
+    args: state.funcArgsBuf?.[idx],
+  }));
+  for (const structured of [...(state._replacedToolCalls ?? []), ...current]) {
+    if (toolKey(String(structured.name ?? "")) !== callKey) continue;
+    const args = parseStructuredArgs(structured.args);
     if (!args) match = "uncomparable";
     else if (sameArgs(call.args ?? {}, args)) return "copy";
   }
