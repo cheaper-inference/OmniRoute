@@ -52,6 +52,17 @@ function findBareArguments(text: string, marker: Range, from: number): Range | n
   return header && argumentsAt(text, marker.end + header[0].length);
 }
 
+const isBlank = (char: string | undefined) => char === " " || char === "\t";
+
+/** The envelope from its marker to the end of its arguments, with the blanks around it. */
+function envelopeRange(text: string, marker: Range, args: Range, from: number): Range {
+  let { start } = marker;
+  let { end } = args;
+  while (start > from && isBlank(text[start - 1])) start -= 1;
+  while (isBlank(text[end])) end += 1;
+  return { start, end };
+}
+
 function removeEnvelopes(text: string): string {
   let kept = "";
   let cursor = 0;
@@ -59,31 +70,31 @@ function removeEnvelopes(text: string): string {
   // Skipping them keeps the scan linear: no closing brace is searched for twice.
   let plainUntil = 0;
 
-  for (const match of text.matchAll(RECIPIENT_MARKER)) {
-    const marker = { start: match.index, end: match.index + match[0].length };
-    if (marker.start < cursor) continue;
-    let args: Range | null;
+  const namespacedRange = (marker: Range): Range => {
+    const args = findNamespacedArguments(text, marker);
+    if (!args) return marker;
+    if (args.end < 0) return { start: marker.start, end: text.length };
+    return envelopeRange(text, marker, args, cursor);
+  };
 
-    if (match[1]) {
-      args = findNamespacedArguments(text, marker);
-      if (!args) {
-        kept += text.slice(cursor, marker.start);
-        cursor = marker.end;
-        continue;
-      }
-      if (args.end < 0) return kept + text.slice(cursor, marker.start);
-    } else {
-      args = marker.start < plainUntil ? null : findBareArguments(text, marker, cursor);
-      if (!args) continue;
-      if (args.end < 0 || !isJson(text.slice(args.start, args.end))) {
-        plainUntil = args.end < 0 ? text.length : args.end;
-        continue;
-      }
+  const bareRange = (marker: Range): Range | null => {
+    const args = marker.start < plainUntil ? null : findBareArguments(text, marker, cursor);
+    if (!args) return null;
+    const end = args.end < 0 ? text.length : args.end;
+    if (args.end >= 0 && isJson(text.slice(args.start, end))) {
+      return envelopeRange(text, marker, args, cursor);
     }
+    plainUntil = end;
+    return null;
+  };
 
-    kept += text.slice(cursor, marker.start).replace(/[ \t]+$/, "");
-    cursor = args.end;
-    while (text[cursor] === " " || text[cursor] === "\t") cursor += 1;
+  for (const match of text.matchAll(RECIPIENT_MARKER)) {
+    if (match.index < cursor) continue;
+    const marker = { start: match.index, end: match.index + match[0].length };
+    const range = match[1] ? namespacedRange(marker) : bareRange(marker);
+    if (!range) continue;
+    kept += text.slice(cursor, range.start);
+    cursor = range.end;
   }
 
   return kept + text.slice(cursor);
