@@ -1038,6 +1038,9 @@ function CombosPageContent() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [testResults, setTestResults] = useState(null);
+  // The combo whose test owns the in-flight request. A response for a superseded test must
+  // not land in the results modal, or its step ids become removal evidence for another combo.
+  const activeTestComboRef = useRef(null);
   const [testingCombo, setTestingCombo] = useState(null);
   const { copied, copy } = useCopyToClipboard();
   const notify = useNotificationStore();
@@ -1288,6 +1291,7 @@ function CombosPageContent() {
   };
 
   const handleTestCombo = async (combo) => {
+    activeTestComboRef.current = combo.name;
     setTestingCombo(combo.name);
     setTestResults(null);
     try {
@@ -1297,11 +1301,13 @@ function CombosPageContent() {
         body: JSON.stringify({ comboName: combo.name }),
       });
       const data = await res.json();
-      // Overlapping card tests: a late response for another combo must not land on this one,
-      // or its step ids become removable evidence against the combo now selected.
+      // Overlapping card tests: a late response for a superseded test must not land in the
+      // results modal, or its step ids become removal evidence for another combo.
+      if (activeTestComboRef.current !== combo.name) return;
       if (data?.comboName && data.comboName !== combo.name) return;
       setTestResults(data);
     } catch {
+      if (activeTestComboRef.current !== combo.name) return;
       setTestResults({ error: t("testFailed") });
       notify.error(t("testFailed"));
     }

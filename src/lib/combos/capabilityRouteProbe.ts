@@ -42,20 +42,55 @@ function fetchProbeUrlFor(provider: string): string {
   return provider === "context7" ? CONTEXT7_PROBE_URL : buildCapabilityFetchProbeUrl();
 }
 
+/** The steps a combo's route holds before projection, or an empty list. */
+function routeSteps(combo: ComboLike, endpoint: CapabilityProbeEndpoint): unknown[] {
+  const routes = combo.routes;
+  if (!routes || typeof routes !== "object") return [];
+  const route = (routes as Record<string, unknown>)[endpoint];
+  if (!route || typeof route !== "object") return [];
+  const models = (route as Record<string, unknown>).models;
+  return Array.isArray(models) ? models : [];
+}
+
+export type CapabilityRouteProbeResolution = {
+  /** Every target of the probeable routes, in route order. */
+  targets: CapabilityRouteTarget[];
+  /** A schedule kept at least one step out of its route. */
+  hasScheduleExclusions: boolean;
+  /** Probeable route endpoints that hold configured steps before projection. */
+  configuredEndpoints: CapabilityProbeEndpoint[];
+};
+
+/**
+ * Resolve the probeable targets and say why a configured route may have none: a schedule
+ * window, or steps the endpoint cannot serve.
+ */
+export function resolveCapabilityRouteProbe(
+  combo: ComboLike,
+  allCombos: ComboLike[]
+): CapabilityRouteProbeResolution {
+  const targets: CapabilityRouteTarget[] = [];
+  const configuredEndpoints: CapabilityProbeEndpoint[] = [];
+  let hasScheduleExclusions = false;
+  for (const endpoint of CAPABILITY_PROBE_ENDPOINTS) {
+    const raw = routeSteps(combo, endpoint);
+    if (raw.length > 0) configuredEndpoints.push(endpoint);
+    const projected = projectComboForEndpoint(combo, allCombos, endpoint);
+    if (projected.hasScheduleExclusions) hasScheduleExclusions = true;
+    if (projected.combo.models.length === 0) continue;
+    for (const target of resolveNestedComboTargets(projected.combo, projected.allCombos)) {
+      targets.push({ endpoint, target });
+    }
+  }
+  return { targets, hasScheduleExclusions, configuredEndpoints };
+}
+
 /** Every target of the probeable capability routes, in route order. */
 export function resolveCapabilityRouteTargets(
   combo: ComboLike,
   allCombos: ComboLike[]
 ): CapabilityRouteTarget[] {
-  const resolved: CapabilityRouteTarget[] = [];
-  for (const endpoint of CAPABILITY_PROBE_ENDPOINTS) {
-    const projected = projectComboForEndpoint(combo, allCombos, endpoint);
-    if (projected.combo.models.length === 0) continue;
-    for (const target of resolveNestedComboTargets(projected.combo, projected.allCombos)) {
-      resolved.push({ endpoint, target });
-    }
-  }
-  return resolved;
+  return resolveCapabilityRouteProbe(combo, allCombos).targets;
 }
 
 /** Path and body of the internal request that probes one capability target. */

@@ -305,6 +305,41 @@ test("combo test rejects a probe answered by a different provider", async () => 
   assert.match(String(body.results[2].error), /answered by jina-reader, not firecrawl/);
 });
 
+test("a probe answered by the canonical id of an aliased provider is still healthy", async () => {
+  // A stored step may keep an alias (`keenable`) that /v1/search answers as its catalog id
+  // (`keenable-search`). That is the same provider, not a mismatch.
+  await combosDb.createCombo({
+    name: "alias-search",
+    models: [],
+    strategy: "priority",
+    routes: {
+      search: {
+        strategy: "priority",
+        models: [
+          {
+            id: "alias-s1",
+            kind: "model",
+            model: "keenable/web",
+            providerId: "keenable",
+            weight: 0,
+          },
+        ],
+      },
+    },
+  });
+
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ provider: "keenable-search", results: [{ title: "x" }] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+
+  const response = await route.POST(makeRequest("alias-search"));
+  const body = (await response.json()) as ComboTestBody;
+
+  assert.equal(body.results[0].status, "ok");
+});
+
 test("a context7 fetch probe uses a library reference, not a page URL", () => {
   const probe = probeHelpers.buildCapabilityProbeRequest("web-fetch", {
     provider: "context7",

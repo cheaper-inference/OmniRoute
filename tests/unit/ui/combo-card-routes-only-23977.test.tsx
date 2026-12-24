@@ -90,6 +90,52 @@ it("keeps 'No models' for a combo with no targets at all", async () => {
   expect(within(card).queryByTestId(/combo-route-summary-/)).toBeNull();
 });
 
+it("drops a response for a superseded test: only the latest card test lands", async () => {
+  const releases: Array<() => void> = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/combos") return Response.json({ combos: [searchOnlyCombo, emptyCombo] });
+    if (url === "/api/combos/metrics") return Response.json({ metrics: {} });
+    if (url === "/api/providers") return Response.json({ connections: [] });
+    if (url === "/api/provider-nodes") return Response.json({ nodes: [] });
+    if (url === "/api/combos/test") {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+      // Each response is honestly about the combo its own request named, so only the
+      // active-test guard can drop the superseded one.
+      const asked = JSON.parse(String(init?.body ?? "{}"));
+      return Response.json({
+        comboName: asked.comboName,
+        results: [
+          {
+            model: "openai/gpt-4o",
+            provider: "openai",
+            stepId: "chat-step-1",
+            status: "error",
+            statusCode: 400,
+            error: "bad key",
+          },
+        ],
+      });
+    }
+    return Response.json({});
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<CombosPage />);
+  const searchCard = await screen.findByTestId("combo-card-hermes-search");
+  const emptyCard = await screen.findByTestId("combo-card-empty-combo");
+  await within(searchCard).findByRole("button", { name: "Test combo" }).then((b) => b.click());
+  await vi.waitFor(() => expect(releases.length).toBe(1));
+  // A second card starts its own test before the first answers.
+  await within(emptyCard).findByRole("button", { name: "Test combo" }).then((b) => b.click());
+  await vi.waitFor(() => expect(releases.length).toBe(2));
+  // The superseded first test answers last: its results must not land.
+  releases[0]();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText("openai/gpt-4o")).toBeNull();
+});
+
 it("drops a late test response for another combo instead of showing its results", async () => {
   let release: (() => void) | null = null;
   const fetchMock = vi.fn(async (url: string) => {

@@ -15,12 +15,14 @@ import {
   isChatProbeRefusal,
 } from "@/lib/providers/chatProbePolicy";
 import { resolveNestedComboTargets } from "@omniroute/open-sse/services/combo.ts";
+import { resolveComboProviderId } from "@omniroute/open-sse/services/combo/comboStructure.ts";
 import { summarizeCapabilityRoutes } from "@/lib/combos/capabilityRoutes";
 import {
+  CAPABILITY_PROBE_ENDPOINTS,
   buildCapabilityProbeRequest,
   capabilityProbeResponseProvider,
   capabilityProbeResponseText,
-  resolveCapabilityRouteTargets,
+  resolveCapabilityRouteProbe,
   type CapabilityProbeEndpoint,
   type CapabilityRouteTarget,
 } from "@/lib/combos/capabilityRouteProbe";
@@ -328,9 +330,14 @@ async function testCapabilityComboTarget(
       if (timedOut) throw new Error("Model test deadline exceeded");
       const latencyMs = Date.now() - startTime;
       // An explicit provider never falls back, but a provider that answers under another
-      // name would attribute a green result to the wrong target.
+      // name would attribute a green result to the wrong target. Compare canonical ids: a
+      // stored step may keep an alias (`keenable`) that the endpoint answers as its catalog
+      // id (`keenable-search`).
       const answeredBy = capabilityProbeResponseProvider(body);
-      if (answeredBy && answeredBy !== target.provider) {
+      if (
+        answeredBy &&
+        resolveComboProviderId(answeredBy) !== resolveComboProviderId(target.provider)
+      ) {
         return buildComboTestResult(target, {
           status: "error",
           statusCode: res.status,
@@ -354,6 +361,8 @@ async function testCapabilityComboTarget(
     try {
       errorMsg = extractProviderErrorMessage(await res.json(), res.statusText);
     } catch {
+      // A body that stalled past the deadline aborts here, not in the outer catch.
+      if (timedOut) throw new Error("Model test deadline exceeded");
       errorMsg = res.statusText;
     }
     return buildComboTestResult(target, {
@@ -463,15 +472,27 @@ export async function POST(request) {
 
     const allCombos = await getCombos();
     const targets = resolveNestedComboTargets(combo as unknown as ComboLike, allCombos);
-    const capabilityTargets =
+    const capabilityResolution =
       targets.length === 0
-        ? resolveCapabilityRouteTargets(combo as unknown as ComboLike, allCombos as ComboLike[])
-        : [];
+        ? resolveCapabilityRouteProbe(combo as unknown as ComboLike, allCombos as ComboLike[])
+        : null;
+    const capabilityTargets = capabilityResolution?.targets ?? [];
 
     if (targets.length === 0 && capabilityTargets.length === 0) {
-      // A combo can hold routes that have no probe endpoint yet (embeddings, images, …).
-      // Saying "no models" there contradicts the card, which shows those route targets.
-      const hasUnprobeableRoutes = summarizeCapabilityRoutes(combo.routes).length > 0;
+      // Why a configured route has nothing to probe: a schedule window, or steps the endpoint
+      // cannot serve. A combo whose routes have no probe endpoint at all (embeddings, …) says
+      // so instead of claiming it has no models.
+      const probeable = new Set<string>(CAPABILITY_PROBE_ENDPOINTS);
+      const hasUnprobeableRoutes = summarizeCapabilityRoutes(combo.routes).some(
+        (route) => !probeable.has(route.endpoint)
+      );
+      const scheduleBlocked = capabilityResolution?.hasScheduleExclusions ?? false;
+      if (scheduleBlocked) {
+        return NextResponse.json(
+          { error: "Combo has no active targets at this time" },
+          { status: 503 }
+        );
+      }
       return NextResponse.json(
         {
           error: hasUnprobeableRoutes
