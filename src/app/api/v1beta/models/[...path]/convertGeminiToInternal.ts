@@ -37,6 +37,7 @@ import type {
 import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
+  geminiCallIdFromReference,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import {
   geminiFunctionParameters,
@@ -240,7 +241,10 @@ function convertContent(
     if (fileUrl) contentParts.push({ type: "image_url", image_url: { url: fileUrl } });
     if (part.functionCall) {
       toolCalls.push({
-        id: toolCallIds.callId(part.functionCall),
+        id: toolCallIds.callId(
+          part.functionCall,
+          geminiCallIdFromReference(part.thoughtSignature ?? part.thought_signature)
+        ),
         type: "function",
         function: {
           name: part.functionCall.name || "",

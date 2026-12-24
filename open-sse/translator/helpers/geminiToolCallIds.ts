@@ -1,9 +1,27 @@
+const CALL_REFERENCE = "omniroute-call:";
+
+/**
+ * The `thoughtSignature` that OmniRoute's Gemini-format answers put on a `functionCall` part. It
+ * only names the call: some clients drop `functionCall.id` but send the part's signature back.
+ * The upstream's own signature stays in the server's signature cache, under the call id.
+ */
+export function geminiCallReference(id: string): string {
+  return Buffer.from(CALL_REFERENCE + id).toString("base64");
+}
+
+/** The call id a `geminiCallReference` names; undefined for any other signature. */
+export function geminiCallIdFromReference(signature: unknown): string | undefined {
+  if (typeof signature !== "string") return undefined;
+  const text = Buffer.from(signature, "base64").toString();
+  return text.startsWith(CALL_REFERENCE) ? text.slice(CALL_REFERENCE.length) : undefined;
+}
+
 /**
  * Pairs Gemini `functionResponse` parts with the `functionCall` they answer.
  *
- * Gemini carries an `id` on either part only when the client set one, and OmniRoute's own
- * Gemini-format responses never emit it, so multi-turn tool loops through the Gemini
- * endpoints usually arrive without ids. A call without an id is given a generated one;
+ * Gemini carries an `id` on either part only when the client set one, and some clients drop
+ * the id of the answer they got, so multi-turn tool loops through the Gemini endpoints often
+ * arrive without ids. A call without an id is given a generated one;
  * falling back to the function *name* for the matching response then points the tool
  * message at a call id that does not exist, and the tool-call normalization downstream
  * (fixMissingToolResponses / stripOrphanedToolResults) replaces the real output with an
@@ -31,10 +49,11 @@ export function createGeminiToolCallIdPairing(newId: () => string) {
       else if (content?.role !== "model") roundEnded = true;
     },
 
-    /** Id for a `functionCall` part: its own id, or a generated one. */
-    callId(call: { id?: unknown; name?: unknown }): string {
+    /** Id for a `functionCall` part: its own id, the one its reference names, or a generated one. */
+    callId(call: { id?: unknown; name?: unknown }, referencedId?: string): string {
       const generated = !(typeof call.id === "string" && call.id);
-      const id = generated ? newId() : (call.id as string);
+      // A referenced id counts as generated: the client's response does not carry it either.
+      const id = generated ? referencedId || newId() : (call.id as string);
       const name = typeof call.name === "string" ? call.name : "";
       const open = openCalls.get(name) ?? [];
       open.push({ id, generated });
