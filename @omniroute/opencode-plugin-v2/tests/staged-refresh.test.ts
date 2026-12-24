@@ -304,7 +304,7 @@ describe("plugin-v2 staged refresh: optional sources never gate the publish", ()
     }
   });
 
-  it("keeps names/pricing on the third transform when enrichment stays down", async () => {
+  it("keeps names/pricing on the third transform when enrichment stays down", async (t) => {
     const requested: string[] = [];
     // The old all-empty guard is gone by design (it also blocked genuine
     // removals); the per-source failure signal replaces it. A persistent 503
@@ -314,20 +314,34 @@ describe("plugin-v2 staged refresh: optional sources never gate the publish", ()
     const restoreDisk = await isolateDisk();
     const origFetch = globalThis.fetch;
     let enrichCalls = 0;
+    let comboCalls = 0;
+    let modelCalls = 0;
+    // Each optional tier is released only after its setup returned, so its upgrade always
+    // reaches the host as a reload. That reload is what the test waits for.
+    const firstTier = deferred();
+    const secondTier = deferred();
     globalThis.fetch = (async (url: unknown) => {
       const href = String(url);
+      requested.push(new URL(href).pathname);
       const ok = (body: unknown) => ({
         ok: true,
         status: 200,
         statusText: "OK",
         json: async () => body,
       });
-      if (href.includes("/api/combos")) return ok({ combos: [] });
+      if (href.includes("/api/combos")) {
+        comboCalls += 1;
+        if (comboCalls === 1) return ok({ combos: [] });
+        // A new combo makes the second upgrade visible while its enrichment fails.
+        await secondTier.promise;
+        return ok({ combos: [{ id: "c1", name: "late-combo", models: ["m1"] }] });
+      }
       if (href.includes("/api/pricing/models")) {
         enrichCalls += 1;
         if (enrichCalls > 1) {
           return { ok: false, status: 503, statusText: "Unavailable", json: async () => ({}) };
         }
+        await firstTier.promise;
         return ok({
           omni: {
             id: "omni",
@@ -339,19 +353,31 @@ describe("plugin-v2 staged refresh: optional sources never gate the publish", ()
       }
       if (href.includes("/api/pricing")) return ok({});
       if (href.includes("/api/free-tier/summary")) return ok({});
+      modelCalls += 1;
       return ok({ data: [{ id: "m1", capabilities: { tool_calling: true } }] });
     }) as unknown as typeof fetch;
-    const reloads = { count: 0 };
+    const reloads: { count: number; onReload?: () => void } = { count: 0 };
     const { added, ctx } = setupCtx("staged-enrich-down", reloads);
-    (ctx["options"] as Record<string, unknown>)["modelCacheTtlMs"] = 1;
+    const ttlMs = 1;
+    (ctx["options"] as Record<string, unknown>)["modelCacheTtlMs"] = ttlMs;
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    const stops: Array<() => void> = [];
     try {
       await withSilentConsole(async () => {
-        await (plugin as unknown as { setup: (c: unknown) => Promise<void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 250));
-        await (plugin as unknown as { setup: (c: unknown) => Promise<void> }).setup(ctx);
-        await new Promise((r) => setTimeout(r, 250));
+        for (const tier of [firstTier, secondTier]) {
+          const upgraded = deferred();
+          reloads.onReload = upgraded.resolve;
+          stops.push(await stagedPlugin.setup(ctx));
+          tier.resolve();
+          // The host is notified after the upgrade has been stored for the next setup.
+          await upgraded.promise;
+          now += ttlMs + 1;
+        }
+        assert.equal(enrichCalls, 2, "the second transform must have retried enrichment");
         added.length = 0;
-        await (plugin as unknown as { setup: (c: unknown) => Promise<void> }).setup(ctx);
+        stops.push(await stagedPlugin.setup(ctx));
+        assert.equal(modelCalls, 3, "the third transform must have refreshed the catalog");
         const m1 = [...publishedOf(added).values()].find((m) => m["id"] === "m1");
         assert.equal(
           m1?.["name"],
@@ -364,6 +390,9 @@ describe("plugin-v2 staged refresh: optional sources never gate the publish", ()
         );
       });
     } finally {
+      for (const stop of stops) stop();
+      firstTier.resolve();
+      secondTier.resolve();
       globalThis.fetch = origFetch;
       restoreDisk();
     }
