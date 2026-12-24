@@ -767,14 +767,14 @@ omniroute completion                   # Qobiq uchun avtomatik toʻldirishni yar
 Token qoʻshilgan OmniRoute URL manzillari bilan ishlatishga tayyor misollar:
 
 ```txt
-Token misoli: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token misoli: sk-your-omniroute-api-key
 
 Standart OpenAI bazaviy manzili: http://localhost:20128/v1
-VS Code modellari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code chati: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code javoblari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama teglari: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama chati: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+VS Code modellari: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chati: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code javoblari: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama teglari: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chati: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

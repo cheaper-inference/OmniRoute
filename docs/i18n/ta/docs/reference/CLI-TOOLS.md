@@ -762,14 +762,14 @@ omniroute completion                   # shell கட்டளை நிறை�
 டோக்கன் சேர்க்கப்பட்ட OmniRoute URL-களுடன் நேரடியாக ஒட்டிப் பயன்படுத்தக்கூடிய எடுத்துக்காட்டுகள்:
 
 ```txt
-டோக்கன் எடுத்துக்காட்டு: sk-a3ab3c080beaee3a-69f4a4-070d71af
+டோக்கன் எடுத்துக்காட்டு: sk-your-omniroute-api-key
 
 நிலையான OpenAI அடிப்படை: http://localhost:20128/v1
-VS Code மாதிரிகள்: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code அரட்டை: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code மறுமொழிகள்: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama குறிச்சொற்கள்: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama அரட்டை: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+VS Code மாதிரிகள்: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code அரட்டை: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code மறுமொழிகள்: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama குறிச்சொற்கள்: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama அரட்டை: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
