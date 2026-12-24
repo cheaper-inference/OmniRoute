@@ -1,1 +1,0 @@
-- **fix(dashboard):** model aliases created by importing models keep the full upstream model id, so importing vendor-prefixed models no longer adds unroutable, unhideable entries to `/v1/models`
