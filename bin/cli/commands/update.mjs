@@ -309,6 +309,7 @@ export async function runUpdateCommand(opts = {}) {
   }
 
   if (showChangelog) {
+    const releaseLink = `Changelog: https://github.com/cheaper-inference/OmniRoute/releases/tag/v${latest}`;
     try {
       const { stdout } = await execFileAsync(
         ...npmExecInvocation(process.platform, npmBin(), ["view", "omniroute", "changelog"], {
@@ -318,10 +319,10 @@ export async function runUpdateCommand(opts = {}) {
       if (stdout.trim()) {
         console.log(stdout.trim());
       } else {
-        console.log(`Changelog: https://github.com/your-org/omniroute/releases/tag/v${latest}`);
+        console.log(releaseLink);
       }
     } catch {
-      console.log(`Changelog: https://github.com/your-org/omniroute/releases/tag/v${latest}`);
+      console.log(releaseLink);
     }
     return 0;
   }

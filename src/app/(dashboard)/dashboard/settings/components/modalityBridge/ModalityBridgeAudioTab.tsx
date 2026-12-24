@@ -103,6 +103,8 @@ export default function ModalityBridgeAudioTab() {
     >
       <div className="space-y-4">
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeAudioEnabled}
           onChange={(checked) => void update({ modalityBridgeAudioEnabled: checked })}
           label={t("modalityBridgeAudioEnabled")}
