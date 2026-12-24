@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b660",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b660-d337e13a5018",
+    "candidateSha": "d337e13a5018976eb62723130833fee525f154ae",
+    "baseSha": "1553473c24490f6643328c59cc211908c32bca19",
+    "treeSha": "1564e495b7ced8e8fab8f490876244bf75c19933",
+    "prs": [
+      {
+        "n": 23894,
+        "head": "47f69aad628077a37de741010c197e15ac0d2033",
+        "title": "fix(sse): treat ChatGPT Subscription Sharing usage limit as quota exhaustion (#23854)",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-24T01:05:13Z"
+      },
+      {
+        "n": 23909,
+        "head": "8e431677af2e0269ae4579b0eb4550132ce0c72e",
+        "title": "fix(antigravity): send JSON formats in the prompt on Claude 5.5 (#23896)",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-24T01:05:17Z"
+      },
+      {
+        "n": 23235,
+        "head": "910f37ab0691ea695cc93d541a6135f7ab07ffa7",
+        "title": "fix(proxy): check every relay redirect hop like direct dispatch",
+        "author": "sbaerlocher",
+        "labeledAt": "2026-12-24T01:05:23Z"
+      },
+      {
+        "n": 23963,
+        "head": "25c0a1d6df01c3646ff0b0a7b268c953aefeaeb1",
+        "title": "fix(db): wait for other readers before replacing the database file",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T01:12:38Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T01:13:34.484Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "1553473c24490f6643328c59cc211908c32bca19",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 659,
-    "ciRuns": 539,
+    "batchSeq": 660,
+    "ciRuns": 540,
     "landedPrs": 1277,
     "landedBatches": 492,
     "redBatches": 51,
@@ -88,17 +129,6 @@
     "culprits": 9
   },
   "history": [
-    {
-      "at": "2026-12-22T14:44:32.297Z",
-      "type": "land-blessed",
-      "batchId": "b610",
-      "prs": [
-        20367
-      ],
-      "sha": "7684accab2e3267127011207ee25724867d24c57",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51085888499"
-    },
     {
       "at": "2026-12-22T14:44:35.699Z",
       "type": "landed",
@@ -2720,9 +2750,31 @@
       ],
       "sha": "1553473c24490f6643328c59cc211908c32bca19",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51478677303"
+    },
+    {
+      "at": "2026-12-24T01:13:38.656Z",
+      "type": "batch-started",
+      "batchId": "b660",
+      "prs": [
+        23894,
+        23909,
+        23235,
+        23963
+      ],
+      "sha": "d337e13a5018976eb62723130833fee525f154ae",
+      "detail": "4 PR(s) on 1553473c2449; window 11",
+      "labeledAt": {
+        "23235": "2026-12-24T01:05:23Z",
+        "23894": "2026-12-24T01:05:13Z",
+        "23909": "2026-12-24T01:05:17Z",
+        "23963": "2026-12-24T01:12:38Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51480232005"
     }
   ],
-  "updatedAt": "2026-12-24T01:03:47.529Z",
+  "updatedAt": "2026-12-24T01:13:40.443Z",
   "batchWindow": 11,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
