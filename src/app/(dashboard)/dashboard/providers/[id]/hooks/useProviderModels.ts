@@ -82,11 +82,9 @@ export function useProviderModels(
 
   const handleSetAlias = useCallback(
     async (modelId: string, alias: string, providerAlias?: string) => {
-      const qualifiedModel = providerAlias
-        ? modelId.includes("/")
-          ? `${providerAlias}/${modelId.split("/").slice(1).join("/")}`
-          : `${providerAlias}/${modelId}`
-        : modelId;
+      // The id is the upstream one: its first segment can be a vendor (`vendor/model`),
+      // not a provider prefix, so it must stay in the alias target.
+      const qualifiedModel = providerAlias ? `${providerAlias}/${modelId}` : modelId;
       try {
         const res = await fetch("/api/models/alias", {
           method: "PUT",
