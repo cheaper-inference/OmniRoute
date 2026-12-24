@@ -6,7 +6,7 @@
 
 > **Tushen gaskiya:** `electron/` wurin aiki
 
-OmniRoute yana jigilar ƙa'idar tebur ta giciye (Windows / macOS / Linux) wanda aka gina akansa**Electron 41** +** Mai ginin lantarki 26.10** . Aikace-aikacen tebur yana haifar da uwar garken Next.js na tsaye azaman tsari na yara, yana nuna `BrowserWindow` akansa, kuma yana ƙara tsarin tire, mai sabunta atomatik, gadar IPC, da sifili-config bootstrap.
+OmniRoute tana jigilar ƙa'idar tebur ta giciye (Windows / macOS / Linux) wanda aka gina akansa**Electron 45** +** Mai ginin lantarki 26.18** . Aikace-aikacen tebur yana haifar da uwar garken Next.js na tsaye azaman tsari na yara, yana nuna `BrowserWindow` akansa, kuma yana ƙara tsarin tire, mai sabunta atomatik, gadar IPC, da sifili-config bootstrap.
 
 ## Gine-gine
 
@@ -35,11 +35,11 @@ An tabbatar daga `electron/package.json`:
 
 | Kunshin            | Sigar                                                       |
 | ------------------ | ----------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                   |
-| `electron-builder` | `^26.15.3`                                                  |
-| `electron-updater` | `^6.8.9`                                                    |
-| `better-sqlite3`   | tushen `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Sigar app          | `3.8.0`                                                     |
+| `electron`         | `^45.8.2`                                                   |
+| `electron-builder` | `^26.18.0`                                                  |
+| `electron-updater` | `^6.8.11`                                                   |
+| `better-sqlite3`   | tushen `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Sigar app          | `3.8.56`                                                    |
 | App id             | `online.omniroute.desktop`                                  |
 | Sunan samfur       | `OmniRoute`                                                 |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Duk `main.js` da `preload.js` ne** `.js` CommonJS** , ba TypeScript. Buga-gefen mai yin rubutu suna rayuwa a cikin `electron/types.d.ts`.
+Duk `main.js` da `preload.js` ne** `.js` CommonJS** , ba TypeScript. Buga-gefen mawallafa suna rayuwa a cikin `electron/types.d.ts`.
 
 ## gadar IPC (`preload.js`)
 
@@ -217,15 +217,15 @@ Yana amfani da `electron-updater` tare da mai bada GitHub (`cheaper-inference/Om
 
 ## Gina Bututu
 
-1. `npm run build` → Next.js a tsaye a cikin `.next/standalone`.
+1. `npm run build` → Next.js tsaye a cikin `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → ya sake shiga cikin `.next/electron-standalone` kuma ya sake rubuta cikakkun hanyoyi a cikin `server.js` + `required-server-files.json` don haka za'a iya sake matsuguni.
-3. `electron-builder` kunshin `main.js`, `preload.js`, `node_modules`, da `extraResources: { ../.next/electron-standalone → app }`.
+3. kunshin `electron-builder` `main.js`, `preload.js`, `node_modules`, da `extraResources: { ../.next/electron-standalone → app }`.
 
-### An kashe shigarwa tare da rubutun rayuwa
+### An kashe shigarwa tare da rubutun zagayowar rayuwa
 
-Run `npm ci --ignore-scripts` in `electron/`. Makullin tebur ɗin ba shi da madaidaitan shigar da ƙugiya. Gudun aikin sakin yana amfani da tushen tushen rubutun kyauta iri ɗaya don tsayayyen ra'ayi da kuma faɗuwar mai gudu, sannan hydrates zaɓin dandamali kafin marufi.
+Run `npm ci --ignore-scripts` in `electron/`. Makullin tebur ɗin ba shi da madaidaitan shigar da ƙugiya. Gudun aikin sakin yana amfani da tushen tushen rubutun kyauta iri ɗaya don tsayayyen ra'ayi ɗaya da faɗuwar mai gudu, sannan hydrates zaɓin dandamali kafin marufi.
 
-`prepare:bundle` yana buƙatar fakitin `better-sqlite3` da aka tsara da kuma riga-kafin Node-API don mai masaukin baki. Don fakitin giciye, saita `ELECTRON_TARGET_PLATFORM` da `ELECTRON_TARGET_ARCHS` don dacewa da makasudin mai sakawa. Sakin Linux yana amfani da `linux` da `x64,arm64` don bincika duk abubuwan da aka riga aka gina glibc.
+`prepare:bundle` yana buƙatar fakitin `better-sqlite3` da aka tsara da kuma riga-kafin Node-API don mai masaukin baki. Don fakitin giciye, saita `ELECTRON_TARGET_PLATFORM` da `ELECTRON_TARGET_ARCHS` don dacewa da makasudin mai sakawa. Sakin Linux yana amfani da `linux` da `x64,arm64` don duba abubuwan da aka riga aka gina glibc duka.
 
 ### Gina manufa
 
@@ -236,6 +236,44 @@ Run `npm ci --ignore-scripts` in `electron/`. Makullin tebur ɗin ba shi da mada
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 saitunan NSIS : `oneClick: false`, yana barin mai amfani ya zaɓi tsarin shigarwa, ƙirƙirar gajerun hanyoyin Desktop da Fara-Menu.
+
+### Microsoft Store edition
+
+Gina x64 MSIX akan Windows. Bayan adana ƙa'idar a Cibiyar Abokin Hulɗa, kwafi sunan fakitin, fitaccen sunan mai wallafa, da sunan nuni daga bayanan bayanan app. Tare da shigar tushen tushen da Electron, gudanar da waɗannan umarni daga tushen repo a cikin PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Shagon yana tsara gunkin da ke tsaye kuma ya rubuta `.msix` zuwa `.build/electron-store/`. Shagon yana sanya hannu kan kunshin da aka ƙaddamar lokacin da ba a ba da takardar shaidar sa hannu ba. Sake sabunta hotunan tayal bayan canza alamar app tare da `node scripts/build/generate-appx-tiles.mjs`.
+
+Fakitin Store suna kunna wannan bugu ta atomatik. Don yin aikin hane-hane a cikin ginin tebur na yau da kullun, saita `OMNIROUTE_STORE_EDITION=1` ko `true` a cikin babban yanayin tsari Electron kafin ƙaddamarwa. Babban tsari yana saita bugu don uwar garken sa. Yi amfani da `.env` ko `server.env` don wannan tuta kawai lokacin gudanar da uwar garken da kanta.
+
+Buga na Store yana hana sarrafa farawa ta tebur, MITM da sarrafa kutse na zirga-zirga, rami da aka sarrafa girgije (zazzagewa da ƙaddamarwa na binary), da mai saka Tailscale. ngrok da abokin ciniki Tailscale wanda aka riga aka shigar yana nan. Yana toshe duk buƙatun zuwa masu sarrafa sabis a ƙarƙashin `/api/services`, yana tsallake aikin autostart na sabis, kuma yana nuna alamun da aka adana ba su samuwa. Hakanan yana toshe maye gurbi a ƙarƙashin `/api/local` (masu ƙaddamar da sabis na gida), `/api/vnc-session`, da `/api/system/version`.
+
+Buga na Store yana toshe kayan aikin plugins ta hanyar `POST /api/plugins/marketplace/install` kuma yana toshe binciken sabunta CLIProxyAPI a `/api/version-manager/check-update` ga kowace hanyar HTTP da manufofin gudanarwa ke gudanarwa, gami da `GET`. Abubuwan da aka shigar da plugins daga manyan fayilolin gida suna nan. Ana karanta matsayin gida don Cloudflared kuma AgentBridge yana nan. Ƙwarewar da aka gina a ciki `eval_code` da `execute_command` sun ƙi buƙatun kafin fara akwati mai yashi.
+
+Inda aka kashe sarrafawa, dashboard ɗin yana nuna "Babu a cikin bugu na Store ɗin Microsoft." maimakon barin aikin ya gaza. Sanarwar ta bayyana akan katin Antigravity MITM, ramin Cloudflare da Tailscale shigar ayyuka, gadar Agent, Inspector Traffic da shafukan sabis na saka, da kuma basirar akwatin sandbox.
+
+Shagon Microsoft yana ba da sabuntawar app. Dashboard ɗin ya tsallake sakin binciken kuma yana ɓoye banner ɗin sabuntawa da hanyar zazzagewa. [Microsoft manufofin Store](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Dashboard ɗin kuma yana ɓoye katunan abokan haɗin gwiwa a kan shafin gida (Kimi, Inference mai rahusa da OmniCopilot) da saitaccen coding Kimi akan shafin Combos.
+
+A cikin bugu na Store, neman sigar atomatik don lambar Claude, GitHub Copilot CLI, da Codex CLI suna buƙatar haɗin kai mai aiki don mai samarwa daidai. Kididdigar mai ba da OpenRouter tana wartsakewa akan buƙatu, kuma farawa samfurin-katalogin dumama ya tsallake rayarwar AI Horde. Dashboard da masu zaɓin yaren takaddun suna amfani da fakitin tutoci, kuma npm gano prefix na duniya yana hana mai sanar da sabunta npm.
+
+#### Gina .msix
+
+Da zarar aikin aiki ya kasance akan tsohuwar reshen ma'ajiyar, buɗe** Ayyuka → Gina Microsoft Store MSIX → Gudun aikin aiki** . Kwafi dabi'u daga app ɗin ku** Sarrafa samfur → Tabbacin samfur** shafi a Cibiyar Abokin Hulɗa.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Bayan gudu ya yi nasara, zazzage `omniroute-store-msix` daga** Kayan kayan tarihi** . Ya ƙunshi x64 `.msix` mara sa hannu kuma ana ajiye shi har tsawon kwanaki uku.
 
 ## Gina Kunshin Gwajin Hayaki
 

@@ -21,43 +21,43 @@ OmniRoute ची विद्यमान डिप्लॉयमेंट र�
 
 येथील दोन प्रोफाइल ही **SQLite ची क्षमता अपुरी पडणाऱ्या डिप्लॉयमेंटसाठी scale-out पर्याय आहेत** — migrations नाहीत. दोन्ही डीफॉल्टनुसार बंद आहेत.
 
-## दोन प्रोफाइल
+## दोन व्यक्तिचित्रे
 
-### `memory` — Qdrant Vector Memory Sidecar
+### `memory` — Qdrant वेक्टर मेमरी साइडकार
 
-**केव्हा सक्षम करावे:**
+**केव्हा चालू करावे:**
 
-- प्रत्येक डिप्लॉयमेंटमध्ये > 1M embeddings असतील तेव्हा (मोठ्या प्रमाणावर sqlite-vec मंद होऊ लागते).
-- `omniroute-1/2/3` मध्ये सामायिक vector state आवश्यक असलेले multi-replica डिप्लॉयमेंट.
-- तुमच्याकडे आधीपासूनच बाह्य Qdrant cluster आहे (Qdrant Cloud, on-prem).
+- > 1M एम्बेडिंग प्रति उपयोजन (sqlite-vec स्केलवर मंद होण्यास सुरुवात होते).
+- मल्टी-रिप्लिका डिप्लॉयमेंट ज्यासाठी `omniroute-1/2/3` वर सामायिक वेक्टर स्थिती आवश्यक आहे.
+- तुमच्याकडे आधीच बाह्य Qdrant क्लस्टर आहे (Qdrant क्लाउड, ऑन-प्रेम).
 
-**हे काय जोडते:**
+**ते काय जोडते:**
 
-| सेवा     | Image                   | Ports       | नोंदी                                                 |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index; persistent volume `omniroute_qdrant_data` |
+| सेवा     | प्रतिमा                 | बंदरे       | नोट्स                                                         |
+| -------- | ----------------------- | ----------- | ------------------------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW निर्देशांक; पर्सिस्टंट व्हॉल्यूम `omniroute_qdrant_data` |
 
-**सक्रियकरण:** Settings UI मध्ये `qdrantEnabled = true` करा **किंवा** `QDRANT_HOST=qdrant` env सेट करा. प्राधान्य नियमांसाठी [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) पहा (settings table → env var → default).
+**सक्रियकरण:** सेटिंग्ज UI मध्ये `qdrantEnabled = true` फ्लिप करा** किंवा** सेट `QDRANT_HOST=qdrant` env. प्राधान्य नियमांसाठी [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) पहा (सेटिंग्ज टेबल → env var → डीफॉल्ट).
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` मधील 1672-1683 ओळी पहा).
+**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` लाईन्स 1672-1683 पहा).
 
-### `bifrost` — Bifrost Tier-1 Router Sidecar
+### `bifrost` — Bifrost Tier-1 राउटर साइडकार
 
-**केव्हा सक्षम करावे:**
+**केव्हा चालू करावे:**
 
-- तुम्ही ≥3 `omniroute` प्रतिकृती चालवत असाल आणि provider rotation एका Go process मध्ये केंद्रीकृत करू इच्छित असाल.
-- तुम्हाला सर्व प्रतिकृतींमधील upstream-provider विनंत्यांसाठी एकच audit/logging पृष्ठभाग हवा असेल.
-- तुम्हाला OmniRoute प्रतिकृतींपासून स्वतंत्रपणे Tier-1 routing layer चे horizontal scaling हवे असेल.
+- तुम्ही ≥ 3 `omniroute` प्रतिकृती चालवता आणि एकाच गो प्रक्रियेमध्ये प्रदाता रोटेशन केंद्रीकृत हवे आहे.
+- तुम्हाला सर्व प्रतिकृतींमध्ये अपस्ट्रीम-प्रदात्याच्या विनंत्यांसाठी एकच audit/logging पृष्ठभाग हवा आहे.
+- तुम्हाला Tier-1 राउटिंग लेयरचे क्षैतिज स्केलिंग OmniRoute प्रतिकृतींपासून स्वतंत्र हवे आहे.
 
-**हे काय जोडते:**
+**ते काय जोडते:**
 
-| सेवा      | Image                             | Ports  | नोंदी                                                                    |
-| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------ |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | Go-आधारित Tier-1 router; persistent logs volume `omniroute_bifrost_logs` |
+| सेवा      | प्रतिमा                           | बंदरे  | नोट्स                                                                     |
+| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | गो-आधारित Tier-1 राउटर; पर्सिस्टंट लॉग व्हॉल्यूम `omniroute_bifrost_logs` |
 
-**सक्रियकरण:** `.env.example` मध्ये `BIFROST_BASE_URL=http://bifrost:8080` सेट करा. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) येथील विद्यमान sidecar proxy route (PR #4381 मध्ये जोडलेला) हे आपोआप वापरेल.
+**सक्रियकरण:** `.env.example` मध्ये `BIFROST_BASE_URL=http://bifrost:8080` सेट करा. [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) वरील विद्यमान साइडकार प्रॉक्सी मार्ग ( PR #4381 मध्ये जोडलेला) हे आपोआप उचलेल.
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` मधील 1685-1695 ओळी पहा).
+**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` ओळी 1685-1695 पहा).
 
 ## हा PR स्पष्टपणे काय करत नाही
 

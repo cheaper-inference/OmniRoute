@@ -8,6 +8,12 @@ import {
 } from "../../src/lib/credentialHealth/cache.ts";
 import { persistConnectionTestHealth } from "../../src/app/api/providers/[id]/test/connectionTestHealth.ts";
 
+import {
+  getAllKeyHealth,
+  recordKeyFailure,
+  removeConnectionHealth,
+} from "../../open-sse/services/apiKeyRotator.ts";
+
 const options = () => ({
   connectionId: "synthetic-manual",
   provider: "codex",
@@ -100,8 +106,19 @@ test(
       "upstream_auth_error"
     );
     // Release flow is preserved: the helper does not throw for a vanished row.
-    await persistConnectionTestHealth({ ...input, persist: async () => null });
-    assert.equal(isCredentialHealthy(input.connectionId), false);
+    const before = recordKeyFailure(input.connectionId, "primary");
+    try {
+      await persistConnectionTestHealth({
+        ...input,
+        connection: { ...input.connection, apiKey: "synthetic-test-key" },
+        latest: { providerSpecificData: { apiKeyHealth: { primary: { ...before } } } },
+        persist: async () => null,
+      });
+      assert.equal(isCredentialHealthy(input.connectionId), false);
+      assert.deepEqual(getAllKeyHealth()[`${input.connectionId}:primary`], before);
+    } finally {
+      removeConnectionHealth(input.connectionId);
+    }
   }
 );
 

@@ -491,7 +491,6 @@ Inventori dan dasar gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Penindasan ESLint beku digunakan oleh `npm run lint`                                                                |
 | `quality/gate-manifest.json`             | Manifes gerbang disemak oleh `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Inventori kuarantin untuk `vitest.quarantine.config.ts`                                                             |
-| `quality/skill-templates/`               | Templat SKILL.md kanonik disemak oleh `scripts/quality/check-skill-contract.mjs`                                    |
 | `quality/release-acceptance.schema.json` | Skema bukti pelepasan-penerimaan — lihat [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)               |
 | `release/`                               | Penyesuaian Changelog dan manifes asli wreq-js, inventori lesen dan notis                                           |
 

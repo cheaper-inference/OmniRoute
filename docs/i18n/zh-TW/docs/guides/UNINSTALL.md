@@ -8,110 +8,116 @@
 
 本指南說明如何從您的系統中完整移除 OmniRoute。
 
-## 還原用戶端設定
+## 恢復客戶端配置
 
-解除安裝程式會停止由 PM2 管理的 OmniRoute 程序（如果存在），並保留用戶端
-設定。仍指向 OmniRoute 的用戶端會在其停止後失去連線。完整移除也會刪除資料目錄（預設為
-`~/.omniroute`），以及其中的用戶端設定備份。
+卸載程式會停止PM2管理的OmniRoute進程（如果存在），並保留客戶端配置。一旦停止，仍然指向OmniRoute客戶端就會失去連線。完全刪除會刪除OmniRoute使用的資料目錄（請參閱[資料目錄](#data-directories)）。它首先將客戶端配置備份從`<DATA_DIR>/backups/<tool>/`到其旁邊的資料夾（例如`~/.omniroute-client-backups-<timestamp>`），然後列印該路徑。它不會恢復它們。該副本可以保存API密鑰和令牌，並且只有您的用戶可以讀取它；當您不再需要它時將其刪除。
 
-### 1. 在 OmniRoute 執行時使用儀表板
+### 1. 使用CLI，即使OmniRoute停止
 
-在儀表板中開啟 **CLI Code** (`/dashboard/cli-code`)，並找到 **Claude Code** 卡片。
-**Apply** 會寫入 OmniRoute 主機上的 Claude Code 設定檔，預設為 `~/.claude/settings.json`
-。如果您有在套用 OmniRoute 設定前建立的備份，請開啟 **Backups**
-並將其還原。否則，請選取 **Reset**，以從 `env` 移除閘道設定。
-Apply 和 Reset 都會先備份現有檔案。備份會儲存在 `<DATA_DIR>/backups` 下。
+對於Claude Code 和Codex，在執行客戶端的機器上執行指令：
 
-如果 `CLI_ALLOW_CONFIG_WRITES=false` 或儀表板無法使用，請手動還原檔案。
-如果 OmniRoute 在 Docker 中執行，而用戶端在主機上執行，請還原主機設定。
-未掛載容器主目錄中的檔案不會對主機用戶端產生任何作用。
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. 手動還原其餘變更
+該命令不需要網關。它編輯客戶端的設定檔並保持所有其他設定不變：
 
-對於 Claude Code，請檢查 `~/.claude/settings.json`、（如果有設定
-`CLAUDE_CONFIG_DIR`）其中的 `settings.json`，以及專案的 `.claude/settings.json`。
-Reset 會從 `env` 移除以下金鑰。請移除您為 OmniRoute 新增的值，或還原先前的值。
+- Claude代碼：步驟 3 中列出的`env`金鑰將返回到應用OmniRoute之前最新備份中的值。備份沒有的金鑰將被刪除。
+- Codex: `model_provider`、 `model`和`model_context_window`以相同的方式返回，並且`[model_providers.omniroute]`被刪除。如果OmniRoute將`OPENAI_API_KEY`寫入`~/.codex/auth.json`，則金鑰將被刪除。 ChatGPT登入令牌保留。
 
-- `"ANTHROPIC_BASE_URL"`、`"ANTHROPIC_AUTH_TOKEN"` 和 `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`、`"ANTHROPIC_DEFAULT_SONNET_MODEL"` 和
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+在寫入之前，該命令將檔案備份到`<DATA_DIR>/backups/<tool>/`。之後，客戶將其請求直接發送給其提供者，以您自己的帳戶，在OmniRoute的預算、關鍵政策和請求日誌之外。要切換回來，請運行`omniroute config reconnect claude`或`omniroute config reconnect codex`。它從客戶端連接時進行的最新備份複製OmniRoute設定。再次執行任一指令都不會改變。
+
+儀表板為每個文件保留五個備份。經過多次套用和重置後， OmniRoute之前的備份可能會消失，然後`disconnect`會刪除OmniRoute設定而不是還原舊值。如果`auth.json`在連接Codex之前持有您自己的`OPENAI_API_KEY` ，請手動將其添加回來。
+
+### 2. OmniRoute運作時使用儀表板
+
+打開**CLI代碼**(`/dashboard/cli-code`) 在儀表板中並找到**Claude代碼**卡片。**申請**寫入OmniRoute主機的Claude程式碼設定文件，預設為`~/.claude/settings.json` 。如果您有應用OmniRoute設定之前的備份，請打開**備份**並恢復它。否則，選擇**重置**從`env`中刪除網關設定。應用並重置首先備份現有文件。備份儲存在`<DATA_DIR>/backups`下。
+
+如果`CLI_ALLOW_CONFIG_WRITES=false`或儀表板不可用，請使用步驟 1 中的CLI或手動還原檔案。如果OmniRoute在Docker中運行並且用戶端在主機上運行，則恢復主機配置。未掛載的容器主目錄中的檔案對主機用戶端沒有影響。
+
+### 3. 手動恢復剩餘的更改
+
+對於Claude程式碼，檢查`~/.claude/settings.json`、 `CLAUDE_CONFIG_DIR`中的`settings.json`如果已設定）以及專案的`.claude/settings.json`。 Reset 將從`env`中刪除以下鍵。刪除您為OmniRoute新增的值或還原先前的值。
+
+- `"ANTHROPIC_BASE_URL"`、 `"ANTHROPIC_AUTH_TOKEN"`和`"ANTHROPIC_API_KEY"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"`, and `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset 會保留 `env` 中的 `ANTHROPIC_MODEL`，以及頂層的 `model` 和 `apiKeyHelper` 設定。
-如果這些設定選取了 OmniRoute 模型或認證資訊，請手動移除或還原。停止使用由
-`omniroute setup-claude` 在 `~/.claude/profiles/<name>/` 下建立的任何 OmniRoute 設定檔，
-或還原其 `settings.json`。設定指令會寫入設定檔，而不會變更預設設定檔或儲存權杖。
-請移除或還原殼層啟動檔案中相應的匯出設定，並清除目前殼層中的舊值。
-`omniroute launch` 和 `omniroute run claude` 只會為子程序設定閘道 URL 和權杖。
+重置會將`ANTHROPIC_MODEL`保留在`env`中，並保留頂級`model`和`apiKeyHelper`設定。如果他們選擇OmniRoute模型或憑證，請手動刪除或恢復它們。停止使用`omniroute setup-claude`在`~/.claude/profiles/<name>/`下建立的任何OmniRoute設定文件，或恢復其`settings.json`。 setup 指令會寫入設定文件，而不更改預設設定檔或儲存令牌。刪除或還原 shell 啟動檔案中的匹配導出，並清除目前 shell 中的舊值。 `omniroute launch`和`omniroute run claude`僅為子程序設定網關URL和令牌。
 
-對於 Codex，如果 `~/.codex/config.toml` 包含 `model_provider = "omniroute"`，請還原先前的
-提供者和模型。如果為此閘道新增了 `[model_providers.omniroute]`，請將其移除。
-如果 `openai_base_url` 指向 OmniRoute，請將其還原或移除。
-對於 OpenAI 相容的用戶端，請還原或清除您為 OmniRoute 設定的 `OPENAI_BASE_URL`。
+For Codex, restore the previous provider and model in `~/.codex/config.toml` if it contains `model_provider = "omniroute"`. Remove `[model_providers.omniroute]` if it was added for this gateway. Restore or remove `openai_base_url` if it points to OmniRoute. For OpenAI-compatible clients, restore or clear `OPENAI_BASE_URL` wherever you set it for OmniRoute.
 
-### 3. 在 OmniRoute 停止後驗證用戶端運作正常
+### 4. 驗證客戶端在OmniRoute停止的情況下是否正常運作
 
-檢查預設的 Claude Code 設定和目前的殼層環境。
+檢查預設的Claude代碼設定和目前的 shell 環境。
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-兩項檢查都不應顯示指向 OmniRoute 的 `ANTHROPIC_BASE_URL`。如果您使用設定檔或
-專案設定，也請檢查那些檔案。在 OmniRoute 已停止且已還原您通常使用的認證後，直接執行 Claude Code。
+兩項檢查均不應顯示`ANTHROPIC_BASE_URL`指向OmniRoute。如果您使用設定檔或項目設置，也請檢查這些文件。停止OmniRoute並恢復通常的身份驗證後，直接執行Claude程式碼。
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code 應使用還原後的設定回應。如果它仍指向已停止的閘道，要求會因連線錯誤而失敗。
+Claude代碼應使用復原的配置進行回應。如果它仍然指向已停止的網關，則請求將失敗並出現連接錯誤。
 
 ---
 
-## 快速解除安裝（v3.6.2+）
+## 快速卸載（v3.6.2 +）
 
-> 請先[還原用戶端設定](#revert-client-configuration)，同時 OmniRoute 仍在執行。
+> 首先在OmniRoute仍在運行時[恢復客戶端配置](#revert-client-configuration)。
 
-OmniRoute 提供兩個內建指令碼，可用於完整移除：
+全域 npm 安裝具有`omniroute uninstall`指令 (v3.8.56 +)。它會刪除`omniroute` PM2進程（如果有），並刪除全域 npm 套件。從來源檢查中，相同的卸載程式以`npm run uninstall`和`npm run uninstall:full`運行。 `npm run uninstall`會跳過全域包，因此使用`npm uninstall -g omniroute`刪除一個包。
 
-### 保留您的資料
+### 保留您的數據
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-此操作會移除 OmniRoute 應用程式，但**保留**您的資料庫、設定、API 金鑰和提供者設定於 `~/.omniroute/`。如果您計畫稍後重新安裝並希望保留目前的設定，請使用此選項。
+這會刪除OmniRoute應用程序，但**果醬**資料目錄中的資料庫、配置、 API密鑰和提供者設置，並列印該目錄的位置。如果您打算稍後重新安裝並希望保留您的設置，請使用此選項。
 
-### 完整移除
+### 完全移除
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-此操作會移除應用程式，並**永久刪除**所有資料：
+`omniroute uninstall --full`在刪除資料目錄之前詢問。新增`--yes`跳過該題；如果沒有終端，就像在腳本中一樣，除非給出`--yes` ，否則命令將停止。卸载程序拒绝删除文件系统根目录、主目录或包含它的目录（例如，将`DATA_DIR`设置为`/`或`$HOME`）并在更改任何内容之前停止。
+
+這將刪除該應用程式**並永久刪除**所有數據：
 
 - 資料庫（`storage.sqlite`）
-- 提供者設定和 API 金鑰
-- 備份檔案
-- 記錄檔
-- `~/.omniroute/` 目錄中的所有檔案
+- 提供者配置和API鑰
+- 資料庫備份（首先複製客戶端配置備份，如[還原客戶端配置](#revert-client-configuration)中所述）
+- 紀錄檔案
+- 資料目錄中的所有其他檔案。卸載程式以與應用程式相同的方式找到它（請參閱[資料目錄](#data-directories)）。
 
-> ⚠️ **警告：** `npm run uninstall:full` 無法復原。您的所有提供者連線、組合、API 金鑰和使用量歷程記錄都將永久刪除。
+> ⚠️**警告：** `omniroute uninstall --full`和`npm run uninstall:full`是不可逆的。您的所有提供者連接、組合、 API密鑰和使用歷史記錄都將永久刪除。
 
 ---
 
 ## 手動解除安裝
 
-> 請先[還原用戶端設定](#revert-client-configuration)，此時 OmniRoute 仍在執行。
+> 首先在OmniRoute仍在運行時[恢復客戶端配置](#revert-client-configuration)。
 
-### NPM 全域安裝
+### NPM全域安裝
+
+`omniroute uninstall --full`執行以下兩個步驟並保留客戶端設定備份（請參閱[完全刪除](#full-removal)）。手工：
 
 ```bash
-# 移除全域套件
+# Remove the global package
 npm uninstall -g omniroute
 
-# （選用）移除資料目錄
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -125,80 +131,80 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# 停止並移除容器
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# 移除磁碟區（會刪除所有資料）
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# （選用）移除映像
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# 較舊的安裝使用了舊版名稱：
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker撰寫
 
 ```bash
-# 停止並移除容器
+# Stop and remove containers
 docker compose down
 
-# 同時移除磁碟區（會刪除所有資料）
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Electron 桌面應用程式
+### Electron桌面應用程式
 
-**Windows：**
+**Windows:**
 
-- 開啟 `Settings → Apps → OmniRoute → Uninstall`
-- 或從安裝目錄執行 NSIS 解除安裝程式
+- 打開`Settings → Apps → OmniRoute → Uninstall`
+- 或從安裝目錄執行NSIS卸載程序
 
-**macOS：**
+**macOS:**
 
-- 將 `/Applications` 中的 `OmniRoute.app` 拖曳到垃圾桶
-- 移除資料：`rm -rf ~/Library/Application Support/omniroute`
+- 將`OmniRoute.app`從`/Applications`拖到廢紙簍
+- 刪除資料： `rm -rf ~/Library/Application Support/omniroute`
 
-**Linux：**
+**Linux:**
 
-- 移除 AppImage 檔案
-- 移除資料：`rm -rf ~/.omniroute`
+- 刪除AppImage文件
+- 刪除資料： `rm -rf ~/.omniroute`
 
-### 原始碼安裝（git clone）
+### 源安裝（git克隆）
 
 ```bash
-# 移除複製的目錄
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# （選用）移除資料目錄
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## 資料目錄
+## 數據目錄
 
-OmniRoute 預設將資料存放於以下位置：
+OmniRoute預設將資料儲存在以下位置：
 
-| 平台         | 預設路徑                      | 覆蓋方式                   |
-| ------------ | ----------------------------- | -------------------------- |
-| Linux        | `~/.omniroute/`               | `DATA_DIR` 環境變數        |
-| macOS        | `~/.omniroute/`               | `DATA_DIR` 環境變數        |
-| Windows      | `%APPDATA%/omniroute/`        | `DATA_DIR` 環境變數        |
-| Docker       | `/app/data/`（掛載資料卷）    | `DATA_DIR` 環境變數        |
-| XDG 相容模式 | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` 環境變數 |
+| 平台          | 預設路徑                      | 覆蓋                      |
+| ------------- | ----------------------------- | ------------------------- |
+| Linux         | `~/.omniroute/`               | `DATA_DIR`環境變數        |
+| macOS         | `~/.omniroute/`               | `DATA_DIR`環境變數        |
+| Windows       | `%APPDATA%/omniroute/`        | `DATA_DIR`環境變數        |
+| Docker        | `/app/data/` （安裝卷）       | `DATA_DIR`環境變數        |
+| 符合 XDG 標準 | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME`環境變數 |
 
-### 資料目錄中的檔案
+### 資料目錄中的文件
 
-| 檔案/目錄            | 說明                                   |
-| -------------------- | -------------------------------------- |
-| `storage.sqlite`     | 主要資料庫（提供者、組合、設定、金鑰） |
-| `storage.sqlite-wal` | SQLite 預寫式日誌（暫存）              |
-| `storage.sqlite-shm` | SQLite 共享記憶體（暫存）              |
-| `call_logs/`         | 請求承載記錄封存                       |
-| `backups/`           | 自動資料庫備份                         |
-| `log.txt`            | 舊版請求日誌（選用）                   |
+| File/Directory       | 描述                                 |
+| -------------------- | ------------------------------------ |
+| `storage.sqlite`     | 主資料庫（提供者、組合、設定、金鑰） |
+| `storage.sqlite-wal` | SQLite預寫日誌（暫時）               |
+| `storage.sqlite-shm` | SQLite共享記憶體（暫時）             |
+| `call_logs/`         | 請求有效負載檔案                     |
+| `backups/`           | 資料庫備份和客戶端配置備份           |
+| `log.txt`            | 舊請求日誌（可選）                   |
 
 ---
 

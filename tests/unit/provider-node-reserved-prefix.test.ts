@@ -308,13 +308,16 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // #23000 retires tinycms-web the same way: its id "tinycms-web" and alias "tcw" leave
   // the REGISTRY walk (603 → 601) and join RUNTIME_RETIRED_PROVIDER_IDS as tombstones
   // (601 → 603), so the count stays and a stale pin still fails closed.
-  assert.equal(RESERVED_PREFIX_COUNT, 603);
+  // LunaRoute (#19800) reserves its ID and the distinct alias "lr" (603 → 605).
+  assert.equal(RESERVED_PREFIX_COUNT, 605);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tinycms-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tcw"), true);
   assert.equal(isReservedProviderPrefix(" TCW "), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tencent-aistudio-web"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("tasw"), true);
   assert.equal(isReservedProviderPrefix(" TASW "), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunaroute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mistral-vibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mvibe"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("rosebud"), true);

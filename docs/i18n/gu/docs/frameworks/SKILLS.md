@@ -8,7 +8,7 @@
 
 OmniRoute એ એક્સ્ટેન્સિબલ સ્કીલ્સ ફ્રેમવર્કનો પર્દાફાશ કરે છે જે ભાષાના મોડલ (અને ઓપરેટરો)ને ફાઇલસિસ્ટમ રીડ અને HTTP વિનંતીઓમાંથી સેન્ડબોક્સ્ડ કોડ એક્ઝિક્યુશન અને ક્યુરેટેડ માર્કેટપ્લેસ કુશળતા માટે ફરીથી વાપરી શકાય તેવી ક્ષમતાઓ — કંપોઝ કરવા દે છે.
 
-કૌશલ્ય એ કાર્યનું વર્ઝનેડ, સ્કીમા-વ્યાખ્યાયિત એકમ છે. OmniRoute આઉટબાઉન્ડ વિનંતીઓમાં ટૂલ ડેફિનેશન તરીકે કૌશલ્યો દાખલ કરી શકે છે, મોડલમાંથી પાછા આવતા ટૂલ કૉલ્સને અટકાવી શકે છે, મેચિંગ હેન્ડલર ચલાવી શકે છે અને પરિણામને મોડલ પર પાછું ફીડ કરી શકે છે જેથી વાતચીત ચાલુ રહી શકે. મોડેલ ક્યારેય અમલીકરણ — માત્ર ટૂલ ઈન્ટરફેસને જોતું નથી.
+કૌશલ્ય એ કાર્યનું વર્ઝનેડ, સ્કીમા-વ્યાખ્યાયિત એકમ છે. OmniRoute આઉટબાઉન્ડ વિનંતીઓમાં ટૂલની વ્યાખ્યા તરીકે કૌશલ્યો દાખલ કરી શકે છે, મોડલમાંથી પાછા આવતા ટૂલ કૉલ્સને અટકાવી શકે છે, મેચિંગ હેન્ડલર ચલાવી શકે છે અને સર્વર-માલિકીના ટૂલ લૂપ ચાલુ હોય તે સાથે નોન-સ્ટ્રીમિંગ વિનંતીઓ પર, પરિણામને મોડલ પર પાછું ફીડ કરી શકે છે જેથી વાતચીત ચાલુ રહી શકે ( [સ્ટ્રીમિંગ અને સર્વર-માલિકીનું ટૂલ લૂપ](#streaming-and-the-server-owned-tool-loop) જુઓ). મોડેલ ક્યારેય અમલીકરણ — માત્ર ટૂલ ઈન્ટરફેસ જોતું નથી.
 
 ---
 
@@ -36,41 +36,42 @@ OmniRoute પાસે બે અલગ પરંતુ પૂરક કૌશ�
 
 ## ખ્યાલો
 
-### Skill ના સ્રોતો
+### કૌશલ્ય સ્ત્રોતો
 
-Skills ના ત્રણ સ્રોતો એક જ registry માં સહઅસ્તિત્વ ધરાવે છે:
+કૌશલ્યના ત્રણ સ્ત્રોત સમાન રજિસ્ટ્રીમાં સહઅસ્તિત્વ ધરાવે છે:
 
-1. **Built-in skills** (`src/lib/skills/builtins.ts`) — OmniRoute સાથે આપવામાં આવે છે. તેઓ સામાન્ય ઉપયોગના કિસ્સાઓ આવરી લે છે:
-   - `file_read`, `file_write` — `<DATA_DIR>/skills/workspaces/<hashed-key>/` હેઠળ પ્રતિ-API-key sandbox workspace
-   - `http_request` — `guard: "public-only"` સાથે `safeOutboundFetch` મારફતે આઉટબાઉન્ડ HTTP
-   - `web_search` — caching (`executeWebSearch`) સાથે બદલી શકાય તેવો search provider
-   - `eval_code` — Docker-sandboxed `node` અથવા `python` એક્ઝિક્યુશન
-   - `execute_command` — Docker-sandboxed shell command
-   - `browser` — Playwright-આધારિત scaffolding, ડિફૉલ્ટ રૂપે અક્ષમ (`builtin/browser.ts`)
-2. **SkillsMP** (OmniRoute Marketplace) — `https://skillsmp.com/api/v1/skills/search` પરથી મેળવવામાં આવે છે. Settings માં `skillsmpApiKey` જરૂરી છે.
-3. **SkillsSH** (`skills.sh` community catalog) — `https://skills.sh/api/search` પરથી મેળવવામાં આવે છે. કોઈ authentication જરૂરી નથી; SKILL.md સામગ્રી GitHub raw પરથી મેળવવામાં આવે છે.
+1. **બિલ્ટ-ઇન કુશળતા** (`src/lib/skills/builtins.ts`) — OmniRoute સાથે મોકલવામાં આવે છે. સામાન્ય કેસોને આવરી લો:
+   - `file_read`, `file_write` — દીઠ-API-કી સેન્ડબોક્સ વર્કસ્પેસ `<DATA_DIR>/skills/workspaces/<hashed-key>/` હેઠળ
+   - `guard: "public-only"` સાથે `safeOutboundFetch` મારફતે`http_request` — આઉટબાઉન્ડ HTTP
+   - કેશીંગ સાથે`web_search` — પ્લગેબલ શોધ પ્રદાતા (`executeWebSearch`)
+   - `eval_code` — ડોકર-સેન્ડબોક્સ્ડ `node` અથવા `python` એક્ઝેક્યુશન
+   - `execute_command` — ડોકર-સેન્ડબોક્સ્ડ શેલ આદેશ
+2. **SkillsMP** ( OmniRoute માર્કેટપ્લેસ) — `https://skillsmp.com/api/v1/skills/search` માંથી મેળવેલ છે. સેટિંગ્સમાં `skillsmpApiKey` જરૂર છે.
+3. **SkillsSH** (`skills.sh` સમુદાય સૂચિ) `https://skills.sh/api/search` માંથી — મેળવ્યું. કોઈ પ્રમાણીકરણની જરૂર નથી; SKILL.md સામગ્રી GitHub કાચા માંથી ખેંચાય છે.
 
-એકમાત્ર "active provider" નક્કી કરે છે કે dashboard કયા catalog માંથી install કરે છે (`src/lib/skills/providerSettings.ts`). તેને **Settings → Memory & Skills** હેઠળ બદલો. ડિફૉલ્ટ: `skillsmp`.
+એક જ "સક્રિય પ્રદાતા" નિયંત્રણ કરે છે કે ડેશબોર્ડ (`src/lib/skills/providerSettings.ts`) માંથી કઈ સૂચિ સ્થાપિત કરે છે. તેને નીચે સ્વિચ કરો** સેટિંગ્સ → મેમરી અને સ્કીલ્સ** . ડિફૉલ્ટ: `skillsmp`.
 
-### Skill ની ઓળખ
+### કૌશલ્યની ઓળખ
 
-In-memory registry (`src/lib/skills/registry.ts`) માં skills ને `name@version` દ્વારા કી કરવામાં આવે છે. Version semver (`^\d+\.\d+\.\d+$`) હોવું આવશ્યક છે. `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==` અને ચોક્કસ મેળના constraints સમજે છે.
+ઇન-મેમરી રજિસ્ટ્રી (`src/lib/skills/registry.ts`) માં `name@version` દ્વારા કૌશલ્યની ચાવી મૂકવામાં આવે છે. સંસ્કરણ સેમેવર (`^\d+\.\d+\.\d+$`) હોવું આવશ્યક છે. `resolveVersion()` `^`, `~`, `>`, `>=`, `<`, `<=`, `==`, અને ચોક્કસ-મેળ મર્યાદાઓને સમજે છે.
 
-### Skill Mode
+### કૌશલ્ય મોડ
 
-દરેક skill પાસે runtime mode હોય છે, જે તેને ક્યારે દાખલ કરવી તે નિયંત્રિત કરે છે:
+દરેક કૌશલ્યમાં રનટાઇમ મોડ હોય છે જે તેને ઇન્જેક્ટ કરવામાં આવે ત્યારે નિયંત્રિત કરે છે:
 
-| Mode   | વર્તન                                                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------- |
-| `on`   | હંમેશાં tool definition તરીકે દાખલ થાય છે                                                                 |
-| `off`  | ક્યારેય દાખલ થતી નથી, ક્યારેય ચલાવી શકાતી નથી                                                             |
-| `auto` | આવનારી વિનંતીના આધારે score કરવામાં આવે છે; score ≥ `AUTO_MIN_SCORE` (ડિફૉલ્ટ 3) હોય ત્યારે જ દાખલ થાય છે |
+| મોડ    | વર્તન                                                                                                    |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| `on`   | સાધન વ્યાખ્યા તરીકે હંમેશા ઇન્જેક્ટ કરવામાં આવે છે                                                       |
+| `off`  | ક્યારેય ઇન્જેક્ટેડ, ક્યારેય એક્ઝિક્યુટેબલ                                                                |
+| `auto` | આવનારી વિનંતી સામે સ્કોર કર્યો; જો સ્કોર ≥ `AUTO_MIN_SCORE` (ડિફૉલ્ટ 3) હોય તો જ ઇન્જેક્ટ કરવામાં આવે છે |
 
-Marketplace પરથી install કરેલી skills માટે `auto` ડિફૉલ્ટ છે. `enabled=true` અને `mode="off"` નો સંયુક્ત અર્થ "registered પરંતુ inactive" થાય છે — legacy column દ્વારા `enabled` toggle કરવાથી `mode` પણ બદલાય છે, જેથી જૂના codepaths સુસંગત રહે (`src/app/api/skills/[id]/route.ts`).
+`auto` એ માર્કેટપ્લેસ-ઇન્સ્ટોલ કરેલ કુશળતા માટે ડિફોલ્ટ છે. `enabled=true` અને `mode="off"` એકસાથે અર્થ થાય છે "નોંધાયેલ પરંતુ નિષ્ક્રિય" — લેગસી કૉલમ દ્વારા `enabled` ટૉગલ કરવું પણ `mode` બમ્પ કરે છે જેથી જૂના કોડપાથ સુસંગત રહે (`src/app/api/skills/[id]/route.ts`).
 
-### સ્થિતિઓ (એક્ઝિક્યુશન્સ)
+OmniRoute નોન-સ્ટ્રીમિંગ ચલાવતી વિનંતીઓમાં જ કૌશલ્યનો ઇન્જેક્ટ કરવામાં આવે છે, તેથી સામાન્ય રીતે `"stream": true` સાથેની વિનંતિને કંઈપણ મળતું નથી, ગમે તે મોડ હોય. [સ્ટ્રીમિંગ અને સર્વર-માલિકીનું ટૂલ લૂપ](#streaming-and-the-server-owned-tool-loop) જુઓ.
 
-Skill executions ને `skill_executions` table માં નીચેની સ્થિતિઓ સાથે track કરવામાં આવે છે (`src/lib/skills/types.ts`):
+### સ્થિતિ (ફાંસી)
+
+કૌશલ્ય અમલીકરણને નીચેની સ્થિતિઓ (`src/lib/skills/types.ts`) સાથે `skill_executions` કોષ્ટકમાં ટ્રૅક કરવામાં આવે છે:
 
 ```ts
 enum SkillStatus {
@@ -82,46 +83,57 @@ enum SkillStatus {
 }
 ```
 
-### Registry Cache
+### રજિસ્ટ્રી કેશ
 
-`SkillRegistry` એ 60-second TTL cache ધરાવતું singleton છે (`registry.ts:14`). `loadFromDatabase()` idempotent છે અને `pendingLoad` મારફતે સમકાલીન calls ને dedupe કરે છે. કોઈપણ write (`register`/`unregister`/`unregisterById`) cache ને invalidate કરે છે. Versions શોધવા માટે `getSkillVersions(name)` અને `resolveVersion(name, constraint)` નો ઉપયોગ કરો.
+`SkillRegistry` એ 60-સેકન્ડ TTL કેશ (`registry.ts:14`) સાથે સિંગલટોન છે. `loadFromDatabase()` એ અદમ્ય છે અને `pendingLoad` દ્વારા સહવર્તી કોલ્સ ડીડ્યુપ કરે છે. કોઈપણ લખાણ (`register`/`unregister`/`unregisterById`) કેશને અમાન્ય કરે છે. `getSkillVersions(name)` અને `resolveVersion(name, constraint)` દ્વારા આવૃત્તિઓ જુઓ.
 
-### Provider-Aware Injection
+### પ્રોવાઈડર-અવેર ઈન્જેક્શન
 
-`src/lib/skills/injection.ts` માંનું `injectSkills()` એ entry point છે, જે registered skills ને provider-specific tool definitions માં રૂપાંતરિત કરે છે:
+`src/lib/skills/injection.ts` માં`injectSkills()` એ એન્ટ્રી પોઈન્ટ છે જે રજિસ્ટર્ડ કૌશલ્યોને પ્રદાતા-વિશિષ્ટ સાધન વ્યાખ્યાઓમાં ફેરવે છે:
 
 - **OpenAI** — `{ type: "function", function: { name, description, parameters } }`
 - **Anthropic** — `{ name, description, input_schema }`
 - **Google (Gemini)** — `{ name, description, parameters }`
 
-ટૂલનું નામ `name@version` તરીકે એન્કોડ કરવામાં આવે છે, જેથી મોડેલ તેને પાછું કૉલ કરે ત્યારે હેન્ડલર યોગ્ય વર્ઝન પસંદ કરી શકે.
+સાધનનું નામ `name@version` તરીકે એન્કોડ કરવામાં આવ્યું છે જેથી જ્યારે મોડલ તેને પાછો બોલાવે ત્યારે હેન્ડલર યોગ્ય સંસ્કરણ પસંદ કરી શકે.
 
 ### AUTO સ્કોરિંગ
 
-જ્યારે `mode="auto"` હોય, ત્યારે દરેક ઉમેદવાર સ્કિલને વિનંતીના સંદર્ભ સામે સ્કોર કરવામાં આવે છે (`injection.ts` માં `scoreAutoSkill()`):
+જ્યારે `mode="auto"`, દરેક ઉમેદવાર કૌશલ્યને વિનંતીના સંદર્ભ સામે સ્કોર કરવામાં આવે છે ( `injection.ts` માં`scoreAutoSkill()` ):
 
-| સંકેત                                                  | પૉઇન્ટ્સ         |
-| ------------------------------------------------------ | ---------------- |
-| સ્કિલનું નામ સંદર્ભમાં શબ્દશઃ દેખાય                    | +6               |
-| નામનો દરેક ટોકન સંદર્ભના ટોકન સાથે મેળ ખાય             | +2               |
-| દરેક ટૅગ સબસ્ટ્રિંગ સંદર્ભ સાથે મેળ ખાય                | +3               |
-| વર્ણનનો દરેક ટોકન સંદર્ભ સાથે મેળ ખાય                  | +1               |
-| પૃષ્ઠભૂમિનું કારણ નામના ટોકન સાથે મેળ ખાય              | દરેક ટોકન દીઠ +2 |
-| પૃષ્ઠભૂમિનું કારણ ટૅગ સાથે મેળ ખાય                     | દરેક ટોકન દીઠ +2 |
-| ટૅગ્સમાંનો પ્રદાતા સંકેત વિનંતીના પ્રદાતા સાથે મેળ ખાય | +2 / −2          |
+| સિગ્નલ                                                  | પોઈન્ટ       |
+| ------------------------------------------------------- | ------------ |
+| કૌશલ્યનું નામ સંદર્ભમાં શબ્દશઃ દેખાય છે                 | +6           |
+| દરેક નામ ટોકન સંદર્ભ ટોકન સાથે મેળ ખાય છે               | +2           |
+| દરેક ટૅગ સબસ્ટ્રિંગ સંદર્ભ સાથે મેળ ખાય છે              | +3           |
+| દરેક વર્ણન ટોકન સંદર્ભ સાથે મેળ ખાય છે                  | +1           |
+| પૃષ્ઠભૂમિ કારણ નામ ટોકન સાથે મેળ ખાય છે                 | ટોકન દીઠ + 2 |
+| પૃષ્ઠભૂમિ કારણ ટેગ સાથે મેળ ખાય છે                      | ટોકન દીઠ + 2 |
+| ટૅગ્સમાં પ્રદાતાનો સંકેત વિનંતી પ્રદાતા સાથે મેળ ખાય છે | +2 / −2      |
 
-`score >= AUTO_MIN_SCORE = 3` ધરાવતી ટોચની `AUTO_MAX_SKILLS = 5` સ્કિલ્સ ઇન્જેક્ટ કરવામાં આવે છે. સમાન સ્કોરની સ્થિતિમાં પ્રથમ `installCount` (ઉતરતા ક્રમમાં), અને ત્યારબાદ નામના મૂળાક્ષર ક્રમ (`injection.ts:225-235`) દ્વારા નિર્ણય લેવાય છે.
+`score >= AUTO_MIN_SCORE = 3` સાથે ટોચના `AUTO_MAX_SKILLS = 5` કૌશલ્યો ઇન્જેક્ટ કરવામાં આવે છે. સંબંધો `installCount` (desc), પછી મૂળાક્ષર નામ (`injection.ts:225-235`) દ્વારા તૂટી જાય છે.
 
-### ટૂલ કૉલ ઇન્ટરસેપ્શન
+### ટૂલ કોલ ઇન્ટરસેપ્શન
 
-અપસ્ટ્રીમ દ્વારા ટૂલ-કૉલિંગ પ્રતિસાદ પરત મળ્યા પછી ચૅટ હેન્ડલર દ્વારા `src/lib/skills/interception.ts` માંનું `handleToolCallExecution()` ઇન્વોક કરવામાં આવે છે:
+અપસ્ટ્રીમ દ્વારા ટૂલ-કોલિંગ પ્રતિસાદ પરત કર્યા પછી ચેટ હેન્ડલર દ્વારા `src/lib/skills/interception.ts` માં`handleToolCallExecution()` બોલાવવામાં આવે છે:
 
-1. `extractToolCalls()` પ્રદાતા-વિશિષ્ટ સ્વરૂપો (OpenAI `tool_calls` / Responses `function_call`, Anthropic `tool_use`, Gemini `functionCalls`) વાંચે છે.
-2. બિલ્ટ-ઇન ટૂલ ઉપનામો (દા.ત. `omniroute_web_search` → `web_search`) પહેલાં ઉકેલવામાં આવે છે. બિલ્ટ-ઇન હેન્ડલર્સ ઇનલાઇન ચાલે છે.
-3. બાકીનું બધું `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` મારફતે રૂટ થાય છે.
-4. પરિણામોને પ્રતિસાદમાં પાછાં જોડવામાં આવે છે — યોગ્યતા મુજબ `tool_results`, `function_call_output` આઇટમ્સ અથવા Anthropic `tool_result` બ્લૉક્સ તરીકે.
+1. `extractToolCalls()` પ્રદાતા-વિશિષ્ટ આકારો વાંચે છે (OpenAI `tool_calls` / પ્રતિભાવો `function_call`, Anthropic `tool_use`, Gemini `functionCalls`).
+2. બિલ્ટ-ઇન ટૂલ ઉપનામો (દા.ત. `omniroute_web_search` → `web_search`) પહેલા ઉકેલવામાં આવે છે. બિલ્ટ-ઇન હેન્ડલર્સ ઇનલાઇન ચાલે છે.
+3. બીજું કંઈપણ `skillExecutor.execute(name@version, args, { apiKeyId, sessionId })` મારફતે જાય છે.
+4. પરિણામોને પ્રતિસાદમાં પાછા વિભાજિત કરવામાં આવે છે: ચેટ પૂર્ણતા પર `tool_results` એરે, પ્રતિસાદ API પર `function_call_output` આઇટમ્સ અને Anthropic સંદેશાઓ પર સાદા સહાયક ટેક્સ્ટ બ્લોક્સ, કારણ કે Anthropic ફક્ત વપરાશકર્તા સંદેશાઓમાં જ `tool_result` બ્લોક્સ સ્વીકારે છે. અપવાદ `omniroute_web_search` છે, જે `server_tool_use` + `web_search_tool_result` જોડી બને છે.
 
-એક્ઝિક્યુશન સંદર્ભમાં `customSkillExecutionEnabled` ને `false` પર સેટ કરીને માત્ર બિલ્ટ-ઇન ઇન્ટરસેપ્શનને મંજૂરી આપી શકાય છે (આનો ઉપયોગ એવા વિનંતી પાથ્સ દ્વારા થાય છે જે વપરાશકર્તા-વ્યાખ્યાયિત હેન્ડલર્સને સ્પષ્ટપણે અક્ષમ કરે છે).
+એક્ઝેક્યુશન સંદર્ભમાં`customSkillExecutionEnabled` માત્ર બિલ્ટ-ઇન ઇન્ટરસેપ્શનને મંજૂરી આપવા માટે `false` પર સેટ કરી શકાય છે (વિનંતિ પાથ દ્વારા ઉપયોગમાં લેવાય છે જે સ્પષ્ટપણે વપરાશકર્તા-વ્યાખ્યાયિત હેન્ડલર્સને અક્ષમ કરે છે).
+
+### સ્ટ્રીમિંગ અને સર્વર-માલિકીનું ટૂલ લૂપ
+
+કૌશલ્યો અને બિલ્ટ-ઇન મેમરી ટૂલ્સ ફક્ત વિનંતીઓમાં જ ઇન્જેક્ટ કરવામાં આવે છે જે OmniRoute નોન-સ્ટ્રીમિંગ (`open-sse/handlers/chatCore/memorySkillsInjection.ts`) ચલાવે છે. OmniRoute માત્ર નોન-સ્ટ્રીમિંગ પાથ પર જ ઈન્ટરસેપ્ટ ટૂલ કૉલ કરે છે, અને સ્ટ્રીમિંગ ક્લાયંટ તેના ટૂલ્સને પોતે જ ચલાવે છે, તેથી `"stream": true` સાથેની વિનંતીને કોઈ ઇન્જેક્ટેડ ટૂલ્સ મળતા નથી અને તેને ક્યારેય એવું ટૂલ આપવામાં આવતું નથી જે તેણે જાહેર કર્યું નથી. અપવાદ એ સ્ટ્રીમિંગ રિસ્પોન્સ API ક્લાયન્ટ છે, અથવા Cursor પર રાઉટ કરાયેલ Claude ક્લાયંટ છે, જે જાહેર કરે છે કે `web_search` ટૂલ OmniRoute તેના પોતાના ફૉલબૅક સાથે બદલાઈ જાય છે: OmniRoute તે વિનંતી નૉન-સ્ટ્રીમિંગ ચલાવે છે અને અંતિમ જવાબને SSE (`open-sse/handlers/chatCore.ts`) તરીકે રિપ્લે કરે છે, તેથી તે નીચેના નોન-સ્ટ્રીમિંગ નિયમોને અનુસરે છે. સ્ટ્રીમિંગ એજન્ટ કે જેને કૌશલ્ય અથવા મેમરીની જરૂર હોય તે તેને `omniroute_skills_*` ટૂલ્સ (જુઓ [MCP ટૂલ્સ](#mcp-tools) ) અને `omniroute_memory_*` ટૂલ્સ સાથે MCP પર કૉલ કરી શકે છે.
+
+નૉન-સ્ટ્રીમિંગ વિનંતી પર, મોડેલ ઇન્જેક્ટેડ સ્કિલને કૉલ કર્યા પછી શું થાય છે તે `SERVER_OWNED_TOOL_LOOP_ENABLED` ફીચર ફ્લેગ ( [FEATURE_FLAGS.md](../reference/FEATURE_FLAGS.md) ) પર આધાર રાખે છે, જે ડિફૉલ્ટ રૂપે બંધ છે:
+
+- **ફ્લેગ ઓફ (ડિફોલ્ટ).** OmniRoute કૌશલ્ય ચલાવે છે અને પ્રતિભાવમાં પરિણામ ઉમેરે છે, જેમ કે [ટૂલ કોલ ઇન્ટરસેપ્શનમાં](#tool-call-interception) વર્ણવવામાં આવ્યું છે, પરંતુ તે મોડેલને ફરીથી કૉલ કરતું નથી, તેથી મોડેલ ક્યારેય પરિણામ જોતું નથી. ચેટ કમ્પ્લીશન્સ પર પ્રતિભાવ હજુ પણ મોડેલના ટૂલ કોલ (`finish_reason: "tool_calls"`) સાથે સમાપ્ત થાય છે અને `tool_results` માં આઉટપુટ વહન કરે છે. ચાલુ રાખવા માટે, ક્લાયન્ટે પરિણામ પોતે જ પાછું મોકલવું પડશે.
+- **ધ્વજ ચાલુ કરો.** ચેટ કમ્પ્લીશન્સ (`/v1/chat/completions`) અને Anthropic મેસેજીસ (`/v1/messages`) માટે, OmniRoute કૌશલ્યના પરિણામોને મોડલ પર પાછા મોકલે છે અને મોડલનો આગળનો જવાબ (`src/lib/skills/serverOwnedToolLoop.ts`) પરત કરે છે. તે 120-સેકન્ડના બજેટ (`LOOP_BUDGET_MS`)માં વધુમાં વધુ 3 ફોલો-અપ કૉલ્સ (`MAX_FOLLOW_UPS`) કરે છે. લૂપ વહેલું બંધ થઈ જાય છે, અને પ્રતિભાવ અત્યાર સુધી એકત્ર થયેલા કૌશલ્ય પરિણામોને વહન કરે છે, જ્યારે મોડેલ ક્લાયન્ટ દ્વારા જાહેર કરાયેલ ટૂલને પણ કૉલ કરે છે, જ્યારે ટૂલ આઉટપુટ તેની કદ મર્યાદા સુધી પહોંચે છે, અથવા જ્યારે ફોલો-અપ ગણતરી અથવા સમયનું બજેટ સમાપ્ત થાય છે.
+
+લૂપ ફક્ત તે બે APIs માટે ચાલે છે. તે ક્યારેય સ્ટ્રીમિંગ વિનંતીઓ માટે અથવા પ્રતિસાદ API (`/v1/responses`) માટે ચાલતું નથી, જે ધ્વજ (`open-sse/handlers/chatCore/serverOwnedToolLoopGate.ts`) કહે છે. સ્ટ્રીમિંગ વિનંતીઓ પર તેને ચલાવવાનું [#22478](https://github.com/cheaper-inference/OmniRoute/issues/22478) માં ટ્રૅક કરવામાં આવે છે.
 
 ---
 
@@ -183,12 +195,6 @@ enum SkillStatus {
 
 ---
 
-## હાઇબ્રિડ એક્ઝિક્યુટર (પૂર્વાવલોકન)
-
-`src/lib/skills/hybrid.ts` એક `HybridExecutor` વ્યાખ્યાયિત કરે છે, જે દરેક કૉલ માટે `direct` (પ્રક્રિયાની અંદર) અને `sandbox` અમલીકરણ વચ્ચે નિર્ણય કરે છે, તેમજ સમયસમાપ્તિ/મેમરી ભૂલો પર `autoUpgrade` પુનઃપ્રયાસ પાથ ધરાવે છે. સંકલિત `directExecutor` / `sandboxRunner` અમલીકરણો સ્ટબ્સ છે (`executeDirect`, `executeInSandbox` પ્લેસહોલ્ડર ઑબ્જેક્ટ્સ પરત કરે છે) — આ મોડ્યુલને નિર્માણાધીન કરાર તરીકે ગણો. વાસ્તવિક અમલીકરણ હજુ પણ `skillExecutor` + `SandboxRunner` મારફતે થાય છે.
-
----
-
 ## સ્ટોરેજ
 
 સ્કીમા બે માઇગ્રેશન્સમાં છે:
@@ -238,7 +244,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` શબ્દમાળા એ છે** હેન્ડલર નામ લુકઅપ** — એક્ઝેક્યુટેબલ કોડ નથી. એક્ઝિક્યુટર તેને `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) દ્વારા મેપ કરે છે. માર્કેટપ્લેસ ઇન્સ્ટોલ SKILL.md ટેક્સ્ટને આ ક્ષેત્રમાં દસ્તાવેજીકરણ તરીકે સંગ્રહિત કરે છે અને મોડેલ-જનરેટેડ ટૂલ કૉલ્સ દ્વારા રૂટ એક્ઝિક્યુશન કરે છે. મનસ્વી વપરાશકર્તા દ્વારા પૂરા પાડવામાં આવેલ સ્રોતનું મૂલ્યાંકન કરવામાં આવતું નથી.
+`handlerCode` શબ્દમાળા એ છે** હેન્ડલર નામ લુકઅપ** — એક્ઝેક્યુટેબલ કોડ નથી. એક્ઝિક્યુટર તેને `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`) દ્વારા મેપ કરે છે. માર્કેટપ્લેસ ઇન્સ્ટોલ `SKILL.md` ટેક્સ્ટને આ ફીલ્ડમાં સંગ્રહિત કરે છે: જ્યારે મોડેલ આવા ટૂલને કૉલ કરે છે, ત્યારે OmniRoute તે ટેક્સ્ટને 32,000 અક્ષરો સુધી અને જ્યારે તેને કાપવામાં આવે ત્યારે નોટિસ સાથે ટૂલ પરિણામ તરીકે પરત કરે છે. આર્બિટરી વપરાશકર્તા દ્વારા પૂરા પાડવામાં આવેલ સ્ત્રોતનું મૂલ્યાંકન કરવામાં આવતું નથી, અને માર્કેટપ્લેસમાંથી કોઈ કોડ ચલાવવામાં આવતો નથી.
 
 ---
 
@@ -257,21 +263,15 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## A2A ઇન્ટિગ્રેશન
+## નવું બિલ્ટ-ઇન કૌશલ્ય ઉમેરવું
 
-`src/lib/skills/a2a.ts`, `memory_aware_routing` A2A સ્કિલ ડિસ્ક્રિપ્ટર અને `registerA2ASkill(registry)` હેલ્પરને એક્સપોર્ટ કરે છે. કસ્ટમ A2A સ્કિલ્સ `src/lib/a2a/skills/`માં રહે છે અને `A2A_SKILL_HANDLERS` (`src/lib/a2a/taskExecution.ts`) મારફતે ડિસ્પૅચ થાય છે. સંપૂર્ણ ટાસ્ક લાઇફસાઇકલ માટે [A2A-SERVER.md](./A2A-SERVER.md) જુઓ.
-
----
-
-## નવી બિલ્ટ-ઇન સ્કિલ ઉમેરવી
-
-1. `src/lib/skills/builtins.ts`માં (અથવા `src/lib/skills/builtin/` હેઠળની સમકક્ષ ફાઇલમાં) **હેન્ડલર વ્યાખ્યાયિત કરો**. સિગ્નેચર: `(input, { apiKeyId, sessionId }) => Promise<output>`.
-2. **સૅન્ડબૉક્સ કરેલો કોડ પાથ?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` કૉલ કરો. અલાઉલિસ્ટ સામે `normalizeImage()`નો ઉપયોગ કરો.
-3. **ફાઇલસિસ્ટમ પાથ?** ડિસ્કને સ્પર્શ કરતા પહેલાં હંમેશાં તેને `resolveWorkspacePath(input, context)`માંથી પસાર કરો.
-4. **નેટવર્ક કૉલ?** `guard: "public-only"` સાથે `safeOutboundFetch`નો ઉપયોગ કરો; `sanitizeHeaders()` મારફતે હેડર્સને સેનિટાઇઝ કરો.
-5. `builtinSkills`માં એન્ટ્રી ઉમેરીને (અથવા બૂટ સમયે `registerBrowserSkill(executor)` જેવી પદ્ધતિ કૉલ કરીને) **રજિસ્ટર કરો**.
-6. જો અપસ્ટ્રીમ મોડેલ અલગ નામ ઉત્સર્જિત કરતું હોય, તો `BUILTIN_TOOL_ALIASES` (`interception.ts:23`)માં **બિલ્ટ-ઇન ટૂલ ઉપનામો જોડો** (વૈકલ્પિક).
-7. `src/lib/skills/__tests__/`માં **ટેસ્ટ્સ** (Vitest).
+1. **હેન્ડલરને વ્યાખ્યાયિત કરો** `src/lib/skills/builtins.ts` માં હસ્તાક્ષર: `(input, { apiKeyId, sessionId }) => Promise<output>`.
+2. **સેન્ડબોક્સ્ડ કોડ પાથ?** `sandboxRunner.run(image, command, env, sandboxConfig({...}))` કૉલ કરો. મંજૂર સૂચિ સામે `normalizeImage()` ઉપયોગ કરો.
+3. **ફાઇલસિસ્ટમ પાથ?** ડિસ્કને સ્પર્શતા પહેલા હંમેશા `resolveWorkspacePath(input, context)` માંથી પસાર થાઓ.
+4. **નેટવર્ક કૉલ?** `guard: "public-only"` સાથે `safeOutboundFetch` ઉપયોગ કરો; `sanitizeHeaders()` દ્વારા હેડરોને સેનિટાઇઝ કરો.
+5. **નોંધણી કરો** `builtinSkills` માં એન્ટ્રી ઉમેરીને.
+6. **વાયર બિલ્ટ-ઇન ટૂલ ઉપનામો** (વૈકલ્પિક) `BUILTIN_TOOL_ALIASES` (`interception.ts:23`) માં જો અપસ્ટ્રીમ મોડેલ અલગ નામ બહાર કાઢે છે.
+7. **ટેસ્ટ** `src/lib/skills/__tests__/` (Vitest).
 
 ---
 
@@ -297,93 +297,89 @@ curl -X POST http://localhost:20128/api/skills/install \
 
 ---
 
-## એક્ઝિક્યુશન લાઇફસાઇકલ (v3.8.16+)
+## એક્ઝેક્યુશન લાઇફસાઇકલ (v3.8.16 +)
 
-`SkillExecutor` (`src/lib/skills/executor.ts`) એક **સિંગલટન** છે, જે દરેક સ્કિલ ઇન્વોકેશનનું સંચાલન કરે છે. ટાઇમઆઉટ, રિટ્રાય અને એક્ઝિક્યુશન સ્થિતિને ડિબગ કરવા માટે તેનું લાઇફસાઇકલ સમજવું અત્યંત જરૂરી છે.
+`SkillExecutor` (`src/lib/skills/executor.ts`) એ છે** સિંગલટન** જે દરેક કૌશલ્યની વિનંતીનું સંચાલન કરે છે. તેના જીવનચક્રને સમજવું એ સમયસમાપ્તિ, પુનઃપ્રયાસ અને એક્ઝેક્યુશન સ્ટેટને ડીબગ કરવા માટે મહત્વપૂર્ણ છે.
 
-### 5-તબક્કાનું લાઇફસાઇકલ
+### 5-સ્ટેજ જીવનચક્ર
 
 ```
-   execute() કૉલ થયું
+   execute() called
         │
         ▼
   ┌─────────────┐
-  │  PENDING    │  ← કતારમાં છે, હજી શરૂ થયું નથી (DB રો બનાવાઈ)
+  │  PENDING    │  ← queued, not yet started (DB row created)
   └──────┬──────┘
-         │ હેન્ડલર શરૂ કરો
+         │ start handler
          ▼
   ┌─────────────┐
-  │  RUNNING    │  ← ટાઇમઆઉટ સાથે હેન્ડલર ઇન્વોક થયું
+  │  RUNNING    │  ← handler invoked with timeout
   └──────┬──────┘
          │
     ┌────┴────┬──────────┬──────────┐
     │         │          │          │
     ▼         ▼          ▼          ▼
-  SUCCESS   ERROR     TIMEOUT   (અન્ય કોઈ પાથ નથી — પેરન્ટ દ્વારા સમાપ્ત)
+  SUCCESS   ERROR     TIMEOUT   (no other path — killed by parent)
     │         │          │
     └────┬────┴──────────┘
          │
          ▼
-   સ્થિતિ, આઉટપુટ અને durationMs સાથે DB રો અપડેટ થઈ
+   DB row updated with status, output, durationMs
 ```
 
-### ડિફૉલ્ટ કન્ફિગરેશન
+### ડિફૉલ્ટ રૂપરેખાંકન
 
-| સેટિંગ       | ડિફૉલ્ટ       | આના દ્વારા કન્ફિગર કરી શકાય છે       |
-| ------------ | ------------- | ------------------------------------ |
-| `timeout`    | `30000` (30s) | `skillExecutor.setTimeout(ms)`       |
-| `maxRetries` | `3`           | `skillExecutor.setMaxRetries(count)` |
+| સેટિંગ    | ડિફૉલ્ટ       | દ્વારા રૂપરેખાંકિત કરી શકાય છે |
+| --------- | ------------- | ------------------------------ |
+| `timeout` | `30000` (30s) | `skillExecutor.setTimeout(ms)` |
 
-> **મહત્વપૂર્ણ**: એક્ઝિક્યુટર સિંગલટન છે — `setTimeout()` કૉલ કરવાથી વૈશ્વિક સ્તરે ત્યાર પછીનાં તમામ ઇન્વોકેશન પ્રભાવિત થાય છે. હાલમાં દરેક સ્કિલ માટે અલગ ટાઇમઆઉટ સપોર્ટેડ નથી; જો તમને દરેક સ્કિલ માટે અલગ ટાઇમઆઉટની જરૂર હોય, તો અલગ પ્રોસેસ સબમિટ કરો અથવા એક્ઝિક્યુટરને ફોર્ક કરો.
+> **મહત્વપૂર્ણ** : એક્ઝિક્યુટર એ સિંગલટોન — કૉલિંગ `setTimeout()` છે જે વૈશ્વિક સ્તરે અનુગામી તમામ વિનંતીઓને અસર કરે છે. પ્રતિ-કૌશલ્ય સમયસમાપ્તિ હાલમાં સમર્થિત નથી; જો તમને કૌશલ્ય દીઠ અલગ અલગ સમયસમાપ્તિની જરૂર હોય, તો અલગ પ્રક્રિયાઓ સબમિટ કરો અથવા એક્ઝિક્યુટરને ફોર્ક કરો.
 
-### સ્ટેટસ મૂલ્યો
+### સ્થિતિ મૂલ્યો
 
-`src/lib/skills/types.ts`માંથી:
+`src/lib/skills/types.ts` તરફથી:
 
 ```ts
 enum SkillStatus {
-  PENDING = "pending", // કતારમાં છે, હજી શરૂ થયું નથી
-  RUNNING = "running", // હેન્ડલર ઇન્વોક થયું
-  SUCCESS = "success", // હેન્ડલરે માન્ય આઉટપુટ પરત કર્યું
-  ERROR = "error", // હેન્ડલરે એક્સેપ્શન થ્રો કર્યું
-  TIMEOUT = "timeout", // એક્ઝિક્યુટરની ટાઇમઆઉટ મર્યાદા વટાવી
+  PENDING = "pending", // Queued, not yet started
+  RUNNING = "running", // Handler invoked
+  SUCCESS = "success", // Handler returned valid output
+  ERROR = "error", // Handler threw an exception
+  TIMEOUT = "timeout", // Exceeded the executor's timeout
 }
 ```
 
-> **નોંધ**: `TIMEOUT` સ્ટેટસ enumમાં નિર્ધારિત છે, પરંતુ વર્તમાન એક્ઝિક્યુટર ઇમ્પ્લિમેન્ટેશન દ્વારા તે **વાસ્તવમાં DBમાં લખાતું નથી** — ટાઇમઆઉટ `"Skill execution timed out"` સંદેશ સાથે `ERROR` તરીકે દેખાય છે. સ્ટેટસ enum ભવિષ્યના ઉપયોગ માટે અનામત છે.
+> **નોંધ** : `TIMEOUT` સ્થિતિ enum માં વ્યાખ્યાયિત થયેલ છે પરંતુ છે** વાસ્તવમાં DB ને લખ્યું નથી** વર્તમાન એક્ઝિક્યુટર અમલીકરણ દ્વારા — સમયસમાપ્તિ સપાટી `ERROR` તરીકે સંદેશ `"Skill execution timed out"` સાથે. સ્થિતિ enum ભવિષ્યના ઉપયોગ માટે આરક્ષિત છે.
 
-### એક્ઝિક્યુશનની તપાસ કરવી
+### અમલીકરણનું નિરીક્ષણ
 
 ```ts
 import { skillExecutor } from "omniroute/skills/executor";
 
-// ID દ્વારા ચોક્કસ એક્ઝિક્યુશન મેળવો
+// Get a specific execution by ID
 const exec = skillExecutor.getExecution("exec-uuid-123");
 if (exec) {
   console.log(`${exec.skillName}: ${exec.status} in ${exec.durationMs}ms`);
 }
 
-// API કી માટે તાજેતરનાં એક્ઝિક્યુશનની સૂચિ મેળવો
+// List recent executions for an API key
 const recent = skillExecutor.listExecutions("api-key-id", 50, 0);
 for (const e of recent) {
   console.log(`${e.skillName} → ${e.status} (${e.durationMs}ms)`);
 }
 
-// કુલ એક્ઝિક્યુશનની ગણતરી કરો
+// Count total executions
 const total = skillExecutor.countExecutions("api-key-id");
 ```
 
-### રિટ્રાયનું વર્તન
+### વર્તનનો ફરી પ્રયાસ કરો
 
-`maxRetries` સેટિંગ સંગ્રહિત થાય છે, પરંતુ હાલમાં એક્ઝિક્યુટરની `execute()` મેથડ દ્વારા તેનો **ઉપયોગ થતો નથી** — તે માત્ર એક જ પ્રયાસ કરે છે. `maxRetries` મૂલ્ય ભવિષ્યના ઇમ્પ્લિમેન્ટેશન માટે અને તેને વાંચવા ઇચ્છતા હુક્સ માટે ઉપલબ્ધ કરાવવામાં આવ્યું છે.
+એક્ઝિક્યુટર ફરી પ્રયાસ કરતું નથી. તેની `execute()` પદ્ધતિ એક જ પ્રયાસ કરે છે. `maxRetries` એ હજી પણ કૌશલ્ય રૂપરેખાનું ક્ષેત્ર છે ( `src/lib/skills/schemas.ts` માં`SkillConfigSchema`, ડિફોલ્ટ `3`), પરંતુ એક્ઝિક્યુટર તેને વાંચતો નથી.
 
-હાલ માટે, રિટ્રાય સ્કિલ હેન્ડલરની અંદર જ ઇમ્પ્લિમેન્ટ કરવા આવશ્યક છે. બિલ્ટ-ઇન
-સ્કિલ્સ એક્ઝિક્યુટર સાથે રજિસ્ટર કરવામાં આવે છે (દા.ત. `registerBuiltinSkills(executor)`
-/ `registerBrowserSkill(executor)` `src/lib/skills/builtin/`માં); તમે જે પણ હેન્ડલર
-રજિસ્ટર કરો, તે પોતાના રિટ્રાય લૂપને રૅપ કરી શકે છે:
+હમણાં માટે, પુનઃપ્રયાસોનો અમલ કૌશલ્ય સંભાળનારની અંદર જ થવો જોઈએ. બિલ્ટ-ઇન કૌશલ્ય વહીવટકર્તા સામે નોંધાયેલ છે (દા.ત. `registerBuiltinSkills(executor)`); તમે જે પણ હેન્ડલર નોંધણી કરો છો તે તેના પોતાના પુનઃ પ્રયાસ લૂપને લપેટી શકે છે:
 
 ```ts
-// સ્કિલ હેન્ડલરની અંદર
+// inside a skill handler
 async function handler(input, ctx) {
   const maxRetries = 3;
   let lastError: Error | null = null;
@@ -439,38 +435,23 @@ enum SkillMode {
 
 ---
 
-## બિલ્ટ-ઇન કૌશલ્યોની સૂચિ
+## બિલ્ટ-ઇન સ્કીલ્સ કેટલોગ
 
-OmniRoute માં `src/lib/skills/builtin/` હેઠળ બિલ્ટ-ઇન કૌશલ્યોનો પસંદગીપૂર્વક તૈયાર કરાયેલ સમૂહ સામેલ છે. સૌથી સામાન્ય કૌશલ્યો:
+બિલ્ટ-ઇન કૌશલ્યો (`src/lib/skills/builtins.ts`) ના ક્યુરેટેડ સેટ સાથેOmniRoute જહાજો. સૌથી સામાન્ય:
 
-### બ્રાઉઝર ઓટોમેશન કૌશલ્ય
+### અન્ય બિલ્ટ-ઇન કેટેગરીઝ
 
-બ્રાઉઝર કૌશલ્ય (`src/lib/skills/builtin/browser.ts`) Playwright/Puppeteer દ્વારા હેડલેસ બ્રાઉઝર ઓટોમેશન પૂરું પાડે છે. **તે અમલમાં મૂકાયેલું છે, પરંતુ ડિફૉલ્ટ કૌશલ્ય સૂચિમાં નથી** — તેનો ઉપયોગ કરવા માટે બ્રાઉઝર એક્સ્ટેન્શન પ્લગઇન અલગથી ઇન્સ્ટૉલ કરો.
-
-```ts
-// તમારા કૉન્ફિગમાં સક્ષમ કરો
-const config: SkillConfig = {
-  enabled: true,
-  mode: SkillMode.MANUAL, // હંમેશા સ્પષ્ટ આહ્વાન જરૂરી રાખો
-  allowedSkills: ["browser"],
-  timeout: 60000, // પેજ લોડ થવા માટે 60s
-  maxRetries: 1,
-};
-```
-
-### અન્ય બિલ્ટ-ઇન શ્રેણીઓ
-
-| શ્રેણી          | કૌશલ્યો                                             | મોડ    |
-| --------------- | --------------------------------------------------- | ------ |
-| ફાઇલ I/O        | `file_read`, `file_write`                           | AUTO   |
-| HTTP            | `http_request`                                      | AUTO   |
-| શોધ             | `web_search`                                        | AUTO   |
-| કોડ એક્ઝિક્યુશન | `eval_code` (સૅન્ડબૉક્સ કરેલ JavaScript/Python)     | HYBRID |
-| સિસ્ટમ          | `execute_command` (સૅન્ડબૉક્સ કરેલ CLI એક્ઝિક્યુશન) | MANUAL |
+| શ્રેણી   | કૌશલ્ય                                           | મોડ    |
+| -------- | ------------------------------------------------ | ------ |
+| ફાઈલ I/O | `file_read`, `file_write`                        | AUTO   |
+| HTTP     | `http_request`                                   | AUTO   |
+| શોધો     | `web_search`                                     | AUTO   |
+| કોડ Exec | `eval_code` (સેન્ડબોક્સવાળી JavaScript/Python)   | HYBRID |
+| સિસ્ટમ   | `execute_command` (સેન્ડબોક્સ્ડ CLI એક્ઝેક્યુશન) | MANUAL |
 
 ### કસ્ટમ કૌશલ્ય ઉમેરવું
 
-પ્લગઇન સિસ્ટમ દ્વારા કસ્ટમ કૌશલ્ય કેવી રીતે ઉમેરવું તે જાણવા માટે [પ્લગઇન SDK અને કૌશલ્ય એકીકરણ](./PLUGIN_SDK.md) જુઓ.
+પ્લગઇન સિસ્ટમ દ્વારા કસ્ટમ કૌશલ્ય કેવી રીતે ઉમેરવું તે માટે [પ્લગઇન SDK અને કૌશલ્ય એકીકરણ](./PLUGIN_SDK.md) જુઓ.
 
 ---
 

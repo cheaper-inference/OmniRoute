@@ -101,6 +101,20 @@ Rulează același query/URL până la** 4 furnizori în paralel** (D22):
 
 ## Catalogul furnizorilor
 
+### DeepSeek Căutare și preluare
+
+The**DeepSeek Căutare** cardul aparține sub** Căutați furnizori** la `/dashboard/providers`, cu funcții de căutare și preluare. Utilizează instrumentele DeepSeek independente APIs, independent de modelul de chat DeepSeek. Adăugați o cheie DeepSeek API la `deepseek-search` sau lăsați rutele de căutare și preluare să reutiliza o conexiune de chat `deepseek` activă. Restricțiile de conectare cu cheia API se aplică în continuare pentru acea rezervă.
+
+`POST /v1/search` folosește DeepSeek Search numai atunci când cererea îl numește. O solicitare fără `provider` continuă să aleagă dintre ceilalți furnizori de căutare, chiar și atunci când o conexiune DeepSeek este activă.
+
+Utilizați `provider: "deepseek-search"` cu `POST /v1/search` sau `POST /v1/web/fetch` (disponibil și prin instrumentele web existente MCP ). În plus, Căutarea acceptă alias-ul de solicitare `deepseek`. Căutarea acceptă rezultate web, 1–50 de rezultate și interogări de 1–128 de caractere Unicode, inclusiv filtre. `domain_filter`, `language` și day/week/month/year `time_range` mapează la operatorii de interogare. Operatorii de interogare existenți sunt păstrați. `provider_options` acceptă `need_content`, `ori_question` și `localization` bazat pe IP; `content_options.full_page` activează și `need_content`.
+
+Țara, decalajul de paginare, intervalele orare și `content_options.max_characters` sunt respinse în loc să fie ignorate în tăcere. Fetch acceptă HTTP(S) URLs fără acreditări încorporate, returnează numai Markdown, limitează conținutul returnat la 100.000 de caractere și nu acceptă adâncimea de accesare cu crawlere sau așteptarea selectoarelor. Ambele puncte finale din amonte sunt fixe și redirecționările sunt dezactivate pentru a proteja cheia API.
+
+Fiecare cerere reușită nevide în amonte costă** 0,00075 USD** , independent de numărul de rezultate. Rezultatele de căutare goale și eșecurile costă zero; răspunsurile de căutare stocate în cache nu fac un alt apel în amonte. Acesta este prețul API de sine stătător: căutările pe care modelul rulează prin instrumentele de pe serverul lui DeepSeek nu sunt facturate la cerere (numai jetoanele de model sunt). Consultați [ghidul oficial Căutare și preluare](https://api-docs.deepseek.com/guides/search/).
+
+### Răspuns la catalog
+
 `ProviderCatalog.tsx` expune lista completă de furnizori din `GET /api/search/providers` (extinsă în F4 pentru a include furnizorii de preluare):
 
 | `kind` | `"search"` (24 de furnizori) sau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, căutare paralelă, keenable-search) |

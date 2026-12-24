@@ -61,7 +61,7 @@ function buildDiscoveryEnv(baseUrl: string, authToken: string): Record<string, s
 type ClaudeCodeTier = "opus" | "sonnet" | "haiku" | "fable";
 
 interface ClaudeCodeModelPlan {
-  /** The provider's quota-share models, highest model first, no duplicates. */
+  /** The provider's quota-share models, highest first (NOT_YET_DEFAULT_MODEL last), no duplicates. */
   models: string[];
   /** Default ANTHROPIC_MODEL: the sonnet pick, else the first model. Null when there is none. */
   main: string | null;
@@ -70,6 +70,8 @@ interface ClaudeCodeModelPlan {
 
 const CLAUDE_FAMILY = new Set(["claude", "anthropic"]);
 const MODEL_COLLATOR = new Intl.Collator("en", { numeric: true });
+/** Not a Claude Code default yet: a role takes one of these only when it has no other model. */
+const NOT_YET_DEFAULT_MODEL = /(?:^|\.)claude-(?:opus|sonnet)-5-6(?!\d)/i;
 const LONG_CONTEXT_SUFFIX = "[1m]";
 /** Claude Code assumes 200K for a gateway model id it does not know. */
 const DEFAULT_AUTO_COMPACT_WINDOW = "190000";
@@ -90,6 +92,9 @@ function compareModelEntries(
   a: { id: string; model: string },
   b: { id: string; model: string }
 ): number {
+  const byDefault =
+    Number(NOT_YET_DEFAULT_MODEL.test(a.model)) - Number(NOT_YET_DEFAULT_MODEL.test(b.model));
+  if (byDefault !== 0) return byDefault;
   const byModel = MODEL_COLLATOR.compare(b.model, a.model);
   if (byModel !== 0) return byModel;
   if (a.id === b.id) return 0;

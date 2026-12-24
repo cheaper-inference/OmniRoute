@@ -11,6 +11,7 @@ import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
+import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
@@ -193,7 +194,7 @@ const PII_PATTERNS = [
  * Get sanitizer configuration. Dashboard-set DB overrides win over the env vars
  * so the Feature Flags UI actually controls these flags (DB > ENV > default,
  * matching resolveFeatureFlag and the INJECTION_GUARD_MODE reader in
- * promptInjection.ts). DB-only reads here preserve the env fallback chain and
+ * guardrails/injectionMode.ts). DB-only reads here preserve the env fallback chain and
  * defaults when no override is stored; an unavailable flag store falls back to
  * the env-based behavior.
  * @returns {{ enabled: boolean, mode: string, piiRedaction: boolean }}
@@ -288,6 +289,8 @@ function extractMessageContents(body) {
           collectPartText(part, contents);
         }
       }
+      // A Responses tool result carries its payload on the item, not on `content`.
+      collectResponsesToolOutput(msg, contents);
     }
   }
 

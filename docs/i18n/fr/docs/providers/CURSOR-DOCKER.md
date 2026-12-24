@@ -84,16 +84,9 @@ Les fenêtres comprennent généralement **Total**, **Auto + Composer** et **API
 les limites semblent vides, relancez **Se connecter avec Cursor** ou réimportez les jetons (l’importation depuis l’IDE
 seule n’est plus nécessaire).
 
-## Tours vides / quota épuisé
+## Virages à vide / hors d'usage
 
-Lorsque Cursor accepte une exécution mais ne renvoie aucun texte d’assistant (ce qui est courant lorsque le quota
-premium est épuisé), OmniRoute présente une erreur **429** exploitable (avec des indications sur le quota) ou
-une erreur **502** accompagnée d’instructions — et non un simple message « Le fournisseur a renvoyé un contenu vide ». Les échecs
-de streaming tels que `not_found: AI Model Not Found` (fenêtre d’utilisation épuisée) sont
-classés comme **limite de débit Cursor / utilisation dépassée** et conservent ce message
-tout au long du pipeline SSE (la protection partagée contre les flux vides ne remplace pas une
-erreur déjà émise). Vérifiez les limites du fournisseur, essayez le modèle **`auto`** ou augmentez
-les limites de l’abonnement Cursor.
+Lorsque Cursor accepte une exécution mais ne renvoie aucun texte d'assistant (courant lorsque l'utilisation premium est épuisée ou que le plan n'inclut pas le modèle), OmniRoute fait apparaître un message exploitable.** 429** (indices de quota) ou un** 404** avec l'aide de — il ne s'agit pas d'un simple « Le fournisseur a renvoyé un contenu vide ». Le 404 est limité à cette connexion et à ce modèle (un verrouillage de modèle court), de sorte que les autres modèles Cursor conservent le routage et que le disjoncteur du fournisseur ne se déclenche pas. Les échecs de streaming tels que `not_found: AI Model Not Found` (fenêtre d'utilisation épuisée) sont classés comme** Limite de débit Cursor /utilisation dépassée** et conservez ce message via le pipeline SSE (la garde de flux vide partagée n'écrase pas une erreur déjà émise). Vérifiez les limites du fournisseur, essayez le modèle**`auto`** , ou augmentez les limites du plan Cursor.
 
 ## Version du client (sans interface graphique)
 

@@ -166,6 +166,7 @@ export const DEFAULT_PRICING_OAUTH = {
       reasoning: 50.0,
       cache_creation: 12.5,
     },
+    "claude-opus-5-6": CLAUDE_OPUS_5_5_PRICING,
     "claude-opus-5-5": CLAUDE_OPUS_5_5_PRICING,
     "claude-opus-5": CLAUDE_OPUS_5_PRICING,
     "claude-opus-4-8": {
@@ -198,6 +199,7 @@ export const DEFAULT_PRICING_OAUTH = {
     },
     "claude-sonnet-5": CLAUDE_SONNET_5_PRICING,
     "claude-sonnet-5-5": CLAUDE_SONNET_5_5_PRICING,
+    "claude-sonnet-5-6": CLAUDE_SONNET_5_5_PRICING,
     // Retired from the selectable catalog but kept priced for historical usage
     // accounting: archived rows with no stored cost snapshot still need them.
     "claude-opus-4-5-20251101": {

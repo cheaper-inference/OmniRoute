@@ -159,45 +159,33 @@ modellen van Kimi bloot.
 
 ## Onboardingblok op het dashboard
 
-De Claude-toolkaart (**Dashboard → CLI Code**) toont het exacte `settings.json`-fragment
-voor deze instantie, naast de infoknop voor de discovery-alias, met een kopieerknop:
+De Claude gereedschapskaart (** Dashboard → CLI -code** ) geeft het exacte `settings.json` fragment voor deze instantie weer, naast de knop Discovery-alias info, met een kopieerknop:
 
 ```jsonc
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://<jouw OmniRoute>:20128",
-    "ANTHROPIC_AUTH_TOKEN": "<jouw OmniRoute API-sleutel>",
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
     "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY": "1",
   },
 }
 ```
 
-De basis-URL is de URL die door de kaart is bepaald (inclusief een aangepaste overschrijving die je hebt ingevoerd) en is al
-genormaliseerd — geen `/v1`-achtervoegsel en geen afsluitende slash. **De sleutel wordt nooit getoond**: het blok bevat een
-tijdelijke aanduiding, zodat een schermafbeelding of een geplakt fragment geen sleutel kan lekken. Vervang deze door je sleutel.
+De basis URL is degene die door de kaart is opgelost (inclusief een aangepaste overschrijving die u hebt getypt), al genormaliseerde —, geen `/v1` achtervoegsel, geen afsluitende schuine streep.** De sleutel wordt nooit weergegeven** : het blok verzendt een tijdelijke aanduiding, zodat een screenshot of een geplakt fragment er geen kan lekken. Plak je sleutel eroverheen.
 
-Voeg `CLAUDE_CODE_AUTO_COMPACT_WINDOW` toe onder hetzelfde `env`-blok voor elk model waarvan het werkelijke
-contextvenster niet 200K is — Claude Code gaat uit van 200K voor elke id die niet wordt herkend, waardoor
-automatische compactie anders op het verkeerde moment wordt geactiveerd (zie de waarschuwing in de vorige sectie).
-De fragmentbuilder accepteert die waarde ook, zodat een aanroeper die het contextvenster van het doelmodel kent
-deze rechtstreeks kan opnemen.
+Voeg `CLAUDE_CODE_AUTO_COMPACT_WINDOW` toe onder hetzelfde `env` blok voor elk model waarvan het echte contextvenster niet 200K is. — Claude De code gaat uit van 200K voor elke id die hij niet herkent, dus automatische compactie wordt anders op het verkeerde punt geactiveerd (zie de waarschuwing in de vorige sectie). Om het blok het voor u te laten schrijven, vult u in** Automatisch compact venster (tokens, optioneel)** met een geheel getal boven 0; het gekopieerde fragment bevat dan de variabele. Het veld begint leeg en bevat alleen cijfers; 0 wordt gemarkeerd en buiten het fragment gelaten.
 
-Bron: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
-builder, getest met unittests), weergegeven door `ClaudeGatewayOnboardingBlock`.
+Bron: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure builder, unit-getest) weergegeven door `ClaudeGatewayOnboardingBlock`.
 
 ### Eén account vastzetten (optioneel)
 
-Om elk Claude Code-verzoek via één specifiek provideraccount te verzenden, voeg je de
-`x-omniroute-connection`-header via `ANTHROPIC_CUSTOM_HEADERS` toe aan hetzelfde `env`-blok:
+Om elk Claude -codeverzoek via één specifiek provideraccount te verzenden, voegt u de `x-omniroute-connection` header toe via `ANTHROPIC_CUSTOM_HEADERS` in hetzelfde `env` blok:
 
 ```jsonc
 "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
 ```
 
-Kopieer de id van de `xxxxxxxx…`-chip op de verbindingsrij van de providerpagina. De vastzetting is alleen
-van toepassing op id's van afzonderlijke modellen (`provider/model`), niet op combo's. Zie
-[Account per verzoek vastzetten](../reference/API_REFERENCE.md#account-pinning-per-request) voor het
-exacte fallbackgedrag.
+Kopieer de id van de `xxxxxxxx…` chip op de verbindingsrij van de providerpagina. De pin is alleen van toepassing op ID's met één model (`provider/model`), niet op combo's. Zie [Account vastzetten per aanvraag](../reference/API_REFERENCE.md#account-pinning-per-request) voor het exacte fallback-gedrag.
 
 ---
 
@@ -292,17 +280,23 @@ geen extra opties nodig. Overschrijf dit per aanroep met `--remote` / `--api-key
 
 ## Problemen oplossen
 
+### Uitgestelde gereedschapsdefinities afgewezen door Anthropic
+
+Een `tool_addition` in het midden van een gesprek met een volledige tooldefinitie vereist de `inline-tools-2026-09-15` bèta van Anthropic. Wanneer OmniRoute dat blok naar het officiële Anthropic Messages-eindpunt stuurt, behoudt het de vereiste bèta op het laatste verzoek, zelfs wanneer een operator andere bètatokens configureert. Dit geldt ook voor compatibele verbindingen die rechtstreeks naar het officiële eindpunt van Anthropic verwijzen. Een verwijzing naar een tool die al in het verzoek is aangegeven, kan in plaats daarvan de door de klant onderhandelde `mid-conversation-tool-changes-2026-07-01` bèta behouden, die OmniRoute alleen doorstuurt naar het officiële Anthropic Messages-eindpunt.
+
+Voor Anthropic-compatibele eindpunten van derden stuurt OmniRoute ondersteunde door de klant onderhandelde bèta's door, behalve `mid-conversation-tool-changes-2026-07-01`, en leidt de ondersteuning voor inline-tools niet af uit het verzoek. Zie [Anthropic's gids voor wijzigingen in de mid-conversatietool](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) voor beschikbaarheid en ondersteunde formaten.
+
 **Claude Code negeert de gateway** — bevestigt `ANTHROPIC_BASE_URL` heeft** geen `/v1`** en herstart `claude` (env wordt één keer gelezen bij het opstarten). `omniroute launch` regelt dit voor u.
 
 **`/model` kiezer is leeg / ontbrekende gateway-modellen** — heeft Claude code v2.1.219 + en `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` nodig. Alleen `claude*` / `anthropic*` -model IDs verschijnen in de kiezer; forceer elk ander model met `ANTHROPIC_MODEL=<id>` (dit is wat profielen doen).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code verzendt altijd** zonder voorvoegsel** model IDs (bijv. `claude-opus-4-8`), dus wanneer zowel de Claude -code (`cc/…`) als Claude (`claude/…`) providers verbonden zijn, komt de kale id overeen met twee routes en OmniRoute weigert te raden. Repareer het hoe dan ook: zet een ID met voorvoegsel vast met `ANTHROPIC_MODEL=cc/claude-opus-4-8` of schakel het in** Geef de voorkeur aan Claude code voor niet-voorgefixeerde Claude modellen** — de schakelaar op de Claude providerpagina, of `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standaard uitgeschakeld; zie [Omgeving](../reference/ENVIRONMENT.md) ) — die in plaats daarvan kale `claude-*` IDs naar Claude code routeert. Expliciete providervoorvoegsels winnen altijd.
+**`400 Ambiguous model 'claude-…'`** — Claude Code verzendt altijd** zonder voorvoegsel** model IDs (bijv. `claude-opus-4-8`), dus wanneer zowel de Claude -code (`cc/…`) als Claude (`claude/…`) providers verbonden zijn, komt de kale id overeen met twee routes en OmniRoute weigert te raden. Los het hoe dan ook op: zet een ID met voorvoegsel vast met `ANTHROPIC_MODEL=cc/claude-opus-4-8` of schakel dit in**Claude Code standaard** — de schakelaar op de Claude Code provider-pagina, of `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (standaard uitgeschakeld; zie [Environment](../reference/ENVIRONMENT.md) ) — die in plaats daarvan kale `claude-*` IDs naar Claude Code routeert. Expliciete providervoorvoegsels winnen altijd. Als geen van beide verbonden is, komt een ID met koppelteken, zoals `claude-sonnet-4-6` ook overeen met de gestippelde lijst met andere providers (`claude-sonnet-4.6`): één actieve provider die het bedient, krijgt het verzoek. Wanneer meerdere dat doen, krijgt Anthropic het als het een van hen is, en anders krijgt de provider waarmee u verbonden bent het eerst, met de anderen als failover-doelen ( [hoe een kaal model-ID zijn provider kiest](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Verbindingen die in dezelfde milliseconde zijn gemaakt, behouden de catalogusvolgorde.
 
 **"automatische modus … deze sessie komt niet in aanmerking" (classificatieverzoeken worden gefactureerd)** — in automatische modus Claude Code vraagt de server om acties binnen zijn eigen modelverzoeken ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) te beoordelen. Daarvoor zijn de `anthropic-beta` waarde `dangerous-tool-use-2026-09-03` en het `safeguards` -lichaamsveld nodig om Anthropic als een paar te bereiken, en `safeguard_results` plus de stroomopwaartse tool-gebruik IDs om onveranderd terug te komen. OmniRoute doet dit wanneer het verzoek wordt doorgestuurd naar de native `claude` provider of naar een `anthropic-compatible-*` knooppunt, gestreamd of niet (regressiewacht: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Andere doelen kunnen de beoordeling niet retourneren, dus Claude Code valt terug op zijn eigen classificatieverzoeken en toont de melding:
 
 - een model op een niet-antropische aanbieder, of een combo die op een aanbieder terechtkomt;
 - een Claude-Code-compatibel relaisknooppunt (`anthropic-compatible-cc-*`), dat de verzoektekst opnieuw opbouwt en geen `safeguards` draagt;
-- een oudere OmniRoute die dateert van vóór de bètaversies op de toelatingslijst, of een Claude codeversie onder de versie die op de Anthropic pagina wordt vermeld voor gatewaysessies.
+- een oudere OmniRoute die dateert van vóór de bèta's op de toelatingslijst, of een Claude codeversie onder de versie die op de Anthropic pagina wordt vermeld voor gatewaysessies.
 
 Voer `/status` uit in Claude Code: de** Server in automatische modus** rij leest `Enabled` terwijl de beoordeling van de server actief is. Of deze verzoeken worden gefactureerd, wordt bepaald door Anthropic, niet door OmniRoute.
 
