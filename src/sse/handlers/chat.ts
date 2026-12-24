@@ -7,7 +7,7 @@ import { resolveCodexAdvertisedVersion } from "@omniroute/open-sse/config/codexC
 import { isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
 import * as agFailover from "./chat/antigravityAccountFailover.ts";
 import { randomUUID } from "crypto";
-import { resolveChatRequestBody } from "./requestBody";
+import { isAcceptedMaxTokens, resolveChatRequestBody } from "./requestBody";
 import { createComboCredentialPreflight } from "./chat/comboCredentialPreflight.ts";
 import {
   comboDispatchConnectionOptions,
@@ -192,7 +192,6 @@ import { buildModalityBridgeResponseHeaders } from "@/lib/guardrails/modalityBri
 import { type VideoBridgeLog, deriveVideoBridgeLog } from "./chat/videoBridgeLog.ts";
 import { discardServerOnlyBodyFields } from "./chat/serverOnlyBodyFields.ts";
 import { normalizePromptCacheKeyAlias } from "./chat/promptCacheKeyAlias.ts";
-import { isAcceptedMaxTokens } from "./chat/acceptedMaxTokens.ts";
 import {
   resolveClientSessionId,
   resolveConversationId,
