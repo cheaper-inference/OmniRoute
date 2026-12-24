@@ -239,8 +239,8 @@ completes — indistinguishable from a hung request.
 
 The overlay ships **one** Ingress, which puts the dashboard on the same host and
 behind the same authentication as `/v1`. On a private cluster that is fine. On a
-reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`
-— and the published image defaults that to `CHANGEME`.
+reachable one it means the dashboard is only as protected as `INITIAL_PASSWORD`.
+The published image sets no default for it, so put a strong value in the Secret.
 
 Two audiences that differ this much do not fit in one Ingress resource, because
 they need different authentication. `deploy/kubernetes/overlays/k8s/ingress-split-example.yaml`
