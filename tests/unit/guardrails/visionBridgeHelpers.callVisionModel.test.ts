@@ -106,7 +106,7 @@ test("callVisionModel can route a catalog model through the OmniRoute self-loop"
   };
 
   const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
-    model: "openai/gpt-5.4-mini",
+    model: "openai/gpt-6-luna",
     prompt: "Describe this frame",
     timeoutMs: 30000,
     maxImages: 1,
@@ -117,8 +117,9 @@ test("callVisionModel can route a catalog model through the OmniRoute self-loop"
   const url = new URL(capturedUrl);
   assert.equal(url.hostname, "localhost");
   assert.equal(url.pathname, "/v1/chat/completions");
-  assert.equal(capturedBody.model, "openai/gpt-5.4-mini");
+  assert.equal(capturedBody.model, "openai/gpt-6-luna");
   assert.equal(capturedBody.max_tokens, 300, "our own router converts the field");
+  assert.equal(capturedBody.reasoning_effort, "none");
   assert.equal(capturedHeaders["x-omniroute-admission-bypass"], "internal");
   assert.match(capturedHeaders["x-omniroute-disabled-guardrails"], /video-bridge/);
   assert.equal(result, "GREEN_SCENE_2");
@@ -315,6 +316,7 @@ test("callVisionModel uses correct request body format", async () => {
     assert.strictEqual(textPart.type, "text");
     assert.strictEqual(textPart.text, "What is in this image?");
     assert.strictEqual(capturedBody.max_tokens, 300);
+    assert.ok(!("reasoning_effort" in capturedBody), "gpt-4o-mini has no reasoning effort");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -331,7 +333,9 @@ function openAiWithoutGpt4oMini(calls: string[]): typeof fetch {
     if ("max_tokens" in body) {
       return Response.json({ error: { code: "unsupported_parameter" } }, { status: 400 });
     }
-    return Response.json({ choices: [{ message: { content: "a red dot" } }] });
+    // GPT-6 Luna reasons unless told not to, and the reasoning uses up the token limit.
+    const content = body.reasoning_effort === "none" ? "a red dot" : "";
+    return Response.json({ choices: [{ message: { content } }] });
   };
 }
 
@@ -343,7 +347,7 @@ test("the default vision model still describes images once gpt-4o-mini is gone",
   });
 
   assert.equal(result, "a red dot");
-  assert.deepEqual(calls, ["gpt-5.4-mini"]);
+  assert.deepEqual(calls, ["gpt-6-luna"]);
 });
 
 test("a saved gpt-4o-mini falls back to the default vision model", async () => {
@@ -354,7 +358,7 @@ test("a saved gpt-4o-mini falls back to the default vision model", async () => {
   });
 
   assert.equal(result, "a red dot");
-  assert.deepEqual(calls, ["gpt-4o-mini", "gpt-5.4-mini"]);
+  assert.deepEqual(calls, ["gpt-4o-mini", "gpt-6-luna"]);
 });
 
 test("callVisionModel fetches remote images before Anthropic requests", async () => {

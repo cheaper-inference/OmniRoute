@@ -5,7 +5,7 @@ import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/medi
 import { normalizeDataUri } from "@omniroute/open-sse/utils/imageNormalize";
 import { fetchRemoteImage } from "@/shared/network/remoteImageFetch";
 import { getGuardedDispatcher } from "@omniroute/open-sse/utils/connectGuardDispatcher";
-import { supportsMaxTokens } from "@/lib/modelCapabilities";
+import { getResolvedModelCapabilities, supportsMaxTokens } from "@/lib/modelCapabilities";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatBodyAdmission";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
@@ -868,6 +868,9 @@ async function callVisionModelSingle(
       // OpenAI answers 400 to `max_tokens` on its newer models. Our own listener converts it.
       const maxTokensField =
         ownListener || supportsMaxTokens(config.model) ? "max_tokens" : "max_completion_tokens";
+      // Reasoning counts toward that limit and can leave no room for the description.
+      const { supportedThinkingEfforts } = getResolvedModelCapabilities(config.model);
+      const canSkipReasoning = supportedThinkingEfforts?.includes("none");
 
       response = await fetchImpl(`${baseUrl}/chat/completions`, {
         method: "POST",
@@ -908,6 +911,7 @@ async function callVisionModelSingle(
             },
           ],
           [maxTokensField]: 300,
+          ...(canSkipReasoning ? { reasoning_effort: "none" } : {}),
         }),
       });
     }
