@@ -1,0 +1,1 @@
+- **fix(guardrails):** the Vision Bridge now describes images with an OpenAI or Anthropic key saved only in the dashboard. Before, it called the provider without a key and got a `401`, so a text-only model received "(unavailable)" in place of the image. A key in the environment, `VISION_BRIDGE_BASE_URL`, `OPENAI_API_URL` and `ANTHROPIC_API_URL` work as before.

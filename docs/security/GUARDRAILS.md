@@ -265,7 +265,8 @@ links Image-to-Text and Speech-to-Text workflows to the corresponding Modality
 Bridge tabs without removing the existing Speech-to-Text playground.
 
 **Self-loop admission bypass:** when the describe call routes through OmniRoute's
-own `/v1` self-loop (non-standard provider model), the sub-request sends
+own `/v1` self-loop (a non-standard provider model, or an OpenAI or Anthropic model
+with no key in the environment), the sub-request sends
 `x-omniroute-admission-bypass: internal` and is authenticated with the resolved
 self-loop credential — the local `sk_omniroute` sentinel in local mode, or the
 operator-configured `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env key (#1350) so

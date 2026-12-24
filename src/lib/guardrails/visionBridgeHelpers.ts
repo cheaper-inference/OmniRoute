@@ -23,6 +23,8 @@ const PROVIDER_API_KEY_MAP: Record<string, string> = {
   openai: "OPENAI_API_KEY",
 };
 
+const OPENAI_BASE_URL = "https://api.openai.com/v1";
+
 // Providers whose wire format is Anthropic Messages ("claude"). Anthropic
 // accepts `source: { type: "url" }` for images, but most claude-format backends
 // (MiniMax, Z.AI, …) do NOT — they reject remote URLs (MiniMax: 403 code
@@ -89,8 +91,8 @@ export function resolveProviderApiKey(model: string, explicitKey?: string): stri
  *      the model uses a known OmniRoute-internal provider (e.g. `kr/`, `if/`,
  *      `pol/`, `groq/`, etc.) instead of a direct OpenAI/Anthropic endpoint.
  *   4. `https://api.openai.com/v1` (fallback when the model is `openai/*` or
- *      unprefixed — works only when the operator actually has an OpenAI
- *      account and OPENAI_API_KEY set)
+ *      unprefixed; without an API key in the environment, `callVisionModelSingle`
+ *      uses the self-loop instead)
  *
  * @param model - Optional model identifier used to detect non-standard providers
  *                that require OmniRoute self-loop routing.
@@ -113,7 +115,18 @@ export function resolveVisionBridgeBaseUrl(model?: string): string {
     }
   }
 
-  return "https://api.openai.com/v1";
+  return OPENAI_BASE_URL;
+}
+
+/**
+ * True when a direct call to OpenAI or Anthropic would carry no key. The key may be saved in a
+ * dashboard connection, which only OmniRoute's own listener reads. An operator URL is still
+ * called directly: a local server may need no key.
+ */
+function lacksDirectKey(model: string, apiKey: string): boolean {
+  if (apiKey) return false;
+  if (model.startsWith("anthropic/")) return !process.env.ANTHROPIC_API_URL;
+  return resolveVisionBridgeBaseUrl(model) === OPENAI_BASE_URL;
 }
 
 /** True when `baseUrl` is this OmniRoute instance's own loopback listener. */
@@ -734,7 +747,11 @@ async function callVisionModelSingle(
   // backends reject).
   // A key-scoped describe always goes through the self-loop: direct provider
   // calls with operator env keys would bypass the key's connection policy.
-  const routeThroughOmniRoute = config.routeThroughOmniRoute === true || Boolean(config.keyScope);
+  // So does a call with no key to send, which the provider would refuse with a 401.
+  const routeThroughOmniRoute =
+    config.routeThroughOmniRoute === true ||
+    Boolean(config.keyScope) ||
+    lacksDirectKey(config.model, resolvedApiKey);
   const isAnthropic = !routeThroughOmniRoute && config.model.startsWith("anthropic/");
   const requiresBase64 = isAnthropic || isClaudeWireFormatModel(config.model);
 

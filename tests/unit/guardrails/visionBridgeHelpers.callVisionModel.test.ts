@@ -282,7 +282,8 @@ test("callVisionModel uses correct request body format", async () => {
     };
 
     const imageUri = "data:image/png;base64,test123";
-    await callVisionModel(imageUri, config);
+    // With a key the call goes straight to OpenAI, which takes the model name without the prefix.
+    await callVisionModel(imageUri, config, "stub-openai-key");
 
     // Verify request structure
     assert.strictEqual(capturedBody.model, "gpt-4o-mini");
