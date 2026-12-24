@@ -326,23 +326,29 @@ test("the error keeps the id and the order of a Responses answer", async () => {
   const failed = events.at(-1);
   assert.equal(failed.type, "response.failed");
   assert.equal(failed.response.id, created.response.id);
-  const sequence = events.map((event) => event.sequence_number);
-  assert.deepEqual(
-    sequence,
-    [...sequence].sort((a, b) => a - b)
-  );
+  events.reduce((last, event) => {
+    assert.ok(event.sequence_number > last, `${event.type} repeats or goes back in the order`);
+    return event.sequence_number;
+  }, -1);
 });
 
 test("a keepalive block with an error body is not the error of the answer", async () => {
   const keepalive = `event: keepalive\n${JSON.stringify({ error: { code: 503, message: "high demand" } })}`;
   for (const parts of [
     [chunk("full answer"), `${keepalive}\n\n`, chunk("", "stop"), DONE],
-    [chunk("full answer"), chunk("", "stop").trimEnd() + `\n\n${keepalive}`],
+    [chunk("full answer"), `${keepalive}\n\n`, chunk("", "stop").trimEnd()],
   ]) {
     const result = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, parts);
     assertSucceeded(result);
     assert.match(result.text, /message_stop/);
   }
+  // Left in the unterminated tail of a cut answer, it is still not the error of that answer.
+  const cut = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, [
+    `${chunk("partial answer")}${keepalive}`,
+  ]);
+  assert.match(cut.text, /partial answer/);
+  assert.doesNotMatch(cut.text, /high demand/);
+  assert.ok(cut.failures.every((failure) => failure.status !== 503));
   const later = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, [
     chunk("partial answer"),
     `${keepalive}\n\n`,
@@ -353,7 +359,8 @@ test("a keepalive block with an error body is not the error of the answer", asyn
 });
 
 test("a replayed Responses event after the error is not more answer", async () => {
-  for (const ending of [DONE, "", responsesDelta(1, "partial answer").trimEnd()]) {
+  const replay = responsesDelta(1, "partial answer").trimEnd();
+  for (const ending of [DONE, "", replay, `${replay}\n`]) {
     const result = await translate(FORMATS.OPENAI_RESPONSES, FORMATS.OPENAI, [
       RESPONSES_CREATED,
       responsesDelta(1, "partial answer"),
@@ -390,6 +397,27 @@ test("a CLOVA upstream follows the same rules", async () => {
     const parts = [token({ content: "full answer" }), ERROR_FRAME, token(more), end("full answer")];
     assertSucceeded(await translate(FORMATS.CLOVA, FORMATS.CLAUDE, parts));
   }
+
+  // Shapes that the CLOVA translator also accepts: a token without `message`, and a closing
+  // envelope that no `event:` line names.
+  for (const more of [{ content: " and more" }, { thinkingContent: "more" }]) {
+    const parts = [
+      token({ content: "full answer" }),
+      ERROR_FRAME,
+      named("token", more),
+      end("full answer"),
+    ];
+    assertSucceeded(await translate(FORMATS.CLOVA, FORMATS.CLAUDE, parts));
+  }
+  const message = { role: "assistant", content: "full answer" };
+  const envelope = frame({ result: { message, finishReason: "stop" } });
+  assertSucceeded(
+    await translate(FORMATS.CLOVA, FORMATS.CLAUDE, [
+      token({ content: "full answer" }),
+      envelope,
+      ERROR_FRAME,
+    ])
+  );
 });
 
 test("the upstream's own failure event wins over a bare error after it", async () => {
@@ -424,20 +452,57 @@ test("a generated image after the error is more answer", async () => {
   }
 });
 
-test("a blocked-prompt payload after the error does not end the answer", async () => {
-  const blocked = { promptFeedback: { blockReason: "SAFETY" } };
+test("a blocked prompt ends the answer, and cannot end one that failed", async () => {
+  const promptFeedback = { blockReason: "SAFETY" };
   const upstreams: Array<[string, (payload: unknown) => unknown]> = [
     [FORMATS.GEMINI, (payload) => payload],
     [FORMATS.ANTIGRAVITY, (payload) => ({ response: payload })],
   ];
   for (const [upstream, wrap] of upstreams) {
-    const result = await translate(upstream, FORMATS.OPENAI, [
-      frame(wrap({ candidates: [{ content: { parts: [{ text: "partial answer" }] } }] })),
+    for (const blocked of [{ promptFeedback }, { candidates: [], promptFeedback }]) {
+      const failed = await translate(upstream, FORMATS.OPENAI, [
+        frame(wrap({ candidates: [{ content: { parts: [{ text: "partial answer" }] } }] })),
+        ERROR_FRAME,
+        frame(wrap(blocked)),
+      ]);
+      assertFailed(failed);
+      assert.doesNotMatch(failed.text, /content_filter/);
+
+      const ended = await translate(upstream, FORMATS.OPENAI, [frame(wrap(blocked)), ERROR_FRAME]);
+      assertSucceeded(ended);
+      assert.match(ended.text, /content_filter/);
+    }
+  }
+});
+
+test("a data line behind terminal codes is not a bare error", async () => {
+  // Some CLIs redraw the terminal before each line (#2273); here the last one has no newline.
+  const call = { functionCall: { name: "report", args: { error: "none" } } };
+  const last = JSON.stringify({
+    candidates: [{ content: { role: "model", parts: [call] }, finishReason: "STOP" }],
+  });
+  for (const client of [FORMATS.OPENAI, FORMATS.CLAUDE]) {
+    const result = await translate(FORMATS.GEMINI, client, [
+      frame({ candidates: [{ content: { role: "model", parts: [{ text: "calling" }] } }] }),
+      `\u001b[2K\u001b[1Adata: ${last}`,
+    ]);
+    assertSucceeded(result);
+    assert.match(result.text, /"name":"report"/);
+  }
+});
+
+test("a finish chunk with nothing to show after the error is held back in every position", async () => {
+  const last = JSON.parse(chunk("", "stop").slice("data: ".length));
+  last.choices[0].delta = { content: [{ type: "reference", title: "source" }] };
+  const finalFrame = frame(last);
+  for (const ending of [finalFrame + DONE, finalFrame.trimEnd() + "\n", finalFrame.trimEnd()]) {
+    const result = await translate(FORMATS.OPENAI, FORMATS.CLAUDE, [
+      chunk("partial answer"),
       ERROR_FRAME,
-      frame(wrap(blocked)),
+      ending,
     ]);
     assertFailed(result);
-    assert.doesNotMatch(result.text, /content_filter/);
+    assert.doesNotMatch(result.text, /message_stop/);
   }
 });
 

@@ -12,6 +12,7 @@
  * event as it is and waits for `message_stop`.
  */
 import { createBareSseErrorBuffer } from "./bareSseError.ts";
+import type { ResponsesStreamContext } from "./responsesSequence.ts";
 import type { ProjectedStreamFailureEvent } from "./streamErrorFormat.ts";
 import { carriesStreamContent } from "./streamHelpers.ts";
 import { isTerminalStreamPayload } from "./streamTerminalHelpers.ts";
@@ -36,14 +37,24 @@ function endsTurn(payload: JsonRecord): boolean {
   if (payload.type === "message_delta") return !!asRecord(payload.delta).stop_reason;
   // CLOVA names its frames only on the `event:` line (see ./sseEventName.ts).
   if (payload._eventType === "result" || payload._eventType === "stop") return true;
+  if (!payload._eventType && asRecord(payload.result).finishReason) return true;
   // Gemini blocked the prompt: the translator closes the answer with `content_filter`.
-  return !!payload.promptFeedback && !payload.candidates;
+  return !!payload.promptFeedback && !asRecord(payload.candidates)[0];
 }
 
 function carriesAnswer(payload: JsonRecord): boolean {
   if (payload._eventType !== "token") return carriesStreamContent(payload);
-  const { content, thinkingContent, toolCalls } = asRecord(payload.message);
+  const { content, thinkingContent, toolCalls } = asRecord(payload.message ?? payload);
   return !!content || !!thinkingContent || (Array.isArray(toolCalls) && toolCalls.length > 0);
+}
+
+/** A translated Responses answer fails under the id and the order the client has already seen. */
+export function responsesFailureContext(state: unknown): ResponsesStreamContext {
+  const { responseId, seq } = asRecord(state);
+  return {
+    id: typeof responseId === "string" ? responseId : undefined,
+    lastSequenceNumber: typeof seq === "number" ? seq : undefined,
+  };
 }
 
 export function createTranslateBareErrorHold() {

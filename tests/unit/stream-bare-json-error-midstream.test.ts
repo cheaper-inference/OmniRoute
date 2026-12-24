@@ -501,6 +501,23 @@ test("#23768: a keepalive block whose body looks like an error does not fail the
   assert.equal(r.completes[0].status, 200);
 });
 
+test("#23768: a data line behind terminal codes is not a bare error", async () => {
+  // A CLI bridge can redraw the terminal before each line (#2273). The arguments of a tool call
+  // may well be named `error`.
+  const gemini = (part: unknown, finishReason?: string) =>
+    JSON.stringify({ candidates: [{ content: { role: "model", parts: [part] }, finishReason }] });
+  const call = { functionCall: { name: "report", args: { error: "none" } } };
+  const r = await run(
+    [`data: ${gemini({ text: "calling" })}\n\n`, `\u001b[2K\u001b[1Adata: ${gemini(call, "STOP")}`],
+    { clientResponseFormat: FORMATS.GEMINI, sourceFormat: FORMATS.GEMINI }
+  );
+
+  assert.equal(r.failures.length, 0, r.text);
+  assert.equal(r.completes.length, 1);
+  assert.equal(r.completes[0].status, 200);
+  assert.match(r.text, /"name":"report"/);
+});
+
 test("#23768: a bare error object wrapped in an outer array of lines is detected", async () => {
   const r = await run([
     chunk("partial"),

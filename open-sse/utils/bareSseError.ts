@@ -50,6 +50,7 @@ import {
   projectStreamFailureEvent,
   type ProjectedStreamFailureEvent,
 } from "./streamErrorFormat.ts";
+import { stripAnsiCodes } from "./streamHelpers.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -111,7 +112,9 @@ export function createBareSseErrorBuffer(): BareSseErrorBuffer {
     hasErrorKey = false;
   };
   return {
-    push(trimmed) {
+    push(line) {
+      // A `data:` line behind terminal codes is a field too, as in `parseSSELine` (#2273).
+      const trimmed = line.startsWith("data:") ? line : stripAnsiCodes(line);
       // A blank line ends the bare-line group unless an `"error"` value is still open.
       if (!trimmed) {
         if (!scan.open) reset();

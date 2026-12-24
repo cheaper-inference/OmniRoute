@@ -113,6 +113,7 @@ function drainOneTailLine(
   context.tagPayload?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
+  if (context.targetFormat === context.openaiFormat) normalizeArrayContentChunk(parsed);
   if (isReplayedTailLine(parsed, context)) return false;
   const heldBack = context.dropsPayload?.(parsed) ?? false;
   if (isSkippedTailLine(parsed, context)) return false;
@@ -134,7 +135,6 @@ function isReplayedTailLine(parsed: unknown, context: TranslateFlushTailContext)
 
 function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext): boolean {
   const record = parsed as JsonRecord;
-  if (context.targetFormat === context.openaiFormat) normalizeArrayContentChunk(parsed);
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
   return record.done === true && markUpstreamDone(record, context.state);

@@ -146,7 +146,7 @@ import { createSSEOutputSink } from "./sseOutputSink.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
-import { createTranslateBareErrorHold } from "./translateBareSseError.ts";
+import { createTranslateBareErrorHold, responsesFailureContext } from "./translateBareSseError.ts";
 import {
   isTerminalStreamPayload,
   markUpstreamDone,
@@ -1976,8 +1976,7 @@ export function createSSEStream(options: StreamOptions = {}) {
       const output = formatTranslatedStreamError(
         failure,
         (mode === STREAM_MODE.PASSTHROUGH ? clientResponseFormat : sourceFormat) ?? undefined,
-        // A translated Responses answer goes on under the id and the order the client has seen.
-        { id: state?.responseId, lastSequenceNumber: state?.seq }
+        responsesFailureContext(state)
       );
       reqLogger?.appendConvertedChunk?.(output);
       forward(controller, encoder.encode(output));
@@ -4095,6 +4094,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             const parsed = parseSSELine(buffer.trim());
             clovaEventNames?.tag(buffer.trim(), parsed);
             if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
             const isNew = parsed && !isReplayedResponsesEvent(parsed);
             const heldBack = isNew && bareHold.dropsPayload(parsed);
             if (
@@ -4102,7 +4102,6 @@ export function createSSEStream(options: StreamOptions = {}) {
               !markUpstreamDone(parsed, state) &&
               !(shouldDropResponsesCommentary && dropCommentary(parsed))
             ) {
-              if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
               // Same as the live loop: an unterminated last frame is sanitized and collected too.
               sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
