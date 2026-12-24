@@ -20,6 +20,17 @@ Zadana politika za više pružatelja dopušta do tri pokušaja pružatelja, ogra
   - Zahtjev prikvačen na vezu (`x-omniroute-connection`) ostaje na njoj.
   - ID s prefiksom (`provider/model`) nikad se ne preusmjerava na drugog pružatelja usluga.
 
+## Kako ID golog modela bira svog davatelja
+
+ID modela bez prefiksa `provider/` ide vlastitom prodavaču modela gdje OmniRoute može znati. Pravila žive u `resolveModelByProviderInference` (`open-sse/services/model.ts`), a imenuju samo Codex, OpenAI, OpenCode Zen, Claude kod, Anthropic i Gemini. Niti jedno pravilo ne imenuje sponzora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` ne uspije ako se dogodi.
+
+- ID u OpenAI katalogu, kao što je `gpt-5.5`, ide na OpenAI čak i kada nemate OpenAI vezu. Izuzetak je Codex. Uz aktivnu Codex vezu, zadani modeli Codex CLI, kao što je `gpt-5.5`, idu na Codex čak i kada je OpenAI također povezan, a drugi ID-ovi koje oba kataloga dijele idu na Codex kada OpenAI nije povezan.
+- Claude kod dobiva gole `claude-*` ID-ove samo kada uključite** zadani Claude kod** uključite na stranici pružatelja Claude koda. Isključeno je prema zadanim postavkama.
+- ID-ovi s crticom koda Claude, kao što je `claude-sonnet-4-6`, također odgovaraju isprekidanom obliku koji koriste drugi katalozi (`claude-sonnet-4.6`). Ako jedan aktivni pružatelj poslužuje točkasti obrazac, dobiva zahtjev. Ako ih ima nekoliko, a Anthropic je jedan od njih, Anthropic ga dobiva. U suprotnom pružatelj kojeg ste spojili prvi dobiva, a ostali postaju ciljevi za nadogradnju. Veze stvorene u istoj milisekundi održavaju redoslijed kataloga. Ako nijedan nije aktivan, ID je dvosmislen i treba mu prefiks.
+- Kada se pravilo ne primjenjuje, prvi aktivni pružatelj u kataloškom redoslijedu poslužuje ID: redoslijed OmniRoute-ovog ugrađenog kataloga modela, zatim pružatelji čija sinkronizirana lista modela ima ID. Ostali aktivni davatelji koji ga opslužuju postaju ciljevi za nadogradnju (vidi gore). S nekoliko kandidata i niti jednim aktivnim, zahtjev ne uspijeva kao dvosmislen.
+- Pružatelji koji navode ID samo na popisu sinkroniziranih ili prilagođenih modela poredani su prema vašoj najstarijoj aktivnoj vezi sa svakim, tako da pružatelj kojeg ste prvi povezali vodi.
+- Prefiks `provider/model` uvijek pobjeđuje.
+
 Stanja kruga su `closed`, `open` i `half_open`. Hlađenje zakazuje ograničenu sondu; uspješna sonda zatvara krug, a neuspješna ga ponovno otvara.
 
-Provider failover radi unutar pristupnika. Pogledajte [Kada je sam OmniRoute nedostupan](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) za ponašanje klijenta tijekom ispada pristupnika.
+Provider failover radi unutar pristupnika. Pogledajte [Kada je sam OmniRoute nedostupan](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) za ponašanje klijenta tijekom prekida rada pristupnika.

@@ -10,7 +10,7 @@ OmniRoute npm + Docker ਕਲਾਕ੍ਰਿਤੀਆਂ ਪ੍ਰਕਾਸ਼�
 | --------------------------- | --------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ |
 | SLSA ਪ੍ਰੋਵੇਨੈਂਸ (npm)       | `npm --provenance` (OIDC)                                                         | `npm-publish.yml`                       | ਕੇਵਲ ਤਾਂ ਹੀ ਜੇ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨਾ ਅਸਫਲ ਹੁੰਦਾ ਹੈ | ਬੈਜ npmjs / `npm audit signatures`                           |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                        | `npm-publish.yml`                       | ਸਿਰਫ ਜੇ ਪੀੜ੍ਹੀ ਅਸਫਲ ਹੋ ਜਾਂਦੀ ਹੈ             | ਸੰਪਤੀ + ਆਰਟੀਫੈਕਟ ਜਾਰੀ ਕਰੋ                                    |
-| SBOM ਚਿੱਤਰ                  | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (ਮਿਲਾਉਣਾ)          | ਸਲਾਹਕਾਰੀ                                    | CycloneDX ਆਰਟੀਫੈਕਟ                                           |
+| SBOM ਚਿੱਤਰ                  | `anchore/sbom-action` (syft)                                                      | `docker-publish.yml` (ਮਿਲਾਉਣਾ)          | ਸਲਾਹਕਾਰੀ                                    | CycloneDX ਵਰਕਫਲੋ ਰਨ ਆਰਟੀਫੈਕਟ                                 |
 | SBOM ਚਿੱਤਰ ਤਸਦੀਕ            | BuildKit ਦੁਆਰਾ `docker/build-push-action` (`sbom: generator=…`, ਪਿੰਨਡ syft ਸਕੈਨਰ) | `docker-publish.yml` (ਬਿਲਡ, ਸਾਰੇ 4 ਰੂਪ) | ਸਿਰਫ ਤਾਂ ਹੀ ਜੇਕਰ ਬਿਲਡ ਫੇਲ ਹੋ ਜਾਵੇ           | SPDX SBOM ਰਜਿਸਟਰੀ ਵਿੱਚ ਚਿੱਤਰ ਸੂਚਕਾਂਕ ਨਾਲ ਜੁੜਿਆ ਹੋਇਆ ਹੈ       |
 | ਪ੍ਰੋਵੇਨੈਂਸ ਚਿੱਤਰ ਪ੍ਰਮਾਣੀਕਰਨ | BuildKit ਦੁਆਰਾ `docker/build-push-action` (`provenance: mode=max`)                | `docker-publish.yml` (ਬਿਲਡ, ਸਾਰੇ 4 ਰੂਪ) | ਸਿਰਫ ਤਾਂ ਹੀ ਜੇਕਰ ਬਿਲਡ ਫੇਲ ਹੋ ਜਾਵੇ           | SLSA ਪ੍ਰੋਵੇਨੈਂਸ ਰਜਿਸਟਰੀ ਵਿੱਚ ਚਿੱਤਰ ਸੂਚਕਾਂਕ ਨਾਲ ਜੁੜਿਆ ਹੋਇਆ ਹੈ |
 | ਤ੍ਰਿਵੀ CVE (SARIF)          | `aquasecurity/trivy-action`                                                       | `docker-publish.yml` (ਮਿਲਾਉਣਾ)          | ਸਲਾਹਕਾਰੀ                                    | SARIF (HIGH+CRITICAL) → ਸੁਰੱਖਿਆ ਟੈਬ                          |
@@ -24,7 +24,7 @@ OmniRoute npm + Docker ਕਲਾਕ੍ਰਿਤੀਆਂ ਪ੍ਰਕਾਸ਼�
 
 ## ਚਿੱਤਰ ਪ੍ਰਮਾਣਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਜਾ ਰਹੀ ਹੈ
 
-ਪ੍ਰਮਾਣਿਤ SPDX SBOM ਅੰਤਮ ਚਿੱਤਰ ਪੜਾਅ ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ, ਜੋ ਕਿ BuildKit ਡਿਫੌਲਟ ਹੈ। `merge` ਜੌਬ ਅਜੇ ਵੀ `main` ਤੋਂ ਇਲਾਵਾ ਹੋਰ ਸੰਸਕਰਣਾਂ ਲਈ ਵਰਕਫਲੋ ਰਨ ਆਰਟੀਫੈਕਟ ਵਜੋਂ ਇੱਕ ਪੂਰਕ CycloneDX SBOM ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨ ਲਈ `anchore/sbom-action` ਵਰਤੋਂ ਕਰਦੀ ਹੈ।
+ਪ੍ਰਮਾਣਿਤ SPDX SBOM ਅੰਤਮ ਚਿੱਤਰ ਪੜਾਅ ਨੂੰ ਕਵਰ ਕਰਦਾ ਹੈ, ਜੋ ਕਿ BuildKit ਡਿਫੌਲਟ ਹੈ। `merge` ਜੌਬ ਅਜੇ ਵੀ `main` ਤੋਂ ਇਲਾਵਾ ਹੋਰ ਸੰਸਕਰਣਾਂ ਲਈ ਵਰਕਫਲੋ ਰਨ ਆਰਟੀਫੈਕਟ ਵਜੋਂ ਇੱਕ ਪੂਰਕ CycloneDX SBOM ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਨ ਲਈ `anchore/sbom-action` ਵਰਤੋਂ ਕਰਦੀ ਹੈ। ਇਹ GitHub ਰੀਲੀਜ਼ ਨਾਲ ਨੱਥੀ ਨਹੀਂ ਹੈ: ਨੌਕਰੀ ਵਿੱਚ ਸਿਰਫ਼ `contents: read` ਹੈ, ਇਸਲਈ ਕਾਰਵਾਈ ਦਾ ਰੀਲੀਜ਼ ਅੱਪਲੋਡ ਬੰਦ ਹੈ।
 
 `<version>` ਪ੍ਰਕਾਸ਼ਿਤ ਸੰਸਕਰਣ ਨਾਲ ਬਦਲੋ ਜਿਸ ਵਿੱਚ ਤਸਦੀਕ ਸ਼ਾਮਲ ਹਨ ਅਤੇ ਇਹਨਾਂ ਕਮਾਂਡਾਂ ਨੂੰ ਚਲਾਓ।
 

@@ -20,6 +20,17 @@ Standard policy på tvers av leverandører tillater opptil tre leverandørforsø
   - En forespørsel festet til en tilkobling (`x-omniroute-connection`) blir værende på den.
   - En prefiks-id (`provider/model`) blir aldri omdirigert til en annen leverandør.
 
+## Hvordan en bar modell-ID velger leverandøren sin
+
+En modell-ID uten `provider/` prefiks går til modellens egen leverandør der OmniRoute kan fortelle. Reglene lever i `resolveModelByProviderInference` (`open-sse/services/model.ts`), og de navngir bare Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic og Gemini. Ingen regel navngir en sponsorleverandør; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` mislykkes hvis man gjør det.
+
+- En id i OpenAI katalog, for eksempel `gpt-5.5`, går til OpenAI selv når du ikke har OpenAI tilkobling. Unntaket er Codex. Med en Codex -tilkobling aktiv, går Codex CLI standardmodeller, for eksempel `gpt-5.5`, til Codex selv når OpenAI også er tilkoblet, og andre IDer som begge katalogene deler, går til Codex når OpenAI ikke er tilkoblet.
+- Claude Code får bare `claude-*` IDer når du slår på**Claude Code standard** veksle på Claude kodeleverandørsiden. Den er av som standard.
+- Claude Codes bindestrek-ID-er, for eksempel `claude-sonnet-4-6`, samsvarer også med den stiplede formen som andre kataloger bruker (`claude-sonnet-4.6`). Hvis én aktiv leverandør serverer det stiplede skjemaet, mottar den forespørselen. Hvis flere do og Anthropic er en av dem, får Anthropic det. Ellers får leverandøren du koblet til først det, og de andre blir failover-mål. Tilkoblinger opprettet i samme millisekund holder katalogrekkefølgen. Med ingen aktiv, er ID-en tvetydig og trenger et prefiks.
+- Når ingen regel gjelder, serverer den første aktive leverandøren i katalogrekkefølgen ID:en: rekkefølgen til OmniRoute innebygde modellkatalog, deretter leverandører hvis synkroniserte modellliste har IDen. De andre aktive leverandørene som betjener det blir failover-mål (se ovenfor). Med flere kandidater og ingen aktive, mislykkes forespørselen som tvetydig.
+- Leverandører som viser ID-en bare i listen over synkroniserte eller tilpassede modeller, er sortert etter den eldste aktive tilkoblingen til hver, så leverandøren du koblet til først leder.
+- Et `provider/model` prefiks vinner alltid.
+
 Kretstilstander er `closed`, `open` og `half_open`. En nedkjøling planlegger en avgrenset sonde; en vellykket sonde lukker kretsen og en mislykket sonde åpner den på nytt.
 
 Provider failover kjører inne i gatewayen. Se [Når OmniRoute selv er utilgjengelig](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) for klientadferd under et gatewaybrudd.
