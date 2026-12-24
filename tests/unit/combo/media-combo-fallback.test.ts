@@ -685,6 +685,24 @@ for (const [label, primaryPin, current, backup, failure, expected, strict] of [
     true,
   ],
   [
+    "legacy marked 503 overlapping allowlist remains eligible",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: ["a", "b"] },
+    "local",
+    "success",
+    false,
+  ],
+  [
+    "legacy marked 503 empty allowlist remains eligible",
+    "a",
+    "a",
+    { modelStr: "agnes/backup", allowedConnectionIds: [] },
+    "local",
+    "success",
+    false,
+  ],
+  [
     "legacy unmarked 503 behavior unchanged",
     "a",
     "a",
@@ -694,51 +712,93 @@ for (const [label, primaryPin, current, backup, failure, expected, strict] of [
     false,
   ],
 ] as const) {
-  test(`Agnes predispatch proxy fallback: ${label}`, async () => {
+  for (const status of strict ? [400, 503] : [503]) {
+    test(`Agnes predispatch account fallback ${status}: ${label}`, async () => {
+      const dispatched: string[] = [];
+      const result = await runImageComboTargets(
+        [
+          { modelStr: "agnes/primary", connectionId: primaryPin },
+          {
+            ...backup,
+            allowedConnectionIds:
+              "allowedConnectionIds" in backup ? [...backup.allowedConnectionIds] : undefined,
+          },
+        ],
+        {
+          quotaOnlyFallback: strict,
+          resolveProvider: (target) => ({
+            provider: target.modelStr.split("/")[0],
+            model: target.modelStr.split("/")[1],
+          }),
+          resolveCredentials: async (_provider, target) => ({
+            connectionId:
+              target.modelStr === "agnes/primary" ? current : pinnedConnectionIds(target)?.[0],
+          }),
+          isRateLimited: () => false,
+          dispatch: async ({ target }) => {
+            dispatched.push(target.modelStr);
+            return target.modelStr === "agnes/primary"
+              ? {
+                  success: false,
+                  status,
+                  error:
+                    failure === "policy"
+                      ? "Safety policy refusal"
+                      : status === 400
+                        ? "Codex image editing requires a paid ChatGPT/Codex plan"
+                        : "Assigned proxy unavailable",
+                  submissionState:
+                    failure === "unknown"
+                      ? undefined
+                      : failure === "ambiguous"
+                        ? "ambiguous"
+                        : "not-submitted",
+                }
+              : { success: true, data: {} };
+          },
+        }
+      );
+      assert.equal(result.outcome, expected);
+      if (result.outcome === "terminal") assert.equal(result.status, status);
+      assert.deepEqual(
+        dispatched,
+        expected === "success" ? ["agnes/primary", backup.modelStr] : ["agnes/primary"]
+      );
+    });
+  }
+}
+
+for (const [label, submissionState, error, expected] of [
+  ["local capability rejection", "not-submitted", "Unsupported reference count", "success"],
+  ["upstream rejection", undefined, "Unsupported reference count", "terminal"],
+  ["ambiguous rejection", "ambiguous", "Unsupported reference count", "terminal"],
+  ["policy evidence", "not-submitted", "Safety policy refusal", "terminal"],
+] as const) {
+  test(`Agnes predispatch capability 422: ${label}`, async () => {
     const dispatched: string[] = [];
     const result = await runImageComboTargets(
       [
-        { modelStr: "agnes/primary", connectionId: primaryPin },
-        {
-          ...backup,
-          allowedConnectionIds:
-            "allowedConnectionIds" in backup ? [...backup.allowedConnectionIds] : undefined,
-        },
+        { modelStr: "firefly/model-a", connectionId: "a" },
+        { modelStr: "firefly/model-b", connectionId: "a" },
       ],
       {
-        quotaOnlyFallback: strict,
-        resolveProvider: (target) => ({
-          provider: target.modelStr.split("/")[0],
-          model: target.modelStr.split("/")[1],
-        }),
-        resolveCredentials: async (_provider, target) => ({
-          connectionId:
-            target.modelStr === "agnes/primary" ? current : pinnedConnectionIds(target)?.[0],
-        }),
+        quotaOnlyFallback: true,
+        resolveProvider: (target) => ({ provider: "firefly", model: target.modelStr }),
+        resolveCredentials: async () => ({ connectionId: "a" }),
         isRateLimited: () => false,
         dispatch: async ({ target }) => {
           dispatched.push(target.modelStr);
-          return target.modelStr === "agnes/primary"
-            ? {
-                success: false,
-                status: 503,
-                error:
-                  failure === "policy" ? "Safety policy refusal" : "Assigned proxy unavailable",
-                submissionState:
-                  failure === "unknown"
-                    ? undefined
-                    : failure === "ambiguous"
-                      ? "ambiguous"
-                      : "not-submitted",
-              }
+          return target.modelStr === "firefly/model-a"
+            ? { success: false, status: 422, error, submissionState }
             : { success: true, data: {} };
         },
       }
     );
     assert.equal(result.outcome, expected);
+    if (result.outcome === "terminal") assert.equal(result.status, 422);
     assert.deepEqual(
       dispatched,
-      expected === "success" ? ["agnes/primary", backup.modelStr] : ["agnes/primary"]
+      expected === "success" ? ["firefly/model-a", "firefly/model-b"] : ["firefly/model-a"]
     );
   });
 }

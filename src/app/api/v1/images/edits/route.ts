@@ -78,6 +78,7 @@ import {
 import { isMicrosoftDesignerWebProviderRetiredError } from "@/shared/constants/designerWebRetirement";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { runImageEditWithProxy } from "./editProxy.ts";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
@@ -496,11 +497,7 @@ async function dispatchImageEditTarget(
         signal: request.signal,
       });
     return (await (connectionId
-      ? runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
-          success: false as const,
-          status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-          error: "Image edit proxy error",
-        }))
+      ? runImageEditWithProxy(proxyInfo?.proxy || null, editImage)
       : editImage())) as ImageComboDispatchResult;
   }
 

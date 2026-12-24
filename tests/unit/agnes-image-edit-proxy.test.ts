@@ -869,3 +869,141 @@ test("required proxy transport rejects direct contexts and explicit dispatcher, 
     "legacy direct"
   );
 });
+
+for (const provider of ["codex", "openai"] as const) {
+  for (const mode of ["family-refusal", "provider-503", "successful-paid-edit"] as const) {
+    const name = `${provider}-proxy-${mode}`;
+    test(`${name}: strict edit combo only retries proven pre-dispatch failure`, async (t) => {
+      const primaryModel =
+        provider === "codex" ? "codex/gpt-image-2.5-flare" : "openai/gpt-image-2";
+      const primary = await createProviderConnection({
+        provider,
+        authType: "apikey",
+        name,
+        apiKey: `${name}-key`,
+        isActive: true,
+        testStatus: "active",
+        providerSpecificData: {},
+      });
+      const backup = await createProviderConnection({
+        provider: "openrouter",
+        authType: "apikey",
+        name: `${name}-backup`,
+        apiKey: `${name}-backup-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const agnes = await createProviderConnection({
+        provider: "agnes",
+        authType: "apikey",
+        name: `${name}-agnes`,
+        apiKey: `${name}-agnes-key`,
+        isActive: true,
+        testStatus: "active",
+      });
+      const model = `${name}-combo`;
+      await createCombo({
+        name: model,
+        strategy: "priority",
+        models: [
+          { model: primaryModel, connectionId: primary.id },
+          { model: "openrouter/google/gemini-3.1-flash-image-preview", connectionId: backup.id },
+          { model: AGNES_MODEL, connectionId: agnes.id },
+        ],
+      });
+      const caller = await createApiKey(name, "test-machine", [], {
+        allowedConnections: [primary.id, backup.id, agnes.id],
+      });
+      const hostname = `${name}.test`;
+      let proxyUrl: string;
+      if (mode === "family-refusal") {
+        await createProxyAndAssign(
+          { name: hostname, type: "http", host: hostname, port: 8080, family: "ipv6" },
+          { scope: "account", scopeId: primary.id }
+        );
+        t.mock.method(dns, "lookup", async (host: string) => {
+          assert.equal(host, hostname);
+          return [{ address: "192.0.2.1", family: 4 }];
+        });
+        proxyUrl = `http://${hostname}:8080?family=ipv6`;
+      } else {
+        const port = await proxyListener(t);
+        await createProxyAndAssign(
+          { name: hostname, type: "http", host: "127.0.0.1", port },
+          { scope: "account", scopeId: primary.id }
+        );
+        proxyUrl = `http://127.0.0.1:${port}`;
+      }
+      let probes = 0;
+      invalidateProxyHealth(proxyUrl);
+      __setProxyHealthTcpCheckForTesting(async () => {
+        probes++;
+        return false;
+      });
+      t.after(() => {
+        __setProxyHealthTcpCheckForTesting(null);
+        invalidateProxyHealth(proxyUrl);
+      });
+      const calls: string[] = [];
+      const upstreamFinished = Promise.withResolvers<void>();
+      const primaryUrl =
+        provider === "codex"
+          ? "https://chatgpt.com/backend-api/codex/images/edits"
+          : "https://api.openai.com/v1/images/edits";
+      const backupUrl = "https://openrouter.ai/api/v1/images";
+      const fetch = t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+        const url = String(input);
+        calls.push(url);
+        if (url === primaryUrl) {
+          try {
+            if (mode === "provider-503")
+              return Response.json(
+                { error: { message: "ambiguous upstream error" } },
+                { status: 503 }
+              );
+            await new Promise<void>((resolve) => setTimeout(resolve, 50));
+            return Response.json({ created: 123, data: [{ b64_json: "paid-result" }] });
+          } finally {
+            upstreamFinished.resolve();
+          }
+        }
+        assert.equal(url, backupUrl);
+        return Response.json({ created: 123, data: [{ b64_json: "backup-result" }] });
+      });
+      const response = await POST(
+        new Request("http://localhost/v1/images/edits", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${caller.key}` },
+          body: JSON.stringify({ model, prompt: PRIVATE_PROMPT, images: [REF] }),
+        })
+      );
+      if (calls.includes(primaryUrl)) await upstreamFinished.promise;
+      if (mode === "family-refusal") {
+        assert.equal(response.status, 200);
+        assert.deepEqual(calls, [backupUrl]);
+        assert.equal((await response.json()).data[0].b64_json, "backup-result");
+      } else if (mode === "provider-503") {
+        assert.equal(response.status, 503);
+        assert.deepEqual(calls, [primaryUrl]);
+      } else {
+        assert.equal(response.status, 200);
+        assert.deepEqual(calls, [primaryUrl]);
+        assert.equal((await response.json()).data[0].b64_json, "paid-result");
+      }
+      assert.equal(probes, 0, "paid dispatch avoids false-negative probe race");
+      assert.equal(fetch.mock.callCount(), 1);
+    });
+  }
+}
+
+test("edit proxy wrapper never marks exceptions after callback entry as not-submitted", async () => {
+  const { runImageEditWithProxy } = await import("../../src/app/api/v1/images/edits/editProxy.ts");
+  let entered = 0;
+  const result = await runImageEditWithProxy(null, async () => {
+    entered++;
+    throw new Error("synthetic execution error after callback entry");
+  });
+  assert.equal(entered, 1);
+  assert.equal(result.status, 503);
+  assert.equal(result.submissionState, undefined);
+});

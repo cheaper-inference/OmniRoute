@@ -114,6 +114,11 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
   quotaOnlyFallback?: boolean;
 }
 
+/** Only these explicit local failures are proven safe before any provider I/O. */
+function isLocalImageRejection(result: ImageComboDispatchResult): boolean {
+  return [400, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted";
+}
+
 /** Never replay an ambiguous submission or policy refusal in an Agnes-backed plan. */
 function isQuotaOnlyFallbackTerminal(
   result: ImageComboDispatchResult,
@@ -125,8 +130,7 @@ function isQuotaOnlyFallbackTerminal(
   if (!opts.quotaOnlyFallback) return false;
   // A model-capability 422 is also safe only when the adapter explicitly
   // proved it rejected before upload or generation; an upstream 422 is not.
-  const localRejection =
-    [400, 422, 503].includes(result.status ?? 0) && result.submissionState === "not-submitted";
+  const localRejection = isLocalImageRejection(result);
   if (!localRejection && (result.status !== 429 || result.submissionState === "ambiguous"))
     return true;
   // Multi-slot failures without a definitive result may have discarded a paid success.
@@ -238,9 +242,9 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
       isTerminalMediaFailure({
         // A proven local proxy lookup rejection is account-specific, like a
         // pre-dispatch validation 400; keep the actual returned 503 unchanged.
-        status: status === 503 && result.submissionState === "not-submitted" ? 400 : status,
-        allowExplicitConnectionSets:
-          opts.quotaOnlyFallback && status === 503 && result.submissionState === "not-submitted",
+        status:
+          opts.quotaOnlyFallback && status === 503 && isLocalImageRejection(result) ? 400 : status,
+        allowExplicitConnectionSets: opts.quotaOnlyFallback && isLocalImageRejection(result),
         provider,
         credentials,
         target,

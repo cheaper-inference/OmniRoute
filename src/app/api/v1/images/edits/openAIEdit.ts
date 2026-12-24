@@ -22,7 +22,7 @@ import type { ImageProviderConfig } from "@omniroute/open-sse/config/imageRegist
 import { handleOpenAIImageEdit } from "@omniroute/open-sse/handlers/imageGeneration.ts";
 import { invalidNativeOpenAIEditOptions } from "@omniroute/open-sse/handlers/imageGeneration/openAIEditMultipart.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import { runImageEditWithProxy } from "./editProxy.ts";
 import type { EditInput } from "./editInput.ts";
 
 type OpenAIEditInput = Pick<
@@ -106,11 +106,7 @@ export async function dispatchBuiltinOpenAIEdit(
   } catch {
     log.debug("PROXY", "Failed to resolve proxy for image provider: openai");
   }
-  return runWithProxyContext(proxyInfo?.proxy || null, editImage).catch(() => ({
-    success: false as const,
-    status: HTTP_STATUS.SERVICE_UNAVAILABLE,
-    error: "Image edit proxy error",
-  })) as ReturnType<typeof editImage>;
+  return runImageEditWithProxy(proxyInfo?.proxy || null, editImage);
 }
 
 export async function runDirectBuiltinOpenAIEdit(
