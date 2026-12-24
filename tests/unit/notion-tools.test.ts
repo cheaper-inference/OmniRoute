@@ -98,14 +98,15 @@ test("every Notion tool reads current settings and creates a fresh client per in
   ]);
   const loaded = new Set<string>();
   const hook = registerHooks({
-    load(url, context, next) {
+    resolve(id, context, next) {
+      const result = next(id, context);
       for (const [path, source] of mocks) {
-        if (new URL(url).pathname.endsWith(path)) {
+        if (new URL(result.url).pathname.endsWith(path)) {
           loaded.add(path);
-          return { format: "module", source, shortCircuit: true };
+          return { url: "data:text/javascript," + encodeURIComponent(source), shortCircuit: true };
         }
       }
-      return next(url, context);
+      return result;
     },
   });
   const { notionTools } = await import("../../open-sse/mcp-server/tools/notionTools.ts").finally(
