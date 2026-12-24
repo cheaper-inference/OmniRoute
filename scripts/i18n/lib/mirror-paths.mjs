@@ -9,6 +9,11 @@
 // language bar and any reference a translator already fixed alone, and never invents a path
 // for a reference that is broken in the source too.
 //
+// One reference resolves from both places and is still wrong: the English flag of README.md's
+// language block links `README.md`, which from the mirror is the mirror itself. sourceFlagLinks
+// sends it to the English file. The mirror's own flag is rebased to that same `README.md` and is
+// right, so only the link around the English flag image is touched.
+//
 // Fenced code blocks and inline code spans are literals and are never touched.
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -17,6 +22,9 @@ const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
 const REFERENCE_DEFINITION = /^(\s{0,3}\[[^\]\n]+\]:\s*)(<[^>\n]+>|\S+)/;
 const HTML_URL_ATTRIBUTE = /(\b(?:src|href|poster)\s*=\s*)(["'])([^"'\n]*)\2/gi;
 const HTML_SRCSET = /(\bsrcset\s*=\s*)(["'])([^"'\n]*)\2/gi;
+// `<a href="…">` around the English flag image, in the source's form or already rebased.
+const SOURCE_FLAG_LINK =
+  /(<a\s[^>\n]*?\bhref\s*=\s*)(["'])([^"'\n]*)\2(?=[^>\n]*>\s*<img\s[^>\n]*?\bsrc\s*=\s*["'][^"'\n]*\/flags\/us\.svg["'])/gi;
 // Same span shape run-translation's htmlProse strips before it compares HTML, except that a span
 // may wrap onto the next line: it only ends at a blank line, like the paragraph that holds it.
 const INLINE_CODE = /(`+)(?:(?!\n[ \t]*\n)[\s\S])*?\1/g;
@@ -127,9 +135,19 @@ function rebaseMarkdownDestinations(text, one) {
   return out + text.slice(last);
 }
 
+/** Points the English flag at the source when its link resolves to the mirror itself. */
+function sourceFlagLinks(text, { sourceRel, mirrorRel }) {
+  const mirrorDir = path.posix.dirname(mirrorRel);
+  return text.replace(SOURCE_FLAG_LINK, (match, lead, q, url) => {
+    if (!isRelativeReference(url)) return match;
+    if (path.posix.normalize(path.posix.join(mirrorDir, url)) !== mirrorRel) return match;
+    return `${lead}${q}${path.posix.relative(mirrorDir, sourceRel)}${q}`;
+  });
+}
+
 function rebaseProse(text, ctx) {
   const one = (url) => rebaseReference(url, ctx);
-  return rebaseMarkdownDestinations(text, one)
+  return rebaseMarkdownDestinations(sourceFlagLinks(text, ctx), one)
     .replace(HTML_URL_ATTRIBUTE, (_m, lead, q, url) => `${lead}${q}${one(url)}${q}`)
     .replace(HTML_SRCSET, (_m, lead, q, list) => {
       const rebased = list.replace(
