@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 11,
-    "ciRuns": 11,
+    "batchSeq": 12,
+    "ciRuns": 12,
     "landedPrs": 17,
     "landedBatches": 10,
     "redBatches": 0,
@@ -637,8 +637,62 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51650202583"
+    },
+    {
+      "at": "2026-12-24T19:18:26.059Z",
+      "type": "batch-started",
+      "batchId": "b12",
+      "prs": [
+        23959
+      ],
+      "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "detail": "1 PR(s) on 9dafa6eefa06; window 7; stacked on b11, compared with 52f165f4d008",
+      "labeledAt": {
+        "23959": "2026-12-24T19:17:05Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51651276994"
     }
   ],
-  "updatedAt": "2026-12-24T19:11:20.162Z",
-  "batchWindow": 7
+  "updatedAt": "2026-12-24T19:18:27.732Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-24T19:17:48.558Z",
+  "stack": [
+    {
+      "batchId": "b12",
+      "candidateRef": "omni-queue/release-v3.8.57/b12-31d740e75c6b",
+      "candidateSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "baseSha": "9dafa6eefa06d3b32fe04d4149368915c53e24fd",
+      "compareSha": "52f165f4d008adc0db27239e01516b86ac111821",
+      "treeSha": "f9ba83c3310075c5a445f084b37d77c01a281212",
+      "prs": [
+        {
+          "n": 23959,
+          "head": "649fee8fc0d7c470c015051f6a3a360981140d73",
+          "title": "fix(deps): pin better-sqlite3 to an exact version",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-24T19:17:05Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23998,
+          "head": "b3a12503426d72a3e3c8758f908340e2a5e60c98",
+          "title": "fix(dashboard): keep the previous period's figures out of Costs while the new ones load",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T19:04:52Z"
+        },
+        {
+          "n": 24004,
+          "head": "702a199d5497f3dba579a589670eb594375f7e84",
+          "title": "fix(dashboard): delete an unfinished webhook draft when the tab closes",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T19:05:17Z"
+        }
+      ],
+      "startedAt": "2026-12-24T19:18:21.642Z",
+      "status": "testing"
+    }
+  ]
 }
