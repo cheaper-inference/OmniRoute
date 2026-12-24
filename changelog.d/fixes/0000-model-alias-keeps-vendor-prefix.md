@@ -1,0 +1,1 @@
+- **fix(dashboard):** model aliases created by importing models keep the full upstream model id, so aliases for `vendor/model` ids route again and no longer add entries to `/v1/models` that ignore the hidden flag

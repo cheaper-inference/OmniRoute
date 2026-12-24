@@ -152,3 +152,49 @@ it.each([false, true])("imports checked models (refresh rejects: %s)", async (re
   expect(onFullImport).not.toHaveBeenCalled();
   expect(container.querySelector('[role="dialog"]')).toBeNull();
 });
+
+it("aliases a manually added model by the id the server stored", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ model: { id: "vendor/model" } }))
+  );
+  const onSetAlias = vi.fn().mockResolvedValue(undefined);
+
+  await act(async () => {
+    root.render(
+      <CompatibleModelsSection
+        providerStorageAlias={provider}
+        providerDisplayAlias="local"
+        modelAliases={{}}
+        description=""
+        inputLabel="Model ID"
+        inputPlaceholder="model-id"
+        onCopy={vi.fn()}
+        onSetAlias={onSetAlias}
+        onDeleteAlias={vi.fn()}
+        connections={[{ id: "active" }]}
+        t={Object.assign((key: string) => key, { has: () => true })}
+        effectiveModelNormalize={() => false}
+        effectiveModelPreserveDeveloper={() => false}
+        getUpstreamHeadersRecord={() => ({})}
+        saveModelCompatFlags={vi.fn()}
+        isModelHidden={() => false}
+        onToggleHidden={vi.fn()}
+        onBulkToggleHidden={vi.fn()}
+      />
+    );
+  });
+
+  const input = container.querySelector<HTMLInputElement>('input[placeholder="model-id"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      input,
+      "local/vendor/model"
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click("add");
+
+  expect(onSetAlias).toHaveBeenCalledWith("vendor/model", expect.any(String), provider);
+});
