@@ -1,0 +1,1 @@
+- **fix(dashboard):** the monthly forecast on Costs counts only the last 30 days. Under a longer period, it projected old spend for an API key that had stopped being used.

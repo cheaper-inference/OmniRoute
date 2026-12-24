@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
-import { dateKeyInTimeZone } from "@/shared/utils/displayTimeZone";
+import { dateKeyInTimeZone, shiftDateKey } from "@/shared/utils/displayTimeZone";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
 import { MetricCard } from "@omniroute/ui-kit/metric-card";
@@ -496,17 +496,22 @@ export default function CostOverviewTab() {
   const avgCostPerRequest =
     summary.totalRequests > 0 ? summary.totalCost / summary.totalRequests : 0;
   const dailyTrend = analytics?.dailyTrend || [];
-  const recentDays = dailyTrend.slice(-7);
+  const todayKey = dateKeyInTimeZone(new Date(), timeZone);
+  // The trend lists only days with use, so under a long period its last ones can be months old.
+  // The forecast stays within the last 30 days, like the total it starts from.
+  const forecastStart = shiftDateKey(todayKey, -30);
+  const recentDays = dailyTrend.filter((day) => day.date >= forecastStart).slice(-7);
   const avgDailyCost =
     recentDays.length > 0
       ? recentDays.reduce((sum, day) => sum + (day.cost || 0), 0) / recentDays.length
       : 0;
-  const today = new Date(`${dateKeyInTimeZone(new Date(), timeZone)}T00:00:00Z`);
+  const today = new Date(`${todayKey}T00:00:00Z`);
   const daysRemainingInMonth =
     new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
     today.getUTCDate();
   const projectedMonthEnd =
-    (presetCost("30d") || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
+    (analytics?.presetSummaries?.["30d"]?.totalCost ?? summary.totalCost) +
+    avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
   const halfLength = Math.floor(trendLength / 2);
   const firstHalf = dailyTrend.slice(0, halfLength);
