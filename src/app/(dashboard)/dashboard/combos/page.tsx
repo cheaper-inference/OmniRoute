@@ -104,6 +104,7 @@ import {
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
 import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
+import ComboRouteSummary from "./ComboRouteSummary";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -1037,6 +1038,9 @@ function CombosPageContent() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [metrics, setMetrics] = useState({});
   const [testResults, setTestResults] = useState(null);
+  // The test in flight; a new test or unmount aborts it so its response never lands.
+  const activeTestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => activeTestRef.current?.abort(), []);
   const [testingCombo, setTestingCombo] = useState(null);
   const { copied, copy } = useCopyToClipboard();
   const notify = useNotificationStore();
@@ -1287,6 +1291,9 @@ function CombosPageContent() {
   };
 
   const handleTestCombo = async (combo) => {
+    activeTestRef.current?.abort();
+    const controller = new AbortController();
+    activeTestRef.current = controller;
     setTestingCombo(combo.name);
     setTestResults(null);
     try {
@@ -1294,10 +1301,13 @@ function CombosPageContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comboName: combo.name }),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       setTestResults(data);
     } catch {
+      if (controller.signal.aborted) return;
       setTestResults({ error: t("testFailed") });
       notify.error(t("testFailed"));
     }
@@ -2194,7 +2204,7 @@ function ComboCardInner({
 
             <div className="flex items-center gap-1 mt-0.5 flex-wrap">
               {models.length === 0 ? (
-                <span className="text-xs text-text-muted italic">{t("noModels")}</span>
+                <ComboRouteSummary routes={combo.routes} />
               ) : (
                 previewModels.map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);

@@ -83,3 +83,11 @@ test("leaves the combo untouched when no top-level step matches", () => {
   assert.deepEqual(models, combo.models);
   assert.deepEqual(removeFailedComboSteps({ name: "c" }, ["x"]), { models: [], removedCount: 0 });
 });
+
+test("ignores capability-route probe failures (endpoint set) so chat model removal is never offered", () => {
+  const removable = collectRemovableFailedStepIds([
+    { stepId: "s1", status: "error", statusCode: 401, endpoint: "search" },
+    { stepId: "f1", status: "error", statusCode: 404, endpoint: "web-fetch" },
+  ]);
+  assert.deepEqual(removable, []);
+});
