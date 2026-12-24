@@ -103,30 +103,20 @@ nepieciešamības tiek pievienotas, izmantojot `ALTER TABLE`.
 
 ## Saglabāšana un tīrīšana
 
-Tiek ievēroti divi atsevišķi saglabāšanas periodi:
+Tiek ievēroti divi atsevišķi saglabāšanas logi:
 
-| Vides mainīgais             | Noklusējums | Attiecas uz                                                       |
+| Env var                     | Noklusējums | Attiecas uz                                                       |
 | --------------------------- | ----------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`         | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`         | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | `call_logs` rindu skaita ierobežošana                             |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | `proxy_logs` rindu skaita ierobežošana                            |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`    | Rindu vāciņu apdare priekš `call_logs`                            |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`    | Rindu vāciņu apdare priekš `proxy_logs`                           |
 
-`cleanupExpiredLogs()` izpilda saglabāšanas perioda pārbaudi. Tā tiek izsaukta
-servera startēšanas laikā no `src/instrumentation-node.ts`. Katrā izpildes reizē
-tiek reģistrēts `compliance.cleanup` audita notikums ar katrā tabulā izdzēsto
-ierakstu skaitu. Starpniekservera un izsaukumu žurnālu ierobežošana tiek veikta
-pa partijām (`BATCH_SIZE = 5000`), lai izvairītos no ilgstošas rakstīšanas
-bloķēšanas.
+`cleanupExpiredLogs()` izpilda saglabāšanas piespēli. Tas ir ieplānots pēc servera palaišanas no `src/instrumentation-node.ts` bez gaidīšanas, tāpēc startēšana negaida, līdz tiks apkopots un izdzēsts liels `usage_history` uzkrājums, kuram beidzies derīguma termiņš. Ieraksts tiek izpildīts fonā vienu UTC dienu katram priekšrakstam, un tas ienes starp dienām (katras dienas apkopojums un dzēšana joprojām tiek izpildīts sinhroni vietnē SQLite), un ieplānotā saglabāšanas karte tiek serializēta aiz tās, nevis pārklājas. Katra izpilde reģistrē `compliance.cleanup` audita notikumu ar katras tabulas dzēšanas skaitu, un lietošanas vēstures caurlaide reģistrē vienu progresa rindiņu katrā izdzēstajā dienā. Starpniekservera žurnāla apgriešana tiek pakesta (`BATCH_SIZE = 5000`), lai izvairītos no ilgstošas rakstīšanas bloķēšanas. Vienā reizē tiek dzēstas 500 `call_logs` rindas, kurām beidzies derīguma termiņš, un rindas virs `call_logs` vāciņa. Pasākuma cilpa tiek nodota pēc katras no šīm grupām, tāpēc pieprasījumi tiek pasniegti starplaikā.
 
-Manuālā pieprasījumu vēstures tīrīšana ir nodalīta no saglabāšanas perioda
-tīrīšanas. Pieprasījumu žurnālu lapa izsauc
-`POST /api/settings/purge-request-history`, kas dzēš `call_logs`, mantotos
-`request_detail_logs` un lokālos pieprasījumu artefaktus mapē
-`${DATA_DIR}/call_logs/`.
+Manuāla pieprasījumu vēstures tīrīšana ir nošķirta no saglabāšanas. Lapā Pieprasījumu žurnāli tiek izsaukts `POST /api/settings/purge-request-history`, kas dzēš `call_logs`, mantoto `request_detail_logs` un vietējo pieprasījumu artefaktus zem `${DATA_DIR}/call_logs/`.
 
-Noklusējuma vērtības ir definētas failā `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Noklusējumi ir definēti `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` atteikšanās (katrai API atslēgai)
 

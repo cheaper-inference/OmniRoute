@@ -1,1 +1,0 @@
-- **fix(translator):** Chat-to-Responses translation keeps a requested `max` reasoning effort for Muse Code Ember models (`muse-ember-*`, with or without the `muse-code/` or `mc/` prefix) instead of rewriting it to `xhigh` ([#23139](https://github.com/cheaper-inference/OmniRoute/pull/23139))

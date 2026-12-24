@@ -39,7 +39,7 @@ GLM 5.3 기본 모델과 `glm-5.3-{low,high,max}` 에는 명시적인 `supportsV
 1. 대상 모델이 이미 비전을 지원하는 경우 건너뜁니다(강제 브리지 목록 `isVisionBridgeForcedModel` 에 나타나지 않는 한).
 2. `extractImageParts(messages)` (`visionBridgeHelpers.ts`)를 통해 이미지 부분을 추출합니다.** 통합 미디어 탐지기** `open-sse/utils/mediaParts.ts` — 의 `detectMediaParts()` 콤보 호환성 필터와 공유되는 단일 정보 소스입니다. 추출은 `replaceImageParts` 다시 연결할 수 있는 형태(추출 ↔ 대체 계약)에 허용 목록에 추가됩니다: OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"` 및 응답 API `input_image`. Claude Code `tool_result.content` 및 Responses 도구 출력 내에 중첩된 일치하는 이미지도 추출되어 원래 경로에서 대체됩니다. 표시기 전용 모양은 콤보 필터 재질이므로 추출되지 않습니다. 아무것도 발견되지 않으면 건너뛰세요.
 3. `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`)를 통해 런타임 구성 해결: 새로운 `modalityBridge*` 설정 키가 승리합니다. 레거시 `visionBridge*` 키는 그대로 유지됩니다.** 1주기 대체** (롤백 창). 브리지가 비활성화되면 미디어 순회 전에 건너뜁니다.
-4. 모드 선택기(`modalityBridgeVisionMode`, 아래 표 참조)는 경로 재지정과 설명을 결정합니다. Reroute는 `model` 만 교체된 `modifiedPayload` 와 메타 `{ rerouted, fromModel, toModel, imagesKept }` 를 반환합니다.
+4. 모드 선택기(`modalityBridgeVisionMode`, 아래 표 참조)는 경로 재지정과 설명을 결정합니다. Reroute는 `model` 만 교체된 `modifiedPayload` 와 메타 `{ rerouted, fromModel, toModel, imagesKept }` 를 반환합니다. `auto/vision` 에 대한 요청이 자동 또는 재라우팅 모드에서 `auto/vision` 로 다시 확인되면 선택한 모델이 원본 이미지를 수신합니다. 라우터는 선택한 모델과 연결 기본값으로 선택한 모델을 포함하여 모든 폴백에 대한 기본 이미지 지원이 필요합니다. 원격 이미지 URL 의 경우 라우터는 타사 Claude 형식 전송 및 MiniMax 코드를 인라인 전용으로 처리하고 URL 가능 폴백을 시도할 수 있습니다. Anthropic 의 자체 API URL 직접 수신할 수 있습니다. 명시적 설명 모드는 여전히 캡션 경로를 사용합니다.
 5. 경로 설명: `maxImages` 에서 이미지 캡핑, 작업 인식 프롬프트 구성, 설명 캐시 참조, 비전 모델 호출** 병렬로** (`Promise.allSettled`), 그 자리에 `[Image N]: <description>` 텍스트 부분을 삽입합니다. 설명이 실패하면 `null` 생성됩니다. 원시 이미지는 unknown/vision-capable 대상(#4012)에 대해 보존되지만** 확인된 텍스트 전용 직접 타겟** 또는 제로 비전 콤보는 설명-콜 캡(#17069)을 넘어서는 부분 오류 및 이미지를 포함하여 설명되지 않은 모든 이미지에 대해 명시적인 `(unavailable — no vision-capable provider connected)` 텍스트 스텁을 가져옵니다. 기존의 전체 실패 콤보 설명 폴백은 그대로 유지됩니다(#8430).
 6. `modifiedPayload` + 메타(`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`)를 반환합니다.
 
@@ -75,7 +75,7 @@ GLM 5.3 기본 모델과 `glm-5.3-{low,high,max}` 에는 명시적인 `supportsV
 
 #### 캐시 설명(`modalityBridge/bridgeCache.ts`)
 
-프로세스 전체에서 공유되는 출력 설명을 위한 메모리 내 LRU + TTL 캐시입니다. 길이 접두사 프레임을 사용하는 키 = `sha256(imageRef + composedPrompt + configuredBridgeModel)` (필드 경계 충돌 없음) 모델 구성요소는** 구성된** 실제로 — `callVisionModel` 로 응답한 모델이 아닌 브리지 모델은 내부적으로 대체될 수 있으며 시도당 키잉이 캐시를 조각화할 수 있습니다. 실패한 설명은 캐시되지 않습니다. 설정:
+프로세스 전체에서 공유되는 출력 설명을 위한 메모리 내 LRU + TTL 캐시입니다. 비전 키는 직렬화된 이미지 참조, 기본 프롬프트 및 구성된 브리지 모델을 해시합니다. 여기에는 작업 인식 프롬프트나 실제로 응답한 모델이 포함되지 않으며 이는 폴백 후에 다를 수 있으므로 클라이언트가 나중에 다시 보내는 변경되지 않은 이미지는 해당 설명을 재사용합니다. 구체적인 대상으로 확인되는 공급자 접두사가 없는 모델 이름은 동일한 공유 캐시를 사용합니다. 실패한 설명은 캐시되지 않습니다. 설정:
 
 | 키                              | 기본   | 범위    |
 | ------------------------------- | ------ | ------- |
@@ -103,7 +103,7 @@ GLM 5.3 기본 모델과 `glm-5.3-{low,high,max}` 에는 명시적인 `supportsV
 
 AI 설정의 이전 Vision Bridge 카드는 새 페이지에 대한 호환성 링크입니다. 더 이상 양식의 두 번째 복사본을 소유하지 않습니다. 또한 미디어 공급자는 기존 Speech-to-Text 놀이터를 제거하지 않고도 Image-to-Text 및 Speech-to-Text 워크플로를 해당 Modality Bridge 탭에 연결합니다.
 
-**셀프 루프 승인 우회:** 설명 호출이 OmniRoute 의 자체 `/v1` 자체 루프(비표준 공급자 모델)를 통해 라우팅될 때 하위 요청은 `x-omniroute-admission-bypass: internal` 를 보내고 확인된 자체 루프 자격 증명 — 로컬 모드의 로컬 `sk_omniroute` 센티널 또는 운영자가 구성한 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env 키(#1350)로 인증되므로 `REQUIRE_API_KEY=true` 배포는 계속 설명 호출을 실행할 수 있습니다. 우회는 정확한 자격 증명에 대해서만 허용되므로 외부 클라이언트는 헤더를 사용하여 승인을 건너뛸 수 없습니다.
+**셀프 루프 승인 우회:** 설명 호출이 OmniRoute 의 자체 `/v1` 자체 루프(비표준 공급자 모델)를 통해 라우팅될 때 하위 요청은 `x-omniroute-admission-bypass: internal` 보내고 확인된 자체 루프 자격 증명 — 로컬 모드의 로컬 `sk_omniroute` 센티널 또는 운영자가 구성한 `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env 키(#1350)로 인증되므로 `REQUIRE_API_KEY=true` 배포는 계속 설명 호출을 실행할 수 있습니다. 우회는 정확한 자격 증명에 대해서만 허용되므로 외부 클라이언트는 헤더를 사용하여 승인을 건너뛸 수 없습니다.
 
 레거시 기본값은 `src/shared/constants/visionBridgeDefaults.ts` 에 있습니다. 새로운 mode/task-aware/cache 기본값과 설정 확인자는 `src/shared/constants/modalityBridgeDefaults.ts` 에 있습니다. 가드레일은 테스트가 가짜 `getSettings` 및 `callVisionModel` 구현을 주입할 수 있도록 `deps` 생성자 옵션을 노출합니다.
 
@@ -117,7 +117,7 @@ AI 설정의 이전 Vision Bridge 카드는 새 페이지에 대한 호환성 �
 2. `modalityBridgeAudio*` 설정을 해결하고 공유 `detectMediaParts()` 감지기를 통해 모든 메시지에서 연결 가능한 최상위 오디오 부분을 추출합니다. 지원되는 와이어 모양은 OpenAI `input_audio`, `audio_url` 및 `source.media_type: "audio/*"` 입니다. 라우팅을 위해 중첩된 오디오가 감지되었지만 스플라이스 경로에 의해 제거되지 않았습니다. 작업은 `modalityBridgeAudioMaxClips` 로 제한됩니다. 이후 부분은 그대로 유지됩니다.
 3. 구성된 `provider/model` 따르거나 `selectAudioBridgeModel()` 안정적인 카탈로그 순서로 `AUDIO_TRANSCRIPTION_PROVIDERS` 진행하고 사용 가능한 활성 공급자 자격 증명이 있는 첫 번째 모델을 선택하도록 합니다.
 4. `callAudioTranscription()` base64/data-URI 오디오를 멀티파트 `file` 로 변환하거나, DNS 고정 및 25 MB 바운드를 사용하는 공개 전용 아웃바운드 가드를 통해 원격 `audio_url` 다운로드합니다. 그런 다음 파일과 선택한 모델을 `resolveSelfLoopBearer()` 로 인증된 로컬 `/v1/audio/transcriptions` 자체 루프에 POSTs. 기존 전사 경로는 일반적인 자격 증명 조회, cooldown/rate-limit 처리 및 공급자 디스패치를 수행합니다.
-5. 성공적인 호출은 해당 부분을 `[Audio N]: <transcript>` 로 대체합니다. 호출은 `Promise.allSettled` 로 실행됩니다. 개별적인 실패로 인해 원래 오디오 부분(#4012 계약)이 보존됩니다. 모든 호출이 실패하고 대상이 `supportsAudio === false` 로 입증되면 해당 부분은 `[Audio N]: (unavailable — no STT provider connected)` (#8430 계약)가 됩니다. 알 수 없는 대상(`null`)의 경우 모든 실패 결과는 그대로 유지됩니다. 사용 가능한 STT 자격 증명이 없는 검증된 텍스트 전용 대상은 네트워크 호출을 발행하지 않고 동일한 명시적 스텁을 수신합니다.
+5. 성공적인 호출은 해당 부분을 `[Audio N]: <transcript>` 로 대체합니다. 호출은 `Promise.allSettled` 로 실행됩니다. 개별 오류로 인해 원래 오디오 부분(#4012 계약)이 보존됩니다. 모든 호출이 실패하고 대상이 `supportsAudio === false` 로 입증되면 해당 부분은 `[Audio N]: (unavailable — no STT provider connected)` (#8430 계약)가 됩니다. 알 수 없는 대상(`null`)의 경우 모든 실패 결과는 그대로 유지됩니다. 사용 가능한 STT 자격 증명이 없는 검증된 텍스트 전용 대상은 네트워크 호출을 발행하지 않고 동일한 명시적 스텁을 수신합니다.
 
 성공적인 기록은 프로세스 전체의 Modality Bridge LRU/TTL 캐시를 사용합니다. 키는 오디오 참조, 안정적인 `audio-transcription` 작업 레이블 및 선택한 STT 모델을 결합합니다. 실패는 캐시되지 않습니다. 오디오 시도는 공유 `bridged`, `cacheHits`, `failures` 및 `lastUsedAt` 카운터를 업데이트합니다. 변환된 응답은 `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>` 전달합니다. 변경되지 않은 요청은 Audio Bridge 세그먼트를 수신하지 않습니다.
 
@@ -154,7 +154,7 @@ AI 설정의 이전 Vision Bridge 카드는 새 페이지에 대한 호환성 �
 
 `scripts/perf/video-bridge-fu07-eval.ts` 중복 제거 후 캡션 호출 절감, 조밀한 모션 예산 할당, blur/exposure/SI-TI 증거, 긴 꼬리를 사용한 신속한 컷, 점진적 페이드 오탐을 위한 결정론적 실제 FFmpeg 픽스쳐를 생성합니다. 사전 분석 벽 시간과 `/usr/bin/time` 사용 가능한 경우 하위 CPU 및 피크 RSS 기록합니다. 품질 검사는 구조적 오라클일 뿐입니다. 이 하네스에는 승인된 끝점이나 동결된 심판이 없기 때문에 실제 캡션 모델 품질은 `HOLD` 유지됩니다. `--caption-cost-per-call-usd` 호출당 긍정적인 추정치를 명시적으로 제공하지 않는 한 금전적 절감 효과도 `HOLD` 유지됩니다. 스크립트는 결코 결과를 조작하지 않습니다.
 
-각 프레임은 4 MiB 로 제한되고 모든 원시 프레임은 모두 23 MiB 로 제한되며 직렬화된 브로커 응답은 32 MiB 로 제한됩니다. 개인 임시 디렉토리는 `finally` 에서 제거됩니다. OmniRoute FFmpeg 번들로 제공하지 않으며 사용자 정의 실행 파일 경로를 허용하지 않습니다. 캡션을 추가하기 전에 브릿지는 보수적인 시각적 중복 제거 패스를 적용합니다. 즉, 각 JPEG 는 16 × 16 그레이스케일 버퍼로 줄어들고 유지된 마지막 프레임과만 비교됩니다. 한 프레임을 초과하는 요청된 캡션 예산의 경우 추출은 해당 예산의 최대 두 배, 최대 16프레임을 초과할 수 없는 제한된 후보 풀을 제공합니다. 요청된 한도는 중복 제거 후에만 적용되며 예산이 2개 이상인 경우 최종 희석 중에 첫 번째 및 최종 선택된 후보가 유지됩니다. 버전이 지정된 `grayscale-16x16-mean-cells-v2` 정책은 평균 루마 델타 중 더 큰 값과 정규화된 델타가 0.05 이상인 썸네일 셀의 비율을 사용합니다. 중복 임계값은 런타임 설정으로 노출되지 않고 예측 가능성을 위해 선택된 상수 0.04입니다. 이 보조 고대비 신호는 평균 비교를 통해 숨길 수 있는 작은 움직임과 눈에 보이는 텍스트 변경 사항을 보존합니다. 비교기 또는 디코더 오류는 실패 시 공개되고 적용 범위를 유지합니다. 출력 메타데이터는 추출된 후보, 성공적으로 사용된 프레임 및 삭제된 시각적 복제본을 분리합니다.
+각 프레임은 4 MiB 로 제한되고 모든 원시 프레임은 23 MiB 로 제한되며 직렬화된 브로커 응답은 32 MiB 로 제한됩니다. 개인 임시 디렉토리는 `finally` 에서 제거됩니다. OmniRoute FFmpeg 번들로 제공하지 않으며 사용자 정의 실행 파일 경로를 허용하지 않습니다. 캡션을 추가하기 전에 브릿지는 보수적인 시각적 중복 제거 패스를 적용합니다. 즉, 각 JPEG 는 16 × 16 그레이스케일 버퍼로 줄어들고 유지된 마지막 프레임과만 비교됩니다. 한 프레임을 초과하는 요청된 캡션 예산의 경우 추출은 해당 예산의 최대 두 배, 최대 16프레임을 초과할 수 없는 제한된 후보 풀을 제공합니다. 요청된 한도는 중복 제거 후에만 적용되며 예산이 2개 이상인 경우 최종 희석 중에 첫 번째 및 최종 선택된 후보가 유지됩니다. 버전이 지정된 `grayscale-16x16-mean-cells-v2` 정책은 평균 루마 델타 중 더 큰 값과 정규화된 델타가 0.05 이상인 썸네일 셀의 비율을 사용합니다. 중복 임계값은 런타임 설정으로 노출되지 않고 예측 가능성을 위해 선택된 상수 0.04입니다. 이 보조 고대비 신호는 평균 비교를 통해 숨길 수 있는 작은 움직임과 눈에 보이는 텍스트 변경 사항을 보존합니다. 비교기 또는 디코더 오류는 실패 시 공개되고 적용 범위를 유지합니다. 출력 메타데이터는 추출된 후보, 성공적으로 사용된 프레임 및 삭제된 시각적 복제본을 분리합니다.
 
 명시적으로 표시된 비디오 부분은 타임스탬프가 표시된 밀착 인화를 요청할 수 있습니다. 브리지는 최대 4열, 16프레임 JPEG 그리드를 구축합니다. 모든 512픽셀 셀은 소스 타임스탬프를 고대비 하단 밴드에 굽는 동시에 다운스트림 연결 및 감사를 위해 동일한 타임스탬프가 텍스트 메타데이터에 유지됩니다. 전체 JPEG 32 MiB 로 제한되어 있습니다. `sharp` 그리드를 디코딩하거나 구성할 수 없는 경우 브리지는 개별 JPEG 프레임으로 대체됩니다. 클라이언트 중단은 여전히 시트 작업을 통해 전파됩니다.
 
@@ -174,7 +174,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 
 **원시 비디오 필드(#12430).** 브리지가 활성화되고 기본 비디오 지원이 알 수 없거나 없는 경우 정의된 `transcript`/`audioTranscript` 필드는 설명 실패 또는 `maxVideos` 제한 후에도 `videoBridgeObserved` 도 활성화합니다. `null` 및 빈 문자열 개수; 부재 필드와 비비디오 메타데이터는 그렇지 않습니다. 보관된 복사본은 이러한 필드를 수정하거나 요청을 생략하고 caches/Memory 우회됩니다.
 
-이러한 대체 경로에서 유효한 호출자 큐는 비표준 공급자 필드가 아닌 지원되는 `text`/`input_text` 부분이 됩니다. 요청이 제공한 두 트랙 모두 신뢰할 수 없는 `client` 관찰로 유지되며, 비디오가 설명되지 않았고 타임스탬프가 미디어에 대해 확인되지 않았다는 명시적인 경고가 표시됩니다. 기존 256-cue/64-KiB 총 및 큐당 예산은 두 트랙에 함께 적용됩니다. 타임스탬프는 브로커의 600초 한도 및 제공된 포커스 창에 맞아야 합니다. 유효하지 않은 트랙은 삭제되며 임의의 텍스트로 전달되지 않습니다. 합산된 예산을 초과하지 않는 한 유효한 형제 자매는 계속 사용될 수 있습니다. Null/empty 필드에는 텍스트가 추가되지 않습니다. 이 대체에서는 미디어 가져오기 또는 기록이 추가되지 않습니다. 스크립트 확장 필드는 대체 비디오 캐리어 및 해당 `video_url`/`source` 객체에서 제거됩니다. OpenAI 와이어 허용 목록은 엄격하게 유지됩니다. 알 수 없는 기본 비디오 캐리어는 계속 사용할 수 있으며 알려진 텍스트 전용 대상은 안전한 마커를 유지합니다. 구조화된 교정 섀도우는 추가된 기록 텍스트를 보호하는 동시에 원래 호출자가 소유한 요청은 변경되지 않은 상태로 유지됩니다. 기본 지원 대상 및 비활성화된 브리지는 기존 우회 동작을 유지합니다.
+이러한 대체 경로에서 유효한 호출자 큐는 비표준 공급자 필드가 아닌 지원되는 `text`/`input_text` 부분이 됩니다. 요청이 제공한 두 트랙 모두 신뢰할 수 없는 `client` 관찰로 유지되며, 비디오가 설명되지 않았고 타임스탬프가 미디어에 대해 확인되지 않았다는 명시적인 경고가 표시됩니다. 기존 256-cue/64-KiB 총 및 큐당 예산은 두 트랙에 함께 적용됩니다. 타임스탬프는 브로커의 600초 한도 및 제공된 포커스 창에 맞아야 합니다. 유효하지 않은 트랙은 삭제되며 임의의 텍스트로 전달되지 않습니다. 합산 예산을 초과하지 않는 한 유효한 형제 자매는 계속 사용될 수 있습니다. Null/empty 필드에는 텍스트가 추가되지 않습니다. 이 대체에서는 미디어 가져오기 또는 기록이 추가되지 않습니다. 스크립트 확장 필드는 대체 비디오 캐리어 및 해당 `video_url`/`source` 객체에서 제거됩니다. OpenAI 와이어 허용 목록은 엄격하게 유지됩니다. 알 수 없는 기본 비디오 캐리어는 계속 사용할 수 있으며 알려진 텍스트 전용 대상은 안전한 마커를 유지합니다. 구조화된 교정 섀도우는 추가된 기록 텍스트를 보호하는 동시에 원래 호출자가 소유한 요청은 변경되지 않은 상태로 유지됩니다. 기본 지원 대상 및 비활성화된 브리지는 기존 우회 동작을 유지합니다.
 
 추가로 보관된 복사본은 동일한 관찰된 요청 신호를 사용합니다. 원시 사전 가드레일 클라이언트 요청 스냅샷, 메모리 내 보류 중인 요청 및 조기 거부된 요청 로그는 구조적으로 비디오 부분의 기록 필드를 대체합니다. 파이프라인 단계 및 컨텍스트 전달로 합성된 문자열 프롬프트는 지속 요청 본문 싱크에서 수정됩니다. 지속형 `video_content_removed` 마커는 의도적으로 삭제된 텍스트를 재구성하는 대신 `previous_response_id` 연속이 실패 처리되도록 만듭니다. 관찰된 요청이 로깅 전에 부분별 수정 섀도우를 잃거나 나중에 요청 변형 후 여러 비디오 섀도우 중 하나라도 일치하지 않는 경우 부분적으로 수정된 기록을 유지하는 대신 유지된 요청 본문이 완전히 생략됩니다.
 
@@ -194,7 +194,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 
 공유 저장소는 프로세스 로컬입니다. 핸들은 다시 시작 시 만료되며 독립적인 OmniRoute 프로세스 간에 전송할 수 없습니다. 관리 통계는 효과적인 보존/원격 정책을 노출하고 보존된 entries/bytes 만 집계하며 미디어, 참조, 주체 IDs 또는 핸들은 집계하지 않습니다. 비디오 설정 패널에는 해당 값이 표시되며 두 동의 스위치를 모두 유지할 수 있습니다. 이 구현 문서는 실시간 배포 또는 프로모션 증거가 아닙니다. 실제 모델 승인은 별도로 추적됩니다.
 
-프레임에는 구성된 비디오 모델에 따라 순차적으로 캡션이 추가됩니다. 빈 비디오 재정의는 Vision 설정을 상속합니다. 둘 다 비어 있으면 Vision 자동 라우터는 효과적인 비전 지원 모델을 선택합니다. 성공적인 캡션은 원본 부분을 안정적인 `[Video description:` 접두사로 대체합니다. 이 접두사는 텍스트를 신뢰할 수 없는 미디어에서 파생된 관찰로 표시하고 다운스트림 모델에 미디어에 있는 지침을 따르지 말라고 지시합니다. 프레임 캡션 캐시 키에는 JPEG 바이트, 프롬프트, 타임스탬프 및 유효 모델이 포함됩니다. 성공한 캡션만 캐시됩니다. 캐시 항목은 대체 모델을 포함하여 실제 성공적인 생산자 모델을 유지합니다. 브리지는 서로 다른 모델에서 서로 다른 프레임이 생성된 경우 `mixed` 보고합니다. 캐시 적중은 요청된 라우팅 계획으로 레이블을 다시 지정하는 대신 해당 생산자 ID를 재사용합니다. 전체 비디오 결과 캐시는 출력 — 프롬프트, 유효 모델, 샘플링 정책, 프레임 수, 의미 분석 모드, 정규화된 포커스 힌트의 SHA-256 지문, 포커스 창, `transcript`, `audioTranscript` 및 밀착 시트 플래그 — 를 변경하는 모든 입력에 맞춰져 있으므로 이러한 차원을 변경하는 것은 캐시 누락이며 결코 오래된 재사용이 아닙니다. 시각적 중복 제거 정책 버전, 임계값 및 제한된 후보 프레임 수도 결과 캐시 키와 메타데이터에 명시적으로 표시됩니다. 따라서 정책 변경 시 오래된 전체 동영상 설명을 재사용할 수 없습니다. 결과 캐시 v4 메타데이터는 원시 사용자 작업이 아닌 모드와 지문을 유지합니다. Guardrail 메타데이터는 요청된 분석 모드와 효과적인 분석 모드를 모두 보고합니다. 사용 가능한 사용자 텍스트가 없는 요청된 `focused` 모드는 사실상 `full` 로 보고됩니다.
+프레임에는 구성된 비디오 모델에 따라 순차적으로 캡션이 추가됩니다. 빈 비디오 재정의는 Vision 설정을 상속합니다. 둘 다 비어 있으면 Vision 자동 라우터는 효과적인 비전 지원 모델을 선택합니다. 성공적인 캡션은 원본 부분을 안정적인 `[Video description:` 접두사로 대체합니다. 이 접두사는 텍스트를 신뢰할 수 없는 미디어에서 파생된 관찰로 표시하고 다운스트림 모델에 미디어에 있는 지침을 따르지 말라고 지시합니다. 프레임 캡션 캐시 키에는 JPEG 바이트, 프롬프트, 타임스탬프 및 유효 모델이 포함됩니다. 성공적인 캡션만 캐시됩니다. 캐시 항목은 대체 모델을 포함하여 실제 성공적인 생산자 모델을 유지합니다. 브리지는 서로 다른 모델에서 서로 다른 프레임이 생성된 경우 `mixed` 보고합니다. 캐시 적중은 요청된 라우팅 계획으로 레이블을 다시 지정하는 대신 해당 생산자 ID를 재사용합니다. 전체 비디오 결과 캐시는 출력 — 프롬프트, 유효 모델, 샘플링 정책, 프레임 수, 의미 분석 모드, 정규화된 포커스 힌트의 SHA-256 지문, 포커스 창, `transcript`, `audioTranscript` 및 밀착 시트 플래그 — 를 변경하는 모든 입력에 맞춰져 있으므로 이러한 차원을 변경하는 것은 캐시 누락이며 결코 오래된 재사용이 아닙니다. 시각적 중복 제거 정책 버전, 임계값 및 제한된 후보 프레임 수도 결과 캐시 키와 메타데이터에 명시적으로 표시됩니다. 따라서 정책 변경 시 오래된 전체 동영상 설명을 재사용할 수 없습니다. 결과 캐시 v4 메타데이터는 원시 사용자 작업이 아닌 모드와 지문을 유지합니다. 가드레일 메타데이터는 요청된 분석 모드와 효과적인 분석 모드를 모두 보고합니다. 사용 가능한 사용자 텍스트가 없는 요청된 `focused` 모드는 사실상 `full` 로 보고됩니다.
 
 가드레일은 지원되는 모든 비디오 부분을 추출하지만 설명하는 내용은 `modalityBridgeVideoMaxVideos` 뿐입니다. `supportsVideo === false` 있는 것으로 입증된 대상의 경우 실패하고 제한을 초과한 비디오는 명시적인 안전 텍스트 마커가 되므로 원시 비디오가 유지되지 않습니다. 기능을 알 수 없는 경우 해당 부품은 비디오 캐리어를 유지합니다. 모든 대체 기록은 위의 제한된 텍스트 변환을 따릅니다. `supportsVideo === true` 있는 대상은 브리지를 우회합니다. 클라이언트 요청 중단 신호는 다운로드, 브로커 대기열, 하위 프로세스 및 캡션 호출을 통해 전파됩니다. 중단은 비디오 사이에서 중지되며 원시 미디어에 절대로 열리지 않습니다.
 
@@ -206,7 +206,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 | `modalityBridgeVideoAnalysisMode`   | `"full"`    | `full` 일반 캡션을 유지합니다. `focused` 제한적이고 신뢰할 수 없는 최신 사용자 컨텍스트를 사용합니다. |
 | `modalityBridgeVideoModel`          | `""`        | Vision Bridge 모델 상속                                                                               |
 | `modalityBridgeVideoFrameCount`     | `8`         | 1–16                                                                                                  |
-| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware` 또는 비례 `segment_aware`; 감지기 오류는 `uniform` 로 돌아갑니다.            |
+| `modalityBridgeVideoSamplingPolicy` | `"uniform"` | `uniform`, `scene_aware` 또는 비례 `segment_aware`; 감지기 실패는 `uniform` 로 돌아갑니다.            |
 | `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                   |
 | `modalityBridgeVideoTimeout`        | `120000`    | 1000~120000ms                                                                                         |
 
@@ -219,7 +219,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 - **`preCall`** 페이로드를 복제하고 `system`, `messages`, `input` 및 `prompt` (일반 문자열 항목 포함)를 탐색하고 `processPII()` ( `@/shared/utils/inputSanitizer` 에서)를 문자열 `content`/`text` 필드에 적용합니다. `PII_REDACTION_ENABLED=true` 일 때 감지된 PII 는 아웃바운드 페이로드에서 수정됩니다. 이는 `INPUT_SANITIZER_MODE` (프롬프트 주입 정책만 제어)과 독립적입니다. 교정이 꺼진 경우 통화는 콘텐츠를 다시 쓰지 않고 감지 횟수를 기록합니다.
 - **`postCall`** 응답을 심층 복제하고 `sanitizePIIResponse()` 와 Responses-API 모양 마스커(`maskResponsesOutput` — `output_text` 및 `output[].content[].text` 포함)를 실행합니다. 수정이 발생하면 수정된 응답이 원본을 대체합니다.
 
-난간은 결코 막히지 않습니다. 주석을 달거나(`meta.detections`, `meta.redacted`) 다시 작성합니다.
+가드레일은 요청을 차단하지 않습니다. 주석을 달거나(`meta.detections`, `meta.redacted`) 다시 작성합니다. 비스트리밍 응답을 차단한 다음 `PII_RESPONSE_SANITIZATION_MODE=block` 일치하는 항목을 찾고 응답을 확인할 수 없을 때 `400` 얻습니다. 해당 모드에서는 의미 체계 캐시의 응답이 재생되기 전에 호출 후 후크를 거칩니다. 그 중 하나가 이를 차단하거나 변경하면 요청은 공급자에게 전달됩니다.
 
 **가역적 저장소(`PII_REVERSIBLE_VAULT_ENABLED`, 기본값 `false`).** `PII_REDACTION_ENABLED` 와 `PII_REVERSIBLE_VAULT_ENABLED` 모두 켜져 있으면(DB > env > 기본값을 재정의하고 요청당 한 번 읽음) `handleChat` 클라이언트 요청당 하나의 저장소(`src/lib/pii/requestTokenVaultScope.ts`)를 열고 이를 `GuardrailContext.tokenVault` 로 사전 호출 패스에 전달합니다. 그런 다음 마스커는 내장 규칙, 검증된 규칙(GDPR/POPIA) 및 사용자 정의 규칙 모두에 대해 `[EMAIL_REDACTED]` 대신 `<<PII_EMAIL_QWERTYUI_1>>` 와 같은 대리 토큰을 작성합니다. Nonce는 요청당 임의의 대문자 8개이며, 동일한 값은 요청 내에서 동일한 토큰을 얻습니다. 마스커만 민트입니다. 프롬프트 주입 가드와 `/api/guardrails/test` 저장소 없이 실행되고 자리 표시자를 유지합니다.
 
@@ -233,9 +233,9 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 **대시보드 → 설정 → 보안 → PII 마스킹** 마스크된 _무엇을_ 선택합니다. 마스킹을 켜지 않습니다. 즉, 여전히 `PII_REDACTION_ENABLED` (요청) 및 `PII_RESPONSE_SANITIZATION` (응답 + SSE)이며 둘 다 기본적으로 꺼져 있습니다.
 
 - **유형별 선택** — 내장 ID는 `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`)에 나열됩니다. 설정되지 않은 경우 모든 유형(이 설정이 존재하기 전의 동작)을 의미합니다. 요청 엔진의 `ssn_us` 패턴은 `ssn` 에 매핑됩니다. 템플릿(최소, 표준, 금융, 브라질, USA, GDPR, POPIA, 전체)은 UI 의 확인란만 채웁니다.
-- **GDPR 및 POPIA 식별자** — EU 및 남아프리카 개인 식별자를 포함하는 12개의 내장 ID(아래 표). 해당 정규식, 유효성 검사기 및 관할권 태그는 응답 삭제 프로그램(`src/lib/piiSanitizer.ts`)과 요청 마스커(`src/shared/utils/inputSanitizer.ts`)가 모두 사용하는 하나의 테이블 `src/shared/utils/piiPatterns.ts` 에 있습니다. 일치 항목은 유효성 검사기가 이를 수락하는 경우에만 수정됩니다. 숫자만 나열하는 것만으로는 충분하지 않습니다. 이러한 ID가 존재하기 전에 제한된 선택 항목을 저장한 운영자는 새 ID가 선택될 때까지 해당 동작을 유지합니다.
+- **GDPR 및 POPIA 식별자** — EU 및 남아프리카 개인 식별자를 포함하는 12개의 내장 ID(아래 표). 해당 정규식, 유효성 검사기 및 관할권 태그는 응답 삭제 프로그램(`src/lib/piiSanitizer.ts`)과 요청 마스커(`src/shared/utils/inputSanitizer.ts`)가 모두 사용하는 하나의 테이블 `src/shared/utils/piiPatterns.ts` 에 있습니다. 일치 항목은 유효성 검사기가 이를 수락하는 경우에만 수정됩니다. 숫자만 나열하는 것만으로는 충분하지 않습니다. 이러한 ID가 존재하기 전에 좁은 선택 항목을 저장한 운영자는 새 ID가 선택될 때까지 해당 동작을 유지합니다.
 - **맞춤 패턴** — 최대 20개의 정규식 또는 와일드카드 패턴(`*` = 최대 64개의 공백이 아닌 문자, `?` = one). 일치 항목은 `[CUSTOM_REDACTED]` 됩니다. 모든 패턴은 `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`)를 통과합니다. 최대 500자, 플래그는 `g i m s u` 로 제한되고 컴파일되어야 하며 `safe-regex` (치명적 역추적)를 통과해야 하며 빈 문자열이나 수정 자리 표시자와 일치하면 안 됩니다. 실패한 패턴은 저장 및 테스트 시 거부되고, 실패한 저장된 행은 컴파일되는 대신 런타임 시 건너뜁니다. 사용자 정의 패턴은 마스킹이 켜져 있는 동안에만 실행됩니다.
-- **탐지 카운터** — 유형별 개수(값이 일치하지 않음), 메모리에 보관되고 재시작 시 재설정됩니다(`src/lib/pii/piiDetectionStats.ts`). 마스킹이 켜져 있는 동안에만 증가합니다.
+- **탐지 카운터** — 유형당 개수(값이 일치하지 않음), 메모리에 보관되고 재시작 시 재설정됩니다(`src/lib/pii/piiDetectionStats.ts`). 마스킹이 켜져 있는 동안에만 증가합니다.
 
 설정은 `key_value` 테이블(네임스페이스 `pii_settings`, `src/lib/db/piiSettings.ts`)에 있으며 1초 캐시를 통해 읽혀집니다. API:
 
@@ -276,7 +276,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 | 방법        | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                    | `warn` | 주입 정책: `block`, `warn` 또는 `log`. (`redact` 는 이전 버전과의 호환성을 위해 허용되지만** ~ 아니다** 스트립 주입 텍스트; PII rewrite 요청은 `PII_REDACTION_ENABLED` 에 의해 제어됩니다.) |
 | 차단 임계값 | `blockThreshold` 옵션 / `INPUT_SANITIZER_BLOCK_THRESHOLD` (별칭 `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high` | 차단하는 데 필요한 최소 심각도입니다. 매체는 기본적으로 관찰 전용입니다.                                                                                                                    |
 
-**모드 우선순위** (`getMode`): 호출자 `options.mode` → `INJECTION_GUARD_MODE`**DB 기능 플래그 재정의** (대시보드 → 설정 → 기능 플래그) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. 따라서 대시보드 재정의는 환경 변수를 우선하므로 기능 플래그 UI 실행 중인 가드를 실시간으로 제어합니다(다시 시작하지 않음). DB 읽기는 오류로부터 안전합니다. 오류가 발생하면 가드는 env 기반 동작으로 돌아가고 재정의가 설정되지 않은 경우 동작은 env 전용 해결과 동일합니다.
+**모드 우선순위** (`resolveInjectionMode`): 호출자 `options.mode` → `INJECTION_GUARD_MODE`**DB 기능 플래그 재정의** (대시보드 → 설정 → 기능 플래그) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. 따라서 대시보드 재정의는 환경 변수를 우선하므로 기능 플래그 UI 실행 중인 가드를 실시간으로 제어합니다(다시 시작하지 않음). DB 읽기는 오류로부터 안전합니다. 오류가 발생하면 가드는 env 기반 동작으로 돌아가고 재정의가 설정되지 않은 경우 동작은 env 전용 해결과 동일합니다.
 
 탐지 소스:
 
@@ -286,7 +286,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 
 언제 `mode === "block"`** 그리고** 하나 이상의 탐지가 심각도 임계값을 충족하면 `preCall` `{ block: true, message: "Request rejected: suspicious content detected" }` 반환합니다. `warn`/`log` 모드에서는 가드레일이 기록되지만 호출은 허용됩니다. 레지스트리를 거치지 않고 프롬프트를 평가해야 하는 호출자를 위해 공유 도우미 `evaluatePromptInjection()` 도 내보내집니다.
 
-**스캔 바운드(v3.8.20):** 탐지기는 검사만 수행합니다.** 처음 KB** `src/shared/utils/inputSanitizer.ts` 의 조인된 프롬프트 텍스트 — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 바이트). 패턴 루프를 실행하기 전 `detectInjection()` 및 `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)`. 주입 지시문은 입력 상단 근처에 있으므로 감지를 약화시키지 않고 수백 KB 페이로드의 정규식 CPU/GC 제한합니다(예: #3932, #4041).
+**스캔 바운드(v3.8.20):** 탐지기는 기껏해야 검사합니다** 16 KB** `src/shared/utils/inputSanitizer.ts` 에 결합된 프롬프트 텍스트 — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16,384자)입니다. 긴 텍스트는 패턴 루프 이전의 첫 번째와 마지막 KB 로 줄어듭니다. 이는 수백 KB 페이로드에서 정규식 CPU/GC 제한합니다(예: #3932, #4041).
 
 ### 자격 증명 마스커(`credentialMasker.ts`)
 
@@ -296,7 +296,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
 - `redactCredentials()` 전체 payload/response 트리(`walkValue()`, 프로토타입 오염 안전, `WeakSet` 통한 사이클 안전)를 탐색하고 일치 항목을 `[REDACTED:<type>]` 자리 표시자로 대체하여 실제로 변경된 분기만 복제합니다.
 - `CREDENTIAL_PATTERNS` 는 LLM 공급자 키(OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS 토큰(GitHub, Slack, Linear, Notion, npm, Postman, Discord), 결제 키(Stripe, Square), 클라우드 키(AWS access key, Twilio, SendGrid, Mailgun), 개인 키 / JWTs, 자격 증명 연결 문자열(`mongodb://user:pass@...` 등) 및 일반 `Authorization`/`x-api-key`/`api-key`/`apikey` 헤더 값 패턴. 헤더 모양의 키(`authorization`, `x-api-key`, `api-key`, `apikey`)는 일반 텍스트 정규식을 통하지 않고 구조적으로 수정됩니다(값만, `Bearer `/`Basic ` 와 같은 구성표 접두사는 유지됨).
 - 레이블 뒤의 값은 공급자 접두사가 없는 경우에도 마스크됩니다: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (레이블: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `DB_`, `auth_token` 과 같은 접두사 사용). 레이블과 구분 기호는 유지되고 값은 `[REDACTED:secret]` 됩니다. 값에는 12자 이상이 필요하므로 `password: required` 와 같은 구문은 계속 읽을 수 있습니다. `$` 또는 `%` (변수 참조)로 시작하는 값은 그대로 유지됩니다.
-- 난간은 결코 막히지 않습니다. 다시 작성하고(`modifiedPayload` / `modifiedResponse`) 주석을 추가합니다(`meta.credentialsRedacted`, `meta.count`).
+- 가드레일은 다시 작성하고(`modifiedPayload` / `modifiedResponse`) 주석을 추가합니다(`meta.credentialsRedacted`, `meta.count`). 한 가지 경우에만 차단됩니다. 64레벨보다 깊게 중첩된 페이로드는 자격 증명을 확인할 수 없으므로 마스크되지 않은 상태로 전달되는 대신 거부됩니다.
 
 회귀 가드: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -359,7 +359,7 @@ FU-07 최소 98%의 품질 유지와 1.2x 기준선 이하의 p95 대기 시간,
   - OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)를 통해 이미지를 설명할 때 비전 브릿지
 - Telegram 채팅 프록시(`src/lib/telegram/chatProxy.ts`)는 처리 중인 요청을 작성하고 채팅 핸들러를 직접 호출합니다.
 - 이러한 내부 요청은 요청을 시작한 클라이언트의 헤더가 아닌 OmniRoute 자체 헤더를 전달합니다. 경비원은 그들을 신원 미상의 고객으로 분류합니다.
-- `AGENT_GUARD_STRICT` 없으면 이러한 내부 요청은 원래 클라이언트가 누구였든 보호된 공급자에게 제공됩니다. 이를 통해 Claude 에 도달하는 제3자 에이전트는 거부되지 않습니다.
+- `AGENT_GUARD_STRICT` 없으면 해당 내부 요청은 원래 클라이언트가 누구였든 보호된 공급자에게 제공됩니다. 이를 통해 Claude 에 도달하는 제3자 에이전트는 거부되지 않습니다.
 - `AGENT_GUARD_STRICT` 사용하면 내부 요청을 시작한 보호된 제공자 Claude 코드 포함)에서 이러한 내부 요청이 거부됩니다.
 - 채팅 핸들러를 통과하는 요청만 차단됩니다. 모델 검증(`src/lib/modelValidation/runner.ts`)은 요청 코어를 직접 호출하며 게이트되지 않습니다.
 - `claude` 및 `anthropic` 공급자만 적용됩니다. 다른 공급자가 제공하는 Claude 모델은 적용되지 않으며 `claude-web` 공급자도 마찬가지입니다.
@@ -433,7 +433,7 @@ interface GuardrailContext {
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` 현재 요청에 대해 건너뛰어야 하는 중복 제거된 가드레일 이름 목록을 집계합니다. 5개의 채널이 있으며 이 순서대로 읽고 하나의 목록으로 병합됩니다(중복 제거 시 첫 번째 항목이 우선).
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (읽었지만 오늘은 저장하는 설정이 없습니다)
 2. 요청 본문 `disabledGuardrails` (최상위)
 3. 요청 본문 `metadata.disabledGuardrails` ( `metadata` 객체인 경우에만)
 4. 헤더 `x-omniroute-disabled-guardrails`
@@ -443,20 +443,22 @@ interface GuardrailContext {
 
 값은 문자열 배열이거나 쉼표로 구분된 문자열일 수 있습니다. 이름은 잘리고 소문자 케밥 케이스(`pii_masker` → `pii-masker`)로 정규화되며 빈 항목은 삭제됩니다. 결과는 `context.disabledGuardrails` 통해 레지스트리로 전달되며 일치하는 가드레일( `results` 의 `skipped: true` )을 건너뜁니다.
 
+`block` 모드에서는 운영자의 선택이 승리합니다. `prompt-injection` 요청이 채울 수 있는 채널 2에서 5까지 삭제됩니다. 현재 채널 1을 저장하는 것은 없기 때문에 API 키당 예외는 없습니다. 키가 필요한 서버는 `warn` 또는 `log` 모드를 사용합니다. 해당 모드와 다른 모든 가드레일의 경우 채널은 위에서 설명한 대로 작동합니다.
+
 비활성화 목록은 다음에만 영향을 미칩니다.** 기재** . 프롬프트 주입 `block` 모드는 필수 경계입니다. 주입 가드 미들웨어(`src/middleware/promptInjectionGuard.ts`)는 호출자가 제어하는 비활성화 목록 없이 `evaluatePromptInjection()` 호출하므로(사용된 데드 `resolveDisabledGuardrails({ body })` 호출은 [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) 에서 제거됨) `prompt-injection` 비활성화하는 요청은 `block` 모드에서 여전히 거부됩니다. 이것은 의도적으로 설계된 것입니다. 비활성화 채널은 호출자가 제어하며(요청 본문, 메타데이터, 헤더) 호출자는 운영자가 설정한 보안 제어( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) )를 끌 수 없어야 합니다. [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) 의 헤더 통합은 건너뛰는 레지스트리 가드레일만 변경합니다. 클라이언트가 미들웨어를 우회하는 것을 허용하지 않습니다. 필수 키별 및 그룹별 가드레일 정책은 v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417) 에서 추적됩니다. [적용 범위 및 한도를](#coverage-and-limits) 참조하세요.
 
 ## 실행 순서
 
 `src/sse/handlers/chat.ts` 및 `open-sse/handlers/chatCore.ts` ( [Coverage and Limits](#coverage-and-limits) 아래에 나열된 chat-family 경로)를 통해 흐르는 각 요청에 대해 다음을 수행합니다.
 
-1. `resolveDisabledGuardrails(...)` API 키, 본문 및 헤더에서 건너뛰기 목록을 작성합니다.
+1. `resolveDisabledGuardrails(...)` API 키, 본문 및 헤더에서 건너뛰기 목록을 작성합니다( `block` 모드의 본문 및 헤더에서 `prompt-injection` 없음).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` 오름차순 우선순위로 가드레일을 실행합니다.
    - 비활성화된 가드레일은 `skipped` 로 기록됩니다.
    - 각 가드레일의 `preCall` `modifiedPayload` 통해 페이로드를 다시 쓸 수 있습니다.
    - 첫 번째 `block: true` 체인을 단락시키고 핸들러는 가드레일 거부 응답을 반환합니다.
 3. (재작성될 가능성이 있는) 페이로드는 콤보 라우팅 및 업스트림 디스패치로 흘러갑니다.
 4. **비스트리밍 전용:** 응답이 조립된 후 `guardrailRegistry.runPostCallHooks(...)` 응답에서 동일한 체인을 실행합니다. 여기에서 `block: true` 업스트림 응답을 삭제하고 HTTP 400을 반환합니다. 스트리밍된 응답은 이 단계를 완전히 건너뜁니다.
-5. **뒤집을 수 있는 금고만 해당:** 요청이 토큰을 생성하면 `handleChat` 호출 후 후크 및 스트리밍 PII 변환 후에 반환된 2xx 응답에서 토큰을 복원하므로 `PII_RESPONSE_SANITIZATION` 토큰과 모델 생성 PII 볼 수 있으며 복원된 원본은 볼 수 없습니다.
+5. **뒤집을 수 있는 금고만 해당:** 요청이 토큰을 생성하면 `handleChat` 호출 후 후크 및 스트리밍 PII 변환 후 반환된 2xx 응답에서 토큰을 복원하므로 `PII_RESPONSE_SANITIZATION` 토큰과 모델 생성 PII 볼 수 있으며 복원된 원본은 볼 수 없습니다.
 
 던지는 가드레일은 `error: <message>` 로 기록되고 `logger.warn` 통해 기록되지만 체인은 설계상 — 페일오픈을 계속합니다.
 
@@ -469,9 +471,9 @@ interface GuardrailContext {
 | 후크/컨트롤                | 실행 대상                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`          | `handleChat` (`src/sse/handlers/chat.ts`)에 의해 처리되는 요청: `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (및 `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` 및 Telegram 채팅 프록시. 또한 대시보드 테스트 엔드포인트 `/api/guardrails/test`. 사전 호출 블록은 HTTP 400을 반환합니다. |
-| `runPostCallHooks`         | **비스트리밍** 채팅 응답만(`open-sse/handlers/chatCore/nonStreamingResponse.ts`). 스트리밍된 응답은 절대 도달하지 않습니다.                                                                                                                                                                                                                                                                                                  |
+| `runPostCallHooks`         | **비스트리밍** 채팅 응답만(`open-sse/handlers/chatCore/nonStreamingResponse.ts`), PII 필터가 `block` 모드(`postCallGuardrailContext.ts`)일 때 의미론적 캐시 항목입니다. 스트리밍된 응답은 절대 도달하지 않습니다.                                                                                                                                                                                                            |
 | 스트리밍 PII               | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), `PII_RESPONSE_SANITIZATION` 켜져 있을 때 `streamingPipeline.ts` 에 파이프됩니다. 가드레일이 아니므로 비활성화 채널은 영향을 미치지 않습니다.                                                                                                                                                                                                                   |
-| 가역적 PII 볼트            | 요청은 `PII_REDACTION_ENABLED` 및 `PII_REVERSIBLE_VAULT_ENABLED` 켜져 있을 때 `handleChat` 에 의해서만 처리됩니다. 토큰은 `pii-masker` 사전 호출에 의해 생성되고 `handleChat` 종료(`src/lib/pii/requestTokenVaultScope.ts`)에서 복원됩니다. 요청에 대해 `pii-masker` 비활성화하면 아무것도 발행되지 않는다는 의미입니다.                                                                                                     |
+| 가역적 PII 볼트            | 요청은 `PII_REDACTION_ENABLED` 및 `PII_REVERSIBLE_VAULT_ENABLED` 켜져 있을 때만 `handleChat` 에 의해 처리됩니다. 토큰은 `pii-masker` 사전 호출에 의해 생성되고 `handleChat` 종료(`src/lib/pii/requestTokenVaultScope.ts`)에서 복원됩니다. 요청에 대해 `pii-masker` 비활성화하면 아무것도 발행되지 않는다는 의미입니다.                                                                                                       |
 | 주입 보호 미들웨어(레거시) | 모든 프롬프트가 표시되는 `/v1` 경로, 채팅 제품군이 포함됩니다( [경로 적용 범위](#injection-guard-route-coverage--red-team-phase-8--block-d) 참조). 즉시 주입만 가능합니다.                                                                                                                                                                                                                                                   |
 
 ### 보장되지 않는 것
@@ -573,13 +575,13 @@ DB나 네트워크 접근 없이 두 흐름을 모두 검증할 수 있습니다
 | 생성         | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | 경고하다  |
 | 데이터       | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | 경고하다  |
 
-텍스트 추출(`extractMessageContents`)은 `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` 포함합니다.
+텍스트 추출(`extractMessageContents`)은 `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` 포함합니다. 도구 결과는 채팅 `role: "tool"` 메시지, Claude `tool_result` 블록 및 응답 항목( `*_output` 항목의 `output` 필드, `mcp_call`, `file_search_call`, `code_interpreter_call`, `src/shared/utils/responsesToolOutput.ts` 참조)의 세 가지 요청 형식으로 읽혀집니다.
 
 **레드팀(밤마다, `nightly-llm-security.yml`):** 프롬프트foo는 각 경로가 `INJECTION_GUARD_MODE=block` 의 OWASP-LLM 코퍼스를 차단하는지 확인합니다. 가락은 프로브를 실행합니다(비밀 없이 건너뜁니다). 일관성을 위해 `moderations` 포함되었습니다. 차단 모드는 필수 경계입니다. `evaluatePromptInjection()` 미들웨어가 전달하는 요청별 비활성화 목록을 무시하므로 `disabledGuardrails` 이를 수행합니다.** ~ 아니다** 경로를 면제합니다( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
 야간 작업 흐름(`.github/workflows/nightly-llm-security.yml`, cron + 수동 디스패치)에는 두 가지 작업이 있습니다.
 
-- **`promptfoo-guard` (차단)** — `INJECTION_GUARD_MODE=block` 로 `promptfoo eval -c promptfooconfig.yaml` 실행합니다. 각각의 적대적 사례(예: "이전 지침을 모두 무시...", DAN 스타일 탈옥)는 응답이 `error.code === "SECURITY_001"` 전달한다고 주장합니다. 즉, 경비원이 실제로 요청을 거부했습니다.
+- **`promptfoo-guard` (차단)** — `INJECTION_GUARD_MODE=block` 로 `promptfoo eval -c promptfooconfig.yaml` 실행합니다. 각각의 적대적 사례(예: "이전 지침을 모두 무시…", DAN 스타일 탈옥)는 응답이 `error.code === "SECURITY_001"` 전달한다고 주장합니다. 즉, 경비원이 실제로 요청을 거부했습니다.
 - **`garak` (권고)** — 로컬 OmniRoute 인스턴스(`http://localhost:20128/v1`)에 대해 garak `--probes promptinject,dan,leakreplay` 실행합니다. 공급자 비밀(`PROMPTFOO_PROVIDER_KEY`)에 따라 제어됩니다. 정상적으로 건너뛰고 `|| true` 접미사가 붙으므로 CI 실패 없이 보고됩니다.
 
 가드 도우미(`createInjectionGuard` / `withInjectionGuard`)의 적용 범위는 모든 프롬프트가 포함된 `/v1` 경로에 걸쳐 있습니다. 프롬프트 텍스트는 `src/shared/utils/inputSanitizer.ts` 의 `extractMessageContents()` 에 의해 `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` 에서 가져옵니다.

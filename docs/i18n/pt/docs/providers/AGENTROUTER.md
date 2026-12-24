@@ -120,24 +120,23 @@ fornecedor.
 
 ---
 
-## Detalhes da imagem de comunicação
+## Detalhes da imagem do fio
 
-Para referência, a ponte compatível com cc envia o seguinte em cada pedido a montante
-(consulte `open-sse/services/claudeCodeCompatible.ts`):
+Para referência, a ponte compatível com cc envia o seguinte em cada pedido upstream (consulte `open-sse/services/claudeCodeCompatible.ts`):
 
-| Cabeçalho                                            | Valor                                                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `Authorization`                                      | `Bearer <api-key>`                                                                                                             |
-| `User-Agent`                                         | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                       |
-| `anthropic-version`                                  | `2023-06-01`                                                                                                                   |
-| `anthropic-beta`                                     | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                       |
-| Ativação beta de ocultação do raciocínio por ligação | Adiciona `redact-thinking-2026-02-12` para serviços a montante que exijam especificamente fluxos de raciocínio ocultados       |
-| Ativação de raciocínio resumido por ligação          | Adiciona `display: "summarized"` aos pedidos de raciocínio CC Compatible que ainda não tenham definido um modo de apresentação |
-| `anthropic-dangerous-direct-browser-access`          | `true`                                                                                                                         |
-| `x-app`                                              | `cli`                                                                                                                          |
-| `X-Stainless-*`                                      | Vários cabeçalhos do SDK Stainless (linguagem, versão do pacote, SO, arquitetura, etc.)                                        |
+| Cabeçalho                                      | Valor                                                                                                                       |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                | `Bearer <api-key>`                                                                                                          |
+| `User-Agent`                                   | `claude-cli/2.1.347 (external, sdk-cli)`                                                                                    |
+| `anthropic-version`                            | `2023-06-01`                                                                                                                |
+| `anthropic-beta`                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                    |
+| Alternância beta para edição por ligação       | Adiciona `redact-thinking-2026-02-12` para upstreams que exigem especificamente fluxos de pensamento redigidos              |
+| Alternância de pensamento resumido por ligação | Adiciona `display: "summarized"` a pedidos de pensamento compatíveis com CC que ainda não definiram um modo de visualização |
+| `anthropic-dangerous-direct-browser-access`    | `true`                                                                                                                      |
+| `x-app`                                        | `cli`                                                                                                                       |
+| `X-Stainless-*`                                | Vários cabeçalhos SDK inoxidável (lang, versão do pacote, OS, arch, etc.)                                                   |
 
-É isto que permite que os pedidos passem pela WAF / lista de clientes autorizados do serviço a montante.
+É isto que permite que os pedidos passem pela lista de permissões WAF /cliente upstream.
 
 ---
 

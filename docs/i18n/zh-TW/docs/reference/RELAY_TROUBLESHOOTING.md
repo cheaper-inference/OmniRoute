@@ -4,7 +4,21 @@
 
 ---
 
-中繼（Vercel、Deno、Cloudflare）會在無伺服器後端終止上游連線，讓 OmniRoute 能從穩定區域對外連線，同時將提供者 API 金鑰保留在伺服器端。本文說明維運人員在正式環境中會遇到的兩種故障模式，以及 OmniRoute 為每種模式提供的復原方式。
+中繼（Vercel、 Deno 、 Cloudflare）終止無伺服器後端上的上游連接，以便OmniRoute可以從穩定區域退出，同時將提供者API金鑰保留在伺服器端。本文件涵蓋本機憑證驗證、直接Cloudflare質詢診斷和復原路徑。
+
+## 首先檢查所選行
+
+在**設定→代理池**，找到您的分配使用的端點並點擊**測試**（`POST /api/settings/proxy/test`與`proxyId`）。當提供`proxyId`時，探針會從資料庫解析已儲存的主機、類型和伺服器端憑證，而不是讓呼叫者提供的欄位覆蓋目標。
+
+| 尋找                 | 含義/ `authStatus`                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 身份驗證缺失或被屏蔽 | 在聯繫繼電器之前清空或編輯 (`***`) 值— `authStatus: "missing"` 。                                              |
+| 本地無法解密         | 在聯繫繼電器之前，無法使用`STORAGE_ENCRYPTION_KEY` — `authStatus: "undecryptable"`解密儲存的`relayAuthEnc` 。  |
+| Relay 拒絕了其憑證   | Cloudflare Worker 使用`401` — `authStatus: "rejected"`拒絕了直接的、無目標的挑戰 (`x-omniroute-relay-check`)。 |
+| Relay 接受了其憑證   | Cloudflare Worker 通過了直接挑戰 (`204`) — `authStatus: "accepted"` （401/403來自託管策略或上游）。            |
+| 401 或 403 來源不明  | 沒有回傳挑戰證明（例如，較老的 Worker、Deno、 Vercel） — `authStatus: "unknown"`。                             |
+
+更新後的Cloudflare Workers 透過 Worker `secret_text`綁定`OMNIROUTE_RELAY_AUTH`綁定中繼金鑰，而不是將令牌嵌入到上傳的腳本主體中，並應答攜帶`x-omniroute-relay-check`直接無目標`GET`探測。
 
 ## 中繼驗證資訊的儲存方式
 
@@ -15,34 +29,29 @@
 
 在請求時，`extractRelayAuth(notes)` 會傳回目前存在的形式，因此中繼在重新啟動後仍能繼續運作。
 
-## 故障模式 1 — 金鑰輪替後無法解密權杖
+## 失敗模式 1 金鑰輪換後—無法解密令牌
 
-**症狀：**先前可正常運作的中繼，在環境或祕密管理工具輪替 `STORAGE_ENCRYPTION_KEY` 後，開始傳回上游 `401`／驗證錯誤。已儲存的 `relayAuthEnc` 資料區塊無法再解密，因此 `extractRelayAuth` 會傳回空字串，而中繼不會傳送任何驗證資訊。
+**症狀：**以前工作的中繼現在在`STORAGE_ENCRYPTION_KEY`的環境或秘密管理器輪換後返回上游`401`/auth 錯誤。儲存的`relayAuthEnc` blob 無法再解密，因此`extractRelayAuth`傳回空字串，且中繼不傳送任何驗證。
 
-**復原方式 — 原地修復（無須重新部署）：**
+**恢復—修復到位（無需重新部署）：**
 
-1. 開啟 **設定 → Proxy Pool**。
-2. 缺少驗證資訊的中繼資料列會顯示黃色的 `缺少驗證資訊` 徽章和 **修復** 按鈕。
-3. 按一下 **修復**。OmniRoute 會呼叫
-   `POST /api/settings/proxies/[id]/repair-relay`，此操作會：
-   - 使用**目前的**金鑰解密 `relayAuthEnc`，
-   - 將明文 `relayAuth` 寫回 `notes`，
-   - 傳回 `{ repaired: true, mode: "recovered" }`。
+1. 打開**設定→代理池**。
+2. 缺少身份驗證的中繼行顯示黃色`auth missing`徽章和**維修**按鈕。
+3. 點選**維修**。 OmniRoute呼叫`POST /api/settings/proxies/[id]/repair-relay`檢查本機可讀性：
+   - 如果存在可讀的明文或加密憑證，則傳回`200 { repaired: false, mode: "noop" }`而不改變儲存的註解；
+   - 如果憑證遺失或無法解密（`STORAGE_ENCRYPTION_KEY`不符或遺失），它會傳回`409`以及`error.details.mode: "redeploy"`和`error.details.authState` ，以便恢復可以明確地重新部署。
 
-中繼無須重新輸入任何部署認證資訊即可恢復服務。
+只有噹噹前`STORAGE_ENCRYPTION_KEY`仍可以解密 blob 時，這才有效。如果您旋轉了鑰匙**沒有**遷移後，blob 是不可恢復的。
 
-只有在目前的 `STORAGE_ENCRYPTION_KEY` 仍可解密該資料區塊時，此方式才有效。如果您輪替金鑰時**未**執行移轉，該資料區塊將無法復原。
+## 故障模式 2 —不可恢復令牌（密鑰旋轉離開）
 
-## 故障模式 2 — 無法復原的權杖（金鑰已被輪替）
+**症狀：**你點擊了**維修**並得到了`{ repaired: false, mode: "redeploy", status: 409 }`。
 
-**症狀：**您按下 **修復** 後收到
-`{ repaired: false, mode: "redeploy", status: 409 }`。
+**恢復—重新部署：**
 
-**復原方式 — 重新部署：**
+無法使用目前密鑰恢復儲存的令牌。從您最初使用的相同模式重新部署中繼（**部署中繼**選單→ Vercel / Deno / Cloudflare）。部署流程寫入一個新的令牌（使用目前金鑰加密）並且該行的`auth missing`徽章被清除。
 
-目前的金鑰無法復原已儲存的權杖。請從最初使用的相同對話方塊重新部署中繼（**部署中繼**選單 → Vercel / Deno / Cloudflare）。部署流程會寫入新的權杖（使用目前的金鑰加密），且該資料列的 `缺少驗證資訊` 徽章會消失。
-
-在 UI 中，當權杖無法復原時，**修復**按鈕本身會觸發重新部署對話方塊，因此您不必手動尋找該功能。
+在UI中，**維修**當令牌不可恢復時，按鈕本身會觸發重新部署模式，因此您無需手動尋找它。
 
 ## 故障模式 3 — 中繼可連線但狀況不良
 
@@ -57,10 +66,10 @@
 
 如果 `x-relay-fallback` 比率偏高且 `relayAlive` 偏低，表示 sidecar 後端狀況不良；您應修復該後端，或將中繼後端策略切換為 `ts`（請參閱 `RELAY_BACKEND_STRATEGY.md`）。
 
-## API 參考
+## API參考
 
-| 方法   | 路徑                                      | 主體                    | 成功                                                                                                             | 失敗                                                                            |
-| ------ | ----------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | 重新衍生時為 `200 { repaired: true, mode: "recovered" }`；已存在明文時為 `200 { repaired: false, mode: "noop" }` | 無法復原時為 `409 { mode: "redeploy" }`；非中繼類型時為 `400`；找不到時為 `404` |
+| 方法   | 小路                                      | 身體                    | 成功                                                                      | 失敗                                                                                          |
+| ------ | ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST` | `/api/settings/proxies/[id]/repair-relay` | `{ "id": "<proxyId>" }` | `200 { repaired: false, mode: "noop" }`當明文或加密的身份驗證在本機可讀時 | `409 { mode: "redeploy", details: { authState } }`不可恢復； `400`不是繼電器型；沒有找到`404` |
 
-清單路由 `GET /api/settings/proxies` 會為每個項目附加不含祕密資訊的 `relayInfo: { isRelay, authMissing, repairMode }`，讓儀表板能在不暴露權杖的情況下顯示修復操作。
+清單路由`GET /api/settings/proxies`將一個無秘密的`relayInfo: { isRelay, authMissing, repairMode, authState, userNotes }`附加到每個項目，因此儀表板可以呈現修復可供性並編輯使用者註釋，而無需暴露令牌。

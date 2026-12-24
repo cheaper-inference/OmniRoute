@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 Yaworan ṣẹlẹ ni `open-sse/handlers/chatCore.ts` (ojula meji, ni awọn aaye ipe `cacheReasoningFromAssistantMessage` meji). Sisisẹsẹhin ṣẹlẹ ni `open-sse/translator/index.ts` lẹhin ifipabanilopo ero ṣugbọn ṣaaju fifiranṣẹ.
 
-Awọn titẹ sii ipe irin-iṣẹ ti wa ni ipamọ labẹ `buildToolCallCacheKey()`, idawọle ti aaye ibeere ati id ipe irinṣẹ, nitorina id kanna ti a lo nipasẹ bọtini API miiran tabi igba ko yan titẹ sii. Iwọn naa wa lati `buildReasoningCacheScope()`: id bọtini API, pẹlu bọtini igba nigbati ibeere ba ni ọkan. Oju-iwe `tool_call_id` ati dasibodu nitorinaa ṣe afihan idalẹnu yii fun awọn titẹ sii wọnyẹn.
+Awọn titẹ sii ipe irin-iṣẹ ti wa ni ipamọ labẹ `buildToolCallCacheKey()`, iṣiro ti aaye ibeere, olupese ati awoṣe, ati id ipe ọpa, nitorina id kanna ti a lo nipasẹ bọtini API miiran, igba, tabi ibi-afẹde ko yan tabi kọ iwọle naa. Iwọn naa wa lati `buildReasoningCacheScope()`: id bọtini API, pẹlu bọtini igba nigbati ibeere ba ni ọkan. Oju-iwe `tool_call_id` ati dasibodu nitorinaa ṣe afihan idalẹnu yii fun awọn titẹ sii wọnyẹn. Yaworan ki o tun ṣe awọn mejeeji lo idanimọ provider/model ti o beere, ṣaaju awọn inagijẹ igbesi aye tabi iyatọ-iṣatunṣe iwọntunwọnsi iyipada awoṣe oke, nitorinaa bọtini ẹgbẹ mejeeji ati fọwọsi titẹsi kanna.
 
-Itele (ti kii ṣe ipe-ipe) oluranlọwọ ti wa ni ṣiṣafihan lọtọtọ: `buildAssistantMessageCacheKey()` ṣe aropin ipari igba pẹlu itọka iwe kika OpenAI-to deede titi di titan yẹn, nitori DeepSeek nilo ero ti _every_ saju titan ni kete ti `tools` ba wa. Fun Awọn ibi-idahun-API (fun apẹẹrẹ `opencode-go/deepseek-v4-flash`, routed si `/responses`) ara ti o wa ni oke n gbe `input`, kii ṣe `messages`, nitorina `translateRequest()` (`open-sse/translator/index.ts`) ṣe ijabọ tiransikiripiti pivot ti o digested nipasẹ aṣayan ipe pada ati awọn aaye ti o yaworan n gba iwe-kikọsilẹ kanna naa. Awọn Idahun Sisisẹsẹhin n ṣiṣẹ lori pivot OpenAI fun gbogbo ọna kika orisun, nitorinaa awọn alabara Awọn ifiranṣẹ Anthropic (Awọn idahun Claude → OpenAI → ) tun tun ṣe.
+Itele (ti kii ṣe-ipe-ipe) oluranlọwọ ti wa ni bọtini ni oriṣiriṣi: `buildAssistantMessageCacheKey()` ṣe aropin iwọn igba, olupese ati awoṣe, pẹlu itọka iwe kika OpenAI-to deede titi di titan yẹn, nitori DeepSeek nilo ero ti _every_ ṣaaju titan ni kete ti `tools` ba wa. Fun Awọn ibi-idahun-API (fun apẹẹrẹ `opencode-go/deepseek-v4-flash`, routed si `/responses`) ara ti o wa ni oke n gbe `input`, kii ṣe `messages`, nitorina `translateRequest()` (`open-sse/translator/index.ts`) ṣe ijabọ tiransikiripiti pivot ti o digested nipasẹ aṣayan ipe pada ati awọn aaye ti o yaworan n gba iwe-kikọsilẹ kanna naa. Awọn Idahun Sisisẹsẹhin n ṣiṣẹ lori pivot OpenAI fun gbogbo ọna kika orisun, nitorinaa awọn alabara Awọn ifiranṣẹ Anthropic (Awọn idahun Claude → OpenAI → ) tun tun ṣe.
 
 ## Ibi ipamọ — arabara Memory + SQLite
 
@@ -158,9 +158,10 @@ Kaṣe naa ṣafihan awọn aaye ipari meji labẹ `src/app/api/cache/reasoning/
 
 - **Nu kuro:** `cleanupReasoningCache()` wẹ awọn titẹ sii iranti ti pari ati ṣiṣe `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')`. Awọn oṣiṣẹ ayẹwo ilera n pe eyi lorekore.
 - **Imularada jamba:** Lẹhin atunbẹrẹ, iranti ti ṣofo ṣugbọn DB tun ni awọn titẹ sii ti ko pari. Wiwa akọkọ fun `tool_call_id` ti a fun ni lilu DB ; awọn wiwa atẹle jẹ awọn deba iranti.
+- **Akọsilẹ igbesoke:** awọn titẹ sii duro ṣaaju iyipada aaye orukọ provider/model lo iṣaju iṣaju ati pe ko baramu mọ; wọn wa ni SQLite titi ti 2 h TTL wọn yoo fi pari ati pe lẹhinna wọn di mimọ.
 - **Ko si ero, ko si kaṣe:** `cacheReasoningFromAssistantMessage` da `0` pada nigbati ifiranṣẹ oluranlọwọ ko ni aaye `reasoning_content` / `reasoning`, nitorinaa awọn idahun ti kii ṣe ironu ko san nkankan.
-- **Kọ ti wa ni gated tun:** awọn aaye ipe mejeeji ni `chatCore.ts` (ti kii ṣe ṣiṣanwọle ati ṣiṣanwọle) pe `cacheReasoningFromAssistantMessage()` nikan nigbati `requiresReasoningReplay(provider, model)` jẹ `true` — kanna ṣe asọtẹlẹ awọn sọwedowo ẹgbẹ kika. Awọn fifi sori ẹrọ ti ko fi ọwọ kan olupese atunwi kan dẹkun sisanwo fun kikọ, imudojuiwọn atọka, ati try/catch lori gbogbo idahun ti o ni ero.
-- **Awọn olupese ti ko ni ihamọ:** Nigbati `requiresReasoningReplay` jẹ `false` ati ọna kika ibi-afẹde jẹ OpenAI, onitumọ** awọn ila** eyikeyi aaye `reasoning_content` lati awọn ifiranṣẹ ti njade — OpenAI Iwiregbe Ipari ko gba.
+- **Kọ ti wa ni gated tun:** awọn aaye ipe mejeeji ni `chatCore.ts` (ti kii ṣe ṣiṣanwọle ati ṣiṣanwọle) pe `cacheReasoningFromAssistantMessage()` nikan nigbati `requiresReasoningReplay(provider, model)` jẹ `true` — asọtẹlẹ kanna awọn sọwedowo ẹgbẹ kika. Awọn fifi sori ẹrọ ti ko fi ọwọ kan olupese atunwi kan dẹkun sisanwo fun kikọ, imudojuiwọn atọka, ati try/catch lori gbogbo idahun ti o ni ero.
+- **Awọn olupese ti ko ni ihamọ:** Nigbati `requiresReasoningReplay` jẹ `false` ati ọna kika ibi-afẹde jẹ OpenAI, onitumọ** awọn ila** aaye `reasoning_content` eyikeyi lati awọn ifiranṣẹ ti njade — OpenAI Iwiregbe Ipari ko gba.
 
 ## Muse Opaque-Reasoning Olohun
 

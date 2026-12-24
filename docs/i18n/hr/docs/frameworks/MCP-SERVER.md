@@ -4,9 +4,9 @@
 
 ---
 
-> Poslužitelj Model Context Protocola sa 110 alata za operacije usmjeravanja, predmemorije, kompresije, memorije, vještina, proxyja, skupa, Radara i izvora konteksta.
+> Poslužitelj Model Context Protocola sa 129 alata za operacije usmjeravanja, predmemorije, kompresije, memorije, vještina, proxyja, skupa, Radara i izvora konteksta.
 >
-> Izvor istine: `open-sse/mcp-server/server.ts` izračunava **110 jedinstvenih alata** pomoću funkcije `countUniqueMcpTools()`: 45 kanonskih definicija (uključujući šest CCR alata za životni ciklus, trio agent-skills, `omniroute_radar_catalog` i `omniroute_x_search`), uz alate za memoriju (3), vještine (4), GitHub vještine (3), skup (6), gamifikaciju (8), dodatke (8), Notion (6), Obsidian (22), lokalni korpus (3) i dva alata za kompresiju namijenjena isključivo RTK-u.
+> Izvor istine: `open-sse/mcp-server/server.ts` broji različite nazive alata pomoću `countUniqueMcpTools()`. Pridružuje se kanonskim definicijama u `schemas/tools.ts` s memorijom, vještinama, vještinama agenta, GitHub vještinama, bazenom, gamifikacijom, dodatkom, Notion, Obsidian, lokalnim korpusom, kompresijom i modulima Rosebud. Alat definiran u više od jednog modula računa se jednom. Za trenutni broj pokrenite `npm run facts -- --key=code.mcpTools` iz provjere izvora.
 
 ## Montaža
 
@@ -50,6 +50,8 @@ Poslužitelj MCP izlaže tri prijenosa, a sve podržava ista `createMcpServer()`
 Aktivni HTTP prijenos (`sse` ili `streamable-http`) odabire se postavkom `mcpTransport`. Promjena transporta zatvara postojeće sesije na drugom transportu.
 
 ### Daljinski pristup (zaobilaženje opsega upravljanja)
+
+[Sredstva Rosebud i alati za igru](../providers/ROSEBUD.md) zahtijevaju vjerodajnicu za upravljanje i lokalnog ili LAN pozivatelja. API ključna ograničenja veze također se primjenjuju.
 
 `/api/mcp/*` je u LOCAL_ONLY sloju (`src/server/authz/routeGuard.ts`). Čuvar rute prepoznaje loopback i pouzdane privatne LAN peere. Drugi klijenti mogu doći do prijenosa kada je konfigurirana `/api/mcp/` premosnica omogućena i oni predstavljaju `Authorization: Bearer <api-key>` sa `mcp:connect`, `manage` ili `admin`. Autentificirana sesija nadzorne ploče također može zadovoljiti ovu premosnicu.
 
@@ -238,9 +240,7 @@ Pogledajte [AGENT-SKILLS.md](./AGENT-SKILLS.md) za potpuni katalog i način na k
 
 ## Povezani Okviri (v3.8.0)
 
-Gornji popis MCP alata (110 jedinstvenih alata, izračunato pomoću `countUniqueMcpTools()`) namjerno je
-ograničen na operacije usmjeravanja u stvarnom vremenu/predmemorije/kompresije/memorije/vještina/proxyja/kontekstnog izvora. Dva susjedna
-okvira isporučuju se zajedno s MCP poslužiteljem u v3.8.0 i dokumentirani su zasebno:
+Gore navedeni inventar MCP alata (broji ga `countUniqueMcpTools()`) namjerno je ograničen na routing/cache/compression/memory/skills/proxy/context-source operacije u vremenu izvođenja. Dva susjedna okvira isporučuju se uz MCP poslužitelj u verziji 3.8.0 i zasebno su dokumentirana:
 
 ### Cloud Agenti
 
@@ -434,7 +434,7 @@ Registri alata, upita i resursa MCP-a mogu komprimirati opise pri registraciji/l
 
 Kompresija opisa smanjuje metapodatke svakog alata; **smanjenje kardinalnosti alata** ide korak dalje smanjujući _broj_ alata koji se uopće objavljuju. Oglašavanje manjeg broja alata u manifestu `tools/list` smanjuje trošak tokena po zahtjevu koji klijentov model plaća za katalog alata (kompresija „sloja 5"). Implementacija je čisti, bespovratni filtar u `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), uključen u petlju registracije u `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Uključuje se po potrebi, isključeno je prema zadanim postavkama.** Filtar se pokreće samo kada je postavljena barem jedna od dvije varijable okoline; ako nije postavljena ni jedna, svih 110 alata objavljuje se bez promjena.
+**Uključuje se po potrebi, isključeno je prema zadanim postavkama.** Filtar se pokreće samo kada je postavljena barem jedna od dvije varijable okoline; ako nije postavljena ni jedna, svih 129 alata objavljuje se bez promjena.
 
 | Varijabla        | Način rada                                                                                  |
 | :--------------- | :------------------------------------------------------------------------------------------ |

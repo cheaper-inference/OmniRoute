@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` antaa aidon Claude Code -ajoympäristön käyttää OmniRouten paikallista Anthropic
-Messages -päätepistettä samalla, kun virallinen Devin CLI toimittaa mallivastaukset ACP:n stdio-rajapinnan kautta. Se
-ei muokkaa nykyisiä Anthropic-, Claude OAuth-, Claude Web- tai `devin-cli`-palveluntarjoajia.
+`devin-cli-agentic` antaa todellisen Claude koodin ajonaikaisen käyttää OmniRoute:n paikallista Anthropic Messages -päätepistettä, kun taas virallinen Devin CLI toimittaa mallivastaukset ACP stdio:n kautta. Se ei muuta olemassa olevia Anthropic, Claude OAuth, Claude Web- tai `devin-cli` palveluntarjoajia.
 
-Asiakkaan hallitsemat työkalukutsut reititetään `devin-cli-agentic`-palveluntarjoajan (alias `dva`) kautta. Se on
-Claude-muotoinen ja työkaluja tukeva palveluntarjoaja. Vanha `devin-cli` (`dv`) ACP -suoritin on
-vain tekstipohjainen: se suorittaa Devinin työkaluttoman summarizer-agentin eikä voi palauttaa työkalukutsuja. Sen mallin
-metatiedot on merkitty vastaavasti, joten työkaluja edellyttävä yhdistelmäreititys välttää sitä.
+Asiakkaan omistamissa työkalukutsuissa reititä Claude-muotoisen työkalun tarjoajan `devin-cli-agentic` (alias `dva`) kautta. Vanha `devin-cli` (`dv`) ACP -suoritin on vain teksti: se suorittaa Devin:n ei-työkaluja -yhteenvedon eikä voi palauttaa työkalukutsuja. Sen mallin metatiedot on merkitty vastaavasti, joten työkalun vaatima yhdistelmäreititys välttää sen.
 
-> **Nykyinen tila: Claude Code on kiinnitetty versioon `2.1.258`; offline- ja live-validointi on viimeksi kirjattu
-> versiolle `2.1.220`.** Version `2.1.220` kiinnitys suoritti kolme eristettyä skenaariota Devin CLI:n
-> version `3000.2.17` ja mallin `swe-1-7-lightning` kautta. Viimeinen live-ajo varmisti asiakkaan hallitsemat `Read`-,
-> `Edit`- ja `Bash`-vuorot, onnistuneet `npm test` -tulokset, projektikomentojen ja taitojen
-> löytämisen, vain Deviniä käyttävän reitityksen sekä sen, ettei Claudeen lähtenyt lainkaan liikennettä. Kiinnitys nostettiin tämän jälkeen versioon `2.1.258`
-> (CLI-sukupolvi, jota OmniRouten Claude-identiteetti jäljittelee, sekä ensimmäinen versiosarja, joka sisältää
-> Fable 5.1 -tason natiivisti). Uudella kiinnityksellä asennuskerros ja `claude --version`
-> tarkistettiin kiinnitetyssä peruslevykuvassa, ja sillan yksikkötestisarja, `compose config` sekä
-> staattinen eristystodistus läpäisevät tarkistukset — mutta offline-mock-skenaariota ja kolmen skenaarion live-
-> testisarjaa ei ole vielä suoritettu uudelleen. Suorita ne uudelleen (katso "Kiinnitettyjen työkalujen päivittäminen") ennen kuin luotat
-> siltaan tällä kiinnityksellä.
+> **Nykyinen tila: kiinnitetty Claude Koodi `2.1.337` ja Devin CLI `3000.16.16`; offline- ja live-vahvistus viimeksi tallennettu `2.1.220`.** `2.1.220` -nasta suoritti kolme erillistä skenaariota Devin CLI `3000.2.17` ja mallin `swe-1-7-lightning` kautta; viimeinen live-ajo osoitti asiakkaan omistamia `Read`, `Edit` ja `Bash` -käänteitä, onnistuneita `npm test` tuloksia, projektin komentojen ja taitojen löytämistä, vain Devin-reititystä ja nolla Claude lähtöä. Nastat nostettiin sitten arvoon `2.1.258` ja myöhemmin arvoon `2.1.337` komennoilla Devin CLI `3000.16.16` ja Node `26.15.1`. Kiinnitetyn peruskuvan (linux/arm64) aikaisempi paikallinen vahvistus kattoi työkalun asennustasot, Devin -arkiston tarkistussumman, `claude --version` / `devin --version` ja `compose config`; Node `26.15.1` :n vahvistus on edelleen kesken. Offline-pilaskenaariota ja live-kolmen skenaarion sarjaa ei ole suoritettu uudelleen `2.1.220` jälkeen. Suorita ne uudelleen (katso "Kiinnitettyjen työkalujen päivittäminen"), ennen kuin luotat siltaan näiden tappien kanssa.
 
 ## Arkkitehtuuri
 
 ```text
-Claude Code 2.1.258 (eristetty Linux-säilö ilman root-oikeuksia)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-muotoinen palveluntarjoaja ilman todennusta)
-  -> devin acp --agent-type summarizer (virallinen ACP stdio, ei Devin-työkaluja)
-  -> Devin-tili erillisessä devin-auth-taltiolla
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Virallisen CLI:n oletusarvoinen ACP-agentti voi suorittaa omia työkalujaan, joten tämä silta ei käytä
-sitä. Silta käynnistää kiinteän `summarizer`-ACP-agentin, jonka virallisessa CLI-tilassa ei ole työkaluja, ja
-kehystää sarjallistetun Anthropic-pyynnön suorituksen jäljeksi. Kun tarvitaan toinen Clauden hallitsema
-toiminto, vastauksen on sisällettävä täsmälleen yksi asiakastyökalun kirjekuori. Kaikki ACP:n
-`tool_call`- tai `tool_call_update`-tapahtumat hylätään ennen kuin vastaus voidaan ilmoittaa
-onnistuneeksi.
+Virallinen CLI oletusagentti ACP voi suorittaa omia työkalujaan, joten tämä silta ei käytä sitä. Se käynnistää kiinteän `summarizer` ACP -agentin, jonka virallisessa CLI tilassa ei ole työkaluja, ja kehystää sarjoitetun Anthropic -pyynnön suoritusjäljiksi. Kun tarvitaan toinen Clauden omistama toiminto, vastauksen tulee sisältää täsmälleen yksi asiakastyökalun kirjekuori. Kaikki ACP `tool_call` tai `tool_call_update` hylätään ennen kuin vastaus voidaan raportoida onnistuneeksi.
 
-Tiedostossa `open-sse/executors/devin-agentic/serializer.ts` oleva sarjallistaja säilyttää kentät `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` sekä Claude Coden
-toimittamat työkalut. Kuvat ja tuntemattomat lohkot aiheuttavat eksplisiittisen virheen. Suurissa työkalutuloksissa
-käytetään näkyvää katkaisumerkintää.
+`open-sse/executors/devin-agentic/serializer.ts` serialisointi säilyttää `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` ja Claude Coden toimittamat työkalut. Kuvat ja tuntemattomat lohkot epäonnistuvat eksplisiittisesti. Suurissa työkalutuloksissa käytetään näkyvää katkaisumerkkiä.
 
-Jäsennin hyväksyy yhden itsenäisen `<tool>{...}</tool>`-kirjekuoren mallivuoroa kohden. Se tarkistaa
-nimen pyynnön työkaluluetteloa vasten, validoi argumentit kyseisen työkalun JSON Schema -skeemaa vasten,
-hylkää kerronnan ja toimintojen sekoitukset sekä sallii yhden rajatun korjausyrityksen. Claude Code suorittaa tämän jälkeen
-tuloksena saadun Anthropicin `tool_use`-kutsun paikallisesti ja lähettää `tool_result`-tuloksen takaisin
-OmniRouten kautta.
+Jäsentäjä hyväksyy yhden erillisen `<tool>{...}</tool>` kirjekuoren mallin vuoroa kohden. Se vertaa nimen pyynnön työkaluluetteloon, vahvistaa argumentit työkalun JSON -skeemaa vastaan, hylkää sekalaisen narrative/actions ja sallii yhden rajoitetun korjauksen. Claude koodi suorittaa sitten tuloksena olevan Anthropic `tool_use` paikallisesti ja lähettää `tool_result` takaisin OmniRoute kautta.
 
 ## Automaattinen reititys
 
@@ -197,15 +170,9 @@ Poista koko sillan omistama ympäristö, nimetyt taltiot mukaan lukien:
 
 ## Rajoitukset
 
-- Silta käyttää kiinteää, työkaluja sisältämätöntä `summarizer`-roolia, koska Devin CLI `3000.2.17`
-  ei tarjoa neutraalia, työkaluja sisältämätöntä ACP-agenttia. Sovitin kompensoi yhteenvetomaisia
-  välivastauksia, mutta yksi rajattu korjausyritys voi silti epäonnistua eksplisiittisesti.
-- Aktiiviset ACP-kutsut voivat palauttaa tilapäisiä `502`/`504`-vastauksia. Testijärjestelmä
-  porrastaa skenaariot; jatkuva virhe pysyy fail-closed-tilassa eikä koskaan valitse toista palveluntarjoajaa.
-- ACP-konteksti muodostetaan uudelleen jokaisesta Anthropic-pyynnöstä; prosessi- tai
-  istuntoaffiniteettia ei ole.
-- Mallivastausta kohden tuetaan yhtä työkalukutsua; rinnakkaiset kutsut hylätään.
-- Kuvia ei eksplisiittisesti tueta. Konenäköä, ajattelutulostetta, työmäärän hallintaa ja 1M:n
-  konteksti-ikkunaa ei ilmoiteta tuetuiksi.
-- SSE käyttää kelvollisia Anthropicin elinkaaritapahtumia, mutta ne lähetetään vasta rajatun
-  ACP-vuoron keräämisen jälkeen; ACP-osia ei välitetä inkrementaalisesti.
+- Silta perustuu kiinteään ei-työkaluja `summarizer` -rooliin, koska Devin CLI (tarkistettu kohdassa `3000.2.17`) ei paljasta neutraalia työkaluja sisältämätöntä ACP agenttia. Sovitin kompensoi yhteenvedon muotoiset välivasteet, mutta yksi rajoitettu korjaus voi silti epäonnistua eksplisiittisesti.
+- Suorat ACP -kutsut voivat palauttaa ohimeneviä `502`/`504` -vastauksia. Valjaat tilat skenaariot; jatkuva vika pysyy epäonnistuneena suljettuna eikä koskaan valitse toista palveluntarjoajaa.
+- ACP konteksti rekonstruoidaan jokaisesta Anthropic pyynnöstä; process/session affiniteettia ei ole.
+- Yksi työkalukutsu on tuettu mallivastausta kohti; rinnakkaiset puhelut hylätään.
+- Kuvia ei nimenomaisesti tueta. Visiota, ajattelutehoa, työnohjausta ja 1 miljoonan kontekstiikkunaa ei mainosteta.
+- SSE käyttää kelvollisia Anthropic -elinkaaritapahtumia, mutta lähetetään sen jälkeen, kun rajoitettu ACP käännös on kerätty; ACP kappaleita ei välitetä asteittain.

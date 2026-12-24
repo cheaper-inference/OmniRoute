@@ -12,6 +12,8 @@ import {
   type DisplayAccount,
 } from "./availabilityDisplay";
 import { useHealthText } from "./useHealthText";
+import { translateUsageOrFallback } from "./i18nFallback";
+import { getQuotaCheckOptOutState } from "@/lib/providers/quotaPreflightOptOut";
 
 function tooltipMessage(
   account: DisplayAccount,
@@ -68,7 +70,11 @@ function TooltipStatus({ account }: { account: DisplayAccount }) {
 }
 
 function TooltipReasons({ account }: { account: DisplayAccount }) {
-  const { reason } = useHealthText();
+  const { t, reason } = useHealthText();
+  const optOut = getQuotaCheckOptOutState(account.connection.providerSpecificData);
+  const hasFilteringBypass = account.reasons.some(
+    (r) => r.type === "quotaBypass" && r.bypass === "filteringDisabled"
+  );
   return (
     <>
       {account.reasons
@@ -82,6 +88,21 @@ function TooltipReasons({ account }: { account: DisplayAccount }) {
             {reason(r, account)}
           </p>
         ))}
+      {optOut.hasAnyOptOut && !hasFilteringBypass && (
+        <p data-quota-optout-tooltip className="mt-0.5 text-warning">
+          {optOut.quotaPreflightDisabled
+            ? translateUsageOrFallback(
+                t,
+                "healthQuotaCutoffsDisabled",
+                "Quota cutoffs are disabled for this account (quotaPreflightEnabled: false)."
+              )
+            : translateUsageOrFallback(
+                t,
+                "healthLimitPolicyDisabled",
+                "Local quota limit policy is disabled for this account (limitPolicy.enabled: false)."
+              )}
+        </p>
+      )}
     </>
   );
 }

@@ -1,1 +1,0 @@
-- **fix(dashboard):** IP access control writes each Block/Allow entry to its own list and shows load/save failures instead of silently clearing the input ([#23784](https://github.com/cheaper-inference/OmniRoute/pull/23784)).

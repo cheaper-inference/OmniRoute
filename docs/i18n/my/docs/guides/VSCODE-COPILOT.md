@@ -12,7 +12,7 @@
 | **ထည့်သွင်းပါ ( VSX ကိုဖွင့်ပါ)** | [VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ကိုဖွင့်ပါ တွဲဖက်သုံးနိုင်သော ဘာသာစကား-မော်ဒယ်ဝန်ဆောင်မှုပေးသူနှင့် ချတ် APIs လိုအပ်သည်။ |
 | **အရင်းအမြစ်/ပြဿနာများ**          | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                                        |
 | **လိုအပ်ပါသည်။**                  | VS ကုဒ် 1.104 + ( GitHub လက်မှတ်ထိုးဝင်ခြင်း သို့မဟုတ် Copilot အစီအစဉ်မပါဘဲ ၎င်းကို အသုံးပြုရန် 1.122 + )                                                 |
-| **လက်ရှိထုတ်ဝေမှု**               | စတိုးဆိုင်နှစ်ခုလုံးတွင်OmniCopilot v1.5.3 (2026-11-29 တွင်ထွက်ရှိ)                                                                                       |
+| **လက်ရှိထုတ်ဝေမှု**               | စတိုးဆိုင်နှစ်ခုလုံးတွင်OmniCopilot v1.5.5 (2026-12-13 တွင်ထွက်ရှိ)                                                                                       |
 
 လျှပ်တစ်ပြက်ဓာတ်ပုံကို စတိုးဆိုင်ဖွင့်ပါ။** 2026-12-02 (13:25 UTC)** ၊ လက်ရှိထုတ်ဝေမှု-** 54,469 Marketplace တပ်ဆင်မှု** နှင့်** 23,856 VSX ဒေါင်းလုဒ်များကိုဖွင့်ပါ။** . ၎င်းတို့သည် မတူညီသော စတိုးမက်ထရစ်များဖြစ်ပြီး ပေါင်းစပ်အသုံးပြုသူအရေအတွက်မဟုတ်ပါ။ အရင်းအမြစ်များ- [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) နှင့် [VSX API ကိုဖွင့်ပါ](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest) ။
 

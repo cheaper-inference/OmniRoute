@@ -5,7 +5,10 @@
  */
 
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
-import { isForcedToolChoice } from "@omniroute/open-sse/utils/toolChoice.ts";
+import {
+  isForcedToolChoice,
+  modelIdRejectsForcedToolChoice,
+} from "@omniroute/open-sse/utils/toolChoice.ts";
 
 export type GeminiThinkingLevel = "minimal" | "low" | "medium" | "high" | "xhigh";
 
@@ -1323,14 +1326,12 @@ export function normalizeThinkingForModel<T extends Record<string, unknown>>(
 // Opus/Sonnet 5.5 and 5.6, Fable 5.1/5.2 and Mythos 5.1 answer 400 to a forced tool_choice. The
 // spec table resolves only some spellings of these ids: a dotted id (`claude-fable-5.1`), a dated
 // or `@`-versioned id, a Bedrock `-v1:0` id and Mythos (no spec row) fall through to a sibling that
-// accepts forced choices. Match the id itself so every host that serves the model is covered.
-const FORCED_TOOL_CHOICE_REJECTING_ID =
-  /(?:^|[/.])claude-(?:(?:opus|sonnet)-5[-.][56]|fable-5[-.][12]|mythos-5[-.]1)(?!\d)/i;
-
-function modelRejectsForcedToolChoice(modelId: string): boolean {
+// accepts forced choices. Match the id itself (shared with the open-sse engine) so every host that
+// serves the model is covered.
+export function modelRejectsForcedToolChoice(modelId: string): boolean {
   return (
     getModelSpec(modelId)?.rejectsForcedToolChoice === true ||
-    FORCED_TOOL_CHOICE_REJECTING_ID.test(modelId)
+    modelIdRejectsForcedToolChoice(modelId)
   );
 }
 

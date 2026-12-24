@@ -18,7 +18,7 @@ lastUpdated: 2026-11-24
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.51
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env      # then edit the 2 lines marked "EDIT ME"
@@ -70,7 +70,7 @@ release tag, and create your `.env` from the template:
 
 ```bash
 mkdir omniroute && cd omniroute
-BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.51
+BASE=https://raw.githubusercontent.com/cheaper-inference/OmniRoute/v3.8.56
 curl -fsSLO "$BASE/docker-compose.selfhost.yml"
 curl -fsSLO "$BASE/.env.selfhost.example"
 cp .env.selfhost.example .env
@@ -117,7 +117,7 @@ you need to change them.
 docker compose -f docker-compose.selfhost.yml up -d
 ```
 
-Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~250 MB) and
+Pulls `cheaperinference/omniroute:latest` (multi-arch AMD64 + ARM64, ~530 MB compressed) and
 `redis:8.8.5-alpine`, starts both, and waits for Redis to be healthy before
 the app boots.
 

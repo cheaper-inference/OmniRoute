@@ -414,43 +414,53 @@ node --import tsx/esm --test \
 
 ---
 
-## Livelli ta' Intensità (v3.8.16+)
+## Livelli ta' Intensità (v3.8.16 +)
 
-RTK jappoġġja **3 livelli ta' intensità** li jibbilanċjaw bejn **l-aggressività tal-kompressjoni** u **s-sigurtà**. Il-livell jiġi ssettjat permezz ta' `config.intensity` fil-konfigurazzjoni tal-magna.
+RTK supports** 3 livelli ta' intensità** li kompromess bejn** aggressività tal-kompressjoni** u** sigurtà** . Il-livell huwa ssettjat permezz `config.intensity` fil-konfigurazzjoni tal-magna.
 
 ### It-3 Livelli
 
-| Livell                  | Limitu tal-qtugħ               | Iffrankar ta' tokens | Riskju     | L-aħjar għal                                |
-| ----------------------- | ------------------------------ | -------------------- | ---------- | ------------------------------------------- |
-| `minimal`               | 24 linja għal kull sezzjoni    | ~20-40%              | Baxx ħafna | Produzzjoni b'kontest kritiku               |
-| `standard` (predefinit) | 24 linja għal kull sezzjoni    | ~50-70%              | Baxx       | Sessionijiet ta' programmazzjoni ta' kuljum |
-| `aggressive`            | 16-il linja għal kull sezzjoni | ~70-90%              | Medju      | Sessionijiet twal, iffrankar massimu        |
+| Livell               | Baġit tal-linja (`maxLinesPerResult` x) | Kap / denb miżmuma | Iffrankar tat-tokens | Riskju      | L-aħjar għal                               |
+| -------------------- | --------------------------------------- | ------------------ | -------------------- | ----------- | ------------------------------------------ |
+| `minimal`            | x1.5 (180 linja fil-default 120)        | 24 / 24            | ~20-40%              | Baxxa ħafna | Produzzjoni b'kuntest kritiku              |
+| `standard` (default) | x1 (120 linja)                          | 24 / 24            | ~50-70%              | Baxx        | Sessjonijiet ta 'kodifikazzjoni ta' kuljum |
+| `aggressive`         | x0.5 (60 linja)                         | 16 / 16            | ~70-90%              | Medju       | Sessjonijiet twal, iffrankar massimu       |
 
-### Fejn Jseħħ il-Qtugħ
+Intensità biss skali l-**line/char budget** . Mhuwiex swiċċ tas-sigurtà: kull stadju tal-filtru jimxi f'kull livell, għalhekk `minimal` xorta jwaqqa' l-linji `dropPatterns` match ta' filtru u xorta japplika `includePatterns` tiegħu.
 
-Il-limitu tal-qtugħ jaffettwa `lineFilter.ts`:
+### Fejn Jiġri t-Tnaqqis
+
+Il-baġit huwa kkalkulat `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), skalat fuq `maxLinesPerResult` / `maxCharsPerResult` fis-sit tas-sejħa (`index.ts:369-374`), u infurzat minn `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Minn open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Kemm il-**head** kif it-**tail** ta' kull sezzjoni jiġu preservati; il-kontenut tan-nofs jintrema meta l-qtugħ jidħol fis-seħħ.
+Kemm il-** ras** u** denb** ta’ kull taqsima huma ppreservati; kontenut tan-nofs jinżel meta t-truncation jibda. Linji ta' severità u linji li jaqblu ma' `preserve.*Patterns` ta' filtru jinżammu barra dawk il-flieli, u l-markatur `[rtk:truncated N lines]` jiġi rrakkontat wara l-pass char, għalhekk in-numru fit-test dejjem jaqbel ma' dak li jkun nieqes.
 
-### X'Jibqa' vs. X'Jinqata'
+### X'Tibqa' vs X'Jitqatta'
 
-| Kontenut                       | minimal       | standard      | aggressive    |
-| ------------------------------ | ------------- | ------------- | ------------- |
-| Żbalji / stack traces          | ✅ miżmum     | ✅ miżmum     | ✅ miżmum     |
-| Fallimenti tat-testijiet       | ✅ miżmum     | ✅ miżmum     | ✅ miżmum     |
-| Żbalji tal-build               | ✅ miżmum     | ✅ miżmum     | ✅ miżmum     |
-| Testijiet li jgħaddu (verbose) | ✅ miżmum     | 🟡 kkollassat | 🟡 kkollassat |
-| Output ta' rutina (info logs)  | 🟡 kkollassat | 🟡 kkollassat | ❌ mormi      |
-| Vireg tal-progress             | 🟡 kkollassat | ❌ mormi      | ❌ mormi      |
-| Banner / ASCII art             | 🟡 kkollassat | ❌ mormi      | ❌ mormi      |
+| Kontenut                                   | minimu       | standard     | aggressiv    |
+| ------------------------------------------ | ------------ | ------------ | ------------ |
+| Żbalji / munzell traċċi                    | ✅ preservat | ✅ preservat | ✅ preservat |
+| Ħsarat tat-test                            | ✅ preservat | ✅ preservat | ✅ preservat |
+| Ibni żbalji                                | ✅ preservat | ✅ preservat | ✅ preservat |
+| Għaddi mit-test (verboż)                   | ✅ preservat | 🟡 waqa      | 🟡 waqa      |
+| Output ta’ rutina (logs ta’ informazzjoni) | 🟡 waqa      | 🟡 waqa      | ❌ waqa      |
+| Vireg tal-progress                         | 🟡 waqa      | ❌ waqa      | ❌ waqa      |
+| Banner / ASCII art                         | 🟡 waqa      | ❌ waqa      | ❌ waqa      |
 
-### Kif Tagħżel l-Intensità t-Tajba
+### Garanziji tal-istadji tal-linja
+
+- **Il-linji tar-riżultat jibqgħu ħajjin.** Linja tal-istatus tal-ħruġ (`exit code 0` / `exit code 1`), token ta 'status b'ittri kbar bħal dawk li l-iskripts jistampaw fuq kontroll li jgħaddi, u l-markaturi `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` tal-pipeline stess huma eżentati minn `dropPatterns`, dejjem miżmuma minn `includePatterns`, u qatt ma ġġarfu minn `severityVocabulary.ts:isOutcomeLine` `lineFilter.ts`). Linji verbożi għal kull test (linja għal kull test li tispiċċa `ok`, jew linja `PASS` li tissemmi fajl tat-test) għadhom jitqassmu: dan huwa l-listi ta jest/cargo jinkludu.
+- **Filtru jista' jħassar linji biss meta l-kmand tiegħu jiġi kkonfermat.** L-għażla tal-filtru taqa' wkoll lura għall- `match.patterns` tal-filtru stess, u hit wieħed tal-kontenut huwa kunfidenza `0.25`. L-istadji tat-tħassir tal-linja (`includePatterns` / `dropPatterns` / `collapsePatterns`) għalhekk jeħtieġu l-fiduċja tad-ditekter `>= 0.5` jew il-mudell `commands` tal-filtru stess li jaqbel mal-kmand misjub (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Fuq evidenza aktar dgħajfa il-filtru għadu jikkontribwixxi x-xejriet preserve/priority tiegħu, sempliċement ma jista 'jħassar xejn.
+- **Ir-riżultati multi-fajl huma eliminati għal kull fajl.** Riżultat ta’ għodda li jgħaqqad diversi fajls (`--- path ---`, `=== path ===`, `<file path=...>`) jinqasam f’segmenti u kull wieħed iżomm l-intestatura tiegħu flimkien ma’ porzjon tal-kontenut tiegħu stess, kull wieħed bl-għadd ta’ qatra tiegħu (`smartTruncate.ts:splitFileSegments`). Anqas minn żewġ headers ifisser l-ebda qsim, għalhekk qari ta 'fajl wieħed qatt ma jiġi ffurmat mill-ġdid.
+- **Qari mhux tal-qoxra mhuwiex limitat fuq hit wieħed ta' rilevatur tal-kontenut.** Għal għodod tal-istil `read`/`glob`/`grep` klassifikazzjoni teħtieġ żewġ mudelli ta' kontenut allinjati qabel ma japplika l-limitu ġeneriku line/char (`index.ts:isDocumentLikeRead`).
+
+### Tagħżel l-Intensità t-Tajba
 
 ```
                   Is losing context catastrophic?
@@ -476,9 +486,9 @@ Kemm il-**head** kif it-**tail** ta' kull sezzjoni jiġu preservati; il-kontenut
       └──────┴─────────┘
 ```
 
-### Konfigurazzjoni tal-Intensità
+### Konfigurazzjoni Intensità
 
-**Għal combo** (fil-konfigurazzjoni tal-combo):
+**Per-combo** (f'konfigurazzjoni kombinata):
 
 ```json
 {
@@ -491,11 +501,9 @@ Kemm il-**head** kif it-**tail** ta' kull sezzjoni jiġu preservati; il-kontenut
 }
 ```
 
-**Programmatikament**:
+**B'mod programmatiku** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) huwa
-`CompressionEngine` u m'għandu l-ebda metodu `updateConfig`. Aġġorna l-konfigurazzjoni tal-magna
-permezz tal-helper tar-reġistru minflok:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) huwa `CompressionEngine` u m'għandux metodu `updateConfig`. Aġġorna l-konfigurazzjoni tal-magna permezz tal-helper tar-reġistru minflok:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -505,7 +513,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Verifika tal-Effett
 
-Uża l-**Verify Gate** (ara hawn taħt) biex tikkonferma li l-filtru tiegħek huwa sikur fl-intensità li għażilt:
+Uża l-** Ivverifika Gate** (ara hawn taħt) biex tikkonferma li l-filtru tiegħek huwa sigur fl-intensità magħżula tiegħek:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -518,63 +526,63 @@ if (!result.passed) {
 
 ---
 
-## Żvilupp ta’ Filtri Personalizzati (v3.8.16+)
+## Żvilupp tal-Filtru Custom (v3.8.16 +)
 
-Id-direttorju `engines/rtk/filters/` fih **49+ fajl JSON ta’ filtri integrati**. Tista’ żżid il-filtri tiegħek stess biex tikkompressa l-output minn għodod personalizzati li mhumiex koperti mill-konfigurazzjonijiet predefiniti.
+Id-direttorju `engines/rtk/filters/` fih** 49 + built-in filter JSON files** . Tista 'żżid tiegħek biex tikkompressa l-output minn għodod tad-dwana mhux koperti mill-inadempjenzi.
 
 ### Skema tal-Filtru (Zod)
 
 ```ts
 {
-  "id": "string",                      // Meħtieġ. Identifikatur tal-filtru (kebab-case, eż. "python-traceback")
-  "label": "string",                   // Meħtieġ. Isem tal-filtru li jinqara mill-bniedem
-  "description": "string",             // Fakultattiv (predefinit: ""). Deskrizzjoni qasira ta’ x’jagħmel il-filtru
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Fakultattiv (0-100, predefinit: 50). Ordni tal-eżekuzzjoni (ogħla = l-ewwel)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Ismijiet tal-kmandi li għandhom jitqabblu (eż. "python", "pytest")
-    "patterns": ["string"],            // Mudelli regex biex jitqabblu mal-output
-    "outputTypes": ["string"]          // Klassijiet tal-output identifikati (eż. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Fakultattiv (predefinit: false). Neħħi l-kodiċijiet tal-kulur ANSI
-    "replace": [                       // Regoli ta’ tfittxija u sostituzzjoni (predefinit: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Waqqaf minnufih meta jinstab qbil ma’ mudell (predefinit: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Aqbeż jekk dan il-mudell jaqbel
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Linji li għandhom jinżammu (mudelli regex, predefinit: [])
-    "dropPatterns": ["string"],        // Linji li għandhom jitneħħew (mudelli regex, predefinit: [])
-    "collapsePatterns": ["string"],    // Linji li għandhom jinġabru f’okkorrenza waħda (predefinit: [])
-    "deduplicate": boolean,            // Fakultattiv (predefinit: false). Neħħi l-linji duplikati
-    "truncateLineAt": number,          // Fakultattiv (predefinit: 0). Qassar il-linji għal għadd massimu ta’ karattri
-    "maxLines": number,                // Fakultattiv (predefinit: 0). Limitu assolut fuq l-għadd totali ta’ linji
-    "headLines": number,               // Fakultattiv (predefinit: 20). Żomm l-ewwel N linji tal-output li jaqbel
-    "tailLines": number,               // Fakultattiv (predefinit: 20). Żomm l-aħħar N linji tal-output li jaqbel
-    "onEmpty": "string",               // Fakultattiv (predefinit: ""). Messaġġ alternattiv jekk il-linji kollha jiġu ffiltrati
-    "filterStderr": boolean            // Fakultattiv (predefinit: false). Iffiltra wkoll l-output stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Mudelli li dejjem għandhom jinżammu (predefinit: [])
-    "summaryPatterns": ["string"]      // Mudelli għal-linja tas-sommarju finali (predefinit: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Testijiet inline għall-verifika (predefinit: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Meħtieġ. Isem tat-test
-      "input": "sample output",        // Meħtieġ. Test ta’ input bħala kampjun
-      "expected": "expected output",   // Meħtieġ. Output ikkompressat mistenni
-      "command": "optional command"    // Fakultattiv. Kuntest tal-kmand
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Eżempju: Filtru ta’ Traceback ta’ Python
+### Eżempju: Python Traceback Filter
 
 ```json
 {
@@ -617,74 +625,74 @@ Id-direttorju `engines/rtk/filters/` fih **49+ fajl JSON ta’ filtri integrati*
 }
 ```
 
-### Tagħbija ta’ Filtri Personalizzati
+### Tagħbija tal-Filtri tad-Dwana
 
-Poġġi l-fajl f’post rikonoxxut:
+Poġġi l-fajl f'post rikonoxxut:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Livell tal-utent
-<project>/.rtk/filters/my-filter.json      # Livell tal-proġett
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Il-filtri jitgħabbew awtomatikament waqt l-istartjar permezz ta’ `loadRtkFilters()` f’`open-sse/services/compression/engines/rtk/filterLoader.ts`. Il-loader jiskopri l-filtri minn:
+Il-filtri jitgħabbew awtomatikament mal-istartjar permezz ta' `loadRtkFilters()` `open-sse/services/compression/engines/rtk/filterLoader.ts`. Il-loader jiskopri filtri minn:
 
-- Katalgu integrat: `open-sse/services/compression/engines/rtk/filters/`
+- Katalogu mibni: `open-sse/services/compression/engines/rtk/filters/`
 - Direttorju tal-utent: `~/.omniroute/rtk/filters/`
 - Direttorju tal-proġett: `<project>/.rtk/filters/`
 
-Biex tgħabbi l-filtri b’mod programmatiku:
+Biex tgħabbi l-filtri b'mod programmatiku:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Għażliet: customFiltersEnabled (għabbi l-filtri tal-utent/tal-proġett, mixgħul b’mod predefinit),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Validazzjoni
 
-Il-filtri jiġu vvalidati mal-iskema Zod waqt it-tagħbija. Filtru bi struttura ħażina ma jitgħabbiex u jiġi rreġistrat żball:
+Il-filtri huma validati kontra l-iskema Zod fuq it-tagħbija. Filtru bi struttura ħażina jonqos milli jgħabbi u jirreġistra żball:
 
 ```
-RTK_FILTER_LOADER: il-filtru "my-filter" falla l-validazzjoni:
-  - rules.replace.0.pattern: Regex invalidu
-  - match.commands: ma jistax ikun vojt
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Biex tivvalida l-filtri installati kollha, sejjaħ `runRtkFilterTests()`, li jiġi esportat minn `open-sse/services/compression/engines/rtk/verify.ts`.
+Biex tivvalida l-filtri installati kollha, ċempel `runRtkFilterTests()` li huwa esportat minn `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### L-Aħjar Prattiki
 
-1. **Dejjem inkludi `tests[]`** — dawn juru li l-filtru tiegħek jaħdem u jipprevjenu rigressjonijiet
-2. **Uża `matchOutput` għal ċirkwiti qosra** — jekk linja waħda tirrakkonta l-istorja, ibdel il-blokka kollha
-3. **Ippreferi `keep` minn `strip`** — regoli espliċiti ta' "dejjem ippreserva" huma aktar sikuri minn "dejjem neħħi"
-4. **Ittestja fit-3 livelli kollha ta' intensità** — `minimal` għandu jkun mingħajr effett, filwaqt li `aggressive` xorta għandu jippreserva l-iżbalji
-5. **Uża l-qasam `unless`** — ipproteġi ċ-ċirkwiti qosra b'"tattivax jekk X ikun preżenti"
+1. **Dejjem inkludi `tests[]`** — jipprovaw li l-filtru tiegħek jaħdem u jipprevjenu rigressjonijiet
+2. **Uża `matchOutput` għal short-circuits** — jekk linja waħda tgħid l-istorja, ibdel il-blokk kollu
+3. **Ippreferi `keep` fuq `strip`** — espliċiti "dejjem ippreserva" regoli huma aktar sikuri minn "dejjem neħħi"
+4. **Ittestja fit-3 livelli ta' intensità kollha** — `minimal` twessa' biss il-baġit tal-linja, għalhekk filtru li jħassar wisq ikun viżibbli ugwalment hemmhekk; `aggressive` xorta għandu jippreserva l-iżbalji
+5. **Uża l-qasam `unless`** — guard short-circuits bi "ma trigger jekk X ikun preżenti"
 
 ---
 
-## Irkupru tal-Output Mhux Maħdum u Xatba ta’ Verifika
+## Irkupru tal-output mhux ipproċessat & Ivverifika Gate
 
-Meta RTK jikkompressa l-output b’mod aggressiv, tista’ **tirkupra t-test oriġinali** għad-debugging, l-awditjar, jew ir-riproduzzjoni.
+Meta RTK tikkompressa l-output b'mod aggressiv, tista '** jirkupra t-test oriġinali** għal debugging, verifika, jew replay.
 
-### Kif Jaħdem l-Irkupru tal-Output Mhux Maħdum
+### Kif Jaħdem l-Irkupru tal-Output Nej
 
 ```
-Output oriġinali (10K tokens)
+Original output (10K tokens)
         │
         ▼
-Kompressjoni RTK (b’rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Output ikkompressat (2K tokens)  ──▶ lejn l-LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Output oriġinali (10K tokens)    ──▶ maħżun fid-DB
-                                                  (marbut permezz ta’ request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Kif Tippermetti l-Ħżin tal-Output Mhux Maħdum
+### Attivazzjoni tal-Ħażna tal-Output Nej
 
-**Għal kull talba** (fil-konfigurazzjoni combo):
+**Kull talba** (f'konfigurazzjoni kombinata):
 
 ```json
 {
@@ -693,43 +701,42 @@ Kompressjoni RTK (b’rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Limitu ta’ 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Valur predefinit**: `rawOutput.enabled: false` (jiffranka l-ispazju tal-ħżin).
+**Default** : `rawOutput.enabled: false` (jiffranka l-ħażna).
 
-### Spiża tal-Ħżin
+### Spiża tal-Ħażna
 
-| Għal kull talba           | Limitu ta’ 1MB  | Limitu ta’ 10MB  |
-| ------------------------- | --------------- | ---------------- |
-| Output ikkompressat medju | ~5KB            | ~5KB             |
-| Output mhux maħdum maħżun | ~50-500KB       | ~500KB-5MB       |
-| B’1000 talba kuljum       | 50-500MB/kuljum | 500MB-5GB/kuljum |
+| Kull talba                       | Kap ta' 1MB  | 10MB għatu    |
+| -------------------------------- | ------------ | ------------- |
+| Produzzjoni medja kkompressata   | ~ 5KB        | ~ 5KB         |
+| Produzzjoni mhux maħduma maħżuna | ~ 50-500KB   | ~ 500KB-5MB   |
+| Bil 1000 requests/day            | 50-500MB/day | 500MB-5GB/day |
 
-> **Rakkomandazzjoni**: Ippermetti l-output mhux maħdum biss għal **sessjonijiet ta’ debugging** jew **awditjar ibbażat fuq kampjuni**, mhux kontinwament.
+> **Rakkomandazzjoni** : Attiva biss output mhux maħdum għal** sessjonijiet ta' debugging** jew** verifika kampjun** , mhux dejjem-on.
 
-### Kif Tirkupra l-Oriġinal
+### Jirkupraw l-Oriġinali
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId mill-istatistika tal-kompressjoni
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-Il-`pointerId` jiġi rritornat f’`CompressionStats.rtkRawOutputPointers[]` wara l-kompressjoni.
-Ara `open-sse/services/compression/engines/rtk/rawOutput.ts:102` għas-signature tal-funzjoni.
+Iż `pointerId` tiġi rritornata fi `CompressionStats.rtkRawOutputPointers[]` wara kompressjoni. Ara `open-sse/services/compression/engines/rtk/rawOutput.ts:102` għall-firma tal-funzjoni.
 
-### Ix-Xatba ta’ Verifika
+### Il-Bieb tal-Verifika
 
-Il-**Verifika tal-Filtri RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) tivvalida l-filtri kollha kontra t-`tests[]` tagħhom u tiżgura li l-imġiba tkun korretta fit-3 livelli kollha ta’ intensità.
+Il-**RTK Filtru Verifika** (`open-sse/services/compression/engines/rtk/verify.ts`) jivvalida l-filtri kollha kontra `tests[]` tagħhom u jiżgura li l-imġieba tkun korretta fit-3 livelli ta’ intensità kollha.
 
-**Sejjaħ `runRtkFilterTests()`** biex tħaddem il-verifika:
+**Ċempel `runRtkFilterTests()`** biex tmexxi l-verifika:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -749,26 +756,26 @@ if (!result.passed) {
 }
 ```
 
-**Dak li tivvalida**:
+**Dak li jivvalida** :
 
-1. Kull filtru jitgħabba u jgħaddi mill-validazzjoni tal-iskema
-2. Kull entrata ta’ `tests[]` tipproduċi l-output mistenni
-3. L-intensità `minimal` ma twettaq l-ebda operazzjoni (tippreserva l-oriġinal u tapplika biss filtri strutturali)
-4. L-intensità `aggressive` tippreserva l-iżbalji, il-fallimenti tat-testijiet, u l-stack traces
-5. L-output ikkompressat qatt ma jkun akbar mill-input oriġinali
+1. Kull filtru jgħabbi u jgħaddi l-validazzjoni tal-iskema
+2. Kull dħul `tests[]` jipproduċi output mistenni
+3. L-intensità `minimal` twessa' l-baġit tal-linja (x1.5) iżda xorta tapplika kull stadju tal-filtru
+4. `aggressive` intensità tippreserva żbalji, fallimenti tat-test, u traċċi munzell
+5. L-output kompressat qatt ma huwa akbar mill-input oriġinali
 
-- Sors: `open-sse/services/compression/engines/rtk/` (63 fajl, ~70KB)
+- Sors: `open-sse/services/compression/engines/rtk/` (moduli tal-magna flimkien `filters/`)
 
-- **Qabel tintegra bidla f’filtru** — dejjem żgura li t-testijiet jgħaddu
-- **Wara li taġġorna l-engine RTK** — l-iskema setgħet inbidlet
-- **Perjodikament waqt il-monitoraġġ** — jipproteġi kontra devjazzjonijiet fil-fixtures tat-testijiet
-- **Meta żżid familja ġdida ta’ għodod/kmandi** — jagħti prova li l-filtru l-ġdid jaħdem
+- **Qabel ma tgħaqqad bidla filtru** — dejjem jiżgura li t-testijiet jgħaddu
+- **Wara l-aġġornament tal-magna RTK** — schema setgħet inbidlet
+- **Perjodikament fil-monitoraġġ** — jipproteġi kontra drift fl-attrezzaturi tat-test
+- **Meta żżid familja tool/command ġdida** — jipprova li l-filtru l-ġdid jaħdem
 
 ---
 
-## Ara Wkoll
+## Ara wkoll
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Ħarsa ġenerali sħiħa lejn il-pipeline tal-kompressjoni
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Reġistru tal-magni u magni integrati
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Magni personalizzati, pakketti lingwistiċi, pipelines f'munzelli
-- Sors: `open-sse/services/compression/engines/rtk/` (63 fajl, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Ħarsa ġenerali sħiħa tal-pipeline tal-kompressjoni
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Reġistru tal-magni u magni built-in
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Magni tad-dwana, pakketti tal-lingwa, pipelines stacked
+- Sors: `open-sse/services/compression/engines/rtk/` (moduli tal-magna flimkien `filters/`)
