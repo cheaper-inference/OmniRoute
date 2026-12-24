@@ -1,0 +1,1 @@
+- **fix(sse):** Give `medium`, `high` and `xhigh` effort a real thinking budget again on Claude models that take a token budget (Sonnet 4.6, Opus 4.6, Haiku 4.5) through an Anthropic API key. The default `max_tokens` of 64,000 left only 1,536 thinking tokens under the 65,536 provider cap. ([#24035](https://github.com/cheaper-inference/OmniRoute/pull/24035))
