@@ -1,0 +1,1 @@
+- Gemini-format requests (`/v1beta`) keep their `safetySettings` on Gemini, Vertex and Antigravity targets.
