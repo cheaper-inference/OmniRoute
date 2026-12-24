@@ -478,12 +478,20 @@ function hasValue(value: unknown): boolean {
   return true;
 }
 
+/** Hosted search or fetch tools and url sources add input the request body does not hold. */
+function bringsRemoteContext(node: Record<string, unknown>): boolean {
+  if (/^web_(search|fetch)/.test(String(node.type))) return true;
+  return (node.source as { type?: unknown } | undefined)?.type === "url";
+}
+
 function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   if (!value || typeof value !== "object" || depth > 8) return false;
 
   if (Array.isArray(value)) {
     return value.some((item) => hasRemoteContextReference(item, depth + 1));
   }
+
+  if (bringsRemoteContext(value as Record<string, unknown>)) return true;
 
   for (const [key, nested] of Object.entries(value)) {
     if (REMOTE_CONTEXT_REFERENCE_KEYS.has(key) && hasValue(nested)) {
