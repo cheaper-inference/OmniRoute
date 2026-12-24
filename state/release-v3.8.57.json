@@ -2,43 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b15",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b15-bc48f521eb9f",
-    "candidateSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
-    "baseSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
-    "treeSha": "b3a577927d083d1b2bf75172c2c826aa93c733ac",
-    "prs": [
-      {
-        "n": 24001,
-        "head": "aad43e5385a576f9f90d8d23f6f9a91c5708ee74",
-        "title": "fix(api): keep the key of /v1/vscode/<key> URLs out of the request log",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T21:02:04Z"
-      },
-      {
-        "n": 24003,
-        "head": "a3159e803d29f3226041d9c81e2659e63e9f8e1b",
-        "title": "fix(media): keep generated media for the retention saved in the dashboard",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T21:02:26Z"
-      },
-      {
-        "n": 24006,
-        "head": "1f9cefaf4329b870252dae31b93ac1ccff921e22",
-        "title": "fix(sse): ignore a bare [DONE] in Claude streams",
-        "author": "0xvectr",
-        "labeledAt": "2026-12-24T21:04:07Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T21:10:24.843Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "ref": "omni-queue/release-v3.8.57/b15-bc48f521eb9f",
+      "status": "green",
+      "startedAt": "2026-12-24T21:10:24.843Z",
+      "signatures": []
+    },
     {
       "baseSha": "2b506de2c80cde56c4dbd4ed6fd1c5ac314be43f",
       "ref": "omni-queue/release-v3.8.57/b14-2b506de2c80c",
@@ -101,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-24T17:37:17.368Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
-      "ref": "omni-queue/release-v3.8.57/b5-bc2bae333f6d",
-      "status": "green",
-      "startedAt": "2026-12-24T17:29:39.207Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,8 +81,8 @@
   "counters": {
     "batchSeq": 15,
     "ciRuns": 15,
-    "landedPrs": 23,
-    "landedBatches": 14,
+    "landedPrs": 26,
+    "landedBatches": 15,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -857,13 +822,33 @@
       ],
       "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51671454971"
+    },
+    {
+      "at": "2026-12-24T21:38:40.594Z",
+      "type": "land-blessed",
+      "batchId": "b15",
+      "prs": [
+        24001,
+        24003,
+        24006
+      ],
+      "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51671454971"
+    },
+    {
+      "at": "2026-12-24T21:38:43.497Z",
+      "type": "landed",
+      "batchId": "b15",
+      "prs": [
+        24001,
+        24003,
+        24006
+      ],
+      "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51671454971"
     }
   ],
-  "updatedAt": "2026-12-24T21:38:38.529Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-24T21:35:41.746Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T21:38:38.529Z"
-  }
+  "updatedAt": "2026-12-24T21:38:53.641Z",
+  "batchWindow": 7
 }
