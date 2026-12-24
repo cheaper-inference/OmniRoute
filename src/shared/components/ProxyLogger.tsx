@@ -761,6 +761,7 @@ export default function ProxyLogger() {
         <ProxyLogDetail
           log={selectedLog}
           attemptTotal={servedAttemptTotal(logs, selectedLog)}
+          locale={locale}
           onClose={() => setSelectedLog(null)}
         />
       )}
