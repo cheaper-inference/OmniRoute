@@ -24,6 +24,7 @@ import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import type { FreeAccessOverage, FreeAccessState } from "./strictZeroCostFilter";
+import { isOAuthTokenExpired } from "./oauthCredential";
 import { isStateStaleForReset } from "./subscriptionLadder";
 import {
   CONNECTION_BILLING_CATALOG,
@@ -219,6 +220,9 @@ async function refresh(provider: string, connectionId: string): Promise<void> {
       cache.delete(key);
       return;
     }
+    // No quota reader renews the token, so this read would only store an empty answer for a
+    // whole TTL. The next request renews the token, and the read after that gets the real one.
+    if (!connection.apiKey && isOAuthTokenExpired(connection)) return;
     const usage = await getUsageForProvider(
       connection as unknown as Parameters<typeof getUsageForProvider>[0],
       { forceRefresh: false }

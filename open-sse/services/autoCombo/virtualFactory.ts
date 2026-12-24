@@ -62,6 +62,7 @@ import {
   findBudgetEntry,
 } from "./strictZeroCostFilter";
 import { resolveFreeAccessState } from "./freeAccessQuota";
+import { canRenewOAuthToken, isOAuthTokenExpired } from "./oauthCredential";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
 import { resolveProviderAlias } from "../model.ts";
 import { filterExcludedCandidates } from "./candidateOverrides";
@@ -298,34 +299,10 @@ function buildLadderOptions(
   };
 }
 
-function toExpiryMs(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-
-  const parsed =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && value.trim().length > 0
-        ? Number(value)
-        : Number.NaN;
-
-  if (Number.isFinite(parsed) && parsed > 0) {
-    return parsed < 10_000_000_000 ? parsed * 1000 : parsed;
-  }
-
-  if (typeof value === "string") {
-    const timestamp = new Date(value).getTime();
-    return Number.isFinite(timestamp) ? timestamp : null;
-  }
-
-  return null;
-}
-
+/** An expired token still counts when this server renews it before the request goes out. */
 function hasUsableOAuthToken(conn: VirtualFactoryConn): boolean {
   if (typeof conn.accessToken !== "string" || conn.accessToken.trim().length === 0) return false;
-
-  const expiryMs = toExpiryMs(conn.tokenExpiresAt) ?? toExpiryMs(conn.expiresAt);
-
-  return expiryMs === null || expiryMs > Date.now();
+  return !isOAuthTokenExpired(conn) || canRenewOAuthToken(conn);
 }
 
 function hasProviderSpecificSessionData(conn: VirtualFactoryConn): boolean {
