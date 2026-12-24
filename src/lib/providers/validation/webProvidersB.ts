@@ -310,8 +310,9 @@ export async function validateClaudeWebProvider({ apiKey, providerSpecificData =
 
 // ── Gemini Web cookie validator ──
 // Same source WEB-COOKIE-GUIDE.md asks for: a live request, not the browser's cookie storage.
+// Keep the word "network" out of it: classifyFailure() would report a network_error.
 const GEMINI_COOKIE_SOURCE =
-  "full Cookie header from a live gemini.google.com request (DevTools → Network)";
+  "full Cookie header from the request headers of a live gemini.google.com request";
 
 export async function validateGeminiWebProvider({ apiKey, providerSpecificData = {} }: any) {
   try {
@@ -353,7 +354,7 @@ export async function validateGeminiWebProvider({ apiKey, providerSpecificData =
     if (response.status === 403) {
       return {
         valid: false,
-        error: `Google refused the request (403) — the cookie may not be the cause. Check that Gemini opens in your browser, then re-paste the ${GEMINI_COOKIE_SOURCE}`,
+        error: `Access denied by Google (403) — the cookie may not be the cause. Check that Gemini opens in your browser, then re-paste the ${GEMINI_COOKIE_SOURCE}`,
       };
     }
 

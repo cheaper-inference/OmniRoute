@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 const { validateGeminiWebProvider } =
   await import("../../src/lib/providers/validation/webProvidersB.ts");
 const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+const { classifyFailure } =
+  await import("../../src/app/api/providers/[id]/test/publicErrorBoundary.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
@@ -122,7 +124,7 @@ test("200 with SNlM0e token stays valid (control)", async () => {
 });
 
 const LIVE_REQUEST_HINT =
-  /full Cookie header from a live gemini\.google\.com request \(DevTools → Network\)/;
+  /full Cookie header from the request headers of a live gemini\.google\.com request/;
 
 test("a 403 is reported as a refusal by Google, not as an expired cookie (#22589)", async () => {
   globalThis.fetch = async () => new Response("forbidden", { status: 403 });
@@ -133,24 +135,28 @@ test("a 403 is reported as a refusal by Google, not as an expired cookie (#22589
   });
 
   assert.equal(result.valid, false);
-  assert.match(result.error || "", /Google refused the request \(403\)/);
+  assert.match(result.error || "", /^Access denied by Google \(403\)/);
   assert.match(result.error || "", /cookie may not be the cause/);
   assert.doesNotMatch(result.error || "", /Invalid or expired/i);
+  assert.equal(classifyFailure({ error: result.error }).type, "upstream_auth_error");
 });
 
-for (const [name, apiKey, respond, expected] of [
-  ["missing cookie", "foo=bar", null, /^No __Secure-1PSID cookie found/],
+// classifyFailure() reads the message text, so the hint must not contain words such as "network".
+for (const [name, apiKey, respond, expected, diagnosis] of [
+  ["missing cookie", "foo=bar", null, /^No __Secure-1PSID cookie found/, "upstream_error"],
   [
     "401",
     "__Secure-1PSID=FAKE-PSID",
     () => new Response("unauthorized", { status: 401 }),
     /^Invalid or expired __Secure-1PSID cookie \(401\)/,
+    "token_expired",
   ],
   [
     "signed-out page",
     "__Secure-1PSID=FAKE-PSID",
     () => new Response(SIGNED_OUT_HTML, { status: 200 }),
     /^Not signed in/,
+    "upstream_error",
   ],
   [
     "redirect to the Google login",
@@ -161,6 +167,7 @@ for (const [name, apiKey, respond, expected] of [
         headers: { location: "https://accounts.google.com/ServiceLogin?continue=x" },
       }),
     /^Session expired/,
+    "token_expired",
   ],
 ] as const) {
   test(`${name}: the message points to a live request, not to cookie storage (#22589)`, async () => {
@@ -175,5 +182,6 @@ for (const [name, apiKey, respond, expected] of [
     assert.match(result.error || "", expected);
     assert.match(result.error || "", LIVE_REQUEST_HINT);
     assert.doesNotMatch(result.error || "", /DevTools → Cookies/);
+    assert.equal(classifyFailure({ error: result.error }).type, diagnosis);
   });
 }
