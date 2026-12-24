@@ -1,1 +1,0 @@
-- **fix(sse):** on `/v1/responses` streams, a tool call that a model writes as text in the `<tool_call><function=…><parameter=…>` form now reaches the client as a function call when the request declares that tool; undeclared names and examples inside Markdown code stay as text ([#23845](https://github.com/cheaper-inference/OmniRoute/issues/23845))
