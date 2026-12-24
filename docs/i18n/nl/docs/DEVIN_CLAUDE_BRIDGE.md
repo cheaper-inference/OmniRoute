@@ -4,54 +4,27 @@
 
 ---
 
-`devin-cli-agentic` laat de echte Claude Code-runtime gebruikmaken van OmniRoute's lokale
-Anthropic Messages-endpoint, terwijl de officiële Devin CLI modelantwoorden levert via ACP stdio. Het
-wijzigt de bestaande providers voor Anthropic, Claude OAuth, Claude Web of `devin-cli` niet.
+`devin-cli-agentic` laat de echte Claude Code-runtime het lokale Anthropic Messages-eindpunt van OmniRoute gebruiken, terwijl de officiële Devin CLI modelreacties levert via ACP stdio. Het wijzigt de bestaande Anthropic, Claude OAuth, Claude Web- of `devin-cli` -providers niet.
 
-Routeer toolaanroepen die door de client worden beheerd via `devin-cli-agentic` (alias `dva`), de
-toolcompatibele provider in Claude-indeling. De verouderde `devin-cli` (`dv`) ACP-executor
-ondersteunt alleen tekst: deze voert Devins summarizer zonder tools uit en kan geen toolaanroepen retourneren. De
-modelmetadata is dienovereenkomstig gemarkeerd, zodat combinatieroutering waarvoor tools vereist zijn deze provider vermijdt.
+Voor tooloproepen die eigendom zijn van de klant, routeert u via `devin-cli-agentic` (alias `dva`), de tool-compatibele provider in Claude-formaat. De oudere `devin-cli` (`dv`) ACP uitvoerder is alleen tekst: het voert de no-tools-samenvatting van Devin uit en kan geen toolaanroepen retourneren. De metagegevens van het model zijn dienovereenkomstig gemarkeerd, zodat de door het gereedschap vereiste combo-routering dit kan vermijden.
 
-> **Huidige status: vastgezet op Claude Code `2.1.258`; offline- en livevalidatie voor het laatst vastgelegd
-> op `2.1.220`.** Met de vastgezette versie `2.1.220` zijn drie geïsoleerde scenario's uitgevoerd via Devin CLI
-> `3000.2.17` en model `swe-1-7-lightning`; die laatste live-uitvoering bewees clientgestuurde `Read`-,
-> `Edit`- en `Bash`-beurten, succesvolle resultaten van `npm test`, detectie van projectcommando's en skills,
-> routering uitsluitend via Devin en geen enkel uitgaand verzoek naar Claude. De vastgezette versie is daarna verhoogd naar `2.1.258`
-> (de CLI-generatie die OmniRoute's Claude-identiteit nabootst en de eerste versie die
-> de Fable 5.1-laag standaard bevat). Met de nieuwe vastgezette versie zijn de installatielaag en `claude --version`
-> geverifieerd op de vastgezette basisimage, en slagen de unit-tests voor de bridge, `compose config` en het
-> statische isolatiebewijs — maar het offline mockscenario en de live suite met drie scenario's
-> zijn nog niet opnieuw uitgevoerd. Voer deze opnieuw uit (zie "Vastgezette tools bijwerken") voordat u met
-> deze vastgezette versie op de bridge vertrouwt.
+> **Huidige status: vastgezet Claude Code `2.1.337` en Devin CLI `3000.16.16`; offline en live validatie laatst opgenomen op `2.1.220`.** De `2.1.220` pin voltooide drie geïsoleerde scenario's via Devin CLI `3000.2.17` en model `swe-1-7-lightning`; die laatste live-run bleek dat `Read`, `Edit` en `Bash` turns eigendom van de klant waren, succesvolle `npm test` resultaten, projectopdracht en ontdekking van vaardigheden, routering alleen door Devin en nul Claude uitvoer. De pinnen werden vervolgens verhoogd naar `2.1.258` en later naar `2.1.337` met Devin CLI `3000.16.16` en Node `26.15.1`. Eerdere lokale validatie op de vastgezette basisimage (linux/arm64) had betrekking op de tool-install-lagen, de Devin -archiefcontrolesom, `claude --version` / `devin --version` en `compose config`; validatie op Node `26.15.1` is nog in behandeling. Het offline nepscenario en de live suite met drie scenario's zijn sinds `2.1.220` niet meer opnieuw uitgevoerd. Voer ze opnieuw uit (zie "Vastgezette tools bijwerken") voordat u met deze pinnen op de bridge vertrouwt.
 
 ## Architectuur
 
 ```text
-Claude Code 2.1.258 (geïsoleerde Linux-container zonder rootrechten)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude-indeling, provider zonder authenticatie)
-  -> devin acp --agent-type summarizer (officiële ACP stdio, zonder Devin-tools)
-  -> Devin-account in het speciale devin-auth-volume
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-De standaard ACP-agent van de officiële CLI kan zijn eigen tools uitvoeren, dus deze bridge gebruikt
-deze niet. De bridge start de vaste `summarizer` ACP-agent, waarvan de officiële CLI-modus geen tools heeft, en
-verpakt het geserialiseerde Anthropic-verzoek als een uitvoeringstrace. Wanneer een andere door Claude beheerde
-actie nodig is, moet het antwoord exact één clienttoolenvelop bevatten. Elke ACP-
-`tool_call` of `tool_call_update` wordt geweigerd voordat een antwoord als
-geslaagd kan worden gerapporteerd.
+De standaard ACP agent van de officiële CLI kan zijn eigen tools uitvoeren, dus deze bridge gebruikt deze niet. Het start de vaste `summarizer` ACP agent, waarvan de officiële CLI modus geen tools heeft, en frameert het geserialiseerde Anthropic verzoek als een uitvoeringstracering. Wanneer er nog een actie van Claude nodig is, moet het antwoord precies één clienttool-envelop bevatten. Elke ACP `tool_call` of `tool_call_update` wordt afgewezen voordat een antwoord als succesvol kan worden gerapporteerd.
 
-De serializer in `open-sse/executors/devin-agentic/serializer.ts` behoudt `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` en de
-tools die door Claude Code worden aangeleverd. Afbeeldingen en onbekende blokken leiden expliciet tot een fout. Grote toolresultaten
-gebruiken een zichtbare afkappingsmarkering.
+De serializer in `open-sse/executors/devin-agentic/serializer.ts` bewaart `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` en de tools die door Claude Code worden geleverd. Afbeeldingen en onbekende blokken falen expliciet. Bij grote gereedschapsresultaten wordt een zichtbare afknottingsmarkering gebruikt.
 
-De parser accepteert per modelbeurt één zelfstandige `<tool>{...}</tool>`-envelop. Deze controleert
-de naam aan de hand van de toollijst van het verzoek, valideert argumenten met het JSON Schema van die tool,
-weigert een combinatie van verhalende tekst en acties en staat één begrensde herstelpoging toe. Claude Code voert vervolgens
-de resulterende Anthropic-`tool_use` lokaal uit en stuurt het `tool_result` via
-OmniRoute terug.
+De parser accepteert één zelfstandige `<tool>{...}</tool>` envelop per modelbeurt. Het controleert de naam aan de hand van de gereedschapslijst van het verzoek, valideert argumenten tegen het JSON schema van dat gereedschap, wijst gemengde narrative/actions af en staat één begrensde reparatie toe. Claude Code voert vervolgens de resulterende Anthropic `tool_use` lokaal uit en stuurt de `tool_result` terug via OmniRoute.
 
 ## Automatische routering
 
@@ -187,16 +160,11 @@ Verwijder de volledige omgeving die bij de bridge hoort, inclusief benoemde volu
 ./scripts/devin-bridge/clean --all
 ```
 
-## Beperkingen
+## Grenzen
 
-- De bridge is afhankelijk van de vaste `summarizer`-rol zonder tools, omdat Devin CLI `3000.2.17`
-  geen neutrale ACP-agent zonder tools beschikbaar stelt. De adapter compenseert voor tussentijdse
-  antwoorden in samenvattingsvorm, maar één begrensde herstelpoging kan nog steeds expliciet mislukken.
-- Live ACP-aanroepen kunnen tijdelijke `502`-/`504`-antwoorden retourneren. De harness spreidt de scenario's;
-  aanhoudende fouten blijven fail-closed en er wordt nooit een andere provider geselecteerd.
-- De ACP-context wordt opnieuw opgebouwd vanuit elk Anthropic-verzoek; er is geen proces-/sessieaffiniteit.
-- Per modelantwoord wordt één toolaanroep ondersteund; parallelle aanroepen worden geweigerd.
-- Afbeeldingen worden expliciet niet ondersteund. Visie, thinking-uitvoer, inspanningsinstellingen en een
-  contextvenster van 1M worden niet aangeboden.
-- SSE gebruikt geldige Anthropic-lifecycle-events, maar wordt pas uitgezonden nadat de begrensde ACP-beurt is
-  verzameld; ACP-chunks worden niet incrementeel doorgestuurd.
+- De bridge is afhankelijk van de vaste `summarizer` -rol zonder tools omdat Devin CLI (aangevinkt op `3000.2.17`) geen neutrale ACP -agent zonder tools blootstelt. De adapter compenseert samenvattingvormige tussenreacties, maar één begrensde reparatie kan nog steeds expliciet mislukken.
+- Live ACP oproepen kunnen tijdelijke `502`/`504` -reacties retourneren. De scenario's voor harnasruimtes; aanhoudende storing blijft fail-closed en selecteert nooit een andere provider.
+- ACP context wordt gereconstrueerd op basis van elk Anthropic verzoek; er is geen process/session affiniteit.
+- Er wordt één tooloproep per modelantwoord ondersteund; parallelle oproepen worden afgewezen.
+- Afbeeldingen worden expliciet niet ondersteund. Visie, denkvermogen, inspanningscontroles en een 1M-contextvenster worden niet geadverteerd.
+- SSE gebruikt geldige Anthropic levenscyclusgebeurtenissen, maar wordt uitgezonden nadat de begrensde ACP -beurt is verzameld; ACP chunks worden niet incrementeel doorgestuurd.

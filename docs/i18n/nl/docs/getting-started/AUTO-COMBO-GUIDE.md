@@ -166,36 +166,36 @@ Dit helpt OmniRoute te leren welke providers het beste werken voor jouw gebruiks
 
 ## Veelgestelde vragen
 
-### "Kiest het altijd het duurste model?"
+### "Zal het altijd het duurste model kiezen?"
 
-**Nee.** Kosten bepalen standaard slechts 15% van de score. Een goedkope, snelle en gezonde provider kan beter scoren dan een dure. Gebruik `auto/cheap` als je kosten nog meer prioriteit wilt geven.
+**Nee.** De kosten bedragen standaard slechts 15% van de score. Een goedkope, snelle en gezonde aanbieder kan een dure verslaan. Gebruik `auto/cheap` als u de kosten nog meer prioriteit wilt geven.
 
-### "Wat gebeurt er als een provider uitvalt?"
+### "Wat als een provider uitvalt?"
 
-OmniRoute slaat deze automatisch over en probeert de volgende. Als een provider blijft uitvallen, wordt deze tijdelijk uitgesloten (5-30 minuten). Je hoeft niets te doen.
+OmniRoute slaat het automatisch over en probeert de volgende. Als een provider blijft falen, wordt deze tijdelijk uitgesloten (5-30 minuten). Je hoeft niets te doen.
 
-### "Kan ik zien welke provider is gebruikt?"
+### "Kan ik zien welke provider er gebruikt is?"
 
-Controleer de responseheaders — OmniRoute vermeldt in elke response welke provider en welk model zijn gebruikt.
+Controleer de antwoordheaders. — OmniRoute bevat de provider en het model dat in elk antwoord wordt gebruikt.
 
 ### "Leert het van mijn gebruik?"
 
-Ja! Het scoresysteem gebruikt historische gegevens (latentie, foutpercentages en succespercentages) om in de loop van de tijd betere beslissingen te nemen.
+Ja! Het scoresysteem maakt gebruik van historische gegevens (latentie, foutenpercentages, succespercentages) om in de loop van de tijd betere beslissingen te nemen.
 
 ### "Wat is het verschil tussen `auto` en `auto/smart`?"
 
 - `auto` — Evenwichtig, 5% verkenning
-- `auto/smart` — Kwaliteit voorop (dezelfde wegingen als `auto/coding`), 10% verkenning
+- `auto/smart` — Kwaliteit eerst (dezelfde gewichten als `auto/coding`), 10% verkenning
 
-Gebruik `auto/smart` wanneer je de beste kwaliteit wilt en incidentele verkenning geen probleem vindt.
+Gebruik `auto/smart` als u de beste kwaliteit wilt en het goed vindt om af en toe op verkenning te gaan.
 
-### "Kan ik een specifieke provider afdwingen?"
+### "Kan ik een specifieke aanbieder dwingen?"
 
-Ja! Gebruik een combinatie met de strategie `priority` in plaats van `auto` en stuur vervolgens de **exacte naam** van de combinatie als het veld `model` (bijvoorbeeld `model: "my-combo"` — niet `auto`). Zie de [Technische referentie](../routing/AUTO-COMBO.md) voor meer informatie.
+Ja! Gebruik een combo met `priority` -strategie in plaats van `auto` en stuur vervolgens de combo's** exacte naam** als het `model` veld (bijvoorbeeld `model: "my-combo"` — niet `auto`). De opgeslagen bestelling is het startpunt; [verzoekcompatibiliteit](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) kan veranderen welk doel het eerst wordt geprobeerd.
 
-### "Hoe verschilt dit van round-robin?"
+### "Hoe is dit anders dan round-robin?"
 
-Round-robin doorloopt providers op volgorde. Auto-combo **geeft elke provider een score** en kiest de beste. Het is slimmer — het houdt rekening met status, snelheid, kosten en kwaliteit.
+Round-robin-cycli door providers op volgorde. Automatische combo** scoort elke aanbieder** en kiest de beste. Het is slimmer — houdt rekening met gezondheid, snelheid, kosten en kwaliteit.
 
 ---
 

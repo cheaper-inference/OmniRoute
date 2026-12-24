@@ -491,6 +491,8 @@ Majadiliano yanayohusiana: [#7126](https://github.com/cheaper-inference/OmniRout
 
 > Imepewa jina jipya kwa #7274 kutoka `codexSessionAffinityTtlMs` ya Kodeksi pekee . Ufunguo wa urithi bado unakubaliwa kama lakabu ya kusoma tu; usanidi mpya unapaswa kutumia `sessionAffinityTtlMs`. Mshikamano sasa unatumika kwa** yoyote** mtoaji mara tu TTL iko juu ya `0`, sio tu Codex — ona [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) → mshikamano wa Kikao.
 
+> **Qoder na watoa huduma wengine.** Mpangilio ni wa kimataifa na pini huwekwa kwa kila mtoa huduma, kwa hivyo TTL juu ya `0` pia huhifadhi akaunti moja Qoder kwa kipindi kimoja. OmniRoute inachukua ufunguo wa kipindi kutoka kwa kichwa cha kipindi (`x-session-id`, `x-codex-session-id`, `x-omniroute-session`, `x-claude-code-session-id`), kutoka kwa mwili (`metadata.session_id`, `conversation_id`, `session_id`, `prompt_cache_key`), au sivyo kutoka kwa heshi ya ujumbe wa kwanza wa mtumiaji. Na TTL katika `0` (chaguo-msingi), mchanganyiko unaweza kutuma kila zamu kwa akaunti tofauti Qoder, na zamu inayohamia akaunti nyingine hupoteza akiba ya papo hapo ya ya kwanza. Kwenye usafiri wa PAT OmniRoute huanza mchakato mpya `qodercli` kwa kila ombi, kwa hivyo ushirika huweka akaunti lakini sio kikao cha mteja Qoder. Tazama [Qoder katika Mwongozo wa Watoa Huduma](../getting-started/PROVIDERS-GUIDE.md#qoder-choose-the-credential-transport).
+
 **Ni nini huvunjika wakati inakaa kwa 0**
 
 Kila zamu ya mazungumzo Codex ya zamu nyingi hupitishwa kivyake na mkakati unaotumika wa kuchana na inaweza kutua kwenye a** akaunti tofauti kwa zamu** . Hiyo inavunja kipindi cha juu / mwendelezo wa akiba ya haraka. OmniRoute inashauriana tu na vichwa vya vipindi vya Codex (`x-codex-session-id` / `x-session-id` / `x-omniroute-session`) na sehemu za mwili kama vile `prompt_cache_key` / `session_id` wakati TTL ni kubwa kuliko `0` (`extractSessionAffinityKey` katika `src/sse/services/auth.ts`).
@@ -517,7 +519,7 @@ Zamu ya Codex / zana ambayo hukaa kimya kwa zaidi ya dakika 10 nayo** hakuna seh
 
 Maelezo muhimu: OmniRoute's synthetic SSE** mapigo ya moyo hayarudi** saa ya uvivu. Sehemu halisi tu ya sehemu ya juu ya mto inasasisha `lastChunkTime`. Mtindo tulivu ambao bado "unafikiri" unaonekana sawa na mto uliokwama kutoka kwa mtazamo wa walinzi.
 
-Kutofanya kazi kwa mwili wa Undici huhusiana: `FETCH_BODY_TIMEOUT_MS` (pia hubadilika kuwa msingi sawa wa dakika 10; `0` huizima). Kwa utiririshaji, `FETCH_TIMEOUT_MS` inashughulikia tu usanidi wa muunganisho / vichwa vya kwanza — mara tu mtiririko unatumika, maduka yanatawaliwa na `STREAM_IDLE_TIMEOUT_MS` na `FETCH_BODY_TIMEOUT_MS`.
+Kutofanya kazi kwa mwili wa Undici huhusiana: `FETCH_BODY_TIMEOUT_MS` (pia hubadilika kuwa msingi sawa wa dakika 10; `0` huizima). Kwa utiririshaji, `FETCH_TIMEOUT_MS` inashughulikia tu usanidi wa muunganisho / vichwa vya kwanza — mara tu mtiririko unapotumika, maduka yanatawaliwa na `STREAM_IDLE_TIMEOUT_MS` na `FETCH_BODY_TIMEOUT_MS`.
 
 **Imependekezwa kwa kazi moja ya saa nyingi**
 
@@ -542,7 +544,7 @@ Anzisha tena OmniRoute baada ya kubadilisha vars hizi za env.
 ### Kichocheo cha zege — kazi ya Codex ya saa nyingi
 
 1. **Bandika akaunti:** Mipangilio ya Dashibodi → Uelekezaji → Uhusiano wa Kikao → Uhusiano → TTL = (saa `43200` ) au `86400` (max 24).
-2. **Inua / zima sehemu za kukatika bila kufanya kitu** katika mazingira ya OmniRoute:
+2. **Inua / zima njia za kukatika bila kufanya kitu** katika mazingira ya OmniRoute:
 
 ```bash
 STREAM_IDLE_TIMEOUT_MS=0
@@ -550,7 +552,7 @@ FETCH_BODY_TIMEOUT_MS=0
 ```
 
 3. Weka Codex `config.toml` za kawaida (`wire_api = "responses"`, sahihi `base_url`, `OMNIROUTE_API_KEY`) — hakuna visu vya affinity/idle vya Codex-side vipo kwa tabia hizi mbili.
-4. Anzisha upya OmniRoute, kisha anza kazi ndefu Codex.
+4. Anzisha tena OmniRoute, kisha anza kazi ndefu Codex.
 
 ### Uamuzi chaguomsingi (#7287)
 

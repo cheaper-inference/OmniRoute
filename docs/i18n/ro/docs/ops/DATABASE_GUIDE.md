@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Criptarea datelor stocate
+## Criptare în repaus
 
-Câmpurile sensibile (chei API, tokenuri OAuth, șiruri de conexiune) sunt criptate atunci când sunt stocate, utilizând **AES-256-GCM**.
+Câmpurile sensibile (chei API, jetoane OAuth, șiruri de conexiune) sunt criptate în repaus folosind**AES-256-GCM** .
 
 ### Cum funcționează
 
 ```ts
-// src/lib/db/encryption.ts (simplificat)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Unde este utilizată
+### Unde este folosit
 
-- `provider_connections.api_key` — criptat la nivelul aplicației
-- `provider_connections.access_token`, `refresh_token`, `id_token` — criptate la nivelul aplicației
-- Intrările `key_value` cu `namespace = "secrets"` — criptate la nivelul aplicației
-- `proxy_registry.auth` — criptat la nivelul aplicației (dacă este prezent)
+- `provider_connections.api_key` — criptat la nivel de aplicație
+- `provider_connections.access_token`, `refresh_token`, `id_token` — criptate la nivel de aplicație
+- intrări `key_value` cu `namespace = "secrets"` — criptate la nivel de aplicație
+- `proxy_registry.password` — criptat la nivel de aplicație
+- `webhooks.secret` — criptat la nivel de aplicație (cheia cu care este făcută semnătura webhook)
 
-### Cheia de criptare
+Parolele proxy și secretele webhook sunt criptate atunci când sunt salvate cu `STORAGE_ENCRYPTION_KEY` set. Rândurile salvate înainte de setarea cheii nu sunt rescrise la pornire: rămân text simplu până când sunt editate și salvate din nou și continuă să funcționeze între timp. Pentru a cripta un rând vechi, deschideți proxy-ul sau webhook-ul în tabloul de bord și salvați-l din nou.
 
-Cheia de criptare este derivată dintr-o **frază de acces** (setată prin variabila de mediu `STORAGE_ENCRYPTION_KEY`) și un **salt** (stocat în baza de date). Ambele sunt necesare pentru decriptarea datelor.
+### Cheie de criptare
+
+Cheia de criptare este derivată din a** expresie de acces** (setat prin `STORAGE_ENCRYPTION_KEY` env var) și a** sare** (stocat în DB). Ambele sunt necesare pentru a decripta datele.
 
 ```bash
-# Generați o frază de acces securizată
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Setați în .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Important**: Pierderea cheii de criptare înseamnă pierderea accesului la toate datele criptate. **Faceți o copie de siguranță a cheii separat de baza de date**.
+> **Critic** : Pierderea cheii de criptare înseamnă pierderea accesului la toate datele criptate.** Faceți o copie de rezervă a cheii separat de baza de date** .
 
-### Ce NU este criptat
+### Ce este NOT Encrypted
 
-Din motive de performanță, următoarele sunt stocate în text clar:
+Din motive de performanță, următoarele sunt stocate în text simplu:
 
-- Numele afișate ale furnizorilor
-- Definițiile modelelor (deja publice)
-- Regulile de rutare
-- Înregistrările de utilizare (fără PII)
+- Numele afișate ale furnizorului
+- Definiții de model (deja publice)
+- Reguli de rutare
+- Înregistrări de utilizare (fără PII)
 
 ---
 

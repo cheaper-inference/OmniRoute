@@ -49,7 +49,7 @@ Kila usambazaji hutoa nakala yake ya vipimo kwenye `/openapi.yaml`, inayozalishw
 
 ---
 
-## Ukamilishaji wa Mazungumzo
+## Kukamilika kwa Gumzo
 
 ```bash
 POST /v1/chat/completions
@@ -65,40 +65,51 @@ Content-Type: application/json
 }
 ```
 
-Wakati utatuzi wa modeli unaripoti modeli isiyojulikana, OmniRoute hurejesha HTTP `404` huku
-`error.code` ikiwa imewekwa kuwa `model_not_found` kabla ya kuwasiliana na mtoa huduma wa juu.
-Hii pia inatumika kwa `/v1/messages` na `/v1/responses`.
+Ubora wa muundo unaporipoti muundo usiojulikana, OmniRoute hurejesha HTTP `404` na `error.code` imewekwa kuwa `model_not_found` kabla ya kuwasiliana na mtoaji huduma wa juu. Hii inatumika pia kwa `/v1/messages` na `/v1/responses`.
 
 ### Vichwa Maalum
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | Ombi      | Weka kuwa `true` ili kupita akiba                                                                                                                                                                                                                                                                                                                                  |
-| `x-omniroute-no-memory`  | Ombi      | Weka kuwa `true` ili kuruka uingizaji wa kumbukumbu + ujuzi kwa ombi hili (huakisi no-cache; huepuka mzigo wa tokeni/gharama kwa kila mwito)                                                                                                                                                                                                                       |
-| `x-omniroute-no-log`     | Ombi      | Weka kuwa `true` ili kuacha payload za ombi/jibu kwenye kumbukumbu za miito kwa ombi hili la inference (njia zote za familia ya chat: Chat Completions, Responses, Messages, Completions, Gemini). Muhuri wa muda, modeli, hali, muda na idadi ya tokeni bado hurekodiwa. Changanya na `x-omniroute-no-memory` na `x-omniroute-no-cache` ili kuzuia kabisa maudhui |
-| `X-OmniRoute-Progress`   | Ombi      | Weka kuwa `true` kwa matukio ya maendeleo                                                                                                                                                                                                                                                                                                                          |
-| `X-Session-Id`           | Ombi      | Ufunguo wa kikao unaodumisha muunganisho kwa uhusiano wa kikao wa nje                                                                                                                                                                                                                                                                                              |
-| `x_session_id`           | Ombi      | Tofauti ya kutumia alama ya chini pia inakubaliwa (HTTP ya moja kwa moja)                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Session-Id` | Ombi      | Lebo ya kikao/mazungumzo inayotolewa na mwitaji (pia huingiza data kwenye kumbukumbu). Ipo, huhifadhiwa kama ilivyo kwenye `call_logs.session_tag` kwa ajili ya kuhusisha gharama kwa kila kikao (#8249) — haitengenezwi kamwe ikiwa haipo                                                                                                                         |
-| `Idempotency-Key`        | Ombi      | Ufunguo wa kuondoa marudio (dirisha la sekunde 5)                                                                                                                                                                                                                                                                                                                  |
-| `X-Request-Id`           | Ombi      | Ufunguo mbadala wa kuondoa marudio                                                                                                                                                                                                                                                                                                                                 |
-| `x-omniroute-connection` | Ombi      | Bandika ombi la modeli moja kwenye muunganisho mmoja wa mtoa huduma (akaunti) kwa kitambulisho chake — tazama [Kubandika akaunti kwa kila ombi](#account-pinning-per-request)                                                                                                                                                                                      |
-| `X-OmniRoute-Cache`      | Jibu      | `HIT` au `MISS` (isiyotiririshwa)                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Idempotent` | Jibu      | `true` ikiwa marudio yameondolewa                                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Progress`   | Jibu      | `enabled` ikiwa ufuatiliaji wa maendeleo umewashwa                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Session-Id` | Jibu      | Kitambulisho bora cha kipindi kilichotumiwa na OmniRoute                                                                                                                                                                                                                                                                                                           |
-| `X-OmniRoute-Request-Id` | Jibu      | Kitambulisho cha kuhusianisha ombi (kinapojulikana)                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | Jibu      | Toleo la muundo wa OmniRoute (huwepo kila wakati)                                                                                                                                                                                                                                                                                                                  |
-| `X-OmniRoute-Cost-Saved` | Jibu      | USD ambayo akiba ya kache iliepuka kwenye HIT (vihit vya kache pekee)                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Decision`   | Jibu      | Ufuatiliaji wa uelekezaji: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ni mkakati wa mchanganyiko, au `single` kwa ombi lisilo la mchanganyiko) — huwepo kila wakati kwenye majibu ya ukamilishaji                                                                                                                                               |
+| Kijajuu                  | Mwelekeo | Maelezo                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Ombi     | Weka `true` ili kukwepa akiba                                                                                                                                                                                                                                                                                                                                               |
+| `x-omniroute-no-memory`  | Ombi     | Weka kuwa `true` ili kuruka ujuzi wa + kumbukumbu kwa ombi hili (vioo hakuna kache; huepuka token/cost ya simu kwa kila simu)                                                                                                                                                                                                                                               |
+| `x-omniroute-no-log`     | Ombi     | Weka kuwa `true` ili kuacha mizigo ya request/response kutoka kwa kumbukumbu za simu kwa ombi hili la makisio (njia zote za gumzo la familia: Kukamilika kwa Gumzo, Majibu, Ujumbe, Kamilisho, Gemini). Muhuri wa saa, muundo, hali, muda na hesabu za tokeni bado zinarekodiwa. Changanya na `x-omniroute-no-memory` na `x-omniroute-no-cache` kwa chaguo kamili la kutoka |
+| `X-OmniRoute-Progress`   | Ombi     | Weka `true` kwa matukio ya maendeleo                                                                                                                                                                                                                                                                                                                                        |
+| `X-Session-Id`           | Ombi     | Kitufe cha kunata cha kipindi cha ushirika wa nje wa kipindi                                                                                                                                                                                                                                                                                                                |
+| `x_session_id`           | Ombi     | Lahaja ya underscore pia imekubaliwa (direct HTTP)                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Session-Id` | Ombi     | Lebo ya session/conversation inayotolewa na mpigaji (pia inalisha kumbukumbu). Inapokuwapo, neno neno moja hadi `call_logs.session_tag` liliendelea kwa kila kikao cha maelezo ya gharama (#8249) — haikusanisishwa wakati haipo.                                                                                                                                           |
+| `Idempotency-Key`        | Ombi     | Kitufe cha Dedup (dirisha la 5s)                                                                                                                                                                                                                                                                                                                                            |
+| `X-Request-Id`           | Ombi     | Kitufe mbadala cha kuweka                                                                                                                                                                                                                                                                                                                                                   |
+| `x-omniroute-connection` | Ombi     | Bandika ombi la muundo mmoja kwa muunganisho wa mtoa huduma mmoja (akaunti) kwa kitambulisho chake — angalia [ubandikaji wa Akaunti kwa kila ombi](#account-pinning-per-request)                                                                                                                                                                                            |
+| `x-omniroute-priority`   | Ombi     | Weka kuwa `background` (haijalishi) kwa kazi ambayo inaweza kuahirishwa chini ya shinikizo la rasilimali ya ndani. Kijajuu kilichoachwa au thamani nyingine yoyote hutumia kipaumbele shirikishi.                                                                                                                                                                           |
+| `X-OmniRoute-Cache`      | Jibu     | `HIT` au `MISS` (isiyo ya kutiririsha)                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Idempotent` | Jibu     | `true` ikiwa imetolewa                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Progress`   | Jibu     | `enabled` ikiwa ufuatiliaji wa maendeleo umeendelea                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | Jibu     | Kipindi kinachofaa ID kinachotumiwa na OmniRoute                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Request-Id` | Jibu     | Omba kitambulisho cha uunganisho (inapojulikana)                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Version`    | Jibu     | OmniRoute build toleo, kwa jibu la kila ombi la mteja API lililoidhinishwa na kitambulisho halali, au kukubaliwa kwa mfano ambao hauitaji kitufe cha API. Ombi lililokataliwa kabla ya kufikia njia yake halipati. Wala CORS preflights, miunganisho WebSocket au makosa kutoka kwa daraja la API yenyewe                                                                   |
+| `X-OmniRoute-Cost-Saved` | Jibu     | USD kache iliepukwa kwenye HIT (cache hits pekee)                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Decision`   | Jibu     | Ufuatiliaji wa uelekezaji: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` ni mkakati wa kuchanganya, au `single` kwa ombi lisilo la kuchanganya). Imetumwa baada ya kukamilika kwa majibu, isipokuwa jibu litafunguliwa kabla ya majibu ya juu (angalia kidokezo hapa chini)                                                                                 |
 
-> Dokezo la Nginx: ikiwa unategemea vichwa vyenye alama ya chini (kwa mfano `x_session_id`), wezesha `underscores_in_headers on;`.
+> **Wakati `X-OmniRoute-Decision` inakosekana:** ombi la kutiririsha ambalo halina jibu baada ya sekunde 1 (sek 15 kwa watoa huduma wengine wa polepole, na kwa Msimbo wa Claude kwenye `/v1/messages`) hupata fremu zake `200` na keepalive kabla ya majibu ya mkondo wa juu, kwa hivyo vichwa vinavyoelezea njia haviwezi kutumwa tena. Hali hiyo hiyo inatumika kwa ombi lisilo la kutiririsha ambalo linasubiri kwa muda mrefu zaidi ya `OMNIROUTE_NONSTREAM_KEEPALIVE_MS`, ambalo limezimwa kwa chaguo-msingi. `X-OmniRoute-Version` inatumwa katika visa vyote viwili.
 
-#### Kufunga akaunti kwa kila ombi
+> **Jaribio la kurekebisha:** OmniRoute inaposhusha `reasoning_effort` kwa shabaha ya Claude (`max` au `xhigh` hadi `high` kwenye kielelezo bila hiyo, `minimal` hadi `none`, kumaanisha kutofikiri), jibu hubeba `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>`. Kijajuu hakipo wakati juhudi zinawekwa kama ilivyoulizwa.
 
-Mtoa huduma anapokuwa na miunganisho kadhaa (akaunti au funguo), kwa kawaida OmniRoute huchagua mmoja
-kupitia mkakati wake wa uteuzi wa akaunti. Ombi linaweza badala yake kufunga muunganisho mmoja mahususi
-kwa kutumia kichwa cha `x-omniroute-connection`:
+> Kumbuka ya Nginx: ikiwa unategemea vichwa vya chini (kwa mfano `x_session_id`), wezesha `underscores_in_headers on;`.
+
+Chini ya shinikizo la juu la rasilimali, lango huacha maombi ya usuli na maombi ya mwingiliano hufuata sheria za kawaida za uandikishaji. Chini ya shinikizo kubwa, maombi ya chinichini yanakataliwa bila kusubiri uwezo. Majibu ya shinikizo la usuli hurejesha HTTP `503` na `error.code` imewekwa kuwa `resource_pressure`, `error.reason` imewekwa `background_shed`, na kichwa cha `Retry-After`.
+
+#### Gemini Mtiririko wa Ujumbe wa Wavuti unajaribu tena
+
+Kwa ombi la `POST /v1/messages` utiririshaji lililothibitishwa moja kwa moja kwa Gemini Web, tuma `Idempotency-Key` dhahiri na `x-claude-code-session-id` thabiti. Kikao cha kawaida cha Msimbo wa Claude ID katika `metadata.user_id` pia hufanya kazi. Rudia vitambulishi vyote viwili, mwili wa ombi sawa na maagizo yoyote ya mbano kwa kujaribu tena. Tuma ufunguo mpya kwa zamu mpya ya makusudi.
+
+OmniRoute huhifadhi jibu lililokamilika kabla ya kutoa fremu zake za matukio Anthropic. Kujaribu tena katika kidirisha cha idempotency kilichosanidiwa kunaweza kucheza tena fremu zile zile, zana IDs na kukomesha sababu na `X-OmniRoute-Idempotent: true` bila kizazi kingine cha kielelezo. Stakabadhi ya ndani ya kumbukumbu imewekwa kwa ufunguo wa API uliothibitishwa, kipindi, muundo na ombi, hudumu sekunde tano kwa chaguo-msingi (hadi dakika moja), na ina kikomo cha MiB 1 kwa kila jibu. Kila mchakato huhifadhi hadi majibu 64 ya hivi majuzi. Bajeti ya jumla ya MiB 8 pia inashughulikia uhifadhi unaoendelea na risiti zinazoshikiliwa na wahudumu waliopo baada ya muda wa dirisha kuisha. Jibu lililoghairiwa au ambalo halijakamilika linaweza kujaribiwa tena. Wakati bajeti ya kupokea imejaa, zamu bado huendelea na kutiririka kama kawaida, lakini OmniRoute huhifadhi risiti yake, kwa hivyo kujaribu tena hutoa jibu jipya. Jibu juu ya kikomo cha ukubwa hufunga kwa hitilafu kabla ya pato lolote la zana kutumwa. Usafiri unaweza kutuma pings zake zenyewe.
+
+Urudiaji huu unatumika kwa mitiririko ya moja kwa moja ya Wavuti Gemini. Hakuna kumbukumbu, hakuna akiba, hakuna duka, ufuatiliaji wa maendeleo na maombi nyeti ya kuficha majibu hukwepa uchezaji huu wa marudio. Mteja wa kupiga simu bado anaamua ni simu gani ya kutekeleza.
+
+#### Ubandikaji wa akaunti kwa kila ombi
+
+Wakati mtoa huduma ana miunganisho kadhaa (akaunti au funguo), OmniRoute kwa kawaida huchagua moja kupitia mkakati wake wa kuchagua akaunti. Ombi linaweza kubandika muunganisho mmoja maalum na kichwa cha `x-omniroute-connection` :
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -108,23 +119,13 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Mahali pa kupata kitambulisho.** Fungua ukurasa wa mtoa huduma kwenye dashibodi
-  (**Dashboard → Providers → <provider>**) na ubofye chipu ya kitambulisho cha `xxxxxxxx…` kwenye safu ya muunganisho — itanukuu kitambulisho kamili cha muunganisho.
-- **Ni maombi yapi yanayokitambua.** Maombi ya modeli moja (`provider/model`) kwenye
-  `/v1/chat/completions`, `/v1/messages` na `/v1/responses`. Michanganyiko hupuuza kichwa hiki: funga
-  akaunti kwa kila hatua ya mchanganyiko kupitia muunganisho wa hatua hiyo wenyewe.
-- **Kufunga huku ni kwa lazima, si upendeleo.** Muunganisho uliofungwa hutumiwa pekee. Hitilafu
-  ndani ya ombi huweka kumbukumbu ya kipindi cha kusubiri cha akaunti, lakini **haibadilishi** kwenda kwenye
-  akaunti nyingine ya mtoa huduma huyo huyo.
-- **Kipindi cha kusubiri na kiwango huondoa kufunga.** Wakati muunganisho uliofungwa uko kwenye kipindi cha kusubiri,
-  umeishiwa kiwango au umezuiwa na sera ya kiwango, maombi yanayofuata hurudi kwenye miunganisho mingine ya mtoa huduma,
-  sawa kabisa na trafiki isiyofungwa.
-- **Vitambulisho visivyojulikana au vilivyozimwa husababisha hitilafu.** Kitambulisho ambacho hakipo kwenye mkusanyiko hai wa mtoa huduma (kimefutwa,
-  kimezimwa, au ni cha mtoa huduma mwingine) huacha bila akaunti inayostahiki, hivyo ombi
-  hushindwa badala ya kuelekezwa kwingine kimya kimya.
+- **Mahali pa kupata kitambulisho.** Fungua ukurasa wa mtoa huduma kwenye dashibodi (** Dashibodi → Watoa huduma → <provider>** ) na ubofye chipu ya kitambulisho cha `xxxxxxxx…` kwenye safu ya unganisho — inakili kitambulisho kamili cha unganisho.
+- **Ambayo maombi yaheshimu.** Maombi ya muundo mmoja (`provider/model`) kwenye `/v1/chat/completions`, `/v1/messages` na `/v1/responses`. Mchanganyiko hupuuza kichwa: bandika akaunti kwa kila hatua ya mseto kupitia muunganisho wa hatua yenyewe badala yake.
+- **Pini ni kali, sio upendeleo.** Muunganisho uliobandikwa hutumiwa pekee. Kutofaulu ndani ya ombi hurekodi hali ya kupoa kwa akaunti lakini kunafanya hivyo** sivyo** zungusha hadi akaunti ya ndugu ya mtoa huduma sawa.
+- **Cooldown na upendeleo kutolewa pin.** Wakati muunganisho uliobandikwa unapunguza kasi, umeisha kiasi au umezuiwa na sera ya kiasi, maombi ya baadaye yanarejeshwa kwa miunganisho mingine ya mtoa huduma, kama vile trafiki ambayo haijabandikwa.
+- **Vitambulisho visivyojulikana au vilivyozimwa havikufaulu.** Kitambulisho ambacho hakipo kwenye hifadhi inayotumika ya mtoa huduma (kilichofutwa, kimezimwa, au mali ya mtoa huduma mwingine) hakiachi akaunti yoyote inayostahiki, kwa hivyo ombi litashindikana badala ya kuelekeza kimyakimya mahali pengine.
 
-Claude Code hutuma vichwa maalum kupitia `ANTHROPIC_CUSTOM_HEADERS`. Kiweke kwenye sehemu ya `env`
-ya `~/.claude/settings.json`, au kwenye `.claude/settings.json` ya kiwango cha mradi ili kufunga akaunti tofauti kwa kila mradi:
+Claude Code hutuma vichwa maalum kupitia `ANTHROPIC_CUSTOM_HEADERS`. Iweke kwenye kizuizi `env` cha `~/.claude/settings.json`, au katika kiwango cha mradi `.claude/settings.json` ili kubandika akaunti tofauti kwa kila mradi:
 
 ```jsonc
 {
@@ -136,12 +137,13 @@ ya `~/.claude/settings.json`, au kwenye `.claude/settings.json` ya kiwango cha m
 }
 ```
 
-Chanzo: `src/sse/handlers/chat.ts` (usomaji wa kichwa), `src/sse/services/auth.ts` na
-`src/sse/services/sessionAffinityPin.ts` (kuondolewa kwa kufunga na ukaguzi wa kutokuwepo kwenye mkusanyiko).
+Chanzo: `src/sse/handlers/chat.ts` (kichwa kilisomwa), `src/sse/services/auth.ts` na `src/sse/services/sessionAffinityPin.ts` (kutolewa kwa pini na ukaguzi wa kukosa kutoka kwa bwawa).
 
-> **Vichwa vya telemetry ya gharama:** majibu yenye mafanikio yasiyotiririsha pia hubeba seti ya telemetry ya gharama ya `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, desimali 10 zisizobadilika; `0.0000000000` kwa huduma isiyolipishwa/isiyo na bei), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, na `X-OmniRoute-Fallback-Attempts` (huwepo tu ikiwa > 0), pamoja na `X-OmniRoute-Request-Id` na `X-OmniRoute-Version`. Hivi hutolewa na ukamilishaji wa gumzo, `/v1/responses`, `/v1/messages`, **na vituo vya midia** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, na `/v1/moderations` (gharama huwa `0` kila wakati). Gharama ya midia hukokotolewa kwa kila aina ya data (kwa kila picha, kila sekunde, kila herufi, kwa kila kitengo cha utafutaji) bei inapopatikana, vinginevyo huwa `0` (mfumo huruhusu kushindwa bila kuzuia).
+> **Sehemu za ombi zimeacha:** 400/422 ya juu inapokataa sehemu za ombi na OmniRoute kujaribu tena bila hizo, jibu hubeba `X-OmniRoute-Dropped-Fields` na majina ya sehemu yaliyodondoshwa, yaliyotenganishwa kwa koma na kupangwa (kwa mfano `seed, service_tier`; sehemu za kila ujumbe soma `messages.*.<name>`). Inaorodhesha majina pekee, haijawahi kuthamini, na haipo wakati hakuna kitu kilichoangushwa. Majibu ya kutiririsha na yasiyo ya kutiririsha yote yanabeba.
 
-> **Maana ya gharama ya cache-hit:** kwenye HIT ya kache ya kisemantiki (`X-OmniRoute-Cache-Hit: true`) hakuna simu ya upstream inayofanywa, hivyo `X-OmniRoute-Response-Cost` ni `0.0000000000` (gharama **ya ziada** ya kuhudumia hit hiyo). Gharama ya awali/ambayo ingekuwepo inaripotiwa kando katika `X-OmniRoute-Cost-Saved`. Watumiaji wa bili wanapaswa kujumlisha `X-OmniRoute-Response-Cost` (hits hazina gharama); uchanganuzi wa kache unaweza kujumlisha `X-OmniRoute-Cost-Saved`.
+> **Gharama ya vichwa vya telemetry:** majibu ya mafanikio yasiyo ya kutiririsha pia yana seti ya `X-OmniRoute-*` ya gharama ya telemetry — `X-OmniRoute-Response-Cost` (USD, desimali 10 zisizohamishika; `0.0000000000` kwa free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, na `X-OmniRoute-Fallback-Attempts` ( > 0) `X-OmniRoute-Version` `X-OmniRoute-Request-Id` Haya yanatolewa na kukamilika kwa mazungumzo, `/v1/responses`, `/v1/messages`,** na miisho ya vyombo vya habari** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, na `/v1/moderations` ( kila mara hugharimu `0`). Gharama ya media inakokotolewa kwa kila mtindo (kwa kila picha, kwa sekunde, kwa kila herufi, kwa kitengo cha utafutaji) wakati bei inapatikana, vinginevyo `0` (kushindwa kufunguliwa).
+
+> **Semantiki za gharama zilizopigwa kache:** kwenye kache ya semantic HIT (`X-OmniRoute-Cache-Hit: true`) hakuna simu ya juu ya mkondo inayopigwa, kwa hivyo `X-OmniRoute-Response-Cost` ni `0.0000000000` (** ya kuongezeka** gharama ya kutumikia hit). Gharama ya original/would-have-been imeripotiwa tofauti katika `X-OmniRoute-Cost-Saved`. Watumiaji wa bili wanapaswa kujumlisha `X-OmniRoute-Response-Cost` (vipigo havigharimu chochote); uchanganuzi wa akiba unaweza kujumlisha `X-OmniRoute-Cost-Saved`.
 
 ## Ukodishaji wa Kipekee wa Leases za Vipindi Zinazosimamiwa
 
@@ -326,7 +328,7 @@ GET /v1/embeddings
 
 ---
 
-## Uzalishaji wa Picha
+## Kizazi cha Picha
 
 ```bash
 POST /v1/images/generations
@@ -340,50 +342,32 @@ Content-Type: application/json
 }
 ```
 
-Watoa huduma wanaopatikana ni pamoja na OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (ya ndani), na ComfyUI (ya ndani).
+Watoa huduma wanaopatikana ni pamoja na OpenAI (GPT Picha 2), xAI (Grok Picha), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (ya ndani), ComfyUI (ya ndani).
 
-`n` hurejesha picha `n` katika `data[]`. Watoa huduma ambao API yao ya upande wa juu hurejesha picha moja kwa kila mwito
-(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) hupokea mawaito tofauti ya upande wa juu kwa kila `n`, huku kukiwa na mawaito yasiyozidi 4 yanayotekelezwa kwa wakati mmoja. `seed` isiyobadilika huongezwa kwa faharasa ya mwito (`seed`, `seed + 1`, …), hivyo picha hutofautiana lakini hubaki zinazoweza kuzalishwa tena. `n` ina kikomo cha 10. Ombi lote hushindikana ikiwa mwito wowote utashindikana. Orodha ya miundo ya fan-out iko katika
-`SINGLE_IMAGE_FANOUT_FORMATS` ndani ya
-`open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` inarudisha picha `n` katika `data[]`. Watoa huduma ambao API yao ya juu hurejesha picha moja kwa kila simu (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) hupokea simu `n` tofauti za juu, zisizozidi 4 kwa ndege. `seed` isiyobadilika inarekebishwa na faharisi ya simu (`seed`, `seed + 1`, …), kwa hivyo picha hutofautiana lakini hukaa na uwezo wa kujirudia. `n` imewekwa katika 10. Ombi halitafaulu kwa ujumla ikiwa simu yoyote itashindwa. Orodha ya umbizo la fan-out ni `SINGLE_IMAGE_FANOUT_FORMATS` katika `open-sse/handlers/imageGeneration/fanOut.ts`.
 
-Miundo ya Codex GPT Image (`codex/gpt-image-*`) hurejesha PNG pekee: upande wa juu hujibu `200` kwa baiti za
-PNG hata `jpeg` au `webp` inapoombwa. Ombi lenye `output_format` nyingine yoyote
-(`webp`, `jpeg`, ...) hukataliwa kwa HTTP 400 badala ya kupuuzwa kimya; iache au tuma
-`png`. `output_compression` haitumwi upande wa juu.
+Codex GPT Miundo ya picha (`codex/gpt-image-*`) inarudisha PNG pekee: mkondo wa juu hujibu `200` na baiti PNG hata `jpeg` au `webp` inapoombwa. Ombi na `output_format` nyingine yoyote (`webp`, `jpeg`, ...) linakataliwa kwa HTTP 400 badala ya kupuuzwa kimya kimya; iache au tuma `png`. `output_compression` haijasambazwa. Wakati sehemu ya juu inaripoti matumizi ya tokeni kwa zana ya picha (`tool_usage.image_gen`), tokeni za ingizo na towe hurekodiwa kwenye rajisi ya simu. Haziongezwe kwa jibu la picha au kwa uhasibu wa matumizi.
 
-ZenMux hutumia tena muunganisho uliopo wa ufunguo wa API na hukubali viambishi awali vya `zenmux/` au `zm/`:
+ZenMux hutumia tena muunganisho uliopo wa ufunguo wa API na inakubali viambishi awali vya `zenmux/` au `zm/` :
 
-- `zenmux/openai/gpt-image-2` hutumia API ya OpenAI Images ya ZenMux. Chaguo ni pamoja na `size`,
-  `quality`, `n`, `output_format`, `output_compression`, `background`, na `response_format`.
-- Wachapishaji wengine, kama vile `zm/meta/muse-image-1.0`, hutumia endpoint ya Vertex AI `:predict`
-  ya ZenMux. `n` huwakilisha `sampleCount`, `aspect_ratio` huwakilisha `aspectRatio`, na `image_size`
-  (`1K`, `2K`, `4K`) huwakilisha `sampleImageSize`. `size` ya pikseli hutoa uwiano wa
-  kipengele pekee, wala si vipimo vya pikseli vinavyohakikishwa. Uwiano, ubora na idadi
-  zinazotumika hutofautiana kulingana na modeli.
-- `zm/inclusionai/ming-image-0.1-design` huchagua vipimo vyake yenyewe. Usijumuishe `size`,
-  `aspect_ratio`, na `image_size`; thamani zilizobainishwa wazi hurejesha HTTP 400. PNG, JPEG, na WebP
-  zinaweza kuombwa kwa kutumia `output_format`.
+- `zenmux/openai/gpt-image-2` hutumia Picha za ZenMuxOpenAI API Chaguo ni pamoja na `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, na `response_format`.
+- Wachapishaji wengine, kama vile `zm/meta/muse-image-1.0`, hutumia sehemu ya mwisho ya ZenMux ya Vertex AI `:predict`. `n` ramani hadi `sampleCount`, `aspect_ratio` hadi `aspectRatio`, na `image_size` (`1K`, `2K`, `4K`) hadi `sampleImageSize`. `size` ya pikseli hutoa uwiano wa kipengele pekee, si vipimo vya pikseli vilivyohakikishwa. Uwiano unaotumika, maazimio na hesabu hutofautiana kulingana na muundo.
+- `zm/inclusionai/ming-image-0.1-design` huchagua vipimo vyake. Acha `size`, `aspect_ratio`, na `image_size`; thamani zilizo wazi zinarudisha HTTP 400. PNG, JPEG, na WebP zinaweza kuombwa kwa kutumia `output_format`.
 
-Muunganisho huu unaunga mkono uundaji wa maandishi-hadi-picha, si uhariri wa picha ya marejeo. Matokeo ya Vertex husawazishwa kuwa `data[].b64_json`; `response_format: "url"` hurejesha URL ya HTTPS ya upande wa juu au URL ya data ya base64 wakati baiti za picha pekee zinapatikana. Matokeo tupu/ yaliyochujwa hurejesha hitilafu badala ya mafanikio yasiyo na data. Ufikiaji wa modeli hutegemea akaunti ya ZenMux.
-Tazama [API ya Vertex ya ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) na
-[API ya OpenAI Images](https://docs.zenmux.ai/api/openai/generate-an-image).
+Ujumuishaji huu unaauni uundaji wa maandishi-hadi-picha, si uhariri wa picha ya marejeleo. Utoaji wa vertex hurekebishwa kuwa `data[].b64_json`; `response_format: "url"` inarudisha HTTPS URL ya juu au data base64 URL wakati baiti za picha pekee zinapatikana. Empty/filtered matokeo yanarudisha kosa badala ya mafanikio tupu. Ufikiaji wa mfano unategemea akaunti ZenMux. Tazama [ZenMuxAPI](https://docs.zenmux.ai/api/vertexai/generate-images) na [Picha za OpenAI API](https://docs.zenmux.ai/api/openai/generate-an-image).
 
-Muunganisho wa kuingia wa Microsoft 365 Copilot hutumia `copilot-m365-web/m365-copilot-image`
-kupitia zana ya picha iliyojengwa ndani ya Copilot: zamu moja ya Copilot kwa kila picha (`n` 1–4), `size` huongoza mwelekeo pekee, na picha hurejeshwa ndani ya jibu (`b64_json`, au URL ya data kwa
-`response_format: "url"`). Tazama [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+Muunganisho wa kuingia Microsoft 365 Copilot hutumikia `copilot-m365-web/m365-copilot-image` kupitia zana ya picha iliyojengewa ndani ya Copilot: zamu ya Copilot moja kwa kila picha (`n` 1–4), `size` inayoongoza mwelekeo pekee, na picha zinazorejeshwa ndani ya mstari (`b64_json`, au data URL kwa `response_format: "url"`). Tazama [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
 
-Muunganisho wa Qoder PAT hutumia `qoder/imagegen` (`if/imagegen`) kupitia wakala wa wingu wa Qoder, ukiwa na hadi picha 3 za marejeo zenye 5 MiB kila moja. Maagizo ya mtumiaji hupitishwa kwa wakala huyo kama maelekezo yake, na wakala huendesha kwa kutumia PAT ya Qoder ya mwendeshaji. Kwa hivyo, mtu yeyote ambaye ufunguo wake wa API unaweza kufikia modeli hii anaweza kuelekeza wakala kwenye akaunti ya Qoder ya mwendeshaji (prompt injection). Iweke wazi kwa funguo zinazoaminika pekee: zuia funguo nyingine kwa kutumia `allowedConnections` ili zisiweze kufikia muunganisho wa Qoder.
+Muunganisho wa Qoder PAT hutumikia `qoder/imagegen` (`if/imagegen`) kupitia wakala wa wingu Qoder, na hadi picha 3 za marejeleo za MiB 5 kila moja. Kidokezo cha mpigaji simu hupitishwa kwa wakala huyo kama maagizo yake, na wakala huendesha na opereta Qoder PAT. Mtu yeyote ambaye ufunguo wake API unaweza kufikia modeli hii kwa hivyo anaweza kuelekeza wakala kwenye akaunti ya opereta Qoder (sindano ya papo hapo). Ionyeshe kwa funguo zinazoaminika pekee: zuia funguo zingine na `allowedConnections` ili wasiweze kufikia muunganisho Qoder.
 
 ```bash
-# Orodhesha miundo yote ya picha
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## OCR ya Hati
+## Hati OCR
 
 ```bash
 POST /v1/ocr
@@ -399,16 +383,22 @@ Content-Type: application/json
 }
 ```
 
-`model` huchagua mtoa huduma wa OCR kupitia kiambishi awali cha `provider/model`; kitambulisho cha modeli kisicho na kiambishi (kwa mfano
-`mistral-ocr-latest`) hutatuliwa kwa mtoa huduma wake aliyesajiliwa, na `model` ikiachwa huweka Mistral kama chaguo-msingi (`mistral-ocr-latest`). Watoa huduma waliosajiliwa (`open-sse/config/ocrRegistry.ts`):
+`model` huchagua mtoa huduma OCR kupitia kiambishi awali `provider/model` ; kitambulisho cha kielelezo tupu (km `mistral-ocr-latest`) hutatuliwa kwa mtoaji wake aliyesajiliwa, na chaguo-msingi za `model` zilizoachwa kuwa Mistral (`mistral-ocr-latest`). Watoa huduma waliosajiliwa (`open-sse/config/ocrRegistry.ts`):
 
-| Kitambulisho cha mtoa huduma  | Kitambulisho cha modeli                          | Thamani ya `model`                                     | Maelezo                                                                                                                                                                                                                                                     |
-| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mistral`                     | `mistral-ocr-latest`                             | `mistral/mistral-ocr-latest` (au `mistral-ocr-latest`) | Sawazisha — jibu linarudishwa moja kwa moja kutoka kwa mwito mmoja wa upstream.                                                                                                                                                                             |
-| `azure-document-intelligence` | `prebuilt-read`                                  | `azure-document-intelligence/prebuilt-read`            | Upstream isiyosawazisha (`analyze` + poll) — tazama hapa chini.                                                                                                                                                                                             |
-| `vertex-deepseek-ocr`         | inayojitegemea (hakuna modeli iliyojengwa ndani) | `vertex-deepseek-ocr/<your-deployed-model-id>`         | Sawazisha, kupitia endpoint yako ya Vertex AI Model Garden DeepSeek-OCR iliyojitegemea (muundo wa `openapi/chat/completions`); Google ilistaafisha `deepseek-ocr-maas` iliyosimamiwa tarehe 2026-10-21 (#20423), kwa hiyo kitambulisho hicho hurejesha 400. |
+| Kitambulisho cha mtoa huduma  | Kitambulisho cha mfano                               | thamani `model`                                             | Vidokezo                                                                                                                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (au `mistral-ocr-latest` wazi) | Synchronous — jibu linarejeshwa moja kwa moja kutoka kwa simu moja ya juu ya mkondo.                                                                                                                                                           |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                 | Asynchronous juu ya mkondo ( kura ya `analyze` + ) — tazama hapa chini.                                                                                                                                                                        |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                          | Sawazisha. Inakubali `data:` URLs pekee.                                                                                                                                                                                                       |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                      | Sawazisha, au wasilisha kura ya + wakati mkondo wa juu unajibu `202`. Inakubali `data:` URLs pekee.                                                                                                                                            |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                        | Asynchronous juu ya mkondo (wasilisha kura + ). Inakubali `data:` URLs pekee.                                                                                                                                                                  |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                           | Asynchronous juu ya mkondo (wasilisha kura + ). Inakubali `data:` URLs pekee.                                                                                                                                                                  |
+| `ocr-space`                   | `1`, `2`, `3` ( injini OCR )                         | `ocr-space/<engine>`                                        | Sawazisha. Inakubali `http(s)` na `data:` URLs.                                                                                                                                                                                                |
+| `vertex-deepseek-ocr`         | imejitolea (hakuna kielelezo kilichojengwa ndani)    | `vertex-deepseek-ocr/<your-deployed-model-id>`              | Inasawazisha, kupitia sehemu yako ya mwisho ya Vertex AI Model Garden DeepSeek-OCR ( umbo la `openapi/chat/completions` ); Google ilistaafu `deepseek-ocr-maas` iliyosimamiwa mnamo 2026-10-21 (#20423), ili kitambulisho hicho kirudishe 400. |
 
-Watoa huduma wote watatu hujibu kwa mwili wenye muundo wa Mistral:
+Virutubisho, visivyo na muundo, LlamaParse, Datalab na OCR.space kila moja hutumia muunganisho wa ufunguo wa API. Ingizo la hati ambalo mtoa huduma hakubali kurejesha 400 kabla ya simu yoyote ya juu.
+
+Kila mtoa huduma hujibu katika mwili sawa wa umbo la Mistral (`usage_info` inategemea kile ambacho mto wa juu huripoti):
 
 ```json
 {
@@ -418,40 +408,32 @@ Watoa huduma wote watatu hujibu kwa mwili wenye muundo wa Mistral:
 }
 ```
 
-### Mtiririko wa upigaji kura wa Azure Document Intelligence
+### Mtiririko wa kura ya Azure Document Intelligence
 
-API ya `analyze` ya Azure Document Intelligence haijasawazishwa: ombi la awali hurejesha kichwa cha
-`Operation-Location` badala ya mwili, na matokeo lazima yapigiwe kura. Kidhibiti
-(`open-sse/handlers/ocr.ts`) hupiga kura kwenye URL hiyo kila sekunde kwa hadi majaribio 30, hushindwa mara moja (hak
-iendelei kupiga kura) ikiwa jibu la kupiga kura si la `ok` au hali ni `"failed"`, na hurejesha `504` ikiwa operesheni bado inaendelea baada ya bajeti ya majaribio kuisha. Jibu la mwisho la Azure
-hubadilishwa kuwa muundo uleule wa `pages`/`markdown` unaotumiwa na Mistral kabla ya kurudishwa
-kwa mwito, kwa hiyo msimbo wa mteja hauhitaji kushughulikia mtoa huduma huyo kwa njia maalum.
+`analyze` API ya Azure Document Intelligence hailingani: ombi la awali hurejesha kichwa cha `Operation-Location` badala ya mwili, na matokeo yake lazima yapigiwe kura. Msimamizi (`open-sse/handlers/ocr.ts`) kura ambazo URL kila sekunde kwa hadi majaribio 30, hushindwa haraka (haendelezi upigaji kura) kwenye jibu lisilo la `ok` au hali ya `"failed"`, na hurejesha `504` ikiwa operesheni bado inaendelea baada ya bajeti ya jaribio kukamilika. Majibu ya mwisho ya Azure yanarekebishwa katika umbo lile lile la `pages`/`markdown` linalotumiwa na Mistral kabla ya kurejeshwa kwa mpigaji simu, kwa hivyo msimbo wa mteja hauhitaji kuweka msimbo maalum kwa mtoa huduma.
 
-### Uthibitishaji na utatuzi wa endpoint wa Vertex AI DeepSeek OCR
+### LlamaParse na mtiririko wa kura ya Datalab
 
-`vertex-deepseek-ocr` hutumia tena uthibitishaji uleule wa Vertex AI ambao OmniRoute tayari inaauni kwa
-trafiki ya mazungumzo/picha (`open-sse/executors/vertex.ts`): ufunguo wa API wa muunganisho ni
-kitambulisho cha JSON cha Akaunti ya Huduma (hubadilishwa kuwa tokeni ya muda mfupi ya OAuth kupitia mtiririko wa JWT-bearer) au tokeni ya ufikiaji ya OAuth iliyotengenezwa tayari inayotumiwa jinsi ilivyo. URL ya endpoint ya upstream ni endpoint ya mshirika ya jumla ya Vertex ya `openapi/chat/completions`, inayoundwa kutoka kwa mradi na eneo la muunganisho — `providerSpecificData.project`/`providerSpecificData.region` iliyoainishwa wazi huwa na kipaumbele kila mara; vinginevyo mradi hutokana na `project_id` ya JSON ya Akaunti ya Huduma na eneo huwekwa kuwa `us-central1`. Utatuzi wote hufanyika katika `open-sse/handlers/ocr.ts`
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), na hutumiwa na
-`src/app/api/v1/ocr/route.ts` kabla ya kutumwa kwa `handleOcr`.
+LlamaParse na Datalab pia huchakata hati kwa usawa, lakini rudisha kazi kwenye chombo cha majibu badala ya kichwa. Kidhibiti huchagua LlamaParse kila sekunde 2 kwa hadi majaribio 30 na Datalab kila sekunde kwa hadi majaribio 300. Kazi iliyoshindwa inarudisha `502`, na kazi ambayo bado inaendelea baada ya jaribio la mwisho inarudi `504`. Kwa sababu upigaji kura hubeba ufunguo wa mtoa huduma, OmniRoute hufuata tu kura na matokeo URLs kwenye asili ile ile iliyopokea hati. Asili nyingine yoyote inarudi `502`.
+
+### Vertex AI DeepSeek OCR auth na azimio la mwisho
+
+`vertex-deepseek-ocr` hutumia tena uthibitishaji ule ule wa Vertex AI OmniRoute tayari unaauni kwa trafiki chat/image (`open-sse/executors/vertex.ts`): kitufe cha API cha muunganisho ni kitambulisho cha JSON cha Akaunti ya Huduma (kinabadilishwa kwa tokeni ya ufikiaji OAuth ya muda mfupi kupitia mtiririko wa mtoaji wa JWT) au ufikiaji uliowekwa tayari OAuth. Mwisho wa mkondo URL ni mwisho wa mshirika wa `openapi/chat/completions` wa Vertex, uliojengwa kutoka kwa mradi wa muunganisho na eneo — `providerSpecificData.project`/`providerSpecificData.region` dhahiri hushinda kila wakati; vinginevyo mradi unatokana na Akaunti ya Huduma JSON's `project_id` na kanda chaguomsingi kuwa `us-central1`. Maazimio yote mawili hutokea `open-sse/handlers/ocr.ts` (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), yanayotumiwa na `src/app/api/v1/ocr/route.ts` kabla ya kutumwa kwa `handleOcr`.
 
 ---
 
-## Orodhesha Miundo
+## Orodha ya Mifano
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ Hurejesha miundo yote ya chat, embedding, na picha + michanganyiko katika muundo wa OpenAI
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### Bei za modeli (`pricing`)
+### Bei za mfano (`pricing`)
 
-Ingizo huwa na kitu cha `pricing` wakati OmniRoute inajua bei ya modeli. Bei hiyo
-inatoka kwenye jedwali la bei linalotumiwa na uhasibu wa gharama: chaguo-msingi zilizojengwa ndani, bei
-zilizosawazishwa, na ubatilishaji uliowekwa kupitia `/api/pricing`. Hizi ni bei za orodha, kwa hiyo
-watoa huduma wa usajili pia huonyesha bei kwa kila tokeni.
+Kiingilio hubeba kitu cha `pricing` wakati OmniRoute inajua bei ya mfano. Bei hutoka kwa jedwali la bei ambalo uhasibu wa gharama hutumia: chaguomsingi zilizojumuishwa, bei zilizosawazishwa, na ubatilishaji uliowekwa kupitia `/api/pricing`. Hizi ni bei za orodha, kwa hivyo watoa huduma wa usajili pia huonyesha bei ya kila tokeni.
 
 ```json
 "pricing": {
@@ -466,79 +448,62 @@ watoa huduma wa usajili pia huonyesha bei kwa kila tokeni.
 }
 ```
 
-| Sehemu                                                          | Kipimo                               | Maelezo                                                                                                                                             |
-| --------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD kwa tokeni, mfuatano wa desimali | Inaoana na OpenRouter, kamwe haitumii nukuu ya kipeo. Sehemu mbili za akiba huonekana tu wakati kuna bei ya akiba.                                  |
-| `input`, `output`, `cached`, `cache_creation`                   | USD kwa tokeni milioni 1, nambari    | Sehemu kutoka matoleo ya awali ya katalogi, zimehifadhiwa kwa wateja waliopo. `reasoning` na `long_context` pia huonekana wakati safu ya bei inazo. |
+| Viwanja                                                         | Kitengo                           | Vidokezo                                                                                                                                              |
+| --------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | USD kwa ishara, kamba ya desimali | OpenRouter-inayoendana, kamwe katika nukuu ya kipeo. Sehemu mbili za kache huonekana tu wakati kuna bei ya kache.                                     |
+| `input`, `output`, `cached`, `cache_creation`                   | USD kwa tokeni 1M, nambari        | Sehemu kutoka kwa matoleo ya awali ya katalogi, yaliyowekwa kwa wateja waliopo. `reasoning` na `long_context` pia huonekana wakati safu ya bei inazo. |
 
-- **Michanganyiko** hubeba bei ya lengwa lao la kwanza linaloonekana. Michanganyiko ya `auto/*` iliyojengwa ndani huchagua
-  lengwa wakati wa ombi, kwa hiyo haina `pricing`.
-- **Miundo isiyolipishwa** huonyesha `"0"` (na `0`) wakati bei yake ni sifuri. Modeli isiyo na safu ya bei
-  pia huonyesha `"0"` wakati katalogi inaiweka kuwa isiyolipishwa (`free: true`) au katalogi ya ndani ya miundo isiyolipishwa inaiorodhesha.
-- **Bei isiyojulikana:** ingizo halina ufunguo wa `pricing`.
-- **Watoa huduma wanaopima kwa mikopo** (kama vile Kiro) hutoza kwa kila ombi badala ya kila tokeni. Maingizo yao
-  huhifadhi sehemu za nambari za kila tokeni milioni 1 walizokuwa nazo awali na hayana sehemu za mfuatano za kila tokeni.
-- **Mibadala** (vitambulisho vya kiwango cha reasoning, majina bandia ya no-thinking, vioo vya ugunduzi na lango)
-  hunakili bei ya modeli wanayoelekeza.
-- Sehemu hizi hubeba viwango vya msingi pekee. Viwango vya muktadha mrefu (sehemu ya nambari ya `long_context`) na
-  vizidishi vya kiwango cha huduma (kwa mfano Codex fast au flex) havibadilishi `prompt` au
-  `completion`.
-- Kitu hiki ni sawa kwa kila mtindo wa uthibitishaji, ikijumuisha ombi la mtindo wa Anthropic lenye `x-api-key` na `anthropic-version` (jibu hubaki `{ "object": "list",
-"data": [...] }`). Utekelezaji: `src/app/api/v1/models/catalogPricing.ts`.
+- **Mchanganyiko** kubeba bei ya lengo lao la kwanza linaloonekana. Mchanganyiko `auto/*` uliojengwa ndani huchagua shabaha kwa wakati wa ombi, kwa hivyo hawana `pricing`.
+- **Mifano ya bure** onyesha `"0"` (na `0`) wakati bei yao ni sifuri. Muundo usio na safu mlalo ya bei pia huonyesha `"0"` wakati katalogi inaiweka alama bila malipo (`free: true`) au katalogi iliyojengewa ndani ya muundo wa bure inapoorodhesha.
+- **Bei isiyojulikana:** kiingilio hakina ufunguo `pricing`.
+- **Watoa huduma wanaopima mikopo** (kama vile Kiro) muswada kwa kila ombi badala ya tokeni. Maingizo yao huweka sehemu za per-1M za nambari walizokuwa nazo hapo awali na hazibeba sehemu za kamba za kila tokeni.
+- **Lahaja** (vitambulisho vya juhudi za kusababu, lakabu za kutofikiri, vioo vya ugunduzi na lango) nakili bei ya muundo wanaotumia.
+- Viwanja vinabeba viwango vya msingi pekee. Viwango vya muktadha mrefu (uga wa `long_context` wa nambari) na vizidishi vya kiwango cha huduma (kwa mfano Codex haraka au flex) havibadilishi `prompt` au `completion`.
+- Kitu ni sawa kwa kila mtindo wa uthibitishaji, ikijumuisha ombi la mtindo wa Anthropic na `x-api-key` na `anthropic-version` (jibu hukaa `{ "object": "list", "data": [...] }`). Utekelezaji: `src/app/api/v1/models/catalogPricing.ts`.
 
-### Viambishi awali vya kitambulisho cha modeli (`?prefix=`)
+### Viambishi awali vya kitambulisho cha mfano (`?prefix=`)
 
-Miundo mingi hutangazwa ikiwa na **kiambishi awali cha mtoa huduma**. Ni kiambishi awali kipi unachopata hudhibitiwa na
-bendera ya kipengele cha `MODELS_CATALOG_PREFIX_MODE`, na kinaweza kubatilishwa **kwa kila ombi** kwa
-kigezo cha hoja — ni muhimu kwa mteja anayetaka orodha safi bila kubadilisha
-mpangilio wa seva nzima kwa kila mtu mwingine:
+Mifano nyingi zinatangazwa chini ya a** kiambishi awali cha mtoaji** . Ni kiambishi gani unachopata kinadhibitiwa na alama ya kipengele cha `MODELS_CATALOG_PREFIX_MODE`, na kinaweza kubatilishwa** kwa ombi** na paramu ya swala — muhimu kwa mteja ambaye anataka orodha safi bila kubadilisha mpangilio wa seva kwa kila mtu mwingine:
 
 ```bash
-GET /v1/models?prefix=alias        # kitambulisho kimoja kwa modeli — kiambishi awali kifupi cha alias
-GET /v1/models?prefix=dual         # miundo yote miwili (chaguo-msingi cha seva)
-GET /v1/models?prefix=canonical    # kiambishi awali kamili cha kitambulisho cha mtoa huduma pekee
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| Hali        | Hutoa                                                    | Maelezo                                                                                                                                                                                                                                       |
-| ----------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **na** `claude/claude-sonnet-4-6` | **Chaguo-msingi.** Vitambulisho vyote viwili huelekeza kwenye modeli ileile; vimehifadhiwa ili usanidi wa wateja ulioweka kwa kulazimisha mojawapo ya miundo hii uendelee kufanya kazi. Katalogi huwa kubwa takribani mara mbili.             |
-| `alias`     | `cc/claude-sonnet-4-6`                                   | Ingizo moja kwa kila modeli. Watoa huduma wasio na alias tofauti bado hutoa ingizo lao, kwa hiyo hakuna kinachopotea.                                                                                                                         |
-| `canonical` | `claude/claude-sonnet-4-6`                               | Ingizo moja kwa kila modeli chini ya kiambishi awali kamili cha kitambulisho cha mtoa huduma. Watoa huduma wasio na alias tofauti (kwa mfano `antigravity/…`, `agy/…`) pia hutoa kitambulisho chao kimoja hapa, kwa hiyo hakuna kinachopotea. |
+| Hali        | Hutoa                                                    | Vidokezo                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** na** `claude/claude-sonnet-4-6` | **Chaguomsingi.** Vitambulisho vyote viwili vinaenda kwa modeli sawa; huhifadhiwa ili usanidi wa mteja ambao fomu zote mbili zinaendelea kufanya kazi. Takriban mara mbili ya katalogi.                                       |
+| `alias`     | `cc/claude-sonnet-4-6`                                   | Ingizo moja kwa kila modeli. Watoa huduma bila lakabu tofauti bado wanatoa kiingilio chao, kwa hivyo hakuna kinachopotea.                                                                                                     |
+| `canonical` | `claude/claude-sonnet-4-6`                               | Ingizo moja kwa kila modeli chini ya kiambishi awali cha kitambulisho cha mtoa huduma. Watoa huduma bila lakabu tofauti (km `antigravity/…`, `agy/…`) hutoa kitambulisho chao kimoja hapa pia, kwa hivyo hakuna kinachopotea. |
 
-Kioo cha hali ya `dual` pia kinaweza kutambuliwa bila kigezo cha hoja: hubeba sehemu ya `parent`
-inayoelekeza kwenye kitambulisho msingi.
+Kioo cha `dual` -mode pia kinaweza kutambuliwa bila kigezo cha hoja: hubeba uga wa `parent` unaoelekeza kwenye kitambulisho cha msingi. Metadata iliyofafanuliwa na opereta kwenye muundo uliopo (kwa mfano, jina lake la kuonyesha au vikomo vya tokeni) hutumika kwa safu mlalo zote mbili fomu zote zinapotangazwa. Haibadilishi vitambulisho vilivyochapishwa au sheria za mwonekano wa katalogi. Jibu bado linaweza kuweka kiambishi awali cha nakala za majina ya onyesho ili kutenganisha safu mlalo.
 
-Wateja wanaoonyesha kiteuzi cha modeli wanapaswa kuomba `?prefix=alias` — hivi ndivyo
-[kiendelezi cha OmniCopilot cha VS Code](../guides/VSCODE-COPILOT.md) kinavyofanya.
+Wateja wanaotoa kichagua mfano wanapaswa kuomba `?prefix=alias` — hivi ndivyo [kiendelezi cha Msimbo wa OmniCopilot VS](../guides/VSCODE-COPILOT.md) hufanya.
 
 ### Vichujio vya ugunduzi (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-`GET /v1/models` inakubali vichujio vya ugunduzi vinavyochaguliwa. Bila mojawapo ya vichujio hivi jibu
-hubaki bila kubadilika. Hupunguza katalogi ambayo mpigaji tayari anaiona (ruhusa za API-key hutumika kwanza),
-na huendeshwa kabla ya upangaji wa kurasa wa mtindo wa OpenAI wa `limit` / `after`:
+`GET /v1/models` inakubali vichujio vya ugunduzi wa kujijumuisha. Bila yeyote kati yao jibu halijabadilika. Wanapunguza katalogi ambayo mpigaji simu tayari anaona (ruhusa za ufunguo wa API zinatumika kwanza), na huendesha kabla ya ukurasa wa `limit` / `after` wa mtindo wa OpenAI:
 
 ```bash
-GET /v1/models?capability=vision&capability=tool_calling   # kila uwezo ulioorodheshwa lazima uwe true
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
 GET /v1/models?capability=vision,reasoning&min_context=200000
-GET /v1/models?kind=embedding                              # `type` ya katalogi; safu zisizo na moja huwa `chat`
-GET /v1/models?q=sonnet&limit=10                           # ulinganishaji usiojali herufi kubwa au ndogo kwenye id au jina
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
 ```
 
-| Kigezo        | Thamani                                                                                             |
+| Param         | Maadili                                                                                             |
 | ------------- | --------------------------------------------------------------------------------------------------- |
 | `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
-| `min_context` | nambari kamili isiyo hasi, inayolinganishwa na `context_length`                                     |
+| `min_context` | nambari kamili isiyo hasi, ikilinganishwa na `context_length`                                       |
 | `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
-| `q`           | herufi 1–200                                                                                        |
+| `q`           | Vibambo 1-200                                                                                       |
 
-Thamani isiyojulikana, au `min_context` ambayo si nambari kamili isiyo hasi (kwa mfano `1.5`),
-hurejesha HTTP `400`, na ujumbe huorodhesha thamani halali. Utekelezaji:
-`src/app/api/v1/models/catalogFilters.ts`.
+Thamani isiyojulikana, au `min_context` ambayo si nambari kamili isiyo hasi (kwa mfano `1.5`), inarudisha HTTP `400` na ujumbe huorodhesha thamani halali. Utekelezaji: `src/app/api/v1/models/catalogFilters.ts`.
 
-### Orodha fupi ya modeli (`POST /v1/models/query`)
+### Orodha fupi ya mfano (`POST /v1/models/query`)
 
-`POST /v1/models/query` hurejesha orodha fupi, bainifu kutoka kwenye katalogi hiyo hiyo, ikiwa na
-uthibitishaji na mwonekano kwa kila ufunguo sawa na `GET /v1/models`:
+`POST /v1/models/query` inarejesha orodha fupi, ya kubainisha kutoka kwa katalogi sawa, yenye uandishi sawa na mwonekano wa kila funguo kama `GET /v1/models`:
 
 ```bash
 POST /v1/models/query
@@ -551,30 +516,23 @@ Content-Type: application/json
 → { "object": "list", "data": [ ...models ] }
 ```
 
-Kila uga ni wa hiari. `capabilities` na `exclude` hukubali safu au mfuatano uliotenganishwa kwa koma;
-`max_output` hulinganishwa na `max_output_tokens`. Matokeo hupangwa kwa `owned_by`, kisha `id`.
-`limit` huwa `20` kwa chaguo-msingi na thamani zilizo juu ya `100` hupunguzwa hadi `100`. JSON batili, uga usiojulikana au thamani batili hurejesha HTTP `400`.
+Kila sehemu ni ya hiari. `capabilities` na `exclude` huchukua safu au kamba iliyotenganishwa kwa koma; `max_output` inalinganishwa na `max_output_tokens`. Matokeo yamepangwa kwa `owned_by`, kisha `id`. `limit` chaguo-msingi hadi `20` na thamani zilizo juu ya `100` zimewekwa `100`. JSON batili , sehemu isiyojulikana au thamani batili inarudisha HTTP `400`.
 
-### Modeli za mazungumzo zilizofichwa kibinafsi
+### Miundo ya gumzo iliyofichwa kibinafsi
 
-Modeli iliyowekwa alama **Imefichwa** kwenye ukurasa wa mtoa huduma wake huondolewa kwenye katalogi na kukataliwa
-kwa HTTP `404` / `model_not_found` inapoombwa waziwazi. Ukaguzi hutumia mtoa huduma na modeli iliyotatuliwa, ikijumuisha lakabu za mtoa huduma, viambishi vya nodi vya mtoa huduma vinavyooana, na chaguo-msingi za muunganisho. Mchanganyiko huruka lengwa zilizofichwa na unaweza kutumia modeli dada inayoonekana; wakati hakuna lengwa linaloweza kutekelezwa linalosalia, hurejesha msimbo huo huo wa hitilafu. Kuondoa ufichaji huanza kutumika kwenye ombi linalofuata. Ubatilishaji wa mwonekano wa picha pekee hauifichi modeli ya mazungumzo yenye kitambulisho hicho hicho.
+Mfano uliowekwa alama** Imefichwa** kwenye ukurasa wa mtoa huduma wake haijajumuishwa kwenye katalogi na kukataliwa kwa HTTP `404` / `model_not_found` inapoombwa waziwazi. Hundi hutumia mtoa huduma na modeli iliyotatuliwa, ikijumuisha lakabu za mtoa huduma, viambishi awali vya nodi za mtoaji, na chaguomsingi za muunganisho. Mchanganyiko huruka malengo yaliyofichwa na inaweza kutumia ndugu anayeonekana; wakati hakuna lengo linaloweza kutekelezwa linabakia inarudisha msimbo sawa wa makosa. Kufichua kutaanza kutumika kwa ombi linalofuata. Ubatilifu wa mwonekano wa picha pekee haufichi muundo wa gumzo na ID sawa .
 
-Mipangilio hii ya modeli binafsi ni tofauti na
-[orodha za kuruhusu/kukataa ufichuaji wa modeli](../routing/MODEL_EXPOSURE_LIST.md), ambazo huchuja
-utangazaji wa katalogi na watahiniwa wa uelekezaji wa kiotomatiki huku zikihifadhi utumaji wa waziwazi.
-Ruhusa za modeli za funguo za API zinaendelea kutumika kwa kujitegemea. Hali ya kiambishi awali cha katalogi kwa chaguo-msingi inasalia kuwa `dual`.
+Mpangilio huu wa kielelezo mahususi ni tofauti na [orodha za allow/deny za kufichua modeli](../routing/MODEL_EXPOSURE_LIST.md), ambazo huchuja tangazo la katalogi na wagombeaji wa uelekezaji kiotomatiki huku zikihifadhi utumaji wazi. Ruhusa za muundo wa ufunguo wa API zinaendelea kutumika kwa kujitegemea. Hali ya kiambishi awali cha katalogi inasalia kuwa `dual`.
 
-### Vibadala vya modeli visivyofikiri
+### Vibadala vya miundo isiyofikiriwa
 
-Kwa modeli za Claude zenye uwezo wa kufikiri, `/v1/models` pia hutangaza kibadala **kisichofikiri** ambacho kitambulisho chake kina kiambishi `claude-3-omniroute-no-thinking/`:
+Kwa mifano ya Claude yenye uwezo wa kufikiri, `/v1/models` pia inatangaza a** hakuna-kufikiri** lahaja ambayo kitambulisho chake kimewekwa awali `no-think/`:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-Kuchagua kitambulisho hiki (kwa mfano katika usanidi wa Claude Code unaoambatisha kila mara kizuizi cha `thinking`)
-hutatua tena kuwa `<provider>/<model>` halisi huku ufikiri ukiwa umezimwa — `thinking:{type:"disabled"}` kwenye njia ya `/v1/messages`, au sehemu za `reasoning`/`reasoning_effort` huondolewa kwenye njia ya `/v1/chat/completions`. Kibadala hiki huorodheshwa tu kwa modeli za familia ya Claude zinazoauni kufikiri **na** kuheshimu `disabled` (kwa hiyo, kwa mfano, modeli za adaptive-only zinazokataa `disabled` huondolewa). Waendeshaji wanaweza kulazimisha kibadala kiwashwe au kizimwe kwa kila modeli kupitia `ModelSpec.noThinkingAlias`.
+Kuchagua kitambulisho hiki (km katika usanidi wa Msimbo Claude ambao kila wakati huambatanisha kizuizi `thinking` ) hutatua kurudi kwenye `<provider>/<model>` halisi na hoja iliyokandamizwa — `thinking:{type:"disabled"}` kwenye njia `/v1/messages`, au sehemu za `reasoning`/`reasoning_effort` zilizodondoshwa kwenye njia ya `/v1/chat/completions`. Lahaja imeorodheshwa tu kwa miundo ya familia ya Claude ambayo inasaidia kufikiri** na** heshima `disabled` (kwa hivyo mifano ya adaptive-pekee inayokataa `disabled` haijajumuishwa). Waendeshaji wanaweza kulazimisha lahaja kuwasha au kuzima kwa kila modeli kupitia `ModelSpec.noThinkingAlias`.
 
 ---
 
@@ -666,113 +624,101 @@ Mikataba ya juu: [athari za sauti](https://elevenlabs.io/docs/api-reference/text
 
 ---
 
-## Vituo vya Mwisho vya Utangamano
+## Vipimo vya Utangamano
 
-| Njia | Njia                                      | Umbizo                                   |
-| ---- | ----------------------------------------- | ---------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                   |
-| POST | `/v1/messages`                            | Anthropic                                |
-| POST | `/v1/responses`                           | OpenAI Responses                         |
-| POST | `/v1/embeddings`                          | OpenAI                                   |
-| POST | `/v1/images/generations`                  | OpenAI Images                            |
-| POST | `/v1/images/edits`                        | OpenAI Images (kuhariri/inpaint)         |
-| POST | `/v1/videos/generations`                  | Uzalishaji wa video wa mtindo wa OpenAI  |
-| POST | `/v1/music/generations`                   | Uzalishaji wa muziki wa mtindo wa OpenAI |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (hurejesha mwili wa sauti)    |
-| POST | `/v1/rerank`                              | Upangaji upya wa mtindo wa Cohere/Voyage |
-| POST | `/v1/classify`                            | Jina classify (`api.jina.ai`)            |
-| POST | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)       |
-| POST | `/v1/moderations`                         | OpenAI Moderations                       |
-| POST | `/v1/systemone`                           | Maamuzi yaliyoainishwa ya System One     |
-| POST | `/v1/decisions`                           | OpenAI Decisions (asili)                 |
-| GET  | `/v1/systemone/models`                    | Katalogi ya miundo ya maamuzi            |
-| GET  | `/v1/models`                              | OpenAI                                   |
-| POST | `/v1/models/query`                        | Orodha fupi ya miundo iliyochujwa        |
-| POST | `/v1/messages/count_tokens`               | Anthropic                                |
-| GET  | `/v1beta/models`                          | Gemini                                   |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                   |
-| POST | `/v1/api/chat`                            | Ollama                                   |
-| GET  | `/api/v1/vscode/{token}/`                 | Alias ya katalogi ya OpenAI              |
-| GET  | `/api/v1/vscode/{token}/models`           | Alias ya miundo ya OpenAI                |
-| POST | `/api/v1/vscode/{token}/chat/completions` | Alias ya OpenAI yenye tokeni             |
-| POST | `/api/v1/vscode/{token}/responses`        | Alias ya OpenAI Responses yenye tokeni   |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Alias ya Ollama yenye tokeni             |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Alias ya lebo za Ollama yenye tokeni     |
+| Mbinu | Njia                                      | Umbizo                                  |
+| ----- | ----------------------------------------- | --------------------------------------- |
+| POST  | `/v1/chat/completions`                    | OpenAI                                  |
+| POST  | `/v1/messages`                            | Anthropic                               |
+| POST  | `/v1/responses`                           | OpenAI Majibu                           |
+| GET   | `/v1/responses/{id}`                      | Hali ya majibu ya usuli                 |
+| POST  | `/v1/responses/{id}/cancel`               | Ghairi jibu la usuli                    |
+| POST  | `/v1/responses/{id}/steer`                | Elekeza zamu ya seva ya programu Codex  |
+| POST  | `/v1/embeddings`                          | OpenAI                                  |
+| POST  | `/v1/images/generations`                  | OpenAI Picha                            |
+| POST  | `/v1/images/edits`                        | Picha OpenAI (edit/inpaint)             |
+| POST  | `/v1/videos/generations`                  | Uzalishaji wa video wa mtindo wa OpenAI |
+| POST  | `/v1/music/generations`                   | Kizazi cha muziki cha mtindo wa OpenAI  |
+| POST  | `/v1/audio/transcriptions`                | OpenAI Sauti (STT)                      |
+| POST  | `/v1/audio/speech`                        | OpenAI TTS (hurejesha mwili wa sauti)   |
+| POST  | `/v1/rerank`                              | Cohere/Voyage-style renk                |
+| POST  | `/v1/classify`                            | Jina ainisha (`api.jina.ai`)            |
+| POST  | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)      |
+| POST  | `/v1/moderations`                         | OpenAI Ukadiriaji                       |
+| POST  | `/v1/systemone`                           | Maamuzi ya Mfumo wa Kwanza              |
+| POST  | `/v1/decisions`                           | OpenAI maamuzi (asili)                  |
+| GET   | `/v1/systemone/models`                    | Katalogi ya mfano wa uamuzi             |
+| GET   | `/v1/models`                              | OpenAI                                  |
+| POST  | `/v1/models/query`                        | Orodha fupi ya muundo iliyochujwa       |
+| POST  | `/v1/messages/count_tokens`               | Anthropic                               |
+| GET   | `/v1beta/models`                          | Gemini                                  |
+| POST  | `/v1beta/models/{...path}`                | Gemini generateContent                  |
+| POST  | `/v1/api/chat`                            | Ollama                                  |
+| GET   | `/api/v1/vscode/{token}/`                 | OpenAI katalogi lakabu                  |
+| GET   | `/api/v1/vscode/{token}/models`           | OpenAI mifano pak                       |
+| POST  | `/api/v1/vscode/{token}/chat/completions` | OpenAI tokenized lakabu                 |
+| POST  | `/api/v1/vscode/{token}/responses`        | OpenAI Majibu yenye jina lakshi         |
+| POST  | `/api/v1/vscode/{token}/api/chat`         | Ollama tokenized lakabu                 |
+| GET   | `/api/v1/vscode/{token}/api/tags`         | Ollama tagi lakabu zilizowekwa alama    |
 
-Njia zote za POST hufuata muundo uleule: `Bearer your-api-key` + mwili wa JSON uliothibitishwa na Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, n.k.; tazama `src/shared/validation/schemas.ts`). 4xx hurejeshwa iwapo kuna hitilafu ya schema.
+Njia zote POST hufuata umbo sawa: `Bearer your-api-key` + Zod-iliyothibitishwa JSON mwili (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, nk, angalia `src/shared/validation/schemas.ts`). 4xx inarejeshwa kwa kushindwa kwa schema.
 
-Kwa wateja wasioweza kuambatisha `Authorization: Bearer ...`, OmniRoute pia hukubali funguo za API kwenye URL kupitia utangamano wa query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) au vituo maalum vya `/api/v1/vscode/{token}/...` vilivyoandikwa hapa chini.
+Kwa wateja ambao hawawezi kuambatisha `Authorization: Bearer ...`, OmniRoute pia inakubali vitufe API katika URL kupitia ama uoanifu wa query-string (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) au miisho ya `/api/v1/vscode/{token}/...` iliyowekwa hapa chini.
 
 ```bash
-# Upangaji upya (mtoa huduma wa sajili ya wingu, au nodi ya mtoa huduma inayooana na OpenAI kama "<prefix>/<model>")
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (vitambulisho vya Foundation API)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina search (s.jina.ai; lakabu za watoa huduma: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — hurejesha mwili wa audio/mpeg (au umbizo lililoombwa)
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS inahitaji lugha na sauti: `language` huwa na thamani chaguomsingi ya "en";
-# sauti isiyopo au jina la sauti ya kawaida ya OpenAI (alloy, nova, …) hubadilishwa kuwa "Adrian"
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# Kuhariri picha (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Uzalishaji wa video / muziki (kitambulisho cha modeli chenye kiambishi cha mtoa huduma)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Nodi za mtoa huduma wa rerank:** `POST /v1/rerank` pia huelekeza kwenye nodi za mtoa huduma zinazooana na OpenAI
-> (oMLX, vLLM, Infinity, TEI iliyo nyuma ya gateway, …) zilizoandikwa kama `<node-prefix>/<model>`. Nodi za
-> loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) huwa zinastahiki kila wakati, pamoja na majina ya wapangishaji
-> ambayo mwendeshaji ameorodhesha katika `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (kwa mfano, jina la huduma la
-> Docker/Compose kama `http://reranker:8080/v1`; nodi hizi huitwa moja kwa moja, kamwe kupitia `HTTP(S)_PROXY` au
-> proksi iliyobandikwa kwenye muunganisho). Nodi zilizo kwenye
-> wapangishaji wengine wowote — kompyuta ya LAN au rika la Tailscale — zinastahiki tu mwendeshaji anapowezesha
-> alama ya kipengele `RERANK_REMOTE_PROVIDER_NODES` **na** URL ya msingi ya nodi inapita sera ya URL za kutoka ya mtoa
-> huduma (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Hatua ya rerank ya
-> injini ya kumbukumbu huita njia hii kupitia loopback, kwa hiyo kanuni hiyo hiyo inasimamia
-> `rerankProviderModel` katika mipangilio ya Memory.
+> **Weka upya nodi za watoa huduma:** `POST /v1/rerank` pia huelekeza kwa nodi za watoa huduma zinazolingana na OpenAI (oMLX, vLLM, Infinity, TEI nyuma ya lango, ...) zinazoshughulikiwa kama `<node-prefix>/<model>`. Nodi za Loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) hustahiki kila wakati, na vile vile majina ya wapangishi ambayo opereta huorodhesha katika `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (km jina la huduma Docker/Compose kama vile `http://reranker:8080/v1`; haya huitwa moja kwa moja, kamwe kupitia `HTTP(S)_PROXY` au seva mbadala ya muunganisho iliyobandikwa). Nodi kwenye seva pangishi nyingine yoyote — a LAN box au Tailscale peer — zinastahiki tu wakati opereta atawasha kipengele cha bendera `RERANK_REMOTE_PROVIDER_NODES`** na** msingi wa nodi URL hupitisha sera ya URL zinazotoka kwa mtoaji (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`). Hatua ya kurekebisha injini ya kumbukumbu huita njia hii juu ya kurudi nyuma, kwa hivyo sheria hiyo hiyo inatawala `rerankProviderModel` katika mipangilio ya Kumbukumbu.
 >
-> **Miundo ya seva za ndani:** nodi huitwa katika `<base>/v1/rerank` na, ikiwa ni 404, katika `<base>/rerank`
-> (Infinity, TEI). Mwili wa ombi la upstream hubeba tahajia zote mbili za Cohere/OpenAI (`documents`,
-> `return_documents`) na tahajia ya TEI (`texts`, `return_text`), na jibu la upstream
-> husawazishwa kuwa bahasha ya Cohere: TEI iliyo tupu `[{index, score, text}]`, `{results: [{index, score}]}`
-> kutoka kwa gateway nyepesi, na `{data: [...]}` ya mtindo wa Voyage zote hurudi kwa mteja kama
-> `{results: [{index, relevance_score, document?}]}`, zikiwa zimepangwa kwa alama na kupunguzwa hadi `top_n`.
+> **Maumbo ya seva ya ndani:** nodi inaitwa `<base>/v1/rerank` na, mnamo 404, kwa `<base>/rerank` (Infinity, TEI). Sehemu ya juu ya mkondo hubeba tahajia Cohere/OpenAI (`documents`, `return_documents`) na tahajia TEI (`texts`, `return_text`), na jibu la juu la mkondo linarekebishwa kwa bahasha Cohere : TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}` kutoka lango nyembamba, na Voyage-style back to `{data: [...]}` na mpangilio wa `{results: [{index, relevance_score, document?}]}` kwa mteja. `top_n`.
 
-> **Ugunduzi wa nodi za mtoa huduma:** miundo kwenye nodi ya mtoa huduma inayooana na OpenAI huonekana katika `GET /v1/models`
-> chini ya kiambishi awali cha nodi. Safu ambazo hazina metadata ya endpoint (hali ya kawaida kwa orodha za ndani za `/v1/models`)
-> hurithi `apiType` ya nodi, kwa hiyo miundo ya nodi ya `embeddings` huwa `type: "embedding"` na
-> miundo ya nodi ya `rerank` huwa `type: "rerank"` badala ya kuwekwa kama chat kwa chaguomsingi; `supportedEndpoints`
-> iliyo wazi kwenye safu iliyosawazishwa au iliyoongezwa mwenyewe bado huwa na kipaumbele.
+> **Ugunduzi wa nodi za mtoaji:** mifano kwenye nodi ya mtoaji inayoendana na OpenAI inaonekana katika `GET /v1/models` chini ya kiambishi awali cha nodi. Safu mlalo ambazo hazina metadata ya mwisho (kawaida kwa uorodheshaji wa `/v1/models` wa ndani) hurithi nodi ya `apiType`, kwa hivyo miundo ya nodi `embeddings` ni `type: "embedding"` na miundo ya nodi ya `rerank` ni `type: "rerank"` badala ya kughairi kupiga gumzo; `supportedEndpoints` dhahiri kwenye safu mlalo iliyosawazishwa au iliyoongezwa kwa mikono bado inachukua nafasi ya kwanza.
 
-### Maamuzi Yenye Aina
+### Maamuzi yaliyoandikwa
 
-Miundo ya maamuzi hujibu maswali yenye aina kwa uwezekano uliosawazishwa badala ya kuzalisha
-maandishi. Kamwe si miundo ya chat, na miundo miwili ya waya haitafsiriwi kutoka mmoja hadi mwingine:
+Miundo ya maamuzi hujibu maswali yaliyochapwa na uwezekano uliorekebishwa badala ya kutoa maandishi. Kamwe sio mifano ya gumzo, na fomati mbili za waya hazitafsiriwi kwa kila mmoja:
 
-- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
-  maamuzi ya OpenRouter, Cloudflare Workers AI, Ollama ya ndani).
-- `POST /v1/decisions` — Maamuzi asilia ya OpenAI `{ model, input, questions: [...] }`, yanayotolewa na
-  muunganisho wa `openai`. Muundo ni `openai/gpt-6-luna` (pia `gpt-6-luna` bila kiambishi hufanya kazi).
-  Majibu hurudi kwa mpangilio wa maswali, bila kuguswa.
-- `GET /v1/systemone/models` — katalogi moja ya aina zote mbili; kila safu hutaja `api_format`
-  yake (`systemone` au `decisions`). `limit` / `after` hugawa orodha ya mwisho katika kurasa. Kichwa cha
-  `X-OmniRoute-Catalog-Status` husoma `complete`, `partial` au `unavailable` (503).
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, maamuzi OpenRouter, Cloudflare Workers AI, local Ollama, Nace, Liquid AI, LunaRoute). Nace hutumikia `nace/drex-max-v1.2` na `nace/drex-max-finance`. Miundo ya maamuzi AI ya kioevu hutumia kiambishi awali `liquid/` (kwa mfano `liquid/d1.2`), na LunaRoute hutumikia `lunaroute/clef-flash` na `lunaroute/djev` (`lr/` pia hufanya kazi). Kila mmoja hutumia ufunguo API wa muunganisho wake mwenyewe.
+- `POST /v1/decisions` — asili OpenAI Maamuzi `{ model, input, questions: [...] }`, inayotolewa na muunganisho wa `openai`. Mfano ni `openai/gpt-6-luna` ( `gpt-6-luna` tupu pia inafanya kazi). Majibu yanarudi kwa mpangilio wa maswali, bila kuguswa.
+- `GET /v1/systemone/models` — katalogi moja ya aina zote mbili; kila safu inataja `api_format` yake (`systemone` au `decisions`). `limit` / `after` ukurasa wa orodha ya mwisho. Kichwa cha `X-OmniRoute-Catalog-Status` kinasomeka `complete`, `partial` au `unavailable` (503).
 
 ```bash
 POST /v1/decisions {
@@ -786,17 +732,32 @@ POST /v1/decisions {
 }
 ```
 
-Kwenye `/v1/decisions` orodha ya miundo inayoruhusiwa ya ufunguo wa API, kategoria ya endpoint ya
-`decisions`, bajeti na upeo wa muunganisho hukaguliwa kabla ya kitambulisho chochote kusomwa. Kitambulisho ni
-muunganisho wa `openai` uliohifadhiwa ndani ya upeo wa ufunguo (kamwe si ufunguo wa mazingira); URL ya msingi ya
-muunganisho hutumika tu ikiwa ni URL ya `http(s)` isiyo na vitambulisho, swali au kipande ambacho hakiielekezi
-OmniRoute hii. Wito huo hutoka kupitia usafirishaji uliolindwa sawa na kipanga njia kiotomatiki cha `decision`
-([AUTO-COMBO](../routing/AUTO-COMBO.md)): ulinzi wa kutoka wa mtoa huduma, hakuna majaribio tena, hakuna
-maelekezo mengine, muda wa kuisha wa sekunde 5 na kikomo cha jibu cha KB 64 (jibu kubwa zaidi husababisha 502).
-Miili ya maombi ina kikomo cha MiB 4. Kila wito hutuma `Idempotency-Key` mpya. Makosa hubeba tu hali ya
-upstream, kamwe mwili wake, URL, ufunguo au ombi.
+Kwenye `/v1/decisions` orodha ya ruhusu ya ufunguo wa API, kategoria ya mwisho `decisions`, bajeti na upeo wa muunganisho huangaliwa kabla ya kitambulisho chochote kusomwa. Kitambulisho ni muunganisho wa `openai` uliohifadhiwa ndani ya wigo wa ufunguo (kamwe ufunguo wa mazingira); msingi wa uunganisho URL huheshimiwa tu ikiwa ni `http(s)` URL bila vitambulisho, swali au kipande ambacho hakielekezi OmniRoute hii. Simu huondoka kupitia usafiri uliolindwa sawa na kipanga njia otomatiki `decision` ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ): ulinzi wa nje wa mtoaji, hakuna majaribio tena, hakuna uelekezaji kwingine, kuisha kwa sekunde 5 na kikomo cha jibu cha KB 64 (jibu kubwa zaidi ni 502). Miili ya ombi ina mipaka ya MiB 4 . Kila simu hutuma `Idempotency-Key` mpya. Hitilafu hubeba hali ya juu tu, sio mwili wake, URL, ufunguo au kidokezo.
 
-### Njia Maalum za Watoa Huduma
+### Usuli na Majibu ya kudumu
+
+Hali inayoendelea huruhusu muundo unaotumika kuweka hoja juu ya ombi moja la Majibu kwa hadi saa 24. Imezimwa isipokuwa ombi liitaji, na inaweza kuongeza matumizi. Inafanya kazi kwenye miunganisho `openai` na kwa [mtoaji wa seva ya programu Codex](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode).
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+Kwa muunganisho OpenAI, OmniRoute hugeuza `persistent_mode: true` kuwa `reasoning.experimental.persistent.deadline: "24h"` na kuongeza zana ya `clock` inapokosekana. Unaweza pia kutuma `reasoning.experimental.persistent` mwenyewe. `"24h"` ndio tarehe ya mwisho inayokubalika pekee. `reasoning.effort: "persistent"` inafanya kazi kwenye seva ya programu Codex pekee. Zisizohamishika `reasoning.effort`, `truncation` au `conversation` katika ombi sawa hurejesha 400, na vile vile mtoaji asiyetumia hali hiyo.
+
+Ili kufuata jibu kwa kitambulisho chake, liundie `background: true` na bila kutiririsha. Kwenye seva ya programu Codex hii pia inahitaji hali ya Kudumu. Majibu yaliyotiririshwa hayafuatiliwi, kwa hivyo njia hizi hurejesha 404 kwao. Kwenye OpenAI, tumia muunganisho na msingi chaguo-msingi URL na muundo wa katalogi unaoauni Majibu API: ombi ambalo OmniRoute inapaswa kutuma kupitia Ukamilishaji wa Gumzo hupoteza `background` na kukamilishwa katika simu asili.
+
+- `GET /v1/responses/{id}` inarudisha hali yake ya sasa. Toleo la zamu ya seva ya programu Codex inapatikana tu wakati mchakato wa OmniRoute ulioianzisha bado unashikilia zamu, hadi saa 24 baada ya kuisha; baada ya kuanza upya hali inarudi na pato tupu. Ikiwa uwekaji kumbukumbu wa ombi umezimwa kwa ufunguo wa API, `output` huwa tupu kila wakati.
+- `POST /v1/responses/{id}/cancel` inaghairi.
+- `POST /v1/responses/{id}/steer` na `{ "input": "..." }` hutuma maagizo mapya kwa zamu inayoendesha ya seva ya programu Codex. miunganisho OpenAI inarudi 400 (`persistent_steering_unsupported`).
+
+Kitufe API kinaweza tu kusoma, kughairi au kuelekeza majibu iliyounda; kitambulisho kingine chochote kinarejesha 404. Simu huenda kwenye muunganisho ulioanzisha jibu na kamwe zisianguke kwenye akaunti nyingine. OmniRoute huhifadhi metadata ya uelekezaji kwa majibu haya, sio haraka, matokeo au vitambulisho.
+
+### Njia za Watoaji wakfu
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -804,7 +765,9 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Kiambishi awali cha mtoa huduma huongezwa kiotomatiki ikiwa hakipo. Miundo isiyolingana hurejesha `400`.
+Kiambishi awali cha mtoa huduma huongezwa kiotomatiki ikiwa hakipo. Miundo isiyolingana inarudi `400`.
+
+---
 
 ## API ya Faili
 
@@ -838,34 +801,32 @@ Uchakataji wa makundi unaoendana na OpenAI.
 
 ---
 
-## API ya Utafutaji
+## Tafuta API
 
-Uondoaji wa uondoaji wa watoa huduma wa wavuti/utafutaji (Tavily, Brave, Exa, Serper, n.k.).
+uondoaji wa mtoaji wa Web/search (Tavily, Jasiri, Exa, Serper, nk).
 
-| Method | Path                   | Description                                                                                                            |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | Orodhesha watoa huduma wa utafutaji waliowekwa + uwezo                                                                 |
-| POST   | `/v1/search`           | Tekeleza swali la utafutaji — mwili unathibitishwa na `v1SearchSchema`, inasaidia uhifadhi wa akiba/kuunganisha maombi |
-| GET    | `/v1/search/analytics` | Takwimu za kila mtoa huduma kuhusu matokeo/muda wa kusubiri/akiba                                                      |
+| Mbinu | Njia                   | Maelezo                                                                                             |
+| ----- | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| GET   | `/v1/search`           | Orodhesha uwezo wa watoa huduma wa utafutaji +                                                      |
+| POST  | `/v1/search`           | Endesha hoja ya utafutaji — body iliyothibitishwa na `v1SearchSchema`, inasaidia caching/coalescing |
+| GET   | `/v1/search/analytics` | Takwimu hit/latency/cache kwa kila mtoa huduma                                                      |
 
-**Uthibitishaji:** Ufunguo wa API wa Bearer (`extractApiKey` + `isValidApiKey`). Sera ya utafutaji inatekelezwa kupitia `enforceApiKeyPolicy`.
+**Uthibitishaji:** Mbeba API ufunguo (`extractApiKey` + `isValidApiKey`). Sera ya utafutaji inatekelezwa kupitia `enforceApiKeyPolicy`.
 
-### Mchanganyiko uliotajwa wa utafutaji/uchotaji
+### Mchanganyiko unaoitwa search/fetch
 
-`POST /v1/search` na `POST /v1/web/fetch` zote zinakubali `model` kama jina la mchanganyiko uliohifadhiwa.  
-Tumia ama `model` au `provider` iliyoainishwa wazi; kutuma zote mbili kunarudisha `400`.  
-Bila sehemu yoyote kati ya hizo, uteuzi wa kiotomatiki wa mtoa huduma uliopo unaendelea bila mabadiliko.
+`POST /v1/search` na `POST /v1/web/fetch` zote zinakubali `model` kama jina la mseto lililohifadhiwa. Tumia `model` au `provider` wazi ; kutuma marejesho yote mawili `400`. Bila uga wowote, uteuzi uliopo wa mtoaji kiotomatiki haujabadilika.
 
-Combo Builder na katalogi yake ya Add Model zinaonyesha maingizo asilia ya utendaji wa wavuti kwa watoa huduma waliounganishwa, hata wakati hawana orodha ya miundo ya LLM. Serper huonyesha **Web search**; Tavily huonyesha **Web search / Page extraction**, na watoa huduma wa uchotaji pekee huonyesha **Page extraction**. Chagua ingizo na akaunti kama kawaida. Ingizo moja la Tavily hutumika kwa endpoint zote mbili za wavuti; maingizo haya ya utendaji hayaongezwi kwenye viteuzi vya wateja vya mazungumzo pekee au uchunguzi wa miundo ya mazungumzo.
+Kiunda Combo na katalogi yake ya Muundo wa Ongeza hufichua maingizo asilia ya uendeshaji wa wavuti kwa watoa huduma waliounganishwa, hata wakati hawana orodha ya muundo wa LLM. Maonyesho ya Serper** Utafutaji wa wavuti** ; Maonyesho ya Tavily** Utafutaji wa wavuti / uchimbaji wa ukurasa** , na watoa huduma wa kuleta tu huonyesha** Uchimbaji wa ukurasa** . Chagua kiingilio na akaunti kama kawaida. Ingizo moja la Tavily hutumikia ncha zote za wavuti; maingizo haya ya uendeshaji hayaongezi kwa viteuzi vya wateja wa gumzo pekee au uchunguzi wa miundo ya gumzo.
 
-Kwa mfano, unda mchanganyiko wa **priority** unaoitwa `shared-free` wenye malengo haya yaliyopangwa:
+Kwa mfano, tengeneza a** kipaumbele** combo iliyopewa jina `shared-free` na malengo haya yaliyoagizwa:
 
 1. `openai/gpt-4o`
 2. `tavily-search/web`
 3. `serper-search/web`
 4. `jina-reader/fetch`
 
-Kisha tumia jina hilo hilo kwenye kila uso:
+Kisha tumia jina moja kwenye kila uso:
 
 ```json
 { "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
@@ -875,70 +836,46 @@ Kisha tumia jina hilo hilo kwenye kila uso:
 { "model": "shared-free", "url": "https://example.com", "format": "markdown" }
 ```
 
-Utafutaji huzingatia Tavily kisha Serper; uchotaji huzingatia Tavily kisha Jina Reader; mazungumzo huruka watoa huduma maalum wa utafutaji/uchotaji na huzingatia OpenAI. Upatanifu unatokana na sajili za vitekeleza utafutaji/uchotaji, si kutokana na maneno katika jina la muundo. Uchujaji hufanyika kabla ya uteuzi wa kitambulisho na utumaji, na kamwe hauhariri mchanganyiko uliohifadhiwa.
+Utafutaji unazingatia Tavily kisha Serper; kuchota anazingatia Tavily kisha Jina Reader; gumzo linaruka watoa huduma wa search/fetch waliojitolea na kuzingatia OpenAI. Utangamano hutoka kwa sajili za watekelezaji search/fetch, sio kutoka kwa maneno katika jina la mfano. Uchujaji hutangulia uteuzi na utumaji wa kitambulisho, na kamwe hauhariri mseto uliohifadhiwa.
 
-Mikondo ya uwezo isiyo ya mazungumzo inasaidia `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, na `p2c`. Mikakati ya usanisi ya mazungumzo pekee kama vile `fusion`, `pipeline`, na `context-relay` hukataliwa kwenye mikondo isiyo ya mazungumzo badala ya kutumika kimya kimya kwenye utafutaji au midia iliyozalishwa. Injini iliyopo ya mchanganyiko hushughulikia urejeshaji uliopangwa, ikijumuisha hitilafu za viwango kutoka kwa huduma za juu, na huhifadhi vitambulisho vya hatua, pini za akaunti, orodha za akaunti zinazoruhusiwa kwa kila hatua, marejeo yaliyopachikwa, maeneo ya muunganisho/kikomo cha matumizi ya mpigaji na sera ya ufikiaji wa mchanganyiko. Matokeo huhifadhi schema asilia ya utafutaji/uchotaji, ikijumuisha mtoa huduma halisi; `X-OmniRoute-Combo-Trace` hutambulisha uamuzi wa uelekezaji. Mchanganyiko usiojulikana hurudisha `404`; mchanganyiko usiotumika na mchanganyiko usio na malengo yanayooana hurudisha `400`.
+Njia zisizo na uwezo wa kupiga gumzo `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, na `p2c`. Mikakati ya usanisi ya gumzo pekee kama vile `fusion`, `pipeline`, na `context-relay` hukataliwa kwenye njia zisizo za gumzo badala ya kutumiwa kimyakimya kwenye utafutaji au maudhui yaliyotayarishwa. Injini ya mseto iliyopo hushughulikia urejeshaji nyuma, ikijumuisha kushindwa kwa mgao wa juu, na hubakiza hatua IDs, pini za akaunti, orodha za ruhusa za akaunti kwa kila hatua, marejeleo yaliyowekwa, upeo wa connection/quota wa anayepiga na sera ya ufikiaji ya combo. Matokeo huhifadhi schema yao asilia search/fetch, ikijumuisha mtoaji halisi; `X-OmniRoute-Combo-Trace` inabainisha uamuzi wa uelekezaji. Mchanganyiko usiojulikana unarudi `404`; michanganyiko isiyotumika na michanganyiko isiyo na shabaha inayotangamana inarudisha `400`.
 
-Kila jaribio la mchanganyiko hutumia mtoa huduma mmoja aliyeainishwa wazi. Haiwezi kuita hifadhi asilia ya mtoa huduma ya kiotomatiki iliyo nyuma ya mchanganyiko bila kujulikana. Maombi ya mtoa huduma yaliyoainishwa wazi huhifadhi tabia yake iliyopo ya mtoa huduma mmoja. Maombi ya moja kwa moja ya mazungumzo yanayolenga watoa huduma maalum wa utafutaji/uchotaji hurudisha `400` ya JSON yenye maelekezo ya hatua, badala ya kuangukia kwenye kitekeleza cha mtindo wa OpenAI.
+Kila jaribio la mseto hutumia mtoaji mmoja aliye wazi. Haiwezi kuomba dimbwi la mtoa huduma otomatiki asili nyuma ya mgongo wa combo. Maombi ya mtoa huduma kwa uwazi huhifadhi tabia ya mtoa huduma mmoja iliyopo. Maombi ya gumzo ya moja kwa moja yanayolenga watoa huduma wa search/fetch waliojitolea hurejesha JSON `400` inayoweza kutekelezeka badala ya kutumwa kwa mtekelezaji wa mtindo wa OpenAI.
 
-### Mikondo ya mchanganyiko mahususi kwa uwezo
+### Njia za mchanganyiko zenye uwezo mahususi
 
-Mchanganyiko uliohifadhiwa unaweza kuwa na kitu cha `routes` ambacho funguo zake ni uwezo wa API. Kila mkondo unamiliki orodha yake ya malengo, mkakati, na usanidi wa wakati wa utekelezaji. `models`, `strategy`, na `config` za kiwango cha juu zinasalia kuwa mpango wa Chat unaoendana na matoleo ya zamani; mchanganyiko wa zamani usio na `routes` unaendelea kufanya kazi bila mabadiliko.
+Michanganyiko iliyohifadhiwa inaweza kuwa na kitu cha `routes` ambacho funguo zake zina uwezo wa API. Kila njia inamiliki orodha inayolengwa, mkakati na usanidi wa wakati wa utekelezaji. Kiwango cha juu `models`, `strategy`, na `config` vinasalia kuwa mpango wa Gumzo unaoendana na urithi; combos za zamani bila `routes` zinaendelea kufanya kazi bila kubadilika.
 
-Funguo za mikondo zinazotumika ni `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, na `audio-generation`. Makadirio ya endpoint hufanyika kabla ya uteuzi wa kitambulisho, ukadiriaji, au utumaji. Marejeo ya mchanganyiko yaliyopachikwa huchagua mkondo wa mchanganyiko wa mtoto kwa uwezo huo huo.
+Vifunguo vya njia vinavyotumika ni `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, na `audio-generation`. Makadirio ya sehemu ya mwisho hufanyika kabla ya uteuzi wa kitambulisho, bao, au kutuma. Marejeleo ya mseto uliowekwa huchagua njia ya mseto wa watoto kwa uwezo sawa.
 
-`POST /v1/music/generations` na `POST /v1/ocr` zinakubali jina la mchanganyiko katika `model`. `POST /v1/music` asilia inayooana na ElevenLabs pia inakubali jina la mchanganyiko katika `model_id`, lakini kila lengo linaloweza kutumika kwenye endpoint hiyo asilia lazima liwe muundo wa muziki wa ElevenLabs ili mkataba wake wa majibu ya jozi uhifadhiwe. `POST /v1/sound-generation` inakubali mchanganyiko wa `audio-generation` katika `model_id` chini ya sharti hilo hilo la jozi asilia. Tumia `/v1/music/generations` kwa watoa huduma wa muziki tofauti.
+`POST /v1/music/generations` na `POST /v1/ocr` zinakubali jina la mchanganyiko katika `model`. `POST /v1/music` asilia inayoendana na ElevenLabs pia inakubali jina la mseto katika `model_id`, lakini kila lengo linaloweza kutumika kwenye mwisho huo wa asili lazima liwe mtindo wa muziki ElevenLabs ili mkataba wake wa majibu ya jozi uhifadhiwe. `POST /v1/sound-generation` inakubali mseto wa `audio-generation` katika `model_id` chini ya kikwazo sawa cha asili-jozi. Tumia `/v1/music/generations` kwa watoa huduma wa muziki tofauti tofauti.
 
-**Uteuzi wa kiotomatiki:** bila `provider`, mtoa huduma wa gharama ya chini zaidi mwenye muunganisho uliowekwa hutumika kwanza na anayefuata kwa gharama ndiye wa kushindwa kwake. Watoa huduma wa bure wa mwisho wa dharura (`duckduckgo-free`) hutumika tu wakati hakuna kitu kingine kilichowekwa. SearXNG inayojihudumia huhesabiwa kuwa imewekwa mara tu muunganisho wake unapohifadhi `baseUrl` halisi (si chaguo-msingi la katalogi `http://localhost:8888/search`): kisha huorodheshwa kama mtoa huduma wa $0 kabla ya wale wanaohitaji funguo, huku mtoa huduma wa funguo mwenye gharama ya chini zaidi akiwa wa kushindwa kwake, ikijumuisha wakati SearXNG inajibu 400, 401, 403 au 404. `baseUrl` ambayo si URL halali ya `http(s)` au inayoelekeza kwenye anwani ya metadata ya wingu haihesabiwi. Muunganisho wa SearXNG unaohifadhi tokeni hupangwa kwa njia hii tu kupitia `https://` au `http://` ya loopback. Kupitia `http://` ya mbali isiyo na usimbaji, kamwe si wa kushindwa kwake na hubaki kuwa chaguo la mwisho, akitumiwa tu wakati hakuna mtoa huduma mwingine aliyowekwa au anapoombwa kwa jina, hivyo tokeni hutumwa bila usimbaji katika hali hizo mbili.
+**Chagua kiotomatiki:** bila `provider`, mtoa huduma wa bei nafuu aliye na muunganisho uliosanidiwa huendesha kwanza na bei nafuu inayofuata ni kushindwa. Watoa huduma za mapumziko ya mwisho bila malipo (`duckduckgo-free`) hutumiwa tu wakati hakuna kitu kingine chochote kimesanidiwa. SearXNG inayojipangisha yenyewe huhesabiwa kama ilivyosanidiwa mara tu muunganisho wake unapohifadhi `baseUrl` halisi (sio katalogi chaguo-msingi `http://localhost:8888/search`): basi inaorodheshwa kama mtoaji $0 mbele ya zile zilizowekwa vifunguo, na mtoaji wa huduma ya ufunguo wa bei `baseUrl` zaidi kama `http(s)`, ikijumuisha wakati SearXNG URL 400, 401, 403 au 404. anwani ya metadata ya wingu haihesabiki. Muunganisho wa SearXNG ambao huhifadhi safu ya ishara kwa njia hii tu juu ya `https://` au loopback `http://`. Juu ya `http://` tambarare ya mbali huwa haishindwi kamwe na hukaa kama suluhu la mwisho, hutumika tu wakati hakuna mtoa huduma mwingine aliyesanidiwa au inapoombwa kwa jina, kwa hivyo hutuma tokeni kwa maandishi wazi katika visa hivyo viwili.
 
-### `provider_options` za Exa na Tavily
+### Exa na Tavily `provider_options`
 
-Exa na Tavily husoma sehemu mahususi za mtoa huduma kutoka kwenye kifurushi chenye nafasi ya majina:
-`provider_options.exa` (au `provider_options["exa-search"]`) na `provider_options.tavily`
-(au `provider_options["tavily-search"]`). Vifunguo vilivyo hapa chini pekee ndivyo
-hupitishwa. Kila kimoja hukaguliwa dhidi ya schema yake ya Zod katika
-`open-sse/handlers/search/providerOptionsPassthrough.ts`,
-na ufunguo wenye aina isiyo sahihi huondolewa. Vifunguo vingine vyovyote hupuuzwa, ikijumuisha auth, base URL,
-`stream` na `outputSchema`. Vifunguo bapa vinavyotumiwa na watoa huduma wengine (`cx`, `depth`, ...)
-hufanya kazi kama hapo awali.
+Exa na Tavily walisoma sehemu mahususi za mtoa huduma kutoka kwa mfuko ulio na nafasi ya majina: `provider_options.exa` (au `provider_options["exa-search"]`) na `provider_options.tavily` (au `provider_options["tavily-search"]`). Funguo zilizo hapa chini pekee ndizo zinazosambazwa. Kila moja inaangaliwa dhidi ya schema yake Zod ndani `open-sse/handlers/search/providerOptionsPassthrough.ts`, na ufunguo ulio na aina mbaya hudondoshwa. Kitufe kingine chochote kimepuuzwa, ikijumuisha auth, base URL, `stream` na `outputSchema`. Vifunguo bapa vinavyotumiwa na watoa huduma wengine (`cx`, `depth`, ...) hufanya kazi kama hapo awali.
 
-| Mtoa huduma | Sehemu za kiwango cha juu                                                                                                                                                                                                                                                                                                                                                 | Zilizopachikwa                                                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa         | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitive bapa), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                               | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` huunganishwa juu ya chaguo-msingi `{ text: true, highlights: true }` |
-| Tavily      | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                  |
+| Mtoa huduma | Viwanja vya hali ya juu                                                                                                                                                                                                                                                                                                                                                   | Nested                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mfano       | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (flat primitives), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` iliunganishwa juu ya `{ text: true, highlights: true }` chaguo-msingi |
+| Tavily      | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                   |
 
-Sehemu za jumla hushinda kila wakati: `query`, `max_results`, `filters` (vikoa), `country` na
-mada inayotokana na `search_type`. Kwenye Exa, `search_type: "news"` huhifadhi
-`category: "news"`. Tavily pia inakubali `search_type: "finance"` (`topic: "finance"`).
+Sehemu za jumla hushinda kila wakati: `query`, `max_results`, `filters` (vikoa), `country` na mada inayotokana na `search_type`. Kwenye Exa, `search_type: "news"` huweka `category: "news"`. Tavily pia anakubali `search_type: "finance"` (`topic: "finance"`).
 
-Gharama ya utafutaji wa Firecrawl hurekodiwa kwa kila kundi lililoanzishwa la matokeo 10
-yaliyorejeshwa, kwa $0.002 (mikopo 2) kwa kundi, na angalau kundi moja kwa kila mwito
-([Malipo ya Firecrawl](https://docs.firecrawl.dev/billing)): matokeo 11 hugharimu $0.004.
+Gharama ya utafutaji ya Firecrawl inarekodiwa kwa kila block iliyoanza ya matokeo 10 yaliyorejeshwa, kwa $0.002 (salio 2) block na angalau block moja kwa kila simu ( [Billing Firecrawl](https://docs.firecrawl.dev/billing) ): Matokeo 11 yanagharimu $0.004.
 
-`time_range` ya jumla sasa hufikia watoa huduma wote wawili: Exa hupata `startPublishedDate`
-(muhuri wa muda wa ISO) na Tavily hupata `start_date` (`YYYY-MM-DD`). Tarehe iliyo wazi katika
-`provider_options` hubatilisha ile iliyopangwa.
+`time_range` ya jumla sasa inawafikia watoa huduma wote wawili: Exa anapata `startPublishedDate` (muhuri wa muda wa ISO ) na Tavily anapata `start_date` (`YYYY-MM-DD`). Tarehe ya wazi katika `provider_options` inabatilisha ile iliyochorwa.
 
-Matokeo ya Exa huhifadhi `id`, `highlights` (kila highlight, si ya kwanza tu iliyotumiwa kama
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` na `extras` katika
-`provider_raw`. Matokeo ya Tavily huhifadhi `images` na `favicon`.
+Matokeo ya Exa weka `id`, `highlights` (kila kivutio, sio tu cha kwanza kutumika kama `snippet`), `highlight_scores`, `summary`, `subpages`, `entities` na `extras` katika `provider_raw`. Matokeo ya Tavily weka `images` na `favicon`.
 
-Gharama ya utafutaji wa Linkup hurekodiwa kuwa $0.005 kwa `depth` `fast` na `standard` na
-$0.05 kwa `deep` ([Bei za Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
-iwe `depth` imetoka kwenye `provider_options` au mipangilio ya muunganisho.
+Gharama ya kutafuta linkup imerekodiwa kwa $0.005 kwa `depth` `fast` na `standard` na $0.05 kwa `deep` ( [Bei ya kiunganishi](https://docs.linkup.so/pages/documentation/development/pricing) ), iwe `depth` inatoka `provider_options` au mipangilio ya muunganisho.
 
-Exa `type: "lite"` (Exa 3.0) inakubali seti ndogo ya sehemu na hukataa mwito mzima
-wakati sehemu nyingine yoyote imewekwa. Kwa lite, `additionalQueries`, `systemPrompt` na kila
-ufunguo wa `contents` isipokuwa `text` na `highlights` huondolewa kabla ya mwito. Vigezo vilivyopitwa na
-wakati `subpages`, `subpageTarget`, `highlights.numSentences` na `highlights.highlightsPerUrl` havipitishwi tena.
+Exa `type: "lite"` (Exa 3.0) inakubali seti ndogo ya sehemu na kukataa ombi zima wakati uga mwingine wowote umewekwa. Kwa lite, `additionalQueries`, `systemPrompt` na kila kitufe cha `contents` isipokuwa `text` na `highlights` hudondoshwa kabla ya simu. `subpages`, `subpageTarget`, `highlights.numSentences` na `highlights.highlightsPerUrl` zilizoacha kutumika hazisambazwi tena.
 
-Uhasibu wa gharama ni sajili bapa ya `costPerQuery`, isipokuwa kwa Exa, ambayo hufuata
-bei yake yenyewe: $0.007 kwa mwito kwa `auto` (na ya zamani `fast`) au $0.004 kwa `lite`
-(na ya zamani `instant`), zikijumuisha matokeo 10; $0.001 kwa kila matokeo ya ziada; na $0.001 kwa
-kila matokeo yaliyorejeshwa wakati `contents.summary` imewekwa. Tavily hurekodiwa kwa mkopo 1 ($0.008) kwa
-`search_depth` `basic`, `fast` na `ultra-fast`, na mikopo 2 ($0.016) kwa `advanced`
-([Mikopo ya Tavily API](https://docs.tavily.com/documentation/api-credits)). Mwito wenye
-`auto_parameters: true` ambao Tavily huupandisha hadi advanced bado hurekodiwa kwa mkopo 1.
+Keenable husoma sehemu moja ya hiari, `objective`, kutoka `provider_options.keenable` au `provider_options["keenable-search"]`. Inapunguzwa, na kudondoshwa ikiwa tupu au ndefu zaidi ya vibambo 1,000; wakati uwanja haupo mwili wa ombi haubadilishwa. Tazama [hati za Keenable Search API](https://docs.keenable.ai/api-reference/search) jinsi ya kuiandika.
+
+Uhasibu wa gharama ni sajili bapa `costPerQuery`, isipokuwa Exa, ambayo inafuata bei ya Exa mwenyewe: $0.007 kwa simu kwa `auto` (na legacy `fast`) au $0.004 kwa `lite` (na urithi `instant`), inayojumuisha matokeo 10; $0.001 kwa kila matokeo zaidi; na $0.001 kwa kila tokeo lililorejeshwa wakati `contents.summary` imewekwa. Tavily imerekodiwa kwa salio 1 ($0.008) kwa `search_depth` `basic`, `fast` na `ultra-fast`, na salio 2 ($0.016) kwa `advanced` ( [mikopo ya Tavily API](https://docs.tavily.com/documentation/api-credits) ). Simu iliyo na `auto_parameters: true` ambayo Tavily inaboresha hadi ya hali ya juu bado inarekodiwa kwa mkopo 1.
 
 ---
 
@@ -1236,46 +1173,40 @@ OmniRoute hujibu endpointi tatu za usimamizi za [CLIProxyAPI](https://github.com
 
 ## Dashibodi na Usimamizi
 
-Njia za usimamizi (`/api/*` isipokuwa uthibitishaji wa umma wa kuingia) **hazijaidhinishwi** na funguo za kawaida za API za inference. Familia za vitambulisho, ruhusa, na mifano ya curl:
-[Uthibitishaji wa Usimamizi](../guides/MANAGEMENT-AUTH.md).
+Njia za usimamizi (`/api/*` isipokuwa auth/login za umma ) ni** sivyo** iliyoidhinishwa na funguo za kawaida za uelekezaji API. Familia za kitambulisho, upeo, na mifano curl: [Uthibitishaji wa Usimamizi](../guides/MANAGEMENT-AUTH.md).
 
 ### Uthibitishaji
 
-| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Kuingia                                                                                                                                                                                                                                                                                                                     |
-| `/api/auth/logout`            | POST     | Kutoka                                                                                                                                                                                                                                                                                                                      |
-| `/api/settings/require-login` | GET/POST | Hali ya kuingia (GET, ya umma). POST huweka nenosiri / hubadilisha hali ya kuingia: ni ya mwendeshaji pekee mara tu nenosiri linapokuwepo (kikao cha dashibodi, CLI ya ndani, au kuingia kumezimwa — funguo za API na tokeni za `oma_` hupata `403`); kikao cha dashibodi hutuma `currentPassword` ili kubadilisha nenosiri |
+| Mwisho                        | Mbinu    | Maelezo                                                                                                                                                                                                                                                                                    |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/auth/login`             | POST     | Ingia                                                                                                                                                                                                                                                                                      |
+| `/api/auth/logout`            | POST     | Ondoka                                                                                                                                                                                                                                                                                     |
+| `/api/settings/require-login` | GET/POST | Hali ya kuingia (GET, public). POST huweka nenosiri / kugeuza kuingia: opereta-pekee mara tu nenosiri lipo (kipindi cha dashibodi, local CLI, au kuingia kimezimwa — API funguo na `oma_` tokeni kupata `403`); kipindi cha dashibodi hutuma `currentPassword` kuchukua nafasi ya nenosiri |
 
-### Usimamizi wa Watoa Huduma
+### Usimamizi wa Mtoa huduma
 
-| Endpoint                                | Method                    | Description                                                                                                                                                                                                         |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Orodhesha / unda watoa huduma                                                                                                                                                                                       |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Dhibiti mtoa huduma                                                                                                                                                                                                 |
-| `/api/providers/[id]/test`              | POST                      | Jaribu muunganisho wa mtoa huduma                                                                                                                                                                                   |
-| `/api/providers/[id]/models`            | GET                       | Orodhesha modeli za mtoa huduma                                                                                                                                                                                     |
-| `/api/providers/validate`               | POST                      | Thibitisha usanidi wa mtoa huduma                                                                                                                                                                                   |
-| `/api/providers/bulk`                   | POST                      | Ongeza funguo za API kwa wingi kwa mtoa huduma MMOJA                                                                                                                                                                |
-| `/api/providers/import`                 | POST                      | Ingiza ORODHA mseto ya watoa huduma kutoka faili ya CSV/JSON iliyochanganuliwa (#6836); matokeo ya kushindwa kwa sehemu kwa kila safu                                                                               |
-| `/api/provider-nodes*`                  | Various                   | Usimamizi wa nodi za watoa huduma                                                                                                                                                                                   |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Modeli maalum na ubatilishaji wa kila modeli (ongeza, sasisha, ficha/onyesha, futa)                                                                                                                                 |
-| `/api/provider-models/validate-and-add` | POST                      | Uthibitishaji mkali wa muunganisho unaohitaji uthibitishaji wa usimamizi na uliochaguliwa kwa hiari, pamoja na usajili wa atomiki wa modeli maalum; tazama [Uthibitishaji wa modeli](../guides/MODEL-VALIDATION.md) |
+| Mwisho                                  | Mbinu                     | Maelezo                                                                                                                                                                                              |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | Orodhesha / unda watoa huduma                                                                                                                                                                        |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Dhibiti mtoaji                                                                                                                                                                                       |
+| `/api/providers/[id]/test`              | POST                      | Jaribu muunganisho wa mtoaji                                                                                                                                                                         |
+| `/api/providers/[id]/models`            | GET                       | Orodhesha mifano ya watoa huduma                                                                                                                                                                     |
+| `/api/providers/validate`               | POST                      | Thibitisha usanidi wa mtoa huduma                                                                                                                                                                    |
+| `/api/providers/bulk`                   | POST                      | Vifunguo vya kuongeza API kwa wingi kwa mtoaji wa ONE                                                                                                                                                |
+| `/api/providers/import`                 | POST                      | Ingiza mtoa huduma LIST kutoka kwa faili iliyochanganuliwa CSV/JSON (#6836); kwa kila safu-mlalo matokeo ya kutofaulu kwa sehemu                                                                     |
+| `/api/provider-nodes*`                  | Mbalimbali                | Usimamizi wa nodi za mtoaji                                                                                                                                                                          |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Miundo maalum na ubatilishaji wa kila modeli (ongeza, sasisha, hide/show, futa)                                                                                                                      |
+| `/api/provider-models/validate-and-add` | POST                      | Imethibitishwa na usimamizi, chagua kuingia katika uthibitishaji wa muunganisho madhubuti na usajili wa kielelezo maalum cha atomiki; tazama [uthibitishaji wa Mfano](../guides/MODEL-VALIDATION.md) |
 
-Kwa Google AI Studio (`gemini`), jina la modeli maalum lililowekwa mwenyewe hubadilisha lebo ya kuonyeshwa kwenye modeli inayolingana katika `GET /v1/models` tu wakati katalogi amilifu ya ugunduzi tayari inaitangaza. Kuongeza lebo hakuchapishi modeli iliyokosekana wala kubadilisha endpoint zake zinazopatikana au vikomo vya tokeni.
+Kwa Studio ya Google AI (`gemini`), jina maalum la modeli hubadilisha lebo ya onyesho kwenye muundo unaolingana katika `GET /v1/models` wakati katalogi inayotumika ya ugunduzi tayari inaitangaza. Kuongeza lebo hakuchapishi muundo unaokosekana au kubadilisha sehemu zake za mwisho zinazopatikana au vikomo vya tokeni.
 
-Kwa modeli zilizosawazishwa/ zilizoingizwa, `PUT /api/provider-models` hukubali `provider`, `modelId`, na `maxOutputTokenOverride`: nambari kamili chanya huweka kikomo cha tokeni za matokeo kinachodhibitiwa mwenyewe, na `null` hukiondoa ili kurejesha chaguo-msingi. `GET /api/provider-models?provider=<provider>` hurudisha thamani hizi katika `modelOutputOverrides`, ikijumuisha modeli zisizo na safu ya modeli maalum. Ubatilishaji huu hutumia uwezo wa wakati wa utekelezaji wa `max_output_tokens` na hudumu baada ya kusawazisha tena modeli. Ukurasa wa mtoa huduma anayeoana na OpenAI hutoa vidhibiti vilevile vya kuhariri/kuondoa na huweka alama kwa modeli zilizo na usaidizi wa maono uliobainishwa wazi.
+Kwa miundo ya synced/imported, `PUT /api/provider-models` inakubali `provider`, `modelId`, na `maxOutputTokenOverride`: nambari kamili chanya huweka kofia ya tokeni ya mwongozo, na `null` huifuta ili kurejesha chaguo-msingi. `GET /api/provider-models?provider=<provider>` hurejesha maadili haya `modelOutputOverrides`, ikijumuisha mifano isiyo na safu mlalo ya kielelezo maalum. Ubatilishaji hutumia uwezo wa `max_output_tokens` wa wakati wa utekelezaji na huendelea kusawazisha muundo. Ukurasa wa mtoa huduma unaooana na OpenAI unatoa vidhibiti sawa edit/clear na alama za miundo kwa usaidizi wa maono dhahiri.
 
-Kwenye nodi ya mtoa huduma inayoendana, njia za uandishi (`POST`, `PUT`, `PATCH`, `DELETE` na
-`/api/provider-models/validate-and-add`) huhifadhi kitambulisho cha modeli kama kitambulisho ghafi cha mtoa huduma wa juu: kitambulisho kilichobandikwa kutoka kwenye orodha yenye kiambishi awali huondolewa mfululizo wa viambishi awali vya nodi hiyo, na majibu hurudisha kitambulisho kilichohifadhiwa. Vitambulisho vyenye slash vya watoa huduma kanoniki (kwa mfano `nvidia/nemotron-…`) huhifadhiwa jinsi vilivyo. `/v1/models` haitoi kamwe kitambulisho kilichorundikwa cha `<prefix>/<prefix>/<model>`.
+Kwenye nodi ya mtoa huduma inayoendana, njia za uandishi (`POST`, `PUT`, `PATCH`, `DELETE` na `/api/provider-models/validate-and-add`) huhifadhi kitambulisho cha kielelezo kama kitambulisho cha juu cha juu: kitambulisho kilichobandikwa kutoka kwenye orodha iliyoamrishwa kina mrundikano wowote wa kiambishi awali wa nodi iliyoanguka, na majibu yanarudia kitambulisho kilichohifadhiwa. Vitambulisho vilivyopunguzwa vya watoa huduma wa kanuni (km `nvidia/nemotron-…`) huhifadhiwa neno moja. `/v1/models` kamwe haitoi kitambulisho `<prefix>/<prefix>/<model>` kilichopangwa.
 
-Nodi za Custom Chat Completions hubadilisha kwa backend ya juu zaidi chaguo dhahiri za kujiondoa katika reasoning. Jaribio la muunganisho lililofaulu huchagua kiotomatiki vidhibiti vya chat-template kwa kila kitambulisho halisi cha modeli
-ambacho ingizo lake la `/models` linathibitisha thamani ya `owned_by` inayotambuliwa:
-`vllm`, `sglang`, au `llamacpp`. Vifungashio vinavyowazi na vinavyooana na OpenAI vinaweza kuhifadhi ingizo
-la awali la modeli ndani ya objekti iliyowekwa kiota ya `openai`; utambuzi hufuata hadi bahasha tatu kama hizo. Miundo yenye umiliki unaokosekana, usiojulikana, au unaokinzana hubaki na tabia ya kawaida ya OpenAI. Utambuzi hutumia tena ombi la katalogi lililopo,
-huzalisha tokeni sifuri za completion, na hubatilishwa endpoint ya muunganisho inapobadilika.
+Nodi Maalum za Ukamilishaji wa Gumzo hurekebisha chaguzi za kutoa hoja zilizo wazi kwenye mandhari ya juu ya mkondo. Jaribio la muunganisho lililofaulu huteua kiotomatiki vidhibiti vya kiolezo cha gumzo kwa kila muundo halisi ID ambao ingizo la `/models` linathibitisha thamani ya `owned_by` inayotambulika: `vllm`, `sglang`, au `llamacpp`. Vifungashio vinavyooana na OpenAI vinaweza kuhifadhi ingizo la modeli asili ndani ya kitu cha `openai` kilichowekwa kiota; utambuzi hufuata hadi bahasha tatu kama hizo. Miundo iliyo na umiliki unaokosekana, usiojulikana, au unaokinzana huweka tabia ya kawaida OpenAI. Ugunduzi hutumia tena ombi la katalogi iliyopo, haitoi tokeni za kukamilisha, na huwa batili wakati ncha ya muunganisho inabadilika.
 
-Ili kubandika tabia hiyo kwa backend ambayo haitoi metadata hiyo, tumia API iliyopo ya kusasisha mtoa huduma kwa sehemu:
+Ili kubandika tabia ya mandharinyuma ambayo haifichui metadata hiyo, tumia sasisho la mtoa huduma lililopo API:
 
 ```json
 {
@@ -1285,98 +1216,91 @@ Ili kubandika tabia hiyo kwa backend ambayo haitoi metadata hiyo, tumia API iliy
 }
 ```
 
-Tuma mwili huo kwa `PUT /api/providers/<connection-id>`. Kwenye muunganisho huo, effort dhahiri ya reasoning ya `none` hutumwa kama `chat_template_kwargs.thinking=false` na
-`chat_template_kwargs.enable_thinking=false`. Thamani dhahiri za template asilia hubaki na mamlaka isipokuwa sheria ya reasoning ya upande wa seva ilazimishe effort. Mipangilio hiyo hutumika tu pale ambapo muunganisho maalum unaooana na OpenAI unapotuma mwili wa Chat Completions; maombi ya Responses na watoa huduma wa kawaida hubaki na muundo wao asilia wa ombi. Weka `reasoningControl` kuwa `openai` ili kulazimisha upitishaji wa kawaida wa OpenAI wa `reasoning_effort`, au iachie/iiweke kuwa `null` ili kutumia utambuzi wa kiotomatiki.
+Tuma mwili huo na `PUT /api/providers/<connection-id>`. Kwenye muunganisho huo, juhudi ya hoja ya wazi ya `none` inatumwa kama `chat_template_kwargs.thinking=false` na `chat_template_kwargs.enable_thinking=false`. Thamani za kiolezo asilia zilizo wazi zinasalia kuwa na mamlaka isipokuwa kanuni ya hoja ya upande wa seva italazimisha juhudi. Mpangilio hutumika tu wakati muunganisho maalum unaooana na OpenAI unatuma mwili wa Kukamilisha Gumzo; Maombi ya majibu na watoa huduma wa kawaida huweka umbo la ombi lao asili. Weka `reasoningControl` hadi `openai` ili kulazimisha upitishaji wa OpenAI `reasoning_effort` wa kawaida, au uiachie it/set kuwa `null` ili kutumia utambuzi wa kiotomatiki.
 
-Maombi ya classifier ya hali ya kiotomatiki ya Claude Code kwa chaguo-msingi huzima thinking asilia yanapokuwa hayana vidhibiti dhahiri vya reasoning. Utambuzi hutumia alama ya mfumo ya classifier katika maombi yaliyo katika muundo wa Claude, si majina ya modeli au vikomo vya completion. Vidhibiti dhahiri vya mwili, vichwa vya effort/thinking vinavyotumika, sheria za uelekezaji, na effort ya modeli iliyotatuliwa huhifadhi kipaumbele chake cha awali. Hatua zote mbili za classifier huhifadhi prompt zake, vikomo vya completion, mfuatano wa kusitisha, na hukumu halisi za ruhusa za backend ya juu; hatua ya pili bado inaweza kutoa reasoning yake iliyoombwa inayoonekana kama maandishi ya kawaida.
+Claude Kiainishi cha hali-otomatiki ya msimbo huomba fikra asilia chaguo-msingi kuzima wakati hakina vidhibiti dhahiri vya hoja. Ugunduzi hutumia kialamisho cha mfumo wa kiainishaji katika maombi ya umbizo la Claude, si majina ya miundo au vikomo vya kukamilisha. Vidhibiti vya wazi vya mwili, vichwa vya effort/thinking vinavyotumika, sheria za uelekezaji, na juhudi za muundo zilizotatuliwa huweka kipaumbele chao kilichopo. Hatua zote mbili za uainishaji huhifadhi vidokezo vyake, vikomo vya kukamilisha, mifuatano ya kukomesha, na hukumu halisi za ruhusa za juu; hatua ya pili bado inaweza kutoa hoja inayoonekana iliyoombwa kama maandishi ya kawaida.
 
-### Mitiririko ya OAuth
+### OAuth Mitiririko
 
-| Endpoint                         | Method  | Description                 |
-| -------------------------------- | ------- | --------------------------- |
-| `/api/oauth/[provider]/[action]` | Various | OAuth maalum ya mtoa huduma |
+| Mwisho                           | Mbinu      | Maelezo                |
+| -------------------------------- | ---------- | ---------------------- |
+| `/api/oauth/[provider]/[action]` | Mbalimbali | OAuth maalum ya mtoaji |
 
 ### Uelekezaji na Usanidi
 
-| Endpoint              | Method   | Description                             |
-| --------------------- | -------- | --------------------------------------- |
-| `/api/models`         | GET/PUT  | Orodha ya modeli / sasisho la alias     |
-| `/api/models/alias`   | GET/POST | Majina ya alias za modeli               |
-| `/api/models/catalog` | GET      | Miundo yote kwa kila mtoa huduma + aina |
-| `/api/combos*`        | Various  | Usimamizi wa michanganyiko              |
-| `/api/keys*`          | Various  | Usimamizi wa funguo za API              |
-| `/api/pricing`        | GET      | Bei za modeli                           |
+| Mwisho                | Mbinu      | Maelezo                             |
+| --------------------- | ---------- | ----------------------------------- |
+| `/api/models`         | GET/PUT    | Orodha ya mfano / sasisho la lakabu |
+| `/api/models/alias`   | GET/POST   | Majina ya utani wa mfano            |
+| `/api/models/catalog` | GET        | Mifano zote kwa aina ya mtoaji +    |
+| `/api/combos*`        | Mbalimbali | Usimamizi wa Combo                  |
+| `/api/keys*`          | Mbalimbali | API usimamizi muhimu                |
+| `/api/pricing`        | GET        | Bei ya mfano                        |
 
-#### Asili ya vikomo vya modeli
+#### Mfano wa kikomo cha asili
 
-`GET /api/models?withLimits=1` (pia `true`; `0`/`false` au kuiacha huweka mwili chaguo-msingi
-bila kubadilika) huongeza `contextWindow`, `maxInputTokens`, `maxOutputTokens` na objekti ya
-`capsSource` kwenye kila safu ya modeli. `capsSource` hutaja kanuni iliyotoa kila kikomo, ili kikomo cha
-kushangaza (kwa mfano 128k kwenye modeli ya 1M) kiweze kufuatiliwa hadi kwenye asili yake. Thamani zilizotatuliwa
-ndizo zile zile zinazotumiwa na uelekezaji; alama hiyo huongeza sehemu pekee na haibadilishi kamwe thamani.
-Thamani nyingine yoyote ya `withLimits` hukataliwa kwa `400`.
+`GET /api/models?withLimits=1` (pia `true`; `0`/`false` au kuiacha huweka upakiaji chaguo-msingi bila kubadilika) huongeza `contextWindow`, `maxInputTokens`, `maxOutputTokens` na kitu cha `capsSource` kwa kila safu mlalo ya mfano. `capsSource` inataja sheria ambayo ilitoa kila kikomo, kwa hivyo kikomo cha kushangaza (kwa mfano 128k kwenye muundo wa 1M) kinaweza kufuatiliwa hadi asili yake. Thamani zilizotatuliwa ni zile zile za matumizi ya uelekezaji; bendera huongeza tu sehemu na kamwe haibadilishi thamani. Thamani nyingine yoyote `withLimits` imekataliwa na `400`.
 
-| `capsSource` value                           | Origin                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------- |
-| `override:context`                           | Ubatilishaji uliodumu wa dirisha la muktadha (`model_context_overrides`)   |
-| `override:max_input` / `override:max_output` | Ubatilishaji wa uwezo uliodumu wa `max_input_tokens` / `max_output_tokens` |
-| `static-authoritative:<provider>/<model>`    | Jedwali tuli lenye mamlaka la dirisha la muktadha                          |
-| `synced:<provider>/<model>`                  | Safu ya uwezo iliyosawazishwa ya models.dev                                |
-| `registry:<provider>/<model>`                | Ingizo la sajili ya mtoa huduma                                            |
-| `spec:<model>`                               | Maelezo tuli ya modeli                                                     |
-| `effort-base:` prefix                        | Safu iliyonakiliwa kutoka kwa modeli msingi ya lahaja yenye effort-suffix  |
-| `none`                                       | Hakuna chanzo kinachotangaza kikomo hicho (thamani ni `null`)              |
+| thamani `capsSource`                         | Asili                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `override:context`                           | Ubatilishaji wa dirisha-muktadha unaoendelea (`model_context_overrides`)              |
+| `override:max_input` / `override:max_output` | Uwezo unaoendelea wa `max_input_tokens` / `max_output_tokens` kubatilisha             |
+| `static-authoritative:<provider>/<model>`    | Jedwali la dirisha la muktadha lenye mamlaka thabiti                                  |
+| `synced:<provider>/<model>`                  | Safu mlalo ya uwezo iliyosawazishwa ya models.dev                                     |
+| `registry:<provider>/<model>`                | Ingizo la usajili wa mtoaji                                                           |
+| `spec:<model>`                               | Vipimo vya mfano tuli                                                                 |
+| kiambishi awali `effort-base:`               | Safu mlalo iliyokopwa kutoka kwa muundo wa msingi wa lahaja iliyoamilishwa kwa juhudi |
+| `none`                                       | Hakuna chanzo kinachotangaza kikomo (thamani ni `null`)                               |
 
-Utekelezaji: `getResolvedModelCapabilitiesWithLimitSources()` katika `src/lib/modelCapabilities.ts`
-na minyororo ya utangulizi katika `src/lib/modelCapabilityLimits.ts`.
+Utekelezaji: `getResolvedModelCapabilitiesWithLimitSources()` katika `src/lib/modelCapabilities.ts` na minyororo ya utangulizi katika `src/lib/modelCapabilityLimits.ts`.
 
-### Matumizi na Takwimu za Uchambuzi
+### Matumizi na Uchanganuzi
 
-| Endpoint                         | Method          | Maelezo                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Historia ya matumizi                                                                                                                                                                                                                                                                                                                                       |
-| `/api/usage/logs`                | GET             | Kumbukumbu za matumizi                                                                                                                                                                                                                                                                                                                                     |
-| `/api/usage/request-logs`        | GET             | Kumbukumbu za kiwango cha ombi                                                                                                                                                                                                                                                                                                                             |
-| `/api/usage/[connectionId]`      | GET             | Matumizi kwa kila muunganisho                                                                                                                                                                                                                                                                                                                              |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Bajeti za vikomo vya tokeni kwa kila ufunguo wa API                                                                                                                                                                                                                                                                                                        |
-| `/api/usage/model-latency-stats` | GET             | Jumla inayosasishwa ya ucheleweshaji kwa kila mtoa huduma/modeli (wastani/p50/p95/p99, kiwango cha mafanikio); vichujio: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                   |
-| `/api/usage/cache-health`        | GET             | Muhtasari wa afya ya akiba ya vidokezo kwenye `call_logs` — uwiano wa uandishi/usomaji, usambazaji wa ukubwa wa uandishi wa p50/p90/p99, mkusanyiko wa uandishi mzito, mgawanyo kwa kila modeli, na uamuzi wa `healthy`/`degraded`/`thrash`/`no-data`; vigezo vya hoja `range` (`1h`\|`24h`\|`7d`\|`30d`, chaguo-msingi `24h`) na `model` ya hiari (#8827) |
+| Mwisho                           | Mbinu           | Maelezo                                                                                                                                                                                                                                                                                                                                            |
+| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Historia ya matumizi                                                                                                                                                                                                                                                                                                                               |
+| `/api/usage/logs`                | GET             | Kumbukumbu za matumizi                                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/request-logs`        | GET             | Kumbukumbu za kiwango cha ombi                                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/[connectionId]`      | GET             | Matumizi ya kila muunganisho                                                                                                                                                                                                                                                                                                                       |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Bajeti za kikomo za tokeni za ufunguo wa Per-API                                                                                                                                                                                                                                                                                                   |
+| `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency aggregate (avg/p50/p95/p99, kiwango cha mafanikio); vichungi: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                   |
+| `/api/usage/cache-health`        | GET             | Muhtasari wa kiafya wa papo hapo juu ya uwiano wa `call_logs` — write/read, usambazaji wa ukubwa wa uandishi p50/p90/p99, ukolezi wa maandishi mazito, mgawanyiko wa kila modeli, na uamuzi wa `healthy`/`degraded`/`thrash`/`no-data` ; vigezo vya kuuliza `range` (`1h`\| `24h`\| `7d`\| `30d`, chaguo-msingi `24h`) na `model` ya hiari (#8827) |
 
-### Ruhusa za ufunguo wa API
+### API ruhusa muhimu
 
-`PATCH /api/keys/{id}` husasisha ruhusa za ufunguo uliopo. Kama kila njia ya `/api/keys*`, inahitaji uidhinishaji wa usimamizi (tazama [Uthibitishaji wa Usimamizi](../guides/MANAGEMENT-AUTH.md)), si ufunguo wa inference. Tuma tu sehemu unazotaka kubadilisha; ombi lisilo na mojawapo ya hizo hukataliwa kwa `No valid fields to update`. Sehemu zinazokubaliwa zinafafanuliwa na `updateKeyPermissionsSchema` katika `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` inasasisha ruhusa za ufunguo uliopo. Kama kila njia `/api/keys*` inahitaji idhini ya usimamizi (tazama [Uthibitishaji wa Usimamizi](../guides/MANAGEMENT-AUTH.md) ), sio ufunguo wa uelekezaji. Tuma sehemu unazotaka kubadilisha tu; ombi lisilo na hata mmoja wao linakataliwa na `No valid fields to update`. Sehemu zinazokubalika zimefafanuliwa na `updateKeyPermissionsSchema` katika `src/shared/validation/schemas/keys.ts`.
 
-| Sehemu                                      | Aina                                                            | Maelezo                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | string, herufi 1-200                                            |                                                                                                                                                                                                                                                                                                                                          |
-| `isActive`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `isBanned`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `expiresAt`                                 | ISO 8601 datetime au `null`                                     | `null` huondoa muda wa kuisha                                                                                                                                                                                                                                                                                                            |
-| `modelAccessMode`                           | `all` \| `restricted`                                           | `allowedModels` lazima iwe tupu hali ikiwa `all`                                                                                                                                                                                                                                                                                         |
-| `allowedModels`, `blockedModels`            | safu ya mifuatano, hadi 1000                                    |                                                                                                                                                                                                                                                                                                                                          |
-| `allowedCombos`                             | safu ya mifuatano, hadi 500                                     | Hudhibiti ni combos zipi ambazo key inaweza kuita; miundo ya moja kwa moja inadhibitiwa na `modelAccessMode` / `allowedModels`                                                                                                                                                                                                           |
-| `connectionAccessMode`                      | `all` \| `restricted`                                           | `allowedConnections` lazima isiwe tupu hali ikiwa `restricted` na iwe tupu hali ikiwa `all`                                                                                                                                                                                                                                              |
-| `allowedConnections`                        | safu ya UUID, hadi 100                                          |                                                                                                                                                                                                                                                                                                                                          |
-| `allowAutoCombos`                           | boolean                                                         | `false` hukataa maombi ya miundo ya `auto/*` kwa key hii; keys ambazo hazijawahi kuiweka zinaruhusiwa                                                                                                                                                                                                                                    |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                   | Kinachoorodheshwa na `GET /v1/models` kwa key hii (combos pekee, miundo pekee, au vyote viwili); haibadilishi kile ambacho key inaweza kuita                                                                                                                                                                                             |
-| `forcedModel`                               | string yenye hadi herufi 300, au `null`                         | Huelekeza maombi ya mazungumzo kwenye model/combo hii, ikitangulia `X-Route-Model` na `body.model`; vizuizi vya key bado vinatumika                                                                                                                                                                                                      |
-| `noLog`, `autoResolve`                      | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `throttleDelayMs`                           | integer, 0-300000                                               |                                                                                                                                                                                                                                                                                                                                          |
-| `maxSessions`                               | integer, 0-10000                                                |                                                                                                                                                                                                                                                                                                                                          |
-| `rateLimits`                                | safu ya `{ limit, window }` (nambari chanya, hadi 50) au `null` | `null` huondoa vizuizi                                                                                                                                                                                                                                                                                                                   |
-| `accessSchedule`                            | kitu cha ratiba au `null`                                       | `null` huondoa ratiba                                                                                                                                                                                                                                                                                                                    |
-| `scopes`                                    | safu ya mifuatano, hadi 32                                      |                                                                                                                                                                                                                                                                                                                                          |
-| `allowedEndpoints`                          | safu ya mifuatano, hadi 20                                      |                                                                                                                                                                                                                                                                                                                                          |
-| `streamDefaultMode`                         | `legacy` \| `json`                                              |                                                                                                                                                                                                                                                                                                                                          |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                            | Tazama [Kupita akiba kwa kila ufunguo](#per-key-cache-bypass)                                                                                                                                                                                                                                                                            |
-| `compressionEnabled`                        | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `codexServiceMode`                          | mojawapo ya hali za huduma za Codex                             |                                                                                                                                                                                                                                                                                                                                          |
-| `disableNonPublicModels`                    | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `allowUsageCommand`                         | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `usageLimitEnabled`                         | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nambari >= 0 au `null`                                          |                                                                                                                                                                                                                                                                                                                                          |
-| `fiveHourUsageLimitUsd`                     | nambari >= 0 au `null`                                          | Bajeti ya USD ya saa 5 inayosogea, inayotekelezwa kama vikomo vya kila siku na kila wiki (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ni wakati ambapo matumizi ya zamani zaidi kwenye dirisha yanaondolewa, jambo ambalo linaweza kuacha ufunguo ukiwa umevuka kikomo chake kwa kiasi kikubwa na bado umezuiwa. |
-| `chaosModeEnabled`                          | boolean                                                         |                                                                                                                                                                                                                                                                                                                                          |
+| Shamba                                      | Aina                                                            | Vidokezo                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | kamba, chars 1-200                                              |                                                                                                                                                                                                                                                                                           |
+| `isActive`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `isBanned`                                  | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `expiresAt`                                 | ISO 8601 tarehe au `null`                                       | `null` huondoa mwisho wa matumizi                                                                                                                                                                                                                                                         |
+| `modelAccessMode`                           | `all` \| `restricted`                                           | `allowedModels` lazima iwe tupu wakati modi ni `all`                                                                                                                                                                                                                                      |
+| `allowedModels`, `blockedModels`            | safu ya masharti, hadi 1000                                     |                                                                                                                                                                                                                                                                                           |
+| `allowedCombos`                             | safu ya nyuzi, hadi 500                                         | Milango ambayo inachanganya ufunguo inaweza kupiga simu; mifano ya moja kwa moja inatawaliwa na `modelAccessMode` / `allowedModels`. Nje ya miisho ya gumzo, ramani ya kielelezo-kwa-kuchanganya haiondoi mfano kutoka `allowedModels`                                                    |
+| `connectionAccessMode`                      | `all` \| `restricted`                                           | `allowedConnections` lazima iwe tupu wakati `restricted` na iwe tupu wakati `all`                                                                                                                                                                                                         |
+| `allowedConnections`                        | safu ya UUIDs, hadi 100                                         |                                                                                                                                                                                                                                                                                           |
+| `allowAutoCombos`                           | boolean                                                         | `false` inakataa maombi ya miundo `auto/*` kwa ufunguo huu; funguo ambazo hazijaiweka zinaruhusiwa                                                                                                                                                                                        |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                   | Je `GET /v1/models` inaorodhesha nini kwa ufunguo huu (combos pekee, mifano pekee, au zote mbili); haibadilishi ufunguo unaweza kuita                                                                                                                                                     |
+| `forcedModel`                               | kamba hadi char 300, au `null`                                  | Huelekeza maombi ya gumzo kwa model/combo hii, juu ya `X-Route-Model` na `body.model`; vikomo vya ufunguo bado vinatumika                                                                                                                                                                 |
+| `noLog`, `autoResolve`                      | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `throttleDelayMs`                           | jumla, 0-300000                                                 |                                                                                                                                                                                                                                                                                           |
+| `maxSessions`                               | jumla, 0-10000                                                  |                                                                                                                                                                                                                                                                                           |
+| `rateLimits`                                | safu ya `{ limit, window }` (nambari kamili, hadi 50) au `null` | `null` inafuta mipaka                                                                                                                                                                                                                                                                     |
+| `accessSchedule`                            | panga kitu au `null`                                            | `null` inafuta ratiba                                                                                                                                                                                                                                                                     |
+| `scopes`                                    | safu ya nyuzi, hadi 32                                          |                                                                                                                                                                                                                                                                                           |
+| `allowedEndpoints`                          | safu ya nyuzi, hadi 20                                          |                                                                                                                                                                                                                                                                                           |
+| `streamDefaultMode`                         | `legacy` \| `json`                                              |                                                                                                                                                                                                                                                                                           |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                            | Tazama [bypass ya kache ya Per-key](#per-key-cache-bypass)                                                                                                                                                                                                                                |
+| `compressionEnabled`                        | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `codexServiceMode`                          | moja ya njia za huduma za Codex                                 |                                                                                                                                                                                                                                                                                           |
+| `disableNonPublicModels`                    | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `allowUsageCommand`                         | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `usageLimitEnabled`                         | boolean                                                         |                                                                                                                                                                                                                                                                                           |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | nambari >= 0 au `null`                                          |                                                                                                                                                                                                                                                                                           |
+| `fiveHourUsageLimitUsd`                     | nambari >= 0 au `null`                                          | Bajeti USD ya saa 5, inayotekelezwa kama vile vikomo vya kila siku na vya wiki (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` ni wakati matumizi ya zamani zaidi kwenye dirisha yanazeeka, ambayo inaweza kuacha ufunguo mbali zaidi ya kikomo chake bado umezuiwa. |
+| `chaosModeEnabled`                          | boolean                                                         |                                                                                                                                                                                                                                                                                           |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1387,197 +1311,169 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Mipangilio
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/settings`                       | GET/PUT/PATCH | Mipangilio ya jumla. Vifunguo vya sera ya usalama (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) vinahitaji `currentPassword` na kitambulisho cha mwendeshaji — funguo za API na tokeni za `oma_` hupata `403`; kila mabadiliko yanahitaji scope ya `admin` ya tokeni ya ufikiaji |
-| `/api/settings/proxy`                 | GET/PUT       | Usanidi wa proksi ya mtandao                                                                                                                                                                                                                                                                                       |
-| `/api/settings/proxy/test`            | POST          | Jaribu muunganisho wa proksi                                                                                                                                                                                                                                                                                       |
-| `/api/settings/ip-filter`             | GET/PUT       | Orodha ya IP zinazoruhusiwa/zilizozuiwa                                                                                                                                                                                                                                                                            |
-| `/api/settings/thinking-budget`       | GET/PUT       | Hali ya uandishi upya wa **ombi** la kufikiri/kuwaza (passthrough / auto-strip / custom / adaptive). Huru na ukandamizaji. Tazama [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                              |
-| `/api/settings/system-prompt`         | GET/PUT       | Mwongozo wa mfumo wa kimataifa                                                                                                                                                                                                                                                                                     |
-| `/api/settings/compression`           | GET/PUT       | Usanidi wa ukandamizaji wa kimataifa                                                                                                                                                                                                                                                                               |
-| `/api/settings/purge-request-history` | POST          | Futa safu za kumbukumbu ya maombi na vizalia vya kumbukumbu za simu za ndani                                                                                                                                                                                                                                       |
+| Mwisho                                | Mbinu         | Maelezo                                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Mipangilio ya jumla. Vifunguo vya sera ya usalama (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) vinahitaji `currentPassword` na vibonye vyeti vya opereta — API na tokeni za `oma_` kupata `403`; kila mabadiliko yanahitaji wigo wa ishara ya ufikiaji `admin` |
+| `/api/settings/proxy`                 | GET/PUT       | Mipangilio ya seva mbadala ya mtandao                                                                                                                                                                                                                                                             |
+| `/api/settings/proxy/test`            | POST          | Jaribu muunganisho wa seva mbadala                                                                                                                                                                                                                                                                |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                            |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** ombi** hali ya kuandika upya (njia ya kupitisha / strip-otomatiki / desturi / adaptive). Kujitegemea kwa compression. Angalia [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                            |
+| `/api/settings/system-prompt`         | GET/PUT       | Agizo la mfumo wa kimataifa                                                                                                                                                                                                                                                                       |
+| `/api/settings/compression`           | GET/PUT       | Mipangilio ya ukandamizaji wa kimataifa                                                                                                                                                                                                                                                           |
+| `/api/settings/purge-request-history` | POST          | Futa safu mlalo za kumbukumbu za ombi na vizalia vya programu vya kumbukumbu za simu                                                                                                                                                                                                              |
 
-### Muktadha na Ukandamizaji
+### Muktadha & Mfinyazo
 
-| Endpoint                               | Method         | Description                                                                          |
-| -------------------------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | Onyesha hakikisho la ukandamizaji wa off/lite/standard/aggressive/ultra/RTK/stacked  |
-| `/api/compression/language-packs`      | GET            | Orodhesha vifurushi vya lugha vya Caveman vinavyopatikana                            |
-| `/api/compression/rules`               | GET            | Orodhesha metadata ya kanuni za Caveman                                              |
-| `/api/context/caveman/config`          | GET/PUT        | Lakabu ya mipangilio mahususi ya Caveman                                             |
-| `/api/context/rtk/config`              | GET/PUT        | Mipangilio mahususi ya RTK, ikijumuisha vichujio maalum na uhifadhi wa matokeo ghafi |
-| `/api/context/rtk/filters`             | GET            | Katalogi ya vichujio vya RTK na uchunguzi wa vichujio maalum                         |
-| `/api/context/rtk/test`                | POST           | Tekeleza hakikisho/majaribio ya RTK dhidi ya mzigo wa maandishi                      |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Soma matokeo ghafi yaliyofichwa yaliyohifadhiwa kwa kutumia kitambulisho cha pointer |
-| `/api/context/combos`                  | GET/POST       | Orodha/unda michanganyiko ya ukandamizaji                                            |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Maelezo/sasisha/futa mchanganyiko wa ukandamizaji                                    |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Weka michanganyiko ya ukandamizaji kwenye michanganyiko ya uelekezaji                |
-| `/api/context/analytics`               | GET            | Lakabu ya uchanganuzi wa ukandamizaji                                                |
+| Mwisho                                 | Mbinu          | Maelezo                                                                           |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | Hakiki mgandamizo wa off/lite/standard/aggressive/ultra/RTK/stacked               |
+| `/api/compression/language-packs`      | GET            | Orodhesha vifurushi vya lugha vya Caveman vinavyopatikana                         |
+| `/api/compression/rules`               | GET            | Orodhesha metadata ya sheria ya Caveman                                           |
+| `/api/context/caveman/config`          | GET/PUT        | Lakabu za mipangilio mahususi ya Caveman                                          |
+| `/api/context/rtk/config`              | GET/PUT        | Mipangilio mahususi ya RTK, ikijumuisha vichujio maalum na uhifadhi wa pato ghafi |
+| `/api/context/rtk/filters`             | GET            | katalogi ya kichujio cha RTK na uchunguzi wa kichujio maalum                      |
+| `/api/context/rtk/test`                | POST           | Endesha RTK preview/test dhidi ya upakiaji wa maandishi                           |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Soma matokeo ghafi yaliyohifadhiwa kwa kutumia kitambulisho cha kielekezi         |
+| `/api/context/combos`                  | GET/POST       | Mchanganyiko wa compression list/create                                           |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Mchanganyiko wa compression detail/update/delete                                  |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Agiza michanganyiko ya mbano kwa michanganyiko ya kuelekeza                       |
+| `/api/context/analytics`               | GET            | Uchanganuzi wa ukandamizaji                                                       |
 
 ### Ufuatiliaji
 
-| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Ufuatiliaji wa vipindi vinavyotumika                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/rate-limits`                   | GET        | Vikomo vya kiwango kwa kila akaunti                                                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/monitoring/health`             | GET        | Ukaguzi wa afya + muhtasari wa watoa huduma (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Mwonekano wa usimamizi unajumuisha `credentialHealth`: vipimo vya akiba ya uchunguzi, `failedConnections` wakati `failed>0`, na `staleDbNonOkCount` (`test_status` inayonata ya SQLite, si kipimo). Tazama [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Takwimu za akiba / kufuta akiba                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/stats`         | GET        | `attempts` za ndani ya kumbukumbu, mafanikio/`bridged`, kushindwa, mapigo ya akiba, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` yanayohesabiwa kwa sampuli, na muda wa matumizi ya mwisho (huwekwa upya wakati wa kuanzisha upya; uthibitishaji wa usimamizi)                                                                                                                                                           |
-| `/api/modality-bridge/video/runtime` | GET        | Ukaguzi mkali wa trusted-loopback kabla ya uthibitishaji/uchunguzi wa usimamizi; upatikanaji na matoleo yaliyosafishwa ya FFmpeg/ffprobe (no-store)                                                                                                                                                                                                                                                                                |
-| `/api/modality-bridge/video/extract` | POST       | Dalali wa ndani wa baiti ulioidhinishwa kwa trusted-loopback; ingizo la 50 MiB, foleni yenye kikomo/tokeo la 32 MiB, `503` kwa ukomo wa uwezo, `499` kwa kukatika, `504` kwa kuzidi muda wa mwisho; si API ya upakiaji wa umma                                                                                                                                                                                                     |
+| Mwisho                               | Mbinu      | Maelezo                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Ufuatiliaji wa kipindi kinachoendelea                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/rate-limits`                   | GET        | Vikomo vya ada kwa kila akaunti                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/monitoring/health`             | GET        | Muhtasari wa mtoa huduma wa + kuangalia afya (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Mwonekano wa usimamizi unajumuisha `credentialHealth`: chembe za kache za uchunguzi, `failedConnections` wakati `failed>0`, na `staleDbNonOkCount` (SQLite nata `test_status`, si kipimo). Tazama [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Cache takwimu / wazi                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/modality-bridge/stats`         | GET        | In-memory `attempts`, successes/`bridged`, kushindwa, akiba hits, `totalLatencyMs`, `latencySamples`, sampuli-denominated `averageLatencyMs`, na muda wa matumizi ya mwisho (weka upya juu ya kuanzisha upya; usimamizi auth)                                                                                                                                                                                              |
+| `/api/modality-bridge/video/runtime` | GET        | Ukaguzi mkali unaoaminika kabla ya usimamizi auth/probe; upatikanaji na matoleo ya FFmpeg/ffprobe iliyosafishwa (hakuna duka)                                                                                                                                                                                                                                                                                              |
+| `/api/modality-bridge/video/extract` | POST       | Dalali aliyeidhinishwa wa ndani anayeaminika-loopback; Ingizo la MiB 50, pato la queue/32 MiB lililofungwa, uwezo wa `503`, `499` kukata, tarehe ya mwisho ya `504` ; sio upakiaji wa umma API                                                                                                                                                                                                                             |
 
-### Uchambuzi wa kina wa fremu ya video
+Majibu ya afya ya usimamizi ni pamoja na `resourcePressure` pamoja na ukali na sababu ya mlinzi, uwiano wa hivi punde wa sampuli za kumbukumbu na thamani za PSI `avg10`, hesabu za sampuli endelevu na vizingiti vinavyofaa.
 
-`GET /api/v1/video-bridge/drilldown` husoma kishikio kisicho wazi kinachofungamana na mpangaji, kilichorejeshwa katika
-`x-omniroute-video-drilldown` baada ya ombi la Video Bridge lililoidhinishwa waziwazi.
-Usomaji na `DELETE` kila mara huhitaji ufunguo halali wa API na ruhusa huru ya mwendeshaji ya
-`modalityBridgeVideoDrilldownRemoteEnabled`. Uhifadhi wa uzalishaji pia huhitaji
-`modalityBridgeVideoDrilldownEnabled` na `drilldown: true` kali kwa kila sehemu.
-Ikiwa ufunguo una orodha isiyo tupu ya mwisho unaoruhusiwa, lazima ijumuishe `video` kwa
-GET na DELETE, bila kujali mpigaji anatumia `/v1` au `/api/v1`.
+### Uchimbaji wa fremu ya video
 
-Hoja ya GET: `handle` inahitajika; `variant` ni ya hiari (`preview`, `standard`, `detail`),
-`limit` (1–8; `frames` ya zamani inakubaliwa lakini haiwezi kuunganishwa na `limit`),
-`page` yenye msingi wa sifuri, na sekunde za `start`/`end`. Vikomo vyote viwili vya
-mkazo vinapotolewa, `end` lazima iwe kubwa kuliko `start`. Vifunguo vya hoja vilivyorudiwa/vyasivyojulikana
-huk رفضiwa. Majibu yaliyofanikiwa yana `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant`, na `focusWindow` ya hiari; JSON ya no-store imewekewa kikomo cha
-32 MiB ikijumuisha Base64. Tokeo lililozidi ukubwa hurejesha 413; omba fremu chache.
+`GET /api/v1/video-bridge/drilldown` inasoma mpini usio wazi uliofungwa na mpangaji uliorudishwa katika `x-omniroute-video-drilldown` baada ya ombi lililoidhinishwa wazi la Daraja la Video. Usomaji na `DELETE` kila mara huhitaji kitufe halali API na ruhusa huru `modalityBridgeVideoDrilldownRemoteEnabled` ya mendeshaji. Uhifadhi wa uzalishaji unahitaji `modalityBridgeVideoDrilldownEnabled` na ukali kwa kila sehemu `drilldown: true`. Ikiwa ufunguo una orodha ya viingilio isiyo na kitu, lazima ijumuishe `video` kwa GET na DELETE, iwe mpigaji simu anatumia `/v1` au `/api/v1`.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` hurejesha `{ "removed": 0|1 }`.
-GET za 404 za vishikio visivyojulikana, vilivyoisha muda na vya funguo tofauti haziwezi kutofautishwa; DELETE ya ufunguo tofauti haiwezi kuondoa ingizo la mmiliki. Ufikiaji uliozimwa hurejesha 403, uthibitishaji uliokosekana/usio halali 401, hoja zisizo halali 400, kughairi 499 na hitilafu za muda 503.
-Vishikio ni vya mchakato husika, huisha baada ya dakika kumi, na haviendelei baada ya kuanzisha upya.
-Vishikio vipya hutumia `v1.` pamoja na tokeni ya Base64URL ya nasibu yenye baiti 32; ni heshi za tokeni pekee zinazohifadhiwa.
-Tokeni za zamani zenye tarakimu 64 za heksadesimali zinaendelea kusomeka kisintaksia kwa ajili ya uoanifu.
-Tazama [vidhibiti vya Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
-kwa maelezo ya idhini, viwango na uundaji wa anuwai.
+GET swala: inahitajika `handle`; `variant` ya hiari (`preview`, `standard`, `detail`), `limit` (1–8; `frames` urithi inakubaliwa lakini haiwezi kuunganishwa na `limit`), `page` yenye sifuri na sekunde `start`/`end`. Wakati mipaka yote miwili ya kuzingatia inatolewa, `end` lazima iwe kubwa kuliko `start`. funguo za hoja za Duplicate/unknown zimekataliwa. Majibu yaliyofaulu yana `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, na `focusWindow` ya hiari ; no-store JSON imefungwa kwa 32 MiB pamoja na Base64. Ukubwa wa pato unarudi 413; omba fremu chache.
 
-### Kuhifadhi Nakala na Kusafirisha/Kuingiza
+`DELETE /api/v1/video-bridge/drilldown?handle=...` inarudi `{ "removed": 0|1 }`. GETs isiyojulikana, iliyoisha muda wake na ya ufunguo-mtambuka ni majibu 404 yasiyotambulika; cross-key DELETE haiwezi kuondoa ingizo la mmiliki. Ufikiaji uliozimwa hurejesha 403, uthibitishaji wa missing/invalid 401, hoji batili 400, kughairiwa 499 na hitilafu za muda 503. Hushughulikia ni za ndani, huisha baada ya dakika kumi, na haziishi baada ya kuanzishwa upya. Vipini vipya hutumia `v1.` pamoja na ishara ya Base64URL ya baiti 32; heshi za ishara pekee ndizo zinazobaki. Tokeni za urithi za 64-hex husalia kusomeka kisintaksia kwa uoanifu. Tazama [Viunga vya Daraja la Video](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) kwa idhini, sehemu na maelezo ya kibadala.
 
-| Endpoint                    | Method | Description                                                                                     |
-| --------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Orodhesha nakala rudufu zinazopatikana                                                          |
-| `/api/db-backups`           | PUT    | Unda nakala rudufu ya mkono                                                                     |
-| `/api/db-backups`           | POST   | Rejesha kutoka kwenye nakala rudufu mahususi                                                    |
-| `/api/db-backups`           | PATCH  | Hifadhi mipangilio ya uhifadhi wa nakala rudufu (kwa waendeshaji pekee)                         |
-| `/api/db-backups`           | DELETE | Ondoa nakala rudufu zilizohifadhiwa kulingana na mipangilio ya uhifadhi (kwa waendeshaji pekee) |
-| `/api/db-backups/export`    | GET    | Pakua hifadhidata kama faili la .sqlite                                                         |
-| `/api/db-backups/import`    | POST   | Pakia faili la .sqlite ili kubadilisha hifadhidata (`?dryRun=true` huthibitisha tu)             |
-| `/api/db-backups/exportAll` | GET    | Pakua nakala rudufu kamili kama jalada la .tar.gz                                               |
+### Hifadhi nakala na Export/Import
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` na `/api/settings/export-json` hutoa
-vitambulisho vyote vilivyohifadhiwa, kwa hivyo vinahitaji kipindi cha dashibodi au CLI ya
-ndani (au kuingia kuzimwe). Funguo za API za upeo wowote na tokeni za ufikiaji za `oma_`
-hupata `403`. Marejesho yana mpaka huohuo: `POST /api/db-backups/import` (`dryRun=true` ikijumuishwa),
-`POST /api/db-backups` (rejesha kwa kutumia kitambulisho) na `POST /api/settings/import-json` hubadilisha
-hifadhidata au mipangilio inayotumika, kwa hivyo kitambulisho cha mashine hupata `403` huko pia;
-`omniroute sync import` hutuma kitambulisho cha CLI ya ndani. Hivyo pia hufanya
-`DELETE /api/db-backups` (ondoa nakala rudufu zilizohifadhiwa) na `PATCH /api/db-backups` (mipangilio
-ya uhifadhi: thamani zilizodumishwa huendesha uondoaji otomatiki baada ya kila nakala rudufu).
-Kuorodhesha (`GET`) na kuunda nakala rudufu ya mkono (`PUT`) huendelea kutumia uthibitishaji wa kawaida
-wa usimamizi.
+| Mwisho                      | Mbinu  | Maelezo                                                                                        |
+| --------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Orodhesha nakala rudufu zinazopatikana                                                         |
+| `/api/db-backups`           | PUT    | Unda nakala rudufu ya mwongozo                                                                 |
+| `/api/db-backups`           | POST   | Rejesha kutoka kwa nakala maalum                                                               |
+| `/api/db-backups`           | PATCH  | Hifadhi mipangilio ya kuhifadhi chelezo (kiendeshaji pekee)                                    |
+| `/api/db-backups`           | DELETE | Punguza nakala rudufu zilizohifadhiwa kwa mipangilio ya uhifadhi (kiendeshaji pekee)           |
+| `/api/db-backups/export`    | GET    | Pakua hifadhidata kama faili ya .sqlite                                                        |
+| `/api/db-backups/import`    | POST   | Pakia faili ya .sqlite ili kuchukua nafasi ya hifadhidata (`?dryRun=true` inathibitisha pekee) |
+| `/api/db-backups/exportAll` | GET    | Pakua nakala kamili kama kumbukumbu ya .tar.gz                                                 |
 
-Isipokuwa pekee kwa "kitambulisho chote kilichohifadhiwa" ni siri ya ufunguo wa API unaomilikiwa na mfumo
-(`source = "system"`): upakuaji wa hifadhidata miwili huibadilisha na alama isiyo ya siri, na uhamishaji wa
-JSON wa mipangilio huacha ufunguo huo. Kwa hivyo kurejesha faili lililopakuliwa huacha funguo za mfumo
-zikiwa hazitumiki; kurejesha nakala rudufu ya seva kwa kutumia kitambulisho (`POST /api/db-backups`)
-huzihifadhi.
+`/api/db-backups/export`, `/api/db-backups/exportAll` na `/api/settings/export-json` hutoa kila kitambulisho kilichohifadhiwa, kwa hivyo zinahitaji kikao cha dashibodi au CLI ya ndani (au kuingia kumezimwa). API funguo za wigo wowote na ishara za ufikiaji `oma_` pata `403`. Marejesho yanashikilia mpaka sawa: `POST /api/db-backups/import` (`dryRun=true` pamoja), `POST /api/db-backups` (rejesha kwa kitambulisho) na `POST /api/settings/import-json` badala ya hifadhidata ya moja kwa moja au mipangilio, kwa hivyo kitambulisho cha mashine hupata `403` hapo pia; `omniroute sync import` hutuma kitambulisho cha CLI cha ndani. Vivyo hivyo `DELETE /api/db-backups` (pogoa chelezo zilizohifadhiwa) na `PATCH /api/db-backups` (mipangilio ya uhifadhi: maadili yanayoendelea huendesha upogoaji otomatiki baada ya kila chelezo). Kuorodhesha (`GET`) na kuunda nakala rudufu ya mwongozo (`PUT`) weka maandishi ya kawaida ya usimamizi.
+
+Seva hutayarisha usafirishaji wa hifadhidata moja kwa wakati mmoja. Wakati nakala inatayarishwa kwa `/api/db-backups/export` au `/api/db-backups/exportAll`, ombi kwa aidha moja linapata `429` na `Retry-After: 60` na mwili `{ "error": "Another database export is already running" }`. Kikomo kinaisha wakati faili iko tayari kutumwa, sio upakuaji utakapokamilika. `/api/settings/export-json` haina kikomo kama hicho.
+
+Isipokuwa moja kwa "kila kitambulisho kilichohifadhiwa" ni siri ya ufunguo API unaomilikiwa na mfumo (`source = "system"`): upakuaji wa hifadhidata mbili badala yake na alama isiyo ya siri, na mipangilio JSON kusafirisha nje huacha ufunguo nje. Kurejesha faili iliyopakuliwa kwa hivyo huacha funguo za mfumo zisitumike; kurejesha nakala rudufu ya seva kwa id (`POST /api/db-backups`) huwaweka.
 
 ### Usawazishaji wa Wingu
 
-| Endpoint               | Method  | Description                         |
-| ---------------------- | ------- | ----------------------------------- |
-| `/api/sync/cloud`      | Various | Operesheni za usawazishaji wa wingu |
-| `/api/sync/initialize` | POST    | Anzisha usawazishaji                |
-| `/api/cloud/*`         | Various | Usimamizi wa wingu                  |
+| Mwisho                 | Mbinu      | Maelezo                             |
+| ---------------------- | ---------- | ----------------------------------- |
+| `/api/sync/cloud`      | Mbalimbali | Uendeshaji wa usawazishaji wa wingu |
+| `/api/sync/initialize` | POST       | Anzisha usawazishaji                |
+| `/api/cloud/*`         | Mbalimbali | Usimamizi wa wingu                  |
 
-### Tunnel
+### Vichuguu
 
-| Endpoint                   | Method | Description                                                                    |
-| -------------------------- | ------ | ------------------------------------------------------------------------------ |
-| `/api/tunnels/cloudflared` | GET    | Soma hali ya usakinishaji/utekelezaji wa Cloudflare Quick Tunnel kwa dashibodi |
-| `/api/tunnels/cloudflared` | POST   | Wezesha au zima Cloudflare Quick Tunnel (`action=enable/disable`)              |
-| `/api/tunnels/ngrok`       | GET    | Soma hali ya utekelezaji wa ngrok Tunnel kwa dashibodi                         |
-| `/api/tunnels/ngrok`       | POST   | Wezesha au zima ngrok Tunnel (`action=enable/disable`)                         |
+| Mwisho                     | Mbinu | Maelezo                                                              |
+| -------------------------- | ----- | -------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET   | Soma hali ya Cloudflare Quick Tunnel install/runtime kwa dashibodi   |
+| `/api/tunnels/cloudflared` | POST  | Washa au zima Njia ya Haraka ya Cloudflare (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET   | Soma hali ya muda wa ngrok Tunnel kwa dashibodi                      |
+| `/api/tunnels/ngrok`       | POST  | Washa au zima Tunnel ngrok (`action=enable/disable`)                 |
 
-### Zana za CLI
+### CLI
 
-| Endpoint                           | Method | Description                 |
-| ---------------------------------- | ------ | --------------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Hali ya Claude CLI          |
-| `/api/cli-tools/codex-settings`    | GET    | Hali ya Codex CLI           |
-| `/api/cli-tools/droid-settings`    | GET    | Hali ya Droid CLI           |
-| `/api/cli-tools/openclaw-settings` | GET    | Hali ya OpenClaw CLI        |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Utekelezaji wa jumla wa CLI |
+| Mwisho                             | Mbinu | Maelezo             |
+| ---------------------------------- | ----- | ------------------- |
+| `/api/cli-tools/claude-settings`   | GET   | Claude CLI          |
+| `/api/cli-tools/codex-settings`    | GET   | Codex CLI           |
+| `/api/cli-tools/droid-settings`    | GET   | Droid CLI hali      |
+| `/api/cli-tools/openclaw-settings` | GET   | OpenClaw CLI        |
+| `/api/cli-tools/runtime/[toolId]`  | GET   | generic CLI runtime |
 
-Majibu ya CLI yanajumuisha: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+majibu CLI ni pamoja na: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### Mawakala wa ACP
+### ACP Mawakala
 
-| Endpoint          | Method | Description                                                                             |
-| ----------------- | ------ | --------------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Orodhesha mawakala wote waliotambuliwa (waliojengewa ndani + maalum) pamoja na hali yao |
-| `/api/acp/agents` | POST   | Ongeza wakala maalum au onyesha upya akiba ya utambuzi                                  |
-| `/api/acp/agents` | DELETE | Ondoa wakala maalum kwa kutumia kigezo cha hoja cha `id`                                |
+| Mwisho            | Mbinu  | Maelezo                                                                          |
+| ----------------- | ------ | -------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | Orodhesha mawakala wote waliogunduliwa (desturi iliyojengwa ndani ya + ) na hali |
+| `/api/acp/agents` | POST   | Ongeza wakala maalum au onyesha upya akiba ya utambuzi                           |
+| `/api/acp/agents` | DELETE | Ondoa wakala maalum kwa `id` query param                                         |
 
-Jibu la GET linajumuisha `agents[]` (id, name, binary, version, installed, protocol, isCustom) na `summary` (total, installed, notFound, builtIn, custom).
+GET majibu ni pamoja na `agents[]` (id, jina, binary, toleo, iliyosakinishwa, itifaki, isCustom) na `summary` (jumla, imesakinishwa, notFound, builtIn, desturi).
 
-### Ustahimilivu na Vikomo vya Kiwango
+### Ustahimilivu na Vikomo vya Viwango
 
-| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/resilience`                 | GET/PATCH | Pata/sasisha foleni ya maombi, kipindi cha kupoa cha muunganisho, kivunja mzunguko cha mtoa huduma, na mipangilio ya kusubiri                                                                                                                                                                                                                                                                                                                                |
-| `/api/resilience/reset`           | POST      | Weka upya vivunja mizunguko vya watoa huduma                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/resilience/model-cooldowns` | GET       | Orodhesha vizuizi vinavyotumika vya kila (mtoa huduma, muunganisho, modeli), vilivyopangwa kulingana na muda uliosalia                                                                                                                                                                                                                                                                                                                                       |
-| `/api/resilience/model-cooldowns` | DELETE    | Ondoa kizuizi cha modeli — mwili `{provider, model}` au `{all: true}` ili kufuta kila kitu                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/rate-limits`                | GET/POST  | Hali ya kikomo cha kiwango kwa kila akaunti (GET) au washa/zima ulinzi wa kikomo cha kiwango kwa muunganisho (POST `{connectionId, enabled}`). Njia inayotumika ya kuandika kwa `rateLimitProtection` (haibadilishwi kamwe kupitia `PUT /api/providers/[id]`). Kumbuka: `enabled: false` huzima ulinzi ulioainishwa wazi lakini haiondoi muunganisho wa API-key unaotumika kwenye mtandao wa usalama wa kuwezesha kiotomatiki (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Mipangilio ya kimataifa ya kikomo cha kiwango (imepitwa na wakati; jina mbadala la `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                       |
+| Mwisho                            | Mbinu     | Maelezo                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | Get/update foleni, upunguzaji wa muunganisho, kivunja mtoa huduma, na mipangilio ya kusubiri                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/reset`           | POST      | Weka upya vivunja mzunguko wa watoa huduma                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/resilience/model-cooldowns` | GET       | Orodhesha kufuli zinazotumika kwa kila-(mtoa huduma, muunganisho, modeli), iliyopangwa kwa muda uliosalia                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/resilience/model-cooldowns` | DELETE    | Futa mtindo wa kufuli — mwili `{provider, model}` au `{all: true}` ili kufuta kila kitu                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/rate-limits`                | GET/POST  | Hali ya kikomo cha kiwango cha kila akaunti (GET) au geuza ulinzi wa kiwango cha juu kwa muunganisho (POST `{connectionId, enabled}`). Njia ya uandishi inayotumika kwa `rateLimitProtection` (haijabadilishwa kamwe kupitia `PUT /api/providers/[id]`). Kumbuka: `enabled: false` huzima ulinzi wazi lakini haichagui muunganisho unaotumika wa ufunguo wa API kutoka kwenye wavu wa usalama wa kuwezesha kiotomatiki duniani kote (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Usanidi wa kikomo cha viwango vya kimataifa (umeacha kutumika; lak kuwa `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                        |
 
-> Njia zote nne za `/api/resilience/*` zinahitaji **uthibitishaji wa usimamizi** (`requireManagementAuth`). Tazama [Ustahimilivu (uliopanuliwa)](#resilience-extended) kwa maelezo kamili ya tofauti kati ya kivunja mzunguko cha mtoa huduma, kipindi cha kupoa cha muunganisho, na kizuizi cha modeli.
+> Njia zote nne `/api/resilience/*` zinahitaji** hati ya usimamizi** (`requireManagementAuth`). Tazama [Ustahimilivu (iliyopanuliwa)](#resilience-extended) kwa uchanganuzi kamili wa kivunja mtoa huduma dhidi ya hali tulivu ya muunganisho dhidi ya kufungia nje kwa mfano.
 
-### Tathmini
+### Evals
 
-| Endpoint     | Method   | Description                                   |
-| ------------ | -------- | --------------------------------------------- |
-| `/api/evals` | GET/POST | Orodhesha seti za tathmini / endesha tathmini |
+| Mwisho       | Mbinu    | Maelezo                                  |
+| ------------ | -------- | ---------------------------------------- |
+| `/api/evals` | GET/POST | Orodhesha vyumba vya tathmini / tathmini |
 
 ### Sera
 
-| Endpoint        | Method          | Description                |
+| Mwisho          | Mbinu           | Maelezo                    |
 | --------------- | --------------- | -------------------------- |
 | `/api/policies` | GET/POST/DELETE | Dhibiti sera za uelekezaji |
 
-### Uzingatiaji
+### Kuzingatia
 
-| Endpoint                    | Method | Description                                        |
-| --------------------------- | ------ | -------------------------------------------------- |
-| `/api/compliance/audit-log` | GET    | Kumbukumbu ya ukaguzi wa uzingatiaji (N za mwisho) |
+| Mwisho                      | Mbinu | Maelezo                                   |
+| --------------------------- | ----- | ----------------------------------------- |
+| `/api/compliance/audit-log` | GET   | Rekodi ya ukaguzi wa utiifu (N ya mwisho) |
 
-### v1beta (Inaoana na Gemini)
+### v1beta (Inayolingana na Gemini)
 
-| Endpoint                   | Method | Description                              |
-| -------------------------- | ------ | ---------------------------------------- |
-| `/v1beta/models`           | GET    | Orodhesha modeli katika muundo wa Gemini |
-| `/v1beta/models/{...path}` | POST   | Njia ya Gemini `generateContent`         |
+| Mwisho                     | Mbinu | Maelezo                               |
+| -------------------------- | ----- | ------------------------------------- |
+| `/v1beta/models`           | GET   | Orodhesha mifano katika umbizo Gemini |
+| `/v1beta/models/{...path}` | POST  | Gemini `generateContent` mwisho       |
 
-Njia hizi zinaiga muundo wa API ya Gemini kwa wateja wanaotarajia uoanifu asilia na SDK ya Gemini.
+Vipeo hivi vinaakisi umbizo la Gemini la API kwa wateja wanaotarajia utangamano wa asili Gemini SDK.
 
-### API za Ndani / Mfumo
+### Ndani / Mfumo APIs
 
-| Endpoint                 | Method | Description                                                               |
-| ------------------------ | ------ | ------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Anzisha huduma za usawazishaji za chinichini (uthibitishaji wa usimamizi) |
-| `/api/tags`              | GET    | Lebo za modeli zinazoana na Ollama (kwa wateja wa Ollama)                 |
-| `/api/restart`           | POST   | Anzisha upya seva kwa utaratibu salama                                    |
-| `/api/shutdown`          | POST   | Zima seva kwa utaratibu salama                                            |
-| `/api/system/env/repair` | POST   | Rekebisha vigeu vya mazingira vya mtoa huduma wa OAuth                    |
-| `/api/system/version`    | GET    | Toleo la sasa/latest, hali ya usasishaji, kituo cha toleo                 |
-| `/api/system/version`    | POST   | Anzisha sasisho linalozingatia uwasilishaji hadi toleo latest             |
+| Mwisho                   | Mbinu | Maelezo                                                           |
+| ------------------------ | ----- | ----------------------------------------------------------------- |
+| `/api/init`              | GET   | Anzisha huduma za ulandanishi wa usuli (uthibitisho wa usimamizi) |
+| `/api/tags`              | GET   | Orodha ya vitambulisho Ollama isiyobadilika; tumia `/v1/api/tags` |
+| `/api/restart`           | POST  | Anzisha tena seva nzuri                                           |
+| `/api/shutdown`          | POST  | Anzisha uzimaji mzuri wa seva                                     |
+| `/api/system/env/repair` | POST  | Rekebisha vigezo vya mazingira ya mtoaji OAuth                    |
+| `/api/system/version`    | GET   | toleo la Current/latest, hali ya sasisho, kituo cha kutolewa      |
+| `/api/system/version`    | POST  | Anzisha sasisho la ufahamu wa upelekaji kwa toleo jipya zaidi     |
 
-> **Kumbuka:** Njia hizi hutumiwa ndani na mfumo au kwa uoanifu wa wateja wa Ollama. Kwa kawaida haziitwi na watumiaji wa mwisho.
+> **Kumbuka:** Vipeo hivi vinatumiwa ndani na mfumo au kwa uoanifu wa mteja Ollama. Kwa kawaida haziitwi na watumiaji wa mwisho.
 
-### Ukarabati wa Mazingira ya OAuth _(v3.6.1+)_
+### OAuth Urekebishaji wa Mazingira _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1588,7 +1484,7 @@ Content-Type: application/json
 }
 ```
 
-Hurekebisha vigeu vya mazingira vya OAuth vilivyokosekana au kuharibika kwa mtoa huduma mahususi. Hurejesha:
+Hurekebisha vigeu vya mazingira OAuth vilivyokosekana au vilivyoharibika kwa mtoa huduma mahususi. Inarudi:
 
 ```json
 {
@@ -1598,13 +1494,13 @@ Hurekebisha vigeu vya mazingira vya OAuth vilivyokosekana au kuharibika kwa mtoa
 }
 ```
 
-### Toleo na Mkondo wa Utoaji
+### Toleo na Chaneli ya Kutolewa
 
 ```bash
 GET /api/system/version
 ```
 
-Njia ya usimamizi inayopatikana kupitia loopback pekee (uthibitishaji wa msimamizi). Hurejesha toleo linaloendesha, toleo la hivi karibuni lililochapishwa na hali ya usasishaji otomatiki. `releaseChannel` na `channels` ni sehemu za ziada (rail 3.8.54); `channel` inaendelea kuwa na maana yake — hali ya usambazaji inayotumiwa na kisasishaji cha dashibodi (`npm`, `source` au `docker-compose`).
+Njia ya usimamizi ya Loopback-pekee (admin auth). Hurejesha toleo linaloendeshwa, toleo jipya zaidi lililochapishwa na hali ya kusasisha kiotomatiki. `releaseChannel` na `channels` ni mashamba ya nyongeza (reli 3.8.54); `channel` huweka maana yake — hali ya utumaji ambayo kisasishaji cha dashibodi hutumia (`npm`, `source` au `docker-compose`).
 
 ```json
 {
@@ -1620,12 +1516,12 @@ Njia ya usimamizi inayopatikana kupitia loopback pekee (uthibitishaji wa msimami
 }
 ```
 
-- `releaseChannel` — mkondo wa npm wa muundo unaoendesha: `nightly` kwa matoleo ya `-nightly.*`, `next` kwa matoleo mengine ya awali (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` kwa toleo thabiti la toleo kuu la zamani kuliko `channels.latest`, vinginevyo `latest`. Sheria ni zilezile na za `scripts/release/dist-tag.mjs`, ambayo huchagua npm dist-tag wakati wa kuchapisha.
-- `channels` — toleo kuu lililochapishwa la kila dist-tag, kutoka `npm view omniroute dist-tags` (kwa njia mbadala ya HTTP ya rejista), lililowekwa akiba kwa muda wa dakika 10 sawa na `latest`. `latest` huwa ipo kila wakati (hurudi kwenye sehemu ya `latest`, kisha `"unavailable"`); `next`, `nightly` na `lts` huonekana tu wakati dist-tag hiyo ipo. Ombi lenye `Cache-Control: no-cache` husasisha utafutaji wote wawili.
+- `releaseChannel` — npm chaneli ya muundo unaoendelea: `nightly` kwa matoleo ya `-nightly.*`, `next` kwa matoleo mengine ya awali (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` kwa toleo thabiti la kuu kuu kuliko `channels.latest`, vinginevyo `latest`. Sheria sawa na `scripts/release/dist-tag.mjs`, ambayo huchagua npm dist-tag wakati wa kuchapisha.
+- `channels` — iliyochapishwa kichwa cha kila dist-tag, kutoka `npm view omniroute dist-tags` (rejisja HTTP fallback), iliyohifadhiwa kwa TTL ya dakika 10 sawa na `latest`. `latest` daima iko (huanguka nyuma kwenye uwanja wa `latest`, kisha `"unavailable"`); `next`, `nightly` na `lts` huonekana tu wakati dist-tag hiyo ipo. Ombi la `Cache-Control: no-cache` huonyesha upya utafutaji wote.
 
-Wakati `MANAGED_UPDATE_ROLLBACK_ENABLED` imewashwa, `GET /api/system/version?operationId=<uuid>` hurejesha uamuzi wa kudumu wa sasisho linalosimamiwa badala yake (uthibitishaji wa usimamizi, `Cache-Control: no-store`; 400 kwa kitambulisho kilichoundwa vibaya, 404 kwa kisichojulikana). `status` ni `running`, `updated`, `rolled-back`, `manual-recovery` au `unsupported`, pamoja na `phase`, matoleo mawili, `runningVersion`, na, kwa `manual-recovery`, `snapshotPath` na `recovery.steps`. `POST` inayolingana hujibu `202` ikiwa na `operationId` hiyo wakati host iko ndani ya upeo (usakinishaji wa npm wa kimataifa kwenye Linux chini ya huduma inayosimamiwa na CLI); vinginevyo hufanya kazi kama awali. Tazama `docs/guides/CLI-INTEGRATIONS.md` kwa mtiririko na mipaka yake.
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ikiwa imewashwa, `GET /api/system/version?operationId=<uuid>` inarejesha uamuzi wa kudumu wa sasisho linalodhibitiwa badala yake (hati ya usimamizi, `Cache-Control: no-store`; 400 kwa kitambulisho kilichoharibika, 404 kwa kisichojulikana). `status` ni `running`, `updated`, `rolled-back`, `manual-recovery` au `unsupported`, pamoja na `phase`, matoleo mawili , `runningVersion`, na, kwa `manual-recovery`, `snapshotPath` na `recovery.steps`. `POST` inayolingana hujibu `202` na `operationId` hiyo wakati seva pangishi iko katika wigo (usakinishaji wa kimataifa wa npm kwenye Linux chini ya huduma inayodhibitiwa na CLI); vinginevyo itakuwa kama hapo awali. Tazama `docs/guides/CLI-INTEGRATIONS.md` kwa mtiririko na mipaka yake.
 
-Muundo wa mikondo (`latest` = v3 hadi GA ya 4.0, `next` = rc, `nightly` = miundo ya `develop`, `lts` = viraka vya v3 baada ya GA ya 4.0) umeelezwa katika `docs/ops/RELEASE_STRATEGY.md`.
+Muundo wa chaneli (`latest` = v3 hadi 4.0 GA, `next` = rc, `nightly` = `develop` hujenga, `lts` = v3 viraka baada ya 4.0 GA) imeelezwa katika `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1696,34 +1592,41 @@ kwenye kichwa cha `x-goog-api-key` pekee, kamwe si kwenye URL ya WebSocket.
 
 ---
 
-## Utangamano na Ollama
+## Ollama Utangamano
 
-Kwa wateja wanaotumia muundo wa API wa Ollama:
+Kwa wateja wanaotumia umbizo la Ollama's API :
 
 ```bash
-# Mwisho wa mazungumzo (muundo wa Ollama)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# Orodha ya modeli (muundo wa Ollama)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-Maombi hutafsiriwa kiotomatiki kati ya miundo ya Ollama na miundo ya ndani.
+`GET /api/tags` kwenye mzizi ni urithi. Hurejesha orodha ya sampuli isiyobadilika (`open-sse/config/ollamaModels.ts`), sio katalogi ya mfano, na inakaa katika safu ya njia ya usimamizi, kwa hivyo ufunguo wa API wa makisio hauidhinishi. Ollama wateja wanapaswa kutumia `/v1/api/tags`.
 
-## VS Code Yenye Tokeni / Majina Mbadala Yasiyotumia Kichwa
+Weka msingi wa Ollama URL kuwa `https://your-host.example/v1` na utume `Authorization: Bearer YOUR_API_KEY` kuorodhesha miundo kutoka kwa katalogi sawa na `/v1/models`.
 
-Tumia majina haya mbadala wakati muunganisho hauwezi kuongeza kichwa cha `Authorization` na unahitaji ufunguo wa API upachikwe kwenye URL ya msingi.
+Maombi hutafsiriwa kiotomatiki kati ya Ollama na umbizo la ndani.
+
+## Msimbo VS wenye alama / Majina ya Utani yasiyo na kichwa
+
+Tumia lakabu hizi wakati muunganisho hauwezi kuingiza kichwa cha `Authorization` na unahitaji kitufe cha API kilichopachikwa kwenye msingi URL.
 
 ```bash
-# Jina mbadala la katalogi ya mtindo wa OpenAI
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# Majina mbadala ya mazungumzo ya mtindo wa OpenAI
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Majina mbadala ya mtindo wa Ollama
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1737,11 +1640,11 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
   -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-Maelezo:
+Vidokezo:
 
-- Majina mbadala yenye tokeni hutumia vidhibiti vilevile kama `/v1/*` na `/api/tags`; miundo ya majibu hubaki ileile.
-- Pendelea `Authorization: Bearer ...` kila wakati mteja anapotumia vichwa maalum.
-- Tokeni zilizo kwenye URL zinaweza kuonekana katika kumbukumbu za proksi ya kinyume, historia ya kivinjari, na telemetry nje ya OmniRoute. Zichukulie kama chaguo la utangamano, si hali chaguomsingi ya uthibitishaji.
+- Lebo za Ollama zilizowekwa alama ni lakabu na `/v1/api/tags` hutumia katalogi ya muundo sawa.
+- Pendelea `Authorization: Bearer ...` wakati wowote mteja anatumia vichwa maalum.
+- Tokeni zinazotokana na URL zinaweza kuonekana katika kumbukumbu za seva mbadala, historia ya kivinjari, na telemetry nje ya OmniRoute. Zichukulie kama chaguo la uoanifu, si modi chaguomsingi ya uthibitishaji.
 
 ---
 
@@ -1768,10 +1671,10 @@ GET /api/telemetry/summary
 ## Bajeti
 
 ```bash
-# Pata hali ya bajeti kwa funguo zote za API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Weka au sasisha bajeti
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1785,7 +1688,9 @@ Content-Type: application/json
 }
 ```
 
-> **Maelezo ya schema** (`setBudgetSchema`): `apiKeyId` inahitajika; angalau moja kati ya `dailyLimitUsd`, `weeklyLimitUsd`, au `monthlyLimitUsd` lazima iwe kubwa kuliko sufuri. Sehemu za hiari: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Muundo wa zamani wa `{keyId, limit, period}` hurejesha `400 Bad Request`.
+> **Vidokezo vya schema** (`setBudgetSchema`): `apiKeyId` inahitajika; angalau moja ya `dailyLimitUsd`, `weeklyLimitUsd`, au `monthlyLimitUsd` lazima iwe kubwa kuliko sufuri. Sehemu za hiari: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Umbo la `{keyId, limit, period}` urithi hurejesha `400 Bad Request`.
+
+> Kila kikomo kilicho juu ya sufuri hutekelezwa kwa kipindi chake (siku, wiki kuanzia Jumatatu, mwezi wa kalenda; UTC, hubadilishwa na `resetTime`). `resetInterval` huchagua kipindi ambacho muhtasari na ripoti ya onyo. Sheria moja ya zamani bado inatumika juu: wakati `resetInterval` ni `weekly` au `monthly` na kikomo cha kipindi hicho ni sifuri, `dailyLimitUsd` pia inaangaliwa dhidi ya matumizi ya kipindi chote. `Retry-After` ya ombi lililokataliwa ni kuweka upya kikomo kinachokataa; wakati kadhaa kufanya, karibuni.
 
 ## Vikomo vya Tokeni
 
@@ -2390,18 +2295,18 @@ Ulinganisho wa Shadow / A-B wa watoa huduma **si kiolesura huru cha REST** — h
 
 ---
 
-## Vidhibiti
+## Walinzi
 
-Kagua vidhibiti vya wakati wa utekelezaji (utambuzi wa PII, utambuzi wa sindano ya vidokezo, uunganishaji wa maono). Vidhibiti huendeshwa kwenye kila ombi; kujiondoa kwa kila mwito hufanywa kupitia kichwa cha ombi cha `x-omniroute-disabled-guardrails` — hakuna kiolesura cha kudumu cha kuwezesha/kuzima.
+Kagua njia za ulinzi wakati wa kutekelezwa (ugunduzi wa PII, ugunduzi wa sindano kwa haraka, upangaji wa madaraja ya kuona). Walinzi huendeshwa kwa kila ombi; kuchagua kutoka kwa kila simu ni kupitia kichwa cha ombi la `x-omniroute-disabled-guardrails` (hakizimi `prompt-injection` katika hali ya `block` ) — hakuna uso wa enable/disable unaoendelea.
 
-| Method | Path                   | Description                                                                                                  |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/guardrails`      | Orodhesha vidhibiti vilivyosajiliwa na hali zao (jina / kimewezeshwa / kipaumbele)                           |
-| POST   | `/api/guardrails/test` | Endesha kwa majaribio mchakato wa kabla ya mwito kwa ingizo la mfano — mwili: `{input, disabledGuardrails?}` |
+| Mbinu | Njia                   | Maelezo                                                                                   |
+| ----- | ---------------------- | ----------------------------------------------------------------------------------------- |
+| GET   | `/api/guardrails`      | Orodhesha safu za ulinzi zilizosajiliwa na hali zao (jina / kuwezeshwa / kipaumbele)      |
+| POST  | `/api/guardrails/test` | Kausha bomba la simu ya mapema juu ya sampuli ya mwili — : `{input, disabledGuardrails?}` |
 
-**Uthibitishaji:** Inahitaji kipindi cha usimamizi.
+**Uthibitishaji:** Inahitaji kikao cha usimamizi.
 
-Angalia [Usalama > Vidhibiti](../security/GUARDRAILS.md) kwa maelezo kamili.
+Tazama [Ulinzi wa > Guardrails](../security/GUARDRAILS.md) kwa maelezo kamili.
 
 ---
 

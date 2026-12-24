@@ -649,7 +649,7 @@ export default function ApiEndpointsTab() {
                                     rows={8}
                                     mono
                                     className="mt-1 resize-none"
-                                    placeholder='{ "model": "gpt-4o", "messages": [...] }'
+                                    placeholder='{ "model": "gpt-6-luna", "messages": [...] }'
                                   />
                                 </div>
                               )}

@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Cónaíonn rialacha uile an tionscadail i [`AGENTS.md`](AGENTS.md)** — an fhoinse amháin fírinne do gach cúntóir AI ; lódálann an t-allmhairiú thuas é cheana féin. Ná cuir rialacha tionscadail leis seo arís. Baineann gach rud thíos le ONLY le Claude Code — mionchoigeartuithe oibríochtúla ar na rialacha atá sainmhínithe cheana féin i `AGENTS.md`.
-
-## Sonraíochtaí Cód leithlisiú Worktree — Claude
-
-- Deimhnigh an bonnbhrainse leis an oibreoir trí `AskUserQuestion` ( Hard Riail #19) mura ndúirt siad leat cheana féin.
-- Cruthaigh an crann oibre le `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (tuirlingíonn sé faoi `.claude/worktrees/`, crua-naisc `node_modules` agus cóipeanna `.husky/_`), ansin glaoigh ar `EnterWorktree` lena `path`. Pasáil an bonn i gcónaí: gan é roghnaíonn an script an `release/*` is airde , agus b'fhéidir nach é an ceann a dheimhnigh an t-oibreoir. Níl na naisc chrua ná na crúcaí ag crann oibre a chruthaíonn `EnterWorktree` leis féin, agus mar sin ní ritheann geata réamhthiomanta ann.
+Tá na rialacha atá i bpáirt ag gach rannpháirtí in [AGENTS.md](../../../AGENTS.md). Lódálann an t-allmhairiú thuas iad.
 
 ## Substaintí agus git
 
-Faigheann gach foghníomhaire a bhaineann le git (Uirlis Ghníomhaire nó script Sreabhadh Oibre) Riail Crua #22 a's `git stash` ban verbatim in its prompt — tháinig atarlú taifeadta na heachtra stash trí fhoghníomhaire.
-
-## Déantáin phleanála sáraíonn cosán superpowers —
-
-Fógraíonn scileanna superpowers mainneachtainí faoi `docs/superpowers/plans/`, `docs/superpowers/specs/` agus `docs/research/`. Athscríobh gach ceann go dtí a choibhéis `_tasks/` in `AGENTS.md` → "Déantúsáin Phleanála & Taighde" sula scríobhann tú é, agus tiomnaigh le `git -C _tasks …`, nach bhfuil sa phríomhrepo riamh.
-
-## Comhaid scratch — `_artifacts/`, ní `/tmp`
-
-Sáraíonn an tionscadal seo scratchpad seisiún an úmacha (`/tmp/claude-*/…`). Scríobh comhaid shealadacha onnmhairí —, zips ginte, aschuir idirmheánacha aonuaire — go `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: cosán fréimhe gitignored `_*`, mar sin aimsíonn agus scriosann an t-oibreoir gach scratch in aon áit amháin. Téann pleananna buan, sonraíochtaí, taighde agus lámhdhírithe go `_tasks/` ina ionad sin (Rail chrua #23).
-
-## Bonn dearg
-
-Chun staid carntha dearg a dhraenáil (bonn tip + red PRs), bain úsáid as an scil `/sweep-reds`.
+Nuair a thugann tú obair Git d’fhoghníomhaire, cuir san áireamh ina threoracha an cosc ar `git stash` ó riail chrua #22a.

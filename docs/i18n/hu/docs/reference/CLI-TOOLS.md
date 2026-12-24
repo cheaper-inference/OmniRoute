@@ -41,7 +41,7 @@ ACP Agents (fordított indítási folyamat):
 
 ---
 
-## Automatikus konfigurálás `setup-*` segítségével
+## Automatikus konfigurálás a `setup-*`
 
 Nem kell minden eszköz konfigurációját kézzel megírnia. OmniRoute támogatott CLI -nként egy `setup-*` parancsot küld, amely beolvassa a** élő** modellkatalógus egy futó OmniRoute ről (helyi vagy távoli), és ráírja az eszköz saját konfigurációját a gépére:
 
@@ -50,19 +50,19 @@ omniroute setup-codex        omniroute setup-claude       omniroute setup-openco
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive        omniroute setup-zed
-omniroute setup-whycodes
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Mindegyik elfogadja `--remote <url> --api-key <key>` (helyi eszköz konfigurálása egy távoli OmniRoute hez), `--dry-run` (írás nélküli előnézet) és `--port`. Az automatikus modellfelderítés nélküli eszközök (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (és `--yes` nem interaktív futtatásokhoz) veszik. `setup-5dive` az egyetlen recept, amely nem ír `$HOME` alá: úgy konfigurál egy 5dive ügynök flottát, hogy root tulajdonú hitelesítési profilt ír a flotta gazdagépére, így újra végrehajtja `sudo`, és nincs saját távoli módja. Egy CLI elindításához a megfelelő env-vel, és egyáltalán nincs beírva konfiguráció, használja az általános `omniroute run <target>` indítót (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes – a célok és az álnevek `bin/cli/cli-manifest.mjs` származnak); a régi eszközönkénti indítók, `omniroute launch` (Claude Code) és `omniroute launch-codex` (Codex) továbbra is elérhetők. Gemini CLI csak indítható: ez egy `omniroute run` cél, de nincs `setup-*`/`configure` receptje.
+Mindegyik elfogadja `--remote <url> --api-key <key>` (helyi eszköz konfigurálása egy távoli OmniRoute hez), `--dry-run` (írás nélküli előnézet) és `--port`. Az automatikus modellfelderítés nélküli eszközök (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) `--model <id>` (és `--yes` nem interaktív futtatásokhoz) veszik. `setup-5dive` az egyetlen recept, amely nem ír `$HOME` alá: úgy konfigurál egy 5dive ügynök flottát, hogy root tulajdonú hitelesítési profilt ír a flotta gazdagépére, így újra végrehajtja `sudo`, és nincs saját távoli módja. Egy CLI elindításához megfelelő env-vel és konfiguráció nélkül használd az általános `omniroute run <target>` indítót (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — célok és álnevek `bin/cli/cli-manifest.mjs` ből származnak); a régi eszközönkénti indítók, `omniroute launch` (Claude Code) és `omniroute launch-codex` (Codex) továbbra is elérhetők. Gemini CLI csak indítható: ez egy `omniroute run` cél, de nincs `setup-*`/`configure` receptje.
 
-> **Teljes referencia:** a fő tábla – amit az egyes parancsok írnak, minden zászló, helyi vagy távoli, és mely eszközök szeretnének `/v1` utótagot – benne van** [CLI integrációk](../guides/CLI-INTEGRATIONS.md)** .
+> **Teljes referencia:** a mester tábla — hogy az egyes parancsok mit írnak, minden jelző, helyi vagy távoli, és mely eszközökben kell `/v1` utótag a —** [CLI integrációk](../guides/CLI-INTEGRATIONS.md)** .
 
-### Ezeket futtassa egy tartályban
+### Futtassa ezeket egy tartályban
 
-A OmniRoute tárolón belül végrehajtott `setup-*` parancs a tároló saját otthonába ír, amit CLI gazdagép sem olvas be, és amely a tárolóval együtt eltűnik. OmniRoute ezt észleli, és írás helyett utasításokkal lép ki `2`. Két támogatott út: telepítse a CLI a gazdagépre és `omniroute connect` a tárolóra, vagy bind-mountolja a konfigurációs könyvtárakat, és állítsa be `CLI_CONFIG_HOME` (a `host` profilt). Valójában minden `setup-*` parancs, valamint `omniroute configure` és `omniroute config set` elfogadja `--allow-container-write` a tároló saját CLIs jének beállításakor; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ugyanezt teszi a szerverrel. Lásd: [Docker Guide → Host CLI eszközök konfigurálása](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+A OmniRoute tárolón belül végrehajtott `setup-*` parancs a tároló saját otthonába ír, amit CLI gazdagép sem olvas be, és amely a tárolóval együtt eltűnik. OmniRoute ezt észleli, és írás helyett utasításokkal lép ki `2`. Két támogatott módon továbbíthatja a — telepítse a CLI a gazdagépre és `omniroute connect` a tárolóra, vagy bind-mountolja a konfigurációs könyvtárakat, és állítsa be `CLI_CONFIG_HOME` (a `host` profil létrehozása). Minden `setup-*` parancs, valamint `omniroute configure` és `omniroute config set`, elfogadja `--allow-container-write` a tároló saját CLIs jának beállításakor. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` ugyanezt teszi a szervernél. Lásd: [Docker Guide → Host CLI eszközök konfigurálása](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-A műszerfalé** végpont alkalmazása** (`POST /api/cli-tools/apply`) ugyanazt a védelmet kényszeríti ki: egy konténerben egy olyan írás válaszol, amelynek a célpontja nincs bind-mountolva a gazdagépből**`422`** `containerEphemeralTarget: true`-vel a biztonságos hibaszöveg és — a gazdagéprecepttel rendelkező eszközöknél (claude, codex, opencode, cline, kilo, tovább) — egy `hostSetupCommand` (pl. `omniroute setup-opencode`), amely helyett a gazdagépen fut; nincs írva semmi. `dryRun: true` továbbra is konténer módban dolgozik, és a lemez érintése nélkül visszaadja a szerkesztett előnézeti + célútvonalat. Az előnézeti tartalom nem másolható vagy importálható hitelesítő adatokkal rendelkező konfiguráció. Alkalmazza az eredeti tool/base URL/API key/model bemenetekkel a gazdagépen, vagy használja a jelzett gazdagép-oldali beállítási parancsot. Tekintse meg [CLI konfigurációs biztonságát](../security/CLI-CONFIGURATION.md) az előnézeti fejléchez és a szerződés kéréséhez. Ez a viselkedés szándékos, és `tests/unit/api/cli-tools/apply-container-guard.test.ts` védi a regressziótól – soha ne "javítsa meg" a 422-t a védő eltávolításával.
+A műszerfalé** végpont alkalmazása** (`POST /api/cli-tools/apply`) ugyanazt a védelmet kényszeríti ki: egy konténerben egy olyan írás válaszol, amelynek a célpontja nincs bind-mountolva a gazdagépből**`422`** `containerEphemeralTarget: true`-vel a biztonságos hibaszöveg és — a gazdagéprecepttel rendelkező eszközökhöz (claude, codex, opencode, cline, kilo, folytassa) — a `hostSetupCommand` (pl. `omniroute setup-opencode`), hogy helyette a gazdagépen fusson; nincs írva semmi. `dryRun: true` továbbra is konténer módban dolgozik, és a lemez érintése nélkül visszaadja a szerkesztett előnézeti + célútvonalat. Az előnézeti tartalom nem másolható vagy importálható hitelesítő adatokkal rendelkező konfiguráció. Alkalmazza az eredeti tool/base URL/API key/model bemenetekkel a gazdagépen, vagy használja a jelzett gazdagép-oldali beállítási parancsot. Tekintse meg [CLI konfigurációs biztonság](../security/CLI-CONFIGURATION.md) című részt az előnézeti fejléchez és a szerződés kéréséhez. Ez a viselkedés szándékos, és `tests/unit/api/cli-tools/apply-container-guard.test.ts` — védi a regressziótól. Soha ne "javítson" egy 422-t a védőburkolat eltávolításával.
 
 ---
 
@@ -337,6 +337,9 @@ cargo install smelt  # Rust-based
 # Pi coding agent
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
+
 # jcode
 # see https://github.com/1jehuang/jcode for install
 ```
@@ -443,6 +446,64 @@ EOF
 **Teszt:** `opencode`
 
 > Használja `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` gondolkodási változatok küldésére.
+
+---
+
+#### Oh My Pi (omp)
+
+[Az Oh My Pi](https://github.com/can1357/oh-my-pi) egy terminálkódoló ügynök, amely beolvassa `~/.omp/agent/models.yml` egyedi OpenAI-kompatibilis szolgáltatóit. Az automatizált recept `omniroute setup-omp` (ez `omniroute configure omp` néven is elérhető, amely először egy szerepmodell-választót ad hozzá). Két fájlt ír `~/.omp/agent/` alatt:
+
+- `models.yml` — egy `providers.omniroute` blokk `api: openai-completions`, `baseUrl` `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` paraméterekkel (a NAME — környezeti változó, a kulcsérték soha nem kerül lemezre) és egy strukturált felderítési konfigurációval, így a katalógusmodellek automatikusan megjelennek. A meglévő szolgáltatók megmaradnak, egy örökölt `models.json` `models.yml` -be költöztet (soha nem lett betömörítve), és egy nem elemezhető `models.yml` visszautasít, nem pedig felülír.
+- `config.yml` — opcionális `modelRoles` összevonás. Csak a kiválasztott szerepek vannak megírva; a ki nem választott szerepkörök és a nem kapcsolódó beállítási kulcsok érintetlenek maradnak.
+
+**Telepítés** (válassz egyet; hivatalos módszerek [az oh-my-pi-](https://github.com/can1357/oh-my-pi) ből):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+A tíz szerepkör és azok rögzítésének módja (az értékek `omniroute/<id>` opcionális `:thinking` utótaggal; `@alias` hivatkozásokat elfogadja és idézi a YAML):
+
+| Szerep    | Rögzítse vele                            |
+| --------- | ---------------------------------------- |
+| `default` | `--model <id>` (vagy `--role default=…`) |
+| `smol`    | `--role smol=<id>`                       |
+| `slow`    | `--role slow=<id>`                       |
+| `vision`  | `--role vision=<id>`                     |
+| `plan`    | `--role plan=<id>`                       |
+| `memory`  | `--role memory=<id>`                     |
+| `commit`  | `--role commit=<id>`                     |
+| `tiny`    | `--role tiny=<id>`                       |
+| `task`    | `--role task=<id>`                       |
+| `advisor` | `--role advisor=<id>`                    |
+
+`--roles-all` egyetlen lépésben hozzárendeli a `--model` kijelölést minden szerephez. `--dry-run` mindkét fájl előnézetét írás nélkül tekinti meg; `models.yml` időbélyegzett biztonsági másolata (és a szerepek egyesítésekor a `config.yml` -é) minden felülírás előtt íródik (`--no-backup` kihagyja).
+
+**Ellenőrzés:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Teszt:** `omp -p "reply with the single word OK"` (vagy `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` írás nélküli indításhoz egy eldobható, elszigetelt OMP otthon ellen).
+
+**Hibaelhárítás:**
+
+- **Csendes visszalépés:** ha `models.yml` érvénytelen, az omp hiba nélkül megtartja a beépített szolgáltatóit, futtassa — `omp models omniroute`; az üres lista azt jelenti, hogy a OmniRoute szolgáltató nem lett betöltve. Futtassa újra `omniroute setup-omp` a javításhoz.
+- `omniroute run omp` nem ír semmi tartósat: ideiglenesen izolált OMP home-t valósít meg (kilépéskor eltávolítják), és kitisztítja az ellentmondó `OPENAI_*` / `ANTHROPIC_*` változókat a gyermekkörnyezetből.
+- **Amit az omp lát:** A felfedezés egy az egyben tükrözi OmniRoute `/v1/models`, így a `/model` választó minden modellt felsorol, — a szerver felsorol, beleértve image/no-auth katalógusokat és a kombinált álneveket. A kombók és a szolgáltatók, amelyek katalógusából kihagyják `max_output_tokens` (például `grok-cli`), az omp alapértelmezett beállításait mutatják a max-out és a gondolkodási szintekre. Szűkítse a listát `omp models find <pattern>` és a kitűző szerepekkel; a szolgáltatónként kiválasztott `models:` felülírást továbbra is tiszteletben tartjuk, ha kézzel ad hozzá egyet.
 
 ---
 
@@ -594,194 +655,176 @@ A**Kiro IDE** asztali alkalmazásban használja a OmniRoute által kitett MITM v
 
 ## 10. Belső OmniRoute CLI
 
-Az `omniroute` bináris parancsokat biztosít a kiszolgáló életciklusának kezeléséhez, a beállításhoz, a diagnosztikához és a szolgáltatók kezeléséhez. Belépési pont: `bin/omniroute.mjs`.
+A `omniroute` bináris fájl parancsokat ad a kiszolgáló életciklusához, beállításához, diagnosztikához és szolgáltatók kezeléséhez. Belépési pont: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Kiszolgáló indítása (alapértelmezett port: 20128)
-omniroute setup                        # Interaktív beállítási varázsló
-omniroute doctor                       # Konfiguráció, adatbázis, portok és futtatókörnyezet ellenőrzése
-omniroute providers list               # Konfigurált szolgáltatói kapcsolatok
-omniroute providers test-all           # Minden aktív kapcsolat tesztelése
-omniroute reset-password               # Az adminisztrátori jelszó visszaállítása
-omniroute logs                         # Kérésnaplók folyamatos megjelenítése
-omniroute health                       # Részletes állapot (megszakítók, gyorsítótár, memória)
-omniroute --version                    # Verzió megjelenítése
-omniroute --help                       # Az összes parancs megjelenítése
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Beállítás és inicializálás
 
 ```bash
-omniroute setup                        # Interaktív beállítási varázsló
-omniroute setup --non-interactive      # CI-/automatizálási mód (környezeti változókat és kapcsolókat olvas)
-omniroute setup --password '<value>'   # Adminisztrátori jelszó közvetlen beállítása
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Szolgáltató hozzáadása és tesztelése egyetlen lépésben
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-A nem interaktív beállítás során felismert környezeti változók:
+Felismert környezeti változók nem interaktív beállításhoz:
 
-| Változó             | Rendeltetés                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Szolgáltatói API-kulcs (a Commander `.env()` segítségével a `--api-key` kapcsolóhoz kötve) |
-| `DATA_DIR`          | Az OmniRoute adatkönyvtárának felülbírálása                                                |
+| Var                 | Cél                                                                           |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Szolgáltató API kulcsa ( `--api-key` a Commander `.env()` segítségével kötve) |
+| `DATA_DIR`          | A OmniRoute adatkönyvtár felülbírálása                                        |
 
-Minden más nem interaktív bemenet kapcsolóként, nem pedig környezeti változóként adandó át:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(lásd fent az `omniroute setup` beállításait).
+Az összes többi nem interaktív bemenetet zászlóként adjuk át, nem környezeti változóként: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (lásd fent a `omniroute setup` opciókat).
 
 ### Diagnosztika
 
 ```bash
-omniroute doctor                       # Konfiguráció, adatbázis, portok, futtatókörnyezet, memória és elérhetőség ellenőrzése
-omniroute doctor --json                # Géppel olvasható JSON
-omniroute doctor --no-liveness         # A HTTP-állapotpróba kihagyása
-omniroute doctor --host 0.0.0.0        # Az elérhetőségi gazdagép felülbírálása
-omniroute doctor --liveness-url <url>  # Az állapotvégpont teljes URL-jének felülbírálása
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-A doctor a következő ellenőrzéseket futtatja: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` és `Server liveness`. Nem nulla kilépési kóddal fejeződik be, ha bármelyik ellenőrzés eredménye `fail`.
+Az orvos ezeket az ellenőrzéseket hajtja végre: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` és `Server liveness`. Nem nullától lép ki, ha bármely ellenőrzés `fail`.
 
-### Szolgáltatók kezelése
+### Szolgáltató menedzsment
 
 ```bash
-omniroute providers available                       # OmniRoute szolgáltatói katalógus
-omniroute providers available --search openai       # Katalógus szűrése azonosító/név/álnév/kategória alapján
-omniroute providers available --category api-key    # Szűrés kategória szerint (api-key, oauth, free, ...)
-omniroute providers available --json                # Géppel olvasható JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Konfigurált szolgáltatói kapcsolatok
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Egy konfigurált kapcsolat tesztelése
-omniroute providers test-all                        # Minden aktív kapcsolat tesztelése
-omniroute providers validate                        # Kizárólag helyi szerkezeti ellenőrzés
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Meglévő OAuth-folyamat
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-A `providers add/import/auth/edit/remove` parancsok elsősorban API-alapúak, ezért
-az aktív helyi vagy távoli környezeten működnek. A hitelesítő adatokat a
-`--credential-stdin` vagy a `--credential-env` használatával kell megadni; a `--dry-run --json`
-csak kitakart jelenléti és szerkezeti információkat jelent. A `providers available`
-az OmniRoute katalógusát olvassa; a `providers list/test/test-all/validate` megtartja
-helyi SQLite-működését, és nem igényli a kiszolgáló futását.
+`providers add/import/auth/edit/remove` API-első, ezért az aktív helyi vagy távoli környezet ellen dolgozik. A hitelesítő adatok beviteléhez `--credential-stdin` vagy `--credential-env` kell használni; `--dry-run --json` csak szerkesztett presence/shape. jelent a `providers available` beolvassa a OmniRoute katalógust; `providers list/test/test-all/validate` megtartja a helyi SQLite viselkedését, és nem szükséges, hogy a kiszolgáló fusson.
 
-Egyedi OpenAI-kompatibilis vagy Anthropic-kompatibilis csomópont esetén társítsa a hitelesítő adatokat
-az `omniroute nodes add` által visszaadott csomópont-azonosítóhoz az `omniroute keys add "$NODE_ID" --stdin`
-használatával. Ehhez futó kiszolgáló és az aktív környezethez tartozó felügyeleti hitelesítés szükséges.
-A CLI a `POST /api/providers` végpontot használja, amely ellenőrzi a csomópontot, és annak végpontbeállításait
-a kapcsolatba másolja. Hiányzó csomópont, sikertelen engedélyezés vagy elérhetetlen kiszolgáló esetén
-hiba történik, helyi tartalék hitelesítő adat létrehozása nélkül.
+Egyéni OpenAI-kompatibilis vagy Anthropic-kompatibilis csomópontokhoz csatolja a hitelesítési adatokat a `omniroute nodes add` által visszaadott ID csomóponthoz `omniroute keys add "$NODE_ID" --stdin` használatával. Ehhez futó kiszolgálóra és felügyeleti hitelesítésre van szükség az aktív környezethez. A CLI `POST /api/providers` használja, amely érvényesíti a csomópontot, és bemásolja a végpont beállításait a kapcsolatba. Hiányzó csomópont, engedélyezési hiba vagy nem elérhető kiszolgáló hibát ad vissza helyi tartalék hitelesítő adatok létrehozása nélkül.
 
-A `nodes add --base-url` a csomópont végpontját állítja be; ez nem azonos az
-`OMNIROUTE_BASE_URL` változóban megadott kiszolgálócímmel. OpenAPI-fájlokhoz használja az
-`omniroute openapi dump --format json --out ./openapi.json` parancsot; a globális `--output`
-a CLI megjelenítési formátumát választja ki, nem pedig a célfájl nevét.
+`nodes add --base-url` beállítja a csomópont végpontját; ez különbözik a `OMNIROUTE_BASE_URL` szerver címétől. OpenAPI fájlok esetén használja `omniroute openapi dump --format json --out ./openapi.json`; a globális `--output` CLI megjelenítési formázást választja ki, nem pedig a célfájlnevet.
 
 ### Helyreállítás és visszaállítás
 
 ```bash
-omniroute reset-password                # Az adminisztrátori jelszó visszaállítása (más néven: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Figyelmeztetés és próbaüzem megjelenítése a titkosított hitelesítő adatok visszaállításához
-omniroute reset-encrypted-columns --force  # A titkosított hitelesítő adatok tényleges nullázása az SQLite-ban
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### Hitelesítő adatok exportálása (⚠ körültekintően kezelendő)
+### Hitelesítési adatok exportálása (⚠ óvatosan kezelje)
 
 ```bash
-omniroute auth export                                 # Figyelmeztetés és megerősítési lépés megjelenítése — nincs adatbázis-hozzáférés
-omniroute auth export --force                          # MINDEN kapcsolat VISSZAFEJTETT hitelesítő adatainak exportálása JSON-ként a szabványos kimenetre
-omniroute auth export --force --id <id>                 # Csak az egyező kapcsolat exportálása
-omniroute auth export --force --format env               # OMNIROUTE_<PROVIDER>_<FIELD>=<value> sorok kibocsátása
-omniroute auth export --force --out creds.json           # Fájlba írás (0600 jogosultságokkal létrehozva)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-Az `auth export` **kizárólag helyben működik** (közvetlen SQLite-olvasás, HTTP-útvonal nélkül), és szándékosan
-**egyszerű szövegként** jeleníti meg vagy írja ki az `apiKey`/`accessToken`/`refreshToken`/`idToken` értékeket — ez funkció, nem
-hiba. A `--force` nélkül semmi sem kerül kiolvasásra az adatbázisból, és semmi sem kerül visszafejtésre. A szabványos hibakimenetre
-mindig megjelenik egy figyelmeztető szalag, mielőtt bármilyen egyszerű szöveges érték kiírásra kerülne. Ehhez be kell
-állítani a `STORAGE_ENCRYPTION_KEY` változót. Ha egy mező visszafejtése sikertelen (elavult kulcs, sérült titkosított szöveg), akkor
-a rendszer `<field>DecryptFailed: true` értékkel jelzi azt ahelyett, hogy megszakítaná a teljes exportálást, vagy kiszivárogtatná a mögöttes hibát.
+`auth export` is **local-only** (direct SQLite read, no HTTP route) and intentionally prints/writes **plaintext** `apiKey`/`accessToken`/`refreshToken`/`idToken` values — that is the feature, not a bug. Nothing is read from the database, and nothing is decrypted, without `--force`. A stderr warning banner always prints before any plaintext is emitted. Requires `STORAGE_ENCRYPTION_KEY` to be set. A field that fails to decrypt (stale key, corrupt ciphertext) is reported as `<field>DecryptFailed: true` instead of aborting the whole export or leaking the underlying error.
 
 ### Egyéb alparancsok
 
-Ezek futó OmniRoute-kiszolgálót feltételeznek, hacsak nincs másként jelezve:
+Ezek egy futó OmniRoute szervert feltételeznek, hacsak másképp nem jelezzük:
 
 ```bash
-omniroute status                       # Átfogó futásidejű állapot
-omniroute logs                         # Kérésnaplók streamelése (--json, --search, --follow)
-omniroute config list                  # Konfigurált CLI-eszközök megjelenítése
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Elérhető szolgáltatók listázása (a providers list aliasa)
-omniroute provider add                 # Az OmniRoute regisztrálása szolgáltatóként egy eszközön
-omniroute keys add | list | remove     # API-kulcsok kezelése
-omniroute models [provider]            # Modellek listázása (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Pillanatkép készítése a konfigurációról és az adatbázisról
-omniroute restore                      # Visszaállítás egy korábbi pillanatképből
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Részletes állapot (megszakítók, gyorsítótár, memória)
-omniroute quota                        # Szolgáltatói kvótahasználat
-omniroute cache                        # Gyorsítótár állapota
-omniroute cache clear                  # Szemantikai és aláírás-gyorsítótárak törlése
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP-kiszolgáló állapota / újraindítása
-omniroute a2a status | card            # A2A-kiszolgáló állapota / ügynökkártya
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Alagutak kezelése (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Környezeti változók megtekintése / beállítása (ideiglenes)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Szolgáltatói kapcsolat gyors ellenőrzése
-omniroute update                       # Frissítések keresése
-omniroute completion                   # Parancsértelmező-kiegészítés generálása
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Gyakori kapcsolók
+### Közös zászlók
 
-| Kapcsoló            | Leírás                                                                     |
-| ------------------- | -------------------------------------------------------------------------- |
-| `--no-open`         | Ne nyissa meg automatikusan a böngészőt indításkor                         |
-| `--port <n>`        | Az API-port felülbírálása (alapértelmezés: 20128)                          |
-| `--mcp`             | Futtatás MCP-kiszolgálóként stdio használatával (IDE-khez)                 |
-| `--non-interactive` | CI-mód (nincsenek kérdések; beolvasás környezeti változókból/kapcsolókból) |
-| `--json`            | Géppel olvasható JSON-kimenet (doctor, providers stb.)                     |
-| `--help`, `-h`      | Parancsspecifikus súgó megjelenítése                                       |
-| `--version`, `-v`   | A telepített verzió kiírása                                                |
+| Zászló              | Leírás                                                   |
+| ------------------- | -------------------------------------------------------- |
+| `--no-open`         | Ne nyissa meg automatikusan a böngészőt indításkor       |
+| `--port <n>`        | A API port felülbírálása (alapértelmezett 20128)         |
+| `--mcp`             | Futtatás MCP szerverként stdio felett ( IDEs esetén)     |
+| `--non-interactive` | CI mód (nincs felszólítás; beolvasás env/flags ből)      |
+| `--json`            | Géppel olvasható JSON kimenet (orvos, szolgáltatók stb.) |
+| `--help`, `-h`      | Parancsspecifikus súgó megjelenítése                     |
+| `--version`, `-v`   | Nyomtassa ki a telepített verziót                        |
 
 ---
 
-## Elérhető API-végpontok
+## Elérhető API végpontok
 
-| Végpont                    | Leírás                                   | Felhasználási terület                      |
-| -------------------------- | ---------------------------------------- | ------------------------------------------ |
-| `/v1/chat/completions`     | Szabványos csevegés (minden szolgáltató) | Minden modern eszköz                       |
-| `/v1/responses`            | Responses API (OpenAI-formátum)          | Codex, ágensalapú munkafolyamatok          |
-| `/v1/completions`          | Örökölt szövegkiegészítések              | Régebbi, `prompt:` mezőt használó eszközök |
-| `/v1/embeddings`           | Szövegbeágyazások                        | RAG, keresés                               |
-| `/v1/images/generations`   | Képgenerálás                             | GPT-Image, Flux stb.                       |
-| `/v1/audio/speech`         | Szövegfelolvasás                         | ElevenLabs, OpenAI TTS                     |
-| `/v1/audio/transcriptions` | Beszéd szöveggé alakítása                | Deepgram, AssemblyAI                       |
+| Végpont                    | Leírás                               | Használja                                |
+| -------------------------- | ------------------------------------ | ---------------------------------------- |
+| `/v1/chat/completions`     | Normál csevegés (minden szolgáltató) | Minden modern eszköz                     |
+| `/v1/responses`            | Válaszok API (OpenAI formátum)       | Codex, ügynöki munkafolyamatok           |
+| `/v1/completions`          | Hagyományos szövegkiegészítések      | Régebbi eszközök `prompt:` használatával |
+| `/v1/embeddings`           | Szövegbeágyazások                    | RAG, keress                              |
+| `/v1/images/generations`   | Képgenerálás                         | GPT-Kép, Fluxus stb.                     |
+| `/v1/audio/speech`         | Szövegfelolvasó                      | ElevenLabs, OpenAI TTS                   |
+| `/v1/audio/transcriptions` | Beszéd-szöveg                        | Deepgram, AssemblyAI                     |
 
-Beillesztésre kész példák tokennel ellátott OmniRoute URL-lel:
+Beillesztésre kész példák tokenizált OmniRoute URL-vel:
 
 ```txt
-Tokenpélda: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Szabványos OpenAI-alapcím: http://localhost:20128/v1
-VS Code-modellek: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code-csevegés: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code-válaszok: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama-címkék: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama-csevegés: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---

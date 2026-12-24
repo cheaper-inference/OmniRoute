@@ -1,7 +1,7 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
 import { isPlainJsonRecord, maskToolArguments, maskToolValue } from "./piiRequestValues";
 import { processPII } from "@/shared/utils/inputSanitizer";
-import { sanitizePII, sanitizePIIResponse } from "@/lib/piiSanitizer";
+import { isPiiBlockedResponse, sanitizePII, sanitizePIIResponse } from "@/lib/piiSanitizer";
 import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
 
@@ -326,6 +326,16 @@ export class PIIMaskerGuardrail extends BaseGuardrail {
   }
 
   async postCall(response: unknown, _context: GuardrailContext): Promise<GuardrailResult<unknown>> {
+    try {
+      return this.maskResponse(response);
+    } catch (error) {
+      // The registry lets a response through when a guardrail throws.
+      if (!isPiiBlockedResponse(error)) throw error;
+      return { block: true, message: "Response blocked by the personal data filter" };
+    }
+  }
+
+  private maskResponse(response: unknown): GuardrailResult<unknown> {
     if (!response || typeof response !== "object" || Array.isArray(response)) {
       return { block: false };
     }

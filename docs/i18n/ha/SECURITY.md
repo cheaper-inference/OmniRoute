@@ -31,12 +31,12 @@ Idan kun gano raunin tsaro a cikin OmniRoute, da fatan za a ba da rahoto cikin k
 
 ## taga goyon bayan LTS (v3.9.x)
 
-Bayan 3.8.59 na gaba sigar ita ce** 3.9.0** , wanda ke buɗe layin tallafi na dogon lokaci akan reshen `stable/v3` (duba [`ROADMAP.md`](ROADMAP.md) → "Mataki na 3 — v3.9.0 LTS").
+Bayan 3.8.59 na gaba sigar ita ce** 3.9.0** , wanda ke buɗe layin tallafi na dogon lokaci akan reshen `stable/v3` (duba [`ROADMAP.md`](../../../ROADMAP.md) → "Mataki na 3 — v3.9.0 LTS").
 
 - **Abin da `stable/v3` ke karba:** gyare-gyaren kwaro, facin tsaro da sabuntawar masu badawa. Sabbin fasali suna zuwa tashar v4; layin LTS shine kwanciyar hankali-na farko. `npm install omniroute` (tag dist-tag na `latest` ) yana tsayawa akan v3 yayin duk zagayen v4.
-- **Tsawon lokacin taga:** `stable/v3` karba** gyare-gyaren tsaro da koma baya mai mahimmanci na watanni 12 bayan yanke 3.9.0, ko har zuwa kwanaki 90 bayan an buga v4.0.0 a matsayin `latest` — kowane daga baya.** . An rubuta sakamakon ƙarshen kwanan watan a cikin bayanan sakin 3.9.0 kuma a cikin [`ROADMAP.md`](ROADMAP.md) lokacin da yanke ya faru.
+- **Tsawon lokacin taga:** `stable/v3` karba** gyare-gyaren tsaro da koma baya mai mahimmanci na watanni 12 bayan yanke 3.9.0, ko har zuwa kwanaki 90 bayan an buga v4.0.0 a matsayin `latest` — kowane daga baya.** . An rubuta sakamakon ƙarshen kwanan watan a cikin bayanan sakin 3.9.0 kuma a cikin [`ROADMAP.md`](../../../ROADMAP.md) lokacin da yanke ya faru.
 - **Bayar da lahani a cikin layin LTS :** tashar guda ɗaya da kowane sigar — mai zaman kansa [GitHub Shawarar Tsaro](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), ba batun jama'a ba. Faɗi wace sigar da kuka gwada (misali `3.9.2`); yana gyara ƙasa akan `stable/v3` kuma ana tura su gaba zuwa v4.
-- **Tushen tsaro a yanke LTS :** Jihar na'urar daukar hoto da aka auna, gadin hanya da hujjojin shaidar jama'a an rubuta su a cikin [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md).
+- **Tushen tsaro a yanke LTS :** Jihar na'urar daukar hoto da aka auna, gadin hanya da hujjojin shaidar jama'a an rubuta su a cikin [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md).
 
 ---
 
@@ -240,7 +240,7 @@ rubuta bayanansu (MITM, shigar da Zed, Cloud Sync, mai kula da sabis da aka haɗ
 ƙarewa a cikin minified chunks na `.next/server/*.js`. Na’urorin binciken sarkar samarwa
 masu amfani da hasashe sukan daidaita waɗannan chunks da alamomin malware akai-akai.
 
-Tsarin na’urar binciken da muke amfani da shi yana cikin [`socket.yml`](socket.yml) a
+Tsarin na’urar binciken da muke amfani da shi yana cikin [`socket.yml`](../../../socket.yml) a
 tushen repo (tsarin Socket.dev GitHub App v2 — duba
 <https://docs.socket.dev/docs/socket-yml>). A sarari yana ware
 kundin adireshi da ba a tura su (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

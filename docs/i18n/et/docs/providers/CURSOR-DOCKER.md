@@ -90,17 +90,9 @@ Aknad sisaldavad tavaliselt jaotisi **Total**, **Auto + Composer** ja **API**.
 Kui limiidid näivad tühjad, käivitage uuesti **Login with Cursor** või importige
 tokenid uuesti (ainult IDE-st importimine pole enam nõutav).
 
-## Tühjad vastused / kasutusmaht ammendunud
+## Tühjad pöörded / kasutusest väljas
 
-Kui Cursor võtab Run-päringu vastu, kuid ei tagasta assistendi teksti (see on
-tavaline premium-kasutusmahu ammendumisel), kuvab OmniRoute selgete
-tegutsemisjuhistega vea **429** (kvoodile viitavate tunnuste korral) või **502**
-— mitte lihtsalt teadet „Provider returned empty content”. Voogedastuse tõrked,
-nagu `not_found: AI Model Not Found` (kasutusperioodi mahu ammendumisel),
-liigitatakse veaks **Cursor rate limit / usage exceeded** ning see teade säilib
-kogu SSE-konveieris (ühine tühja voo kaitse ei kirjuta juba väljastatud viga
-üle). Kontrollige Provider Limitsi, proovige mudelit **`auto`** või suurendage
-Cursor'i paketi limiite.
+Kui Cursor nõustub Käivitamisega, kuid ei tagasta abiteksti (tavaline, kui tasuline kasutus on ammendunud või plaan ei sisalda mudelit), kuvab OmniRoute** 429** (kvoodi näpunäited) või a** 404** koos juhistega — mitte paljalt "Pakkuja tagastas tühja sisu". 404 on suunatud sellele ühendusele ja mudelile (lühike mudeli lukustus), nii et teised Cursor mudelid jätkavad marsruutimist ja teenusepakkuja kaitselüliti ei rakendu. Voogesituse tõrked, nagu `not_found: AI Model Not Found` (kasutusaken on ammendatud), klassifitseeritakse järgmiselt**Cursor kiiruspiirang / kasutus on ületatud** ja hoia seda teadet SSE konveieri kaudu (jagatud tühja voo valvur ei kirjuta juba väljastatud viga üle). Kontrollige pakkuja piiranguid, proovige mudelit**`auto`** või tõsta Cursor plaani limiite.
 
 ## Kliendiversioon (ilma kasutajaliideseta)
 
