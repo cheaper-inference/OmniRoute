@@ -86,9 +86,12 @@ structural engines (used by stacked pipelines, the playground, and tests):
 | session-dedup  | `session-dedup`  | Content-addressed cross-turn deduplication (TokenMizer-inspired): elides text already seen in earlier turns of the same session.                                                                  |
 | read-lifecycle | `read-lifecycle` | Opt-in, default off. Collapses a Read tool-result to a short stub once a strictly later Read/Write touches the same path. Lossy and semantic: it rewrites a message an earlier turn already sent. |
 
-**CCR retrieve-protocol instruction (#8033):** the first time CCR replaces ≥1 block in a
-request, the engine prepends a single, idempotent `system` message (leading with the
-`[CCR protocol]` sentinel) teaching the caller the marker → tool contract: what a
+**CCR retrieve-protocol instruction (#8033):** when compression leaves a marker in a request,
+in a message or inside a Claude `tool_result`, the pipeline adds a single, idempotent system note
+(leading with the `[CCR protocol]` sentinel). A Claude Messages body gets it at the end of the
+top-level `system` field; other bodies get a leading `system` message. The first marker in a
+conversation therefore changes the start of the prompt and costs one prompt-cache miss. The note
+teaches the caller the marker → tool contract: what a
 `[CCR retrieve hash=<24hex> chars=N]` marker means, that the hash must be copied verbatim
 (all 24 hex characters — mis-copied hashes are the likely cause of "block not found"
 misses), and that a `[dedup:ref sha=...]` marker means "look back in history", not "call the
