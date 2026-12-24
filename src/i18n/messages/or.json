@@ -3888,7 +3888,7 @@
           },
           "4": {
             "title": "ପ୍ରଦାନକାରୀ ଲେଖନ୍ତୁ \\|",
-            "desc": "omniroute setup-crush ଚଲାନ୍ତୁ। ଏହା ~/.config/crush/crush.json ରେ omniroute ନାମକ ଏକ openai-compat ପ୍ରଦାନକାରୀ ଯୋଗ କରେ ଏବଂ ବାକି ଫାଇଲ୍ ରଖେ। ତା’ପରେ crush ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ।"
+            "desc": "omniroute setup-crush ଚଲାନ୍ତୁ। ଏହା ~/.config/crush/crush.json ରେ omniroute ନାମକ ଏକ openai-compat ପ୍ରଦାନକାରୀ ଯୋଡ଼େ ଏବଂ ଫାଇଲ୍‌ର ବାକି ଅଂଶ ଯଥାବତ୍ ରଖେ। ତାପରେ crush ଆରମ୍ଭ କରନ୍ତୁ ଏବଂ ଏକ OmniRoute ମଡେଲ୍ ବାଛନ୍ତୁ।"
           }
         },
         "notes": {
@@ -7972,7 +7972,7 @@
       "codex": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ OpenAI Codexକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "qwen": "ବର୍ତ୍ତମାନର OAuth ପ୍ରବାହ ସହିତ Qwen Codeକୁ ସଂଯୋଗ କରନ୍ତୁ।",
       "github-models": "github.com/settings/tokensରେ 'models: read' ସ୍କୋପ୍ ସହିତ ଏକ GitHub PAT ସୃଷ୍ଟି କରନ୍ତୁ",
-      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କର ସ୍ଥାନୀୟ ~/.vibe/.env କି ଆମଦାନୀ କରନ୍ତୁ, କିମ୍ବା ଏକ Vibe API କି ପେଷ୍ଟ କରନ୍ତୁ।",
+      "mistral-vibe": "ବ୍ରାଉଜର୍ PKCE ସାଇନ୍-ଇନ୍ ମାଧ୍ୟମରେ Mistral Vibe CLI ସଂଯୋଗ କରନ୍ତୁ, ଆପଣଙ୍କ ସ୍ଥାନୀୟ ~/.vibe/.env କୀ ଆମଦାନୀ କରନ୍ତୁ, କିମ୍ବା ଏକ Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ।",
       "opencode-server": "Route requests through the opencode CLI local server, which uses your opencode account and free models."
     },
     "passthroughModelsDescription": "{provider} ପ୍ରଦାନକାରୀ-ନେଟିଭ୍ ମଡେଲ୍ IDଗୁଡ଼ିକ ଗ୍ରହଣ କରେ। /modelsରୁ ଆମଦାନି କରନ୍ତୁ କିମ୍ବା ରାଉଟିଂ ପାଇଁ କଷ୍ଟମ୍ ID ଯୋଡ଼ନ୍ତୁ।",
@@ -13202,7 +13202,7 @@
     "tabPasteRefreshToken": "ଟୋକେନ୍ ସତେଜ କରନ୍ତୁ \\|",
     "antigravityRefreshTokenDescription": "Antigravity ପାଇଁ ଆପଣଙ୍କର Google OAuth ସତେଜ ଟୋକେନ୍ ଲେପନ କରନ୍ତୁ \\| OmniRoute ସଞ୍ଚୟ କରିବା ପୂର୍ବରୁ ଏହାକୁ ବ valid ଧ କରେ ଏବଂ ବିନିମୟ କରେ \\|",
     "antigravityRefreshTokenPlaceholder": "1//...",
-    "mistralVibePasteDescription": "ଆପଣଙ୍କର Mistral Vibe API କି ପେଷ୍ଟ କରନ୍ତୁ (console.mistral.ai → Code → Vibe CLI ରୁ, କିମ୍ବା ~/.vibe/.env ରେ ଥିବା MISTRAL_API_KEY)। OmniRoute ସେଭ୍ କରିବା ପୂର୍ବରୁ ଏହାକୁ Mistral ର whoami endpoint ସହିତ ଯାଞ୍ଚ କରେ।",
+    "mistralVibePasteDescription": "ଆପଣଙ୍କ Mistral Vibe API କୀ ପେଷ୍ଟ କରନ୍ତୁ (console.mistral.ai → Code → Vibe CLI ରୁ, କିମ୍ବା ~/.vibe/.env ରେ ଥିବା MISTRAL_API_KEY)। ସେଭ୍ କରିବା ପୂର୍ବରୁ OmniRoute ଏହାକୁ Mistral ର whoami ଏଣ୍ଡପଏଣ୍ଟ ସହିତ ଯାଞ୍ଚ କରେ।",
     "mistralVibeTokenPlaceholder": "MISTRAL_API_KEY ଲେପନ କରନ୍ତୁ ..."
   },
   "cursorAuthModal": {

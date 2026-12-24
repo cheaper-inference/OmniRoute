@@ -3847,7 +3847,7 @@
         },
         "notes": {
           "0": "Oh My Pi သည် စိတ်ကြိုက် OpenAI-သဟဇာတ ဝန်ဆောင်မှုပေးသူများကို ~/.omp/agent/models.yml မှ ဖတ်သည်။ OmniRoute သည် အလိုအလျောက်ရှာဖွေမှုပါသော ဝန်ဆောင်မှုပေးသူအဖြစ် ၎င်းကိုယ်တိုင်ကို ပေါင်းထည့်သည် — မော်ဒယ်များသည် omp ၏ /model မီနူးတွင် အလိုအလျောက် ပေါ်လာသည်။",
-          "1": "သတ်မှတ်လမ်းကြောင်းများ- ~/.omp/agent/models.yml (ဝန်ဆောင်မှုပေးသူများ) နှင့် ~/.omp/agent/config.yml (မော်ဒယ်အခန်းကဏ္ဍများ)။",
+          "1": "ပြင်ဆင်သတ်မှတ်မှု ဖိုင်လမ်းကြောင်းများ- ~/.omp/agent/models.yml (ပံ့ပိုးသူများ) နှင့် ~/.omp/agent/config.yml (မော်ဒယ်အခန်းကဏ္ဍများ)။",
           "2": "omp ၏ /model picker သည် OmniRoute's /v1/models one-to-one (combos နှင့် image/free-tier catalogs များပါ၀င်သည်)။ `omniroute setup-omp --role ROLE=MODEL_ID` ဖြင့် `omp models find PATTERN` သို့မဟုတ် pin အခန်းကဏ္ဍများဖြင့် ကျဉ်းမြောင်းပါ။"
         }
       },
