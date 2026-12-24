@@ -990,7 +990,8 @@ export class DbRestoreInProgressError extends Error {
 }
 
 export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
-  // Wait before the guard goes up: until then the main connection keeps serving requests.
+  // Wait before the guard goes up: until then the main connection keeps serving requests. The
+  // callers waited before their safety copy, so this covers the reads that started during it.
   if (!(await waitForDbFileUsers())) {
     console.warn("[DB] Replacing the database file while another connection still has it open");
   }

@@ -11,6 +11,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const { runReadQueryInWorker } = await import("../../src/lib/db/readQueryOffThread.ts");
 const { trackDbFileUser, waitForDbFileUsers } = await import("../../src/lib/db/dbFileUsers.ts");
+const { backupDbFileAwaited, listDbBackups, restoreDbBackup } =
+  await import("../../src/lib/db/backup.ts");
 
 const longRead = () => {
   let finish = () => {};
@@ -81,6 +83,27 @@ test("a restore waits for the database health check", async () => {
   await core.swapDbFileForRestore(async () => void order.push("swap"));
   await health;
   assert.deepEqual(order, ["health check", "swap"]);
+});
+
+test("the safety copy holds what was written while a restore waited for a read", async () => {
+  const addConnection = (id: string) =>
+    core
+      .getDbInstance()
+      .prepare(
+        "INSERT INTO provider_connections (id, provider, auth_type, name, is_active, created_at, updated_at) VALUES (?, 'openai', 'apikey', ?, 1, '', '')"
+      )
+      .run(id, id);
+  addConnection("in-the-backup");
+  const backup = await backupDbFileAwaited("manual", { mandatory: true });
+  const finish = longRead();
+  const restore = restoreDbBackup(backup!.filename);
+  // Time for a safety copy that does not wait for the read.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  addConnection("written-while-waiting");
+  finish();
+  await restore;
+  const safetyCopy = (await listDbBackups()).find(({ reason }) => reason === "pre-restore");
+  assert.equal(safetyCopy?.connectionCount, 2);
 });
 
 test("the wait ends at its limit, and a failed read counts as finished", async () => {
