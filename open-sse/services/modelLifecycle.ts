@@ -158,6 +158,17 @@ for (const record of MODEL_LIFECYCLE_RECORDS) {
   RECORDS_BY_KEY.set(key, Object.freeze(record));
 }
 
+let testClock: (() => number) | null = null;
+
+/** Only the test suite sets this; see tests/_setup/modelLifecycleClock.ts. */
+export function __setModelLifecycleClockForTests(clock: (() => number) | null): void {
+  testClock = clock;
+}
+
+function lifecycleNow(): number {
+  return testClock ? testClock() : Date.now();
+}
+
 function toTimestamp(asOf: Date | number | string): number {
   const value =
     asOf instanceof Date ? asOf.getTime() : typeof asOf === "number" ? asOf : Date.parse(asOf);
@@ -250,7 +261,7 @@ function reachesVendorApi(baseUrl: unknown, vendorDomain: string): boolean {
 export function getModelLifecycleDecision(
   provider: string | null | undefined,
   model: string | null | undefined,
-  asOf: Date | number | string = Date.now(),
+  asOf: Date | number | string = lifecycleNow(),
   baseUrl?: unknown
 ): ModelLifecycleDecision {
   const normalizedProvider = typeof provider === "string" ? provider.trim().toLowerCase() : "";
@@ -330,7 +341,7 @@ export type ModelSelectionOptions = {
 export function filterSelectableModels<T extends { id: string }>(
   provider: string,
   models: readonly T[],
-  { asOf = Date.now(), ...options }: ModelSelectionOptions = {}
+  { asOf = lifecycleNow(), ...options }: ModelSelectionOptions = {}
 ): T[] {
   return models.filter((model) => isModelSelectable(provider, model.id, { asOf, ...options }));
 }
@@ -339,7 +350,7 @@ export function isModelSelectable(
   provider: string,
   model: string,
   {
-    asOf = Date.now(),
+    asOf = lifecycleNow(),
     includeDeprecated = false,
     includeShutdown = false,
     baseUrl,
