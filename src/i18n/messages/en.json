@@ -5691,6 +5691,7 @@
     "importApiKey": "Import into API key",
     "apiKey": "API Key",
     "selectApiKey": "Select an API key",
+    "noApiKeysHint": "No API keys yet. Create one on the API Keys page first: a memory is only added to requests made with its key.",
     "notInjected": "Not injected",
     "notInjectedHint": "No existing API key owns this memory, so it is never added to a request.",
     "key": "Key",

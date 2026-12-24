@@ -89,14 +89,21 @@ vi.mock("@/shared/components", () => ({
     onChange,
     "data-testid": testId,
     disabled,
+    hint,
   }: {
     children: React.ReactNode;
     value?: string;
     onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
     "data-testid"?: string;
     disabled?: boolean;
+    hint?: React.ReactNode;
   }) =>
-    React.createElement("select", { value, onChange, "data-testid": testId, disabled }, children),
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("select", { value, onChange, "data-testid": testId, disabled }, children),
+      hint
+    ),
   Modal: ({
     isOpen,
     title,
@@ -201,6 +208,7 @@ const MEMORIES = [
 
 type FetchCall = [string, { method?: string; body?: string }?];
 let fetchMock: ReturnType<typeof vi.fn>;
+let keys: typeof KEYS;
 const roots: Array<ReturnType<typeof createRoot>> = [];
 
 function postBodies(): Array<Record<string, unknown>> {
@@ -253,9 +261,10 @@ describe("MemoriesTab API key ownership (#23114)", () => {
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
     ).IS_REACT_ACT_ENVIRONMENT = true;
     nextImportFile = null;
+    keys = KEYS;
     fetchMock = vi.fn((url: string) => {
       if (url === "/api/keys") {
-        return Promise.resolve({ ok: true, json: async () => ({ keys: KEYS, total: 2 }) });
+        return Promise.resolve({ ok: true, json: async () => ({ keys, total: keys.length }) });
       }
       if (url.startsWith("/api/memory?")) {
         return Promise.resolve({
@@ -318,6 +327,29 @@ describe("MemoriesTab API key ownership (#23114)", () => {
     expect(postBodies()).toEqual([
       expect.objectContaining({ key: "user.team", content: "platform", apiKeyId: "key-2" }),
     ]);
+  });
+
+  it("says to create an API key when there is none, where Import and Save are blocked", async () => {
+    keys = [];
+    const container = await renderTab();
+    expect(container.querySelector("[data-testid='memory-no-api-keys']")?.textContent).toContain(
+      "noApiKeysHint"
+    );
+
+    await act(async () => {
+      button(container, "addMemory").click();
+    });
+    expect(container.querySelector("[data-testid='modal']")?.textContent).toContain(
+      "noApiKeysHint"
+    );
+  });
+
+  it("shows no such hint once a key exists", async () => {
+    const container = await renderTab();
+    await act(async () => {
+      button(container, "addMemory").click();
+    });
+    expect(container.textContent).not.toContain("noApiKeysHint");
   });
 
   it("imports every entry under the chosen key unless it names an existing one", async () => {

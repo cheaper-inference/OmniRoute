@@ -104,6 +104,7 @@ export default function MemoriesTab() {
   const [apiKeys, setApiKeys] = useState<MemoryApiKeyOption[] | null>(null);
   const [importKeyId, setImportKeyId] = useState("");
   const knownKeyIds = apiKeys ? new Set(apiKeys.map((k) => k.id)) : null;
+  const hasNoApiKeys = apiKeys?.length === 0;
   const keyName = (id: string) => apiKeys?.find((k) => k.id === id)?.name ?? id;
 
   useEffect(() => {
@@ -405,6 +406,11 @@ export default function MemoriesTab() {
         </div>
       </div>
 
+      {hasNoApiKeys && (
+        <Notice variant="info" data-testid="memory-no-api-keys">
+          {t("noApiKeysHint")}
+        </Notice>
+      )}
       {importStatus && <Notice>{importStatus}</Notice>}
 
       {/* Stats cards */}
@@ -598,6 +604,7 @@ export default function MemoriesTab() {
             value={newMemory.apiKeyId ?? ""}
             onChange={(e) => setNewMemory({ ...newMemory, apiKeyId: e.target.value })}
             className="w-full"
+            hint={hasNoApiKeys ? t("noApiKeysHint") : undefined}
             data-testid="memory-add-key"
           >
             <option value="">{t("selectApiKey")}</option>
