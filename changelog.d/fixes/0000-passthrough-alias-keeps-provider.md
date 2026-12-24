@@ -1,0 +1,1 @@
+- **fix(dashboard):** model aliases added or edited on a passthrough provider page are stored under that provider, so they appear on the page and route to it
