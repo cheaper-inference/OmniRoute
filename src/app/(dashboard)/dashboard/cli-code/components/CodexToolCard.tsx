@@ -100,6 +100,7 @@ export default function CodexToolCard({
   lastConfiguredAt,
 }) {
   const t = useTranslations("cliTools");
+  const tc = useTranslations("common");
   const [codexStatus, setCodexStatus] = useState(null);
   const [checkingCodex, setCheckingCodex] = useState(false);
   const [applying, setApplying] = useState<"cli" | "desktop" | null>(null);
@@ -735,13 +736,13 @@ env_key = "OPENAI_API_KEY"
                 {/* Reasoning Effort */}
                 <div className="flex items-center gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                    {t("reasoningEffort")}
+                    {tc("reasoningEffort")}
                   </span>
                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   <Select
                     value={reasoningEffort}
                     onChange={(e) => setReasoningEffort(e.target.value)}
-                    aria-label={t("reasoningEffort")}
+                    aria-label={tc("reasoningEffort")}
                     className="min-w-0 w-auto flex-1"
                     nativeSize="xs"
                   >
