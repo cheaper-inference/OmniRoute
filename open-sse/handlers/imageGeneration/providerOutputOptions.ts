@@ -38,3 +38,14 @@ export function prepareFalPreservedOutputOptions(
     },
   };
 }
+
+/** Agnes uses return_base64 upstream; honor an explicit public response format first. */
+export function prepareAgnesOutputOptions(body: Record<string, unknown>) {
+  const { response_format, return_base64 } = body;
+  if (response_format === "b64_json") return { response_format, return_base64: true };
+  if (response_format === "url") return { response_format, return_base64: false };
+  if (response_format === undefined && return_base64 === undefined) {
+    return { response_format: "b64_json", return_base64: true };
+  }
+  return { response_format, return_base64 };
+}

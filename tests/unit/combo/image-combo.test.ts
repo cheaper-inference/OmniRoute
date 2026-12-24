@@ -399,3 +399,48 @@ test("combo keeps cx/gpt-6.1-sol as an image target (#18687)", async () => {
 // ---------------------------------------------------------------------------
 // Parallel fan-out — a slow failing first target must not block a healthy one
 // ---------------------------------------------------------------------------
+
+for (const [label, options, expected] of [
+  ["default", {}, true],
+  ["explicit false", { return_base64: false }, false],
+  ["explicit true", { return_base64: true }, true],
+  ["explicit b64 overrides false", { response_format: "b64_json", return_base64: false }, true],
+  ["explicit URL overrides true", { response_format: "url", return_base64: true }, false],
+  ["explicit URL", { response_format: "url" }, false],
+] as const) {
+  test(`Agnes generation combo preserves output choice: ${label}`, async () => {
+    await createProviderConnection({
+      provider: "agnes",
+      authType: "apikey",
+      apiKey: "agnes-test-key",
+      name: "agnes-combo-test",
+      isActive: true,
+      testStatus: "active",
+    });
+    await createCombo({
+      name: "agnes-gen-combo",
+      strategy: "priority",
+      models: ["agnes/agnes-image-2.5-flash"],
+    });
+    const calls: unknown[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init) => {
+      assert.match(String(url), /apihub\.agnes-ai\.com\/v1\/images\/generations$/);
+      calls.push(JSON.parse(String(init?.body)).return_base64);
+      return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+    };
+    try {
+      const response = await executeImageCombo(
+        "agnes-gen-combo",
+        { model: "agnes-gen-combo", prompt: "a cat", size: "1024x1024", ...options },
+        createMockAuth(),
+        Date.now(),
+        createLog()
+      );
+      assert.equal(response.status, 200, await response.text());
+      assert.deepEqual(calls, [expected]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+}

@@ -24,6 +24,7 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "image-combo-edits-12
 process.env.JWT_SECRET = process.env.JWT_SECRET || "image-combo-edits-12547-jwt";
 
 const core = await import("../../src/lib/db/core.ts");
+const { closeCallLogSaves, waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const combosDb = await import("../../src/lib/db/combos.ts");
@@ -41,6 +42,7 @@ interface ImageResponseBody {
 const originalFetch = globalThis.fetch;
 
 async function resetStorage() {
+  assert.equal(await waitForCallLogSaves(15_000), true);
   globalThis.fetch = originalFetch;
   apiKeysDb.resetApiKeyState();
   core.resetDbInstance();
@@ -96,7 +98,8 @@ test.beforeEach(async () => {
   await resetStorage();
 });
 
-test.after(() => {
+test.after(async () => {
+  await closeCallLogSaves(15_000);
   globalThis.fetch = originalFetch;
   apiKeysDb.resetApiKeyState();
   core.resetDbInstance();
@@ -283,6 +286,63 @@ test("Agnes backup runs through the actual edit combo after skipped Codex creden
   assert.equal(calls.length, 1);
   assert.deepEqual((calls[0].body.extra_body as { image: string[] }).image, [REF_A, REF_B]);
 });
+test("Direct and combo Agnes edits preserve ratio precedence including explicit null", async () => {
+  await seedAgnesConnection();
+  await combosDb.createCombo({
+    name: "agnes-ratio-edit",
+    strategy: "priority",
+    models: [AGNES_MODEL],
+  });
+  const calls = captureAgnesRequests();
+  for (const model of [AGNES_MODEL, "agnes-ratio-edit"]) {
+    for (const [options, expectedRatio] of [
+      [{ aspect_ratio: "16:9" }, "16:9"],
+      [{ ratio: "4:3", aspect_ratio: "16:9" }, "4:3"],
+      [{ ratio: null, aspect_ratio: "16:9" }, null],
+    ] as const) {
+      const response = await imageEditRoute.POST(
+        editRequest(model, [REF_A], { ...options, size: "1024x768" })
+      );
+      assert.equal(response.status, 200);
+      assert.equal(calls.at(-1)?.body.ratio, expectedRatio);
+      assert.equal(calls.at(-1)?.body.size, "1024x768");
+    }
+  }
+  assert.equal(calls.length, 6);
+});
+
+test("A free-plan Codex target is skipped locally before a healthy edit target and Agnes", async () => {
+  await seedAgnesConnection();
+  await seedOpenRouterConnection();
+  await providersDb.createProviderConnection({
+    provider: "codex",
+    authType: "apikey",
+    name: "codex-free-edit",
+    apiKey: "codex-free-fixture",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: { chatgptPlanType: "free" },
+  });
+  await combosDb.createCombo({
+    name: "codex-free-before-healthy",
+    strategy: "priority",
+    models: [
+      "codex/gpt-image-2.5-flare",
+      "openrouter/google/gemini-3.1-flash-image-preview",
+      AGNES_MODEL,
+    ],
+  });
+  const calls: string[] = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    assert.match(String(url), /openrouter\.ai\//);
+    return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
+  };
+  const response = await imageEditRoute.POST(editRequest("codex-free-before-healthy"));
+  assert.equal(response.status, 200, await response.text());
+  assert.equal(calls.length, 1);
+});
+
 for (const scenario of [
   {
     name: "structured quota",
@@ -546,3 +606,27 @@ test("Agnes fallback generation sets inline response flags for an ordinary clien
     "b64_json"
   );
 });
+
+for (const [label, output, expected] of [
+  ["explicit false", { return_base64: false }, false],
+  ["explicit b64 overrides false", { response_format: "b64_json", return_base64: false }, true],
+  ["explicit URL overrides true", { response_format: "url", return_base64: true }, false],
+] as const) {
+  test(`Agnes direct and combo edit honor output choice: ${label}`, async () => {
+    await seedAgnesConnection();
+    await combosDb.createCombo({
+      name: "agnes-output-edit",
+      strategy: "priority",
+      models: [AGNES_MODEL],
+    });
+    const calls = captureAgnesRequests();
+    for (const model of [AGNES_MODEL, "agnes-output-edit"]) {
+      const response = await imageEditRoute.POST(editRequest(model, [REF_A], output));
+      assert.equal(response.status, 200, await response.text());
+    }
+    assert.deepEqual(
+      calls.map((call) => call.body.return_base64),
+      [expected, expected]
+    );
+  });
+}

@@ -18,7 +18,6 @@ import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imag
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { editSuccessResponse } from "@/lib/images/editCost";
-import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import {
   buildAdobeFireflyEditDataUrls,
@@ -83,7 +82,12 @@ import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { imageQuotaPreflightOptions } from "@/sse/services/imageQuotaSelectionPolicy";
 import { RequestBodyTooLargeError } from "@/shared/middleware/bodySizeGuard";
 import { readEditInput, type EditInput } from "./editInput.ts";
-import { agnesEditValidationError, isAgnesEditTarget, type AgnesEditInput } from "./agnesEdit.ts";
+import {
+  agnesEditValidationError,
+  dispatchAgnesEdit,
+  isAgnesEditTarget,
+  type AgnesEditInput,
+} from "./agnesEdit.ts";
 import {
   dispatchBuiltinOpenAIEdit,
   isBuiltinOpenAIEditModel,
@@ -377,34 +381,6 @@ function classifyImageEditTarget(
   return null;
 }
 
-/** Convert every validated reference to the existing native Agnes generation contract. */
-async function dispatchAgnesEdit(
-  modelStr: string,
-  credentials: unknown,
-  ctx: AgnesEditInput
-): Promise<ImageComboDispatchResult> {
-  const responseFormat = ctx.responseFormat || "b64_json";
-  return (await handleImageGeneration({
-    prepareFalInput: getFalCompatibilityPreparer(),
-    body: {
-      model: modelStr,
-      prompt: ctx.prompt,
-      size: !ctx.size || ctx.size === "auto" ? "1024x1024" : ctx.size,
-      image_urls: ctx.images.map(
-        ({ mime, bytes }) => `data:${mime};base64,${bytes.toString("base64")}`
-      ),
-      response_format: responseFormat,
-      return_base64: responseFormat === "b64_json",
-      n: resolveRequestedImageCount(ctx.options?.n),
-    },
-    credentials: credentials as never,
-    log,
-    signal: ctx.request.signal,
-    longJobs: getImageLongJobOptions(),
-    logPath: "/v1/images/edits",
-  })) as ImageComboDispatchResult;
-}
-
 async function runDirectAgnesEdit(
   resolvedModel: string,
   parsed: ReturnType<typeof parseImageModel>,
@@ -476,6 +452,7 @@ async function dispatchImageEditTarget(
         success: false,
         status: HTTP_STATUS.BAD_REQUEST,
         error: "Codex image editing requires a paid ChatGPT/Codex plan",
+        submissionState: "not-submitted",
       };
     }
     const connectionId =

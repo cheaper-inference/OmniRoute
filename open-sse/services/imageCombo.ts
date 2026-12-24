@@ -29,6 +29,7 @@ import {
   imageFallbackClassification,
 } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
 import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import { prepareAgnesOutputOptions } from "@omniroute/open-sse/handlers/imageGeneration/providerOutputOptions.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
@@ -70,7 +71,8 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
-  submissionState?: "ambiguous" | "definitive-failure";
+  /** Set not-submitted only for a verified local rejection before any provider I/O. */
+  submissionState?: "not-submitted" | "ambiguous" | "definitive-failure";
 }
 
 /**
@@ -117,17 +119,33 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
 }
 
 /** Never replay an ambiguous submission or policy refusal in an Agnes-backed plan. */
-function isQuotaOnlyFallbackTerminal(result: ImageComboDispatchResult): boolean {
-  if (result.status !== 429 || result.submissionState === "ambiguous") return true;
+function isQuotaOnlyFallbackTerminal(
+  result: ImageComboDispatchResult,
+  opts: Pick<
+    RunImageComboTargetsOptions<ImageComboTarget>,
+    "quotaOnlyFallback" | "requestedImageCount"
+  >
+): boolean {
+  if (!opts.quotaOnlyFallback) return false;
+  const localRejection = result.status === 400 && result.submissionState === "not-submitted";
+  if (!localRejection && (result.status !== 429 || result.submissionState === "ambiguous"))
+    return true;
+  // Multi-slot failures without a definitive result may have discarded a paid success.
+  if (
+    !localRejection &&
+    (opts.requestedImageCount ?? 1) > 1 &&
+    result.submissionState !== "definitive-failure"
+  )
+    return true;
   const privateClassification = imageFallbackClassification(result.error);
   if (privateClassification === "policy") return true;
   const { error } = toJsonErrorPayload(result.error, "Image generation failed");
   // Only inspect retained diagnostic fields, never request metadata or raw JSON.
   const reason = [error.code, error.type, error.message].join(" ");
   if (IMAGE_POLICY_REFUSAL.test(reason)) return true;
+  if (localRejection) return false;
   return privateClassification !== "quota" && !IMAGE_QUOTA_REJECTION.test(reason);
 }
-
 /**
  * Iterate combo targets in priority order, applying the shared skip / terminal
  * classification that both /v1/images/generations and /v1/images/edits rely on:
@@ -214,7 +232,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     // A provider moderation refusal (including an ambiguous 400/403) must not
     // be routed to Agnes. Only a clear 429 quota error may advance a dispatched
     // request in an Agnes-backed plan; preflight skips above remain safe.
-    if (opts.quotaOnlyFallback && isQuotaOnlyFallbackTerminal(result)) {
+    if (isQuotaOnlyFallbackTerminal(result, opts)) {
       return { outcome: "terminal", provider, status, error, fallbackCount };
     }
 
@@ -314,16 +332,10 @@ async function resolveImageComboTargets(comboName: string, keyScope: ComboKeySco
 
 /** Match the direct Agnes image response format without changing other providers. */
 function imageTargetBody(body: Record<string, unknown>, model: string, provider: string) {
-  if (
-    provider === "agnes" &&
-    (body.response_format === undefined || body.response_format === "b64_json")
-  ) {
-    return { ...body, model, response_format: "b64_json", return_base64: true };
-  }
-  return { ...body, model };
-}
-
-/** Preserve the public image payload and report the winning combo target. */
+  return provider === "agnes"
+    ? { ...body, model, ...prepareAgnesOutputOptions(body) }
+    : { ...body, model };
+} /** Preserve the public image payload and report the winning combo target. */
 function imageComboSuccessResponse(
   run: Extract<RunImageComboTargetsResult, { outcome: "success" }>,
   strategy: string,

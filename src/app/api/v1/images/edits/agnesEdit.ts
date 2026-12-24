@@ -1,8 +1,16 @@
+import { getFalCompatibilityPreparer } from "@/lib/fal/compatibility";
+import { getImageLongJobOptions } from "@/lib/images/imageGenerationLongJobs";
+import { resolveAssignedConnectionProxy } from "@/lib/db/settings";
+import { handleImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import type { ImageComboDispatchResult } from "@omniroute/open-sse/services/imageCombo.ts";
+import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import * as log from "@/sse/utils/logger";
 import type {
   parseImageModel,
   getImageProvider,
 } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { resolveRequestedImageCount } from "@omniroute/open-sse/handlers/imageGeneration/fanOut.ts";
+import { prepareAgnesOutputOptions } from "@omniroute/open-sse/handlers/imageGeneration/providerOutputOptions.ts";
 import type { EditInput } from "./editInput.ts";
 
 const AGNES_MAX_EDIT_REFERENCES = 2;
@@ -34,4 +42,51 @@ export function agnesEditValidationError(
     return "Agnes image edits support only one output image";
   }
   return null;
+}
+
+/** The native builder selects ratio over aspect_ratio, preserving explicit null. */
+function agnesEditBody(modelStr: string, ctx: AgnesEditInput) {
+  return {
+    model: modelStr,
+    prompt: ctx.prompt,
+    size: !ctx.size || ctx.size === "auto" ? "1024x1024" : ctx.size,
+    ratio: ctx.options?.ratio,
+    aspect_ratio: ctx.options?.aspect_ratio,
+    image_urls: ctx.images.map(
+      ({ mime, bytes }) => `data:${mime};base64,${bytes.toString("base64")}`
+    ),
+    ...prepareAgnesOutputOptions({
+      response_format: ctx.responseFormat || undefined,
+      return_base64: ctx.options?.return_base64,
+    }),
+    n: resolveRequestedImageCount(ctx.options?.n),
+  };
+}
+
+/** Dispatch all validated references using the chosen connection's assigned proxy. */
+export async function dispatchAgnesEdit(
+  modelStr: string,
+  credentials: unknown,
+  ctx: AgnesEditInput
+): Promise<ImageComboDispatchResult> {
+  const editImage = async () =>
+    (await handleImageGeneration({
+      prepareFalInput: getFalCompatibilityPreparer(),
+      body: agnesEditBody(modelStr, ctx),
+      credentials: credentials as never,
+      log,
+      signal: ctx.request.signal,
+      longJobs: getImageLongJobOptions(),
+      logPath: "/v1/images/edits",
+    })) as ImageComboDispatchResult;
+  const connectionId = (credentials as { connectionId?: unknown } | null)?.connectionId;
+  if (typeof connectionId !== "string") return editImage();
+  try {
+    const proxy = await resolveAssignedConnectionProxy(connectionId);
+    // Never use a direct fallback when an assigned proxy cannot be resolved or reached.
+    return await runWithProxyContext(proxy, editImage);
+  } catch {
+    log.debug("PROXY", "Agnes image edit proxy error");
+    return { success: false, status: 503, error: "Agnes image edit proxy error" };
+  }
 }

@@ -309,3 +309,59 @@ for (const [label, failure, expected] of [
     assert.deepEqual(dispatched, expected === "success" ? ["codex", "agnes"] : ["codex"]);
   });
 }
+
+for (const [name, failure, count, expected] of [
+  [
+    "known not-submitted",
+    { status: 400, error: "Codex paid plan required", submissionState: "not-submitted" as const },
+    1,
+    "success",
+  ],
+  ["unknown 400", { status: 400, error: "Codex paid plan required" }, 1, "terminal"],
+  [
+    "unknown multi-slot quota",
+    { status: 429, error: { code: "usage_limit_reached" } },
+    2,
+    "terminal",
+  ],
+  [
+    "definitive multi-slot quota",
+    {
+      status: 429,
+      error: { code: "usage_limit_reached" },
+      submissionState: "definitive-failure" as const,
+    },
+    2,
+    "success",
+  ],
+  ["policy refusal", { status: 403, error: "safety policy violation" }, 1, "terminal"],
+] as const) {
+  test(`Agnes quota-only combo safeguards ${name}`, async () => {
+    const dispatched: string[] = [];
+    const result = await runImageComboTargets(
+      [
+        { modelStr: "codex/primary" },
+        { modelStr: "openai/backup" },
+        { modelStr: "agnes/agnes-image-2.5-flash" },
+      ],
+      {
+        quotaOnlyFallback: true,
+        requestedImageCount: count,
+        resolveProvider: (target) => ({
+          provider: target.modelStr.split("/")[0],
+          model: target.modelStr.split("/")[1],
+        }),
+        resolveCredentials: async () => ({ connectionId: "test" }),
+        isRateLimited: () => false,
+        dispatch: async ({ provider }) => {
+          dispatched.push(provider);
+          return provider === "codex"
+            ? { success: false, ...failure }
+            : { success: true, data: { data: [{ b64_json: "image" }] } };
+        },
+      }
+    );
+    assert.equal(result.outcome, expected);
+    assert.deepEqual(dispatched, expected === "success" ? ["codex", "openai"] : ["codex"]);
+  });
+}
