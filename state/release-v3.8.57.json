@@ -3,13 +3,41 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b6",
+    "batchId": "b7",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b6-b3351d586ed2",
-    "candidateSha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
-    "baseSha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
-    "treeSha": "2d61fc12a8aae0ce9ce81698491c4e86f93b652a",
+    "candidateRef": "omni-queue/release-v3.8.57/b7-2dabbec7c91f",
+    "candidateSha": "2dabbec7c91f5a9b144dbfb6d194151c6dbc6fc6",
+    "baseSha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
+    "treeSha": "02d225397bc77d9b91ba4f8867beecede63351f7",
     "prs": [
+      {
+        "n": 24010,
+        "head": "9e48a797f4868b4cfe3d989d6ef75fbbe5b18a4c",
+        "title": "fix(ci): explain failed DigitalOcean smoke tests and stop false green reruns",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T17:45:42Z"
+      },
+      {
+        "n": 23941,
+        "head": "bd8e3e46a67d833e81d978abd5a9e909062634b7",
+        "title": "fix(executors): retry once without stream_options or cache_control when a gateway refuses it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-24T17:46:16Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T17:57:08.861Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "9be4a7db2124d138ec73051ddee96c16168cf017",
+    "chainPrs": [
+      {
+        "n": 23992,
+        "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
+        "title": "feat(pii): support explicit bounded custom pattern admission",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-24T17:28:43Z"
+      },
       {
         "n": 23985,
         "head": "36294c64e6b1357cdfa210fa37843283ea1a57c9",
@@ -24,24 +52,16 @@
         "author": "b3nw",
         "labeledAt": "2026-12-24T17:29:49Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T17:37:17.368Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "9be4a7db2124d138ec73051ddee96c16168cf017",
-    "chainPrs": [
-      {
-        "n": 23992,
-        "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
-        "title": "feat(pii): support explicit bounded custom pattern admission",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-24T17:28:43Z"
-      }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
+      "ref": "omni-queue/release-v3.8.57/b6-b3351d586ed2",
+      "status": "green",
+      "startedAt": "2026-12-24T17:37:17.368Z",
+      "signatures": []
+    },
     {
       "baseSha": "bc2bae333f6dd3a5375835a3494a8590d28c5812",
       "ref": "omni-queue/release-v3.8.57/b5-bc2bae333f6d",
@@ -84,8 +104,8 @@
   "counters": {
     "batchSeq": 7,
     "ciRuns": 7,
-    "landedPrs": 5,
-    "landedBatches": 5,
+    "landedPrs": 7,
+    "landedBatches": 6,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -372,63 +392,31 @@
       ],
       "sha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51639931639"
-    }
-  ],
-  "updatedAt": "2026-12-24T18:03:34.517Z",
-  "lastFullReadAt": "2026-12-24T17:56:33.257Z",
-  "stack": [
+    },
     {
-      "batchId": "b7",
-      "candidateRef": "omni-queue/release-v3.8.57/b7-2dabbec7c91f",
-      "candidateSha": "2dabbec7c91f5a9b144dbfb6d194151c6dbc6fc6",
-      "baseSha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
-      "compareSha": "9be4a7db2124d138ec73051ddee96c16168cf017",
-      "treeSha": "02d225397bc77d9b91ba4f8867beecede63351f7",
+      "at": "2026-12-24T18:03:36.423Z",
+      "type": "land-blessed",
+      "batchId": "b6",
       "prs": [
-        {
-          "n": 24010,
-          "head": "9e48a797f4868b4cfe3d989d6ef75fbbe5b18a4c",
-          "title": "fix(ci): explain failed DigitalOcean smoke tests and stop false green reruns",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-24T17:45:42Z"
-        },
-        {
-          "n": 23941,
-          "head": "bd8e3e46a67d833e81d978abd5a9e909062634b7",
-          "title": "fix(executors): retry once without stream_options or cache_control when a gateway refuses it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-24T17:46:16Z"
-        }
+        23985,
+        23983
       ],
-      "chainPrs": [
-        {
-          "n": 23992,
-          "head": "bd3b4468b2adc995ecccd829d0c0f0d542fa2af4",
-          "title": "feat(pii): support explicit bounded custom pattern admission",
-          "author": "HouMinXi",
-          "labeledAt": "2026-12-24T17:28:43Z"
-        },
-        {
-          "n": 23985,
-          "head": "36294c64e6b1357cdfa210fa37843283ea1a57c9",
-          "title": "fix(cli): print startup notices on stderr",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-24T17:29:16Z"
-        },
-        {
-          "n": 23983,
-          "head": "94f46494d17f6b90b07496a9c64da9d9e8eddce4",
-          "title": "fix(dashboard): show the cache-read percentage in request logs again",
-          "author": "b3nw",
-          "labeledAt": "2026-12-24T17:29:49Z"
-        }
+      "sha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51639931639"
+    },
+    {
+      "at": "2026-12-24T18:03:39.888Z",
+      "type": "landed",
+      "batchId": "b6",
+      "prs": [
+        23985,
+        23983
       ],
-      "startedAt": "2026-12-24T17:57:08.861Z",
-      "status": "testing"
+      "sha": "b3351d586ed2a9910c724182415fd20ea5ecd722",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51639931639"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T18:03:34.517Z"
-  }
+  "updatedAt": "2026-12-24T18:03:50.880Z",
+  "lastFullReadAt": "2026-12-24T18:03:46.596Z"
 }
