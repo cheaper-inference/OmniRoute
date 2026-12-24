@@ -1,0 +1,1 @@
+- With the Bifrost sidecar configured and a redaction switch on, `/v1/chat/completions` and `/v1/messages` now take the normal path, so redaction applies.
