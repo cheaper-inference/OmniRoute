@@ -121,8 +121,12 @@ After a dequeue, a push does not always requeue the PR. Comment `@mergifyio queu
 event, which GitHub sends for two different things:
 
 - **A base change** (a retarget, as at every release-freeze). The event carries
-  `changes.base`. The run validates the head on its new base exactly like a `synchronize`, in
-  the shared concurrency group, so it cancels the stale run on the old base.
+  `changes.base`. The run uses the shared concurrency group, so it cancels the stale run on the
+  old base. Like a `synchronize`, it tests GitHub's test merge of the PR, but a retarget does not
+  always rebuild that merge: at a release-freeze GitHub keeps one younger than 12 hours, and the
+  run tests the old base again. `scripts/release/rehome-open-prs.mjs` waits for those 12 hours,
+  and its `--recheck` lists the PRs whose CI last ran on the old base. The rule is in
+  `scripts/release/lib/test-merge.mjs`.
 - **A title or body edit** (`changes.title` or `changes.body`, no `changes.base`). Bots make
   several per pull request: Mergify writes its queue summary into its drafts, CodeRabbit its
   summary, the Blacksmith app its footer. Such a run takes its own concurrency group
