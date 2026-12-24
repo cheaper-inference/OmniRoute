@@ -789,6 +789,27 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
     }
   });
 
+  it("the module count reaches the mirrors when the same number appears elsewhere", async () => {
+    const facts = { ...(await snapshotFacts()), dbModules: 213 };
+    const doc = (modules: string, census: string) =>
+      `<tr><td nowrap><b>Database</b></td><td>better-sqlite3 — ${modules}, ${facts.migrations} migrations</td></tr>\n${census}\n`;
+    const mirror = "docs/i18n/pt-BR/README.md";
+    const root = tree({
+      "README.md": doc("178 modules in <code>src/lib/db/</code>", "178 Dependabot PRs."),
+      [mirror]: doc("178 módulos em <code>src/lib/db/</code>", "178 PRs do Dependabot."),
+    });
+    const result = await refreshDerived({ root, only: ["numbers"], facts });
+    // the two rows are the whole fixture, so the README's other required blocks are missing
+    assert.deepEqual(
+      result.manual.filter(({ label }) => label.startsWith("DB modules count")),
+      []
+    );
+    assert.equal(
+      read(root, mirror),
+      doc("213 módulos em <code>src/lib/db/</code>", "178 PRs do Dependabot.")
+    );
+  });
+
   it("migrations+1: source and every mirror carry the new count, state refreshed, no manual", async () => {
     const root = realFixture();
     const facts = await snapshotFacts();
