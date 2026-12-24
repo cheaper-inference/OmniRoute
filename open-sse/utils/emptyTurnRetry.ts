@@ -27,8 +27,41 @@ export const FLUSH_EMPTY_RETRY_MAX_BYTES = 256_000;
  * or a filtered turn (`content_filter`) is a valid completion, not an empty-turn
  * failure — never a retry trigger. */
 const LEGIT_EMPTY_TURN_FINISH = new Set(["length", "tool_calls", "content_filter"]);
+
+/**
+ * A single-line tool-rejection banner some upstreams answer with in a 200 turn, in the two
+ * forms of issue 23643: `⚠ Could not execute tool call(s): …` and
+ * `⚠ Could not execute tool(s): …`. Anchored to the whole trimmed text, with the reason
+ * capped at 240 chars and no nested quantifier, so it cannot backtrack over the stream.
+ */
 const TOOL_REJECTION_BANNER_PATTERN =
-  /^(?:\u26A0\uFE0F?\s*)?Could not execute tool(?:\s+call)?(?:\(s\)|s?):[^\r\n]*$/i;
+  /^(?:\u26A0\uFE0F?[ \t]*)?Could not execute tool(?: call)?\(s\):[^\r\n]{0,240}$/i;
+const TOOL_REJECTION_BANNER_HEADS = [
+  "could not execute tool(s):",
+  "could not execute tool call(s):",
+];
+/** Longest text that can still be a banner: the warning sign, the longest head and the reason. */
+const TOOL_REJECTION_BANNER_MAX_CHARS = 8 + TOOL_REJECTION_BANNER_HEADS[1].length + 240;
+
+function isToolRejectionBanner(text: string): boolean {
+  const trimmed = text.trim();
+  return (
+    trimmed.length <= TOOL_REJECTION_BANNER_MAX_CHARS && TOOL_REJECTION_BANNER_PATTERN.test(trimmed)
+  );
+}
+
+/**
+ * True while the text so far could still turn out to be a standalone banner: a prefix of
+ * one, or a whole banner line with nothing after it yet. A newline followed by more text,
+ * or a line longer than a banner can be, decides it as ordinary text.
+ */
+function hasUndecidedBannerPrefix(stripped: string): boolean {
+  const rem = stripped.trim();
+  if (!rem || rem.length > TOOL_REJECTION_BANNER_MAX_CHARS || /[\r\n]/.test(rem)) return false;
+  if (TOOL_REJECTION_BANNER_PATTERN.test(rem)) return true;
+  const head = rem.replace(/^\u26A0\uFE0F?[ \t]*/, "").toLowerCase();
+  return TOOL_REJECTION_BANNER_HEADS.some((banner) => banner.startsWith(head));
+}
 
 export type EmptyTurnSummary = {
   finishReason: string;
@@ -91,16 +124,16 @@ function hasUndecidedDraftPrefix(stripped: string): boolean {
  * Draft/system-echo markup alone does not count: the turn is then "empty" for
  * the flush-empty-retry classifier, so the recovery path can retry it on
  * another connection instead of shipping a degenerate turn. Whitespace-only
- * text does not count either (it used to, via `length > 0`).
+ * text does not count either (it used to, via `length > 0`), nor does a
+ * standalone tool-rejection banner, checked on the text left after the draft
+ * blocks are removed.
  */
 export function hasUsableContentText(contentText: string | null | undefined): boolean {
   const text = typeof contentText === "string" ? contentText : "";
-  const trimmed = text.trim();
-  if (!trimmed || TOOL_REJECTION_BANNER_PATTERN.test(trimmed)) {
-    return false;
-  }
+  if (!text.trim()) return false;
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
-  return hasSubstantialBlock || stripped.trim().length > 0;
+  if (hasSubstantialBlock) return true;
+  return stripped.trim().length > 0 && !isToolRejectionBanner(stripped);
 }
 
 /**
@@ -853,7 +886,8 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  *
  * #17461: draft-only content (`<summary>`/`<analysis>` markup) is not usable
  * content, so it must not end the read early and hide the turn from the
- * judge.
+ * judge. A possible tool-rejection banner is held the same way until it can be
+ * told apart from ordinary text.
  */
 export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!summary) return false;
@@ -862,7 +896,11 @@ export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!text.trim()) return false;
   const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
   if (hasSubstantialBlock) return true;
-  return stripped.trim().length > 0 && !hasUndecidedDraftPrefix(stripped);
+  return (
+    stripped.trim().length > 0 &&
+    !hasUndecidedDraftPrefix(stripped) &&
+    !hasUndecidedBannerPrefix(stripped)
+  );
 }
 
 /**

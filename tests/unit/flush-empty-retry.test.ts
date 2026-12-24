@@ -558,3 +558,100 @@ test("hasUsableContentText preserves quoted rejection banners", () => {
 test("hasUsableContentText rejects empty content", () => {
   assert.equal(hasUsableContentText("   "), false);
 });
+
+// Tool-rejection banners on the real path: the bounded read must not end early on a banner,
+// so the final classifier sees the whole turn (issue 23643).
+const bannerFrame = (delta: Record<string, unknown>, finish: string | null = null) =>
+  `data: ${JSON.stringify({ choices: [{ delta, finish_reason: finish }] })}\n\n`;
+
+async function readStreamedTurn(pieces: string[]) {
+  const body =
+    pieces.map((content) => bannerFrame({ content })).join("") +
+    bannerFrame({}, "stop") +
+    "data: [DONE]\n\n";
+  const chunks = body.split("\n").map((line) => new TextEncoder().encode(line + "\n"));
+  const counter = { reads: 0 };
+  let i = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      counter.reads += 1;
+      if (i < chunks.length) controller.enqueue(chunks[i++]);
+      else controller.close();
+    },
+  });
+  const response = new Response(stream, { headers: { "content-type": "text/event-stream" } });
+  const outcome = await readBoundedResponseOutcome(response, FLUSH_EMPTY_RETRY_MAX_BYTES, 1000, {
+    targetFormat: FORMATS.OPENAI,
+    sourceFormat: FORMATS.OPENAI,
+  });
+  return {
+    outcome,
+    direct: judgeBufferedTurn(outcome, FORMATS.OPENAI, FORMATS.OPENAI, false).kind,
+    translated: judgeBufferedTurn(outcome, FORMATS.OPENAI, FORMATS.CLAUDE, false).kind,
+    stoppedEarly: counter.reads < chunks.length,
+  };
+}
+
+test("a streamed turn that is only a tool-rejection banner is retried", async () => {
+  for (const pieces of [
+    [
+      "⚠ Could",
+      " not execute tool call(s): the reply used a tool-call format this model channel does not support.",
+    ],
+    ["⚠", " Could not execute tool(s): max_results expected integer, got string"],
+    ["Could not execute tool(s): ", "invalid argument"],
+  ]) {
+    const turn = await readStreamedTurn(pieces);
+    assert.notEqual(turn.outcome.kind, "early-pass", pieces.join(""));
+    assert.equal(turn.direct, "retry", pieces.join(""));
+    assert.equal(turn.translated, "retry", pieces.join(""));
+  }
+});
+
+test("a banner after a draft block is retried", async () => {
+  const turn = await readStreamedTurn([
+    "<summary>draft</summary>\n",
+    "⚠ Could not execute tool(s): invalid argument",
+  ]);
+  assert.equal(turn.direct, "retry");
+  assert.equal(turn.translated, "retry");
+});
+
+test("a normal answer still ends the bounded read early", async () => {
+  for (const pieces of [
+    ["Normal answer.", " More text."],
+    ["⚠ Warning:", " the file is large."],
+  ]) {
+    const turn = await readStreamedTurn(pieces);
+    assert.equal(turn.outcome.kind, "early-pass", pieces.join(""));
+    assert.ok(turn.stoppedEarly, pieces.join(""));
+    assert.equal(turn.direct, "pass", pieces.join(""));
+  }
+});
+
+test("an answer that carries the banner phrase among other text is not retried", async () => {
+  for (const pieces of [
+    [
+      "Here is what happened.\n",
+      "⚠ Could not execute tool(s): invalid argument\n",
+      "I will try again.",
+    ],
+    ["⚠ Could not execute tool(s): invalid argument\n", "Here is the answer anyway."],
+    ["Could not execute tool(s): " + "x".repeat(300)],
+    ["Could not execute tool: the file does not exist."],
+  ]) {
+    const turn = await readStreamedTurn(pieces);
+    assert.equal(turn.direct, "pass", pieces.join("").slice(0, 60));
+    assert.equal(turn.translated, "pass", pieces.join("").slice(0, 60));
+  }
+});
+
+test("the banner rule matches only the two banner forms, on one bounded line", () => {
+  assert.equal(hasUsableContentText("Could not execute tool: the file does not exist."), true);
+  assert.equal(hasUsableContentText("Could not execute tools: none were found."), true);
+  assert.equal(hasUsableContentText("Could not execute tool(s): " + "x".repeat(241)), true);
+  assert.equal(
+    hasUsableContentText("⚠️ Could not execute tool call(s): " + "x".repeat(239)),
+    false
+  );
+});
