@@ -1,0 +1,1 @@
+- **fix(combos):** a combo that serves only capability routes (search, web-fetch) now shows its route targets on the card and its Test button probes those targets through their native endpoints instead of reporting "Combo has no models" ([#24030](https://github.com/cheaper-inference/OmniRoute/pull/24030))
