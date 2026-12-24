@@ -168,7 +168,7 @@ Auto-scoring selects best provider/model per request
 ## वास्तविक मॉडेल आयडीशी जुळणारी कॉम्बो नावे
 
 जिचे `name` हे bare model id शी (उदा. कॉम्बोचे नाव
-`gpt-5.5`) तंतोतंत समान असते, अशी कॉम्बो ही **जाणूनबुजून वापरता येणारी, समर्थित पद्धत** आहे; ती बग नाही: #6940 मध्ये दस्तऐवजीकरण केलेल्या प्रति-मॉडेल-आयडी provider fallback साठी हीच यंत्रणा आहे.
+`gpt-5.5`) तंतोतंत समान असते, अशी कॉम्बो ही **जाणूनबुजून वापरता येणारी, समर्थित पद्धत** आहे; ती बग नाही: [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) मध्ये दस्तऐवजीकरण केलेल्या प्रति-मॉडेल-आयडी provider fallback साठी हीच यंत्रणा आहे.
 कॉम्बोचे resolution bare-model-id resolution च्या आधी तपासले जात असल्यामुळे
 (`src/sse/services/model.ts` मधील `getComboForModel()`), bare id
 `gpt-5.5` साठी केलेली विनंती थेट एका provider कडे जाण्याऐवजी कॉम्बोच्या
