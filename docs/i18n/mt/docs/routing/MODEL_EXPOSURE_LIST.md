@@ -51,7 +51,7 @@ Bħall-listi ta' hawn fuq, tbiddel biss ir-reklam:
 
 ## Lean catalog (`leanCatalog`)
 
-It-tielet boolean opt-in, `false` awtomatikament, għal klijenti li jifgaw fuq lista twila `/v1/models` mimlija varjanti sintetiċi (#9418, #13562). Swiċċ wieħed japplika, għall-elenkar pubbliku biss:
+Boolean opt-in, `false` awtomatikament, għal klijenti li jifgaw fuq lista twila `/v1/models` mimlija varjanti sintetiċi (#9418, #13562). Swiċċ wieħed japplika, għall-elenkar pubbliku biss:
 
 - `hideAutoCombos` — il-combos `auto/*` built-in mhumiex reklamati;
 - `hideNoThinkVariants` — il-mirja `no-think/*` mhumiex reklamati;
@@ -61,3 +61,11 @@ It-tielet boolean opt-in, `false` awtomatikament, għal klijenti li jifgaw fuq l
 Il-combos tiegħek jibqgħu fil-lista. Aqlebha** Settings → Routing → Mudelli API listing** , jew bi `PATCH /api/settings {"leanCatalog": true}`.
 
 Bħal-listi l-oħra f'din il-paġna tbiddel biss ir-reklam: kull id moħbija xorta rotta meta tintbagħat b'mod espliċitu, u l-katalgu tad-dashboard (`GET /api/models/catalog`) ma jiċċekkix.
+
+## Fornitur fl-ismijiet tal-mudelli (`catalogProviderInName`)
+
+Opt-in boolean, `false` awtomatikament, għal klijenti li juru biss `name` ta' mudell u għalhekk ma jistgħux jgħidu lil liema fornitur tinfirex ringiela (#20369, #4516). Meta tkun `true`, `name` ta' kull ringiela tal-fornitur fil-lista pubblika tispiċċa ` · <Provider>`, pereżempju `Claude Haiku 5.5 · OpenRouter`. Din it-tikketta teħtieġ li l-bandiera `MODEL_CATALOG_INCLUDE_NAMES` tkun attivata, li hija default tagħha. Meta dik il-bandiera tkun diżattivata, il-lista tneħħi `name` minn kull ringiela, u għalhekk is-suffiss ma jidhirx anki meta `catalogProviderInName` ikun veru.
+
+Aqlebha** Settings → Routing → Mudelli API listing** , jew bi `PATCH /api/settings {"catalogProviderInName": true}`.
+
+L-issettjar jibdel l-ismijiet tal-wiri filwaqt li jippreserva l-mudell IDs, ir-routing u l-filtri tal-katalgu. Jista 'jiġi attivat indipendentement minn `leanCatalog`.

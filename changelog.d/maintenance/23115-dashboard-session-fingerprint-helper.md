@@ -1,1 +1,0 @@
-- **fix(quality):** legacy dashboard sessions without a `jti` are keyed through the shared token-fingerprint helper; the stored key is unchanged ([#23115](https://github.com/cheaper-inference/OmniRoute/pull/23115))

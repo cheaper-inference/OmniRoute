@@ -246,15 +246,13 @@ TTFT/ITL/የመቋረጥ መረጃ ወደ `RoutingEvent` (`ttftMs`, `itlMs`) ይ
   `OTEL_EXPORTER_OTLP_ENDPOINT`) መዋቀር አለበት፤ ካልሆነ sink አይመዘገብም
   እና ምንም የOTel ኮድ አይሠራም።
 
-## 5. ሊብራራ የሚችልነት
+## 5. የማብራራት ችሎታ
 
-- `GET /v1/explain/routing` የቅርብ ጊዜ `RoutingEvent`sን (እውነተኛዎቹን
-  ውሳኔዎች፣ አዲሱን በቅድሚያ) እና የእያንዳንዱ አቅራቢ/ሞዴል የጥራት ቅጽበታዊ ገጽታን ይመልሳል።
-- ማረጋገጫው `/v1/combos`ን ይከተላል (Bearer API key ወይም dashboard session፤
-  `REQUIRE_API_KEY=false` በሆነባቸው የአንድ ተጠቃሚ አካባቢያዊ ማሰማሪያዎች ላይ ስም-አልባ)።
-- የcombo ደረጃ የእያንዳንዱ ጥሪ መከታተያዎች አሁንም ባለው
-  `decisionTrace.ts` (header `X-OmniRoute-Combo-Trace`) በኩል ይገኛሉ።
-- ደህንነት፦ ክስተቶች የሚይዙት የማዘዋወሪያ ሜታዳታን ብቻ ነው፤ prompts/bodies/credentialsን ፈጽሞ አይይዙም።
+- `GET /v1/explain/routing` የቅርብ ጊዜውን `RoutingEvent` s ይመልሳል (እውነተኛ ውሳኔዎች፣ መጀመሪያ አዲስ) እና የ per-provider/model ጥራት ቅጽበተ ፎቶ።
+- Auth መስተዋቶች `/v1/combos` (ተሸካሚ API ቁልፍ ወይም ዳሽቦርድ ክፍለ ጊዜ፤ በነጠላ ተጠቃሚ የአካባቢ ማሰማራት ላይ ከ `REQUIRE_API_KEY=false` ጋር ስም-አልባ)።
+- አንድ ክስተት የጥያቄው API ቁልፍ ነው። አንድ ተራ ቁልፍ የራሱን ክስተቶች ብቻ ያነባል። የ `manage` -scope ቁልፍ እና የዳሽቦርድ ክፍለ ጊዜ ያለ ቁልፍ ሁሉንም ክስተቶች ያንብቡ። ያልታወቀ ወይም የተሻረ ቁልፍ 401. በ `REQUIRE_API_KEY=false`፣ ማንነቱ ያልታወቀ ንባብ ሁሉንም ክስተቶች ያገኛል፣ ስለዚህ ይህ ወሰን ክስተቶችን የሚከላከለው API ቁልፎች ሲፈለጉ ብቻ ነው።
+- ጥምር-ደረጃ በአንድ ጥሪ ዱካዎች በነባሩ `decisionTrace.ts` በኩል ይገኛሉ (ራስጌ `X-OmniRoute-Combo-Trace`)።
+- ደህንነት፡ ክስተቶች የማዞሪያ ሜታዳታን ብቻ ነው የሚይዙት፣ በጭራሽ prompts/bodies/credentials.
 
 ## 6. የግምገማ መስመር ውህደት (ለFuture AGI ዝግጁነት)
 
@@ -311,13 +309,15 @@ OmniRoute Future AGIን (ወይም ማንኛውንም evaluator) እንደ **ሊ
     - የRust `RoutingEvent` struct — የውሂብ መስመሩ TypeScript ነው፤ የTS type
       የተስማማ አቻው ነው።
 
-## 8. የውቅር ማጣቀሻ
+## 8. የማዋቀር ማጣቀሻ
 
-| ተለዋዋጭ                         | ነባሪ         | ተፅዕኖ                                                          |
-| ----------------------------- | ----------- | ------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | አልተዋቀረም     | ሲዋቀር የOTLP/HTTP ዱካዎች ላኪን ያነቃል (ለምሳሌ `http://collector:4318`)። |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | አልተዋቀረም     | ለOTLP መጨረሻ ነጥብ ተተኪ ተለዋጭ ስም።                                   |
-| `OTEL_SERVICE_NAME`           | `omniroute` | የ`service.name` ሀብት ባህሪ።                                      |
+| ተለዋዋጭ                               | ነባሪ         | ውጤት                                                                                                        |
+| ----------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | አልተዋቀረም።    | ሲዋቀር OTLP/HTTP መከታተያ ላኪ (ለምሳሌ `http://collector:4318`) ያስችለዋል። ማዘዋወር አይከተልም።                               |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | አልተዋቀረም።    | OTLP መጨረሻ ነጥብ ተመለስ።                                                                                        |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | አልተዋቀረም።    | ርዝራዥ ላኪው ራስጌዎች፣ `name=value` ከመቶ የተመሰጠሩ እሴቶች ጋር ሲጣመር።                                                      |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | አልተዋቀረም።    | ለትራኮች ራስጌዎች መመለስ። `OMNIROUTE_OTEL_ENDPOINT` ሲዋቀር `OTEL_EXPORTER_OTLP_ENDPOINT` አንድ አይነት ሰብሳቢ ከሰየመ ብቻ ይላካል። |
+| `OTEL_SERVICE_NAME`                 | `omniroute` | `service.name` ሀብት ባህሪ.                                                                                    |
 
 ## 9. ሙከራዎች
 

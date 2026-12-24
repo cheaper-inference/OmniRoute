@@ -11,12 +11,12 @@ Objektiivinen ominaisuuksien vertailu suosittuihin avoimen lähdekoodin AI reiti
 | Ominaisuus                                             |                  OmniRoute 3.8                  |      LiteLLM 1.x      | OpenRouter (SaaS) |   Portavain   |
 | ------------------------------------------------------ | :---------------------------------------------: | :-------------------: | :---------------: | :-----------: |
 | **Palveluntarjoajat**                                  |                     **329**                     |         ~100          |        ~50        |      ~30      |
-| **Palveluntarjoajat, joilla on ilmainen pääsy**        |               **50 vapaa pääsy**                |          n/a          |     läpikulku     |      n/a      |
+| **Palveluntarjoajat, joilla on ilmainen pääsy**        |           **78 ilmaisella pääsyllä**            |          n/a          |     läpikulku     |      n/a      |
 | **Itsenäinen isäntä**                                  |                       ✅                        |          ✅           |        ❌         |   ⚠ maksoi    |
 | **OAuth -luettelomerkinnät**                           |                     **23**                      |      osittainen       |        ❌         |      ❌       |
 | **Automaattiset varayhdistelmät**                      |                **22 strategiaa**                | prioriteettipohjainen |   tasopohjainen   |  painotettu   |
 | **Fuusio (rinnakkaispaneeli + tuomari synteesi)**      |                       ✅                        |          ❌           |        ❌         |      ❌       |
-| **Varatason 1/2/3 (tilaus → halvalla →:llä)**          |                     ✅ + UI                     |      manuaalinen      |        n/a        |  manuaalinen  |
+| **Varatason 1/2/3 (tilaus → halvalla → ilmaiseksi)**   |                     ✅ + UI                     |      manuaalinen      |        n/a        |  manuaalinen  |
 | **Tokenin pakkaus**                                    | 12-moottorinen pino (RTK + Caveman + LLMLingua) |       ei yhtään       |     ei yhtään     |   ei yhtään   |
 | **Multimodaalinen sukupolvi (speech/music/video)**     |                       ✅                        |          ❌           |     läpikulku     |      ❌       |
 | **Sisäänrakennettu MCP -palvelin**                     |       ✅ 110 työkalut, 33 kiikaritähtäin        |          ❌           |        ❌         |      ❌       |
@@ -38,8 +38,8 @@ Objektiivinen ominaisuuksien vertailu suosittuihin avoimen lähdekoodin AI reiti
 
 ## Milloin valita OmniRoute
 
-- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (541 palveluntarjoajaa, 50 ilmaisella pääsyllä)
-- Tarvitset a** sisäänrakennettu MCP -palvelin** (LLM työkalut, muisti, työkaluina näkyvät taidot)
+- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (541 palveluntarjoajaa, 78 ilmaisella pääsyllä)
+- Tarvitset a** sisäänrakennettu MCP -palvelin** (LLM työkalut, muisti, työkaluina paljastetut taidot)
 - Tarvitset**A2A protokolla** agenttien välisiä työnkulkuja varten
 - Haluat** sormenjälkien salailu** (JA3/JA4) välttääksesi ylävirran CAPTCHAs havaitsemisen
 - Tarvitset** yrityksen ominaisuuksia** (suojakaiteet, evals, kirjausketju) ilman SaaS -laskua

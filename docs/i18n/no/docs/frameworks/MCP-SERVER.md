@@ -4,9 +4,9 @@
 
 ---
 
-> Modell Context Protocol server med 110 verktøy på tvers av ruting, cache, komprimering, minne, ferdigheter, proxy, pool, radar og kontekstkildeoperasjoner.
+> Modell Context Protocol server med 129 verktøy på tvers av ruting, cache, komprimering, minne, ferdigheter, proxy, pool, radar og kontekstkildeoperasjoner.
 >
-> Sannhetens kilde: `open-sse/mcp-server/server.ts` computes** 110 unike verktøy** med `countUniqueMcpTools()`: 45 kanoniske definisjoner (inkludert de seks CCR livssyklusverktøyene, agent-skills-trioen, `omniroute_radar_catalog`, og `omniroute_x_search`), pluss minne (3), ferdigheter (4), GitHub ferdigheter (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), lokal komprimering (RT.K.on-verktøy)
+> Sannhetens kilde: `open-sse/mcp-server/server.ts` teller distinkte verktøynavn med `countUniqueMcpTools()`. Den forener de kanoniske definisjonene i `schemas/tools.ts` med modulene minne, ferdigheter, agentferdigheter, GitHub -ferdigheter, pool, gamification, plugin, Notion, Obsidian, lokalkorpus, komprimering og Rosebud. Et verktøy definert i mer enn én modul teller én gang. For gjeldende nummer, kjør `npm run facts -- --key=code.mcpTools` fra en kildekasse.
 
 ## Installasjon
 
@@ -50,6 +50,8 @@ MCP serveren avslører tre transporter, alle støttet av den samme `createMcpSer
 Den aktive HTTP transporten (`sse` eller `streamable-http`) velges av `mcpTransport` innstillingen. Bytting av transporter stenger eksisterende økter på den andre transporten.
 
 ### Ekstern tilgang (manage-scope bypass)
+
+[Rosebud-elementet og spillverktøyene](../providers/ROSEBUD.md) krever en administrasjonslegitimasjon og en lokal eller LAN -anroper. API nøkkeltilkoblingsbegrensninger gjelder også.
 
 `/api/mcp/*` er i LOCAL_ONLY nivået (`src/server/authz/routeGuard.ts`). Rutevakten gjenkjenner loopback og pålitelige private LAN-kolleger. Andre klienter kan nå transportene når den konfigurerte `/api/mcp/` bypass er aktivert og de presenterer en `Authorization: Bearer <api-key>` med `mcp:connect`, `manage` eller `admin`. En autentisert dashbordøkt kan også tilfredsstille denne forbikjøringen.
 
@@ -237,7 +239,7 @@ Se [AGENT-SKILLS.md](./AGENT-SKILLS.md) for hele katalogen og hvordan eksterne a
 
 ## Relaterte rammer (v3.8.0)
 
-MCP -verktøybeholdningen ovenfor (110 unike verktøy, beregnet av `countUniqueMcpTools()`) er med vilje beregnet på kjøretids routing/cache/compression/memory/skills/proxy/context-source operasjoner. To tilstøtende rammeverk leveres sammen med MCP serveren i v3.8.0 og er dokumentert separat:
+MCP -verktøyets inventar ovenfor (telt av `countUniqueMcpTools()`) er med vilje scoped for runtime routing/cache/compression/memory/skills/proxy/context-source operasjoner. To tilstøtende rammeverk leveres sammen med MCP serveren i v3.8.0 og er dokumentert separat:
 
 ### Skyagenter
 
@@ -424,7 +426,7 @@ MCP verktøy-, ledetekst- og ressursregistre kan komprimere beskrivelser på reg
 
 Beskrivelseskomprimering krymper hvert verktøys metadata;** reduksjon av verktøykardinalitet** går ett skritt videre ved å redusere _hvor mange_ verktøy som i det hele tatt annonseres. Annonsering av færre verktøy i `tools/list` manifestet reduserer tokenkostnaden per forespørsel som kundens modell betaler for verktøykatalogen ("lag 5"-komprimering). Implementeringen er et rent, statsløst filter i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), koblet inn i registreringssløyfen i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, av som standard.** Filteret kjører bare når minst én av to miljøvariabler er satt; med ingen av settene annonseres alle 110-verktøyene uendret.
+**Opt-in, av som standard.** Filteret kjører bare når minst én av to miljøvariabler er satt; med ingen av settene annonseres alle 129-verktøyene uendret.
 
 | Variabel         | Modus                                                                                   |
 | :--------------- | :-------------------------------------------------------------------------------------- |
