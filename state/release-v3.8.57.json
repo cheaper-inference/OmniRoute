@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b12",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b12-31d740e75c6b",
-    "candidateSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
-    "baseSha": "9dafa6eefa06d3b32fe04d4149368915c53e24fd",
-    "treeSha": "f9ba83c3310075c5a445f084b37d77c01a281212",
-    "prs": [
-      {
-        "n": 23959,
-        "head": "649fee8fc0d7c470c015051f6a3a360981140d73",
-        "title": "fix(deps): pin better-sqlite3 to an exact version",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-24T19:17:05Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-24T19:18:21.642Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "52f165f4d008adc0db27239e01516b86ac111821",
-    "chainPrs": [
-      {
-        "n": 23998,
-        "head": "b3a12503426d72a3e3c8758f908340e2a5e60c98",
-        "title": "fix(dashboard): keep the previous period's figures out of Costs while the new ones load",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T19:04:52Z"
-      },
-      {
-        "n": 24004,
-        "head": "702a199d5497f3dba579a589670eb594375f7e84",
-        "title": "fix(dashboard): delete an unfinished webhook draft when the tab closes",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-24T19:05:17Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "ref": "omni-queue/release-v3.8.57/b12-31d740e75c6b",
+      "status": "green",
+      "startedAt": "2026-12-24T19:18:21.642Z",
+      "signatures": []
+    },
     {
       "baseSha": "9dafa6eefa06d3b32fe04d4149368915c53e24fd",
       "ref": "omni-queue/release-v3.8.57/b11-9dafa6eefa06",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-24T16:07:51.489Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7d6fe892e6f1c32d6245c36a489c35dcff5fcc88",
-      "ref": "omni-queue/release-v3.8.57/b2-7d6fe892e6f1",
-      "status": "green",
-      "startedAt": "2026-12-24T15:03:32.912Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,8 +81,8 @@
   "counters": {
     "batchSeq": 12,
     "ciRuns": 12,
-    "landedPrs": 19,
-    "landedBatches": 11,
+    "landedPrs": 20,
+    "landedBatches": 12,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -708,13 +670,29 @@
       ],
       "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51655318778"
+    },
+    {
+      "at": "2026-12-24T19:45:20.111Z",
+      "type": "land-blessed",
+      "batchId": "b12",
+      "prs": [
+        23959
+      ],
+      "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51655318778"
+    },
+    {
+      "at": "2026-12-24T19:45:22.991Z",
+      "type": "landed",
+      "batchId": "b12",
+      "prs": [
+        23959
+      ],
+      "sha": "31d740e75c6b91825f2ca6fe8e8e0d463cbb24d6",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51655318778"
     }
   ],
-  "updatedAt": "2026-12-24T19:45:18.197Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-24T19:38:13.194Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-24T19:45:18.197Z"
-  }
+  "updatedAt": "2026-12-24T19:45:28.597Z",
+  "batchWindow": 7
 }
