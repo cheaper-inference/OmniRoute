@@ -120,9 +120,9 @@ Curtha i bhfeidhm ar: bloic `system`, gach `messages[].content`, agus `tools[].d
 
 Maidir le hathsheachadáin Anthropic tríú páirtí nach nglacann ach le trácht “fíor-Chód Claude ”:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` de réir réamhshocraithe
 - Cuireann an scorán in aghaidh an naisc "Enable redact- Thinking beta" `redact-thinking-2026-02-12` leis nuair a éilíonn CC In aghaidh srutha go sonrach sruthanna smaointeoireachta athcheartaithe
 - Scoránaigh an nasc "Cumasaigh taispeáint smaointeoireachta achomair" `providerSpecificData.requestDefaults.summarizeThinking` agus cuireann sé `display: "summarized"` le CC Iarratais smaointeoireachta comhoiriúnacha nár shocraigh mód taispeána cheana
@@ -147,7 +147,7 @@ Stiallacha marcóirí SDK dhosmálta (`x-stainless-lang`, `x-stainless-package-v
 
 ### Riosca ⚠️ : `ANTIGRAVITY_CREDITS=always` (láthair te toirmeasc cuntais)
 
-bealaí `ANTIGRAVITY_CREDITS=always` ( arna gcaitheamh ag `open-sse/executors/antigravity.ts`).** gach** iarratas trí fhorchostais chreidmheasa Antigravity AI (creidmheasanna Google íoctha) in ionad rudaí geata cuóta saorshraith Google a ligean ar cíos. Tá sé seo doiciméadaithe mar ghné, ach tá sé** an tuarascáil aonair is coitianta ar shárú ToS a fheicimid** Tá cosc ar chuntais — iolracha Google Ultra le `403 / "service disabled for ToS violation" / insufficient_quota` tar éis dóibh a bheith ag rith le `=always` ar feadh cúpla uair an chloig .
+bealaí `ANTIGRAVITY_CREDITS=always` ( arna gcaitheamh ag `open-sse/executors/antigravity.ts`).** gach** iarratas trí Antigravity AI Overages Creidmheasa (creidmheasanna Google íoctha) in ionad rudaí geata cuóta saorshraith Google a ligean ar cíos. Tá sé seo doiciméadaithe mar ghné, ach tá sé** an tuarascáil aonair is coitianta ar shárú ToS a fheicimid** Tá cosc ar chuntais — iolracha Google Ultra le `403 / "service disabled for ToS violation" / insufficient_quota` tar éis dóibh a bheith ag rith le `=always` ar feadh cúpla uair an chloig .
 
 Tá an forfheidhmiú in aghaidh an tsrutha ar siúl** taobh Google** , ní féidir aon rud OmniRoute a chosc. Fágann an t-ainm env var agus na doiciméid atá ann cheana go bhfuil sé cosúil le cnapán sábháilte le smeach; nach bhfuil sé.
 
@@ -194,6 +194,30 @@ Pointí tadhaill:
 - `open-sse/executors/antigravity.ts` — léann `process.env.ANTIGRAVITY_CREDITS`
 - pluiméireacht inchreidte `src/lib/oauth/providers/antigravity.ts` —
 - Tuairisc bhunaidh teagmhais: Plé [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Roghnach Go TLS sidecar don phróifíl `cli`
+
+Seolann an bhratach gné `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` ( `false` réamhshocraithe) iarratais HTTP amach phróifíl cliant `cli` na soláthraithe `antigravity` agus `agy` trí chúntóir Go beag, agus mar sin tagann an croitheadh láimhe TLS agus an fráma HTTP/1.1 ó leabharlann caighdeánach Go, mar a dhéanann siad don Antigravity CLI féin. Ní úsáideann próifílí cliant eile agus soláthraithe eile é riamh. Seoladh é in #21477 mar rogha iompair rogha an diúltaithe (athbhreithniú tacaíochta: #22565), agus ní athraíonn sé na nótaí riosca cuntais thuas.
+
+**Timpeallachtaí tacaithe**
+
+- Is dénártha ar leith é an cúntóir a tógadh ó `open-sse/native/antigravity-go-tls/` le Go 1.22 nó níos nuaí, le haghaidh ardán an óstaigh tógála nuair is é sin Linux, macOS nó Windows ar x64 nó arm64. tógann `npm run build` é nuair a bhíonn `go` ar an PATH agus déanann sé é a chóipeáil isteach sa bheart neamhspleách; sin Téigh, logs an tógáil `Antigravity Go TLS sidecar skipped` agus ar aghaidh. I Seiceáil foinse, tógann `npm run build:native:antigravity-go-tls` é i bhfeidhm.
+- Ag am tosaithe, lorgaíonn OmniRoute `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` ar Windows) faoi fhréamh an aip: fréamh an tionscadail atá socraithe in `next.config.mjs`, nó an t-eolaire `server.js` sa tógáil neamhspleách.
+- Níl an cúntóir sna híomhánna a tógadh ón stór `Dockerfile`, toisc nach bhfuil slabhra uirlisí Go ag an gcéim tógála. Níl aon éifeacht ag an mbratach ansin.
+
+**Teorainneacha aitheanta**
+
+- Ní thosaíonn an cúntóir ach amháin nuair a thosaíonn an freastalaí, agus mar sin ní mór an bhratach a atosú.
+- Má tá an dénártha ar iarraidh, nach bhfuil tuairisc réidh laistigh de 5 soicind, nó scoirfidh níos déanaí, iarratais a úsáid an cosán caighdeánach `fetch`. Ní atosóidh OmniRoute an cúntóir go dtí go n-atosóidh an freastalaí.
+- Úsáideann iarratas freisin an cosán caighdeánach `fetch` nuair a théann sé trí sheachvótálaí sealaíochta nó seachfhreastalaí nach bhfuil a scéim `http`, `https`, `socks5` nó `socks5h`, nuair is sruthán nó `FormData` a chorp , nó nuair a bhíonn seoltaí saincheaptha nó feannadh DNS de dhíth air.
+- Titeann iarratas ar ais go dtí an gnáthchosán `fetch` nuair nár shroich sé an cúntóir riamh, nó nuair a thuairiscíonn an cúntóir earráid a thaispeánann nár seoladh aon rud in aghaidh an tsrutha: diúltaíodh don nasc, níor aimsíodh an t-óstach, níor aimsíodh teastas TLS, socrú seachfhreastalaí neamh-inúsáidte, nó iarratas meiteashonraí nach féidir é a léamh. Iarratas a chuir an glaoiteoir ar ceal, ceann scríbe a chuir an garda amach bac air, agus atreorú nach gceadaíonn an t-iarratas teip ina ionad. Tar éis aon earráide eile, tá teorainn ama san áireamh, ní dhéantar ach iarratais `GET`, `HEAD` agus `OPTIONS` a aisghabháil; teipeann ar aon iarratas eile, ar nós comhrá `POST`, in ionad é a sheoladh faoi dhó.
+- Ní éisteann an cúntóir ach ar `127.0.0.1`, ar phort a sannann an OS, agus ní ghlacann sé ach le hiarratais a iompraíonn an comhartha a théann OmniRoute chuige ag am tosaithe.
+
+Pointí tadhaill:
+
+- `open-sse/utils/antigravityGoFetch.ts` — a iarrann úsáid a bhaint as an cúntóir, agus na rialacha cúltaca
+- `open-sse/utils/antigravityGoTlsStartup.ts` — cuardaigh dhénártha agus tosaithe
+- `scripts/build/build-antigravity-go-tls.mjs` — an tógáil roghnach
 
 ---
 
@@ -264,14 +288,16 @@ Ina theannta sin, suiteálann `updateNssDatabases()` i mbunachair sonraí NSS in
 
 | Athróg              | Réamhshocrú                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(díshuiteáil; féach an nóta thíos)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Arna ithe ag `open-sse/executors/base.ts::buildHeaders()` trí chuardach dinimiciúil.** Buail iad seo nuair a scaoileann soláthraithe leaganacha nua CLI** tosaíonn teaghráin — stale UA ag fáil diúltaithe mar chliaint atá as dáta.
+
+Tógann Kiro a chéannacht i `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, an machineId a hash den aitheantóir cuntais) agus ní chuireann `KIRO_USER_AGENT` i `open-sse/executors/kiro.ts` i bhfeidhm ach amháin nuair a ainmníonn sé leagan Kiro IDE níos nuaí ná an bioráin. Chun bump leagan-urláir Kiro a leanúint, socraigh `KIRO_IDE_VERSION` ina ionad.
 
 ## Scoránaigh Mhód Comhoiriúnachta CLI (`.env.example` rannán 13)
 

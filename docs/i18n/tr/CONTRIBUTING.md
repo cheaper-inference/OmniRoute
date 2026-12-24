@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Kurulum için kendi bağımlılık ağacına sahip bir ödeme kullanın. CI npm sürümünü eşleştirmek için [config/ci/toolchain.json](config/ci/toolchain.json) pini kullanın.
+Kurulum için kendi bağımlılık ağacına sahip bir ödeme kullanın. CI npm sürümünü eşleştirmek için [config/ci/toolchain.json](../../../config/ci/toolchain.json) pini kullanın.
 
 `setup:dev` kilitli Bun yürütülebilir dosyasını hazırlar, kurulu yerel çalışma zamanlarını doğrular, `.env` senkronize eder ve Husky kancalarını yükler. Entegrasyon paketini yerel olarak çalıştırmadan önce OpenCode yürütülebilir dosyasını hazırlayın.
 
@@ -48,17 +48,17 @@ npm run test:integration
 
 Gelişim için temel değişkenler:
 
-| Değişken               | Geliştirme Varsayılanı    | Tanım                   |
-| ---------------------- | ------------------------- | ----------------------- |
-| `PORT`                 | `20128`                   | Sunucu bağlantı noktası |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Ön uç için temel URL    |
-| `JWT_SECRET`           | (başlangıçta oluşturulur) | JWT imzalama sırrı      |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | İlk giriş şifresi       |
-| `APP_LOG_LEVEL`        | `info`                    | Günlük ayrıntı düzeyi   |
+| Değişken               | Geliştirme Varsayılanı    | Tanım                                                                                                                                       |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                   | Sunucu bağlantı noktası                                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Ön uç için temel URL                                                                                                                        |
+| `JWT_SECRET`           | (başlangıçta oluşturulur) | JWT imzalama sırrı                                                                                                                          |
+| `INITIAL_PASSWORD`     | _(ayarlanmadı)_           | İsteğe bağlı ilk açılış şifresi; katılım sihirbazı için ayarlanmadan bırakın (geri döngü dışı günlüklerde tek seferlik önyükleme belirteci) |
+| `APP_LOG_LEVEL`        | `info`                    | Günlük ayrıntı düzeyi                                                                                                                       |
 
 ### Kontrol Paneli Ayarları
 
-Kontrol paneli, ortam değişkenleri aracılığıyla da yapılandırılabilen özellikler için UI geçişleri sağlar:
+Kontrol paneli, ortam değişkenleri yoluyla da yapılandırılabilen özellikler için UI geçişleri sağlar:
 
 | Konumu Ayarlama    | Değiştir                 | Tanım                                              |
 | ------------------ | ------------------------ | -------------------------------------------------- |
@@ -108,7 +108,7 @@ npm run build
 
 `npm run build:release` ayrıca öncelikle her iki dizini de temizler ve dağıtım bütünlüğü bekçisi olarak `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) yazar.
 
-`npm run build:contributor` yalnızca arka uç derleme profilini kullanır. Oluşturma sırasında pano UI dosyalarını geçici olarak durdurur, API rota işleyicilerini korur ve derlemeden sonra orijinal dosyaları geri yükler. Kontrol paneli UI etkileyen değişiklikler veya tam sürüm doğrulaması için `npm run build` kullanın; Katkıda bulunan profili sürüm yapısının yerine geçmez.
+`npm run build:contributor` yalnızca arka uç derleme profilini kullanır. Oluşturma sırasında pano UI dosyalarını geçici olarak durdurur, API rota işleyicilerini korur ve derlemeden sonra orijinal dosyaları geri yükler. Kontrol paneli UI etkileyen değişiklikler veya tam sürüm doğrulaması için `npm run build` kullanın; Katkıda bulunan profili sürüm yapısının yerini almaz.
 
 > **VPS dağıtım notu:** uzak görüntü dizini `/usr/lib/node_modules/omniroute/app/` değişmedi. Dağıtım becerileri, `dist/` içeriğini onunla senkronize eder. Yalnızca depo içi derleme çıktı yolu taşındı (`app/` → `dist/`).
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Kapsam notları:
 
 - `npm run test:coverage` `c8` çalıştırmadan önce `coverage/` temizler. Ana ünite test paketi için kaynak kapsamını ölçer, `tests/**` hariç tutar ve `open-sse/**` içerir.
-- Çekme istekleri kapsama kapısını aynı seviyede tutmalıdır** %60 +** statements/lines/functions/branches
+- `--check-coverage` bayrakları %60 statements/lines/functions/branches. uygular. Bu, [`AGENTS.md`](../../../AGENTS.md) Sert Kural 9'un mutlak tabanıdır, çekme isteğine karar veren çubuk değil.
+- Engelleme çubuğu kapsama mandalıdır: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) `coverage.*` ölçümleri, CI tarafından değerlendirilir** Kapsam** kontrol etmek. Geçerli değerleri bir belgeden değil, bu dosyadan okuyun: sürüm bunları `npm run quality:ratchet -- --update` ile sıkılaştırır. Tabanın %60'ını geçen bir koşu yine de mandalı geçemeyebilir.
+- Tipik bir geliştirme makinesinde monolitik `npm run test:coverage` tamamlanmayabilir. Paketin tamamı onlarca gigabaytlık ham V8 kapsamı yazıyor ve `c8` çalışmanın sonunda bunların hepsini katlıyor. CI bu şekilde çalıştırmaz. Her birim parçacığı kendi kapsamını katlar ve Kapsama işi, parça sonuçlarını tek bir raporda birleştirir ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bölümler "Birim kapsamı: parça başına birleştirilmiş" ve "Kapsama mandalı `test-coverage` çalışır").
+- Bir çekme isteğine karar veren sonucu okumak için** Kapsam** kontrol etmek. İş özeti kapsam raporunu ve mandal sonucunu taşır ve `coverage-report` yapıtı `coverage-summary.json` ve `coverage-report.md` içerir. İş yalnızca her birim parçası çalışıp geçtiğinde çalışır. Bir taslak çekme isteğinde, bir çekme isteğinde CI hiçbir kod değişikliğinin olmadığı veya kırmızı bir parçanın ardından sınıflandırır,** Kapsam** hiçbir özet veya yapıt olmaksızın atlanmış olarak gösterilir. Kodu değiştiren ve bu havuzun bir dalından açılan, taslak olmayan bir çekme isteği üzerine,**PR Kapsamı Yorumu** job raporu yorum olarak yayınlıyor. Kapsama çalışmadığında bu yorum, kapsama yapısının mevcut olmadığını belirtir.
 - Bir PR, `src/`, `open-sse/`, `electron/` veya `bin/` üretim kodunu değiştirirse, aynı PR otomatik testler eklemeli veya güncellemelidir.
 - `npm run coverage:report` en son kapsama çalışmasının ayrıntılı dosya dosya raporunu yazdırır
 - `npm run test:coverage:legacy` tarihsel karşılaştırma için eski metriği koruyor
@@ -224,7 +227,7 @@ Kapsam notları:
 
 ### Çekme İsteği Gereksinimleri
 
-Bir PR açmadan önce, değiştirdiğiniz şeye odaklanan döngüyü çalıştırmak için [Katkı Altın Yolunu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kullanın. Tam birim paketi (4 CI parçası), Vitest,** %60 +** kapsama kapısı ve üretim yapısı CI sorumluluğundadır — bunları yerel olarak çalıştırmak, PR kontrollerinin size zaten vermeyeceği bir sinyal eklemez ve daha küçük makinelerde ana bilgisayarı (#8084) doyurabilir:
+Bir PR açmadan önce, değiştirdiğiniz şeye odaklanan döngüyü çalıştırmak için [Katkı Altın Yolunu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) kullanın. Tam birim paketi ( CI parçalanmıştır, bkz. [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, kapsama alanı ve mandal (yukarıdaki "Kapsama notlarına" bakın) ve üretim yapısı CI sorumluluğundadır — bunları yerel olarak çalıştırmak PR kontrollerinin size zaten vermeyeceği bir sinyal eklemez ve daha küçük makinelerde ana bilgisayarı (#8084) doyurabilir:
 
 - Değişikliğinizi kapsayan test dosyalarını çalıştırın: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` çalıştır
@@ -420,7 +423,7 @@ Model tanımlarını `open-sse/config/providerRegistry.ts` dosyasına ekleyin.
 - [ ] Hata yanıtları `buildErrorBody()` / `sanitizeErrorMessage()` üzerinden yönlendiriliyor — yanıt gövdelerinde işlenmemiş yığın izleri yok (bkz. [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Kabuk komutları (`exec` / `spawn`), çalışma zamanı değerlerini dize interpolasyonu yoluyla değil `env` aracılığıyla iletiyor
 - [ ] Tüm girdiler Zod şemalarıyla doğrulandı
-- [ ] Kullanıcıya yönelik değişiklikler için `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` altında değişiklik günlüğü **parçası** eklendi (bkz. [`changelog.d/README.md`](./changelog.d/README.md)) — `CHANGELOG.md` dosyasını doğrudan düzenlemeyin; parçalar sürüm yayımlanırken birleştirilir ve PR'lar arasında hiçbir zaman çakışmaz
+- [ ] Kullanıcıya yönelik değişiklikler için `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` altında değişiklik günlüğü **parçası** eklendi (bkz. [`changelog.d/README.md`](../../../changelog.d/README.md)) — `CHANGELOG.md` dosyasını doğrudan düzenlemeyin; parçalar sürüm yayımlanırken birleştirilir ve PR'lar arasında hiçbir zaman çakışmaz
 - [ ] Dokümantasyon güncellendi (uygunsa)
 - [ ] Yeni CodeQL / Secret-Scanning uyarısı açılmadı veya her biri ilgili `docs/security/` belgesine atıfta bulunan teknik bir gerekçeyle reddedildi
 - [ ] Alt süreç başlatan rotalar (`/api/mcp/`, `/api/cli-tools/runtime/`), `src/server/authz/routeGuard.ts` içindeki `isLocalOnlyPath()` kapsamında sınıflandırıldı — bkz. [Kesin Kural #15](docs/security/ROUTE_GUARD_TIERS.md)

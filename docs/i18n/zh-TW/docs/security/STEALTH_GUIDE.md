@@ -118,9 +118,9 @@ aider, continue.dev, copilot, avante, codecompanion
 
 對於僅接受「真實Claude代碼」流量的第三方Anthropic中繼：
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - 預設為`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - 當CC相容上游特別需要編輯思維流時，每個連接的「啟用編輯思維測試版」切換會添加`redact-thinking-2026-02-12`
 - 每個連接的「啟用匯總思維顯示」切換儲存`providerSpecificData.requestDefaults.summarizeThinking`並將`display: "summarized"`加入CC尚未設定顯示模式的相容思維請求
@@ -167,7 +167,7 @@ Antigravity請求逐字節保留呼叫者文字。 OmniRoute不會在提示或re
 
 #### 不只是`=always`：一般Antigravity OAuth路由
 
-暫停不僅限於信用超額。 2026 年 11 月的報告 (#19223、 #19266) 描述了多個Google帳戶在透過`antigravity`和`agy` (Antigravity CLI) 提供者進行路由時被暫停，其中：
+暫停不僅限於信貸超額。 2026 年 11 月的報告 (#19223、 #19266) 描述了多個Google帳戶在透過`antigravity`和`agy` (Antigravity CLI) 提供者進行路由時被暫停，其中：
 
 ```
 403: This service has been disabled in this account for violation of Terms of Service.
@@ -176,7 +176,7 @@ Please submit an appeal to continue using this product.
 
 兩個提供者都使用Antigravity產品OAuth會話進行身份驗證，在新增連接之前，儀表板的風險通知（「此提供者使用您的官方產品session/OAuth，未授權使用proxy/router 」）會發出警告。上述建議均未授權該用途；它們只會減少一個帳戶所承載的流量。
 
-**Gemini模型的授權API介面。** Google透過其APIs提供對Gemini的程式訪問， OmniRoute支援普通 API 金鑰提供者：
+**Gemini模型的授權API介面。** Google透過其APIs提供對Gemini的程式訪問， OmniRoute作為普通 API 金鑰提供者支援：
 
 | 提供者 ID | 儀表板名稱                 | 憑證                                                           |
 | --------- | -------------------------- | -------------------------------------------------------------- |
@@ -192,6 +192,30 @@ Please submit an appeal to continue using this product.
 - `open-sse/executors/antigravity.ts` —讀取`process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` —憑證管道
 - 原始事件報告：討論[#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli`設定檔的可選 Go TLS sidecar
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED`功能標誌（預設`false`）透過一個小的 Go 幫助程式發送`antigravity`和`agy`提供者的`cli`客戶端設定檔的出站HTTP請求，因此TLS握手和HTTP/1.1框架來自 Go 的標準函式庫，就像它們對Antigravity CLI本身所做的那樣。其他客戶資料和其他提供者從不使用它。它作為選擇加入傳輸以#21477提供（支援審核： #22565），並且不會更改上面的帳戶風險註釋。
+
+**支援的環境**
+
+- 此幫助程式是使用 Go 1.22 或更高版本從`open-sse/native/antigravity-go-tls/`建置的單獨二進位文件，適用於建置主機的平台（當 x64 或 arm64 上的Linux、 macOS或Windows時）。當`go`位於PATH上時， `npm run build`會建構它，並將其複製到獨立包中；如果沒有 Go，則建置會記錄`Antigravity Go TLS sidecar skipped`並繼續。在原始碼檢查中， `npm run build:native:antigravity-go-tls`就地建構它。
+- 啟動時， OmniRoute在應用程式根目錄下尋找`open-sse/native/antigravity-go-tls/build/antigravity-go-tls` （`antigravity-go-tls.exe` on Windows）：在`next.config.mjs`中設定的專案根目錄，或獨立建置中的`server.js`目錄。
+- 從儲存庫`Dockerfile`建立的映像不包含幫助程序，因為建置階段沒有 Go 工具鏈。那裡的標誌沒有任何作用。
+
+**已知的限制**
+
+- 此幫助程式僅在伺服器啟動時啟動，因此開啟該標誌需要重新啟動。
+- 如果二進位檔案遺失、5 秒內未報告就緒或稍後退出，則請求將使用標準`fetch`路徑。在伺服器重新啟動之前， OmniRoute不會重新啟動助手。
+- 當請求通過中繼代理或方案不是`http`、 `https`、 `socks5`或`socks5h`的代理時，當其主體是流或`FormData`時，或當它需要自訂調度程序或DNS固定時，請求也會使用標準`fetch`路徑。
+- 當請求從未到達幫助程序時，或當幫助程序報告顯示上游未發送任何內容的錯誤時，請求將回退到標準`fetch`路徑：連接被拒絕、找不到主機、被拒絕的TLS證書、不可用的代理設定或無法讀取的請求元資料。呼叫方取消的請求、出站防護阻止的目的地、請求不允許的重新導向會失敗。發生任何其他錯誤（包括超時）後，僅重試`GET`、 `HEAD`和`OPTIONS`請求；任何其他請求（例如聊天`POST`）都會失敗，而不是發送兩次。
+- 幫助程式僅在`127.0.0.1`上偵聽OS分配的端口，並且僅接受攜帶OmniRoute在啟動時傳遞給它的令牌的請求。
+
+接觸點：
+
+- `open-sse/utils/antigravityGoFetch.ts` —請求使用幫助器，以及後備規則
+- `open-sse/utils/antigravityGoTlsStartup.ts` —二進位查找與啟動
+- `scripts/build/build-antigravity-go-tls.mjs` —可選構建
 
 ---
 
@@ -264,14 +288,16 @@ interface CliFingerprint {
 
 | 多變的              | 預設                                          |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _（未設定；參見下面的註釋）_                  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 由`open-sse/executors/base.ts::buildHeaders()`透過動態查找使用。**當提供者發布新的CLI版本時，請注意這些**—過時的UA字串開始被視為過時的客戶端而被拒絕。
+
+Kiro在`open-sse/shared/kiroIdentity.ts`中建構其身分（`KiroIDE-<version>-<machineId>`， machineId是帳戶識別碼的雜湊值），並且僅當它指定比 pin 更新的Kiro IDE版本時，才在`open-sse/executors/kiro.ts`中應用`KIRO_USER_AGENT` 。若要遵循Kiro版本下限提升，請設定`KIRO_IDE_VERSION` 。
 
 ## CLI 相容模式切換選項（`.env.example` 第 13 節）
 

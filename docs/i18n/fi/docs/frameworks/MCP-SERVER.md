@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocol -palvelin 110 työkalulla, jotka kattavat reitityksen, välimuistin, pakkauksen, muistin, taitojen, välityspalvelimen, poolin, Radarin ja kontekstilähteen toiminnot.
+> Model Context Protocol -palvelin 129 työkalulla, jotka kattavat reitityksen, välimuistin, pakkauksen, muistin, taitojen, välityspalvelimen, poolin, Radarin ja kontekstilähteen toiminnot.
 >
-> Totuuden lähde: `open-sse/mcp-server/server.ts` laskee **110 ainutlaatuista työkalua** `countUniqueMcpTools()`-funktiolla: 45 kanonista määritelmää (mukaan lukien kuusi CCR-elinkaarityökalua, agentti-taidot-kolmikko, `omniroute_radar_catalog` ja `omniroute_x_search`), sekä muisti (3), taidot (4), GitHub-taidot (3), pooli (6), pelillistäminen (8), laajennukset (8), Notion (6), Obsidian (22), paikallinen korpus (3) ja kaksi vain RTK:lle tarkoitettua pakkaustyökalua.
+> Totuuden lähde: `open-sse/mcp-server/server.ts` laskee eri työkalujen nimet `countUniqueMcpTools()` llä. Se yhdistää `schemas/tools.ts` :n kanoniset määritelmät muisti-, taidot, agenttitaidot, GitHub -taidot, pooli, pelillistäminen, laajennus, Notion, Obsidian, paikallinen korpus, pakkaus ja Rosebud-moduulit. Useampaan kuin yhteen moduuliin määritetty työkalu lasketaan kerran. Suorita nykyiselle numerolle `npm run facts -- --key=code.mcpTools` lähdekassasta.
 
 ## Asennus
 
@@ -50,6 +50,8 @@ MCP -palvelin paljastaa kolme siirtoa, jotka kaikki ovat saman `createMcpServer(
 Aktiivinen HTTP -siirto (`sse` tai `streamable-http`) valitaan `mcpTransport` asetuksella. Kuljetusten vaihtaminen sulkee olemassa olevat istunnot toisessa siirrossa.
 
 ### Etäkäyttö (hallinnan laajuuden ohitus)
+
+[Rosebud-resurssit ja pelityökalut](../providers/ROSEBUD.md) vaativat hallintatunnuksen ja paikallisen tai LAN soittajan. API -avainliitäntärajoitukset ovat myös voimassa.
 
 `/api/mcp/*` on LOCAL_ONLY tasossa (`src/server/authz/routeGuard.ts`). Reitin vartija tunnistaa silmukan ja luotettavat yksityisen lähiverkon kumppanit. Muut asiakkaat voivat tavoittaa siirrot, kun määritetty `/api/mcp/` -ohitus on käytössä ja he esittävät `Authorization: Bearer <api-key>` `mcp:connect` llä, `manage` llä tai `admin`. Todennettu kojelautaistunto voi myös täyttää tämän ohituksen.
 
@@ -237,9 +239,7 @@ Katso [AGENT-SKILLS.md](./AGENT-SKILLS.md) koko luettelosta ja siitä, miten ulk
 
 ## Liittyvät viitekehykset (v3.8.0)
 
-Yllä oleva MCP-työkaluluettelo (110 yksilöllistä työkalua, laskettu `countUniqueMcpTools()`-funktiolla) on tarkoituksellisesti
-rajattu ajonaikaisiin reititys-/välimuisti-/pakkaus-/muisti-/taito-/välityspalvelin-/kontekstilähde-toimintoihin. Kaksi vierekkäistä
-viitekehystä toimitetaan MCP-palvelimen mukana versiossa v3.8.0 ja ne on dokumentoitu erikseen:
+Yllä oleva MCP -työkaluvarasto (laskettuna `countUniqueMcpTools()` llä) on tarkoituksellisesti rajattu ajonaikaisiin routing/cache/compression/memory/skills/proxy/context-source toimintoihin. Kaksi vierekkäistä kehystä toimitetaan MCP palvelimen rinnalla v3.8.0:ssa ja ne dokumentoidaan erikseen:
 
 ### Pilviagentit
 
@@ -433,7 +433,7 @@ MCP-työkalujen, kehotteiden ja resurssirekisterit voivat pakata kuvauksia rekis
 
 Kuvausten pakkaus pienentää kunkin työkalun metatietoja; **työkalujen kardinaliteetin vähentäminen** menee askeleen pidemmälle vähentämällä _kuinka monta_ työkalua ylipäätään ilmoitetaan. Harvempien työkalujen mainostaminen `tools/list`-manifestissa vähentää pyyntökohtaista token-kustannusta, jonka asiakkaan malli maksaa työkalukatalogista ("kerroksen 5" pakkaus). Toteutus on puhdas, tilaton suodatin tiedostossa `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), joka on kytketty rekisteröintilooppiin funktiossa `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Valinnainen, oletuksena pois päältä.** Suodatin käynnistyy vain, jos vähintään toinen kahdesta ympäristömuuttujasta on asetettu; jos kumpikaan ei ole asetettu, kaikki 110 työkalua ilmoitetaan muuttumattomina.
+**Valinnainen, oletuksena pois päältä.** Suodatin käynnistyy vain, jos vähintään toinen kahdesta ympäristömuuttujasta on asetettu; jos kumpikaan ei ole asetettu, kaikki 129 työkalua ilmoitetaan muuttumattomina.
 
 | Muuttuja         | Tila                                                                                            |
 | :--------------- | :---------------------------------------------------------------------------------------------- |

@@ -282,7 +282,7 @@ Prek teh modulov vedno uvozite podatke, sinhronizacijo, OAuth, spretnosti, pomni
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `services/`       | Ogrodje vgrajenih storitev: `ServiceSupervisor.ts` (generični nadzornik podrejenih procesov z zaklepanjem operacij, medpomnilnik obroča, pregledovalnik zdravja), `bootstrap.ts` (registracija na ravni procesa in samodejni zagon), `registry.ts` (mapa nadzornika orodja → ), `apiKey.ts` (shramba ključev AES-256-GCM ), `modelSync.ts` (periodična sinhronizacija modela), `ringBuffer.ts` (5 MB krožni medpomnilnik dnevnika), `healthCheck.ts` (sonda zdravja HTTP ), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Glej `docs/frameworks/EMBEDDED-SERVICES.md`                                                                        |
 | `agentSkills/`    | Generator + kataloga Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → piše `skills/{id}/SKILL.md`), `openapiParser.ts` (izvleče končne točke REST iz specifikacije OpenAPI ), `cliRegistryParser.ts` (izvleče podukaze CLI iz bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Porabijo jih poti REST (`/api/agent-skills/*`), orodja MCP (`omniroute_agent_skills_*`) in spretnost A2A `list-capabilities`. Glej [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Okvir spretnosti: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `skills/`         | Okvir spretnosti: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `spend/`          | `batchWriter.ts` (medpomnilnik za pisanje)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `sync/`           | `bundle.ts`, `tokens.ts` (sinhronizacija v oblaku)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | Pomočniki na sistemski ravni                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -294,7 +294,7 @@ Prek teh modulov vedno uvozite podatke, sinhronizacijo, OAuth, spretnosti, pomni
 
 Datoteke najvišje ravni v `src/lib/`:
 
-- Stari sod `localDb.ts` je bil odstranjen. Uporabniki — uvažajo določene module `src/lib/db/*` neposredno.
+- Stara različica `localDb.ts` je bila odstranjena. Uporabniki — uvažajo določene module `src/lib/db/*` neposredno.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -394,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -419,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 izvršilnih modulov najvišje ravni (`*.ts` minus `base.ts`, `index.ts` in testi — število meri `npm run check:docs-counts` ). Vsak razred izvajalca razširja `BaseExecutor` (`base.ts`), neposredno ali prek `DefaultExecutor` ali drugega izvajalca; preostali moduli so pomočniki za vsakega ponudnika (sheme orodij, adapterji fetch/TTS, obdelovalci quirk). Izvajalci so:
+170 izvršilnih modulov najvišje ravni (`*.ts` minus `base.ts`, `index.ts` in testi — število meri `npm run check:docs-counts` ). Vsak razred izvajalca razširja `BaseExecutor` (`base.ts`), neposredno ali prek `DefaultExecutor` ali drugega izvajalca; preostali moduli so pomočniki za vsakega ponudnika (sheme orodij, adapterji fetch/TTS, obdelovalci quirk). Izvajalci vključujejo:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (pomočnik pri skupni identiteti) in `index.ts` (register).
 
-> Opomba: ponudnike, ki niso navedeni tukaj, streže `default.ts` z uporabo splošnega izvajalca, združljivega z OpenAI. Celoten katalog ponudnikov (540 ponudnikov) živi v `src/shared/constants/providers.ts`.
+> Opomba: ponudnike, ki niso navedeni tukaj, streže `default.ts` z uporabo splošnega izvajalca, združljivega z OpenAI. Celoten katalog ponudnikov (541 ponudnikov) živi v `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -461,9 +461,9 @@ Poudarki (celoten seznam pod `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 edinstvenih orodij** ožičeno v `server.ts` (45 kanoničnih v `schemas/tools.ts` + pomnilniku, spretnostih, GitHub-skills, bazenu, igrifikaciji, vtičniku, Notion, Obsidian, lokalnem korpusu in modulih za stiskanje — union, ki jih šteje `countUniqueMcpTools`).
+- **Orodja** ožičeno v `server.ts`: kanonični nabor v `schemas/tools.ts` plus spomin, spretnosti, agent-skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus, stiskanje in moduli Rosebud. `countUniqueMcpTools` šteje vsako ime orodja enkrat.
 - **3 prevozi** : stdio, HTTP Streamable, SSE.
-- **33 obsegov** vsiljen v času izvajanja osnovni seznam — v `src/shared/constants/mcpScopes.ts`, celoten nabor je zveza obsegov, ki jih deklarira vsak modul orodja.
+- **Območja** uveljavljen med izvajanjem: osnovni seznam je v `src/shared/constants/mcpScopes.ts`, celoten nabor pa je zveza obsegov, ki jih deklarira vsak modul orodja.
 - Pregledna tabela: `mcp_tool_audit` (napolnjena z `audit.ts`).
 - Datoteke: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testi pod `__tests__/`.
 - Oglejte si [MCP-SERVER.md](../frameworks/MCP-SERVER.md) za celoten katalog orodij.

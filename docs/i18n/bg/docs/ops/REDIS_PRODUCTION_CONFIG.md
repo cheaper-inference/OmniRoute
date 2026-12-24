@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Compose Settings
 
-Продуктът compose (`docker-compose.prod.yml`) използва `redis:8.6.2-alpine`. добавете:
+Продуктът compose (`docker-compose.prod.yml`) използва `redis:8.8.5-alpine`. добавете:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -183,13 +183,13 @@ flowchart LR
 
 ## Референции
 
-| Файл                               | Цел                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `src/shared/utils/rateLimiter.ts`  | Основен Redis клиент, скрипт за ограничаване на скоростта на Lua, резервен вариант в паметта |
-| `src/lib/db/apiKeys.ts`            | Auth кеш — Redis→SQLite резервен                                                             |
-| `src/lib/quota/redisQuotaStore.ts` | Отделен Redis клиент за опционално хранилище на квоти                                        |
-| `src/lib/quota/storeFactory.ts`    | Превключва между драйвери за квоти `sqlite` и `redis`                                        |
-| `docker-compose.prod.yml`          | Продуктов Redis контейнер (изображение `redis:8.6.2-alpine`)                                 |
-| `.env.example`                     | Redis env vars документация                                                                  |
-| `src/app/api/local/redis/`         | API маршрути за оркестрация на контейнер за разработка                                       |
-| `bin/cli/commands/redis.mjs`       | CLI команди за оркестрация на контейнер за разработка                                        |
+| Файл                               | Цел                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/shared/utils/rateLimiter.ts`  | Основен Redis клиент, Lua скрипт за ограничаване на скоростта, резервен резерв в паметта |
+| `src/lib/db/apiKeys.ts`            | Auth кеш — Redis→SQLite резервен                                                         |
+| `src/lib/quota/redisQuotaStore.ts` | Отделен Redis клиент за опционално хранилище на квоти                                    |
+| `src/lib/quota/storeFactory.ts`    | Превключва между драйвери за квоти `sqlite` и `redis`                                    |
+| `docker-compose.prod.yml`          | Продуктов Redis контейнер (изображение `redis:8.8.5-alpine`)                             |
+| `.env.example`                     | Redis env vars документация                                                              |
+| `src/app/api/local/redis/`         | API маршрути за оркестрация на контейнер за разработка                                   |
+| `bin/cli/commands/redis.mjs`       | CLI команди за оркестрация на контейнер за разработка                                    |

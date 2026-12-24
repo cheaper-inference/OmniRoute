@@ -207,38 +207,41 @@ OmniRoute သည် token အရေအတွက်ကို model တစ်ခ�
 
 ## CLI
 
-OmniRoute ၏ CLI တွင် ကုန်ကျစရိတ်၊ အသုံးပြုမှုနှင့် ဈေးနှုန်းဆိုင်ရာ command များကို အသုံးပြုနိုင်သည် ([`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) တွင် စာရင်းသွင်းထားသည်)။
+OmniRoute's CLI သည် ကုန်ကျစရိတ်၊ အသုံးပြုမှုနှင့် စျေးနှုန်းပညတ်ချက်များကို ဖော်ထုတ်သည် ( [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) တွင် မှတ်ပုံတင်ထားသည်)။
 
 ### `omniroute cost`
 
-`/api/usage/analytics` မှ စုစည်းထားသော ကုန်ကျစရိတ်အစီရင်ခံစာ။
+`/api/usage/analytics` မှစုစည်းထားသောကုန်ကျစရိတ်အစီရင်ခံစာ။
 
 ```bash
-omniroute cost                          # နောက်ဆုံး 30 ရက်၊ provider အလိုက် အုပ်စုဖွဲ့ထားသည်
-omniroute cost --period 7d              # နောက်ဆုံး 7 ရက်
-omniroute cost --group-by model         # provider | model | combo | api-key | day အလိုက် အုပ်စုဖွဲ့ရန်
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-ကော်လံများ- အုပ်စု၊ request အရေအတွက်၊ အဝင်/အထွက် token များ၊ ကုန်ကျစရိတ် (USD) နှင့် စုစုပေါင်း၏ ရာခိုင်နှုန်း။ နောက်ဆုံးတွင် စုစုပေါင်းစာကြောင်းကို ဖော်ပြသည် (`--quiet` သို့မဟုတ် `--output json` ဖြင့် ပိတ်ထားနိုင်သည်)။
+ကော်လံများ- အုပ်စု၊ တောင်းဆိုမှုများ၊ တိုကင်များ in/out၊ ကုန်ကျစရိတ် (USD) နှင့် စုစုပေါင်း၏ %။ အဆုံးတွင် စုစုပေါင်းစာကြောင်းကြီးတစ်ခု ( `--quiet` သို့မဟုတ် `--output json` ဖြင့် ဖိနှိပ်ထားသည်)။
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # provider တစ်ခုချင်းစီအလိုက် ကုန်ကျစရိတ်အကျဉ်းချုပ်
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# ဘတ်ဂျက်များ
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+သင် Antigravity CLI သို့ သင်ဝင်ရောက်သည့်စက်တွင် `omniroute usage agy` ဖွင့်ပါ။ ၎င်းသည် `agy usage` မှ [မူရင်းခွဲတမ်းအစီရင်ခံစာကို](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) ပေးပို့သည်။ `--json` နှင့် `--output json` နှစ်ခုလုံးသည် မူလ JSON တုံ့ပြန်မှုကို ပြန်ပေးသည်။ အစီရင်ခံစာသည် ထိုဒေသခံ CLI သို့ လက်မှတ်ထိုးဝင်ထားသည့် အကောင့်နှင့် သက်ဆိုင်ပါသည်။ ဝယ်ယူထားသော ခရက်ဒစ်လက်ကျန်များအတွက်၊ မူရင်း [`/credits` အကန့်ကို](https://antigravity.google/docs/cli/commands/credits/) ဖွင့်ပါ။ ခရက်ဒစ်အသုံးပြုမှုသည် ရွေးချယ်မှုဖြစ်သည်။ သင့်အစီအစဉ် ခွဲတမ်းကုန်ဆုံးပြီးနောက် ခရက်ဒစ်များသုံးစွဲရန် အရည်အချင်းပြည့်မီသော ကိုယ်ရေးကိုယ်တာအကောင့်အတွက် [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) Antigravity CLI ဆက်တင်များတွင် ဖွင့်ပါ။
 
 ### `omniroute pricing`
 
@@ -251,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` သည် `GET /api/pricing/defaults` ကို ဖတ်ရှုသည်။ Model တစ်ခုချင်းစီ၏
-> ဈေးနှုန်းများကို ပြင်ဆင်လိုပါက **Pricing** dashboard စာမျက်နှာ သို့မဟုတ် `PATCH /api/pricing` ကို အသုံးပြုပါ။
+> `pricing defaults show` သည် `GET /api/pricing/defaults` ဖတ်သည်။ ၎င်းအစား မော်ဒယ်စျေးနှုန်းများကို တည်းဖြတ်ရန်၊ ၎င်းကို အသုံးပြုပါ။** ဈေးနှုန်း** ဒက်ရှ်ဘုတ်စာမျက်နှာ သို့မဟုတ် `PATCH /api/pricing`။
 
 ---
 

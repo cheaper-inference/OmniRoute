@@ -34,6 +34,7 @@ import {
   toArray,
   toString,
   clampCallId,
+  imagePlaceholderText,
   imageUrlToText,
   mergeResponsesReasoningEffort,
   normalizeResponsesToolChoice,
@@ -540,7 +541,7 @@ export function openaiToOpenAIResponsesRequest(
             outputContent.push({ type: "output_text", text: toString(contentItem.text) });
           } else if (contentItem.type === "image_url") {
             const url = imageUrlToText(contentItem.image_url);
-            outputContent.push({ type: "output_text", text: url ? `[Image: ${url}]` : "[Image]" });
+            outputContent.push({ type: "output_text", text: imagePlaceholderText(url) });
           } else if (contentItem.type === "thinking" || contentItem.type === "redacted_thinking") {
             // Reasoning already moved above
             continue;

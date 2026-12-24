@@ -28,7 +28,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-השתמש בקופה עם עץ תלות משלו להתקנה. כדי להתאים את גרסת ה-npm של CI, השתמש בפין ב- [config/ci/toolchain.json](config/ci/toolchain.json).
+השתמש בקופה עם עץ תלות משלו להתקנה. כדי להתאים את גרסת ה-npm של CI, השתמש בפין ב- [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` מכין את קובץ ההפעלה Bun הנעול, מאמת את זמני הריצה המקוריים המותקנים, מסנכרן את `.env` ומתקין ה-Husky hooks. הכן את קובץ ההפעלה OpenCode לפני הפעלת חבילת האינטגרציה באופן מקומי.
 
@@ -43,13 +43,13 @@ npm run test:integration
 
 משתני מפתח לפיתוח:
 
-| מִשְׁתַנֶה             | ברירת מחדל לפיתוח        | תֵאוּר             |
-| ---------------------- | ------------------------ | ------------------ |
-| `PORT`                 | `20128`                  | יציאת שרת          |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | בסיס URL לחזית     |
-| `JWT_SECRET`           | (נוצר בעת ההפעלה)        | סוד חתימת JWT      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | סיסמת כניסה ראשונה |
-| `APP_LOG_LEVEL`        | `info`                   | רמת מילוליות יומן  |
+| מִשְׁתַנֶה             | ברירת מחדל לפיתוח        | תֵאוּר                                                                                                 |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | יציאת שרת                                                                                              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | בסיס URL לחזית                                                                                         |
+| `JWT_SECRET`           | (נוצר בעת ההפעלה)        | סוד חתימת JWT                                                                                          |
+| `INITIAL_PASSWORD`     | _(לא מוגדר)_             | סיסמת אתחול ראשון אופציונלית; השאר לא מוגדר עבור אשף ההטמעה (אסימון אתחול חד פעמי ביומנים מחוץ ללולאה) |
+| `APP_LOG_LEVEL`        | `info`                   | רמת מילוליות יומן                                                                                      |
 
 ### הגדרות לוח המחוונים
 
@@ -103,7 +103,7 @@ npm run build
 
 `npm run build:release` בנוסף מנקה תחילה את שתי הספריות וכותב את `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) כ-deploy integrity sentinel.
 
-`npm run build:contributor` משתמש בפרופיל הבנייה האחורי בלבד. הוא דוחק זמנית קבצי UI של לוח המחוונים בזמן הבנייה, שומר על מטפלי מסלולים של API ומשחזר את הקבצים המקוריים לאחר הבנייה. השתמש ב- `npm run build` עבור שינויים המשפיעים על UI לוח המחוונים או עבור אימות שחרור מלא; פרופיל התורם אינו תחליף לבניית הגרסה.
+`npm run build:contributor` משתמש בפרופיל הבנייה האחורי בלבד. הוא דוחק זמנית קבצי UI של לוח המחוונים בזמן הבנייה, שומר על מטפלי מסלולי API ומשחזר את הקבצים המקוריים לאחר הבנייה. השתמש ב- `npm run build` עבור שינויים המשפיעים על UI לוח המחוונים או עבור אימות שחרור מלא; פרופיל התורם אינו תחליף לבניית הגרסה.
 
 > **הערה לפריסת VPS :** ספריית התמונות המרוחקת `/usr/lib/node_modules/omniroute/app/` לא השתנתה. כישורי הפריסה מסנכרנים את התוכן של `dist/` לתוכו. רק נתיב הפלט של בנייה ב-repo זז (`app/` → `dist/`).
 
@@ -159,7 +159,7 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## הפעלת מבחנים
+## הפעלת בדיקות
 
 ```bash
 # All tests (unit + vitest + ecosystem + e2e)
@@ -187,7 +187,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -211,7 +211,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 הערות כיסוי:
 
 - `npm run test:coverage` מנקה את `coverage/` לפני הפעלת `c8`. הוא מודד כיסוי מקור עבור חבילת הבדיקות של היחידה הראשית, אינו כולל `tests/**` וכולל `open-sse/**`.
-- בקשות משיכה חייבות לשמור על שער הכיסוי** 60%+** statements/lines/functions/branches
+- דגלי `--check-coverage` שלו אוכפים 60% statements/lines/functions/branches. זוהי הקומה המוחלטת של Hard Rule 9 ב- [`AGENTS.md`](../../../AGENTS.md), לא הסרגל שמחליט על בקשת משיכה.
+- סרגל החסימה הוא מחגר הכיסוי: מדדי `coverage.*` ב- [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), נשפטים לפי ה- CI** כיסוי** לִבדוֹק. קרא את הערכים הנוכחיים מהקובץ הזה, לא ממסמך: המהדורה מחזקת אותם עם `npm run quality:ratchet -- --update`. ריצה שעוברת את רצפת ה-60% עדיין יכולה להכשל במחגר.
+- במכונת פיתוח טיפוסית ייתכן שה- `npm run test:coverage` המונוליטי לא יסתיים. כל הסוויטה כותבת עשרות גיגה-בייט של כיסוי V8 גולמי, ו- `c8` מקפל את כולו בסוף הריצה. CI לא מריץ את זה ככה. כל רסיס יחידה מקפל את הכיסוי שלה, ועבודת הכיסוי משלבת את תוצאות הרסיס לדוח אחד ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), סעיפים "כיסוי יחידה: ממוזג לכל רסיס" ו"מחגר הכיסוי פועל ב- `test-coverage`").
+- כדי לקרוא את התוצאה שמחליטה על בקשת משיכה, פתח אותה** כיסוי** לִבדוֹק. סיכום העבודה נושא את דוח הכיסוי ואת תוצאת המחגר, וחפץ `coverage-report` מכיל `coverage-summary.json` ו- `coverage-report.md`. העבודה פועלת רק כאשר כל רסיס יחידה רץ ועבר. בטיוטה של בקשת משיכה, בבקשת משיכה, ה- CI מסווג ללא שינויי קוד, או לאחר רסיס אדום,** כיסוי** מציג כפי שדילג, ללא סיכום או חפץ. בבקשת משיכה ללא טיוטה שמשנה קוד ונפתחה מסניף של מאגר זה, ה-**PR הערת סיקור** עבודה מפרסמת את הדוח כהערה. כאשר הסיקור לא פעל, ההערה הזו אומרת שחפץ הסיקור לא היה זמין.
 - אם PR משנה קוד ייצור ב- `src/`, `open-sse/`, `electron/` או `bin/`, עליו להוסיף או לעדכן בדיקות אוטומטיות באותו PR
 - `npm run coverage:report` מדפיס את הדוח המפורט של קובץ אחר קובץ מהרצת הסיקור האחרונה
 - `npm run test:coverage:legacy` משמר את המדד הישן יותר לצורך השוואה היסטורית
@@ -219,7 +222,7 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 
 ### Pull Request Requirements
 
-לפני פתיחת PR, השתמש ב- [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להפעיל את הלולאה הממוקדת עבור מה ששינית. חבילת היחידה המלאה (4 רסיסי CI ), Vitest, ה** 60%+** שער הכיסוי, ובניית הייצור הם באחריות CI— להריץ אותם מקומית לא מוסיף שום אות שבדיקות PR לא יתנו לך כבר, ובמכונות קטנות יותר זה יכול להרוות את המארח (#8084):
+לפני פתיחת PR, השתמש ב- [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להפעיל את הלולאה הממוקדת עבור מה ששינית. חבילת היחידה המלאה (שמפוצלת ב- CI, ראה [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, רצפת PR והמחגר (#8084"הערות כיסוי" למעלה), ומבנה הייצור הם באחריות CI להריץ אותם באופן מקומי —
 
 - הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - רץ `npm run lint`
@@ -420,7 +423,7 @@ docs/
 - [ ] תגובות שגיאה מנותבות דרך `buildErrorBody()` / `sanitizeErrorMessage()` — ללא עקבות מחסנית גולמית בגופי תגובה (ראה [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] פקודות מעטפת (`exec` / `spawn`) מעבירות ערכי זמן ריצה דרך `env`, לא באמצעות אינטרפולציה של מחרוזת
 - [ ] כל הקלטים מאומתים עם סכימות Zod
-- [ ] יומן שינויים** קֶטַע** נוסף תחת `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` לשינויים הפונים למשתמש (ראה [`changelog.d/README.md`](./changelog.d/README.md) ) — do** לֹא** ערוך את `CHANGELOG.md` ישירות; פרגמנטים מצטברים בזמן השחרור ולעולם אינם מתנגשים בין PRs
+- [ ] יומן שינויים** קֶטַע** נוסף תחת `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` לשינויים הפונים למשתמש (ראה [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** לֹא** ערוך את `CHANGELOG.md` ישירות; פרגמנטים מצטברים בזמן השחרור ולעולם אינם מתנגשים בין PRs
 - [ ] התיעוד עודכן (אם רלוונטי)
 - [ ] לא נפתחו התראות חדשות CodeQL / סריקה סודית, או כל אחת מהן נדחתה עם הצדקה טכנית תוך הפניה למסמך `docs/security/` הרלוונטי
 - [ ] מסלולים שמולידים תהליכי צאצא (`/api/mcp/`, `/api/cli-tools/runtime/`) המסווגים כ- `isLocalOnlyPath()` ב- `src/server/authz/routeGuard.ts` — ראה [כלל קשה #15](docs/security/ROUTE_GUARD_TIERS.md)
