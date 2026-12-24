@@ -23,12 +23,36 @@ Onye na-ezipụ na-edebanye aha nnyefe ọ bụla na HMAC-SHA256, na-emegharị 
 | `proxy.pool.exhausted`    | A na-ewepụta onye ọ bụla so na mpaghara proxy ọdọ mmiri                                                 |
 | `provider.reset_redeemed` | Ntọgharị ụlọ akụ etinyere na-akpaghị aka gbapụtara kredit nrụpụta ma ọ bụ ntọgharị nnọkọ Claude kwa izu |
 | `provider.exhausted`      | Akaụntụ ọ bụla nke onye na-eweta na-ajụ oyi (opekata mpe otu onye na-eweta ya kwa nkeji 10 ọ bụla)      |
+| `connection.auth_failed`  | Otu akaụntụ dara nyocha ma ọ bụ chọrọ nyocha ọzọ (ndenye aha doro anya achọrọ)                          |
 | `token.refresh_failed`    | Ntugharị OAuth token ada ada maka njikọ ndị na-eweta (ndenye aha doro anya achọrọ)                      |
 | `test.ping`               | Ihe omume sịntetik nke ebe njedebe ule ji                                                               |
 
 Ndebanye aha na-anabata `"*"` maka mmemme ọkọlọtọ. Tinye `"token.refresh_failed"` n'ụzọ doro anya iji nata ọkwa ume ọhụrụ OAuth, gụnyere mgbe ị na-edebanye aha na `"*"`. Ngosipụta ume ọhụrụ na-ebu onye na-eweta, njikọ ID na nhazi `refresh_failed` edoziri. Ewepula nzere na nkọwa njehie elu.
 
 > Rịba ama: a na-ekesa API onye na-ezipụ ya, mana saịtị ịkpọ oku maka ụfọdụ mmemme na-abụghị `test.ping` ka na-agbadata. Lelee `grep dispatchEvent` ka ịhụ ụzọ ndị na-akpọku onye na-ezipụ ozi ugbu a na ntọhapụ gị.
+
+### `connection.auth_failed`
+
+Na-akpọ otu akaụntụ (njikọ) nke ọdọ mmiri na-eweta nke dara nyocha, yabụ onye ọrụ na-amụta maka nbanye ewepụrụ ebe rawụta na-ejigide ndị ahịa na akaụntụ ndị ọzọ. Ebe abụọ na-eziga ya:
+
+- `stage: "request"`: arịrịọ dị ndụ nwetara mkpebi 401/403 auth maka akaụntụ a ma rawụta gawa n'ihu. Kachasị otu ugboro kwa akaụntụ kwa nkeji iri. Arịrịọ nke akara ngosi emelitere n'oge na nke nnwagharị ya mere nke ọma anaghị ezite ihe ọ bụla.
+- `needsReauth: true`: ọkwa akaụntụ ahụ kwagara `expired` (ihe mgbama ume ọhụrụ jụrụ, akara ume ọhụrụ na-efu efu, nbanye ewepụrụ). Ezitere otu ugboro n'otu ihe omume, ewepụghị ya; `stage` bụ `"request"` mgbe arịrịọ dị ndụ dobere akaụntụ na `"refresh"` maka ume ọhụrụ ndabere na nlele ahụike. Agaghị ekwupụta onye na-eweta ezumike nka.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` bụ aha ngosipụta njikọ, ma ọ bụ ozi-e kpuchie ya. `code` bụ koodu igwe dị mkpụmkpụ (koodu njehie elu ma ọ bụ klas njehie OmniRoute); ewepụrụ ederede efu. Ibu a na-akwụ ụgwọ anaghị ebu akara, akara ume ọhụrụ ma ọ bụ akụkụ nzaghachi elu.
+
+Dị ka `token.refresh_failed`, ndebanye aha `*` ekpuchighị ihe omume a: webhook na-enweta ya naanị mgbe ndepụta mmemme ya `connection.auth_failed`.
 
 ## Nhazi
 

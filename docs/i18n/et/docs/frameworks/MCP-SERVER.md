@@ -4,9 +4,9 @@
 
 ---
 
-> Model Context Protocoli server 110 tööriistaga marsruutimise, vahemälu, tihendamise, mälu, oskuste, puhverserveri, puuli, Radari ja kontekstiallikate toimingute jaoks.
+> Model Context Protocoli server 129 tööriistaga marsruutimise, vahemälu, tihendamise, mälu, oskuste, puhverserveri, puuli, Radari ja kontekstiallikate toimingute jaoks.
 >
-> Tõeallikas: `open-sse/mcp-server/server.ts` arvutab funktsiooniga `countUniqueMcpTools()` välja **110 unikaalset tööriista**: 45 kanoonilist definitsiooni (sealhulgas kuus CCR-i elutsükli tööriista, agendioskuste kolmik, `omniroute_radar_catalog` ja `omniroute_x_search`), lisaks mälu (3), oskused (4), GitHubi oskused (3), puul (6), mängustamine (8), pistikprogrammid (8), Notion (6), Obsidian (22), kohalik korpus (3) ja kaks ainult RTK-le mõeldud tihendustööriista.
+> Tõe allikas: `open-sse/mcp-server/server.ts` loendab erinevaid tööriistanimesid koos `countUniqueMcpTools()`. See ühendab `schemas/tools.ts` kanoonilised definitsioonid mälu, oskuste, agentide oskuste, GitHub oskuste, basseini, mängustamise, pistikprogrammi, Notion, Obsidian, kohaliku korpuse, tihendamise ja Rosebudi moodulitega. Rohkem kui ühes moodulis määratletud tööriist läheb arvesse üks kord. Praeguse numbri jaoks käivitage lähtekassast `npm run facts -- --key=code.mcpTools`.
 
 ## Paigaldamine
 
@@ -50,6 +50,8 @@ MCP server paljastab kolm transporti, mida kõiki toetab sama `createMcpServer()
 Aktiivne HTTP transport (`sse` või `streamable-http`) valitakse `mcpTransport` sättega. Transpordi vahetamine sulgeb teise transpordi olemasolevad seansid.
 
 ### Kaugjuurdepääs (halda ulatust möödasõit)
+
+[Rosebudi varade ja mängutööriistade jaoks](../providers/ROSEBUD.md) on vaja haldusmandaati ja kohalikku või LAN helistajat. Kehtivad ka API võtmeühenduse piirangud.
 
 `/api/mcp/*` on LOCAL_ONLY astmes (`src/server/authz/routeGuard.ts`). Marsruudivalvur tunneb ära loopbacki ja usaldusväärsed privaat-LAN-i kaaslased. Teised kliendid saavad transportidele jõuda, kui konfigureeritud `/api/mcp/` ümbersõit on lubatud ja nad esitavad `Authorization: Bearer <api-key>` koos `mcp:connect`, `manage` või `admin`. Autenditud armatuurlaua seanss võib ka selle möödaviigu rahuldada.
 
@@ -238,9 +240,7 @@ Vaata [AGENT-SKILLS.md](./AGENT-SKILLS.md) täielikku kataloogi ja seda, kuidas 
 
 ## Seotud raamistikud (v3.8.0)
 
-Eelpool toodud MCP tööriistade nimekiri (110 unikaalset tööriista, arvutatud funktsiooniga `countUniqueMcpTools()`) on tahtlikult
-piiratud käitusaegse ruutimise/vahemälu/tihendamise/mälu/oskuste/proksi/kontekstiallika toimingutega. Kaks kõrvutist
-raamistikku käivad MCP serveriga kaasas versioonis v3.8.0 ning on dokumenteeritud eraldi:
+Ülaltoodud MCP tööriistavaru (loendatakse `countUniqueMcpTools()`) on tahtlikult suunatud käitusaegsetele routing/cache/compression/memory/skills/proxy/context-source toimingutele. Kaks kõrvuti asetsevat raamistikku tarnitakse koos MCP serveriga versioonis 3.8.0 ja need on eraldi dokumenteeritud:
 
 ### Pilveagendid
 
@@ -434,7 +434,7 @@ MCP tööriistade, promptide ja ressursside registrid saavad registreerimise/loe
 
 Kirjelduse tihendamine kahandab iga tööriista metaandmeid; **tööriistade arvukuse vähendamine** läheb sammu kaugemale, vähendades, _mitu_ tööriista üldse teatavaks tehakse. Vähemate tööriistade reklaamimine `tools/list` manifestis kärbib kliendi mudeli poolt tööriistakataloogi eest makstavat token-maksumust päringu kohta ("kihi 5" tihendus). Realisatsioon on puhas, olekuta filter failis `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), mis on ühendatud registreerimistsükliga `createMcpServer()`-is (`open-sse/mcp-server/server.ts`).
 
-**Sisselülitatav, vaikimisi väljas.** Filter töötab ainult siis, kui vähemalt üks kahest keskkonnamuutujast on seatud; kui mitte kumbki ei ole seatud, teatatakse kõik 110 tööriista muutmata kujul.
+**Sisselülitatav, vaikimisi väljas.** Filter töötab ainult siis, kui vähemalt üks kahest keskkonnamuutujast on seatud; kui mitte kumbki ei ole seatud, teatatakse kõik 129 tööriista muutmata kujul.
 
 | Muutuja          | Režiim                                                                                              |
 | :--------------- | :-------------------------------------------------------------------------------------------------- |

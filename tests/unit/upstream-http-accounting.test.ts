@@ -101,8 +101,8 @@ test("wire rows do not change logical statistics, correlated last statuses or le
     amountUsd: 0.25,
     requestId: "accounting-call",
   });
-  const snapshot = () => ({
-    metrics: stats.getProviderMetrics(),
+  const snapshot = async () => ({
+    metrics: await stats.getProviderMetrics(),
     usage: stats.getProviderUsageSince("2026-01-01"),
     providers: providerStats.getProviderCallStats("2026-01-01"),
     models: providerStats.getModelCallStats("2026-01-01"),
@@ -146,7 +146,7 @@ test("wire rows do not change logical statistics, correlated last statuses or le
       ),
     }));
   };
-  const before = snapshot();
+  const before = await snapshot();
   const healthBefore = await health();
   const matrixBefore = await matrixSnapshot();
   await metadata();
@@ -156,7 +156,7 @@ test("wire rows do not change logical statistics, correlated last statuses or le
   ).run();
   core.resetDbInstance();
   assert.deepEqual(await matrixSnapshot(), matrixBefore);
-  assert.deepEqual(snapshot(), before);
+  assert.deepEqual(await snapshot(), before);
   assert.deepEqual(await health(), healthBefore);
   assert.equal((await logs.getCallLogs({ limit: 100 })).length, 4);
 });

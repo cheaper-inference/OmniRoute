@@ -32,7 +32,7 @@ Koska `codex-app-server` ei koskaan toista merkkiä, se ei sisällä istunnon to
 ```
 
 - Sivuvaunu kuuntelee** vain** sisäisessä kirjoitusverkossa (`ws://codex-app-server:1456`) kykytunnuksen takana. Se on** ei koskaan** julkaistu isäntälle tai Internetiin.
-- Sivuvaunu käyttää `omniroute:cli-no-docker`, joka on rakennettu `runner-cli-no-docker` targetista, joka sisältää Codex CLI.
+- Sivuvaunu käyttää `omniroute:cli-no-docker`, joka on rakennettu `runner-cli-no-docker` -kohteesta, johon sisältyy Codex CLI.
 
 ## 2. Käynnistys
 
@@ -51,22 +51,43 @@ kytkeä manuaalisesti.
 
 1. Lisää hallintapaneeliin yhteys**OpenAI Codex (sovelluspalvelin)** . API -avainta tai -tunnusta ei vaadita (se on ei-todennusta tarjoava — sivuvaunu omistaa todennuksen).
 2. Jos sivuvaunun Codex CLI on** ei ole vielä kirjautunut sisään** , yhteyden kunnon tarkistus ilmoittaa _"toimii, mutta ei ole kirjautunut sisään"_ (ei punainen todennusvirhe). Käyttää** Kirjaudu sisään ChatGPT** : tämä suorittaa tavallisen Codex -laite-OAuthin selaimessasi ja kirjoittaa sitten `~/.codex/auth.json` jaettuun taltioon** Käytä todennusta** (sama kirjautumistunnus palvelee sekä `codex` että `codex-app-server` palveluntarjoajia).
-3. Kun kirjaudut sisään, terveystarkastus muuttuu vihreäksi (se vahvistaa molemmat `/readyz`** ja** `account/read` — eli ylös _ja_ todennettu) ja käännökset toimivat.
+3. Suorita yhteystesti sisäänkirjautumisen jälkeen. Se edellyttää, että `/readyz` palauttaa HTTP 200:n ja OmniRoute:n WebSocket -siirto on käytettävissä. Se tutkii `account/read` ja raportoi sisäänkirjautumisvaatimuksen, jos CLI n tiedetään olevan uloskirjautuneena. Epäselvä tilitutkinta voi silti jättää testin vihreäksi.
 
 Kojelauta ei koskaan peitä tervettä olemassa olevaa `~/.codex/auth.json` —, se kirjoittaa vain, kun tiedosto puuttuu tai sen tunnus on vanhentunut (varmuuskopio otetaan aina).
 
-## 4. Käyttöönottotilanteet
+### Tilin käyttö ja hyvitykset
 
-- **Operaattori, jolla on jo tunnistautunut Codex CLI** — liitä isäntäkoneesi
-  `~/.codex` sivukonttiin (`codex-appserver-home`) ja ohita kirjautumisvaihe.
-- **Julkinen käyttäjä, jonka koneelle Codexia ei ole asennettu** — tällä ei ole
-  merkitystä, sillä CLI sisältyy sivukonttiin. Käyttäjä tunnistautuu vain
-  koontinäytön kautta.
-- **OmniRoute suoraan palvelimella (ei sivukonttia, Codex isäntäkoneella)** —
-  aseta `OMNIROUTE_CODEX_APPSERVER_WS` osoittamaan omaan
-  `codex app-server` -palvelimeesi ja varmista, että isäntäkoneen Codexiin on
-  kirjauduttu sisään; jos suoritettava tiedosto puuttuu, näytetään
-  "Codexia ei ole asennettu" -vihje.
+Avata** Käyttö → Provider Limits** nähdäksesi kirjautuneen Codex App Server -tilin käyttöikkunat, maksetun luottosaldon ja pankin palautushyvitykset, kun Codex tarjoaa ne. Tämä toimii myös Codex yhteyksissä, jotka on erikseen määritetty käyttämään App Server -siirtoa. Nollaa App Server -tilin käyttörajat kirjautumalla sisään kojelautaan ja valitsemalla ja vahvistamalla talletettu luotto luottovalitsimessa. API asiakkaat tarvitsevat hallintatiedot pankkilainojen luetteloimiseksi tai lunastamiseksi. App Server -versiot tai tilit, jotka jättävät pois nollausluottotiedot, voivat näyttää määrän ilman nollausta.
+
+Vahvistettu nollaus ei tyhjennä oletusarvoisesti OmniRoute paikallista kiintiön jäähtymistä yhteydelle: jäähdytys päättyy. Ota `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN` -ominaisuuslippu käyttöön sen tyhjentämiseksi ja yhteyden Codex -kiintiöperhemallin lukitus heti, kun uusi lukema samasta demonista ja tilistä ilmoittaa, että tavallinen käyttö on jälleen sallittua.
+
+### Pysyvä tila
+
+Lähetä `persistent_mode: true` (tai `reasoning.effort: "persistent"`) osoitteeseen `POST /v1/responses`, jotta käännös kestää jopa 24 tuntia. Sovelluspalvelimessa on oltava Codex CLI 0.178.0 tai uudempi, sen on oltava kirjautuneena sisään ja lueteltava `persistent` mallin tukemien toimintojen joukossa. Muutoin pyyntö epäonnistuu `persistent_*` virhekoodilla ennen vuoron alkamista.
+
+Jos pyyntö ei ole suoratoistopyyntö, lisää `background: true` saadaksesi vastaustunnuksen takaisin turnin jatkuessa. Käytä tätä tunnusta lukeaksesi tilan, peruuttaaksesi käännöksen tai ohjataksesi sitä. Katso [Tausta ja Pysyvät vastaukset](../reference/API_REFERENCE.md#background-and-persistent-responses).
+
+## 4. Käyttöönottoskenaariot
+
+- **Käyttäjä, jolla on jo todennettu Codex CLI** — asenna isäntä `~/.codex` sivuvaunuun (`codex-appserver-home`) ja ohita sisäänkirjautumisvaihe.
+- **Julkinen käyttäjä, ei koodeksia asennettuna paikallisesti** — irrelevantti: sivuvaunussa on CLI. Käyttäjä todentaa vain kojelaudan kautta.
+- **Paljasmetalli OmniRoute (ei sivuvaunua, isäntäkoodi)** — osoita `OMNIROUTE_CODEX_APPSERVER_WS` omassa `codex app-server` ssäsi ja varmista, että isäntäkoodeksi on kirjautunut sisään; "koodia ei asennettu" -vihje tulee näkyviin, jos binaari puuttuu.
+
+### Palaudu, kun uudempi malli epäonnistuu
+
+Tunnista ensin asianomaisen yhteyden kuljetus. Paikallinen Codex CLI joka on määritetty lähettämään pyyntöjä OmniRoute :lle, on a** asiakas** ; tarkista sen versio koneesta, jossa käynnistät sen. `codex-app-server` palveluntarjoaja (tai `codex` yhteys, joka käyttää sovelluspalvelinsiirtoa) käyttää sen sijaan CLI ää määritetyn sovelluspalvelimen URL takana. Tarkista tämä suoritusaika, älä eri `codex` työasemallasi tai OmniRoute -sovellussäilön sisällä. Pelkkä `codex` yhteys, joka käyttää HTTP tai Responses WebSocket ei käytä isäntä CLI ylävirran pyyntöihin.
+
+- **Toimitettu Compose-sivuvaunu:** Tarkista Compose-projektihakemistosta sivuvaunuun asennettu CLI :
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Oma sovelluspalvelin:** ajaa `codex --version` isännässään samassa käyttäjässä ja ympäristössä, joka käynnistää palvelun. Jos sen käynnistyskomento käyttää nimenomaista suoritettavaa polkua, suorita se sen sijaan komennolla `--version`.
+
+Jos varmistat, että suoritusaika on vanhentunut, päivitä se olemassa olevan asennustavan avulla. Toimitettu sivuvaunu perii tarkan `@openai/codex` -nastan [Dockerfilesta](../../Dockerfile), joten saman lähteen uudelleenrakentaminen säilyttää saman CLI version. Luo sivuvaunu uudelleen yhteensopivasta kuvasta, joka sisältää jo uudemman CLI, tai rakenna se uudelleen lähteestä uudemmalla tapilla ennen sen luomista uudelleen. Isäntäasennuksessa käynnistä sovelluspalvelinpalvelu uudelleen suoritettavan tiedoston päivityksen jälkeen. Tarkista versio uudelleen, testaa samaa OmniRoute -liitäntää ja yritä uudelleen samaa mallia.
+
+Vihreä yhteystesti vahvistaa valmiuden, ei välttämättä kirjautumista tai mallin käyttöä. Jos sama malli ei edelleenkään toimi, varmista, että CLI on kirjautunut sisään ja että malli on käytettävissä kyseiselle yhteydelle ja tilille, ennen kuin oletat, että CLI on vanhentunut.
 
 ## 5. Kotitalousliittymän / UDP:n kautta lähtevä liikenne (operaattorin lisäominaisuus, ei mukana toimituksessa)
 

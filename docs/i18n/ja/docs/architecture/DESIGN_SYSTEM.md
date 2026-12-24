@@ -9,16 +9,14 @@
 > `packages/ui-kit/UPSTREAM.md` に固定され、`npm run check:ui-kit-snapshot` によって保護されています）。Light が標準
 > テーマであり、デフォルト設定は `system` です。デフォルトのパレットは、このキットの **Editions** アピアランス
 > （温かみのある紙のようなニュートラルカラーと、カッパーのアクセント `#e5ac82`、`packages/ui-kit/src/ci-editions.css`）です。Settings →
-> Appearance → Color palette では、ライムのアクセントを持つキットの基本トークンである **Classic** を選択できます。Switzer は
-> UI、ディスプレイ、コードテキストのすべてに使用される唯一のフォントファミリーです（`--ci-font-ui`。`--ci-font-display` と
-> `--ci-font-mono` もこれに解決されます）。フォントはキット自体によってセルフホストされています（`packages/ui-kit/src/ci-fonts.css`。
-> `ci-tokens.css` からインポートされます）。Switzer に含まれない文字体系は、グリフ単位でフォールバックされます（`src/app/globals.css`）。
-> キリル文字、ギリシャ文字、ベトナム語には Inter が使用され、アラビア文字には `html[dir="rtl"]` の場合に限り Vazirmatn が使用されます。
-> すべてのアイコンは Lucide のグリフです。
+> 外観→カラーパレットが提供するもの**クラシック**、ライムのアクセントが付いたキットのベーストークン。
+> UIと表示テキストは、キリル文字、ギリシャ語、ベトナム語のサブセットを含む、自己ホスト型の Inter を使用します。
+> アラビア語スクリプトのフォールバックは、 `src/app/globals.css`の`html[dir="rtl"]`の下にある Vazirmatn です。
+> コードでは`--ci-font-code`等幅スタックを使用します。すべてのアイコンは Lucide グリフです。
 
 ## 1. 各要素の場所
 
-- **キット。** `packages/ui-kit/src` は、`packages/ui-kit/UPSTREAM.md` で固定されたコミット時点の upstream `src/` をバイト単位で複製したものであり（同ファイルにはライセンス承認も記録されています）、`PATCHES.md` にはローカルパッチ（なし）が一覧されています。ビルドなしでソースとして使用されます。`next.config.mjs` がこれをトランスパイルし、`tsconfig.json` は `@omniroute/ui-kit` → `packages/ui-kit/src` および `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` にマッピングします（`vitest.config.ts` と `vitest.mcp.config.ts` にも同じエイリアスがあります）。キットのコンポーネントはサブパス（`@omniroute/ui-kit/table`、`@omniroute/ui-kit/page-header`…）からインポートし、`@omniroute/ui-kit` のバレル経由では決してインポートしないでください。バレルは日付ピッカーを含むすべてのコンポーネントを各インポーターに取り込みます。キットのスタイルシートは `src/app/globals.css`（`@import "../../packages/ui-kit/src/ci-styles.css"`、コアの `ci-ui.css` とすべてのパターンファミリーを含む完全なシート）から読み込まれます。
+- **キット。** `packages/ui-kit/src`は、 `packages/ui-kit/UPSTREAM.md`に固定されたコミットからベンダー化され、ライセンス認証と同期中に適用されるタイポグラフィの変更が記録されます。 キットはビルドなしでソースとして使用されます。 `next.config.mjs`それをトランスパイルし、 `tsconfig.json` `@omniroute/ui-kit` → `packages/ui-kit/src`および`@omniroute/ui-kit/*` → `packages/ui-kit/src/*`をマップします (`vitest.config.ts`と`vitest.mcp.config.ts`同じエイリアスを持ちます)。 `@omniroute/ui-kit`バレルを経由せずに、サブパス (`@omniroute/ui-kit/table`、 `@omniroute/ui-kit/page-header`…) によってキット コンポーネントをインポートします。バレルは、すべてのコンポーネント (日付ピッカーを含む) を各インポーターにプルします。 キットのスタイルシートは`src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`、完全なシート: コア`ci-ui.css`とすべてのパターン ファミリ) を介して入力されます。
 - **トークン。** `packages/ui-kit/src/ci-tokens.css` は `--ci-*` トークンを宣言します。`src/app/globals.css` はそれらを従来の OmniRoute 名（`--color-*`、`--radius-*`、`--font-sans`/`--font-mono`、`--table-*`、`--orch-status-*`、`--color-fd-*`）にブリッジするため、既存の `var(--color-*)` の参照と Tailwind ユーティリティは引き続き機能します。新しいコードでは Tailwind ユーティリティ（`bg-surface`、`text-text-muted`、`border-border`、`text-success`、`bg-success-bg`、`bg-chart-1`…）またはキットのクラスを使用し、16進数値は決して使用しないでください（`tests/unit/design-kit-bridge.test.ts` がブリッジを強制します）。`text-primary` は `--text-color-primary` を通じて `--color-primary-ink` に解決されるため、プライマリテキストは読みやすいままになります。一方、`bg-primary`/`border-primary` はアクセントのサーフェスを維持します。Editions ではキットの `--ci-color-accent-active`（ライトでは濃い銅色の `#99562f`、ダークでは銅色のアクセント）、Classic ではライトの lime-800、ダークの lime アクセントです。チャート系列では `--color-chart-1` … `--color-chart-8` を使用します。それぞれにテキストセーフな `--color-chart-N-ink` と、不透明な `--color-chart-N-subtle` のチップ色があり、キットの系列順（`ciChartSeriesOrder`）で割り当てられます。
 - **テーマ。** `<html className="ci-theme ci-scrollbars">`（`src/app/layout.tsx`）は、ドキュメントをキットのテーマおよびキットのスクロールバー（`--ci-scrollbar-*` トークン）に対応させます。`globals.css` 自体にはスクロールバーのルールがなく、要素で `scrollbar-width` や `scrollbar-color` を設定してはいけません。設定すると Chromium と Safari でキットのスタイルが失われます（`tests/unit/design-kit-bridge.test.ts` が両方を検査します）。設定値は `light`、`dark`、`system` のいずれかです（`src/shared/constants/appConfig.ts` の `THEME_CONFIG.defaultTheme = "system"`）。`system` は `prefers-color-scheme` に従います。`src/store/themeStore.ts` の `applyTheme()`（`src/app/layout.tsx` にインライン化された `THEME_BOOT_SCRIPT` にも反映され、ハイドレーション前に実行されます）は、`data-theme="dark"|"light"` を設定し、同時に `<html>` の `.dark` クラスを切り替えます。キットのダークトークンセットは `data-theme="dark"`（`packages/ui-kit/src/ci-tokens.css`）をキーにします。OmniRoute 独自のダーク上書き（`globals.css` の `.dark` ブロック）と従来の Tailwind `dark:` ユーティリティは `.dark` クラスをキーにします。アクセントカラーのプリセットはありません。アクセントは常にキットから提供され、以前のビルドで保存されたプリセットはストアの読み込み時に破棄されます。
 - **パレット。** 2種類あり、どちらもキット由来です（`src/shared/constants/appearancePalette.ts`）。デフォルトは `editions`、もう1つは `classic` です。Editions は `<html>` に設定されるキットの `data-ci-appearance="editions"` 属性であり、`ci-ui.css` からインポートされる `ci-editions.css` が `data-theme` と組み合わせて適用します。Classic はこの属性がない状態です。ルートレイアウトはこの属性をサーバーレンダリングするため、保存済みの設定がない訪問者（または JavaScript が無効な訪問者）には、ダッシュボード、ログイン、`/status`、エラーページ、`/docs`、PWA のすべての画面で Editions が適用されます。選択内容はテーマと同じ `theme` ストア（`palette`、`setPalette()`、`src/store/themeStore.ts` の `applyPalette()`）に保存され、`THEME_BOOT_SCRIPT`（`src/shared/utils/themeBootScript.ts`、レイアウトの `<head>` にインライン化）によって描画前に適用されます。このスクリプトは、保存されたパレットが `"classic"` の場合にのみ属性を削除します。ルートレイアウトの外部にある `src/app/global-error.tsx` では、同じストアから属性を適用します。`data-ci-appearance` を他の要素に設定してはいけません。キットは `html:root:has([data-ci-appearance="editions"])` でこれを照合するため、子孫要素が1つあるだけでドキュメント全体が切り替わります。Editions の `data-ci-editions-variant="landing"` バリアントはマーケティングページ用であり、ダッシュボードでは使用しません。ブラウザの表示領域については、サーバーがデフォルトの Editions を `viewport.themeColor`（`prefers-color-scheme` ごとに1つのタグ）と Web マニフェストにレンダリングします。`src/shared/constants/pwaThemeColors.ts` の `PWA_THEME_COLORS` は、Editions の `--ci-color-background`（`#f3f1e9` / `#11120f`）を唯一ミラーするものであり、`tests/unit/pwa-theme-colors.test.ts` によって `ci-editions.css` に固定されています。その後、実際の `<meta name="theme-color">` は保存されたパレットとモードに従います。`THEME_BOOT_SCRIPT` は描画前にタグを書き換え、テーマストアのアクションは変更のたびにタグを書き換えます（`src/shared/utils/themeColorMeta.ts` の `resolveThemeColor()` / `applyThemeColor()`。`CLASSIC_PAGE_BACKGROUND` はキットの `ciTokens` から読み取られます）。明示的な light/dark テーマでは、すべてのタグがそのモードに設定されます。`system` では、スキームごとに1色が維持されます。マニフェストは Editions のままです。インストールごとに1回取得され、設定は反映されません。Monaco はプローブ（`monacoKitTheme.ts`）から色を読み取ります。Editions では、キットがルートから Editions のライト/ダークを解決するため、プローブの読み取り時にルートの `data-theme` を1回の同期処理中だけ反転させます。
@@ -87,8 +85,7 @@
      `@layer utilities.ci-type-roles` に移動し、ホストのユーティリティより下位に置く。dashboard ではこれを設定しない。
      設定すると、その配下にあるすべての weight、tracking、leading ユーティリティが一度に有効になるため、
      同じ変更内でこのルールとガードを確認する必要がある（`src/` 配下にこの属性が現れるとガードが失敗する）。
-5. 見出しには、ページタイトルとセクションタイトルに `.ci-heading` を使用する。大きく、余白の多い表示テキスト
-   （エラーページのステータスコードなど）にのみ `.ci-dashboard-display` を使用する。どちらも Switzer を使用する。
+5. 見出し: ページとセクションのタイトルの`.ci-heading` 。 `.ci-dashboard-display` 、エラー ページのステータス コードなど、大きくてまばらな表示テキストのみに使用します。どちらもインターを使用しています。
 6. `tests/unit/dashboard-kit-sweep.test.ts` はキットの採用状況を監視する。`src/app` または
    `src/shared/components` 配下に Material ligature の span がないこと、dashboard ツリー（`src/app/(dashboard)` と
    `src/shared/components`）に生の `<select>`、`<textarea>`、`<table>` がないこと、また記載された例外
@@ -162,9 +159,8 @@ PRを開くことができない場合 (ターゲット リリースがフリー
 
 ルートの `README.md` に埋め込まれている 12 個の図（`docs/diagrams/*.svg`）は、静的画像に適用されるキットであり、手作業で描いたものではなく生成されます。生成ファイルは、`scripts/docs/gen-readme-*.mjs` にある 13 個のジェネレーター（12 個の図と `gen-readme-diagrams.mjs` ドライバー）と、図ごとに 1 つずつある 12 個の陳腐化テスト `tests/unit/docs/readme-*-svg.test.ts` です。各テストは、コミット済みファイルとそのジェネレーターの出力をバイト単位で比較します（ジョブ `test-unit`）。
 
-- **トークン。** `scripts/docs/readme-diagram-theme.mjs` は Editions のパレット（デフォルトの外観）を `packages/ui-kit/src/ci-editions.css` からコピーします。このパレットは `tests/unit/docs/readme-diagram-theme.test.ts` によってそのファイルに固定されており、両方の配色におけるすべてのサーフェス上のすべてのテキスト色について WCAG AA も検証します。唯一の例外であるライトテーマの `warn` は、キットの値がキャンバス上で 4.46:1 になるため、キットの警告色を 10 % 暗くしたものです。また、`ci-tokens.css` のキットのタイプスケール上にテキストの役割を定義します。Switzer はキットのウェイト（400/500/600、display は 500）と、すべての要素に対するトラッキングを使用します。ただしコードの役割（`.cmd`、`.term`、`.term-lg`、`.mono`、`.mono-sm`、`.mono-xs`）は IBM Plex Mono で、コマンド、URL、識別子、ターミナル画面専用です。
-  ライトテーマの値は `:root` に、ダークテーマの値はファイル内の `prefers-color-scheme: dark` の背後に置かれます。これにより、各画像は GitHub 上で閲覧者の配色に従います。
-- **フォント。** GitHub Markdown には CSS がなく、camo プロキシは外部取得をすべてブロックするため、キットのタイポグラフィはファイル内に含める必要があります。各ジェネレーターの最後のステップである `scripts/docs/readme-outline.mjs` は、HarfBuzz で Switzer の各役割を整形し、ベクターアウトライン（`<defs>` のパスと `<use>`）として描画します。また、Switzer にない矢印や幾何学記号は、それぞれ独自のメトリクスで描画します。フォントを埋め込むのではなく、必ずアウトラインを使用してください。Switzer のライセンス（`packages/ui-kit/src/fonts/FFL.txt`）は、書面による同意なしのサブセット化と形式変換を禁止する一方、ベクター描画を認めています。そのため、Switzer の `@font-face` や `data:` URI を再導入しないでください。ファイル内に残る唯一のフォントは、実際のコードテキストとして残る部分に使用する OFL の IBM Plex Mono サブセットです（`scripts/docs/readme-fonts.mjs`）。これはそれらの文字から構築され、埋め込めないグリフがある場合はエラーになります。
+- **トークン。** `scripts/docs/readme-diagram-theme.mjs` 、 `packages/ui-kit/src/ci-editions.css`から Editions パレット (デフォルトの外観) をコピーし ( `tests/unit/docs/readme-diagram-theme.test.ts`によってそのファイルに対して固定され、両方のスキームのすべてのサーフェイスのすべてのテキスト カラーについてWCAG AAもチェックします。1 つの例外であるライト`warn`は、キットの値がキャンバス上で 4.46:1 であるため、キットの警告が 10 % 暗くなります)、キットのタイプ スケール (`ci-tokens.css`) でテキストの役割を定義します。 Inter はキットの重み (400/500/600、500 で表示) とコード ロール (`.cmd`、 `.term`、 `.term-lg`、 `.mono`、 `.mono-sm`、 `.mono-xs`) を除くすべてのトラッキングを使用します。コード ロールはIBM Plex Mono であり、コマンド、 URLs、識別子、および端末画面のみに使用されます。ファイル内の明るい値は`:root`に、暗い値は`prefers-color-scheme: dark`後ろにあるため、各イメージはGitHub上のビューアのスキームに従います。
+- **フォント。** GitHubのイメージ プロキシは外部フォント リクエストをブロックします。各ジェネレーターは`scripts/docs/readme-outline.mjs`使用してHarfBuzzで Inter を整形し、ベクトル アウトライン (`<defs>`パスおよび`<use>`) として描画します。レンダラーは、Inter のラテン語サブセットにはない矢印と記号を描画します。コードは、図の文字 (`scripts/docs/readme-fonts.mjs`) から構築された埋め込みOFL IBM Plex Mono サブセットを使用してテキストとして残ります。コード グリフを埋め込むことができない場合、ジェネレーターは失敗します。
 - **再生成。** `npm run docs:readme-diagrams` は README の順序ですべての 12 個の図を書き換え、各ファイルについてサイズを 1 行ずつ出力します。単一のジェネレーターも単独で実行できます（`node scripts/docs/gen-readme-<name>.mjs`）。`free-tier-budget` は、図のデータがライブカタログローダー `open-sse/config/freeModelCatalog.ts` から取得されるため、`node --import tsx/esm` が必要です。カタログ変更による CI への影響は、`docs/architecture/QUALITY_GATES.md` → `docs-sync-strict` に記載されています。ジェネレーターと SVG は一緒にコミットしてください。
   リリースモードでは、古い SVG があると失敗します。機能 PR では、`npm run check:generated-artifacts` が PR で編集された SVG のみを判定します（`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines"）。
 - **検証。** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` は、GitHub が配信する方法（`<img>` タグ、camo の `Content-Security-Policy`、`image/svg+xml`）でファイルをレンダリングし、ライトとダークのフレームを取得します。また、ページが行った外部フォントリクエストを報告します（0 でなければなりません）。
@@ -174,7 +170,8 @@ PRを開くことができない場合 (ターゲット リリースがフリー
 ## 7. リファレンス索引
 
 - `src/app/globals.css` — トークンブリッジ、`.dark` オーバーライド、OmniRoute の `@layer components` 拡張
-- `packages/ui-kit/UPSTREAM.md` — 固定されたアップストリームコミットとライセンス許諾、`packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` —固定アップストリームコミット、ライセンス認証、および同期変換
+- `packages/ui-kit/PATCHES.md` —例外的なローカル パッチ
 - `packages/ui-kit/src/ci-tokens.css`、`packages/ui-kit/src/ci-editions.css`、`packages/ui-kit/src/ci-ui.css`、
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` とその隣にあるアダプター、`src/shared/components/layouts/DashboardShell.tsx`、

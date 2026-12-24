@@ -12,9 +12,9 @@
 | **ସଂସ୍ଥାପନ କରନ୍ତୁ ( VSX ଖୋଲନ୍ତୁ)** | [ଖୋଲା VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — ସୁସଙ୍ଗତ ଭାଷା-ମଡେଲ ପ୍ରଦାନକାରୀ ଏବଂ ଚାଟ୍ APIs ଆବଶ୍ୟକ କରେ। |
 | **ଉତ୍ସ / ସମସ୍ୟାଗୁଡିକ**             | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                           |
 | **ଆବଶ୍ୟକ କରେ।**                    | VS କୋଡ୍ 1.104 + (ଏହାକୁ GitHub ସାଇନ୍-ଇନ୍ କିମ୍ବା Copilot ଯୋଜନା ବିନା ବ୍ୟବହାର କରିବାକୁ 1.122 + )                                  |
-| **ସାମ୍ପ୍ରତିକ ପ୍ରକାଶନ।**            | OmniCopilot v1.5.3 ଉଭୟ ଷ୍ଟୋର୍ରେ (2026-11-29 ପ୍ରକାଶିତ)                                                                        |
+| **ସାମ୍ପ୍ରତିକ ପ୍ରକାଶନ।**            | OmniCopilot v1.5.5 ଉଭୟ ଷ୍ଟୋର୍ରେ (2026-12-13 ପ୍ରକାଶିତ)                                                                        |
 
-ସ୍ନାପସଟ୍ ଉପରେ ଷ୍ଟୋର କରନ୍ତୁ।** 2026-12-02 (13:25 UTC)** , ବର୍ତ୍ତମାନର ପ୍ରକାଶନ:** 54,469 ମାର୍କେଟପ୍ଲେସ୍ ସଂସ୍ଥାପନ କରେ।** ଏବଂ** 23,856 VSX ଡାଉନଲୋଡ୍ ଖୋଲନ୍ତୁ।** । ଏଗୁଡ଼ିକ ଭିନ୍ନ ଷ୍ଟୋର ମେଟ୍ରିକ୍ସ, ମିଳିତ ଉପଭୋକ୍ତା ଗଣନା ନୁହେଁ। ଉତ୍ସ: [ମାର୍କେଟପ୍ଲେସ୍](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ଏବଂ [ଖୋଲା VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest)।
+ସ୍ନାପସଟ୍ ଷ୍ଟୋର କରନ୍ତୁ।** 2026-12-02 (13:25 UTC)** , ବର୍ତ୍ତମାନର ପ୍ରକାଶନ:** 54,469 ମାର୍କେଟପ୍ଲେସ୍ ସଂସ୍ଥାପନ କରେ।** ଏବଂ** 23,856 VSX ଡାଉନଲୋଡ୍ ଖୋଲନ୍ତୁ।** । ଏଗୁଡ଼ିକ ବିଭିନ୍ନ ଷ୍ଟୋର ମେଟ୍ରିକ୍ସ, ମିଳିତ ଉପଭୋକ୍ତା ଗଣନା ନୁହେଁ। ଉତ୍ସ: [ମାର୍କେଟପ୍ଲେସ୍](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) ଏବଂ [ଖୋଲା VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest)।
 
 ଖୋଲା VSX ଉପଲବ୍ଧତା ସେହି ରେଜିଷ୍ଟ୍ରି ବ୍ୟବହାର କରି ପ୍ରତ୍ୟେକ ସମ୍ପାଦକଙ୍କ ସହିତ ସୁସଙ୍ଗତତା ପ୍ରତିଷ୍ଠା କରେ ନାହିଁ। ସମ୍ପାଦକଙ୍କ ଚାଟ୍ ଏବଂ ଭାଷା-ମଡେଲ୍ API ସମର୍ଥନ ଯାଞ୍ଚ କରନ୍ତୁ।
 

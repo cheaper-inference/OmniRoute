@@ -4,14 +4,9 @@
 
 ---
 
-> **Jedyne źródło prawdy:** wszystkie reguły projektu dla asystentów AI znajdują się w pliku
-> [`AGENTS.md`](AGENTS.md). Przeczytaj go w całości przed wprowadzeniem jakiejkolwiek zmiany — zawiera 23 Reguły Bezwzględne,
-> bramki jakości, konwencje kodu, reguły dotyczące umieszczania plików / utrzymania porządku w katalogu głównym repozytorium, mapę repozytorium
-> oraz informacje o dostępie do lokalnego środowiska programistycznego, które wcześniej znajdowały się w tym pliku.
+> Przeczytaj [AGENTS.md](../../../AGENTS.md) zanim dokonasz zmian. Zawiera reguły wspólne dla wszystkich autorów: 23 twarde reguły, bramki jakości, konwencje kodu, miejsce, do którego trafia każdy plik, mapę repozytorium i sposób dostępu do lokalnego środowiska programistycznego.
 
-Uwagi dotyczące Gemini:
+Uwagi, które dotyczą tylko Gemini:
 
-- Umiejętności są aktywowane za pomocą narzędzia `activate_skill` (metadane umiejętności są ładowane na początku sesji,
-  a pełna zawartość jest aktywowana na żądanie).
-- Obecnie nie ma żadnych innych reguł dotyczących wyłącznie Gemini. Nie dodawaj tutaj ponownie reguł projektu — zamiast tego edytuj
-  plik `AGENTS.md`, aby każdy asystent otrzymywał te same instrukcje.
+- Umiejętności aktywuje się za pomocą narzędzia `activate_skill` (metadane umiejętności są ładowane w momencie rozpoczęcia sesji, a pełna zawartość jest aktywowana na żądanie).
+- Dziś nie ma innych zasad, które miałyby zastosowanie tylko do Gemini. Nie dodawaj ponownie reguł projektu do tego pliku. Zamiast tego edytuj plik `AGENTS.md`, aby każdy asystent widział te same instrukcje.

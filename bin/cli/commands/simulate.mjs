@@ -60,7 +60,7 @@ export async function runSimulateCommand(promptArg, opts, cmd) {
 
   const targetCombo = opts.combo
     ? combos.find((c) => c.id === opts.combo || c.name === opts.combo)
-    : combos.find((c) => c.enabled !== false);
+    : combos.find((c) => c.isActive !== false);
 
   if (!targetCombo) {
     process.stderr.write(t("simulate.noCombo") + "\n");

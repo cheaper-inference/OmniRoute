@@ -8,123 +8,120 @@
 
 Šajā rokasgrāmatā ir aprakstīts, kā pilnībā noņemt OmniRoute no jūsu sistēmas.
 
-## Klienta konfigurācijas atjaunošana
+## Atjaunot klienta konfigurāciju
 
-Atinstalētājs aptur OmniRoute procesu, ko pārvalda PM2, ja tāds pastāv, un atstāj klienta
-konfigurāciju. Klienti, kas joprojām norāda uz OmniRoute, zaudē savienojumu, tiklīdz tas
-tiek apturēts. Pilnīga noņemšana dzēš arī datu direktoriju (pēc noklusējuma `~/.omniroute`),
-kā arī tajā esošās klienta konfigurācijas dublējumkopijas.
+Atinstalētājs aptur OmniRoute procesu, ko pārvalda PM2, ja tāds ir, un atstāj klienta konfigurāciju. Klienti, kuri joprojām norāda uz OmniRoute zaudē savienojumu, tiklīdz tas tiek pārtraukts. Pilnībā noņemot, tiek dzēsts datu direktorijs, ko izmanto OmniRoute (skatiet [Datu direktorijus](#data-directories) ). Vispirms tas kopē klienta konfigurācijas dublējumkopijas no `<DATA_DIR>/backups/<tool>/` uz mapi blakus, piemēram, `~/.omniroute-client-backups-<timestamp>`, un izdrukā šo ceļu. Tas tos neatjauno. Kopijā var būt API atslēgas un marķieri, un to var lasīt tikai jūsu lietotājs; izdzēsiet to, tiklīdz jums tas vairs nav vajadzīgs.
 
-### 1. Izmantojiet informācijas paneli, kamēr OmniRoute darbojas
+### 1. Izmantojiet CLI, pat ja OmniRoute ir apturēts
 
-Informācijas panelī atveriet **CLI Code** (`/dashboard/cli-code`) un atrodiet **Claude Code**
-karti. **Apply** pēc noklusējuma raksta OmniRoute resursdatora Claude Code iestatījumu failā
-`~/.claude/settings.json`. Ja jums ir dublējumkopija, kas izveidota pirms OmniRoute iestatījumu
-piemērošanas, atveriet **Backups** un atjaunojiet to. Pretējā gadījumā atlasiet **Reset**, lai
-no `env` noņemtu vārtejas iestatījumus. Gan **Apply**, gan **Reset** vispirms izveido esošā
-faila dublējumkopiju. Dublējumkopijas tiek glabātas mapē `<DATA_DIR>/backups`.
+Attiecībā uz Claude Code un Codex palaidiet komandu datorā, kurā darbojas klients:
 
-Ja `CLI_ALLOW_CONFIG_WRITES=false` vai informācijas panelis nav pieejams, atjaunojiet failu
-manuāli. Ja OmniRoute darbojas Docker vidē, bet klients darbojas resursdatorā, atjaunojiet
-resursdatora konfigurāciju. Faili nemontētā konteinera mājas direktorijā neietekmē
-resursdatora klientu.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Manuāli atjaunojiet atlikušās izmaiņas
+Komandai nav nepieciešama vārteja. Tas rediģē klienta konfigurācijas failu un saglabā visus citus iestatījumus tādus, kādi tie ir:
 
-Claude Code gadījumā pārbaudiet `~/.claude/settings.json`, `settings.json` failu
-`CLAUDE_CONFIG_DIR`, ja tas ir iestatīts, un projekta `.claude/settings.json`. Reset noņem no
-`env` tālāk norādītās atslēgas. Noņemiet OmniRoute pievienotās vērtības vai atjaunojiet
-iepriekšējās vērtības.
+- Claude kods: `env` taustiņi, kas uzskaitīti 3. darbībā, atgriežas pie vērtībām, kas tām bija jaunākajā dublējumkopijā pirms OmniRoute lietošanas. Atslēgas, kuru dublējumam nav, tiek noņemtas.
+- Codex: `model_provider`, `model` un `model_context_window` atgriežas tādā pašā veidā, un `[model_providers.omniroute]` tiek noņemts. Ja OmniRoute ierakstīja `OPENAI_API_KEY` `~/.codex/auth.json`, atslēga tiek noņemta. ChatGPT pierakstīšanās marķieri paliek.
+
+Pirms rakstīšanas komanda dublē failu uz `<DATA_DIR>/backups/<tool>/`. Pēc tam klients nosūta savus pieprasījumus tieši savam pakalpojumu sniedzējam uz jūsu konta, ārpus OmniRoute budžeta, galvenajām politikām un pieprasījumu žurnāliem. Lai pārslēgtos atpakaļ, palaidiet `omniroute config reconnect claude` vai `omniroute config reconnect codex`. Tas kopē OmniRoute iestatījumus atpakaļ no jaunākās dublējuma, kas tika izveidots, kamēr klients bija savienots. Atkārtoti izpildot jebkuru komandu, nekas nemainās.
+
+Informācijas panelī katram failam ir piecas dublējumkopijas. Pēc daudzām Apply un Reset kārtām dublējums no pirms OmniRoute var būt pazudis, un `disconnect` pēc tam noņem OmniRoute iestatījumus, nevis atjauno vecākas vērtības. Ja `auth.json` turēja savu `OPENAI_API_KEY` pirms Codex pievienošanas, pievienojiet to atpakaļ ar roku.
+
+### 2. Lietojiet informācijas paneli, kamēr OmniRoute darbojas
+
+Atvērt**CLI kods** (`/dashboard/cli-code`) informācijas panelī un atrodiet**Claude kods** karti.** Pieteikties** raksta OmniRoute saimniekdatora Claude koda iestatījumu failā, pēc noklusējuma `~/.claude/settings.json`. Ja jums ir dublējums no pirms OmniRoute iestatījumu lietošanas, atveriet** Dublējumkopijas** un atjaunot to. Pretējā gadījumā atlasiet** Atiestatīt** lai noņemtu vārtejas iestatījumus no `env`. Vispirms izmantojiet un atiestatiet esošā faila dublējumkopiju. Dublējumkopijas tiek glabātas zem `<DATA_DIR>/backups`.
+
+Ja `CLI_ALLOW_CONFIG_WRITES=false` vai informācijas panelis nav pieejams, izmantojiet CLI no 1. darbības vai atgrieziet failu ar roku. Ja OmniRoute darbojas Docker un klients darbojas resursdatorā, atjaunojiet resursdatora konfigurāciju. Faili nemontētā konteinera sākumlapā neietekmē resursdatora klientu.
+
+### 3. Atsauciet atlikušās izmaiņas ar roku
+
+Lai iegūtu Claude kodu, pārbaudiet `~/.claude/settings.json`, `settings.json` laukā `CLAUDE_CONFIG_DIR`, ja tas ir iestatīts, un projekta `.claude/settings.json`. Atiestatīšana noņem tālāk norādītos taustiņus no `env`. Noņemiet OmniRoute pievienotās vērtības vai atjaunojiet iepriekšējās vērtības.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` un `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` un
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` un `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset atstāj `ANTHROPIC_MODEL` vārda `env` ietvaros, kā arī augstākā līmeņa `model` un
-`apiKeyHelper` iestatījumus. Ja tie atlasa OmniRoute modeli vai akreditācijas datus, noņemiet
-vai atjaunojiet tos manuāli. Pārtrauciet izmantot jebkuru OmniRoute profilu, kas izveidots ar
-`omniroute setup-claude` mapē `~/.claude/profiles/<name>/`, vai atjaunojiet tā `settings.json`.
-Iestatīšanas komanda raksta profilā, nemainot noklusējuma iestatījumu failu un nesaglabājot
-marķieri. Noņemiet vai atjaunojiet atbilstošos eksportus čaulas startēšanas failos un notīriet
-vecās vērtības no pašreizējās čaulas. `omniroute launch` un `omniroute run claude` vārtejas URL
-un marķieri iestata tikai bērnprocesam.
+Atiestatīšana atstāj `ANTHROPIC_MODEL` `env` un augstākā līmeņa `model` un `apiKeyHelper` iestatījumus. Noņemiet vai atjaunojiet tos ar roku, ja tie atlasa OmniRoute modeli vai akreditācijas datus. Pārtrauciet izmantot jebkuru OmniRoute profilu, ko `omniroute setup-claude` izveidojis zem `~/.claude/profiles/<name>/`, vai atjaunojiet tā `settings.json`. Iestatīšanas komanda ieraksta profilu, nemainot noklusējuma iestatījumu failu vai nesaglabājot pilnvaru. Noņemiet vai atjaunojiet atbilstošos eksportus čaulas startēšanas failos un notīriet vecās vērtības no pašreizējā čaula. `omniroute launch` un `omniroute run claude` iestata vārtejas URL un pilnvaru tikai pakārtotajam procesam.
 
-Codex gadījumā atjaunojiet iepriekšējo nodrošinātāju un modeli failā `~/.codex/config.toml`,
-ja tajā ir `model_provider = "omniroute"`. Noņemiet `[model_providers.omniroute]`, ja tas tika
-pievienots šai vārtejai. Atjaunojiet vai noņemiet `openai_base_url`, ja tas norāda uz OmniRoute.
-Ar OpenAI saderīgiem klientiem atjaunojiet vai notīriet `OPENAI_BASE_URL` visur, kur to
-iestatījāt OmniRoute vajadzībām.
+Attiecībā uz Codex atjaunojiet iepriekšējo nodrošinātāju un modeli `~/.codex/config.toml`, ja tajā ir ietverts `model_provider = "omniroute"`. Noņemiet `[model_providers.omniroute]` ja tas tika pievienots šai vārtejai. Atjaunojiet vai noņemiet `openai_base_url`, ja tas norāda uz OmniRoute. Ar OpenAI saderīgiem klientiem atjaunojiet vai notīriet `OPENAI_BASE_URL` jebkurā vietā, kur to iestatāt OmniRoute.
 
-### 3. Pārbaudiet, vai klients darbojas, kad OmniRoute ir apturēts
+### 4. Pārbaudiet, vai klients darbojas ar apturētu OmniRoute
 
-Pārbaudiet noklusējuma Claude Code iestatījumus un pašreizējās čaulas vidi.
+Pārbaudiet noklusējuma Claude koda iestatījumus un pašreizējo apvalka vidi.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Nevienā no pārbaudēm nedrīkst būt redzams `ANTHROPIC_BASE_URL`, kas norāda uz OmniRoute. Ja
-izmantojat profilu vai projekta iestatījumus, pārbaudiet arī šos failus. Kad OmniRoute ir
-apturēts un jūsu parastā autentifikācija ir atjaunota, palaidiet Claude Code tieši.
+Nevienā čekā nevajadzētu parādīt `ANTHROPIC_BASE_URL` kas norāda uz OmniRoute. Ja izmantojat profila vai projekta iestatījumus, pārbaudiet arī šos failus. Kad OmniRoute ir apturēts un jūsu parastā autentifikācija ir atjaunota, palaidiet Claude Code tieši.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code jāatbild, izmantojot atjaunoto konfigurāciju. Ja tas joprojām norāda uz apturēto
-vārteju, pieprasījums neizdosies ar savienojuma kļūdu.
+Claude kodam ir jāreaģē, izmantojot atjaunoto konfigurāciju. Ja tas joprojām norāda uz apturēto vārteju, pieprasījums neizdodas un rodas savienojuma kļūda.
 
 ---
 
-## Ātrā atinstalēšana (v3.6.2+)
+## Ātrā atinstalēšana (v3.6.2 +)
 
 > Vispirms [atjaunojiet klienta konfigurāciju](#revert-client-configuration), kamēr OmniRoute joprojām darbojas.
 
-OmniRoute nodrošina divus iebūvētus skriptus pilnīgai noņemšanai:
+Globālajai npm instalēšanai ir komanda `omniroute uninstall` (v3.8.56 +). Tas izdzēš `omniroute` PM2 procesu, ja tāds ir, un noņem globālo npm pakotni. No avota kases darbojas tas pats atinstalētājs kā `npm run uninstall` un `npm run uninstall:full`. `npm run uninstall` izlaiž globālo pakotni, tāpēc noņemiet vienu ar `npm uninstall -g omniroute`.
 
-### Saglabāt savus datus
+### Saglabājiet savus datus
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Šādi tiek noņemta OmniRoute lietojumprogramma, bet **tiek saglabāta** datubāze, konfigurācijas, API atslēgas un nodrošinātāju iestatījumi mapē `~/.omniroute/`. Izmantojiet šo iespēju, ja plānojat lietojumprogrammu instalēt atkārtoti un vēlaties saglabāt savu iestatījumu konfigurāciju.
+Tas noņem OmniRoute lietojumprogrammu, bet** konservi** savu datu bāzi, konfigurācijas, API atslēgas un nodrošinātāja iestatījumus datu direktorijā un izdrukā, kur atrodas šis direktorijs. Izmantojiet to, ja plānojat pārinstalēt vēlāk un vēlaties saglabāt iestatījumus.
 
 ### Pilnīga noņemšana
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-Šādi tiek noņemta lietojumprogramma **un neatgriezeniski dzēsti** visi dati:
+`omniroute uninstall --full` jautā, pirms tas dzēš datu direktoriju. Pievienojiet `--yes`, lai izlaistu jautājumu; bez termināļa, tāpat kā skriptā, komanda apstājas, ja vien netiek dots `--yes`. Atinstalētājs atsakās dzēst faila sistēmas sakni, mājas direktoriju vai direktoriju, kurā tas ir (piemēram, `DATA_DIR` iestatīts uz `/` vai `$HOME`), un apstājas, pirms tas kaut ko maina.
 
-- Datubāze (`storage.sqlite`)
-- Nodrošinātāju konfigurācijas un API atslēgas
-- Dublējumu faili
-- Žurnālfaili
-- Visi faili direktorijā `~/.omniroute/`
+Tādējādi programma tiek noņemta** un neatgriezeniski dzēš** visi dati:
 
-> ⚠️ **Brīdinājums:** `npm run uninstall:full` darbību nevar atsaukt. Visi jūsu nodrošinātāju savienojumi, kombinācijas, API atslēgas un lietojuma vēsture tiks neatgriezeniski dzēsti.
+- Datu bāze (`storage.sqlite`)
+- Pakalpojumu sniedzēja konfigurācijas un API atslēgas
+- Datu bāzes dublējumkopijas (klienta konfigurācijas dublējumkopijas vispirms tiek kopētas, kā aprakstīts sadaļā [Klienta konfigurācijas atjaunošana](#revert-client-configuration) )
+- Žurnāla faili
+- Visi pārējie faili datu direktorijā. Atinstalētājs to atrod tāpat kā lietotne (skatiet [Datu direktorijus](#data-directories) ).
+
+> ⚠️** Brīdinājums:** `omniroute uninstall --full` un `npm run uninstall:full` ir neatgriezeniski. Visi jūsu pakalpojumu sniedzēja savienojumi, kombinācijas, API atslēgas un lietošanas vēsture tiks neatgriezeniski dzēsta.
 
 ---
 
 ## Manuāla atinstalēšana
 
-> Vispirms [atjaunojiet klienta konfigurāciju](#revert-client-configuration), kamēr OmniRoute vēl darbojas.
+> Vispirms [atjaunojiet klienta konfigurāciju](#revert-client-configuration), kamēr OmniRoute joprojām darbojas.
 
-### Globāla instalēšana, izmantojot NPM
+### NPM globālā instalēšana
+
+`omniroute uninstall --full` veic abas tālāk norādītās darbības un saglabā klienta konfigurācijas dublējumus (skatiet [Pilnīga noņemšana](#full-removal) ). Ar roku:
 
 ```bash
-# Noņemiet globālo pakotni
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Pēc izvēles) Noņemiet datu direktoriju
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Globāla instalēšana, izmantojot pnpm
+### pnpm globālā instalēšana
 
 ```bash
 pnpm uninstall -g omniroute
@@ -134,26 +131,26 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Apturiet un noņemiet konteineru
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Noņemiet sējumu (tiks dzēsti visi dati)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Pēc izvēles) Noņemiet attēlu
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Vecākās instalācijās tika izmantots mantotais nosaukums:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Rakstīt
 
 ```bash
-# Apturiet un noņemiet konteinerus
+# Stop and remove containers
 docker compose down
 
-# Noņemiet arī sējumus (tiks dzēsti visi dati)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
@@ -162,52 +159,52 @@ docker compose down -v
 **Windows:**
 
 - Atveriet `Settings → Apps → OmniRoute → Uninstall`
-- Vai palaidiet NSIS atinstalētāju no instalācijas direktorijas
+- Vai arī palaidiet NSIS atinstalētāju no instalēšanas direktorija
 
 **macOS:**
 
-- Velciet `OmniRoute.app` no `/Applications` uz atkritni
-- Noņemiet datus: `rm -rf ~/Library/Application Support/omniroute`
+- Velciet `OmniRoute.app` no `/Applications` uz Miskaste
+- Noņemt datus: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
 - Noņemiet AppImage failu
-- Noņemiet datus: `rm -rf ~/.omniroute`
+- Noņemt datus: `rm -rf ~/.omniroute`
 
-### Instalēšana no avota (git clone)
+### Avota instalēšana (git klons)
 
 ```bash
-# Noņemiet klonēto direktoriju
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Pēc izvēles) Noņemiet datu direktoriju
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
 ---
 
-## Datu mapes
+## Datu direktoriji
 
-Pēc noklusējuma OmniRoute saglabā datus šādās vietās:
+OmniRoute pēc noklusējuma saglabā datus šādās vietās:
 
-| Platforma      | Noklusējuma ceļš                  | Aizstāšana                        |
-| -------------- | --------------------------------- | --------------------------------- |
-| Linux          | `~/.omniroute/`                   | `DATA_DIR` vides mainīgais        |
-| macOS          | `~/.omniroute/`                   | `DATA_DIR` vides mainīgais        |
-| Windows        | `%APPDATA%/omniroute/`            | `DATA_DIR` vides mainīgais        |
-| Docker         | `/app/data/` (pievienots tilpums) | `DATA_DIR` vides mainīgais        |
-| XDG-atbilstoša | `$XDG_CONFIG_HOME/omniroute/`     | `XDG_CONFIG_HOME` vides mainīgais |
+| Platforma    | Noklusējuma ceļš                 | Ignorēt                   |
+| ------------ | -------------------------------- | ------------------------- |
+| Linux        | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| macOS        | `~/.omniroute/`                  | `DATA_DIR` env var        |
+| Windows      | `%APPDATA%/omniroute/`           | `DATA_DIR` env var        |
+| Docker       | `/app/data/` (uzstādīts tilpums) | `DATA_DIR` env var        |
+| XDG saderīgs | `$XDG_CONFIG_HOME/omniroute/`    | `XDG_CONFIG_HOME` env var |
 
-### Faili datu mapē
+### Faili datu direktorijā
 
-| Fails/Mapes          | Apraksts                                                          |
-| -------------------- | ----------------------------------------------------------------- |
-| `storage.sqlite`     | Galvenā datubāze (sniedzēji, kombinācijas, iestatījumi, atslēgas) |
-| `storage.sqlite-wal` | SQLite rakstīšanas žurnāls (pagaidu)                              |
-| `storage.sqlite-shm` | SQLite koplietojamā atmiņa (pagaidu)                              |
-| `call_logs/`         | Pieprasījumu slodzes arhīvi                                       |
-| `backups/`           | Automātiskas datubāzes dublkopijas                                |
-| `log.txt`            | Vecākais pieprasījumu žurnāls (pēc izvēles)                       |
+| File/Directory       | Apraksts                                                                       |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `storage.sqlite`     | Galvenā datu bāze (pakalpojumu sniedzēji, kombinācijas, iestatījumi, atslēgas) |
+| `storage.sqlite-wal` | SQLite priekšrakstīšanas žurnāls (pagaidu)                                     |
+| `storage.sqlite-shm` | SQLite koplietojamā atmiņa (pagaidu)                                           |
+| `call_logs/`         | Pieprasīt derīgās slodzes arhīvus                                              |
+| `backups/`           | Datu bāzes dublējumkopijas un klienta konfigurācijas dublējumkopijas           |
+| `log.txt`            | Mantotais pieprasījumu žurnāls (neobligāti)                                    |
 
 ---
 

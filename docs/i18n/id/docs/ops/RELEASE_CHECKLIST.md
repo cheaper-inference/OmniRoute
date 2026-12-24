@@ -34,7 +34,7 @@ npm run test:e2e           # opsional tetapi disarankan
 
 ## npm Trusted Publishing (default sejak v3.8.51) — dipentaskan berdasarkan permintaan, langsung sebagai fallback
 
-`npm-publish.yml` menerbitkan melalui** npm Penerbitan Tepercaya (OIDC)** secara default: pekerjaan `stage-npm` (dihosting di Github) menukar id-token GitHub dengan kredensial npm yang berumur pendek untuk menjalankannya — tidak ada token npm yang berumur panjang di rahasia repositori, tidak ada perintah 2FA, asal terlampir. Itu adalah sanksi bypass npm karena token yang melewati 2FA sudah dihentikan; itu memulihkan aliran otomatis sepenuhnya yang dimiliki proyek hingga v3.8.48 sambil menjaga jaminan WS1.3 (token yang bocor tidak dapat dipublikasikan sendiri — tidak ada token).
+`npm-publish.yml` menerbitkan melalui** npm Penerbitan Tepercaya (OIDC)** secara default: tugas `stage-npm` (dihosting di Github) menukar id-token GitHub dengan kredensial npm yang berumur pendek untuk proses tersebut — tidak ada token npm yang berumur panjang di rahasia repositori, tidak ada perintah 2FA, asal terlampir. Itu adalah sanksi bypass npm karena token yang melewati 2FA sudah dihentikan; itu memulihkan aliran otomatis sepenuhnya yang dimiliki proyek hingga v3.8.48 sambil menjaga jaminan WS1.3 (token yang bocor tidak dapat dipublikasikan sendiri — tidak ada token).
 
 **Penyiapan satu kali (pemilik):** npmjs.com paket → `omniroute` → Pengaturan → _Penerbit Tepercaya_ → GitHub: pemilik `diegosouzapw`, repo `OmniRoute`, alur kerja `npm-publish.yml` (lingkungan: tidak ada). Sampai hal itu terjadi, langkah otomatis gagal dengan `ENEEDAUTH`: pengiriman ulang dengan `publish_mode=staged` (di bawah) atau `direct`.
 
@@ -42,7 +42,7 @@ Kirimkan `npm-publish.yml` pada calon referensi dengan `dry_run=true` untuk memv
 
 ### Penerbitan bertahap (atas permintaan — `publish_mode=staged`)
 
-Alur kerja npm-publish tidak lagi dipublikasikan secara langsung: ia mem-boot tarball yang dikemas (`check:pack-boot`) dan kemudian menjalankan `npm stage publish` — byte yang tepat diparkir di registri,** tidak dapat diinstal** sampai pemiliknya menyetujuinya. Gerbang 2FA manusia dipindahkan ke AFTER buktinya, bukan sebelumnya.
+Alur kerja npm-publish tidak lagi diterbitkan secara langsung: ia mem-boot tarball yang dikemas (`check:pack-boot`) dan kemudian menjalankan `npm stage publish` — byte yang tepat diparkir di registri,** tidak dapat diinstal** sampai pemiliknya menyetujuinya. Gerbang 2FA manusia dipindahkan ke AFTER buktinya, bukan sebelumnya.
 
 **Alur pemilik setelah alur kerja menjadi ramah lingkungan:**
 
@@ -57,11 +57,21 @@ Alur kerja npm-publish tidak lagi dipublikasikan secara langsung: ia mem-boot ta
 
 **Buku pedoman artefak rusak (tidak berubah):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` sebagai refleks default (menit, dapat dibalik); `npm unpublish` hanya di dalam jendela 72h/no-dependents dan tidak pernah sebagai langkah pertama. Docker: jangan pernah menulis ulang tag versi — rollback mengarahkan ulang `latest` ke intisari terakhir yang baik.
 
-**Docker Hub `latest` (diperlukan pada setiap penerbitan SemVer stabil):** alur kerja `docker-publish` harus diberi tag** keduanya** `X.Y.Z` dan, jika `should-promote-latest.sh` setuju, ini adalah SemVer stabil tertinggi, `:latest` dengan** intisari yang sama** . Setelah pekerjaan: Intisari `latest` hub sama dengan intisari SemVer baru dan `last_updated` dipindahkan. Jangan tinggalkan `:latest` di versi lama sementara catatan rilis membahas tentang perbaikan yang hanya ada di git. Mulai cepat penulisan gunakan `:latest`; GitOps harus terus menyematkan `X.Y.Z`. Lihat [saluran rilis Docker](../guides/DOCKER_GUIDE.md#release-channels) dan #10317.
+**Docker Hub `latest` (diperlukan pada setiap penerbitan SemVer stabil):** alur kerja `docker-publish` harus diberi tag** keduanya** `X.Y.Z` dan, jika `should-promote-latest.sh` setuju, ini adalah SemVer stabil tertinggi, `:latest` dengan** intisari yang sama** . Setelah pekerjaan: Intisari `latest` hub sama dengan intisari SemVer baru dan `last_updated` dipindahkan. Jangan tinggalkan `:latest` di versi lama sementara catatan rilis membahas tentang perbaikan yang hanya ada di git. Mulai cepat penulisan menggunakan `:latest`; GitOps harus terus menyematkan `X.Y.Z`. Lihat [saluran rilis Docker](../guides/DOCKER_GUIDE.md#release-channels) dan #10317.
 
-**repositori organisasi Docker Hub (`cheaperinference/omniroute`):** Docker Hub tidak dapat memindahkan repositori antar namespace, jadi `diegosouzapw/omniroute` menyimpan riwayat penarikannya dan setiap rilis, dan tugas `mirror-org-dockerhub` dari `docker-publish` menyalin setiap versi yang dirilis (dan `:latest` saat dipromosikan) dari `ghcr.io/cheaper-inference/omniroute` ke repositori organisasi. Dibutuhkan rahasia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; tanpa mereka, pekerjaan tetap hijau dengan peringatan "Docker Hub org mirror dilewati" dan pendaftar lainnya menerbitkan secara normal. Untuk menerbitkan versi rilis di sana nanti, jalankan** Tindakan → Cerminkan gambar Docker ke Docker Hub org → Jalankan alur kerja** dengan `version=X.Y.Z` (dan `promote_latest` untuk versi stabil tertinggi): ia menyalin gambar yang ada, tanpa membangun kembali. Ikhtisar Docker Hub repositori tersebut diatur secara manual: API yang mengeditnya menolak Token Akses Organisasi.
+**repositori organisasi Docker Hub (`cheaperinference/omniroute`):** Docker Hub tidak dapat memindahkan repositori antar namespace, jadi `diegosouzapw/omniroute` menyimpan riwayat penarikannya dan setiap rilis, dan tugas `mirror-org-dockerhub` dari `docker-publish` menyalin setiap versi yang dirilis (dan `:latest` saat dipromosikan) dari `ghcr.io/cheaper-inference/omniroute` ke repositori organisasi. Dibutuhkan rahasia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; tanpa mereka, pekerjaan tetap hijau dengan peringatan "Docker Hub org mirror dilewati" dan pendaftar lainnya menerbitkan secara normal. Untuk menerbitkan versi rilis di sana nanti, jalankan** Tindakan → Cerminkan gambar Docker ke Docker Hub org → Jalankan alur kerja** dengan `version=X.Y.Z` (dan `promote_latest` untuk versi stabil tertinggi): ia menyalin gambar yang ada, tanpa membangun kembali. Ikhtisar Docker Hub repositori tersebut diatur secara manual: API yang mengeditnya menolak Token Akses Organisasi. Tempelkan konten `deploy/dockerhub/README.md`, file yang sama dengan alur kerja publikasikan yang dikirim ke `diegosouzapw/omniroute`.
 
 Alur kerja yang sama juga menyalin setiap rilis ke paket GHCR lama `ghcr.io/diegosouzapw/omniroute` hingga 30-06-2027, sehingga instalasi yang masih disematkan padanya terus diperbarui; indeksnya membawa deskripsi "dipindahkan ke `ghcr.io/cheaper-inference/omniroute`". Itu memerlukan rahasia `GHCR_LEGACY_TOKEN` (token akses pribadi klasik `diegosouzapw` dengan `write:packages`); tanpanya pekerjaan itu akan dilewati dengan peringatan "Legacy GHCR mirror skipped".
+
+### Gambar kandidat untuk rilis beku
+
+`docker-publish` melewatkan dorongan ke cabang rilis setelah berhenti menjadi cabang default. Sebelum memberi tag, jalankan secara manual** gambar kandidat Docker** dengan `ref` disetel ke cabang rilis beku atau komit penuh SHA. Alur kerja membuat gambar, menguji login dan kunci sandi, dan secara default menyimpan gambar sebagai artefak yang dijalankan selama 3 hari tanpa memublikasikannya.
+
+### gambar DigitalOcean Marketplace
+
+Setelah alur kerja mencapai cabang default, [alur kerja gambar DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) dapat mengikuti kesuksesan** Publikasikan ke Docker Hub** dijalankan untuk tag stabil. Variabel repositori `DO_MARKETPLACE_AUTO` defaultnya adalah pengiriman manual hanya jika tidak disetel atau `off`. Gunakan `build` untuk snapshot dan HTTPS smoke test atau `submit` untuk juga mengirim snapshot yang diuji untuk ditinjau. Otomatis menjalankan versi lewati dengan snapshot yang ada.
+
+Kirim secara manual dengan versi rilis untuk dibangun kembali. Pembuatan dan pengujian asap `submit=false` default; `submit=true` juga mengirimkan. Kedua pemicu memerlukan intisari yang cocok untuk tag rilis dan `cheaperinference/omniroute:latest`. Lihat [kit gambar](../../deploy/digitalocean/README.md) untuk kredensial dan verifikasi daftar.
 
 ## Jalur Cepat Hotfix (label `hotfix`)
 
@@ -93,7 +103,7 @@ E2E secara otomatis, tanpa label apa pun.
 - [ ] Semua item Linear/issue yang terbuka untuk versi ini ditutup atau didorong ke pencapaian berikutnya
 - [ ] CI hijau di cabang `release/vX.Y.0`
 - [ ] Tidak ada penanda `TODO(release)` dalam kode: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] gambar dasar Docker terkini (saat ini `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` gambar dasar terkini (saat ini `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versi & Changelog
 
@@ -224,7 +234,7 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Lakukan NOT run `npm run build` diikuti dengan `npm run build:cli` terpisah untuk penerapan — gunakan `npm run build:release` yang melakukan pembangunan kembali + sentinel dalam satu perintah.
+Lakukan NOT run `npm run build` diikuti dengan `npm run build:cli` terpisah untuk penerapan — gunakan `npm run build:release` yang melakukan pembangunan kembali + sentinel secara bersih dalam satu perintah.
 
 ### Validasi Artefak
 
@@ -278,7 +288,7 @@ Pengumuman Radar sengaja dilakukan dengan `active: false`. Aktivasi adalah perub
 
 - [ ] Semua Radar PRs yang ditumpuk digabungkan dan ujung pelepas CI berwarna hijau
 - [ ] Terapkan dan konfirmasikan bahwa layar Radar terlihat secara default dan sinkronisasi umpan tetap diam hingga ikut serta
-- [ ] Asap `GET /planos`, `/termos`, `/privacidade`, dan `/reembolso` pada host Radar bernama
+- [ ] Asap `GET /planos`, `/termos`, `/privacidade`, dan `/reembolso` pada host Radar yang bernama
 - [ ] Catat operator identity/contact/address dan tinjauan hukum yang disetujui pemilik di layanan swasta
 - [ ] Latihan Stripe Checkout dan webhook yang ditandatangani hanya dalam mode uji coba
 - [ ] Lakukan satu pengiriman email transaksional terenkripsi dengan sender/domain yang disetujui

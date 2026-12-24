@@ -11,7 +11,7 @@ Configure HTTP/HTTPS/SOCKS proxies for upstream provider requests. Set per-provi
 
 ## Authentication
 
-All requests require a valid Bearer token or session cookie. Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development.
+`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie or `Authorization: Bearer <key>` with an API key that has the `manage` scope. The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`.
 
 ## Endpoints
 
@@ -38,6 +38,8 @@ curl -X PUT http://localhost:20128/api/settings/proxy \
 ### POST /api/settings/proxy/test
 
 Test proxy connection
+
+Tests connectivity for a proxy or relay. When `proxyId` is provided, resolves the saved host, type, and credentials from the registry instead of letting caller fields override the persisted destination. For relays, rejects unusable local tokens early and runs a direct target-free challenge check (`x-omniroute-relay-check`) on Cloudflare 401/403 responses to surface `authStatus`.
 
 ```bash
 curl -X POST http://localhost:20128/api/settings/proxy/test \
@@ -88,7 +90,7 @@ curl -X DELETE http://localhost:20128/api/settings/proxies \
 
 ### POST /api/settings/proxies/{id}/repair-relay
 
-POST settings › proxies › <id> › repair relay
+Check the selected relay's local credential without changing storage
 
 ```bash
 curl -X POST http://localhost:20128/api/settings/proxies/{id}/repair-relay \

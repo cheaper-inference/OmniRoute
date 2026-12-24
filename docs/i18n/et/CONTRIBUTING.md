@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Kasutage installimiseks kassat, millel on oma sõltuvuspuu. CI npm-versiooni sobitamiseks kasutage nööpnõela [config/ci/toolchain.json](config/ci/toolchain.json).
+Kasutage installimiseks kassat, millel on oma sõltuvuspuu. CI npm-versiooni sobitamiseks kasutage nööpnõela [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` valmistab ette lukustatud Bun käivitatava faili, kontrollib installitud natiivseid käitusaegu, sünkroonib `.env` ja installib Husky konksud. Enne integratsioonikomplekti lokaalset käivitamist valmistage ette käivitatav fail OpenCode.
 
@@ -48,13 +48,13 @@ Käivitage `npm run env:sync`, et luua mallist `.env` või lisada puuduvad kirje
 
 Peamised arendusmuutujad:
 
-| Muutuv                 | Arenduse vaikeseade      | Kirjeldus                   |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Serveri port                |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Esiosa põhi URL             |
-| `JWT_SECRET`           | (loodud käivitamisel)    | JWT allkirjastamise saladus |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Esimene sisselogimisparool  |
-| `APP_LOG_LEVEL`        | `info`                   | Logi paljusõnalisuse tase   |
+| Muutuv                 | Arenduse vaikeseade      | Kirjeldus                                                                                                                |
+| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                  | Serveri port                                                                                                             |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Esiosa põhi URL                                                                                                          |
+| `JWT_SECRET`           | (loodud käivitamisel)    | JWT allkirjastamise saladus                                                                                              |
+| `INITIAL_PASSWORD`     | _(määramata)_            | Valikuline esmakäivituse parool; jätke liitumisviisardi jaoks määramata (ühekordne alglaadimisluba logides off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Logi paljusõnalisuse tase                                                                                                |
 
 ### Armatuurlaua sätted
 
@@ -87,7 +87,7 @@ npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Panustaja järg teostab ainult kompileerimise valideerimist: see ei koosta eraldiseisvat distributsiooni ega loo valikulisi natiivseid pakendivarasid. Tarnitava komplekti kinnitamiseks kasutage tavalist tootmisjärku.
+Kaasautori järg teostab ainult kompileerimist: see ei koosta eraldiseisvat distributsiooni ega koosta valikulisi natiivseid pakendivarasid. Tarnitava komplekti kinnitamiseks kasutage tavalist tootmisjärku.
 
 ### Ehitage väljundi paigutus
 
@@ -108,9 +108,9 @@ npm run build
 
 Lisaks puhastab `npm run build:release` esmalt mõlemad kataloogid ja kirjutab `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) juurutamise terviklikkuse valvurina.
 
-`npm run build:contributor` kasutab ainult taustaprogrammi ehitusprofiili. See sulgeb ajutiselt armatuurlaua UI failid ehitamise ajal, säilitab API marsruudi töötlejad ja taastab pärast ehitamist algsed failid. Kasutage `npm run build` muudatuste jaoks, mis mõjutavad armatuurlauda UI, või täielikuks väljalaske kinnitamiseks; kaasautori profiil ei asenda versiooni järgu.
+`npm run build:contributor` kasutab ainult taustaprogrammi ehitusprofiili. See sulgeb ajutiselt armatuurlaua UI failid ehitamise ajal, säilitab API marsruudi töötlejad ja taastab pärast ehitamist algsed failid. Kasutage `npm run build` muudatuste jaoks, mis mõjutavad armatuurlauda UI või versiooni täielikuks kinnitamiseks; kaasautori profiil ei asenda versiooni järgu.
 
-> **VPS juurutamise märkus:** kaugkujutise kataloog `/usr/lib/node_modules/omniroute/app/` on muutumatu. Juurutusoskused rsünkroonivad sellesse `dist/` sisu. Teisaldati ainult reposisene järgu väljundtee (`app/` → `dist/`).
+> **VPS juurutamise märkus:** kaugkujutise kataloog `/usr/lib/node_modules/omniroute/app/` on muutumatu. Juurutusoskused sünkroonivad sellesse `dist/` sisu. Teisaldatud on ainult reposisene ehituse väljundtee (`app/` → `dist/`).
 
 Vaikimisi URLs:
 
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Kattemärkmed:
 
 - `npm run test:coverage` tühjendab `coverage/` enne `c8` käivitamist. See mõõdab põhiseadme testkomplekti allika katvust, ei sisalda `tests/**` ja sisaldab `open-sse/**`.
-- Tõmbetaotlused peavad hoidma leviala väravat** 60%+** statements/lines/functions/branches
+- Selle `--check-coverage` lipud jõustavad 60% statements/lines/functions/branches. See on [`AGENTS.md`](../../../AGENTS.md) kõva reegli 9 absoluutne alammäär, mitte riba, mis otsustab tõmbetaotluse.
+- Blokeerimisriba on katvuse põrkmehhanism: `coverage.*` mõõdikud [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), mida hinnatakse CI** Katvus** kontrollida. Lugege praeguseid väärtusi sellest failist, mitte dokumendist: väljalase pingutab neid nupuga `npm run quality:ratchet -- --update`. Jooks, mis läbib 60% põrandat, võib põrkmehhanismi siiski ebaõnnestuda.
+- Tavalisel arendusmasinal ei pruugi monoliitne `npm run test:coverage` lõppeda. Kogu komplekt kirjutab kümneid gigabaiteid töötlemata V8 katvust ja `c8` voldib selle töö lõpus kokku. CI seda nii ei käivita. Iga üksuse killu voldib oma katvuse ja Katvuse töö ühendab killu tulemused üheks aruandeks ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), jaotised "Ühiku katvus: ühendatud killu kohta" ja "Katvuse põrkratas töötab `test-coverage`").
+- Tõmbetaotluse otsustava tulemuse lugemiseks avage see** Katvus** kontrollida. Töö kokkuvõte sisaldab katvuse aruannet ja põrkmehhanismi tulemust ning `coverage-report` artefakt sisaldab `coverage-summary.json` ja `coverage-report.md`. Töö töötab ainult siis, kui iga üksuse killu jooksis ja läbis. Tõmbetaotluse mustandi korral liigitab CI koodimuudatusteta või punase killu järel,** Katvus** kuvatakse vahelejäetuna, ilma kokkuvõtte või artefaktita. Mitte-mustandi tõmbetaotlusel, mis muudab koodi ja mis avati selle hoidla harust, on the**PR katvuse kommentaar** tööpostitab aruande kommentaarina. Kui katvus ei käivitunud, ütleb see kommentaar, et katvuse artefakt polnud saadaval.
 - Kui PR muudab tootmiskoodi `src/`, `open-sse/`, `electron/` või `bin/`, peab see lisama või värskendama automaatteste samas PR
 - `npm run coverage:report` prindib üksikasjaliku fail-failipõhise aruande viimasest levialast
 - `npm run test:coverage:legacy` säilitab ajaloolise võrdluse jaoks vanema mõõdiku
@@ -224,7 +227,7 @@ Kattemärkmed:
 
 ### Tõmbetaotluse nõuded
 
-Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik komplekt (4 CI shards), Vitest,** 60%+** levivärava ja tootmisjärgu eest vastutab CI— nende lokaalne käitamine ei lisa signaali, mida PR -tšekid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada (#8084):
+Enne PR avamist kasutage [panuse kuldset rada](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), et käivitada fookustsükkel, mida muutsite. Täielik ühikukomplekt (killutatud CI, vt [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, katvuse põrand ja põrkmehhanism (vt ülalpool jaotist "Katvuse märkused") ning tootmisversioon on CI vastutusel. — nende kohapeal käitamine ei lisa signaali, mida PR -kontrollid teile juba ei anna, ja väiksematel masinatel võib see hosti küllastada: (#8084).
 
 - Käivitage muudatust hõlmavad testfailid: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Jookse `npm run lint`
@@ -423,7 +426,7 @@ Kirjuta üksiktestid `tests/unit/` kataloogi, kattes vähemalt:
 - [ ] Vea vastused suunatakse läbi `buildErrorBody()` / `sanitizeErrorMessage()` — vastuse kehades pole töötlemata pinu jälgi (vt [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
 - [ ] Shellikäsud (`exec` / `spawn`) edastavad käitusaja väärtused `env`, mitte stringi interpolatsiooni kaudu
 - [ ] Kõik sisendid on kinnitatud Zod skeemidega
-- [ ] Muudatuste logi** fragment** lisatud `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alla kasutajale suunatud muudatuste jaoks (vt [`changelog.d/README.md`](./changelog.d/README.md) ) — do** mitte** muuda `CHANGELOG.md` otse; fragmendid koondatakse vabastamise ajal ja need ei ole kunagi vastuolus PRs vahel
+- [ ] Muudatuste logi** fragment** lisatud `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` alla kasutajale suunatud muudatuste jaoks (vt [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** mitte** muuda `CHANGELOG.md` otse; fragmendid koondatakse vabastamise ajal ja need ei ole kunagi vastuolus PRs vahel
 - [ ] Dokumentatsiooni uuendatud (kui see on kohaldatav)
 - [ ] Ühtegi uut CodeQL / salajase skannimise märguannet ei avatud või neist ei loobutud tehnilise põhjendusega, mis viitab asjakohasele `docs/security/` dokile
 - [ ] Marsruudid , mis tekitavad alamprotsesse (`/api/mcp/`, `/api/cli-tools/runtime/`) klassifitseeritud `isLocalOnlyPath()` `src/server/authz/routeGuard.ts` — vt [kõva reeglit #15](docs/security/ROUTE_GUARD_TIERS.md)
