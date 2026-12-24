@@ -216,10 +216,11 @@ export async function snapshots(env, { fetch = globalThis.fetch, log = console.l
         env,
         log,
         "error",
-        `OmniRoute ${version} already has snapshot ${existing}, but no run marked it as submitted. ` +
-          `Dispatch the workflow with version=${version} to build and test again, ` +
-          "and set submit=true to send it for review.",
-        { proceed: false, existing, older_count: older.length }
+        `OmniRoute ${version} already has snapshot ${existing} (ID ${shortDetail(found.id, token)}), ` +
+          "but no run marked it as submitted. If the Vendor Portal shows it in review or published, " +
+          `tag it ${SUBMITTED_TAG} instead of submitting again. Otherwise, dispatch the workflow ` +
+          `with version=${version} to build and test again, and set submit=true to send it for review.`,
+        { existing, older_count: older.length }
       );
     }
     const proceed = !skipExisting;

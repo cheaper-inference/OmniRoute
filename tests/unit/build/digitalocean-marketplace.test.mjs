@@ -285,10 +285,12 @@ test("snapshots fail an automatic run when no run submitted the existing version
       { ...net, ...logger }
     );
     assert.equal(result.exitCode, 1);
-    assert.equal(result.outputs.proceed, false);
-    assert.equal(result.outputs.existing, found.name);
-    assert.match(logger.lines[0], /^::error::.*omniroute-3\.8\.55-104/);
+    // proceed=false would make the run summary say the build was skipped.
+    assert.deepEqual(result.outputs, { existing: found.name, older_count: 0 });
+    assert.match(logger.lines[0], /^::error::.*omniroute-3\.8\.55-104 \(ID 50\)/);
     assert.match(logger.lines[0], /version=3\.8\.55.*submit=true/);
+    // Accepted by the Marketplace, but the tag is missing: submitting again would be wrong.
+    assert.match(logger.lines[0], /in review.*tag it omniroute-submitted instead/);
     assert.deepEqual(routes(net.calls), [["GET", snapshotsUrl]]);
   }
 });
