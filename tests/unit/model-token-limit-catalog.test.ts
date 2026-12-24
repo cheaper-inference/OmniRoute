@@ -15,6 +15,8 @@ const models = await import("../../src/lib/db/models.ts");
 const providers = await import("../../src/lib/db/providers.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
 const overrideRoute = await import("../../src/app/api/model-capability-overrides/route.ts");
+const { cancelPendingPostSyncReconcile } =
+  await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
 
 const TARGET = "openai/gpt-5.6";
 const LIMITS = { context: 372000, input: 353400, output: 128000 };
@@ -27,6 +29,7 @@ test.beforeEach(() => {
 });
 
 test.after(() => {
+  cancelPendingPostSyncReconcile();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -102,6 +105,8 @@ test("v1 model catalog projects a synced Codex context to both public aliases", 
       outputTokenLimit: 128000,
     },
   ]);
+  // The write schedules an automatic override 5 s later. This case checks the catalog before it.
+  cancelPendingPostSyncReconcile();
   assert.equal(
     contextOverrides.setModelContextOverride("codex", "gpt-5.6-sol", LIMITS.context),
     true
