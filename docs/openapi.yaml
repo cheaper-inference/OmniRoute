@@ -9668,7 +9668,7 @@ paths:
   /api/tools/agent-bridge/cert:
     post:
       tags: [AgentBridge]
-      summary: Download or regenerate the AgentBridge CA certificate
+      summary: Trust the active AgentBridge CA certificate
       x-loopback-only: true
       requestBody:
         required: false
@@ -9687,7 +9687,9 @@ paths:
                     active AgentBridge CA certificate; no action selection is accepted.
       responses:
         "200":
-          description: CA certificate PEM (download) or regeneration confirmation
+          description: >-
+            Trust result for the active AgentBridge CA certificate (`{ ok, trusted }`
+            on success, or a skippable failure payload with manual-install guidance)
 
   /api/tools/agent-bridge/upstream-ca:
     get:

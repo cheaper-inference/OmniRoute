@@ -93,7 +93,7 @@ export function register_agentbridge(parent) {
     });
   tag
     .command("post-api-tools-agent-bridge-cert")
-    .description("Download or regenerate the AgentBridge CA certificate")
+    .description("Trust the active AgentBridge CA certificate")
     .option("--body <jsonOrPath>", "JSON body or @path/to/file.json")
     .action(async (opts, cmd) => {
       const gOpts = cmd.optsWithGlobals();
