@@ -1777,7 +1777,7 @@ HTTP API, OpenAPI, MCP, A2A, ACP և cloud agents։ Թեմա՝ **API-ներ և գ
 | [Ծածկույթի պլան](docs/ops/COVERAGE_PLAN.md)                                     | Թեստերի ծածկույթի ռազմավարությունը                                         | `docs/ops/COVERAGE_PLAN.md`                      |
 | [Կառուցման նախազգուշացումներ](docs/ops/BUILD_WARNINGS.md)                       | Կառուցման ակնկալվող նախազգուշացումները և Bun-ի անսարքությունների վերացումը | `docs/ops/BUILD_WARNINGS.md`                     |
 | [Թողարկման ստուգաթերթ](docs/ops/RELEASE_CHECKLIST.md)                           | Թողարկումից առաջ վավերացման քայլերը                                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                      | Հերթը և թողարկման բրાંચը պահել կանաչ վիճակում                              | `docs/ops/RELEASE_GREEN.md`                      |
+| [Release-Green](docs/ops/RELEASE_GREEN.md)                                      | Հերթը և թողարկման բրાંચը պահել կանաչ վիճակում                               | `docs/ops/RELEASE_GREEN.md`                      |
 | [Թողարկման ռազմավարություն](docs/ops/RELEASE_STRATEGY.md)                       | LTS-ի ուղին, ալիքները և պիտակները                                          | `docs/ops/RELEASE_STRATEGY.md`                   |
 | [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                  | Պահպանողի որոշման ստուգաթերթը v3.8.59-ի ավարտին                            | `docs/ops/LTS_GO_NO_GO.md`                       |
 | [Արտադրողականության ելակետ](docs/ops/PERF_BASELINE.md)                          | LTS-ի ուղու համար վերարտադրելի արտադրողականության ելակետը                  | `docs/ops/PERF_BASELINE.md`                      |
@@ -2277,7 +2277,7 @@ MIT լիցենզիա — մանրամասների համար տես [LICENSE](LI
 
 **[⬆ Վերադառնալ վերև](#omniroute--the-free-ai-gateway)** · Ստեղծված է ❤️-ով՝ բաց կոդով AI համայնքի համար։
 
-<sub>Ստեղծող՝ <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT լիցենզիա · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ստեղծող՝ <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.57 · Node ≥22.22.2 · MIT լիցենզիա · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions-ը միացված է համայնքի հարցերի և պատասխանների համար -->
