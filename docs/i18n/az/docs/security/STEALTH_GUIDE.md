@@ -100,9 +100,9 @@ Tətbiq olunur: `system` blokları, bütün `messages[].content`, və `tools[].d
 
 Yalnız "real Claude Code" trafikini qəbul edən üçüncü tərəf Anthropic releləri üçün:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` standart olaraq
 - CC Uyğun yuxarı axın xüsusi olaraq redaktə edilmiş düşüncə axınlarını tələb etdikdə, hər bağlantı üçün "Redaktə düşünmə betasını aktivləşdir" keçidi `redact-thinking-2026-02-12` əlavə edir.
 - Hər bir əlaqə üçün "Ümumiləşdirilmiş düşüncə ekranını aktivləşdir" keçidi `providerSpecificData.requestDefaults.summarizeThinking` saxlayır və CC ə `display: "summarized"` əlavə edir, onlar artıq displey rejimi təyin etməmiş uyğun düşünmə sorğuları
@@ -175,6 +175,30 @@ Toxunma nöqtələri:
 - `src/lib/oauth/providers/antigravity.ts` — etimadnaməsi santexnika
 - Orijinal insident hesabatı: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
+### `cli` profili üçün əlavə Go TLS yan arabası
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funksiyasının bayrağı (defolt `false`) `antigravity` və `agy` provayderlərinin `cli` müştəri profilinin gedən HTTP sorğularını kiçik Go köməkçisi vasitəsilə göndərir, beləliklə, TLS əl sıxma və HTTP/1.1 çərçivəsi Antigravity CLI in özü üçün olduğu kimi Go-nun standart kitabxanasından gəlir. Digər müştəri profilləri və digər provayderlər bundan heç vaxt istifadə etmirlər. O, #21477 -da qoşulma nəqliyyatı kimi göndərilib (dəstək baxışı: #22565) və yuxarıdakı hesab riski qeydlərini dəyişmir.
+
+**Dəstəklənən mühitlər**
+
+- Köməkçi x64 və ya arm64-də Linux, macOS və ya Windows olduqda, qurma hostunun platforması üçün Go 1.22 və ya daha yeni versiya ilə `open-sse/native/antigravity-go-tls/` dan tikilmiş ayrıca binardır. `go` PATH -də olduqda `npm run build` onu qurur və onu müstəqil paketə köçürür; Go olmadan qurma `Antigravity Go TLS sidecar skipped` qeyd edir və davam edir. Mənbə yoxlamasında `npm run build:native:antigravity-go-tls` onu yerində qurur.
+- Başlanğıcda OmniRoute proqram kökü altında `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) axtarır: `next.config.mjs` qurulmuş layihə kökü və ya müstəqil quruluşda `server.js` kataloqu.
+- `Dockerfile` repozitoriyasından tikilmiş şəkillərdə köməkçi yoxdur, çünki qurma mərhələsində Go alətlər silsiləsi yoxdur. Orada bayrağın heç bir təsiri yoxdur.
+
+**Məlum məhdudiyyətlər**
+
+- Köməkçi yalnız server işə salındıqda işə başlayır, ona görə də bayrağı yandırmaq üçün yenidən başlamağa ehtiyac var.
+- Binar yoxdursa, 5 saniyə ərzində hazır hesabat vermirsə və ya daha sonra çıxırsa, sorğular standart `fetch` yolundan istifadə edir. OmniRoute server yenidən başlayana qədər köməkçini yenidən işə salmır.
+- Sorğu həmçinin rele proksisindən və ya sxemi `http`, `https`, `socks5` və ya `socks5h` olmayan proksidən keçəndə, gövdəsi axın və ya `FormData` olduqda və ya fərdi dispetçer və ya DNS pinninqə ehtiyacı olduqda standart `fetch` yolundan istifadə edir.
+- Sorğu heç vaxt köməkçiyə çatmadıqda və ya köməkçi heç bir şeyin yuxarıya göndərilmədiyini göstərən xəta haqqında məlumat verdikdə standart `fetch` yoluna qayıdır: bağlantıdan imtina edildi, host tapılmadı, rədd edilmiş TLS sertifikatı, istifadəyə yararsız proksi parametri və ya oxuya bilmədiyi sorğu metadata. Zəng edənin ləğv etdiyi sorğu, gedən mühafizəçi tərəfindən bloklanmış təyinat və sorğunun icazə vermədiyi yönləndirmə yerinə yetirilmədi. Hər hansı digər xətadan sonra fasilələr daxildir, yalnız `GET`, `HEAD` və `OPTIONS` sorğuları yenidən yoxlanılır; `POST` söhbəti kimi hər hansı digər sorğu iki dəfə göndərilmək əvəzinə uğursuz olur.
+- Köməkçi yalnız `127.0.0.1` da, OS təyin etdiyi portda dinləyir və işə başlayanda yalnız OmniRoute tokenini daşıyan sorğuları qəbul edir.
+
+Toxunma nöqtələri:
+
+- `open-sse/utils/antigravityGoFetch.ts` — hansı sorğular köməkçidən istifadə edir və ehtiyat qaydaları
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binar axtarışı və işə salınması
+- `scripts/build/build-antigravity-go-tls.mjs` — isteğe bağlı quruluş
+
 ---
 
 ## CLI Barmaq İzi Reyestri — `open-sse/config/cliFingerprints.ts`
@@ -246,14 +270,16 @@ Bütün MITM son nöqtələri idarəetmə autentifikasiyası (`requireCliToolsAu
 
 | Dəyişən             | Defolt                                        |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ayarlanmadı; aşağıda qeydə baxın)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 Dinamik axtarış vasitəsilə `open-sse/executors/base.ts::buildHeaders()` tərəfindən istehlak edilir.** Provayderlər yeni CLI versiyalarını buraxdıqda bunları döyün** — köhnəlmiş UA sətirləri köhnəlmiş müştərilər kimi rədd edilməyə başlayır.
+
+Kiro öz identikliyini `open-sse/shared/kiroIdentity.ts` də (`KiroIDE-<version>-<machineId>`, hesab identifikatorunun machineId a hash) qurur və `open-sse/executors/kiro.ts` -də `KIRO_USER_AGENT` yalnız pindən daha yeni Kiro IDE versiyasını adlandırdıqda tətbiq edir. Kiro versiyasını izləmək üçün əvəzinə `KIRO_IDE_VERSION` seçin.
 
 ## CLI Uyğunluq Rejimi Keçidləri (`.env.example` bölmə 13)
 

@@ -58,12 +58,12 @@ docker run -d --name omniroute \
 2. **Add Claude Code Compatible** තෝරන්න (ඉහත flag එක සකසා ඇති විට පමණක් දිස් වේ).
 3. ක්ෂේත්ර පුරවන්න:
 
-| ක්ෂේත්රය  | අගය                                                          |
-| --------- | ------------------------------------------------------------ |
-| නම        | `AgentRouter` (හෝ ඕනෑම ලේබලයක්)                              |
+| ක්ෂේත්රය    | අගය                                                       |
+| --------- | --------------------------------------------------------- |
+| නම        | `AgentRouter` (හෝ ඕනෑම ලේබලයක්)                            |
 | Prefix    | `agentrouter` (logs සහ dashboard එකෙහි පෙන්වන පහසු alias එක) |
-| Base URL  | `https://agentrouter.org`                                    |
-| Chat path | `/v1/messages?beta=true` (පෙරනිමිය — වෙනස් නොකරන්න)          |
+| Base URL  | `https://agentrouter.org`                                 |
+| Chat path | `/v1/messages?beta=true` (පෙරනිමිය — වෙනස් නොකරන්න)           |
 
 > සම්මත model identifier එක තවමත් සම්පූර්ණ provider node ID එක
 > (`anthropic-compatible-cc-{uuid}/{model}`) භාවිත කරයි. **Prefix** යනු වඩාත් පහසුවෙන් කියවිය හැකි log output සඳහා `src/lib/usage/callLogs.ts` මඟින් resolve කරන display
@@ -96,24 +96,23 @@ database එකේ සහ combo වින්යාසය තුළ දිස්�
 
 ---
 
-## Wire image විස්තර
+## වයර් රූප විස්තර
 
-යොමුව සඳහා, cc-compatible bridge එක සෑම upstream request එකක් සමඟම පහත දෑ යවයි
-(`open-sse/services/claudeCodeCompatible.ts` බලන්න):
+යොමුව සඳහා, cc-අනුකූල පාලම එක් එක් උඩුගං ඉල්ලීම මත පහත ඒවා යවයි ( `open-sse/services/claudeCodeCompatible.ts` බලන්න):
 
-| Header                                             | අගය                                                                                                        |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                    | `Bearer <api-key>`                                                                                         |
-| `User-Agent`                                       | `claude-cli/2.1.280 (external, sdk-cli)`                                                                   |
-| `anthropic-version`                                | `2023-06-01`                                                                                               |
-| `anthropic-beta`                                   | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                   |
-| එක් connection එකකට redact-thinking beta toggle එක | විශේෂයෙන් redacted thinking streams අවශ්ය කරන upstream සඳහා `redact-thinking-2026-02-12` එක් කරයි          |
-| එක් connection එකකට summarized thinking toggle එක  | දැනටමත් display mode එකක් සකසා නොතිබූ CC Compatible thinking requests වෙත `display: "summarized"` එක් කරයි |
-| `anthropic-dangerous-direct-browser-access`        | `true`                                                                                                     |
-| `x-app`                                            | `cli`                                                                                                      |
-| `X-Stainless-*`                                    | විවිධ Stainless SDK headers (භාෂාව, package version එක, OS, architecture එක ආදිය)                          |
+| ශීර්ෂකය                                       | වටිනාකම                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `Authorization`                             | `Bearer <api-key>`                                                                            |
+| `User-Agent`                                | `claude-cli/2.1.347 (external, sdk-cli)`                                                      |
+| `anthropic-version`                         | `2023-06-01`                                                                                  |
+| `anthropic-beta`                            | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                      |
+| එක්-සම්බන්ධතාවක් රීඩක්ට්-චින්තන බීටා ටොගල්             | විශේෂයෙන් නැවත සකස් කළ චින්තන ප්‍රවාහයන් අවශ්‍ය වන උඩු ප්‍රවාහ සඳහා `redact-thinking-2026-02-12` එක් කරයි |
+| එක් සම්බන්ධතාවයක් සාරාංශගත චින්තන ටොගල්            | CC වෙත `display: "summarized"` එකතු කරයි, දැනටමත් සංදර්ශක මාදිලියක් සකසා නොමැති අනුකූල චින්තන ඉල්ලීම්        |
+| `anthropic-dangerous-direct-browser-access` | `true`                                                                                        |
+| `x-app`                                     | `cli`                                                                                         |
+| `X-Stainless-*`                             | විවිධ මල නොබැඳෙන SDK ශීර්ෂයන් (lang, පැකේජ අනුවාදය, OS, arch, ආදිය)                                  |
 
-Upstream WAF / client whitelist එක හරහා requests ගමන් කිරීමට ඉඩ සලසන්නේ මෙයයි.
+ඉහළ ප්‍රවාහ WAF / සේවාදායක සුදු ලැයිස්තුව සම්මත කිරීමට ඉල්ලීම්වලට ඉඩ දෙන්නේ මෙයයි.
 
 ---
 

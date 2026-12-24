@@ -415,61 +415,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Các mức cường độ (v3.8.16+)
+## Mức cường độ (v3.8.16 +)
 
-RTK hỗ trợ **3 mức cường độ** đánh đổi giữa **mức độ nén mạnh tay** và **độ an toàn**. Mức này được thiết lập qua `config.intensity` trong cấu hình engine.
+RTK hỗ trợ** 3 mức cường độ** sự đánh đổi giữa** tính hung hăng nén** Và** sự an toàn** . Mức được đặt thông qua `config.intensity` trong cấu hình động cơ.
 
-### 3 mức
+### 3 cấp độ
 
-| Mức                   | Ngưỡng cắt bớt   | Tiết kiệm token | Rủi ro     | Phù hợp nhất cho                   |
-| --------------------- | ---------------- | --------------- | ---------- | ---------------------------------- |
-| `minimal`             | 24 dòng mỗi phần | ~20-40%         | Rất thấp   | Production với ngữ cảnh quan trọng |
-| `standard` (mặc định) | 24 dòng mỗi phần | ~50-70%         | Thấp       | Phiên code hằng ngày               |
-| `aggressive`          | 16 dòng mỗi phần | ~70-90%         | Trung bình | Phiên dài, tiết kiệm tối đa        |
+| Mức độ                | Ngân sách dòng (`maxLinesPerResult` x) | Giữ nguyên đầu/đuôi | Tiết kiệm mã thông báo | Rủi ro     | Tốt nhất cho                     |
+| --------------------- | -------------------------------------- | ------------------- | ---------------------- | ---------- | -------------------------------- |
+| `minimal`             | x1.5 (180 dòng ở mức mặc định 120)     | 24 / 24             | ~20-40%                | Rất thấp   | Sản xuất với bối cảnh quan trọng |
+| `standard` (mặc định) | x1 (120 dòng)                          | 24 / 24             | ~50-70%                | Thấp       | Phiên mã hóa hàng ngày           |
+| `aggressive`          | x0.5 (60 dòng)                         | 16 / 16             | ~70-90%                | Trung bình | Phiên dài, tiết kiệm tối đa      |
 
-### Việc cắt bớt diễn ra ở đâu
+Cường độ chỉ quy mô** ngân sách line/char** . Đây không phải là một công tắc an toàn: mọi giai đoạn lọc chạy ở mọi cấp độ, vì vậy `minimal` vẫn loại bỏ các dòng khớp với `dropPatterns` của bộ lọc và vẫn áp dụng `includePatterns` của nó.
 
-Ngưỡng cắt bớt ảnh hưởng đến `lineFilter.ts`:
+### Nơi xảy ra sự cắt ngắn
+
+Ngân sách được tính theo `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), chia tỷ lệ theo `maxLinesPerResult` / `maxCharsPerResult` tại địa điểm cuộc gọi (`index.ts:369-374`) và được thực thi bởi `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Từ open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Cả phần **đầu** và **cuối** của mỗi section đều được giữ lại; nội dung ở giữa bị loại bỏ khi việc cắt bớt được kích hoạt.
+Cả hai** cái đầu** Và** đuôi** của từng phần được bảo tồn; nội dung ở giữa bị loại bỏ khi quá trình cắt bớt bắt đầu. Các dòng mức độ nghiêm trọng và các dòng khớp với `preserve.*Patterns` của bộ lọc được giữ bên ngoài các lát cắt đó và điểm đánh dấu `[rtk:truncated N lines]` được kể lại sau khi vượt qua char, do đó, số trong văn bản luôn khớp với những gì bị thiếu.
 
-### Nội dung nào được giữ lại, nội dung nào bị cắt
+### Những gì ở lại và những gì bị cắt giảm
 
-| Nội dung                            | minimal         | standard        | aggressive      |
-| ----------------------------------- | --------------- | --------------- | --------------- |
-| Lỗi / stack trace                   | ✅ được giữ lại | ✅ được giữ lại | ✅ được giữ lại |
-| Test thất bại                       | ✅ được giữ lại | ✅ được giữ lại | ✅ được giữ lại |
-| Lỗi build                           | ✅ được giữ lại | ✅ được giữ lại | ✅ được giữ lại |
-| Test thành công (chi tiết)          | ✅ được giữ lại | 🟡 thu gọn      | 🟡 thu gọn      |
-| Output thông thường (log thông tin) | 🟡 thu gọn      | 🟡 thu gọn      | ❌ bị loại bỏ   |
-| Thanh tiến trình                    | 🟡 thu gọn      | ❌ bị loại bỏ   | ❌ bị loại bỏ   |
-| Banner / ASCII art                  | 🟡 thu gọn      | ❌ bị loại bỏ   | ❌ bị loại bỏ   |
+| Nội dung                                | tối thiểu   | tiêu chuẩn  | hung dữ     |
+| --------------------------------------- | ----------- | ----------- | ----------- |
+| Lỗi/dấu vết ngăn xếp                    | ✅ bảo quản | ✅ bảo quản | ✅ bảo quản |
+| Kiểm tra thất bại                       | ✅ bảo quản | ✅ bảo quản | ✅ bảo quản |
+| Lỗi xây dựng                            | ✅ bảo quản | ✅ bảo quản | ✅ bảo quản |
+| Đã vượt qua bài kiểm tra (dài dòng)     | ✅ bảo quản | 🟡 đổ       | 🟡 đổ       |
+| Đầu ra thường xuyên (nhật ký thông tin) | 🟡 đổ       | 🟡 đổ       | ❌ bị rơi   |
+| Thanh tiến trình                        | 🟡 đổ       | ❌ bị rơi   | ❌ bị rơi   |
+| Biểu ngữ / nghệ thuật ASCII             | 🟡 đổ       | ❌ bị rơi   | ❌ bị rơi   |
 
-### Chọn mức cường độ phù hợp
+### Sự đảm bảo của các giai đoạn dây chuyền
+
+- **Dòng kết quả tồn tại.** Một dòng trạng thái thoát (`exit code 0` / `exit code 1`), mã thông báo trạng thái viết hoa chẳng hạn như các tập lệnh được in khi kiểm tra vượt qua và các điểm đánh dấu `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` của chính đường ống được miễn `dropPatterns`, luôn được giữ bởi `includePatterns` và không bao giờ bị sập (`severityVocabulary.ts:isOutcomeLine`, được gọi từ `lineFilter.ts`). Các dòng dài dòng cho mỗi bài kiểm tra (một dòng cho mỗi bài kiểm tra kết thúc bằng `ok` hoặc một dòng `PASS` đặt tên tệp kiểm tra) vẫn có thể bỏ được: đó là mục đích của danh sách bao gồm jest/cargo.
+- **Bộ lọc chỉ có thể xóa dòng khi lệnh của nó được xác nhận.** Lựa chọn bộ lọc cũng quay trở lại `match.patterns` của chính bộ lọc và một lần nhấn nội dung là độ tin cậy `0.25`. Do đó, các giai đoạn xóa dòng (`includePatterns` / `dropPatterns` / `collapsePatterns`) yêu cầu độ tin cậy của trình phát hiện `>= 0.5` hoặc mẫu `commands` của chính bộ lọc khớp với lệnh được phát hiện (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Với bằng chứng yếu hơn, bộ lọc vẫn đóng góp các mẫu preserve/priority của nó, nhưng nó không thể xóa bất cứ thứ gì.
+- **Kết quả nhiều tệp được tách riêng cho mỗi tệp.** Một kết quả công cụ nối nhiều tệp (`--- path ---`, `=== path ===`, `<file path=...>`) được chia thành các phân đoạn và mỗi tệp giữ tiêu đề riêng cộng với một phần nội dung riêng, mỗi tệp có số lần thả riêng (`smartTruncate.ts:splitFileSegments`). Ít hơn hai tiêu đề có nghĩa là không có sự phân chia, do đó việc đọc một tệp không bao giờ được định hình lại.
+- **Lần đọc không phải shell không bị giới hạn trên một lần truy cập trình phát hiện nội dung.** Đối với các công cụ kiểu `read`/`glob`/`grep`, việc phân loại cần có hai mẫu nội dung được căn chỉnh trước khi áp dụng giới hạn line/char chung (`index.ts:isDocumentLikeRead`).
+
+### Chọn cường độ phù hợp
 
 ```
-                  Mất ngữ cảnh có phải là thảm họa?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-     CÓ         KHÔNG     KHÔNG CHẮC
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Thông lượng có   Thử `standard` trước
-      │      quan trọng đến   (đúng cho 80%
-      │      mức nào?         trường hợp)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     THẤP      CAO
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -477,9 +487,9 @@ Cả phần **đầu** và **cuối** của mỗi section đều được giữ 
       └──────┴─────────┘
 ```
 
-### Cấu hình mức cường độ
+### Cấu hình cường độ
 
-**Theo từng combo** (trong cấu hình combo):
+**Mỗi combo** (trong cấu hình kết hợp):
 
 ```json
 {
@@ -492,11 +502,9 @@ Cả phần **đầu** và **cuối** của mỗi section đều được giữ 
 }
 ```
 
-**Bằng lập trình**:
+**Lập trình** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) là một
-`CompressionEngine` và không có phương thức `updateConfig`. Thay vào đó, hãy
-cập nhật cấu hình của engine thông qua helper registry:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) là `CompressionEngine` và không có phương thức `updateConfig`. Thay vào đó, hãy cập nhật cấu hình của công cụ thông qua trình trợ giúp đăng ký:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -504,9 +512,9 @@ import { updateEngineConfig } from "@omniroute/open-sse/services/compression/eng
 updateEngineConfig("rtk", { intensity: "aggressive" });
 ```
 
-### Kiểm chứng hiệu quả
+### Xác minh hiệu ứng
 
-Sử dụng **Verify Gate** (xem bên dưới) để xác nhận bộ lọc của bạn an toàn ở mức cường độ đã chọn:
+Sử dụng** Cổng xác minh** (xem bên dưới) để xác nhận bộ lọc của bạn an toàn ở cường độ bạn đã chọn:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -519,63 +527,63 @@ if (!result.passed) {
 
 ---
 
-## Phát triển bộ lọc tùy chỉnh (v3.8.16+)
+## Phát triển bộ lọc tùy chỉnh (v3.8.16 +)
 
-Thư mục `engines/rtk/filters/` chứa **hơn 49 tệp JSON bộ lọc tích hợp sẵn**. Bạn có thể thêm bộ lọc riêng để nén đầu ra từ các công cụ tùy chỉnh không được cấu hình mặc định hỗ trợ.
+Thư mục `engines/rtk/filters/` chứa** 49 tệp + bộ lọc tích hợp JSON** . Bạn có thể thêm đầu ra của riêng mình để nén đầu ra từ các công cụ tùy chỉnh không được mặc định bao gồm.
 
-### Lược đồ bộ lọc (Zod)
+### Lược đồ lọc (Zod)
 
 ```ts
 {
-  "id": "string",                      // Bắt buộc. Mã định danh bộ lọc (dạng kebab-case, ví dụ: "python-traceback")
-  "label": "string",                   // Bắt buộc. Tên bộ lọc dễ đọc
-  "description": "string",             // Tùy chọn (mặc định: ""). Mô tả ngắn về chức năng của bộ lọc
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Tùy chọn (0-100, mặc định: 50). Thứ tự thực thi (cao hơn = trước)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Tên lệnh cần khớp (ví dụ: "python", "pytest")
-    "patterns": ["string"],            // Các mẫu biểu thức chính quy để khớp với đầu ra
-    "outputTypes": ["string"]          // Các lớp đầu ra được phát hiện (ví dụ: "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Tùy chọn (mặc định: false). Loại bỏ mã màu ANSI
-    "replace": [                       // Các quy tắc tìm và thay thế (mặc định: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Dừng xử lý sớm khi mẫu khớp (mặc định: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Bỏ qua nếu mẫu này khớp
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Các dòng cần giữ lại (mẫu biểu thức chính quy, mặc định: [])
-    "dropPatterns": ["string"],        // Các dòng cần loại bỏ (mẫu biểu thức chính quy, mặc định: [])
-    "collapsePatterns": ["string"],    // Các dòng cần thu gọn thành một lần xuất hiện duy nhất (mặc định: [])
-    "deduplicate": boolean,            // Tùy chọn (mặc định: false). Loại bỏ các dòng trùng lặp
-    "truncateLineAt": number,          // Tùy chọn (mặc định: 0). Cắt ngắn dòng theo số ký tự tối đa
-    "maxLines": number,                // Tùy chọn (mặc định: 0). Giới hạn cứng tổng số dòng
-    "headLines": number,               // Tùy chọn (mặc định: 20). Giữ lại N dòng đầu tiên của đầu ra khớp
-    "tailLines": number,               // Tùy chọn (mặc định: 20). Giữ lại N dòng cuối cùng của đầu ra khớp
-    "onEmpty": "string",               // Tùy chọn (mặc định: ""). Thông báo dự phòng nếu tất cả các dòng đều bị lọc
-    "filterStderr": boolean            // Tùy chọn (mặc định: false). Đồng thời lọc đầu ra stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Các mẫu phải luôn được giữ lại (mặc định: [])
-    "summaryPatterns": ["string"]      // Các mẫu dành cho dòng tóm tắt cuối cùng (mặc định: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Các kiểm thử nội tuyến để xác minh (mặc định: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Bắt buộc. Tên kiểm thử
-      "input": "sample output",        // Bắt buộc. Văn bản đầu vào mẫu
-      "expected": "expected output",   // Bắt buộc. Đầu ra nén mong đợi
-      "command": "optional command"    // Tùy chọn. Ngữ cảnh lệnh
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Ví dụ: Bộ lọc traceback của Python
+### Ví dụ: Bộ lọc truy nguyên Python
 
 ```json
 {
@@ -618,34 +626,34 @@ Thư mục `engines/rtk/filters/` chứa **hơn 49 tệp JSON bộ lọc tích h
 }
 ```
 
-### Tải bộ lọc tùy chỉnh
+### Đang tải bộ lọc tùy chỉnh
 
-Đặt tệp tại một vị trí được nhận diện:
+Đặt tệp vào vị trí được nhận dạng:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Cấp người dùng
-<project>/.rtk/filters/my-filter.json      # Cấp dự án
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
 Các bộ lọc được tải tự động khi khởi động thông qua `loadRtkFilters()` trong `open-sse/services/compression/engines/rtk/filterLoader.ts`. Trình tải phát hiện các bộ lọc từ:
 
-- Danh mục tích hợp sẵn: `open-sse/services/compression/engines/rtk/filters/`
+- Danh mục tích hợp: `open-sse/services/compression/engines/rtk/filters/`
 - Thư mục người dùng: `~/.omniroute/rtk/filters/`
 - Thư mục dự án: `<project>/.rtk/filters/`
 
-Để tải bộ lọc bằng mã:
+Để tải bộ lọc theo chương trình:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Các tùy chọn: customFiltersEnabled (tải bộ lọc người dùng/dự án, mặc định bật),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
 ### Xác thực
 
-Các bộ lọc được xác thực theo lược đồ Zod khi tải. Bộ lọc có cấu trúc không hợp lệ sẽ không tải được và ghi lỗi vào nhật ký:
+Các bộ lọc được xác thực dựa trên lược đồ Zod khi tải. Bộ lọc có cấu trúc kém sẽ không tải được và ghi lỗi:
 
 ```
 RTK_FILTER_LOADER: filter "my-filter" failed validation:
@@ -653,39 +661,39 @@ RTK_FILTER_LOADER: filter "my-filter" failed validation:
   - match.commands: must not be empty
 ```
 
-Để xác thực tất cả các bộ lọc đã cài đặt, hãy gọi `runRtkFilterTests()`, hàm này được xuất từ `open-sse/services/compression/engines/rtk/verify.ts`.
+Để xác thực tất cả các bộ lọc đã cài đặt, hãy gọi `runRtkFilterTests()` được xuất từ `open-sse/services/compression/engines/rtk/verify.ts`.
 
-### Các phương pháp hay nhất
+### Thực tiễn tốt nhất
 
-1. **Luôn bao gồm `tests[]`** — chúng chứng minh bộ lọc của bạn hoạt động và ngăn lỗi tái diễn
-2. **Sử dụng `matchOutput` cho các trường hợp thoát sớm** — nếu một dòng duy nhất truyền tải đầy đủ ý nghĩa, hãy thay thế toàn bộ khối
-3. **Ưu tiên `keep` hơn `strip`** — các quy tắc rõ ràng về việc "luôn giữ lại" an toàn hơn so với "luôn loại bỏ"
-4. **Kiểm thử ở cả 3 mức cường độ** — `minimal` không nên thực hiện thay đổi nào, còn `aggressive` vẫn phải giữ lại các lỗi
-5. **Sử dụng trường `unless`** — bảo vệ các trường hợp thoát sớm bằng điều kiện "không kích hoạt nếu có X"
+1. **Luôn bao gồm `tests[]`** — họ chứng minh bộ lọc của bạn hoạt động và ngăn chặn sự hồi quy
+2. **Sử dụng `matchOutput` cho đoản mạch** — nếu một dòng kể câu chuyện, hãy thay thế toàn bộ khối
+3. **Thích `keep` hơn `strip`** Quy tắc "luôn giữ nguyên" rõ ràng — an toàn hơn "luôn xóa"
+4. **Test ở cả 3 mức cường độ** — `minimal` chỉ mở rộng ngân sách dòng, do đó, một bộ lọc xóa quá nhiều cũng hiển thị ở đó; `aggressive` vẫn nên lưu giữ lỗi
+5. **Sử dụng trường `unless`** — bảo vệ đoản mạch với "không kích hoạt nếu có X"
 
 ---
 
-## Khôi phục đầu ra thô & Cổng xác minh
+## Cổng xác minh và phục hồi đầu ra thô
 
-Khi RTK nén đầu ra mạnh, bạn có thể **khôi phục văn bản gốc** để gỡ lỗi, kiểm tra hoặc phát lại.
+Khi RTK nén mạnh đầu ra, bạn có thể** khôi phục văn bản gốc** để gỡ lỗi, kiểm tra hoặc phát lại.
 
-### Cách hoạt động của tính năng khôi phục đầu ra thô
+### Cách hoạt động của quá trình phục hồi đầu ra thô
 
 ```
-Đầu ra gốc (10K token)
+Original output (10K tokens)
         │
         ▼
-RTK nén (với rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Đầu ra đã nén (2K token)  ──▶ gửi tới LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Đầu ra gốc (10K token)    ──▶ được lưu trong DB
-                                               (được liên kết bằng request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Bật lưu trữ đầu ra thô
+### Kích hoạt lưu trữ đầu ra thô
 
-**Theo từng yêu cầu** (trong cấu hình kết hợp):
+**Theo yêu cầu** (trong cấu hình kết hợp):
 
 ```json
 {
@@ -694,41 +702,40 @@ RTK nén (với rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Giới hạn 1MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Mặc định**: `rawOutput.enabled: false` (tiết kiệm dung lượng lưu trữ).
+**Mặc định** : `rawOutput.enabled: false` (tiết kiệm dung lượng).
 
 ### Chi phí lưu trữ
 
-| Theo từng yêu cầu       | Giới hạn 1MB  | Giới hạn 10MB  |
-| ----------------------- | ------------- | -------------- |
-| Đầu ra nén trung bình   | ~5KB          | ~5KB           |
-| Đầu ra thô được lưu trữ | ~50-500KB     | ~500KB-5MB     |
-| Với 1000 yêu cầu/ngày   | 50-500MB/ngày | 500MB-5GB/ngày |
+| Theo yêu cầu             | giới hạn 1MB | Giới hạn 10 MB |
+| ------------------------ | ------------ | -------------- |
+| Sản lượng nén trung bình | ~ 5KB        | ~ 5KB          |
+| Đầu ra thô được lưu trữ  | ~ 50-500KB   | ~ 500KB-5MB    |
+| Với 1000 requests/day    | 50-500MB/day | 500MB-5GB/day  |
 
-> **Khuyến nghị**: Chỉ bật đầu ra thô cho **các phiên gỡ lỗi** hoặc **kiểm tra lấy mẫu**, không nên bật liên tục.
+> **Sự giới thiệu** : Chỉ kích hoạt đầu ra thô cho** phiên gỡ lỗi** hoặc** kiểm toán lấy mẫu** , không phải lúc nào cũng bật.
 
-### Khôi phục đầu ra gốc
+### Khôi phục bản gốc
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId từ số liệu thống kê nén
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` được trả về trong `CompressionStats.rtkRawOutputPointers[]` sau khi nén.
-Xem `open-sse/services/compression/engines/rtk/rawOutput.ts:102` để biết chữ ký hàm.
+`pointerId` được trả về dưới dạng `CompressionStats.rtkRawOutputPointers[]` sau khi nén. Xem `open-sse/services/compression/engines/rtk/rawOutput.ts:102` để biết chữ ký hàm.
 
 ### Cổng xác minh
 
-**Xác minh bộ lọc RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) xác thực tất cả bộ lọc dựa trên `tests[]` tương ứng và đảm bảo hành vi chính xác ở cả 3 mức cường độ.
+các** Xác minh bộ lọc RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) xác thực tất cả các bộ lọc dựa trên `tests[]` của chúng và đảm bảo hoạt động chính xác ở cả 3 mức cường độ.
 
 **Gọi `runRtkFilterTests()`** để chạy xác minh:
 
@@ -750,26 +757,26 @@ if (!result.passed) {
 }
 ```
 
-**Nội dung được xác thực**:
+**Những gì nó xác nhận** :
 
-1. Mọi bộ lọc đều tải được và vượt qua quá trình xác thực lược đồ
-2. Mọi mục trong `tests[]` đều tạo ra đầu ra mong đợi
-3. Cường độ `minimal` không thực hiện thao tác nào (giữ nguyên bản gốc, chỉ áp dụng các bộ lọc cấu trúc)
-4. Cường độ `aggressive` giữ nguyên lỗi, lỗi kiểm thử và dấu vết ngăn xếp
-5. Đầu ra đã nén không bao giờ lớn hơn đầu vào gốc
+1. Mọi bộ lọc đều tải và vượt qua xác thực lược đồ
+2. Mỗi mục nhập `tests[]` đều tạo ra kết quả mong đợi
+3. cường độ `minimal` mở rộng ngân sách dòng (x1,5) nhưng vẫn áp dụng mọi giai đoạn lọc
+4. cường độ `aggressive` bảo toàn lỗi, lỗi kiểm tra và dấu vết ngăn xếp
+5. Đầu ra nén không bao giờ lớn hơn đầu vào ban đầu
 
-- Nguồn: `open-sse/services/compression/engines/rtk/` (63 tệp, ~70KB)
+- Nguồn: `open-sse/services/compression/engines/rtk/` (mô-đun động cơ cộng với `filters/`)
 
-- **Trước khi hợp nhất thay đổi bộ lọc** — luôn đảm bảo các kiểm thử đều vượt qua
-- **Sau khi nâng cấp công cụ RTK** — lược đồ có thể đã thay đổi
-- **Định kỳ trong quá trình giám sát** — bảo vệ khỏi sự sai lệch trong các fixture kiểm thử
-- **Khi thêm một họ công cụ/lệnh mới** — chứng minh bộ lọc mới hoạt động
+- **Trước khi hợp nhất thay đổi bộ lọc** — luôn đảm bảo các bài kiểm tra vượt qua
+- **Sau khi nâng cấp động cơ RTK** lược đồ — có thể đã thay đổi
+- **Định kỳ theo dõi** — bảo vệ chống trôi trong đồ đạc thử nghiệm
+- **Khi thêm một họ tool/command mới** — chứng minh bộ lọc mới hoạt động
 
 ---
 
 ## Xem thêm
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Tổng quan đầy đủ về quy trình nén
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Sổ đăng ký engine và các engine tích hợp sẵn
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Engine tùy chỉnh, gói ngôn ngữ, quy trình xếp chồng
-- Mã nguồn: `open-sse/services/compression/engines/rtk/` (63 tệp, ~70KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Tổng quan về đường ống nén đầy đủ
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Đăng ký công cụ và các công cụ tích hợp
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Công cụ tùy chỉnh, gói ngôn ngữ, đường dẫn xếp chồng
+- Nguồn: `open-sse/services/compression/engines/rtk/` (mô-đun động cơ cộng với `filters/`)

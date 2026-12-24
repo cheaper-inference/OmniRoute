@@ -2,6 +2,7 @@
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";
 import type { UsageEvidence } from "@/lib/usage/usageEvidence";
+import { formatCachePercentage } from "@/shared/utils/formatting";
 import { formatUsageCounter } from "@/shared/utils/usageDisplay";
 type TokenLog = {
   tokens?: {
@@ -14,6 +15,17 @@ type TokenLog = {
   };
   usageEvidence?: UsageEvidence | null;
 };
+/** Adds the share of input to a cache read; two reported counts leave the source to the tooltip. */
+function withCacheReadPercentage({ tokens, usageEvidence }: TokenLog, sourced: string): string {
+  const input = tokens?.in ?? 0;
+  const cacheRead = tokens?.cacheRead ?? 0;
+  const sources = [usageEvidence?.input.source, usageEvidence?.cacheRead.source];
+  if (input <= 0 || cacheRead <= 0 || sources.includes("unknown")) return sourced;
+  const percentage = formatCachePercentage(input, cacheRead);
+  return sources.every((source) => source === "reported")
+    ? `${cacheRead.toLocaleString()} (${percentage}%)`
+    : `${sourced} · ${percentage}%`;
+}
 /** One evidence label per counter; wire placeholders never imply a cache miss. */
 export default function RequestLogTokens({ log }: { log: TokenLog }) {
   const t = useTranslations("common.usageEvidence");
@@ -52,7 +64,9 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
   return (
     <>
       {counters.map((counter, index) => {
-        const value = formatUsageCounter(counter.value, counter.evidence, t);
+        const sourced = formatUsageCounter(counter.value, counter.evidence, t);
+        const value = counter.short === "CR" ? withCacheReadPercentage(log, sourced) : sourced;
+        const title = value === sourced ? counter.label : `${counter.label}: ${sourced}`;
         return (
           <Fragment key={counter.short}>
             {index > 0 && (
@@ -62,7 +76,7 @@ export default function RequestLogTokens({ log }: { log: TokenLog }) {
             )}
             <span aria-label={`${counter.label}: ${value}`}>
               <span className="text-text-muted">{counter.short}:</span>{" "}
-              <span className={counter.color} title={counter.label}>
+              <span className={counter.color} title={title}>
                 {value}
               </span>
             </span>

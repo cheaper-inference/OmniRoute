@@ -1,1 +1,0 @@
-- **fix(inspector):** the Traffic Inspector HTTP proxy listener now answers `508` to a request whose target is its own loopback port, instead of forwarding it back into itself ([#22953](https://github.com/cheaper-inference/OmniRoute/pull/22953))

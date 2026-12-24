@@ -1,1 +1,0 @@
-- **fix(image):** accept only catalog models on the KIE per-model image endpoint; a KIE image model id without a slash that the catalog does not list now returns 400 before any request ([#23291](https://github.com/cheaper-inference/OmniRoute/pull/23291))
