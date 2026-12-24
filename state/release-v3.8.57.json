@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b16",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b16-6720a72e3a00",
+    "candidateSha": "6720a72e3a00492478a14151f7cf1978a5e504e0",
+    "baseSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+    "treeSha": "535057a91c4401e9151704bf8004ad5eaf1cb2bb",
+    "prs": [
+      {
+        "n": 23814,
+        "head": "7f13c68fcfad31ac24e2078c494f744a06bbcfe0",
+        "title": "fix(chatgpt-web): preserve latest turn during compaction, cap tool prompt budget, and allow configurable prompt limit",
+        "author": "kundeng",
+        "labeledAt": "2026-12-24T22:04:24Z"
+      },
+      {
+        "n": 24018,
+        "head": "cfde7bddef1c01b90d73321800b3c7a7368d7306",
+        "title": "fix(api): answer 404 when PATCH or PUT names an unknown Agent Bridge agent",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-24T22:04:45Z"
+      },
+      {
+        "n": 23919,
+        "head": "431da6b83cf36f6b25beb7ae8924375abfc1c070",
+        "title": "fix(dashboard): translate the connect buttons of a provider without connections",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-24T22:05:05Z"
+      },
+      {
+        "n": 23920,
+        "head": "411afd684ea573933aa802e0ba5cc6fb8a75fc2b",
+        "title": "fix(dashboard): show the latency, date and case number the Evals tab drops from its labels",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-24T22:05:25Z"
+      },
+      {
+        "n": 23921,
+        "head": "8696a8e31290ae8c271f02f998dc5ce44ccf6bdf",
+        "title": "fix(logs): write the date of a proxy log event in the dashboard language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-24T22:05:48Z"
+      },
+      {
+        "n": 23922,
+        "head": "2b5c6b4289edf896ac61f151acc98a2aa5112945",
+        "title": "fix(dashboard): stop the Codex card from showing cliTools.reasoningEffort as a label",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-24T22:06:11Z"
+      },
+      {
+        "n": 23923,
+        "head": "7be748e22c34613b8514ab014b5938aa1b7b39a8",
+        "title": "fix(dashboard): stop Agent Bridge from showing agentBridge.resetDone after a restore",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-24T22:06:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-24T22:15:46.144Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
@@ -79,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 15,
-    "ciRuns": 15,
+    "batchSeq": 17,
+    "ciRuns": 17,
     "landedPrs": 26,
     "landedBatches": 15,
     "redBatches": 0,
@@ -847,8 +909,142 @@
       ],
       "sha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51671454971"
+    },
+    {
+      "at": "2026-12-24T22:15:49.913Z",
+      "type": "batch-started",
+      "batchId": "b16",
+      "prs": [
+        23814,
+        24018,
+        23919,
+        23920,
+        23921,
+        23922,
+        23923
+      ],
+      "sha": "6720a72e3a00492478a14151f7cf1978a5e504e0",
+      "detail": "7 PR(s) on bc48f521eb9f; window 7",
+      "labeledAt": {
+        "23814": "2026-12-24T22:04:24Z",
+        "23919": "2026-12-24T22:05:05Z",
+        "23920": "2026-12-24T22:05:25Z",
+        "23921": "2026-12-24T22:05:48Z",
+        "23922": "2026-12-24T22:06:11Z",
+        "23923": "2026-12-24T22:06:28Z",
+        "24018": "2026-12-24T22:04:45Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51675096684"
+    },
+    {
+      "at": "2026-12-24T22:15:54.511Z",
+      "type": "batch-started",
+      "batchId": "b17",
+      "prs": [
+        23924,
+        23926,
+        24008
+      ],
+      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
+      "detail": "3 PR(s) on 6720a72e3a00; window 7; stacked on b16, compared with bc48f521eb9f",
+      "labeledAt": {
+        "23924": "2026-12-24T22:06:49Z",
+        "23926": "2026-12-24T22:07:11Z",
+        "24008": "2026-12-24T22:07:27Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51675096684"
     }
   ],
-  "updatedAt": "2026-12-24T21:38:53.641Z",
-  "batchWindow": 7
+  "updatedAt": "2026-12-24T22:15:56.085Z",
+  "batchWindow": 7,
+  "stack": [
+    {
+      "batchId": "b17",
+      "candidateRef": "omni-queue/release-v3.8.57/b17-e00ac011a134",
+      "candidateSha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
+      "baseSha": "6720a72e3a00492478a14151f7cf1978a5e504e0",
+      "compareSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
+      "treeSha": "7840e20e2c8e4c041fad4dd3f64226674b94d332",
+      "prs": [
+        {
+          "n": 23924,
+          "head": "c659e08e94c68bfca670510d14a6e3b5d3a67b2c",
+          "title": "fix(cli): accept the yes letter shown by a translated providers rotate prompt",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:49Z"
+        },
+        {
+          "n": 23926,
+          "head": "7f9cab4c01f8c5b08a5a373c5f312cfd7eaf7550",
+          "title": "fix(cli): cache the configured providers for shell completion",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:07:11Z"
+        },
+        {
+          "n": 24008,
+          "head": "e9d4e5229cfc1fde9dc01f81f0f122bdfc9248c8",
+          "title": "fix(cli): apply the display language given as --lang=<code>",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:07:27Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 23814,
+          "head": "7f13c68fcfad31ac24e2078c494f744a06bbcfe0",
+          "title": "fix(chatgpt-web): preserve latest turn during compaction, cap tool prompt budget, and allow configurable prompt limit",
+          "author": "kundeng",
+          "labeledAt": "2026-12-24T22:04:24Z"
+        },
+        {
+          "n": 24018,
+          "head": "cfde7bddef1c01b90d73321800b3c7a7368d7306",
+          "title": "fix(api): answer 404 when PATCH or PUT names an unknown Agent Bridge agent",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-24T22:04:45Z"
+        },
+        {
+          "n": 23919,
+          "head": "431da6b83cf36f6b25beb7ae8924375abfc1c070",
+          "title": "fix(dashboard): translate the connect buttons of a provider without connections",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:05Z"
+        },
+        {
+          "n": 23920,
+          "head": "411afd684ea573933aa802e0ba5cc6fb8a75fc2b",
+          "title": "fix(dashboard): show the latency, date and case number the Evals tab drops from its labels",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:25Z"
+        },
+        {
+          "n": 23921,
+          "head": "8696a8e31290ae8c271f02f998dc5ce44ccf6bdf",
+          "title": "fix(logs): write the date of a proxy log event in the dashboard language",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:05:48Z"
+        },
+        {
+          "n": 23922,
+          "head": "2b5c6b4289edf896ac61f151acc98a2aa5112945",
+          "title": "fix(dashboard): stop the Codex card from showing cliTools.reasoningEffort as a label",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:11Z"
+        },
+        {
+          "n": 23923,
+          "head": "7be748e22c34613b8514ab014b5938aa1b7b39a8",
+          "title": "fix(dashboard): stop Agent Bridge from showing agentBridge.resetDone after a restore",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-24T22:06:28Z"
+        }
+      ],
+      "startedAt": "2026-12-24T22:15:51.044Z",
+      "status": "testing"
+    }
+  ]
 }
