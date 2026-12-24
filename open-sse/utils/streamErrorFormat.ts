@@ -621,3 +621,31 @@ export async function formatResponsesContextOverflow(
   void response.body?.cancel().catch(() => undefined);
   return new Response(frame, { headers });
 }
+
+/**
+ * End of a translated stream. A cut Responses upstream is only detected by the translator's
+ * flush, which also returns a closing Chat chunk. A Chat client would read that chunk as a
+ * finished turn: drop it and hand back the error frame instead.
+ */
+export function closeTranslatedStream(
+  flushed: Record<string, unknown>[] | null | undefined,
+  state: { upstreamError?: unknown } | null | undefined,
+  targetFormat: string,
+  sourceFormat: string,
+  reqLogger?: { appendConvertedChunk?: (chunk: string) => void } | null
+): { items: Record<string, unknown>[]; errorFrame: string } {
+  const items = flushed ?? [];
+  const cut =
+    !!state?.upstreamError &&
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    sourceFormat === FORMATS.OPENAI;
+  if (!cut) return { items, errorFrame: "" };
+  const errorFrame = formatTranslatedStreamError(state.upstreamError, sourceFormat);
+  reqLogger?.appendConvertedChunk?.(errorFrame);
+  return {
+    items: items.filter(
+      (item) => !(item.choices as { finish_reason?: unknown }[] | undefined)?.[0]?.finish_reason
+    ),
+    errorFrame,
+  };
+}

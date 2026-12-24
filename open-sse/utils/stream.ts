@@ -77,6 +77,7 @@ import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./te
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
 import {
+  closeTranslatedStream,
   formatTranslatedStreamError,
   prepareTranslatedStreamFailure,
   projectStreamFailureEvent,
@@ -4250,11 +4251,11 @@ export function createSSEStream(options: StreamOptions = {}) {
             reqLogger?.appendOpenAIChunk?.(openaiOutput);
           }
 
-          if (flushed?.length > 0) {
-            for (const item of flushed) {
-              emitTranslatedClientItem(controller, item);
-            }
+          const end = closeTranslatedStream(flushed, state, targetFormat, sourceFormat, reqLogger);
+          for (const item of end.items) {
+            emitTranslatedClientItem(controller, item);
           }
+          if (end.errorFrame) forward(controller, encoder.encode(end.errorFrame));
 
           // A translator can discover a missing upstream terminal during flush.
           // Record that failure before usage estimation or successful completion.
