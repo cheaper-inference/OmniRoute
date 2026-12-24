@@ -104,27 +104,20 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## الاحتفاظ والتنظيف
 
-تُراعى نافذتان منفصلتان للاحتفاظ:
+يتم تكريم نافذتين منفصلتين للاحتفاظ:
 
-| متغير البيئة                | القيمة الافتراضية | ينطبق على                                                         |
-| --------------------------- | ----------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`               | `audit_log`، `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`               | `usage_history`، `call_logs`، `proxy_logs`، `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`          | تقليص `call_logs` وفق الحد الأقصى للصفوف                          |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`          | تقليص `proxy_logs` وفق الحد الأقصى للصفوف                         |
+| البيئة فار                  | تقصير    | ينطبق على                                                         |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | تقليم غطاء الصف لـ `call_logs`                                    |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | تقليم غطاء الصف لـ `proxy_logs`                                   |
 
-تُشغّل `cleanupExpiredLogs()` عملية الاحتفاظ. ويجري استدعاؤها عند بدء تشغيل الخادم
-من `src/instrumentation-node.ts`. ويسجّل كل تشغيل حدث تدقيق
-`compliance.cleanup` يتضمن أعداد العناصر المحذوفة لكل جدول. يُنفّذ تقليص سجلات الوكيل/الاستدعاءات
-على دفعات (`BATCH_SIZE = 5000`) لتجنب أقفال الكتابة طويلة الأمد.
+يقوم `cleanupExpiredLogs()` بتشغيل بطاقة الاحتفاظ. تمت جدولته بعد بدء تشغيل الخادم من `src/instrumentation-node.ts` دون انتظار، لذلك لا ينتظر بدء التشغيل حتى يتم تجميع وحذف تراكمات `usage_history` الكبيرة منتهية الصلاحية. يتم تشغيل التمرير في الخلفية يومًا UTC لكل عبارة وينتج بين الأيام (لا يزال يتم تنفيذ التجميع والحذف لكل يوم بشكل متزامن على SQLite)، ويتم إجراء تسلسل لتمرير الاستبقاء المجدول خلفه بدلاً من التداخل. تقوم كل عملية تشغيل بتسجيل حدث تدقيق `compliance.cleanup` مع عدد الحذف لكل جدول، ويسجل ممر محفوظات الاستخدام سطر تقدم واحدًا لكل يوم محذوف. يتم قطع سجل الوكيل على دفعات (`BATCH_SIZE = 5000`) لتجنب أقفال الكتابة الطويلة. يتم حذف صفوف `call_logs` منتهية الصلاحية والصفوف الموجودة فوق الحد الأقصى `call_logs` بمقدار 500 في المرة الواحدة. يؤدي المرور إلى حلقة الحدث بعد كل مجموعة من هذه الدُفعات، لذلك يتم تقديم الطلبات بينهما.
 
-يكون التنظيف اليدوي لسجل الطلبات منفصلًا عن عملية الاحتفاظ. تستدعي صفحة سجلات الطلبات
-`POST /api/settings/purge-request-history`، الذي يحذف `call_logs`
-و`request_detail_logs` القديم، وآثار الطلبات المحلية الموجودة ضمن
-`${DATA_DIR}/call_logs/`.
+التنظيف اليدوي لسجل الطلبات منفصل عن الاحتفاظ. تستدعي صفحة سجلات الطلب `POST /api/settings/purge-request-history`، مما يؤدي إلى حذف `call_logs` و `request_detail_logs` القديم وعناصر الطلب المحلي الموجودة ضمن `${DATA_DIR}/call_logs/`.
 
-تُعرّف القيم الافتراضية في `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، و`DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+يتم تعريف الإعدادات الافتراضية في `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## إلغاء الاشتراك في `noLog` (لكل مفتاح API )
 

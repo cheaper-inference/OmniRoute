@@ -51,7 +51,7 @@ Tulad ng mga listahan sa itaas, binabago lang nito ang advertisement:
 
 ## Lean catalog (`leanCatalog`)
 
-Ang pangatlong opt-in na boolean, `false` bilang default, para sa mga kliyenteng nasasakal sa mahabang listahan `/v1/models` na puno ng mga synthetic na variant (#9418, #13562). Nalalapat ang isang switch, sa pampublikong listahan lamang:
+Isang opt-in na boolean, `false` bilang default, para sa mga kliyenteng nasasakal sa mahabang listahan `/v1/models` na puno ng mga synthetic na variant (#9418, #13562). Nalalapat ang isang switch, sa pampublikong listahan lamang:
 
 - `hideAutoCombos` — ang built-in `auto/*` combos ay hindi ina-advertise;
 - `hideNoThinkVariants` — ang mga salamin `no-think/*` ay hindi ina-advertise;
@@ -61,3 +61,11 @@ Ang pangatlong opt-in na boolean, `false` bilang default, para sa mga kliyenteng
 Ang iyong sariling mga combo ay mananatili sa listahan. I-toggle ito** Mga Setting → Pagruruta → Mga modelo API listing** , o may `PATCH /api/settings {"leanCatalog": true}`.
 
 Tulad ng iba pang mga listahan sa page na ito, binabago lang nito ang advertisement: ang bawat nakatagong id ay nagruruta pa rin kapag ipinadala nang tahasan, at ang catalog ng dashboard (`GET /api/models/catalog`) ay hindi pinaliit.
+
+## Provider sa mga pangalan ng modelo (`catalogProviderInName`)
+
+Isang opt-in na boolean, `false` bilang default, para sa mga kliyente na nagpapakita lang ng `name` ng isang modelo at sa gayon ay hindi masasabi kung aling provider ang isang ruta ng row (#20369, #4516). Kapag ito ay `true`, ang `name` ng bawat hilera ng provider sa pampublikong listahan ay nagtatapos sa ` · <Provider>`, halimbawa `Claude Haiku 5.5 · OpenRouter`. Kailangan ng label na ito na i-enable ang `MODEL_CATALOG_INCLUDE_NAMES` flag, na siyang default nito. Kapag na-disable ang flag na iyon, aalisin ng listahan `name` sa bawat row, kaya hindi lalabas ang suffix kahit na totoo ang `catalogProviderInName`.
+
+I-toggle ito** Mga Setting → Pagruruta → Mga modelo API listing** , o may `PATCH /api/settings {"catalogProviderInName": true}`.
+
+Binabago ng setting ang mga display name habang pinapanatili ang modelong IDs, pagruruta at mga filter ng catalog. Maaari itong paganahin nang hiwalay sa `leanCatalog`.

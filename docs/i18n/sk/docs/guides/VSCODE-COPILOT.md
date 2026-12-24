@@ -12,7 +12,7 @@
 | **Inštalovať (Otvoriť VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — vyžaduje kompatibilného poskytovateľa jazykového modelu a chat APIs |
 | **Zdroj / problémy**         | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                        |
 | **Vyžaduje**                 | VS kód 1.104 + (1.122 + na použitie bez prihlásenia GitHub alebo plánu Copilot )                                                          |
-| **Aktuálne vydanie**         | OmniCopilot v1.5.3 v oboch obchodoch (vydaná 29.11.2026)                                                                                  |
+| **Aktuálne vydanie**         | OmniCopilot v1.5.5 v oboch obchodoch (vydaná 2026-12-13)                                                                                  |
 
 Uložiť snímku na** 2. 12. 2026 (13:25 UTC)** , aktuálne vydanie:** 54 469 inštalácií z Marketplace** a** 23 856 otvorených stiahnutí VSX** . Ide o rôzne metriky obchodu, nie o kombinovaný počet používateľov. Zdroje: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) a [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

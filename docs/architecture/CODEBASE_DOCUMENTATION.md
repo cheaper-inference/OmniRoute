@@ -472,7 +472,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -509,7 +509,7 @@ helpers (tool schemas, fetch/TTS adapters, quirk handlers). Executors include:
 (shared identity helper) and `index.ts` (registry).
 
 > Note: providers not listed here are served by `default.ts` using the generic
-> OpenAI-compatible executor. The full provider catalog (540 providers) lives in
+> OpenAI-compatible executor. The full provider catalog (541 providers) lives in
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
@@ -558,11 +558,12 @@ Highlights (full list under `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unique tools** wired in `server.ts` (45 canonical in `schemas/tools.ts` +
-  memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus and compression modules — union counted by `countUniqueMcpTools`).
+- **Tools** wired in `server.ts`: the canonical set in `schemas/tools.ts` plus the
+  memory, skills, agent-skills, GitHub-skills, pool, gamification, plugin, Notion,
+  Obsidian, local-corpus, compression and Rosebud modules. `countUniqueMcpTools`
+  counts each tool name once.
 - **3 transports**: stdio, HTTP Streamable, SSE.
-- **33 scopes** enforced at runtime — base list in `src/shared/constants/mcpScopes.ts`, full set is the union of the scopes declared by each tool module.
+- **Scopes** enforced at runtime: the base list is in `src/shared/constants/mcpScopes.ts`, and the full set is the union of the scopes declared by each tool module.
 - Audit table: `mcp_tool_audit` (populated by `audit.ts`).
 - Files: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,

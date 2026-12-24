@@ -81,6 +81,14 @@ export async function archiveAndDeleteUsageHistoryBefore(
     // Same day boundary as the rollup above. One whole day per statement, not
     // fixed-size batches: the rollup overwrites a day's summary from the raw
     // rows left, so an interrupted run must never leave part of a day.
+    const deletedBefore = progress.deleted;
     await deleteWholeDaysBefore("usage_history", "timestamp", passBefore, progress);
+    const deleted = progress.deleted - deletedBefore;
+    if (deleted > 0) {
+      const day = typeof row?.t === "string" ? row.t.slice(0, 10) : passBefore;
+      console.log(
+        `[Cleanup] Archived and deleted usage_history for ${day}: ${deleted} row(s) (${progress.deleted} total)`
+      );
+    }
   }
 }

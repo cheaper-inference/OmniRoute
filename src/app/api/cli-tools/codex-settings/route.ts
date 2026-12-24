@@ -162,14 +162,9 @@ async function applyCatalogSettings(
 type CodexCliSettings = Extract<z.infer<typeof codexSettingsConfigSchema>, { mode: "cli" }>;
 
 function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
-  const {
-    baseUrl,
-    model,
-    reasoningEffort,
-    wireApi = "responses",
-    modelMappings,
-    contextWindow,
-  } = settings;
+  // Codex CLI refuses wire_api = "chat" at config load. Older callers still send wireApi "chat",
+  // so the schema accepts it, but the file always gets "responses".
+  const { baseUrl, model, reasoningEffort, modelMappings, contextWindow } = settings;
   const contextChanged = updateContextWindow(doc, model, contextWindow);
   delete doc.model_max_output_tokens;
   doc.model = model;
@@ -180,7 +175,7 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
     delete doc.model_reasoning_effort;
   }
 
-  const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, wireApi);
+  const normalizedBaseUrl = normalizeCodexBaseUrl(baseUrl, "responses");
   deleteOwnedRootUrl(doc, normalizedBaseUrl);
   doc.model_provider = "omniroute";
   doc.model_providers = {
@@ -188,7 +183,7 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
     omniroute: {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
-      wire_api: wireApi,
+      wire_api: "responses",
       env_key: "OPENAI_API_KEY",
     },
   };

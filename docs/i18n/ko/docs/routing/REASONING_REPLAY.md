@@ -30,7 +30,7 @@ Turn N (assistant generates):
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id, provider, model), provider, model) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,9 +38,9 @@ Turn N+1 (client sends follow-up):
 
 캡처는 `open-sse/handlers/chatCore.ts` (두 개의 사이트, 두 개의 `cacheReasoningFromAssistantMessage` 호출 사이트)에서 발생합니다. 재생은 스키마 강제 변환 후 디스패치 전에 `open-sse/translator/index.ts` 에서 발생합니다.
 
-도구 호출 항목은 요청 범위의 다이제스트 및 도구 호출 ID인 `buildToolCallCacheKey()` 아래에 저장되므로 다른 API 키 또는 세션에서 사용하는 동일한 ID는 항목을 선택하지 않습니다. 범위는 `buildReasoningCacheScope()` 에서 나옵니다: API 키 ID와 요청에 세션 키가 있는 경우 세션 키입니다. 따라서 `tool_call_id` 열과 대시보드에는 해당 항목에 대한 이 다이제스트가 표시됩니다.
+도구 호출 항목은 요청 범위, 공급자 및 모델, 도구 호출 ID의 다이제스트인 `buildToolCallCacheKey()` 아래에 저장되므로 다른 API 키, 세션 또는 대상에서 사용하는 동일한 ID가 항목을 선택하거나 덮어쓰지 않습니다. 범위는 `buildReasoningCacheScope()` 에서 나옵니다: API 키 ID와 요청에 세션 키가 있는 경우 세션 키입니다. 따라서 `tool_call_id` 열과 대시보드에는 해당 항목에 대한 이 다이제스트가 표시됩니다. 캡처 및 재생 모두 요청된 provider/model ID를 사용하며, 수명 주기 별칭 또는 노력 변형 정규화가 업스트림 모델을 변경하기 전에 양쪽 모두 동일한 항목을 입력하고 검증합니다.
 
-일반(툴 호출이 아닌) 어시스턴트 턴은 다르게 입력됩니다. `buildAssistantMessageCacheKey()` 세션 범위와 해당 턴까지 정규화된 OpenAI 형식 기록을 소화합니다. 왜냐하면 DeepSeek `tools` 존재하면 _모든_ 이전 턴의 추론을 요구하기 때문입니다. Responses-API 대상(예: `/responses` 로 라우팅된 `opencode-go/deepseek-v4-flash`)의 경우 업스트림 본문은 `messages` 아닌 `input` 전달하므로 `translateRequest()` (`open-sse/translator/index.ts`)는 콜백 옵션을 통해 소화한 피벗 기록을 보고하고 캡처 사이트는 동일한 기록을 소화합니다. 응답 재생 패스는 모든 소스 형식에 대해 OpenAI 피벗에서 실행되므로 Anthropic 메시지 클라이언트(Claude → OpenAI → 응답)도 재생됩니다.
+일반(도구 호출이 아닌) 보조자 차례는 다르게 입력됩니다. `buildAssistantMessageCacheKey()` 세션 범위, 제공자 및 모델과 해당 차례까지의 정규화된 OpenAI 형식 기록을 소화합니다. 왜냐하면 DeepSeek 가 존재하면 `tools` 는 _모든_ 이전 차례의 추론을 요구하기 때문입니다. Responses-API 대상(예: `/responses` 로 라우팅된 `opencode-go/deepseek-v4-flash`)의 경우 업스트림 본문은 `messages` 아닌 `input` 전달하므로 `translateRequest()` (`open-sse/translator/index.ts`)는 콜백 옵션을 통해 소화한 피벗 기록을 보고하고 캡처 사이트는 동일한 기록을 소화합니다. 응답 재생 패스는 모든 소스 형식에 대해 OpenAI 피벗에서 실행되므로 Anthropic 메시지 클라이언트(Claude → OpenAI → 응답)도 재생됩니다.
 
 ## 스토리지 — 하이브리드 메모리 + SQLite
 
@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS reasoning_cache (
 
 - **대청소:** `cleanupReasoningCache()` 만료된 메모리 항목을 제거하고 `DELETE FROM reasoning_cache WHERE expires_at <= unixepoch('now')` 실행합니다. 상태 확인 담당자가 정기적으로 전화합니다.
 - **충돌 복구:** 다시 시작한 후 메모리는 비어 있지만 DB 여전히 만료되지 않은 항목을 보유하고 있습니다. 특정 `tool_call_id` 에 대한 첫 번째 조회는 DB 히트입니다. 후속 조회는 메모리 적중입니다.
+- **업그레이드 참고사항:** provider/model 네임스페이스 변경 전에 유지된 항목은 이전 다이제스트를 사용하며 더 이상 일치하지 않습니다. 2시간 동안 TTL 만료될 때까지 SQLite 에 남아 있다가 정리됩니다.
 - **추론도 없고 캐시도 없습니다.** 보조 메시지에 `reasoning_content` / `reasoning` 필드가 없으면 `cacheReasoningFromAssistantMessage` `0` 반환하므로 생각하지 않는 응답에는 비용이 들지 않습니다.
 - **쓰기도 제한됩니다.** `chatCore.ts` 의 두 호출 사이트(비스트리밍 및 스트리밍)는 `requiresReasoningReplay(provider, model)` 가 `true` — 인 경우에만 `cacheReasoningFromAssistantMessage()` 호출합니다. 이는 읽기 측 검사와 동일한 조건자입니다. 재생 공급자를 건드리지 않는 설치는 모든 추론 기반 응답에 대한 쓰기, 인덱스 업데이트 및 try/catch 비용 지불을 중단합니다.
 - **엄격하지 않은 공급자:** `requiresReasoningReplay` 가 `false` 이고 대상 형식이 OpenAI 인 경우 변환기는** 스트립** 나가는 메시지 — OpenAI Chat Completions의 모든 `reasoning_content` 필드는 이를 허용하지 않습니다.

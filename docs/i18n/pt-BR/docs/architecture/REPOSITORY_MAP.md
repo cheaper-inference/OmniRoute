@@ -76,7 +76,7 @@ Todos os arquivos rastreados na raiz do repositório (`git ls-files | grep -v /`
 | ----------- | ------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` | Fonte única de verdade para cada assistente AI : convenções, portões de qualidade, regras rígidas |
 | `CLAUDE.md` | Deltas específicos do Código Claude; importa `AGENTS.md`                                          |
-| `GEMINI.md` | Deltas específicos de Gêmeos; aponta de volta para `AGENTS.md`                                    |
+| `GEMINI.md` | Deltas específicos do Gemini; aponta de volta para `AGENTS.md`                                    |
 
 Guias aninhados também existem próximos ao código que descrevem: `open-sse/services/AGENTS.md` e `src/lib/db/AGENTS.md`.
 
@@ -213,7 +213,7 @@ src/
 | Caminho                                                             | Propósito                                                                                                                                                                                            |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/api/v1/`                                                       | API público compatível com OpenAI: bate-papo, conclusões, respostas, mensagens, incorporações, imagens, áudio, vídeos, música, reclassificação, moderações, pesquisa, arquivos, lotes, ws, modelos,… |
-| `app/api/v1beta/`                                                   | Pontos de extremidade estilo Gêmeos                                                                                                                                                                  |
+| `app/api/v1beta/`                                                   | Pontos de extremidade estilo Gemini                                                                                                                                                                  |
 | `app/api/` (outras pastas)                                          | Rotas de gerenciamento e administração: provedores, combos, configurações, chaves, uso, logs, mcp, a2a, acp, memória, habilidades, avaliações, webhooks, túneis, plugins, radar, ferramentas,…       |
 | `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — veja [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                           |
 | `app/api/tools/traffic-inspector/`                                  | Inspetor de tráfego REST API — consulte [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                   |
@@ -491,9 +491,8 @@ Inventário e políticas do portão: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Supressões ESLint congeladas aplicadas por `npm run lint`                                                                                              |
 | `quality/gate-manifest.json`             | Manifesto do portão verificado pelo `scripts/quality/gate-manifest.mjs`                                                                                |
 | `quality/vitest-exclusions.json`         | Inventário de quarentena para `vitest.quarantine.config.ts`                                                                                            |
-| `quality/skill-templates/`               | Modelos canônicos SKILL.md verificados pelo `scripts/quality/check-skill-contract.mjs`                                                                 |
 | `quality/release-acceptance.schema.json` | Esquema de evidência de aceitação de liberação — consulte [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                 |
-| `release/`                               | Reconciliações do changelog e manifesto nativo wreq-js, inventário de licenças e avisos                                                                |
+| `release/`                               | Reconciliações do changelog e manifesto nativo do wreq-js, inventário de licenças e avisos                                                             |
 
 ## fragmentos do log de alterações `changelog.d/` —
 

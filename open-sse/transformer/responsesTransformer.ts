@@ -1,6 +1,12 @@
 import { transformStreamWithCancel } from "../utils/cancelableTransformStream.ts";
 import { RESPONSES_DEFERRED_COMPLETION_GRACE_MS } from "../config/constants.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
+import {
+  findToolCallSchema,
+  findToolCallSchemaFor,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
+} from "../translator/helpers/toolCallShim.ts";
 import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
 import { ToolCallLifecycle } from "../translator/response/openai-responses/toolCallLifecycle.ts";
 import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
@@ -581,13 +587,35 @@ export function createResponsesApiTransformStream(
       },
     });
     if (state.funcArgsBuf[idx] && !selection.custom) {
-      emit(controller, "response.function_call_arguments.delta", {
-        type: "response.function_call_arguments.delta",
-        item_id: `fc_${state.funcCallIds[idx]}`,
-        output_index: state.funcOutputIndex[idx],
-        delta: state.funcArgsBuf[idx],
-      });
+      const bufferedSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+      if (!hasToolCallSchemaRepair(bufferedSchema)) {
+        emit(controller, "response.function_call_arguments.delta", {
+          type: "response.function_call_arguments.delta",
+          item_id: `fc_${state.funcCallIds[idx]}`,
+          output_index: state.funcOutputIndex[idx],
+          delta: state.funcArgsBuf[idx],
+        });
+      }
     }
+  };
+
+  // A shimmed call buffered its arguments; repair them and release the single delta the
+  // client never received, so the delta stream and the completed item carry the same text.
+  const emitShimmedArguments = (controller, idx, rawArgs, selection) => {
+    if (selection.custom) return rawArgs;
+    const toolSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+    // The Responses path applies the schema repair only: registered Claude Code shims
+    // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+    if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+    const args = repairToolCallJson(rawArgs, toolSchema);
+    state.funcArgsBuf[idx] = args;
+    emit(controller, "response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: state.funcOutputIndex[idx],
+      delta: args,
+    });
+    return args;
   };
 
   const closeToolCall = (controller, idx, recordAsCompleted = true) => {
@@ -613,6 +641,8 @@ export function createResponsesApiTransformStream(
           state.funcArgsBuf[idx] = args;
         }
       }
+
+      args = emitShimmedArguments(controller, idx, args, selection);
 
       let funcItem;
       if (isCustomTool) {
@@ -1090,12 +1120,21 @@ export function createResponsesApiTransformStream(
                   state.funcItemAdded[tcIdx] &&
                   lifecycle.get(tcIdx)?.custom !== true
                 ) {
-                  emit(controller, "response.function_call_arguments.delta", {
-                    type: "response.function_call_arguments.delta",
-                    item_id: `fc_${refCallId}`,
-                    output_index: outputIndex,
-                    delta: emittedDelta,
-                  });
+                  const tcSelection = lifecycle.get(tcIdx);
+                  const emittedName = tcSelection?.name || state.funcNames[tcIdx] || "";
+                  // A shimmed call's raw deltas are withheld; closeToolCall emits the
+                  // repaired arguments once so the client never sees the malformed text.
+                  const emittedSchema = tcSelection
+                    ? findToolCallSchemaFor(tcSelection, options.toolSchemas)
+                    : findToolCallSchema(emittedName, options.toolSchemas);
+                  if (!hasToolCallSchemaRepair(emittedSchema)) {
+                    emit(controller, "response.function_call_arguments.delta", {
+                      type: "response.function_call_arguments.delta",
+                      item_id: `fc_${refCallId}`,
+                      output_index: outputIndex,
+                      delta: emittedDelta,
+                    });
+                  }
                 }
               }
             }

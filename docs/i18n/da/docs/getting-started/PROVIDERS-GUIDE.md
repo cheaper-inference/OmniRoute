@@ -26,6 +26,23 @@ Tænk på en udbyder som et **teleselskab**. Ligesom du har brug for et telesels
 Se **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** for generelle opsætningsvejledninger, begrænsninger, fejlfinding og udbyderspecifik vejledning til godkendelse.
 ---
 
+## Kimi API kompatibilitet
+
+Moonshot Open Platform API bruger udbyderen ID og modelpræfikset `kimi`, for eksempel `kimi/k3`. Eksisterende `moonshot/...` -anmodninger virker stadig. Kimi Code, Kimi Code API-nøgle og Kimi Web forbliver separate integrationer.
+
+Kimi Code og Kimi Code API-nøgleforbindelser kan også bruge Kimi's Responses-slutpunkt. Rediger forbindelsen og indstil**API protokol** til** Svarkompatibel** . Forbindelser uden dette valg beholder deres nuværende protokol.
+
+Ved opgradering bevarer migration `20261115232030_canonical_kimi_provider` forbindelse IDs, legitimationsoplysninger og tilpasset base URLs mens gemte API -udbyderindstillinger, routingmål, adgangsregler og udbyderbudgetter flettes. Historisk brug og opkaldslogger beholder deres registrerede navne. Eksplicitte Kimi -indstillinger vinder almindelige konflikter; manuelle modeltilsidesættelser bevarer prioritet. Udbyderens tokenbudgetter bevarer brugt forbrug og det strengere aktiverede loft. Modeltokenpolitikker holder nøjagtige rækkeviddestrenge, IDs, caps, tidsplaner, tællere og nulstillingslogfiler uafhængigt. Inkompatible aktiverede udbyderens nulstillingsplaner, modstridende aktive Kimi -kvotevinduer eller en Chaos-vælgerkonflikt, der ville udvide kontovalg, stopper migreringen atomisk; løse disse konflikter, før du prøver opgraderingen igen. Ulæselig legacy JSON forbliver bevaret. En lagret Chaos-tilsidesættelse ved navn `kimi` eller `moonshot` stopper også migreringen, når en forbindelse ID matcher det navn, og en anden før-opgraderingsforbindelse bruger det samme rå udbydernavn, inklusive deaktiverede tilsidesættelser og inaktive forbindelser; omdøb den kolliderende forbindelse, eller løs tilsidesættelsen, før du prøver igen.
+
+Modelopdagelse bruger den valgte forbindelses basis URL, inklusive CN endepunkter. Både stream- og nonstream-klienter bruger upstream SSE; nonstream-klienter modtager bufferet JSON.
+
+## Udbydere brugt af præfiks
+
+Disse udbydere bruger en API nøgleforbindelse, og deres chatmodeller skal bruge udbyderpræfikset:
+
+- **LunaRoute** (`lunaroute/` eller `lr/`) dækker chat, svar, beskeder, indlejringer, omrangering, lydtransskription, billedgenerering og billedredigering med én tast. For eksempel virker `lunaroute/glm-5.3-flash` på `/v1/chat/completions`. Billedredigering accepterer op til 4 referencebilleder. Dens beslutningsmodeller er angivet under [Typebeslutninger](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) tilbyder `scaledown/summarize` og `scaledown/extract` på `/v1/chat/completions`.
+
 ## Hurtig start: Forbind din første udbyder
 
 ### Valgfri opsætning af gratis udbydere ved første kørsel

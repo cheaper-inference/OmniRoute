@@ -4,7 +4,7 @@
 
 ---
 
-## Quick Start
+## Bidu malajr
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Riżultat tal-ganċ huwa garża b'ambitu fiss. `stream` dejjem iżomm il-valur li t-talba ġiet ammessa bih, allura ganċ ma jistax jaqleb sejħa bejn streaming u non-streaming. Ganċ li jibdel `model` jerġa' jiġi ċċekkjat kontra r-regoli mudell taċ-ċavetta API : jiġi applikat mudell li ċ-ċavetta tista' tuża, u mudell li ċ-ċavetta ma tistax tuża jimblokka t-talba bit-tikketta 403 `plugin_block` (il-linja log `plugin_body_patch_denied` tirreġistraha). Talba mingħajr ċavetta API, jew ċavetta mingħajr regola mudell, mhix ristretta. Il-messaġġi u l-oqsma tat-teħid tal-kampjuni xorta jistgħu jinbidlu.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -166,12 +168,12 @@ Li tixgħel il-bandiera tkisser plugins li jaqraw fajls barra mid-direttorju tag
 
 ## Skema tal-Konfigurazzjoni
 
-Iddefinixxi s-settings konfigurabbli f’`configSchema`:
+Iddefinixxi settings konfigurabbli `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ċavetta tal-API esterna" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -179,11 +181,15 @@ Iddefinixxi s-settings konfigurabbli f’`configSchema`:
 }
 ```
 
-Tipi ta’ fields: `string`, `number`, `boolean`, `select`
+Tipi ta' qasam: `string`, `number`, `boolean`, `select`
 
-Għażliet tal-fields: `default`, `min`, `max`, `enum`, `description`
+Għażliet tal-qasam: `default`, `min`, `max`, `enum`, `description`
 
-Il-valuri tal-konfigurazzjoni jinħażnu fid-database u jkunu aċċessibbli permezz tal-paġna tal-konfigurazzjoni tad-dashboard.
+Il-valuri tal-konfigurazzjoni huma persistenti fid-database u aċċessibbli permezz tal-paġna tal-konfigurazzjoni tad-dashboard.
+
+Plugin installat fuq id-diska jirċievi l-konfigurazzjoni tiegħu stess bħala `ctx.config` fuq kull ganċ: iż- `configSchema` defaults jinbdew mill-valuri ssejvjati, jinqraw fil-ħin tas-sejħa. `onResponse` jissejjaħ bħala `(ctx, response)` u `onError` bħala `(ctx, error)`, bi `error` imnaqqas għal `{ name, message }`; iż-żewġ valuri huma wkoll disponibbli bħala `ctx.response` u `ctx.error`.
+
+Dak `onRequest` jikteb lil `ctx.metadata`, ritornat jew le, huwa viżibbli għal `onResponse` u `onError` tal-istess talba tal-klijent, inkluż tentattiv ta' failover li taqbeż `onRequest`. L-avveniment tat-tlestija tan-nixxiegħa ma jġorr l-ebda metadejta: jikkorrelaha `requestId`.
 
 ## Avvenimenti Inkorporati
 

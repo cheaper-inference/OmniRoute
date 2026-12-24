@@ -478,22 +478,21 @@ scripts/
 
 ## `config/` — संस्करण कन्फिगरेसन र गेट राज्य
 
-| बाटो                                     | उद्देश्य                                                                                                 |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | समर्थित लोकेलहरू (स्थानीय गणनाको स्रोत) र तिनीहरूको योजना                                                |
-| `payloadRules.json`                      | अपस्ट्रीम पेलोड नियम (`open-sse/services/payloadRules.ts`)                                               |
-| `cli-tools-manifest.json`                | एकीकृत CLI उपकरणहरूको प्रकटीकरण (`bin/cli/cli-manifest.mjs`)                                             |
-| `alibaba-free-tier-allowlist.json`       | Alibaba फ्री-टियर मोडेल अनुमति सूची                                                                      |
-| `ci/toolchain.json`                      | CI टूलचेन संस्करणहरू                                                                                     |
-| `quality/quality-baseline.json`          | बहु-मेट्रिक र्याचेट आधार रेखा (कभरेज, चेतावनी, नक्कल, ...)                                               |
-| `quality/*-baseline.json`                | व्यक्तिगत गेट्सका लागि फ्रोजन बेसलाइनहरू (जटिलता, नक्कल, फाइल साइज, टाइपचेक स्लाइसहरू, परीक्षण खोज, ...) |
-| `quality/*-allowlist.json`               | गेट अनुमति सूचीहरू (निर्भरता, इजाजतपत्र, AI एट्रिब्युसन, बिर्सिएका-भाइबहिनी परीक्षणहरू, ...)             |
-| `quality/eslint-suppressions.json`       | `npm run lint` द्वारा लागू गरिएको जमेको ESLint दमन                                                       |
-| `quality/gate-manifest.json`             | गेट म्यानिफेस्ट `scripts/quality/gate-manifest.mjs` द्वारा जाँच गरियो                                    |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` को लागि क्वारेन्टाइन सूची                                                  |
-| `quality/skill-templates/`               | क्यानोनिकल SKILL.md टेम्प्लेटहरू `scripts/quality/check-skill-contract.mjs` द्वारा जाँच गरियो            |
-| `quality/release-acceptance.schema.json` | रिलीज-स्वीकृति प्रमाण स्किमा — हेर्नुहोस् [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)   |
-| `release/`                               | चेन्जलग मेलमिलाप र wreq-js नेटिभ मेनिफेस्ट, इजाजतपत्र सूची र सूचनाहरू                                    |
+| बाटो                                     | उद्देश्य                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | समर्थित लोकेलहरू (स्थानीय गणनाको स्रोत) र तिनीहरूको योजना                                                 |
+| `payloadRules.json`                      | अपस्ट्रीम पेलोड नियम (`open-sse/services/payloadRules.ts`)                                                |
+| `cli-tools-manifest.json`                | एकीकृत CLI उपकरणहरूको प्रकटीकरण (`bin/cli/cli-manifest.mjs`)                                              |
+| `alibaba-free-tier-allowlist.json`       | Alibaba फ्री-टियर मोडेल अनुमति सूची                                                                       |
+| `ci/toolchain.json`                      | CI टूलचेन संस्करणहरू                                                                                      |
+| `quality/quality-baseline.json`          | बहु-मेट्रिक र्याचेट आधार रेखा (कभरेज, चेतावनी, नक्कल, ...)                                                |
+| `quality/*-baseline.json`                | व्यक्तिगत गेटहरूका लागि स्थिर आधाररेखाहरू (जटिलता, नक्कल, फाइल साइज, टाइपचेक स्लाइसहरू, परीक्षण खोज, ...) |
+| `quality/*-allowlist.json`               | गेट अनुमति सूचीहरू (निर्भरता, इजाजतपत्र, AI एट्रिब्युसन, बिर्सिएका-भाइबहिनी परीक्षणहरू, ...)              |
+| `quality/eslint-suppressions.json`       | `npm run lint` द्वारा लागू गरिएको जमेको ESLint दमन                                                        |
+| `quality/gate-manifest.json`             | गेट म्यानिफेस्ट `scripts/quality/gate-manifest.mjs` द्वारा जाँच गरियो                                     |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` को लागि क्वारेन्टाइन सूची                                                   |
+| `quality/release-acceptance.schema.json` | रिलीज-स्वीकृति प्रमाण स्किमा — हेर्नुहोस् [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)    |
+| `release/`                               | चेन्जलग मेलमिलाप र wreq-js नेटिभ मेनिफेस्ट, इजाजतपत्र सूची र सूचनाहरू                                     |
 
 ## `changelog.d/` — चेन्जलॉग टुक्राहरू
 

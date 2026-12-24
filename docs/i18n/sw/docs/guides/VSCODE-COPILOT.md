@@ -12,7 +12,7 @@
 | **Sakinisha (Fungua VSX)**  | [Fungua VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — inahitaji mtoaji wa kielelezo cha lugha na gumzo APIs |
 | **Chanzo / masuala**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                            |
 | **Inahitaji**               | Msimbo wa VS 1.104 + (+ 1.122 kuutumia bila kuingia kwa GitHub au mpango Copilot )                                            |
-| **Toleo la sasa**           | OmniCopilot v1.5.3 kwenye maduka yote mawili (iliyotolewa 2026-11-29)                                                         |
+| **Toleo la sasa**           | OmniCopilot v1.5.5 kwenye maduka yote mawili (iliyotolewa 2026-12-13)                                                         |
 
 Hifadhi picha imewashwa** 2026-12-02 ( 13:25 UTC)** , toleo la sasa:** Sakinisho 54,469 za Soko** na** 23,856 Fungua vipakuliwa VSX** . Hizi ni vipimo tofauti vya duka, sio hesabu ya watumiaji iliyojumuishwa. Vyanzo: [Soko](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) na [Fungua VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

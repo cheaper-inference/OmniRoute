@@ -762,8 +762,12 @@ Runs on **both** stages.
   `output_text` and `output[].content[].text`). If any redaction occurs, the
   modified response replaces the original.
 
-The guardrail never blocks; it only annotates (`meta.detections`,
-`meta.redacted`) or rewrites.
+The guardrail never blocks a request; it only annotates (`meta.detections`,
+`meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
+`400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
+response cannot be checked. In that mode a response from the semantic cache goes
+through the post-call hooks before it is replayed. If one of them blocks or changes it,
+the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
@@ -884,7 +888,7 @@ options:
 | Mode            | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Injection policy: `block`, `warn`, or `log`. (`redact` is accepted for back-compat but does **not** strip injection text; request PII rewrite is controlled by `PII_REDACTION_ENABLED`.) |
 | Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimum severity required to block. Medium is observe-only at default.                                                                                                                   |
 
-**Mode precedence** (`getMode`): caller `options.mode` →
+**Mode precedence** (`resolveInjectionMode`): caller `options.mode` →
 `INJECTION_GUARD_MODE` **DB feature-flag override** (Dashboard → Settings →
 Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env →
 `warn`. A dashboard override therefore wins over the env vars, so the Feature
@@ -1191,7 +1195,7 @@ de-duplicated list of guardrail names that should be skipped for the current
 request. There are five channels, read in this order and merged into one list
 (first occurrence wins when de-duplicating):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (read, but no setting stores it today)
 2. Request body `disabledGuardrails` (top-level)
 3. Request body `metadata.disabledGuardrails` (only when `metadata` is an object)
 4. Header `x-omniroute-disabled-guardrails`
@@ -1207,6 +1211,11 @@ Values may be arrays of strings or a comma-separated string; names are trimmed
 and normalized to lowercase kebab-case (`pii_masker` → `pii-masker`), and empty
 entries are dropped. The result is passed through `context.disabledGuardrails`
 to the registry, which skips matching guardrails (`skipped: true` in `results`).
+
+In `block` mode the operator's choice wins: `prompt-injection` is dropped from
+channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
+is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
+modes, and for every other guardrail, the channels work as described above.
 
 The disable list only affects the **registry**. Prompt-injection `block` mode is
 a mandatory boundary: the injection-guard middleware
@@ -1232,7 +1241,7 @@ For each request flowing through `src/sse/handlers/chat.ts` and
 [Coverage and limits](#coverage-and-limits)):
 
 1. `resolveDisabledGuardrails(...)` builds the skip list from API key, body,
-   and headers.
+   and headers (without `prompt-injection` from body and headers in `block` mode).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` runs guardrails in ascending
    priority order:
    - Disabled guardrails are recorded as `skipped`.
@@ -1264,7 +1273,7 @@ deliberately when the behavior changes.
 | Hook / control                      | Runs on                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `runPreCallHooks`                   | Requests handled by `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (and `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, and the Telegram chat proxy. Also the dashboard test endpoint `/api/guardrails/test`. A pre-call block returns HTTP 400. |
-| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Streamed responses never reach it.                                                                                                                                                                                                                                                                                              |
+| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), and semantic cache entries when the PII filter is in `block` mode (`postCallGuardrailContext.ts`). Streamed responses never reach it.                                                                                                                                                                                           |
 | Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), piped in `streamingPipeline.ts` when `PII_RESPONSE_SANITIZATION` is on. It is not a guardrail, so the disable channels don't affect it.                                                                                                                                                                                                                         |
 | Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
 | Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |

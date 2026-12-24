@@ -6,112 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` විසින් සත්යාපනය කළ `claude.ai` බ්රවුසර සැසියක් හරහා OpenAI-ආකෘතික කතාබස් ඉල්ලීම් යවයි. ක්රියාත්මකකාරකය සපයා ඇති cookie එක සාමාන්යකරණය කර, සත්යාපනය කළ එක් සංවිධානයක් නිරාකරණය කර, සංවාද තත්ත්වය සූදානම් කර, සෘජු හෝ බ්රවුසර ප්රවාහනයක් තෝරා, upstream SSE ප්රතිචාරය දැඩි ලෙස පරිවර්තනය කරයි. මෙහි මෙහෙයවීම `open-sse/executors/claude-web.ts:320` තුළ ඇත.
+`claude-web` සත්‍යාපනය කළ `claude.ai` බ්‍රවුසර සැසියක් හරහා OpenAI ආකෘතියේ කතාබස් ඉල්ලීම් යවයි. ක්‍රියාත්මක කරන්නා විසින් සපයන ලද කුකිය සාමාන්‍යකරණය කරයි, එක් සත්‍යාපිත සංවිධානයක් විසඳයි, සංවාද තත්ත්‍වයක් සකස් කරයි, සෘජු හෝ බ්‍රවුසර ප්‍රවාහනයක් තෝරයි, සහ upstream SSE ප්‍රතිචාරය දැඩි ලෙස පරිවර්තනය කරයි. වාද්‍ය වෘන්දය `open-sse/executors/claude-web.ts:320` හි ඇත.
 
-> **Web Cookie සපයන්නන් ඔබට අලුත් ද?**
+> **වෙබ් කුකී සපයන්නන්ට අලුත්ද?**
 >
-> මෙම සපයන්නාට විශේෂිත මාර්ගෝපදේශය අනුගමනය කිරීමට පෙර, සාමාන්ය පිහිටුවීම් ක්රියාවලිය, සත්යාපන මාර්ගෝපදේශ, සීමාවන් සහ දෝෂ නිරාකරණය සඳහා **`docs/getting-started/WEB-COOKIE-GUIDE.md`** කියවන්න.
+> කියවන්න**`docs/getting-started/WEB-COOKIE-GUIDE.md`** මෙම සැපයුම්කරු-විශේෂිත මාර්ගෝපදේශය අනුගමනය කිරීමට පෙර සාමාන්‍ය සැකසුම් ක්‍රියාවලිය, සත්‍යාපන මාර්ගෝපදේශය, සීමාවන් සහ දෝශ නිරාකරණය සඳහා.
 
 ### ආකෘති නාමාවලිය
 
-සපයන්නාගේ රෙජිස්ට්රිය දැනට හරියටම පහත ස්ථිතික ආකෘති ID හත නිරාවරණය කරයි (`open-sse/config/providers/registry/claude/web/index.ts:11`):
+සපයන්නාගේ රෙජිස්ට්‍රිය හරියටම මෙම ස්ථිතික මාදිලි හතර IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`) නිරාවරණය කරයි:
 
-| ආකෘති ID                    | ප්රදර්ශන නාමය            |
-| --------------------------- | ------------------------ |
-| `claude-fable-5`            | Claude Fable 5 (වෙබ්)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (වෙබ්)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (වෙබ්)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (වෙබ්)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (වෙබ්)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (වෙබ්)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (වෙබ්) |
+| මාදිලිය ID               | ප්රදර්ශන නාමය            |
+| ------------------------ | ------------------------ |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (වෙබ්) |
+| `claude-haiku-5-5`       | Claude හයිකු 5.5 (වෙබ්)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (වෙබ්)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (වෙබ්)     |
 
-මෙම සපයන්නා සඳහා ගතික ආකෘති සොයාගැනීම ක්රියාත්මක කර නොමැත. ඉහත ලැයිස්තුව ධාවන-කාල නාමාවලිය වේ.
+`claude.ai` වෙත ඕනෑම දෙයක් යැවීමට පෙර 400 සමඟ වෙනත් ඕනෑම ආකෘතියක් ID ප්‍රතික්ෂේප කරනු ලැබේ.
 
-### අක්තපත්ර සහ සංවිධාන නිරාකරණය
+> **විශ්රාමික ආකෘතිය:** `claude-sonnet-4-6` තවදුරටත් නොමිලේ claude.ai picker විසින් පිරිනමනු නොලැබේ (එය 2026-12-07 ග්‍රහණයෙන් විශ්‍රාම යන ලෙස ලැයිස්තුගත කර 2026-12-15 වන විට ඉවත් කර ඇත), එබැවින් එය රෙජිස්ට්‍රියේ නොමැත. `cw/claude-sonnet-4-6` වෙත අමුණන ලද ඉල්ලීම් දැන් 400ක් ආපසු ලබා දෙයි; ඒ වෙනුවට ලැයිස්තුගත ආකෘතියක් භාවිතා කරන්න (`claude-haiku-5-5` පෙරනිමිය වේ).
 
-සම්පූර්ණ `claude.ai` Cookie ශීර්ෂකය හෝ සැසි අගය පමණක් සපයන්න. සැසි අගය පමණක් දුන් විට එය `sessionKey` ලෙස සාමාන්යකරණය කෙරේ; සපයා ඇත්නම් අනෙකුත් cookies එලෙසම තබාගනී. ක්රියාත්මකකාරකය `cookie` හෝ `apiKey` හරහා cookie එක පිළිගන්නා අතර, සම්බන්ධතා දත්තවලින් විකල්ප `deviceId` සහ `orgId` අගයන් කියවයි (`open-sse/executors/claude-web.ts:72`).
+මෙම සැපයුම්කරු සඳහා ගතික ආකෘති සොයාගැනීම ක්‍රියාත්මක නොවේ. ඉහත ලැයිස්තුව ධාවන කාල නාමාවලියයි.
 
-`orgId` නොමැති නම්, ක්රියාත්මකකාරකය `GET https://claude.ai/api/organizations` කැඳවා, සත්යාපනය කළ Claude Web සැසියෙන් ආපසු ලබා දෙන පළමු සංවිධානය භාවිත කරයි (`open-sse/executors/claude-web.ts:141`). වලංගු සංවිධානයක් ආපසු නොලැබෙන විට එය ආරක්ෂිතව අසාර්ථක වේ, ප්රතික්ෂේප කළ සැසි අවසරය 401 ලෙස වාර්තා කරයි, සහ Cloudflare අභියෝගයක් සත්යාපන අසාර්ථකත්වයකින් වෙන්කර හඳුනාගනී.
+> [!WARNING]
+> **Claude Web යනු නොමිලේ claude.ai පරිශීලකයින්ට Claude වෙත ළඟා වීමට මාර්ගයක් මිස ගෙවන පරිශීලකයින් සඳහා මාර්ගයක් නොවේ.** එය භාවිතා කරන ගෙවන ගිණුමක් සේවා කොන්දේසි උල්ලංඝනය කිරීම හේතුවෙන් ස්ථිරවම තහනම් කිරීමට බොහෝ දුරට ඉඩ ඇත. එම හේතුව නිසා මෙම සැපයුම්කරුගේ ආකෘති ලැයිස්තුවේ ඇත්තේ නොමිලේ ගිණුමකට භාවිතා කළ හැකි මාදිලි පමණක් වන අතර Claude කේතය ලබා නොදෙන Opus 3.** ගෙවන පරිශීලකයින්ට ඒ වෙනුවට Claude කේතය හෝ Anthropic API භාවිතා කරන ලෙස ඉතා දැඩි ලෙස උපදෙස් දෙනු ලැබේ** , ඔවුන්ට Opus 3 අවශ්‍ය නම් මිස.
+
+### අක්තපත්‍ර සහ සංවිධාන විසඳුම
+
+සම්පූර්ණ `claude.ai` කුකී ශීර්ෂය හෝ හිස් සැසි අගයක් සපයන්න. හිස් අගයන් `sessionKey` වෙත සාමාන්‍යකරණය කර ඇත; අනෙකුත් කුකීස් සපයා ඇත්නම් සංරක්ෂණය කෙරේ. ක්‍රියාත්මක කරන්නා `cookie` හෝ `apiKey` හරහා කුකිය පිළිගන්නා අතර සම්බන්ධතා දත්ත (`open-sse/executors/claude-web.ts:72`) වෙතින් විකල්ප `deviceId` සහ `orgId` අගයන් කියවයි.
+
+`orgId` නොමැති නම්, ක්‍රියාත්මක කරන්නා `GET https://claude.ai/api/organizations` අමතා සත්‍යාපනය කළ Claude වෙබ් සැසිය (`open-sse/executors/claude-web.ts:141`) මඟින් ආපසු ලබා දෙන පළමු සංවිධානය භාවිතා කරයි. වලංගු සංවිධානයක් ආපසු නොදෙන විට එය වැසී යයි, ප්‍රතික්ෂේප කළ සැසි අවසරය 401 ලෙස වාර්තා කරයි, සහ Cloudflare අභියෝගයක් සත්‍යාපනය අසාර්ථක වීමෙන් වෙන්කර හඳුනා ගනී.
 
 ### සංවාද මෙහෙයුම්
 
-විකල්ප ඉහළ-මට්ටමේ `claude_web` වස්තුව දැඩි වේ. නොදන්නා ක්ෂේත්ර ප්රතික්ෂේප කෙරේ. එය පිළිගන්නා ක්ෂේත්ර `open-sse/executors/claude-web/session.ts:50` තුළ අර්ථ දක්වා ඇත:
+විකල්ප ඉහළ මට්ටමේ `claude_web` වස්තුව දැඩි වේ. නොදන්නා ක්ෂේත්‍ර ප්‍රතික්ෂේප වේ. එහි පිළිගත් ක්ෂේත්‍ර `open-sse/executors/claude-web/session.ts:50` හි අර්ථ දක්වා ඇත:
 
 | ක්ෂේත්රය              | අර්ථය                                                                 |
 | --------------------- | --------------------------------------------------------------------- |
-| `operation`           | පෙරනිමියෙන් `completion`; නැවත උත්සාහ වාරයක් සඳහා `retry` භාවිත කරන්න |
-| `conversation_id`     | පවතින සංවාදයක් සඳහා පැහැදිලි UUID එකක්                                |
-| `parent_message_uuid` | මව් සහායක පණිවිඩය සඳහා පැහැදිලි UUID එකක්                             |
-| `timezone`            | වලංගු IANA වේලා-කලාප නාමයක්                                           |
-| `locale`              | ව්යුහාත්මකව වලංගු locale එකක්                                         |
-| `tool_states`         | විකල්ප ගිණුම් මෙවලම්-තත්ත්ව අරාවක්, ඇතුළත් කිරීම් 128කට සීමා වේ       |
+| `operation`           | පෙරනිමියෙන්`completion` ; නැවත උත්සාහ කිරීම සඳහා `retry` භාවිතා කරන්න |
+| `conversation_id`     | පවතින සංවාදයක් සඳහා පැහැදිලි UUID                                     |
+| `parent_message_uuid` | මාපිය සහායක පණිවිඩය සඳහා පැහැදිලි UUID                                |
+| `timezone`            | වලංගු IANA වේලා කලාප නම                                               |
+| `locale`              | ව්‍යුහාත්මකව වලංගු පෙදෙසිය                                            |
+| `tool_states`         | විකල්ප ගිණුම් මෙවලම්-තත්ත්වය අරාව, ඇතුළත් කිරීම් 128 කට සීමා වේ       |
 
-සූදානම් කළ ඉල්ලීම් upstream අන්ත ලක්ෂ්ය දෙකෙන් එකක් භාවිත කරයි (`open-sse/executors/claude-web.ts:203`):
+සූදානම් කළ ඉල්ලීම් උඩුගං අවසන් ලක්ෂ්‍ය දෙකෙන් එකක් භාවිතා කරයි (`open-sse/executors/claude-web.ts:203`):
 
-- නව හෝ පසු විපරම් වාරයක්
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` වෙත යවයි.
-- නැවත උත්සාහයක්
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` වෙත යවයි.
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion` වෙත නව හෝ පසු විපරම් හැරීමක් පළ කරයි.
+- `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion` වෙත නැවත උත්සාහයක් පළ කරයි.
 
-නව වාරයක `create_conversation_params` ඇතුළත් වේ. හැඹිලිගත හෝ පැහැදිලිව සම්බන්ධ කළ පසු විපරමක `parent_message_uuid` ඇතුළත් වන අතර `create_conversation_params` අත්හැරේ. නැවත උත්සාහයක් සඳහා සංවාද සහ මව්-පණිවිඩ තත්ත්ව දෙකම අවශ්ය වන අතර prompt එකක් නොයවයි (`open-sse/executors/claude-web/session.ts:254`). නව සංවාද සත්යාපනය කළ UI එක `/new` හි විවෘත කරයි; හැඹිලිගත හෝ පැහැදිලිව සම්බන්ධ කළ පසු විපරම් නිශ්චිත සංවාද පිටුව විවෘත කරයි (`open-sse/executors/claude-web/session.ts:324`).
+නව හැරීමකට `create_conversation_params` ඇතුළත් වේ. හැඹිලිගත හෝ පැහැදිලිව සම්බන්ධ වූ පසු විපරමක `parent_message_uuid` ඇතුළත් වන අතර `create_conversation_params` මඟ හැරේ. නැවත උත්සාහ කිරීම සඳහා සංවාදය සහ මාපිය-පණිවිඩ තත්ත්වය යන දෙකම අවශ්‍ය වන අතර කිසිදු විමසීමක් නොයවයි (`open-sse/executors/claude-web/session.ts:254`). නව සංවාද `/new` හිදී සත්‍යාපනය කළ UI විවෘත කරයි; හැඹිලිගත හෝ පැහැදිලිව සම්බන්ධ කර ඇති පසු විපරම් නිවැරදි සංවාද පිටුව විවෘත කරන්න (`open-sse/executors/claude-web/session.ts:324`).
 
-සංවාද තත්ත්වය යනු SHA-256 ගිණුම් විෂයපථයක් සහ සම්මත caller පිටපත අනුව යතුරුගත කළ මතකය-තුළ හැඹිලියකි. ඇතුළත් කිරීම් මිනිත්තු 30කට පසු කල් ඉකුත් වන අතර හැඹිලිය ඇතුළත් කිරීම් 5,000කට සීමා කර ඇත (`open-sse/executors/claude-web/session.ts:12`). දැඩි ප්රවාහ විග්රහකය `message_stop` නිරීක්ෂණය කිරීමෙන් පසුව පමණක් තත්ත්වය ස්ථිර කෙරේ; ක්රියාවලි නැවත ආරම්භ කිරීමෙන් එය ඉවත දැමේ. හැඹිලි නොගැළපීමකදී, පෙර පණිවිඩ නිහඬව අත්හැරීම වෙනුවට බහු-පණිවිඩ ඉල්ලීමක් එක් ප්රතිසාධන prompt එකක් බවට අනුක්රමීකරණය කෙරේ.
+සංවාද තත්ත්වය යනු SHA-256 ගිණුම් විෂය පථය සහ කැනොනිකල් ඇමතුම් පිටපත මගින් යතුරු කර ඇති මතකයේ ඇති හැඹිලියකි. ඇතුළත් කිරීම් මිනිත්තු 30 කින් කල් ඉකුත් වන අතර හැඹිලිය ඇතුළත් කිරීම් 5,000 කට සීමා වේ (`open-sse/executors/claude-web/session.ts:12`). දැඩි ප්‍රවාහ විග්‍රහ කරන්නා `message_stop` නිරීක්ෂණය කිරීමෙන් පසුව පමණක් රාජ්‍යය කැපවී ඇත; ක්රියාවලිය නැවත ආරම්භ වන විට එය ඉවතලන්න. හැඹිලි අතපසු වීමකදී, බහු-පණිවිඩ ඉල්ලීමක් පෙර පණිවිඩ නිහඬව අතහැරීම වෙනුවට එක් ප්‍රතිසාධන ප්‍රේරකයකට අනුක්‍රමික වේ.
 
-Locale සහ වේලා කලාපය මෙම ප්රමුඛතා අනුපිළිවෙළ භාවිත කරයි: ඉල්ලීමේ `claude_web` අගය, සම්බන්ධතා අගය, ධාවන-කාල අගය, ඉන්පසු locale සඳහා `en-US` හෝ වේලා කලාපය සඳහා `UTC` (`open-sse/executors/claude-web/session.ts:218`).
+ප්‍රදේශය සහ වේලා කලාපය මෙම ප්‍රමුඛතාවය භාවිතා කරයි: `claude_web` අගය, සම්බන්ධතා අගය, ධාවන කාල අගය ඉල්ලන්න, ඉන්පසු පෙදෙසිය සඳහා `en-US` හෝ වේලා කලාපය සඳහා `UTC` (`open-sse/executors/claude-web/session.ts:218`).
 
-### මෙවලම් සහ ඉල්ලීම් payload
+### මෙවලම් සහ ඉල්ලීම් ගෙවීම්
 
-සෘජු ඉල්ලීම් පරිවර්තනය කරන්නේ caller විසින් සපයන ව්යුහාත්මකව වලංගු OpenAI ශ්රිත මෙවලම් පමණි. කෘත්රිමව නිර්මාණය කළ ස්ථිතික පෙරනිමි මෙවලම් ලැයිස්තුවක් නොමැත (`open-sse/executors/claude-web/payload.ts:102`).
+සෘජු ඉල්ලීම් පරිවර්තනය කරන්නේ ඇමතුම්කරු විසින් සපයනු ලබන ව්‍යුහාත්මකව වලංගු OpenAI ශ්‍රිත මෙවලම් පමණි. සැකසූ ස්ථිතික පෙරනිමි මෙවලම් ලැයිස්තුවක් නොමැත (`open-sse/executors/claude-web/payload.ts:102`).
 
-ඒ වෙනුවට බ්රවුසර ඉල්ලීම් සත්යාපනය කළ UI ඉල්ලීම ග්රහණය කර එහි ගිණුම් මෙවලම්, මෙවලම් තත්ත්ව සහ පුද්ගලීකරණය කළ ශෛලීන් රඳවා ගනී. සූදානම් කළ සංවාද, ආකෘති, තර්කන, prompt සහ පණිවිඩ UUID ක්ෂේත්ර තවමත් ග්රහණය කළ ඉල්ලීම අභිබවා යයි (`open-sse/executors/claude-web/browserTransport.ts:175`). බ්රවුසර සැකිලි ගිණුම, සංවිධානය, cookie, locale සහ වේලා කලාපය යන අගයන්ගේ hash එකක් මඟින් විෂයපථගත වන අතර මිනිත්තු 30කට පසු කල් ඉකුත් වේ (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). සෘජු ඉල්ලීමකට caller මෙවලම් නොමැති විට, එයට එම විෂයපථගත සැකිල්ල නැවත භාවිත කළ හැක; caller විසින් පැහැදිලිව සපයන මෙවලම්වලට ප්රමුඛතාව හිමි වේ (`open-sse/executors/claude-web/browserTransport.ts:214`).
+බ්‍රවුසර ඉල්ලීම් ඒ වෙනුවට සත්‍යාපිත UI ඉල්ලීම ග්‍රහණය කර එහි ගිණුම් මෙවලම්, මෙවලම් තත්ත්වයන් සහ පුද්ගලාරෝපිත මෝස්තර රඳවා ගනී. සූදානම් කළ සංවාදය, ආකෘතිය, තර්කනය, ඉක්මන් සහ පණිවිඩ UUID ක්ෂේත්‍ර තවමත් ග්‍රහණය කරගත් ඉල්ලීම අභිබවා යයි (`open-sse/executors/claude-web/browserTransport.ts:175`). බ්‍රවුසර් සැකිලි ගිණුම්, සංවිධානය, කුකී, පෙදෙසිය සහ වේලා කලාපය යන හැෂ් එකකින් විකාශනය කර විනාඩි 30කට පසු කල් ඉකුත් වේ (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). සෘජු ඉල්ලීමකට ඇමතුම් මෙවලම් නොමැති විට, එයට එම විෂය පථය සහිත අච්චුව නැවත භාවිත කළ හැක; පැහැදිලි ඇමතුම් මෙවලම් ප්‍රමුඛත්වය ගනී (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
 ### ප්රවාහන තේරීම
 
-පෙරනිමි මාර්ගය `sendClaudeWebDirect()` වන අතර, එය වින්යාස කළ Chrome 146 පැතිකඩ සහ සපයා ඇති cookie එක සමඟ `tlsFetchClaude()` කැඳවයි (`open-sse/services/claudeTlsClient.ts:23`). එය solver එකක් දියත් නොකරන අතර ආදේශක cookie එකක් නිර්මාණය නොකරයි.
+පෙරනිමි මාර්ගය `sendClaudeWebDirect()` වේ, එය වින්‍යාසගත Chrome 146 පැතිකඩ සහ සැපයූ කුකිය (`open-sse/services/claudeTlsClient.ts:23`) සමඟ `tlsFetchClaude()` ලෙස හැඳින්වේ. එය විසදුමක් දියත් නොකරයි හෝ ප්‍රතිස්ථාපන කුකියක් නිෂ්පාදනය නොකරයි.
 
-ගිණුම්-පරාසගත browser adapter එක ප්රධාන ප්රවාහන ක්රමය බවට පත් කිරීමට `WEB_COOKIE_USE_BROWSER` සඳහා `1`, `true`, හෝ `on` සකසන්න. හඳුනාගත් Cloudflare 403 අභියෝගයකදී සෘජු ප්රවාහනයෙන් browser adapter එක වෙත පසුබැසීමට ඉඩ දීම සඳහා `OMNIROUTE_BROWSER_POOL` සඳහාද එම අගයන්ගෙන් එකක් සකසන්න (`open-sse/executors/claude-web.ts:195`). වෙනත් HTTP අසාර්ථකවීම් එම පසුබැසීම සක්රිය නොකරයි.
+ගිණුම් විෂය පථය සහිත බ්‍රවුසර ඇඩැප්ටරය මූලික ප්‍රවාහනය කිරීමට `WEB_COOKIE_USE_BROWSER` `1`, `true`, හෝ `on` ලෙස සකසන්න. පිළිගත් Cloudflare 403 අභියෝගයක් සෘජු ප්‍රවාහනයෙන් බ්‍රවුසර ඇඩැප්ටරය වෙත ආපසු යාමට ඉඩ දීම සඳහා `OMNIROUTE_BROWSER_POOL` එකම අගයන් එකකට සකසන්න (`open-sse/executors/claude-web.ts:195`). අනෙකුත් HTTP අසාර්ථකත්වයන් එම පසුබෑම අවුස්සන්නේ නැත.
 
-Browser adapter එක එකම pooled Playwright context එක තුළ cookies තබාගනී, ඉහත විස්තර කළ පරාසගත hashed key එක භාවිත කරයි, සහ එම context එකෙන් completion එක යවයි (`open-sse/executors/claude-web/browserTransport.ts:444`). එය browser එක මඟින් විසඳූ cookie එකක් කිසිවිටෙකත් සෘජු TLS client එකට export නොකරයි. Browser නැවත උත්සාහ සඳහා, එම සත්ය Playwright context එකට බැඳුණු කල් ඉකුත් නොවූ UI template එකක් අවශ්ය වේ (`open-sse/executors/claude-web/browserTransport.ts:467`). Browser ප්රතිචාර කියවීම් සත්යාපිත පිටුව තුළ වර්ධක ආකාරයෙන් ක්රියාත්මක වන අතර, ඉල්ලීම් අවලංගු කිරීම පිළිපදියි, සහ ප්රමාණය 16 MiB ඉක්මවූ වහාම upstream body එක අවලංගු කරයි (`open-sse/executors/claude-web/browserTransport.ts:259`).
+බ්‍රවුසර ඇඩැප්ටරය එකම සංචිත කළ Playwright සන්දර්භය තුළ කුකීස් තබා, ඉහත විස්තර කර ඇති scoped hasshed යතුර භාවිතා කරයි, සහ එම සන්දර්භය (`open-sse/executors/claude-web/browserTransport.ts:444`) වෙතින් සම්පූර්ණ කිරීම යවයි. එය කිසි විටෙක බ්‍රවුසරයෙන් විසඳන ලද කුකියක් සෘජු TLS සේවාලාභියා වෙත අපනයනය නොකරයි. බ්‍රවුසරය නැවත උත්සාහ කිරීම සඳහා එකම සත්‍ය Playwright සන්දර්භයට (`open-sse/executors/claude-web/browserTransport.ts:467`) බැඳී ඇති කල් ඉකුත් නොවූ UI අච්චුවක් අවශ්‍ය වේ. බ්‍රවුසර ප්‍රතිචාර කියවීම් සත්‍යාපනය කළ පිටුවේ ක්‍රමානුකූලව ක්‍රියාත්මක වේ, ගෞරව ඉල්ලීම අවලංගු කිරීම සහ එය 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`) ඉක්මවූ වහාම උඩු ප්‍රවාහය අවලංගු කරන්න.
 
-Executor එක හවුල් request logger එක වෙත සංවේදී දත්ත ඉවත් කළ audit projection එකක් ආපසු ලබා දෙයි: organization, conversation සහ message UUIDs, prompt පෙළ, tool අර්ථදැක්වීම්, cookies, සහ device identifiers ඉවත් කර ඇත (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Transport exceptions මඟින් throw කළ පණිවිඩය වෙනුවට සාමාන්ය connection error එකක්ද ආපසු ලබා දෙයි.
+ක්‍රියාත්මක කරන්නා විසින් බෙදාගත් ඉල්ලීම් ලොගර් වෙත නැවත සකස් කරන ලද විගණන ප්‍රක්ෂේපණයක් ලබා දෙයි: සංවිධානය, සංවාදය සහ පණිවිඩය UUIDs, ඉක්මන් පෙළ, මෙවලම් අර්ථ දැක්වීම්, කුකීස් සහ උපාංග හඳුනාගැනීම් බැහැර කර ඇත (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). ප්‍රවාහන ව්‍යතිරේක ද විසි කරන ලද පණිවිඩයට වඩා සාමාන්‍ය සම්බන්ධතා දෝෂයක් ලබා දෙයි.
 
 ### SSE හැසිරීම
 
-`createClaudeWebResponse()` මඟින් LF හෝ CRLF framing සහ බහු-පේළි `data:` fields හසුරුවයි. එය text deltas `content` වෙතත්, thinking deltas `reasoning_content` වෙතත්, දන්නා metadata events `claude_web` response extension එක වෙතත් සිතියම්ගත කරයි. සෑම metadata event එකක්ම එයටම අදාළ field allowlist එක හරහා project කෙරේ (`open-sse/executors/claude-web/stream.ts:37`). Conversation, parent-message, assistant-message, සහ operation metadata ද `X-OmniRoute-Claude-Web-*` headers තුළ ආපසු ලබා දෙයි (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` LF හෝ CRLF රාමු සහ බහු රේඛා `data:` ක්ෂේත්‍ර හසුරුවයි. එය `content` වෙත පෙළ ඩෙල්ටා සිතියම්ගත කරයි, චින්තන ඩෙල්ටා `reasoning_content` වෙත, සහ දන්නා පාරදත්ත සිදුවීම් `claude_web` ප්‍රතිචාර දිගුවට සිතියම්ගත කරයි. සෑම පාරදත්ත සිදුවීමක්ම එහිම ක්ෂේත්‍ර අවසර ලැයිස්තුව හරහා ප්‍රක්ෂේපණය කෙරේ (`open-sse/executors/claude-web/stream.ts:37`). සංවාදය, මාපිය-පණිවිඩය, සහායක-පණිවිඩය සහ මෙහෙයුම් පාර-දත්ත ද `X-OmniRoute-Claude-Web-*` ශීර්ෂයන් (`open-sse/executors/claude-web/stream.ts:364`) තුළ ආපසු ලබා දෙනු ලැබේ.
 
-විකෘති JSON, upstream `error` events, නොදන්නා event types, වලංගු නොවන අනුපිළිවෙළ, content-block නොගැළපීම්, හෝ `message_stop` ට පෙර EOF හමු වූ විට parser එක ආරක්ෂිතව අසාර්ථක වේ. Streaming output එක එක් finish chunk එකක් සහ එක් `[DONE]` එකක් නිකුත් කරයි; buffered output එකද එම parser එකම භාවිත කරයි. Parser එක `message_stop` වහාම අවසාන තත්ත්වය ලෙස සලකයි, ඉන් පසුව එන upstream data අවලංගු කරයි, සහ downstream අවලංගු කිරීම upstream reader එක වෙත ප්රචාරණය කරයි (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). අවසන් නොකළ SSE පේළි සහ සමුච්චිත events 1 MiB දක්වා සීමා කර ඇත (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+විකෘති වූ JSON, උඩු ප්‍රවාහ `error` සිදුවීම්, නොදන්නා සිදුවීම් වර්ග, වලංගු නොවන ඇණවුම් කිරීම්, අන්තර්ගත අවහිර නොගැලපීම්, හෝ `message_stop` ට පෙර EOF මත විග්‍රහකය වසා ඇත. ප්‍රවාහ ප්‍රතිදානය එක් නිමි කුට්ටියක් සහ `[DONE]` එකක් නිකුත් කරයි; buffered output එකම විග්‍රහකය භාවිතා කරයි. විග්‍රහ කරන්නා `message_stop` පර්යන්තය ලෙස වහාම සලකයි, පසුපසින් පවතින උඩුගං දත්ත අවලංගු කරයි, සහ උඩු ගං බලා කියවන්නා (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`) වෙත පහළ අවලංගු කිරීම ප්‍රචාරණය කරයි. අවසන් නොකළ SSE රේඛා සහ සමුච්චිත සිදුවීම් 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`) ට සීමා කර ඇත.
 
 ### ගොනු
 
-| ගොනුව                                                    | අරමුණ                           |
-| -------------------------------------------------------- | ------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | ස්ථිතික provider model registry |
-| `open-sse/executors/claude-web.ts`                       | Executor සම්බන්ධීකරණය           |
-| `open-sse/executors/claude-web/payload.ts`               | Payload සහ tool පරිවර්තනය       |
-| `open-sse/executors/claude-web/session.ts`               | Turn state සහ transcript cache  |
-| `open-sse/executors/claude-web/transport.ts`             | සෘජු transport adapter          |
-| `open-sse/executors/claude-web/browserTransport.ts`      | ගිණුම්-පරාසගත browser adapter   |
-| `open-sse/executors/claude-web/stream.ts`                | දැඩි SSE පරිවර්තනය              |
-| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport            |
-| `open-sse/services/browserPool.ts`                       | Pooled Playwright contexts      |
+| ගොනුව                                                    | අරමුණ                                   |
+| -------------------------------------------------------- | --------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | ස්ථිතික සැපයුම්කරු ආකෘති ලේඛනය          |
+| `open-sse/executors/claude-web.ts`                       | විධායක වාද්‍ය වෘන්දය                    |
+| `open-sse/executors/claude-web/payload.ts`               | පැටවීම සහ මෙවලම් පරිවර්තනය              |
+| `open-sse/executors/claude-web/session.ts`               | තත්වය සහ පිටපත් හැඹිලිය හරවන්න          |
+| `open-sse/executors/claude-web/transport.ts`             | සෘජු ප්රවාහන ඇඩප්ටරය                    |
+| `open-sse/executors/claude-web/browserTransport.ts`      | ගිණුම් විෂය පථය සහිත බ්‍රව්සර් ඇඩැප්ටරය |
+| `open-sse/executors/claude-web/stream.ts`                | දැඩි SSE පරිවර්තනය                      |
+| `open-sse/services/claudeTlsClient.ts`                   | දේශීය TLS ප්රවාහනය                      |
+| `open-sse/services/browserPool.ts`                       | සංචිත Playwright සන්දර්භ                |
 
 ### පරීක්ෂා කිරීම
 
-සැබෑ credentials නොමැතිව deterministic Claude Web suite එක ධාවනය කරන්න:
+නියම අක්තපත්‍ර නොමැතිව අධිෂ්ඨානශීලී Claude වෙබ් කට්ටලය ධාවනය කරන්න:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-`tests/unit/claude-web-auto-refresh.test.ts` තුළ ඇති Playwright මත රඳා පවතින cases පැහැදිලිවම මඟහැර ඇත. මෙම repository එක දැනට credentials භාවිත කරන Claude Web live-test script එකක් අර්ථදක්වා නැති බැවින්, මඟහැර ඇති එම cases runtime සාක්ෂියක් නොවේ.
+`tests/unit/claude-web-auto-refresh.test.ts` හි නාට්‍ය රචකයා මත යැපෙන අවස්ථා පැහැදිලිවම මඟ හරිනු ලැබේ. මෙම ගබඩාව දැනට අක්තපත්‍ර සහිත Claude වෙබ් සජීවී-පරීක්‍ෂණ ස්ක්‍රිප්ට් නිර්වචනය නොකරයි, එබැවින් එම මඟ හැරුණු අවස්ථා ධාවන කාල සාධනය නොවේ.
 
-### පිහිටුවීම
+### සැලසුම
 
-1. `npm run dev` හෝ build කළ installation එකක් සමඟ OmniRoute ආරම්භ කරන්න.
-2. Dashboard → Providers → Add Provider විවෘත කරන්න.
-3. Web Cookie category එක සහ Claude Web තෝරන්න.
-4. සත්යාපිත `claude.ai` ඉල්ලීමකින් පිටපත් කළ සම්පූර්ණ Cookie header එක අලවන්න.
+1. `npm run dev` හෝ බිල්ට් ස්ථාපනයකින් OmniRoute ආරම්භ කරන්න.
+2. උපකරණ පුවරුව විවෘත කරන්න → සපයන්නන් → සපයන්නා එක් කරන්න.
+3. Web Cookie කාණ්ඩය සහ Claude Web තෝරන්න.
+4. සත්‍යාපනය කළ `claude.ai` ඉල්ලීමකින් පිටපත් කළ සම්පූර්ණ කුකී ශීර්ෂය අලවන්න.
