@@ -270,6 +270,8 @@ export default function ModalityBridgeVideoTab({
         </div>
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVideoEnabled}
           onChange={(checked) => void update({ modalityBridgeVideoEnabled: checked })}
           label={t("modalityBridgeVideoEnabled")}
@@ -277,12 +279,16 @@ export default function ModalityBridgeVideoTab({
         />
 
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVideoDrilldownEnabled}
           onChange={(checked) => void update({ modalityBridgeVideoDrilldownEnabled: checked })}
           label={t("modalityBridgeVideoDrilldownEnabled")}
           description={t("modalityBridgeVideoDrilldownEnabledDesc")}
         />
         <Toggle
+          side="right"
+          className="w-full"
           checked={settings.modalityBridgeVideoDrilldownRemoteEnabled}
           onChange={(checked) =>
             void update({ modalityBridgeVideoDrilldownRemoteEnabled: checked })

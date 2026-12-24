@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Enkripcija pohranjenih podataka
+## Šifriranje u mirovanju
 
-Osjetljiva polja (API ključevi, OAuth tokeni, nizovi za povezivanje) šifriraju se pri pohrani pomoću algoritma **AES-256-GCM**.
+Osjetljiva polja (ključevi API, tokeni OAuth, nizovi veze) šifriraju se u mirovanju pomoću**AES-256-GCM** .
 
-### Kako funkcionira
+### Kako to radi
 
 ```ts
-// src/lib/db/encryption.ts (pojednostavljeno)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -342,33 +342,36 @@ return { encrypted, iv, authTag };
 
 ### Gdje se koristi
 
-- `provider_connections.api_key` — šifrira se na razini aplikacije
-- `provider_connections.access_token`, `refresh_token`, `id_token` — šifriraju se na razini aplikacije
-- Unosi `key_value` s `namespace = "secrets"` — šifriraju se na razini aplikacije
-- `proxy_registry.auth` — šifrira se na razini aplikacije (ako postoji)
+- `provider_connections.api_key` — šifriran na razini aplikacije
+- `provider_connections.access_token`, `refresh_token`, `id_token` — šifrirano na razini aplikacije
+- `key_value` unosi sa `namespace = "secrets"` — šifriranim na razini aplikacije
+- `proxy_registry.password` — šifriran na razini aplikacije
+- `webhooks.secret` — šifriran na razini aplikacije (ključ s kojim je napravljen potpis webhooka)
 
-### Ključ za šifriranje
+Proxy lozinke i tajne web-dojavnika šifriraju se kada se spremaju pomoću `STORAGE_ENCRYPTION_KEY` skupa. Redovi spremljeni prije postavljanja ključa ne prepisuju se pri pokretanju: oni ostaju čisti tekst dok se ponovno ne urede i spreme, au međuvremenu nastavljaju raditi. Za šifriranje starog retka otvorite proxy ili webhook na nadzornoj ploči i ponovno ga spremite.
 
-Ključ za šifriranje izvodi se iz **pristupne fraze** (postavljene putem varijable okruženja `STORAGE_ENCRYPTION_KEY`) i **soli** (pohranjene u bazi podataka). Oboje je potrebno za dešifriranje podataka.
+### Ključ šifriranja
+
+Ključ za šifriranje je izveden iz a** lozinka** (postavljeno putem `STORAGE_ENCRYPTION_KEY` env var) i a** sol** (pohranjeno u DB). Oba su potrebna za dešifriranje podataka.
 
 ```bash
-# Generirajte sigurnu pristupnu frazu
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Postavite u .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Kritično**: Gubitak ključa za šifriranje znači gubitak pristupa svim šifriranim podacima. **Izradite sigurnosnu kopiju ključa odvojeno od baze podataka**.
+> **Kritično** : Gubitak ključa za šifriranje znači gubitak pristupa svim šifriranim podacima.** Sigurnosno kopirajte ključ odvojeno od baze podataka** .
 
-### Što NIJE šifrirano
+### Što je NOT šifrirano
 
-Zbog performansi se sljedeće stavke pohranjuju kao čisti tekst:
+Zbog izvedbe, sljedeće se pohranjuje u otvorenom tekstu:
 
-- Prikazni nazivi pružatelja usluga
-- Definicije modela (već su javne)
+- Imena za prikaz davatelja usluga
+- Definicije modela (već javno)
 - Pravila usmjeravanja
-- Zapisi o korištenju (bez osobnih podataka)
+- Evidencija korištenja (bez PII)
 
 ---
 

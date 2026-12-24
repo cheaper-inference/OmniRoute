@@ -141,66 +141,66 @@ Ara [A2A-SERVER.md](./A2A-SERVER.md) għad-dettalji tal-protokoll.
 
 ---
 
-## Katalgu — 45 ID ta' Ħiliet
+## Catalog — 45 Skill IDs
 
-### Ħiliet tal-API (23)
+### API Ħiliet (23)
 
-| ID                     | Qasam           | Punt tad-Dħul                                |
-| :--------------------- | :-------------- | :------------------------------------------- |
-| `omni-auth`            | auth            | Awtentikazzjoni + ġestjoni tas-sessjoni      |
-| `omni-providers`       | providers       | Ġestjoni tal-konnessjonijiet tal-fornituri   |
-| `omni-models`          | models          | Katalgu u kapaċitajiet tal-mudelli           |
-| `omni-combos-routing`  | combos-routing  | Strateġiji ta' rottaġġ kombinati             |
-| `omni-api-keys`        | api-keys        | Ġestjoni taċ-ċwievet tal-API                 |
-| `omni-usage-logs`      | usage-logs      | Reġistri tal-użu u tal-ispejjeż              |
-| `omni-budget`          | budget          | Protezzjonijiet tal-baġit                    |
-| `omni-settings`        | settings        | Settings globali                             |
-| `omni-proxies`         | proxies         | Ġestjoni tal-pool ta' proxies                |
-| `omni-cache`           | cache           | Cache semantika + tal-prompts                |
-| `omni-compression`     | compression     | Magni tal-kompressjoni tal-kuntest           |
-| `omni-context-rtk`     | context-rtk     | Kompressjoni RTK                             |
-| `omni-resilience`      | resilience      | Salvaviti taċ-ċirkwit + perjodi ta' stennija |
-| `omni-cli-tools`       | cli-tools       | Proxy REST għall-għodod CLI                  |
-| `omni-tunnels`         | tunnels         | Ġestjoni tal-mini                            |
-| `omni-sync-cloud`      | sync-cloud      | Sinkronizzazzjoni mal-cloud                  |
-| `omni-db-backups`      | db-backups      | Backups tad-database                         |
-| `omni-webhooks`        | webhooks        | Distributur tal-avvenimenti webhook          |
-| `omni-mcp`             | mcp             | Server MCP (110 għodod, 3 trasporti)         |
-| `omni-agents-a2a`      | agents-a2a      | Protokoll tal-aġenti A2A                     |
-| `omni-version-manager` | version-manager | Ġestjoni tal-verżjonijiet u tal-aġġornamenti |
-| `omni-inference`       | inference       | Inferenza diretta / kompletamenti            |
+| ID                     | Żona                 | Punt tad-Dħul                          |
+| :--------------------- | :------------------- | :------------------------------------- |
+| `omni-auth`            | awth                 | Awth + session management              |
+| `omni-providers`       | fornituri            | Ġestjoni tal-konnessjoni tal-fornitur  |
+| `omni-models`          | mudelli              | Mudell katalgu u kapaċitajiet          |
+| `omni-combos-routing`  | combos-routing       | Strateġiji ta 'routing Combo           |
+| `omni-api-keys`        | api-keys             | API key management                     |
+| `omni-usage-logs`      | zkuk tal-użu         | L-użu u l-ispiża zkuk                  |
+| `omni-budget`          | baġit                | Gwardjani tal-budget                   |
+| `omni-settings`        | settings             | Settings globali                       |
+| `omni-proxies`         | prokuri              | Ġestjoni ta' pool ta' prokura          |
+| `omni-cache`           | cache                | Semantic + prompt cache                |
+| `omni-compression`     | kompressjoni         | Magni tal-kompressjoni tal-kuntest     |
+| `omni-context-rtk`     | kuntest-rtk          | kompressjoni RTK                       |
+| `omni-resilience`      | reżiljenza           | Circuit breakers + cooldowns           |
+| `omni-cli-tools`       | kli-għodod           | CLI tools REST proxy                   |
+| `omni-tunnels`         | mini                 | Ġestjoni tal-mina                      |
+| `omni-sync-cloud`      | sync-cloud           | Sinkronizzazzjoni tas-sħab             |
+| `omni-db-backups`      | db-backups           | Backups tad-database                   |
+| `omni-webhooks`        | webhooks             | Dispatcher tal-avvenimenti tal-Webhook |
+| `omni-mcp`             | mcp                  | MCP server (110 għodda, 3 trasporti)   |
+| `omni-agents-a2a`      | agents-a2a           | A2A agent protocol                     |
+| `omni-version-manager` | maniġer tal-verżjoni | Ġestjoni tal-verżjoni u l-aġġornament  |
+| `omni-inference`       | inferenza            | Inferenza diretta / tlestija           |
 
-### Ħiliet tas-CLI (21)
+### CLI Ħiliet (21)
 
-| ID                    | Qasam              | Għerq tal-Kmand CLI     |
+| ID                    | Żona               | CLI Kmand Root          |
 | :-------------------- | :----------------- | :---------------------- |
 | `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
+| `cli-health`          | cli-saħħa          | `omniroute health`      |
+| `cli-providers`       | cli-fornituri      | `omniroute providers`   |
 | `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
+| `cli-models`          | cli-mudelli        | `omniroute models`      |
 | `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
+| `cli-routing`         | cli-routing        | `omniroute combo`       |
+| `cli-resilience`      | cli-reżiljenza     | `omniroute resilience`  |
+| `cli-compression`     | cli-kompressjoni   | `omniroute compression` |
+| `cli-contexts`        | cli-kuntesti       | `omniroute contexts`    |
 | `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
 | `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
 | `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
+| `cli-tunnel`          | cli-mina           | `omniroute tunnel`      |
 | `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
 | `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
+| `cli-batches`         | cli-lottijiet      | `omniroute batches`     |
 | `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
+| `cli-plugins-skills`  | cli-plugins-ħiliet | `omniroute plugin`      |
 | `cli-setup`           | cli-setup          | `omniroute setup`       |
 | `cli-skill-collector` | cli-setup          | `omniroute skills`      |
 
 ### Fluss tax-xogħol tal-konfigurazzjoni (1)
 
-| ID                 | Qasam            | Punt tad-Dħul                                      |
-| :----------------- | :--------------- | :------------------------------------------------- |
-| `config-codex-cli` | config-codex-cli | Fluss tax-xogħol tal-konfigurazzjoni ta’ Codex CLI |
+| ID                 | Żona             | Punt tad-Dħul                                  |
+| :----------------- | :--------------- | :--------------------------------------------- |
+| `config-codex-cli` | config-codex-cli | fluss tax-xogħol tal-konfigurazzjoni Codex CLI |
 
 ---
 
@@ -283,7 +283,7 @@ Ir-rispons tal-ġeneratur huwa `GeneratorReport`:
 
 ---
 
-## API tal-Kopertura
+## Coverage API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

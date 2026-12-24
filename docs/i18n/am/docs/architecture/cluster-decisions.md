@@ -23,41 +23,41 @@
 
 ## ሁለቱ መገለጫዎች
 
-### `memory` — Qdrant Vector Memory Sidecar
+### `memory` — Qdrant የቬክተር ማህደረ ትውስታ Sidecar
 
-**መቼ እንደሚነቃ፦**
+**መቼ እንደሚገለበጥ፡-**
 
-- > በአንድ ማሰማራት ከ1M embeddings በላይ (sqlite-vec በከፍተኛ ልኬት መዘግየት ይጀምራል)።
-- በ`omniroute-1/2/3` መካከል የጋራ vector state የሚፈልግ multi-replica ማሰማራት።
-- ቀድሞውኑ ውጫዊ Qdrant cluster (Qdrant Cloud፣ on-prem) ካለዎት።
+- > 1M መክተቶች በአንድ ማሰማራት (sqlite-vec በመጠን መቀዝቀዝ ይጀምራል)።
+- በ `omniroute-1/2/3` ላይ የጋራ የቬክተር ሁኔታን የሚፈልግ ባለብዙ ብዜት ማሰማራት።
+- ቀድሞውንም ውጫዊ Qdrant ክላስተር አለህ (Qdrant Cloud፣ on-prem)።
 
-**የሚያክለው፦**
+**ምን ይጨምራል፡-**
 
-| አገልግሎት   | Image                   | Ports       | ማስታወሻዎች                                               |
-| -------- | ----------------------- | ----------- | ----------------------------------------------------- |
-| `qdrant` | `qdrant/qdrant:v1.12.4` | `6333` HTTP | HNSW index፤ persistent volume `omniroute_qdrant_data` |
+| አገልግሎት   | ምስል                     | ወደቦች        | ማስታወሻዎች                                        |
+| -------- | ----------------------- | ----------- | ---------------------------------------------- |
+| `qdrant` | `qdrant/qdrant:v1.17.1` | `6333` HTTP | HNSW ኢንዴክስ; የማያቋርጥ መጠን `omniroute_qdrant_data` |
 
-**ማንቃት፦** በSettings UI ውስጥ `qdrantEnabled = true` ያድርጉ **ወይም** `QDRANT_HOST=qdrant` env ያቀናብሩ። ስለ precedence ደንቦቹ (settings table → env var → default) [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts)ን ይመልከቱ።
+**ማግበር፡-** `qdrantEnabled = true` በቅንብሮች UI ውስጥ ገልብጥ** ወይም** አዘጋጅ `QDRANT_HOST=qdrant` env. የቅድሚያ ደንቦችን ለማግኘት [`src/lib/memory/qdrant.ts:60`](../../src/lib/memory/qdrant.ts) ይመልከቱ (የቅንብሮች ሰንጠረዥ → env var → ነባሪ)።
 
-**Env vars:** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` (`.env.example` መስመሮች 1672-1683ን ይመልከቱ)።
+**ኢንቨስት፡** `QDRANT_HOST`, `QDRANT_PORT`, `QDRANT_API_KEY`, `QDRANT_COLLECTION`, `QDRANT_VECTOR_SIZE`, `QDRANT_HNSW_EF_CONSTRUCT` ( `.env.example` መስመር 1672-1683 ተመልከት)።
 
-### `bifrost` — Bifrost Tier-1 Router Sidecar
+### `bifrost` — Bifrost Tier-1 ራውተር Sidecar
 
-**መቼ እንደሚነቃ፦**
+**መቼ እንደሚገለበጥ፡-**
 
-- ≥3 `omniroute` replicas የሚያስኬዱ እና provider rotationን በአንድ Go process ውስጥ ማዕከላዊ ማድረግ የሚፈልጉ ከሆነ።
-- በሁሉም replicas ላይ ለupstream-provider ጥያቄዎች አንድ audit/logging surface ከፈለጉ።
-- የTier-1 routing layerን ከOmniRoute replicas ነፃ በሆነ መልኩ በአግድም ማስፋት ከፈለጉ።
+- ≥ 3 `omniroute` ቅጂዎችን ያካሂዳሉ እና የአቅራቢ ማሽከርከር በአንድ የ Go ሂደት ውስጥ የተማከለ እንዲሆን ይፈልጋሉ።
+- በሁሉም ቅጂዎች ላይ ለላይ ዥረት አቅራቢ ጥያቄዎች ነጠላ audit/logging ወለል ይፈልጋሉ።
+- ከ OmniRoute ቅጂዎች ነጻ የሆነ Tier-1 ማዞሪያ ንብርብር አግድም ልኬትን ይፈልጋሉ።
 
-**የሚያክለው፦**
+**ምን ይጨምራል፡-**
 
-| አገልግሎት    | Image                             | Ports  | ማስታወሻዎች                                                                      |
-| --------- | --------------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | በGo ላይ የተመሠረተ Tier-1 router፤ persistent logs volume `omniroute_bifrost_logs` |
+| አገልግሎት    | ምስል                               | ወደቦች   | ማስታወሻዎች                                                                   |
+| --------- | --------------------------------- | ------ | ------------------------------------------------------------------------- |
+| `bifrost` | `ghcr.io/maximhq/bifrost:v1.6.11` | `8080` | በ Go-based Tier-1 ራውተር; የማያቋርጥ የምዝግብ ማስታወሻዎች መጠን `omniroute_bifrost_logs` |
 
-**ማንቃት፦** በ`.env.example` ውስጥ `BIFROST_BASE_URL=http://bifrost:8080` ያቀናብሩ። በ[`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ያለው ነባር sidecar proxy route (በPR #4381 የታከለ) ይህን በራስ-ሰር ይጠቀማል።
+**ማግበር፡-** `BIFROST_BASE_URL=http://bifrost:8080` በ `.env.example` ያዘጋጁ . በ [`src/app/api/v1/relay/chat/completions/bifrost/route.ts`](../../src/app/api/v1/relay/chat/completions/bifrost/route.ts) ያለው የጎን መኪና ተኪ መንገድ (በ PR #4381 ውስጥ ተጨምሯል) ይህንን በራስ-ሰር ይወስዳል።
 
-**Env vars:** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` (`.env.example` መስመሮች 1685-1695ን ይመልከቱ)።
+**ኢንቨስት፡** `BIFROST_BASE_URL`, `BIFROST_API_KEY`, `BIFROST_STREAMING_ENABLED`, `BIFROST_TIMEOUT_MS` ( `.env.example` መስመር 1685-1695 ይመልከቱ)።
 
 ## ይህ PR በግልጽ የማያደርጋቸው ነገሮች
 

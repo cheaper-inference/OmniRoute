@@ -1,1 +1,0 @@
-- **fix(sse):** an Arena 403 whose body does not mention reCAPTCHA now returns a neutral message with the possible causes (a stale session cookie, a model Arena has stopped serving, a browser check) instead of asking for a reCAPTCHA v3 token; the hint stays when the body mentions reCAPTCHA (#23269)

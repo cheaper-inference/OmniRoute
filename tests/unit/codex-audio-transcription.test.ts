@@ -224,7 +224,7 @@ test("STT route refreshes and persists OAuth through the selected account's rela
   const relay = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const target = request.headers.get("x-relay-target");
-    const relayPath = request.headers.get("x-relay-path");
+    const relayPath = request.headers.get("x-relay-path")?.split("#")[0];
     const host = new URL(request.url).hostname;
     const account = host.split(".")[0];
     relayCalls.push(`${account} ${relayPath}`);

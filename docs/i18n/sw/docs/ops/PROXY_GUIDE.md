@@ -133,31 +133,31 @@ Ya kwanza inayolingana ndiyo hutumika. Hii inamaanisha unaweza kuweka proksi ya 
 
 ---
 
-## Sajili ya Proksi (CRUD)
+## Usajili wa Wakala (CRUD)
 
-Sajili ya proksi ni jedwali la SQLite (`proxy_registry`) linalohifadhi proksi zako zote. Kila proksi ina:
+Usajili wa wakala ni jedwali SQLite (`proxy_registry`) ambalo huhifadhi proksi zako zote. Kila proksi ina:
 
-| Sehemu     | Aina    | Maelezo                                                                            |
-| ---------- | ------- | ---------------------------------------------------------------------------------- |
-| `id`       | UUID    | Kitambulisho cha kipekee                                                           |
-| `name`     | String  | Lebo inayoeleweka na binadamu                                                      |
-| `type`     | String  | Itifaki: `http`, `https`, `socks5`                                                 |
-| `host`     | String  | Jina la mwenyeji au IP ya proksi                                                   |
-| `port`     | Integer | Nambari ya kituo                                                                   |
-| `username` | String  | Jina la mtumiaji la uthibitishaji (limesimbwa kwa njia fiche wakati limehifadhiwa) |
-| `password` | String  | Nenosiri la uthibitishaji (limesimbwa kwa njia fiche wakati limehifadhiwa)         |
-| `region`   | String  | Lebo ya eneo la kijiografia                                                        |
-| `notes`    | String  | Madokezo ya maandishi huru                                                         |
-| `status`   | String  | `active` au `inactive`                                                             |
-| `source`   | String  | `manual` au `oneproxy`                                                             |
+| Shamba     | Aina           | Maelezo                                                                           |
+| ---------- | -------------- | --------------------------------------------------------------------------------- |
+| `id`       | UUID           | Kitambulisho cha kipekee                                                          |
+| `name`     | Kamba          | Lebo inayoweza kusomeka na binadamu                                               |
+| `type`     | Kamba          | Itifaki: `http`, `https`, `socks5`                                                |
+| `host`     | Kamba          | Jina la mwenyeji wa seva mbadala au IP                                            |
+| `port`     | Nambari kamili | Nambari ya bandari                                                                |
+| `username` | Kamba          | Jina la mtumiaji la uthibitishaji (limesimbwa kwa njia fiche wakati wa mapumziko) |
+| `password` | Kamba          | Nenosiri la kuthibitisha (limesimbwa kwa njia fiche wakati wa mapumziko)          |
+| `region`   | Kamba          | Lebo ya eneo la kijiografia                                                       |
+| `notes`    | Kamba          | Vidokezo vya maandishi bila malipo                                                |
+| `status`   | Kamba          | `active` au `inactive`                                                            |
+| `source`   | Kamba          | `manual` au `oneproxy`                                                            |
 
-### Kuunda Proksi
+### Kuunda Wakala
 
 **Kupitia Dashibodi:**
 
-1. Nenda kwenye **Mipangilio → Proksi**
-2. Bofya **Ongeza Proksi**
-3. Jaza aina, mwenyeji, kituo, na vitambulisho vya hiari vya uthibitishaji
+1. Nenda kwa** Mipangilio → Wakala**
+2. Bofya** Ongeza Proksi**
+3. Jaza aina, seva pangishi, mlango na vitambulisho vya hiari vya uthibitishaji
 4. Hifadhi
 
 **Kupitia API:**
@@ -176,7 +176,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Kusasisha Proksi
+### Inasasisha Proksi
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -188,56 +188,60 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Kumbuka:** Vitambulisho huhifadhiwa isipokuwa utume vibadala visivyo tupu kwa njia ya wazi. Kutuma mifuatano tupu kwa `username`/`password` kutahifadhi thamani zilizopo.
+Kwa HTTP, HTTPS na SOCKS5, acha `username` na `password` ili kuhifadhi kitambulisho. Mfuatano tupu ulio wazi husafisha sehemu hiyo.
 
-### Kufuta Proksi
+### Kuhariri relay
+
+Kwa Cloudflare, Vercel na Deno, badilisha seva pangishi hadi mwisho unaoaminika kwa relay sawa. OmniRoute hutuma kitambulisho cha relay hiyo kwa seva pangishi iliyosanidiwa. Uhariri wa kawaida huihifadhi, ikijumuisha uwakilishi wake uliosimbwa kwa njia fiche. Dashibodi huhariri noti za waendeshaji kando. Vidokezo tupu au batili futa maandishi hayo pekee. Kikomo cha herufi 1,000 kinajumuisha metadata yoyote ya faragha. Ili kubadilisha mazingira ya nyuma, weka ingizo tofauti.
+
+### Inafuta Wakala
 
 ```bash
-# Hushindwa ikiwa proksi imekabidhiwa kwa wigo wowote
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Lazimisha kufuta (huondoa pia makabidhiano)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
-### Kuorodhesha Proksi
+### Wawakilishi wa Kuorodhesha
 
 ```bash
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Kukabidhi Proksi kwa Mawanda
+### Kukabidhi Proksi kwa Wigo
 
 ```bash
-# Kabidhi kwa wigo wa kimataifa
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Kabidhi kwa mtoa huduma mahususi
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Kabidhi kwa muunganisho/ufunguo mahususi
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Kutatua Proksi Inayotumika
+### Kutatua Wakala Ufanisi
 
-Angalia ni proksi ipi itakayotumika kwa muunganisho fulani:
+Angalia ni proksi gani itatumika kwa muunganisho fulani:
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
 ```
 
-Hurejesha proksi iliyotatuliwa pamoja na ngazi yake (`account`, `provider`, au `global`) na chanzo.
+Hurejesha seva mbadala iliyotatuliwa pamoja na kiwango chake (`account`, `provider`, au `global`) na chanzo.
 
-### Ukabidhianaji kwa Wingi
+### Mgawo wa Wingi
 
-Kabidhi proksi moja kwa watoa huduma au miunganisho mingi kwa wakati mmoja:
+Agiza proksi moja kwa watoa huduma wengi au miunganisho kwa wakati mmoja:
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -249,25 +253,25 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Uingizaji/Uhamishaji
+### Import/Export
 
-Proksi zinajumuishwa katika mfumo wa **Hifadhi Nakala/Rejesha**. Unapohamisha usanidi wako wa OmniRoute:
+Wakala wamejumuishwa kwenye**Backup/Restore** mfumo. Unaposafirisha usanidi wako OmniRoute :
 
-1. Nenda kwenye **Dashibodi → Mipangilio → Hifadhi Nakala**
-2. Bofya **Hamisha** — sajili ya proksi na makabidhiano yanajumuishwa
-3. Ili kurejesha, bofya **Ingiza** na upakie faili ya hifadhi nakala
+1. Nenda kwa** Dashibodi → Mipangilio → Hifadhi Nakala**
+2. Bofya** Hamisha** Usajili wa wakala wa — na kazi zimejumuishwa
+3. Ili kurejesha, bofya** Ingiza** na upakie faili ya chelezo
 
-Sajili ya proksi pia inasaidia **upsert kwa host+port** — ukiingiza proksi ambayo tayari ipo (mwenyeji na kituo sawa), huisasisha badala ya kuunda nakala nyingine.
+Usajili wa wakala pia inasaidia** kufadhaishwa na bandari mwenyeji +** — ukiingiza proksi ambayo tayari ipo (mwenyeji na mlango sawa), inasasisha badala ya kuunda nakala.
 
-### Uhamishaji kutoka Mfumo wa Zamani
+### Uhamiaji wa Urithi
 
-Ikiwa ulisanidi proksi katika toleo la zamani (kabla ya registry), OmniRoute huzihamisha kiotomatiki:
+Ikiwa ulisanidi seva mbadala katika toleo la zamani (kusajili mapema), OmniRoute huzihamisha kiotomatiki:
 
 ```
-Hifadhi ya zamani ya key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Hili hutokea mara moja wakati wa uanzishaji wa kwanza baada ya kusasisha. Tumia `migrateLegacyProxyConfigToRegistry({ force: true })` ili kuiendesha tena.
+Hii hufanyika mara moja kwenye uanzishaji wa kwanza baada ya kusasisha. Tumia `migrateLegacyProxyConfigToRegistry({ force: true })` kuendesha tena.
 
 ---
 

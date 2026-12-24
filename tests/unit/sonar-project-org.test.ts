@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -33,4 +34,37 @@ test("sonar-project.properties targets the cheaper-inference SonarCloud project"
 // the line from sonar-project.properties turns the sensor back on; delete this test with it.
 test("sonar-project.properties turns the JS/TS taint sensor off", () => {
   assert.equal(sonarProperties().get("sonar.jasmin.internal.js.ts.disabled"), "true");
+});
+
+// The JS/TS analyzer kept running out of memory. The tests were 57% of the files it analyzed and
+// more than half of the TypeScript program it holds in memory. Both have to stay out: a program
+// that loads tests/ costs the memory even when none of its files is analyzed.
+test("the JS/TS analyzer leaves tests/ out of the analysis", () => {
+  const props = sonarProperties();
+  assert.equal(props.get("sonar.tests"), undefined);
+  assert.equal(props.get("sonar.test.inclusions"), undefined);
+  const sources = props.get("sonar.sources")?.split(",") ?? [];
+  assert.ok(sources.includes("src"));
+  assert.deepEqual(
+    sources.filter((source) => source.split("/")[0] === "tests"),
+    []
+  );
+});
+
+test("the JS/TS analyzer leaves tests/ out of its TypeScript program", () => {
+  // Without this property the analyzer loads every tsconfig.json, and the root one includes tests/.
+  const configs = sonarProperties().get("sonar.typescript.tsconfigPaths")?.split(",") ?? [];
+  assert.ok(configs.length > 0, "sonar.typescript.tsconfigPaths is not set");
+  for (const config of configs) {
+    const { config: json, error } = ts.readConfigFile(path.join(repoRoot, config), ts.sys.readFile);
+    assert.equal(error, undefined);
+    const files = ts
+      .parseJsonConfigFileContent(json, ts.sys, repoRoot)
+      .fileNames.map((name) => path.relative(repoRoot, name).split(path.sep).join("/"));
+    assert.ok(files.includes("src/lib/db/core.ts"), `${config} loads the shipped code`);
+    assert.deepEqual(
+      files.filter((name) => name.startsWith("tests/")),
+      []
+    );
+  }
 });

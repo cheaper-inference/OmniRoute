@@ -97,25 +97,23 @@ boshqarish uchun comboga qo‘shing.
 
 ---
 
-## Wire image tafsilotlari
+## Simli tasvir tafsilotlari
 
-Maʼlumot uchun, cc-compatible ko‘prigi yuqori oqimdagi har bir so‘rovda quyidagilarni
-yuboradi (`open-sse/services/claudeCodeCompatible.ts` fayliga qarang):
+Ma'lumot uchun, cc-mos keluvchi ko'prik har bir yuqori oqim so'roviga quyidagilarni yuboradi (qarang `open-sse/services/claudeCodeCompatible.ts`):
 
-| Sarlavha                                                       | Qiymat                                                                                                                  |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Authorization`                                                | `Bearer <api-key>`                                                                                                      |
-| `User-Agent`                                                   | `claude-cli/2.1.280 (external, sdk-cli)`                                                                                |
-| `anthropic-version`                                            | `2023-06-01`                                                                                                            |
-| `anthropic-beta`                                               | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                                |
-| Har bir ulanish uchun redact-thinking beta almashtirgichi      | Aynan tahrirlangan fikrlash oqimlarini talab qiladigan yuqori oqimlarga `redact-thinking-2026-02-12` qiymatini qo‘shadi |
-| Har bir ulanish uchun umumlashtirilgan fikrlash almashtirgichi | Ko‘rsatish rejimi hali belgilanmagan CC Compatible fikrlash so‘rovlariga `display: "summarized"` qiymatini qo‘shadi     |
-| `anthropic-dangerous-direct-browser-access`                    | `true`                                                                                                                  |
-| `x-app`                                                        | `cli`                                                                                                                   |
-| `X-Stainless-*`                                                | Turli Stainless SDK sarlavhalari (til, paket versiyasi, OT, arxitektura va hokazo)                                      |
+| Sarlavha                                                | Qiymat                                                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `Authorization`                                         | `Bearer <api-key>`                                                                                                     |
+| `User-Agent`                                            | `claude-cli/2.1.347 (external, sdk-cli)`                                                                               |
+| `anthropic-version`                                     | `2023-06-01`                                                                                                           |
+| `anthropic-beta`                                        | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                               |
+| Har bir ulanish uchun reakt-fikrli beta-o‘tish-o‘tish   | Yuqori oqimlar uchun `redact-thinking-2026-02-12` qo'shiladi, bu ayniqsa tahrirlangan fikrlash oqimlarini talab qiladi |
+| Har bir ulanish uchun umumlashtirilgan fikrlash tugmasi | `display: "summarized"` CC ga ko'rsatish rejimi o'rnatilmagan mos fikrlash so'rovlariga qo'shadi                       |
+| `anthropic-dangerous-direct-browser-access`             | `true`                                                                                                                 |
+| `x-app`                                                 | `cli`                                                                                                                  |
+| `X-Stainless-*`                                         | Har xil zanglamaydigan SDK sarlavhalari (lang, paket versiyasi, OS, arch va boshqalar)                                 |
 
-Aynan shu narsa so‘rovlarning yuqori oqimdagi WAF / mijozlar oq ro‘yxatidan o‘tishiga
-imkon beradi.
+Bu so'rovlarga yuqori oqim WAF /mijoz oq ro'yxatini o'tkazish imkonini beradi.
 
 ---
 

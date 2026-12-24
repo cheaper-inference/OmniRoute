@@ -164,38 +164,38 @@ OmniRoute se tak může učit, kteří poskytovatelé nejlépe vyhovují vašim 
 
 ---
 
-## Časté otázky
+## Běžné otázky
 
-### „Vybere vždy nejdražší model?“
+### "Vybere vždy ten nejdražší model?"
 
-**Ne.** Cena ve výchozím nastavení představuje pouze 15 % skóre. Levný, rychlý a spolehlivý poskytovatel může překonat dražšího. Pokud chcete náklady upřednostnit ještě více, použijte `auto/cheap`.
+**Žádný.** Cena je ve výchozím nastavení pouze 15 % skóre. Levný, rychlý a zdravý poskytovatel může porazit drahého. Pokud chcete ještě více upřednostnit náklady, použijte `auto/cheap`.
 
-### „Co když dojde k výpadku poskytovatele?“
+### "Co když poskytovatel vypadne?"
 
-OmniRoute jej automaticky přeskočí a vyzkouší dalšího. Pokud poskytovatel opakovaně selhává, je dočasně vyloučen (na 5–30 minut). Nemusíte dělat nic.
+OmniRoute jej automaticky přeskočí a zkusí další. Pokud poskytovatel nadále selhává, je dočasně vyloučen (5–30 minut). Nemusíte dělat nic.
 
-### „Mohu zjistit, který poskytovatel byl použit?“
+### "Mohu vidět, který poskytovatel byl použit?"
 
-Zkontrolujte hlavičky odpovědi — OmniRoute v každé odpovědi uvádí použitého poskytovatele a model.
+Zkontrolujte hlavičky odpovědí — OmniRoute zahrnuje poskytovatele a model použitý v každé odpovědi.
 
-### „Učí se z mého používání?“
+### "Učí se to z mého používání?"
 
-Ano! Systém hodnocení využívá historická data (latenci, míru chybovosti a úspěšnosti), aby se postupem času rozhodoval lépe.
+Ano! Bodovací systém využívá historická data (latence, chybovost, úspěšnost), aby se v průběhu času mohla lépe rozhodovat.
 
-### „Jaký je rozdíl mezi `auto` a `auto/smart`?“
+### "Jaký je rozdíl mezi `auto` a `auto/smart`?"
 
-- `auto` — Vyvážené nastavení, 5% průzkum
-- `auto/smart` — Důraz na kvalitu (stejné váhy jako u `auto/coding`), 10% průzkum
+- `auto` — Vyvážený, 5% průzkum
+- `auto/smart` — Kvalita na prvním místě (stejné váhy jako `auto/coding`), 10% průzkum
 
-Použijte `auto/smart`, pokud chcete nejlepší kvalitu a nevadí vám občasný průzkum.
+Použijte `auto/smart`, když chcete nejlepší kvalitu a stačí vám občasné prozkoumání.
 
-### „Mohu vynutit konkrétního poskytovatele?“
+### "Mohu vynutit konkrétního poskytovatele?"
 
-Ano! Místo `auto` použijte kombinaci se strategií `priority` a poté odešlete **přesný název** kombinace v poli `model` (např. `model: "my-combo"` — nikoli `auto`). Podrobnosti najdete v [technické referenci](../routing/AUTO-COMBO.md).
+Ano! Použijte kombo se strategií `priority` místo `auto` a poté odešlete komba** přesné jméno** jako pole `model` (např. `model: "my-combo"` — ne `auto`). Uložená objednávka je výchozím bodem; [kompatibilita požadavků](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) může změnit, který cíl je zkoušen jako první.
 
-### „Jak se to liší od cyklického přidělování?“
+### "Jak se to liší od round-robin?"
 
-Cyklické přidělování prochází poskytovatele v daném pořadí. Automatická kombinace **ohodnotí každého poskytovatele** a vybere toho nejlepšího. Je chytřejší — zohledňuje dostupnost, rychlost, cenu a kvalitu.
+Round-robin cykly mezi poskytovateli v pořadí. Automatické kombo** skóre každého poskytovatele** a vybere ten nejlepší. Je to chytřejší — který bere v úvahu zdraví, rychlost, cenu a kvalitu.
 
 ---
 

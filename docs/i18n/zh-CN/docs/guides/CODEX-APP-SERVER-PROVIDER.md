@@ -50,19 +50,43 @@ docker compose --profile base --profile codex-app-server up -d
 
 1. 在仪表板中，添加一个连接**OpenAI Codex （应用程序服务器）** 。不需要API密钥或令牌（它是一个无身份验证提供者— sidecar 拥有身份验证）。
 2. 如果 sidecar 的Codex CLI是**尚未登录**，连接运行状况检查报告_“正在运行但未登录”_（不是红色身份验证错误）。使用**使用ChatGPT登录**：这会在浏览器中运行标准Codex设备-OAuth，然后通过以下方式将`~/.codex/auth.json`写入共享卷**申请授权**（同一个登录同时服务于`codex`和`codex-app-server`提供者）。
-3. 登录后，运行状况检查将变为绿色（它验证`/readyz`**和**`account/read` —即已通过身份验证）并开始工作。
+3. 登录后运行连接测试。它需要`/readyz`返回HTTP 200 并且OmniRoute的WebSocket传输可用。如果已知CLI已注销，它会探测`account/read`并报告登录要求。不确定的帐户探测仍然可以使测试保持绿色。
 
 仪表板永远不会破坏健康的现有`~/.codex/auth.json` — ，它仅在文件不存在或其令牌过时时才写入（始终进行备份）。
 
+### 帐户使用和积分
+
+打开**使用→提供者限制**查看已登录Codex应用服务器帐户的使用窗口、已支付信用余额以及Codex提供的银行重置信用。这也适用于明确配置为使用应用程序服务器传输的Codex连接。登录仪表板，然后在信用选择器中选择并确认银行信用以重置应用程序服务器帐户的使用限制。 API客户需要管理凭证才能列出或兑换银行信用。忽略重置信用详细信息的应用程序服务器版本或帐户可能会显示计数而不提供重置。
+
+默认情况下，确认的重置不会清除OmniRoute连接的本地配额冷却时间：冷却时间将持续到结束。一旦来自同一守护进程的新读取和帐户报告再次允许普通使用，请打开`CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`功能标志以清除它，以及连接的Codex配额系列模型锁定。
+
+### 持久模式
+
+将`persistent_mode: true` （或`reasoning.effort: "persistent"`）发送到`POST /v1/responses`以使轮次运行长达 24 小时。应用程序服务器必须运行Codex CLI 0.178.0 或更高版本，登录并在模型支持的工作中列出`persistent` 。否则，请求会在回合开始前失败并显示`persistent_*`错误代码。
+
+对于非流式请求，添加`background: true`以在回合继续运行时获取响应 ID。使用该 ID 读取状态、取消转弯或转向。请参阅[背景和持续响应](../reference/API_REFERENCE.md#background-and-persistent-responses)。
+
 ## 4. 部署场景
 
-- **已有经过身份验证的 Codex CLI 的运维人员** — 将主机上的
-  `~/.codex` 挂载到边车（`codex-appserver-home`），并跳过登录步骤。
-- **公共用户，本地未安装 codex** — 无关紧要：边车已包含 CLI。
-  用户只需通过仪表板进行身份验证。
-- **裸机 OmniRoute（无边车，使用主机上的 codex）** — 将
-  `OMNIROUTE_CODEX_APPSERVER_WS` 指向你自己的 `codex app-server`，并确保
-  主机上的 codex 已登录；如果缺少该二进制文件，则会显示“未安装 codex”的提示。
+- **具有已验证Codex CLI操作员**—将您的主机`~/.codex`安装到 sidecar (`codex-appserver-home`) 中并跳过登录步骤。
+- **公共用户，本地未安装 codex** —不相关： sidecar 有CLI。用户仅通过仪表板进行身份验证。
+- **裸机OmniRoute （无 sidecar，主机 codex）** —将`OMNIROUTE_CODEX_APPSERVER_WS`指向您自己的`codex app-server`并确保主机 codex 已登录；如果二进制文件丢失，则会出现“codex notinstalled”提示。
+
+### 当新模型出现故障时恢复
+
+首先确定受影响连接上的传输。配置为向OmniRoute发送请求的本地Codex CLI是**客户**;在启动它的计算机上检查其版本。 `codex-app-server`提供程序（或使用应用程序服务器传输的`codex`连接）改为使用配置的应用程序服务器URL后面的CLI 。检查该运行时，而不是工作站或OmniRoute应用程序容器中的不同`codex` 。使用HTTP或响应WebSocket普通`codex`连接不使用主机CLI进行上游请求。
+
+- **已发布的 Compose sidecar：**从 Compose 项目目录中，检查 sidecar 中安装的CLI ：
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **您自己的应用程序服务器：**在启动服务的同一用户和环境下在其主机上运行`codex --version` 。如果其启动命令使用显式可执行路径，请改为使用`--version`运行该可执行文件。
+
+如果您确认运行时已过时，请通过其现有安装方法进行更新。附带的 sidecar 从[Dockerfile](../../Dockerfile)继承了确切的`@openai/codex` pin，因此重建相同的源会保留相同的CLI版本。从已包含较新CLI兼容映像重新创建 sidecar，或在重新创建之前使用较新 pin 从源重建。对于主机安装，请在更新可执行文件后重新启动应用程序服务器服务。重新检查版本，测试相同的OmniRoute连接，并重试相同的模型。
+
+绿色连接测试确认准备就绪，而不一定是登录或模型访问。如果同一模型仍然失败，请在假设CLI已过时之前验证CLI是否已登录以及该模型可用于该连接和帐户。
 
 ## 5. 住宅网络 / UDP 出站流量（运维人员附加配置，未随附）
 

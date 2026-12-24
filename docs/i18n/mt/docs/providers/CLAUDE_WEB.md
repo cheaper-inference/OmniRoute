@@ -6,126 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` jibgħat talbiet taċ-chat fil-format OpenAI permezz ta’ sessjoni awtentikata tal-browser ta’ `claude.ai`. L-eżekutur jinnormalizza l-cookie pprovdut, jirriżolvi organizzazzjoni awtentikata waħda, jipprepara l-istat tal-konverżazzjoni, jagħżel trasport dirett jew tal-browser, u jittraduċi b’mod strett ir-risposta SSE upstream. L-orkestrazzjoni tinsab f’
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` jibgħat talbiet ta' chat fil-format OpenAI permezz ta' sessjoni tal-browser `claude.ai` awtentikata. L-eżekutur jinnormalizza l-cookie fornuta, isolvi organizzazzjoni waħda awtentikata, jipprepara stat ta 'konversazzjoni, jagħżel trasport dirett jew browser, u jittraduċi b'mod strett ir-rispons SSE upstream. L-orkestrazzjoni hija `open-sse/executors/claude-web.ts:320`.
 
-> **Għadek ġdid għall-fornituri tal-Web Cookie?**
+> **Ġdid għall-fornituri tal-Web Cookie?**
 >
-> Aqra **`docs/getting-started/WEB-COOKIE-GUIDE.md`** għall-proċess ġenerali ta’ konfigurazzjoni, gwida dwar l-awtentikazzjoni, limitazzjonijiet, u soluzzjoni tal-problemi qabel ma ssegwi din il-gwida speċifika għall-fornitur.
+> Aqra**`docs/getting-started/WEB-COOKIE-GUIDE.md`** għall-proċess ta 'setup ġenerali, gwida ta' awtentikazzjoni, limitazzjonijiet, u soluzzjoni tal-problemi qabel ma ssegwi din il-gwida speċifika għall-fornitur.
 
-### Katalgu tal-mudelli
+### Mudell katalgu
 
-Bħalissa, ir-reġistru tal-fornitur jesponi eżattament dawn is-seba’ IDs statiċi tal-mudelli
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Ir-reġistru tal-fornitur jesponi eżattament dawn l-erba' mudell statiċi IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID tal-mudell               | Isem għall-wiri         |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Mudell ID                | Isem tal-wiri           |
+| ------------------------ | ----------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (web) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (web)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (web)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (web)     |
 
-L-iskoperta dinamika tal-mudelli mhijiex implimentata għal dan il-fornitur. Il-lista t’hawn fuq hija l-katalgu waqt l-eżekuzzjoni.
+Kwalunkwe mudell ieħor ID jiġi rrifjutat b'400 qabel ma jintbagħat xi ħaġa liż `claude.ai`.
 
-### Kredenzjali u riżoluzzjoni tal-organizzazzjoni
+> **Mudell irtirat:** `claude-sonnet-4-6` m'għadhiex offruta mill-picker ta' claude.ai b'xejn (kien elenkat bħala li jirtira fil-qbid tal-2026-12-07 u tneħħiet sal-2026-12-15), għalhekk mhuwiex fir-reġistru. Talbiet ippinjat fuq `cw/claude-sonnet-4-6` issa jirritornaw 400; uża mudell elenkat minflok (`claude-haiku-5-5` huwa l- default).
 
-Ipprovdi jew l-header Cookie sħiħ ta’ `claude.ai` jew valur tas-sessjoni waħdu. Il-valuri waħedhom jiġu nnormalizzati għal `sessionKey`; cookies oħra jiġu ppreservati jekk ikunu pprovduti. L-eżekutur jaċċetta l-cookie permezz ta’ `cookie` jew `apiKey` u jaqra l-valuri fakultattivi `deviceId` u `orgId` mid-data tal-konnessjoni
-(`open-sse/executors/claude-web.ts:72`).
+L-iskoperta tal-mudell dinamiku mhix implimentata għal dan il-fornitur. Il-lista ta' hawn fuq hija l-katalgu tar-runtime.
 
-Jekk `orgId` ma jkunx preżenti, l-eżekutur isejjaħ `GET https://claude.ai/api/organizations` u juża l-ewwel organizzazzjoni rritornata mis-sessjoni awtentikata ta’ Claude Web
-(`open-sse/executors/claude-web.ts:141`). Jirrifjuta l-operazzjoni jekk ma tiġi rritornata ebda organizzazzjoni valida, jirrapporta l-awtorizzazzjoni miċħuda tas-sessjoni bħala 401, u jiddistingwi sfida ta’ Cloudflare minn falliment tal-awtentikazzjoni.
+> [!WARNING]
+> **Claude Web huwa mod għall-utenti ta' claude.ai b'xejn biex jilħqu Claude, mhux mod għall-utenti mħallsa.** Kont imħallas li jużah huwa probabbli ħafna li jkun ipprojbit b'mod permanenti talli jikser it-Termini tas-Servizz. Għal dik ir-raġuni, il-lista tal-mudelli ta' dan il-fornitur għandha biss il-mudelli li kont b'xejn jista' juża, flimkien ma' Opus 3, li Claude Code ma joffrix.** Utenti mħallsa huma rakkomandati ħafna li jużaw Claude Code jew Anthropic API minflok** , sakemm ma jkollhomx bżonn Opus 3.
 
-### Operazzjonijiet tal-konverżazzjoni
+### Kredenzjali u riżoluzzjoni ta' organizzazzjoni
 
-L-oġġett fakultattiv tal-ogħla livell `claude_web` huwa strett. Oqsma mhux magħrufa jiġu miċħuda. L-oqsma aċċettati tiegħu huma definiti f’`open-sse/executors/claude-web/session.ts:50`:
+Ipprovdi jew l-header sħiħ tal-Cookie `claude.ai` jew valur ta' sessjoni vojta. Il-valuri vojta huma normalizzati għal `sessionKey`; cookies oħra huma ppreservati jekk jiġu fornuti. L-eżekutur jaċċetta l-cookie permezz ta `cookie` jew `apiKey` u jaqra valuri `deviceId` u `orgId` fakultattivi mid-dejta tal-konnessjoni (`open-sse/executors/claude-web.ts:72`).
 
-| Qasam                 | Tifsira                                                                       |
-| --------------------- | ----------------------------------------------------------------------------- |
-| `operation`           | `completion` b’mod awtomatiku; uża `retry` għal tentattiv mill-ġdid ta’ dawra |
-| `conversation_id`     | UUID espliċitu għal konverżazzjoni eżistenti                                  |
-| `parent_message_uuid` | UUID espliċitu għall-messaġġ ġenitur tal-assistent                            |
-| `timezone`            | Isem validu taż-żona tal-ħin IANA                                             |
-| `locale`              | Locale strutturalment validu                                                  |
-| `tool_states`         | Array fakultattiv tal-istati tal-għodod tal-kont, limitat għal 128 entrata    |
+Jekk `orgId` tkun assenti, l-eżekutur isejjaħ `GET https://claude.ai/api/organizations` u juża l-ewwel organizzazzjoni rritornata mis-sessjoni tal-Web Claude awtentikata (`open-sse/executors/claude-web.ts:141`). Jfalli jingħalqu meta l-ebda organizzazzjoni valida ma tiġi rritornata, tirrapporta awtorizzazzjoni tas-sessjoni miċħuda bħala 401, u tiddistingwi sfida Cloudflare minn falliment tal-awtentikazzjoni.
 
-It-talbiet ippreparati jużaw wieħed minn żewġ endpoints upstream
-(`open-sse/executors/claude-web.ts:203`):
+### Operazzjonijiet ta' konversazzjoni
 
-- Dawra ġdida jew ta’ segwitu tibgħat talba lil
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Tentattiv mill-ġdid jibgħat talba lil
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+L-oġġett `claude_web` tal-ogħla livell fakultattiv huwa strett. Oqsma mhux magħrufa huma miċħuda. L-oqsma aċċettati tagħha huma definiti `open-sse/executors/claude-web/session.ts:50`:
 
-Dawra ġdida tinkludi `create_conversation_params`. Segwitu fil-cache jew marbut b’mod espliċitu jinkludi `parent_message_uuid` u jħalli barra `create_conversation_params`. Tentattiv mill-ġdid jeħtieġ kemm l-istat tal-konverżazzjoni kif ukoll dak tal-messaġġ ġenitur u ma jibgħat ebda prompt
-(`open-sse/executors/claude-web/session.ts:254`). Konverżazzjonijiet ġodda jiftħu l-UI awtentikata f’`/new`; segwiti fil-cache jew marbuta b’mod espliċitu jiftħu l-paġna eżatta tal-konverżazzjoni
-(`open-sse/executors/claude-web/session.ts:324`).
+| Qasam                 | Tifsira                                                                   |
+| --------------------- | ------------------------------------------------------------------------- |
+| `operation`           | `completion` awtomatikament; uża `retry` għal dawran mill-ġdid            |
+| `conversation_id`     | UUID espliċita għal konversazzjoni eżistenti                              |
+| `parent_message_uuid` | UUID esplicita ghall-messagg tal-parent assistant                         |
+| `timezone`            | Isem taż-żona tal-ħin IANA validu                                         |
+| `locale`              | Lokal strutturalment validu                                               |
+| `tool_states`         | Array fakultattiv tal-għodda tal-istat tal-kont, limitat għal 128 entrati |
 
-L-istat tal-konverżazzjoni huwa cache fil-memorja identifikat minn ambitu tal-kont SHA-256 u t-traskrizzjoni kanonika ta’ min jagħmel is-sejħa. L-entrati jiskadu wara 30 minuta u l-cache huwa limitat għal 5,000 entrata
-(`open-sse/executors/claude-web/session.ts:12`). L-istat jiġi kkonfermat biss wara li l-parser strett tal-fluss josserva `message_stop`; il-bidu mill-ġdid tal-proċess iħassru. Meta ma tinstabx entrata fil-cache, talba b’diversi messaġġi tiġi sserjalizzata fi prompt wieħed ta’ rkupru minflok ma jitħallew barra messaġġi preċedenti mingħajr twissija.
+Talbiet ippreparati jużaw wieħed minn żewġ endpoints upstream (`open-sse/executors/claude-web.ts:203`):
 
-Il-locale u ż-żona tal-ħin jużaw din il-preċedenza: il-valur `claude_web` tat-talba, il-valur tal-konnessjoni, il-valur waqt l-eżekuzzjoni, imbagħad `en-US` għal-locale jew `UTC` għaż-żona tal-ħin
-(`open-sse/executors/claude-web/session.ts:218`).
+- A new or follow-up turn posts to `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- A retry posts to `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Għodod u payloads tat-talbiet
+Dawra gdida tinkludi `create_conversation_params`. Segwitu fil-cache jew marbut b'mod espliċitu jinkludi `parent_message_uuid` u jħalli barra `create_conversation_params`. Ipprova mill-ġdid teħtieġ kemm konverżazzjoni kif ukoll stat tal-messaġġ tal-ġenitur u ma tibgħat l-ebda pront (`open-sse/executors/claude-web/session.ts:254`). Konversazzjonijiet ġodda jiftħu l UI awtentikati fi `/new`; follow-ups cached jew marbuta b'mod espliċitu jiftħu l-paġna tal-konversazzjoni eżatta (`open-sse/executors/claude-web/session.ts:324`).
 
-It-talbiet diretti jittrasformaw biss għodod tal-funzjonijiet OpenAI strutturalment validi pprovduti minn min jagħmel is-sejħa. Ma tinħoloq ebda lista statika fittizja ta’ għodod awtomatiċi
-(`open-sse/executors/claude-web/payload.ts:102`).
+L-istat tal-konversazzjoni huwa cache fil-memorja mmarkat minn ambitu ta' kont SHA-256 u t-traskrizzjoni kanonika ta' min iċempel. L-entrati jiskadu wara 30 minuta u l-cache hija limitata għal 5,000 daħla (`open-sse/executors/claude-web/session.ts:12`). L-istat huwa kommess biss wara li l-parser tan-nixxiegħa strett josserva `message_stop`; il-proċess jerġa' jibda armih. Fuq cache miss, talba b'ħafna messaġġi tiġi serializzata f'pront wieħed ta' rkupru minflok ma twaqqa' messaġġi preċedenti fis-skiet.
 
-Minflok, it-talbiet tal-browser jaqbdu t-talba tal-UI awtentikata u jżommu l-għodod tal-kont, l-istati tal-għodod, u l-istili personalizzati tagħha. L-oqsma ppreparati tal-konverżazzjoni, tal-mudell, tar-raġunament, tal-prompt, u tal-UUID tal-messaġġ xorta jieħdu preċedenza fuq it-talba maqbuda
-(`open-sse/executors/claude-web/browserTransport.ts:175`). It-templates tal-browser jiġu limitati skont hash tal-kont, l-organizzazzjoni, il-cookie, il-locale, u ż-żona tal-ħin, u jiskadu wara 30 minuta
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Meta talba diretta ma jkollha ebda għodda minn min jagħmel is-sejħa, tista’ terġa’ tuża dak it-template limitat għall-istess ambitu; l-għodod espliċiti ta’ min jagħmel is-sejħa jieħdu preċedenza
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Il-lokal u ż-żona tal-ħin jużaw din il-preċedenza: itlob il-valur `claude_web`, il-valur tal-konnessjoni, il-valur tar-runtime, imbagħad `en-US` għal lokalità jew `UTC` għaż-żona tal-ħin (`open-sse/executors/claude-web/session.ts:218`).
+
+### Għodda u talba payloads
+
+It-talbiet diretti jittrasformaw biss għodod tal-funzjoni OpenAI strutturalment validi fornuti minn min iċempel. M'hemm l-ebda lista ta 'għodda default statika fabbrikata (`open-sse/executors/claude-web/payload.ts:102`).
+
+It-talbiet tal-browser minflok jaqbdu t-talba UI awtentikata u jżommu l-għodod tal-kont tagħha, l-istati tal-għodda, u l-istili personalizzati. Konverżazzjoni ppreparata, mudell, raġunament, fil-pront, u oqsma UUID messaġġ għadhom jegħlbu t-talba maqbuda (`open-sse/executors/claude-web/browserTransport.ts:175`). Il-mudelli tal-browser huma skoperti minn hash ta’ kont, organizzazzjoni, cookie, lokali, u żona tal-ħin u jiskadu wara 30 minuta (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Meta talba diretta ma jkollha l-ebda għodda ta 'min iċempel, tista' terġa 'tuża dak il-mudell b'ambitu; għodod espliċiti min iċempel jieħdu preċedenza (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
 ### Għażla tat-trasport
 
-Ir-rotta awtomatika hija `sendClaudeWebDirect()`, li ssejjaħ `tlsFetchClaude()` bil-profil ikkonfigurat ta’ Chrome 146 u bil-cookie pprovdut (`open-sse/services/claudeTlsClient.ts:23`). Din ma tniedix solver u lanqas ma toħloq cookie ta’ sostituzzjoni.
+Il-mogħdija default hija `sendClaudeWebDirect()`, li ssejjaħ `tlsFetchClaude()` bil-profil Chrome 146 konfigurat u l-cookie fornuta (`open-sse/services/claudeTlsClient.ts:23`). Ma tniedix solver jew timmanifattura cookie ta' sostituzzjoni.
 
-Issettja `WEB_COOKIE_USE_BROWSER` għal `1`, `true`, jew `on` biex tagħmel l-adapter tal-browser b'ambitu ta' kont it-trasport primarju. Issettja `OMNIROUTE_BROWSER_POOL` għal wieħed mill-istess valuri biex tippermetti li sfida Cloudflare 403 rikonoxxuta taqleb mit-trasport dirett għall-adapter tal-browser (`open-sse/executors/claude-web.ts:195`). Ħsarat HTTP oħra ma jattivawx din il-bidla alternattiva.
+Issettja `WEB_COOKIE_USE_BROWSER` għal `1`, `true`, jew `on` biex tagħmel l-adapter tal-browser ambitu tal-kont it-trasport primarju. Issettja `OMNIROUTE_BROWSER_POOL` għal wieħed mill-istess valuri biex tippermetti sfida Cloudflare 403 rikonoxxuta li taqa' lura mit-trasport dirett għall-adapter tal-browser (`open-sse/executors/claude-web.ts:195`). Fallimenti oħra HTTP ma jqanqlux dik ir-riżerva.
 
-L-adapter tal-browser iżomm il-cookies fl-istess kuntest Playwright miġbur, juża ċ-ċavetta hashed b'ambitu deskritta hawn fuq, u jibgħat it-tlestija minn dak il-kuntest (`open-sse/executors/claude-web/browserTransport.ts:444`). Hu qatt ma jesporta cookie solvuta mill-browser lejn il-klijent TLS dirett. Tentattivi mill-ġdid permezz tal-browser jeħtieġu mudell UI mhux skadut marbut mal-istess kuntest Playwright attwali (`open-sse/executors/claude-web/browserTransport.ts:467`). Il-qari tat-tweġibiet tal-browser isir b'mod inkrementali fil-paġna awtentikata, jirrispetta l-kanċellazzjoni tat-talba, u jikkanċella l-body upstream malli jaqbeż 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
+L-adapter tal-browser iżomm il-cookies ġewwa l-istess kuntest Playwright miġbur, juża ċ-ċavetta hashed b'ambitu deskritta hawn fuq, u jibgħat it-tlestija minn dak il-kuntest (`open-sse/executors/claude-web/browserTransport.ts:444`). Qatt ma tesporta cookie solvuta mill-browser fil-klijent dirett TLS. Provi mill-ġdid tal-browser jeħtieġu mudell UI mhux skadut marbut mal-istess kuntest Playwright attwali (`open-sse/executors/claude-web/browserTransport.ts:467`). Il-qari tar-rispons tal-browser jimxi b'mod inkrementali fil-paġna awtentikata, tonora t-talba għall-kanċellazzjoni, u tikkanċella l-korp upstream hekk kif jaqbeż is-16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-L-eżekutur jirritorna projezzjoni tal-awditjar b'data sensittiva mgħottija lil-logger kondiviż tat-talbiet: UUIDs tal-organizzazzjoni, tal-konverżazzjoni u tal-messaġġi, it-test tal-prompt, id-definizzjonijiet tal-għodod, il-cookies, u l-identifikaturi tal-apparat huma esklużi (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). L-eċċezzjonijiet tat-trasport jirritornaw ukoll żball ġeneriku ta' konnessjoni minflok il-messaġġ tal-eċċezzjoni mitfugħa.
+L-eżekutur jirritorna projezzjoni tal-awditjar redatta lis-logger kondiviż tat-talbiet: organizzazzjoni, konverżazzjoni u messaġġ UUIDs, test fil-pront, definizzjonijiet tal-għodda, cookies, u identifikaturi tal-apparat huma esklużi (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). L-eċċezzjonijiet tat-trasport jirritornaw ukoll żball ġeneriku ta' konnessjoni aktar milli l-messaġġ mitfugħ.
 
-### Imġiba tal-SSE
+### SSE imgieba
 
-`createClaudeWebResponse()` jimmaniġġja framing LF jew CRLF u fields `data:` fuq diversi linji. Hu jimmappja d-deltas tat-test għal `content`, id-deltas tal-ħsieb għal `reasoning_content`, u avvenimenti magħrufa tal-metadata għall-estensjoni tat-tweġiba `claude_web`. Kull avveniment tal-metadata jiġi pproġettat permezz tal-allowlist tal-fields tiegħu stess (`open-sse/executors/claude-web/stream.ts:37`). Il-metadata tal-konverżazzjoni, tal-messaġġ ġenitur, tal-messaġġ tal-assistent, u tal-operazzjoni tiġi rritornata wkoll fil-headers `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
+`createClaudeWebResponse()` jimmaniġġja oqsma LF jew CRLF framing u multiline `data:`. Jimmappja deltas tat-test għal `content`, deltas tal-ħsieb għal `reasoning_content`, u avvenimenti ta' metadejta magħrufa għall-estensjoni tar-rispons `claude_web`. Kull avveniment ta' metadejta huwa pproġettat permezz tal-lista ta' permessi tal-kamp tiegħu stess (`open-sse/executors/claude-web/stream.ts:37`). Il-konversazzjoni, il-messaġġ tal-ġenitur, il-messaġġ tal-assistent, u l-metadejta tal-operat jintbagħtu wkoll f'headers `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
 
-Il-parser jagħlaq b'falliment f'każ ta' JSON malformat, avvenimenti upstream `error`, tipi ta' avvenimenti mhux magħrufa, ordni invalida, diskrepanzi fil-blokki tal-kontenut, jew EOF qabel `message_stop`. L-output bi streaming joħroġ chunk wieħed tat-tmiem u `[DONE]` wieħed; l-output ibbufferjat juża l-istess parser. Il-parser jittratta `message_stop` bħala terminali immedjatament, jikkanċella d-data upstream li ssegwi, u jgħaddi l-kanċellazzjoni downstream lir-reader upstream (`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Il-linji SSE mhux terminati u l-avvenimenti akkumulati huma limitati għal 1 MiB (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Il-parser ma jagħlaqx fuq JSON malformat, avvenimenti `error` upstream, tipi ta' avvenimenti mhux magħrufa, ordnijiet invalidi, diskrepanzi fil-blokk tal-kontenut, jew EOF qabel `message_stop`. L-output ta' l-istreaming jarmi biċċa finitura waħda u `[DONE]` waħda; output buffered juża l-istess parser. Il-parser jittratta `message_stop` bħala terminal immedjatament, jikkanċella data upstream ta' wara, u jippropaga l-kanċellazzjoni downstream lill-qarrej upstream (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Linji SSE mhux mitmuma u avvenimenti akkumulati huma limitati f'1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
 ### Fajls
 
-| Fajl                                                     | Għan                                      |
-| -------------------------------------------------------- | ----------------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Reġistru statiku tal-mudelli tal-fornitur |
-| `open-sse/executors/claude-web.ts`                       | Orkestrazzjoni tal-eżekutur               |
-| `open-sse/executors/claude-web/payload.ts`               | Trasformazzjoni tal-payload u tal-għodod  |
-| `open-sse/executors/claude-web/session.ts`               | Stat tat-turn u cache tat-traskrizzjoni   |
-| `open-sse/executors/claude-web/transport.ts`             | Adapter tat-trasport dirett               |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter tal-browser b'ambitu ta' kont     |
-| `open-sse/executors/claude-web/stream.ts`                | Traduzzjoni stretta tal-SSE               |
-| `open-sse/services/claudeTlsClient.ts`                   | Trasport TLS nattiv                       |
-| `open-sse/services/browserPool.ts`                       | Kuntesti Playwright miġbura               |
+| Fajl                                                     | Għan                                       |
+| -------------------------------------------------------- | ------------------------------------------ |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Reġistru statiku tal-mudell tal-fornitur   |
+| `open-sse/executors/claude-web.ts`                       | Orkestrazzjoni tal-esekutur                |
+| `open-sse/executors/claude-web/payload.ts`               | It-trasformazzjoni tat-tagħbija u l-għodda |
+| `open-sse/executors/claude-web/session.ts`               | Dawwar l-istat u l-cache tat-traskrizzjoni |
+| `open-sse/executors/claude-web/transport.ts`             | Adapter tat-trasport dirett                |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter tal-browser ambitu tal-kont        |
+| `open-sse/executors/claude-web/stream.ts`                | Traduzzjoni SSE stretta                    |
+| `open-sse/services/claudeTlsClient.ts`                   | Native TLS transport                       |
+| `open-sse/services/browserPool.ts`                       | Pooled Playwright contexts                 |
 
 ### Ittestjar
 
-Ħaddem is-suite deterministika ta' Claude Web mingħajr kredenzjali reali:
+Mexxi l-deterministiku Claude Web suite mingħajr kredenzjali reali:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Il-każijiet li jiddependu fuq Playwright f'`tests/unit/claude-web-auto-refresh.test.ts` huma espliċitament maqbuża. Bħalissa dan ir-repożitorju ma jiddefinixxix script ta' test live ta' Claude Web bi kredenzjali, għalhekk dawk il-każijiet maqbuża mhumiex prova waqt ir-runtime.
+Il-każijiet li jiddependu mid-Drammaturgu `tests/unit/claude-web-auto-refresh.test.ts` huma espliċitament maqbuża. Dan ir-repożitorju bħalissa ma jiddefinixxix script Claude Web live-test b'kredenzjali, għalhekk dawk il-każijiet maqbuża mhumiex prova ta' runtime.
 
-### Konfigurazzjoni
+### Setup
 
-1. Ibda OmniRoute b'`npm run dev` jew b'installazzjoni mibnija.
-2. Iftaħ Dashboard → Providers → Add Provider.
+1. Ibda OmniRoute bi `npm run dev` jew installazzjoni mibnija.
+2. Iftaħ Dashboard → Providers → Żid Fornitur.
 3. Agħżel il-kategorija Web Cookie u Claude Web.
-4. Waħħal il-header Cookie kollu kkupjat minn talba `claude.ai` awtentikata.
+4. Paste l-header sħiħ tal-Cookie kkupjat minn talba `claude.ai` awtentikata.
