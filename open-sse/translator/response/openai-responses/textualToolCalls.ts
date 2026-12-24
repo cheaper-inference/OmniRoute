@@ -4,10 +4,11 @@
  * Some models write their tool calls into `delta.content` as markup
  * (`<invoke name="…">`, `<atem:invoke …>`, `<invoke …>`, `<minimax:invoke …>`, optionally
  * wrapped in a `<…:function_calls>` envelope, or `<tool_call>` / `TOOL_CALL name:`) instead
- * of structured `tool_calls`. The Claude lanes already convert that markup with
- * extractXmlInvokeBlocks; these helpers do the same for the Responses translator: strip the
- * markup from the visible text, queue the calls, and decide at the end of the turn which
- * calls become `function_call` items and which go back to the client as text.
+ * of structured `tool_calls`. The body of `<tool_call>` is JSON or a `<function=…>` block.
+ * The Claude lanes already convert that markup with extractXmlInvokeBlocks; these helpers do
+ * the same for the Responses translator: strip the markup from the visible text, queue the
+ * calls, and decide at the end of the turn which calls become `function_call` items and which
+ * go back to the client as text.
  */
 import { extractXmlInvokeBlocks } from "../../helpers/xmlToolCalls.ts";
 import { chargeRetained } from "../../../utils/streamRetainedBudget.ts";
@@ -47,12 +48,21 @@ export type TextualToolCallPlan = {
  *
  * @param state - The Responses translator stream state.
  * @param text - Visible text of this chunk (after reasoning has been split off).
+ * @param isDeclared - Whether a tool name belongs to the request's tools; a `<function=…>`
+ *   call to any other name stays in the text.
  * @returns The text with every complete tool call removed.
  */
-export function extractTextualToolCalls(state: TextualToolCallState, text: string): string {
+export function extractTextualToolCalls(
+  state: TextualToolCallState,
+  text: string,
+  isDeclared: (name: string) => boolean
+): string {
   const heldBefore = state._xmlInvokeBuffer?.length ?? 0;
-  const { cleaned, toolCalls } = extractXmlInvokeBlocks(text, state);
-  const queued = toolCalls.reduce((sum, call) => sum + JSON.stringify(call.args ?? {}).length, 0);
+  const { cleaned, toolCalls } = extractXmlInvokeBlocks(text, state, isDeclared);
+  const queued = toolCalls.reduce(
+    (sum, call) => sum + JSON.stringify(call.args ?? {}).length + (call.source?.length ?? 0),
+    0
+  );
   const growth = Math.max(0, (state._xmlInvokeBuffer?.length ?? 0) - heldBefore) + queued;
   if (!chargeRetained(state, growth)) {
     state._xmlInvokeBuffer = "";
@@ -140,12 +150,14 @@ function matchStructuredCall(state: TextualToolCallState, call: TextualToolCall)
 }
 
 /**
- * Write a call back as `<invoke>` markup, for a call that is delivered as text.
+ * Write a call back as markup, for a call that is delivered as text: the model's own markup
+ * when it was kept, an `<invoke>` block otherwise.
  *
  * @param call - The textual call.
  * @returns The markup.
  */
 function renderTextualToolCall(call: TextualToolCall): string {
+  if (call.source) return `${call.source}\n`;
   const params = Object.entries(call.args ?? {}).map(
     ([key, value]) =>
       `<parameter name="${key}">${typeof value === "string" ? value : JSON.stringify(value)}</parameter>\n`
@@ -172,8 +184,7 @@ function nextFreeToolCallIndex(state: TextualToolCallState): number {
  * - a call is promoted to a function_call only when the turn finished normally, the name is
  *   one of the request's tools, and it is distinct from every structured call;
  * - any other call (including one a structured call with unreadable arguments cannot be told
- *   apart from) goes back to the client as text: a plain `<invoke>` block, re-rendered from the
- *   parsed call and delivered at the end of the turn.
+ *   apart from) goes back to the client as text at the end of the turn (renderTextualToolCall).
  * Promoted calls get a stream-unique id and an unused tool-call index.
  *
  * @param state - The Responses translator stream state.

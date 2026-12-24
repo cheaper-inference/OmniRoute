@@ -1,4 +1,18 @@
-type XmlToolCall = { id: string; name: string; args: Record<string, unknown> };
+import {
+  createMarkdownCodeState,
+  isInsideMarkdownCode,
+  scanFunctionTagCall,
+  trackMarkdownCode,
+  type MarkdownCodeState,
+} from "./functionTagToolCalls.ts";
+
+type XmlToolCall = {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+  /** The markup as the model wrote it, for a `<function=…>` call that ends up as text. */
+  source?: string;
+};
 
 type ToolCallCandidate = {
   type: "invoke" | "tool_call_tag" | "tool_call_text" | "envelope_open" | "envelope_close";
@@ -15,7 +29,14 @@ type Consumed = {
   envelopeOpen?: boolean;
 };
 
-type XmlInvokeState = { _xmlInvokeBuffer?: string; _xmlEnvelopeOpen?: boolean };
+type XmlInvokeState = {
+  _xmlInvokeBuffer?: string;
+  _xmlEnvelopeOpen?: boolean;
+  _markdownCode?: MarkdownCodeState;
+};
+
+/** Whether a tool name written in the text belongs to a tool the request offers. */
+type AcceptToolName = (name: string) => boolean;
 
 // XML tool-call envelopes are dialect-specific: ATEM (Muse), ANTHML (Claude) and
 // MiniMax wrap the same <invoke>/<parameter> body in a <function_calls> element.
@@ -109,6 +130,32 @@ function parseToolCallTag(rest: string, callIndex: number): Consumed | null {
   }
 }
 
+/**
+ * A `<tool_call>` with a `<function=…>` body. It becomes a call only for a tool the request
+ * offers and only outside Markdown code; otherwise the markup stays where the model wrote it.
+ * Returns undefined when the body is not a `<function=…>` body.
+ */
+function parseFunctionTagCall(
+  rest: string,
+  callIndex: number,
+  acceptToolName: AcceptToolName,
+  state: XmlInvokeState
+): Consumed | null | undefined {
+  const scan = scanFunctionTagCall(rest);
+  if (scan.kind === "other") return undefined;
+  if (scan.kind === "incomplete") return null;
+  if (scan.kind === "malformed") {
+    return { length: "<tool_call>".length, passthrough: "<tool_call>" };
+  }
+  const source = rest.slice(0, scan.length);
+  const isExample = state._markdownCode ? isInsideMarkdownCode(state._markdownCode) : false;
+  if (isExample || !acceptToolName(scan.name)) {
+    return { length: scan.length, passthrough: source };
+  }
+  const id = `toolu_txt_${Date.now()}_${callIndex}`;
+  return { length: scan.length, toolCall: { id, name: scan.name, args: scan.args, source } };
+}
+
 /** Index just past the first balanced top-level JSON object in `text`, or -1 if still open. */
 function findJsonObjectEnd(text: string): number {
   let depth = 0;
@@ -170,10 +217,17 @@ function consumeEnvelopeOpen(rest: string, startMatch: RegExpMatchArray): Consum
 function consumeCandidate(
   candidate: ToolCallCandidate,
   rest: string,
-  callIndex: number
+  callIndex: number,
+  state: XmlInvokeState,
+  acceptToolName?: AcceptToolName
 ): Consumed | null {
   if (candidate.type === "invoke") return parseInvokeBlock(rest, candidate.match, callIndex);
-  if (candidate.type === "tool_call_tag") return parseToolCallTag(rest, callIndex);
+  if (candidate.type === "tool_call_tag") {
+    const functionTagCall = acceptToolName
+      ? parseFunctionTagCall(rest, callIndex, acceptToolName, state)
+      : undefined;
+    return functionTagCall === undefined ? parseToolCallTag(rest, callIndex) : functionTagCall;
+  }
   if (candidate.type === "envelope_open") return consumeEnvelopeOpen(rest, candidate.match);
   if (candidate.type === "envelope_close") {
     return { length: candidate.match[0].length, envelopeOpen: false };
@@ -190,10 +244,16 @@ function takeText(text: string, state: XmlInvokeState): string {
   return text;
 }
 
-/** Parse textual tool calls while retaining incomplete bodies across chunks. */
+/**
+ * Parse textual tool calls while retaining incomplete bodies across chunks.
+ *
+ * `acceptToolName` turns on the `<tool_call><function=…>` form. A caller passes it when it
+ * knows the tools of the request; without it that markup stays text.
+ */
 export function extractXmlInvokeBlocks(
   text: string,
-  state: XmlInvokeState
+  state: XmlInvokeState,
+  acceptToolName?: AcceptToolName
 ): {
   cleaned: string;
   toolCalls: XmlToolCall[];
@@ -202,24 +262,29 @@ export function extractXmlInvokeBlocks(
   let remaining = (state._xmlInvokeBuffer || "") + text;
   state._xmlInvokeBuffer = "";
   let cleaned = "";
+  if (acceptToolName) state._markdownCode ??= createMarkdownCodeState();
+  const keepText = (kept: string): void => {
+    cleaned += kept;
+    if (state._markdownCode) trackMarkdownCode(state._markdownCode, kept);
+  };
 
   while (remaining.length > 0) {
     const first = findEarliestCandidate(remaining, state._xmlEnvelopeOpen === true);
     if (!first) {
       // Hold a tag cut by the chunk boundary until the next chunk completes it.
       const textEnd = remaining.length - partialTagTailLength(remaining);
-      cleaned += takeText(remaining.slice(0, textEnd), state);
+      keepText(takeText(remaining.slice(0, textEnd), state));
       state._xmlInvokeBuffer = remaining.slice(textEnd);
       break;
     }
-    cleaned += takeText(remaining.slice(0, first.index), state);
+    keepText(takeText(remaining.slice(0, first.index), state));
     const rest = remaining.slice(first.index);
-    const consumed = consumeCandidate(first, rest, toolCalls.length);
+    const consumed = consumeCandidate(first, rest, toolCalls.length, state, acceptToolName);
     if (!consumed) {
       state._xmlInvokeBuffer = rest;
       break;
     }
-    if (consumed.passthrough) cleaned += consumed.passthrough;
+    if (consumed.passthrough) keepText(consumed.passthrough);
     if (consumed.toolCall) toolCalls.push(consumed.toolCall);
     if (consumed.envelopeOpen !== undefined) state._xmlEnvelopeOpen = consumed.envelopeOpen;
     remaining = rest.slice(consumed.length);

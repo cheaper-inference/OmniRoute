@@ -1,0 +1,183 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { initState } from "../../open-sse/translator/index.ts";
+import { extractXmlInvokeBlocks } from "../../open-sse/translator/helpers/xmlToolCalls.ts";
+import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/response/openai-responses.ts";
+
+// #23845: a model that writes `<tool_call><function=NAME><parameter=KEY>…` into
+// delta.content must reach a Responses client as a function_call item, but only for a tool
+// the request declared, and never for an example inside Markdown code.
+
+type Json = Record<string, unknown>;
+type Event = { event: string; data: Json };
+type Item = { type?: string; name?: string; arguments?: string };
+type RunOptions = { finish?: string; schemas?: Map<string, Json>; toolCalls?: Json[] };
+
+const USAGE = { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 };
+const FENCE = "```";
+const COMPACT =
+  "<tool_call><function=control_probe><parameter=marker>a</parameter></function></tool_call>";
+const MULTILINE =
+  "<tool_call>\n<function=control_probe>\n<parameter=marker>\na\n</parameter>\n</function>\n</tool_call>";
+
+/**
+ * Stream content chunks through the Chat -> Responses translator for a request that
+ * declares `control_probe` and `write_file`.
+ *
+ * @param contents - The delta.content of each chunk, in order.
+ * @param options - Finish reason, tool schemas and structured calls of the last chunk.
+ * @returns The visible text and the function_call items of the terminal event.
+ */
+function run(contents: string[], { finish = "stop", schemas, toolCalls }: RunOptions = {}) {
+  const state = initState("openai-responses") as Json;
+  state.declaredToolNames = new Set(["control_probe", "write_file"]);
+  if (schemas) state.toolSchemas = schemas;
+  const events: Event[] = [];
+  const feed = (delta: Json, finishReason: string | null) => {
+    const chunk = {
+      id: "c1",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [{ index: 0, delta, finish_reason: finishReason }],
+      ...(finishReason ? { usage: USAGE } : {}),
+    };
+    events.push(...((openaiToOpenAIResponsesResponse(chunk, state) ?? []) as Event[]));
+  };
+  for (const content of contents) feed({ content }, null);
+  feed(toolCalls ? { tool_calls: toolCalls } : {}, finish);
+
+  const text = events
+    .filter((e) => e.event === "response.output_text.delta")
+    .map((e) => String(e.data.delta))
+    .join("");
+  const terminal = events.find((e) =>
+    ["response.completed", "response.incomplete"].includes(e.event)
+  );
+  assert.ok(terminal, "the stream ends with a terminal event");
+  const output = (terminal.data.response as { output: Item[] }).output;
+  const calls = output
+    .filter((item) => item.type === "function_call")
+    .map((item) => ({ name: item.name, args: JSON.parse(String(item.arguments)) }));
+  return { text, calls };
+}
+
+const PROBE_CALL = [{ name: "control_probe", args: { marker: "a" } }];
+
+for (const [label, markup] of [
+  ["on one line", COMPACT],
+  ["over several lines", MULTILINE],
+]) {
+  test(`a declared <function=…> call written ${label} becomes a function_call (#23845)`, () => {
+    assert.deepEqual(run([markup]), { text: "", calls: PROBE_CALL });
+  });
+
+  test(`a <function=…> call written ${label} can be cut at any character (#23845)`, () => {
+    for (let cut = 1; cut < markup.length; cut++) {
+      const result = run([markup.slice(0, cut), markup.slice(cut)]);
+      assert.deepEqual(result, { text: "", calls: PROBE_CALL }, `cut at ${cut}`);
+    }
+    assert.deepEqual(run([...markup]), { text: "", calls: PROBE_CALL }, "one character per chunk");
+  });
+}
+
+test("text around several <function=…> calls is kept (#23845)", () => {
+  const second = COMPACT.replace(">a<", ">b<");
+  const { text, calls } = run([`Checking.\n${COMPACT}\n${second}\nDone.`]);
+  assert.equal(text, "Checking.\n\n\nDone.");
+  assert.deepEqual(
+    calls.map((call) => call.args.marker),
+    ["a", "b"]
+  );
+});
+
+test("a call without parameters becomes a function_call with empty arguments (#23845)", () => {
+  const { calls } = run(["<tool_call>\n<function=control_probe>\n</function>\n</tool_call>"]);
+  assert.deepEqual(calls, [{ name: "control_probe", args: {} }]);
+});
+
+test("a parameter keeps its indentation and may contain tool-call tags (#23845)", () => {
+  const content = '  if (a < b) {\n    log("</tool_call></function>");\n  }\n';
+  const { text, calls } = run([
+    `<tool_call>\n<function=write_file>\n<parameter=path>\na.ts\n</parameter>\n` +
+      `<parameter=content>\n${content}\n</parameter>\n</function>\n</tool_call>`,
+  ]);
+  assert.equal(text, "");
+  assert.deepEqual(calls, [{ name: "write_file", args: { path: "a.ts", content } }]);
+});
+
+test("parameter values take the types the tool declares (#23845)", () => {
+  const properties = {
+    count: { type: "integer" },
+    force: { type: "boolean" },
+    names: { type: "array", items: { type: "string" } },
+    note: { type: "string" },
+  };
+  const schemas = new Map<string, Json>([["control_probe", { type: "object", properties }]]);
+  const values = { count: "3", force: "true", names: '["x","y"]', note: "7" };
+  const params = Object.entries(values).map(([k, v]) => `<parameter=${k}>\n${v}\n</parameter>\n`);
+  const { calls } = run(
+    [`<tool_call>\n<function=control_probe>\n${params.join("")}</function>\n</tool_call>`],
+    { schemas }
+  );
+  assert.deepEqual(calls[0].args, { count: 3, force: true, names: ["x", "y"], note: "7" });
+});
+
+test("a call to an undeclared tool stays in the text, unchanged and in place (#23845)", () => {
+  const undeclared = MULTILINE.replace("control_probe", "read");
+  const source = `Before.\n${undeclared}\nAfter.`;
+  assert.deepEqual(run([source]), { text: source, calls: [] });
+  assert.deepEqual(run([...source]), { text: source, calls: [] });
+});
+
+test("a declared call written inside an undeclared one is not run (#23845)", () => {
+  const source = `<tool_call><function=read><parameter=path>${COMPACT}</parameter></function></tool_call>`;
+  assert.deepEqual(run([source]), { text: source, calls: [] });
+});
+
+for (const [label, source] of [
+  ["a fence", `Example:\n${FENCE}xml\n${MULTILINE}\n${FENCE}\nThat is the format.`],
+  ["a tilde fence", `Example:\n~~~\n${MULTILINE}\n~~~\n`],
+  ["a longer fence that holds a shorter one", `${FENCE}\`\n${FENCE}\n${COMPACT}\n${FENCE}\`\n`],
+  ["a quoted fence", `> ${FENCE}\n> ${COMPACT}\n> ${FENCE}\n`],
+  ["an inline code span", `Write \`${COMPACT}\` to call it.`],
+]) {
+  test(`an example inside ${label} stays text (#23845)`, () => {
+    assert.deepEqual(run([source]), { text: source, calls: [] });
+    assert.deepEqual(run([...source]), { text: source, calls: [] }, "one character per chunk");
+  });
+}
+
+test("a call after a closed fence or code span is still converted (#23845)", () => {
+  const prose = `Run \`ls\` like this:\n${FENCE}sh\nls\n${FENCE}\n`;
+  assert.deepEqual(run([prose, MULTILINE]), { text: prose, calls: PROBE_CALL });
+  assert.deepEqual(run([...(prose + MULTILINE)]), { text: prose, calls: PROBE_CALL });
+});
+
+for (const [label, source] of [
+  ["text between the tags", COMPACT.replace("<parameter", "oops <parameter")],
+  ["an empty tool name", COMPACT.replace("control_probe", "")],
+  ["a missing </function>", COMPACT.replace("</function>", "")],
+  ["an unfinished body", COMPACT.slice(0, COMPACT.indexOf("</parameter>"))],
+]) {
+  test(`markup with ${label} is delivered as text (#23845)`, () => {
+    assert.deepEqual(run([source]), { text: source, calls: [] });
+    assert.deepEqual(run([...source]), { text: source, calls: [] }, "one character per chunk");
+  });
+}
+
+test("a truncated turn delivers the call as the model wrote it (#23845)", () => {
+  const { text, calls } = run([MULTILINE], { finish: "length" });
+  assert.deepEqual(calls, []);
+  assert.equal(text.trim(), MULTILINE);
+});
+
+test("a <function=…> copy of a structured call is not emitted twice (#23845)", () => {
+  const fn = { name: "control_probe", arguments: '{"marker":"a"}' };
+  const toolCalls = [{ index: 0, id: "call_1", type: "function", function: fn }];
+  assert.deepEqual(run([MULTILINE], { toolCalls, finish: "tool_calls" }).calls, PROBE_CALL);
+});
+
+test("callers that do not know the request's tools still get the markup as text (#23845)", () => {
+  assert.deepEqual(extractXmlInvokeBlocks(MULTILINE, {}), { cleaned: MULTILINE, toolCalls: [] });
+});

@@ -423,7 +423,9 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
       // Without declared tools, or with tool_choice "none", nothing can be promoted, so the
       // text passes through unchanged and an inline example keeps its place and its markup.
       if (content && mayPromoteTextualToolCalls(state)) {
-        content = extractTextualToolCalls(state, content);
+        content = extractTextualToolCalls(state, content, (name) =>
+          isDeclaredTextualToolName(state, name)
+        );
       }
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
