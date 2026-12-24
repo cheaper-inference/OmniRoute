@@ -75,6 +75,8 @@ Chun an teorainn a ardú, sábháil luach níos airde ag `/dashboard/settings/ad
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## Rabhaidh npm install (ERESOLVE / piara / dímholta)
 
 Nuair a ritheann tú `npm install -g omniroute`, d’fhéadfá carn mór rabhadh a fheiceáil, amhail `npm warn ERESOLVE`, fógraí faoi spleáchais phiara, agus teachtaireachtaí `deprecated`. **Tá coinne leis seo agus tá siad neamhdhíobhálach.** D’éirigh le do shuiteáil má fheiceann tú `added <N> packages` san aschur.
@@ -141,6 +143,8 @@ npm run setup:dev
 Blocann an tseiceáil amach crúcaí saolré de réir réamhshocraithe. Ullmhaíonn `setup:dev` na huirlisí athbhreithnithe athbhreithnithe, bailíochtaíonn sé spleáchais dhúchasacha, sioncronaíonn sé `.env` ó `.env.example`, agus suiteálann na crúcaí Git.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web agus Playwright Chromium
 

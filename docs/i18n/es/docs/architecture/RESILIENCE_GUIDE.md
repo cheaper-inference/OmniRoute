@@ -768,6 +768,8 @@ Para desconectar un cliente de OmniRoute, siga [Revertir configuración del clie
 
 El enrutamiento omite los objetivos confirmados y aún puede seleccionar otra conexión u objetivo combinado. Si ningún objetivo sigue siendo elegible debido a una ausencia confirmada, el chat directo devuelve `404 model_not_found`. La caducidad nunca proporciona un `Retry-After` orientado al cliente. La visibilidad del catálogo y los tiempos de reutilización ordinarios se gestionan por separado.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Referencia rápida del agente — del estado del tiempo de ejecución
 
 > Se movió textualmente de `AGENTS.md` → "Estado de tiempo de ejecución de resiliencia" (PR #12743) para que la guía del agente se mantenga por debajo del presupuesto de contexto de 40k. Es la vista condensada orientada al agente de las secciones anteriores; las secciones numeradas siguen siendo la referencia completa.

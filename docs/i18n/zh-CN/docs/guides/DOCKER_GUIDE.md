@@ -315,6 +315,8 @@ Docker中的内存行为：
 - 节点使用最后重复的`--max-old-space-size`值，因此设置`OMNIROUTE_MEMORY_MB`控制有效的Docker堆限制。
 - 因为图像总是设置它，所以启动器自己的 RAM 校准后备在Docker下永远不会应用。针对工作负载明确提高它（下表）。 `2048`对于编码代理`/v1/responses`来说仍然太小。
 
+<a id="runtime-ram-for-coding-agents"></a>
+
 ### 编码代理的运行时RAM
 
 1 GiB Docker默认是dashboard/light-chat底板，而不是生产尺寸。长`POST /v1/responses`主体（数百条消息、数十种工具）在压缩期间保留多个内存中图。两个重叠的~ 3 MiB / ~ 750k 令牌请求已中止 V8** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) 并还击中了 16 GiB cgroup OOM。参见[#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849) 。
@@ -464,6 +466,8 @@ Caddy 为上游容器设置标准转发标头。 OmniRoute使用`NEXT_PUBLIC_BAS
 相同的图像发布到三个存储库，具有相同的每个架构摘要： `cheaperinference/omniroute` （Docker Hub，廉价推理组织，从 3.8.53 开始）、 `ghcr.io/cheaper-inference/omniroute`和旧版`diegosouzapw/omniroute`，它保留其拉取历史记录并仍然接收每个版本。现有的`diegosouzapw/omniroute`部署不断更新；切换图像名称是可选的。下面的`:next` / `:next-web`预发布通道仅发布到`diegosouzapw/omniroute`和GHCR 。
 
 多平台清单： `linux/amd64` + `linux/arm64`本机（Apple Silicon、 AWS Graviton、Raspberry Pi）。 Docker自动选择匹配的架构；如果需要在ARM主机上强制进行AMD64模拟，请传递`--platform linux/amd64` 。
+
+<a id="release-channels"></a>
 
 ### 发布渠道
 

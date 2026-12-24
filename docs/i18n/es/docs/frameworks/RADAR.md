@@ -103,6 +103,8 @@ La marca de funcionalidad `RADAR_ENABLED` muestra las pantallas de Radar de form
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## La sincronización de datos es una opción independiente — el compromiso de privacidad
 
 La opción de participación en la sincronización se almacena en `radar_settings.opt_in` (`src/lib/db/radar.ts`,

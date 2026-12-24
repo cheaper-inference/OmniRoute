@@ -103,6 +103,8 @@
 
 ---
 
+<a id="data-sync-is-a-separate-opt-in--the-privacy-promise"></a>
+
 ## סנכרון נתונים הוא opt-in נפרד — הבטחת הפרטיות
 
 ה-opt-in לסנכרון נשמר ב-`radar_settings.opt_in` (`src/lib/db/radar.ts`,
@@ -183,7 +185,7 @@ Opt-in false  → { status: "opt_out" }    — no network call
 
 שני env vars מאפשרים מזלגות ומארחים עצמיים לכוון את הלקוח אל הפיד שלו במקום ברירת המחדל של שירות OmniRoute — ראה [כיצד לארח פיד בעצמו](#how-to-self-host-a-feed) להלן:
 
-| Var                 | מַטָרָה                                                                                      |
+| Var                 | מַטָרָה                                                                                         |
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `RADAR_FEED_URL`    | עוקף את בסיס ההזנה URL (ברירת מחדל `https://radar.omniroute.online`).                        |
 | `RADAR_FEED_PUBKEY` | עוקף את המפתח הציבורי המוצמד (base64-DER SPKI או PEM), ומחליף את המערך המובנה במפתח יחיד זה. |
@@ -201,9 +203,9 @@ Opt-in false  → { status: "opt_out" }    — no network call
 
 עדכון במטמון נושא שני תאריכים ברורים, ולבלבול ביניהם הוא כל העניין בשמירה על שניהם:
 
-| שָׂדֶה        | מגיע מ              | תשובות                                |
+| שָׂדֶה           | מגיע מ              | תשובות                                |
 | ------------- | ------------------- | ------------------------------------- |
-| `generatedAt` | גוף ההזנה החתום     | בן כמה ה** נְתוּנִים** הוא            |
+| `generatedAt` | גוף ההזנה החתום     | בן כמה ה** נְתוּנִים** הוא               |
 | `fetchedAt`   | השעון של ההתקנה הזו | כאשר התקנה זו אישרה לאחרונה את המטמון |
 
 פיד שנלקח לפני דקות יכול לשאת דמויות בנות שבועות, כך ש- `fetchedAt` לבדו לא יכול להגיד למפעיל אם שכבת-העל טריה יותר מקו הבסיס שהוא יושב עליו. שניהם מוחזקים ב- `radar_feed_cache`, מוחזרים על-ידי `getRadarCatalog().meta`, ומדווחים בנפרד על-ידי `GET /api/radar/status`. שורה שנשמרה במטמון לפני שהעמודה `generated_at` הייתה קיימת (הגירה 163) קוראת חזרה כ- `null` — unknown נשאר לא ידוע במקום לשאול את זמן האחזור. `radar_referrals_cache` שמרה על `generated_at` משלו מאז הגירה 142.
@@ -233,7 +235,7 @@ Opt-in false  → { status: "opt_out" }    — no network call
 
 מארח פיד עונה לבקשות אלו. נדרש רק הקטלוג.
 
-| בַּקָשָׁה                   | מה OmniRoute קורא                                  |
+| בַּקָשָׁה                        | מה OmniRoute קורא                                  |
 | --------------------------- | -------------------------------------------------- |
 | `GET /v1/catalog/latest`    | קטלוג הדגמים החינמיים החתום.                       |
 | `GET /v1/referrals/latest`  | עדכון קישורי ההפניה החתומים.                       |
@@ -244,10 +246,10 @@ Opt-in false  → { status: "opt_out" }    — no network call
 
 החוזה משתמש בשלוש כותרות.
 
-| כּוֹתֶרֶת                    | כיוון       | חוֹזֶה                                                                    |
+| כּוֹתֶרֶת                        | כיוון       | חוֹזֶה                                                                      |
 | ---------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `x-omniroute-feed-signature` | תְגוּבָה    | חתימת Base64 Ed25519 של בתים המדויקים של הגוף, בכל עדכון חתום.            |
-| `x-omniroute-feed-tier`      | תְגוּבָה    | תווית תאימות. ראה [שכבות](#tiers-community-and-live).                     |
+| `x-omniroute-feed-signature` | תְגוּבָה       | חתימת Base64 Ed25519 של בתים המדויקים של הגוף, בכל עדכון חתום.            |
+| `x-omniroute-feed-tier`      | תְגוּבָה       | תווית תאימות. ראה [שכבות](#tiers-community-and-live).                     |
 | `x-omniroute-radar-schema`   | בקשה לקטלוג | OmniRoute שולח `2`. המארח הרשמי משרת את אותו קובץ schema v2 עם או בלעדיו. |
 
 ### גרסאות וקצב פרסום
@@ -304,7 +306,7 @@ OmniRoute מאחסן את ה-pass, token GitHub, login ותפוגת ה-pass בט
 
 ### אפשרויות CLI
 
-| אוֹפְּצִיָה | הִתְנַהֲגוּת                                         |
+| אוֹפְּצִיָה      | הִתְנַהֲגוּת                                              |
 | ----------- | ---------------------------------------------------- |
 | `--status`  | הצג את מצב ביטול הנעילה הנוכחי.                      |
 | `--forget`  | נקה את ההרשאה המקומית.                               |
@@ -317,7 +319,7 @@ OmniRoute מאחסן את ה-pass, token GitHub, login ותפוגת ה-pass בט
 
 מסלולים אלה דורשים אימות ודגל `RADAR_ENABLED` מופעל.
 
-| שִׁיטָה  | מַסלוּל                   | הִתְנַהֲגוּת                              |
+| שִׁיטָה     | מַסלוּל                     | הִתְנַהֲגוּת                                   |
 | -------- | ------------------------- | ----------------------------------------- |
 | `POST`   | `/api/radar/star/start`   | התחל את הרשאת המכשיר והחזר את קוד המשתמש. |
 | `POST`   | `/api/radar/star/poll`    | סקר לאישור ואמת את הכוכב.                 |
@@ -409,26 +411,26 @@ OmniRoute מאחסן את ה-pass, token GitHub, login ותפוגת ה-pass בט
 
 משפחות מסלולי הרדאר המקומיות מתחת לגבות את ה- UI מתחת ל- `src/app/api/radar/`:
 
-| מַסלוּל                               | שִׁיטָה | מַטָרָה                                                                                                    |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`                  | GET     | מחזירה את הקטלוג הממוזג (`getRadarCatalog()`) מהמטמון המקומי.                                              |
-| `/api/radar/sync`                     | POST    | מפעיל `syncRadar()` בצד השרת; מחזיר את המצב המתקבל.                                                        |
-| `/api/radar/settings`                 | GET     | מחזיר `{ optIn }`.                                                                                         |
-| `/api/radar/settings`                 | POST    | מגדיר הסכמה מ- `{ optIn: boolean }`.                                                                       |
-| `/api/radar/referrals`                | GET     | מחזיר `{ fixed, campaigns, tier }` מהמטמון המקומי — ראה [קישורי הפניה](#referral-links-free-credits) למטה. |
-| `/api/radar/promotions`               | GET     | מחזיר `{ promotions, meta }` ממטמון המבצעים המקומי.                                                        |
-| `/api/radar/promotions/sync`          | POST    | מפעיל `syncRadarPromotions()` בצד השרת בעת הצטרפות.                                                        |
-| `/api/radar/promotions/{id}/feedback` | POST    | מגיש הצבעת `works` או `ended` אנונימית כאשר מצטרף לסנכרון Radar.                                           |
-| `/api/radar/offers`                   | GET     | מחזירה ערכים פעילים מהמטמון של הצעות מדור קודם.                                                            |
-| `/api/radar/offers/sync`              | POST    | מפעיל `syncRadarOffers()` בצד השרת בעת הצטרפות.                                                            |
-| `/api/radar/intel`                    | GET     | מחזירה את Intel המקומית המאומתת ואת המטא נתונים של המטמון שלה.                                             |
-| `/api/radar/intel/sync`               | POST    | מפעיל את צד השרת של `syncRadarIntel()` כאשר מצטרף.                                                         |
-| `/api/radar/status`                   | GET     | מחזיר סטטוס settings/cache מקומי לקריאה בלבד עבור קטלוג, הפניות, הצעות ואינטל, ללא סודות.                  |
-| `/api/radar/sync-all`                 | POST    | מפעיל סנכרון בצד השרת עבור קטלוג, הפניות, הצעות מדור קודם, מבצעים ואינטל. מחזיר סטטוס עבור כל עדכון.       |
-| `/api/radar/local-model-state`        | GET     | רשימות עקיפות נמשכות ומצבות עבור בקרות edit/restore.                                                       |
-| `/api/radar/local-model-state`        | PATCH   | מגדיר או מנקה את שדות עקיפת `displayName`/`enabled` המאומתים.                                              |
-| `/api/radar/local-model-state`        | PUT     | יוצר או מסיר מצבה עם `{ provider, modelId, tombstoned }`.                                                  |
-| `/api/radar/local-model-state`        | DELETE  | מנקה שדות עקיפה הניתנים לעריכה תוך שמירה על מצבה כלשהי.                                                    |
+| מַסלוּל                                 | שִׁיטָה   | מַטָרָה                                                                                                       |
+| ------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | מחזירה את הקטלוג הממוזג (`getRadarCatalog()`) מהמטמון המקומי.                                              |
+| `/api/radar/sync`                     | POST   | מפעיל `syncRadar()` בצד השרת; מחזיר את המצב המתקבל.                                                        |
+| `/api/radar/settings`                 | GET    | מחזיר `{ optIn }`.                                                                                         |
+| `/api/radar/settings`                 | POST   | מגדיר הסכמה מ- `{ optIn: boolean }`.                                                                       |
+| `/api/radar/referrals`                | GET    | מחזיר `{ fixed, campaigns, tier }` מהמטמון המקומי — ראה [קישורי הפניה](#referral-links-free-credits) למטה. |
+| `/api/radar/promotions`               | GET    | מחזיר `{ promotions, meta }` ממטמון המבצעים המקומי.                                                        |
+| `/api/radar/promotions/sync`          | POST   | מפעיל `syncRadarPromotions()` בצד השרת בעת הצטרפות.                                                        |
+| `/api/radar/promotions/{id}/feedback` | POST   | מגיש הצבעת `works` או `ended` אנונימית כאשר מצטרף לסנכרון Radar.                                           |
+| `/api/radar/offers`                   | GET    | מחזירה ערכים פעילים מהמטמון של הצעות מדור קודם.                                                            |
+| `/api/radar/offers/sync`              | POST   | מפעיל `syncRadarOffers()` בצד השרת בעת הצטרפות.                                                            |
+| `/api/radar/intel`                    | GET    | מחזירה את Intel המקומית המאומתת ואת המטא נתונים של המטמון שלה.                                             |
+| `/api/radar/intel/sync`               | POST   | מפעיל את צד השרת של `syncRadarIntel()` כאשר מצטרף.                                                         |
+| `/api/radar/status`                   | GET    | מחזיר סטטוס settings/cache מקומי לקריאה בלבד עבור קטלוג, הפניות, הצעות ואינטל, ללא סודות.                  |
+| `/api/radar/sync-all`                 | POST   | מפעיל סנכרון בצד השרת עבור קטלוג, הפניות, הצעות מדור קודם, מבצעים ואינטל. מחזיר סטטוס עבור כל עדכון.       |
+| `/api/radar/local-model-state`        | GET    | רשימות עקיפות נמשכות ומצבות עבור בקרות edit/restore.                                                       |
+| `/api/radar/local-model-state`        | PATCH  | מגדיר או מנקה את שדות עקיפת `displayName`/`enabled` המאומתים.                                              |
+| `/api/radar/local-model-state`        | PUT    | יוצר או מסיר מצבה עם `{ provider, modelId, tombstoned }`.                                                  |
+| `/api/radar/local-model-state`        | DELETE | מנקה שדות עקיפה הניתנים לעריכה תוך שמירה על מצבה כלשהי.                                                    |
 
 הדפדפן מדבר עם שרת OmniRoute המקומי. הורדות העדכון פועלות בצד השרת ב- `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ו- `intelSync.ts`.
 

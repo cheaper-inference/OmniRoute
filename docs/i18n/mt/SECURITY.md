@@ -29,6 +29,8 @@ Jekk tiskopri vulnerabbiltà tas-sigurtà OmniRoute, jekk jogħġbok irrapportah
 | 3.7.x    | ✅ Sigurtà                                            |
 | < 3.7.0  | ❌ Mhux appoġġjata                                    |
 
+<a id="lts-support-window-v39x"></a>
+
 ## tieqa ta' appoġġ LTS (v3.9.x)
 
 Wara 3.8.59 il-verżjoni li jmiss hija** 3.9.0** , li tiftaħ il-linja ta 'appoġġ fit-tul fuq il-fergħa `stable/v3` (ara [`ROADMAP.md`](../../../ROADMAP.md) → "Fażi 3 — v3.9.0 LTS").

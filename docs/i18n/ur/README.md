@@ -1477,7 +1477,7 @@ OmniRoute کن ٹیکنالوجیز کے ساتھ بنایا گیا ہے، جی�
   <tr><td nowrap><b>رن ٹائم</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x، 22.22.2 سے، اور 24.x سے 26.x تک)۔ Bun 1.4.5 صرف چند build scripts چلانے اور بہترین کوشش پر مبنی مطابقت کے راستے کے لیے پن کیا گیا ہے؛ یہ معاونت یافتہ رن ٹائم نہیں ہے</td></tr>
   <tr><td nowrap><b>زبان</b></td><td>ایپ اور اسٹریمنگ انجن کے لیے TypeScript 6 (<code>src/</code> اور <code>open-sse/</code>)؛ <code>bin/</code> میں موجود <code>omniroute</code> CLI، ES-module JavaScript ہے</td></tr>
   <tr><td nowrap><b>فریم ورک</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، جس میں vendored Keak CI UI Kit (<code>packages/ui-kit</code>) شامل ہے</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 کے ذریعے WAL journaling کے ساتھ SQLite، اور driver fallback chain — <code>src/lib/db/</code> میں 178 modules، 281 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>better-sqlite3 کے ذریعے WAL journaling کے ساتھ SQLite، اور driver fallback chain — <code>src/lib/db/</code> میں 213 modules، 281 migrations</td></tr>
   <tr><td nowrap><b>میموری</b></td><td>SQLite FTS5 فل ٹیکسٹ سرچ + typed decay کے ساتھ int8-quantized ویکٹر embeddings؛ اختیاری Qdrant</td></tr>
   <tr><td nowrap><b>اسکیماز</b></td><td>Zod 4 — API contracts اور MCP ٹول کے input/output کی توثیق</td></tr>
   <tr><td nowrap><b>پروٹوکولز</b></td><td>MCP (stdio / SSE / Streamable HTTP، 129 ٹولز) + A2A v0.3 (JSON-RPC 2.0 + SSE)، A2A v1.0 کلائنٹ مطابقت کے ساتھ</td></tr>

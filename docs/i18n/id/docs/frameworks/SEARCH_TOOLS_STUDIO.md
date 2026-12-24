@@ -100,6 +100,8 @@ Menjalankan query/URL yang sama hingga** 4 penyedia secara paralel** (H22):
 
 ## Katalog Penyedia
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Cari dan Ambil
 
 Itu** pencarian DeepSeek** kartu milik di bawah** Penyedia Pencarian** di `/dashboard/providers`, dengan kemampuan Pencarian dan Ambil. Ia menggunakan alat DeepSeek mandiri APIs, terlepas dari model obrolan DeepSeek. Tambahkan kunci DeepSeek API ke `deepseek-search`, atau biarkan rute pencarian dan pengambilan menggunakan kembali koneksi obrolan `deepseek` yang aktif. Pembatasan koneksi kunci API masih berlaku untuk fallback tersebut.

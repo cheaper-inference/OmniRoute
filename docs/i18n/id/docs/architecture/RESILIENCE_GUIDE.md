@@ -842,6 +842,8 @@ Untuk memutuskan sambungan klien dari OmniRoute, ikuti [Kembalikan konfigurasi k
 
 Perutean melewati target yang dikonfirmasi dan masih dapat memilih koneksi lain atau target kombo. Jika tidak ada target yang tersisa karena ketidakhadiran yang dikonfirmasi, obrolan langsung mengembalikan `404 model_not_found`. Kedaluwarsa tidak pernah memasok `Retry-After` ke klien. Visibilitas katalog dan cooldown biasa dikelola secara terpisah.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Referensi cepat agen — status runtime
 
 > Dipindahkan kata demi kata dari `AGENTS.md` → "Resilience Runtime State" (PR #12743) sehingga panduan agen tetap berada di bawah anggaran konteks 40k. Ini adalah tampilan ringkas yang menghadap agen dari bagian di atas; bagian yang diberi nomor tetap menjadi referensi lengkap.

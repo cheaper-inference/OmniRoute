@@ -18,6 +18,8 @@
 
 ---
 
+<a id="install-methods"></a>
+
 ## Instalēšanas metodes
 
 ### npm (ieteicams)

@@ -75,6 +75,8 @@ Limiti yükseltmek için `/dashboard/settings/advanced` daha yüksek bir değer 
 
 ---
 
+<a id="npm-install-warnings-eresolve--peer--deprecated"></a>
+
 ## npm install Uyarıları (ERESOLVE / eş bağımlılık / kullanımdan kaldırılmış)
 
 `npm install -g omniroute` komutunu çalıştırdığınızda `npm warn ERESOLVE`, eş bağımlılık bildirimleri ve `deprecated` mesajları gibi çok sayıda uyarı görebilirsiniz. **Bunlar beklenen ve zararsız uyarılardır.** Çıktıda `added <N> packages` ifadesini görüyorsanız kurulumunuz başarıyla tamamlanmıştır.
@@ -141,6 +143,8 @@ npm run setup:dev
 Ödeme, varsayılan olarak yaşam döngüsü kancalarını engeller. `setup:dev` incelenen geliştirme araçlarını hazırlar, yerel bağımlılıkları doğrular, `.env` `.env.example` senkronize eder ve Git kancalarını yükler.
 
 ---
+
+<a id="gemini-web-and-playwright-chromium"></a>
 
 ## Gemini Web ve Playwright Chromium
 

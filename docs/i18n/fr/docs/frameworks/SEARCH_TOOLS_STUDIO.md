@@ -100,6 +100,8 @@ Exécute le même query/URL jusqu'à** 4 prestataires en parallèle** (D22) :
 
 ## Catalogue des fournisseurs
 
+<a id="deepseek-search-and-fetch"></a>
+
 ### DeepSeek Rechercher et récupérer
 
 Le**DeepSeek Rechercher** la carte appartient à** Fournisseurs de recherche** sur `/dashboard/providers`, avec des capacités de recherche et de récupération. Il utilise les outils DeepSeek autonomes APIs, indépendamment du modèle de chat DeepSeek. Ajoutez une clé DeepSeek API à `deepseek-search` ou laissez les itinéraires de recherche et de récupération réutiliser une connexion de discussion `deepseek` active. Les restrictions de connexion par clé API s'appliquent toujours à cette solution de secours.

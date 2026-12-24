@@ -782,6 +782,8 @@ Iji kwụpụ onye ahịa na OmniRoute, soro [nhazigharị onye ahịa](../guide
 
 Ntugharị na-amafe ebumnobi enwetara ma ka nwere ike họrọ njikọ ọzọ ma ọ bụ ebumnuche ngwakọta. Ọ bụrụ na enweghị ebumnuche ka tozuru oke n'ihi enweghị nkwenye ekwenyesiri ike, nkata ozugbo ga-alaghachi `404 model_not_found`. Ọgwụgwụ ahụ anaghị enye `Retry-After` chere onye ahịa ihu. A na-ejikwa visibiliti katalọgụ na oyi nkịtị dị iche iche.
 
+<a id="runtime-state--agent-quick-reference"></a>
+
 ## Oge ojiri gaa steeti — nnọchite ngwa ngwa
 
 > Ebufere verbatim site na `AGENTS.md` → "Resilience Runtime State" (PR #12743) ya mere onye nduzi onye nnọchi anya na-anọ n'okpuru mmefu ego ọnọdụ 40k. Ọ bụ condensed, ndị nnọchiteanya chere ihu nke ngalaba n'elu; ngalaba ndị e depụtara ọnụ ka bụ ntụaka zuru oke.
