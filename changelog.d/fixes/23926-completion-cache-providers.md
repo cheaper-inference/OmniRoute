@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute completion refresh` now caches the configured providers, so zsh completes them after `keys add`, `keys remove`, `providers add` and `providers remove`. Before, the list was always empty. ([#23926](https://github.com/cheaper-inference/OmniRoute/pull/23926))
