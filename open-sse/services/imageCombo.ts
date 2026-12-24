@@ -24,7 +24,7 @@ import {
   type ComboKeyScope,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import {
-  IMAGE_POLICY_REFUSAL,
+  hasImagePolicyDiagnostic,
   IMAGE_QUOTA_REJECTION,
   imageFallbackClassification,
 } from "@omniroute/open-sse/handlers/imageGeneration/fallbackClassification.ts";
@@ -138,11 +138,11 @@ function isQuotaOnlyFallbackTerminal(
   )
     return true;
   const privateClassification = imageFallbackClassification(result.error);
-  if (privateClassification === "policy") return true;
+  if (privateClassification === "policy" || hasImagePolicyDiagnostic(result.error)) return true;
   const { error } = toJsonErrorPayload(result.error, "Image generation failed");
   // Only inspect retained diagnostic fields, never request metadata or raw JSON.
   const reason = [error.code, error.type, error.message].join(" ");
-  if (IMAGE_POLICY_REFUSAL.test(reason)) return true;
+  if (hasImagePolicyDiagnostic(error)) return true;
   if (localRejection) return false;
   return privateClassification !== "quota" && !IMAGE_QUOTA_REJECTION.test(reason);
 }

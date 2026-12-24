@@ -32,12 +32,41 @@ function diagnosticIdentifiers(raw: unknown): string[] {
     .map((value) => value.toLowerCase());
 }
 
+/**
+ * Only inspect diagnostic fields and envelopes, not arbitrary request metadata.
+ * Some native adapters return raw JSON text while others return sanitized objects.
+ */
+export function hasImagePolicyDiagnostic(raw: unknown, depth = 0): boolean {
+  if (depth > 6) return false;
+  if (typeof raw === "string") {
+    if (depth !== 0) return IMAGE_POLICY_REFUSAL.test(raw);
+    try {
+      return hasImagePolicyDiagnostic(JSON.parse(raw), depth + 1);
+    } catch {
+      return IMAGE_POLICY_REFUSAL.test(raw);
+    }
+  }
+  if (Array.isArray(raw)) {
+    return raw.slice(0, 32).some((entry) => hasImagePolicyDiagnostic(entry, depth + 1));
+  }
+  const record = diagnosticRecord(raw);
+  if (!record) return false;
+  return (
+    [record.code, record.type, record.message, record.reason, record.status].some(
+      (value) => typeof value === "string" && IMAGE_POLICY_REFUSAL.test(value)
+    ) ||
+    [record.error, record.errors, record.details, record.warning, record.warnings].some((value) =>
+      hasImagePolicyDiagnostic(value, depth + 1)
+    )
+  );
+}
+
 /** Store only a fixed classification, never raw values or request metadata. */
 export function rememberImageFallbackClassification(raw: unknown, sanitized: unknown): void {
   const safeError = diagnosticRecord(sanitized);
   if (!safeError) return;
   const identifiers = diagnosticIdentifiers(raw);
-  if (identifiers.some((value) => IMAGE_POLICY_REFUSAL.test(value))) {
+  if (hasImagePolicyDiagnostic(raw)) {
     fallbackClassifications.set(safeError, "policy");
   } else if (identifiers.some((value) => QUOTA_CODES.has(value))) {
     fallbackClassifications.set(safeError, "quota");

@@ -270,6 +270,35 @@ for (const [label, failure, expected] of [
     "terminal",
   ],
   [
+    "raw OpenAI policy reason overrides quota",
+    {
+      status: 429,
+      error: JSON.stringify({ error: { code: "rate_limit_exceeded", reason: "content_filter" } }),
+    },
+    "terminal",
+  ],
+  [
+    "flat policy status overrides quota",
+    { status: 429, error: { code: "rate_limit_exceeded", status: "SAFETY" } },
+    "terminal",
+  ],
+  [
+    "nested policy diagnostic overrides quota",
+    {
+      status: 429,
+      error: { error: { code: "rate_limit_exceeded", details: [{ reason: "SAFETY" }] } },
+    },
+    "terminal",
+  ],
+  [
+    "request metadata is not a policy diagnostic",
+    {
+      status: 429,
+      error: { error: { code: "rate_limit_exceeded", request: { reason: "SAFETY" } } },
+    },
+    "success",
+  ],
+  [
     "unknown 429",
     { status: 429, error: { error: { code: "unknown_error", message: "Rejected" } } },
     "terminal",

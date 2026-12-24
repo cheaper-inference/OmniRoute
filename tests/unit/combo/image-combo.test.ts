@@ -400,16 +400,71 @@ test("combo keeps cx/gpt-6.1-sol as an image target (#18687)", async () => {
 // Parallel fan-out — a slow failing first target must not block a healthy one
 // ---------------------------------------------------------------------------
 
-for (const [label, options, expected] of [
-  ["default", {}, true],
-  ["explicit false", { return_base64: false }, false],
-  ["explicit true", { return_base64: true }, true],
-  ["explicit string false", { return_base64: "false" }, false],
-  ["explicit string true", { return_base64: "true" }, true],
-  ["non-boolean string unchanged", { return_base64: "unknown" }, "unknown"],
-  ["explicit b64 overrides false", { response_format: "b64_json", return_base64: false }, true],
-  ["explicit URL overrides true", { response_format: "url", return_base64: true }, false],
-  ["explicit URL", { response_format: "url" }, false],
+for (const [label, options, expected, extraBody] of [
+  ["default", {}, true, { response_format: "b64_json" }],
+  ["explicit false", { return_base64: false }, false, undefined],
+  ["explicit true", { return_base64: true }, true, undefined],
+  ["explicit string false", { return_base64: "false" }, false, undefined],
+  ["explicit string true", { return_base64: "true" }, true, undefined],
+  ["non-boolean string unchanged", { return_base64: "unknown" }, "unknown", undefined],
+  [
+    "explicit b64 overrides false",
+    { response_format: "b64_json", return_base64: false },
+    true,
+    { response_format: "b64_json" },
+  ],
+  [
+    "explicit URL overrides true",
+    { response_format: "url", return_base64: true },
+    false,
+    { response_format: "url" },
+  ],
+  ["explicit URL", { response_format: "url" }, false, { response_format: "url" }],
+  [
+    "nested URL",
+    { extra_body: { response_format: "url", workflow_hint: "preserve" } },
+    undefined,
+    { response_format: "url", workflow_hint: "preserve" },
+  ],
+  [
+    "nested b64",
+    { extra_body: { response_format: "b64_json" } },
+    undefined,
+    { response_format: "b64_json" },
+  ],
+  [
+    "nested false flag",
+    { extra_body: { return_base64: false } },
+    undefined,
+    { return_base64: false },
+  ],
+  [
+    "nested explicit null",
+    { extra_body: { response_format: null } },
+    undefined,
+    { response_format: null },
+  ],
+  [
+    "unrelated nested option retains default",
+    { extra_body: { workflow_hint: "preserve" } },
+    true,
+    { workflow_hint: "preserve", response_format: "b64_json" },
+  ],
+  [
+    "top format overrides nested format",
+    {
+      response_format: "b64_json",
+      extra_body: { response_format: "url", workflow_hint: "preserve" },
+    },
+    true,
+    { response_format: "b64_json", workflow_hint: "preserve" },
+  ],
+  [
+    "explicit top return flag and nested format",
+    { return_base64: false, extra_body: { response_format: "url" } },
+    false,
+    { response_format: "url" },
+  ],
 ] as const) {
   test(`Agnes generation combo preserves output choice: ${label}`, async () => {
     await createProviderConnection({
@@ -429,7 +484,8 @@ for (const [label, options, expected] of [
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (url, init) => {
       assert.match(String(url), /apihub\.agnes-ai\.com\/v1\/images\/generations$/);
-      calls.push(JSON.parse(String(init?.body)).return_base64);
+      const body = JSON.parse(String(init?.body));
+      calls.push({ return_base64: body.return_base64, extra_body: body.extra_body });
       return Response.json({ created: 123, data: [{ b64_json: "test-image" }] });
     };
     try {
@@ -441,7 +497,7 @@ for (const [label, options, expected] of [
         createLog()
       );
       assert.equal(response.status, 200, await response.text());
-      assert.deepEqual(calls, [expected]);
+      assert.deepEqual(calls, [{ return_base64: expected, extra_body: extraBody }]);
     } finally {
       globalThis.fetch = originalFetch;
     }

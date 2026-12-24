@@ -70,7 +70,13 @@ export async function dispatchBuiltinOpenAIEdit(
 ) {
   const invalidOptions = invalidNativeOpenAIEditOptions(input.options ?? {});
   if (invalidOptions) {
-    return { success: false as const, status: HTTP_STATUS.BAD_REQUEST, error: invalidOptions };
+    return {
+      success: false as const,
+      status: HTTP_STATUS.BAD_REQUEST,
+      error: invalidOptions,
+      // Validation happened before proxy resolution, multipart construction or provider I/O.
+      submissionState: "not-submitted" as const,
+    };
   }
   const openAICredentials = credentials as OpenAIEditCredentials;
   const firstReference = input.images[0];
