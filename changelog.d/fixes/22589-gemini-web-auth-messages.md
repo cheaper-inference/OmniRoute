@@ -1,1 +1,0 @@
-- **fix(providers):** the Gemini Web connection test no longer reports every refusal from Google as an expired cookie. A 403 now has its own message, and the messages ask for the full Cookie header from a live request, as the setup guide does.
