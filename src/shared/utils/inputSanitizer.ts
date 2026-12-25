@@ -13,7 +13,12 @@ import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/inj
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
 import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import {
+  buildGdprPopiaRules,
+  buildRuPiiRules,
+  isValidGenericPhone,
+  precedingContext,
+} from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
@@ -120,14 +125,21 @@ const SCAN_GAP = "\n[GAP]\n";
 
 // ─── PII Patterns ────────────────────────────────────────────────────
 
+interface InputPiiPattern {
+  name: string;
+  pattern: RegExp;
+  replacement: string;
+  validate?: (match: string, context: string) => boolean;
+  optIn?: boolean;
+}
+
 /** A pattern the response sanitizer shares (piiCommonPatterns.ts), in the request rule shape. */
-function sharedRequestRule(name: SharedPiiPatternName) {
+function sharedRequestRule(name: SharedPiiPatternName): InputPiiPattern {
   const rule = buildSharedPiiRule(name);
   return { name: rule.name, pattern: rule.regex, replacement: rule.replacement };
 }
 
-/** @type {Array<{name: string, pattern: RegExp, replacement: string, validate?: (match: string, context: string) => boolean}>} */
-const PII_PATTERNS = [
+const PII_PATTERNS: InputPiiPattern[] = [
   {
     name: "email",
     // The same matches as `\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b`, in linear
@@ -171,11 +183,15 @@ const PII_PATTERNS = [
     replacement: rule.replacement,
     validate: rule.validate,
   })),
-  sharedRequestRule("phone_us"),
+  {
+    ...sharedRequestRule("phone_us"),
+    validate: isValidGenericPhone,
+  },
   {
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
     replacement: "[PHONE_REDACTED]",
+    validate: isValidGenericPhone,
   },
   {
     name: "ssn_us",
@@ -186,6 +202,15 @@ const PII_PATTERNS = [
   sharedRequestRule("ipv6_address"),
   sharedRequestRule("aws_key"),
   sharedRequestRule("api_key_generic"),
+  // Russia (RU) identifiers, strict opt-in and placed after phone_br/cpf/cnpj so
+  // default US/BR priority is preserved even when all types are explicitly enabled.
+  ...buildRuPiiRules().map((rule) => ({
+    name: rule.name,
+    pattern: rule.regex,
+    replacement: rule.replacement,
+    validate: rule.validate,
+    optIn: rule.optIn,
+  })),
 ];
 
 // ─── Configuration ────────────────────────────────────────────────────
@@ -485,7 +510,7 @@ function resolvePiiRules(options) {
   const enabled = options?.enabledTypes ?? null;
   const builtins = enabled
     ? PII_PATTERNS.filter((rule) => enabled.has(PII_REQUEST_TYPE_ALIASES[rule.name] ?? rule.name))
-    : PII_PATTERNS;
+    : PII_PATTERNS.filter((rule) => !rule.optIn);
   const custom = (options?.customRules ?? []).map((rule) => ({
     name: rule.name,
     pattern: rule.regex,
