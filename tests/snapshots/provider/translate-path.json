@@ -3382,6 +3382,29 @@
       "stream": "https://api.fastrouter.ai/api/v1/chat/completions"
     }
   },
+  "fastrun": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.fastrun.si/v1/chat/completions",
+      "stream": "https://api.fastrun.si/v1/chat/completions"
+    }
+  },
   "featherless-ai": {
     "format": "openai",
     "headers": {
