@@ -794,7 +794,7 @@ test("v1 image generation POST resolves proxy and executes with proxy context wh
   assert.match(body.error.message, /unreachable/i);
 });
 
-test("v1 image generation POST executes directly when proxy resolution fails gracefully", async () => {
+test("v1 image generation POST fails, like chat, when proxy resolution throws", async () => {
   const connection = await seedConnection("openai", { apiKey: "image-proxy-fail-key" });
 
   const db = core.getDbInstance();
@@ -802,15 +802,10 @@ test("v1 image generation POST executes directly when proxy resolution fails gra
     "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('proxyConfig', 'keys', 'corrupt-json')"
   ).run();
 
-  globalThis.fetch = async (url) => {
-    const stringUrl = String(url);
-    if (stringUrl === "https://api.openai.com/v1/images/generations") {
-      return new Response(
-        JSON.stringify({ created: 123, data: [{ url: "https://cdn.example.com/proxy-fail.png" }] }),
-        { status: 200, headers: { "content-type": "application/json" } }
-      );
-    }
-    throw new Error(`Unexpected URL: ${stringUrl}`);
+  let upstreamCalls = 0;
+  globalThis.fetch = async () => {
+    upstreamCalls += 1;
+    throw new Error("no upstream call is expected");
   };
 
   const response = await imageRoute.POST(
@@ -824,9 +819,8 @@ test("v1 image generation POST executes directly when proxy resolution fails gra
     })
   );
 
-  const body = (await response.json()) as ImageResponseBody;
-  assert.equal(response.status, 200);
-  assert.equal(body.data[0].url, "https://cdn.example.com/proxy-fail.png");
+  assert.equal(response.status, 500);
+  assert.equal(upstreamCalls, 0);
 });
 
 test("v1 image generation POST executes directly when credentials.connectionId is absent (authType: none)", async () => {
