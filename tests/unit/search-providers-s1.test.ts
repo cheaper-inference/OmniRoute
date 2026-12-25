@@ -24,6 +24,8 @@ const { dataforseoAuthorization, dataforseoEnvelopeStatus } =
   await import("../../open-sse/handlers/search/dataforseoSearch.ts");
 const { SEARCH_VALIDATOR_CONFIGS, validateSearchProvider } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
+const { SAFE_OUTBOUND_FETCH_PRESETS } =
+  await import("../../src/shared/network/safeOutboundFetch.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { createProviderConnection, getProviderConnections } =
@@ -222,6 +224,28 @@ test("serpsearch reads the fixed ten-result page that holds the offset", async (
   assert.equal(url.searchParams.get("page"), "3");
 });
 
+test("an offset inside a fixed ten-result page skips the results before it", async (t) => {
+  const organic = Array.from({ length: 10 }, (_, index) => ({
+    url: `https://example.com/${index}`,
+    link: `https://example.com/${index}`,
+  }));
+  const pages = {
+    "serpsearch-search": { organic_results: organic },
+    "serpbase-search": { status: 0, organic },
+  };
+  for (const [provider, page] of Object.entries(pages)) {
+    const { data } = await search(t, provider, () => Response.json(page), {
+      offset: 15,
+      max_results: 3,
+    });
+    assert.deepEqual(
+      data.results.map(({ url }: Found) => url),
+      ["https://example.com/5", "https://example.com/6", "https://example.com/7"],
+      provider
+    );
+  }
+});
+
 test("a serpsearch answer without organic results is an empty page", async (t) => {
   const { status, data } = await search(t, "serpsearch-search", () =>
     Response.json({ search_info: { total_results: "0" } })
@@ -390,6 +414,14 @@ async function searchWithOnly(t: TestContext, provider: string) {
   return search(t, undefined, () => new Response("down", { status: 500 }));
 }
 
+test("a wikipedia error in a 200 body is a failure, not an empty page", async (t) => {
+  const { status, data } = await search(t, "wikipedia-search", () =>
+    Response.json({ error: { code: "search-error", info: "upstream detail" } })
+  );
+  assert.equal(status, 502);
+  assert.doesNotMatch(JSON.stringify(data), /upstream detail/);
+});
+
 test("a failed provider never fails over to wikipedia", async (t) => {
   const { hosts } = await searchWithOnly(t, "serper-search");
   assert.deepEqual([...new Set(hosts)], ["google.serper.dev"]);
@@ -424,8 +456,8 @@ test("the built-in search tool needs a saved wikipedia connection", async () => 
 });
 
 test("a 429 with Retry-After stops further wikipedia calls until it expires", async (t) => {
-  t.after(() => noteRateLimit("wikipedia-search", "0", 0));
-  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  // One hour back, so the wait this test leaves is over for the tests that follow.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() - 3_600_000 });
   const limited = () =>
     new Response("slow down", { status: 429, headers: { "Retry-After": "30" } });
   const page = () => Response.json({ query: { general: wikipediaSite, search: [] } });
@@ -448,6 +480,12 @@ test("the keyless wait defaults to one minute and is capped at ten", () => {
   noteRateLimit("wait-long", "86400", 1_000);
   assert.equal(remainingWaitMs("wait-long", 1_000), 600_000);
   assert.equal(remainingWaitMs("never-limited"), 0);
+});
+
+test("a later answer never shortens a longer keyless wait", () => {
+  noteRateLimit("wait-race", "600", 1_000);
+  noteRateLimit("wait-race", "60", 2_000);
+  assert.equal(remainingWaitMs("wait-race", 2_000), 599_000);
 });
 
 const serpbasePage = {
@@ -776,6 +814,30 @@ test("a key check answered with a page that is not JSON fails with a fixed messa
     const { valid, error } = await validateSearchProvider(url, init, {}, false, id);
     assert.deepEqual([valid, error], [false, "Validation failed: 502"], id);
   }
+});
+
+test("a key check gives up on a body that never ends", async (t) => {
+  const preset = SAFE_OUTBOUND_FETCH_PRESETS.validationWrite;
+  const { timeoutMs } = preset;
+  const keepAlive = setTimeout(() => {}, 5_000);
+  t.after(() => {
+    preset.timeoutMs = timeoutMs;
+    clearTimeout(keepAlive);
+  });
+  preset.timeoutMs = 50;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, { signal }: RequestInit) =>
+      new Response(
+        new ReadableStream({
+          start: (body) => signal.addEventListener("abort", () => body.error(signal.reason)),
+        })
+      )
+  );
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS["serpbase-search"]("probe-key");
+  const { valid, error } = await validateSearchProvider(url, init, {}, false, "serpbase-search");
+  assert.deepEqual([valid, error], [false, "Validation failed: 502"]);
 });
 
 test("dataforseo bills the cost its answer reports", async (t) => {

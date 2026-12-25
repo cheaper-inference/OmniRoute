@@ -225,6 +225,7 @@ export interface ExecuteProviderFetchParams {
   query: string;
   searchType: string;
   maxResults: number;
+  offset?: number;
   startTime: number;
   connectionId?: string;
   proxy: unknown;
@@ -371,9 +372,11 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
     const data = JSON.parse(await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES));
     clearTimeout(timer);
     const normalized = normalize(config.id, data, query, searchType);
+    // A fixed-size page comes whole, with the results before the caller's offset.
+    const skip = (p.offset ?? 0) % (config.fixedPageSize ?? 1);
     const results = normalized.results
       .filter((result) => validSearchResultUrl(result.url))
-      .slice(0, maxResults);
+      .slice(skip, skip + maxResults);
     const duration = Date.now() - startTime;
     const usage = resolveSearchUsage(
       config,

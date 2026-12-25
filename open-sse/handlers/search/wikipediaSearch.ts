@@ -1,6 +1,7 @@
 import pkg from "../../package.json" with { type: "json" };
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import { stripTags } from "../../services/freeWebSearch.ts";
+import { SearchEnvelopeError } from "./envelopeError.ts";
 import {
   normalizeOrganicResults,
   type MakeSearchResult,
@@ -15,6 +16,7 @@ interface WikipediaSearchParams {
 }
 
 interface WikipediaSearchBody {
+  error?: unknown;
   query?: {
     general?: { server?: unknown; articlepath?: unknown };
     search?: unknown;
@@ -66,7 +68,10 @@ export function normalizeWikipediaSearchResponse(
   makeResult: MakeSearchResult,
   domainFilter?: string[]
 ): OrganicPage {
-  const { general, search } = (data as WikipediaSearchBody | null)?.query ?? {};
+  const { error, query } = (data ?? {}) as WikipediaSearchBody;
+  // https://www.mediawiki.org/wiki/API:Errors_and_warnings: a failed call can be an HTTP 200.
+  if (error) throw new SearchEnvelopeError(502);
+  const { general, search } = query ?? {};
   const pages = Array.isArray(search) ? search : [];
   return normalizeOrganicResults(
     "wikipedia-search",

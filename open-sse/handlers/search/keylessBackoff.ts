@@ -16,7 +16,8 @@ export function noteRateLimit(
   now = Date.now()
 ): void {
   const waitMs = Math.min(parseRetryAfterMs(retryAfter) ?? DEFAULT_WAIT_MS, MAX_WAIT_MS);
-  waitUntil.set(providerId, now + waitMs);
+  // Concurrent calls are answered in any order, so the longest wait stands.
+  waitUntil.set(providerId, Math.max(waitUntil.get(providerId) ?? 0, now + waitMs));
 }
 
 /** Milliseconds left before the provider may be called again; 0 when it may be called now. */

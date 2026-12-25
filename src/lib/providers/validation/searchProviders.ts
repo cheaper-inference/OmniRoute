@@ -83,6 +83,8 @@ export async function validateSearchProvider(
       ...SAFE_OUTBOUND_FETCH_PRESETS.validationWrite,
       guard: isLocal ? "none" : getProviderOutboundGuard(),
       ...withCustomUserAgent(init, providerSpecificData),
+      // The preset's own timeout ends at the headers; this one also covers the body.
+      signal: AbortSignal.timeout(SAFE_OUTBOUND_FETCH_PRESETS.validationWrite.timeoutMs),
     });
     // Uses its own outbound guard, so it bypasses fetchWithProxyFallback —
     // record the response explicitly for verdict refinement + the log line.
