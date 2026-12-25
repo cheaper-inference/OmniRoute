@@ -125,7 +125,7 @@ function catalogBuildBoundFromChild(value: string): string {
 }
 
 test("isolateDataDir gives the catalog cold build room unless the caller set a bound", () => {
-  // A loaded runner spends more than the 8 s production bound on a cold build (503).
+  // A loaded runner can spend more than the production bound on a cold build (503).
   assert.equal(catalogBuildBoundFromChild(""), "120000");
   // Tests of the bound itself keep the value they chose.
   assert.equal(catalogBuildBoundFromChild("40"), "40");
