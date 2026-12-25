@@ -13,7 +13,6 @@ delete process.env[FALLBACK_FLAG];
 const h = await createComboRoutingHarness("auto-empty-route");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { setModelAlias } = await import("../../src/lib/db/models.ts");
 const { setExcluded } = await import("../../src/lib/db/autoCandidateOverrides.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
 const { __testing: quota } = await import("../../open-sse/services/autoCombo/freeAccessQuota.ts");
@@ -53,6 +52,10 @@ function chat(model: string, extra: Record<string, unknown> = {}, authKey?: stri
   const body = { model, messages: MESSAGES, ...extra };
   return send(chatRoute.POST, h.buildRequest({ url, body, authKey }));
 }
+
+/** Aliases saved in Settings reach the chat handler as they are, whatever the endpoint. */
+const setAlias = (alias: string, route: string) =>
+  h.settingsDb.updateSettings({ modelAliases: { [alias]: route } });
 
 async function chatWithStoredCombo(...models: string[]) {
   const config = { maxRetries: 0, retryDelayMs: 0 };
@@ -207,11 +210,39 @@ test("both resolvers refuse with the same status and text", async () => {
 });
 
 test("an alias to an empty route gets the same refusal", async () => {
-  await setModelAlias("my-free", "auto/best-free");
-  const { status, text } = await chat("my-free");
+  await setAlias("my-opus", OPUS);
+  await h.seedConnection("claude", { rateLimitedUntil: after(30) });
+  const { status, headers, text } = await chat("my-opus");
   assert.deepEqual(h.calls, [], "no provider may be called");
   assert.equal(status, 503, text);
-  assert.equal(JSON.parse(text).error.code, "no_eligible_targets");
+  const { code, message } = JSON.parse(text).error;
+  assert.equal(code, "no_eligible_targets");
+  assert.match(message, /'my-opus' right now: the matching ones are paused/);
+  const retryAfter = Number(headers.get("Retry-After"));
+  assert.ok(retryAfter > 10 && retryAfter <= 30, `${retryAfter}`);
+});
+
+test("an alias keeps the accounts excluded for the key out", async () => {
+  const key = await h.seedApiKey();
+  await setAlias("my-opus", OPUS);
+  const { id } = await h.seedConnection("claude");
+  const before = await chat("my-opus", {}, key.key);
+  assert.equal(before.status, 200, "without the exclusion the account serves");
+
+  await setExcluded(key.id, OPUS, String(id), true);
+  const { status, text } = await chat("my-opus", {}, key.key);
+  assert.deepEqual(h.calls, [], "the excluded account must not be called");
+  assert.equal(status, 503, text);
+});
+
+test("an alias to a vision route keeps out the models that see no images", async () => {
+  await setAlias("my-eyes", "auto/best-vision");
+  await h.seedConnection("cerebras");
+  await providersDb.updateProviderConnection(openaiId, { rateLimitedUntil: after(600) });
+  const { status, text } = await chat("my-eyes");
+  const models = h.calls.map((call) => call.model).filter(Boolean);
+  assert.deepEqual(models, [], "a text-only model must not stand in");
+  assert.equal(status, 503, text);
 });
 
 test("the global fallback model does not answer for a refused route", async () => {
@@ -274,6 +305,14 @@ test("a paused account empties the route only while it is paused", async () => {
   await providersDb.updateProviderConnection(String(account.id), { rateLimitedUntil: null });
   const recovered = await chat(OPUS);
   assert.equal(recovered.status, 200, recovered.text);
+  assert.match(String(h.calls[0]?.model), /opus/i);
+});
+
+test("an account serves again as soon as its pause ends", async () => {
+  // The label stays on the account until the next recovery pass; the date is what ends the pause.
+  await h.seedConnection("claude", { testStatus: "unavailable", rateLimitedUntil: after(-1) });
+  const { status, text } = await chat(OPUS);
+  assert.equal(status, 200, text);
   assert.match(String(h.calls[0]?.model), /opus/i);
 });
 

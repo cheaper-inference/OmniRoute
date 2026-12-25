@@ -117,6 +117,15 @@ test("two simultaneous first requests are both served", async () => {
   );
 });
 
+test("an alias to the route is served after the same reading", async () => {
+  await h.settingsDb.updateSettings({ modelAliases: { "my-free": FREE } });
+  await addGroq("groq-a");
+  serveQuota(() => quotaLeft(80));
+  const { status, text } = await ask({ model: "my-free" });
+  assert.equal(status, 200, text);
+  assert.deepEqual(h.providersSeen(), [GROQ]);
+});
+
 test("two routes waiting for the same account share its reading", async () => {
   const account = { provider: "groq", connectionId: await addGroq("groq-a") };
   serveQuota(async () => {

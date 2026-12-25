@@ -227,6 +227,7 @@ import {
 } from "./reasoningRouting";
 import { resolveAutoRoutingState } from "./autoRouting";
 import {
+  aliasedAutoRouteResolver,
   getChatEndpointMismatch,
   getRedirectComboPolicy,
   getSpecialtyOnlyChatRejection,
@@ -1947,7 +1948,10 @@ async function handleSingleModelChat(
       (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
-    clientRawRequest?.headers
+    clientRawRequest?.headers,
+    isCombo
+      ? null
+      : aliasedAutoRouteResolver(request, apiKeyInfo, modelStr, body, runtimeOptions.correlationId)
   );
   if (resolved.error) return resolved.error;
   const codexRequestTrace = projectCodexRequestTraceMetadata(

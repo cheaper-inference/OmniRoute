@@ -73,6 +73,7 @@ import {
   unknownAutoComboResponse,
 } from "./autoRouting";
 import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
+import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
   runWithProxyContext,
@@ -163,7 +164,8 @@ export async function resolveModelOrError(
   modelStr: string,
   body: any,
   endpointPath: string = "",
-  requestHeaders: Record<string, unknown> | null | undefined = null
+  requestHeaders: Record<string, unknown> | null | undefined = null,
+  resolveAutoAlias?: ((suffix: string) => Promise<VirtualAutoCombo | Response | null>) | null
 ) {
   const isReservedModel = isReservedComboName(modelStr);
   if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
@@ -267,6 +269,9 @@ export async function resolveModelOrError(
     if (!isReservedModel) {
       const combo = await getComboForModel(modelStr);
       if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
+      const route = await resolveAutoAlias?.(suffix);
+      if (route instanceof Response) return { error: route };
+      if (route) return { combo: route, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     }
 
     // One pool preparation shared by the attempt below and the fuzzy fallbacks,
