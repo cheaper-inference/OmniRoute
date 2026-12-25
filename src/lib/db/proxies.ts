@@ -3,6 +3,7 @@
 // inside the notes column. See proxies/relayNotes.ts for storage policy.
 import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
+import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import {
   isRelayProxyType,
   mergeProxyNotes,
@@ -640,12 +641,20 @@ export async function getProxyWhereUsed(proxyId: string) {
     });
   }
 
+  // The proxy of an API key is a column of the key, not an assignment row.
+  ensureApiKeyFallbackColumns(db);
+  const keyRows = db
+    .prepare("SELECT id FROM api_keys WHERE proxy_id = ? ORDER BY rowid")
+    .all(proxyId) as Array<{ id: string }>;
+  const apiKeyIds = keyRows.map((row) => row.id);
+
   return {
-    count: rows.length + accountReferenceCount,
+    count: rows.length + accountReferenceCount + apiKeyIds.length,
     assignmentCount: rows.length,
     assignments: rows,
     accountReferenceCount,
     accountReferences,
+    apiKeyIds,
   };
 }
 
@@ -827,7 +836,7 @@ export async function deleteProxyById(id: string, options?: { force?: boolean })
 
   if (!force && usage.count > 0) {
     const err = new Error(
-      "Proxy is still in use. Remove assignments or account references first, or use force=true"
+      "Proxy is still in use. Remove assignments or account references first, or use force=true. API keys that use this proxy count too."
     ) as Error & {
       status?: number;
       code?: string;
