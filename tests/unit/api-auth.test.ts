@@ -309,27 +309,30 @@ test("isAuthenticated accepts bearer API keys with manage scope on management ro
   assert.equal(result, true);
 });
 
-test("isAuthenticated accepts the local CLI that the authz pipeline let through", async () => {
-  process.env.INITIAL_PASSWORD = "bootstrap-password";
-  const url = "http://localhost/api/cache/stats";
-  const send = (peerIp: string) => {
-    const headers = { [CLI_TOKEN_HEADER]: getMachineTokenSync() };
-    const request = new NextRequest(stampedPeerRequest(url, peerIp, { headers }));
-    return runAuthzPipeline(request, { enforce: true });
-  };
+// The database settings are `always`-protected: locked without a login, open to the local CLI.
+for (const path of ["/api/cache/stats", "/api/settings/database"]) {
+  test(`isAuthenticated accepts the local CLI that the authz pipeline let through on ${path}`, async () => {
+    process.env.INITIAL_PASSWORD = "bootstrap-password";
+    const url = `http://localhost${path}`;
+    const send = (peerIp: string) => {
+      const headers = { [CLI_TOKEN_HEADER]: getMachineTokenSync() };
+      const request = new NextRequest(stampedPeerRequest(url, peerIp, { headers }));
+      return runAuthzPipeline(request, { enforce: true });
+    };
 
-  // What the route handler receives: the raw token is gone, the pipeline's stamp is there.
-  const prefix = "x-middleware-request-";
-  const forwarded = new Headers();
-  for (const [name, value] of (await send("127.0.0.1")).headers) {
-    if (name.startsWith(prefix)) forwarded.set(name.slice(prefix.length), value);
-  }
-  assert.equal(forwarded.get(CLI_TOKEN_HEADER), null);
-  assert.equal(await apiAuth.isAuthenticated(new Request(url, { headers: forwarded })), true);
+    // What the route handler receives: the raw token is gone, the pipeline's stamp is there.
+    const prefix = "x-middleware-request-";
+    const forwarded = new Headers();
+    for (const [name, value] of (await send("127.0.0.1")).headers) {
+      if (name.startsWith(prefix)) forwarded.set(name.slice(prefix.length), value);
+    }
+    assert.equal(forwarded.get(CLI_TOKEN_HEADER), null);
+    assert.equal(await apiAuth.isAuthenticated(new Request(url, { headers: forwarded })), true);
 
-  // The same token from another machine does not get past the pipeline.
-  assert.equal((await send("203.0.113.9")).status, 401);
-});
+    // The same token from another machine does not get past the pipeline.
+    assert.equal((await send("203.0.113.9")).status, 401);
+  });
+}
 
 test("isAuthenticated keeps refusing the other machine credentials of the pipeline", async () => {
   process.env.INITIAL_PASSWORD = "bootstrap-password";
