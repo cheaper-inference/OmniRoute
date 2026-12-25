@@ -88,7 +88,7 @@
         "labeledAt": "2026-12-25T22:47:09Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-25T23:13:40.179Z",
     "attempts": 0,
     "bisect": null,
@@ -260,7 +260,8 @@
         "Gate / CI",
         "Package Artifact"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -1991,9 +1992,35 @@
       "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
       "detail": "re-running the failed jobs of b27 once (Gate / CI, Package Artifact) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51865810977"
+    },
+    {
+      "at": "2026-12-25T23:51:52.748Z",
+      "type": "checks-green",
+      "batchId": "b27",
+      "prs": [
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
+      ],
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Package Artifact"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51866819514"
     }
   ],
-  "updatedAt": "2026-12-25T23:43:51.924Z",
+  "updatedAt": "2026-12-25T23:52:33.077Z",
   "batchWindow": 11,
   "lastFullReadAt": "2026-12-25T23:14:47.357Z",
   "stack": [
@@ -2319,5 +2346,9 @@
       "startedAt": "2026-12-25T23:15:37.780Z",
       "status": "green"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-25T23:52:33.077Z"
+  }
 }
