@@ -1,0 +1,1 @@
+- **fix(dashboard):** "Open provider details" at the end of the provider wizard now opens the provider page instead of "Provider not found"
