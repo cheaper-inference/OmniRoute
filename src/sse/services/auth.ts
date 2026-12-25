@@ -4613,13 +4613,18 @@ export interface RecoveredStateExpectation {
 }
 export async function clearRecoveredProviderState(
   credentials: unknown,
-  expectedState?: RecoveredStateExpectation
+  expectedState?: RecoveredStateExpectation,
+  options?: { preserveCodexScopes?: boolean }
 ): Promise<{ applied: boolean }> {
   const recoverable = credentials as Partial<RecoverableConnectionState> | null;
   if (typeof recoverable?.connectionId !== "string" || !recoverable.connectionId)
     return { applied: false };
   if (expectedState) {
-    const applied = await clearConnectionErrorIfUnchanged(recoverable.connectionId, expectedState);
+    const applied = await clearConnectionErrorIfUnchanged(
+      recoverable.connectionId,
+      expectedState,
+      options
+    );
     if (!applied) {
       log.info(
         "AUTH",

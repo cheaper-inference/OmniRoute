@@ -6,6 +6,10 @@ import { invalidateDbCache } from "../readCache";
 import { toRecord } from "./columns";
 import { mayWriteCodexConnection } from "../codexConnectionFences";
 import { unblockAccount } from "@omniroute/open-sse/services/accountSemaphore.ts";
+import { getQuotaCacheInvalidator } from "@omniroute/open-sse/services/quotaPreflight.ts";
+import { filterCodexQuotaWindows } from "@omniroute/open-sse/services/codexQuotaWindowPolicy.ts";
+import { readQuotaPreflightPolicySync } from "../settings/quotaPreflightPolicyRead";
+import { isCodexPreflightScopeRecovered } from "./codexPreflightRecovery";
 
 type RecordValue = Record<string, unknown>;
 type Scope = "codex" | "spark";
@@ -136,6 +140,45 @@ function scopeRecovered(
   );
 }
 
+function isCodexScopeRecovered(
+  scope: Scope,
+  windowPairs: ReadonlyArray<readonly [string, RecordValue]>,
+  valid: (window: RecordValue) => boolean,
+  complete: boolean,
+  connection: RecordValue,
+  data: RecordValue,
+  usage: RecordValue
+): boolean {
+  if (toRecord(data.codexScopeRateLimitSource)[scope] !== "quota_preflight") {
+    return scopeRecovered(
+      windowPairs.map(([, w]) => w),
+      valid,
+      complete
+    );
+  }
+  const policy = readQuotaPreflightPolicySync();
+  if (!policy) return false;
+  const active = Object.entries(filterCodexQuotaWindows(Object.fromEntries(windowPairs), data));
+  if (active.length === 0) return true;
+  const present = complete ? active.filter(([, w]) => valid(w)) : active;
+  if (present.length === 0 || !present.every(([, w]) => valid(w))) return false;
+  const readings = present.map(([name, w]) => ({
+    name,
+    remainingPercentage: Math.max(0, (1 - Number(w.used) / Number(w.total)) * 100),
+  }));
+  const quotaWindowThresholds =
+    connection.quotaWindowThresholds && typeof connection.quotaWindowThresholds === "object"
+      ? (connection.quotaWindowThresholds as Record<string, number>)
+      : null;
+  return isCodexPreflightScopeRecovered(
+    scope,
+    readings,
+    { providerSpecificData: data, quotaWindowThresholds },
+    usage.paidCredits,
+    policy
+  );
+}
+
 /** A live usage response hydrates display and releases only fully recovered quota scopes.
  * Compare the pre-fetch state inside the transaction so newer failures win.
  */
@@ -150,7 +193,8 @@ export async function syncCodexQuotaObservation(
   if (!Object.keys(quotas).length) return null;
   const complete = isCompleteUsageReading(usage);
   let released = false;
-  const result = mutate(id, (data) => {
+  let releasedPreflight = false;
+  const result = mutate(id, (data, connection) => {
     const before = toRecord(expected);
     for (const scope of ["codex", "spark"] as const) {
       const prefix = scope === "spark" ? "gpt_5_3_codex_spark_" : "";
@@ -195,12 +239,20 @@ export async function syncCodexQuotaObservation(
       if (!merged) continue;
       byScope[scope] = merged;
       data.codexQuotaStateByScope = byScope;
-      if (scopeRecovered([session, weekly], valid, complete)) {
+      const pairs = [
+        [`${prefix}session`, session],
+        [`${prefix}weekly`, weekly],
+      ] as const;
+      if (isCodexScopeRecovered(scope, pairs, valid, complete, connection, data, usage)) {
+        if (toRecord(data.codexScopeRateLimitSource)[scope] === "quota_preflight") {
+          releasedPreflight = true;
+        }
         clearScope(data, scope);
         released = true;
       }
     }
   });
   if (released) releaseGateWhenNoScopeCooldown(id, result);
+  if (releasedPreflight) getQuotaCacheInvalidator("codex")?.(id);
   return result;
 }
