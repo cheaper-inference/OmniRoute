@@ -13,6 +13,20 @@ import { __testing } from "../../open-sse/services/autoCombo/freeAccessQuota.ts"
 after(() => resetDbInstance());
 
 describe("extractRemainingAllowance unlimited gate", () => {
+  it("prefers explicit percentages and includes valid ratios in the minimum", () => {
+    const quotas = {
+      explicit: { remainingPercentage: 60, total: 100, remaining: 1 },
+      ratio: { total: 8, remaining: 3 },
+      unknown: { total: 0, remaining: 0 },
+      unlimited: { unlimited: true, remainingPercentage: 0 },
+    };
+    assert.equal(__testing.extractRemainingAllowance({ quotas }, { isFreeTier: true }), 37.5);
+    assert.equal(
+      __testing.extractRemainingAllowance({ quotas: { invalid: quotas.unknown } }),
+      null
+    );
+  });
+
   it("reports full headroom for an all-unlimited free-tier quota", () => {
     const usage = { quotas: { a: { unlimited: true }, b: { unlimited: true } } };
     assert.equal(__testing.extractRemainingAllowance(usage, { isFreeTier: true }), 100);

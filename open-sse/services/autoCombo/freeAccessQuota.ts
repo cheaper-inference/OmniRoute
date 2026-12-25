@@ -96,6 +96,14 @@ function sweepIfDue(): void {
   }
 }
 
+function remainingPercentage(quota: Record<string, unknown>): number | null {
+  if (typeof quota.remainingPercentage === "number") return quota.remainingPercentage;
+  if (typeof quota.total === "number" && typeof quota.remaining === "number" && quota.total > 0) {
+    return (100 * quota.remaining) / quota.total;
+  }
+  return null;
+}
+
 /**
  * Best-effort, provider-agnostic extraction of "how much free allowance is
  * left" from whatever shape `getUsageForProvider()` returns for this
@@ -121,16 +129,7 @@ function extractRemainingAllowance(usage: unknown, opts?: { isFreeTier?: boolean
       sawUnlimited = true;
       continue;
     }
-    let pct: number | null =
-      typeof q.remainingPercentage === "number" ? q.remainingPercentage : null;
-    if (
-      pct === null &&
-      typeof q.total === "number" &&
-      typeof q.remaining === "number" &&
-      q.total > 0
-    ) {
-      pct = (100 * q.remaining) / q.total;
-    }
+    const pct = remainingPercentage(q);
     if (pct === null) continue;
     worstPercent = worstPercent === null ? pct : Math.min(worstPercent, pct);
   }
