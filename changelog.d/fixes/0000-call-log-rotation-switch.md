@@ -1,0 +1,1 @@
+- With automatic clean-up switched off, the call-log rotation that runs after requests no longer deletes logs by age. The row-count and size limits still apply.
