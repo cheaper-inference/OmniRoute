@@ -10,7 +10,7 @@ import {
 const NOW = new Date("2026-11-14T12:00:00.000Z");
 const NONE = { start: "", end: "" };
 
-test("previousWindow: fixed ranges end where the current range starts and have the same length", () => {
+test("previousWindow: fixed ranges end one millisecond before the current range starts", () => {
   for (const [range, days] of [
     ["1d", 1],
     ["7d", 7],
@@ -23,7 +23,7 @@ test("previousWindow: fixed ranges end where the current range starts and have t
     const end = new Date(window.endDate).getTime();
     const currentStart = new Date(NOW);
     currentStart.setDate(currentStart.getDate() - days);
-    assert.equal(end, currentStart.getTime(), `${range} end = current start`);
+    assert.equal(end, currentStart.getTime() - 1, `${range} end = current start - 1ms`);
     assert.equal(end - start, NOW.getTime() - currentStart.getTime(), `${range} length`);
   }
 });
@@ -39,8 +39,8 @@ test("previousWindow: custom uses the span right before the chosen one", () => {
     NOW
   );
   assert.deepEqual(window, {
-    startDate: "2026-10-31T00:00:00.000Z",
-    endDate: "2026-11-05T00:00:00.000Z",
+    startDate: "2026-10-30T23:59:59.999Z",
+    endDate: "2026-11-04T23:59:59.999Z",
   });
 });
 
@@ -64,7 +64,7 @@ test("previousWindow: ytd compares against an equally long span before January 1
   const jan1 = new Date(NOW);
   jan1.setMonth(0, 1);
   jan1.setHours(0, 0, 0, 0);
-  assert.equal(window.endDate, jan1.toISOString());
+  assert.equal(window.endDate, new Date(jan1.getTime() - 1).toISOString());
   assert.equal(length, NOW.getTime() - jan1.getTime());
 });
 

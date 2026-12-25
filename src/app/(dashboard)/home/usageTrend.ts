@@ -8,7 +8,7 @@ export interface TrendWindow {
 const FIXED_DAYS: Partial<Record<TrendRange, number>> = { "1d": 1, "7d": 7, "30d": 30, "90d": 90 };
 
 /**
- * The window of equal length that ends where the selected range starts.
+ * The window of equal length that ends one millisecond before the selected range starts.
  * `all` has nothing before it; an invalid custom range or a reversed one has no window.
  */
 export function previousWindow(
@@ -40,9 +40,14 @@ export function previousWindow(
   const length = end.getTime() - start.getTime();
   if (!Number.isFinite(length) || length <= 0) return null;
 
+  // The analytics endpoint compares both bounds inclusively - `timestamp <= @until` for raw
+  // rows and `date <= @untilDate` for rolled-up days (db/usageAnalytics/sources.ts) - so a
+  // window ending exactly at `start` would also contain the first day of the current range.
+  // Ending one millisecond earlier keeps the two windows separate without shortening this one.
+  const previousEnd = new Date(start.getTime() - 1);
   return {
-    startDate: new Date(start.getTime() - length).toISOString(),
-    endDate: start.toISOString(),
+    startDate: new Date(previousEnd.getTime() - length).toISOString(),
+    endDate: previousEnd.toISOString(),
   };
 }
 
