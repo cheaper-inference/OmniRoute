@@ -26,6 +26,7 @@ import TestBenchAccordion from "@/app/(dashboard)/dashboard/translator/component
 import CodexConnectClient from "@/app/connect/codex/[token]/CodexConnectClient";
 import KiroAuthModal from "@/shared/components/KiroAuthModal";
 import { createManagementSessionHeaders } from "../../helpers/managementSession";
+import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
 
 vi.setConfig({ testTimeout: 60_000 });
 const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
@@ -135,6 +136,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+settleConnectionFollowUpsAfterEachTest();
 
 afterAll(() => {
   core.resetDbInstance();
