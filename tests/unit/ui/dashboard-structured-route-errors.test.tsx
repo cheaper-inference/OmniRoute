@@ -1,0 +1,193 @@
+// @vitest-environment jsdom
+//
+// Some routes refuse a request with `{ error: { message, … } }`. A screen that puts that object in
+// its markup throws "Objects are not valid as a React child": the error page replaces the section
+// and the reason is lost. Each case makes a mistake a person can make on the screen, sends it to
+// the real route handler and hands the route's own answer back to the real screen.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import React from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { NextRequest } from "next/server";
+import { afterAll, afterEach, expect, it, vi } from "vitest";
+import ChaosConfigPage from "@/app/(dashboard)/dashboard/chaos/ChaosConfigPageClient";
+import ObsidianSourceCard from "@/app/(dashboard)/dashboard/endpoint/components/ObsidianSourceCard";
+import OnboardingWizard from "@/app/(dashboard)/dashboard/onboarding/page";
+import { ImportCodexAuthModal } from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportCodexAuthModal";
+import AddCompatibleProviderModal from "@/app/(dashboard)/dashboard/providers/components/AddCompatibleProviderModal";
+import SecurityTab from "@/app/(dashboard)/dashboard/settings/components/SecurityTab";
+import GlobalConfigTab from "@/app/(dashboard)/dashboard/settings/components/proxy/GlobalConfigTab";
+import { createManagementSessionHeaders } from "../../helpers/managementSession";
+
+vi.setConfig({ testTimeout: 60_000 });
+const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+// Cards of the Security tab that load their own data and take no part in a password change.
+vi.mock("@/app/(dashboard)/dashboard/settings/components/IPFilterSection", blank);
+vi.mock("@/app/(dashboard)/dashboard/settings/components/PiiMaskingCard", blank);
+vi.mock("@/app/(dashboard)/dashboard/settings/components/SessionInfoCard", blank);
+vi.mock("@/app/(dashboard)/dashboard/settings/components/AuthzSection", blank);
+vi.mock("@/app/(dashboard)/dashboard/settings/components/MfaSection", blank);
+// The Security tab draws one row per provider, hundreds of them, and none matters here.
+vi.mock("@/shared/constants/providers", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  AI_PROVIDERS: {},
+}));
+// Runs the models. The route refuses before it gets here, and loading it takes most of the time.
+vi.mock("@/lib/chaos/chaosExecutor", () => ({ executeChaosRun: vi.fn() }));
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-structured-errors-"));
+process.env.DATA_DIR = dataDir;
+process.env.INITIAL_PASSWORD = "the-current-password";
+// jsdom brings its own Uint8Array, and jose refuses the session key unless it is Node's.
+globalThis.Uint8Array = new TextEncoder().encode("").constructor as typeof Uint8Array;
+
+const core = await import("@/lib/db/core");
+const requireLogin = await import("@/app/api/settings/require-login/route");
+const settings = await import("@/app/api/settings/route");
+const proxyTest = await import("@/app/api/proxy-fallback/test/route");
+const nodeCheck = await import("@/app/api/provider-nodes/validate/route");
+const codexImport = await import("@/app/api/providers/codex-auth/import/route");
+const chaosRun = await import("@/app/api/chaos/run/route");
+const webdav = await import("@/app/api/settings/obsidian/webdav/route");
+core.getDbInstance();
+
+type Handler = (request: NextRequest) => Promise<Response>;
+
+/** Answers `method url` with the real handler and the screen's other requests with `rest`. */
+function serve(method: string, url: string, handler: Handler, rest: unknown = {}): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input) !== url || (init?.method ?? "GET") !== method) return Response.json(rest);
+      const headers = await createManagementSessionHeaders(init?.headers);
+      return handler(
+        new NextRequest(`http://localhost:20128${url}`, { method, headers, body: init?.body })
+      );
+    })
+  );
+}
+
+/** Stands in for error.tsx, which replaces the whole section when a render throws. */
+class Section extends React.Component<{ children: React.ReactNode }, { crash: string }> {
+  state = { crash: "" };
+
+  static getDerivedStateFromError(error: Error) {
+    return { crash: error.message };
+  }
+
+  render() {
+    return this.state.crash ? <p>Section replaced: {this.state.crash}</p> : this.props.children;
+  }
+}
+
+const mount = (page: React.ReactNode) => render(<Section>{page}</Section>);
+const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+/** The person reads the route's reason. A crash fails right away, with React's own message. */
+async function expectReason(reason: RegExp): Promise<void> {
+  const either = new RegExp(`^Section replaced|${reason.source}`);
+  const shown = await screen.findByText(either, undefined, { timeout: 30_000 });
+  expect(shown.textContent).toMatch(reason);
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+afterAll(() => {
+  core.resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+it("first-run setup says that the password is too short", async () => {
+  serve("POST", "/api/settings/require-login", requireLogin.POST, { requireLogin: true });
+  mount(<OnboardingWizard />);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Get Started" }));
+  press("Continue");
+  fill(screen.getByLabelText("Enter password"), "abc");
+  fill(screen.getByLabelText("Confirm password"), "abc");
+  press("Set Password");
+
+  await expectReason(/Password must be at least 4 characters/);
+});
+
+it("Security settings say that the current password is wrong", async () => {
+  serve("PATCH", "/api/settings", settings.PATCH, { hasPassword: true, requireLogin: true });
+  mount(<SecurityTab />);
+
+  fill(await screen.findByLabelText(/^Current Password/), "not-the-password");
+  fill(screen.getByLabelText(/^New Password/), "a-new-password");
+  fill(screen.getByLabelText(/^Confirm New Password/), "a-new-password");
+  press("Update Password");
+
+  await expectReason(/^Invalid current password$/);
+});
+
+it("the proxy healthcheck says that the target address is not a URL", async () => {
+  serve("POST", "/api/proxy-fallback/test", proxyTest.POST);
+  mount(<GlobalConfigTab />);
+
+  fill(await screen.findByLabelText("Bulk Healthcheck"), "api.openai.com/v1/models");
+  press("Healthcheck All");
+
+  await expectReason(/Invalid target URL/);
+});
+
+it("the compatible provider check says which path is wrong", async () => {
+  serve("POST", "/api/provider-nodes/validate", nodeCheck.POST);
+  mount(<AddCompatibleProviderModal isOpen mode="openai" onClose={vi.fn()} onCreated={vi.fn()} />);
+
+  press("Advanced Settings");
+  fill(screen.getByLabelText("Base URL"), "https://api.example.com/v1");
+  fill(screen.getByLabelText("Models Endpoint Path"), "v1/models");
+  press("Check");
+
+  await expectReason(/modelsPath: .*must start with "\/"/);
+});
+
+it("the Codex import says that the account email is not valid", async () => {
+  serve("POST", "/api/providers/codex-auth/import", codexImport.POST);
+  mount(<ImportCodexAuthModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+  const claims = JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 });
+  const jwt = `header.${Buffer.from(claims).toString("base64url")}.signature`;
+  const tokens = { id_token: jwt, access_token: jwt, refresh_token: "refresh", account_id: "id" };
+  const pasteTab = screen.getByRole("tab", { name: "Paste JSON" });
+  fireEvent.mouseDown(pasteTab);
+  fireEvent.click(pasteTab);
+  fill(
+    await screen.findByLabelText("Paste the JSON content"),
+    JSON.stringify({ auth_mode: "chatgpt", OPENAI_API_KEY: null, tokens })
+  );
+  fill(screen.getByLabelText("Account email"), "someone");
+  press("Import");
+
+  await expectReason(/email: Must be a valid email/);
+});
+
+it("a chaos test started before saving says that the mode is off", async () => {
+  const config = { enabled: false, defaultMode: "parallel", providerOverrides: [] };
+  serve("POST", "/api/chaos/run", chaosRun.POST, { config, connections: [] });
+  mount(<ChaosConfigPage />);
+
+  fireEvent.click(await screen.findByRole("switch", { name: /Enable Chaos Mode/ }));
+  press("Test Chaos Mode");
+
+  await expectReason(/Chaos Mode is not enabled/);
+});
+
+it("the Obsidian card says that the vault folder does not exist", async () => {
+  serve("POST", "/api/settings/obsidian/webdav", webdav.POST, { connected: true });
+  mount(<ObsidianSourceCard />);
+
+  press(/Obsidian/);
+  fill(await screen.findByLabelText("Vault Directory Path"), path.join(dataDir, "no-such-vault"));
+  press("Enable");
+
+  await expectReason(/Vault directory not found/);
+});

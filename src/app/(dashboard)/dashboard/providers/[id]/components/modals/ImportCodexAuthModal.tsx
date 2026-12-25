@@ -17,6 +17,7 @@ import {
   Textarea,
   Notice,
 } from "@/shared/components";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 interface ImportCodexAuthModalProps {
   onClose: () => void;
   onSuccess: () => void;
@@ -202,7 +203,7 @@ export function ImportCodexAuthModal({ onClose, onSuccess }: ImportCodexAuthModa
           data.code === "duplicate_account"
             ? t("codexImportDuplicate") ||
                 "Account already exists — enable Replace existing to overwrite"
-            : data.error || t("codexImportFailed") || "Failed to import"
+            : extractApiErrorMessage(data, t("codexImportFailed") || "Failed to import")
         );
         return;
       }

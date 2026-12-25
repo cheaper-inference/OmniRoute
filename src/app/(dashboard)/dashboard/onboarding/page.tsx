@@ -16,6 +16,7 @@ import { Spinner } from "@/shared/components/Loading";
 import { cn } from "@/shared/utils/cn";
 import { useDisplayBaseUrl } from "@/shared/hooks";
 import { DEFAULT_PLACEHOLDER_PASSWORD } from "@/shared/constants/insecureDefaultPasswords";
+import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
 import { FreeProviderOnboardingCard } from "./steps/FreeProviderOnboardingCard";
 import { TierTour } from "./steps/TierTour";
 
@@ -193,7 +194,7 @@ export default function OnboardingWizard() {
       if (!res.ok) {
         if (handleBootstrapAuthFailure(res)) return;
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedSetPassword"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedSetPassword")));
         return;
       }
       // The password exists from here on: going Back must not offer to set it again (#19211).
