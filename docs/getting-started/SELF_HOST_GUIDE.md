@@ -253,14 +253,41 @@ sections for copy-paste reverse-proxy configs.
   backup, open **Settings** → **General** → **Storage** in the dashboard and
   click **Backup Now**. **View Backups** on the same card restores one, and
   **Export Database** downloads a copy to keep on another machine.
+  **Import Database** loads that copy back.
 
-  If you run Compose from a clone of the repository, two scripts do the same
-  from the host. Stop OmniRoute before you restore, and start it again after:
+  The copy alone does not recover your provider credentials. They are
+  encrypted, and the key is in `./data/server.env`, which OmniRoute creates on
+  the first start. Keep that file with the copy, in a private place, because it
+  unlocks the credentials. If you set `STORAGE_ENCRYPTION_KEY` in `.env`, keep
+  that value instead.
+
+  If you run Compose from a clone of the repository, two scripts back up and
+  restore from the host. Stop OmniRoute before you run either one:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml stop omniroute
+  ```
+
+  To back up:
 
   ```bash
   ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ```
+
+  To restore:
+
+  ```bash
   ./bin/restore-data.sh <snapshot-id> --data-dir ./data
   ```
+
+  Then start OmniRoute again:
+
+  ```bash
+  docker compose -f docker-compose.selfhost.yml start omniroute
+  ```
+
+  If you needed `sudo` for the scripts, run `sudo chown -R 1000:1000 ./data`
+  before you start it (see the `EACCES` entry in [Common issues](#common-issues)).
 
 - **Reset the dashboard password**:
   ```bash
@@ -399,7 +426,7 @@ Before you expose beyond loopback:
 - [ ] `APP_BIND_HOST` left at `127.0.0.1` _unless_ behind an auth-enforcing proxy
 - [ ] TLS terminated by Caddy/Traefik/Cloudflare in front (never plain HTTP on WAN)
 - [ ] Redis not published to the host (the self-host compose already enforces this)
-- [ ] `./data` volume backed up regularly (`bin/snapshot-data.sh`)
+- [ ] `./data` backed up regularly, with its encryption key (see [Data, backups, and resets](#data-backups-and-resets))
 - [ ] Provider keys rotated per the provider's own policy
 
 For the full supply-chain / image / dependency audit dimension, see
