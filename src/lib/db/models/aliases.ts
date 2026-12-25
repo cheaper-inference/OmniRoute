@@ -149,12 +149,17 @@ export function removeProviderAlias(providerId: string, alias: string): void {
   backupDbFile("pre-write");
 }
 
-export async function deleteModelAliasesForProvider(providerId: string): Promise<string[]> {
-  const prefix = `${providerId}/`;
+export async function deleteModelAliasesForProvider(
+  providerId: string,
+  extraPrefixes: string[] = []
+): Promise<string[]> {
+  // #24129: an alias can be stored under the node's id OR its operator-defined
+  // prefix (e.g. `oc/...`), so the cascade must sweep both forms.
+  const prefixes = [`${providerId}/`, ...extraPrefixes.filter(Boolean).map((p) => `${p}/`)];
   const aliases = await getModelAliases();
   const removed: string[] = [];
   for (const [alias, value] of Object.entries(aliases)) {
-    if (typeof value !== "string" || !value.startsWith(prefix)) continue;
+    if (typeof value !== "string" || !prefixes.some((prefix) => value.startsWith(prefix))) continue;
     await deleteModelAlias(alias);
     removed.push(alias);
   }

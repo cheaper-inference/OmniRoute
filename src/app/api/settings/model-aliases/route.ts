@@ -8,6 +8,7 @@ import {
   removeCustomAlias,
 } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { getRoutingAliasInventory } from "@/lib/db/models";
 import {
   addModelAliasSchema,
   removeModelAliasSchema,
@@ -46,6 +47,10 @@ export async function GET(request: Request) {
       builtIn: getBuiltInAliases(),
       custom: getCustomAliases(),
       all: getAllAliases(),
+      // #24129: the routing-consulted map (key_value rows + settings blob) with
+      // per-row store and orphan flag — key_value-only rows were invisible here
+      // while still overriding routing at request time.
+      routing: await getRoutingAliasInventory(),
     });
   } catch (error) {
     console.error("[API ERROR] /api/settings/model-aliases GET:", error);
