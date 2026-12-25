@@ -23,6 +23,7 @@ import {
 } from "./availabilityDisplay";
 import HealthAccountTooltip, { HealthAccountCardContent } from "./HealthAccountTooltip";
 import { useHealthText } from "./useHealthText";
+import { canonicalQuotaProviderGroup } from "./constants";
 import { useProviderOrder } from "./useProviderOrder";
 import { useLegendVisibility } from "./useLegendVisibility";
 import { SortableProviderRow, ProviderSortContext } from "./ProviderRowSort";
@@ -433,15 +434,17 @@ function useOverviewProjection(
     reorder,
   } = useProviderOrder(
     Object.values(accounts || {})
-      .map((account) => account.connection.provider)
-      .concat(connections.map((connection) => connection.provider))
+      .map((account) => canonicalQuotaProviderGroup(account.connection.provider))
+      .concat(connections.map((connection) => canonicalQuotaProviderGroup(connection.provider)))
   );
   const order = completeOrder.filter((provider) =>
-    connections.some((connection) => connection.provider === provider)
+    connections.some((connection) => canonicalQuotaProviderGroup(connection.provider) === provider)
   );
   const groups = order.map((provider) => ({
     provider,
-    accounts: rows.filter((account) => account.connection.provider === provider),
+    accounts: rows.filter(
+      (account) => canonicalQuotaProviderGroup(account.connection.provider) === provider
+    ),
     totals: totalsByProvider.get(provider) ?? [],
   }));
   const display = rows.map((account) => displayAccount(account, now));

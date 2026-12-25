@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute update --changelog` now links to the release notes of this project. The link had a placeholder owner (`your-org`), so it opened a page that does not exist ([#24011](https://github.com/cheaper-inference/OmniRoute/pull/24011))

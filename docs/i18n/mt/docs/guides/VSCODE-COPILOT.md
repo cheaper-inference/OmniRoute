@@ -12,13 +12,13 @@
 | **Installa (Open VSX)**   | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — jeħtieġ fornitur kompatibbli tal-mudell tal-lingwa u chat APIs |
 | **Sors / kwistjonijiet**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                   |
 | **Jeħtieġ**               | VS Code 1.104 + (1.122 + biex tużah mingħajr GitHub sign-in jew Copilot plan)                                                        |
-| **Rilaxx kurrenti**       | OmniCopilot v1.5.3 fuq iż-żewġ ħwienet (rilaxxat 2026-11-29)                                                                         |
+| **Rilaxx kurrenti**       | OmniCopilot v1.5.5 fuq iż-żewġ ħwienet (rilaxxat 2026-12-13)                                                                         |
 
 Aħżen snapshot fuq** 2026-12-02 (13:25 UTC)** , rilaxx kurrenti:** 54,469 installazzjonijiet fis-suq** u** 23,856 Miftuħ VSX downloads** . Dawn huma metriċi differenti tal-maħżen, mhux għadd ta' utenti magħqud. Sorsi: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) u [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 
 Id-disponibbiltà VSX miftuħa waħedha ma tistabbilixxix kompatibilità ma' kull editur li juża dak ir-reġistru. Iċċekkja ċ-chat tal-editur u l-appoġġ API tal-mudell tal-lingwa.
 
-> **L-ebda abbonament Copilot mhu meħtieġ għal BYOK chat fil-Kodiċi VS 1.122 +.** Microsoft jappoġġja chat, għodod u MCP mingħajr GitHub sign-in meta fornitur jiġi kkonfigurat. Fuq VS Code 1.104–1.121 l-estensjoni għadha taħdem, iżda VS Code jeħtieġ pjan Copilot iffirmat. Suġġerimenti inline u karatteristiċi bbażati fuq inkorporazzjonijiet jibqgħu barra l-fornitur API u xorta jeħtieġu Copilot; Copilot Business/Enterprise admins jistgħu jiskonnettjaw fornituri ta 'mudelli ta' partijiet terzi skont il-politika; furketta turi l-mudelli biss jekk timplimenta ċ-chat-provider API. L-użu tal-fornitur upstream xorta jista' jeħel ħlasijiet. Ara [n-noti tar-rilaxx tal-Kodiċi VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) u l- [gwida tal-mudell tal-lingwa](https://code.visualstudio.com/docs/agent-customization/language-models).
+> **L-ebda abbonament Copilot mhu meħtieġ għal BYOK chat fil-Kodiċi VS 1.122 +.** Microsoft jappoġġja chat, għodod u MCP mingħajr GitHub sign-in meta fornitur huwa kkonfigurat. Fuq VS Code 1.104–1.121 l-estensjoni għadha taħdem, iżda VS Code jeħtieġ pjan Copilot iffirmat. Suġġerimenti inline u karatteristiċi bbażati fuq inkorporazzjonijiet jibqgħu barra l-fornitur API u xorta jeħtieġu Copilot; Copilot Business/Enterprise admins jistgħu jiskonnettjaw fornituri ta 'mudelli ta' partijiet terzi skont il-politika; furketta turi l-mudelli biss jekk timplimenta ċ-chat-provider API. L-użu tal-fornitur upstream xorta jista' jeħel ħlasijiet. Ara [n-noti tar-rilaxx tal-Kodiċi VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) u l- [gwida tal-mudell tal-lingwa](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDbInstance, SQLITE_FILE } from "@/lib/db/core";
-import { exportAllSummaryRows, scrubSystemApiKeySecretsInCopy } from "@/lib/db/backup";
+import { exportAllSummaryRows } from "@/lib/db/backup";
+import {
+  scrubSystemApiKeySecretsInCopy,
+  tryAcquireExportCopySlot,
+} from "@/lib/db/exportCopyRunner";
 import { getCallLogsDir } from "@/lib/usage/callLogArtifacts";
 import fs from "fs";
 import { createReadStream } from "node:fs";
@@ -40,7 +44,18 @@ export async function GET(request: NextRequest) {
   });
   if (operatorVerdict.ok === false) return operatorVerdict.response;
 
-  return buildFullExportResponse(request);
+  const releaseExportSlot = tryAcquireExportCopySlot();
+  if (!releaseExportSlot) {
+    return NextResponse.json(
+      { error: "Another database export is already running" },
+      { status: 429, headers: { "Retry-After": "60" } }
+    );
+  }
+  try {
+    return await buildFullExportResponse(request);
+  } finally {
+    releaseExportSlot();
+  }
 }
 
 const ARCHIVE_CONTENTS = [
@@ -140,7 +155,7 @@ async function buildFullExportResponse(request: NextRequest): Promise<Response> 
       fs.mkdirSync(payloadDir);
       const sqlitePath = path.join(payloadDir, "storage.sqlite");
       await db.backup(sqlitePath);
-      await scrubSystemApiKeySecretsInCopy(sqlitePath);
+      await scrubSystemApiKeySecretsInCopy(sqlitePath, request.signal);
 
       writeExportSidecars(payloadDir);
 

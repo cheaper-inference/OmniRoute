@@ -16,6 +16,7 @@ import { FEATURE_FLAG_DEFINITIONS } from "@/shared/constants/featureFlagDefiniti
 import { getDbInstance } from "./core";
 import { finishModelCatalogWriteWithoutBackup } from "./models/modelCatalogWriteSignals";
 import { productPolicyRepositories } from "./repositories/productPolicyRepositories";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 // Resolved per call, never at module load: core.ts reaches this module through
 // the shared flag resolver, so an eager read here would run inside that cycle.
@@ -107,6 +108,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
   }
   legacy().set(key, value);
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -119,6 +121,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
 export function removeFeatureFlagOverride(key: string): void {
   legacy().remove(key);
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -131,6 +134,7 @@ export function clearAllFeatureFlagOverrides(): void {
   const hadRelevantOverride = legacy().hasAny(Array.from(CATALOG_RELEVANT_FEATURE_FLAGS));
   legacy().clear();
   clearFeatureFlagOverrideCache();
+  bumpAvailabilityCacheVersion();
   if (hadRelevantOverride) {
     finishModelCatalogWriteWithoutBackup();
   }

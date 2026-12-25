@@ -4,9 +4,9 @@
 
 ---
 
-> Model-Context-Protocol-Server mit 110 Tools für Routing-, Cache-, Komprimierungs-, Speicher-, Skill-, Proxy-, Pool-, Radar- und Kontextquellenoperationen.
+> Model-Context-Protocol-Server mit 129 Tools für Routing-, Cache-, Komprimierungs-, Speicher-, Skill-, Proxy-, Pool-, Radar- und Kontextquellenoperationen.
 >
-> Maßgebliche Quelle: `open-sse/mcp-server/server.ts` berechnet mit `countUniqueMcpTools()` **110 eindeutige Tools**: 45 kanonische Definitionen (einschließlich der sechs CCR-Lifecycle-Tools, des Agent-Skills-Trios, `omniroute_radar_catalog` und `omniroute_x_search`), plus Speicher (3), Skills (4), GitHub-Skills (3), Pool (6), Gamification (8), Plugins (8), Notion (6), Obsidian (22), lokaler Korpus (3) und zwei ausschließlich für RTK verfügbare Komprimierungstools.
+> Quelle der Wahrheit: `open-sse/mcp-server/server.ts` zählt unterschiedliche Werkzeugnamen mit `countUniqueMcpTools()`. Es verbindet die kanonischen Definitionen in `schemas/tools.ts` mit den Modulen Speicher, Fertigkeiten, Agentenfertigkeiten, GitHub Fähigkeiten, Pool, Gamification, Plugin, Notion, Obsidian, lokales Korpus, Komprimierung und Rosebud. Ein Werkzeug, das in mehr als einem Modul definiert ist, zählt einmal. Führen Sie für die aktuelle Nummer `npm run facts -- --key=code.mcpTools` von einer Quellkasse aus aus.
 
 ## Installation
 
@@ -50,6 +50,8 @@ Der MCP -Server stellt drei Transporte bereit, die alle von derselben `createMcp
 Der aktive HTTP Transport (`sse` oder `streamable-http`) wird durch die `mcpTransport` Einstellung ausgewählt. Beim Wechseln des Transports werden bestehende Sitzungen auf dem anderen Transport geschlossen.
 
 ### Fernzugriff (Manage-Scope-Bypass)
+
+Für die [Asset- und Spieltools von Rosebud](../providers/ROSEBUD.md) sind Management-Anmeldeinformationen und ein lokaler oder LAN Anrufer erforderlich. Es gelten auch Einschränkungen für API Schlüsselverbindung.
 
 `/api/mcp/*` befindet sich in der LOCAL_ONLY Stufe (`src/server/authz/routeGuard.ts`). Der Route Guard erkennt Loopback- und vertrauenswürdige Private-LAN-Peers. Andere Clients können die Transporte erreichen, wenn die konfigurierte `/api/mcp/` Umgehung aktiviert ist und sie ein `Authorization: Bearer <api-key>` mit `mcp:connect`, `manage` oder `admin` präsentieren. Eine authentifizierte Dashboard-Sitzung kann diese Umgehung ebenfalls erfüllen.
 
@@ -238,9 +240,7 @@ Den vollständigen Katalog und Informationen dazu, wie externe Agenten ihn nutze
 
 ## Verwandte Frameworks (v3.8.0)
 
-Der oben aufgeführte MCP-Tool-Bestand (110 eindeutige Tools, berechnet durch `countUniqueMcpTools()`) ist bewusst
-auf Laufzeit-Routing-, Cache-, Komprimierungs-, Speicher-, Skill-, Proxy- und Kontextquellenoperationen beschränkt. Zwei angrenzende
-Frameworks werden in v3.8.0 zusammen mit dem MCP-Server ausgeliefert und separat dokumentiert:
+Der obige MCP Tool-Inventar (gezählt durch `countUniqueMcpTools()`) ist absichtlich auf routing/cache/compression/memory/skills/proxy/context-source Laufzeitoperationen beschränkt. Zwei benachbarte Frameworks werden zusammen mit dem MCP Server in Version 3.8.0 ausgeliefert und separat dokumentiert:
 
 ### Cloud-Agenten
 
@@ -434,7 +434,7 @@ MCP-Tool-, Prompt- und Ressourcenregistrierungen können Beschreibungen zum Regi
 
 Die Beschreibungskomprimierung verkleinert die Metadaten jedes Tools; die **Reduzierung der Tool-Kardinalität** geht noch einen Schritt weiter, indem sie die _Anzahl_ der überhaupt angekündigten Tools reduziert. Werden im `tools/list`-Manifest weniger Tools veröffentlicht, sinken die Token-Kosten pro Anfrage, die das Modell des Clients für den Tool-Katalog aufbringen muss („Layer-5“-Komprimierung). Die Implementierung ist ein reiner, zustandsloser Filter in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), der in die Registrierungsschleife in `createMcpServer()` (`open-sse/mcp-server/server.ts`) eingebunden ist.
 
-**Opt-in, standardmäßig deaktiviert.** Der Filter wird nur ausgeführt, wenn mindestens eine von zwei Umgebungsvariablen gesetzt ist; ist keine von beiden gesetzt, werden alle 110 Tools unverändert angekündigt.
+**Opt-in, standardmäßig deaktiviert.** Der Filter wird nur ausgeführt, wenn mindestens eine von zwei Umgebungsvariablen gesetzt ist; ist keine von beiden gesetzt, werden alle 129 Tools unverändert angekündigt.
 
 | Variable         | Modus                                                                                            |
 | :--------------- | :----------------------------------------------------------------------------------------------- |

@@ -20,6 +20,8 @@ import {
 const BASE_URL = "https://veoaifree.com";
 const AJAX_URL = `${BASE_URL}/wp-admin/admin-ajax.php`;
 const TTS_URL = `${BASE_URL}/video/googletts.php`;
+const VEO_LOGIN_HINT =
+  "Add or refresh your veoaifree.com wordpress_logged_in cookie as an optional connection on the veoaifree-web provider page.";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
 const POLL_INTERVAL_MS = 20_000;
@@ -299,11 +301,31 @@ async function fetchSession(
   return response;
 }
 
+/**
+ * Fetch and read the whole text body under one timeout and the caller's abort signal.
+ * fetchWithTimeout stops guarding once the headers arrive, so a body that stalls after
+ * that would hang on res.text() with nothing left to abort it.
+ */
+async function fetchSessionText(
+  context: VeoSessionContext,
+  url: string,
+  init: RequestInit = {}
+): Promise<{ status: number; ok: boolean; text: string }> {
+  throwIfAborted(context.signal);
+  const timeout = withTimeout(context.signal);
+  try {
+    const res = await fetch(url, { ...init, signal: timeout.signal });
+    updateSessionCookies(context, res);
+    return { status: res.status, ok: res.ok, text: await res.text() };
+  } finally {
+    timeout.cleanup();
+  }
+}
+
 async function fetchNonce(context: VeoSessionContext): Promise<string> {
-  const res = await fetchSession(context, BASE_URL, {
+  const { text: html } = await fetchSessionText(context, BASE_URL, {
     headers: buildRequestHeaders(context),
   });
-  const html = await res.text();
   const match = html.match(/nonce":"([a-f0-9]+)"/);
   if (!match) throw new Error("Failed to extract CSRF nonce from veoaifree.com");
   return match[1];
@@ -321,7 +343,7 @@ async function postAjax(
   params: Record<string, string>
 ): Promise<AjaxResponse> {
   const body = new URLSearchParams({ action: "veo_video_generator", nonce, ...params });
-  const res = await fetchSession(context, AJAX_URL, {
+  return fetchSessionText(context, AJAX_URL, {
     method: "POST",
     headers: buildRequestHeaders(context, {
       contentType: "application/x-www-form-urlencoded",
@@ -329,13 +351,9 @@ async function postAjax(
     }),
     body: body.toString(),
   });
-  return { status: res.status, ok: res.ok, text: await res.text() };
 }
 
-function classifyAjaxFailure(
-  ajax: AjaxResponse,
-  actionLabel: string
-): Response | null {
+function classifyAjaxFailure(ajax: AjaxResponse, actionLabel: string): Response | null {
   const trimmed = ajax.text.trim();
   if (ajax.status === 401 || ajax.status === 403 || trimmed === "-1") {
     return errResp(
@@ -395,7 +413,7 @@ async function handleImage(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate images",
+      `Authentication required: login to veoaifree.com to generate images. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -491,7 +509,7 @@ async function handleEnhance(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to enhance prompts",
+      `Authentication required: login to veoaifree.com to enhance prompts. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -776,7 +794,7 @@ export function validateSceneDataResponse(sceneData: string): Response | null {
   }
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate videos",
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );
@@ -836,7 +854,7 @@ async function pollFinalVideoResults(
   const trimmed = ajax.text.trim();
   if (isVeoAiFreeLoginRequired(trimmed)) {
     return errResp(
-      "Authentication required: login to veoaifree.com to generate videos",
+      `Authentication required: login to veoaifree.com to generate videos. ${VEO_LOGIN_HINT}`,
       401,
       "authentication_required"
     );

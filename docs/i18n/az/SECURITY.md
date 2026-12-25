@@ -31,12 +31,12 @@ OmniRoute-da təhlükəsizlik açığı aşkar etsəniz, lütfən, məsuliyyətl
 
 ## LTS dəstək pəncərəsi (v3.9.x)
 
-3.8.59-dan sonra növbəti versiyadır** 3.9.0** , `stable/v3` filialında uzunmüddətli dəstək xəttini açır (bax: [`ROADMAP.md`](ROADMAP.md) → "Mərhələ 3 — v3.9.0 LTS").
+3.8.59-dan sonra növbəti versiyadır** 3.9.0** , `stable/v3` filialında uzunmüddətli dəstək xəttini açır (bax: [`ROADMAP.md`](../../../ROADMAP.md) → "Mərhələ 3 — v3.9.0 LTS").
 
 - **`stable/v3` nə alır:** səhv düzəlişləri, təhlükəsizlik yamaları və provayder yeniləmələri. Yeni funksiyalar v4 kanalına keçir; LTS xətti ilk növbədə sabitlikdir. `npm install omniroute` ( `latest` dist-teq) bütün v4 dövrü ərzində v3-də qalır.
-- **Pəncərə müddəti:** `stable/v3` alır** 3.9.0 kəsilməsindən sonra 12 ay və ya v4.0.0 `latest` — olaraq dərc edildikdən sonra 90 günə qədər təhlükəsizlik düzəlişləri və kritik reqressiyalar hansı daha sonra olarsa** . Nəticə bitmə tarixi 3.9.0 buraxılış qeydlərində və kəsilmə baş verdikdə [`ROADMAP.md`](ROADMAP.md) ilə qeyd olunur.
+- **Pəncərə müddəti:** `stable/v3` alır** 3.9.0 kəsilməsindən sonra 12 ay və ya v4.0.0 `latest` — olaraq dərc edildikdən sonra 90 günə qədər təhlükəsizlik düzəlişləri və kritik reqressiyalar hansı daha sonra olarsa** . Nəticə bitmə tarixi 3.9.0 buraxılış qeydlərində və kəsilmə baş verdikdə [`ROADMAP.md`](../../../ROADMAP.md) ilə qeyd olunur.
 - **LTS xəttində zəifliyin bildirilməsi:** hər hansı digər versiya ilə eyni kanal — özəl [GitHub Təhlükəsizlik Məsləhətçisi](https://github.com/cheaper-inference/OmniRoute/security/advisories/new), heç vaxt ictimai məsələ deyil. Hansı versiyanı sınadığınızı deyin (məsələn, `3.9.2`); `stable/v3` -də enişi düzəldir və v4-ə ötürülür.
-- **LTS kəsilməsində təhlükəsizlik bazası:** ölçülmüş skaner vəziyyəti, marşrut-mühafizə və ictimai-etimadnamə sübutları [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md) -də qeyd olunur.
+- **LTS kəsilməsində təhlükəsizlik bazası:** ölçülmüş skaner vəziyyəti, marşrut-mühafizə və ictimai-etimadnamə sübutları [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md) -də qeyd olunur.
 
 ---
 
@@ -241,7 +241,7 @@ funksiyalar (MITM, Zed idxalı, Cloud Sync, daxili xidmət nəzarətçisi) daxil
 tez-tez həmin fraqmentləri zərərli proqram imzaları ilə nümunə uyğunlaşdırması vasitəsilə yoxlayır.
 
 İstifadə etdiyimiz skaner konfiqurasiyası repozitoriyanın kökündəki
-[`socket.yml`](socket.yml) faylında yerləşir (Socket.dev GitHub App formatı v2 — baxın:
+[`socket.yml`](../../../socket.yml) faylında yerləşir (Socket.dev GitHub App formatı v2 — baxın:
 <https://docs.socket.dev/docs/socket-yml>). O, skanerin yalnız
 həqiqətən dərc edilmiş istifadəçilərə çatan kod yolları barədə hesabat verməsi üçün
 göndərilməyən qovluqları (`tests/`, `_tasks/`, `_references/`, `_ideia/`,

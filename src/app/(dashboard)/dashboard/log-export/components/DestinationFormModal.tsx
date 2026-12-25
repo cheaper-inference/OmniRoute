@@ -19,7 +19,7 @@ import {
   type LogExportFieldDescriptor,
   type LogExportTypeDescriptor,
 } from "../types";
-import { getDestinationFormValidator } from "./destinationFormValidation";
+import { destinationSubmitState, getDestinationFormValidator } from "./destinationFormValidation";
 
 interface DestinationFormModalProps {
   open: boolean;
@@ -174,6 +174,7 @@ function DestinationField({
   error,
   onChange,
 }: DestinationFieldProps) {
+  const t = useTranslations("logExport");
   if (field.type === "boolean") {
     return (
       <Checkbox
@@ -203,7 +204,7 @@ function DestinationField({
   const keepSecret = canKeepSecret(field, editing, hasClientValidation);
   const required = hasClientValidation && field.required && !keepSecret;
   const label = `${field.labelFallback}${!hasClientValidation && field.required ? " *" : ""}`;
-  const placeholder = keepSecret ? "Leave blank to keep the stored value" : field.placeholder;
+  const placeholder = keepSecret ? t("keepStoredValue") : field.placeholder;
   if (field.type === "textarea") {
     return (
       <DestinationTextarea
@@ -253,10 +254,13 @@ function DestinationForm({
   onSubmit,
 }: Omit<DestinationFormModalProps, "open">) {
   const t = useTranslations("logExport");
+  const tc = useTranslations("common");
   const [startFromCurrentPosition, setStartFromCurrentPosition] = useState(false);
   const [name, setName] = useState(editing?.name ?? "");
   const [typeId, setTypeId] = useState(editing?.type ?? types[0]?.id ?? "");
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  // Errors show from the first edit, so a disabled button never hides why (KEA-9787).
+  const [edited, setEdited] = useState(false);
   const [enabled, setEnabled] = useState(editing?.enabled ?? true);
   const [batchSize, setBatchSize] = useState<number | null>(
     editing?.batchSize ?? batchLimits.defaultValue
@@ -282,6 +286,7 @@ function DestinationForm({
   const handleTypeChange = (nextTypeId: string) => {
     setTypeId(nextTypeId);
     setAttemptedSubmit(false);
+    setEdited(false);
     setValues(
       initialValues(
         types.find((type) => type.id === nextTypeId),
@@ -290,7 +295,16 @@ function DestinationForm({
     );
   };
 
+  // Every edit marks the form as edited, which turns the inline errors on.
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setEdited(true);
+      set(value);
+    };
+
   const setValue = (key: string, value: string | boolean) => {
+    setEdited(true);
     setValues((current) => ({ ...current, [key]: value }));
   };
 
@@ -306,7 +320,13 @@ function DestinationForm({
     maxRowsPerRun: numberWithDefault(maxRowsPerRun, rowLimits.defaultValue, hasClientValidation),
   };
   const validationErrors = validate?.(payload, Boolean(editing), t);
-  const fieldError = (key: string) => (attemptedSubmit ? validationErrors?.get(key) : undefined);
+  const { fieldError, submitDisabled } = destinationSubmitState({
+    typeId,
+    name,
+    errors: validationErrors,
+    attemptedSubmit,
+    edited,
+  });
   const numericMin = hasClientValidation ? undefined : 0;
   const bodyError = fieldError("maxBodyBytes");
   const handleSubmit = () => {
@@ -320,17 +340,17 @@ function DestinationForm({
   return (
     <div className="flex flex-col gap-4">
       <Input
-        label={hasClientValidation ? "Name" : "Name *"}
+        label={`${t("fieldName")}${hasClientValidation ? "" : " *"}`}
         required={hasClientValidation}
         error={fieldError("name")}
-        placeholder="Production warehouse"
+        placeholder={t("fieldNamePlaceholder")}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => edit(setName)(event.target.value)}
       />
 
       <Select
         id="destination-type"
-        label="Destination type"
+        label={t("fieldType")}
         value={typeId}
         disabled={Boolean(editing)}
         onChange={(event) => handleTypeChange(event.target.value)}
@@ -352,20 +372,20 @@ function DestinationForm({
 
       <div className="grid grid-cols-2 gap-3">
         <NumberInput
-          label="Batch size"
+          label={t("fieldBatchSize")}
           min={numericMin}
           error={fieldError("batchSize")}
-          hint="Rows per cursor batch"
+          hint={t("fieldBatchSizeHint")}
           value={batchSize}
-          onValueChange={setBatchSize}
+          onValueChange={edit(setBatchSize)}
         />
         <NumberInput
-          label="Max rows per run"
+          label={t("fieldMaxRows")}
           min={numericMin}
           error={fieldError("maxRowsPerRun")}
-          hint="Caps a single hourly run"
+          hint={t("fieldMaxRowsHint")}
           value={maxRowsPerRun}
-          onValueChange={setMaxRowsPerRun}
+          onValueChange={edit(setMaxRowsPerRun)}
         />
       </div>
 
@@ -378,30 +398,26 @@ function DestinationForm({
       ) : null}
 
       <Checkbox
-        label="Export prompts and responses"
+        label={t("fieldIncludeBodies")}
         checked={includeBodies}
         onChange={(event) => setIncludeBodies(event.target.checked)}
       />
       {includeBodies || bodyError ? (
         <div className="flex flex-col gap-2 pl-6">
-          <span className="text-xs text-text-muted">
-            Ships the request and response payloads shown in the Logs detail pane, including the
-            client and provider views of each call. Content is PII-sanitised and secret-redacted the
-            same way the dashboard shows it, and calls made with a no-log API key carry none.
-          </span>
+          <span className="text-xs text-text-muted">{t("fieldIncludeBodiesNotice")}</span>
           <NumberInput
-            label="Max payload bytes per field"
+            label={t("fieldMaxBodyBytes")}
             min={numericMin}
             error={bodyError}
-            hint="Longer payloads are truncated, not dropped"
+            hint={t("fieldMaxBodyBytesHint")}
             value={maxBodyBytes}
-            onValueChange={setMaxBodyBytes}
+            onValueChange={edit(setMaxBodyBytes)}
           />
         </div>
       ) : null}
 
       <Checkbox
-        label="Enabled — include in the hourly export"
+        label={t("fieldEnabled")}
         checked={enabled}
         onChange={(event) => setEnabled(event.target.checked)}
       />
@@ -414,14 +430,10 @@ function DestinationForm({
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose} disabled={saving}>
-          Cancel
+          {tc("cancel")}
         </Button>
-        <Button
-          loading={saving}
-          disabled={!typeId || (!hasClientValidation && !name.trim())}
-          onClick={handleSubmit}
-        >
-          {editing ? "Save changes" : "Create destination"}
+        <Button loading={saving} disabled={submitDisabled} onClick={handleSubmit}>
+          {editing ? t("saveChanges") : t("createDestination")}
         </Button>
       </div>
     </div>
@@ -429,12 +441,13 @@ function DestinationForm({
 }
 
 export function DestinationFormModal({ open, ...formProps }: DestinationFormModalProps) {
+  const t = useTranslations("logExport");
   return (
     <Modal
       isOpen={open}
       onClose={formProps.onClose}
       size="lg"
-      title={formProps.editing ? "Edit export destination" : "Add export destination"}
+      title={formProps.editing ? t("editDialogTitle") : t("addDialogTitle")}
     >
       {open ? <DestinationForm key={formProps.editing?.id ?? "new"} {...formProps} /> : null}
     </Modal>

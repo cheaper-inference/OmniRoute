@@ -112,9 +112,9 @@ Qo'llaniladigan: `system` bloklari, barcha `messages[].content`, va `tools[].des
 
 Faqat "haqiqiy Claude Code" trafigini qabul qiladigan uchinchi tomon Anthropic relelari uchun:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
 - sukut bo'yicha `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
 - Har bir ulanish uchun “Oʻzgartirish-fikrlash beta-versiyasini yoqish” tugmasi CC Mos keladigan yuqori oqim maxsus tahrirlangan fikrlash oqimlarini talab qilganda `redact-thinking-2026-02-12` qoʻshadi.
 - Har bir ulanish uchun “Umumiy fikrlash displeyini yoqish” tugmasi `providerSpecificData.requestDefaults.summarizeThinking` saqlaydi va `display: "summarized"` ga CC ni ko‘rsatish rejimi o‘rnatilmagan mos fikrlash so‘rovlariga qo‘shadi.
@@ -187,6 +187,30 @@ Tegishli nuqtalar:
 - `src/lib/oauth/providers/antigravity.ts` — santexnika
 - Voqea haqida asl hisobot: [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183) muhokamasi
 
+### `cli` profili uchun ixtiyoriy Go TLS yonboshi
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funksiyasi bayrog‘i (standart `false`) `antigravity` va `agy` provayderlarining `cli` mijoz profilining chiquvchi HTTP so‘rovlarini kichik Go yordamchisi orqali yuboradi, shuning uchun TLS qo‘l siqish va HTTP/1.1 ramkalash Antigravity CLI o‘zi uchun bo‘lgani kabi Go standart kutubxonasidan olinadi. Boshqa mijoz profillari va boshqa provayderlar undan hech qachon foydalanmaydi. U #21477 ga kirish transporti sifatida yuborilgan (qo‘llab-quvvatlash: #22565) va u yuqoridagi hisob-xatarga oid eslatmalarni o‘zgartirmaydi.
+
+**Qo'llab-quvvatlanadigan muhitlar**
+
+- Yordamchi `open-sse/native/antigravity-go-tls/` Go 1.22 yoki undan yangiroq versiyada tuzilgan alohida ikkilikdir, agar x64 yoki arm64 da Linux, macOS yoki Windows bo'lsa, o'rnatish xost platformasi uchun. `go` PATH da bo'lganda `npm run build` uni tuzadi va uni mustaqil to'plamga ko'chiradi; Go bo'lmasa, qurish `Antigravity Go TLS sidecar skipped` qayd qiladi va davom etadi. Manba tekshiruvida `npm run build:native:antigravity-go-tls` uni joyida quradi.
+- Ishga tushganda OmniRoute ilova ildizi ostidan `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) ni qidiradi: `next.config.mjs` da oʻrnatilgan loyiha ildizi yoki mustaqil tuzilmadagi `server.js` katalogi.
+- `Dockerfile` omboridan qurilgan tasvirlar yordamchini o'z ichiga olmaydi, chunki qurish bosqichida Go asboblar zanjiri yo'q. U erda bayroqning ta'siri yo'q.
+
+**Ma'lum cheklovlar**
+
+- Yordamchi faqat server ishga tushganda ishga tushadi, shuning uchun bayroqni yoqish uchun qayta ishga tushirish kerak.
+- Ikkilik fayl yo'q bo'lsa, 5 soniya ichida tayyor haqida xabar bermasa yoki keyinroq chiqsa, so'rovlar standart `fetch` yo'lidan foydalanadi. OmniRoute server qayta ishga tushmaguncha yordamchini qayta ishga tushirmaydi.
+- Soʻrov shuningdek, sxemasi `http`, `https`, `socks5` yoki `socks5h` boʻlmagan relay proksi-serveri yoki proksi-server orqali oʻtganda, uning tanasi oqim yoki `FormData` boʻlsa yoki maxsus dispetcher yoki DNS pinlash zarur boʻlganda ham standart `fetch` yoʻlidan foydalanadi.
+- So‘rov yordamchiga hech qachon etib bormaganida yoki yordamchi xato haqida xabar berganida, yuqori oqimga hech narsa yuborilmaganini ko‘rsatsa, standart `fetch` yo‘liga qaytadi: ulanish rad etildi, xost topilmadi, rad etilgan TLS sertifikati, yaroqsiz proksi-server sozlamasi yoki uni o‘qiy olmaydigan so‘rov metama’lumotlari. Qo'ng'iroq qiluvchi tomonidan bekor qilingan so'rov, chiquvchi qo'riqchi tomonidan to'sib qo'yilgan maqsad va so'rovga ruxsat bermaydigan qayta yo'naltirish amalga oshmaydi. Boshqa har qanday xatolikdan so'ng, vaqt tugashi kiritilgan, faqat `GET`, `HEAD` va `OPTIONS` so'rovlari qayta urinib ko'riladi; `POST` chati kabi boshqa har qanday so'rov ikki marta yuborilish o'rniga bajarilmaydi.
+- Yordamchi faqat `127.0.0.1` da, OS tayinlagan portda tinglaydi va ishga tushirilganda faqat OmniRoute tokeni o'tadigan so'rovlarni qabul qiladi.
+
+Tegishli nuqtalar:
+
+- `open-sse/utils/antigravityGoFetch.ts` — qaysi so'rovlar yordamchidan foydalanadi va qaytarilish qoidalari
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ikkilik qidirish va ishga tushirish
+- `scripts/build/build-antigravity-go-tls.mjs` — ixtiyoriy qurilish
+
 ---
 
 ## CLI barmoq izi reyestri — `open-sse/config/cliFingerprints.ts`
@@ -254,18 +278,20 @@ Barcha MITM endpointlari boshqaruv autentifikatsiyasini (`requireCliToolsAuth`) 
 
 ---
 
-## Foydalanuvchi agenti — env varslarini bekor qiladi (`.env.example` 12-bo'lim)
+## User-Agent — env vars-ni bekor qiladi (`.env.example` 12-bo'lim)
 
 | O'zgaruvchan        | Standart                                      |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(o'rnatilmagan; quyidagi eslatmaga qarang)_  |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Dinamik qidiruv orqali `open-sse/executors/base.ts::buildHeaders()` tomonidan iste'mol qilinadi.** Provayderlar yangi CLI versiyalarini chiqarganda, bularni buzing** — eskirgan UA satrlari eskirgan mijozlar sifatida rad etila boshlaydi.
+Dinamik qidiruv orqali `open-sse/executors/base.ts::buildHeaders()` tomonidan iste'mol qilinadi.** Provayderlar yangi CLI versiyalarini chiqarganda, ularni buzing** — eskirgan UA satrlari eskirgan mijozlar sifatida rad etila boshlaydi.
+
+Kiro o‘z identifikatorini `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, hisob identifikatorining machineId a xeshi) da tuzadi va `open-sse/executors/kiro.ts` da `KIRO_USER_AGENT` faqat pindan yangiroq Kiro IDE versiyasini nomlaganda qo‘llaydi. Kiro versiyasi-qavatdagi zarbani kuzatish uchun uning o'rniga `KIRO_IDE_VERSION` o'rnating.
 
 ## CLI moslik rejimi almashtirgichlari (`.env.example` 13-boʻlim)
 

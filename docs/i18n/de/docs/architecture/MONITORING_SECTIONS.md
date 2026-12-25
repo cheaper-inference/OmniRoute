@@ -26,22 +26,19 @@ Kosten         ← NEU (Gruppe B, Plan 16)
 
 ---
 
-## Bereich „Kosten“ (neu, Ebene 1)
+## Kostenbereich (neu, Ebene 1)
 
 Pfadpräfix: `/dashboard/costs/`
 
-| Element            | URL                                  | Beschreibung                                            |
-| ------------------ | ------------------------------------ | ------------------------------------------------------- |
-| Übersicht          | `/dashboard/costs`                   | Aggregiertes Kosten-Dashboard (aus Analysen verschoben) |
-| Preisgestaltung    | `/dashboard/costs/pricing`           | Preistabelle pro Modell                                 |
-| Budget             | `/dashboard/costs/budget`            | Budgetschwellenwerte + Warnungen                        |
-| Kontingentfreigabe | `/dashboard/costs/quota-share`       | Kontingentfreigabe-Pools + Nutzung                      |
-| Plankonfiguration  | `/dashboard/costs/quota-share/plans` | Planspezifische Überschreibungen pro Anbieter           |
+| Artikel           | URL                                  | Beschreibung                                              |
+| ----------------- | ------------------------------------ | --------------------------------------------------------- |
+| Überblick         | `/dashboard/costs`                   | Dashboard „Aggregierte Kosten“ (von Analytics verschoben) |
+| Preise            | `/dashboard/costs/pricing`           | Preistabelle pro Modell                                   |
+| Budget            | `/dashboard/costs/budget`            | Budgetschwellenwerte + -Benachrichtigungen                |
+| Quotenteilung     | `/dashboard/costs/quota-share`       | Quota Share-Pools + Nutzung                               |
+| Plankonfiguration | `/dashboard/costs/quota-share/plans` | Planüberschreibungen pro Anbieter                         |
 
-**Begründung**: Preisgestaltung, Budget und Kontingentfreigabe befanden sich zuvor unter
-`Überwachung > Kostenparameter`. Durch die Verschiebung in einen eigenen Bereich
-auf oberster Ebene sind sie leichter auffindbar, ohne durch die Observability-Werkzeuge
-navigieren zu müssen.
+**Begründung** : Preise, Budget und Kontingentteilung lagen zuvor unter `Monitoring > Costs Parameters`. Wenn Sie sie in einen speziellen Abschnitt auf der obersten Ebene verschieben, sind sie auffindbar, ohne dass Sie durch Observability-Tools navigieren müssen.
 
 ---
 
@@ -75,44 +72,38 @@ Der Bereich „Überwachung“ enthält jetzt **Aktivität an oberster Stelle**,
 
 ---
 
-## Aktivität im Vergleich zum Auditprotokoll
+## Aktivität vs. Audit-Protokoll
 
-Diese beiden Bereiche sind nun voneinander getrennt:
+Diese beiden unterscheiden sich nun:
 
-| Dimension                 | Aktivität (`/dashboard/activity`)                                 | Auditprotokoll (`/dashboard/audit`)        |
-| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------ |
-| **Zweck**                 | Benutzerorientierter Ereignis-Feed („Was ist kürzlich passiert?“) | Compliance-/Sicherheitsprotokoll           |
-| **Datenquelle**           | `GET /api/compliance/audit-log?level=high`                        | `GET /api/compliance/audit-log?level=all`  |
-| **Format**                | Zeitleiste, nach Tag gruppiert, verständliche Verben + Symbole    | Dichte, paginierte Tabelle, 50/Seite       |
-| **Filter**                | Ereignistypkategorie                                              | Aktion, Schweregrad, Akteur, Datumsbereich |
-| **Export**                | Nicht verfügbar                                                   | JSON-Export                                |
-| **Akteurfilter**          | Nicht anwendbar                                                   | Nach Akteur filterbar                      |
-| **Angezeigte Ereignisse** | Nur übergeordnete Aktionen (Positivliste)                         | Alle Auditereignisse                       |
+| Dimension                 | Aktivität (`/dashboard/activity`)                                     | Audit-Protokoll (`/dashboard/audit`)       |
+| ------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
+| **Zweck**                 | Benutzerbezogener Ereignis-Feed („was kürzlich passiert ist“)         | Compliance-/Sicherheitsprotokoll           |
+| **Datenquelle**           | `GET /api/compliance/audit-log?level=high`                            | `GET /api/compliance/audit-log?level=all`  |
+| **Format**                | Zeitleiste, gruppiert nach Tag, für Menschen lesbare Verben + Symbole | Dichte paginierte Tabelle, 50/page         |
+| **Filter**                | Kategorie des Ereignistyps                                            | Aktion, Schweregrad, Akteur, Datumsbereich |
+| **Export**                | Nicht verfügbar                                                       | JSON -Export                               |
+| **Schauspielerfilter**    | Nicht zutreffend                                                      | Filterbar nach Schauspieler                |
+| **Angezeigte Ereignisse** | Nur Aktionen auf hoher Ebene (Zulassungsliste)                        | Alle Prüfereignisse                        |
 
-### Positivliste übergeordneter Aktionen
+### Zulassungsliste für hochrangige Aktionen
 
-Definiert in `src/lib/audit/highLevelActions.ts`. Steuert, welche Ereignisse im
-Aktivitäts-Feed angezeigt werden. Die Positivliste umfasst:
+Definiert in `src/lib/audit/highLevelActions.ts`. Steuert, welche Ereignisse im Aktivitätsfeed angezeigt werden. Die Zulassungsliste umfasst:
 
-- Ereignisse zum Hinzufügen, Entfernen und Testen von Anbietern
-- Erstellen, Aktualisieren und Löschen von Kombinationen
-- Lebenszyklus von API-Schlüsseln (Erstellen, Widerrufen, Rotieren)
-- Erreichen eines Budgetschwellenwerts
-- Authentifizierungsanmeldung/-abmeldung
-- Erstellung einer Cloud-Agent-Sitzung
-- Registrierung von MCP-Werkzeugen
-- Erstellen/Löschen von Webhooks
-- Änderungen an Kontingentpools/-plänen (`quota.*`-Aktionen, Gruppe B)
-- Plattformereignisse (Aktualisierung, Bereitstellung)
-- Installieren/Entfernen von Skills
+- Anbieteranmeldeinformationen wurden erstellt, angewendet, aktualisiert, widerrufen, importiert oder exportiert und SSRF Versuche blockiert
+- API -Schlüssel erstellt, neu generiert, gelöscht, gesperrt, entsperrt, aktiviert oder deaktiviert und Umfangsänderungen
+- Combos, die ein Modell verloren haben oder immer noch verwenden, das den Anbieterkatalog verlassen hat und von der Modellsynchronisierung gefunden wurde. Das Erstellen, Bearbeiten und Löschen einer Combo-Aufzeichnung führt zu keinem Ereignis
+- Passwortanmeldungen, die meisten Fehlversuche und Abmeldungen. Die Ereignisse `auth.passkey.*`, `auth.mfa.*` und `cli.connect.*` befinden sich nur im Audit-Protokoll
+- Einstellungsaktualisierungen, einschließlich derjenigen, die fehlgeschlagen sind
+- Webhook create/update/delete
+- Kontingentpool, Plan- und Speicheränderungen (`quota.*` Aktionen, Gruppe B)
+- Synchronisierungstoken, die erstellt oder widerrufen wurden, und Offenlegung eines Dienst- API -Schlüssels
 
-Ereignisse, die nicht in dieser Liste enthalten sind, erscheinen nur im Auditprotokoll.
+Ereignisse, die nicht in dieser Liste enthalten sind, werden nur im Audit-Protokoll angezeigt.
 
-### Hinzufügen einer neuen übergeordneten Aktion
+### Hinzufügen einer neuen Aktion auf hoher Ebene
 
-Bearbeiten Sie `src/lib/audit/highLevelActions.ts` und fügen Sie die Aktionszeichenfolge zu
-`HIGH_LEVEL_ACTIONS` hinzu. Dies erfordert einen PR (die Liste befindet sich im Code und ist nicht über die Datenbank konfigurierbar).
-Das entsprechende Symbol kann zu `src/lib/audit/activityIcons.ts` hinzugefügt werden.
+Bearbeiten Sie `src/lib/audit/highLevelActions.ts` und fügen Sie die Aktionszeichenfolge zu `HIGH_LEVEL_ACTIONS` hinzu. Dies erfordert einen PR (die Liste ist Code, nicht DB-konfigurierbar). Das entsprechende Symbol kann zu `src/lib/audit/activityIcons.ts` hinzugefügt werden.
 
 ---
 

@@ -22,8 +22,7 @@
 // buildFreeTierBudgetCopy() returns every string the card draws, formatted exactly as drawn: it is
 // both the drawn text and what the outlining step shapes. Numbers stay in <text> nodes
 // because scripts/check/check-docs-counts-sync.mjs reads them from the raw file.
-import { writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { realpathSync, writeFileSync } from "node:fs";
 import { outlineSvg } from "./readme-outline.mjs";
 import { svgOpen, gridDefs, esc, roleWidth } from "./readme-diagram-theme.mjs";
 import { README_FACTS, RF, readmeFact } from "./readmeFacts.mjs";
@@ -261,10 +260,27 @@ export async function renderReadmeFreeTierBudget() {
   const C = M.copy;
   const footerNoteX = 356 + Math.ceil(roleWidth("lbl", C.footer[1])) + 28;
   const noteW = 1080;
+  const noteWidth = (text) => roleWidth("label-sm", text);
   const joinedNote = C.note.join(" ");
-  const noteLines = roleWidth("label-sm", joinedNote) <= noteW ? [joinedNote] : C.note;
+  const noteLines =
+    noteWidth(joinedNote) <= noteW
+      ? [joinedNote]
+      : C.note.flatMap((sentence) => {
+          const lines = [];
+          let line = "";
+          for (const word of sentence.split(" ")) {
+            const next = line ? `${line} ${word}` : word;
+            if (line && noteWidth(next) > noteW) {
+              lines.push(line);
+              line = word;
+            } else {
+              line = next;
+            }
+          }
+          return [...lines, line];
+        });
   for (const line of noteLines) {
-    const width = roleWidth("label-sm", line);
+    const width = noteWidth(line);
     if (width > noteW) {
       throw new Error(
         `free-tier-budget: a footnote line is ${Math.ceil(width)} px wide and exceeds the ${noteW} px available below the current-month strip`
@@ -443,7 +459,7 @@ export async function renderReadmeFreeTierBudget() {
   );
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const i = process.argv.indexOf("--out");
   if (i >= 0 && !process.argv[i + 1]) throw new Error("--out requires a path");
   const out = i >= 0 ? process.argv[i + 1] : "docs/diagrams/free-tier-budget.svg";

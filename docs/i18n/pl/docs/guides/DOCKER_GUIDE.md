@@ -230,34 +230,34 @@ Powiązane zmienne środowiskowe:
 docker compose up -d --scale redis=0
 ```
 
-## Compose dla środowiska produkcyjnego
+## Produkcja Komponuj
 
-Aby uruchomić odizolowaną produkcyjną instancję równolegle ze środowiskiem deweloperskim, użyj pliku `docker-compose.prod.yml`.
+Aby uzyskać izolowaną migawkę produkcyjną działającą razem z deweloperem, użyj `docker-compose.prod.yml`.
 
-| Szczegół             | Wartość                                                                           |
-| -------------------- | --------------------------------------------------------------------------------- |
-| Plik                 | `docker-compose.prod.yml`                                                         |
-| Domyślny port panelu | `PROD_DASHBOARD_PORT=20130` (mapowany na wewnętrzny `${DASHBOARD_PORT:-20128}`)   |
-| Domyślny port API    | `PROD_API_PORT=20131`                                                             |
-| Obraz                | `omniroute:prod` (zbudowany z etapu docelowego `runner-cli`)                      |
-| Kontener Redis       | `omniroute-redis-prod` (`redis:8.6.2`, dedykowany wolumin `redis-prod-data`)      |
-| Wolumin danych       | `omniroute-prod-data` (nazwany, zachowywany między przebudowaniami)               |
-| Kontrole stanu       | `node healthcheck.mjs` + `redis-cli ping`, z `depends_on` zależnym od stanu Redis |
+| Szczegół                            | Wartość                                                                               |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| Plik                                | `docker-compose.prod.yml`                                                             |
+| Domyślny port pulpitu nawigacyjnego | `PROD_DASHBOARD_PORT=20130` (mapowany do wewnętrznego `${DASHBOARD_PORT:-20128}`)     |
+| Domyślny port API                   | `PROD_API_PORT=20131`                                                                 |
+| Obraz                               | `omniroute:prod` (zbudowany z celu `runner-cli` )                                     |
+| pojemnik Redis                      | `omniroute-redis-prod` (`redis:8.8.5`, dedykowany wolumin `redis-prod-data` )         |
+| Ilość danych                        | `omniroute-prod-data` (nazwany, utrwalony podczas przebudowy)                         |
+| Kontrole stanu                      | `node healthcheck.mjs` + `redis-cli ping`, z `depends_on` bramkowanym na Redis health |
 
-Sposób użycia:
+Jak używać:
 
 ```bash
-# Zbuduj i uruchom stos produkcyjny
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Wyświetlaj logi na bieżąco
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zatrzymaj i usuń stos (zachowaj woluminy)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stos produkcyjny działa równolegle ze stosem deweloperskim compose (używa innych nazw kontenerów, portów i woluminów), dzięki czemu możesz kontynuować lokalne prace, podczas gdy środowisko produkcyjne pozostaje uruchomione.
+Stos prod działa równolegle z kompilacją deweloperską (różne nazwy kontenerów, porty i woluminy), dzięki czemu możesz wykonywać iteracje lokalnie, gdy produkcja nie działa.
 
 ## Etapy pliku Docker
 
@@ -441,7 +441,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy ustawia standardowe nagłówki przesyłania dla kontenera nadrzędnego. OmniRoute używa `NEXT_PUBLIC_BASE_URL` jako kanonicznego źródła publicznego dla wywołań zwrotnych OAuth i generowanych łączy publicznych; uwierzytelnione zapisy w panelu kontrolnym wykorzystują żądania tego samego źródła oraz ochronę CSRF związaną z sesją. Włącz `OMNIROUTE_TRUST_PROXY` tylko w przypadku zaawansowanych wdrożeń, w których celowo chcesz, aby OmniRoute pobierał publiczne pochodzenie z zaufanych przekazanych nagłówków zamiast jawnej konfiguracji.
+Caddy ustawia standardowe nagłówki przesyłania dla kontenera nadrzędnego. OmniRoute używa `NEXT_PUBLIC_BASE_URL` jako kanonicznego źródła publicznego dla wywołań zwrotnych OAuth i generowanych łączy publicznych; uwierzytelnione zapisy na pulpicie nawigacyjnym wykorzystują żądania tego samego źródła oraz ochronę CSRF związaną z sesją. Włącz `OMNIROUTE_TRUST_PROXY` tylko w przypadku zaawansowanych wdrożeń, w których celowo chcesz, aby OmniRoute pobierał publiczne pochodzenie z zaufanych przekazywanych nagłówków zamiast jawnej konfiguracji.
 
 ## Szybki tunel Cloudflare
 
@@ -460,10 +460,10 @@ Panele tuneli punktów końcowych (Cloudflare, Tailscale, ngrok) można pokazywa
 
 ## Tagi obrazów
 
-| Obraz                        | Etykietka | Rozmiar | Opis                                                        |
-| ---------------------------- | --------- | ------- | ----------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest`  | ~ 250MB | Najwyższy** opublikowany** stabilny SemVer (nie git `main`) |
-| `cheaperinference/omniroute` | `3.8.54`  | ~ 250MB | Przypnij tę klasę tagu dla GitOps                           |
+| Obraz                        | Etykietka | Rozmiar                | Opis                                                        |
+| ---------------------------- | --------- | ---------------------- | ----------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest`  | ~ 530 MB skompresowany | Najwyższy** opublikowany** stabilny SemVer (nie git `main`) |
+| `cheaperinference/omniroute` | `3.8.54`  | ~ 530 MB skompresowany | Przypnij tę klasę tagu dla GitOps                           |
 
 Te same obrazy są publikowane w trzech repozytoriach z tymi samymi skrótami dla poszczególnych architektur: `cheaperinference/omniroute` (Docker Hub, organizacja Cheaper Inference, od wersji 3.8.53), `ghcr.io/cheaper-inference/omniroute` i starsze `diegosouzapw/omniroute`, które przechowuje historię ściągania i nadal otrzymuje każdą wersję. Istniejące wdrożenia `diegosouzapw/omniroute` są stale aktualizowane; zmiana nazwy obrazu jest opcjonalna. Poniższy kanał przedpremierowy `:next` / `:next-web` jest opublikowany tylko dla `diegosouzapw/omniroute` i GHCR.
 
@@ -524,7 +524,7 @@ docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Przed testowaniem wykonaj kopię zapasową woluminu danych OmniRoute lub katalogu danych zamontowanego przez bind. Aby cofnąć, przywróć poprzednio używaną wersję stabilną lub przeanalizuj i utwórz ponownie kontener:
+Przed testowaniem wykonaj kopię zapasową woluminu danych OmniRoute lub katalogu danych zamontowanego w powiązaniu. Aby cofnąć, przywróć poprzednio używaną wersję stabilną lub przeanalizuj i utwórz ponownie kontener:
 
 ```bash
 docker pull cheaperinference/omniroute:<stable-version>

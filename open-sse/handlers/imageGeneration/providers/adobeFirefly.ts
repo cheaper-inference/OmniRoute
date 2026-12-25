@@ -15,8 +15,9 @@ import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGenerat
 import {
   AdobeFireflyError,
   adobeFireflyGenerateImage,
+  extractAdobeSourceImageSources,
   resolveAdobeSourceImageIds,
-  resolveAdobeImageModel,
+  resolveAdobeImageGenerationModel,
 } from "../../../services/adobeFireflyClient.ts";
 import { ensureAdobeFireflySession } from "../../../services/adobeFireflySession.ts";
 
@@ -31,6 +32,7 @@ export async function handleAdobeFireflyImageGeneration({
   body,
   credentials,
   log,
+  requireAllReferences = false,
   fetchImpl = fetch,
 }: {
   model: string;
@@ -62,6 +64,7 @@ export async function handleAdobeFireflyImageGeneration({
       browserSessionKey?: unknown;
     } | null;
   };
+  requireAllReferences?: boolean;
   log?: { info?: (...args: unknown[]) => void; error?: (...args: unknown[]) => void };
   fetchImpl?: typeof fetch;
 }) {
@@ -96,20 +99,43 @@ export async function handleAdobeFireflyImageGeneration({
           ? Number(body.seed)
           : undefined;
 
-    // Cap uploads by model family (matches MediaViewModel GetSourceImageLimit).
-    const { id: resolvedId } = resolveAdobeImageModel(model);
-    const maxRefs = resolvedId.includes("nano-banana") || resolvedId.includes("gpt-image") ? 4 : 2;
-
-    const sourceImageIds = await resolveAdobeSourceImageIds({
-      accessToken,
-      body,
-      max: maxRefs,
-      sessionCookie,
-      arpSessionId,
-      prompt,
-      fetchImpl,
-      log,
-    });
+    // Resolve the exact model using this connection before uploading any references.
+    const resolvedModel = await resolveAdobeImageGenerationModel(model, accessToken, fetchImpl);
+    if (requireAllReferences) {
+      const referenceCount = extractAdobeSourceImageSources(
+        body,
+        resolvedModel.maxReferences + 1
+      ).length;
+      if (!referenceCount || referenceCount > resolvedModel.maxReferences) {
+        // The edit is valid; this target cannot satisfy it. A 422 lets edit
+        // combos try a different model even on the same Firefly account.
+        return saveImageErrorResult({
+          provider,
+          model,
+          status: 422,
+          path: "/v1/images/edits",
+          startTime,
+          error: {
+            message: "Selected Adobe Firefly model cannot use all supplied edit images",
+            code: "unsupported_reference_count",
+            type: "invalid_request_error",
+          },
+        });
+      }
+    }
+    const sourceImageIds =
+      resolvedModel.maxReferences > 0
+        ? await resolveAdobeSourceImageIds({
+            accessToken,
+            body,
+            max: resolvedModel.maxReferences,
+            sessionCookie,
+            arpSessionId,
+            prompt,
+            fetchImpl,
+            log,
+          })
+        : [];
 
     log?.info?.(
       "IMAGE",
@@ -122,8 +148,9 @@ export async function handleAdobeFireflyImageGeneration({
       accessToken,
       prompt,
       model,
+      resolvedModel,
       size: body.size,
-      aspectRatio: body.aspect_ratio ?? body.aspectRatio ?? body.size,
+      aspectRatio: body.aspect_ratio ?? body.aspectRatio,
       quality: body.quality,
       seed: Number.isFinite(seed as number) ? (seed as number) : undefined,
       negativePrompt: typeof body.negative_prompt === "string" ? body.negative_prompt : undefined,

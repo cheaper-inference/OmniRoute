@@ -101,13 +101,13 @@ OmniRoute има три различита, али повезана механи
 
 **429 са ограничењем конкурентности се не пењу на лествици назадовања.** `429` чије тело пријављује ограничење истовремености („превише истовремених захтева“, „ограничење истовремености“, „ограничење паралелног захтева“, GLM `并发数过高`) значи да је налог здрав, али заузет. `checkFallbackError()` враћа разлог `concurrency_limited`: одмах пређите на следећу везу, охладите ову за фиксни `CONCURRENCY_LIMIT_COOLDOWN_MS` (1с) или упстреам наговештај за поновни покушај, оставите `backoffLevel` непромењеним и поставите `skipProviderBreaker`. Експлицитно тело квоте и даље побеђује, тако да тело које такође одговара шаблону квоте остаје пресуда квоте. Детекција: `looksLikeConcurrencyLimit()` у `src/shared/utils/classify429.ts`; пресуда: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` прекидача) је непромењен и још увек чита `rate_limit` за ова тела.
 
-**Застоји са садржајем стрима не хладе налог.** Када чувар застоја садржаја (`open-sse/utils/streamHandler.ts`) одустане од тока који није послао никакав излаз модела на време, `markAccountUnavailable()` бележи грешку на вези, али не поставља хлађење: застој припада том захтеву, најчешће дуг круг размишљања без излаза. Оператери се могу поново укључити помоћу `resilienceSettings.streamStallCooldown.enabled` (подразумевано `false`).
+**Застоји са садржајем стрима не хладе налог.** Када чувар застоја садржаја (`open-sse/utils/streamHandler.ts`) одустане од тока који није послао никакав излаз модела на време, `markAccountUnavailable()` бележи грешку на вези, али не поставља хлађење: застој припада том захтеву, најчешће дуг круг размишљања без излаза. Оператери се могу поново укључити са `resilienceSettings.streamStallCooldown.enabled` (подразумевано `false`).
 
-**Сигнал кашњења за избор `p2c` налога.** Сваки послани покушај бележи своје време до првог бајта и исход по конекцији (и по моделу + везе) у сталном прозору у меморији: последњих 20 узорака у року од 15 минута (`open-sse/services/connectionLatencyTracker.ts`, снимљено из `safeLogEvents()` у `src/sse/handlers/chatHelpers.ts`). Када је `resilienceSettings.p2cLatency.weight` изнад `0` (опсег 0-20, подразумевано `0` = искључено), `compareP2CConnections()` у `src/sse/services/auth.ts` додаје до `weight` поена сваком кандидату из пара. Половина тога долази од кашњења као односа према бржем кандидату (два пута спорији заузима пуну половину), а половина од стопе грешака. Термин се примењује само када оба кандидата имају најмање 3 узорка, тако да се нови рачуни не кажњавају, а његов плафон остаје испод казни за блокирање и исцрпљивање квота. Не додаје сопствено коло: неисправним налозима и даље управљају слојеви хлађења, закључавања и прекида. Поставите га са `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`.
+**Сигнал кашњења за избор `p2c` налога.** Сваки послани покушај бележи своје време до првог бајта и исход по конекцији (и по моделу + везе) у сталном прозору у меморији: последњих 20 узорака у року од 15 минута (`open-sse/services/connectionLatencyTracker.ts`, снимљено из `safeLogEvents()` у `src/sse/handlers/chatHelpers.ts`). Када је `resilienceSettings.p2cLatency.weight` изнад `0` (опсег 0-20, подразумевано `0` = искључено), `compareP2CConnections()` у `src/sse/services/auth.ts` додаје до `weight` поена сваком кандидату из пара. Половина тога долази од кашњења као односа према бржем кандидату (два пута спорији заузима пуну половину), а половина од стопе грешака. Термин се примењује само када оба кандидата имају најмање 3 узорка, тако да се нови рачуни не кажњавају, а његов плафон остаје испод казни за блокирање и исцрпљивање квота. То правило значи да спор рачун наставља да побеђује против оног који никада није испробан, тако да неиспробани никада не добија прве узорке. `p2cLatency.oneSidedFloorMs` (опсег 0-600000, подразумевани `0` = искључен) се одлучује за једнострано поређење: када само један кандидат има 3 узорка, узима казну кашњења ако је његов просечни TTFB изнад пода, мерено у односу на под (два пута под заузима пуну половину), плус половину стопе грешке. Несуђени кандидат никада није кажњен. Не додаје сопствено коло: неисправним налозима и даље управљају слојеви хлађења, закључавања и прекида. Подесите га са `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` или `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` да бисте додали једнострани под.
 
 **Оквири за образложење поново покрећу буџет за задржавање садржаја.** Модел резоновања може да размишља неколико минута пре свог првог видљивог токена: Claude стримује `thinking_delta` оквире чији текст размишљања може бити празан, а Респонсес API стримује једну ставку резоновања за другом. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) препознаје ове оквире, а чувар поново покреће свој буџет за сваки од њих уместо да откаже скретање. Они још увек нису излазни модел, тако да се окрет који се завршава само расуђивањем и даље пријављује као празан, а окрет који зауставља резоновање и шаље само откуцаје срца и даље искључује надзорног пса.
 
-Kiro-ови бинарни `reasoningContentEvent` оквири са непразним потписом чувају ову активност закључивања кроз извршилац као празну `reasoning_content` делту. Потпис се не прослеђује. Метаподаци, непотпуни оквири и празни потписи не покрећу поново буџет садржаја; независно временско ограничење активног тока и отказивање клијента и даље важе (`open-sse/executors/kiro/reasoning.ts`).
+Kiro-ови бинарни `reasoningContentEvent` оквири са непразним потписом чувају ову активност закључивања кроз извршилац као празну `reasoning_content` делту. Потпис се не прослеђује. Метаподаци, непотпуни оквири и празни потписи не покрећу поново буџет садржаја; и даље важи независно временско ограничење активног тока и отказивање клијента (`open-sse/executors/kiro/reasoning.ts`).
 
 **Терминална стања (NOT хлађења):**
 
@@ -118,6 +118,16 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 Они трају све док се акредитиви не промене или их оператер ресетује. Немојте преписивати терминална стања са пролазним стањем хлађења.
 
 **Лењи опоравак:** када `rateLimitedUntil` прође, веза поново постаје квалификована. Након успешног коришћења, `clearAccountError()` брише сва поља за грешке.
+
+### Одустајање од хлађења по конекцији (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` одржава везу усмераваном кроз сваки пролазни квар. Грешка је и даље забележена (`lastError`, `errorCode`), али:
+
+- упорно хлађење се никада не задржава: `buildMergedConnectionUpdate()` у `src/lib/db/providers.ts` испушта будући `rateLimitedUntil`, пролазни `testStatus` (`unavailable` / `rate_limited`) и `backoffLevel` кроз `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`), који год писац их је произвео; `setConnectionRateLimitUntil()` је не-оп;
+- омогућавање заставице брише оно што је већ постојало, а `clearCoolingForOptedOutConnections()` брише такве редове при покретању;
+- закључавања модела (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex дете (codex/spark) хлађења, прекидач са опсегом везе, комбиновани пратилац хлађења по вези, блок семафора налога и упстреам менаџера за ограничење брзине паузира све читање `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`, 2с).
+
+Стања терминала (`banned`, `expired`, `credits_exhausted`, `deactivated`) и даље прекидају везу, а тако и Claude „блокирај додатну употребу“ заштиту потрошње (`lastErrorSource: "extra_usage"`), што је политика оператера, а не хлађење. Механизми широм провајдера (прекидач провајдера, прозор за хлађење провајдера) су непромењени.
 
 ### Claude OAuth зид употребе: трака нижег приоритета + ресетовање ограничења сесије
 
@@ -155,7 +165,7 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 
 | Врста кредита (`creditTypes`) | Оно што се откупљује                                | Где трчи                                                       |
 | ----------------------------- | --------------------------------------------------- | -------------------------------------------------------------- |
-| `codexCredits`                | Codex ресет кредита                                 | позадински посао, сваких 60 с                                  |
+| `codexCredits`                | Codex ресет кредите                                 | позадински посао, сваких 60 с                                  |
 | `claudeCredits`               | Claude банковни грантови (`GRANT` кредити)          | позадински посао, сваких 60 с                                  |
 | `claudeSessionReset`          | Claude недељно ресетовање ограничења сесије (изнад) | путању захтева, кроз исту политику као и пребацивање по налогу |
 
@@ -165,7 +175,7 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 - Позадински посао: `src/lib/services/bankedResetAutoApply.ts` (започето у `src/instrumentation-node.ts`)
 - Claude капија путање захтева: `src/lib/usage/claudeSessionResetPolicy.ts`, регистрована преко `setClaudeLimitResetPolicy()` у `open-sse/services/claudeLimitReset.ts`
 - Историја, капи и веб-хук: `src/lib/usage/bankedResetAudit.ts`
-- Историја API: `GET /api/settings/banked-reset-auto/history?limit=50` (ауторизација управљања)
+- Историја API: `GET /api/settings/banked-reset-auto/history?limit=50` (управљање аутх)
 
 **Редослед одлуке** (прво неуспешно правило је забележени разлог):
 
@@ -176,7 +186,7 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 5. Заштита природног ресетовања: прескочите када се 5-часовни прозор са зидом ресетује унутар `sessionResetGuardMinutes` (90), или зазидани недељни прозор унутар `weeklyResetGuardHours` (12).
 6. Недељни праг: прескочите 5-часовно ресетовање када је недељни преостали износ испод `weeklyFloorPercent` (10).
 7. `last-resort` режим: прескочите док други налог у оквиру истог провајдера има најмање `poolHeadroomPercent` (10) преостало у оба прозора. Окидачи кредита који истичу ово заобилазе.
-8. `dry-run` бележи ред и ништа не откупљује; `last-resort` и `eager` откупити.
+8. `dry-run` снима ред и ништа не откупљује; `last-resort` и `eager` откупити.
 
 Недостајући подаци о квоти никада не откључавају откуп: непознато време ресетовања или недељна употреба прескаче.
 
@@ -205,6 +215,18 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 
 Три заглавља афинитета сесије се никада не прослеђују узводно. — извршиоци граде своја сопствена узводна заглавља од нуле уместо да пролазе кроз њих заглавља клијента, тако да ово остаје само интерни ИД корелације.
 
+### Фаиловер након опозива акредитива (`revokedCredentialFailover`)
+
+**Обим:** један захтев клијента (сваки циљ комбинованог захтева га дели). Опт-ин; одсутан или `any-account` задржава подразумевани прелазак на грешку.
+
+**сврха:** када налог одговори са класом опозива 401 (`token_invalidated`, `token_revoked`, одбијени токен за освежавање, деактивирани налог), подразумевани рутер поново репродукује захтев на следећем налогу. За OAuth места која деле један узводни радни простор (на пример неколико ChatGPT Business/Team седишта), који поново репродукује разговор који је започео на опозваном месту на седишту брата и сестре истог радног простора. Оператери који би радије приказали 401 могу да ограниче или искључе тај прелаз.
+
+- Поставка: `revokedCredentialFailover: { mode, providers }` — `mode` је `any-account` (подразумевано), `other-workspace` (прескочи налоге са истим `providerSpecificData.workspaceId`, вредност Codex шаље као `chatgpt-account-id`) или `none` (нема другог налога провајдера; клијент добија 401). `providers` замењује `mode` по ИД-у провајдера. Шема: `src/shared/validation/settingsSchemas.ts`; резолуција: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Спровођење: `src/sse/handlers/chat/revokedCredentialFailover.ts` (заштита на нивоу класификатора и захтева), повезана у `handleSingleModelChat` у `src/sse/handlers/chat.ts`. На комбиновану мету коју чувар блокира одговара се локално са `revoked_credential_failover_blocked`, кодом са опсегом захтева, тако да налог који никада није бирао се не хлади.
+- Мења се само прелазак на грешку у захтеву. Повучени налог је и даље означен са `markAccountUnavailable` и путањом за освежавање као и раније, а каснији захтев се усмерава нормално. Налози без ИД-а радног простора се никада не третирају као да га деле; користите `none` када је то превише допуштено.
+
+Регресиони чувар: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Ексклузивни закупи веза за управљане сесије
 
 **Обим:** један активни управљани HTTP client/session поседује једну квалификовану OmniRoute везу.
@@ -225,116 +247,90 @@ Kiro-ови бинарни `reasoningContentEvent` оквири са непра�
 
 ---
 
-## 3. Zaključavanje modela
+## 3. Закључавање модела
 
-**Opseg:** trojka provajder + veza + model.
+**Обим:** провајдер + конекција + модел троструки.
 
-**Opseg prema statusu:** status greške određuje u koji ključ zaključavanje upisuje
-(`resolveLockoutScope()` u `open-sse/services/accountFallback/exactModelLock.ts`):
+**Кључни опсег по статусу:** неуспешан статус одлучује на који кључ пише закључавање (`resolveLockoutScope()` у `open-sse/services/accountFallback/exactModelLock.ts`):
 
-- `429` / `403` / `402` — signal kvote ili prava pristupa — zaključava **porodicu kvota**:
-  za codex ceo opseg `codex` / `spark` (svaki `gpt-5*` model te veze), a za
-  druge provajdere `getQuotaScopedModelForProvider()`.
-- `404` zaključava osnovni model (`getModelLockKey()` sužava opseg
-  `not_found`).
-- Bilo koji drugi status — `5xx` greške prenosa/servera i OmniRoute-ov sopstveni
-  sintetizovani `502` iz validacije kvaliteta — zaključava samo **tačnu**
-  kombinaciju provajdera/veze/modela. Neuspešan tok jednog modela nije dokaz o
-  kvoti naloga; pre ovog pravila jedan prazan odgovor na
-  `codex/gpt-5.6-luna` uklanjao je svaki `gpt-5*` model te veze iz rutiranja na
-  2–30 min (uz eskalaciju), dok je njena kvota ostajala netaknuta.
-- Eksplicitna opcija `scope` pozivaoca uvek ima prednost (Antigravity prosleđuje `"exact"`).
+- `429` / `403` / `402` — квота или сигнал права — закључати** квотна породица** : за кодекс цео обим `codex` / `spark` (сваки `gpt-5*` модел везе), за друге провајдере `getQuotaScopedModelForProvider()`.
+- `404` закључава голи модел (`getModelLockKey()` сужава `not_found`).
+- Било који други статус — `5xx` transport/server кварови и OmniRoute-ов сопствени синтетизовани `502` из провере квалитета — закључава** тачно** само provider/connection/model тупле. Лош ток на једном моделу није доказ о квоти налога; пре овог правила један празан одговор на `codex/gpt-5.6-luna` уклонио је сваки `gpt-5*` модел те везе из рутирања на 2–30 мин (ескалирајући) док је његова квота била нетакнута.
+- Експлицитна `scope` опција позиваоца увек побеђује (Antigravity пролази `"exact"`).
 
-**Svrha:** izbeći onemogućavanje cele veze kada je nedostupan ili ograničen kvotom samo jedan model.
+**сврха:** избегавајте онемогућавање целе везе када је само један модел недоступан или ограничен на квоту.
 
-**Primeri:**
+**Примери:**
 
-- Provajderi sa kvotama po modelu koji vraćaju 429
-- Lokalni provajderi koji vraćaju 404 za jedan model koji nedostaje
-- Neuspešna provera dozvola specifična za provajdera/režim/model (npr. režimi za Grok)
+- Провајдери квота по моделу враћају 429
+- Локални провајдери враћају 404 за један модел који недостаје
+- Грешке mode/model дозволе специфичне за провајдера (нпр. Grok режими)
 
-**Implementacija:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
+**Имплементација:** `open-sse/services/accountFallback.ts` — `lockModel()`, `clearModelLock()`, `getAllModelLockouts()`.
 
-### Kontrolna tabla perioda hlađenja modela (v3.8.0)
+### Контролна табла за хлађење модела (в3.8.0)
 
-Interfejs: Podešavanja → Periodi hlađenja modela (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
+UI: Подешавања → Модел Цоолдовнс (`src/app/(dashboard)/dashboard/settings/components/ModelCooldownsCard.tsx`)
 
-Navodi aktivna zaključavanja sa podacima: provajder, veza, model, razlog, expiresAt. Operateri mogu ručno ponovo da omoguće model sa kartice.
+Наводи активна закључавања са: провајдером, везом, моделом, разлогом, expiresAt. Оператери могу ручно поново омогућити модел са картице.
 
 **REST API:**
 
-- `GET /api/resilience/model-cooldowns` — navodi aktivna zaključavanja
-- `DELETE /api/resilience/model-cooldowns` — ručno ponovno omogućavanje. Telo: `{provider, connection, model}`. Autentifikacija: upravljanje.
+- `GET /api/resilience/model-cooldowns` — листа активних закључавања
+- `DELETE /api/resilience/model-cooldowns` — ручно поново омогући. Тело: `{provider, connection, model}`. Аутх: менаџмент.
 
-### Upravljač periodima hlađenja
+### Цоолдовн Манагер
 
-Interfejs: Nadzor → Upravljač periodima hlađenja (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
+UI: Надзор → Цоолдовн Манагер-а (`src/app/(dashboard)/dashboard/resilience/cooldowns/`).
 
-Jedna stranica za svaku vezu koja je van rutiranja iz privremenog razloga, umesto
-otvaranja stranice svakog provajdera. Navodi periode hlađenja veza, zaključavanja
-modela i terminalna stanja, uklanja ih po vezi, za izabrane veze ili za sve veze
-jednog provajdera i uređuje najčešće podešavana pravila perioda hlađenja:
-`streamStallCooldown.enabled` i osnovni period hlađenja `connectionCooldown` za OAuth /
-API ključ, kao i maksimalan broj koraka eksponencijalnog povratnog čekanja (čuva se
-putem `PATCH /api/resilience`). Terminalna stanja (`banned`, `expired`, `credits_exhausted`) su
-navedena, ali se ovde nikada ne uklanjaju.
+Једна страница за сваку везу која је ван рутирања из пролазног разлога, уместо отварања сваке странице провајдера. Он наводи хлађење везе, закључавања модела и стања терминала, брише их по конекцији, за избор или за све везе провајдера и уређује најподешена правила хлађења: `streamStallCooldown.enabled` и OAuth / АПИ кључ `connectionCooldown` основно хлађење и максималне кораке повлачења (сачувано преко `PATCH /api/resilience`). Терминална стања (`banned`, `expired`, `credits_exhausted`) су наведена, али се овде никада не бришу.
 
-Kartica **Pravila perioda hlađenja za greške** na istoj stranici uređuje pravila
-grešaka operatera (`settings.providerErrorRules`) i podrazumevane opšte vrednosti
-po provajderu (`settings.providerErrorDefaults`) putem `PATCH /api/settings` — pogledajte
-„Pravila koja je deklarisao operater“ u odeljku §7 za način njihovog uparivanja. Trajanja
-su Podrazumevano (bez eksplicitnog perioda hlađenja), 30 min, 1 h, 5 h, 24 h ili
-prilagođeno od 1 do 43.200 minuta (30 dana).
+Тхе** Правила хлађења до грешке** картица на истој страници уређује правила о грешци оператера (`settings.providerErrorRules`) и подразумеване вредности по добављачу (`settings.providerErrorDefaults`) до `PATCH /api/settings` — погледајте „Правила која је декларисао оператер“ под §7 да бисте сазнали како се подударају. Трајање је подразумевано (без експлицитног хлађења), 30 мин, 1 х, 5 х, 24 х или прилагођено од 1 до 43 200 минута (30 дана).
 
-**REST API** (`src/lib/resilience/cooldownManager.ts`, autentifikacija: upravljanje):
+**REST API** (`src/lib/resilience/cooldownManager.ts`, аутх: менаџмент):
 
-- `GET /api/resilience/cooldowns[?provider=]` — veze sa statusom, preostalim periodom hlađenja,
-  nivoom povratnog čekanja, poslednjim tipom greške i zaključavanjima modela (bez akreditiva)
-- `POST /api/resilience/cooldowns` — telo `{connectionIds: string[]}` ili
-  `{all: true, provider?}`; vraća `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
+- `GET /api/resilience/cooldowns[?provider=]` — везе са статусом, преосталим хлађењем, нивоом повлачења, типом последње грешке и закључавањем модела (без акредитива)
+- `POST /api/resilience/cooldowns` — тело `{connectionIds: string[]}` или `{all: true, provider?}`; враћа `{cleared, unchanged, skippedTerminal, lockoutsCleared}`
 
-### Interfejs podešavanja zaključavanja + oporavak smanjenjem nakon uspeha (v3.8.23)
+### Подешавања закључавања + UI успешно-распадни опоравак (в3.8.23)
 
-Zaključavanje modela prešlo je sa ponašanja koje je uvek bilo uključeno i
-hardkodovano na potpuno podesivu, opcionalnu funkciju sa sopstvenom karticom
-podešavanja i putanjom za samoisceljujući oporavak.
+Закључавање модела је прешло са увек укљученог чврсто кодираног понашања на потпуно конфигурабилну функцију која се може укључити са сопственом картицом за подешавања и путањом опоравка која се самоизлечи.
 
-**Kartica podešavanja:** Podešavanja → Zaključavanje modela
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Ovo je **različito** od kartice samo za čitanje `ModelCooldownsCard` iznad (koja samo
-_navodi_ aktivna zaključavanja) — nova kartica _podešava parametre_. Podrazumevane
-vrednosti se nalaze u `DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`):
+**Картица подешавања:** Подешавања → Закључавање модела (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Ово је** различита** из горњег `ModelCooldownsCard` -а само за читање (који само _наводи_ активне блокаде) — нова картица _конфигурише параметре_. Подразумеване вредности живе у `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`):
 
-| Podešavanje             | Podrazumevano                    | Značenje                                                                |
-| ----------------------- | -------------------------------- | ----------------------------------------------------------------------- |
-| `enabled`               | `false`                          | Glavni prekidač — zaključavanje modela je **podrazumevano isključeno**. |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Statusi uzvodnog sistema koji se računaju kao greška opsega modela.     |
-| `baseCooldownMs`        | `120_000` (120 s)                | Početno trajanje zaključavanja pri prvom neuspehu.                      |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Ograničenje eskaliranog perioda hlađenja.                               |
-| `maxBackoffSteps`       | `10`                             | Maksimalan broj koraka eskalacije eksponencijalnog povratnog čekanja.   |
-| `useExponentialBackoff` | `true`                           | Da li ponovljeni neuspesi eksponencijalno povećavaju period hlađenja.   |
+| Подешавање              | Подразумевано                    | Значење                                                              |
+| ----------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Главни прекидач — модел закључавања је** подразумевано искључено** . |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Упстреам статуси који се рачунају као грешка у опсегу модела.        |
+| `baseCooldownMs`        | `120_000` (120 с)                | Почетно трајање закључавања за први квар.                            |
+| `maxCooldownMs`         | `1_800_000` (30 мин)             | Ограничите ескалирано хлађење.                                       |
+| `maxBackoffSteps`       | `10`                             | Максимални кораци ескалације експоненцијалног повлачења.             |
+| `useExponentialBackoff` | `true`                           | Да ли поновљени кварови експоненцијално ескалирају хлађење.          |
 
-Podešavanja se čuvaju kroz uobičajeno skladište podešavanja i proveravaju prema
-šemi podešavanja otpornosti; kartica ograničava `baseCooldownMs`/`maxCooldownMs`
-(tako da važi `maxCooldownMs ≥ baseCooldownMs`) i `maxBackoffSteps`.
+Подешавања трају кроз уобичајено складиште подешавања и потврђују се преко шеме подешавања отпорности; картица стеже `baseCooldownMs`/`maxCooldownMs` (са `maxCooldownMs ≥ baseCooldownMs`) и `maxBackoffSteps`.
 
-**Oporavak smanjenjem nakon uspeha:** oporavak se ne zasniva **isključivo** na
-isteku tajmera. Zdrav odgovor smanjuje broj neuspeha modela, tako da model koji se
-oporavio usred perioda prestaje da eskalira (i otključava se) pre isteka tajmera.
-Nakon uspešne kombinacije ciljeva, `open-sse/services/combo.ts` poziva
-`decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), što
-**prepolovljava** sačuvani `failureCount` (`Math.floor(failureCount / 2)`); kada
-dostigne `0`, unos zaključavanja se u potpunosti briše. Suprotna funkcija
-`recordModelLockoutFailure()` povećava broj (i eskalira period hlađenja) pri
-neuspesima unutar prozora eskalacije. Ovo smanjenje nakon uspeha predstavlja
-dodatak običnom isteku tajmera — bilo koji od ta dva puta može ponovo da omogući
-model.
+**Успешан опоравак:** опоравак је** не** чисто тајмер истека. Здрав одговор прати одбројавање грешака модела уназад, тако да модел који је опорављен у средини прозора престане да ескалира (и брише се) пре него што би тајмер учинио. На успешној комбинованој мети, `open-sse/services/combo.ts` позива `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`), што** половине** сачувани `failureCount` (`Math.floor(failureCount / 2)`); када достигне `0` унос за закључавање се у потпуности брише. Пар `recordModelLockoutFailure()` повећава број (и ескалира хлађење) на грешке унутар ескалационог прозора. Ово смањење успеха је поред истека обичног тајмера — било која путања може поново да омогући модел.
 
-**Stanje:** blokade se čuvaju **u memoriji** (kao `Map` objekti po procesu, sa ključevima `ModelLockoutEntry` u obliku
-`provider:connectionId:model`, dok brave za tačan opseg koriste ključeve
-`provider:connectionId:exact:model`), a ne u bazi podataka — gube se nakon
-ponovnog pokretanja. _Postavke_ se čuvaju; aktivno _stanje blokade_ je prolazno.
+### Хлађење модела унакрсних кључева (омогућавање, подразумевано искључено)
+
+**Обим:** провајдер + модел, у сваком connection/key тог провајдера.
+
+**сврха:** спречи да се један пролазни узводни прекид помножи са величином групе кључева. Када неколико различитих кључева провајдера одговори на исти модел са пролазном грешком сервера, ротирање кроз преостале кључеве само спаљује сваки покушај истог неуспеха. Једном када се чувар откачи, хлади модел на ALL тастерима на кратак период, тако да рутирање одмах напредује до сродног модела или циља; остали модели код истог провајдера остају квалификовани.
+
+**Имплементација:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), снимљен из `markAccountUnavailable()` у `src/sse/services/auth.ts`, консултован од `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` у `open-sse/services/accountFallback.ts`, и очишћен од `clearModelLock()`, `decayModelFailureCount()` (здрав одговор) и `clearAllModelLockouts()`. `scanTransientModelLock()` и комбиновани помоћник за хлађење класификују разлог `cross_key_model_cooldown` као пролазан за кратка чекања комбинованог поновног покушаја.
+
+**Инваријанте:**
+
+- Искључено осим ако `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (подразумевано `false`).
+- Путовања само после >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (подразумевано `2`)** различита** `connectionId` с не успе са истим `(provider, model)` са квалификационим статусом унутар `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (подразумевано `120000`).
+- Један кључ који више пута поквари никада га не активира; прозор за грешку се ресетује када дође до прекида хлађења.
+- `429` се никада не рачуна, чак и ако је наведена; прихватају се само пролазни 5кк кодови (подразумевано `502,503,504`).
+- Трајање хлађења је `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (подразумевано `45000`); екпири је лењи и застарели failures/entries се смањују при читању и писању, са ограниченом мапом тако да стање не може да пропушта меморију.
+- Опциони филтер добављача: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (канонски ИД-ови раздвојени зарезима, поништити = све добављаче).
+
+Регресиони чувар: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**држава:** одржавају се блокаде** у меморији** (по процесу `Map` с од `ModelLockoutEntry` кључа `provider:connectionId:model`, тачан опсег закључава `provider:connectionId:exact:model`), нису опстали у DB — они се губе при поновном покретању. _подешавања_ се настављају; активно закључавање _стање_ је ефемерно.
 
 ---
 
@@ -469,311 +465,74 @@ Zaštita od ograničenja brzine po konekciji prati se putem bulovskog polja `rat
 
 ---
 
-## 7. Ponovno postavljanje statusa upstream-a (pogrešno navedene greške kvote)
+## 7. Поновна изјава о статусу узвода (погрешне квоте грешке)
 
-**Obuhvat:** jedan upstream gateway koji prijavljuje privremenu iscrpljenost kvote pogrešnim HTTP statusom.
+**Обим:** један узводни пролаз који пријављује привремено исцрпљивање квоте са погрешним статусом HTTP.
 
-**Svrha:** ispraviti status koji dovodi u zabludu PRE klasifikacije, kako bi downstream potrošači (fallback engine, agregacija kombinacija, odgovor namenjen klijentu) videli stvarnu mogućnost ponovnog pokušaja.
+**сврха:** исправити погрешну класификацију статуса BEFORE, тако да потрошачи на нижем току (повратни механизам, комбинована агрегација, одговор окренут клијенту) виде праву природу грешке која се може поновити.
 
-Neki gateway-i signaliziraju PRIVREMENU iscrpljenost kvote HTTP statusom koji ne
-dozvoljava ponovni pokušaj. `agentrouter.org` vraća `403` (ponekad `400`) sa
-kineskim telom (`用户额度不足` / `额度不足`) umesto standardnog `429`. Klijenti
-kao što je Claude Code tretiraju `403` kao trajnu grešku i prekidaju sesiju, a bez
-ispravke bi fallback engine klasifikovao grešku kao `AUTH_ERROR`, umesto kao
-događaj povezan sa kvotom.
+Неки мрежни пролази сигнализирају исцрпљивање TEMPORARY квоте са статусом HTTP који се не може поново покушати. `agentrouter.org` враћа `403` (понекад `400`) са кинеским телом (`用户额度不足` / `额度不足`) уместо стандардног `429`. Клијенти као што је Claude Цоде третирају `403` као трајни и прекидају сесију, а без исправке резервни механизам би га класификовао као `AUTH_ERROR` уместо као догађај квоте.
 
-**Implementacija:**
+**Имплементација:**
 
-- Registar + matcher: `open-sse/config/upstreamStatusRestatement.ts` — lista
-  pravila po provajderu (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), koja se podudaraju pomoću `applyStatusRestatement()`.
-- Mesto poziva: blok `providerFailure:` u `open-sse/handlers/chatCore.ts`
-  (oko linije 3654), neposredno nakon što `parseUpstreamError()` obradi upstream
-  odgovor sa HTTP statusom greške (`!providerResponse.ok`), a pre pokretanja bilo
-  kakve klasifikacije, tako da svaki downstream potrošač vidi ispravljeni status.
-  Greške ugrađene u `200` SSE tok prate zasebnu, kasniju putanju za parsiranje toka
-  i danas **nisu** obuhvaćene ovom tačkom integracije — to je poznato ograničenje,
-  koje trenutno nije potrebno za pogrešan status agentrouter-a (koji se pojavljuje
-  kao HTTP status greške).
-- Podobnost za ponovni pokušaj: `429` se nalazi u
-  `RETRY_AFTER_ELIGIBLE_STATUSES`
-  (`open-sse/services/combo/unavailableRetryGate.ts`), pa ispravljena greška
-  nosi stvarni prozor za ponovni pokušaj, umesto da se prikazuje kao neaktivni
-  `403`.
-- Sintetički `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) samo
-  je vrednost koju ispravljeni odgovor saopštava **klijentu**; ona sama nije
-  interno trajanje hlađenja/blokade konekcije — njime zasebno upravlja mehanizam
-  koji zaista obrađuje ispravljenu grešku (Connection Cooldown sa rastućim
-  backoff-om, §2, osnovnih `3s` za provajdere API ključeva; ili Model Lockout, §3,
-  za provajdere sa kvotom po modelu, kao što je agentrouter). Router interno može
-  postati podoban za ponovni pokušaj pre isteka prozora od 60s koji oglašava
-  klijentu — to je namerno obezbeđivanje rezerve, a ne greška.
+- Регистри + матцхер: `open-sse/config/upstreamStatusRestatement.ts` — листа правила по добављачу (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), која се подудара преко `applyStatusRestatement()`.
+- Место позива: `providerFailure:` блок у `open-sse/handlers/chatCore.ts` (око реда 3654), одмах након `parseUpstreamError()` анализира одговор узводно са грешком HTTP статус (`!providerResponse.ok`), и пре него што се покрене било каква класификација, тако да сваки низводни потрошач види исправљени статус. Грешке уграђене унутар `200` SSE тока прате посебну путању каснијег рашчлањивања тока и** не** покривено овом куком данас — познато ограничење, које још није потребно за погрешан статус агента (који се појављује као грешка HTTP статуса).
+- Подобност за поновни покушај: `429` је у `RETRY_AFTER_ELIGIBLE_STATUSES` (`open-sse/services/combo/unavailableRetryGate.ts`), тако да поново наведена грешка носи прави прозор за поновни покушај уместо да се појављује као мртав `403`.
+- Синтетички `60s` `defaultRetryAfterMs` (`upstreamStatusRestatement.ts`) је само оно што преформулисани одговор говори** клијент** ; није само унутрашње cooldown/lockout трајање везе — које се управља одвојено од стране механизма који заиста обрађује поново исказану грешку (ескалирајуће повлачење везе, §2, база `3s` за добављаче АПИ кључева; или закључавање модела, §3, за добављаче квота по моделу као што је агентроутер). Рутер може постати квалификован за поновни интерни покушај раније од прозора 60-их који оглашава клијенту — намерно простора за главу, а не грешку.
 
-Trajne greške (`无权访问模型` — nema pristupa ovom modelu) se NIKADA ne
-ispravljaju: `excludeMarkers` poništava pravilo čak i kada se `textMarkers`
-podudare, pa greška zadržava svoj prvobitni status i ništa je ne pokušava ponovo
-u nedogled. Odgovarajuće pravilo klasifikacije provajdera
-(`agentrouter-model-access-denied` u `open-sse/config/providerErrorRules.ts`:
-`reason: "auth_error"`, `scope: "model"`, deklarisano osnovno hlađenje od `6h`)
-proverava `checkFallbackError` (`open-sse/services/accountFallback.ts`)
-_pre_ generičkog ranog vraćanja za kategoriju apikey `FORBIDDEN`, uz uslov
-`honorsRuleLockScope(provider)` (#10334 — trenutno ekskluzivno za agentrouter
-putem liste dozvoljenih provajdera `HONORS_RULE_LOCK_SCOPE_PROVIDERS` u
-`providerErrorRules.ts`). Deklarisano hlađenje od 6h iz pravila prosleđuje se
-kao `fallbackResult.baseCooldownMs`, ali se i dalje koristi postojeća putanja
-blokade po modelu za kvotu (`lockModelIfPerModelQuota()` /
-`recordModelLockoutFailure()`, koju #10334 nije promenio osim izvora trajanja
-hlađenja): ono se ograničava na vrednost `mlSettings.maxCooldownMs` operatora
-(podrazumevano `1_800_000ms` / 30min), kao i svaka druga blokada modela, a
-_persisted lockout reason_ ostaje postojeća hardkodovana vrednost `"forbidden"`,
-a ne `"auth_error"` iz pravila — kroz ceo tok uvažava se samo trajanje hlađenja,
-ne i tekst razloga. Sama konekcija ostaje aktivna; povezani modeli na istoj
-konekciji nisu pogođeni.
+Трајне грешке (агентроутер-ов `无权访问模型` — нема приступ овом моделу) су NEVER поново изражене: `excludeMarkers` ставља вето на правило чак и када `textMarkers` погоди, тако да грешка задржава свој оригинални статус и ништа је не покушава заувек. Правило класификације одговарајућег добављача (`agentrouter-model-access-denied` у `open-sse/config/providerErrorRules.ts`: `reason: "auth_error"`, `scope: "model"`, `6h` декларисано основно хлађење) консултује `checkFallbackError` (`open-sse/services/accountFallback.ts`) _пре_ генеричке апикеи-категорије `FORBIDDEN` рано враћање, затворено на `honorsRuleLockScope(provider)` (#10334 — тренутно дозвољава `HONORS_RULE_LOCK_SCOPE_PROVIDERS` преко `providerErrorRules.ts`). Правило декларисано хлађење од 6х тече кроз `fallbackResult.baseCooldownMs`, али и даље храни већ постојећу путању за закључавање квоте по моделу (`lockModelIfPerModelQuota()` / `recordModelLockoutFailure()`, непромењено од стране #10334 осим извора хлађења): ограничено је на `mlSettings.maxCooldownMs` оператера (подразумевано `1_800_000ms` / 30мин лоцкоут_, као сваки други разлог закључавања модела), остаје већ постојећи чврсто кодирани `"forbidden"`, а не `"auth_error"` — правила, само се трајање хлађења поштује од краја до краја, а не низ разлога. Сама веза остаје активна; модели браће и сестара на истој вези су непромењени.
 
-Ispravljene greške kvote (`额度不足`) u produkciji dolaze do pravila provajdera
-(`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope:
-"connection"`, bez sopstvenog deklarisanog hlađenja — primenjuje se podrazumevani
-skalirani backoff sloja za perzistenciju). Od #10334, `scope` u
-`ProviderErrorRuleMatch` SE koristi kroz ceo tok, ali **samo** za provajdere na
-listi dozvoljenih `HONORS_RULE_LOCK_SCOPE_PROVIDERS`
-(`providerErrorRules.ts` — danas samo `"agentrouter"`, uz uslov
-`honorsRuleLockScope()`). Za sve druge provajdere `scope` ostaje informativan,
-upravo kao i pre #10334. `checkFallbackError` izlaže obuhvat podudarnog pravila
-kao `fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()`
-(`src/sse/services/auth.ts`) je zajednička provera koja potvrđuje da je
-`ruleScope` zaista bezbedno uvažiti kao signal koji važi za celu konekciju i
-omogućava samostalni oporavak (obuhvat `"connection"`, razlog
-`quota_exhausted`, nikada `permanent`, nikada `creditsExhausted` — zaštita od
-budućeg uparivanja obuhvata `"connection"` sa trajnim stanjem naloga). Pozivaju
-je dva potrošača:
+Поново наведене грешке квоте (`额度不足`) достижу правило добављача у производњи (`agentrouter-user-quota-exhausted`: `reason: "quota_exhausted"`, `scope: "connection"`, нема декларисаног хлађења сопственог — се примењује подразумевана вредност смањеног одустајања слоја постојаности). Пошто #10334, `scope` на `ProviderErrorRuleMatch` IS конзумира с краја на крај, али** само** за провајдере на листи дозвољених `HONORS_RULE_LOCK_SCOPE_PROVIDERS` (`providerErrorRules.ts` — данас само `"agentrouter"`, затворен преко `honorsRuleLockScope()`). За сваког другог провајдера `scope` остаје информативни, баш као и пре #10334. `checkFallbackError` приказује опсег усклађеног правила као `fallbackResult.ruleScope`; `isAgentrouterConnectionQuotaScope()` (`src/sse/services/auth.ts`) је заједнички чувар који потврђује да је `ruleScope` заиста безбедан за поштовање као сигнал који се самоопоравља на нивоу везе (опсег `"connection"`, разлог `quota_exhausted`, никад `permanent`, никад `creditsExhausted` — одбрана од будућег правила упаривања опсега `"connection"` са сталним стањем налога). Два потрошача то зову:
 
-- **Перзистенција** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  уместо да пређе у грану за **закључавање по моделу** passthrough-провајдера
-  (agentrouter има `passthroughModels: true` → `hasPerModelQuota()`
-  враћа `true`), примењује **привремени cooldown везе** —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, никада терминални статус
-  (`credits_exhausted`/`banned`/`expired`) — тако да се веза сама опоравља
-  након истека cooldown-а, уместо да захтева ручно ресетовање акредитива.
-  Прескаче се за везе са `disableCooling: true` (#2997): тај opt-out
-  уместо тога прелази на закључавање по моделу (документовани компромис —
-  погледајте коментар у коду изнад гране).
-- **Комбиновано рутирање у оквиру истог захтева** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): иста заштита означава
-  везу у меморијском скупу `exhaustedConnections`, чији је кључ
-  `${provider}:${connectionId}`. Ово прескаче само преостали циљ у оквиру
-  ИСТОГ ЗАХТЕВА који _сам већ садржи тај исти `connectionId`_ у сопственом
-  објекту циља (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` пре претраге `exhaustedConnections`) — обичан combo са листом
-  модела, где суседни циљеви немају сопствени закачени `connectionId`, а један
-  се разрешава по диспечирању из заглавља одговора
-  `X-OmniRoute-Selected-Connection-Id`, никада не погађа то подударање кључа. У
-  том уобичајеном случају, стварна заштита од тога да преостала грана поново
-  употреби управо исцрпљени налог НИЈЕ овај скуп — већ горенаведени слој
-  перзистенције (вредност `rateLimitedUntil` везе је сада у будућности)
-  у комбинацији са тиме што иста заштита потискује
-  `transientRateLimitedProviders` за овај неуспех (погледајте „Двостепени дизајн“
-  и коментар у коду на грани
-  `isAgentrouterConnectionQuotaScope` у `targetExhaustion.ts`): пошто скуп
-  остаје неозначен, `combo.ts`-ов `allowRateLimitedConnection` force-allow
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) НЕ активира се
-  за преостале гране овог провајдера, па се филтер за `rateLimitedUntil` у
-  избору акредитива (`src/sse/services/auth.ts:1238`) поштује уобичајено, а
-  преостала грана или бира другу, и даље подобну agentrouter везу или не успева
-  јер нема доступних акредитива — не пробија се назад до везе коју је ова грана
-  управо ставила у cooldown.
+- **Упорност** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): уместо да пада у провајдера за пролаз** по моделу** лоцкоут грана (агентроутер је `passthroughModels: true` → `hasPerModelQuota()` враћа `true`), примењује** привремено хлађење везе** — `testStatus: "unavailable"` + `rateLimitedUntil`, никада статус терминала (`credits_exhausted`/`banned`/`expired`) — тако да се веза самоопоравља када хлађење истекне уместо да захтева ручно ресетовање акредитива. Прескочено за везе са `disableCooling: true` (#2997): то онемогућавање такође прескаче закључавање по моделу, тако да веза остаје рутабилна (погледајте „Отказивање хлађења по вези“ испод).
+- **Комбиновано рутирање истог захтева** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): исти заштитник означава везу са `exhaustedConnections` скупом у меморији, са кључем `${provider}:${connectionId}`. Ово само прескаче преостали циљ САМЕ-РЕКУЕСТ који _сам већ носи тај тачан `connectionId`_ на сопственом циљном објекту (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` пре `exhaustedConnections` тражења) — обична комбинација листе модела, где мете брата и сестре немају сопствени закачени `connectionId` и један је само зке који се никада не разрешава по глави, а `X-OmniRoute-Selected-Connection-Id` никада није разрешен кључно подударање. За тај уобичајени случај, права заштита од преостале ноге која поново користи управо исцрпљени налог је NOT овај скуп — то је слој постојаности изнад ( `rateLimitedUntil` везе је сада у будућности) у комбинацији са овим истим заштитником који потискује `transientRateLimitedProviders` због неуспеха (погледајте „Двостепени дизајн“ и коментар кода на зкк грани зкк `isAgentrouterConnectionQuotaScope` остављеном у `targetExhaustion.ts`', `combo.ts`' у `allowRateLimitedConnection` ' форце-аллов (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) активира NOT за преостале краке провајдера, тако да се `rateLimitedUntil` филтер за избор акредитива (`src/sse/services/auth.ts:1238`) нормално поштује, а преостали део или бира другу, још увек квалификовану везу са рутером агента или не успева без расположивих акредитива — само не хлади ову грану.
 
 ### Двостепени дизајн: поновно навођење статуса, затим класификација
 
-Поновно навођење статуса (`upstreamStatusRestatement.ts`) и правила
-класификације провајдера (`open-sse/config/providerErrorRules.ts`,
-`providerRuleRegistry`) представљају одвојене регистре који оба користе
-идентификатор провајдера и текстуалне маркере као кључеве, али се извршавају
-на различитим местима и служе различитим сврхама: поновно навођење рано
-преписује HTTP статус у `chatCore.ts`; правила класификације бирају резервни
-`reason` и опсег закључавања `scope`
-(`model` / `provider` / `connection`) унутар `checkFallbackError()`
-(`open-sse/services/accountFallback.ts`).
+Поновно навођење статуса (`upstreamStatusRestatement.ts`) и правила класификације провајдера (`open-sse/config/providerErrorRules.ts`, `providerRuleRegistry`) су одвојени регистри који истовремено имају кључ за ИД провајдера и текстуалне маркере, али се покрећу на различитим местима и служе у различите сврхе: поновна изјава преписује HTTP статус рано у `chatCore.ts`; правила класификације бирају резервни `reason` и закључавају `scope` (`model` / `provider` / `connection`) унутар `checkFallbackError()` (`open-sse/services/accountFallback.ts`).
 
-Правила класификације виде пун **текст** грешке (потребан за подударање са
-маркерима у телу, као што је `额度不足`) само за провајдере наведене на
-списку дозвољених `FULL_TEXT_RULE_PROVIDERS` у `providerErrorRules.ts` —
-тренутно само `"agentrouter"`. За сваки други **уграђени провајдер**,
-`checkFallbackError` прослеђује `getProviderErrorRuleMatch`-у само
-структурисану грешку (`{code, type}`), што је довољно за правила заснована на
-заглављу/статусу/коду, али не и за маркере у тексту тела. Помоћна функција
-`resolveRuleMatchBody()` обавља овај избор: пун текст грешке за провајдере на
-списку, а структурисану грешку у супротном. Додавање **уграђеног** провајдера
-у `FULL_TEXT_RULE_PROVIDERS` представља експлицитно укључивање за сваки
-провајдер појединачно — постоји како би подразумевана путања за сваки
-провајдер који није на списку остала непромењена до нивоа бајта.
+Правила класификације виде само пуну грешку** текст** (потребно да се подудара са ознакама тела као што `额度不足`) за провајдере наведене на `FULL_TEXT_RULE_PROVIDERS` листи дозвољених у `providerErrorRules.ts` — тренутно само `"agentrouter"`. За сваког другог** уграђени каталог** провајдер, `checkFallbackError` предаје `getProviderErrorRuleMatch` само структурисану грешку (`{code, type}`), што је довољно за header/status/code-based правила, али је слепо за маркере текста. Помоћник `resolveRuleMatchBody()` врши ову селекцију: цео текст грешке за провајдере на листи дозвољених, иначе структурисана грешка. Додавање а** уграђени** провајдер за `FULL_TEXT_RULE_PROVIDERS` је експлицитна опција за — по провајдеру и постоји тако да подразумевана путања за сваког провајдера који није на листи остаје бајт по бајт непромењена.
 
-`scope` правила (`model` / `provider` / `connection`) представља одвојено
-експлицитно укључивање у односу на `FULL_TEXT_RULE_PROVIDERS`:
-`checkFallbackError` га само излаже као `fallbackResult.ruleScope`, а
-низводни корисници га поштују као било шта осим информативне ознаке само за
-провајдере на списку `HONORS_RULE_LOCK_SCOPE_PROVIDERS` у истој датотеци
-(контролисано преко `honorsRuleLockScope()` — данас само `"agentrouter"`).
-Погледајте „Поново наведене грешке квоте“ изнад за објашњење шта
-подударање са `scope: "connection"` заправо ради након што се провајдер
-дода на тај списак.
+Правило `scope` (`model` / `provider` / `connection`) је одвојено прихватање од `FULL_TEXT_RULE_PROVIDERS`: `checkFallbackError` га приказује само као `fallbackResult.ruleScope`, а потрошачи на нижем току га поштују само као нешто друго осим информативне ознаке, за добављаче на `HONORS_RULE_LOCK_SCOPE_PROVIDERS` листи дозвољених у истој датотеци (преко `honorsRuleLockScope()` — данас само `"agentrouter"`). Погледајте „Поновљене грешке у квотама“ изнад за шта `scope: "connection"` подударање заправо ради када се добављач нађе на тој листи дозвољених.
 
-**#11104 — правила која је декларисао оператор заобилазе оба списка.**
-Оператор може у време извршавања да декларише правило по провајдеру преко
-`settings.providerErrorRules`
-(`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`)
-без измене ове датотеке. Условљавање правила оператора списковима
-`FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — списковима
-намењеним заштити **подразумеваног** понашања правила уграђених провајдера —
-учинило би механизам подешавања неактивним за сваки провајдер осим оних који
-су већ наведени, пошто је декларисање правила већ експлицитно укључивање од
-стране оператора. `resolveRuleMatchBody()` и `honorsRuleLockScope()` прво
-проверавају `hasOperatorRuleForProvider()`: провајдер са правилом оператора
-добија необрађени текст грешке и његов декларисани `scope` се поштује,
-без обзира на то да ли се такође појављује на било ком од та два списка.
+**#11104 — правила која су декларисана оператором заобилазе обе листе дозвољених.** Оператер може да декларише правило по добављачу у току извршавања преко `settings.providerErrorRules` (`open-sse/config/providerErrorRules.ts::setOperatorProviderErrorRules`) без уређивања ове датотеке. Убацивање правила оператора иза `FULL_TEXT_RULE_PROVIDERS`/`HONORS_RULE_LOCK_SCOPE_PROVIDERS` — листа дозвољених које треба да заштити** подразумевано** понашање уграђених каталошких правила — учинило би механизам подешавања инертним за све провајдере осим оних који су већ наведени, пошто је декларисање правила већ експлицитна опција оператора. `resolveRuleMatchBody()` и `honorsRuleLockScope()` прво проверавају `hasOperatorRuleForProvider()` : провајдер са правилом оператора добија необрађени текст грешке и његов декларисани `scope` се поштује, без обзира да ли се такође појављује на било којој листи дозвољених.
 
-**Правила која је декларисао оператор** (`OperatorProviderErrorRule`): свако
-правило има опциони `status` и опциони `match` (обична подниска текста грешке
-без разликовања великих и малих слова, никада RegExp, па не може изазвати
-ReDoS), а мора да постави најмање једно од та два поља. Када су оба постављена,
-користи се логичко И; изостављено поље се подудара са било чим, па
-`{match: "insufficient_quota"}` одговара било ком статусу који садржи тај код.
-Побеђује прво правило које се подудара. `cooldownMs` прихвата највише 30 дана;
-укупно је дозвољено највише 50 правила.
+**Правила декларисана од стране оператера** (`OperatorProviderErrorRule`): свако правило има опциони `status` и опциони `match` (обичан подниз текста грешке неосетљив на велика и мала слова, никада RegExp, тако да не може да изазове ReDoS), и мора да постави бар једно од та два. Када су оба постављена, они су АНД-ед; изостављено поље одговара било чему, тако да `{match: "insufficient_quota"}` одговара било ком статусу који носи тај код. Прво правило поклапања побеђује. `cooldownMs` прихвата до 30 дана; највише 50 правила укупно.
 
-**Podrazumevane vrednosti za sve slučajeve** (`settings.providerErrorDefaults`, opcionalno uključivanje, podešava se putem
-`setOperatorProviderErrorDefaults`): `{[provider]: {cooldownMs, scope?, reason?}}`
-sa `cooldownMs` od 1 minuta do 30 dana. Podrazumevana vrednost se primenjuje samo kada se
-ne podudara nijedno operatorsko pravilo niti ugrađeno pravilo kataloga, i samo na greške
-402, 403, 408, 429 i 5xx. Greške oblika zahteva (400, 404, 409, 413, 422) i samostalne
-401 greške zadržavaju sopstvenu obradu. Ako nije naveden eksplicitni `reason`, razlog se
-određuje na osnovu statusa, na isti način kao što to radi `classifyError`. Deklarisanje
-podrazumevane vrednosti računa se kao operatorsko pravilo za
-`hasOperatorRuleForProvider()`, pa se njen `scope` (podrazumevano `"connection"`) uvažava.
-Efektivno vreme hlađenja podrazumevane vrednosti je duže od njenog `cooldownMs` i sopstvenog
-saveta provajdera za ponovno pokušavanje (`Retry-After`, `x-ratelimit-reset` ili savet o
-resetovanju u telu, isti savet koji engine uvažava kada je podešavanje za hlađenje veze
-„use upstream retry hints“ uključeno), tako da podrazumevana vrednost može produžiti kratak
-savet provajdera, ali nikada ne može skratiti stvarno resetovanje. Eksplicitno operatorsko
-pravilo zadržava svoj tačan `cooldownMs`. Ni pravilo ni podrazumevana vrednost ne zaobilaze
-zaštite od hlađenja veze u `markAccountUnavailable`: aktivno, duže hlađenje se nikada ne
-skraćuje, a terminalni status se nikada ne prepisuje. Ugrađeni detektori teksta koji se
-ranije izvršavaju u `checkFallbackError` (iscrpljeni krediti, dnevna kvota, deaktiviran
-nalog) i dalje imaju prednost za sopstvene fraze.
+**Свеобухватна подразумевана подешавања** (`settings.providerErrorDefaults`, опт-ин, постављено преко `setOperatorProviderErrorDefaults`): `{[provider]: {cooldownMs, scope?, reason?}}` са `cooldownMs` од 1 минута до 30 дана. Подразумевано се примењује само када се не подударају ниједно правило оператора и ниједно уграђено правило каталога и само на грешке 402, 403, 408, 429 и 5кк. Грешке у облику захтева (400, 404, 409, 413, 422) и голи 401 задржавају своје руковање. Без експлицитног `reason`, разлог долази из статуса, на исти начин на који то ради `classifyError`. Декларисање подразумеваног броја се рачуна као правило оператора за `hasOperatorRuleForProvider()`, тако да се поштује његов `scope` (подразумевано `"connection"`). Ефективно хлађење подразумеваног је дужи од његовог `cooldownMs` и сопственог савета за поновни покушај (`Retry-After`, `x-ratelimit-reset` или наговештај за ресетовање у телу, исти наговештај који мотор поштује када је укључена поставка за хлађење везе „користи упстреам савете за поновни покушај“), тако да подразумевана вредност може да продужи кратак упстреам наговештај за поновно постављање, али никада не пресече прави. Експлицитно правило оператора задржава свој тачан `cooldownMs`. Ни правило ни подразумевана вредност не заобилазе чуваре хлађења везе у `markAccountUnavailable`: активно, дуже хлађење се никада не скраћује и статус терминала се никада не преписује. Уграђени детектори текста који се покрећу раније у `checkFallbackError` (кредити су исцрпљени, дневна квота, налог деактивиран) и даље имају предност за сопствене фразе.
 
-**Poznat nedostatak — `providerRuleRegistry` se nikada ne proverava za HTTP 400.**
-Grana `BAD_REQUEST` u `checkFallbackError` klasifikuje status 400 u potpunosti putem
-sopstvenih nizova obrazaca (`MODEL_ACCESS_DENIED_PATTERNS`,
-`CONTEXT_OVERFLOW_PATTERNS` itd. u `accountFallback.ts`) i vraća rezultat pre nego što
-se dođe do grane `configuredRule`/`getProviderErrorRuleMatch` iznad nje.
-Ugrađeno pravilo kataloga (ili operatorsko pravilo) sa `status: 400` sintaksički je
-ispravno, ali se nikada neće aktivirati. Nijedno postojeće pravilo trenutno ne cilja
-400, pa ništa u produkciji nije pogođeno — ali buduće pravilo za 400 zahteva da se
-najpre izmeni ova grana, što je veća izmena od dodavanja pravila (ona menja klasifikaciju
-400 za svakog provajdera koji se već oslanja na ponašanje nizova obrazaca) i izvan je
-opsega dodavanja pravila za jednog provajdera.
+**Познати јаз — `providerRuleRegistry` се никада не консултује за HTTP 400.** `checkFallbackError`-ова `BAD_REQUEST` грана класификује статус 400 у потпуности кроз сопствене низове шаблона (`MODEL_ACCESS_DENIED_PATTERNS`, `CONTEXT_OVERFLOW_PATTERNS`, итд. у `accountFallback.ts`) и враћа се пре него што се достигне `configuredRule`/`getProviderErrorRuleMatch` грана изнад њега. Уграђено каталошко правило (или правило оператора) са `status: 400` је синтаксички важеће, али се никада неће покренути. Ниједно постојеће правило не циља на 400 данас, тако да ништа у производњи није погођено —, али будуће правило 400 мора прво да додирне ову грану, што је већа промена од додавања правила (прекласификује 400 за сваког добављача који се већ ослања на понашање низа образаца) и ван је домета за додавање правила једног добављача.
 
-### Dodavanje novog gateway-a koji pogrešno navodi kvotu
+### Додавање новог гејтвеја са погрешним навођењем квота
 
-1. Registrujte jedan niz pravila u `statusRestatementRegistry`
-   (`open-sse/config/upstreamStatusRestatement.ts`). Održavajte `textMarkers`
-   specifičnim za provajdera; nikada nemojte ponovo koristiti generičke engleske fraze
-   koje se preklapaju sa `CREDITS_EXHAUSTED_SIGNALS`
-   (`open-sse/services/accountFallback.ts`).
-2. Opcionalno registrujte pravila klasifikacije u
-   `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) da biste izabrali
-   odgovarajući opseg zaključavanja (`connection` za kvotu na nivou naloga, `model` za
-   greške po modelu). Ovaj korak u produkciji stupa na snagu samo za provajdere čija
-   pravila zahtevaju puni tekst greške (markere iz tela): dodajte identifikator provajdera
-   u `FULL_TEXT_RULE_PROVIDERS` u istoj datoteci — u suprotnom
-   `checkFallbackError` pravilu prosleđuje samo strukturisanu grešku
-   `{code, type}`, pa se pravilo zasnovano na tekstu tela nikada neće podudariti sa
-   stvarnim saobraćajem. Pravila koja se podudaraju isključivo na osnovu
-   `status`/`headers` (kao Opencode-ova ili Minimax-ova) ne zahtevaju ovo eksplicitno
-   uključivanje. Odvojeno, ako pravilo navodi `scope: "connection"` i namera je stvarno
-   hlađenje na nivou veze uz preskakanje kombinacije za isti zahtev (a ne samo
-   informativna oznaka), dodajte identifikator provajdera u
-   `HONORS_RULE_LOCK_SCOPE_PROVIDERS` u istoj datoteci — to određuje da li se koristi
-   potrošnja u stilu `isAgentrouterConnectionQuotaScope()` u
-   `markAccountUnavailable()` (`src/sse/services/auth.ts`) i
-   `applyComboTargetExhaustion()`
-   (`open-sse/services/combo/targetExhaustion.ts`); bez toga, `scope` i dalje prolazi kroz
-   `fallbackResult.ruleScope`, ali ništa ne postupa na osnovu njega.
-3. Dodajte jedinične testove po uzoru na
-   `tests/unit/upstream-status-restatement.test.ts`
-   i `tests/unit/agentrouter-error-rules.test.ts` (uključujući provere
-   not-permanent / not-creditsExhausted, kao i — ako je provajderu potrebna lista
-   dozvoljenih — test kojim se potvrđuje da `resolveRuleMatchBody()` vraća puni tekst
-   samo za tog provajdera).
+1. Региструјте један низ правила у `statusRestatementRegistry` (`open-sse/config/upstreamStatusRestatement.ts`). Нека `textMarkers` буде специфичан за провајдера; никада не користите генеричке енглеске фразе које се сударају са `CREDITS_EXHAUSTED_SIGNALS` (`open-sse/services/accountFallback.ts`).
+2. Опционо региструјте правила класификације у `open-sse/config/providerErrorRules.ts` (`providerRuleRegistry`) да бисте изабрали прави опсег закључавања (`connection` за квоту на нивоу налога, `model` за грешке по моделу). Овај корак ступа на снагу само у продукцији за провајдере чијим правилима је потребан цео текст грешке (ознаке тела): додајте ид добављача у `FULL_TEXT_RULE_PROVIDERS` у истој датотеци — иначе `checkFallbackError` правило само предаје структурисану `{code, type}` грешку и правило тела текста никада неће одговарати саобраћају уживо. Правила која се подударају искључиво на `status`/`headers` (попут Опенцоде-а или Минимак-а) не требају ову опцију. Одвојено, ако правило декларише `scope: "connection"` и намера је стварно хлађење на нивоу целе везе плус комбиновано прескакање истог захтева (не само информативна ознака), додајте ид провајдера у `HONORS_RULE_LOCK_SCOPE_PROVIDERS` у истој датотеци — то је оно што ограничава потрошњу `isAgentrouterConnectionQuotaScope()` -style у `markAccountUnavailable()` (`src/sse/services/auth.ts`) и `applyComboTargetExhaustion()` (`open-sse/services/combo/targetExhaustion.ts`); без њега, `scope` и даље тече кроз `fallbackResult.ruleScope`, али ништа не делује на њега.
+3. Додајте јединичне тестове који пресликавају `tests/unit/upstream-status-restatement.test.ts` и `tests/unit/agentrouter-error-rules.test.ts` (укључујући чуваре који нису стални/не-цредитсЕкхаустед, и — ако је провајдеру потребна листа дозвољених — тест који потврђује `resolveRuleMatchBody()` враћа цео текст само за тог провајдера).
 
-Nisu potrebne izmene u `chatCore.ts`, `classifyError` niti u combo.
+Нису потребне промене у `chatCore.ts`, `classifyError` или цомбо.
 
-#### Zaključavanje grupisano po izlazu (#10880)
+#### брава са излазом (#10880)
 
-Provajderi u `EGRESS_BUCKETED_LOCK_PROVIDERS` (porodica opencode) tretiraju se kao
-uzvodni sistemi grupisani po IP adresi (besplatni nivo opencode-a grupisan je po IP
-adresi, a ne po nalogu — pogledajte #9611): status-429 klasifikovan kao
-`quota_exhausted` **ili** `rate_limit_exceeded` hladi svaku vezu iz porodice na listi
-dozvoljenih čiji se poslednji poznati izlazni IP podudara sa IP adresom neuspešne veze,
-pre nego što rotacija može da ih pokuša
-— čime se izbegavaju N-1 garantovano neuspešnih poziva uzvodnom sistemu (isti obrazac kao
-u #10460/#10525). `rate_limit_exceeded` je namerno uključen: na putanji
-`markAccountUnavailable` pravila specifična za opencode nikada se ne podudaraju
-(`checkFallbackError` ne dobija zaglavlja/telo, a opencode nije u
-`FULL_TEXT_RULE_PROVIDERS`), pa 429 čije telo sadrži tekst o kvoti pretplate
-("monthly usage limit reached") klasifikuje `quota_exhausted` rezervni mehanizam za
-tekst kvote (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; hlađenje od 1
-časa) pre nego što se uopšte dođe do pravila `status_429` — dok se 429 bez teksta o
-kvoti (obično ograničavanje brzine) klasifikuje putem pravila `status_429` kao
-`rate_limit_exceeded` i i dalje hladi IP porodicu. Za provajdera na listi dozvoljenih,
-ograničenje brzine grupisano po IP adresi predstavlja isti signal kao i iscrpljena kvota.
-Poštena ograničenja:
+Провајдери у `EGRESS_BUCKETED_LOCK_PROVIDERS` (фамилија отвореног кода) се третирају као упстреам са ИП-ом (слободни ниво отвореног кода је ИП-бацкетед, а не убачен на налог — види #9611): status-429 класификован `quota_exhausted`** или** `rate_limit_exceeded` хлади сваку дозвољену везу породице чији се последњи познати излазни IP поклапа са неуспешном везом, пре него што ротација може да их покуша — избегавајући N-1 гарантовано неуспеле упстреам позиве (исти облик као #10460/#10525). `rate_limit_exceeded` је намерно укључен: на `markAccountUnavailable` путањи специфична правила за опенцоде се никада не поклапају (нема headers/body предатог `checkFallbackError`, опенцоде није у `FULL_TEXT_RULE_PROVIDERS`), тако да је 429 чије тело носи текст квоте за претплату („достигнуто је месечно ограничење коришћења“) класификовано као `quota_exhausted` према квоти-тексту, пре него што је `status_429` правило за хлађење (`buildSubscriptionQuotaFallback` `accountFallback.ts`; икада достигао — док се 429 без квоте текста (обично ограничење брзине) класификује преко `status_429` правила као `rate_limit_exceeded` и још увек хлади IP породицу. За провајдера са листе дозвољених, ограничење брзине са ИП-ом је исти сигнал као и исцрпљена квота. Искрене границе:
 
-- **Најбољи могући покушај**: закључавање разрешава последњи познати `egress_ip` конекције
-  из `proxy_logs` (прозор од 24 сата, синхроно, без кеша). Хладан кеш (`egress`
-  IP никада није испитан) или непостојећи ред → неуспешна конекција се и даље
-  хлади преко гране (бележи се као и данас), само се ниједна суседна конекција не закључава.
-- **Никада терминално**: хлађење је обновљиви квотни прозор
-  (`testStatus: "unavailable"`); трајно стање се никада не изводи из сигнала на нивоу IP адресе.
-  Конекције са `disableCooling` у потпуности прескачу ову грану.
-- **Грануларност закључавања се мења за породицу са allowlist-e**: ово је промена опсега, а не само
-  оптимизација суседних конекција. opencode је `passthroughModels` провајдер, па је пре ове гране
-  429 производио закључавање по-MODEL-у; сада производи хлађење конекције — укључујући и случај
-  оператора који покреће само једну конекцију, без иједне суседне. То је грануларност коју табела
-  правила за opencode већ проглашава исправном (`scope: "connection"`,
-  `providerErrorRules.ts`), али до сада никада није била уважена јер opencode није у
-  `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Грана сама уписује хлађење неуспешне
-  конекције + `backoffLevel`, по узору на грану agentrouter-а са опсегом конекције, и враћа се —
-  блокада по моделу и генерички пут испод се никада не досежу.
-- **Комбо је укључен**: као и грана agentrouter-а, опсег намерно игнорише смањење
-  `persistUnavailableState`/`isCombo` које комбо позивалац примењује на 429. Закључавање по моделу
-  није слабији облик овог опсега, већ погрешна јединица: оно не говори ништа о исцрпљеном IP-у,
-  па би комбо ротација наставила да троши по један гарантовано неуспешан позив по суседној конекцији.
-- **Безбедност суседних конекција**: суседна конекција која је већ терминална (banned/credits_exhausted)
-  или је већ у дужем хлађењу никада се не преписује.
-- **Искључива allowlist-а**: проширивање `EGRESS_BUCKETED_LOCK_PROVIDERS` је
-  експлицитна одлука власника; не постоји генеричко повезивање (образац #10334/#10419). Упит
-  суседних конекција везује исту allowlist-у, уместо да је понавља као SQL литерал, па њено
-  проширивање остаје промена у једном реду.
-- **Ротација излазног IP-а у оба смера**: прозор претраге (24 сата) је
-  знатно шири од TTL-а кеша излазног IP-а (5 минута), па је „последњи познати IP“ историја,
-  а не тренутно стање. Ако је прокси конекције ротирао унутар прозора, закључавање може
-  **промашити** заиста дељени IP (забележени IP је нови, неисцрпљени) — и симетрично може
-  **охладити суседну конекцију која је у међувремену ротирала даље** од исцрпљеног IP-а.
-  Други случај тој суседној конекцији одузима један прозор хлађења; оба случаја су прихваћена
-  ограничења најбољег могућег покушаја заснованог на претрази историје.
-- **Цена**: два ограничена скенирања `proxy_logs` (филтрирана по прозору преко
-  `idx_pl_timestamp`), и то само учесталошћу 429. Нема новог индекса (миграција 134
-  YAGNI). Измерено на копији базе са стварним саобраћајем умерене величине; инстанца
-  са великим протоком садржи сразмерно више редова у истом прозору.
+- **Најбољи напор** : закључавање разрешава последњу познату `egress_ip` везе из `proxy_logs` (24х прозор, синхроно, без кеша). Хладни кеш (излазни IP никада није испитан) или нема реда → неуспешна веза се још увек хлади граном (снимљено као данас), само ниједан брат и сестра није закључан.
+- **Никад терминално** : хлађење је прозор квоте за обнављање (`testStatus: "unavailable"`); трајно стање се никада не изводи из сигнала на нивоу ИП. `disableCooling` везе у потпуности прескачу грану.
+- **Промене грануларности закључавања за породицу на листи дозвољених** : ово је промена опсега, не само оптимизација брата и сестра. опенцоде је `passthroughModels` провајдер, тако да је пре ове гране 429 произвео закључавање по МОДЕЛУ; сада производи хлађење везе — укључујући и за оператера који покреће једну везу без брата и сестре. То је грануларност коју табела правила отвореног кода већ прогласи исправном (`scope: "connection"`, `providerErrorRules.ts`), која до сада није поштована јер опенцоде није у `HONORS_RULE_LOCK_SCOPE_PROVIDERS`. Грана сама уписује време хлађења неуспешне везе + `backoffLevel`, пресликавајући грану агентрутер-а са опсегом везе, и враћа — блок по моделу и генеричка путања испод никада нису достигнути.
+- **Комбинација укључена** : као и грана агентроутер, опсег намерно игнорише `persistUnavailableState`/`isCombo` довнграде, а комбиновани позивалац се примењује на 429. Закључавање по моделу није слабији облик овог опсега, то је погрешна јединица: не говори ништа о исцрпљеном IP, тако да би комбинована ротација наставила да сагорева један позив по сиблингу.
+- **Сигурност браће и сестара** : брат или сестра који је већ терминал (banned/credits_exhausted) или је већ у дужем хлађењу никада се не преписује.
+- **Ексклузивна листа дозвољених** : проширење `EGRESS_BUCKETED_LOCK_PROVIDERS` је изричита одлука власника; нема генеричког ожичења (шаблон #10334/#10419). Сродни упит повезује ту исту листу дозвољених уместо да је понавља као SQL литерал, тако да његово проширење остаје промена у једном реду.
+- **Излазна IP ротација, оба смера** : прозор за претрагу (24х) је далеко шири од излазне ИП кеш меморије TTL (5 мин), тако да је „последњи познати IP“ историја, а не тренутно стање. Ако се прокси везе ротирао унутар прозора, закључавање може** мисс** истински дељени IP (снимљени IP је нови, неисцрпљени) — и симетрично може** цоол брата и сестре који се од тада ротирао** од исцрпљеног IP. Други случај кошта тог брата и сестру један прозор за хлађење; оба су прихваћена ограничења најбољег напора претраживања заснованог на историји.
+- **Цост** : два ограничена скенирања `proxy_logs` (прозорско филтрирана преко `idx_pl_timestamp`), само на 429 фреквенцији. Нема новог индекса (миграција 134 YAGNI). Измерено на DB копији реалног саобраћаја умерене величине; инстанца високе пропусности држи пропорционално више редова у истом прозору.
+
+---
 
 ## Друге карактеристике отпорности
 
-- **22 стратегије рутирања** (приоритет, пондерисан, роунд-робин, контекст-релеј, попуни прво, п2ц, насумично, најмање коришћен, оптимизовано за трошкове, ресетовање, ресетовање прозора, прво истека, простора за задржавање, пондерисано квотом, строго-насумично, аутоматски, лкгп, оптимизовано за контекст, оптимизовано за контекст, кеш-оптимизовано, з-оптимизовано кеширање, [AUTO-COMBO.md](../routing/AUTO-COMBO.md) - — ) .
+- **22 стратегије рутирања** (приоритет, пондерисан, роунд-робин, контекст-релеј, попуни прво, п2ц, насумично, најмање коришћен, оптимизован за цену, ресетовање, ресетовање прозора, прво истека, простор за задржавање, пондерисано квотом, строго-насумично, ауто, лкгп, оптимизовано за контекст, оптимизовано за контекст, кеш-оптимизовано, з-оптимизовано кеширање, [AUTO-COMBO.md](../routing/AUTO-COMBO.md) - — ) .
 - **Ресетовање свесно рутирање** (в3.8.0) — даје приоритет везама према времену ресетовања квоте.
 - **Деградација позадинског режима** — Одговори API `background: true` деградирани на синхронизацију са упозорењем.
 - **Динамичка детекција ограничења алата** — повлачи провајдере када достигну ограничења броја алата.
-- **Хитна помоћ** — контролише `OMNIROUTE_EMERGENCY_FALLBACK`; оператори га могу заменити са странице заставице функција без поновног покретања.
+- **Хитна помоћ** — контролише `OMNIROUTE_EMERGENCY_FALLBACK`; оператори га могу заменити са странице заставице функција без поновног покретања. Комбиновани циљеви и аутоматизоване пробе (тест налога на контролној табли, комбиновани тест уживо, процене) никада то не узимају, тако да тест извештава о сопственој грешци тестираног налога.
 
 ---
 
@@ -781,12 +540,15 @@ Poštena ograničenja:
 
 Прекидач провајдера, хлађење везе и закључавање модела раде унутар мрежног пролаза. Ако клијент не може да дође до мрежног пролаза, добија грешку у вези. OmniRoute не може да пресретне тај неуспех. Клијент одлучује да ли да покуша поново и коју поруку да прикаже.
 
-OmniRoute тренутно не обезбеђује резервни део на страни клијента и не дефинише никакву политику за њега. Конфигуришите било коју алтернативну руту у клијенту или испред мрежног пролаза.
+OmniRoute брзо не успева и не испоручује аутоматски резервни део на страни клијента. Слање захтева директно провајдеру док је мрежни пролаз неактиван би прескочио буџете, кључне смернице, заштитне ограде и евиденције захтева, и наплатило би рачун сопственог провајдера корисника без обавештења. Да бисте користили клијента без OmniRoute, пребаците га експлицитно:
+
+- `omniroute config disconnect claude` (или `codex`) упућује клијента назад на сопственог провајдера. Ради са заустављеним мрежним пролазом: уређује само конфигурациону датотеку клијента и поново користи резервне копије у `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (или `codex`) упућује клијента назад на OmniRoute са поставкама сачуваним док је био повезан.
 
 - `GET /api/health` проверава животност без аутентификације.
 - `GET /api/health/ping` проверава спремност, укључујући да ли база података одговара.
-- `GET /api/monitoring/health` пружа аутентификованим позиваоцима дубљи преглед здравља.
-- `omniroute launch <tool>` испитује `/api/monitoring/health` пре покретања клијента. Може аутоматски да покрене локални мрежни пролаз. Са `--no-start`, недоступни гејтвеј резултира `GatewayUnreachable` и излазним кодом `69`.
+- `GET /api/monitoring/health` даје аутентификованим позиваоцима дубљи преглед здравља.
+- `omniroute launch <tool>` испитује `/api/monitoring/health` пре покретања клијента. Може аутоматски да покрене локални мрежни пролаз. Са `--no-start`, недоступни гатеваи резултира `GatewayUnreachable` и излазним кодом `69`.
 
 Да бисте прекинули везу између клијента и OmniRoute, пратите [Поврати конфигурацију клијента](../guides/UNINSTALL.md#revert-client-configuration).
 

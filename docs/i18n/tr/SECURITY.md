@@ -31,12 +31,12 @@ OmniRoute bir güvenlik açığı keşfederseniz lütfen bunu sorumlu bir şekil
 
 ## LTS destek penceresi (v3.9.x)
 
-3.8.59'dan sonraki sürüm** 3.9.0** `stable/v3` şubesinde uzun vadeli destek hattını açan (bkz. [`ROADMAP.md`](ROADMAP.md) → "Faz 3 — v3.9.0 LTS").
+3.8.59'dan sonraki sürüm** 3.9.0** `stable/v3` şubesinde uzun vadeli destek hattını açan (bkz. [`ROADMAP.md`](../../../ROADMAP.md) → "Faz 3 — v3.9.0 LTS").
 
 - **`stable/v3` aldığı şeyler:** hata düzeltmeleri, güvenlik yamaları ve sağlayıcı güncellemeleri. Yeni özellikler v4 kanalına gidiyor; LTS çizgisi istikrar önceliklidir. `npm install omniroute` ( `latest` dağıtım etiketi), tüm v4 döngüsü boyunca v3'te kalır.
-- **Pencere süresi:** `stable/v3` alır** 3.9.0 kesintisinden sonraki 12 ay boyunca veya v4.0.0'ın `latest` — olarak yayınlanmasından 90 gün sonrasına (hangisi daha sonraysa) kadar güvenlik düzeltmeleri ve kritik gerilemeler** . Ortaya çıkan bitiş tarihi, kesinti gerçekleştiğinde 3.9.0 sürüm notlarına ve [`ROADMAP.md`](ROADMAP.md) kaydedilir.
+- **Pencere süresi:** `stable/v3` alır** 3.9.0 kesintisinden sonraki 12 ay boyunca veya v4.0.0'ın `latest` — olarak yayınlanmasından 90 gün sonrasına (hangisi daha sonraysa) kadar güvenlik düzeltmeleri ve kritik gerilemeler** . Ortaya çıkan bitiş tarihi, kesinti gerçekleştiğinde 3.9.0 sürüm notlarına ve [`ROADMAP.md`](../../../ROADMAP.md) kaydedilir.
 - **LTS hattındaki bir güvenlik açığını bildirme:** — diğer sürümleriyle aynı kanal, özel bir [GitHub Güvenlik Danışmanlığıdır](https://github.com/cheaper-inference/OmniRoute/security/advisories/new) ; asla kamuya açık bir sorun değildir. Hangi sürümü test ettiğinizi söyleyin (örneğin `3.9.2`); düzeltmeler `stable/v3` ulaşır ve v4'e iletilir.
-- **LTS kesiminde güvenlik temeli:** Ölçülen tarayıcı durumu, rota koruması ve kamuya açık kimlik bilgileri kanıtları [`docs/security/LTS_SECURITY_BASELINE.md`](docs/security/LTS_SECURITY_BASELINE.md) kaydedilir.
+- **LTS kesiminde güvenlik temeli:** Ölçülen tarayıcı durumu, rota koruması ve kamuya açık kimlik bilgileri kanıtları [`docs/security/LTS_SECURITY_BASELINE.md`](../../security/LTS_SECURITY_BASELINE.md) kaydedilir.
 
 ---
 
@@ -240,7 +240,7 @@ derlemesini paketler; bu da belgelenmiş ayrıcalıklı özellikler (MITM, Zed i
 bu parçaları sıklıkla kötü amaçlı yazılım imzalarıyla desen eşleştirmesine tabi tutar.
 
 Kullandığımız tarayıcı yapılandırması, depo kökündeki
-[`socket.yml`](socket.yml) dosyasında bulunur (Socket.dev GitHub App biçimi v2 — bkz.
+[`socket.yml`](../../../socket.yml) dosyasında bulunur (Socket.dev GitHub App biçimi v2 — bkz.
 <https://docs.socket.dev/docs/socket-yml>). Bu yapılandırma,
 dağıtılmayan dizinleri (`tests/`, `_tasks/`, `_references/`, `_ideia/`,
 `_mono_repo/`, `docs/` vb.) açıkça hariç tutar; böylece tarayıcı yalnızca

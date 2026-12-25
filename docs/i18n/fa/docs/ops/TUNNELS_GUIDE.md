@@ -105,49 +105,46 @@ curl -X POST http://localhost:20128/api/tunnels/cloudflared \
 
 ## 2. ngrok
 
-فایل `src/lib/ngrokTunnel.ts` از **SDK مربوط به `@ngrok/ngrok`** استفاده میکند (درونپردازهای و بدون زیرفرایند CLI). ماژول بومی هنگام اولین راهاندازی بهصورت تنبل وارد میشود تا در پلتفرمهایی که فایلهای باینری ازپیشساختهشده ندارند، برنامه هنگام بوت دچار مشکل نشود.
+`src/lib/ngrokTunnel.ts` از**`@ngrok/ngrok` SDK** (در حال پردازش، بدون فرآیند فرعی CLI ). ماژول بومی در اولین شروع به صورت تنبل وارد می شود، بنابراین پلتفرم های بدون باینری های از پیش ساخته شده، برنامه را در هنگام بوت خراب نمی کنند.
 
-### پیشنیازها
+### پیش نیازها
 
-1. در <https://ngrok.com> ثبتنام کنید.
-2. `authtoken` خود را از داشبورد ngrok کپی کنید.
-3. آن را به یکی از روشهای زیر ارائه دهید:
+1. در <https://ngrok.com> ثبت نام کنید.
+2. خودکار خود را از داشبورد ngrok کپی کنید.
+3. آن را از طریق:
    - `.env`: `NGROK_AUTHTOKEN=<token>`، یا
-   - داشبورد: **Settings → Tunnels → ngrok**، یا
-   - بدنه REST (یکبارمصرف): `{"action":"enable","authToken":"<token>"}`.
+   - داشبورد:** تنظیمات → Tunnels → ngrok** ، یا
+   - بدنه REST (یک شات): `{"action":"enable","authToken":"<token>"}`، فقط از این دستگاه یا شبکه محلی آن پذیرفته میشود (لوپ بک یا LAN خصوصی، هرگز از طریق یک پراکسی معکوس). داشبورد از راه دور تونل را با `NGROK_AUTHTOKEN` سرور فعال می کند.
 
-اگر هیچکدام پیکربندی نشده باشند، وضعیت مقدار `phase: "needs_auth"` را برمیگرداند.
+اگر هیچکدام پیکربندی نشده باشد، وضعیت `phase: "needs_auth"` را برمیگرداند.
 
-### فعالسازی / غیرفعالسازی از طریق REST
+### از طریق REST فعال/غیرفعال شود
 
 ```bash
-# فعالسازی (از NGROK_AUTHTOKEN موجود در محیط استفاده میکند)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# فعالسازی با توکن درونخطی
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# وضعیت
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# غیرفعالسازی
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-پاسخ شامل `publicUrl` تخصیصیافته است (برای مثال
-`https://abcd-1234.ngrok-free.app`). دامنههای سفارشی، ناحیهها و قوانین خطمشی
-باید در داشبورد ngrok پیکربندی شوند — خود OmniRoute فقط URL مقصد محلی را به
-SDK ارسال میکند.
+پاسخ شامل `publicUrl` اختصاص داده شده است (مثلا `https://abcd-1234.ngrok-free.app`). دامنهها، مناطق و قوانین خطمشی سفارشی باید در داشبورد ngrok پیکربندی شوند. — OmniRoute فقط URL هدف محلی را به SDK ارسال میکند.
 
 ## 3. Tailscale Funnel
 
@@ -199,24 +196,25 @@ curl -X POST http://localhost:20128/api/tunnels/tailscale/enable \
 | --------------- | ------------------------------------- |
 | `TAILSCALE_BIN` | بازنویسی مسیر فایل باینری `tailscale` |
 
-## خلاصهٔ نقاط پایانی
+## خلاصه نقطه پایانی
 
-| نقطهٔ پایانی                          | متد    | بدنه                                | احراز هویت |
+| نقطه پایانی                           | روش    | بدن                                 | احراز هویت |
 | ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | management |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | management |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | management |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | management |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | management |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | management |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | management |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | management |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | management |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | management |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | مدیریت     |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | مدیریت     |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | مدیریت     |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | مدیریت     |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | مدیریت     |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | مدیریت     |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | مدیریت     |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | مدیریت     |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | مدیریت     |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | مدیریت     |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | مدیریت     |
 
-هیچ نقطهٔ پایانی مرکزی با مسیر `/api/settings/tunnels` وجود ندارد — هر بکاند
-مستقل است.
+نقطه پایانی `/api/settings/tunnels` مرکزی — وجود ندارد که هر باطن مستقل است.
+
+ngrok `POST` یک `authToken` در بدنه فقط از loopback یا LAN خصوصی میپذیرد. تماس گیرنده از راه دور `403` دریافت می کند و تونل را با `NGROK_AUTHTOKEN` سرور فعال می کند.
 
 ## ملاحظات فراخوانی بازگشتی OAuth
 
@@ -254,37 +252,29 @@ ngrok با دامنهٔ رزروشده یا Tailscale Funnel را ترجیح د�
 بیش از یک بکاند مجاز است؛ OmniRoute هر یک را
 بهطور مستقل ردیابی میکند.
 
-## عیبیابی
+## عیب یابی
 
-### «فایل اجرایی cloudflared پیدا نشد»
+### "باینری ابری یافت نشد"
 
-OmniRoute در نخستین استفاده تلاش میکند آن را بهطور خودکار نصب کند. اگر نصب مسدود شده است
-(شبکهٔ محدود، نبود دسترسی به GitHub)، `cloudflared` را بهصورت دستی از
-<https://github.com/cloudflare/cloudflared/releases> دانلود و
-`CLOUDFLARED_BIN=/path/to/cloudflared` را تنظیم کنید.
+OmniRoute سعی می کند در اولین استفاده به صورت خودکار نصب شود. اگر نصب مسدود شده است (شبکه محدود، بدون دسترسی GitHub )، `cloudflared` به صورت دستی از اینجا دانلود کنید
+<https://github.com/cloudflare/cloudflared/releases> و ست
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### «ngrok: authtoken الزامی است»
+### "ngrok: تایید صلاحیت شده مورد نیاز است"
 
-`phase: "needs_auth"` به این معنی است که هیچ authtokenای پیدا نشده است. `NGROK_AUTHTOKEN` را در
-`.env` تنظیم کنید، آن را از طریق داشبورد پیکربندی کنید، یا `authToken` را در بدنهٔ درخواست POST فعالسازی
-ارسال کنید.
+`phase: "needs_auth"` یعنی هیچ تاییدیه ای پیدا نشد. `NGROK_AUTHTOKEN` در `.env` تنظیم کنید، آن را از طریق داشبورد پیکربندی کنید، یا از این دستگاه یا شبکه محلی آن، `authToken` در قسمت فعال POST ارسال کنید.
 
-### «tailscale: funnel فعال نیست»
+### "tailscale: قیف فعال نیست"
 
-هنگامی که پاسخ فعالسازی شامل `funnelNotEnabled: true` است، Funnel
-برای tailnet شما غیرفعال است. `enableUrl` بازگرداندهشده (یا صفحهٔ قابلیت در کنسول مدیریت)
-را باز و Funnel را فعال کنید.
+وقتی پاسخ فعال شامل `funnelNotEnabled: true` باشد، Funnel برای tailnet شما غیرفعال می شود. `enableUrl` برگشتی (یا صفحه ویژگی کنسول مدیریت) را باز کنید و Funnel را روشن کنید.
 
-### تغییر URL تونل باعث اختلال در OAuth میشود
+### تغییرات تونل URL شکستن OAuth
 
-از ngrok با دامنهٔ رزروشده یا Tailscale Funnel استفاده کنید (هر دو برای هر نود پایدار هستند).
-Cloudflare Quick Tunnelها ذاتاً موقتیاند و برای فراخوانیهای بازگشتی بلندمدت OAuth
-توصیه نمیشوند.
+از ngrok با یک دامنه رزرو شده یا Tailscale Funnel (هر دو پایدار در هر گره) استفاده کنید. تونلهای سریع Cloudflare از نظر طراحی زودگذر هستند و برای تماسهای طولانی مدت OAuth توصیه نمیشوند.
 
-### خطای عدم دسترسی در Linux/macOS برای Tailscale
+### اجازه در Linux/macOS برای Tailscale رد شد
 
-`tailscaled` به دسترسی root نیاز دارد. `sudoPassword` را به نقطهٔ پایانی POST مربوطه
-ارائه دهید، یا daemon را خودتان اجرا کنید (`sudo systemctl start tailscaled`).
+`tailscaled` نیاز به ریشه دارد. `sudoPassword` به نقطه پایانی POST مربوطه ارائه دهید یا خودتان دیمون را اجرا کنید (`sudo systemctl start tailscaled`).
 
 ## همچنین ببینید
 

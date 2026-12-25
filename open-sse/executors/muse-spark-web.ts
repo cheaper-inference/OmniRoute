@@ -720,9 +720,13 @@ async function graphqlPost(
 
 // ─── WS response parser ────────────────────────────────────────────────────────
 
+type WsResponseSection = { view_model?: { primitive?: { text?: string } } };
+
 type WsResponseEvent = {
-  type: "full" | "patch";
-  response?: { sections?: Array<{ view_model?: { primitive?: { text?: string } } }> };
+  type?: "full" | "patch";
+  response?: { response_id?: string; sections?: WsResponseSection[] };
+  response_id?: string;
+  sections?: WsResponseSection[];
   operations?: Array<{ op?: string; path?: string; value?: string }>;
 };
 
@@ -790,6 +794,14 @@ export function __setMuseSparkWebSocketForTesting(ctor: typeof WebSocket): () =>
   };
 }
 
+function wsFrameToString(data: unknown): string {
+  if (typeof data === "string") return data;
+  if (Buffer.isBuffer(data)) return data.toString("utf-8");
+  if (data instanceof ArrayBuffer || data instanceof Uint8Array)
+    return new TextDecoder().decode(data);
+  return "";
+}
+
 async function wsChat(
   prompt: string,
   conversationId: string,
@@ -811,6 +823,7 @@ async function wsChat(
     });
     let settled = false;
     let accumulatedText = "";
+    let receivedFinalSnapshot = false;
     const contentDeltas: string[] = [];
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let abortHandler: (() => void) | null = null;
@@ -830,7 +843,37 @@ async function wsChat(
 
     const fail = (error: string) => finish({ content: "", deltas: [], error });
 
-    timeout = setTimeout(() => fail(`Meta AI WS timed out (readyState=${ws.readyState})`), 30000);
+    const applyFullSections = (sections: WsResponseSection[] | undefined): boolean => {
+      let sawText = false;
+      for (const section of sections || []) {
+        const text = section?.view_model?.primitive?.text || "";
+        if (!text) continue;
+        sawText = true;
+        if (text !== accumulatedText) {
+          const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
+          if (delta) contentDeltas.push(delta);
+          accumulatedText = text;
+        }
+      }
+      return sawText;
+    };
+
+    // Idle timeout: every frame from Meta re-arms it, so a long thinking turn that keeps streaming is not cut at 30 s.
+    const armTimeout = () => {
+      if (settled) return;
+      if (timeout) clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        // Meta can leave the socket open after sending the final answer snapshot
+        // (#22989). Only the untyped final snapshot marks the turn as complete:
+        // a typed `full` event can still be followed by more answer text.
+        if (receivedFinalSnapshot && accumulatedText) {
+          finish({ content: accumulatedText, deltas: contentDeltas });
+          return;
+        }
+        fail(`Meta AI WS timed out (readyState=${ws.readyState})`);
+      }, 30000);
+    };
+    armTimeout();
     abortHandler = () => fail("Request aborted");
     signal?.addEventListener("abort", abortHandler, { once: true });
 
@@ -840,27 +883,14 @@ async function wsChat(
     };
 
     ws.onmessage = (event) => {
-      let raw = "";
-      if (typeof event.data === "string") {
-        raw = event.data;
-      } else if (Buffer.isBuffer(event.data)) {
-        raw = event.data.toString("utf-8");
-      } else if (event.data instanceof ArrayBuffer || event.data instanceof Uint8Array) {
-        raw = new TextDecoder().decode(event.data);
-      }
+      if (settled) return;
+      armTimeout();
+      const raw = wsFrameToString(event.data);
       if (!raw) return;
       const events = parseWsResponseEvents(raw);
       for (const evt of events) {
         if (evt.type === "full") {
-          const sections = evt.response?.sections || [];
-          for (const section of sections) {
-            const text = section?.view_model?.primitive?.text || "";
-            if (text && text !== accumulatedText) {
-              const delta = accumulatedText ? text.slice(accumulatedText.length) || text : text;
-              if (delta) contentDeltas.push(delta);
-              accumulatedText = text;
-            }
-          }
+          applyFullSections(evt.response?.sections);
         } else if (evt.type === "patch") {
           const operations = evt.operations || [];
           for (const op of operations) {
@@ -873,10 +903,20 @@ async function wsChat(
               accumulatedText += op.value;
             }
           }
+        } else if (applyFullSections(evt.sections || evt.response?.sections)) {
+          // The final response snapshot arrives without a `type` field, after the
+          // last typed `full`/`patch` event. Mark it so the idle timeout can close
+          // the turn successfully instead of discarding the parsed answer.
+          receivedFinalSnapshot = true;
         }
       }
     };
 
+    // A non-101 handshake answer (stale token -> 401) would otherwise surface as a generic 'error' event.
+    // Test doubles have no .on(), hence the optional call.
+    ws.on?.("unexpected-response", (_req, res) =>
+      fail(`Meta AI WebSocket handshake rejected (HTTP ${res.statusCode})`)
+    );
     ws.onerror = () => fail("Meta AI WebSocket connection error");
     ws.onclose = () => {
       if (settled) return;
@@ -1061,8 +1101,19 @@ export class MuseSparkWebExecutor extends BaseExecutor {
       }
       log?.info?.("MUSE-SPARK-WEB", "Fetched fresh WS accessToken via browser");
     } else {
-      const freshError = (freshToken as Extract<AccessTokenResult, { ok: false }>).error;
+      const failed = freshToken as Extract<AccessTokenResult, { ok: false }>;
+      const freshError = failed.error;
       log?.warn?.("MUSE-SPARK-WEB", `Fresh token fetch failed: ${freshError}; using static token`);
+      if (!authorization && failed.status === 401) {
+        // Expired session: a 401 lets the account be rotated, a 400 would not.
+        return errorResult(
+          401,
+          `${freshError} — your meta.ai ecto_1_sess cookie may be expired; re-paste the ecto_1_sess value from DevTools.`,
+          "missing_authorization",
+          {},
+          body
+        );
+      }
       if (!authorization) {
         // No static token and fresh fetch failed — can't proceed
         return errorResult(

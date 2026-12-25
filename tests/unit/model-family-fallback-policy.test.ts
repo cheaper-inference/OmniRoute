@@ -107,8 +107,9 @@ test("context recovery composes request consent with the shared eligible selecto
     await createRequestFamilyFallback("anthropic", {
       headers: { "x-omniroute-allow-cross-version-fallback": "true" },
     }).getForContextOverflow(current, new Set([current])),
-    // Registry Sonnet 5 has 1,048,576 context versus Opus 5.5 at 1,000,000.
-    "anthropic/claude-sonnet-5"
+    // contract changed: every sibling now has the API's 1,000,000 window, so no larger
+    // model exists and the next family member is used.
+    "anthropic/claude-opus-5"
   );
 });
 

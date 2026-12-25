@@ -82,11 +82,12 @@ export function startBisection(batch, rootBatchId, { hang = false, split = true 
  * Advance after segments[0] got a verdict. Never mutates its input.
  * @param {BisectState} bisect
  * @param {"green"|"red"} result
+ * @param {{keepNamed?: number[]}} [options] named PRs that still run separately after a culprit
  * @returns {{bisect: BisectState|null, land: PrRef[], culprit: PrRef|null, next: PrRef[]|null}}
  *   land = segment to land now (green), culprit = isolated PR (red singleton),
  *   next = segment to compose next (null and bisect=null when finished).
  */
-export function advanceBisection(bisect, result) {
+export function advanceBisection(bisect, result, { keepNamed = [] } = {}) {
   if (!VERDICTS.includes(result)) throw new Error(`advanceBisection: invalid result ${result}`);
   if (!bisect || !Array.isArray(bisect.segments) || bisect.segments.length === 0) {
     throw new Error("advanceBisection: no segment under test");
@@ -108,16 +109,21 @@ export function advanceBisection(bisect, result) {
   } else if (current.length === 1) {
     culprit = current[0];
     culprits = [...culprits, culprit];
-    const leftover = rest.flat();
+    const waiting = rest.flat();
+    const named = new Set(keepNamed);
+    const leftover = named.size ? waiting.filter((pr) => !named.has(pr.n)) : waiting;
+    const singletons = named.size ? waiting.filter((pr) => named.has(pr.n)).map((pr) => [pr]) : [];
     if (bisect.secondRed !== undefined) {
-      return finish(bisect, leftoverAfterCulprit(leftover, bisect.secondRed, culprit), {
+      const next = leftoverAfterCulprit(leftover, bisect.secondRed, culprit);
+      next.segments.push(...singletons);
+      return finish(bisect, next, {
         land,
         culprit,
         culprits,
         landed,
       });
     }
-    segments = leftover.length ? [leftover] : [];
+    segments = [...(leftover.length ? [leftover] : []), ...singletons];
   } else {
     segments = [...splitHalves(current), ...rest];
   }
@@ -462,6 +468,41 @@ export function suspectLast(bisect, suspect) {
     throw new Error("suspectLast: the suspect must be one PR of the range");
   }
   const copy = { ...bisect, segments: [rest, [suspect], ...waiting] };
+  delete copy.knownRed;
+  return copy;
+}
+
+/**
+ * The PRs of a red root batch that the failed deterministic checks' annotations name.
+ * @param {{annotations: {check: string, path?: string}[], checks: string[],
+ *          prs: {n: number, files: string[]}[]}} input
+ * @returns {{named: number[], paths: string[]}}
+ */
+export function rootHint({ annotations, checks, prs }) {
+  const deterministic = new Set(checks);
+  const paths = new Set(
+    annotations
+      .filter(({ check, path }) => deterministic.has(check) && typeof path === "string" && path)
+      .map(({ path }) => path)
+  );
+  const owners = prs.filter(({ files }) => files.some((path) => paths.has(path)));
+  if (!owners.length || owners.length > 3) return { named: [], paths: [] };
+  const owned = new Set(owners.flatMap(({ files }) => files));
+  return { named: owners.map(({ n }) => n), paths: [...paths].filter((path) => owned.has(path)) };
+}
+
+/**
+ * Test the first segment's unnamed PRs together, then its named PRs alone in batch order.
+ * @param {BisectState} bisect
+ * @param {number[]} named
+ * @returns {BisectState}
+ */
+export function namedLast(bisect, named) {
+  const [range, ...waiting] = bisect.segments;
+  const namedSet = new Set(named);
+  const rest = range.filter((pr) => !namedSet.has(pr.n));
+  const singletons = range.filter((pr) => namedSet.has(pr.n)).map((pr) => [pr]);
+  const copy = { ...bisect, segments: [...(rest.length ? [rest] : []), ...singletons, ...waiting] };
   delete copy.knownRed;
   return copy;
 }

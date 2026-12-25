@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, realpathSync } from "node:fs";
 
 const STABLE_RELEASE =
   /^(?:[a-f0-9]+\trefs\/heads\/)?(release\/v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$/;
@@ -29,7 +27,7 @@ export function pickHighestReleaseBranch(refs) {
   return highest?.branch ?? null;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const target = pickHighestReleaseBranch(readFileSync(0, "utf8").split("\n"));
   if (target) {
     console.log(target);

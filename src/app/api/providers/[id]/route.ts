@@ -46,6 +46,7 @@ import {
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
 import { chatGptWebStorageStateFromCookieHeader } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 import { applyOperatorActivationIntent } from "@/lib/providers/operatorDisable";
+import { shouldClearStaleQuotaPreflightOptOut } from "@/lib/providers/quotaPreflightOptOut";
 import { parseM365RefreshToken } from "@/lib/providers/m365RefreshToken";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { getQuotaCacheState } from "@/domain/quotaCacheState";
@@ -218,6 +219,34 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
     const incomingPsd = rawIncomingPsd ? { ...rawIncomingPsd } : rawIncomingPsd;
+    const chatGptWebCodexCredentialHelpers =
+      existing.provider === "chatgpt-web-codex"
+        ? await import("@omniroute/open-sse/services/chatgptWebCodexAdmin.ts")
+        : undefined;
+    if (existing.provider === "chatgpt-web-codex" && incomingPsd) {
+      try {
+        const incomingSecrets = apiKey
+          ? chatGptWebCodexCredentialHelpers!.decodeChatGptWebCodexSecrets(apiKey)
+          : undefined;
+        const incomingRuntimeKey =
+          (typeof incomingPsd.runtimeKey === "string" && incomingPsd.runtimeKey.trim()) ||
+          incomingSecrets?.runtimeKey;
+        chatGptWebCodexCredentialHelpers!.requireRuntimeKeyForTunnelChange(
+          existing.providerSpecificData?.tunnelId,
+          incomingPsd.tunnelId ?? existing.providerSpecificData?.tunnelId,
+          incomingRuntimeKey
+        );
+      } catch (error) {
+        return NextResponse.json(
+          {
+            error: sanitizeErrorMessage(
+              error instanceof Error ? error.message : "Tunnel credentials are incomplete."
+            ),
+          },
+          { status: 400 }
+        );
+      }
+    }
     if (existing.provider === "copilot-m365-web" && incomingPsd) {
       // Blank/missing input must not overwrite a legacy nested fallback during the merge.
       delete incomingPsd.refreshToken;
@@ -246,7 +275,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           const existingSecrets = decodeChatGptWebCodexSecrets(existing.apiKey || "");
           const encoded = encodeChatGptWebCodexSecrets({
             cookie: incomingSecrets.cookie,
-            runtimeKey: incomingSecrets.runtimeKey || existingSecrets.runtimeKey,
+            runtimeKey:
+              (typeof incomingPsd?.runtimeKey === "string" && incomingPsd.runtimeKey.trim()) ||
+              incomingSecrets.runtimeKey ||
+              existingSecrets.runtimeKey,
           });
           updateData.apiKey = finalizeValidatedChatGptWebCodexSecrets(
             encoded,
@@ -255,10 +287,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         } catch (error) {
           return NextResponse.json(
             {
-              error:
+              error: sanitizeErrorMessage(
                 error instanceof Error
                   ? error.message
-                  : "The ChatGPT browser validation could not be completed.",
+                  : "The ChatGPT browser validation could not be completed."
+              ),
             },
             { status: 400 }
           );
@@ -279,6 +312,30 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         }
       } else {
         updateData.apiKey = apiKey;
+      }
+    }
+    if (
+      existing.provider === "chatgpt-web-codex" &&
+      updateData.apiKey === undefined &&
+      typeof incomingPsd?.runtimeKey === "string" &&
+      incomingPsd.runtimeKey.trim()
+    ) {
+      try {
+        updateData.apiKey = chatGptWebCodexCredentialHelpers!.replaceChatGptWebCodexRuntimeKey(
+          existing.apiKey || "",
+          incomingPsd.runtimeKey
+        );
+      } catch (error) {
+        return NextResponse.json(
+          {
+            error: sanitizeErrorMessage(
+              error instanceof Error
+                ? error.message
+                : "The ChatGPT Web (Codex) runtime key could not be saved."
+            ),
+          },
+          { status: 400 }
+        );
       }
     }
     if (testStatus !== undefined) updateData.testStatus = testStatus;
@@ -439,6 +496,25 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           Object.assign(updateData, clearExtraUsageUpdate);
         }
       }
+    }
+
+    const shouldClearQuotaPreflightOptOut =
+      rawIncomingPsd?.quotaPreflightEnabled === null ||
+      shouldClearStaleQuotaPreflightOptOut({
+        incomingWindowThresholds,
+        resolvedWindowThresholds: updateData.quotaWindowThresholds,
+        incomingPsd: rawIncomingPsd,
+        existingPsd: existing.providerSpecificData,
+      });
+    if (shouldClearQuotaPreflightOptOut) {
+      const basePsd =
+        updateData.providerSpecificData ??
+        (existing.providerSpecificData && typeof existing.providerSpecificData === "object"
+          ? existing.providerSpecificData
+          : {});
+      // Explicit `null` tells normalizeConnectionProviderSpecificData not to carry
+      // the stored `false` back over, while normalizeProviderSpecificData strips the key.
+      updateData.providerSpecificData = { ...basePsd, quotaPreflightEnabled: null };
     }
 
     // Fields the caller changed, for the audit trail. Captured before the

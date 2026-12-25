@@ -250,14 +250,11 @@ Datoteke: `open-sse/services/routing/otel.ts`
 
 ## 5. Objašnjivost
 
-- `GET /v1/explain/routing` vraća nedavne `RoutingEvent` događaje (stvarne
-  odluke, prvo najnovije) i snimku kvalitete po pružatelju/modelu.
-- Autentifikacija je istovjetna kao za `/v1/combos` (Bearer API ključ ili sesija
-  nadzorne ploče; anoniman pristup na lokalnim implementacijama za jednog korisnika
-  uz `REQUIRE_API_KEY=false`).
-- Tragovi na razini kombinacije za svaki pojedinačni poziv i dalje su dostupni putem postojećeg
-  `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
-- Sigurnost: događaji sadrže samo metapodatke o usmjeravanju, nikad upite/tijela/vjerodajnice.
+- `GET /v1/explain/routing` vraća nedavne `RoutingEvent` s (stvarne odluke, prvo najnovije) i snimku kvalitete per-provider/model.
+- Auth zrcali `/v1/combos` (nositeljski API ključ ili sesija nadzorne ploče; anonimno na lokalnim implementacijama za jednog korisnika sa `REQUIRE_API_KEY=false`).
+- Događaj pripada API ključu svog zahtjeva. Obični ključ čita samo vlastite događaje. Ključ `manage` -scope i sesija nadzorne ploče bez ključa čitaju sve događaje. Nepoznati ili opozvani ključ dobiva 401. Uz `REQUIRE_API_KEY=false`, anonimno čitanje dobiva sve događaje, tako da ovaj opseg štiti događaje samo kada su potrebni API ključevi.
+- Tragovi na kombiniranoj razini po pozivu ostaju dostupni putem postojećeg `decisionTrace.ts` (zaglavlje `X-OmniRoute-Combo-Trace`).
+- Sigurnost: događaji nose samo metapodatke o usmjeravanju, nikad prompts/bodies/credentials.
 
 ## 6. Integracija evaluacijske ravnine (spremnost za Future AGI)
 
@@ -316,11 +313,13 @@ u potpunosti i bez evaluatora.
 
 ## 8. Referenca konfiguracije
 
-| Varijabla                     | Zadana vrijednost | Učinak                                                                                    |
-| ----------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
-| `OMNIROUTE_OTEL_ENDPOINT`     | nije postavljeno  | Kada je postavljeno, omogućuje izvoznik OTLP/HTTP tragova (npr. `http://collector:4318`). |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | nije postavljeno  | Rezervni pseudonim za OTLP krajnju točku.                                                 |
-| `OTEL_SERVICE_NAME`           | `omniroute`       | Atribut resursa `service.name`.                                                           |
+| Varijabilna                         | Zadano        | Učinak                                                                                                                                               |
+| ----------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_OTEL_ENDPOINT`           | nepostavljeno | Kada je postavljeno, omogućuje OTLP/HTTP izvoznik tragova (npr. `http://collector:4318`). Preusmjeravanja se ne prate.                               |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`       | nepostavljeno | Rezervni alias za krajnju točku OTLP.                                                                                                                |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | nepostavljeno | Zaglavlja za eksporter tragova, kao `name=value` parovi s postotno kodiranim vrijednostima.                                                          |
+| `OTEL_EXPORTER_OTLP_HEADERS`        | nepostavljeno | Zamjena za zaglavlja tragova. Kada je `OMNIROUTE_OTEL_ENDPOINT` postavljen, šalje se samo ako `OTEL_EXPORTER_OTLP_ENDPOINT` imenuje istog kolektora. |
+| `OTEL_SERVICE_NAME`                 | `omniroute`   | `service.name` atribut resursa.                                                                                                                      |
 
 ## 9. Testovi
 
