@@ -11,7 +11,7 @@ import { openaiToOpenAIResponsesResponse } from "../../open-sse/translator/respo
 
 type Json = Record<string, unknown>;
 type Event = { event: string; data: Json };
-type Item = { type?: string; name?: string; arguments?: string };
+type Item = { type?: string; name?: string; arguments?: string; input?: string };
 type RunOptions = {
   finish?: string;
   schemas?: Map<string, Json>;
@@ -31,13 +31,16 @@ const MULTILINE =
 const jsonCall = (name: string, marker: unknown = "a") =>
   `<tool_call>${JSON.stringify({ name, arguments: { marker } })}</tool_call>`;
 
+const jsonBlock = (body: string) => `<tool_call>${body}</tool_call>`;
+
 /**
  * Stream content chunks through the Chat -> Responses translator for a request that
  * declares `control_probe` and `write_file`.
  *
  * @param contents - The delta.content of each chunk, in order.
  * @param options - Finish reason, tool schemas and structured calls of the last chunk.
- * @returns The visible text and the function_call items of the terminal event.
+ * @returns The visible text, the function_call items of the terminal event, and the inputs of its
+ *   custom tool calls when it has any.
  */
 function run(
   contents: string[],
@@ -73,7 +76,8 @@ function run(
   const calls = output
     .filter((item) => item.type === "function_call")
     .map((item) => ({ name: item.name, args: JSON.parse(String(item.arguments)) }));
-  return { text, calls };
+  const inputs = output.filter((item) => item.type === "custom_tool_call").map((i) => i.input);
+  return { text, calls, ...(inputs.length > 0 ? { inputs } : {}) };
 }
 
 const PROBE_CALL = [{ name: "control_probe", args: { marker: "a" } }];
@@ -207,6 +211,11 @@ for (const [label, content] of [
   ["a JSON call that quotes closing tags", `See ${jsonCall("read", "</parameter></function>")}.`],
   ["a JSON call that quotes an opening tag", `See ${jsonCall("read", "<parameter=x>")}.`],
   ["a JSON call that quotes a call", `See ${jsonCall("read", `x ${COMPACT} y`)}.`],
+  ["a JSON call that quotes a pair of tags", jsonCall("read", "<tool_call>example</tool_call>")],
+  ["a JSON call that quotes one opening tag", `See ${jsonCall("read", "<tool_call>")}.`],
+  ["a JSON call that quotes one closing tag", `See ${jsonCall("read", '\\"</tool_call>\\')}.`],
+  ["a JSON list", `See <tool_call>[{"name":"</tool_call>"}]</tool_call>.`],
+  ["other JSON values", ["[]", '"a"', "1", "true", " null "].map(jsonBlock).join(" and ")],
   ["a call without parameters", "<tool_call>\n<function=read>\n</function>\n</tool_call>"],
   ["a call that quotes a call", `1 ${COMPACT.replace(">a<", `>2 ${COMPACT} two<`)} one`],
   [
@@ -250,6 +259,8 @@ for (const [label, open] of [
     "a <tool_call><function=x> b</function></tool_call>",
   ],
   ["an unclosed parameter and half a JSON call in it", 'a <tool_call>{"b</function></tool_call>'],
+  ["only an opening tag in quotes in its parameter", 'see "<tool_call>" here</tool_call>'],
+  ["only an opening tag before a bracket", "see <tool_call>[ here</tool_call>"],
 ]) {
   test(`a call with ${label} does not take later text as its value (#23845)`, () => {
     const broken = `<tool_call><function=write_file><parameter=content>${open}`;
@@ -277,6 +288,8 @@ for (const [label, open] of [
 for (const [label, content] of [
   ["neither JSON nor a call", "Wrap it in <tool_call>...</tool_call> tags."],
   ["broken JSON", '<tool_call>{"name":"read"</tool_call>'],
+  ["JSON with a tag outside its strings", '<tool_call>{"a":<tool_call>1</tool_call>}</tool_call>'],
+  ["JSON with a line break in a string", '<tool_call>{"a":"<tool_call>\n"}</tool_call>'],
   ["a call with text between its tags", COMPACT.replace("<parameter", "oops <parameter")],
   ["a call without its </function>", COMPACT.replace("</function>", "")],
 ]) {
@@ -517,6 +530,35 @@ test("a copy of a structured call whose index was reused is not emitted twice (#
       ["a", "z"]
     );
   }
+});
+
+test("a custom tool does not get the same input twice (#23845)", () => {
+  const request = { customToolNames: new Set(["control_probe"]) };
+  const patch = "*** Begin Patch\n+a\n*** End Patch";
+  const sent = (textual: string, structured: Json) => {
+    const fn = { name: "control_probe", arguments: JSON.stringify(structured) };
+    return run([textual], {
+      toolCalls: [{ index: 0, id: "call_1", type: "function", function: fn }],
+      finish: "tool_calls",
+      request,
+    });
+  };
+  const tags = (input: string, more = "") =>
+    COMPACT.replace("marker>a<", `input>${input}<`).replace("</function>", `${more}</function>`);
+  const json = (args: Json) =>
+    jsonBlock(JSON.stringify({ name: "control_probe", arguments: args }));
+  const note = "<parameter=note>n</parameter>";
+  // The client gets only the input, so a field next to it does not make another call.
+  for (const [textual, structured] of [
+    [tags(patch), { input: patch }],
+    [tags(patch, note), { input: patch }],
+    [tags(patch), { input: patch, note: "n" }],
+    [json({ input: patch, note: "n" }), { input: patch }],
+  ] as Array<[string, Json]>) {
+    assert.deepEqual(sent(textual, structured), { text: "", calls: [], inputs: [patch] });
+  }
+  const other = sent(tags("other", note), { input: patch, note: "n" });
+  assert.deepEqual(other, { text: "", calls: [], inputs: [patch, "other"] });
 });
 
 test("a copy with another spelling of a number is not emitted twice (#23845)", () => {

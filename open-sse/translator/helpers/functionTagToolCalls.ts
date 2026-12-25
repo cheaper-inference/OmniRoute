@@ -60,12 +60,18 @@ type OpenValue = {
 
 type QuotedBlock = {
   start: number;
-  /** Where the tag after the last one starts, for a `<function=…>` body. */
+  /** How far the body has been read. */
   pos: number;
-  isParameterOpen: boolean;
   /** Set at the first tag in the block: only then has the start of its body arrived for sure. */
-  isJson?: boolean;
+  body?: QuotedBody;
+  /** Whether a parameter of a `<function=…>` body is open at `pos`. */
+  isParameterOpen: boolean;
+  /** Whether `pos` is inside a string of a JSON body. */
+  isStringOpen: boolean;
 };
+
+/** A `<function=…>` body, a JSON object or list, or anything else, such as a JSON number. */
+type QuotedBody = "function" | "json" | "other";
 
 type TagRole = "content" | "close" | "malformed";
 
@@ -111,16 +117,37 @@ function isJson(text: string): boolean {
 
 function openQuotedBlock(tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
   const start = tag.index + tag[0].length;
-  quoted.push({ start, pos: start, isParameterOpen: false });
+  quoted.push({ start, pos: start, isParameterOpen: false, isStringOpen: false });
   return "content";
 }
 
-/** Follow a tag in the JSON body of a quoted block. Only the end of the block matters. */
+function readQuotedBody(text: string, start: number): QuotedBody {
+  const first = text[skipWhitespace(text, start)];
+  if (first === "<") return "function";
+  // A quote right after `<tool_call>` more likely belongs to the text around that tag, so a JSON
+  // body that is only a string cannot hold tags.
+  return first === "{" || first === "[" ? "json" : "other";
+}
+
+/** Read a JSON body up to `end` and tell whether a string is open there. */
+function isInJsonString(text: string, block: QuotedBlock, end: number): boolean {
+  while (block.pos < end) {
+    const char = text[block.pos];
+    if (char === '"') block.isStringOpen = !block.isStringOpen;
+    // A JSON string cannot hold a line break.
+    else if (char === "\n") block.isStringOpen = false;
+    block.pos += block.isStringOpen && char === "\\" ? 2 : 1;
+  }
+  return block.isStringOpen;
+}
+
+/** Follow a tag in a quoted block that has to be JSON. In a string of that JSON, a tag is text. */
 function followJsonTag(text: string, tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
-  if (tag[0] === TOOL_CALL_OPEN) return openQuotedBlock(tag, quoted);
-  if (tag[0] !== TOOL_CALL_CLOSE) return "content";
-  const block = quoted.pop();
-  return isJson(text.slice(block.start, tag.index)) ? "content" : "malformed";
+  const block = quoted[quoted.length - 1];
+  if (block.body === "json" && isInJsonString(text, block, tag.index)) return "content";
+  quoted.pop();
+  const isWhole = tag[0] === TOOL_CALL_CLOSE && isJson(text.slice(block.start, tag.index));
+  return isWhole ? "content" : "malformed";
 }
 
 /** Follow a tag between the parameters of a quoted `<function=…>` body. */
@@ -153,8 +180,9 @@ function followFunctionTag(text: string, tag: RegExpExecArray, quoted: QuotedBlo
 function followValueTag(text: string, tag: RegExpExecArray, quoted: QuotedBlock[]): TagRole {
   const block = quoted[quoted.length - 1];
   if (block && !block.isParameterOpen) {
-    block.isJson ??= text[skipWhitespace(text, block.start)] === "{";
-    return block.isJson ? followJsonTag(text, tag, quoted) : followFunctionTag(text, tag, quoted);
+    block.body ??= readQuotedBody(text, block.start);
+    const follow = block.body === "function" ? followFunctionTag : followJsonTag;
+    return follow(text, tag, quoted);
   }
   // Inside a parameter, of the call itself or of the innermost quoted one.
   if (tag[0] === TOOL_CALL_OPEN) return openQuotedBlock(tag, quoted);

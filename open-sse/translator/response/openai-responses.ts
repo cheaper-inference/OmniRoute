@@ -952,7 +952,8 @@ function isDeclaredTextualToolName(state, name: string): boolean {
   const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
   const tool = publishedTool(state, name);
   for (const list of [choice, requestTools]) {
-    if (list && ![...list].some((entry) => namesPublishedTool(state, entry, tool))) return false;
+    if (list && ![...list].some((entry) => namesPublishedTool(state, entry, name, tool)))
+      return false;
   }
   if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
   if (!declared) return false;
@@ -969,26 +970,43 @@ function publishedTool(state, name: string): PublishedTool {
 }
 
 /**
- * Whether an entry of the request's tools or tool_choice stands for a published tool. A flat
- * `exec` does not stand for the `exec` of a namespace, even when a call spells that `ns.exec`.
+ * Whether an entry of the request's tools or tool_choice stands for the tool that a call to
+ * `name` is published as. A flat `exec` does not stand for the `exec` of a namespace, even when a
+ * call spells that `ns.exec`. Only names the model writes get their prefix removed: the client's
+ * own `ns.exec` does not stand for a flat `exec`, unless the call spells it the same way.
  */
-function namesPublishedTool(state, entry: string, tool: PublishedTool): boolean {
+function namesPublishedTool(state, entry: string, name: string, tool: PublishedTool): boolean {
   if (tool.wireName === entry) return true;
   const isFlat = Boolean(state.flatToolNames?.has(entry));
-  if ((isFlat && tool.wireName) || !entry.endsWith(tool.name)) return false;
-  const named = publishedTool(state, entry);
+  if (isFlat && tool.wireName) return false;
+  if (entry === name) return true;
+  if (!entry.endsWith(tool.name)) return false;
+  const named = translatorToolCallLifecycle(state).resolve(entry);
   if (named.name === tool.name && named.namespace === tool.namespace) return true;
   // The bare name of a namespaced tool, when the request has no flat tool of that name.
   return !isFlat && Boolean(tool.namespace) && tool.name === entry;
+}
+
+/** The raw input in the arguments of a custom tool call; null when they are not `{"input":"…"}`. */
+function customToolInput(args: string): string | null {
+  try {
+    const input = JSON.parse(args)?.input;
+    return typeof input === "string" ? input : null;
+  } catch {
+    return null;
+  }
 }
 
 /** What the client receives for a call: the tool, under one key for every spelling, and its arguments. */
 function publishedCall(state, name: string, rawArgs: string): { tool: string; args: string } {
   const tool = publishedTool(state, name);
   const schema = tool.custom ? undefined : findToolCallSchemaFor(tool, state.toolSchemas);
+  const args = repairToolCallJson(repairCompleteTabs(state, rawArgs), schema);
+  // The client of a custom tool gets only the input, not the fields next to it.
+  const input = tool.custom ? customToolInput(args) : null;
   return {
     tool: JSON.stringify([tool.namespace ?? "", tool.name]),
-    args: repairToolCallJson(repairCompleteTabs(state, rawArgs), schema),
+    args: input === null ? args : JSON.stringify({ input }),
   };
 }
 
@@ -1123,13 +1141,7 @@ function closeToolCall(state, emit, idx) {
     if (isCustomTool) {
       // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
       // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
-      let rawInput = args;
-      try {
-        const parsed = JSON.parse(args);
-        if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
-      } catch {
-        // Not JSON — fall back to the raw buffered arguments.
-      }
+      const rawInput = customToolInput(args) ?? args;
 
       emit("response.custom_tool_call_input.delta", {
         type: "response.custom_tool_call_input.delta",

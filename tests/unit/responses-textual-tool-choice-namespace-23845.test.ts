@@ -34,6 +34,11 @@ const NAMESPACE = {
 };
 const FORCED_FLAT = { type: "function", name: "exec" };
 const FORCED_CHILD = { type: "function", name: "exec", namespace: "ns" };
+const OTHER_CHILD = {
+  type: "namespace",
+  name: "ns",
+  tools: [{ type: "function", name: "run", parameters }],
+};
 const allow = (tool: object) => ({ type: "allowed_tools", mode: "auto", tools: [tool] });
 
 const MARKUP: Record<string, (name: string) => string> = {
@@ -136,6 +141,26 @@ for (const [label, tools, toolChoice, expected] of [
     [FLAT, NAMESPACE],
     allow(FORCED_CHILD),
     { ns__exec: "ns.exec", "ns.exec": "ns.exec" },
+  ],
+  [
+    // The request forces no tool it offers, so only a call that spells that very name runs.
+    "when a dotted name that is not offered is forced",
+    [FLAT, OTHER_CHILD],
+    { type: "function", name: "ns.exec" },
+    { exec: "text", ns__run: "text", "ns.exec": "exec" },
+  ],
+  [
+    // The request translator forces the flat tool upstream when the namespace does not offer it.
+    "when the namespace does not offer the forced tool",
+    [FLAT, OTHER_CHILD],
+    FORCED_CHILD,
+    { exec: "exec", ns__run: "text", "ns.exec": "exec" },
+  ],
+  [
+    "when the forced tool is in the default namespace",
+    [FLAT],
+    { ...FORCED_CHILD, namespace: "functions" },
+    { exec: "exec", "functions.exec": "exec" },
   ],
   [
     "when the request has no flat tool of that name",
