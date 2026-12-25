@@ -13,7 +13,7 @@ const { createProviderNode, createProviderConnection } =
   await import("../../src/lib/db/providers.ts");
 const { getCallLogs, waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const { POST } = await import("../../src/app/api/v1/rerank/route.ts");
-const { handleRerank } = await import("../../open-sse/handlers/rerank.ts");
+const { handleRerank, extractRerankUsage } = await import("../../open-sse/handlers/rerank.ts");
 
 interface RerankLogRow {
   id: string;
@@ -165,5 +165,43 @@ test.describe("rerank upstream usage lands in call_logs", () => {
     );
     assert.ok(row, "Expected the usage-less rerank row (tokens_in 0)");
     assert.equal(row.usageProvenance, "absent");
+  });
+});
+
+test.describe("extractRerankUsage", () => {
+  test("reads a flat usage object and returns only finite numbers", () => {
+    assert.deepEqual(extractRerankUsage({ usage: { total_tokens: 123 } }), {
+      prompt_tokens: undefined,
+      total_tokens: 123,
+    });
+    assert.deepEqual(extractRerankUsage({ usage: { prompt_tokens: 30, total_tokens: 50 } }), {
+      prompt_tokens: 30,
+      total_tokens: 50,
+    });
+  });
+
+  test("non-numeric usage fields are dropped", () => {
+    assert.deepEqual(extractRerankUsage({ usage: { total_tokens: NaN } }), {
+      prompt_tokens: undefined,
+      total_tokens: undefined,
+    });
+    assert.deepEqual(extractRerankUsage({ usage: { total_tokens: "123" } }), {
+      prompt_tokens: undefined,
+      total_tokens: undefined,
+    });
+    assert.deepEqual(extractRerankUsage({ usage: { total_tokens: Infinity } }), {
+      prompt_tokens: undefined,
+      total_tokens: undefined,
+    });
+  });
+
+  test("missing or malformed usage shapes return null", () => {
+    assert.equal(extractRerankUsage({ results: [] }), null);
+    assert.equal(extractRerankUsage({ usage: null }), null);
+    assert.equal(extractRerankUsage({ usage: "123" }), null);
+    assert.equal(extractRerankUsage({ usage: [1, 2] }), null);
+    assert.equal(extractRerankUsage(null), null);
+    assert.equal(extractRerankUsage([1, 2]), null);
+    assert.equal(extractRerankUsage("body"), null);
   });
 });
