@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { isTabVisible, startVisiblePolling } from "@/shared/utils/visiblePolling";
 import Button from "./Button";
 import Icon from "./Icon";
@@ -31,6 +31,7 @@ const STATUS_CONFIG = {
 
 export default function CloudSyncStatus({ collapsed = false }) {
   const t = useTranslations("cloudSyncStatus");
+  const locale = useLocale();
   const [status, setStatus] = useState("disabled");
   const [lastSync, setLastSync] = useState(null);
   const mountedRef = useRef(true);
@@ -96,7 +97,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
         lastSync
           ? t("lastSync", {
               status: status === "connected" ? t("connected") : t("disconnected"),
-              time: lastSync.toLocaleTimeString(),
+              time: lastSync.toLocaleTimeString(locale),
             })
           : label
       }
