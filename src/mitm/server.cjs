@@ -516,16 +516,7 @@ function captureToInspector(o) {
   }
 }
 
-async function intercept(req, res, bodyBuffer, override, sourceModel) {
-  // C2 — Inject AgentBridge correlation headers per master plan §3.5.
-  // The OmniRoute router uses these to distinguish AgentBridge traffic from
-  // other inbound clients and to record the originating IDE agent id.
-  // Resolve agent id from the Host header against the target map; defensive
-  // fallback to "unknown" when the host is somehow not in the map.
-  const reqHost = String(req.headers.host || "")
-    .split(":")[0]
-    .toLowerCase();
-  const agentId = TARGET_HOST_AGENT.get(reqHost) || "unknown";
+async function intercept(req, res, bodyBuffer, override, sourceModel, agentId) {
   const startedAt = Date.now();
   let upstreamStartedAt = startedAt;
   let captureStatus = "error";
@@ -582,6 +573,8 @@ async function intercept(req, res, bodyBuffer, override, sourceModel) {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${API_KEY}`,
+          // C2 — correlation headers per master plan §3.5: they tell AgentBridge traffic from
+          // other inbound clients and name the originating IDE agent.
           "x-omniroute-source": "agent-bridge",
           "x-omniroute-agent": agentId,
         },
@@ -723,7 +716,10 @@ async function startMitmServer() {
       return passthrough(req, res, bodyBuffer);
     }
 
-    const agentId = TARGET_HOST_AGENT.get(host) || "antigravity";
+    const agentId = standaloneRoutingShim.agentForRequest(
+      TARGET_HOST_AGENT.get(host) || "antigravity",
+      req.headers["user-agent"]
+    );
     const routeConfig = standaloneRoutingShim.getAgentRouteConfig(agentId);
 
     // FIX #8656: Capture ALL agent traffic (even passthrough) so Traffic Inspector
@@ -779,7 +775,7 @@ async function startMitmServer() {
           ? ` (reasoningEffort=${mappedOverride.reasoningEffort})`
           : "")
     );
-    return intercept(req, res, bodyBuffer, mappedOverride, model);
+    return intercept(req, res, bodyBuffer, mappedOverride, model, agentId);
   });
 
   // =========================================================================

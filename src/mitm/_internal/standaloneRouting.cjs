@@ -99,6 +99,12 @@ function resolveForwardTargetForAgent({
   return fallbackResolver(routerBaseUrl, body);
 }
 
+// Claude Code and Kiro both call api.anthropic.com, so the host does not say which one it is.
+function agentForRequest(hostAgent, userAgent) {
+  if (hostAgent !== "kiro" && hostAgent !== "claude-code") return hostAgent;
+  return /^claude-(cli|code)\//i.test(String(userAgent)) ? "claude-code" : "kiro";
+}
+
 // The mapping saved on the Agent Bridge screen comes first: the "mitmAlias" copy of antigravity is
 // also rewritten by the CLI Code page and by the model sync. That copy still supplies the
 // reasoning effort and the mappings that were never saved on the Agent Bridge screen.
@@ -106,25 +112,31 @@ function resolveMappedOverride(model, agentId, deps) {
   if (!model) return null;
 
   const config = getAgentRouteConfig(agentId);
-  const target = savedTarget(model, config.aliasKey, deps.getSqliteDb);
-  const alias = resolveAliasEntry(model, config, deps);
+  const saved = savedMappings(config.aliasKey, deps.getSqliteDb);
+  const copy = readAliasMappings(config, deps);
+  // The Kiro card used to be the only one that worked for Claude Code. It still applies while the
+  // Claude Code card has no mapping at all.
+  if (agentId === "claude-code" && !saved.size && !Object.keys(copy).length) {
+    return resolveMappedOverride(model, "kiro", deps);
+  }
+  const target = saved.get(model) || saved.get("*");
+  const alias = copy[model] || copy["*"] || null;
   return target ? { ...alias, model: target } : alias;
 }
 
-function savedTarget(model, agentId, getSqliteDb) {
+function savedMappings(agentId, getSqliteDb) {
   try {
-    return getSqliteDb()
-      ?.prepare(
-        "SELECT target_model FROM agent_bridge_mappings WHERE agent_id = ? AND source_model IN (?, '*') ORDER BY source_model = '*' LIMIT 1"
-      )
-      .get(agentId, model)?.target_model;
+    const rows = getSqliteDb()
+      ?.prepare("SELECT source_model, target_model FROM agent_bridge_mappings WHERE agent_id = ?")
+      .all(agentId);
+    return new Map(rows?.map((row) => [row.source_model, row.target_model]));
   } catch {
     // A database from before migration 080 has no such table.
-    return undefined;
+    return new Map();
   }
 }
 
-function resolveAliasEntry(model, config, deps) {
+function readAliasMappings(config, deps) {
   const { fs, dbFile, getSqliteDb, aliasConfigShim } = deps;
 
   try {
@@ -134,8 +146,7 @@ function resolveAliasEntry(model, config, deps) {
         .prepare("SELECT value FROM key_value WHERE namespace = 'mitmAlias' AND key = ?")
         .get(config.aliasKey);
       if (row) {
-        const mappings = aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
-        return mappings[model] || mappings["*"] || null;
+        return aliasConfigShim.normalizeAliasMappings(JSON.parse(row.value));
       }
     }
   } catch {
@@ -145,19 +156,19 @@ function resolveAliasEntry(model, config, deps) {
   try {
     if (fs.existsSync(dbFile)) {
       const db = JSON.parse(fs.readFileSync(dbFile, "utf-8"));
-      const mappings = aliasConfigShim.normalizeAliasMappings(db.mitmAlias?.[config.aliasKey]);
-      return mappings[model] || mappings["*"] || null;
+      return aliasConfigShim.normalizeAliasMappings(db.mitmAlias?.[config.aliasKey]);
     }
   } catch {
     // Ignore malformed legacy state.
   }
 
-  return null;
+  return {};
 }
 
 module.exports = {
   AGENT_ROUTE_CONFIG,
   CAPTURE_ONLY_AGENTS,
+  agentForRequest,
   getAgentRouteConfig,
   isChatUrl,
   resolveForwardTargetForAgent,

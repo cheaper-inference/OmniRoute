@@ -76,6 +76,7 @@ const UNCHANGED: Array<[string, string, string]> = [
 type Seen = { server: "omniroute" | "provider"; url: string; model: string };
 let seen: Seen | null = null;
 let seenEffort: string | undefined;
+let seenAgent: unknown;
 
 function fakeServer(server: Seen["server"]) {
   return http.createServer((req, res) => {
@@ -87,6 +88,7 @@ function fakeServer(server: Seen["server"]) {
       if (!req.url?.includes("/traffic-inspector/")) {
         seen = { server, url: String(req.url), model: body.model };
         seenEffort = body.reasoningEffortOverride;
+        seenAgent = req.headers["x-omniroute-agent"];
       }
       const type = body.stream ? "text/event-stream" : "application/json";
       res.writeHead(200, { "content-type": type });
@@ -105,10 +107,14 @@ const listen = (server: net.Server) =>
     server.listen(0, "127.0.0.1", () => resolve((server.address() as net.AddressInfo).port))
   );
 
-function send(host: string, url: string, body: object) {
+function send(host: string, url: string, body: object, userAgent?: string) {
   seen = null;
   return new Promise<{ status?: number; type?: string; text: string }>((resolve, reject) => {
-    const headers = { host, "content-type": "application/json" };
+    const headers = {
+      host,
+      "content-type": "application/json",
+      ...(userAgent && { "user-agent": userAgent }),
+    };
     const req = https.request(
       // Loopback only, to a throwaway self-signed certificate.
       {
@@ -132,6 +138,17 @@ function send(host: string, url: string, body: object) {
   });
 }
 
+/** Saves the mapping table of an agent card, as the screen does. */
+async function saveCard(id: string, card: Record<string, string>) {
+  const mappings = Object.entries(card).map(([source, target]) => ({ source, target }));
+  const request = new Request("http://localhost/", {
+    method: "PUT",
+    body: JSON.stringify({ mappings }),
+  });
+  const res = await mappingsRoute.PUT(request, { params: Promise.resolve({ id }) });
+  assert.equal(res.status, 200, id);
+}
+
 test.before(async () => {
   await createProviderConnection({
     provider: "ghe-copilot",
@@ -142,14 +159,7 @@ test.before(async () => {
   });
   writeTargetsJson();
   for (const { id } of ALL_TARGETS) {
-    const res = await mappingsRoute.PUT(
-      new Request("http://localhost/", {
-        method: "PUT",
-        body: JSON.stringify({ mappings: [{ source: SOURCE, target: `mapped/${id}` }] }),
-      }),
-      { params: Promise.resolve({ id }) }
-    );
-    assert.equal(res.status, 200, id);
+    await saveCard(id, { [SOURCE]: `mapped/${id}` });
   }
 
   const certDir = path.join(DATA_DIR, "mitm");
@@ -207,7 +217,7 @@ test("every registered agent has a mapped route or is declared capture-only", ()
 });
 
 test("every agent with a mapped route is exercised below", () => {
-  // Claude Code shares api.anthropic.com with Kiro; it has its own test.
+  // Claude Code shares api.anthropic.com with Kiro; it has its own tests.
   const exercised = new Set([...MAPPED.map(([agent]) => agent), "claude-code"]);
   assert.deepEqual([...exercised].sort(), Object.keys(AGENT_ROUTE_CONFIG).sort());
 });
@@ -283,16 +293,47 @@ test("a mapping saved only on the CLI Code page still applies", async () => {
   assert.equal(seen?.model, "mapped/cli-code");
 });
 
-test("Claude Code gets the Kiro mapping, because both use api.anthropic.com", async () => {
-  await send("api.anthropic.com", "/v1/messages?beta=true", chat);
-  assert.deepEqual(seen, { server: "omniroute", url: "/v1/messages", model: "mapped/kiro" });
+// Claude Code and Kiro both call api.anthropic.com. Only the User-Agent tells them apart.
+const CLAUDE_CODE = "claude-cli/2.1.355 (external, cli)";
+const askClaude = (userAgent?: string) =>
+  send("api.anthropic.com", "/v1/messages?beta=true", chat, userAgent);
+const mappedTo = (model: string) => ({ server: "omniroute", url: "/v1/messages", model });
+const unchanged = { server: "provider", url: "/v1/messages?beta=true", model: SOURCE };
+
+for (const userAgent of [CLAUDE_CODE, "claude-code/2.1.355"]) {
+  test(`${userAgent} gets the mapping saved for Claude Code`, async () => {
+    await askClaude(userAgent);
+    assert.deepEqual(seen, mappedTo("mapped/claude-code"));
+    assert.equal(seenAgent, "claude-code");
+  });
+}
+
+for (const userAgent of [undefined, "KiroIDE", "not-claude-cli/1.0"]) {
+  test(`a request from ${userAgent ?? "no User-Agent"} gets the mapping saved for Kiro`, async () => {
+    await askClaude(userAgent);
+    assert.deepEqual(seen, mappedTo("mapped/kiro"));
+    assert.equal(seenAgent, "kiro");
+  });
+}
+
+test("one mapping in the Claude Code card is enough to leave the Kiro card out", async () => {
+  await saveCard("claude-code", { "another-model": "mapped/claude-code" });
+  await saveCard("kiro", { "*": "mapped/kiro" });
+  await askClaude(CLAUDE_CODE);
+  assert.deepEqual(seen, unchanged);
+});
+
+test("Claude Code keeps the Kiro mapping while its own card is empty", async () => {
+  await saveCard("claude-code", {});
+  await askClaude(CLAUDE_CODE);
+  assert.deepEqual(seen, mappedTo("mapped/kiro"));
+  assert.equal(seenAgent, "claude-code");
 });
 
 test("a removed mapping stops applying", async () => {
-  await mappingsRoute.PUT(
-    new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ mappings: [] }) }),
-    { params: Promise.resolve({ id: "kiro" }) }
-  );
-  await send("api.anthropic.com", "/v1/messages", chat);
-  assert.deepEqual(seen, { server: "provider", url: "/v1/messages", model: SOURCE });
+  await saveCard("kiro", {});
+  for (const userAgent of [undefined, CLAUDE_CODE]) {
+    await askClaude(userAgent);
+    assert.deepEqual(seen, unchanged);
+  }
 });

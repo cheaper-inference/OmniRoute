@@ -371,7 +371,7 @@ What is **NOT** in the config: server running state, cert paths, per-agent DNS s
 | 4   | **OpenAI Codex**   | ✅ Supported (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`           | OpenAI key     |
 | 5   | **Cursor IDE**     | Capture only (3) | `api2.cursor.sh`                                                   | —                                                                               | Cursor OAuth   |
 | 6   | **Zed Industries** | Capture only (4) | `api.zed.dev`                                                      | —                                                                               | Zed OAuth      |
-| 7   | **Claude Code**    | ✅ Supported (1) | `api.anthropic.com` (opt-in)                                       | `/v1/messages`, with the mappings saved for Kiro                                | Anthropic key  |
+| 7   | **Claude Code**    | ✅ Supported (1) | `api.anthropic.com` (opt-in)                                       | `/v1/messages`                                                                  | Anthropic key  |
 | 8   | **Open Code**      | ✅ Supported     | `opencode.ai`                                                      | `/chat/completions`, `/responses`, `/messages` under `/zen/v1` and `/zen/go/v1` | API key        |
 | 9   | **Trae**           | 🔍 Investigating | TBD — see §8                                                       | —                                                                               | TBD            |
 | 10  | **GHE Copilot**    | ✅ Supported (5) | the hosts of your GHE Copilot connection                           | same paths as GitHub Copilot                                                    | GitHub OAuth   |
@@ -379,8 +379,10 @@ What is **NOT** in the config: server running state, cert paths, per-agent DNS s
 The mapping column was checked by sending each path through the proxy with fake servers, not with
 the agents' own applications.
 
-1. Kiro and Claude Code share `api.anthropic.com`, and the proxy treats every request to it as
-   Kiro. Save the mappings for Claude Code in the Kiro card. Kiro's own
+1. Kiro and Claude Code share `api.anthropic.com`. A request whose `User-Agent` starts with
+   `claude-cli/` or `claude-code/` belongs to Claude Code; any other request to that host belongs to
+   Kiro. While the Claude Code card has no mapping at all, Claude Code uses the mappings of the Kiro
+   card. Kiro's own
    [firewall documentation](https://kiro.dev/docs/privacy-and-security/firewalls/) does not list
    `api.anthropic.com`; it lists `runtime.<region>.kiro.dev` and `q.<region>.amazonaws.com`, which
    AgentBridge does not intercept.
