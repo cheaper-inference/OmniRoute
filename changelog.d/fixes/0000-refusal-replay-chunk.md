@@ -1,0 +1,1 @@
+- **fix(stream):** a refusal in a whole JSON reply now reaches a streaming client as a `delta.refusal` chunk. Before, the client got an empty reply with `finish_reason` `stop`.
