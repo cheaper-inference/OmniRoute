@@ -9,26 +9,48 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, expect, it, vi } from "vitest";
 import ChaosConfigPage from "@/app/(dashboard)/dashboard/chaos/ChaosConfigPageClient";
+import HermesAgentToolCard from "@/app/(dashboard)/dashboard/cli-code/components/HermesAgentToolCard";
 import CompressionCombosPage from "@/app/(dashboard)/dashboard/context/combos/CompressionCombosPageClient";
+import EndpointPage from "@/app/(dashboard)/dashboard/endpoint/EndpointPageClient";
+import A2ADashboardPage from "@/app/(dashboard)/dashboard/endpoint/components/A2ADashboard";
 import McpDashboardPage from "@/app/(dashboard)/dashboard/endpoint/components/MCPDashboard";
+import NotionSourceCard from "@/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard";
 import ObsidianSourceCard from "@/app/(dashboard)/dashboard/endpoint/components/ObsidianSourceCard";
 import OnboardingWizard from "@/app/(dashboard)/dashboard/onboarding/page";
+import ExternalLinkModal from "@/app/(dashboard)/dashboard/providers/[id]/components/ExternalLinkModal";
+import ImportProgressModal from "@/app/(dashboard)/dashboard/providers/[id]/components/ImportProgressModal";
+import AddApiKeyModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/AddApiKeyModal";
 import EditCompatibleNodeModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/EditCompatibleNodeModal";
 import { ImportCodexAuthModal } from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportCodexAuthModal";
+import ImportGrokCliAuthModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportGrokCliAuthModal";
+import ImportMistralVibeAuthModal from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/ImportMistralVibeAuthModal";
+import { useCommandCodeAuth } from "@/app/(dashboard)/dashboard/providers/[id]/hooks/useCommandCodeAuth";
+import { useExternalLinkFlow } from "@/app/(dashboard)/dashboard/providers/[id]/hooks/useExternalLinkFlow";
+import { useModelImportHandlers } from "@/app/(dashboard)/dashboard/providers/[id]/hooks/useModelImportHandlers";
 import AddCompatibleProviderModal from "@/app/(dashboard)/dashboard/providers/components/AddCompatibleProviderModal";
+import { OAuthExportImportModal } from "@/app/(dashboard)/dashboard/providers/components/OAuthExportImportModal";
+import CacheSettingsTab from "@/app/(dashboard)/dashboard/settings/components/CacheSettingsTab";
+import RoutingTab from "@/app/(dashboard)/dashboard/settings/components/RoutingTab";
 import SecurityTab from "@/app/(dashboard)/dashboard/settings/components/SecurityTab";
 import GlobalConfigTab from "@/app/(dashboard)/dashboard/settings/components/proxy/GlobalConfigTab";
+import TokensPage from "@/app/(dashboard)/dashboard/tokens/page";
 import TestBenchAccordion from "@/app/(dashboard)/dashboard/translator/components/advanced/TestBenchAccordion";
 import CodexConnectClient from "@/app/connect/codex/[token]/CodexConnectClient";
+import TelegramMiniApp from "@/app/miniapp/page";
+import StatusPage from "@/app/status/page";
+import en from "@/i18n/messages/en.json";
 import KiroAuthModal from "@/shared/components/KiroAuthModal";
 import { createManagementSessionHeaders } from "../../helpers/managementSession";
 
 vi.setConfig({ testTimeout: 60_000 });
 const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
+// The shared mock has no number formatter, and the cache settings need one.
+vi.unmock("next-intl");
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // Cards of the Security tab that load their own data and take no part in a password change.
 vi.mock("@/app/(dashboard)/dashboard/settings/components/IPFilterSection", blank);
@@ -66,6 +88,8 @@ const webdav = await import("@/app/api/settings/obsidian/webdav/route");
 const compressionCombos = await import("@/app/api/context/combos/route");
 const comboById = await import("@/app/api/combos/[id]/route");
 const kiroImport = await import("@/app/api/oauth/kiro/import/route");
+const oauthAction = await import("@/app/api/oauth/[provider]/[action]/route");
+const accountImport = await import("@/app/api/oauth/[provider]/import-export/route");
 const { createCombo } = await import("@/lib/db/combos");
 const { QUOTA_MODEL_PREFIX } = await import("@/lib/quota/quotaModelNaming");
 core.getDbInstance();
@@ -115,7 +139,12 @@ class Section extends React.Component<{ children: React.ReactNode }, { crash: st
   }
 }
 
-const mount = (page: React.ReactNode) => render(<Section>{page}</Section>);
+const mount = (page: React.ReactNode) =>
+  render(
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      <Section>{page}</Section>
+    </NextIntlClientProvider>
+  );
 const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const pickTab = (name: string) => {
@@ -284,6 +313,90 @@ const openObsidian = () => {
 const pressOnceShown = async (name: string) =>
   fireEvent.click(await screen.findByRole("button", { name }));
 
+async function pressOnHermes(name: string): Promise<void> {
+  mount(<HermesAgentToolCard isExpanded activeProviders={[{ models: ["openai/gpt-x"] }]} />);
+  await pressOnceShown("openai/gpt-x");
+  const button = screen.getByRole("button", { name });
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  fireEvent.click(button);
+}
+async function openCloudDialog(name: string) {
+  mount(<EndpointPage machineId="a-machine" />);
+  await pressOnceShown(name);
+  return within(await screen.findByRole("dialog"));
+}
+
+const noop = async () => {};
+const notify = { success: () => 0, error: () => 0, warning: () => 0, info: () => 0 };
+
+// Three provider actions live in a hook, and the provider page hands its state to a dialog.
+function ModelImport() {
+  const t = useTranslations("providers");
+  const flow = useModelImportHandlers({
+    providerId: "no-key",
+    providerStorageAlias: "no-key",
+    isFreeNoAuth: true,
+    models: [],
+    modelMeta: { customModels: [] },
+    modelAliases: {},
+    connections: [],
+    handleSetAlias: noop,
+    fetchAliases: noop,
+    fetchProviderModelMeta: noop,
+    fetchConnections: noop,
+    notify,
+    t,
+  });
+  return (
+    <>
+      <button onClick={flow.handleImportModels}>Import</button>
+      <ImportProgressModal
+        importProgress={flow.importProgress}
+        isOpen={flow.showImportModal}
+        onClose={noop}
+        t={t}
+      />
+    </>
+  );
+}
+function CodexLink() {
+  const flow = useExternalLinkFlow({ providerId: "codex", fetchConnections: noop, notify });
+  return (
+    <>
+      <button onClick={flow.openExternalLinkFlow}>Create link</button>
+      <ExternalLinkModal
+        isOpen={flow.externalLinkModalOpen}
+        loading={flow.externalLinkLoading}
+        error={flow.externalLinkError}
+        url={flow.externalLinkUrl}
+        copied={false}
+        onCopy={noop}
+        onClose={noop}
+      />
+    </>
+  );
+}
+function CommandCodeLogin() {
+  const flow = useCommandCodeAuth({
+    providerId: "command-code",
+    fetchConnections: noop,
+    setSiliconFlowInitialBaseUrl: noop,
+    setShowAddApiKeyModal: noop,
+    notify,
+  });
+  return (
+    <AddApiKeyModal
+      isOpen
+      isCommandCode
+      provider="command-code"
+      commandCodeAuthState={flow.commandCodeAuthState}
+      onStartCommandCodeAuth={flow.handleStartCommandCodeAuth}
+      onSave={noop}
+      onClose={noop}
+    />
+  );
+}
+
 type EndedSession = [action: string, method: string, url: string, rest: object, act: () => unknown];
 const endedSessions: EndedSession[] = [
   [
@@ -361,6 +474,151 @@ const endedSessions: EndedSession[] = [
       mount(<McpDashboardPage />);
       await pressOnceShown("Reset all breakers");
       await pressOnceShown("Confirm");
+    },
+  ],
+  [
+    "sending tokens",
+    "POST",
+    "/api/gamification/transfer",
+    {},
+    () => {
+      mount(<TokensPage />);
+      fill(screen.getByLabelText(/^Recipient API Key ID/), "a-key");
+      fill(screen.getByLabelText(/^Amount/), "1");
+      press("Send Tokens");
+    },
+  ],
+  [
+    "creating an invite code",
+    "POST",
+    "/api/gamification/invite",
+    {},
+    () => {
+      mount(<TokensPage />);
+      press("Create Invite");
+    },
+  ],
+  [
+    "redeeming an invite code",
+    "POST",
+    "/api/gamification/invite/redeem",
+    {},
+    () => {
+      mount(<TokensPage />);
+      fill(screen.getByLabelText(/^Redeem Code/), "a-code");
+      press("Redeem");
+    },
+  ],
+  [
+    "connecting a community server",
+    "POST",
+    "/api/gamification/servers",
+    {},
+    () => {
+      mount(<TokensPage />);
+      fill(screen.getByLabelText("Server name"), "a-server");
+      fill(screen.getByLabelText("Server URL"), "https://example.com");
+      fill(screen.getByLabelText("API key"), "a-key");
+      press("Connect Server");
+    },
+  ],
+  [
+    "previewing the Hermes Agent config",
+    "POST",
+    "/api/cli-tools/hermes-agent-settings",
+    {},
+    () => pressOnHermes("Preview"),
+  ],
+  [
+    "applying the Hermes Agent config",
+    "POST",
+    "/api/cli-tools/hermes-agent-settings",
+    {},
+    () => pressOnHermes("Apply to Hermes Agent"),
+  ],
+  [
+    "connecting Notion",
+    "POST",
+    "/api/settings/notion",
+    {},
+    () => {
+      mount(<NotionSourceCard />);
+      press(/Notion/);
+      fill(screen.getByLabelText("Notion Internal Integration Token"), "a-token");
+      press("Connect");
+    },
+  ],
+  [
+    "disconnecting Notion",
+    "DELETE",
+    "/api/settings/notion",
+    { connected: true },
+    async () => {
+      mount(<NotionSourceCard />);
+      press(/Notion/);
+      await pressOnceShown("Disconnect");
+    },
+  ],
+  [
+    "turning the cloud proxy on",
+    "POST",
+    "/api/sync/cloud",
+    { cloudConfigured: true },
+    async () => {
+      const dialog = await openCloudDialog("Enable Cloud");
+      fireEvent.click(dialog.getByRole("checkbox", { name: /^I understand and authorize/ }));
+      fireEvent.click(dialog.getByRole("button", { name: "Enable Cloud" }));
+    },
+  ],
+  [
+    "turning the cloud proxy off",
+    "POST",
+    "/api/sync/cloud",
+    { cloudEnabled: true },
+    async () => {
+      const dialog = await openCloudDialog("Disable Cloud");
+      fireEvent.click(dialog.getByRole("button", { name: "Disable Cloud" }));
+    },
+  ],
+  [
+    "cancelling an A2A task",
+    "POST",
+    "/api/a2a/tasks/a-task/cancel",
+    { tasks: [{ id: "a-task", skill: "a-skill", state: "working", updatedAt: 0 }], total: 1 },
+    async () => {
+      mount(<A2ADashboardPage />);
+      await pressOnceShown("Cancel");
+      await pressOnceShown("Confirm");
+    },
+  ],
+  [
+    "importing the models of a provider",
+    "GET",
+    "/api/providers/no-key/models?refresh=true",
+    {},
+    () => {
+      mount(<ModelImport />);
+      press("Import");
+    },
+  ],
+  [
+    "clearing the LKGP cache",
+    "DELETE",
+    "/api/settings/lkgp-cache",
+    {},
+    async () => {
+      mount(<RoutingTab />);
+      await pressOnceShown("Clear LKGP Cache");
+    },
+  ],
+  [
+    "testing the embedding model of the cache",
+    "POST",
+    "/api/settings/cache-config/test-embedding",
+    {},
+    async () => {
+      mount(<CacheSettingsTab />);
+      await pressOnceShown("Test Embedding Model");
     },
   ],
   [
@@ -473,6 +731,107 @@ it("a Codex account saved while the server stops says so", async () => {
   mount(<CodexConnectClient token="a-link" />);
 
   await pressOnceShown("Start");
+
+  await expectReason(/^Server is shutting down$/);
+});
+
+it.each([
+  ["starting", "/api/providers/command-code/auth/start"],
+  ["finishing", "/api/providers/command-code/auth/apply"],
+])("%s the Command Code login after the session ended says so", async (_step, url) => {
+  // Holds what the start and the approval check answer while the session is still valid.
+  const approved = { state: "a-state", authUrl: "https://example.com", status: "received" };
+  serve("POST", url, sessionEnded, approved);
+  vi.stubGlobal("open", () => ({ location: {}, close: vi.fn() }));
+  mount(<CommandCodeLogin />);
+
+  press("Connect in browser");
+
+  await expectReason(/^Connection failed: Authentication required$/);
+});
+
+const oauthRoute =
+  (provider: string, action: string): Handler =>
+  (request) =>
+    oauthAction.POST(request, { params: Promise.resolve({ provider, action }) });
+
+it("the Grok import says which part of a pasted list is wrong", async () => {
+  serve("POST", "/api/oauth/grok-cli/import-token", oauthRoute("grok-cli", "import-token"));
+  mount(<ImportGrokCliAuthModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+  pickTab("Paste JSON");
+  fill(
+    await screen.findByLabelText("Paste JSON", { selector: "textarea" }),
+    JSON.stringify([{ key: "eyJ" }])
+  );
+  press("Save Connection");
+
+  await expectReason(/token: /);
+});
+
+// The guard lets these paths through, and each route asks for the login itself.
+it.each([
+  [
+    "importing a Mistral Vibe key",
+    "/api/oauth/mistral-vibe/import-token",
+    oauthRoute("mistral-vibe", "import-token"),
+    async () => {
+      mount(<ImportMistralVibeAuthModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+      pickTab("Paste Key / .env");
+      fill(await screen.findByLabelText(/^Paste MISTRAL_API_KEY/), "a-key");
+      press("Save Connection");
+    },
+  ],
+  [
+    "creating an external Codex link",
+    "/api/oauth/codex/public-link",
+    oauthRoute("codex", "public-link"),
+    () => {
+      mount(<CodexLink />);
+      press("Create link");
+    },
+  ],
+  [
+    "importing an account export",
+    "/api/oauth/antigravity/import-export",
+    ((request) =>
+      accountImport.POST(request, {
+        params: Promise.resolve({ provider: "antigravity" }),
+      })) satisfies Handler,
+    async () => {
+      mount(<OAuthExportImportModal isOpen onClose={vi.fn()} onImported={vi.fn()} />);
+      const text = async () => '[{"email":"a@example.com"}]';
+      const file = { name: "accounts.json", type: "application/json", size: 1, text };
+      fireEvent.change(screen.getByLabelText("Account export JSON file"), {
+        target: { files: [file] },
+      });
+      await pressOnceShown("Import 1 account(s)");
+    },
+  ],
+])("%s after the session ended says that it needs a login", async (_action, url, post, act) => {
+  serve("POST", url, (request) => {
+    request.cookies.delete("auth_token");
+    return post(request);
+  });
+  await act();
+
+  await expectReason(/^Authentication required$/);
+});
+
+it("the status page opened while the server stops says so", async () => {
+  serve("GET", "/api/monitoring/health", serverStopping);
+  mount(<StatusPage />);
+
+  await expectReason(/^Server is shutting down$/);
+});
+
+it("a Mini App message sent while the server stops says so", async () => {
+  Element.prototype.scrollIntoView ??= () => {}; // jsdom has none
+  serve("POST", "/api/telegram/update", serverStopping);
+  mount(<TelegramMiniApp />);
+
+  fill(screen.getByLabelText("Ask anything…"), "hello");
+  press("Send");
 
   await expectReason(/^Server is shutting down$/);
 });
