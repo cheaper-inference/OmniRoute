@@ -1,0 +1,1 @@
+- **fix(combo)**: an `auto` combo no longer moves a conversation in progress to another model at random. Exploration and the rotation between close scores now apply to new conversations; one that already has a usable account moves only when another model scores clearly higher.

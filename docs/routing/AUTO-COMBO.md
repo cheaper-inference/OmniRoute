@@ -741,6 +741,8 @@ The candidate builder reuses decoded synced and custom catalog rows only when th
 
 5% of requests (configurable) are routed to random providers for exploration. Disabled in incident mode.
 
+A conversation that already has a usable account takes no part in random draws: neither exploration nor the rotation between close scores moves it, because a move costs the upstream prompt cache. It changes model when another candidate's score is at least 0.1 higher, or when its account is paused, out of quota or outside the API key's list. New conversations still take part, and so does every request when `disableSessionStickiness` is on. This applies to the `rules` and `score` routers.
+
 ## API
 
 There is **no dedicated `POST /api/combos/auto` endpoint** — Auto-Combo is consumed in two ways:
@@ -771,7 +773,8 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 
 - `rules` — default weighted scoring
 - `score` — selects the highest configured weighted score. Exact ties preserve configured
-  candidate order; the existing `explorationRate` samples from the full ranked pool.
+  candidate order; the existing `explorationRate` samples from the full ranked pool. A
+  conversation in progress stays on its model unless another scores at least 0.1 higher.
 - `cost` / `eco` — cheapest healthy provider
 - `latency` / `fast` — lowest p95 latency with reliability penalty
 - `sla-aware` / `sla` — prefer candidates that satisfy p95 latency, error-rate, and optional

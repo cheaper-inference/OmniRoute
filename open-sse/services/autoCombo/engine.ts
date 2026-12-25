@@ -11,8 +11,12 @@
 
 import {
   scorePool,
+  CLEAR_WINNER_THRESHOLD,
   DEFAULT_WEIGHTS,
+  findHeldScore,
+  keepHeldOrBest,
   normalizeScoringWeights,
+  type HeldCandidate,
   type ScoringWeights,
   type ProviderCandidate,
   type ScoredProvider,
@@ -43,6 +47,8 @@ export interface AutoComboConfig {
   budgetFallback?: "cheapest" | "strict";
   estimatedInputTokens?: number; // tokens the budget is computed against (default 1000)
   explorationRate: number; // 0.05 = 5% exploratory
+  /** The candidate already serving this conversation; only a clear score winner replaces it. */
+  heldCandidate?: HeldCandidate | null;
   manifestHint?: RoutingHint | null;
   /** If set, RouterStrategy name to use for selection ('rules' | 'cost' | 'latency') */
   routerStrategy?: string;
@@ -97,7 +103,6 @@ function tierPreferencesForName(name: string): Record<TierName, number> {
 }
 
 const SCORE_EPSILON = 1e-4;
-const CLEAR_WINNER_THRESHOLD = 0.1;
 
 class ScoreTierRotator {
   private readonly tierCounters = new Map<TierName, number>();
@@ -105,11 +110,12 @@ class ScoreTierRotator {
 
   constructor(private readonly comboName: string) {}
 
-  pick(candidates: ScoredProvider[]): ScoredProvider {
+  pick(candidates: ScoredProvider[], held?: ScoredProvider): ScoredProvider {
     if (candidates.length === 0) {
       throw new Error(`ScoreTierRotator: no candidates to pick from for combo=${this.comboName}`);
     }
     if (candidates.length === 1) return candidates[0];
+    if (held && candidates.includes(held) && keepHeldOrBest(candidates, held) === held) return held;
 
     const tiers = groupIntoTiers(candidates);
     const best = candidates[0].score;
@@ -305,7 +311,8 @@ export function selectProvider(
 
   // Incident mode check
   const incidentMode = healer.isInIncidentMode();
-  const effectiveExplorationRate = incidentMode ? 0 : config.explorationRate;
+  const held = findHeldScore(candidates_, config.heldCandidate);
+  const effectiveExplorationRate = incidentMode || held ? 0 : config.explorationRate;
 
   // Selection: exploration vs exploitation
   let selected: ScoredProvider;
@@ -316,7 +323,7 @@ export function selectProvider(
     selected = candidates_[idx];
   } else {
     const rotator = getRotator(config.name);
-    selected = rotator.pick(candidates_);
+    selected = rotator.pick(candidates_, held);
   }
 
   // Budget cap enforcement
@@ -337,7 +344,7 @@ export function selectProvider(
       const budgetOk = candidates_.filter((s) => estimatedCostFor(s) <= config.budgetCap!);
       if (budgetOk.length > 0) {
         const rotator = getRotator(`${config.name}#budget`);
-        selected = rotator.pick(budgetOk);
+        selected = rotator.pick(budgetOk, held);
       } else {
         const cheapest = [...candidates_].sort(
           (a, b) => estimatedCostFor(a) - estimatedCostFor(b)

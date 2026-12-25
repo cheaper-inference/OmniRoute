@@ -382,6 +382,31 @@ export function scorePool(
     .sort((a, b) => b.score - a.score);
 }
 
+/** Score gap that makes a candidate a clear winner; closer candidates are interchangeable. */
+export const CLEAR_WINNER_THRESHOLD = 0.1;
+
+/** The candidate already serving a conversation. Random draws leave it in place. */
+export type HeldCandidate = Pick<ProviderCandidate, "provider" | "model" | "connectionId">;
+
+/** Find the held candidate in a ranked pool; undefined when nothing is held or it left the pool. */
+export function findHeldScore(
+  ranked: ScoredProvider[],
+  held: HeldCandidate | null | undefined
+): ScoredProvider | undefined {
+  if (!held) return undefined;
+  return ranked.find(
+    (entry) =>
+      entry.provider === held.provider &&
+      entry.model === held.model &&
+      entry.connectionId === held.connectionId
+  );
+}
+
+/** Pick for a conversation in progress: its held candidate, unless the best one clearly wins. */
+export function keepHeldOrBest(ranked: ScoredProvider[], held: ScoredProvider): ScoredProvider {
+  return ranked[0].score - held.score < CLEAR_WINNER_THRESHOLD ? held : ranked[0];
+}
+
 /**
  * Validate that weights sum to 1.0 (±0.01 tolerance).
  */

@@ -756,6 +756,28 @@ function locatePinnedTarget(
   };
 }
 
+/**
+ * The target already serving this conversation, when its account can still take the next turn.
+ * Read-only: releasing an unusable pin stays with `applySessionStickiness`. Fail-open (null).
+ */
+export async function findHeldTarget(
+  targets: ResolvedComboTarget[],
+  messages: Array<{ role?: string; content?: unknown }> | null | undefined,
+  namespace: string,
+  options: Pick<ApplyStickinessOptions, "sessionKey" | "callerScope">
+): Promise<ResolvedComboTarget | null> {
+  try {
+    const messageHash = resolvePinKey(targets, messages, namespace, options);
+    const existing = messageHash ? loadLiveBinding(messageHash, namespace) : null;
+    const located = existing ? locatePinnedTarget(targets, existing) : null;
+    if (!existing || !located) return null;
+    const target = located.targets[located.index];
+    return (await isPinnedAccountUnusable(existing.connectionId, target.provider)) ? null : target;
+  } catch {
+    return null;
+  }
+}
+
 export async function applySessionStickiness(
   orderedTargets: ResolvedComboTarget[],
   messages: Array<{ role?: string; content?: unknown }> | null | undefined,
