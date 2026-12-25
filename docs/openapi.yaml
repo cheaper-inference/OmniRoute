@@ -18390,6 +18390,7 @@ paths:
                       nimble-search,
                       anysearch-search,
                       parallel-search,
+                      olostep-search,
                     ]
                 format:
                   type: string

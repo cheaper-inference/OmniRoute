@@ -10,6 +10,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "parallel-search",
   "keenable-search",
   "deepseek-search",
+  "olostep-search",
   "aimlapi",
 ] as const);
 
@@ -42,5 +43,8 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<
   // Billed per call from the account balance; no free allowance.
   // https://api-docs.deepseek.com/guides/search/#billing
   "deepseek-search": { monthly: 0, unit: "requests" },
+  // 1 credit per page, drawn from the account's credit balance; no recurring allowance.
+  // https://docs.olostep.com/features/scrapes
+  "olostep-search": { monthly: 0, unit: "credits" },
   aimlapi: { monthly: 0, unit: "requests" },
 };

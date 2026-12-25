@@ -21,6 +21,10 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "@omniroute/open-sse/config/desearch.ts";
+import {
+  OLOSTEP_API_BASE,
+  OLOSTEP_SEARCH_PROVIDER_ID,
+} from "@omniroute/open-sse/config/olostep.ts";
 
 // Providers whose HTTP 400 means "bad credentials", not a request-shape quirk. Google Custom
 // Search answers 400 for an invalid API key (API_KEY_INVALID) and for an unknown Search Engine ID
@@ -227,6 +231,16 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     init: {
       method: "GET",
       headers: { Accept: "application/json", [DESEARCH_AUTH_HEADER]: apiKey },
+    },
+  }),
+  // Body without a query, so the probe never runs (or bills) a search: an accepted key
+  // answers 400 validation_error (< 500 → valid), a rejected key 401.
+  [OLOSTEP_SEARCH_PROVIDER_ID]: (apiKey) => ({
+    url: `${OLOSTEP_API_BASE}/v1/searches`,
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({}),
     },
   }),
   "linkup-search": (apiKey) => ({

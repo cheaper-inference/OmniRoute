@@ -1176,7 +1176,8 @@ returned result when `contents.summary` is set. Tavily is recorded at 1 credit (
 ## Web Fetch API
 
 Extract content from a URL via a configured web-fetch provider (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch,
+Olostep Scrape).
 
 Parallel Extract (`parallel-search`, same API key as Parallel Search) returns Markdown
 only — any other `format` is a `400` — and caps content at 100,000 characters. When
@@ -1188,6 +1189,11 @@ Keenable Fetch (`keenable-search`) also returns Markdown only (any other `format
 `provider: "keenable-search"` request with no connection uses Keenable's keyless endpoint
 (per-IP rate limits). A configured key only lifts those limits; auto-select uses Keenable
 only when a key is configured.
+
+Olostep Scrape (`olostep-search`, same API key as Olostep Search) returns Markdown or HTML
+(any other `format` is a `400`) and caps content at 100,000 characters. When the target
+page itself answered with a 4xx or 5xx status, OmniRoute returns a `422` instead of the
+error page's content.
 
 | Method | Path            | Description                                               |
 | ------ | --------------- | --------------------------------------------------------- |
@@ -1204,7 +1210,7 @@ above, preserving fetch-specific options and responses.
 walked in fixed
 priority order (fill-first) — a rate-limited-but-configured provider is skipped
 instead of short-circuiting the request, and a retryable/quota upstream failure
-(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish quota-style free tiers —
+(HTTP 429 always; 402/403 for Firecrawl/Tavily/TinyFish/Olostep quota-style free tiers —
 not for Jina Reader, and never for a plain 400 bad request) falls through to the
 next untried credentialed provider at request time. When every provider in the
 pool is exhausted, the endpoint returns a single `429` (with a `Retry-After`

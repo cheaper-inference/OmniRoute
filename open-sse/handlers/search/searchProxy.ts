@@ -291,8 +291,13 @@ export async function executeProviderFetch(
     if (!response.ok) {
       const errorText = await readResponseTextWithinCap(response, SEARCH_MAX_BODY_BYTES);
       clearTimeout(timer);
+      // An upstream may echo the key it rejected, so only the redacted text is logged.
+      const safeErrorText = sanitizeErrorMessage(errorText);
       if (log) {
-        log.error("SEARCH", `${config.id} error ${response.status}: ${errorText.slice(0, 200)}`);
+        log.error(
+          "SEARCH",
+          `${config.id} error ${response.status}: ${safeErrorText.slice(0, 200)}`
+        );
       }
       if (connectionId && shouldCoolDownSearchConnection(response.status, errorText)) {
         try {
@@ -317,7 +322,7 @@ export async function executeProviderFetch(
       logCall({
         status: response.status,
         duration: Date.now() - startTime,
-        error: errorText.slice(0, 500),
+        error: safeErrorText.slice(0, 500),
       });
       await emitEvent("error", response.status);
       return {

@@ -23,6 +23,7 @@ import {
   DESEARCH_AUTH_HEADER,
   DESEARCH_SEARCH_PROVIDER_ID,
 } from "./desearch.ts";
+import { OLOSTEP_API_BASE, OLOSTEP_SEARCH_PROVIDER_ID } from "./olostep.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -587,6 +588,28 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fixedBaseUrl: true,
   },
 
+  // Olostep (https://www.olostep.com): the same API key also serves POST /v1/web/fetch
+  // through the Scrape API (open-sse/executors/olostep-fetch.ts). The key is only ever
+  // sent to this fixed host (no base URL override, redirects refused).
+  [OLOSTEP_SEARCH_PROVIDER_ID]: {
+    id: OLOSTEP_SEARCH_PROVIDER_ID,
+    name: "Olostep",
+    baseUrl: `${OLOSTEP_API_BASE}/v1/searches`,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // 15 credits per search (https://docs.olostep.com/features/search), at $0.50 per
+    // 1,000 credits on the Standard plan (https://www.olostep.com/pricing).
+    costPerQuery: 0.0075,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 25,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
+
   [AIMLAPI_SEARCH_PROVIDER_ID]: {
     id: AIMLAPI_SEARCH_PROVIDER_ID,
     name: "AI/ML API Toolbox",
@@ -701,6 +724,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   parallel: "parallel-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
+  olostep: OLOSTEP_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",
   aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
   aiml: AIMLAPI_SEARCH_PROVIDER_ID,

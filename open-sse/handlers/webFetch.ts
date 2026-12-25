@@ -33,6 +33,7 @@ import { parallelFetch } from "../executors/parallel-fetch.ts";
 import { deepseekFetch } from "../executors/deepseek-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
+import { olostepFetch } from "../executors/olostep-fetch.ts";
 import type { WebFetchProviderId } from "../config/webFetchProviders.ts";
 export { WEB_FETCH_PROVIDERS, type WebFetchProviderId } from "../config/webFetchProviders.ts";
 
@@ -195,6 +196,15 @@ async function handleWebFetch(
       case "keenable-search":
         // Keenable fetch is markdown-only; keenableFetch rejects other formats with 400.
         return await keenableFetch({
+          url: req.url,
+          format,
+          includeMetadata,
+          credentials,
+        });
+
+      case "olostep-search":
+        // Olostep Scrape returns markdown or html; olostepFetch rejects other formats with 400.
+        return await olostepFetch({
           url: req.url,
           format,
           includeMetadata,

@@ -86,6 +86,12 @@ const FETCH_PROVIDERS: FetchProviderDef[] = [
     fetchFormats: ["markdown"],
   },
   {
+    id: "olostep-search",
+    name: "Olostep Scrape",
+    costPerQuery: 0.0005,
+    fetchFormats: ["markdown", "html"],
+  },
+  {
     id: "aimlapi",
     name: "AI/ML API Toolbox",
     costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
