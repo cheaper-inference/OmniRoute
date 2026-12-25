@@ -119,6 +119,7 @@ function useRules(enabledTypes: string[] | null, patterns: string[] = []) {
   clearPiiSettingsCache();
 }
 
+const START = { sent: "", read: new Map<RegExp, number>() };
 const run = (length: number) =>
   Array.from({ length }, (_, i) => "abcdefghjkmnpqrstuvwxyz23456789"[(i * 7) % 31]).join("");
 const FILLER = "plain words of the answer ".repeat(12);
@@ -141,6 +142,28 @@ const CASES: Array<[name: string, text: string, masked: string]> = [
     "Tax ref 1000000008 ok",
     "Tax ref [ZA_TAXREF_REDACTED] ok",
   ],
+  [
+    "a value judged by a word that invisible characters push away",
+    `Tax ${"\u200b".repeat(60)}ref 1000000008 ok`,
+    `Tax ${"\u200b".repeat(60)}ref [ZA_TAXREF_REDACTED] ok`,
+  ],
+  [
+    "a card right after another number",
+    "ids 1234 5678 9012 3456 4111 1111 1111 1111 ok",
+    "ids 1234 5678 9012 3456 [CC_REDACTED] ok",
+  ],
+  [
+    "a card with many invisible characters inside",
+    `card 4111 1111 ${"\u200b".repeat(250)}1111 1111 ok`,
+    "card [CC_REDACTED] ok",
+  ],
+  ["an email after a long code", `to ${run(240)}-ana@example.com ok`, "to [EMAIL_REDACTED] ok"],
+  [
+    "an email joined to a long one",
+    `to ana@${"mail.".repeat(12)}example.com_bob@example.com ok`,
+    "to [EMAIL_REDACTED]_[EMAIL_REDACTED] ok",
+  ],
+  ["values inside an email", "to x.10.0.0.1-10.0.0.2@example.com ok", "to [IP_REDACTED] ok"],
   ["a number longer than a phone", "order 07418529630741 ok", "order 07418529630741 ok"],
   ["a Python slice", "y = x[::2] + z[::-1]", "y = x[::2] + z[::-1]"],
 ];
@@ -183,6 +206,19 @@ test("an open custom pattern masks a long value", async () => {
   }
 });
 
+for (const [name, answer, keep] of [
+  ["values that touch", "ACME-1111ACME-2222 ok", 12],
+  ["emails cut before what joins them", "ana@example.com_bob@example.com ok", 19],
+  ["emails cut after what joins them", "ana@example.com_bob@example.com ok", 18],
+  ["emails joined by a hidden character too", "ana@example.com-\u200bbob@example.com ok", 18],
+] as Array<[string, string, number]>) {
+  test(`${name} stay together`, () => {
+    useRules(null, ["ACME-\\d{4}"]);
+    const { text, rest } = sanitizePiiStreamText(START, answer, keep);
+    assert.deepEqual([text, rest], ["", answer]);
+  });
+}
+
 test("a custom pattern that matches almost everything lets none of it out", async () => {
   useRules([], ["[a-z ]{2,300}"]);
   const out = await stream(FILLER.repeat(5), 9);
@@ -192,7 +228,8 @@ test("a custom pattern that matches almost everything lets none of it out", asyn
 test("text held back in the middle of an emoji keeps the value before it whole", () => {
   useRules([], ["ACME-.{4}"]);
   const answer = "ACME-abc😀 ok";
-  assert.deepEqual(sanitizePiiStreamText("", answer, 4), { text: "", rest: answer, sent: "" });
+  const { text, rest } = sanitizePiiStreamText(START, answer, 4);
+  assert.deepEqual([text, rest], ["", answer]);
 });
 
 test("block mode refuses a long value in a stream", async () => {
@@ -207,8 +244,13 @@ test("a value over the hold limit never shows its start", async () => {
   assert.ok(!out.includes(value.slice(0, 40)));
 });
 
+test("a window over the hold limit is still respected", () => {
+  const { text, rest } = sanitizePiiStreamText(START, "ab ".repeat(4000), 9000);
+  assert.deepEqual([text.length, rest.length], [3000, 9000]);
+});
+
 test("a value over the hold limit goes out masked instead of holding the answer", () => {
-  const { text, rest } = sanitizePiiStreamText("", `token_${run(9000)}`, 200);
+  const { text, rest } = sanitizePiiStreamText(START, `token_${run(9000)}`, 200);
   assert.deepEqual([text, rest], ["[API_KEY_REDACTED]", ""]);
 });
 
@@ -228,6 +270,30 @@ test("two choices in one stream keep their own text", async () => {
   }
   assert.deepEqual(out, [`a [API_KEY_REDACTED] ${FILLER}`, `b [EMAIL_REDACTED] ${FILLER}`]);
 });
+
+const delta = (index: number, content: string) => ({ index, delta: { content } });
+const stop = (index: number) => ({ index, delta: {}, finish_reason: "stop" });
+for (const [name, ...frames] of [
+  ["before the other one goes on", [stop(0)], [delta(1, "ample.com ok")], [stop(1)]],
+  [
+    "in a frame that has more of the other one",
+    [stop(0), delta(1, "am")],
+    [delta(1, "ple.com ok")],
+  ],
+  ["after the last text of the other one", [delta(1, "ample.com ok")], [stop(0)], [stop(1)]],
+  ["after a frame with no choices", undefined, [stop(0)], [delta(1, "ample.com ok")], [stop(1)]],
+] as Array<[string, ...(object[] | undefined)[]]>) {
+  test(`a choice that ends ${name} leaves its text held`, async () => {
+    const out = ["", ""];
+    const sent = [[delta(0, "a done")], [delta(1, "b ana@ex")], ...frames];
+    for (const frame of await send(sent.map((choices) => ({ choices })))) {
+      for (const choice of frame.choices ?? []) {
+        out[choice.index ?? 0] += choice.delta?.content ?? "";
+      }
+    }
+    assert.deepEqual(out, ["a done", "b [EMAIL_REDACTED] ok"]);
+  });
+}
 
 test("too much unfinished reasoning ends the stream with an error", async () => {
   const reasoning_details = Array.from({ length: 40 }, (_, index) => ({

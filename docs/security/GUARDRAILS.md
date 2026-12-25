@@ -766,7 +766,7 @@ The guardrail never blocks a request; it only annotates (`meta.detections`,
 `meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
 `400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
 response cannot be checked. A streaming response ends with an error at the match: the
-text before it was already sent, the match is not. In that mode a response from the
+text before it may already have been sent, the match is not. In that mode a response from the
 semantic cache goes through the post-call hooks before it is replayed. If one of them
 blocks or changes it, the request goes to the provider.
 

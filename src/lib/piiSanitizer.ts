@@ -194,8 +194,11 @@ interface PatternScanContext {
   cleanText: string;
   cleanToOrig: number[];
   isStreaming: boolean;
-  /** Where in `cleanText` the search for matches starts. */
-  from?: number;
+}
+
+interface PatternMatch {
+  index: number;
+  text: string;
 }
 
 function yieldPiiEventLoop(): Promise<void> {
@@ -262,15 +265,12 @@ function isValidPatternMatch(
   return true;
 }
 
-function scanEmailMatches(
-  cleanText: string,
-  regex: RegExp
-): Array<{ index: number; text: string }> {
-  const matches: Array<{ index: number; text: string }> = [];
+function scanEmailMatches(cleanText: string, regex: RegExp, from: number): PatternMatch[] {
+  const matches: PatternMatch[] = [];
   let offset = 0;
+  regex.lastIndex = from;
   while (offset < cleanText.length) {
     const slice = offset === 0 ? cleanText : cleanText.slice(offset);
-    regex.lastIndex = 0;
     let match: RegExpExecArray | null;
     let restarted = false;
     while ((match = regex.exec(slice)) !== null) {
@@ -286,6 +286,7 @@ function scanEmailMatches(
       // inside failing local-part runs.
       if (absEnd < cleanText.length && EMAIL_ADJACENT_SEPARATORS.has(cleanText[absEnd])) {
         offset = absEnd + 1;
+        regex.lastIndex = 0;
         restarted = true;
         break;
       }
@@ -295,15 +296,12 @@ function scanEmailMatches(
   return matches;
 }
 
-function collectPatternMatches(
-  pattern: PIIPattern,
-  cleanText: string,
-  from = 0
-): Array<{ index: number; text: string }> {
+/** Every match that starts at `from` or later, valid or not. */
+function collectPatternMatches(pattern: PIIPattern, cleanText: string, from = 0): PatternMatch[] {
   if (pattern.name === "email") {
-    return scanEmailMatches(cleanText, pattern.regex);
+    return cleanText.includes("@") ? scanEmailMatches(cleanText, pattern.regex, from) : [];
   }
-  const matches: Array<{ index: number; text: string }> = [];
+  const matches: PatternMatch[] = [];
   pattern.regex.lastIndex = from;
   let match: RegExpExecArray | null;
   while ((match = pattern.regex.exec(cleanText)) !== null) {
@@ -324,13 +322,11 @@ function scanPatternMatches(
   pattern: PIIPattern,
   ctx: PatternScanContext,
   ranges: RedactRange[],
-  endMatchIndex: number | undefined
+  endMatchIndex: number | undefined,
+  matches = collectPatternMatches(pattern, ctx.cleanText)
 ): number | undefined {
-  if (pattern.name === "email" && !ctx.text.includes("@")) {
-    return endMatchIndex;
-  }
   let nextEndMatchIndex = endMatchIndex;
-  for (const match of collectPatternMatches(pattern, ctx.cleanText, ctx.from)) {
+  for (const match of matches) {
     const cleanStart = match.index;
     const cleanEnd = cleanStart + match.text.length;
     const start = ctx.cleanToOrig[cleanStart];
@@ -403,29 +399,25 @@ function handlePiiModeSideEffects(
   }
 }
 
-function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
-  if (ranges.length === 0) return text;
-  // Sort ranges from right to left to avoid shifting offsets
-  ranges.sort((a, b) => b.start - a.start);
-
-  // Merge overlapping or adjacent ranges
-  const mergedRanges: RedactRange[] = [];
-  for (const r of ranges) {
-    if (mergedRanges.length === 0) {
-      mergedRanges.push(r);
-    } else {
-      const last = mergedRanges[mergedRanges.length - 1];
-      if (r.end >= last.start) {
-        last.start = Math.min(r.start, last.start);
-        last.end = Math.max(r.end, last.end);
-      } else {
-        mergedRanges.push(r);
-      }
+/** Overlapping or adjacent ranges as one, from right to left to avoid shifting offsets. */
+function mergeRanges(ranges: RedactRange[]): RedactRange[] {
+  const merged: RedactRange[] = [];
+  for (const range of [...ranges].sort((a, b) => b.start - a.start)) {
+    const next = { ...range };
+    // A long range can reach more than one of those after it. The last one gives the label.
+    while (merged.length > 0 && next.end >= merged[merged.length - 1].start) {
+      const { end, replacement } = merged.pop()!;
+      next.end = Math.max(next.end, end);
+      next.replacement = replacement;
     }
+    merged.push(next);
   }
+  return merged;
+}
 
+function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
   let sanitized = text;
-  for (const range of mergedRanges) {
+  for (const range of mergeRanges(ranges)) {
     sanitized = sanitized.slice(0, range.start) + range.replacement + sanitized.slice(range.end);
   }
   return sanitized;
@@ -511,49 +503,85 @@ export async function sanitizePIIAsync(
 /** Longest value a stream holds back. Past it, the value is masked up to there. */
 const MAX_HELD_PII_VALUE = 8192;
 
-/** Every range to mask that starts at `from` or later. */
-function findPiiRanges(text: string, from: number, patterns: PIIPattern[]): RedactRange[] {
-  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
-  const ctx: PatternScanContext = {
-    text,
-    cleanText,
-    cleanToOrig,
-    isStreaming: false,
-    // A match that starts earlier would hide the ones that start here.
-    from: cleanToOrig.findIndex((index) => index >= from),
-  };
-  const ranges: RedactRange[] = [];
-  for (const pattern of patterns) scanPatternMatches(pattern, ctx, ranges, undefined);
-  // Emails are read from the start of the text: where one ends decides where the next begins.
-  return ranges.filter(({ start }) => start >= from);
+/** What a stream remembers of the text that already went out. */
+export interface PiiStreamState {
+  /** The end of it, without the characters the patterns skip. */
+  sent: string;
+  /** How much of the text after it a pattern has read, when its last match reached past it. */
+  read: Map<RegExp, number>;
 }
 
-/** Where the text that can go out ends: `keep` characters before the end, never inside a value. */
-function findStreamCut(text: string, from: number, keep: number, ranges: RedactRange[]): number {
-  let cut = Math.max(from, text.length - keep);
+/** Where the last run of email characters starts: the next text may still turn it into one. */
+function findOpenEmail(cleanText: string, from: number): number {
+  let start = cleanText.length;
+  while (start > from && /[A-Za-z0-9._%+@-]/.test(cleanText[start - 1])) start--;
+  return start;
+}
+
+/**
+ * Where the text that can go out ends: `keep` characters before the end, never inside a value or
+ * between two that a whole answer reads together.
+ */
+function findStreamCut(
+  { text, cleanText, cleanToOrig }: PatternScanContext,
+  from: number,
+  keep: number,
+  ranges: RedactRange[],
+  masksEmail: boolean
+): number {
+  const oldest = text.length - Math.max(MAX_HELD_PII_VALUE, keep);
+  let cut = Math.max(cleanToOrig[Math.max(from, cleanText.length - keep)], oldest);
   if (cut > from && cut < text.length && /[\uD800-\uDBFF]/.test(text[cut - 1])) cut--;
-  for (const { start, end } of [...ranges].sort((a, b) => b.start - a.start)) {
-    if (start < cut && end > cut) cut = text.length - start < MAX_HELD_PII_VALUE ? start : end;
+  if (masksEmail && keep > 0) {
+    const open = cleanToOrig[findOpenEmail(cleanText, from)];
+    if (open > oldest) cut = Math.min(cut, open);
   }
+  // An email can start right after the separator that ends another one.
+  const values = ranges.map((range) => {
+    if (range.pattern !== "email" || !EMAIL_ADJACENT_SEPARATORS.has(text[range.end])) return range;
+    let end = range.end + 1;
+    while (IGNORED_PII_CHARS.has(text[end])) end++;
+    return { ...range, end };
+  });
+  const value = mergeRanges(values).find(({ start, end }) => start < cut && end > cut);
+  if (value) cut = value.start > oldest ? value.start : value.end;
   return cut;
 }
 
 /**
  * Mask the part of a stream's text that is ready to go out. The last `keep` characters stay in
  * `rest` as received, and so does a value that reaches into them: it can still grow, or stop
- * matching. `sent` is the end of what already went out. It is only read, so that a value is judged
- * by the same text before it as in a whole answer.
+ * matching. With the `state` of the call before, the search of each pattern goes on where it would
+ * in a whole answer, and a value is judged by the same text before it.
  */
 export function sanitizePiiStreamText(
-  sent: string,
+  { sent, read }: PiiStreamState,
   pending: string,
   keep: number,
   options: SanitizePiiOptions = {}
-): { text: string; rest: string; sent: string } {
+): { text: string; rest: string; state: PiiStreamState } {
   const text = sent + pending;
+  const ctx: PatternScanContext = { text, ...buildCleanTextMap(text), isStreaming: false };
   const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
-  const ranges = findPiiRanges(text, sent.length, patterns);
-  const cut = findStreamCut(text, sent.length, keep, ranges);
+  const ranges: RedactRange[] = [];
+  const searches = patterns.map((pattern) => {
+    const from = sent.length + (read.get(pattern.regex) ?? 0);
+    const matches = collectPatternMatches(pattern, ctx.cleanText, from);
+    scanPatternMatches(pattern, ctx, ranges, undefined, matches);
+    return { regex: pattern.regex, from, matches };
+  });
+  const masksEmail = patterns.some(({ name }) => name === "email");
+  const cut = findStreamCut(ctx, sent.length, keep, ranges, masksEmail);
+  const cleanCut = ctx.cleanToOrig.findIndex((index) => index >= cut);
+  const state: PiiStreamState = {
+    sent: precedingContext(ctx.cleanText, cleanCut),
+    read: new Map(),
+  };
+  for (const { regex, from, matches } of searches) {
+    const last = matches.findLast(({ index }) => index < cleanCut);
+    const end = last ? last.index + last.text.length : from;
+    if (end > cleanCut) state.read.set(regex, end - cleanCut);
+  }
   const ready = ranges.filter(({ end }) => end <= cut);
   const mode = getModeFor(options);
   // `block` refuses a finished value even while it is held back: nothing after it should go out.
@@ -564,7 +592,7 @@ export function sanitizePiiStreamText(
   return {
     text: (mode === "redact" ? applyRedactionRanges(head, ready) : head).slice(sent.length),
     rest: text.slice(cut),
-    sent: precedingContext(text, cut),
+    state,
   };
 }
 
