@@ -200,7 +200,7 @@ sit outside it, so size the container a few hundred MB above the heap.
 Prefer a binary over Docker? The npm package is the same code:
 
 ```bash
-npm install -g omniroute
+npm install -g --ignore-scripts --include=optional omniroute
 omniroute
 ```
 
@@ -257,7 +257,10 @@ sections for copy-paste reverse-proxy configs.
 - **Reset the dashboard password**:
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
+  docker restart omniroute
   ```
+  For npm and the desktop app, see
+  [Forgot the Dashboard Password](../guides/TROUBLESHOOTING.md#forgot-the-dashboard-password).
 - **Reset policies** (routing/failover/quota to factory defaults):
   ```bash
   docker exec -it omniroute node bin/restore-policies.sh

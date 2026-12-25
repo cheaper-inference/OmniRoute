@@ -28,7 +28,8 @@ Common problems and solutions for OmniRoute.
 | "Wrong provider used"         | `auto` picked a different provider          | That's normal! `auto` picks the best one. Force a specific provider with `model: "openai/gpt-4o"` |
 | "502 Bad Gateway"             | Provider is down                            | Wait and retry, or use `model: "auto"` to switch providers                                        |
 | "401 Unauthorized"            | Your credentials are wrong                  | Check your API key or re-authenticate with OAuth                                                  |
-| "omniroute is not recognized" | Windows PATH is missing global node modules | Add your npm global prefix to Windows PATH. Find it with `npm config get prefix`.                 |
+| "omniroute is not recognized" | Windows PATH is missing npm's global folder | Add that folder to PATH. See [the steps](#windows-omniroute-is-not-recognized).                   |
+| Forgot the dashboard password | The password cannot be read back            | Set a new one from the terminal. See [the steps](#forgot-the-dashboard-password).                 |
 | "429 Too Many Requests"       | Rate limited                                | Wait 1 minute, or connect more providers                                                          |
 
 **Still stuck?** See the [detailed troubleshooting](#detailed-troubleshooting) below, or ask on [Discord](https://discord.gg/U47eFqAXCn).
@@ -159,6 +160,74 @@ npm run setup:dev
 The checkout blocks lifecycle hooks by default. `setup:dev` prepares the
 reviewed dev tools, validates native dependencies, syncs `.env` from
 `.env.example`, and installs the Git hooks.
+
+---
+
+## Windows: `omniroute` is not recognized
+
+The install finished, but Windows does not look in the folder where npm puts global commands.
+
+1. Show that folder:
+
+   ```bash
+   npm config get prefix
+   ```
+
+   It is usually `C:\Users\<you>\AppData\Roaming\npm`.
+
+2. Open the Start menu and search for **Edit environment variables for your account**. Select `Path` → **Edit** → **New**, paste the folder and confirm.
+3. Open a new terminal. Terminals that were already open keep the old `PATH`.
+4. Check it:
+
+   ```bash
+   omniroute --version
+   ```
+
+If it is still not found, run `npm list -g omniroute`. An empty list means the install did not finish, so run the [install command](#npm-install-scripts-blocked-warning-global-install) again.
+
+---
+
+## Forgot the Dashboard Password
+
+OmniRoute stores only a hash of the password in its database, so you cannot read the old one. You can set a new one with at least 8 characters. Your providers, API keys and other settings stay as they are.
+
+If you still know the password and only want to change it, use **Settings** → **Security** in the dashboard.
+
+### npm
+
+Stop OmniRoute, set the new password, then start it again:
+
+```bash
+omniroute stop
+omniroute reset-password
+omniroute
+```
+
+### Docker
+
+The container has to be running for the first command. Replace `omniroute` if your container has another name:
+
+```bash
+docker exec -it omniroute node bin/reset-password.mjs
+docker restart omniroute
+```
+
+### Desktop app
+
+The app does not install the `omniroute` command. With a [supported Node.js version](#nodejs-compatibility) on the same computer, npx can run it without a global install. npx downloads the whole package the first time, so this can take several minutes.
+
+1. Quit the app from its tray menu (**Quit**). Closing the window leaves it running.
+2. Run:
+
+   ```bash
+   npx -y --ignore-scripts omniroute@latest reset-password
+   ```
+
+3. Open the app and sign in with the new password.
+
+### "Database not found"
+
+The command looks in the same data folder as the server and the desktop app, and the message shows which one. If you start OmniRoute with a custom `DATA_DIR`, set the same `DATA_DIR` in the terminal before you run the command.
 
 ---
 
@@ -304,7 +373,7 @@ until it lands, new releases can repeat this.
    nvm use 24
    ```
 2. Verify your version: `node --version` should show `v24.0.0` or newer on the 24.x LTS line
-3. Reinstall OmniRoute: `npm install -g omniroute`
+3. Reinstall OmniRoute: `npm install -g --ignore-scripts --include=optional omniroute`
 4. Restart: `omniroute`
 
 > **Supported secure versions:** `>=22.22.2 <23` or `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) and Node.js 26 are fully supported.

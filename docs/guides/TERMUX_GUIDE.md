@@ -37,6 +37,8 @@ npm install -g omniroute
 omniroute
 ```
 
+This command leaves out the `--ignore-scripts` flag that the other guides use. Some packages have no prebuilt file for Android, and their install scripts set up a replacement. `@swc/core`, for example, falls back to its WebAssembly build.
+
 ## Run
 
 Start OmniRoute in headless server mode:

@@ -15,7 +15,9 @@ There is no second tool to install: remote mode is the regular `omniroute` CLI
 plus scoped **access tokens**.
 
 ```bash
-npm install -g omniroute                 # the normal CLI
+# the normal CLI
+npm install -g --ignore-scripts --include=optional omniroute
+
 omniroute connect 192.168.0.15           # log in (password → scoped token)
 omniroute models list                    # ← now lists the REMOTE server's models
 omniroute configure codex                # ← writes a local Codex profile from the remote catalog

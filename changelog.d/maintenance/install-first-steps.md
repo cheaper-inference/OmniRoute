@@ -1,0 +1,1 @@
+- **docs(guides):** the Quick Start now checks the Node.js version first, covers the desktop app and phones, and keeps the Docker data in a volume. The install guides use the same npm command as the README, and Troubleshooting explains how to fix `omniroute is not recognized` on Windows and how to set a new dashboard password.
