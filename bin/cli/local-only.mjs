@@ -87,7 +87,7 @@ function refusesTypedServer(command, typed, alternative) {
 }
 
 /** For the commands that bin/omniroute.mjs runs without Commander. */
-export function refusesServerInArgv(command, argv) {
+export function refusesServerInArgv(command, argv = process.argv.slice(2)) {
   const string = { type: "string" };
   const options = { "base-url": string, context: string };
   const { "base-url": baseUrl, context } = parseArgs({ args: argv, options, strict: false }).values;

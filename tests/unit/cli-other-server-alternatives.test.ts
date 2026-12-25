@@ -10,6 +10,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 const serverDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-other-server-"));
 process.env.DATA_DIR = serverDir;
@@ -23,8 +24,6 @@ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createAccessToken } = await import("../../src/lib/db/accessTokens.ts");
 const { getProviderConnections } = await import("../../src/lib/db/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
-const { waitForConnectionFollowUps } =
-  await import("../../src/lib/providers/connectionFollowUps.ts");
 const { runAuthzPipeline } = await import("../../src/server/authz/pipeline.ts");
 const connections = await import("../../src/app/api/providers/route.ts");
 const connection = await import("../../src/app/api/providers/[id]/route.ts");
@@ -69,8 +68,9 @@ const server = http.createServer(async (req, res) => {
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const url = `http://elsewhere.test:${(server.address() as AddressInfo).port}`;
 
-test.after(async () => {
-  await waitForConnectionFollowUps();
+settleConnectionFollowUpsAfterEachTest();
+
+test.after(() => {
   server.close();
   server.closeAllConnections();
   resetDbInstance();
