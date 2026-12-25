@@ -142,16 +142,19 @@ export async function mcpCallTool(name, args = {}, options = {}) {
     return res;
   };
 
-  const initRes = await rpc({
-    jsonrpc: "2.0",
-    id: 1,
-    method: "initialize",
-    params: {
-      protocolVersion: "2024-11-05",
-      capabilities: {},
-      clientInfo: { name: "omniroute-cli", version: "1.0" },
+  const initRes = await rpc(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2024-11-05",
+        capabilities: {},
+        clientInfo: { name: "omniroute-cli", version: "1.0" },
+      },
     },
-  });
+    { replaySafe: true } // opens a session; no tool has run yet
+  );
 
   // Sessionful servers return a session id; a stateless handler does not.
   sessionId = initRes.headers.get("mcp-session-id") || null;

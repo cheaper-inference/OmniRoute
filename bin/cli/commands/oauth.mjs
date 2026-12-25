@@ -233,9 +233,7 @@ async function safeErrorBody(res) {
 // the check runs before any terminal-error exit.
 function isPendingPollBody(body) {
   return (
-    body?.pending === true ||
-    body?.error === "slow_down" ||
-    body?.error === "authorization_pending"
+    body?.pending === true || body?.error === "slow_down" || body?.error === "authorization_pending"
   );
 }
 
@@ -311,6 +309,7 @@ async function runSocialFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/social-exchange`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, provider: social },
     });
     if (!pollRes.ok) {
@@ -405,6 +404,7 @@ async function runCallbackFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${backendKey}/poll-callback`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: {},
     });
     if (!pollRes.ok) {
@@ -501,6 +501,7 @@ async function runDeviceFlow(def, opts) {
     const pollRes = await apiFetch(`/api/oauth/${providerKey}/poll`, {
       ...targetApiOptions(opts),
       method: "POST",
+      replaySafe: true,
       body: { deviceCode, ...(codeVerifier ? { codeVerifier } : {}) },
     });
     if (!pollRes.ok) continue;
