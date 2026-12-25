@@ -16,7 +16,12 @@
 import { isFeatureFlagEnabled, resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
-import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import {
+  buildGdprPopiaRules,
+  buildRuPiiRules,
+  isValidGenericPhone,
+  precedingContext,
+} from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
@@ -56,6 +61,7 @@ interface PIIPattern {
   severity: "high" | "medium" | "low";
   /** When present, a regex match is redacted only if this accepts it (checksum / structure / context). */
   validate?: (match: string, context: string) => boolean;
+  optIn?: boolean;
 }
 
 const PII_PATTERNS: PIIPattern[] = [
@@ -82,13 +88,17 @@ const PII_PATTERNS: PIIPattern[] = [
   // (src/shared/utils/piiPatterns.ts). Every match goes through its validator, and the
   // group sits ahead of the generic phone patterns so a validated ID keeps its own label.
   ...buildGdprPopiaRules(),
-  buildSharedPiiRule("phone_us"),
+  {
+    ...buildSharedPiiRule("phone_us"),
+    validate: isValidGenericPhone,
+  },
   {
     name: "phone_br",
     regex:
       /(?<=^|[^A-Za-z0-9])(?:\+?55[-.\s]?)?\(?\d{2}\)?[-.\s]?(?:9\d{4}|[2-5]\d{3})[-.\s]?\d{4}(?=$|[^A-Za-z0-9])/g,
     replacement: "[PHONE_REDACTED]",
     severity: "medium",
+    validate: isValidGenericPhone,
   },
   {
     name: "cpf",
@@ -106,13 +116,16 @@ const PII_PATTERNS: PIIPattern[] = [
   buildSharedPiiRule("ipv6_address"),
   buildSharedPiiRule("aws_key"),
   buildSharedPiiRule("api_key_generic"),
+  // Russia (RU) identifiers, strict opt-in and placed after phone_us/phone_br/cpf/cnpj
+  // so default US/BR priority is preserved even when all types are explicitly enabled.
+  ...buildRuPiiRules(),
 ];
 
 /** Built-in patterns the operator kept enabled, followed by their gate-checked custom rules. */
 function resolveActivePatterns(rules: PiiRuleConfig): PIIPattern[] {
   const builtins = rules.enabledTypes
     ? PII_PATTERNS.filter((pattern) => rules.enabledTypes!.has(pattern.name))
-    : PII_PATTERNS;
+    : PII_PATTERNS.filter((pattern) => !pattern.optIn);
   if (rules.customRules.length === 0) return builtins;
   return [
     ...builtins,
@@ -187,6 +200,7 @@ interface RedactRange {
   end: number;
   replacement: string;
   pattern: string;
+  priority: number;
 }
 
 interface PatternScanContext {
@@ -319,6 +333,7 @@ function collectPatternMatches(
 
 function scanPatternMatches(
   pattern: PIIPattern,
+  priority: number,
   ctx: PatternScanContext,
   ranges: RedactRange[],
   endMatchIndex: number | undefined
@@ -350,6 +365,7 @@ function scanPatternMatches(
         end,
         replacement: pattern.replacement,
         pattern: pattern.name,
+        priority,
       });
     }
   }
@@ -415,6 +431,11 @@ function applyRedactionRanges(text: string, ranges: RedactRange[]): string {
       if (r.end >= last.start) {
         last.start = Math.min(r.start, last.start);
         last.end = Math.max(r.end, last.end);
+        if (r.priority < last.priority) {
+          last.replacement = r.replacement;
+          last.pattern = r.pattern;
+          last.priority = r.priority;
+        }
       } else {
         mergedRanges.push(r);
       }
@@ -466,8 +487,8 @@ export function sanitizePII(
   const ranges: RedactRange[] = [];
   let endMatchIndex: number | undefined = undefined;
 
-  for (const pattern of activePatterns) {
-    endMatchIndex = scanPatternMatches(pattern, ctx, ranges, endMatchIndex);
+  for (let priority = 0; priority < activePatterns.length; priority++) {
+    endMatchIndex = scanPatternMatches(activePatterns[priority], priority, ctx, ranges, endMatchIndex);
   }
 
   return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
@@ -499,7 +520,7 @@ export async function sanitizePIIAsync(
 
   for (let i = 0; i < activePatterns.length; i++) {
     if (i > 0) await yieldPiiEventLoop();
-    endMatchIndex = scanPatternMatches(activePatterns[i], ctx, ranges, endMatchIndex);
+    endMatchIndex = scanPatternMatches(activePatterns[i], i, ctx, ranges, endMatchIndex);
   }
 
   return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
