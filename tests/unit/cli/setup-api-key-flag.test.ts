@@ -117,6 +117,27 @@ for (const [name, file] of [
   });
 }
 
+for (const [remote, warned] of [
+  ["http://192.168.0.15:20128", true],
+  ["https://omniroute.example.com", false],
+  ["http://127.0.0.1:9", false],
+  ["http://localhost:20128", false],
+] as const) {
+  test(`a key for ${remote} ${warned ? "warns" : "does not warn"} about plain HTTP`, async (t) => {
+    const home = mkdtempSync(join(tmpdir(), "omniroute-setup-key-"));
+    const warn = t.mock.method(console, "warn", () => {});
+    try {
+      const args = ["--remote", remote, "--api-key", "sk-flag", "--allow-container-write"];
+      assert.deepEqual(await runIn(home, ["setup-codex", ...args]), ["Bearer sk-flag"]);
+      const output = warn.mock.calls.map((call) => call.arguments.join(" ")).join("\n");
+      assert.equal(output.includes("plain HTTP"), warned);
+      assert.ok(!output.includes("sk-flag"));
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
+
 test("a key from the environment is not reported as typed", async () => {
   const saved = process.env.OMNIROUTE_API_KEY;
   process.env.OMNIROUTE_API_KEY = "sk-env";
