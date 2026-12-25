@@ -405,7 +405,12 @@ test("ambiguous image submissions never rotate credentials even on a 401", async
     credentials: { connectionId: "conn-1", accessToken: "unused" },
     execute: async () => {
       dispatched++;
-      return { success: false, status: 401, retryable: true, submissionState: "ambiguous" as const };
+      return {
+        success: false,
+        status: 401,
+        retryable: true,
+        submissionState: "ambiguous" as const,
+      };
     },
     selectNextCredentials: async () => {
       selected++;

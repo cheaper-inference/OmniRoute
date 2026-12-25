@@ -794,7 +794,10 @@ test("Codex image routes preserve each successful slot in a partially failed bat
         result.data,
         slots.map((index) => ({ b64_json: Buffer.from(`image-${index}`).toString("base64") }))
       );
-      assert.equal(result.usage.output_tokens, slots.reduce((sum, index) => sum + 100 + index, 0));
+      assert.equal(
+        result.usage.output_tokens,
+        slots.reduce((sum, index) => sum + 100 + index, 0)
+      );
       assert.equal(result.partial_completion.requested_count, 3);
       assert.deepEqual(result.partial_completion.successful_slots, slots);
       assert.equal(result.partial_completion.failures.length, 1);

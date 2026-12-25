@@ -877,3 +877,43 @@ test("pending continuation bridge evicts old full-history entries beyond its siz
   }
   assert.equal(store.getPendingContinuationStateCount(), 0);
 });
+
+test("an artifact whose input scan was omitted is not chained off the client delta", () => {
+  // A failed log scan stores `effectiveInput: null`. Falling back to body.input would chain the
+  // next continuation off the client's own delta, dropping every earlier hop.
+  insertCallLog({
+    id: "log-scan-omitted",
+    responseId: "resp_scan_omitted",
+    apiKeyId: "key-1",
+    detailState: "ready",
+    artifactRelPath: "2026-01-01/log-scan-omitted.json",
+  });
+  writeArtifact("2026-01-01/log-scan-omitted.json", {
+    clientRawRequest: {
+      body: { input: [{ type: "function_call_output", call_id: "call_1", output: "42" }] },
+      effectiveInput: null,
+    },
+    providerRequest: { body: { input: [] } },
+    clientResponse: { output: [{ type: "message", role: "assistant", content: "done" }] },
+  });
+  assert.equal(store.resolvePreviousResponseState("resp_scan_omitted", "key-1"), null);
+
+  // An artifact that predates the field keeps the compat fallback: there the raw body is all the
+  // record ever had.
+  insertCallLog({
+    id: "log-predates",
+    responseId: "resp_predates",
+    apiKeyId: "key-1",
+    detailState: "ready",
+    artifactRelPath: "2026-01-01/log-predates.json",
+  });
+  writeArtifact("2026-01-01/log-predates.json", {
+    clientRawRequest: { body: { input: [{ type: "message", role: "user", content: "hi" }] } },
+    providerRequest: { body: { input: [] } },
+    clientResponse: { output: [{ type: "message", role: "assistant", content: "hello" }] },
+  });
+  assert.deepEqual(store.resolvePreviousResponseState("resp_predates", "key-1"), {
+    input: [{ type: "message", role: "user", content: "hi" }],
+    output: [{ type: "message", role: "assistant", content: "hello" }],
+  });
+});

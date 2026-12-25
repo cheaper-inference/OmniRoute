@@ -207,12 +207,15 @@ test("cached input derives all measurement levels with one history scan, includi
       knownFreshInputTokens: 175,
       cachedInputTokensComplete: false,
     });
-    assert.deepEqual(result.byModel.find((row) => row.model === "unknown"), {
-      model: "unknown",
-      cachedInputTokens: 0,
-      knownFreshInputTokens: 50,
-      cachedInputTokensComplete: false,
-    });
+    assert.deepEqual(
+      result.byModel.find((row) => row.model === "unknown"),
+      {
+        model: "unknown",
+        cachedInputTokens: 0,
+        knownFreshInputTokens: 50,
+        cachedInputTokensComplete: false,
+      }
+    );
     assert.equal(result.byProviderModel.get("alpha:unknown")?.cachedInputTokens, null);
     assert.equal(result.byProviderModel.get("beta:unknown")?.cachedInputTokens, 0);
     const empty = getCachedInputAnalytics({ ...options, sinceIso: "2099-01-01" });

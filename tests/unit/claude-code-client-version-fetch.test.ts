@@ -61,10 +61,7 @@ test("a fetched version newer than the pin is returned", async () => {
   };
 
   await withEnv({ CLAUDE_CODE_CLIENT_VERSION: undefined }, async () => {
-    assert.equal(
-      await canonical.refreshClaudeCodeClientVersion(fetchMock as typeof fetch),
-      NEWER
-    );
+    assert.equal(await canonical.refreshClaudeCodeClientVersion(fetchMock as typeof fetch), NEWER);
     assert.equal(canonical.getClaudeCodeClientVersion(), NEWER);
   });
   assert.equal(urls.length, 1);

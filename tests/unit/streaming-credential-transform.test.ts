@@ -456,3 +456,28 @@ test("unclosed private key header in the finish_reason chunk is still stamped", 
   assert.ok(!output.includes(header), "key header must not leak in clear");
   assert.match(output, /\[REDACTED:private_key\]/);
 });
+
+test("a streamed answer follows the policy the request resolved", async () => {
+  // Outside a scope the setting decides; inside one the policy does, and while it is on a header
+  // cannot switch the masker off — the same rule the non-streaming hooks follow.
+  const { resolveCredentialGate, isCredentialTransformEnabled } =
+    await import("../../src/lib/streamingCredentialTransform.ts");
+  const { runWithCredentialPolicy } =
+    await import("../../src/lib/guardrails/credentialProtectionScope.ts");
+  const off = async () => ({ credentialRedactionEnabled: false });
+  const outside = await resolveCredentialGate({
+    getSettings: off,
+    resolveDisabledGuardrails: () => [],
+  });
+  assert.equal(isCredentialTransformEnabled(outside), false, "unscoped reads the setting");
+
+  const enabled = await runWithCredentialPolicy({ enabled: true, source: "saved" }, async () =>
+    isCredentialTransformEnabled(
+      await resolveCredentialGate({
+        getSettings: off,
+        resolveDisabledGuardrails: () => ["credential-masker"],
+      })
+    )
+  );
+  assert.equal(enabled, true, "scoped policy wins and the opt-out cannot override it");
+});

@@ -45,10 +45,7 @@ const { default: CustomModelsSection } =
   await import("../../../src/app/(dashboard)/dashboard/providers/[id]/components/CustomModelsSection");
 
 const setSelectValue = (select: HTMLSelectElement, value: string) => {
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLSelectElement.prototype,
-    "value"
-  )!.set!;
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value")!.set!;
   setter.call(select, value);
   select.dispatchEvent(new Event("change", { bubbles: true }));
 };
@@ -101,8 +98,7 @@ async function mountAndEdit() {
 
 const targetFormatSelect = (el: HTMLElement) =>
   [...el.querySelectorAll("select")].find(
-    (s) =>
-      s.id !== "custom-target-format" && s.querySelector('option[value="openai-responses"]')
+    (s) => s.id !== "custom-target-format" && s.querySelector('option[value="openai-responses"]')
   ) as HTMLSelectElement;
 
 const clickSave = async (el: HTMLElement) => {

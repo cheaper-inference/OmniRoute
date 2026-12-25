@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 
-import { dateKeyInTimeZone, fromDisplayDateTime, toDisplayDateTime } from "../../src/shared/utils/displayTimeZone";
+import {
+  dateKeyInTimeZone,
+  fromDisplayDateTime,
+  toDisplayDateTime,
+} from "../../src/shared/utils/displayTimeZone";
 import { formatLogTimestamp, formatLogTimestampTitle } from "../../src/shared/utils/formatting";
 
 const dataDir = process.env.DATA_DIR;
@@ -154,20 +158,38 @@ test("a manual display zone controls the day comparison and time in log cells an
 });
 
 test("calendar formatter fast path matches parts across zones and unusual years", () => {
-  for (const zone of ["UTC", "Europe/Berlin", "America/New_York", "Asia/Kathmandu", "Pacific/Kiritimati", "Pacific/Apia"]) {
+  for (const zone of [
+    "UTC",
+    "Europe/Berlin",
+    "America/New_York",
+    "Asia/Kathmandu",
+    "Pacific/Kiritimati",
+    "Pacific/Apia",
+  ]) {
     const formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone, calendar: "gregory", numberingSystem: "latn",
-      year: "numeric", month: "2-digit", day: "2-digit",
+      timeZone: zone,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
     });
     for (const instant of [
-      "2025-03-09T04:30:00Z", "2025-03-09T07:30:00Z", "2025-11-02T06:30:00Z",
-      "2011-12-30T10:00:00Z", "2025-12-31T23:59:59Z", "0005-01-02T00:00:00Z",
+      "2025-03-09T04:30:00Z",
+      "2025-03-09T07:30:00Z",
+      "2025-11-02T06:30:00Z",
+      "2011-12-30T10:00:00Z",
+      "2025-12-31T23:59:59Z",
+      "0005-01-02T00:00:00Z",
       "+010001-01-01T00:00:00Z",
     ]) {
       const date = new Date(instant);
       const parts = formatter.formatToParts(date);
       const part = (kind: string) => parts.find((entry) => entry.type === kind)!.value;
-      assert.equal(dateKeyInTimeZone(date, zone), `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`);
+      assert.equal(
+        dateKeyInTimeZone(date, zone),
+        `${part("year").padStart(4, "0")}-${part("month")}-${part("day")}`
+      );
     }
   }
 });

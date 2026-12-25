@@ -12,9 +12,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { defaultImageDetail } = await import(
-  "../../open-sse/handlers/chatCore/opencodeImageDetail.ts"
-);
+const { defaultImageDetail } =
+  await import("../../open-sse/handlers/chatCore/opencodeImageDetail.ts");
 const { openaiToOpenAIResponsesRequest } =
   await import("../../open-sse/translator/request/openai-responses/toResponses.ts");
 
@@ -52,7 +51,8 @@ const stringChatBody = (uri: string = DATA_URI) => ({
 });
 
 const asRecord = (value: unknown): Json => value as Json;
-const messagesOf = (body: unknown): Json[] => asRecord(asRecord(body).messages) as unknown as Json[];
+const messagesOf = (body: unknown): Json[] =>
+  asRecord(asRecord(body).messages) as unknown as Json[];
 const contentOf = (body: unknown, messageIndex = 0): Json[] =>
   asRecord(messagesOf(body)[messageIndex]).content as Json[];
 const partAt = (body: unknown, index: number): Json => contentOf(body)[index];

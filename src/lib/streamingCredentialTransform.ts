@@ -1,3 +1,4 @@
+import { getCredentialPolicy } from "@/lib/guardrails/credentialProtectionScope";
 import {
   createSseTextTransform,
   classifyField,
@@ -111,17 +112,27 @@ export async function resolveCredentialGate(args: {
   body?: unknown;
   headers?: HeadersLike;
 }): Promise<CredentialGate> {
+  // Inside a request the policy it resolved decides, so a streamed answer cannot diverge from a
+  // non-streamed one when the setting changes mid-request.
+  const policy = getCredentialPolicy();
   let enabled = false;
-  try {
-    const reader = args.getSettings ?? (await import("./db/settings")).getSettings;
-    const settings = await reader();
-    enabled =
-      settings?.credentialRedactionEnabled === true ||
-      process.env.CREDENTIAL_REDACTION_ENABLED === "true";
-  } catch {
-    enabled = process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+  if (policy) {
+    enabled = policy.enabled;
+  } else {
+    try {
+      const reader = args.getSettings ?? (await import("./db/settings")).getSettings;
+      const settings = await reader();
+      enabled =
+        settings?.credentialRedactionEnabled === true ||
+        process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+    } catch {
+      enabled = process.env.CREDENTIAL_REDACTION_ENABLED === "true";
+    }
   }
   let disabled: string[] = [];
+  // While the policy is on, a header cannot switch the masker off — same rule the registry
+  // applies to the non-streaming hooks.
+  const maskerLocked = enabled && policy !== null;
   try {
     if (args.resolveDisabledGuardrails) {
       disabled =
@@ -142,6 +153,7 @@ export async function resolveCredentialGate(args: {
   } catch {
     disabled = [];
   }
+  if (maskerLocked) disabled = disabled.filter((name) => name !== "credential-masker");
   return { credentialRedactionEnabled: enabled, credentialDisabledGuardrails: disabled };
 }
 

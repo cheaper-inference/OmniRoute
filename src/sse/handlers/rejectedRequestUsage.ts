@@ -19,6 +19,7 @@
  */
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import { protectLoggedCredentialBody } from "@/lib/guardrails/credentialProtectionScope";
 
 export interface RejectedRequestUsageInput {
   status: number;
@@ -88,7 +89,10 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     // never redacted the transcript. Redact defensively here — a no-op clone for
     // any non-video body, structured field substitution (never bypassable by cue
     // content) for a video one. See videoBridgeSnapshotRedaction.ts.
-    requestBody: requestBody == null ? requestBody : redactVideoTranscriptFieldsForLog(requestBody),
+    requestBody:
+      requestBody == null
+        ? requestBody
+        : redactVideoTranscriptFieldsForLog(await protectLoggedCredentialBody(requestBody)),
     comboName,
     comboStepId,
     comboExecutionKey,

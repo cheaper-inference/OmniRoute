@@ -66,10 +66,7 @@ function appendProxyFailureTimestamp(proxyUrl: string, now: number): number[] {
   return existing ? [...existing, now] : [now];
 }
 
-export function recordProxyDispatcherFailure(
-  proxyUrl: string,
-  now: number = Date.now()
-): boolean {
+export function recordProxyDispatcherFailure(proxyUrl: string, now: number = Date.now()): boolean {
   if (!proxyUrl) return false;
   pruneProxyFailureStreaks(now);
   const recent = appendProxyFailureTimestamp(proxyUrl, now);

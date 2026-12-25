@@ -19,7 +19,10 @@ import {
   recordProxyDispatcherFailure,
   recordProxyDispatcherSuccess,
 } from "../../open-sse/utils/proxyDispatcherReap.ts";
-import { createProxyDispatcher, getDefaultDispatcher } from "../../open-sse/utils/proxyDispatcher.ts";
+import {
+  createProxyDispatcher,
+  getDefaultDispatcher,
+} from "../../open-sse/utils/proxyDispatcher.ts";
 import { proxyFetch } from "../../open-sse/utils/proxyFetch.ts";
 
 async function withEnv(
@@ -183,7 +186,10 @@ describe("recordProxyDispatcherFailure() / recordProxyDispatcherSuccess()", () =
     assert.equal(MAX_PROXY_FAILURE_STREAKS, 1024);
 
     for (let i = 0; i < 5; i += 1) {
-      assert.equal(recordProxyDispatcherFailure(`http://stale-${i}.example.com:8080`, 1_000), false);
+      assert.equal(
+        recordProxyDispatcherFailure(`http://stale-${i}.example.com:8080`, 1_000),
+        false
+      );
     }
     assert.equal(__proxyFailureStreakSizeForTest(), 5);
 
@@ -252,42 +258,45 @@ describe("proxyFetch sendProxy per-proxy dispatcher eviction", () => {
       throw makeConnRefused();
     };
 
-    await withEnv({ HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined }, async () => {
-      // Caller-aborted request must not increment failure streak.
-      const ac = new AbortController();
-      ac.abort();
-      await assert.rejects(() =>
-        proxyFetch(
-          "https://api.example.com/v1/models",
-          { signal: ac.signal },
-          { undiciFetch: mockUndici }
-        )
-      );
-      assert.equal(initialDispatcher.closed, false);
+    await withEnv(
+      { HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined },
+      async () => {
+        // Caller-aborted request must not increment failure streak.
+        const ac = new AbortController();
+        ac.abort();
+        await assert.rejects(() =>
+          proxyFetch(
+            "https://api.example.com/v1/models",
+            { signal: ac.signal },
+            { undiciFetch: mockUndici }
+          )
+        );
+        assert.equal(initialDispatcher.closed, false);
 
-      for (let i = 0; i < 2; i += 1) {
+        for (let i = 0; i < 2; i += 1) {
+          await assert.rejects(() =>
+            proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+          );
+          assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
+          assert.equal(initialDispatcher.closed, false);
+        }
+
         await assert.rejects(() =>
           proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
         );
-        assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
-        assert.equal(initialDispatcher.closed, false);
+        assert.equal(initialDispatcher.closed, true);
+        assert.equal(destroyCalls, 0);
+        assert.equal(getDispatcherCache().has(proxyUrl), false);
+        assert.equal(getDispatcherCache().has(`retry:${proxyUrl}`), false);
+
+        const rebuilt = createProxyDispatcher(proxyUrl);
+        assert.notEqual(rebuilt, initialDispatcher);
+
+        // Shared direct dispatcher pool remains untouched.
+        assert.equal(getDefaultCachedDispatcher(), cloudDirect);
+        assert.equal(__dispatcherReapSizeForTest(), 0);
       }
-
-      await assert.rejects(() =>
-        proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-      );
-      assert.equal(initialDispatcher.closed, true);
-      assert.equal(destroyCalls, 0);
-      assert.equal(getDispatcherCache().has(proxyUrl), false);
-      assert.equal(getDispatcherCache().has(`retry:${proxyUrl}`), false);
-
-      const rebuilt = createProxyDispatcher(proxyUrl);
-      assert.notEqual(rebuilt, initialDispatcher);
-
-      // Shared direct dispatcher pool remains untouched.
-      assert.equal(getDefaultCachedDispatcher(), cloudDirect);
-      assert.equal(__dispatcherReapSizeForTest(), 0);
-    });
+    );
   });
 
   it("treats HTTP 504 as a proxied response rather than a proxy failure and resets the failure streak", async () => {
@@ -304,47 +313,50 @@ describe("proxyFetch sendProxy per-proxy dispatcher eviction", () => {
       throw err;
     };
 
-    await withEnv({ HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined }, async () => {
-      // 3 consecutive HTTP 504 responses from the upstream do not evict the proxy dispatcher.
-      for (let i = 0; i < 3; i += 1) {
-        const res = await proxyFetch(
-          "https://api.example.com/v1/chat/completions",
-          { method: "POST" },
+    await withEnv(
+      { HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined },
+      async () => {
+        // 3 consecutive HTTP 504 responses from the upstream do not evict the proxy dispatcher.
+        for (let i = 0; i < 3; i += 1) {
+          const res = await proxyFetch(
+            "https://api.example.com/v1/chat/completions",
+            { method: "POST" },
+            { undiciFetch: mockUndici }
+          );
+          assert.equal(res.status, 504);
+        }
+        assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
+        assert.equal(initialDispatcher.closed, false);
+
+        // 2 transport failures followed by an HTTP 504 resets the streak.
+        mode = "connrefused";
+        await assert.rejects(() =>
+          proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+        );
+        await assert.rejects(() =>
+          proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+        );
+
+        mode = "504";
+        const res504 = await proxyFetch(
+          "https://api.example.com/v1/models",
+          {},
           { undiciFetch: mockUndici }
         );
-        assert.equal(res.status, 504);
+        assert.equal(res504.status, 504);
+
+        // 2 more transport failures still do not reach threshold 3 because 504 reset the streak.
+        mode = "connrefused";
+        await assert.rejects(() =>
+          proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+        );
+        await assert.rejects(() =>
+          proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+        );
+        assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
+        assert.equal(initialDispatcher.closed, false);
       }
-      assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
-      assert.equal(initialDispatcher.closed, false);
-
-      // 2 transport failures followed by an HTTP 504 resets the streak.
-      mode = "connrefused";
-      await assert.rejects(() =>
-        proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-      );
-      await assert.rejects(() =>
-        proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-      );
-
-      mode = "504";
-      const res504 = await proxyFetch(
-        "https://api.example.com/v1/models",
-        {},
-        { undiciFetch: mockUndici }
-      );
-      assert.equal(res504.status, 504);
-
-      // 2 more transport failures still do not reach threshold 3 because 504 reset the streak.
-      mode = "connrefused";
-      await assert.rejects(() =>
-        proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-      );
-      await assert.rejects(() =>
-        proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-      );
-      assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
-      assert.equal(initialDispatcher.closed, false);
-    });
+    );
   });
 
   it("does not count non-proxy-transport errors toward proxy dispatcher eviction", async () => {
@@ -357,15 +369,18 @@ describe("proxyFetch sendProxy per-proxy dispatcher eviction", () => {
       throw err;
     };
 
-    await withEnv({ HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined }, async () => {
-      for (let i = 0; i < 5; i += 1) {
-        await assert.rejects(() =>
-          proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
-        );
+    await withEnv(
+      { HTTPS_PROXY: proxyUrl, HTTP_PROXY: proxyUrl, NO_PROXY: undefined },
+      async () => {
+        for (let i = 0; i < 5; i += 1) {
+          await assert.rejects(() =>
+            proxyFetch("https://api.example.com/v1/models", {}, { undiciFetch: mockUndici })
+          );
+        }
+        assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
+        assert.equal(initialDispatcher.closed, false);
+        assert.equal(__proxyFailureStreakSizeForTest(), 0);
       }
-      assert.equal(getDispatcherCache().get(proxyUrl), initialDispatcher);
-      assert.equal(initialDispatcher.closed, false);
-      assert.equal(__proxyFailureStreakSizeForTest(), 0);
-    });
+    );
   });
 });

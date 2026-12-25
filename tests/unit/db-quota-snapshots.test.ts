@@ -80,7 +80,8 @@ test("latest snapshot lookup seeks distinct windows and preserves idle windows a
        (provider, connection_id, window_key, remaining_percentage, created_at, raw_data)
      VALUES ('codex', ?, ?, ?, ?, ?)`
   );
-  for (let i = 0; i < 128; i++) insert.run("first", "hot", i % 100, "2026-12-01T00:00:00.000Z", null);
+  for (let i = 0; i < 128; i++)
+    insert.run("first", "hot", i % 100, "2026-12-01T00:00:00.000Z", null);
   insert.run("first", "idle", 75, "2026-01-01T00:00:00.000Z", null);
   insert.run("first", "retired", 20, "2026-01-01T00:00:00.000Z", null);
   insert.run("first", "retired", null, "2026-12-01T00:00:00.000Z", '{"retired":true}');
@@ -97,12 +98,17 @@ test("latest snapshot lookup seeks distinct windows and preserves idle windows a
   } finally {
     spy.mock.restore();
   }
-  assert.deepEqual(rows.map((row) => [row.windowKey, row.remainingPercentage]), [
-    ["hot", 27],
-    ["idle", 75],
-  ]);
+  assert.deepEqual(
+    rows.map((row) => [row.windowKey, row.remainingPercentage]),
+    [
+      ["hot", 27],
+      ["idle", 75],
+    ]
+  );
   assert.deepEqual(quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("missing"), []);
-  const plan = (prepare("EXPLAIN QUERY PLAN " + query).all("first", "first", "first") as { detail: string }[])
+  const plan = (
+    prepare("EXPLAIN QUERY PLAN " + query).all("first", "first", "first") as { detail: string }[]
+  )
     .map((row) => row.detail)
     .join("\n");
   assert.match(plan, /connection_id=\? AND window_key>\?/);

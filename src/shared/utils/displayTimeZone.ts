@@ -33,7 +33,8 @@ function createCalendarFormatter(timeZone?: string): CalendarFormatter {
   // Some ICU builds use a different locale layout. Probe each cached formatter
   // with an unambiguous date, rather than assuming en-CA always means ISO.
   const probe = new Date("2006-11-23T12:00:00.000Z");
-  const isoOrder = Boolean(timeZone) && formatter.format(probe) === dateKeyFromParts(formatter, probe);
+  const isoOrder =
+    Boolean(timeZone) && formatter.format(probe) === dateKeyFromParts(formatter, probe);
   return { formatter, isoOrder };
 }
 

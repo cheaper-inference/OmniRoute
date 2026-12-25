@@ -1,0 +1,67 @@
+import { logAuditEvent } from "@/lib/compliance";
+
+import {
+  claimCredentialProtectionFinalization,
+  getCredentialPolicy,
+  getCredentialProtectionRequestId,
+  getCredentialProtectionState,
+} from "./credentialProtectionScope";
+
+type CredentialProtectionAuditResult = Readonly<{
+  finalized: boolean;
+  written: boolean;
+}>;
+
+export type CredentialProtectionAuditEntry = Parameters<typeof logAuditEvent>[0];
+
+const ACTION = "credential" + ".protection";
+const TARGET = "credential" + "-protection";
+
+function initialCount(counts: ReadonlyMap<string, number>): number | null {
+  if (counts.size === 0) return null;
+  let total = 0;
+  for (const value of counts.values()) total += value;
+  return total;
+}
+
+/**
+ * Write the one audit row this request is allowed to produce.
+ *
+ * Only server-generated identity and bounded counters are recorded: no body, secret, object path,
+ * error text or category outside the fixed catalog. A second call for the same request is a
+ * no-op, so a JSON body, a stream end and a `finally` cannot double-record. `logAuditEvent` never
+ * throws; when it returns false the history is unavailable, which is reported back to the caller
+ * and warned about, and never prevents the caller from releasing resources.
+ */
+export function finalizeCredentialProtectionAudit(input: {
+  requestId?: string;
+  ipAddress?: string;
+  log?: Pick<Console, "warn">;
+  write?: (entry: CredentialProtectionAuditEntry) => boolean;
+}): CredentialProtectionAuditResult {
+  const policy = getCredentialPolicy();
+  // With the feature off nothing was inspected, so there is nothing to report and no row to
+  // keep for every chat request on the default configuration.
+  if (!policy?.enabled) return { finalized: false, written: false };
+  if (!claimCredentialProtectionFinalization()) return { finalized: false, written: false };
+  const state = getCredentialProtectionState();
+  const requestId = input.requestId ?? getCredentialProtectionRequestId();
+  const write = input.write ?? logAuditEvent;
+  const written = write({
+    action: ACTION,
+    actor: "system",
+    target: TARGET,
+    status: state.outcome,
+    requestId: requestId ?? "",
+    ...(input.ipAddress ? { ipAddress: input.ipAddress } : {}),
+    details: {
+      initialCount: initialCount(state.initialCounts),
+      additionalCategories: [...state.additionalCategories].sort(),
+      countsSaturated: state.countsSaturated,
+      outcome: state.outcome,
+    },
+  });
+  // A caller that injects no logger still needs the failure visible; the chat handler injects none.
+  if (!written) (input.log ?? console).warn?.(`[guardrail] ${ACTION}: audit history unavailable`);
+  return { finalized: true, written };
+}

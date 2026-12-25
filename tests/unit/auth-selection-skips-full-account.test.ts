@@ -146,7 +146,10 @@ test("queued provider selection respects an enabled concurrency override", async
 });
 
 test("round-robin: a new session pin starts on an account with capacity", async () => {
-  await settingsDb.updateSettings({ fallbackStrategy: "round-robin", sessionAffinityTtlMs: 60_000 });
+  await settingsDb.updateSettings({
+    fallbackStrategy: "round-robin",
+    sessionAffinityTtlMs: 60_000,
+  });
   const full = await seed("lru-pin-full", 1, 1);
   const open = await seed("lru-pin-open", 2, 4);
   const releases = await Promise.all(fillAccount(full, 1));

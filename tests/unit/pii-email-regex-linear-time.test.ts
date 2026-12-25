@@ -180,8 +180,14 @@ test("response sanitizePII scales linearly on 40k/10k inputs with and without @"
     const ratioNoAt = measureRatio(smallNoAt, largeNoAt);
     const ratioWithAt = measureRatio(smallWithAt, largeWithAt);
     const ratioAfterMatch = measureRatio(smallAfterMatch, largeAfterMatch);
-    assert.ok(ratioNoAt < MAX_RATIO, `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`);
-    assert.ok(ratioWithAt < MAX_RATIO, `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`);
+    assert.ok(
+      ratioNoAt < MAX_RATIO,
+      `40k/10k non-@ CPU ratio ${ratioNoAt.toFixed(1)} (linear is about 4)`
+    );
+    assert.ok(
+      ratioWithAt < MAX_RATIO,
+      `40k/10k @ CPU ratio ${ratioWithAt.toFixed(1)} (linear is about 4)`
+    );
     assert.ok(
       ratioAfterMatch < MAX_RATIO,
       `40k/10k post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)} (linear is about 4)`

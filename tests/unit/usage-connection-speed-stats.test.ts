@@ -273,11 +273,21 @@ test("explicit speed reads bypass the cache and failed loaders are not cached", 
     assert.equal(speedStats.getCachedConnectionSpeedStats("conn-b"), cached);
     assert.deepEqual(speedStats.getConnectionSpeedStats("conn-b"), cached);
     assert.equal(reads, 1);
-    assert.throws(() => readCachedConnectionSpeed("failed-loader", () => {
-      throw new Error("db locked");
-    }), /db locked/);
-    assert.equal(readCachedConnectionSpeed("failed-loader", () => cached), cached);
-    assert.equal(readCachedConnectionSpeed("failed-loader", () => null), cached);
+    assert.throws(
+      () =>
+        readCachedConnectionSpeed("failed-loader", () => {
+          throw new Error("db locked");
+        }),
+      /db locked/
+    );
+    assert.equal(
+      readCachedConnectionSpeed("failed-loader", () => cached),
+      cached
+    );
+    assert.equal(
+      readCachedConnectionSpeed("failed-loader", () => null),
+      cached
+    );
   } finally {
     spy.mock.restore();
   }
@@ -308,9 +318,15 @@ test("account deletion invalidates that account's cached speed", async () => {
   await seed(CONN_B_ROWS.map((row) => ({ ...row, connectionId: id })));
   const cached = speedStats.getCachedConnectionSpeedStats(id);
   assert.ok(cached);
-  assert.equal(readCachedConnectionSpeed(id, () => null), cached);
+  assert.equal(
+    readCachedConnectionSpeed(id, () => null),
+    cached
+  );
   await deleteProviderConnection(id);
-  assert.equal(readCachedConnectionSpeed(id, () => null), null);
+  assert.equal(
+    readCachedConnectionSpeed(id, () => null),
+    null
+  );
 });
 
 test("summarizeConnectionSpeed is a pure reducer over newest-first rows", () => {

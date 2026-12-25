@@ -1,0 +1,1 @@
+- **feat(guardrails):** Introduce optional credential protection for chat request bodies before dispatch ([#23785](https://github.com/cheaper-inference/OmniRoute/pull/23785)) — thanks @HouMinXi

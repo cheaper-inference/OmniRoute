@@ -220,11 +220,7 @@ async function persistConnection(
 }
 
 type CompletionStage =
-  | "client_id"
-  | "token_exchange"
-  | "identity_verification"
-  | "account_match"
-  | "persist_connection";
+  "client_id" | "token_exchange" | "identity_verification" | "account_match" | "persist_connection";
 
 function classifyTokenExchangeFailure(httpStatus: number | null, oauthError: string | null) {
   if (oauthError === "invalid_grant") {
@@ -293,7 +289,8 @@ function classifyCompletionFailure(stage: CompletionStage, err: unknown) {
       return {
         status: 500,
         code: "connection_persistence_failed",
-        message: "ChatGPT sign-in succeeded, but saving the connection failed. Start sign-in again.",
+        message:
+          "ChatGPT sign-in succeeded, but saving the connection failed. Start sign-in again.",
         httpStatus,
         oauthError,
       };

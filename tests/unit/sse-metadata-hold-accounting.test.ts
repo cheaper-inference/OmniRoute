@@ -51,7 +51,11 @@ test("the held tail still reaches the frame it belongs to", () => {
   hold.redact(holder, "method", "usage_evidence.method", frame, { stop: false, snapshot: false });
 
   const written: string[] = [];
-  hold.writeFrame(frame, () => JSON.stringify(holder), (text) => written.push(text));
+  hold.writeFrame(
+    frame,
+    () => JSON.stringify(holder),
+    (text) => written.push(text)
+  );
   hold.releaseAll((text) => written.push(text));
 
   assert.equal(written.length, 1, "the frame is written exactly once, when it is released");

@@ -351,8 +351,13 @@ async function fetchSingleCodexImage({
   }
   if (!response.ok) {
     return codexImagesHttpFailure(
-      response.status, raw, model, maxCooldownMs,
-      sanitizeUpstreamError, isModelAccessRetryable, onLogError
+      response.status,
+      raw,
+      model,
+      maxCooldownMs,
+      sanitizeUpstreamError,
+      isModelAccessRetryable,
+      onLogError
     );
   }
   return readCodexImagesResponse(raw);

@@ -34,9 +34,9 @@ The registry auto-loads these guardrails in priority order on import
 | `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
 | `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
 | `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `9`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 | `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
 | `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Lower priority numbers run **first**.
 
@@ -569,8 +569,8 @@ content — adversarial or ordinary, including bodies containing `]` such as
 `[inaudible]`/`[music]` — can survive). The persisted call-log request body swaps
 each video-derived text part for that redacted shadow, matched by content
 equality; the `fullText` anchor is re-read from the finished pre-call guardrail
-payload, so the match still succeeds after later chain guardrails (the PII and
-credential maskers, priorities 10/95) rewrite the description text in place and
+payload, so the match still succeeds after later chain guardrails (the credential and
+PII maskers, priorities 9/10) rewrite the description text in place and
 after system-prompt/handoff/memory injection reshapes the message array. The
 body sent upstream to the model is unchanged. An observed request also populates
 no durable Memory (both request- and response-derived extraction are skipped),
@@ -919,7 +919,7 @@ payloads (cf. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
-Runs on **both** stages, last in the default chain (priority `95`). Redacts
+Runs on **both** stages after the media bridges and before PII (priority `9`). Redacts
 well-known API-key / secret-token patterns from the outbound payload (message
 content, tool-call arguments, tool results) **and** the provider response, so a
 credential pasted into a prompt (or echoed back by a tool result) is not leaked
@@ -945,15 +945,24 @@ to the upstream provider or back to the client.
 - A value behind a label is masked even when it has no provider prefix:
   `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
   (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
-  `api_key`, `access_token`, `refresh_token`, `auth_token`, with any prefix such
-  as `DB_`). The label and separator stay and the value becomes
+  `api_key`, `access_token`, `refresh_token`, `auth_token`, `private_key`, with
+  any prefix such as `DB_`). The label and separator stay and the value becomes
   `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
-  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
-  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
-  forwarded unmasked.
+  (`meta.credentialsRedacted`, `meta.count`). When credential redaction is
+  enabled, the guardrail blocks in one case only: nesting deeper than 64 levels
+  cannot be walked for credentials, so a pre-call request is refused (HTTP `400`
+  on chat) and a non-streaming post-call response is refused after upstream
+  dispatch (also HTTP `400`). Under that same setting
+  (`settings.credentialRedactionEnabled === true` or
+  `CREDENTIAL_REDACTION_ENABLED=true`), optional pre-dispatch credential
+  protection scans chat request bodies before upstream dispatch and may return a
+  fixed `503` (`credential_redaction_failed`) if protection itself fails, rather
+  than forwarding an unchecked request. If the settings store cannot be read and
+  `CREDENTIAL_REDACTION_ENABLED=true` is not set, the policy resolves to
+  disabled and requests pass unchecked.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 
