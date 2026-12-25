@@ -30,6 +30,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { getHeaderValueCaseInsensitive } from "./headers.ts";
 import { defaultImageDetail } from "./opencodeImageDetail.ts";
 import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
 import {
@@ -606,6 +607,14 @@ function buildAdaptiveEffortContext(
   };
 }
 
+/** Only the Claude wire has output_config, and the effort header must still be able to set it. */
+function mayDeriveEffort({ targetFormat, clientRawRequest }: PrepareUpstreamBodyOptions): boolean {
+  const headers = clientRawRequest?.headers as Record<string, unknown> | Headers | undefined;
+  return (
+    targetFormat === FORMATS.CLAUDE && !getHeaderValueCaseInsensitive(headers, "x-omniroute-effort")
+  );
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   const { modelToCall, provider, targetFormat, log } = opts;
   const modifiedBody = applyAttemptModelModifiers(opts);
@@ -645,7 +654,7 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
   bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
   maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
-  bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
+  bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall, mayDeriveEffort(opts));
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
   bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);

@@ -1415,3 +1415,29 @@ test("#20639 a payload rule that turns thinking on after normalization drops the
     resetPayloadRulesConfigForTests();
   }
 });
+
+test("a manual budget becomes the effort only for a Claude target without an effort header", async () => {
+  const model = "claude-opus-5";
+  const prepare = (extra: Record<string, unknown>) =>
+    prepareUpstreamBody({
+      translatedBody: { max_tokens: 4096, thinking: { type: "enabled", budget_tokens: 1024 } },
+      modelToCall: model,
+      provider: "anthropic",
+      targetFormat: FORMATS.CLAUDE,
+      credentials: null,
+      originModel: model,
+      ...extra,
+    });
+
+  assert.deepEqual((await prepare({})).output_config, { effort: "low" });
+  // The header may set the effort later, so the budget must not take its place.
+  const withHeader = await prepare({
+    clientRawRequest: { headers: { "x-omniroute-effort": "max" } },
+  });
+  assert.equal(withHeader.output_config, undefined);
+  const openAiShaped = await prepare({
+    provider: "openai-compatible-relay",
+    targetFormat: FORMATS.OPENAI,
+  });
+  assert.equal(openAiShaped.output_config, undefined);
+});
