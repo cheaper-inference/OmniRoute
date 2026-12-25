@@ -17,6 +17,7 @@ lastUpdated: 2026-10-16
 - [Container hardening](#container-hardening)
 - [Configuring host CLI tools when OmniRoute runs in Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
+- [Qdrant Sidecar](#qdrant-sidecar)
 - [Production Compose](#production-compose)
 - [Dockerfile Stages](#dockerfile-stages)
 - [Critical Environment Variables](#critical-environment-variables)
@@ -246,6 +247,49 @@ Related environment variables:
 ```bash
 docker compose up -d --scale redis=0
 ```
+
+## Qdrant Sidecar
+
+The `memory` profile runs Qdrant as an optional vector store. See [Memory system](../frameworks/MEMORY.md) for when to use it.
+
+A new installation needs no extra step: `docker compose --profile memory up -d` creates an empty volume.
+
+### Upgrading an existing Qdrant volume
+
+Qdrant does not support skipping minor versions on a single node: each start migrates the storage from the previous minor. Starting the current image on an older volume can stop at startup with `Failed to read segment state`. Step the `omniroute-qdrant-data` volume through the latest patch of each minor before you start the new compose file.
+
+1. Stop the sidecar and save a copy of the volume in the current directory:
+
+   ```bash
+   docker compose --profile memory rm --stop --force qdrant
+   docker run --rm --entrypoint tar \
+     -v omniroute-qdrant-data:/qdrant/storage:ro -v "$PWD:/backup" \
+     docker.io/qdrant/qdrant:v1.17.1 czf /backup/qdrant-storage.tgz -C /qdrant/storage .
+   ```
+
+2. Start each version once, in order. The loop stops at the first version that does not start or does not become ready:
+
+   ```bash
+   for version in v1.17.1 v1.18.3 v1.19.2 v1.20.4; do
+     if ! docker run -d --name qdrant-upgrade -p 127.0.0.1:6333:6333 \
+       -v omniroute-qdrant-data:/qdrant/storage "docker.io/qdrant/qdrant:$version"; then
+       echo "Qdrant $version did not start. Free port 6333 and remove any leftover qdrant-upgrade container."
+       break
+     fi
+     if ! timeout 300 bash -c 'until curl -fs -o /dev/null http://127.0.0.1:6333/readyz; do sleep 2; done'; then
+       docker logs --tail 50 qdrant-upgrade
+       echo "Qdrant $version did not become ready"
+       break
+     fi
+     docker stop qdrant-upgrade && docker rm qdrant-upgrade
+   done
+   ```
+
+3. Start the sidecar again: `docker compose --profile memory up -d`.
+
+Skip the versions your volume has already run on. OmniRoute v3.8.55 and earlier shipped Qdrant v1.12.4, and v3.8.56 shipped v1.17.1; the loop starts at v1.17.1 because it opens storage written by v1.12.4.
+
+If a step fails, remove the `qdrant-upgrade` container and restore `qdrant-storage.tgz` into the volume before you try again. OmniRoute keeps working meanwhile: retrieval falls back to the local store when Qdrant is unreachable.
 
 ## Production Compose
 
