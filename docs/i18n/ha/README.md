@@ -868,8 +868,8 @@ An tattara a 2026-12-23.
 | Zazzagewar npm, kwanaki 30 na ƙarshe        |   249,000+ | `omniroute`, kwanaki 30 kafin ranar tattarawa                                                                 |
 | Ja daga Docker, hotuna biyun                | 2,688,000+ | `diegosouzapw/omniroute` da `cheaperinference/omniroute`, tun daga Fabrairu 2026                              |
 | Duk zazzagewar kadarorin sakin GitHub       |   775,000+ | Masu sakawa da fayilolin bayyanawa na sabuntawa, rumbunan tushen lamba, SBOMs da fakitoci na zaɓi             |
-| Membobin Discord                            |      2,572 | Membobin uwar garken Discord na aikin                                                                         |
-| Membobin Telegram                           |      2,410 | Membobin rukunin Telegram na aikin                                                                            |
+| Membobin Discord                            |      2,578 | Membobin uwar garken Discord na aikin                                                                         |
+| Membobin Telegram                           |      2,414 | Membobin rukunin Telegram na aikin                                                                            |
 | Masu bibiyar WhatsApp                       |        379 | Masu bibiyar tashar WhatsApp ta aikin                                                                         |
 | Zazzagewar npm tun lokacin wallafa na farko | 1,450,000+ | `omniroute`, 14 ga Fabrairu – 15 ga Nuwamba 2026                                                              |
 | Ja daga Docker, hoton tarihi                |  2,167,893 | `diegosouzapw/omniroute`, Fabrairu – 29 ga Nuwamba 2026                                                       |
@@ -1428,12 +1428,12 @@ Masu ƙirƙirar bidiyon ne suka tsara sunayen bidiyonsu da bayanan da suka rubut
 
 | <img width="2000" height="0" alt=""> Dandali |  Bidiyoyi | Sanannun kallo |
 | -------------------------------------------- | --------: | -------------: |
-| YouTube                                      |     2,528 |     17,527,377 |
-| Instagram                                    |       675 |     18,210,203 |
-| TikTok                                       |       825 |     13,668,846 |
-| **Jimla**                                    | **4,028** | **49,406,426** |
+| YouTube                                      |     2,547 |     17,527,377 |
+| Instagram                                    |       680 |     18,210,203 |
+| TikTok                                       |       838 |     13,668,846 |
+| **Jimla**                                    | **4,065** | **49,406,426** |
 
-Bayanan da aka ɗauka a 2026-12-23: **bidiyoyi 4,028 na musamman** (YouTube 2,528 · TikTok 825 · Instagram 675), **sanannun kallo 49,406,426**, **tashoshi da bayanan martaba 2,481**. Ana haɗa kwafi ta URL na asali, tare da adana mafi girman ƙidaya; ba a ƙirga bidiyoyin da ba su da ƙidayar kallo tukuna. Lokutan tattarawa sun bambanta daga dandali zuwa dandali.
+Bayanan da aka ɗauka a 2026-12-23: **bidiyoyi 4,065 na musamman** (YouTube 2,547 · TikTok 838 · Instagram 680), **sanannun kallo 49,406,426**, **tashoshi da bayanan martaba 2,505**. Ana haɗa kwafi ta URL na asali, tare da adana mafi girman ƙidaya; ba a ƙirga bidiyoyin da ba su da ƙidayar kallo tukuna. Lokutan tattarawa sun bambanta daga dandali zuwa dandali.
 
 ### Idan kun yi bidiyo
 

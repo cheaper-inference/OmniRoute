@@ -868,8 +868,8 @@ Dikumpulkan pada 2026-12-23.
 | Muat turun npm, 30 hari terakhir        |   249,000+ | `omniroute`, 30 hari sebelum tarikh pengumpulan                                                                    |
 | Tarikan Docker, kedua-dua imej          | 2,688,000+ | `diegosouzapw/omniroute` dan `cheaperinference/omniroute`, sejak Februari 2026                                     |
 | Semua muat turun aset keluaran GitHub   |   775,000+ | Pemasang serta manifes kemas kini, arkib sumber, SBOM dan pek pilihan                                              |
-| Ahli Discord                            |      2,572 | Ahli pelayan Discord projek                                                                                        |
-| Ahli Telegram                           |      2,410 | Ahli kumpulan Telegram projek                                                                                      |
+| Ahli Discord                            |      2,578 | Ahli pelayan Discord projek                                                                                        |
+| Ahli Telegram                           |      2,414 | Ahli kumpulan Telegram projek                                                                                      |
 | Pengikut WhatsApp                       |        379 | Pengikut saluran WhatsApp projek                                                                                   |
 | Muat turun npm sejak penerbitan pertama | 1,450,000+ | `omniroute`, 14 Februari – 15 November 2026                                                                        |
 | Tarikan Docker, imej sejarah            |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                                              |
@@ -1428,12 +1428,12 @@ Tajuk dan kapsyen pencipta adalah milik mereka sendiri. Sesetengahnya menjanjika
 
 | <img width="2000" height="0" alt=""> Platform |     Video | Tontonan diketahui |
 | --------------------------------------------- | --------: | -----------------: |
-| YouTube                                       |     2,528 |         17,527,377 |
-| Instagram                                     |       675 |         18,210,203 |
-| TikTok                                        |       825 |         13,668,846 |
-| **Jumlah**                                    | **4,028** |     **49,406,426** |
+| YouTube                                       |     2,547 |         17,527,377 |
+| Instagram                                     |       680 |         18,210,203 |
+| TikTok                                        |       838 |         13,668,846 |
+| **Jumlah**                                    | **4,065** |     **49,406,426** |
 
-Ringkasan pada 2026-12-23: **4,028 video unik** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 tontonan diketahui**, **2,481 saluran dan profil**. Pendua digabungkan berdasarkan URL kanonik dengan mengekalkan jumlah tertinggi; video yang belum mempunyai jumlah tontonan tidak dikira. Masa pengumpulan berbeza mengikut platform.
+Ringkasan pada 2026-12-23: **4,065 video unik** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tontonan diketahui**, **2,505 saluran dan profil**. Pendua digabungkan berdasarkan URL kanonik dengan mengekalkan jumlah tertinggi; video yang belum mempunyai jumlah tontonan tidak dikira. Masa pengumpulan berbeza mengikut platform.
 
 ### Jika anda menghasilkan video
 

@@ -25,7 +25,7 @@ const STEP_ICONS = ["waving_hand", "layers", "lock", "dns", "play_circle", "chec
 const COMMON_PROVIDERS = [
   { id: "openai", name: "OpenAI", color: "#10A37F" },
   { id: "anthropic", name: "Anthropic", color: "#D97757" },
-  { id: "google", name: "Google AI", color: "#4285F4" },
+  { id: "gemini", name: "Google AI", color: "#4285F4" },
   { id: "openrouter", name: "OpenRouter", color: "#6B21A8" },
   { id: "groq", name: "Groq", color: "#F55036" },
   { id: "mistral", name: "Mistral", color: "#FF7000" },
@@ -222,7 +222,7 @@ export default function OnboardingWizard() {
       const defaultUrls = {
         openai: "https://api.openai.com",
         anthropic: "https://api.anthropic.com",
-        google: "https://generativelanguage.googleapis.com",
+        gemini: "https://generativelanguage.googleapis.com",
         openrouter: "https://openrouter.ai/api",
         groq: "https://api.groq.com/openai",
         mistral: "https://api.mistral.ai",

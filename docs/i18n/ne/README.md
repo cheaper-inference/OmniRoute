@@ -868,8 +868,8 @@ deyin.ai र Zoo Code क्याटलग वा CLI manifest मा छैन
 | npm downloads, पछिल्ला 30 दिन     |   249,000+ | `omniroute`, collection date अघिका 30 दिन                                                                 |
 | Docker पुल, दुवै इमेज                | 2,688,000+ | `diegosouzapw/omniroute` र `cheaperinference/omniroute`, February 2026 देखि                                |
 | सबै GitHub release asset डाउनलोड  |   775,000+ | इन्स्टलरहरू तथा अपडेट म्यानिफेस्टहरू, स्रोत अभिलेखहरू, SBOM हरू र वैकल्पिक प्याकहरू                                       |
-| Discord members                  |      2,572 | Project को Discord server का members                                                                      |
-| Telegram members                 |      2,410 | Project को Telegram group का members                                                                      |
+| Discord members                  |      2,578 | Project को Discord server का members                                                                      |
+| Telegram members                 |      2,414 | Project को Telegram group का members                                                                      |
 | WhatsApp followers               |        379 | Project को WhatsApp channel का followers                                                                  |
 | पहिलो प्रकाशनदेखि npm डाउनलोड      | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                               |
 | Docker पुल, ऐतिहासिक इमेज          |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                     |
@@ -1427,12 +1427,12 @@ Linux/systemd Quadlet सेटअप।
 
 | <img width="2000" height="0" alt=""> प्लेटफर्म |  भिडियोहरू |    ज्ञात हेराइहरू |
 | ------------------------------------------- | --------: | -------------: |
-| YouTube                                     |     2,528 |     17,527,377 |
-| Instagram                                   |       675 |     18,210,203 |
-| TikTok                                      |       825 |     13,668,846 |
-| **जम्मा**                                    | **4,028** | **49,406,426** |
+| YouTube                                     |     2,547 |     17,527,377 |
+| Instagram                                   |       680 |     18,210,203 |
+| TikTok                                      |       838 |     13,668,846 |
+| **जम्मा**                                    | **4,065** | **49,406,426** |
 
-2026-12-23 को स्न्यापसट: **4,028 अद्वितीय भिडियोहरू** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 ज्ञात हेराइहरू**, **2,481 च्यानल र प्रोफाइलहरू**। डुप्लिकेटहरू क्यानोनिकल URL का आधारमा एउटै बनाइएका छन् र सबैभन्दा ठूलो गणना राखिएको छ; अहिलेसम्म हेराइ सङ्ख्या नभएका भिडियोहरू गणनामा समावेश गरिएका छैनन्। सङ्कलन समय प्लेटफर्मअनुसार फरक हुन्छ।
+2026-12-23 को स्न्यापसट: **4,065 अद्वितीय भिडियोहरू** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 ज्ञात हेराइहरू**, **2,505 च्यानल र प्रोफाइलहरू**। डुप्लिकेटहरू क्यानोनिकल URL का आधारमा एउटै बनाइएका छन् र सबैभन्दा ठूलो गणना राखिएको छ; अहिलेसम्म हेराइ सङ्ख्या नभएका भिडियोहरू गणनामा समावेश गरिएका छैनन्। सङ्कलन समय प्लेटफर्मअनुसार फरक हुन्छ।
 
 ### तपाईंले भिडियो बनाउनुभएको भए
 

@@ -868,8 +868,8 @@ Samlet inn 2026-12-23.
 | npm-nedlastinger, siste 30 dager                   |   249,000+ | `omniroute`, de 30 dagene før innsamlingsdatoen                                                                    |
 | Docker-pullinger, begge avbildninger               | 2,688,000+ | `diegosouzapw/omniroute` og `cheaperinference/omniroute`, siden februar 2026                                       |
 | Alle nedlastinger av GitHub-utgivelsesressurser    |   775,000+ | Installasjonsprogrammer samt oppdateringsmanifest, kildearkiver, SBOM-er og valgfrie pakker                        |
-| Discord-medlemmer                                  |      2,572 | Medlemmer av prosjektets Discord-server                                                                            |
-| Telegram-medlemmer                                 |      2,410 | Medlemmer av prosjektets Telegram-gruppe                                                                           |
+| Discord-medlemmer                                  |      2,578 | Medlemmer av prosjektets Discord-server                                                                            |
+| Telegram-medlemmer                                 |      2,414 | Medlemmer av prosjektets Telegram-gruppe                                                                           |
 | WhatsApp-følgere                                   |        379 | Følgere av prosjektets WhatsApp-kanal                                                                              |
 | npm-nedlastinger siden første publisering          | 1,450,000+ | `omniroute`, 14. februar–15. november 2026                                                                         |
 | Docker-pullinger, historisk avbildning             |  2,167,893 | `diegosouzapw/omniroute`, februar–29. november 2026                                                                |
@@ -1428,12 +1428,12 @@ Titler og bildetekster er laget av skaperne selv. Noen lover mer enn OmniRoute g
 
 | <img width="2000" height="0" alt=""> Plattform |   Videoer | Kjente visninger |
 | ---------------------------------------------- | --------: | ---------------: |
-| YouTube                                        |     2,528 |       17,527,377 |
-| Instagram                                      |       675 |       18,210,203 |
-| TikTok                                         |       825 |       13,668,846 |
-| **Totalt**                                     | **4,028** |   **49,406,426** |
+| YouTube                                        |     2,547 |       17,527,377 |
+| Instagram                                      |       680 |       18,210,203 |
+| TikTok                                         |       838 |       13,668,846 |
+| **Totalt**                                     | **4,065** |   **49,406,426** |
 
-Øyeblikksbilde per 2026-12-23: **4,028 unike videoer** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 kjente visninger**, **2,481 kanaler og profiler**. Duplikater slås sammen etter kanonisk URL, og det høyeste antallet beholdes; videoer uten visningstall ennå telles ikke med. Innsamlingstidspunktene varierer fra plattform til plattform.
+Øyeblikksbilde per 2026-12-23: **4,065 unike videoer** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kjente visninger**, **2,505 kanaler og profiler**. Duplikater slås sammen etter kanonisk URL, og det høyeste antallet beholdes; videoer uten visningstall ennå telles ikke med. Innsamlingstidspunktene varierer fra plattform til plattform.
 
 ### Hvis du har laget en video
 

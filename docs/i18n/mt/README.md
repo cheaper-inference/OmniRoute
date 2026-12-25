@@ -868,8 +868,8 @@ Miġburin fl-2026-12-23.
 | Tniżżil minn npm, l-aħħar 30 jum                 |   249,000+ | `omniroute`, it-30 jum ta’ qabel id-data tal-ġbir                                                            |
 | Docker pulls, iż-żewġ immaġnijiet                | 2,688,000+ | `diegosouzapw/omniroute` u `cheaperinference/omniroute`, minn Frar 2026                                      |
 | It-tniżżil kollu tal-assi tar-rilaxxi ta’ GitHub |   775,000+ | Installaturi flimkien ma’ manifesti tal-aġġornamenti, arkivji tas-sors, SBOMs u pakketti fakultattivi        |
-| Membri ta’ Discord                               |      2,572 | Membri tas-server Discord tal-proġett                                                                        |
-| Membri ta’ Telegram                              |      2,410 | Membri tal-grupp Telegram tal-proġett                                                                        |
+| Membri ta’ Discord                               |      2,578 | Membri tas-server Discord tal-proġett                                                                        |
+| Membri ta’ Telegram                              |      2,414 | Membri tal-grupp Telegram tal-proġett                                                                        |
 | Segwaċi ta’ WhatsApp                             |        379 | Segwaċi tal-kanal WhatsApp tal-proġett                                                                       |
 | Tniżżil minn npm mill-ewwel pubblikazzjoni       | 1,450,000+ | `omniroute`, 14 ta’ Frar – 15 ta’ Novembru 2026                                                              |
 | Docker pulls, immaġni storika                    |  2,167,893 | `diegosouzapw/omniroute`, Frar – 29 ta’ Novembru 2026                                                        |
@@ -1428,12 +1428,12 @@ It-titli u l-kliem ta’ deskrizzjoni tal-ħallieqa huma tagħhom. Xi wħud iwie
 
 | <img width="2000" height="0" alt=""> Pjattaforma |   Vidjows | Veduti magħrufa |
 | ------------------------------------------------ | --------: | --------------: |
-| YouTube                                          |     2,528 |      17,527,377 |
-| Instagram                                        |       675 |      18,210,203 |
-| TikTok                                           |       825 |      13,668,846 |
-| **Total**                                        | **4,028** |  **49,406,426** |
+| YouTube                                          |     2,547 |      17,527,377 |
+| Instagram                                        |       680 |      18,210,203 |
+| TikTok                                           |       838 |      13,668,846 |
+| **Total**                                        | **4,065** |  **49,406,426** |
 
-Stampa tal-2026-12-23: **4,028 vidjow uniku** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 veduta magħrufa**, **2,481 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
+Stampa tal-2026-12-23: **4,065 vidjow uniku** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 veduta magħrufa**, **2,505 kanal u profil**. Id-duplikati jingħaqdu skont il-URL kanoniku, filwaqt li jinżamm l-ogħla għadd; il-vidjows li għad m’għandhomx għadd ta’ veduti ma jingħaddux. Il-ħinijiet tal-ġbir ivarjaw skont il-pjattaforma.
 
 ### Jekk għamilt vidjow
 

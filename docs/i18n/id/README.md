@@ -1428,12 +1428,12 @@ Judul dan keterangan creator adalah milik mereka sendiri. Beberapa menjanjikan l
 
 | <img width="2000" height="0" alt=""> Platform |     Video | Tayangan yang diketahui |
 | --------------------------------------------- | --------: | ----------------------: |
-| YouTube                                       |     2,528 |              17,527,377 |
-| Instagram                                     |       675 |              18,210,203 |
-| TikTok                                        |       825 |              13,668,846 |
-| **Total**                                     | **4,028** |          **49,406,426** |
+| YouTube                                       |     2,547 |              17,527,377 |
+| Instagram                                     |       680 |              18,210,203 |
+| TikTok                                        |       838 |              13,668,846 |
+| **Total**                                     | **4,065** |          **49,406,426** |
 
-Cuplikan per 2026-12-23: **4,028 video unik** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 tayangan yang diketahui**, **2,481 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
+Cuplikan per 2026-12-23: **4,065 video unik** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 tayangan yang diketahui**, **2,505 kanal dan profil**. Duplikat digabung berdasarkan URL kanonis, dengan mempertahankan jumlah tertinggi; video yang belum memiliki jumlah tayangan tidak dihitung. Waktu pengumpulan berbeda-beda menurut platform.
 
 ### Jika Anda membuat video
 

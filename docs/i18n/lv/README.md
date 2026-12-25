@@ -868,8 +868,8 @@ Apkopots 2026-12-23.
 | npm lejupielādes pēdējās 30 dienās           |   249,000+ | `omniroute`, 30 dienas pirms apkopošanas datuma                                                                     |
 | Docker pull operācijas, abi attēli           | 2,688,000+ | `diegosouzapw/omniroute` un `cheaperinference/omniroute`, kopš 2026. gada februāra                                  |
 | Visu GitHub laidienu artefaktu lejupielādes  |   775,000+ | Instalētāji, kā arī atjauninājumu manifesti, pirmkoda arhīvi, SBOM un izvēles pakotnes                              |
-| Discord dalībnieki                           |      2,572 | Projekta Discord servera dalībnieki                                                                                 |
-| Telegram dalībnieki                          |      2,410 | Projekta Telegram grupas dalībnieki                                                                                 |
+| Discord dalībnieki                           |      2,578 | Projekta Discord servera dalībnieki                                                                                 |
+| Telegram dalībnieki                          |      2,414 | Projekta Telegram grupas dalībnieki                                                                                 |
 | WhatsApp sekotāji                            |        379 | Projekta WhatsApp kanāla sekotāji                                                                                   |
 | npm lejupielādes kopš pirmās publicēšanas    | 1,450,000+ | `omniroute`, 2026. gada 14. februāris–15. novembris                                                                 |
 | Docker pull operācijas, vēsturiskais attēls  |  2,167,893 | `diegosouzapw/omniroute`, 2026. gada februāris–29. novembris                                                        |
@@ -1428,12 +1428,12 @@ Veidotāju nosaukumi un paraksti ir viņu pašu veidoti. Daži sola vairāk, nek
 
 | <img width="2000" height="0" alt=""> Platforma | Videoklipi | Zināmais skatījumu skaits |
 | ---------------------------------------------- | ---------: | ------------------------: |
-| YouTube                                        |      2,528 |                17,527,377 |
-| Instagram                                      |        675 |                18,210,203 |
-| TikTok                                         |        825 |                13,668,846 |
-| **Kopā**                                       |  **4,028** |            **49,406,426** |
+| YouTube                                        |      2,547 |                17,527,377 |
+| Instagram                                      |        680 |                18,210,203 |
+| TikTok                                         |        838 |                13,668,846 |
+| **Kopā**                                       |  **4,065** |            **49,406,426** |
 
-2026-12-23 momentuzņēmums: **4,028 unikāls videoklips** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 zināmi skatījumi**, **2,481 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
+2026-12-23 momentuzņēmums: **4,065 unikāls videoklips** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 zināmi skatījumi**, **2,505 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
 
 ### Ja izveidojāt videoklipu
 

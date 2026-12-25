@@ -92,7 +92,7 @@ describe("bars expose their accessible roles and values", () => {
   });
 
   it("AntigravityQuotaGroups names each quota meter by its window", () => {
-    render(
+    renderWithIntl(
       <AntigravityQuotaGroups
         groups={[
           {
@@ -107,7 +107,7 @@ describe("bars expose their accessible roles and values", () => {
       />
     );
 
-    expect(screen.getByRole("meter", { name: "5 hour" }).getAttribute("aria-valuenow")).toBe("75");
+    expect(screen.getByRole("meter", { name: "5 hours" }).getAttribute("aria-valuenow")).toBe("75");
     expect(screen.getByRole("meter", { name: "Weekly" }).getAttribute("aria-valuenow")).toBe("30");
   });
 
