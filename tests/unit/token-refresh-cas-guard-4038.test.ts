@@ -16,6 +16,10 @@ import {
 // re-reads the row right before persisting and SKIPS the write when the row's
 // refresh_token has rotated past the one we presented.
 
+const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+test.after(() => core.resetDbInstance());
+
 const silentLog = { info() {}, warn() {}, error() {} };
 
 // Mock the Anthropic token endpoint so claude's refresh succeeds without a network call.
@@ -111,4 +115,55 @@ test("#4038 no CAS guard ⇒ persist always runs (opt-in; zero behavior change)"
 
   assert.equal(persisted, true, "without a guard the persist always runs (unchanged behavior)");
   assert.equal(getCasGuardStats().skipped, 0, "no guard ⇒ nothing skipped");
+});
+
+test("a failed refresh in one process does not erase the login another process is saving", async () => {
+  const connection = (await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    email: "two-processes@example.test",
+    accessToken: "old-access",
+    refreshToken: "refresh-old",
+  })) as { id: string };
+  // The other process lost the race for the single-use token and cleared the field.
+  await providersDb.updateProviderConnection(connection.id, {
+    refreshToken: null,
+    testStatus: "expired",
+  });
+
+  const saved = await providersDb.updateProviderConnection(
+    connection.id,
+    { accessToken: "new-access", refreshToken: "refresh-new", testStatus: "active" },
+    { expectedRefreshToken: "refresh-old" }
+  );
+
+  assert.equal(saved?.refreshToken, "refresh-new");
+  const stored = await providersDb.getProviderConnectionById(connection.id);
+  assert.equal(stored?.refreshToken, "refresh-new");
+  assert.equal(stored?.accessToken, "new-access");
+});
+
+test("a login that was replaced by one without a refresh token is still kept", async () => {
+  const connection = (await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    email: "new-sign-in@example.test",
+    accessToken: "old-access",
+    refreshToken: "refresh-old",
+  })) as { id: string };
+  await providersDb.updateProviderConnection(connection.id, {
+    accessToken: "setup-token-access",
+    refreshToken: null,
+    testStatus: "active",
+  });
+
+  const late = await providersDb.updateProviderConnection(
+    connection.id,
+    { accessToken: "late-access", refreshToken: "refresh-late" },
+    { expectedRefreshToken: "refresh-old" }
+  );
+
+  assert.equal(late, null);
+  const stored = await providersDb.getProviderConnectionById(connection.id);
+  assert.equal(stored?.accessToken, "setup-token-access");
 });
