@@ -868,8 +868,8 @@ Zhromaždené 2026-12-23.
 | Stiahnutia z npm za posledných 30 dní       |   249,000+ | `omniroute`, 30 dní pred dátumom zberu                                                              |
 | Stiahnutia obrazov Docker, oba obrazy       | 2,688,000+ | `diegosouzapw/omniroute` a `cheaperinference/omniroute`, od februára 2026                           |
 | Všetky stiahnutia assetov vydaní na GitHube |   775,000+ | Inštalátory a manifesty aktualizácií, zdrojové archívy, SBOM a voliteľné balíky                     |
-| Členovia Discordu                           |      2,572 | Členovia servera Discord projektu                                                                   |
-| Členovia Telegramu                          |      2,410 | Členovia skupiny Telegram projektu                                                                  |
+| Členovia Discordu                           |      2,578 | Členovia servera Discord projektu                                                                   |
+| Členovia Telegramu                          |      2,414 | Členovia skupiny Telegram projektu                                                                  |
 | Sledujúci na WhatsAppe                      |        379 | Sledujúci kanála WhatsApp projektu                                                                  |
 | Stiahnutia z npm od prvého publikovania     | 1,450,000+ | `omniroute`, 14. februára – 15. novembra 2026                                                       |
 | Stiahnutia historického obrazu Dockeru      |  2,167,893 | `diegosouzapw/omniroute`, február – 29. novembra 2026                                               |
@@ -1428,12 +1428,12 @@ Názvy a popisy vytvorené tvorcami sú ich vlastné. Niektoré sľubujú viac, 
 
 | <img width="2000" height="0" alt=""> Platforma |     Videá | Známe zhliadnutia |
 | ---------------------------------------------- | --------: | ----------------: |
-| YouTube                                        |     2,528 |        17,527,377 |
-| Instagram                                      |       675 |        18,210,203 |
-| TikTok                                         |       825 |        13,668,846 |
-| **Spolu**                                      | **4,028** |    **49,406,426** |
+| YouTube                                        |     2,547 |        17,527,377 |
+| Instagram                                      |       680 |        18,210,203 |
+| TikTok                                         |       838 |        13,668,846 |
+| **Spolu**                                      | **4,065** |    **49,406,426** |
 
-Stav k 2026-12-23: **4,028 jedinečných videí** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 známych zhliadnutí**, **2,481 kanálov a profilov**. Duplikáty sa zlučujú podľa kanonickej URL a zachováva sa najvyšší počet; videá, pri ktorých zatiaľ nie je počet zhliadnutí k dispozícii, sa nezapočítavajú. Časy získania údajov sa medzi platformami líšia.
+Stav k 2026-12-23: **4,065 jedinečných videí** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 známych zhliadnutí**, **2,505 kanálov a profilov**. Duplikáty sa zlučujú podľa kanonickej URL a zachováva sa najvyšší počet; videá, pri ktorých zatiaľ nie je počet zhliadnutí k dispozícii, sa nezapočítavajú. Časy získania údajov sa medzi platformami líšia.
 
 ### Ak ste vytvorili video
 

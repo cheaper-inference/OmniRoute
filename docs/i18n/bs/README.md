@@ -868,8 +868,8 @@ Prikupljeno 2026-12-23.
 | npm preuzimanja, posljednjih 30 dana       |   249,000+ | `omniroute`, 30 dana prije datuma prikupljanja                                                                       |
 | Docker povlačenja, obje slike              | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od februara 2026.                                           |
 | Sva preuzimanja GitHub izdanja             |   775,000+ | Instalacioni programi i manifesti za ažuriranje, izvorne arhive, SBOM-ovi i opcionalni paketi                        |
-| Članovi Discorda                           |      2,572 | Članovi Discord servera projekta                                                                                     |
-| Članovi Telegrama                          |      2,410 | Članovi Telegram grupe projekta                                                                                      |
+| Članovi Discorda                           |      2,578 | Članovi Discord servera projekta                                                                                     |
+| Članovi Telegrama                          |      2,414 | Članovi Telegram grupe projekta                                                                                      |
 | Pratioci na WhatsAppu                      |        379 | Pratioci WhatsApp kanala projekta                                                                                    |
 | npm preuzimanja od prvog objavljivanja     | 1,450,000+ | `omniroute`, 14. februar – 15. novembar 2026.                                                                        |
 | Docker povlačenja, historijska slika       |  2,167,893 | `diegosouzapw/omniroute`, februar – 29. novembar 2026.                                                               |
@@ -1426,12 +1426,12 @@ Naslovi i opisi pripadaju njihovim autorima. Neki obećavaju više nego što Omn
 
 | <img width="2000" height="0" alt=""> Platforma | Videozapisi | Poznati pregledi |
 | ---------------------------------------------- | ----------: | ---------------: |
-| YouTube                                        |       2,528 |       17,527,377 |
-| Instagram                                      |         675 |       18,210,203 |
-| TikTok                                         |         825 |       13,668,846 |
-| **Ukupno**                                     |   **4,028** |   **49,406,426** |
+| YouTube                                        |       2,547 |       17,527,377 |
+| Instagram                                      |         680 |       18,210,203 |
+| TikTok                                         |         838 |       13,668,846 |
+| **Ukupno**                                     |   **4,065** |   **49,406,426** |
 
-Presjek stanja na dan 2026-12-23: **4,028 jedinstvenih videozapisa** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 poznatih pregleda**, **2,481 kanala i profila**. Duplikati se spajaju prema kanonskom URL-u, uz zadržavanje najvećeg broja pregleda; videozapisi koji još nemaju broj pregleda ne računaju se. Vremena prikupljanja razlikuju se po platformama.
+Presjek stanja na dan 2026-12-23: **4,065 jedinstvenih videozapisa** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 poznatih pregleda**, **2,505 kanala i profila**. Duplikati se spajaju prema kanonskom URL-u, uz zadržavanje najvećeg broja pregleda; videozapisi koji još nemaju broj pregleda ne računaju se. Vremena prikupljanja razlikuju se po platformama.
 
 ### Ako ste napravili videozapis
 

@@ -868,8 +868,8 @@ Zebrano 2026-12-23.
 | Pobrania npm, ostatnie 30 dni           |   249,000+ | `omniroute`, 30 dni przed datą zebrania danych                                                              |
 | Pobrania obrazów Dockera, oba obrazy    | 2,688,000+ | `diegosouzapw/omniroute` i `cheaperinference/omniroute`, od lutego 2026                                     |
 | Wszystkie pobrania zasobów wydań GitHub |   775,000+ | Instalatory oraz manifesty aktualizacji, archiwa źródłowe, SBOM-y i opcjonalne pakiety                      |
-| Członkowie Discorda                     |      2,572 | Członkowie serwera Discord projektu                                                                         |
-| Członkowie Telegrama                    |      2,410 | Członkowie grupy Telegram projektu                                                                          |
+| Członkowie Discorda                     |      2,578 | Członkowie serwera Discord projektu                                                                         |
+| Członkowie Telegrama                    |      2,414 | Członkowie grupy Telegram projektu                                                                          |
 | Obserwujący WhatsApp                    |        379 | Obserwujący kanał WhatsApp projektu                                                                         |
 | Pobrania npm od pierwszej publikacji    | 1,450,000+ | `omniroute`, 14 lutego – 15 listopada 2026                                                                  |
 | Pobrania historycznego obrazu Dockera   |  2,167,893 | `diegosouzapw/omniroute`, luty – 29 listopada 2026                                                          |
@@ -1427,12 +1427,12 @@ Tytuły i opisy twórców należą do nich. Niektóre obiecują więcej, niż gw
 
 | <img width="2000" height="0" alt=""> Platforma |     Filmy | Znane wyświetlenia |
 | ---------------------------------------------- | --------: | -----------------: |
-| YouTube                                        |     2,528 |         17,527,377 |
-| Instagram                                      |       675 |         18,210,203 |
-| TikTok                                         |       825 |         13,668,846 |
-| **Razem**                                      | **4,028** |     **49,406,426** |
+| YouTube                                        |     2,547 |         17,527,377 |
+| Instagram                                      |       680 |         18,210,203 |
+| TikTok                                         |       838 |         13,668,846 |
+| **Razem**                                      | **4,065** |     **49,406,426** |
 
-Stan na dzień 2026-12-23: **4,028 unikalnych filmów** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 znanych wyświetleń**, **2,481 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
+Stan na dzień 2026-12-23: **4,065 unikalnych filmów** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 znanych wyświetleń**, **2,505 kanałów i profili**. Duplikaty są scalane według kanonicznego adresu URL, z zachowaniem najwyższej liczby; filmy, dla których nie ma jeszcze liczby wyświetleń, nie są uwzględniane. Czasy zbierania danych różnią się w zależności od platformy.
 
 ### Jeśli nagrałeś film
 
