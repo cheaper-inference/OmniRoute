@@ -32,18 +32,24 @@ export type FunctionTagScan =
   | { kind: "malformed" }
   | { kind: "call"; length: number; name: string; args: Record<string, string> };
 
-/** How far a call has been read, so that a longer text is not read from the start again. */
+/**
+ * How far a call has been read, so that a longer text is not read from the start again.
+ * Parameters are kept as positions: a piece of the text would keep all of that text in memory,
+ * and a long call is held as a new, longer text for every scan.
+ */
 export type FunctionTagProgress = {
   name: string;
-  args: Record<string, string>;
+  params: ParameterSpan[];
   /** Where the next tag of the function starts. */
   pos: number;
   /** The parameter whose value is still open. */
   value?: OpenValue;
 };
 
+type ParameterSpan = { nameStart: number; start: number; end: number };
+
 type OpenValue = {
-  param: string;
+  nameStart: number;
   start: number;
   /** Where to look for the next tag. */
   pos: number;
@@ -131,16 +137,27 @@ function readParameters(
     if (!call.value) {
       call.pos = skipWhitespace(text, call.pos);
       if (matchLiteral(text, call.pos, PARAMETER_OPEN) !== "full") return "done";
-      const param = readTagName(text, call.pos + PARAMETER_OPEN.length);
+      const nameStart = call.pos + PARAMETER_OPEN.length;
+      const param = readTagName(text, nameStart);
       if (param.kind !== "name") return param.kind;
-      call.value = { param: param.name, start: param.end, pos: param.end, quoted: [] };
+      call.value = { nameStart, start: param.end, pos: param.end, quoted: [] };
     }
     const close = findParameterClose(text, call.value);
     if (typeof close !== "number") return close;
-    call.args[call.value.param] = unwrapValue(text.slice(call.value.start, close));
+    call.params.push({ nameStart: call.value.nameStart, start: call.value.start, end: close });
     call.pos = close + PARAMETER_CLOSE.length;
     call.value = undefined;
   }
+}
+
+/** Cut the arguments of a complete call out of its text. */
+function takeArguments(text: string, params: ParameterSpan[]): Record<string, string> {
+  // No prototype, so a parameter named __proto__ is kept like any other.
+  const args: Record<string, string> = Object.create(null);
+  for (const { nameStart, start, end } of params) {
+    args[text.slice(nameStart, start - 1)] = unwrapValue(text.slice(start, end));
+  }
+  return args;
 }
 
 /** Read `<tool_call><function=NAME>`. */
@@ -166,8 +183,7 @@ export function scanFunctionTagCall(text: string, progress?: FunctionTagProgress
   if (!call) {
     const fn = readFunctionOpen(text);
     if (fn.kind !== "open") return fn;
-    // No prototype, so a parameter named __proto__ is kept like any other.
-    call = { name: fn.name, args: Object.create(null), pos: fn.end };
+    call = { name: fn.name, params: [], pos: fn.end };
   }
   const parameters = readParameters(text, call);
   if (parameters === "malformed") return { kind: "malformed" };
@@ -183,5 +199,6 @@ export function scanFunctionTagCall(text: string, progress?: FunctionTagProgress
   const callClose = matchLiteral(text, end, TOOL_CALL_CLOSE);
   if (callClose === "none") return { kind: "malformed" };
   if (callClose === "partial") return { kind: "incomplete", progress: call };
-  return { kind: "call", length: end + TOOL_CALL_CLOSE.length, name: call.name, args: call.args };
+  const args = takeArguments(text, call.params);
+  return { kind: "call", length: end + TOOL_CALL_CLOSE.length, name: call.name, args };
 }

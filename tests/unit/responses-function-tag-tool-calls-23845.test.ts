@@ -155,25 +155,40 @@ test("a call before a broken block still runs (#23845)", () => {
 });
 
 test("a long open parameter is read once, not again for every quoted block (#23845)", () => {
-  // Reading it once takes well under 0.1 s here; again for every block takes seconds.
-  const timeFor = (count: number) => {
-    const state = {};
-    const chunk = `<tool_call></tool_call>${"x".repeat(20)}`;
-    extractXmlInvokeBlocks(
-      "<tool_call><function=control_probe><parameter=marker>",
-      state,
-      () => true
-    );
+  const chunk = "<tool_call></tool_call>";
+  const timeFor = (count: number, startsOver: boolean) => {
+    const state: { _openCallProgress?: unknown } = {};
+    const head = "<tool_call><function=control_probe><parameter=marker>";
+    extractXmlInvokeBlocks(head, state, () => true);
     const start = performance.now();
-    for (let i = 0; i < count; i++) extractXmlInvokeBlocks(chunk, state, () => true);
+    for (let i = 0; i < count; i++) {
+      if (startsOver) state._openCallProgress = undefined;
+      extractXmlInvokeBlocks(chunk, state, () => true);
+    }
     const elapsed = performance.now() - start;
     const end = "</parameter></function></tool_call>";
     const { toolCalls } = extractXmlInvokeBlocks(end, state, () => true);
     assert.equal(toolCalls[0].args.marker, chunk.repeat(count));
     return elapsed;
   };
-  timeFor(200);
-  assert.ok(timeFor(8000) < 1500);
+  timeFor(200, false);
+  timeFor(200, true);
+  // Two runs in one process, so a busy machine slows both. Reading on is 9 to 60 times faster.
+  assert.ok(timeFor(2000, false) * 2 < timeFor(2000, true));
+});
+
+test("an unfinished call holds its text once, not again for every parameter (#23845)", () => {
+  // A copied value keeps the whole text it was cut from: 1 MB of parameters held over 500 MB.
+  const state: { _openCallProgress?: unknown } = {};
+  const quoted = `<tool_call></tool_call>${"x".repeat(100)}`;
+  extractXmlInvokeBlocks("<tool_call><function=write_file>", state, () => true);
+  for (const name of ["first", "second", "third"]) {
+    extractXmlInvokeBlocks(`<parameter=${name}>${quoted}</parameter>`, state, () => true);
+  }
+  assert.ok(state._openCallProgress, "the scan continues where it stopped");
+  assert.doesNotMatch(JSON.stringify(state._openCallProgress), /first|second|third|xxx/);
+  const { toolCalls } = extractXmlInvokeBlocks("</function></tool_call>", state, () => true);
+  assert.deepEqual({ ...toolCalls[0].args }, { first: quoted, second: quoted, third: quoted });
 });
 
 test("a parameter keeps its indentation and may contain tool-call tags (#23845)", () => {
