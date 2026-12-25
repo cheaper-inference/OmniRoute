@@ -6,15 +6,17 @@
  * Claude Code answers by sending the request again once without that beta. Same here, and the
  * rejection is remembered per connection so the next request leaves the beta out at once.
  *
- * Only a beta the client sent and OmniRoute forwards (FORWARDABLE_CLIENT_BETAS) can be dropped.
- * The betas OmniRoute adds for its own identity are never touched.
+ * Only a beta the client sent and OmniRoute forwards (FORWARDABLE_CLIENT_BETAS) can be dropped,
+ * plus the long-context one, which OmniRoute also adds for a `[1m]` suffix. The betas OmniRoute
+ * adds for its own identity are never touched. The 429 that asks for usage credits is handled in
+ * longContextCreditsRecovery.ts.
  */
 import { readErrorBodyText } from "../../utils/error.ts";
 import { lruMap } from "../../utils/lruMap.ts";
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { FORWARDABLE_CLIENT_BETAS } from "../../config/anthropicHeaders.ts";
 
-const CONTEXT_1M = "context-1m-2025-08-07";
+export const CONTEXT_1M = "context-1m-2025-08-07";
 // Only the start of a 400 body is read for the refused betas.
 const INSPECTED_PREFIX = 4096;
 const OPENER = "unexpected value(s)";
@@ -101,7 +103,7 @@ function betaKey(headers: Record<string, string>): string | undefined {
   return Object.keys(headers).find((key) => key.toLowerCase() === "anthropic-beta");
 }
 
-function dropBetas(headers: Record<string, string>, drop: Set<string>): string[] {
+export function dropBetas(headers: Record<string, string>, drop: Set<string>): string[] {
   const key = betaKey(headers);
   if (!key) return [];
   const tokens = String(headers[key])

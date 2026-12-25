@@ -182,6 +182,7 @@ import {
   applyBetaRejectionRecovery,
   stripLearnedRejectedBetas,
 } from "./base/betaRejectionRecovery.ts";
+import { createLongContextCreditsRecovery } from "./base/longContextCreditsRecovery.ts";
 import { createAzureTokenLimitRecovery } from "./base/azureTokenLimitRecovery.ts";
 import {
   clampTopLevelMaxTokens,
@@ -981,6 +982,12 @@ export class BaseExecutor {
     let advisorResultsReplaced = false;
     const droppedClaudeFeatures = new Set<string>(); // claudeFeatureRecovery, once each
     const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const longContextCredits = createLongContextCreditsRecovery({
+      provider: this.provider,
+      connectionId: credentials?.connectionId,
+      model,
+      log,
+    });
     const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
@@ -1764,6 +1771,7 @@ export class BaseExecutor {
         }
         // A beta this connection's upstream already refused is left out from the start.
         stripLearnedRejectedBetas(finalHeaders, this.provider, requestCredentials?.connectionId);
+        longContextCredits.prepare(finalHeaders);
         copilotIdentity.pin(finalHeaders);
         const fetchOptions: FetchWithDispatcherOptions = {
           method: "POST",
@@ -1816,6 +1824,15 @@ export class BaseExecutor {
           fetchOptions,
           fetchFn: fetchWithStartTimeout,
           log,
+        });
+
+        // 429 "Usage credits are required for long context requests": resend once without the beta.
+        response = await longContextCredits.recover({
+          response,
+          url,
+          headers: finalHeaders,
+          fetchOptions,
+          fetchFn: fetchWithStartTimeout,
         });
 
         // Context Editing 400-fallback for Claude-compatible relays.
