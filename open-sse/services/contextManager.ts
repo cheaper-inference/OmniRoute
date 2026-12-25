@@ -1186,10 +1186,18 @@ export function fixToolAdjacency(messages: Record<string, unknown>[]): Record<st
       continue;
     }
 
-    // Collect tool_result IDs from the NEXT message only
+    // Collect tool_result IDs from the NEXT message only. OpenAI format answers a parallel
+    // batch with one role=tool message per call, so take the run that answers this turn.
     const nextToolResultIds = new Set<string>();
-    if (nextMsg.role === "tool" && nextMsg.tool_call_id) {
-      nextToolResultIds.add(String(nextMsg.tool_call_id));
+    const callIds = new Set(
+      [msg.tool_calls, msg.content]
+        .flatMap((list) => (Array.isArray(list) ? (list as Record<string, unknown>[]) : []))
+        .map((call) => String(call.id))
+    );
+    for (let j = i + 1; messages[j]?.role === "tool"; j++) {
+      const id = String(messages[j].tool_call_id);
+      if (!callIds.has(id)) break;
+      nextToolResultIds.add(id);
     }
     if (nextMsg.role === "user" && Array.isArray(nextMsg.content)) {
       for (const block of nextMsg.content as Record<string, unknown>[]) {
