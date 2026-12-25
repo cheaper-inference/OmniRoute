@@ -160,6 +160,23 @@ test("the catalogs and the request drop a model together on its shutdown date", 
   assert.deepEqual(await chat("mistral/codestral-latest"), { status: 410, code: "model_shutdown" });
 });
 
+test("image, speech and transcription models leave /v1/models on their shutdown date", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-30T00:00:00.000Z") });
+  await seedConnection("openai");
+  const media = ["gpt-image-1.5", "tts-1", "gpt-image-2", "whisper-1"];
+  const listedOn = async (day: string) => {
+    t.mock.timers.setTime(Date.parse(day));
+    const listed = await listedIds();
+    return media.filter((id) => listed.has(`openai/${id}`));
+  };
+
+  assert.deepEqual(await listedOn("2026-11-30"), media);
+  assert.deepEqual(await listedOn("2026-12-01"), ["tts-1", "gpt-image-2", "whisper-1"]);
+  assert.deepEqual(await listedOn("2027-01-06"), ["gpt-image-2", "whisper-1"]);
+  assert.deepEqual(await listedOn("2027-02-10"), ["whisper-1"]);
+  assert.deepEqual(await listedOn("2027-02-26"), []);
+});
+
 test("an openai connection on its own server keeps a model OpenAI shut down", async () => {
   const connection = await seedConnection("openai", {
     providerSpecificData: { baseUrl: `${OWN_SERVER}/v1` },
