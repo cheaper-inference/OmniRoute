@@ -42,6 +42,8 @@ import { modelAvailabilitySkipReason, type ResolvedComboTarget } from "./types.t
 import { recordSkippedConnectionCooldown } from "./skippedConnectionCooldown.ts";
 import type { PreDispatchExclusion } from "./pinRecovery.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
+import { evaluateTargetInputLimitSkip, recordInputLimitSkip } from "./inputLimitGate.ts";
+import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
 
 /**
  * The breaker that keeps a target from being dispatched: the provider-wide one
@@ -375,6 +377,79 @@ export async function evaluateExecuteTargetGates(opts: {
       bumpFallback();
       return { kind: "skip", result: null };
     }
+  }
+
+  const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+    resilienceSettings: deps.resilienceSettings,
+    traceInvocationId: deps.traceInvocationId,
+    dispatchedTargets: state.dispatchedTargets,
+    rejectedModelKeys: state.requestScopedRejectedModelKeys,
+    isCircuitOpen: (candidate) =>
+      Boolean(findOpenCircuitBreaker(candidate.provider, candidate.connectionId)),
+    isExhausted: (candidate) => {
+      const candidateIndex = state.orderedTargets.indexOf(candidate);
+      return (
+        candidateIndex >= 0 &&
+        Boolean(
+          getRepeatAwareExhaustedSkipReason(
+            candidate,
+            candidateIndex,
+            state.orderedTargets,
+            state.exhaustedProviders,
+            state.exhaustedConnections
+          )
+        )
+      );
+    },
+    isModelAvailable: deps.isModelAvailable,
+    isAdditionalBlocked: async (candidate) => {
+      if (candidate.connectionId) {
+        const candidateProvider = candidate.provider || candidate.providerId || "unknown";
+        const maxConcurrentCap = await lookupPositiveCap(candidate.connectionId);
+        const fullReason =
+          maxConcurrentCap &&
+          getAccountSemaphoreFullReason(
+            candidateProvider,
+            candidate.connectionId,
+            maxConcurrentCap
+          );
+        if (
+          fullReason &&
+          !(fullReason === "occupied" && state.accountQueueTarget === candidate.executionKey)
+        ) {
+          return true;
+        }
+      }
+      if (
+        deps.perTargetAdmission &&
+        !(await deps.perTargetAdmission({
+          modelStr: candidate.modelStr,
+          executionKey: candidate.executionKey,
+          body: deps.body,
+        }))
+      ) {
+        return true;
+      }
+      return false;
+    },
+  });
+  const targetInputLimitSkip = await evaluateTargetInputLimitSkip({
+    target,
+    body: deps.body,
+    candidates: state.orderedTargets,
+    isCandidateDispatchable,
+    deferContextOverflowWhenCompressible: deps.deferContextOverflowWhenCompressible === true,
+    endpointCapability: deps.endpointCapability,
+  });
+  if (targetInputLimitSkip) {
+    recordInputLimitSkip({
+      log: deps.log,
+      traceInvocationId: deps.traceInvocationId,
+      target,
+      skip: targetInputLimitSkip,
+    });
+    bumpFallback();
+    return { kind: "skip", result: null };
   }
 
   if (deps.isModelAvailable) {

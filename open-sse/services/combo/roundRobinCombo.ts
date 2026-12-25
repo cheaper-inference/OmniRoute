@@ -167,6 +167,14 @@ import { resolveOutputLimitPolicy } from "./outputLimitPolicy.ts";
 import { releaseStickyPinOnFailure, clearStaleLKGP } from "../combo.ts";
 import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
+import {
+  buildAllTargetsInputLimitResponse,
+  evaluateTargetInputLimitSkip,
+  estimateRequestInputTokens,
+  recordInputLimitSkip,
+} from "./inputLimitGate.ts";
+import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
+import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 
@@ -198,6 +206,7 @@ export async function handleRoundRobinCombo({
   deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible = false,
   compressionExclusions: _compressionExclusions,
   sourceFormat = null,
+  endpointCapability = "chat",
   endpointPath: _endpointPath = null,
   requestHeaders: _requestHeaders = null,
   relayOptions,
@@ -668,6 +677,7 @@ export async function handleRoundRobinCombo({
   const exhaustedConnections = new Set<string>();
   const transientRateLimitedProviders = new Set<string>();
   const rejectedModelKeys = new Set<string>(); // same-model targets after a request-scoped refusal
+  const consideredTargets = new Set<string>();
 
   // Try each model starting from the round-robin target
   try {
@@ -679,9 +689,60 @@ export async function handleRoundRobinCombo({
       const target = filteredTargets[modelIndex];
       const modelStr = target.modelStr;
       const provider = target.provider;
+      consideredTargets.add(target.executionKey);
       if (rejectedModelKeys.has(requestScopedReplayKey(modelStr))) {
         trace.skip(target, modelStr, "request_exhaustion");
         log.info("COMBO-RR", `Skipping ${modelStr} — same request already refused request-scoped`);
+        fallbackCount++;
+        continue;
+      }
+      const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+        resilienceSettings,
+        traceInvocationId: invocationId,
+        excludedExecutionKeys: consideredTargets,
+        rejectedModelKeys,
+        isCircuitOpen: (candidate) =>
+          Boolean(findOpenCircuitBreaker(candidate.provider, candidate.connectionId)),
+        isExhausted: (candidate) =>
+          Boolean(
+            getExhaustedTargetSkipReason(candidate, exhaustedProviders, exhaustedConnections)
+          ),
+        isModelAvailable,
+        isAdditionalBlocked: async (candidate) => {
+          if (
+            perTargetAdmission &&
+            !(await perTargetAdmission({
+              modelStr: candidate.modelStr,
+              executionKey: candidate.executionKey,
+              body,
+            }))
+          ) {
+            return true;
+          }
+          const semaphoreKey = `combo:${combo.name}:${candidate.executionKey}`;
+          const targetConcurrency = await resolveTargetConcurrency(candidate.connectionId);
+          const stats = semaphore.getStats(semaphoreKey)[semaphoreKey];
+          if (!stats) return false;
+          if (stats.rateLimitedUntil) return true;
+          if (stats.running >= targetConcurrency) return true;
+          return stats.queued > 0;
+        },
+      });
+      const inputLimitSkip = await evaluateTargetInputLimitSkip({
+        target,
+        body,
+        candidates: filteredTargets,
+        isCandidateDispatchable,
+        deferContextOverflowWhenCompressible: _deferContextOverflowWhenCompressible === true,
+        endpointCapability,
+      });
+      if (inputLimitSkip) {
+        recordInputLimitSkip({
+          log,
+          traceInvocationId: invocationId,
+          target,
+          skip: inputLimitSkip,
+        });
         fallbackCount++;
         continue;
       }
@@ -1600,6 +1661,14 @@ export async function handleRoundRobinCombo({
 
   if (!lastStatus) {
     finalizeTrace();
+    const inputLimitResponse = buildAllTargetsInputLimitResponse({
+      comboName: combo.name,
+      traceInvocationId: invocationId,
+      targets: filteredTargets,
+      estimatedInputTokens: estimateRequestInputTokens(body),
+      sourceFormat,
+    });
+    if (inputLimitResponse) return inputLimitResponse;
     // Every branch of the builder applies once nothing was dispatched and no status arrived.
     return roundRobinExhaustedResponse(filteredTargets, recordedAttempts, lastStatus) as Response;
   }

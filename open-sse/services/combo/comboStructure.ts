@@ -22,7 +22,6 @@ import {
 } from "../../../src/lib/combos/steps.ts";
 import { getProviderByAlias, getProviderById } from "../../../src/shared/constants/providers.ts";
 import { resolveSearchProvider } from "../../config/searchRegistry.ts";
-import { estimateTokens } from "../contextManager.ts";
 import { containsMediaKind } from "../../utils/mediaParts.ts";
 import {
   requestMediaRequirements,
@@ -48,6 +47,7 @@ import {
   type CompatFilterOptions,
 } from "./outputLimitPolicy.ts";
 import { createOutputHeadroomOrder } from "./outputHeadroomOrder.ts";
+import { estimateRequestInputTokens, hasEstimableContent } from "./inputLimitGate.ts";
 import {
   normalizeModelEntry,
   orderTargetsForWeightedFallback,
@@ -66,6 +66,7 @@ import type {
 } from "./types.ts";
 
 export { getComboModelString, normalizeComboStep };
+export { estimateRequestInputTokens, hasEstimableContent };
 export type { CompatFilterOptions } from "./outputLimitPolicy.ts";
 export type { ComboStep } from "../../../src/lib/combos/steps.ts";
 
@@ -525,21 +526,6 @@ function requestRequiresStructuredOutput(body: Record<string, unknown>): boolean
   const responseFormat = isRecord(body.response_format) ? body.response_format : null;
   const type = typeof responseFormat?.type === "string" ? responseFormat.type : null;
   return type === "json_object" || type === "json_schema";
-}
-
-export function hasEstimableContent(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.keys(value).length > 0;
-  return true;
-}
-
-function estimateRequestInputTokens(body: Record<string, unknown>): number {
-  const estimatePayload: Record<string, unknown> = {};
-  for (const key of ["messages", "input", "tools", "functions", "response_format"]) {
-    if (hasEstimableContent(body[key])) estimatePayload[key] = body[key];
-  }
-  return Object.keys(estimatePayload).length > 0 ? estimateTokens(estimatePayload) : 0;
 }
 
 function valueContainsImagePart(value: unknown): boolean {

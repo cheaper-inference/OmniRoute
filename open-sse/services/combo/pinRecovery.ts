@@ -46,6 +46,11 @@ const STATIC_RECOVERY_HINTS: Readonly<Record<string, ComboRecoveryHint>> = {
     next_step:
       "Strict context requirements removed every target (known context windows are below minContextWindow). Lower minContextWindow, switch contextFilterMode to lenient, or add larger-context models.",
   },
+  input_token_limit_exceeded: {
+    action: "switch-combo",
+    next_step:
+      "The request exceeds the known input limit of every target in this combo. Reduce the prompt or choose a combo/model with a larger input or context limit.",
+  },
   all_targets_skipped: {
     action: "switch-combo",
     next_step:

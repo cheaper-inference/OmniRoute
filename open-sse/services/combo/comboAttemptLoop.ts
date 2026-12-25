@@ -74,6 +74,7 @@ import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
+import { buildAllTargetsInputLimitResponse, estimateRequestInputTokens } from "./inputLimitGate.ts";
 
 /** A second in-flight copy of a body larger than this sits in the TLS send buffer. */
 const HEDGE_MAX_BODY_BYTES = 256 * 1024;
@@ -883,6 +884,26 @@ export async function dispatchWithCooldownRetry(opts: {
               });
               return compatFallbackResult;
             }
+          }
+          const inputLimitResponse = buildAllTargetsInputLimitResponse({
+            comboName: deps.combo.name,
+            traceInvocationId: deps.traceInvocationId,
+            targets: state.orderedTargets,
+            estimatedInputTokens: estimateRequestInputTokens(deps.body),
+            sourceFormat: deps.sourceFormat,
+          });
+          if (inputLimitResponse) {
+            deps.log.warn(
+              "COMBO",
+              `Request exceeds the known input limit of every target in combo "${deps.combo.name}"`
+            );
+            notifyWebhookEvent("request.failed", {
+              combo: deps.combo.name,
+              reason: "ALL_TARGETS_SKIPPED",
+              latencyMs,
+              fallbackCount: state.fallbackCount,
+            });
+            return inputLimitResponse;
           }
           notifyWebhookEvent("request.failed", {
             combo: deps.combo.name,

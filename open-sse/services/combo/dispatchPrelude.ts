@@ -114,6 +114,7 @@ type PreludeBaseOptionArgs = {
   compressionExclusions?: import("../compression/exclusions.ts").CompressionExclusions;
   /** #10503 — request-shape facts for the target-aware deferral check (see knownContextOverflow.ts). */
   sourceFormat?: string | null;
+  endpointCapability?: HandleComboChatOptions["endpointCapability"];
   endpointPath?: string | null;
   requestHeaders?: Headers | Record<string, unknown> | null;
 };
@@ -138,6 +139,7 @@ function buildBaseOptions(a: PreludeBaseOptionArgs): HandleComboChatOptions {
     deferContextOverflowWhenCompressible: a.deferContextOverflowWhenCompressible,
     compressionExclusions: a.compressionExclusions,
     sourceFormat: a.sourceFormat,
+    endpointCapability: a.endpointCapability,
     endpointPath: a.endpointPath,
     requestHeaders: a.requestHeaders,
   };
@@ -1145,6 +1147,7 @@ type RuntimeUnitDispatchArgs = {
   deferContextOverflowWhenCompressible?: boolean;
   compressionExclusions?: import("../compression/exclusions.ts").CompressionExclusions;
   sourceFormat?: string | null;
+  endpointCapability?: HandleComboChatOptions["endpointCapability"];
   endpointPath?: string | null;
   requestHeaders?: Headers | Record<string, unknown> | null;
   runCombo: RunCombo;
@@ -1241,6 +1244,7 @@ export async function tryRuntimeUnitDispatch(
     signal: args.signal,
     nesting: nestingContext,
     baseOptions: buildBaseOptions(args),
+    endpointCapability: args.endpointCapability,
     runCombo: args.runCombo,
     hiddenModelsByProvider: args.hiddenModelsByProvider,
   });

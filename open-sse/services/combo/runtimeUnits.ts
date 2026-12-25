@@ -11,6 +11,15 @@ import { errorResponse } from "../../utils/error.ts";
 import { resolveResilienceSettings } from "../../../src/lib/resilience/settings";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { buildContextBudgetResponse, readBudgetFailure } from "./budgetExhaustion.ts";
+import {
+  buildAllTargetsInputLimitResponse,
+  evaluateTargetInputLimitSkip,
+  estimateRequestInputTokens,
+  isAllTargetsInputLimitResponse,
+  recordInputLimitSkip,
+} from "./inputLimitGate.ts";
+import { createInputLimitCandidateDispatchability } from "./inputLimitCandidateAvailability.ts";
+import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import type { ComboDiagnostics } from "../../utils/error.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
 import {
@@ -239,6 +248,7 @@ export async function executeRuntimeUnitCombo(args: {
   baseOptions: HandleComboChatOptions;
   runCombo: RuntimeUnitRunner;
   hiddenModelsByProvider?: HiddenModelsByProvider;
+  endpointCapability?: string | null;
 }): Promise<RuntimeUnitExecutionResult> {
   const maxRetries = Number(args.config.maxRetries ?? 1);
   const retryDelayMs = resolveDelayMs(args.config.retryDelayMs, 2000);
@@ -247,9 +257,9 @@ export async function executeRuntimeUnitCombo(args: {
   // model, so later units of that model are skipped rather than replayed.
   const rejectedModelKeys = new Set<string>();
   const clientRequestedStream = args.body?.stream === true;
+  const resilienceSettings = resolveResilienceSettings(args.settings);
   const preContentTransportRecovery =
-    clientRequestedStream &&
-    resolveResilienceSettings(args.settings).streamRecovery.enabled === true;
+    clientRequestedStream && resilienceSettings.streamRecovery.enabled === true;
   const guardedHandleSingleModel: HandleSingleModel = preContentTransportRecovery
     ? async (...dispatchArgs) =>
         args.signal?.aborted
@@ -291,6 +301,7 @@ export async function executeRuntimeUnitCombo(args: {
   // diagnostics trace below (mirrors the poolSize/attemptOrder shape combo.ts already
   // attaches for the priority/round-robin strategies).
   const attemptedUnits: Array<{ provider: string; model: string }> = [];
+  let inputLimitSkippedUnits = 0;
   const buildAttemptBudgetDiag = (): ComboDiagnostics => ({
     poolSize: orderedUnits.length,
     attempted: args.nesting.attemptBudget.count,
@@ -299,7 +310,8 @@ export async function executeRuntimeUnitCombo(args: {
     terminalReason: "max_attempts_exceeded",
   });
 
-  for (const unit of orderedUnits) {
+  for (let unitIndex = 0; unitIndex < orderedUnits.length; unitIndex++) {
+    const unit = orderedUnits[unitIndex];
     const protectedPriorityUnit =
       honorsFallbackOnlyTargets && unit.fallbackOnlyOnQuotaExhaustion === true;
     if (unit.kind === "model" && rejectedModelKeys.has(requestScopedReplayKey(unit.modelStr))) {
@@ -309,6 +321,43 @@ export async function executeRuntimeUnitCombo(args: {
       );
       fallbackCount += 1;
       continue;
+    }
+    if (unit.kind === "model") {
+      const isCandidateDispatchable = createInputLimitCandidateDispatchability({
+        resilienceSettings,
+        traceInvocationId: args.baseOptions.invocationId,
+        rejectedModelKeys,
+        isCircuitOpen: (candidate) =>
+          Boolean(findOpenCircuitBreaker(candidate.provider, candidate.connectionId)),
+        isModelAvailable: args.isModelAvailable,
+        isAdditionalBlocked: (candidate) =>
+          isRuntimeUnitAtConcurrencyCap(
+            candidate,
+            args.allCombos,
+            undefined,
+            args.hiddenModelsByProvider
+          ),
+      });
+      const inputLimitSkip = await evaluateTargetInputLimitSkip({
+        target: unit,
+        body: args.body,
+        candidates: orderedUnits.slice(unitIndex + 1),
+        isCandidateDispatchable,
+        deferContextOverflowWhenCompressible:
+          args.baseOptions.deferContextOverflowWhenCompressible === true,
+        endpointCapability: args.endpointCapability,
+      });
+      if (inputLimitSkip) {
+        recordInputLimitSkip({
+          log: args.log,
+          traceInvocationId: args.baseOptions.invocationId,
+          target: unit,
+          skip: inputLimitSkip,
+        });
+        inputLimitSkippedUnits += 1;
+        fallbackCount += 1;
+        continue;
+      }
     }
     const atCapacity = await isRuntimeUnitAtConcurrencyCap(
       unit,
@@ -525,7 +574,12 @@ export async function executeRuntimeUnitCombo(args: {
       protectedPriorityUnit &&
       protectedTargetTrust?.observedFailure &&
       !protectedTargetTrust.allObservedFailuresQuota &&
-      lastResponse
+      lastResponse &&
+      // #23843 / #21507: a 413 or a child combo whose every target was
+      // input-limit skipped is request-scoped, so a quota-protected target must
+      // not stop the nested execute-mode loop from trying the next unit.
+      lastResponse.status !== 413 &&
+      !isAllTargetsInputLimitResponse(lastResponse)
     ) {
       return { response: finalFailure(lastResponse), unit };
     }
@@ -537,6 +591,16 @@ export async function executeRuntimeUnitCombo(args: {
     fallbackCount,
     strategy: effectiveStrategy,
   });
+  if (attemptedUnits.length === 0 && inputLimitSkippedUnits === orderedUnits.length) {
+    const inputLimitResponse = buildAllTargetsInputLimitResponse({
+      comboName: args.combo.name,
+      traceInvocationId: args.baseOptions.invocationId,
+      targets: orderedUnits,
+      estimatedInputTokens: estimateRequestInputTokens(args.body),
+      sourceFormat: args.baseOptions.sourceFormat,
+    });
+    if (inputLimitResponse) return { response: finalFailure(inputLimitResponse), unit: null };
+  }
   return {
     response: finalFailure(
       await withRuntimeUnitOutcomes(

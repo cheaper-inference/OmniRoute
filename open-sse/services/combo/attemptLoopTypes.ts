@@ -122,6 +122,7 @@ export type AttemptLoopDeps = {
   cliproxyManagementHealthCache?: CliproxyManagementHealthCache;
   signal?: AbortSignal | null;
   body: Record<string, unknown>;
+  deferContextOverflowWhenCompressible?: boolean;
   startTime: number;
   /** Shares the existing request wait limits with an inline, already-authorized retry. */
   retryCooldownWait?: {
@@ -154,6 +155,7 @@ export type AttemptLoopDeps = {
   getWeightedStepKeyForTarget?: (target: ResolvedComboTarget) => string | null;
   universalHandoffConfig?: UniversalHandoffConfig;
   sourceFormat?: string | null;
+  endpointCapability?: string | null;
   relayOptions?: { sessionId?: string | null; apiKeyId?: string | null } | null;
   relayConfig?: ContextRelayConfig | null;
 };
