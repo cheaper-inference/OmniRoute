@@ -35,6 +35,7 @@ import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardizat
 import { isDetailedLoggingEnabled } from "@/lib/db/detailedLogs";
 import {
   resolvePreviousResponseState,
+  responsesInputItems,
   withStoredHistory,
 } from "@/lib/db/responsesContinuationStore";
 import { normalizeResponsesPreviousResponseIdMode } from "@omniroute/open-sse/utils/responsesStatePolicy.ts";
@@ -989,9 +990,7 @@ async function handleAdmittedChat(
         correlationId: reqId,
       });
     }
-    const deltaInput = Array.isArray((body as { input?: unknown }).input)
-      ? (body as { input: unknown[] }).input
-      : [];
+    const deltaInput = responsesInputItems((body as { input?: unknown }).input) ?? [];
     body = { ...body, input: withStoredHistory(deltaInput, stored) };
     delete (body as { previous_response_id?: unknown }).previous_response_id;
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).

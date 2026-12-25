@@ -72,6 +72,13 @@ export type ContinuationPipeline = {
   };
 };
 
+/** Responses `input` as items: a plain string is one user message. */
+export function responsesInputItems(input: unknown): unknown[] | undefined {
+  if (Array.isArray(input)) return input;
+  if (typeof input !== "string" || !input) return undefined;
+  return [{ type: "message", role: "user", content: [{ type: "input_text", text: input }] }];
+}
+
 /**
  * Reconstruct { input, output } from one call's own pipeline payload, or
  * fail closed to null -- shared by the durable (call_logs + artifact) path
@@ -119,7 +126,7 @@ function extractContinuationState(
   const input = Array.isArray(clientRawRequest?.effectiveInput)
     ? clientRawRequest.effectiveInput
     : isPlainRecord(clientRawRequest?.body)
-      ? clientRawRequest.body.input
+      ? responsesInputItems(clientRawRequest.body.input)
       : undefined;
   // A streaming clientResponse is clientPayloadCollector.build()'s output, which
   // always nests the caller's summary under `.summary` (see
