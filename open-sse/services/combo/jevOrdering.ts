@@ -171,8 +171,8 @@ export async function orderJevComboTargets<T extends JevOrderableTarget>(
     userRank: index,
     label: target.label || target.modelStr,
   }));
-  // A search, a page fetch or a lone image has no user text. A choice made on an empty excerpt
-  // is a blind paid call, and it can hold the targets the operator listed as fallback.
+  // The excerpt is empty for a search, a page fetch, a rerank or an image with no text. A choice
+  // made on it is a blind paid call, and it can hold the targets the operator listed as fallback.
   if (state.trim().length === 0) {
     const judged = judgeJev(candidates, null);
     return toOutcome(
