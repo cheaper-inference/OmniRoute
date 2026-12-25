@@ -35,8 +35,8 @@ function model(id: string, name: string, contextLength = 1000000): RegistryModel
  * `GET https://api.oaklm.com/v1/models` needs the API key (401 without one), so `modelsUrl` drives
  * dashboard discovery once a key is saved. The seed is the full list on sale on 2026-12-24.
  *
- * A request may ask for at most 8,192 output tokens on every model and is refused above that, so
- * PROVIDER_MAX_TOKENS lowers a higher client limit.
+ * Every model returns at most 8,192 output tokens per reply and the API lowers a higher request to that.
+ * PROVIDER_MAX_TOKENS does the same here, so a client sees the limit that really applies.
  *
  * Some ids are other vendors' model names, so OakLM is reached only by explicit prefix
  * (`oaklm/<model>`), as modapi and lightning-ai do.
