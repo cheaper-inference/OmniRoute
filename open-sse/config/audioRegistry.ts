@@ -88,9 +88,11 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     baseUrl: "https://api.openai.com/v1/audio/transcriptions",
     authType: "apikey",
     authHeader: "bearer",
+    // whisper-1 stays first until OpenAI retires it on 2027-02-26: the Audio Bridge's "auto" takes
+    // the first model, and the Video Bridge needs its timestamps, which gpt-transcribe lacks.
     models: [
       { id: "whisper-1", name: "Whisper 1" },
-      { id: "gpt-4o-transcription", name: "GPT-4o Transcription" },
+      { id: "gpt-transcribe", name: "GPT Transcribe" },
     ],
   },
 
@@ -128,6 +130,7 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
       { id: "openai/whisper-large-v3-turbo", name: "OpenAI Whisper Large v3 Turbo" },
       { id: "openai/whisper-1", name: "OpenAI Whisper 1" },
       { id: "openai/gpt-4o-transcribe", name: "OpenAI GPT-4o Transcribe" },
+      { id: "openai/gpt-transcribe", name: "OpenAI GPT Transcribe" },
     ],
   },
 

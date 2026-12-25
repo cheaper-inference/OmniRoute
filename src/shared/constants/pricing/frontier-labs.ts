@@ -183,6 +183,9 @@ export const DEFAULT_PRICING_FRONTIER = {
       reasoning: 18.0,
       cache_creation: 3.0,
     },
+    // US$ 0.0045 per minute of audio and no token rate:
+    // https://developers.openai.com/api/docs/models/gpt-transcribe
+    "gpt-transcribe": { input_cost_per_second: 0.000075 },
   },
   anthropic: {
     // Retired models stay priced for historical usage accounting: older
