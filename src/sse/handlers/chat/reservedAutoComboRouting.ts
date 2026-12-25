@@ -130,7 +130,7 @@ export async function resolveChatCombo(
   const chatlessRejection = await rejectChatlessStoredCombo(storedCombo, modelStr, autoRouting);
   if (chatlessRejection) return chatlessRejection;
 
-  const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo);
+  const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo, request.signal);
   if (combo instanceof Response) return combo;
   const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
     modelStr,
@@ -165,16 +165,18 @@ export function aliasedAutoRouteResolver(
     if (state.response) return null;
 
     const built = { ...state, ...alias.materialization };
-    const combo = await createVirtualAutoCombo(built, null, apiKeyInfo);
+    // #6458: an alias that keeps its own name is refused whenever nobody can serve it, even where
+    // the route itself would expand or wait.
+    const keepsItsName = alias.name === modelStr;
+    const signal = keepsItsName ? null : request.signal;
+    const combo = await createVirtualAutoCombo(built, null, apiKeyInfo, signal);
     if (!combo || combo instanceof Response) return null;
     combo.name = alias.name;
     combo.id = alias.name;
     const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
       modelStr,
       policyModel: alias.name,
-      // #6458: an alias that keeps its own name is refused whenever nobody can serve it, even
-      // where the route itself would expand.
-      isEmpty: isEmptyClosedRoute(combo) || (alias.name === modelStr && !combo.models?.length),
+      isEmpty: isEmptyClosedRoute(combo) || (keepsItsName && !combo.models?.length),
       body,
       correlationId,
     });

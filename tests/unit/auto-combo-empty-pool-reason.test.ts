@@ -302,6 +302,26 @@ test("a reading that arrived after the pool was built is enough to try again", (
   assert.equal(explain(facts).hasQuota(), false);
 });
 
+for (const [name, connectionsById, wait] of [
+  ["its account is awake", new Map(), 20 * SECOND],
+  ["its account is paused too", paused("short", 30 * SECOND), null],
+  [
+    "its account is unavailable too",
+    new Map([["short", { id: "short", testStatus: "unavailable" }]]),
+    null,
+  ],
+] as Array<[string, Facts["connectionsById"], number | null]>) {
+  test(`the first lock to end is reported when it alone keeps the model out: ${name}`, () => {
+    lockModel("groq", "short", GROQ_MODEL, "rate_limit", 20 * SECOND);
+    lockModel("groq", "long", GROQ_MODEL, "server_error", 10 * MINUTE);
+    const accounts = wait === null ? ["short"] : ["long", "short"];
+    const candidates = [account("groq", GROQ_MODEL, ...accounts)];
+    const { modelLock } = explain({ candidates, connectionsById });
+    assertWait(modelLock && modelLock.remainingMs, wait);
+    assert.equal(modelLock?.reason, wait === null ? undefined : "rate_limit");
+  });
+}
+
 test("the first account the key can use sets the wait", () => {
   const facts = {
     candidates: [account("groq", GROQ_MODEL, "a", "b")],

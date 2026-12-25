@@ -15,12 +15,27 @@ import {
   isValidModelFamily,
   type ModelFamily,
 } from "@omniroute/open-sse/services/autoCombo/modelFamily.ts";
-import type { EmptyPoolKind } from "@omniroute/open-sse/services/autoCombo/emptyPoolReason.ts";
-import { isEmptyClosedRoute } from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
+import type {
+  EmptyPoolKind,
+  EmptyPoolReason,
+} from "@omniroute/open-sse/services/autoCombo/emptyPoolReason.ts";
+import {
+  failClosedAutoConfig,
+  isEmptyClosedRoute,
+} from "@omniroute/open-sse/services/autoCombo/failClosedPool.ts";
 import type { VirtualAutoCombo } from "@omniroute/open-sse/services/autoCombo/virtualFactory.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getCachedSettings } from "@/lib/db/readCache";
+import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { isAutoRequestResolvedCapabilitiesEnabled } from "@/shared/utils/featureFlags";
+import {
+  COMBO_COOLDOWN_WAIT_MARGIN_MS,
+  shouldWaitForComboCooldown,
+} from "@omniroute/open-sse/services/combo/comboCooldownRetry.ts";
+import {
+  isComboCooldownWaitEligible,
+  resolveComboConfig,
+} from "@omniroute/open-sse/services/comboConfig.ts";
 import {
   createInvocationId,
   finishComboTrace,
@@ -32,6 +47,7 @@ import {
   resolveConnectionRestrictions,
   resolveScopedConnectionRestrictions,
 } from "../services/connectionRestrictions";
+import { waitForCooldownAwareRetry } from "../services/cooldownAwareRetry";
 import * as log from "../utils/logger";
 
 /** How long a request waits for the quota reading that decides whether its route has anyone. */
@@ -214,14 +230,38 @@ async function explainForKey(
   return { ...route, explainEmpty: () => explainEmpty(allowedConnections) };
 }
 
+/** Waits for a locked model as long as a combo would. False when it may not, or was aborted. */
+async function waitForModelLock(
+  model: string,
+  { reason, remainingMs }: EmptyPoolReason["modelLock"],
+  signal: AbortSignal
+): Promise<boolean> {
+  const settings = await getCachedSettings().catch(() => ({}));
+  const { comboCooldownWait } = resolveResilienceSettings(settings);
+  const config = resolveComboConfig({}, settings);
+  if (!isComboCooldownWaitEligible("auto", comboCooldownWait, config)) return false;
+
+  const { wait, waitMs } = shouldWaitForComboCooldown({
+    reason,
+    waitMs: remainingMs + COMBO_COOLDOWN_WAIT_MARGIN_MS,
+    attempt: 0,
+    budgetLeftMs: Math.min(comboCooldownWait.budgetMs, config.comboTimeoutMs || Infinity),
+    settings: comboCooldownWait,
+  });
+  if (!wait) return false;
+  log.info("AUTO", `Waiting ${Math.ceil(waitMs / 1_000)}s for a locked model of '${model}'`);
+  return waitForCooldownAwareRetry(waitMs, signal);
+}
+
 /**
- * Builds the pool of an `auto` route. When only a missing quota reading leaves a closed route
- * empty, the reading is made and the pool is built once more. Throws when it cannot be built.
+ * Builds the pool of an `auto` route. A closed route left empty is built once more after a missing
+ * quota is read and, for a caller that gives its `signal`, after a locked model comes back.
+ * Throws when it cannot be built.
  */
 async function buildAutoRoute(
   state: AutoRoutingState,
   key?: RouteKey | null,
-  traceInvocationId?: string
+  { traceInvocationId, signal }: { traceInvocationId?: string; signal?: AbortSignal | null } = {}
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
@@ -240,16 +280,27 @@ async function buildAutoRoute(
     );
     return explainForKey(route, key);
   };
+  const rebuild = () => {
+    if (traceInvocationId) restartAutoEvaluationTrace(traceInvocationId);
+    return build();
+  };
+  const whyEmpty = (built: VirtualAutoCombo) =>
+    isEmptyClosedRoute(built) ? built.explainEmpty?.() : undefined;
 
-  const route = await build();
-  const reason = isEmptyClosedRoute(route) ? route.explainEmpty?.() : undefined;
-  if (!reason || reason.unreadQuota.length === 0) return route;
+  let route = await build();
+  let reason = whyEmpty(route);
+  if (reason?.unreadQuota.length) {
+    const { readFreeAccessStates } =
+      await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota.ts");
+    await readFreeAccessStates(reason.unreadQuota, reason.hasQuota, QUOTA_READ_WAIT_MS);
+    route = await rebuild();
+    reason = whyEmpty(route);
+  }
 
-  const { readFreeAccessStates } =
-    await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota.ts");
-  await readFreeAccessStates(reason.unreadQuota, reason.hasQuota, QUOTA_READ_WAIT_MS);
-  if (traceInvocationId) restartAutoEvaluationTrace(traceInvocationId);
-  return build();
+  // A route with a filter of its own never waits for a locked model.
+  const lock = failClosedAutoConfig(state.spec).failClosedWhenEmpty ? null : reason?.modelLock;
+  const isBack = signal && lock ? await waitForModelLock(state.model, lock, signal) : false;
+  return isBack ? rebuild() : route;
 }
 
 /** False only when `model` is a built-in `auto` route that this server would refuse. */
@@ -265,10 +316,12 @@ export async function canServeAutoRoute(model: string, key?: RouteKey | null): P
   }
 }
 
+/** `signal` is the client's: a caller that gives it accepts waiting for a locked model. */
 export async function createVirtualAutoCombo(
   state: AutoRoutingState,
   combo: any,
-  key?: RouteKey | null
+  key?: RouteKey | null,
+  signal?: AbortSignal | null
 ): Promise<any | Response> {
   if (!state.isAutoRouting) return combo;
   if (!state.recognizedBuiltInAuto) return combo ?? unknownAutoComboResponse(state.model);
@@ -277,7 +330,10 @@ export async function createVirtualAutoCombo(
     const invocationId = createInvocationId();
     startComboTrace(invocationId, { strategy: "auto", comboName: state.model });
     startAutoEvaluationTrace(invocationId);
-    const virtualCombo = await buildAutoRoute(state, key, invocationId);
+    const virtualCombo = await buildAutoRoute(state, key, {
+      traceInvocationId: invocationId,
+      signal,
+    });
     virtualCombo.name = state.model;
     virtualCombo.id = state.model;
     virtualCombo.traceInvocationId = invocationId;

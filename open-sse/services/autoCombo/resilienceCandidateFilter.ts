@@ -66,7 +66,7 @@ function isPaused(connection: ConnectionResilienceView): boolean {
   return readStoredVerificationUrl(connection.providerSpecificData) !== null;
 }
 
-function isConnectionResilienceBlocked(connection: ConnectionResilienceView): boolean {
+export function isConnectionResilienceBlocked(connection: ConnectionResilienceView): boolean {
   if (isPaused(connection)) return true;
   const status = connection.testStatus;
   return typeof status === "string" && TERMINAL_CONNECTION_STATUSES.has(status);

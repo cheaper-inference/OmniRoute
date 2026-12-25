@@ -18,6 +18,7 @@ import { filterModelExposureCandidates } from "./modelExposureFilter";
 import { filterPaidOnlyCandidates } from "./paidModelFilter";
 import {
   filterResilienceBlockedCandidates,
+  isConnectionResilienceBlocked,
   type ConnectionResilienceView,
 } from "./resilienceCandidateFilter";
 import {
@@ -36,6 +37,8 @@ export interface EmptyPoolReason {
   kind: EmptyPoolKind;
   /** Null when no return time is known. */
   retryAfterMs: number | null;
+  /** The first lock to end, among the models with nothing else against them. */
+  modelLock: { reason: string; remainingMs: number } | null;
   /** Accounts with nothing against them except a missing quota reading. */
   unreadQuota: FreeAccessKey[];
   /** Whether the readings stored by now are enough to serve the route. */
@@ -102,6 +105,16 @@ function pauseLeftMs(
   return Math.max(lockMs, pauseMs) || null;
 }
 
+/** The lock on the model, when it alone keeps the account from serving it. */
+function loneLock(
+  { provider, model }: LadderCandidate,
+  connectionId: string,
+  connection?: ConnectionResilienceView
+) {
+  if (connection && isConnectionResilienceBlocked(connection)) return null;
+  return getModelLockoutInfo(provider, connectionId, model);
+}
+
 /** The two rules that depend on quota, and the readings to try them with. */
 function quotaRules<T extends LadderCandidate>({ settings, byPlan }: EmptyPoolFacts<T>) {
   const thresholds = strictZeroCostThresholds(settings);
@@ -142,6 +155,7 @@ function quotaRules<T extends LadderCandidate>({ settings, byPlan }: EmptyPoolFa
 const refusal = (kind: EmptyPoolKind, retryAfterMs: number | null = null): EmptyPoolReason => ({
   kind,
   retryAfterMs,
+  modelLock: null,
   unreadQuota: [],
   hasQuota: () => false,
 });
@@ -183,10 +197,18 @@ export function explainEmptyPool<T extends LadderCandidate>(
 
   const awake = filterResilienceBlockedCandidates(withQuota, connectionsById);
   if (awake.length === 0) {
-    const pauses = withQuota.flatMap((candidate) =>
-      connectionIdsOf(candidate).map((id) => pauseLeftMs(candidate, id, connectionsById.get(id)))
+    const paused = withQuota.flatMap((candidate) =>
+      connectionIdsOf(candidate).map((id) => ({
+        leftMs: pauseLeftMs(candidate, id, connectionsById.get(id)),
+        lock: loneLock(candidate, id, connectionsById.get(id)),
+      }))
     );
-    return refusal("paused", soonest(pauses));
+    const locks = paused.flatMap(({ lock }) => lock ?? []);
+    locks.sort((a, b) => a.remainingMs - b.remainingMs);
+    return {
+      ...refusal("paused", soonest(paused.map(({ leftMs }) => leftMs))),
+      modelLock: locks[0] ?? null,
+    };
   }
 
   const unreadQuota: FreeAccessKey[] = [];
@@ -198,8 +220,7 @@ export function explainEmptyPool<T extends LadderCandidate>(
     else unreadQuota.push(account);
   }
   return {
-    kind: "quota_unread",
-    retryAfterMs: unreadQuota.length > 0 ? UNREAD_RETRY_MS : soonest(expiries),
+    ...refusal("quota_unread", unreadQuota.length > 0 ? UNREAD_RETRY_MS : soonest(expiries)),
     unreadQuota,
     hasQuota: () => quota.both(awake, peekFreeAccessState).length > 0,
   };
