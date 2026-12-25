@@ -29,6 +29,7 @@ import {
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { SYSTEM_API_KEY_SOURCE } from "./apiKeys/systemKey";
 import { isEncryptionEnabled } from "./encryption";
+import { DASHBOARD_SESSION_NAMESPACE } from "./dashboardSessions";
 
 type CountRow = { cnt?: number };
 
@@ -819,7 +820,7 @@ export interface ExportAllRows {
 /**
  * Reads summary rows used by the exportAll backup route.
  *
- * - settings:  full key_value table (key → value map)
+ * - settings:  key_value table excluding dashboard session records (key → value map)
  * - combos:    full combos table
  * - providers: provider_connections rows, **excluding sensitive credentials**
  *              (id, provider, name, auth_type, is_active, email, created_at only)
@@ -834,10 +835,10 @@ export function exportAllSummaryRows(): ExportAllRows {
 
   const settings: Record<string, string> = {};
   try {
-    const rows = db.prepare("SELECT key, value FROM key_value").all() as {
-      key: string;
-      value: string;
-    }[];
+    // Session records are not settings, and an OIDC one holds an encrypted refresh token.
+    const rows = db
+      .prepare("SELECT key, value FROM key_value WHERE namespace <> ?")
+      .all(DASHBOARD_SESSION_NAMESPACE) as { key: string; value: string }[];
     for (const row of rows) {
       settings[row.key] = row.value;
     }

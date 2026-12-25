@@ -21,6 +21,16 @@ import {
   hasBlockingProxyAssignment,
   resolveProxyForScopeFromRegistry,
 } from "./proxies";
+import {
+  clearOidcSessionGrants,
+  revokeLapsedOidcSessions,
+  type OidcIntervalTransition,
+} from "./dashboardSessions";
+import {
+  OIDC_REVALIDATION_SETTING,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
+  oidcRevalidationIntervalMs,
+} from "@/shared/utils/oidcSession";
 import { syncRotatingEgressExemptions } from "./proxies/rotatingEgress";
 import { isEgressBucketedLockScope } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/steps";
@@ -242,6 +252,7 @@ export async function getSettings() {
     oidcRedirectPath: "/api/auth/oidc/callback",
     oidcAllowedSubjects: [], // optional sub or email whitelist
     oidcAdmissionClaim: null, // optional ID-token role/group admission policy
+    oidcSessionRevalidationMinutes: 0, // 0 = off; otherwise minutes between provider checks
     // Entra ID SSO for /v1/* (see docs/security/ENTRA_SSO.md). Off by default:
     // enabling it only ADDS a way to authenticate — static API keys keep working.
     entraSsoEnabled: false,
@@ -446,6 +457,65 @@ export function getSavedRequestBodyLimitMb(): number | null {
   }
 }
 
+async function auditOidcIntervalTransition(transition: OidcIntervalTransition): Promise<void> {
+  if (transition.endedCount <= 0) return;
+  try {
+    const { logAuditEvent } = await import("@/lib/compliance");
+    logAuditEvent({
+      action: "auth.oidc.session_ended",
+      actor: "system",
+      target: "dashboard-auth",
+      resourceType: "auth_session",
+      status: "success",
+      metadata: {
+        reason: transition.startedRevalidation ? "revalidation_enabled" : "provider_unavailable",
+        count: transition.endedCount,
+      },
+    });
+  } catch {
+    // Audit failure must never break a committed settings update.
+  }
+}
+
+function writeSettingsTransaction(
+  db: ReturnType<typeof getDbInstance>,
+  updates: Record<string, unknown>,
+  expectedRevision?: number
+): OidcIntervalTransition {
+  const insert = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  );
+  let oidcTransition: OidcIntervalTransition = { startedRevalidation: false, endedCount: 0 };
+  db.transaction(() => {
+    const currentRevision = readSettingsRevision(db);
+    if (expectedRevision !== undefined && expectedRevision !== currentRevision) {
+      throw new SettingsRevisionConflictError(currentRevision);
+    }
+    if (updates[OIDC_REVALIDATION_SETTING] !== undefined) {
+      oidcTransition = revokeLapsedOidcSessions(db, oidcRevalidationIntervalMs(updates));
+    }
+    for (const [key, value] of Object.entries(updates)) {
+      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
+      insert.run(key, JSON.stringify(toStore));
+    }
+    if (oidcTransition.startedRevalidation) {
+      insert.run(OIDC_SESSIONS_VALID_AFTER_SETTING, JSON.stringify(Math.floor(Date.now() / 1000)));
+    }
+    const endsRevalidation =
+      updates[OIDC_REVALIDATION_SETTING] !== undefined && oidcRevalidationIntervalMs(updates) === 0;
+    if (endsRevalidation || updates.sessionsValidAfter !== undefined) clearOidcSessionGrants(db);
+    if (updates.semanticCacheEnabled !== undefined) {
+      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+        "databaseSettings",
+        "cache.semanticCacheEnabled",
+        JSON.stringify(Boolean(updates.semanticCacheEnabled))
+      );
+    }
+    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
+  })();
+  return oidcTransition;
+}
+
 export async function updateSettings(
   updates: Record<string, unknown>,
   options?: { expectedRevision?: number }
@@ -468,29 +538,12 @@ export async function updateSettings(
     console.error("[DB] Pre-write backup failed:", error instanceof Error ? error.message : error);
   });
 
-  const db = getDbInstance();
-  const insert = db.prepare(
-    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('settings', ?, ?)"
+  const oidcTransition = writeSettingsTransaction(
+    getDbInstance(),
+    updates,
+    options?.expectedRevision
   );
-  const tx = db.transaction(() => {
-    const currentRevision = readSettingsRevision(db);
-    if (options?.expectedRevision !== undefined && options.expectedRevision !== currentRevision) {
-      throw new SettingsRevisionConflictError(currentRevision);
-    }
-    for (const [key, value] of Object.entries(updates)) {
-      const toStore = ENCRYPTED_SETTING_KEYS.has(key) ? encrypt(value as string) : value;
-      insert.run(key, JSON.stringify(toStore));
-    }
-    if (updates.semanticCacheEnabled !== undefined) {
-      db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
-        "databaseSettings",
-        "cache.semanticCacheEnabled",
-        JSON.stringify(Boolean(updates.semanticCacheEnabled))
-      );
-    }
-    insert.run(SETTINGS_REVISION_KEY, JSON.stringify(currentRevision + 1));
-  });
-  tx();
+  await auditOidcIntervalTransition(oidcTransition);
   if (updates.semanticCacheEnabled !== undefined) {
     const { clearSemanticCacheFlagCache } = await import("./databaseSettings");
     clearSemanticCacheFlagCache();

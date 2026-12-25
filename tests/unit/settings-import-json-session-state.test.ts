@@ -48,7 +48,11 @@ async function importSettings(settings: Record<string, unknown>) {
 test("the session-state keys stripped by import-json are the ones the session verifier reads", () => {
   assert.deepEqual(
     [...securitySettings.DASHBOARD_SESSION_STATE_SETTINGS_KEYS].sort(),
-    [sessionToken.REVOKED_SESSIONS_SETTING, sessionToken.SESSIONS_VALID_AFTER_SETTING].sort()
+    [
+      sessionToken.OIDC_SESSIONS_VALID_AFTER_SETTING,
+      sessionToken.REVOKED_SESSIONS_SETTING,
+      sessionToken.SESSIONS_VALID_AFTER_SETTING,
+    ].sort()
   );
 });
 
@@ -68,11 +72,13 @@ test("import-json keeps the stored session cutoff and revocation list", async ()
   await settingsDb.updateSettings({
     requireLogin: false,
     sessionsValidAfter: 1_900_000_000,
+    oidcSessionsValidAfter: 1_900_000_123,
     revokedDashboardSessions: [{ jti: "signed-out-session", exp: 4_000_000_000 }],
   });
 
   await importSettings({
     sessionsValidAfter: 0,
+    oidcSessionsValidAfter: 0,
     revokedDashboardSessions: [],
     currentPassword: "imported-current-password",
     showQuickStartOnHome: false,
@@ -80,6 +86,7 @@ test("import-json keeps the stored session cutoff and revocation list", async ()
 
   const after = (await settingsDb.getSettings()) as Record<string, unknown>;
   assert.equal(after.sessionsValidAfter, 1_900_000_000);
+  assert.equal(after.oidcSessionsValidAfter, 1_900_000_123);
   assert.deepEqual(after.revokedDashboardSessions, [
     { jti: "signed-out-session", exp: 4_000_000_000 },
   ]);
