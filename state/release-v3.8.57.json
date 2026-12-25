@@ -2,57 +2,15 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": {
-    "batchId": "b21",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b21-3a1a0cce24a4",
-    "candidateSha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
-    "baseSha": "b517f8318fc78404356ced092592c570c908c1fb",
-    "treeSha": "d640069754201f3b8e85bc31a8e6c4e2e3e4f260",
-    "prs": [
-      {
-        "n": 24058,
-        "head": "6ac2fdd4d078c352957300ba72f939f442cd5e79",
-        "title": "fix(translator): keep the text of two assistant items in a row on a Responses input",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T01:12:20Z"
-      },
-      {
-        "n": 24060,
-        "head": "d69911053e2b9454dde3bba9b3fa40bf571790da",
-        "title": "fix(onboarding): the first-run wizard adds Google AI with the provider id the server accepts",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T01:12:32Z"
-      },
-      {
-        "n": 24061,
-        "head": "5eee8a7e64b0fb72b39ae150c28a2972e45e9be4",
-        "title": "fix(dashboard): translate seven badges and the costs link of the API keys page",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-25T01:12:49Z"
-      },
-      {
-        "n": 24062,
-        "head": "59d7f6a25659ea36cb4b3a832ef229813c92309e",
-        "title": "fix(dashboard): translate the remaining texts of the conversations page",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-25T01:13:09Z"
-      },
-      {
-        "n": 24063,
-        "head": "2347432b75e6a09125a857f248d35eea6bb82c35",
-        "title": "fix(dashboard): translate the log export destination dialog",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-25T01:13:25Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T01:21:54.923Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
+      "ref": "omni-queue/release-v3.8.57/b21-3a1a0cce24a4",
+      "status": "green",
+      "startedAt": "2026-12-25T01:21:54.923Z",
+      "signatures": []
+    },
     {
       "baseSha": "b517f8318fc78404356ced092592c570c908c1fb",
       "ref": "omni-queue/release-v3.8.57/b20-b517f8318fc7",
@@ -115,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-24T19:18:21.642Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9dafa6eefa06d3b32fe04d4149368915c53e24fd",
-      "ref": "omni-queue/release-v3.8.57/b11-9dafa6eefa06",
-      "status": "green",
-      "startedAt": "2026-12-24T19:11:15.234Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -130,8 +81,8 @@
   "counters": {
     "batchSeq": 21,
     "ciRuns": 21,
-    "landedPrs": 49,
-    "landedBatches": 20,
+    "landedPrs": 54,
+    "landedBatches": 21,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1302,13 +1253,37 @@
       ],
       "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51704830395"
+    },
+    {
+      "at": "2026-12-25T01:52:20.648Z",
+      "type": "land-blessed",
+      "batchId": "b21",
+      "prs": [
+        24058,
+        24060,
+        24061,
+        24062,
+        24063
+      ],
+      "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51704830395"
+    },
+    {
+      "at": "2026-12-25T01:52:24.290Z",
+      "type": "landed",
+      "batchId": "b21",
+      "prs": [
+        24058,
+        24060,
+        24061,
+        24062,
+        24063
+      ],
+      "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51704830395"
     }
   ],
-  "updatedAt": "2026-12-25T01:52:18.487Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-25T01:49:18.026Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T01:52:18.486Z"
-  }
+  "updatedAt": "2026-12-25T01:52:41.124Z",
+  "batchWindow": 9
 }
