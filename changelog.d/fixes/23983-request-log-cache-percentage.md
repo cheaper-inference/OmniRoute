@@ -1,1 +1,1 @@
-- **fix(dashboard):** The Tokens column in the request logs shows the cache-read percentage again, e.g. `CR: 800 (80%)`. The source label moves to the tooltip when both counts are reported by the provider and stays in the cell otherwise.
+- **fix(dashboard):** The Tokens column in the request logs shows the cache-read percentage again, e.g. `CR: 800 (80%)`, or `CR: 0 (0%)` for a reported cache miss. Counts reported by the provider no longer carry a `(reported)` label; estimated, unsourced and missing counts are still marked.
