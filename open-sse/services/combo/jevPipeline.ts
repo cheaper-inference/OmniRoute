@@ -24,6 +24,7 @@ import {
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
 import type { JevOrderOutcome } from "./jevOrdering.ts";
 import { createJevAsk } from "./jevAsk.ts";
+import { describeWebJevCandidateLabel, isWebJevEndpoint } from "./jevWebCapabilities.ts";
 import {
   applyPromptCacheAffinity,
   resolveOccupancySessionKey,
@@ -120,9 +121,14 @@ export async function orderByJevStrategy(
     signal,
   });
 
+  const webEndpoint = isWebJevEndpoint(combo.capabilityRoute) ? combo.capabilityRoute : null;
   const outcome = await orderJevComboTargets(askTargets, extractPromptForJevState(body), {
     sessionPinned: pinOwnsRequest,
     ask,
+    describeCandidate: webEndpoint
+      ? (target) => describeWebJevCandidateLabel(target, webEndpoint)
+      : undefined,
+    retainDeclaredFallbacks: webEndpoint !== null,
   });
   const routedOutcome = pinOwnsRequest ? { ...outcome, protectHead: true } : outcome;
 

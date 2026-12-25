@@ -159,7 +159,7 @@ import { cn } from "@/shared/utils/cn";
 import { strategyBadgeTone } from "./strategyPalette";
 import {
   COMBO_ENDPOINTS,
-  COMBO_NON_CHAT_STRATEGIES,
+  isAllowedCapabilityRouteStrategy,
   type ComboEndpoint,
 } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
@@ -207,8 +207,6 @@ const STRATEGY_OPTIONS = ROUTING_STRATEGIES.map((strategy) => ({
   descKey: strategy.combosDescKey,
   icon: strategy.icon,
 }));
-
-const MODALITY_SAFE_STRATEGIES = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
 
 const STRATEGY_LABEL_FALLBACK = {
   priority: "Priority",
@@ -2683,12 +2681,18 @@ function ComboFormModal({
   );
   const [contextLengthError, setContextLengthError] = useState<string>("");
   const comboBuilderStages = useMemo(() => getComboBuilderStages({ strategy }), [strategy]);
+  const [jevStrategyFlagOn, setJevStrategyFlagOn] = useState(false);
   const availableStrategyOptions = useMemo(
     () =>
       activeEndpoint === "chat"
         ? STRATEGY_OPTIONS
-        : STRATEGY_OPTIONS.filter((option) => MODALITY_SAFE_STRATEGIES.has(option.value)),
-    [activeEndpoint]
+        : STRATEGY_OPTIONS.filter(
+            (option) =>
+              isAllowedCapabilityRouteStrategy(activeEndpoint, option.value, {
+                jevEnabled: jevStrategyFlagOn,
+              }) || option.value === strategy
+          ),
+    [activeEndpoint, jevStrategyFlagOn, strategy]
   );
   const visibleStageMeta = useMemo(
     () => COMBO_FORM_STAGE_META.filter((stageMeta) => comboBuilderStages.includes(stageMeta.id)),
@@ -3010,11 +3014,12 @@ function ComboFormModal({
     setBuilderLoading(true);
     setBuilderLoadError(false);
     try {
-      const [aliasesRes, nodesRes, pricingRes, builderRes] = await Promise.all([
+      const [aliasesRes, nodesRes, pricingRes, builderRes, flagsRes] = await Promise.all([
         fetch("/api/models/alias"),
         fetch("/api/provider-nodes"),
         fetch("/api/pricing"),
         fetch("/api/combos/builder/options"),
+        fetch("/api/settings/feature-flags").catch(() => null),
       ]);
 
       if (!aliasesRes.ok || !nodesRes.ok || !builderRes.ok) {
@@ -3024,6 +3029,16 @@ function ComboFormModal({
       }
       const pricingData = pricingRes.ok ? await pricingRes.json() : {};
       const builderData = builderRes.ok ? await builderRes.json() : {};
+      if (flagsRes?.ok) {
+        const flagsData = await flagsRes.json().catch(() => null);
+        const flags = Array.isArray(flagsData?.flags) ? flagsData.flags : [];
+        const jevFlag = flags.find(
+          (entry: { key?: unknown; effectiveValue?: unknown }) =>
+            entry?.key === "COMBO_JEV_STRATEGY_ENABLED"
+        );
+        const rawVal = String(jevFlag?.effectiveValue ?? "").toLowerCase();
+        setJevStrategyFlagOn(rawVal === "true" || rawVal === "1" || rawVal === "yes");
+      }
 
       const [aliasesData, nodesData] = await Promise.all([aliasesRes.json(), nodesRes.json()]);
       setPricingByProvider(

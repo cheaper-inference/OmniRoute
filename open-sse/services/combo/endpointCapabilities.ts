@@ -164,6 +164,7 @@ export function projectComboForEndpoint(
   let hasScheduleExclusions = false;
   const project = (item: ComboLike) => ({
     ...item,
+    ...(endpoint && endpoint !== "chat" ? { capabilityRoute: endpoint } : {}),
     models: item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
       .filter((step): step is ComboStep => Boolean(step))
