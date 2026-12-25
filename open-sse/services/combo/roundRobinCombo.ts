@@ -1,4 +1,5 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
@@ -11,8 +12,6 @@ import {
   isModelLocked,
   recordProviderSuccess,
 } from "../accountFallback.ts";
-import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
-import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   errorResponse,
   unavailableResponse,
@@ -34,10 +33,10 @@ import {
   resolveTargetFingerprint,
 } from "../comboAgentMiddleware.ts";
 import {
-  resolveComboConfig,
-  getDefaultComboConfig,
+  resolveComboSetupConfig,
   resolveComboQueueDepth,
   isComboCooldownWaitEligible,
+  resolveTrackStreamReadinessForProvider,
 } from "../comboConfig.ts";
 import { getHiddenModelsByProvider } from "@/models";
 import * as semaphore from "../rateLimitSemaphore.ts";
@@ -104,7 +103,6 @@ import {
 } from "./agenticStallFailover.ts";
 import { holdAttemptResponse } from "./truncatedStreamFailover.ts";
 import {
-  TRANSIENT_FOR_SEMAPHORE,
   MAX_FALLBACK_WAIT_MS,
   classifyQualityFailure,
   COMBO_LOOP_SAFETY_TIMEOUT_MS,
@@ -169,6 +167,7 @@ import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import { resolveTargetTokenLimit } from "./targetTokenLimit.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
+import { recordRoundRobinFailureTracking } from "./roundRobinBreaker.ts";
 
 /**
  * Handle round-robin combo: each request goes to the next model in circular order.
@@ -205,17 +204,7 @@ export async function handleRoundRobinCombo({
   heldAttempt = {},
   scheduleTime = Date.now(),
 }: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
-  const config = settings
-    ? resolveComboConfig(combo, settings)
-    : {
-        ...getDefaultComboConfig(),
-        ...(combo.config || {}),
-        // See resolveComboConfig's failoverBeforeRetryExplicit comment in
-        // comboConfig.ts (no `settings` here, so only the combo's own config
-        // can opt in).
-        failoverBeforeRetryExplicit:
-          (combo.config as Record<string, unknown> | undefined)?.failoverBeforeRetry === true,
-      };
+  const config = resolveComboSetupConfig(combo, settings);
   // #9158: clamp combo-level concurrency to a sane bound — a config carrying a
   // huge or negative value would otherwise open an unbounded semaphore and
   // flood targets (or deadlock at 0).
@@ -1394,23 +1383,38 @@ export async function handleRoundRobinCombo({
             );
           }
 
-          if (
-            !isStreamReadinessFailure &&
-            !isTokenLimitBreach &&
-            !scopedFailure &&
-            TRANSIENT_FOR_SEMAPHORE.includes(result.status) &&
-            targetCooldownMs > 0 &&
-            // Persisted on the one account it belongs to; the step gate is shared by all accounts.
-            getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)
-              ?.scope !== "connection" &&
-            !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, structuredError)
-          ) {
-            semaphore.markRateLimited(semaphoreKey, targetCooldownMs);
-            log.warn(
-              "COMBO-RR",
-              `${modelStr} error ${result.status}, cooldown ${targetCooldownMs}ms`
-            );
-          }
+          const nextRrTarget =
+            offset + 1 < modelCount ? filteredTargets[rrTargetIndexAt(offset + 1)] : undefined;
+          recordRoundRobinFailureTracking({
+            provider,
+            nextProvider: nextRrTarget?.provider,
+            isStreamReadinessFailure,
+            isStreamEarlyEof,
+            trackStreamReadiness: resolveTrackStreamReadinessForProvider(
+              combo,
+              settings,
+              provider,
+              config.trackStreamReadinessInCircuitBreaker
+            ),
+            result,
+            skipProviderBreaker: fallbackResult.skipProviderBreaker,
+            requestScopedFailure: scopedFailure,
+            isTokenLimitBreach,
+            errorText,
+            structuredErrorCode: structuredError?.code,
+            connectionId: targetWithConnection.connectionId,
+            profile,
+            sharingQuota: isChatGPTSubscriptionSharingQuota(
+              provider,
+              result.status,
+              errorText,
+              structuredError
+            ),
+            targetCooldownMs,
+            semaphoreKey,
+            modelStr,
+            log,
+          });
 
           if (isAllAccountsRateLimited) {
             log.info(
