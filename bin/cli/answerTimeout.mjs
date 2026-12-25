@@ -1,5 +1,4 @@
-import { resolveMcpCallTimeoutMs } from "./commands/mcp.mjs";
-import { t } from "./i18n.mjs";
+import { httpTimeoutFromEnv, parseTimeoutMs, warnInvalidTimeout } from "./utils/timeoutMs.mjs";
 
 /**
  * How long a command waits for one model answer when the user did not choose a time. The server
@@ -16,15 +15,13 @@ export const EVAL_RUN_TIMEOUT_MS = 0;
 
 /**
  * The time to pass to apiFetch: --timeout, else OMNIROUTE_HTTP_TIMEOUT_MS, else `whenUnset`.
- * 0 means no limit. `undefined` leaves the choice to apiFetch, which reads the variable.
+ * 0 means no limit. `undefined` leaves the choice to apiFetch.
  */
 export function answerTimeout(cmd, whenUnset) {
   // Commander fills the global --timeout with "30000" even when the user did not type it.
   const typed = cmd.getOptionValueSourceWithGlobals?.("timeout") !== "default";
   const raw = typed ? cmd.optsWithGlobals().timeout : undefined;
-  const { timeout, invalid } = resolveMcpCallTimeoutMs(raw);
-  if (invalid) process.stderr.write(t("common.timeoutInvalid", { value: raw }) + "\n");
-  if (timeout !== undefined) return timeout;
-  const fromEnv = Number.parseInt(process.env.OMNIROUTE_HTTP_TIMEOUT_MS || "", 10);
-  return fromEnv ? undefined : whenUnset;
+  const { timeout, invalid } = parseTimeoutMs(raw);
+  if (invalid) warnInvalidTimeout("--timeout", raw);
+  return timeout ?? httpTimeoutFromEnv() ?? whenUnset;
 }

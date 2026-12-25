@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { getCliToken, CLI_TOKEN_HEADER } from "./utils/cliToken.mjs";
 import { t } from "./i18n.mjs";
 import { longWaitDispatcher } from "./utils/longWaitDispatcher.mjs";
+import { httpTimeoutFromEnv } from "./utils/timeoutMs.mjs";
 import {
   contextCredentialForRequest,
   resolveActiveContext,
@@ -249,8 +250,7 @@ export async function apiFetch(path, opts = {}) {
   // redirect must never turn the loopback machine credential into an outbound
   // secret, so fail redirects whenever this header is present.
   const redirect = headers.has(CLI_TOKEN_HEADER) ? "error" : opts.redirect;
-  const timeout =
-    opts.timeout ?? (Number.parseInt(process.env.OMNIROUTE_HTTP_TIMEOUT_MS || "", 10) || 30000);
+  const timeout = opts.timeout ?? httpTimeoutFromEnv() ?? 30000;
   const maxAttempts = opts.retry === false ? 1 : (opts.retryMax ?? RETRY_DEFAULTS.maxAttempts);
   const verbose = opts.verbose ?? process.env.OMNIROUTE_VERBOSE === "1";
 

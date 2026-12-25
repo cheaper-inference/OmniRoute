@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import net from "node:net";
+import { PassThrough, Writable } from "node:stream";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,12 +24,11 @@ const { apiFetch } = await import("../../bin/cli/api.mjs");
 const { answerTimeout, EVAL_RUN_TIMEOUT_MS, MODEL_ANSWER_TIMEOUT_MS } =
   await import("../../bin/cli/answerTimeout.mjs");
 const { longWaitDispatcher } = await import("../../bin/cli/utils/longWaitDispatcher.mjs");
+const { registerChat } = await import("../../bin/cli/commands/chat.mjs");
+const { registerEval } = await import("../../bin/cli/commands/eval.mjs");
+const { registerRepl } = await import("../../bin/cli/commands/repl.mjs");
 const { DEFAULT_STREAM_ACTIVE_TIMEOUT_MS } =
   await import("../../src/shared/utils/runtimeTimeouts.ts");
-
-// Loaded after longWaitDispatcher() has made Node create its own pool, as in the CLI.
-const nodePool = longWaitDispatcher();
-const { fetch: undiciFetch } = await import("undici");
 
 type Handler = (req: http.IncomingMessage, res: http.ServerResponse) => void;
 type FetchInit = RequestInit & { dispatcher?: unknown };
@@ -68,13 +68,27 @@ test("the user's choice wins, then the variable, then the command's own time", (
   assert.equal(timeoutFor(["--timeout", "30000"], 7), 30_000, "typing the default is a choice");
   assert.equal(timeoutFor(["--timeout", "0"], 7), 0, "0 means no limit");
   process.env.OMNIROUTE_HTTP_TIMEOUT_MS = "60000";
-  assert.equal(timeoutFor([], 7), undefined, "apiFetch reads the variable");
+  assert.equal(timeoutFor([], 7), 60_000);
   assert.equal(timeoutFor(["--timeout", "5000"], 7), 5000);
+  process.env.OMNIROUTE_HTTP_TIMEOUT_MS = "99999999999";
+  assert.equal(timeoutFor([], 7), 2_147_483_647, "the longest delay a timer can hold");
+  for (const alwaysWorked of ["60000ms", "60000 ms", " 60000 ", "060000"]) {
+    process.env.OMNIROUTE_HTTP_TIMEOUT_MS = alwaysWorked;
+    assert.equal(timeoutFor([], 7), 60_000, alwaysWorked);
+  }
+  process.env.OMNIROUTE_HTTP_TIMEOUT_MS = "0";
+  assert.equal(timeoutFor([], 7), 7, "0 in the variable means unset");
   assert.deepEqual(warnings, []);
 
-  delete process.env.OMNIROUTE_HTTP_TIMEOUT_MS;
+  for (const invalid of ["5m", "-1"]) {
+    process.env.OMNIROUTE_HTTP_TIMEOUT_MS = invalid;
+    assert.equal(timeoutFor([], 7), 7, invalid);
+  }
+  assert.deepEqual(warnings, [
+    "Ignoring OMNIROUTE_HTTP_TIMEOUT_MS 5m: it must be a whole number of milliseconds.\n",
+  ]);
   assert.equal(timeoutFor(["--timeout", "5m"], 7), 7);
-  assert.match(warnings.join(""), /Ignoring --timeout 5m/);
+  assert.match(warnings[1], /Ignoring --timeout 5m/);
 });
 
 test("the CLI waits as long as the server lets its slowest model run", () => {
@@ -91,7 +105,7 @@ test("only a wait that Node's fetch would cut short lifts its limit", async (t) 
   const send = (timeout: number) =>
     apiFetch("/x", { baseUrl: "http://127.0.0.1:1", method: "POST", timeout });
 
-  assert.ok(nodePool);
+  assert.ok(longWaitDispatcher(), "Node still publishes its pool");
   for (const short of [1000, 299_999]) {
     await send(short);
     assert.equal(used, undefined, `${short} ms`);
@@ -133,7 +147,111 @@ test("the long wait outlives the 300 s limit of Node's fetch", async (t) => {
 });
 
 test("the long wait also serves a fetch with the undici 8 handler API", async (t) => {
+  // Imported here because it replaces Node's own pool, which the case above needs.
+  const { fetch: undiciFetch } = await import("undici");
   await outlivesOrdinaryRequest(t, undiciFetch as unknown as typeof fetch);
+});
+
+interface Sent {
+  body: { messages?: { content: string }[] };
+  dispatcher?: unknown;
+  signal?: AbortSignal | null;
+}
+
+/** Runs a command in this process, with the global --timeout default, and records its requests. */
+function recordRequests(t: test.TestContext, answer: () => Response | Promise<Response>): Sent[] {
+  const sent: Sent[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, init: FetchInit) => {
+    const { dispatcher, signal } = init;
+    sent.push({ body: JSON.parse(String(init.body)), dispatcher, signal });
+    return answer();
+  });
+  return sent;
+}
+
+function run(register: (program: Command) => void, args: string[]) {
+  const program = new Command()
+    .option("--timeout <ms>", "", "30000")
+    .option("--base-url <url>", "", "http://127.0.0.1:1")
+    .option("--output <format>", "", "json")
+    .option("--quiet");
+  register(program);
+  return program.parseAsync([...args, "--quiet"], { from: "user" });
+}
+
+test("chat waits long and eval run waits without a limit when no time is chosen", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const sent = recordRequests(t, () => Response.json({}));
+
+  await run(registerChat, ["chat", "hi", "--no-history"]);
+  await run(registerEval, ["eval", "run", "suite"]);
+  assert.equal(sent.length, 2);
+  const [chat, evalRun] = sent;
+  assert.ok(chat.dispatcher, "a 30 s wait would not lift fetch's limit");
+  assert.ok(chat.signal, "chat still ends after its own time");
+  assert.ok(evalRun.dispatcher);
+  assert.equal(evalRun.signal, undefined, "nothing ends the wait of eval run");
+
+  await run(registerChat, ["chat", "hi", "--no-history", "--timeout", "30000"]);
+  assert.equal(sent[2].dispatcher, undefined);
+});
+
+/** A terminal for Ink, so the REPL runs here without taking over the terminal of the test. */
+function fakeTerminal(t: test.TestContext) {
+  const stdin = Object.assign(new PassThrough(), {
+    isTTY: true,
+    setRawMode: () => stdin,
+    ref: () => stdin,
+    unref: () => stdin,
+  });
+  const stdout = Object.assign(new Writable({ write: (_chunk, _encoding, done) => done() }), {
+    isTTY: true,
+    columns: 100,
+    rows: 30,
+  });
+  for (const [name, value] of Object.entries({ stdin, stdout })) {
+    const original = Object.getOwnPropertyDescriptor(process, name)!;
+    Object.defineProperty(process, name, { value, configurable: true });
+    t.after(() => Object.defineProperty(process, name, original));
+  }
+  return stdin;
+}
+
+async function until(condition: () => boolean, what: string) {
+  const deadline = Date.now() + 10_000;
+  while (!condition()) {
+    assert.ok(Date.now() < deadline, what);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+test("repl waits long, and leaving it cancels every request in progress", async (t) => {
+  const stdin = fakeTerminal(t);
+  const sent = recordRequests(t, () => new Promise<Response>(() => {}));
+  const type = async (text: string) => {
+    stdin.write(text);
+    // Ink reads the text and Enter as separate keys only when they arrive apart.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    stdin.write("\r");
+  };
+
+  const closed = run(registerRepl, ["repl"]);
+  await until(() => stdin.listenerCount("readable") > 0, "the REPL reads the keyboard");
+  await type("first");
+  await until(() => sent.length === 1, "the first message is sent");
+  await type("second");
+  await until(() => sent.length === 2, "the second message is sent");
+  for (const { dispatcher, signal } of sent) {
+    assert.ok(dispatcher, "a 30 s wait would not lift fetch's limit");
+    assert.equal(signal?.aborted, false);
+  }
+
+  await type("/exit");
+  await closed;
+  assert.deepEqual(
+    sent.map(({ signal }) => signal?.aborted),
+    [true, true]
+  );
 });
 
 function runCli(args: string[], baseUrl: string, env: Record<string, string> = {}) {

@@ -3,6 +3,9 @@ import { apiFetch, isServerUp } from "../api.mjs";
 import { mcpCallTool } from "../mcpClient.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { MAX_TIMEOUT_MS, parseTimeoutMs as resolveMcpCallTimeoutMs } from "../utils/timeoutMs.mjs";
+
+export { MAX_TIMEOUT_MS, resolveMcpCallTimeoutMs };
 
 function truncate(v, len = 60) {
   if (v == null) return "-";
@@ -118,31 +121,6 @@ export function registerMcp(program) {
       const data = await res.json();
       emit(data.scopes ?? data, cmd.optsWithGlobals());
     });
-}
-
-// Node's setTimeout cannot represent longer delays: it truncates them to 1ms.
-export const MAX_TIMEOUT_MS = 2_147_483_647;
-
-/**
- * Parse a --timeout (or OMNIROUTE_HTTP_TIMEOUT_MS) value for mcp call.
- *
- * - missing → undefined (resolveMcpCallTimeouts then falls back to
- *   OMNIROUTE_HTTP_TIMEOUT_MS, else its defaults)
- * - exactly "0" → 0: no client-side deadline (intentional; unlike
- *   OMNIROUTE_HTTP_TIMEOUT_MS=0, which apiFetch treats as unset)
- * - a canonical positive integer (no sign, no leading zeros, no surrounding
- *   whitespace) → milliseconds, clamped to MAX_TIMEOUT_MS so a "very long"
- *   timeout never turns into an immediate 1ms abort
- * - anything else (blank, " 50 ", "00", "007", "abc", "-1", "300ms", "1e3", "0.5")
- *   → { invalid: true }: the caller warns and treats it like a missing value
- */
-const CANONICAL_TIMEOUT_MS = /^(0|[1-9]\d*)$/;
-
-export function resolveMcpCallTimeoutMs(raw) {
-  if (raw == null) return { timeout: undefined, invalid: false };
-  const s = String(raw);
-  if (!CANONICAL_TIMEOUT_MS.test(s)) return { timeout: undefined, invalid: true };
-  return { timeout: Math.min(Number(s), MAX_TIMEOUT_MS), invalid: false };
 }
 
 // apiFetch's default when neither --timeout nor OMNIROUTE_HTTP_TIMEOUT_MS is set.
