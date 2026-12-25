@@ -49,6 +49,7 @@ import * as wikipediaSearch from "./search/wikipediaSearch.ts";
 import * as serpbaseSearch from "./search/serpbaseSearch.ts";
 import * as serplySearch from "./search/serplySearch.ts";
 import * as fastcrwSearch from "./search/fastcrwSearch.ts";
+import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
 import {
@@ -825,6 +826,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "serpbase-search": serpbaseSearch.buildSerpbaseSearchRequest,
   "serply-search": serplySearch.buildSerplySearchRequest,
   fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
+  "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
 };
 
 function buildRequest(
@@ -1487,6 +1489,7 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   "serpbase-search": withDomainFilter(serpbaseSearch.normalizeSerpbaseSearchResponse),
   "serply-search": withDomainFilter(serplySearch.normalizeSerplySearchResponse),
   fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
+  "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
 };
 
 function normalizeResponse(

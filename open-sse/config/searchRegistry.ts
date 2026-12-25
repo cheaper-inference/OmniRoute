@@ -754,6 +754,26 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    name: "API Serpent",
+    baseUrl: "https://apiserpent.com/api/search/quick",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "x-api-key",
+    // https://apiserpent.com/pricing, default tier: one charge per call at any depth.
+    // The page also says prices are "likely to rise 10×" from 2027-01-01; read it again then.
+    costPerQuery: 0.0006,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 100,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */

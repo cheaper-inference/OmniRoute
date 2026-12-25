@@ -94,6 +94,17 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 0, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "apiserpent-search",
+    alias: "apiserpent-search",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: {
+      webSearch: { url: "https://apiserpent.com/api/search/quick", authHeader: "x-api-key" },
+    },
+    hasFree: false,
+    quota: { amount: 0, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -552,6 +563,60 @@ test("a fastcrw body without success is an error, not an empty page", async (t) 
     Response.json({ success: false, error: "blocked" })
   );
   assert.equal(status, 502);
+});
+
+test("apiserpent asks its standard search for the locale and freshness", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "apiserpent-search",
+    () =>
+      Response.json({
+        success: true,
+        results: { organic: [{ title: "First", url: "https://example.com/1", snippet: "One" }] },
+      }),
+    { max_results: 30, country: "br", language: "pt-BR", time_range: "day" }
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
+  assert.equal(data.usage.search_cost_usd, 0.0006);
+  assert.equal(url.origin + url.pathname, "https://apiserpent.com/api/search/quick");
+  assert.deepEqual(Object.fromEntries(url.searchParams), {
+    q: t.name,
+    num: "30",
+    country: "br",
+    language: "pt",
+    freshness: "d",
+  });
+  assert.equal(init.redirect, "error");
+  assert.equal(headers.get("X-API-Key"), keyFor("apiserpent-search"));
+});
+
+test("an empty apiserpent answer is a page only when the engine confirms there is nothing", async (t) => {
+  const empty = (reason?: string) => () =>
+    Response.json({
+      success: true,
+      results: { organic: [] },
+      ...(reason ? { delivery: { reason } } : {}),
+    });
+
+  const unfinished = await search(t, "apiserpent-search", empty("deadline_reached"));
+  assert.equal(unfinished.status, 502, JSON.stringify(unfinished.data));
+  assert.equal(unfinished.data.usage, undefined);
+
+  for (const [index, reason] of ["engine_exhausted", undefined].entries()) {
+    const { status, data } = await search(t, "apiserpent-search", empty(reason), {
+      query: `${t.name} ${index}`,
+    });
+    assert.equal(status, 200, JSON.stringify(data));
+    assert.deepEqual(found(data), []);
+    assert.equal(data.usage.search_cost_usd, 0.0006);
+  }
+});
+
+test("the apiserpent key check reads the account status", () => {
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS["apiserpent-search"]("probe-key");
+  assert.equal(url, "https://apiserpent.com/api/status");
+  assert.equal(new Headers(init.headers).get("X-API-Key"), "probe-key");
 });
 
 for (const { id } of WAVE) {

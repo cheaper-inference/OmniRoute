@@ -17,6 +17,11 @@
       "status": 400,
       "throws": true
     },
+    "apiserpent-search": {
+      "message": "Provider \"apiserpent-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
+      "status": 400,
+      "throws": true
+    },
     "brave-search": {
       "message": "Provider \"brave-search\" is a search provider and does not support chat completions; use POST /v1/search instead.",
       "status": 400,

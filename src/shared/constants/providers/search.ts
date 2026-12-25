@@ -394,4 +394,15 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from the fastCRW dashboard",
     serviceKinds: ["webSearch"],
   },
+  "apiserpent-search": {
+    id: "apiserpent-search",
+    alias: "apiserpent-search",
+    name: "API Serpent",
+    icon: "travel_explore",
+    color: "#15803D",
+    textIcon: "AS",
+    website: "https://apiserpent.com",
+    authHint: "API key (sk_live_...) from the API Serpent dashboard",
+    serviceKinds: ["webSearch"],
+  },
 };

@@ -1986,6 +1986,19 @@
         "url": "https://fastcrw.com/terms",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "apiserpent-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apiserpent.com/docs",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "New Web credit: $0.60/1K API calls Default",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apiserpent.com/terms",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12689,6 +12702,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://docs.fastcrw.com/api-reference/search",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apiserpent-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/terms",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apiserpent.com/docs",
           "checkedAt": "2026-12-24"
         }
       ],

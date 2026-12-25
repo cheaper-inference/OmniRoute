@@ -368,6 +368,11 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       body: JSON.stringify({ query: "test", limit: 1 }),
     },
   }),
+  // Reports the key's own status, so the check never spends credits.
+  "apiserpent-search": (apiKey) => ({
+    url: "https://apiserpent.com/api/status",
+    init: { method: "GET", headers: { Accept: "application/json", "X-API-Key": apiKey } },
+  }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
   // own executors but no validator, so the dashboard "Validate" step returned
