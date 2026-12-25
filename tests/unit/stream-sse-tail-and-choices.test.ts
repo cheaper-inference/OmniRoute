@@ -90,8 +90,10 @@ const claudeTail = `data: ${JSON.stringify({
   delta: { type: "text_delta", text: "tail" },
 })}`;
 
+type Completion = { responseBody?: unknown; providerPayload?: unknown };
+
 async function completionOf(options: Record<string, unknown>, frames: string[]) {
-  let done: { responseBody?: unknown } | null = null;
+  let done: Completion | null = null;
   const src = new ReadableStream({
     start(c) {
       for (const f of frames) c.enqueue(enc.encode(f));
@@ -102,20 +104,23 @@ async function completionOf(options: Record<string, unknown>, frames: string[]) 
     src.pipeThrough(
       createSSEStream({
         ...options,
-        onComplete: (p: { responseBody?: unknown }) => {
+        onComplete: (p: Completion) => {
           done = p;
         },
       } as never)
     )
   ).text();
   await new Promise((r) => setTimeout(r, 50));
-  return { text, done: done as { responseBody?: unknown } | null };
+  return { text, done: done as Completion | null };
 }
 
-for (const [name, options] of [
+// A cut is an error for a Chat client: the log keeps the text in the provider response, and the
+// response body records the error. A Claude client keeps the partial answer.
+for (const [name, options, keptIn] of [
   [
     "passthrough claude",
     { mode: "passthrough", provider: "anthropic", model: "c", clientResponseFormat: "claude" },
+    "responseBody",
   ],
   [
     "translate (upstream claude -> openai client)",
@@ -126,16 +131,17 @@ for (const [name, options] of [
       provider: "anthropic",
       model: "c",
     },
+    "providerPayload",
   ],
 ] as const) {
   test(`${name}: the call-log body keeps the text of an unterminated last frame`, async () => {
     const { text, done } = await completionOf(options, [...claudeHead, claudeTail]);
-    const body = JSON.stringify(done?.responseBody ?? "");
+    const body = JSON.stringify(done?.[keptIn] ?? "");
     assert.match(text, /tail/, "the client stream carries the last frame");
     // The upstream tail-preserving policy keeps the observed bytes in the call
     // log; the disconnect-aware handler still closes the stream with an honest
     // max_tokens terminal instead of a clean end_turn.
-    assert.match(body, /head tail/, `responseBody lacks 'tail': ${body.slice(0, 200)}`);
+    assert.match(body, /head tail/, `${keptIn} lacks 'tail': ${body.slice(0, 200)}`);
   });
 }
 
