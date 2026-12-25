@@ -21,7 +21,7 @@ interface FastcrwBody {
   data?: unknown;
 }
 
-/** https://docs.fastcrw.com/api-reference/search */
+/** https://docs.fastcrw.com/search */
 export function buildFastcrwSearchRequest(
   config: SearchProviderConfig,
   { query, maxResults, language, timeRange, domainFilter = [], token }: FastcrwSearchParams

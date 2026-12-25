@@ -608,6 +608,19 @@ test("apiserpent asks its standard search for the locale and freshness", async (
   assert.equal(headers.get("X-API-Key"), keyFor("apiserpent-search"));
 });
 
+test("apiserpent drops the region of a language and never cuts the code itself", async (t) => {
+  const sent = async (language: string) => {
+    const { url } = await search(t, "apiserpent-search", () => Response.json({}), {
+      query: `${t.name} ${language}`,
+      language,
+    });
+    return url.searchParams.get("language");
+  };
+  assert.equal(await sent("pt-BR"), "pt");
+  // Filipino, not Finnish.
+  assert.equal(await sent("fil"), "fil");
+});
+
 test("an empty apiserpent answer is a page only when the engine confirms there is nothing", async (t) => {
   const empty = (reason?: string) => () =>
     Response.json({

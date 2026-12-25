@@ -12705,7 +12705,7 @@
             "field": "baseUrl"
           },
           "source": "official-doc",
-          "sourceUrl": "https://docs.fastcrw.com/api-reference/search",
+          "sourceUrl": "https://docs.fastcrw.com/search",
           "checkedAt": "2026-12-24"
         },
         {
@@ -12714,7 +12714,7 @@
             "field": "authType"
           },
           "source": "official-doc",
-          "sourceUrl": "https://docs.fastcrw.com/api-reference/search",
+          "sourceUrl": "https://docs.fastcrw.com/search",
           "checkedAt": "2026-12-24"
         }
       ],

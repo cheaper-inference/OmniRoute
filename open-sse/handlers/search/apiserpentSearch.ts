@@ -30,7 +30,7 @@ export function buildApiserpentSearchRequest(
   url.searchParams.set("q", query);
   url.searchParams.set("num", String(maxResults));
   if (country) url.searchParams.set("country", country.toLowerCase());
-  if (language) url.searchParams.set("language", language.slice(0, 2).toLowerCase());
+  if (language) url.searchParams.set("language", language.split("-")[0].toLowerCase());
   const freshness = timeRangeLetter(timeRange);
   if (freshness) url.searchParams.set("freshness", freshness);
 
