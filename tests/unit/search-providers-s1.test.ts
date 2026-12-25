@@ -9,17 +9,13 @@ import { assertMediaWave, type MediaWaveExpectation } from "./_helpers/mediaProv
 const dataDir = mkdtempSync(join(tmpdir(), "omniroute-search-s1-"));
 process.env.DATA_DIR = dataDir;
 
-const {
-  SEARCH_PROVIDERS: SEARCH_REGISTRY,
-  autoSearchCandidates,
-  summarizeSearchFreeQuotas,
-} = await import("../../open-sse/config/searchRegistry.ts");
+const { SEARCH_PROVIDERS: SEARCH_REGISTRY, summarizeSearchFreeQuotas } =
+  await import("../../open-sse/config/searchRegistry.ts");
 const { buildWikipediaSearchRequest } =
   await import("../../open-sse/handlers/search/wikipediaSearch.ts");
 const { noteRateLimit, remainingWaitMs } =
   await import("../../open-sse/handlers/search/keylessBackoff.ts");
-const { orderAutoSearchFallbacks } =
-  await import("../../src/lib/search/codexSearchAutoFallback.ts");
+const { handleWebSearch } = await import("../../open-sse/mcp-server/tools/webTools.ts");
 const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch.ts");
 const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
@@ -391,30 +387,46 @@ test("wikipedia drops results when siteinfo names another host", async (t) => {
   assert.deepEqual(data.results, []);
 });
 
-test("wikipedia never becomes the automatic pick or the first keyless fallback", async (t) => {
-  const ids = (providers: { id: string }[]) => providers.map(({ id }) => id);
-  assert.ok(!ids(autoSearchCandidates("web")).includes("wikipedia-search"));
+/** Automatic search with one saved connection and the keyless last resorts blocked. */
+async function searchWithOnly(t: TestContext, provider: string) {
+  for (const { id } of WAVE) await deleteProviderConnectionsByProvider(id);
+  await connect(provider);
+  await updateSettings({ blockedProviders: ["context7", "duckduckgo-free", "keenable-search"] });
+  t.after(async () => {
+    await updateSettings({ blockedProviders: [] });
+    await deleteProviderConnectionsByProvider(provider);
+  });
+  return search(t, undefined, () => new Response("down", { status: 500 }));
+}
 
-  const fallbacks = Object.values(SEARCH_REGISTRY).filter(
-    ({ fallbackOnly, searchTypes }) => fallbackOnly && searchTypes.includes("web")
-  );
-  assert.equal(
-    ids(orderAutoSearchFallbacks(fallbacks, (a, b) => a.costPerQuery - b.costPerQuery)).at(-1),
-    "wikipedia-search"
-  );
-
-  // With every keyed provider out, the call and its failover stay on the older keyless ones.
-  await updateSettings({ blockedProviders: ids(WAVE.filter(({ keyless }) => !keyless)) });
-  t.after(() => updateSettings({ blockedProviders: [] }));
-  const { hosts } = await search(t, undefined, () => new Response("down", { status: 500 }));
-  assert.ok(hosts.length > 0);
-  assert.ok(!hosts.some((host) => host.endsWith("wikipedia.org")), hosts.join());
+test("a failed provider never fails over to wikipedia", async (t) => {
+  const { hosts } = await searchWithOnly(t, "serper-search");
+  assert.deepEqual([...new Set(hosts)], ["google.serper.dev"]);
 });
 
-test("the MCP path refuses wikipedia without a connection", async () => {
+test("a saved wikipedia connection never answers an unnamed search", async (t) => {
+  const { status, hosts } = await searchWithOnly(t, "wikipedia-search");
+  assert.deepEqual([status, hosts], [400, []]);
   await assert.rejects(
-    executeWebSearch({ query: "mcp without a connection", provider: "wikipedia-search" }),
-    (error: Error & { status?: number }) => /not configured/.test(error.message)
+    executeWebSearch({ query: "the built-in tool agrees" }),
+    /^Error: No credentials configured for any search provider/
+  );
+});
+
+test("the MCP search tool reaches wikipedia by name without a connection", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) =>
+    url.endsWith("/v1/search")
+      ? POST(new Request(url, init))
+      : Response.json({ query: { general: wikipediaSite, search: [] } })
+  );
+  const { content } = await handleWebSearch({ query: t.name, provider: "wikipedia-search" });
+  assert.equal(JSON.parse(content[0].text).provider, "wikipedia-search", content[0].text);
+});
+
+test("the built-in search tool needs a saved wikipedia connection", async () => {
+  await assert.rejects(
+    executeWebSearch({ query: "no saved connection", provider: "wikipedia-search" }),
+    /not configured/
   );
   // The dashboard can store that connection without a key.
   assert.equal(providerAllowsOptionalApiKey("wikipedia-search"), true);
@@ -542,7 +554,7 @@ test("serply caps the page at ten and starts at the offset", async (t) => {
   assert.equal(headers.get("X-Api-Key"), keyFor("serply-search"));
 });
 
-test("fastcrw sends the domains to include and drops the excluded ones itself", async (t) => {
+test("fastcrw sends the domain filters and checks them again on the answer", async (t) => {
   const { status, data, url, init, headers } = await search(
     t,
     "fastcrw",
@@ -572,7 +584,30 @@ test("fastcrw sends the domains to include and drops the excluded ones itself", 
     lang: "pt",
     tbs: "qdr:m",
     includeDomains: ["example.com"],
+    excludeDomains: ["ads.example.com"],
   });
+});
+
+test("fastcrw gets at most ten domains of each kind", async (t) => {
+  const domains = Array.from({ length: 12 }, (_, index) => `site${index}.example`);
+  const { init, data } = await search(
+    t,
+    "fastcrw",
+    () =>
+      Response.json({
+        success: true,
+        data: [{ title: "Twelfth", url: "https://site11.example/", snippet: "" }],
+      }),
+    { filters: { exclude_domains: domains } }
+  );
+  assert.deepEqual(JSON.parse(String(init.body)).excludeDomains, domains.slice(0, 10));
+  assert.deepEqual(data.results, []);
+
+  const included = await search(t, "fastcrw", () => Response.json({ success: true, data: [] }), {
+    query: `${t.name} included`,
+    filters: { include_domains: domains },
+  });
+  assert.deepEqual(JSON.parse(String(included.init.body)).includeDomains, domains.slice(0, 10));
 });
 
 test("a fastcrw body without success is an error, not an empty page", async (t) => {
@@ -608,17 +643,23 @@ test("apiserpent asks its standard search for the locale and freshness", async (
   assert.equal(headers.get("X-API-Key"), keyFor("apiserpent-search"));
 });
 
-test("apiserpent drops the region of a language and never cuts the code itself", async (t) => {
-  const sent = async (language: string) => {
-    const { url } = await search(t, "apiserpent-search", () => Response.json({}), {
+test("a provider that takes two-letter languages never gets another one", async (t) => {
+  const sent = async (provider: string, language: string) => {
+    const { url, init } = await search(t, provider, () => Response.json({}), {
       query: `${t.name} ${language}`,
       language,
     });
-    return url.searchParams.get("language");
+    const body = init.body ? [JSON.parse(String(init.body))].flat()[0] : {};
+    return body.lang ?? body.language_code ?? url.searchParams.get("language");
   };
-  assert.equal(await sent("pt-BR"), "pt");
-  // Filipino, not Finnish.
-  assert.equal(await sent("fil"), "fil");
+  for (const provider of ["outcrawl", "apiserpent-search", "dataforseo-search"]) {
+    assert.equal(await sent(provider, "pt-BR"), "pt", provider);
+  }
+  // Filipino has only a three-letter code, and its first two letters mean Finnish.
+  assert.equal(await sent("outcrawl", "fil"), null);
+  assert.equal(await sent("apiserpent-search", "fil"), null);
+  assert.equal(await sent("dataforseo-search", "fil"), "en");
+  assert.equal(await sent("dataforseo-search", "zh-TW"), "zh-TW");
 });
 
 test("an empty apiserpent answer is a page only when the engine confirms there is nothing", async (t) => {
@@ -741,6 +782,23 @@ test("dataforseo body codes stand for HTTP statuses, at the top and in the task"
   // 40106 delivers the results it has; 40505 is the caller's location.
   assert.deepEqual([40106, 40505].map(inTask), [200, 400]);
   assert.equal(dataforseoEnvelopeStatus(null), 502);
+});
+
+test("dataforseo refuses a country that is not two letters before calling", async (t) => {
+  const { status, data, calls } = await search(t, "dataforseo-search", () => Response.json({}), {
+    country: "b",
+  });
+  assert.deepEqual([status, calls], [400, 0]);
+  assert.match(JSON.stringify(data), /two-letter country code/);
+});
+
+test("a key check answered with a page that is not JSON fails with a fixed message", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("<html>sk-live-SECRET</html>"));
+  for (const id of ["serpbase-search", "dataforseo-search"]) {
+    const { url, init } = SEARCH_VALIDATOR_CONFIGS[id]("login:password");
+    const { valid, error } = await validateSearchProvider(url, init, {}, false, id);
+    assert.deepEqual([valid, error], [false, "Validation failed: 502"], id);
+  }
 });
 
 test("dataforseo bills the cost its answer reports", async (t) => {

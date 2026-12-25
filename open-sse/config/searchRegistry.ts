@@ -692,7 +692,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     maxMaxResults: 50,
     timeoutMs: 10_000,
     cacheTTLMs: 5 * 60 * 1000,
-    fallbackOnly: true,
+    // An encyclopedia is not a web search, so it answers only a request that names it.
+    explicitOnly: true,
     fixedBaseUrl: true,
     // https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits
     honorRetryAfter: true,

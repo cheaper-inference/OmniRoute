@@ -54,6 +54,11 @@ export function normalizeOrganicResults(
   return { results, totalResults: null, billedResults: list.length };
 }
 
+/** Language for an API that takes two letters only: "pt-BR" is "pt", and "fil" is not sent. */
+export function twoLetterLanguage(language = ""): string | undefined {
+  return /^([a-z]{2})(?:-|$)/i.exec(language)?.[1].toLowerCase();
+}
+
 /**
  * One-based page that holds `offset` when the upstream page size is fixed at ten. An offset
  * inside a page returns that whole page, so no result is skipped.

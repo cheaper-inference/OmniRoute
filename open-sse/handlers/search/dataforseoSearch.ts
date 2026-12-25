@@ -3,6 +3,7 @@ import { SearchEnvelopeError } from "./envelopeError.ts";
 import {
   normalizeOrganicResults,
   timeRangeLetter,
+  twoLetterLanguage,
   type MakeSearchResult,
   type OrganicPage,
 } from "./organicResults.ts";
@@ -63,11 +64,17 @@ export function dataforseoAuthorization(token = ""): string {
 
 /** Language codes are ISO 639-1; only Chinese is told apart by its region. */
 function languageCode(language = "en"): string {
-  return language.startsWith("zh") ? language : language.split("-")[0];
+  return language.startsWith("zh") ? language : (twoLetterLanguage(language) ?? "en");
 }
 
-const UNITED_STATES = 2840;
+const UNITED_STATES = { location_code: 2840 };
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+function searchLocation(country?: string) {
+  if (!country) return UNITED_STATES;
+  if (!/^[a-z]{2}$/i.test(country)) throw new Error("DataForSEO needs a two-letter country code");
+  return { location_name: countryNames.of(country) };
+}
 
 /** https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/ */
 export function buildDataforseoSearchRequest(
@@ -90,9 +97,7 @@ export function buildDataforseoSearchRequest(
           // The API URL-decodes the keyword, so a literal % or + has to be escaped.
           keyword: query.replace(/[%+]/g, encodeURIComponent),
           language_code: languageCode(language),
-          ...(country
-            ? { location_name: countryNames.of(country) }
-            : { location_code: UNITED_STATES }),
+          ...searchLocation(country),
           depth: 10,
           search_param: range && `&tbs=qdr:${range}`,
         },

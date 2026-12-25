@@ -26,8 +26,8 @@ export function buildFastcrwSearchRequest(
   config: SearchProviderConfig,
   { query, maxResults, language, timeRange, domainFilter = [], token }: FastcrwSearchParams
 ): { url: string; init: RequestInit } {
-  // The API only takes domains to include; exclusions are applied to the answer.
-  const includeDomains = domainFilter.filter((domain) => !domain.startsWith("-"));
+  const included = domainFilter.filter((domain) => !domain.startsWith("-"));
+  const excluded = domainFilter.filter((domain) => domain.startsWith("-"));
   return {
     url: config.baseUrl,
     init: {
@@ -43,7 +43,11 @@ export function buildFastcrwSearchRequest(
         limit: maxResults,
         lang: language,
         tbs: firecrawlSearchTbs(timeRange),
-        includeDomains: includeDomains.length ? includeDomains : undefined,
+        // The API takes ten of each. Every exclusion is applied again to the answer.
+        includeDomains: included.length ? included.slice(0, 10) : undefined,
+        excludeDomains: excluded.length
+          ? excluded.slice(0, 10).map((domain) => domain.slice(1))
+          : undefined,
       }),
     },
   };

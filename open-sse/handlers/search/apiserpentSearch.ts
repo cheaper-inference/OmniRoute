@@ -3,6 +3,7 @@ import { SearchEnvelopeError } from "./envelopeError.ts";
 import {
   normalizeOrganicResults,
   timeRangeLetter,
+  twoLetterLanguage,
   type MakeSearchResult,
   type OrganicPage,
 } from "./organicResults.ts";
@@ -30,7 +31,8 @@ export function buildApiserpentSearchRequest(
   url.searchParams.set("q", query);
   url.searchParams.set("num", String(maxResults));
   if (country) url.searchParams.set("country", country.toLowerCase());
-  if (language) url.searchParams.set("language", language.split("-")[0].toLowerCase());
+  const twoLetters = twoLetterLanguage(language);
+  if (twoLetters) url.searchParams.set("language", twoLetters);
   const freshness = timeRangeLetter(timeRange);
   if (freshness) url.searchParams.set("freshness", freshness);
 

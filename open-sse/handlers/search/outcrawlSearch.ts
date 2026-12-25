@@ -1,6 +1,7 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 import {
   normalizeOrganicResults,
+  twoLetterLanguage,
   type MakeSearchResult,
   type OrganicPage,
 } from "./organicResults.ts";
@@ -28,8 +29,7 @@ export function buildOutcrawlSearchRequest(
         query,
         limit: maxResults,
         ...(country ? { country } : {}),
-        // Two letters only: "pt-BR" becomes "pt".
-        ...(language ? { lang: language.slice(0, 2).toLowerCase() } : {}),
+        lang: twoLetterLanguage(language),
       }),
     },
   };

@@ -52,7 +52,8 @@ const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
 /** The status an answer stands for, read from the body when the provider keeps it there. */
 async function answerStatus(response: Response, providerId = ""): Promise<number> {
   const readEnvelope = response.ok ? ENVELOPE_STATUS[providerId] : undefined;
-  return readEnvelope ? readEnvelope(await response.json()) : response.status;
+  // A body that is not JSON has no status to read, which the readers count as a 502.
+  return readEnvelope ? readEnvelope(await response.json().catch(() => null)) : response.status;
 }
 
 // Fixed message for a status the provider's strict policy rejects (400 bad request, 404 wrong
