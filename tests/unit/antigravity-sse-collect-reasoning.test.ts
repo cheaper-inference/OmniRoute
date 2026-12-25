@@ -16,6 +16,10 @@ import {
 import { AntigravityExecutor } from "../../open-sse/executors/antigravity.ts";
 import { parseSSEToGeminiResponse } from "../../open-sse/handlers/sseParser/geminiResponse.ts";
 
+// The chat handler starts background reads that can outlive a test. This fetch stays in place for
+// the whole file: the helpers below and the harness put it back, never the real one.
+globalThis.fetch = (async () => Response.json({})) as typeof fetch;
+
 type Part = Record<string, unknown>;
 const event = (parts: Part[], finishReason?: string, usageMetadata?: Record<string, unknown>) =>
   `data: ${JSON.stringify({
@@ -153,6 +157,9 @@ test("a non-stream chat request through the chat handler carries reasoning_conte
   const { createChatPipelineHarness } = await import("../integration/_chatPipelineHarness.ts");
   const harness = await createChatPipelineHarness("antigravity-buffered-thoughts");
   const providersDb = await import("../../src/lib/db/providers.ts");
+  // The egress address probe does not use fetch.
+  const { _setEgressProbeForTests } = await import("../../src/lib/proxyEgress.ts");
+  _setEgressProbeForTests(async () => ({ ip: "192.0.2.1", latencyMs: 0 }));
   const antigravityVersion = await import("../../open-sse/services/antigravityVersion.ts");
   antigravityVersion.seedAntigravityIdeVersionCache("2026.04.17-buffered-thoughts");
   antigravityVersion.seedAntigravityCliVersionCache("2026.04.17-buffered-thoughts");
