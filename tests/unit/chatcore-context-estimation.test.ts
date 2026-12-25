@@ -281,13 +281,6 @@ test("#20431: a Chat target leaves out the input items the Responses translation
       ask,
       { type: "image_generation_call", id: "ig_1", status: "completed", result: big },
       { type: "web_search_call", id: "ws_1", action: { type: "search", query: big } },
-      { type: "tool_search_call", id: "tsc_1", call_id: "ts_1", arguments: { query: big } },
-      {
-        type: "tool_search_result",
-        id: "tsr_1",
-        call_id: "ts_1",
-        tools: [{ type: "function", name: "found", description: big }],
-      },
       { type: "configuration_update", reasoning: { effort: "high" }, note: big },
       {
         type: "agent_message",
@@ -306,6 +299,29 @@ test("#20431: a Chat target leaves out the input items the Responses translation
   // A Responses target receives every item as is.
   assert.equal(
     estimateFinalInputTokenBreakdown(body, "openai-responses").messages,
+    estimateTokens(body.input)
+  );
+});
+
+test("#24121: replayed tool_search_call and tool_search_output count for a Chat target", () => {
+  const big = "B".repeat(20_000);
+  const ask = { type: "message", role: "user", content: "find whatsapp tools" };
+  const body = {
+    input: [
+      ask,
+      { type: "tool_search_call", id: "tsc_1", call_id: "ts_1", arguments: { query: big } },
+      {
+        type: "tool_search_output",
+        id: "tso_1",
+        call_id: "ts_1",
+        status: "completed",
+        tools: [{ type: "function", name: "whatsapp_send", description: big }],
+      },
+    ],
+  };
+
+  assert.equal(
+    estimateFinalInputTokenBreakdown(body, "openai").messages,
     estimateTokens(body.input)
   );
 });

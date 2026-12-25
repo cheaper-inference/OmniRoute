@@ -3,15 +3,23 @@ import { resolveRequestToolIdentity } from "./requestToolIdentity.ts";
 
 type ToolMetadata = {
   customToolNames?: Iterable<string> | null;
+  toolSearchToolNames?: Iterable<string> | null;
   toolSchemas?: ReadonlyMap<string, unknown> | null;
   requestToolIdentityMap?: unknown;
 };
-type SelectedTool = { name: string; namespace?: string; custom: boolean; wireName?: string };
+type SelectedTool = {
+  name: string;
+  namespace?: string;
+  custom: boolean;
+  toolSearch: boolean;
+  wireName?: string;
+};
 
 /** Per-response decisions: defer partial/unknown names, then freeze the published
  * identity and type. The caller buffers arguments and resets a replaced call ID. */
 export class ToolCallLifecycle {
   private readonly metadata: ToolMetadata & { customToolNames: Set<string> };
+  private readonly toolSearchNames: Set<string> | null;
   private readonly declaredNames: Set<string>;
   private readonly wireSpellings: Set<string>;
   private readonly selected = new Map<string, SelectedTool>();
@@ -23,6 +31,8 @@ export class ToolCallLifecycle {
     private readonly nativeApplyPatch = false
   ) {
     this.metadata = { ...metadata, customToolNames: new Set(metadata.customToolNames || []) };
+    this.toolSearchNames =
+      metadata.toolSearchToolNames != null ? new Set(metadata.toolSearchToolNames) : null;
     const ledger = this.metadata.requestToolIdentityMap;
     const identities =
       ledger instanceof Map
@@ -32,6 +42,7 @@ export class ToolCallLifecycle {
           : [];
     this.declaredNames = new Set([
       ...(this.metadata.customToolNames || []),
+      ...(this.toolSearchNames || []),
       ...(metadata.toolSchemas?.keys() || []),
       ...identities,
     ]);
@@ -96,12 +107,13 @@ export class ToolCallLifecycle {
       this.nativeApplyPatch &&
       /^(apply_patch|applypatch)$/i.test(name) &&
       !this.metadata.toolSchemas?.has(name);
+    const nativeToolSearch = this.toolSearchNames === null && name === "tool_search";
     // Even an exact name may still be a prefix of a longer declaration. Wait for
     // the terminal boundary rather than guess which declared call was intended.
     const isPrefix = [...this.wireSpellings].some(
       (candidate) => candidate !== name && candidate.startsWith(name)
     );
-    if (!terminal && ((!declared && !nativePatch) || isPrefix)) return null;
+    if (!terminal && ((!declared && !nativePatch && !nativeToolSearch) || isPrefix)) return null;
     const selection = this.resolveSelection(name, declared, nativePatch);
 
     this.selected.set(String(index), selection);
@@ -112,7 +124,12 @@ export class ToolCallLifecycle {
     declared: string | null,
     nativePatch: boolean
   ): SelectedTool {
-    const custom = nativePatch || Boolean(declared && this.metadata.customToolNames.has(declared));
+    const toolSearch =
+      this.toolSearchNames !== null
+        ? Boolean((declared && this.toolSearchNames.has(declared)) || this.toolSearchNames.has(name))
+        : name === "tool_search";
+    const custom =
+      !toolSearch && (nativePatch || Boolean(declared && this.metadata.customToolNames.has(declared)));
     // Read original identities from ledger values: a >64-character wire key is
     // hash-truncated and cannot be split to recover its namespace or leaf.
     const literalFlat = this.metadata.toolSchemas?.has(name) && !this.identities.has(name);
@@ -129,6 +146,7 @@ export class ToolCallLifecycle {
       ...(identity ? { namespace: identity.namespace } : {}),
       ...(wireName ? { wireName } : {}),
       custom,
+      toolSearch,
     };
   }
 

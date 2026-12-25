@@ -13,7 +13,10 @@ import {
   getRegisteredProviders,
   requiresPlainStringContent,
 } from "../../config/providerRegistry.ts";
-import { collectResponsesTools } from "./openai-responses/additionalTools.ts";
+import {
+  collectResponsesTools,
+  collectResponsesToolSearchToolNames,
+} from "./openai-responses/additionalTools.ts";
 import {
   RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT,
   responsesInputItemType,
@@ -316,6 +319,7 @@ export function openaiResponsesToOpenAIRequest(
   // every downgraded provider receives the same available tool set.
   const tools = collectResponsesTools(root.tools, rawInputItems);
   const flatToolNames = collectFlatToolNames(tools);
+  const declaredToolSearchNames = collectResponsesToolSearchToolNames(root.tools, rawInputItems);
   if (tools.length > 0) {
     for (const toolValue of tools) {
       const tool = toRecord(toolValue);
@@ -803,6 +807,72 @@ export function openaiResponsesToOpenAIRequest(
       if (customToolImages.length > 0) {
         messages.push({ role: "user", content: customToolImages });
       }
+      continue;
+    }
+
+    if (itemType === "tool_search_call") {
+      // Metadata-only fixtures without call_id cannot be paired with a tool result; skip them
+      // so strict Chat upstreams do not see an unpaired call, while replaying real calls (#24121).
+      const callId = toString(item.call_id).trim();
+      if (!callId) {
+        continue;
+      }
+      const leafName = toString(item.name).trim();
+      const defaultToolSearchName = declaredToolSearchNames.values().next().value || "tool_search";
+      const fnName = leafName
+        ? flattenNamespaceToolName(toString(item.namespace), leafName, flatToolNames)
+        : defaultToolSearchName;
+      if (!currentAssistantMsg) {
+        currentAssistantMsg = {
+          role: "assistant",
+          content: null,
+          tool_calls: [],
+        };
+        if (pendingReasoningContent) {
+          currentAssistantMsg.reasoning_content = pendingReasoningContent;
+          pendingReasoningContent = "";
+        }
+      }
+      const toolCalls = Array.isArray(currentAssistantMsg.tool_calls)
+        ? currentAssistantMsg.tool_calls
+        : [];
+      toolCalls.push({
+        id: callId,
+        type: "function",
+        function: {
+          name: fnName,
+          arguments: coerceToolCallArguments(item.arguments),
+        },
+      });
+      currentAssistantMsg.tool_calls = toolCalls;
+      pendingCallIds.push(callId);
+      continue;
+    }
+
+    if (itemType === "tool_search_output" || itemType === "tool_search_result") {
+      // Metadata-only fixtures carry no call_id and have no pending call to claim.
+      if (!toString(item.call_id).trim() && pendingCallIds.length === 0) {
+        continue;
+      }
+      if (currentAssistantMsg) {
+        messages.push(currentAssistantMsg);
+        currentAssistantMsg = null;
+      }
+      if (pendingToolResults.length > 0) {
+        for (const toolResult of pendingToolResults) {
+          messages.push(toolResult);
+        }
+        pendingToolResults = [];
+      }
+      const toolCallId = claimToolCallId(item.call_id);
+      if (!toolCallId.trim()) {
+        noteDroppedEmptyIdToolOutput(itemType, item);
+      }
+      messages.push({
+        role: "tool",
+        tool_call_id: toolCallId,
+        content: formatToolSearchOutputContent(item, flatToolNames),
+      });
       continue;
     }
 
@@ -1315,6 +1385,51 @@ export function openaiResponsesToOpenAIRequest(
   }
 
   return result;
+}
+
+/** Format a replayed `tool_search_output` / `tool_search_result` item into Chat tool text. */
+function formatToolSearchOutputContent(item: JsonRecord, flatToolNames: ReadonlySet<string>): string {
+  const status = toString(item.status).trim();
+  const failed = Boolean(status && status !== "completed" && status !== "success");
+  if (Array.isArray(item.tools)) {
+    const wireNames: string[] = [];
+    for (const specValue of item.tools) {
+      const spec = toRecord(specValue);
+      if (toString(spec.type) === "namespace" && Array.isArray(spec.tools)) {
+        const ns = toString(spec.name).trim();
+        for (const innerValue of spec.tools) {
+          const inner = toRecord(innerValue);
+          const leaf = toString(inner.name).trim();
+          if (leaf) wireNames.push(flattenNamespaceToolName(ns, leaf, flatToolNames));
+        }
+      } else {
+        const name = toString(spec.name).trim() || toString(toRecord(spec.function).name).trim();
+        if (name) wireNames.push(name);
+      }
+    }
+    if (failed && wireNames.length === 0) {
+      return `Tool search failed (status: ${status}).`;
+    }
+    if (wireNames.length > 0) {
+      return `Tool search loaded these tools — they are now in your available tools. Call one by its EXACT name: ${wireNames.join(", ")}.`;
+    }
+    return "Tool search returned no tools.";
+  }
+  if (item.output !== undefined && item.output !== null) {
+    return toolOutputContentToString(item.output);
+  }
+  if (Array.isArray(item.matched)) {
+    const matched = item.matched
+      .map((entry) => (typeof entry === "string" ? entry : toString(toRecord(entry).name)))
+      .filter(Boolean);
+    if (matched.length > 0) {
+      return `Tool search matched: ${matched.join(", ")}.`;
+    }
+  }
+  if (failed) {
+    return `Tool search failed (status: ${status}).`;
+  }
+  return "Tool search returned no tools.";
 }
 
 /**

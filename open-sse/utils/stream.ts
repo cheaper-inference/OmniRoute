@@ -96,6 +96,7 @@ import {
   collectClientToolChoiceToolNames,
   collectDeclaredToolNames,
 } from "../translator/response/openai-responses/declaredToolName.ts";
+import { collectResponsesToolSearchToolNames } from "../translator/request/openai-responses/additionalTools.ts";
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
@@ -229,6 +230,7 @@ type StreamOptions = {
    */
   dropResponsesCommentary?: boolean;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   /**
    * Byte budget for the transform's readable and writable queues.
    *
@@ -296,6 +298,7 @@ type TranslateState = ReturnType<typeof initState> & {
   /** The CLIENT request's `tools[]` — the authority on tool-name casing for Anthropic-format clients. */
   clientTools?: unknown;
   customToolNames?: ReadonlySet<string>;
+  toolSearchToolNames?: ReadonlySet<string>;
   requestToolIdentityMap?: Map<string, { namespace: string; name: string }> | null;
   upstreamError?: {
     status: number;
@@ -1035,6 +1038,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     onFailure = null,
     dropResponsesCommentary,
     customToolNames = new Set<string>(),
+    toolSearchToolNames,
     requestToolIdentityMap = null,
     streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
     pendingRequestId = null,
@@ -1186,6 +1190,25 @@ export function createSSEStream(options: StreamOptions = {}) {
   let skipPassthroughEvent = false;
   const thinkState = initThinkState(mode === STREAM_MODE.PASSTHROUGH, provider, model);
 
+  const resolvedToolSearchToolNames = (() => {
+    if (toolSearchToolNames !== undefined) return toolSearchToolNames;
+    const rawBody = body as { tools?: unknown; input?: unknown } | null | undefined;
+    if (!Array.isArray(rawBody?.tools)) return undefined;
+    const hasNativeToolSearch = rawBody.tools.some(
+      (t) =>
+        t &&
+        typeof t === "object" &&
+        !Array.isArray(t) &&
+        typeof (t as { type?: unknown }).type === "string" &&
+        /^tool_search/.test((t as { type: string }).type)
+    );
+    if (!hasNativeToolSearch) return undefined;
+    return collectResponsesToolSearchToolNames(
+      rawBody.tools,
+      Array.isArray(rawBody.input) ? rawBody.input : []
+    );
+  })();
+
   // State for translate mode (accumulatedContent for call log response body)
   const state: TranslateState | null =
     mode === STREAM_MODE.TRANSLATE
@@ -1211,6 +1234,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
+          toolSearchToolNames: resolvedToolSearchToolNames,
           requestToolIdentityMap,
         }
       : null;
@@ -4523,7 +4547,8 @@ export function createSSETransformStreamWithLogger(
   requestToolIdentityMap: Map<string, { namespace: string; name: string }> | null = null,
   clientTools: unknown = null,
   streamBufferBytes: number = DEFAULT_STREAM_BUFFER_BYTES,
-  pendingRequestId: StreamPendingRequestIdentity | null = null
+  pendingRequestId: StreamPendingRequestIdentity | null = null,
+  toolSearchToolNames?: ReadonlySet<string>
 ) {
   return createSSEStream({
     mode: STREAM_MODE.TRANSLATE,
@@ -4542,6 +4567,7 @@ export function createSSETransformStreamWithLogger(
     suppressThinkClose,
     requestedThinking,
     customToolNames,
+    toolSearchToolNames,
     requestToolIdentityMap,
     streamBufferBytes,
     clientTools,

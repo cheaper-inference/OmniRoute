@@ -153,3 +153,32 @@ export function collectCustomToolNamesForSourceFormat(
     ? collectResponsesCustomToolNames(rootTools, inputItems)
     : new Set<string>();
 }
+
+/** Return client-executed `tool_search` wire names after applying the same precedence rules as conversion. */
+export function collectResponsesToolSearchToolNames(
+  rootTools: unknown,
+  inputItems: unknown[]
+): Set<string> {
+  const names = new Set<string>();
+  const allTools = collectResponsesTools(rootTools, inputItems);
+  for (const toolValue of allTools) {
+    const tool = toRecord(toolValue);
+    if (tool.function) continue;
+    const toolType = typeof tool.type === "string" ? tool.type : "";
+    if (/^tool_search/.test(toolType) && tool.execution !== "server") {
+      names.add(toolName(toolValue) || "tool_search");
+    }
+  }
+  return names;
+}
+
+export function collectToolSearchToolNamesForSourceFormat(
+  sourceFormat: string,
+  responsesFormat: string,
+  rootTools: unknown,
+  inputItems: unknown[]
+): Set<string> {
+  return sourceFormat === responsesFormat
+    ? collectResponsesToolSearchToolNames(rootTools, inputItems)
+    : new Set<string>();
+}

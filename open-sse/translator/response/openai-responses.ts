@@ -45,7 +45,10 @@ import {
   resolveResponsesDoneEventType,
 } from "./openai-responses/pureHelpers.ts";
 import { createEventEmitter } from "./openai-responses/eventEmitter.ts";
-import { buildResponsesToolCallItem } from "./responsesToolItem.ts";
+import {
+  buildCompletedResponsesToolSearchCallItem,
+  buildResponsesToolCallItem,
+} from "./responsesToolItem.ts";
 import { resolveRequestToolIdentity } from "./openai-responses/requestToolIdentity.ts";
 import {
   canonicalizeDeclaredToolName,
@@ -796,6 +799,7 @@ function canonicalizeEmittedToolName(state, name) {
 function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   if (!delta) return;
   const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  if (selection?.toolSearch) return;
   const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
   const toolSchema = selection
     ? findToolCallSchemaFor(selection, state.toolSchemas)
@@ -812,7 +816,7 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
 // A shimmed call buffered its arguments; repair them and release the single delta the
 // client never received, so the delta stream and the completed item carry the same text.
 function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
-  if (selection.custom) return rawArgs;
+  if (selection.custom || selection.toolSearch) return rawArgs;
   const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
   // The Responses path applies the schema repair only: registered Claude Code shims
   // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
@@ -843,12 +847,13 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
       callId,
       toolName: selection.name,
       custom: selection.custom,
+      toolSearch: selection.toolSearch,
       namespace: selection.namespace,
     }),
   });
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
-  if (bufferedArgs && !selection.custom) {
+  if (bufferedArgs && !selection.custom && !selection.toolSearch) {
     appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
@@ -1011,7 +1016,9 @@ function emitToolCall(state, emit, tc) {
     state.funcNames[tcIdx] = lifecycle.appendName(tcIdx, state.funcNames[tcIdx], funcName);
   if (!state.funcCallIds[tcIdx] && newCallId) state.funcCallIds[tcIdx] = newCallId;
   emitToolCallAdded(state, emit, tcIdx, outputIndex);
-  const isCustomTool = lifecycle.get(tcIdx)?.custom === true;
+  const selection = lifecycle.get(tcIdx);
+  const isCustomTool = selection?.custom === true;
+  const isToolSearch = selection?.toolSearch === true;
 
   if (!state.funcArgsBuf[tcIdx]) state.funcArgsBuf[tcIdx] = "";
 
@@ -1028,7 +1035,7 @@ function emitToolCall(state, emit, tc) {
     const emittedDelta = newArgumentTail(sanitized, nextArgs.length - existingArgs.length);
     state.funcArgsBuf[tcIdx] = nextArgs;
 
-    if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
+    if (refCallId && emittedDelta && !isCustomTool && !isToolSearch && state.funcItemAdded[tcIdx]) {
       appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
@@ -1066,10 +1073,19 @@ function closeToolCall(state, emit, idx) {
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
+    const isToolSearch = selection.toolSearch;
     const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
     let funcItem;
-    if (isCustomTool) {
+    if (isToolSearch) {
+      funcItem = buildCompletedResponsesToolSearchCallItem({ callId, rawArgs: args });
+
+      emit("response.output_item.done", {
+        type: "response.output_item.done",
+        output_index: normalizedIndex,
+        item: funcItem,
+      });
+    } else if (isCustomTool) {
       // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
       // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
       let rawInput = args;
@@ -1137,7 +1153,14 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
+    recordToolCallSummary(
+      state,
+      normalizedIndex,
+      callId,
+      isCustomTool,
+      funcItem.name ? funcItem : { name: selection.name },
+      args
+    );
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
