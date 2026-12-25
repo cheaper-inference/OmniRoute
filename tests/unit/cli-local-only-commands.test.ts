@@ -15,6 +15,7 @@ import {
   dataDir,
   fakeServer,
   omniroute,
+  startOver,
   useContext,
 } from "./_helpers/cliSandbox.ts";
 
@@ -28,8 +29,8 @@ const here = await fakeServer();
 const there = await fakeServer("elsewhere.test");
 const off = await fakeServer("elsewhere.test");
 await off.close();
-process.env.PORT = String(here.port);
 
+test.beforeEach(() => startOver(here, there));
 test.after(async () => {
   await Promise.all([here.close(), there.close()]);
   fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -107,7 +108,6 @@ for (const line of ["", ...COMMANDS]) {
       assert.ok(err.includes(`omniroute ${command} `) && err.includes(there.url), message);
       assert.ok(err.includes(`--base-url http://localhost:${here.port}`), message);
     }
-    useContext(null);
   });
 
   test(`omniroute ${line}: acts here, and says so, when nobody typed the other server`, async () => {
@@ -133,6 +133,11 @@ for (const line of ["", ...COMMANDS]) {
   });
 }
 
+test("omniroute setup opencode keeps its own use of --base-url", async () => {
+  const { acted, code, err } = await attempt("setup opencode", "--base-url", there.url);
+  assert.deepEqual({ acted, code, err }, { acted: true, code: 0, err: "" });
+});
+
 test("a typed context wins over the environment", async () => {
   useContext(there.url, "default");
   process.env.OMNIROUTE_BASE_URL = `http://localhost:${here.port}`;
@@ -147,14 +152,36 @@ test("a typed context wins over the environment", async () => {
     assert.deepEqual({ acted, code }, { acted: false, code: 2 }, line);
     assert.ok(err.includes(there.url), `${line}: ${err}`);
   }
-  delete process.env.OMNIROUTE_BASE_URL;
-  delete process.env.OMNIROUTE_CONTEXT;
-  useContext(null);
 });
 
-test("omniroute setup opencode keeps its own use of --base-url", async () => {
-  const { acted, code, err } = await attempt("setup opencode", "--base-url", there.url);
-  assert.deepEqual({ acted, code, err }, { acted: true, code: 0, err: "" });
+test("the command suggested for the other server goes to the same one", async () => {
+  const suggestion = ({ err }: { err: string }) => /For that server, run: (.+)/.exec(err)?.[1];
+  const removeKey = ["keys", "remove", "openai", "--yes"];
+  const url = `--base-url ${there.url}`;
+  useContext(there.url, "default");
+  for (const typed of ["--context prod", url, `${url} --context prod`]) {
+    const target = typed.split(" ");
+    assert.equal(
+      suggestion(await omniroute(...removeKey, ...target)),
+      `omniroute providers remove <connection> ${typed}`
+    );
+    assert.equal(
+      suggestion(await attempt("setup", ...target)),
+      `omniroute providers add <provider> ${typed}`
+    );
+  }
+  useContext(there.url);
+  assert.equal(
+    suggestion(await omniroute(...removeKey)),
+    "omniroute providers remove <connection>"
+  );
+});
+
+test("the hints leave out the password of a URL", async () => {
+  process.env.OMNIROUTE_BASE_URL = `http://me:s3nh4@localhost:${here.port}`;
+  const { err } = await attempt("setup", "--base-url", there.url.replace("//", "//me:s3nh4@"));
+  assert.ok(err.includes(`providers add <provider> --base-url ${there.url}`), err);
+  assert.ok(err.includes(`For this machine, use: --base-url http://localhost:${here.port}`), err);
 });
 
 /** Puts one connection in this machine's database. */
@@ -177,7 +204,6 @@ test("providers test and test-all ask this machine's server, not the inherited o
       assert.match(out, /FAIL.* mine/, how);
     });
   }
-  here.requests.length = 0;
 });
 
 /** A backup called b1 over live settings that are newer. */
@@ -200,17 +226,52 @@ test("restore needs this machine's server off, whatever the inherited one says",
   useContext(there.url);
   process.env.PORT = String(off.port);
   const restored = await omniroute("restore", "b1", "--yes");
-  process.env.PORT = String(here.port);
-  useContext(null);
   assert.equal(restored.code, 0, restored.all);
   assert.equal(settings(), "from the backup");
   // The warning comes before anything is replaced.
   assert.ok(restored.all.startsWith("omniroute restore acts on this machine"), restored.all);
   assert.deepEqual(there.requests, []);
-  here.requests.length = 0;
 });
 
-test("restore sees this machine's server on another port, or up but failing", async () => {
+test("restore sees this machine's server on any of its ports, also busy or failing", async () => {
+  seedBackup();
+  process.env.PORT = String(off.port);
+  process.env.DASHBOARD_PORT = String(here.port);
+  for (const answer of [() => 200, () => 503, () => new Promise<number>(() => {})]) {
+    here.answer = answer;
+    const { code, err } = await omniroute("restore", "b1", "--yes");
+    assert.equal(code, 1, err);
+    assert.ok(err.includes(`server is running (http://localhost:${here.port})`), err);
+    assert.equal(settings(), "live");
+  }
+});
+
+test("restore stops for a server that can be a tunnel, and says how to go on", async () => {
+  seedBackup();
+  process.env.PORT = String(off.port);
+  useContext(here.url);
+  const refused = await omniroute("restore", "b1", "--yes");
+  assert.equal(refused.code, 1, refused.all);
+  assert.match(refused.err, new RegExp(`A server answers at ${here.url}\\.`));
+  assert.doesNotMatch(refused.err, /This machine's server is running/);
+  assert.equal(settings(), "live");
+
+  const [option, url] = /--base-url \S+(?= if)/.exec(refused.err)![0].split(" ");
+  const restored = await omniroute("restore", "b1", "--yes", option, url);
+  assert.equal(restored.code, 0, restored.all);
+  assert.equal(settings(), "from the backup");
+});
+
+test("restore goes on when OMNIROUTE_CONTEXT names a context that does not exist", async () => {
+  seedBackup();
+  process.env.PORT = String(off.port);
+  process.env.OMNIROUTE_CONTEXT = "nope";
+  const { code, all } = await omniroute("restore", "b1", "--yes");
+  assert.equal(code, 0, all);
+  assert.equal(settings(), "from the backup");
+});
+
+test("restore sees this machine's server by its PID file", async () => {
   seedBackup();
   const script = path.join(dataDir, "server.mjs");
   fs.writeFileSync(script, "setInterval(() => {}, 1000); console.log('up');");
@@ -219,7 +280,6 @@ test("restore sees this machine's server on another port, or up but failing", as
   writePidFile("server", server.pid);
   process.env.PORT = String(off.port);
   const { code, err } = await omniroute("restore", "b1", "--yes");
-  process.env.PORT = String(here.port);
   server.kill();
   fs.rmSync(path.join(dataDir, "server"), { recursive: true });
 
@@ -303,5 +363,4 @@ test("reset-password has the same limit, from omniroute and from its own binary"
     assert.equal((await readManagementPasswordState(dbPath)).hasPassword, true);
   }
   db.close();
-  useContext(null);
 });

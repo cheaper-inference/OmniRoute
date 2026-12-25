@@ -129,10 +129,10 @@ print the command to use instead. When it only comes from the active context or 
 environment, `keys add`, `keys list`, `keys remove` and `providers rotate` stop too; the others act
 on your machine and say so.
 
-The CLI turns to your machine's database only when the target is your machine's own server, and that
-server is off or does not have the route the command needs. Your machine's own server means a
-loopback address on `PORT` (default `20128`), `DASHBOARD_PORT` or `API_PORT`: any other loopback
-port may be a tunnel to a remote server.
+`keys add`, `keys list`, `keys remove`, `providers rotate` and the `combo` commands turn to your
+machine's database only when the target is your machine's own server, and that server is off or does
+not have the route they need. Your machine's own server means a loopback address on `PORT` (default
+`20128`), `DASHBOARD_PORT` or `API_PORT`: any other loopback port may be a tunnel to a remote server.
 
 ---
 

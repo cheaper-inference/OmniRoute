@@ -47,7 +47,8 @@ export function getBaseUrl(opts = {}) {
 }
 
 function stripTrailingSlash(value) {
-  const s = String(value);
+  // On Windows, `set PORT=3000 && omniroute ...` leaves a space after the port.
+  const s = String(value).trim();
   let end = s.length;
   while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
   return end === s.length ? s : s.slice(0, end);
@@ -71,16 +72,22 @@ export function isLoopbackUrl(value) {
   }
 }
 
+function parsePort(value, fallback) {
+  const port = parseInt(value, 10);
+  return port > 0 && port <= 65535 ? String(port) : fallback;
+}
+
 /** The ports this machine's server listens on, resolved the way `omniroute serve` does. */
 export function localServerPorts() {
   const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
-  return [PORT || "20128", DASHBOARD_PORT, API_PORT].filter(Boolean);
+  const port = parsePort(PORT, "20128");
+  return [...new Set([port, parsePort(DASHBOARD_PORT, port), parsePort(API_PORT, port)])];
 }
 
 /** This machine's server, even when the environment or the current context names another one. */
 export function localServerUrl() {
   try {
-    if (isLocalServer()) return getBaseUrl();
+    if (isLocalServer()) return serverAddress();
   } catch {
     // An unknown context does not change where this machine's server is.
   }
@@ -95,6 +102,21 @@ function withoutCredentials(text) {
 /** The target's address, for messages. */
 export function serverAddress(opts = {}) {
   return withoutCredentials(getBaseUrl(opts));
+}
+
+/**
+ * False only when nothing accepts the connection: a server that fails, takes too long or breaks the
+ * connection is on. Even an old Windows, which takes about 2 seconds, refuses before the timeout.
+ */
+export async function isServerRunning(opts = {}) {
+  try {
+    await apiFetch("/api/health", { ...opts, retry: false, timeout: 3000 });
+    return true;
+  } catch ({ code, cause }) {
+    // In Bun only the code tells it. fetch() never calls a "bad port", such as 6000.
+    const refused = cause?.syscall === "connect" || code === "ConnectionRefused";
+    return !refused && cause?.message !== "bad port";
+  }
 }
 
 /**
@@ -234,8 +256,8 @@ export function statusToExitCode(status) {
 }
 
 export class ApiError extends Error {
-  constructor(message, { status, code, exitCode } = {}) {
-    super(message);
+  constructor(message, { status, code, exitCode, cause } = {}) {
+    super(message, cause && { cause });
     this.name = "ApiError";
     this.status = status;
     this.code = code;
@@ -343,7 +365,11 @@ function normalizeNetworkError(err) {
   // Checked first: an AbortError has a `code` of its own, the number 20.
   const code = err?.name === "AbortError" ? "ETIMEDOUT" : err?.code;
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
-  return new ApiError(withoutCredentials(err?.message || "network error"), { code, exitCode });
+  // fetch() only says "fetch failed". The reason is in the cause, which has one error for each
+  // address of a name such as localhost.
+  const cause = err?.cause?.errors?.at(-1) ?? err?.cause;
+  const message = [err?.message || "network error", cause?.message].filter(Boolean).join(": ");
+  return new ApiError(withoutCredentials(message), { code, exitCode, cause });
 }
 
 export async function isServerUp(opts = {}) {

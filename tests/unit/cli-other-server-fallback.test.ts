@@ -2,9 +2,10 @@
 // from this machine's own server must stop the command too.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import test from "node:test";
-import { dataDir, fakeServer, omniroute, useContext } from "./_helpers/cliSandbox.ts";
+import { dataDir, fakeServer, omniroute, startOver, useContext } from "./_helpers/cliSandbox.ts";
 
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createCombo, deleteComboByName, getCombos } = await import("../../src/lib/db/combos.ts");
@@ -13,8 +14,8 @@ const { askServer } = await import("../../bin/cli/runtime.mjs");
 
 const here = await fakeServer();
 const there = await fakeServer("elsewhere.test");
-process.env.PORT = String(here.port);
 
+test.beforeEach(() => startOver(here, there));
 test.after(async () => {
   await Promise.all([here.close(), there.close()]);
   resetDbInstance();
@@ -143,7 +144,6 @@ for (const [command, args] of Object.entries(COMMANDS)) {
     const before = localDatabase();
     process.env.PORT = String(off.port);
     const result = await omniroute(...args);
-    process.env.PORT = String(here.port);
 
     assert.equal(result.code, 0, result.err);
     if (reads(command)) assert.match(result.out, usesCombos(command) ? /local-combo/ : /openai/);
@@ -189,6 +189,21 @@ test("a server too busy to answer its health check is not off", async () => {
   }
 });
 
+test("a server that breaks the connection is not off", async () => {
+  const broken = net.createServer((socket) => socket.destroy());
+  await new Promise<void>((resolve) => broken.listen(0, "127.0.0.1", resolve));
+  process.env.PORT = String((broken.address() as net.AddressInfo).port);
+  for (const command of ["keys remove", "providers rotate", "combo delete"]) {
+    await seed();
+    const before = localDatabase();
+    const { code, err } = await omniroute(...COMMANDS[command]);
+    assert.notEqual(code, 0, command);
+    assert.match(err, /localhost:\d+ did not answer \(fetch failed: .+\)/, command);
+    assert.deepEqual(localDatabase(), before, command);
+  }
+  broken.close();
+});
+
 test("combo switch and combo delete: say which server refused the change", async () => {
   there.answer = (path) => (["/api/health", "/api/combos"].includes(path) ? 200 : 403);
   useContext(there.url);
@@ -197,7 +212,6 @@ test("combo switch and combo delete: say which server refused the change", async
     assert.equal(code, 1, command);
     assert.match(err, new RegExp(`Failed to (switch|delete) combo on ${there.url} \\(HTTP 403\\)`));
   }
-  useContext(null);
 });
 
 test("no message shows the password that a server's URL can carry", async () => {
@@ -213,7 +227,10 @@ test("askServer: another server that fails never means 'continue on this machine
   const ask = (baseUrl: string) => askServer("/some/route", { optionalRoute: true }, { baseUrl });
   there.answer = () => 404;
   await assert.rejects(ask(there.url), /answered HTTP 404/);
-  await assert.rejects(ask(off.url), /did not answer/);
+  await assert.rejects(ask(off.url), /did not answer \(fetch failed: .*ECONNREFUSED/);
+  there.answer = () => new Promise<number>(() => {});
+  process.env.OMNIROUTE_HTTP_TIMEOUT_MS = "100";
+  await assert.rejects(ask(there.url), /did not answer in time/);
 });
 
 test("keys add for a compatible node: needs its server, and says which one failed and how", async () => {
@@ -231,7 +248,6 @@ test("keys add for a compatible node: needs its server, and says which one faile
   }
   process.env.PORT = String(off.port);
   const { code, err } = await omniroute(...add);
-  process.env.PORT = String(here.port);
   assert.equal(code, 1);
   assert.match(err, /server is offline/);
 });

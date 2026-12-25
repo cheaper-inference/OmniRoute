@@ -20,7 +20,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, extname, basename, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { resolveDataDir } from "../data-dir.mjs";
-import { getBaseUrl, isLoopbackUrl, isServerUp, localServerUrl } from "../api.mjs";
+import {
+  isLoopbackUrl,
+  isServerRunning,
+  localServerPorts,
+  localServerUrl,
+  serverAddress,
+} from "../api.mjs";
 import { t } from "../i18n.mjs";
 import { backupSqliteFile, withReadonlySqlite } from "../sqlite.mjs";
 import { isPidRunning, readPidFile } from "../utils/pid.mjs";
@@ -102,8 +108,9 @@ export function registerRestore(program) {
     .option("--list", "List available backups")
     .option("--yes", "Skip confirmation")
     .option("--key-file <path>", t("backup.keyFileOpt"))
-    .action(async (backupId, opts) => {
-      const exitCode = await runRestoreCommand(backupId, opts);
+    .action(async (backupId, opts, command) => {
+      const { baseUrl, context } = command.optsWithGlobals();
+      const exitCode = await runRestoreCommand(backupId, { ...opts, baseUrl, context });
       if (exitCode !== 0) process.exit(exitCode);
     });
 }
@@ -399,15 +406,29 @@ export async function runBackupAutoStatusCommand() {
   return 0;
 }
 
-/** How this machine's server shows that it is running, or null while it is stopped. */
-async function findRunningServer() {
+/** Why restore cannot replace this machine's database now, or null while its server is stopped. */
+async function whyRestoreMustWait(opts) {
+  const running = (where) =>
+    `This machine's server is running (${where}). Stop it (omniroute stop) before restore`;
   const pid = readPidFile("server");
-  if (isPidRunning(pid)) return `PID ${pid}`;
-  // It can be on a port that only the target tells, so a loopback target counts too.
-  for (const baseUrl of new Set([localServerUrl(), getBaseUrl()].filter(isLoopbackUrl))) {
-    if (await isServerUp({ baseUrl })) return baseUrl;
+  if (isPidRunning(pid)) return running(`PID ${pid}`);
+  for (const port of localServerPorts()) {
+    const baseUrl = `http://localhost:${port}`;
+    if (await isServerRunning({ baseUrl })) return running(baseUrl);
   }
-  return null;
+  const target = loopbackTarget(opts);
+  if (!target || !(await isServerRunning({ baseUrl: target }))) return null;
+  return `A server answers at ${target}. Stop it before restore, or add --base-url ${localServerUrl()} if it is a tunnel to another machine`;
+}
+
+/** A loopback target can be this machine's server on yet another port, or a tunnel. */
+function loopbackTarget({ baseUrl, context }) {
+  try {
+    const target = serverAddress({ baseUrl, context });
+    return isLoopbackUrl(target) ? target : null;
+  } catch {
+    return null; // The context does not exist.
+  }
 }
 
 export async function runRestoreCommand(backupId, opts = {}) {
@@ -469,12 +490,9 @@ export async function runRestoreCommand(backupId, opts = {}) {
 
   // A running server holds storage.sqlite open and keeps its WAL. Restore only while it is stopped.
   async function restoreBlockedByServer() {
-    const running = await findRunningServer();
-    if (!running) return false;
-    console.error(
-      `This machine's server is running (${running}). Stop it (omniroute stop) before restore; nothing was changed.`
-    );
-    return true;
+    const reason = await whyRestoreMustWait(opts);
+    if (reason) console.error(`${reason}; nothing was changed.`);
+    return Boolean(reason);
   }
 
   if (await restoreBlockedByServer()) return 1;

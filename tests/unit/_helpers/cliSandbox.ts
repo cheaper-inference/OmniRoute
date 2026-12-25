@@ -8,8 +8,11 @@ import os from "node:os";
 import path from "node:path";
 
 const INHERITED =
-  /^(OMNIROUTE_(BASE_URL|CONTEXT|API_KEY|CLI_TOKEN)|(DASHBOARD_|API_)?PORT|STORAGE_ENCRYPTION_KEY)$/;
-for (const name of Object.keys(process.env)) if (INHERITED.test(name)) delete process.env[name];
+  /^(OMNIROUTE_(BASE_URL|CONTEXT|API_KEY|CLI_TOKEN|HTTP_TIMEOUT_MS)|(DASHBOARD_|API_)?PORT|STORAGE_ENCRYPTION_KEY)$/;
+function inheritNothing() {
+  for (const name of Object.keys(process.env)) if (INHERITED.test(name)) delete process.env[name];
+}
+inheritNothing();
 
 export const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-cli-sandbox-"));
 process.env.DATA_DIR = dataDir;
@@ -102,4 +105,17 @@ export function useContext(
   if (!url) return fs.rmSync(file, { force: true });
   const contexts = { prod: { baseUrl: url, accessToken } };
   fs.writeFileSync(file, JSON.stringify({ version: 1, currentContext, contexts }));
+}
+
+type FakeServer = Awaited<ReturnType<typeof fakeServer>>;
+
+/** What a test starts from, also after one that failed halfway: `local` is this machine's server. */
+export function startOver(local: FakeServer, ...others: FakeServer[]) {
+  inheritNothing();
+  useContext(null);
+  process.env.PORT = String(local.port);
+  for (const server of [local, ...others]) {
+    server.answer = () => 200;
+    server.requests.length = 0;
+  }
 }

@@ -26,16 +26,25 @@ const LOCAL_COMMANDS = {
 
 /**
  * For a command that has no way to act on another server: true, with the reason and what to run
- * instead on stderr, when the target is not this machine's server.
+ * instead on stderr, when the target is not this machine's server. `target` is `opts` with the
+ * address already resolved.
  */
-export function refusesOtherServer(command, opts, alternative) {
-  if (isLocalServer(opts)) return false;
-  console.error(t("localOnly.refused", { command, server: serverAddress(opts) }));
+export function refusesOtherServer(command, opts, alternative, target = opts) {
+  if (isLocalServer(target)) return false;
+  console.error(t("localOnly.refused", { command, server: serverAddress(target) }));
   console.error(
-    alternative ? t("localOnly.useThere", { alternative }) : t("localOnly.runOnThatMachine")
+    alternative
+      ? t("localOnly.useThere", { alternative: alternative + serverOptions(opts) })
+      : t("localOnly.runOnThatMachine")
   );
   console.error(t("localOnly.runHere", { url: localServerUrl() }));
   return true;
+}
+
+/** The options that chose the server. Without them, the suggested command could act on this machine. */
+function serverOptions({ baseUrl, context }) {
+  const url = baseUrl ? ` --base-url ${serverAddress({ baseUrl })}` : "";
+  return context ? `${url} --context ${context}` : url;
 }
 
 /**
@@ -49,7 +58,7 @@ function refusesTypedServer(command, typed, alternative) {
     if (isTyped) {
       // The context is read here because OMNIROUTE_BASE_URL must not win over a typed one.
       const baseUrl = typed.baseUrl || resolveActiveContext(typed.context).baseUrl;
-      return refusesOtherServer(command, { baseUrl }, alternative);
+      return refusesOtherServer(command, typed, alternative, { baseUrl });
     }
     if (!isLocalServer()) {
       console.error(t("localOnly.actsHere", { command, server: serverAddress() }));

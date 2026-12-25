@@ -4,6 +4,7 @@ import {
   apiFetch,
   isLocalServer,
   isRouteUnavailableStatus,
+  isServerRunning,
   isServerUp,
   serverAddress,
 } from "./api.mjs";
@@ -28,20 +29,8 @@ async function fetchFrom(path, opts) {
   try {
     return await apiFetch(path, opts);
   } catch (err) {
-    throw new Error(`${serverAddress(opts)} did not answer (${err.message})`, { cause: err });
-  }
-}
-
-/**
- * True when a server answers at the target, even with an error. A timeout means it is busy: a closed
- * port refuses sooner than that, even on an old Windows, which takes about 2 seconds.
- */
-async function isServerRunning(opts) {
-  try {
-    await apiFetch("/api/health", { ...opts, retry: false, timeout: 3000 });
-    return true;
-  } catch (err) {
-    return err.exitCode === 124;
+    const how = err.exitCode === 124 ? "in time" : `(${err.message})`;
+    throw new Error(`${serverAddress(opts)} did not answer ${how}`, { cause: err });
   }
 }
 

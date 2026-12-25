@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Command } from "commander";
+import { connectionRefused } from "./_helpers/connectionRefused.ts";
 
 type CapturedOpts = Record<string, unknown>;
 
@@ -29,7 +30,7 @@ async function withComboEnv(fn: (dataDir: string) => Promise<void>) {
   process.env.DATA_DIR = dataDir;
   // Mock fetch → simulates server offline so withRuntime falls back to DB.
   globalThis.fetch = (async () => {
-    throw new Error("server offline");
+    throw connectionRefused();
   }) as typeof fetch;
 
   const originalLog = console.log;
