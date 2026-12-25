@@ -1999,6 +1999,19 @@
         "url": "https://apiserpent.com/terms",
         "checkedAt": "2026-12-24"
       }
+    },
+    {
+      "providerId": "dataforseo-search",
+      "addedOn": "2026-12-24",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://dataforseo.com/pricing",
+      "checkedAt": "2026-12-24",
+      "checkedExcerpt": "You can sign up for free and use your $1 trial credit available to new accounts for trying our APIs",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://dataforseo.com/terms-of-service",
+        "checkedAt": "2026-12-24"
+      }
     }
   ],
   "contributorPending": [
@@ -12734,6 +12747,38 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://apiserpent.com/docs",
+          "checkedAt": "2026-12-24"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "dataforseo-search": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://dataforseo.com/terms-of-service",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
+          "checkedAt": "2026-12-24"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/",
           "checkedAt": "2026-12-24"
         }
       ],

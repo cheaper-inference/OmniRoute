@@ -24,6 +24,8 @@ const { executeWebSearch } = await import("../../src/lib/search/executeWebSearch
 const { providerAllowsOptionalApiKey } = await import("../../src/shared/constants/providers.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { serpbaseEnvelopeStatus } = await import("../../open-sse/handlers/search/serpbaseSearch.ts");
+const { dataforseoAuthorization, dataforseoEnvelopeStatus } =
+  await import("../../open-sse/handlers/search/dataforseoSearch.ts");
 const { SEARCH_VALIDATOR_CONFIGS, validateSearchProvider } =
   await import("../../src/lib/providers/validation/searchProviders.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
@@ -105,6 +107,20 @@ const WAVE: MediaWaveExpectation[] = [
     quota: { amount: 0, unit: "queries", period: "month" },
     keyless: false,
   },
+  {
+    id: "dataforseo-search",
+    alias: "dataforseo-search",
+    collection: "SEARCH_PROVIDERS",
+    endpoints: {
+      webSearch: {
+        url: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+        authHeader: "basic",
+      },
+    },
+    hasFree: true,
+    quota: { amount: 0, unit: "queries", period: "month" },
+    keyless: false,
+  },
 ];
 const WAVE_MONTHLY_QUERIES = 1_000 + 200;
 
@@ -116,7 +132,8 @@ test.after(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-const keyFor = (provider: string) => `<${provider}-key>`;
+// login:password is the form DataForSEO needs.
+const keyFor = (provider: string) => `${provider}-login:key`;
 
 /** Leaves the provider with one fresh connection, so an earlier failure never cools a test. */
 async function connect(provider: string) {
@@ -617,6 +634,132 @@ test("the apiserpent key check reads the account status", () => {
   const { url, init } = SEARCH_VALIDATOR_CONFIGS["apiserpent-search"]("probe-key");
   assert.equal(url, "https://apiserpent.com/api/status");
   assert.equal(new Headers(init.headers).get("X-API-Key"), "probe-key");
+});
+
+const dataforseoAnswer = (task: object) => ({ status_code: 20000, tasks: [task] });
+
+test("dataforseo builds HTTP Basic from login and password and keeps only organic items", async (t) => {
+  const { status, data, url, init, headers } = await search(
+    t,
+    "dataforseo-search",
+    () =>
+      Response.json(
+        dataforseoAnswer({
+          status_code: 20000,
+          result: [
+            {
+              items: [
+                { type: "paid", title: "Ad", url: "https://ads.example.com" },
+                {
+                  type: "organic",
+                  title: "First",
+                  url: "https://example.com/1",
+                  description: "One",
+                },
+              ],
+            },
+          ],
+        })
+      ),
+    {
+      query: "100% C++ dataforseo",
+      country: "br",
+      language: "pt-BR",
+      time_range: "week",
+      max_results: 40,
+    }
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
+  assert.equal(data.usage.search_cost_usd, 0.004);
+  assert.equal(url.href, "https://api.dataforseo.com/v3/serp/google/organic/live/advanced");
+  assert.equal(init.redirect, "error");
+  assert.equal(
+    headers.get("Authorization"),
+    `Basic ${Buffer.from(keyFor("dataforseo-search")).toString("base64")}`
+  );
+  assert.deepEqual(JSON.parse(String(init.body)), [
+    // The API URL-decodes the keyword.
+    {
+      keyword: "100%25 C%2B%2B dataforseo",
+      language_code: "pt",
+      location_name: "Brazil",
+      depth: 10,
+      search_param: "&tbs=qdr:w",
+    },
+  ]);
+});
+
+test("dataforseo defaults to English in the United States", async (t) => {
+  const { init } = await search(t, "dataforseo-search", () => Response.json({}));
+  const [task] = JSON.parse(String(init.body));
+  assert.equal(task.language_code, "en");
+  assert.equal(task.location_code, 2840);
+  assert.equal("search_param" in task, false);
+});
+
+test("dataforseo keeps the region of a Chinese language code", async (t) => {
+  const { init } = await search(t, "dataforseo-search", () => Response.json({}), {
+    language: "zh-CN",
+  });
+  assert.equal(JSON.parse(String(init.body))[0].language_code, "zh-CN");
+});
+
+test("dataforseo refuses a key that is not login:password", () => {
+  for (const key of ["", "only-a-password", ":password", "login:"]) {
+    assert.throws(() => dataforseoAuthorization(key), /login:password/);
+  }
+});
+
+test("a dataforseo search with no results is an empty page, not an error", async (t) => {
+  const { status, data } = await search(t, "dataforseo-search", () =>
+    Response.json(dataforseoAnswer({ status_code: 40102, result: null }))
+  );
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.deepEqual(data.results, []);
+});
+
+test("dataforseo body codes stand for HTTP statuses, at the top and in the task", () => {
+  const top = (status_code: number) => dataforseoEnvelopeStatus({ status_code, tasks: null });
+  assert.deepEqual([40100, 40200, 40202, 50000].map(top), [401, 402, 429, 502]);
+  const inTask = (status_code: number) =>
+    dataforseoEnvelopeStatus(dataforseoAnswer({ status_code }));
+  assert.deepEqual([20000, 40102, 40210, 40209, 40501].map(inTask), [200, 200, 402, 429, 400]);
+  // 40106 delivers the results it has; 40505 is the caller's location.
+  assert.deepEqual([40106, 40505].map(inTask), [200, 400]);
+  assert.equal(dataforseoEnvelopeStatus(null), 502);
+});
+
+test("dataforseo bills the cost its answer reports", async (t) => {
+  const usageFor = async (cost: unknown) => {
+    const answer = { ...dataforseoAnswer({ status_code: 20000, result: [] }), cost };
+    const { data } = await search(t, "dataforseo-search", () => Response.json(answer), {
+      query: `${t.name} ${cost}`,
+    });
+    return data.usage;
+  };
+  // An operator such as site: multiplies the price of a search.
+  assert.deepEqual(await usageFor(0.02), {
+    queries_used: 1,
+    search_cost_usd: 0.02,
+    cost_source: "provider_reported",
+  });
+  for (const cost of [undefined, "0.5", -1, 101]) {
+    assert.deepEqual(await usageFor(cost), { queries_used: 1, search_cost_usd: 0.004 }, `${cost}`);
+  }
+});
+
+test("a cost in the answer of another provider changes nothing", async (t) => {
+  const { data } = await search(t, "serply-search", () => Response.json({ results: [], cost: 5 }));
+  assert.deepEqual(data.usage, { queries_used: 1, search_cost_usd: 0.002 });
+});
+
+test("the dataforseo key check reads the account data", async (t) => {
+  const { url, init } = SEARCH_VALIDATOR_CONFIGS["dataforseo-search"]("login:password");
+  assert.equal(url, "https://api.dataforseo.com/v3/appendix/user_data");
+  t.mock.method(globalThis, "fetch", async () => Response.json({ status_code: 40100 }));
+  const { valid } = await validateSearchProvider(url, init, {}, false, "dataforseo-search");
+  assert.equal(valid, false);
 });
 
 for (const { id } of WAVE) {

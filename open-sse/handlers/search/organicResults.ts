@@ -22,6 +22,8 @@ export interface OrganicPage {
   totalResults: null;
   /** Results the provider returned, which is what it charges for. */
   billedResults: number;
+  /** Cost field of the provider's own answer, unchecked. */
+  reportedCostUsd?: unknown;
 }
 
 /** Maps an upstream result list. Unusable links and filtered domains are dropped. */

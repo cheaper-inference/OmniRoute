@@ -405,4 +405,19 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key (sk_live_...) from the API Serpent dashboard",
     serviceKinds: ["webSearch"],
   },
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    alias: "dataforseo-search",
+    name: "DataForSEO",
+    icon: "travel_explore",
+    color: "#1E3A8A",
+    textIcon: "DF",
+    website: "https://dataforseo.com",
+    hasFree: true,
+    // https://dataforseo.com/pricing
+    freeNote: "$1 one-time trial credit for new accounts.",
+    authHint:
+      "API login and password from the DataForSEO dashboard, joined as login:password. The minimum top-up is $50.",
+    serviceKinds: ["webSearch"],
+  },
 };

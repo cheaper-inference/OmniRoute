@@ -210,6 +210,8 @@ export interface NormalizedSearchResponse {
   totalResults: number | null;
   /** Results the provider charges for, when `results` leaves some of them out. */
   billedResults?: number;
+  /** Cost field of the provider's own answer, unchecked. See resolveSearchUsage(). */
+  reportedCostUsd?: unknown;
 }
 
 export interface ExecuteProviderFetchParams {
@@ -378,7 +380,12 @@ async function callProvider(p: ExecuteProviderFetchParams): Promise<ProviderFetc
       data,
       costTrusted,
       log,
-      computeSearchCostUsd(config, init.body, normalized.billedResults ?? normalized.results.length)
+      computeSearchCostUsd(
+        config,
+        init.body,
+        normalized.billedResults ?? normalized.results.length
+      ),
+      normalized.reportedCostUsd
     );
 
     void logCall({

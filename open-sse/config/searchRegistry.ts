@@ -774,6 +774,26 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     cacheTTLMs: 5 * 60 * 1000,
     fixedBaseUrl: true,
   },
+
+  "dataforseo-search": {
+    id: "dataforseo-search",
+    name: "DataForSEO",
+    baseUrl: "https://api.dataforseo.com/v3/serp/google/organic/live/advanced",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "basic",
+    // https://dataforseo.com/pricing/google-serp/google-organic-serp-api: live mode, the first
+    // ten results of a search.
+    costPerQuery: 0.004,
+    freeMonthlyQuota: 0,
+    checkedAt: "2026-12-24",
+    searchTypes: ["web"],
+    defaultMaxResults: 10,
+    maxMaxResults: 10,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fixedBaseUrl: true,
+  },
 };
 
 /** Summarize published recurring search quotas, excluding the unmetered sentinel. */

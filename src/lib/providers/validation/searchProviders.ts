@@ -3,6 +3,10 @@
 // dispatcher-state captures; behavior is byte-identical to the original inline defs.
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { DEEPSEEK_SEARCH_URL } from "@omniroute/open-sse/config/deepseekSearch.ts";
+import {
+  dataforseoAuthorization,
+  dataforseoEnvelopeStatus,
+} from "@omniroute/open-sse/handlers/search/dataforseoSearch.ts";
 import { serpbaseEnvelopeStatus } from "@omniroute/open-sse/handlers/search/serpbaseSearch.ts";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { withCustomUserAgent } from "./headers";
@@ -42,6 +46,7 @@ const STRICT_ENDPOINT_ERRORS: Record<string, string> = {
 // Providers that answer HTTP 200 to every request and put the outcome in the body.
 const ENVELOPE_STATUS: Record<string, (data: unknown) => number> = {
   "serpbase-search": serpbaseEnvelopeStatus,
+  "dataforseo-search": dataforseoEnvelopeStatus,
 };
 
 /** The status an answer stands for, read from the body when the provider keeps it there. */
@@ -372,6 +377,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
   "apiserpent-search": (apiKey) => ({
     url: "https://apiserpent.com/api/status",
     init: { method: "GET", headers: { Accept: "application/json", "X-API-Key": apiKey } },
+  }),
+  // Reads the account data, which DataForSEO does not charge for.
+  "dataforseo-search": (apiKey) => ({
+    url: "https://api.dataforseo.com/v3/appendix/user_data",
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: dataforseoAuthorization(apiKey) },
+    },
   }),
   // ── Web-fetch providers (#4401) ──
   // firecrawl / jina-reader were added as webFetch-kind providers in #2645 with their
