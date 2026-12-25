@@ -2019,10 +2019,11 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Example model ids:** `openai/gpt-transcribe` (requires an OpenAI key),
-`openrouter/deepgram/nova-3` (requires an OpenRouter key),
-`deepgram/nova-3` (requires a native Deepgram key). A bare
-`deepgram/nova-3` request does **not** use OpenRouter.
+**Example model ids:** `openai/gpt-transcribe`, `deepgram/nova-3`,
+`openrouter/deepgram/nova-3`. The prefix picks the provider. When that provider
+has no key, the request goes to the first connected provider that lists the same
+model and that your API key may use, so `deepgram/nova-3` goes through OpenRouter
+if only OpenRouter has a key. Audio for a custom provider stays with that provider.
 
 **Supported formats:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 

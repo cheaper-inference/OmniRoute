@@ -1221,8 +1221,9 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/gpt-transcribe"
 ```
 
-`deepgram/nova-3` is the native Deepgram route and needs a Deepgram API key.
-If only OpenRouter is configured, use `openrouter/deepgram/nova-3`.
+The prefix picks the provider. When that provider has no key, the request goes to
+the first connected provider that lists the same model, so `deepgram/nova-3` goes
+through OpenRouter if only OpenRouter has a key.
 
 **Speech-to-Text (transcription)** providers:
 

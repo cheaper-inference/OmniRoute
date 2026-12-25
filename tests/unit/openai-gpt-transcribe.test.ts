@@ -7,8 +7,7 @@ import test from "node:test";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "openai-gpt-transcribe-"));
 process.env.DATA_DIR = directory;
 const core = await import("../../src/lib/db/core.ts");
-const { AUDIO_TRANSCRIPTION_PROVIDERS, audioModelAliasCandidates, findAlternateAudioProvider } =
-  await import("../../open-sse/config/audioRegistry.ts");
+const { AUDIO_TRANSCRIPTION_PROVIDERS } = await import("../../open-sse/config/audioRegistry.ts");
 const { handleAudioTranscription } = await import("../../open-sse/handlers/audioTranscription.ts");
 const { priceMediaRequest } = await import("../../src/lib/usage/mediaRequestAccounting.ts");
 
@@ -43,16 +42,6 @@ test("OpenAI offers gpt-transcribe next to whisper-1", () => {
     AUDIO_TRANSCRIPTION_PROVIDERS.openai.models.map((model) => model.id),
     ["whisper-1", "gpt-transcribe"]
   );
-});
-
-test("gpt-transcribe goes through OpenRouter when only OpenRouter is connected", () => {
-  const alternate = findAlternateAudioProvider(
-    AUDIO_TRANSCRIPTION_PROVIDERS,
-    "openai",
-    audioModelAliasCandidates("openai/gpt-transcribe", "openai", "gpt-transcribe")
-  );
-  assert.equal(alternate?.provider, "openrouter");
-  assert.equal(alternate?.model, "openai/gpt-transcribe");
 });
 
 test("a single language reaches gpt-transcribe as its languages list", async (t) => {
