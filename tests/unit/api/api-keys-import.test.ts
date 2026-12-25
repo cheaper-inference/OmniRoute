@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import Ajv2020, { type AnySchemaObject } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { load } from "js-yaml";
+import { getSettledModelCatalogRouteResponse } from "../../_setup/modelCatalogFixture.ts";
 
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "key-import-route-"));
 Object.assign(process.env, {
@@ -26,6 +27,7 @@ const keys = await import("../../../src/lib/db/apiKeys.ts");
 const settings = await import("../../../src/lib/db/settings.ts");
 const tokens = await import("../../../src/lib/db/accessTokens.ts");
 const models = await import("../../../src/app/api/v1/models/route.ts");
+const catalog = await import("../../../src/app/api/v1/models/catalog.ts");
 const route = await import("../../../src/app/api/keys/import/route.ts");
 const { opaqueTokenFingerprint } =
   await import("../../../open-sse/utils/opaqueTokenFingerprint.ts");
@@ -61,13 +63,14 @@ async function send(body: unknown, credential: string | null = admin) {
   return route.POST(request(body, credential));
 }
 async function modelStatus(key: string) {
-  return (
-    await models.GET(
+  const response = await getSettledModelCatalogRouteResponse(catalog, () =>
+    models.GET(
       new Request("http://localhost/v1/models", {
         headers: { authorization: `Bearer ${key}` },
       })
     )
-  ).status;
+  );
+  return response.status;
 }
 
 test.before(async () => {
