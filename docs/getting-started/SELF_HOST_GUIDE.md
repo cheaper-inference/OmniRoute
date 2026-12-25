@@ -249,18 +249,22 @@ sections for copy-paste reverse-proxy configs.
 - **Data dir**: `./data` (bind-mounted to `/app/data`). All SQLite DBs,
   migrations, audit trail, and encrypted provider keys live here.
 - **Backups**: SQLite auto-backup is on by default
-  (`DISABLE_SQLITE_AUTO_BACKUP` is unset → enabled). For a manual snapshot:
+  (`DISABLE_SQLITE_AUTO_BACKUP` is unset → enabled). For a manual
+  backup, open **Settings** → **General** → **Storage** in the dashboard and
+  click **Backup Now**. **View Backups** on the same card restores one, and
+  **Export Database** downloads a copy to keep on another machine.
+
+  If you run Compose from a clone of the repository, two scripts do the same
+  from the host. Stop OmniRoute before you restore, and start it again after:
+
   ```bash
-  ./bin/snapshot-data.sh
+  ./bin/snapshot-data.sh --data-dir ./data    # prints the snapshot id
+  ./bin/restore-data.sh <snapshot-id> --data-dir ./data
   ```
-  Restore with `./bin/restore-data.sh`.
+
 - **Reset the dashboard password**:
   ```bash
   docker exec -it omniroute node bin/reset-password.mjs
-  ```
-- **Reset policies** (routing/failover/quota to factory defaults):
-  ```bash
-  docker exec -it omniroute node bin/restore-policies.sh
   ```
 
 ---
@@ -337,9 +341,9 @@ Two ways to fix it, without changing the documented default:
   this changes where your data lives:
   - a new named volume starts **empty** — on an existing install, copy
     `./data` into it first, or OmniRoute will boot as a fresh instance;
-  - `bin/snapshot-data.sh` and `bin/restore-data.sh` read/write `./data` on
-    the host directly, so they will not see a named volume's contents unless
-    you back it up separately, for example:
+  - `bin/snapshot-data.sh` and `bin/restore-data.sh` work on a directory of
+    the host, so they do not see a named volume. Back it up separately, for
+    example:
 
     ```bash
     docker run --rm -v omniroute-data:/data -v "$PWD":/backup alpine \

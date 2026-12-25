@@ -96,7 +96,7 @@ tags:
     description: Telemetry and token health monitoring
   - name: Agent Skills
     description: >-
-      Agent Skills catalog — 42 SKILL.md files (22 REST API + 20 CLI) for external agents,
+      Agent Skills catalog — SKILL.md files (REST API, CLI and configuration) for external agents,
       MCP clients, and A2A orchestrators to discover OmniRoute capabilities.
   - name: AgentBridge
     description: >-
@@ -9076,28 +9076,51 @@ paths:
   /api/policies:
     get:
       tags: [System]
-      summary: List routing policies
+      summary: List identifiers locked out by failed attempts
       responses:
         "200":
-          description: Policy list
+          description: Identifiers that are locked out now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lockedIdentifiers]
+                properties:
+                  lockedIdentifiers:
+                    type: array
+                    items:
+                      type: object
+                      required: [identifier, lockedUntil, remainingMs]
+                      properties:
+                        identifier:
+                          type: string
+                        lockedUntil:
+                          type: integer
+                          description: Unix time in milliseconds when the lock ends
+                        remainingMs:
+                          type: integer
     post:
       tags: [System]
-      summary: Create routing policy
+      summary: Unlock a locked-out identifier
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-      responses:
-        "201":
-          description: Created policy
-    delete:
-      tags: [System]
-      summary: Delete routing policy
+              required: [action, identifier]
+              properties:
+                action:
+                  type: string
+                  enum: [unlock]
+                identifier:
+                  type: string
+                  minLength: 1
       responses:
         "200":
-          description: Policy deleted
+          description: Identifier unlocked
+        "400":
+          description: Invalid request body
 
   /api/compliance/audit-log:
     get:
@@ -10267,7 +10290,7 @@ paths:
       tags: [Agent Skills]
       summary: List agent skills catalog
       description: |
-        Returns the full 42-entry Agent Skills catalog with optional filtering.
+        Returns the full Agent Skills catalog with optional filtering.
         Skills describe how to use OmniRoute's REST API and CLI — they are structured
         SKILL.md documentation files discoverable by external agents, MCP clients, and
         A2A orchestrators. No authentication required.
@@ -10277,8 +10300,8 @@ paths:
           required: false
           schema:
             type: string
-            enum: [api, cli]
-          description: Filter by category (api = REST API skills, cli = CLI skills)
+            enum: [api, cli, config]
+          description: Filter by category (api = REST API skills, cli = CLI skills, config = configuration workflows)
         - name: area
           in: query
           required: false
@@ -10394,7 +10417,7 @@ paths:
       tags: [Agent Skills]
       summary: Get SKILL.md coverage stats
       description: |
-        Returns how many of the 22 API skills and 20 CLI skills have SKILL.md
+        Returns how many API, CLI and configuration skills have SKILL.md
         files on the local filesystem vs the catalog totals. No authentication required.
       responses:
         "200":
@@ -10413,7 +10436,7 @@ paths:
       x-always-protected: true
       description: |
         Runs the Agent Skills generator which writes `skills/{id}/SKILL.md` for
-        all 42 catalog entries (or a subset via `onlyIds`). Preserves
+        all catalog entries (or a subset via `onlyIds`). Preserves
         `<!-- skill:custom-start --> ... <!-- skill:custom-end -->` blocks.
         **Requires management authentication.**
       security:
@@ -19878,8 +19901,8 @@ components:
       type: object
       description: >-
         Single entry in the Agent Skills catalog. Describes one OmniRoute REST API surface
-        (category: api) or CLI subcommand group (category: cli) with a canonical ID and a
-        link to its SKILL.md documentation file.
+        (category: api), CLI subcommand group (category: cli) or configuration workflow
+        (category: config) with a canonical ID and a link to its SKILL.md documentation file.
       required: [id, name, description, category, area, rawUrl, githubUrl]
       properties:
         id:
@@ -19900,8 +19923,8 @@ components:
           description: One-paragraph description of what the skill covers
         category:
           type: string
-          enum: [api, cli]
-          description: "api = REST API skill; cli = CLI subcommand skill"
+          enum: [api, cli, config]
+          description: "api = REST API skill; cli = CLI subcommand skill; config = configuration workflow"
         area:
           type: string
           minLength: 1
@@ -19943,9 +19966,9 @@ components:
     SkillCoverage:
       type: object
       description: >-
-        Coverage statistics for the Agent Skills catalog: how many of the 22 REST API
-        skills and 20 CLI skills have generated SKILL.md files on the local filesystem.
-      required: [api, cli, totalSkills, generatedAt]
+        Coverage statistics for the Agent Skills catalog: how many REST API,
+        CLI and configuration skills have generated SKILL.md files on the local filesystem.
+      required: [api, cli, config, totalSkills, generatedAt]
       properties:
         api:
           type: object
@@ -19954,12 +19977,10 @@ components:
             have:
               type: integer
               minimum: 0
-              maximum: 22
               description: Number of API skills with SKILL.md on disk
             total:
               type: integer
-              enum: [22]
-              description: Canonical API skill count (always 22)
+              description: Number of API skills in the catalog
         cli:
           type: object
           required: [have, total]
@@ -19967,17 +19988,25 @@ components:
             have:
               type: integer
               minimum: 0
-              maximum: 20
               description: Number of CLI skills with SKILL.md on disk
             total:
               type: integer
-              enum: [20]
-              description: Canonical CLI skill count (always 20)
+              description: Number of CLI skills in the catalog
+        config:
+          type: object
+          required: [have, total]
+          properties:
+            have:
+              type: integer
+              minimum: 0
+              description: Number of configuration skills with SKILL.md on disk
+            total:
+              type: integer
+              description: Number of configuration skills in the catalog
         totalSkills:
           type: integer
           minimum: 0
-          maximum: 42
-          description: Sum of api.have + cli.have
+          description: Sum of api.have + cli.have + config.have
         generatedAt:
           type: string
           format: date-time
