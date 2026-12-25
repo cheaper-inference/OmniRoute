@@ -3,30 +3,93 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b26",
+    "batchId": "b27",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
-    "candidateSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
-    "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-    "treeSha": "c3f0b282f732140bed11078ba02f781614d6703f",
+    "candidateRef": "omni-queue/release-v3.8.57/b27-8f42a559f836",
+    "candidateSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+    "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+    "treeSha": "dd02e31d6479688472cad139e9fc7219a81ff274",
     "prs": [
       {
-        "n": 24070,
-        "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
-        "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
+        "n": 24076,
+        "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
+        "title": "fix(bifrost): use the normal request path when redaction is on",
         "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:20:32Z"
+        "labeledAt": "2026-12-25T22:45:00Z"
       },
       {
-        "n": 24066,
-        "head": "98c72c238ac885441b35f4805a655c80b2afb680",
-        "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
+        "n": 24077,
+        "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
+        "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
         "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:20:46Z"
+        "labeledAt": "2026-12-25T22:45:12Z"
+      },
+      {
+        "n": 24082,
+        "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
+        "title": "fix(bifrost): use the normal relay path when redaction is on",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:23Z"
+      },
+      {
+        "n": 23678,
+        "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
+        "title": "fix(dashboard): refresh every quota card countdown on refresh all",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-25T22:45:35Z"
+      },
+      {
+        "n": 23916,
+        "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
+        "title": "fix(sse): detect the claude-cli user agent as Claude Code",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:48Z"
+      },
+      {
+        "n": 24046,
+        "head": "0bfca700d07a769344e99ef97aa6605317cede55",
+        "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:46:01Z"
+      },
+      {
+        "n": 24047,
+        "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
+        "title": "fix(cli): show omniroute setup in the selected language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:46:14Z"
+      },
+      {
+        "n": 23940,
+        "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
+        "title": "fix(cli-tools): store the Codex key where Codex reads it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:46:25Z"
+      },
+      {
+        "n": 24037,
+        "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
+        "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:46:39Z"
+      },
+      {
+        "n": 24050,
+        "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
+        "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:46:54Z"
+      },
+      {
+        "n": 24042,
+        "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
+        "title": "ci: refresh the Semgrep container digest",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:47:09Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T22:45:10.715Z",
+    "stage": "testing",
+    "startedAt": "2026-12-25T23:13:40.179Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
@@ -170,11 +233,31 @@
         "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
         "author": "serenity-X",
         "labeledAt": "2026-12-25T22:20:17Z"
+      },
+      {
+        "n": 24070,
+        "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
+        "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:20:32Z"
+      },
+      {
+        "n": 24066,
+        "head": "98c72c238ac885441b35f4805a655c80b2afb680",
+        "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:20:46Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+      "ref": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
+      "status": "green",
+      "startedAt": "2026-12-25T22:45:10.715Z",
+      "signatures": []
+    },
     {
       "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
       "ref": "omni-queue/release-v3.8.57/b25-b30777c66e49",
@@ -237,23 +320,16 @@
       "status": "green",
       "startedAt": "2026-12-24T22:15:51.044Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6720a72e3a00492478a14151f7cf1978a5e504e0",
-      "ref": "omni-queue/release-v3.8.57/b16-6720a72e3a00",
-      "status": "green",
-      "startedAt": "2026-12-24T22:15:46.144Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 27,
-    "ciRuns": 27,
-    "landedPrs": 75,
-    "landedBatches": 25,
+    "batchSeq": 28,
+    "ciRuns": 28,
+    "landedPrs": 77,
+    "landedBatches": 26,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1791,96 +1867,155 @@
       ],
       "sha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
+    },
+    {
+      "at": "2026-12-25T23:14:35.092Z",
+      "type": "land-blessed",
+      "batchId": "b26",
+      "prs": [
+        24070,
+        24066
+      ],
+      "sha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
+    },
+    {
+      "at": "2026-12-25T23:14:38.828Z",
+      "type": "landed",
+      "batchId": "b26",
+      "prs": [
+        24070,
+        24066
+      ],
+      "sha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
+    },
+    {
+      "at": "2026-12-25T23:15:43.232Z",
+      "type": "batch-started",
+      "batchId": "b28",
+      "prs": [
+        24053,
+        23832,
+        24088,
+        24127,
+        24073,
+        24087,
+        24092,
+        24093,
+        24094,
+        24096,
+        24064
+      ],
+      "sha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
+      "detail": "11 PR(s) on 8f42a559f836; window 11; stacked on b27, compared with e46bd2c57b82",
+      "labeledAt": {
+        "23832": "2026-12-25T22:56:13Z",
+        "24053": "2026-12-25T22:47:24Z",
+        "24064": "2026-12-25T22:57:39Z",
+        "24073": "2026-12-25T22:56:41Z",
+        "24087": "2026-12-25T22:56:50Z",
+        "24088": "2026-12-25T22:56:24Z",
+        "24092": "2026-12-25T22:56:58Z",
+        "24093": "2026-12-25T22:57:08Z",
+        "24094": "2026-12-25T22:57:18Z",
+        "24096": "2026-12-25T22:57:29Z",
+        "24127": "2026-12-25T22:56:32Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
     }
   ],
-  "updatedAt": "2026-12-25T23:14:33.045Z",
+  "updatedAt": "2026-12-25T23:15:44.682Z",
   "batchWindow": 11,
-  "lastFullReadAt": "2026-12-25T23:12:49.567Z",
+  "lastFullReadAt": "2026-12-25T23:14:47.357Z",
   "stack": [
     {
-      "batchId": "b27",
-      "candidateRef": "omni-queue/release-v3.8.57/b27-8f42a559f836",
-      "candidateSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
-      "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+      "batchId": "b28",
+      "candidateRef": "omni-queue/release-v3.8.57/b28-39ddbdf0870a",
+      "candidateSha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
+      "baseSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
       "compareSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "treeSha": "dd02e31d6479688472cad139e9fc7219a81ff274",
+      "treeSha": "3ac3d4fd1aab76652b20bb724fa456357e5f53fa",
       "prs": [
         {
-          "n": 24076,
-          "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
-          "title": "fix(bifrost): use the normal request path when redaction is on",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:00Z"
+          "n": 24053,
+          "head": "d5f9bae8816f688ebb758852d9cda6c89b02d955",
+          "title": "chore(docker): refresh the Devin bridge and Codex web browser bases",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:47:24Z"
         },
         {
-          "n": 24077,
-          "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
-          "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:12Z"
+          "n": 23832,
+          "head": "8c983b49d4a9cab82ae5061b6df35e658bea00bf",
+          "title": "feat(authz): revalidate OIDC dashboard sessions with the identity provider",
+          "author": "insoln",
+          "labeledAt": "2026-12-25T22:56:13Z"
         },
         {
-          "n": 24082,
-          "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
-          "title": "fix(bifrost): use the normal relay path when redaction is on",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:23Z"
+          "n": 24088,
+          "head": "f3ac8f02ef7032fe360f9d9d724738f910fa36a0",
+          "title": "fix(cli): use the key given to setup commands with --api-key",
+          "author": "adityabrabb",
+          "labeledAt": "2026-12-25T22:56:24Z"
         },
         {
-          "n": 23678,
-          "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
-          "title": "fix(dashboard): refresh every quota card countdown on refresh all",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-25T22:45:35Z"
+          "n": 24127,
+          "head": "01044aa5512ed9a02167c3fe5f15d417bcc58b57",
+          "title": "fix(providers): use the documented Hetzner inference base URL",
+          "author": "sbaerlocher",
+          "labeledAt": "2026-12-25T22:56:32Z"
         },
         {
-          "n": 23916,
-          "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
-          "title": "fix(sse): detect the claude-cli user agent as Claude Code",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:48Z"
+          "n": 24073,
+          "head": "19f98553317437e2996d0625a0b9d084c30b9cc1",
+          "title": "docs: fix Markdown lint in integration guides",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-25T22:56:41Z"
         },
         {
-          "n": 24046,
-          "head": "0bfca700d07a769344e99ef97aa6605317cede55",
-          "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+          "n": 24087,
+          "head": "385f83449d89ebe1c4bdda962c115daf159c7d91",
+          "title": "fix(cli): keep VS Code settings when setup-kilo and setup-roo edit them",
+          "author": "adityabrabb",
+          "labeledAt": "2026-12-25T22:56:50Z"
+        },
+        {
+          "n": 24092,
+          "head": "a024bb048c79483836c4b1b41c390dd10fe68432",
+          "title": "fix(usage): count the last day of a date range in omniroute cost --until",
           "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:46:01Z"
+          "labeledAt": "2026-12-25T22:56:58Z"
         },
         {
-          "n": 24047,
-          "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
-          "title": "fix(cli): show omniroute setup in the selected language",
+          "n": 24093,
+          "head": "3f41428a54f2213546a04b54ed723e971efe42b0",
+          "title": "fix(api): answer 400 instead of 500 when a provider or model mapping body is not JSON",
           "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:46:14Z"
+          "labeledAt": "2026-12-25T22:57:08Z"
         },
         {
-          "n": 23940,
-          "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
-          "title": "fix(cli-tools): store the Codex key where Codex reads it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:46:25Z"
+          "n": 24094,
+          "head": "228badff07b826e3d6974466a3b202c06e940a06",
+          "title": "test(api): keep an expiring settings cache out of the flag policy test",
+          "author": "drdixit",
+          "labeledAt": "2026-12-25T22:57:18Z"
         },
         {
-          "n": 24037,
-          "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
-          "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:46:39Z"
+          "n": 24096,
+          "head": "49248542c8f2afda8cac97ac562a1442fc88d1c9",
+          "title": "fix(sse): record upstream token usage in rerank call logs",
+          "author": "jjxyxsjr",
+          "labeledAt": "2026-12-25T22:57:29Z"
         },
         {
-          "n": 24050,
-          "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
-          "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:46:54Z"
-        },
-        {
-          "n": 24042,
-          "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
-          "title": "ci: refresh the Semgrep container digest",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:47:09Z"
+          "n": 24064,
+          "head": "1fd31250838bad4ecfdb28ac70837c0be2673886",
+          "title": "fix(cli): show omniroute update in the selected language",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:57:39Z"
         }
       ],
       "chainPrs": [
@@ -2037,14 +2172,87 @@
           "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
           "author": "serenity-X",
           "labeledAt": "2026-12-25T22:20:46Z"
+        },
+        {
+          "n": 24076,
+          "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
+          "title": "fix(bifrost): use the normal request path when redaction is on",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:00Z"
+        },
+        {
+          "n": 24077,
+          "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
+          "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:12Z"
+        },
+        {
+          "n": 24082,
+          "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
+          "title": "fix(bifrost): use the normal relay path when redaction is on",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:23Z"
+        },
+        {
+          "n": 23678,
+          "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
+          "title": "fix(dashboard): refresh every quota card countdown on refresh all",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-25T22:45:35Z"
+        },
+        {
+          "n": 23916,
+          "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
+          "title": "fix(sse): detect the claude-cli user agent as Claude Code",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:48Z"
+        },
+        {
+          "n": 24046,
+          "head": "0bfca700d07a769344e99ef97aa6605317cede55",
+          "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:46:01Z"
+        },
+        {
+          "n": 24047,
+          "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
+          "title": "fix(cli): show omniroute setup in the selected language",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:46:14Z"
+        },
+        {
+          "n": 23940,
+          "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
+          "title": "fix(cli-tools): store the Codex key where Codex reads it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:46:25Z"
+        },
+        {
+          "n": 24037,
+          "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
+          "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:46:39Z"
+        },
+        {
+          "n": 24050,
+          "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
+          "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:46:54Z"
+        },
+        {
+          "n": 24042,
+          "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
+          "title": "ci: refresh the Semgrep container digest",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:47:09Z"
         }
       ],
-      "startedAt": "2026-12-25T23:13:40.179Z",
+      "startedAt": "2026-12-25T23:15:37.780Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T23:14:33.045Z"
-  }
+  ]
 }
