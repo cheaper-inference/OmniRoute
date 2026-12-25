@@ -119,11 +119,11 @@ model by itself: OpenAI and Anthropic offer only the models listed for them in
 vision models. Video frames follow the same choice. A reroute does not, because
 there the model answers the whole request.
 
-When a call fails, the bridge tries the other model listed for that provider, then
-the other listed provider if it is connected, and stops there. While everything a
-listed provider offers keeps failing, later images go to any other connected
-provider, but never to one that has no connection of its own. A listed model that
-fails gets its place back five minutes later.
+When a call fails, the bridge tries the models listed for that provider, then the
+other listed provider if it is connected, and stops there: three calls per image at
+most. While everything a listed provider offers keeps failing, later images go to
+any other connected provider, but never to one that has no connection of its own. A
+listed model that fails gets its place back five minutes later.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
