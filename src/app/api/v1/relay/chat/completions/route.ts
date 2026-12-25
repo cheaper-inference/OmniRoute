@@ -11,6 +11,7 @@ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { stripSensitiveResponseHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders";
 import { handleChat } from "@/sse/handlers/chat";
 import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
+import { isRedactionOn } from "@/shared/services/bifrost/redactionSwitches";
 import * as log from "@/sse/utils/logger";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
@@ -363,7 +364,12 @@ async function postHandler(request: Request) {
     if (bifrostDecision.fallbackReason) {
       bifrostFallbackReason = bifrostDecision.fallbackReason;
     }
-    if (bifrostDecision.tryBifrost && !wouldRefuseAgent({ headers: request.headers, log })) {
+    // With a redaction switch on, the request stays on the normal path (handleChat).
+    if (
+      bifrostDecision.tryBifrost &&
+      !wouldRefuseAgent({ headers: request.headers, log }) &&
+      !(await isRedactionOn())
+    ) {
       const cooldown = backend === "auto" ? getActiveBifrostCooldown(bifrostConfig.baseUrl) : null;
       if (cooldown) {
         bifrostFallbackReason = `bifrost-cooldown; remaining=${cooldown.remainingMs}`;
