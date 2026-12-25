@@ -2324,7 +2324,7 @@ Skill framework for extending OmniRoute with custom executable handlers, plus ma
 | Method | Path                              | Description                                                                                                                |
 | ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/skills`                     | List installed skills — filterable by `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local`, paginated         |
-| PUT    | `/api/skills/[id]`                | Update skill (name, description, mode, schema, handler, tags)                                                              |
+| PUT    | `/api/skills/[id]`                | Enable or disable a skill, or set its mode (`enabled`, `mode`)                                                             |
 | DELETE | `/api/skills/[id]`                | Uninstall a skill                                                                                                          |
 | POST   | `/api/skills/install`             | Install a skill from a raw manifest — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}` |
 | GET    | `/api/skills/executions`          | List recent skill executions (audit trail with inputs/outputs/duration)                                                    |
@@ -2618,6 +2618,7 @@ devin-cli, etc.). See [Provider Reference](./PROVIDER_REFERENCE.md) for the full
 | POST   | `/api/cli-tools/backups`                | Create a backup of all CLI tool configurations                                                                                                    |
 | POST   | `/api/cli-tools/backups`                | Restore: same endpoint with `{tool, backupId}` in the body restores that backup                                                                   |
 | GET    | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM proxy status (the "antigravity-mitm" CLI tool)                                                                                   |
+| GET    | `/api/cli-tools/antigravity-mitm/alias` | List antigravity-mitm aliases (`?tool=` limits them to one tool)                                                                                  |
 | PUT    | `/api/cli-tools/antigravity-mitm/alias` | Configure antigravity-mitm aliases                                                                                                                |
 
 **Auth:** Requires management session.
@@ -2628,13 +2629,13 @@ devin-cli, etc.). See [Provider Reference](./PROVIDER_REFERENCE.md) for the full
 
 A catalog of `SKILL.md` files that teach external agents how to use OmniRoute's REST API and CLI. The catalog is read-only through the API: you cannot create, edit or delete a skill here. For skills that run inside OmniRoute, see [Skills](#skills). Guide: [Agent Skills Catalog](../frameworks/AGENT-SKILLS.md).
 
-| Method | Path                         | Description                                                                                                                                                                             |
-| ------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | List the catalog. Filters: `?category=api\|cli\|config`, `?area=`                                                                                                                       |
-| GET    | `/api/agent-skills/[id]`     | Metadata of one skill                                                                                                                                                                   |
-| GET    | `/api/agent-skills/[id]/raw` | The skill's `SKILL.md` as `text/markdown`                                                                                                                                               |
-| GET    | `/api/agent-skills/coverage` | How many catalog skills have a `SKILL.md` file on this server                                                                                                                           |
-| POST   | `/api/agent-skills/generate` | Regenerate the `SKILL.md` files. Body: `{dryRun?, prune?, onlyIds?}`. `dryRun` defaults to `true`; `prune: true` with `dryRun: false` deletes skill folders that are not in the catalog |
+| Method | Path                         | Description                                                                                                                                                                                                                                                                  |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/agent-skills`          | List the catalog. Filters: `?category=api\|cli\|config`, `?area=`                                                                                                                                                                                                            |
+| GET    | `/api/agent-skills/[id]`     | Metadata of one skill                                                                                                                                                                                                                                                        |
+| GET    | `/api/agent-skills/[id]/raw` | The skill's `SKILL.md` as `text/markdown`                                                                                                                                                                                                                                    |
+| GET    | `/api/agent-skills/coverage` | How many catalog skills have a `SKILL.md` file on this server                                                                                                                                                                                                                |
+| POST   | `/api/agent-skills/generate` | Regenerate the `SKILL.md` files. Body: `{dryRun?, prune?, onlyIds?}`. `dryRun` defaults to `true`; `prune: true` with `dryRun: false` deletes every folder in the output directory whose name is not a catalog ID, with or without a `SKILL.md`; `onlyIds` does not limit it |
 
 **Auth:** Management session, management-scoped API key or CLI access token. When dashboard login is off, the four GET routes are open. `generate` always requires it.
 
