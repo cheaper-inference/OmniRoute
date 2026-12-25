@@ -1193,6 +1193,7 @@ export class CommandCodeExecutor extends BaseExecutor {
     signal,
     upstreamExtraHeaders,
     clientHeaders,
+    clientResponseFormat,
   }: ExecuteInput) {
     const apiKey = credentials?.apiKey || credentials?.accessToken;
     if (!apiKey) throw new Error("Command Code API key required");
@@ -1270,8 +1271,12 @@ export class CommandCodeExecutor extends BaseExecutor {
           upstreamExtraHeaders,
           providerSpecificData,
         });
-        if (!url.endsWith("/messages")) return fallback;
-        const response = await toClaudeResponse(fallback.response, stream, wireModel);
+        const response = await toClaudeResponse(fallback.response, {
+          url,
+          stream,
+          clientResponseFormat,
+          model: wireModel,
+        });
         return { ...fallback, response };
       }
     }
