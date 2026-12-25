@@ -1340,11 +1340,9 @@ export function getDbInstance(): SqliteDatabase {
     // selected on the server's primary DB path too, not only the backup-import
     // route.
     console.log(`[DB] Driver: ${db.driver} | file: ${sqliteFile}`);
-    // better-sqlite3 is synchronous, so a contended write parks the Node event loop for up to
-    // busy_timeout ms (a 0-CPU freeze that stacks under load → /health stops responding). The
-    // hot-path writers here (usage_history, call_logs) are best-effort and the WinUI host opens
-    // the same DB, so cap the block at 2s instead of 5s: normal writes complete in <1ms, and a
-    // contended op can no longer freeze the loop past the host watchdog's 6s liveness probe.
+    // Keep Node's synchronous busy_timeout at 2000ms so lock contention cannot stall
+    // the event loop for 5 seconds (Go's modernc.org/sqlite connections independently
+    // use busy_timeout=5000).
     //
     // Install the busy handler before the connection's first statement. `journal_mode = WAL`
     // needs a SHARED lock, and another process closing its WAL connection briefly holds the

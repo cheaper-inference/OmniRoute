@@ -234,7 +234,7 @@ const ROUTE_COMBO_ROUTING: Record<string, Array<string | null>> = {
   // Token counting answers locally and mirrors the /v1/responses policy boundary.
   "src/app/api/v1/responses/input_tokens/route.ts": ['"full"'],
   // Self-hosted divert: answers every request without the combo router.
-  "src/app/api/v1/chat/completions/route.ts": ['"none"'],
+  "src/app/api/v1/chat/completions/handler.ts": ['"none"'],
   "src/shared/services/bifrost/bifrostFastPathGate.ts": ['"none"'],
   "src/app/api/v1/embeddings/route.ts": ['"exact-or-prefixed"'],
   "src/app/api/v1/rerank/route.ts": ['"exact-bare"'],

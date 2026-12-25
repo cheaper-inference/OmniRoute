@@ -303,7 +303,7 @@ test("external system credentials are refused in all header forms and cache mode
 test("bound system key enforces current model policy and attributes native chat usage", async (t) => {
   const key = await seedSystemKey();
   const { createProviderConnection } = await import("@/lib/db/providers");
-  const { POST } = await import("@/app/api/v1/chat/completions/route");
+  const { POST } = await import("@/app/api/v1/chat/completions/handler");
   await createProviderConnection({
     provider: "openai",
     authType: "apikey",

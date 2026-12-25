@@ -63,7 +63,7 @@ test("POST /v1/chat/completions: forwards to bifrost when active and eligible", 
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-1`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-1`
   );
 
   const req = new Request("http://localhost:20128/v1/chat/completions", {
@@ -103,7 +103,7 @@ test("POST /v1/chat/completions: falls back to native pipeline on bifrost 502 er
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-2`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-2`
   );
 
   const req = new Request("http://localhost:20128/v1/chat/completions", {
@@ -137,7 +137,7 @@ test("POST /v1/chat/completions: a deactivated API key is rejected before the si
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-policy-1`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-policy-1`
   );
   const res = await POST(chatRequest({ Authorization: `Bearer ${created.key}` }));
 
@@ -162,7 +162,7 @@ test("POST /v1/chat/completions: a key whose allowedModels excludes the model ne
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-policy-2`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-policy-2`
   );
   const res = await POST(chatRequest({ Authorization: `Bearer ${created.key}` }));
 
@@ -182,7 +182,7 @@ test("POST /v1/chat/completions: an active, permitted API key is still served by
     });
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-policy-3`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-policy-3`
   );
   const res = await POST(chatRequest({ Authorization: `Bearer ${created.key}` }));
 
@@ -200,7 +200,7 @@ test("POST /v1/chat/completions: X-Route-Model is left to the native pipeline, n
   };
 
   const { POST } = await import(
-    `../../../../src/app/api/v1/chat/completions/route.ts?testCase=${Date.now()}-policy-4`
+    `../../../../src/app/api/v1/chat/completions/handler.ts?testCase=${Date.now()}-policy-4`
   );
   const res = await POST(chatRequest({ "x-route-model": "openai/gpt-4o-mini" }));
 

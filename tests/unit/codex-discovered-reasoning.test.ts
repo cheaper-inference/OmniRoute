@@ -170,7 +170,7 @@ test("exact discovered ids ending in max or high remain literal upstream model i
 
 test("chat route preserves the declared native max through Responses translation", async () => {
   await sync();
-  const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const originalFetch = globalThis.fetch;
   const captured: Array<{ model: string; reasoning: { effort: string } }> = [];
   globalThis.fetch = async (url, init) => {

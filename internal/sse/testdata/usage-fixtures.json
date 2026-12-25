@@ -1,0 +1,93 @@
+{
+  "usage_extractor_4_formats": {
+    "input": [
+      {
+        "body": {
+          "usage": {
+            "prompt_tokens": 120,
+            "completion_tokens": 45,
+            "prompt_tokens_details": {
+              "cached_tokens": 20
+            }
+          }
+        },
+        "format": "openai"
+      },
+      {
+        "body": {
+          "type": "message",
+          "usage": {
+            "input_tokens": 80,
+            "output_tokens": 30,
+            "cache_read_input_tokens": 15
+          }
+        },
+        "format": "anthropic"
+      },
+      {
+        "body": {
+          "response": {
+            "usage": {
+              "input_tokens": 90,
+              "output_tokens": 25,
+              "input_tokens_details": {
+                "cached_tokens": 10
+              }
+            }
+          }
+        },
+        "format": "openai"
+      },
+      {
+        "body": {
+          "usageMetadata": {
+            "promptTokenCount": 60,
+            "candidatesTokenCount": 20,
+            "thoughtsTokenCount": 5,
+            "cachedContentTokenCount": 10
+          }
+        },
+        "format": "openai"
+      }
+    ],
+    "output": [
+      {
+        "prompt_tokens": 120,
+        "completion_tokens": 45,
+        "cached_tokens": 20,
+        "usage_evidence": {
+          "input": {
+            "source": "reported"
+          },
+          "output": {
+            "source": "reported"
+          },
+          "cacheRead": {
+            "source": "reported"
+          },
+          "cacheCreation": {
+            "source": "unknown"
+          }
+        }
+      },
+      {
+        "prompt_tokens": 95,
+        "completion_tokens": 30,
+        "cache_read_input_tokens": 15,
+        "cache_creation_input_tokens": 0
+      },
+      {
+        "prompt_tokens": 90,
+        "completion_tokens": 25,
+        "cached_tokens": 10
+      },
+      {
+        "prompt_tokens": 60,
+        "completion_tokens": 25,
+        "cached_tokens": 10,
+        "cache_evidence": "hit",
+        "reasoning_tokens": 5
+      }
+    ]
+  }
+}

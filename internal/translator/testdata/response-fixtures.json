@@ -1,0 +1,112 @@
+{
+  "claude_to_openai_response_chunk": {
+    "input": {
+      "sourceFormat": "claude",
+      "targetFormat": "openai",
+      "chunk": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Claude streamed token"
+        }
+      },
+      "state": "initState(OPENAI)"
+    },
+    "output": [
+      {
+        "id": "chatcmpl-null",
+        "object": "chat.completion.chunk",
+        "created": 1797255893,
+        "model": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Claude streamed token"
+            },
+            "finish_reason": null
+          }
+        ]
+      }
+    ]
+  },
+  "gemini_to_openai_response_chunk": {
+    "input": {
+      "sourceFormat": "gemini",
+      "targetFormat": "openai",
+      "chunk": {
+        "candidates": [
+          {
+            "index": 0,
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "Gemini translated response chunk."
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 18,
+          "candidatesTokenCount": 9,
+          "totalTokenCount": 27
+        }
+      },
+      "state": "initState(OPENAI)"
+    },
+    "output": [
+      {
+        "id": "chatcmpl-msg_1797255893257",
+        "object": "chat.completion.chunk",
+        "created": 1797255893,
+        "model": "gemini",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant"
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "chatcmpl-msg_1797255893257",
+        "object": "chat.completion.chunk",
+        "created": 1797255893,
+        "model": "gemini",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "Gemini translated response chunk."
+            },
+            "finish_reason": null
+          }
+        ]
+      },
+      {
+        "id": "chatcmpl-msg_1797255893257",
+        "object": "chat.completion.chunk",
+        "created": 1797255893,
+        "model": "gemini",
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 18,
+          "completion_tokens": 9,
+          "total_tokens": 27
+        }
+      }
+    ]
+  }
+}

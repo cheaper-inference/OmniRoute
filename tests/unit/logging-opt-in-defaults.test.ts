@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { POST } from "../../src/app/api/v1/chat/completions/route.ts";
+import { POST } from "../../src/app/api/v1/chat/completions/handler.ts";
 import { getCallLogPipelineCaptureStreamChunks } from "../../src/lib/logEnv.ts";
 
 const originalConsoleError = console.error;

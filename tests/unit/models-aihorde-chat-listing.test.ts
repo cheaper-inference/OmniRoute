@@ -18,7 +18,7 @@ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { __flushCatalogBackgroundRefreshForTest } =
   await import("../../src/app/api/v1/models/catalog.ts");
-const { GET } = await import("../../src/app/api/v1/models/route.ts");
+const { GET } = await import("../../src/app/api/v1/models/handler.ts");
 
 network.activate();
 

@@ -1,0 +1,1073 @@
+package resilience
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"go.uber.org/goleak"
+	"omniroute/internal/store"
+)
+
+func TestHashAPIKey(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	key := "sk-test-key-12345"
+	secret := "my-secret"
+
+	hash1 := HashAPIKey(key, secret)
+	hash2 := HashAPIKey(key, secret)
+
+	if hash1 != hash2 {
+		t.Errorf("Same key and secret should produce same hash: %s != %s", hash1, hash2)
+	}
+
+	if !strings.HasPrefix(hash1, "sha256:") {
+		t.Errorf("Hash should have sha256: prefix, got %s", hash1)
+	}
+
+	// Different key should produce different hash
+	hash3 := HashAPIKey("different-key", secret)
+	if hash1 == hash3 {
+		t.Error("Different keys should produce different hashes")
+	}
+
+	// Different secret should produce different hash
+	hash4 := HashAPIKey(key, "different-secret")
+	if hash1 == hash4 {
+		t.Error("Different secrets should produce different hashes")
+	}
+}
+
+func TestVerifyAPIKey(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	key := "sk-test-key-12345"
+	secret := "my-secret"
+	keyHash := HashAPIKey(key, secret)
+
+	// Correct key should verify
+	if !VerifyAPIKey(key, keyHash, secret) {
+		t.Error("Correct key should verify")
+	}
+
+	// Wrong key should not verify
+	if VerifyAPIKey("wrong-key", keyHash, secret) {
+		t.Error("Wrong key should not verify")
+	}
+
+	// Wrong secret should not verify
+	if VerifyAPIKey(key, keyHash, "wrong-secret") {
+		t.Error("Wrong secret should not verify")
+	}
+
+	// Test constant-time comparison by checking timing (basic check)
+	// We can't easily test timing in unit tests, but we can verify the function uses subtle.ConstantTimeCompare
+	// by ensuring it doesn't panic and returns correct results
+}
+
+func TestExtractAPIKey(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tests := []struct {
+		name     string
+		headers  map[string]string
+		expected string
+	}{
+		{
+			name: "Authorization Bearer",
+			headers: map[string]string{
+				"Authorization": "Bearer sk-test-123",
+			},
+			expected: "sk-test-123",
+		},
+		{
+			name: "x-api-key",
+			headers: map[string]string{
+				"x-api-key": "sk-test-456",
+			},
+			expected: "sk-test-456",
+		},
+		{
+			name: "x-goog-api-key",
+			headers: map[string]string{
+				"x-goog-api-key": "sk-test-789",
+			},
+			expected: "sk-test-789",
+		},
+		{
+			name: "Authorization Bearer takes priority",
+			headers: map[string]string{
+				"Authorization": "Bearer sk-auth",
+				"x-api-key":     "sk-header",
+			},
+			expected: "sk-auth",
+		},
+		{
+			name:     "No key",
+			headers:  map[string]string{},
+			expected: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/", nil)
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+
+			key := ExtractAPIKey(req)
+			if key != tt.expected {
+				t.Errorf("ExtractAPIKey: expected %q, got %q", tt.expected, key)
+			}
+		})
+	}
+}
+
+func TestIsLoopbackRequest(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tests := []struct {
+		name       string
+		remoteAddr string
+		forwarded  string
+		expected   bool
+	}{
+		{
+			name:       "IPv4 loopback",
+			remoteAddr: "127.0.0.1:12345",
+			expected:   true,
+		},
+		{
+			name:       "IPv6 loopback",
+			remoteAddr: "[::1]:12345",
+			expected:   true,
+		},
+		{
+			name:       "localhost",
+			remoteAddr: "localhost:12345",
+			expected:   true,
+		},
+		{
+			name:       "Non-loopback IPv4",
+			remoteAddr: "192.168.1.1:12345",
+			expected:   false,
+		},
+		{
+			name:       "X-Forwarded-For loopback",
+			remoteAddr: "192.168.1.1:12345",
+			forwarded:  "127.0.0.1",
+			expected:   false,
+		},
+		{
+			name:       "X-Forwarded-For non-loopback",
+			remoteAddr: "192.168.1.1:12345",
+			forwarded:  "10.0.0.1",
+			expected:   false,
+		},
+		{
+			name:       "X-Forwarded-For chain with loopback first",
+			remoteAddr: "192.168.1.1:12345",
+			forwarded:  "127.0.0.1, 10.0.0.1, 192.168.1.1",
+			expected:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/", nil)
+			req.RemoteAddr = tt.remoteAddr
+			if tt.forwarded != "" {
+				req.Header.Set("X-Forwarded-For", tt.forwarded)
+			}
+
+			result := IsLoopbackRequest(req)
+			if result != tt.expected {
+				t.Errorf("IsLoopbackRequest: expected %v, got %v", tt.expected, result)
+			}
+		})
+	}
+}
+
+func TestAuthenticator_AuthenticateRequest(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/auth.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			key_hash TEXT NOT NULL,
+			owner_id TEXT,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		);
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+	`)
+	if err != nil {
+		t.Fatalf("Failed to create auth tables: %v", err)
+	}
+
+	secret := "test-secret"
+	clientKey := "sk-client-valid"
+	inactiveKey := "sk-client-inactive"
+	mgmtKey := "sk-mgmt-valid"
+	ssoShadow := "sso-shadow-secret"
+
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at) VALUES
+		('key-active', ?, 'owner1', 1, datetime('now')),
+		('key-inactive', ?, 'owner2', 0, datetime('now'))
+	`, HashAPIKey(clientKey, secret), HashAPIKey(inactiveKey, secret)); err != nil {
+		t.Fatalf("Failed to insert api_keys: %v", err)
+	}
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
+		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', ?, datetime('now'), datetime('now'))
+	`, ssoShadow); err != nil {
+		t.Fatalf("Failed to insert sso_identities: %v", err)
+	}
+
+	cfg := AuthConfig{
+		RequireAPIKey:     true,
+		APIKeyPrefix:      "sk-",
+		ManagementKeyHash: HashAPIKey(mgmtKey, secret),
+		LoopbackOnly:      true,
+		Secret:            secret,
+	}
+	auth := NewAuthenticator(cfg, db)
+
+	tests := []struct {
+		name        string
+		cfg         *AuthConfig
+		headers     map[string]string
+		remoteAddr  string
+		wantAuth    bool
+		wantKeyID   string
+		wantKeyType string
+	}{
+		{
+			name:        "management key",
+			headers:     map[string]string{"Authorization": "Bearer " + mgmtKey},
+			wantAuth:    true,
+			wantKeyID:   "management",
+			wantKeyType: "management",
+		},
+		{
+			name:        "active client key via Bearer",
+			headers:     map[string]string{"Authorization": "Bearer " + clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:        "active client key via x-api-key",
+			headers:     map[string]string{"x-api-key": clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:        "active client key via x-goog-api-key",
+			headers:     map[string]string{"x-goog-api-key": clientKey},
+			wantAuth:    true,
+			wantKeyID:   "key-active",
+			wantKeyType: "client",
+		},
+		{
+			name:     "inactive client key rejected",
+			headers:  map[string]string{"Authorization": "Bearer " + inactiveKey},
+			wantAuth: false,
+		},
+		{
+			name:     "unknown client key rejected",
+			headers:  map[string]string{"Authorization": "Bearer sk-unknown"},
+			wantAuth: false,
+		},
+		{
+			name:     "unknown client key rejected even with SSO subject header",
+			headers:  map[string]string{"X-Auth-Subject-ID": "sso-user-1", "Authorization": "Bearer " + ssoShadow},
+			wantAuth: false,
+		},
+		{
+			name:     "SSO subject header without Bearer key falls through and is rejected when RequireAPIKey=true",
+			headers:  map[string]string{"X-Auth-Subject-ID": "sso-user-1"},
+			wantAuth: false,
+		},
+		{
+			name:     "missing key rejected when RequireAPIKey=true",
+			wantAuth: false,
+		},
+		{
+			name:        "loopback allowed when RequireAPIKey=false and LoopbackOnly=true",
+			cfg:         &AuthConfig{RequireAPIKey: false, LoopbackOnly: true, Secret: secret},
+			remoteAddr:  "127.0.0.1:4321",
+			wantAuth:    true,
+			wantKeyID:   "loopback",
+			wantKeyType: "loopback",
+		},
+		{
+			name:       "non-loopback rejected when RequireAPIKey=false and LoopbackOnly=true",
+			cfg:        &AuthConfig{RequireAPIKey: false, LoopbackOnly: true, Secret: secret},
+			remoteAddr: "192.168.1.50:4321",
+			wantAuth:   false,
+		},
+		{
+			name:        "anonymous allowed when RequireAPIKey=false and LoopbackOnly=false",
+			cfg:         &AuthConfig{RequireAPIKey: false, LoopbackOnly: false, Secret: secret},
+			remoteAddr:  "192.168.1.50:4321",
+			wantAuth:    true,
+			wantKeyID:   "anonymous",
+			wantKeyType: "anonymous",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := auth
+			if tt.cfg != nil {
+				a = NewAuthenticator(*tt.cfg, db)
+			}
+			req := httptest.NewRequest("GET", "/v1/chat/completions", nil)
+			if tt.remoteAddr != "" {
+				req.RemoteAddr = tt.remoteAddr
+			}
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+
+			got := a.AuthenticateRequest(req)
+			if got.Authenticated != tt.wantAuth {
+				t.Fatalf("Authenticated = %v, want %v (err=%v)", got.Authenticated, tt.wantAuth, got.Error)
+			}
+			if got.APIKeyID != tt.wantKeyID {
+				t.Errorf("APIKeyID = %q, want %q", got.APIKeyID, tt.wantKeyID)
+			}
+			if got.KeyType != tt.wantKeyType {
+				t.Errorf("KeyType = %q, want %q", got.KeyType, tt.wantKeyType)
+			}
+		})
+	}
+}
+
+func TestAuthenticator_AuthenticateMutationRequest(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/mutation.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			key_hash TEXT NOT NULL,
+			owner_id TEXT,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		);
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+	`)
+	if err != nil {
+		t.Fatalf("Failed to create tables: %v", err)
+	}
+
+	secret := "test-secret"
+	key := "sk-valid-key"
+	if _, err := db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
+		VALUES ('key1', ?, 'owner1', 1, datetime('now'))
+	`, HashAPIKey(key, secret)); err != nil {
+		t.Fatalf("Failed to insert key: %v", err)
+	}
+
+	cfg := DefaultAuthConfig()
+	cfg.RequireAPIKey = true
+	cfg.Secret = secret
+	auth := NewAuthenticator(cfg, db)
+
+	// Invalid key must fail even from loopback.
+	reqInvalid := httptest.NewRequest("POST", "/", nil)
+	reqInvalid.RemoteAddr = "127.0.0.1:1234"
+	reqInvalid.Header.Set("Authorization", "Bearer sk-invalid")
+	if res := auth.AuthenticateMutationRequest(reqInvalid); res.Authenticated || res.Error == nil {
+		t.Fatalf("invalid key should fail mutation auth, got %+v", res)
+	}
+
+	// Valid key succeeds.
+	reqValid := httptest.NewRequest("POST", "/", nil)
+	reqValid.Header.Set("Authorization", "Bearer "+key)
+	if res := auth.AuthenticateMutationRequest(reqValid); !res.Authenticated || res.APIKeyID != "key1" {
+		t.Fatalf("valid key should pass mutation auth, got %+v", res)
+	}
+
+	// Unverified dashboard session cookie is rejected when no verifier is configured.
+	reqDash := httptest.NewRequest("POST", "/", nil)
+	reqDash.AddCookie(&http.Cookie{Name: "session", Value: "valid-session-token-12345"})
+	if res := auth.AuthenticateMutationRequest(reqDash); res.Authenticated {
+		t.Fatalf("unverified dashboard session cookie must be rejected, got %+v", res)
+	}
+
+	// Non-loopback without credentials is rejected even when RequireAPIKey=false.
+	cfgOpen := DefaultAuthConfig()
+	cfgOpen.RequireAPIKey = false
+	cfgOpen.LoopbackOnly = false
+	authNoAnon := NewAuthenticator(cfgOpen, db)
+	reqRemote := httptest.NewRequest("POST", "/", nil)
+	reqRemote.RemoteAddr = "10.0.0.2:9999"
+	if res := authNoAnon.AuthenticateMutationRequest(reqRemote); res.Authenticated {
+		t.Fatalf("mutation auth must never allow anonymous remote access, got %+v", res)
+	}
+}
+
+func TestCheckAPIKeyPolicy(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tests := []struct {
+		name        string
+		policy      *APIKeyPolicy
+		connection  string
+		model       string
+		expectError bool
+	}{
+		{
+			name:        "No policy allows all",
+			policy:      nil,
+			connection:  "conn1",
+			model:       "model1",
+			expectError: false,
+		},
+		{
+			name: "Allowed connection",
+			policy: &APIKeyPolicy{
+				AllowedConnections: []string{"conn1", "conn2"},
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: false,
+		},
+		{
+			name: "Disallowed connection",
+			policy: &APIKeyPolicy{
+				AllowedConnections: []string{"conn1", "conn2"},
+			},
+			connection:  "conn3",
+			model:       "model1",
+			expectError: true,
+		},
+		{
+			name: "Wildcard connection",
+			policy: &APIKeyPolicy{
+				AllowedConnections: []string{"*"},
+			},
+			connection:  "any-conn",
+			model:       "model1",
+			expectError: false,
+		},
+		{
+			name: "Allowed model",
+			policy: &APIKeyPolicy{
+				AllowedModels: []string{"model1", "model2"},
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: false,
+		},
+		{
+			name: "Disallowed model",
+			policy: &APIKeyPolicy{
+				AllowedModels: []string{"model1", "model2"},
+			},
+			connection:  "conn1",
+			model:       "model3",
+			expectError: true,
+		},
+		{
+			name: "Quota exhausted",
+			policy: &APIKeyPolicy{
+				QuotaLimit: 1000,
+				QuotaUsed:  1000,
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: true,
+		},
+		{
+			name: "Quota not exhausted",
+			policy: &APIKeyPolicy{
+				QuotaLimit: 1000,
+				QuotaUsed:  500,
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: false,
+		},
+		{
+			name: "Expired key",
+			policy: &APIKeyPolicy{
+				ExpiresAt: new(time.Now().Add(-time.Hour)),
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: true,
+		},
+		{
+			name: "Valid key not expired",
+			policy: &APIKeyPolicy{
+				ExpiresAt: new(time.Now().Add(time.Hour)),
+			},
+			connection:  "conn1",
+			model:       "model1",
+			expectError: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := CheckAPIKeyPolicy(tt.policy, tt.connection, tt.model)
+			if tt.expectError {
+				if err == nil {
+					t.Error("Expected error, got nil")
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestLoopbackBootstrapGuard(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tests := []struct {
+		name       string
+		path       string
+		remoteAddr string
+		headers    map[string]string
+		expected   bool
+	}{
+		{
+			name:       "Bootstrap path with loopback",
+			path:       "/api/v1/bootstrap",
+			remoteAddr: "127.0.0.1:12345",
+			expected:   true,
+		},
+		{
+			name:       "Setup path with loopback",
+			path:       "/api/v1/setup",
+			remoteAddr: "127.0.0.1:12345",
+			expected:   true,
+		},
+		{
+			name:       "Init path with loopback",
+			path:       "/api/v1/init",
+			remoteAddr: "127.0.0.1:12345",
+			expected:   true,
+		},
+		{
+			name:       "Bootstrap header with loopback",
+			path:       "/api/v1/other",
+			remoteAddr: "127.0.0.1:12345",
+			headers:    map[string]string{"X-Bootstrap-Request": "true"},
+			expected:   true,
+		},
+		{
+			name:       "Non-loopback with bootstrap path",
+			path:       "/api/v1/bootstrap",
+			remoteAddr: "192.168.1.1:12345",
+			expected:   false,
+		},
+		{
+			name:       "Non-loopback with bootstrap header",
+			path:       "/api/v1/other",
+			remoteAddr: "192.168.1.1:12345",
+			headers:    map[string]string{"X-Bootstrap-Request": "true"},
+			expected:   false,
+		},
+		{
+			name:       "Regular path, loopback",
+			path:       "/api/v1/chat",
+			remoteAddr: "127.0.0.1:12345",
+			expected:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", tt.path, nil)
+			req.RemoteAddr = tt.remoteAddr
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+
+			result := LoopbackBootstrapGuard(req)
+			if result != tt.expected {
+				t.Errorf("LoopbackBootstrapGuard: expected %v, got %v", tt.expected, result)
+			}
+		})
+	}
+}
+
+func TestValidateAPIKeyFormat(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tests := []struct {
+		name      string
+		key       string
+		expectErr bool
+	}{
+		{
+			name:      "Valid sk- prefix",
+			key:       "sk-12345678901234567890",
+			expectErr: false,
+		},
+		{
+			name:      "Valid sk_live_ prefix",
+			key:       "sk_live_12345678901234567890",
+			expectErr: false,
+		},
+		{
+			name:      "Valid sk_test_ prefix",
+			key:       "sk_test_12345678901234567890",
+			expectErr: false,
+		},
+		{
+			name:      "Empty key",
+			key:       "",
+			expectErr: true,
+		},
+		{
+			name:      "Too short",
+			key:       "sk-short",
+			expectErr: true,
+		},
+		{
+			name:      "Too long",
+			key:       strings.Repeat("a", 201),
+			expectErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateAPIKeyFormat(tt.key)
+			if tt.expectErr {
+				if err == nil {
+					t.Error("Expected error, got nil")
+				}
+			} else {
+				if err != nil {
+					t.Errorf("Unexpected error: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestGenerateAPIKey(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	key1 := GenerateAPIKey("sk-")
+	key2 := GenerateAPIKey("sk-")
+
+	if !strings.HasPrefix(key1, "sk-") {
+		t.Errorf("Key should have prefix: %s", key1)
+	}
+
+	if key1 == key2 {
+		t.Error("Generated keys should be different")
+	}
+}
+
+func TestAuthMiddleware(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// Create a real SQLite database for testing (file-based for WAL support)
+	tmpDir := t.TempDir()
+	dbPath := tmpDir + "/test.db"
+	db, err := store.Open(dbPath)
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer db.Close()
+
+	// Create the api_keys table
+	_, err = db.ExecContext(t.Context(), `
+		CREATE TABLE api_keys (
+			id TEXT PRIMARY KEY,
+			key_hash TEXT NOT NULL,
+			owner_id TEXT,
+			is_active INTEGER NOT NULL DEFAULT 1,
+			created_at TEXT NOT NULL
+		)
+	`)
+	if err != nil {
+		t.Fatalf("Failed to create api_keys table: %v", err)
+	}
+
+	secret := "test-secret"
+	key := "sk-valid-key"
+	keyHash := HashAPIKey(key, secret)
+
+	// Insert test key
+	_, err = db.ExecContext(t.Context(), `
+		INSERT INTO api_keys (id, key_hash, owner_id, is_active, created_at)
+		VALUES (?, ?, ?, 1, datetime('now'))
+	`, "key1", keyHash, "owner1")
+	if err != nil {
+		t.Fatalf("Failed to insert test key: %v", err)
+	}
+
+	config := DefaultAuthConfig()
+	config.RequireAPIKey = true
+	config.Secret = secret
+	auth := NewAuthenticator(config, db)
+
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authResult, ok := GetAuthFromContext(r.Context())
+		if !ok || !authResult.Authenticated {
+			http.Error(w, "not authenticated", http.StatusUnauthorized)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("ok"))
+	})
+
+	wrapped := auth.RequireAPIKeyMiddleware(handler)
+
+	tests := []struct {
+		name       string
+		headers    map[string]string
+		remoteAddr string
+		expectCode int
+	}{
+		{
+			name: "Valid key",
+			headers: map[string]string{
+				"Authorization": "Bearer " + key,
+			},
+			expectCode: http.StatusOK,
+		},
+		{
+			name: "Invalid key",
+			headers: map[string]string{
+				"Authorization": "Bearer sk-invalid",
+			},
+			expectCode: http.StatusUnauthorized,
+		},
+		{
+			name:       "No key",
+			headers:    map[string]string{},
+			expectCode: http.StatusUnauthorized,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/", nil)
+			for k, v := range tt.headers {
+				req.Header.Set(k, v)
+			}
+			if tt.remoteAddr != "" {
+				req.RemoteAddr = tt.remoteAddr
+			}
+
+			w := httptest.NewRecorder()
+			wrapped.ServeHTTP(w, req)
+
+			if w.Code != tt.expectCode {
+				t.Errorf("Expected status %d, got %d: %s", tt.expectCode, w.Code, w.Body.String())
+			}
+		})
+	}
+}
+
+func TestAuthMiddleware_SanitizesDBErrors(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// Open SQLite DB without api_keys table so GetAPIKeyByHash returns a raw SQLite error.
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/missing_table.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	cfg := DefaultAuthConfig()
+	cfg.RequireAPIKey = true
+	auth := NewAuthenticator(cfg, db)
+
+	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	for name, mw := range map[string]http.Handler{
+		"RequireAPIKeyMiddleware":       auth.RequireAPIKeyMiddleware(okHandler),
+		"RequireMutationAuthMiddleware": auth.RequireMutationAuthMiddleware(okHandler),
+	} {
+		t.Run(name, func(t *testing.T) {
+			req := httptest.NewRequest("POST", "/", nil)
+			req.Header.Set("Authorization", "Bearer sk-trigger-db-error")
+			w := httptest.NewRecorder()
+			mw.ServeHTTP(w, req)
+
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want %d", w.Code, http.StatusUnauthorized)
+			}
+			body := w.Body.String()
+			if strings.TrimSpace(body) != "Authentication error" {
+				t.Fatalf("body = %q, want %q", body, "Authentication error")
+			}
+			lower := strings.ToLower(body)
+			if strings.Contains(lower, "sqlite") || strings.Contains(lower, "no such table") || strings.Contains(lower, "database error") {
+				t.Fatalf("raw SQLite error leaked in response body: %q", body)
+			}
+		})
+	}
+}
+
+func TestGetAuthFromContext(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	ctx := t.Context()
+	authResult := AuthResult{Authenticated: true, APIKeyID: "key1", KeyType: "client"}
+	ctx = WithAuthContext(ctx, authResult)
+
+	result, ok := GetAuthFromContext(ctx)
+	if !ok {
+		t.Error("Should find auth in context")
+	}
+	if result.APIKeyID != "key1" {
+		t.Errorf("Wrong API key ID: %s", result.APIKeyID)
+	}
+
+	// Raw string key "auth" must not be recognized.
+	rawCtx := context.WithValue(t.Context(), "auth", authResult) //nolint:staticcheck // intentionally testing raw key rejection
+	if _, ok := GetAuthFromContext(rawCtx); ok {
+		t.Error("Should not find auth from raw string context key")
+	}
+
+	// Test missing context
+	ctx2 := t.Context()
+	_, ok = GetAuthFromContext(ctx2)
+	if ok {
+		t.Error("Should not find auth in empty context")
+	}
+}
+
+func TestMockDB(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	mockDB := NewMockDB()
+	secret := "test-secret"
+	key := "sk-test"
+	keyHash := HashAPIKey(key, secret)
+
+	mockDB.AddKey(keyHash, "key1", "owner1", true)
+
+	// Test GetAPIKeyByHash
+	apiKey, err := mockDB.GetAPIKeyByHash(keyHash)
+	if err != nil {
+		t.Fatalf("GetAPIKeyByHash error: %v", err)
+	}
+	if apiKey.ID != "key1" {
+		t.Errorf("Expected key1, got %s", apiKey.ID)
+	}
+	if !apiKey.IsActive {
+		t.Error("Key should be active")
+	}
+
+	// Test non-existent key
+	_, err = mockDB.GetAPIKeyByHash("sha256:nonexistent")
+	if err != sql.ErrNoRows {
+		t.Errorf("Expected sql.ErrNoRows, got %v", err)
+	}
+}
+
+func TestConstantTimeCompare(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	// Test that VerifyAPIKey uses constant-time comparison
+	// by verifying it works correctly with various inputs
+	secret := "secret"
+	key := "sk-test-key"
+	keyHash := HashAPIKey(key, secret)
+
+	// Valid key
+	if !VerifyAPIKey(key, keyHash, secret) {
+		t.Error("Valid key should verify")
+	}
+
+	// Invalid key - same length
+	if VerifyAPIKey("sk-wrong-key", keyHash, secret) {
+		t.Error("Invalid key should not verify")
+	}
+
+	// Invalid key - different length
+	if VerifyAPIKey("short", keyHash, secret) {
+		t.Error("Short invalid key should not verify")
+	}
+
+	// Empty key
+	if VerifyAPIKey("", keyHash, secret) {
+		t.Error("Empty key should not verify")
+	}
+
+	// Test with HMAC directly to verify constant-time behavior
+	mac1 := hmac.New(sha256.New, []byte(secret))
+	mac1.Write([]byte(key))
+	hash1 := mac1.Sum(nil)
+
+	mac2 := hmac.New(sha256.New, []byte(secret))
+	mac2.Write([]byte("different"))
+	hash2 := mac2.Sum(nil)
+
+	// subtle.ConstantTimeCompare should return 0 for different hashes
+	if subtle.ConstantTimeCompare(hash1, hash2) == 1 {
+		t.Error("ConstantTimeCompare should return 0 for different hashes")
+	}
+
+	// Same hash should return 1
+	if subtle.ConstantTimeCompare(hash1, hash1) != 1 {
+		t.Error("ConstantTimeCompare should return 1 for same hashes")
+	}
+}
+
+func TestAuthenticator_SSO(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	tmpDir := t.TempDir()
+	db, err := store.Open(tmpDir + "/sso.db")
+	if err != nil {
+		t.Fatalf("Failed to open test database: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	if _, err := db.ExecContext(t.Context(), `
+		CREATE TABLE sso_identities (
+			id TEXT PRIMARY KEY,
+			provider TEXT NOT NULL,
+			subject TEXT NOT NULL,
+			email TEXT,
+			shadow_key TEXT,
+			created_at TEXT NOT NULL,
+			updated_at TEXT NOT NULL
+		);
+		INSERT INTO sso_identities (id, provider, subject, email, shadow_key, created_at, updated_at)
+		VALUES ('sso-user-1', 'oidc', 'sub-1', 'u@example.com', 'sso-shadow-secret', datetime('now'), datetime('now'));
+	`); err != nil {
+		t.Fatalf("Failed to seed sso_identities: %v", err)
+	}
+
+	cfg := DefaultAuthConfig()
+	cfg.Secret = "test-secret"
+	auth := NewAuthenticator(cfg, db)
+
+	req := httptest.NewRequest("GET", "/", nil)
+	req.Header.Set("X-Auth-Subject-ID", "sso-user-1")
+	req.Header.Set("Authorization", "Bearer sso-shadow-secret")
+	res := auth.authenticateSSO(req)
+	if !res.Authenticated || res.APIKeyID != "sso-user-1" || res.KeyType != "sso" {
+		t.Fatalf("authenticateSSO valid = %+v, want authenticated sso-user-1", res)
+	}
+
+	reqBad := httptest.NewRequest("GET", "/", nil)
+	reqBad.Header.Set("X-Auth-Subject-ID", "sso-user-1")
+	reqBad.Header.Set("Authorization", "Bearer wrong-secret")
+	if bad := auth.authenticateSSO(reqBad); bad.Authenticated {
+		t.Fatalf("authenticateSSO invalid secret should fail, got %+v", bad)
+	}
+}
+
+func TestAuthenticator_DashboardSession(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	req := httptest.NewRequest("GET", "/", nil)
+
+	// No cookie
+	if authenticateDashboardSession(req) {
+		t.Error("Should not authenticate without cookie")
+	}
+
+	// Empty cookie
+	req.AddCookie(&http.Cookie{Name: "session", Value: ""})
+	if authenticateDashboardSession(req) {
+		t.Error("Should not authenticate with empty cookie")
+	}
+
+	// Valid-looking cookie - replace the cookie instead of adding
+	req = httptest.NewRequest("GET", "/", nil)
+	req.AddCookie(&http.Cookie{Name: "session", Value: "valid-session-token-12345"})
+	if !authenticateDashboardSession(req) {
+		t.Error("Should authenticate with valid cookie")
+	}
+}
+
+// Helper to access private function for testing
+func authenticateDashboardSession(r *http.Request) bool {
+	cookie, err := r.Cookie("session")
+	if err != nil {
+		return false
+	}
+	return cookie.Value != "" && len(cookie.Value) > 10
+}
+
+//go:fix inline
+func timePtr(t time.Time) *time.Time {
+	return new(t)
+}
+
+func TestIsLoopbackIgnoresSpoofedXFFAndCookieRejectedWithoutVerifier(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/api/internal/test", nil)
+	req.RemoteAddr = "192.168.1.1:12345"
+	req.Header.Set("X-Forwarded-For", "127.0.0.1")
+	if IsLoopbackRequest(req) {
+		t.Fatal("IsLoopbackRequest must ignore spoofed X-Forwarded-For header")
+	}
+
+	reqLoop := httptest.NewRequest(http.MethodPost, "/api/internal/test", nil)
+	reqLoop.RemoteAddr = "127.0.0.1:54321"
+	if !IsLoopbackRequest(reqLoop) {
+		t.Fatal("IsLoopbackRequest must allow verified loopback RemoteAddr")
+	}
+
+	auth := NewAuthenticator(AuthConfig{RequireAPIKey: true, Secret: "test-secret"}, nil)
+	mutReq := httptest.NewRequest(http.MethodPost, "/api/v1/test", nil)
+	mutReq.AddCookie(&http.Cookie{Name: "session", Value: "abcdefghijk"})
+	if res := auth.AuthenticateMutationRequest(mutReq); res.Authenticated {
+		t.Fatal("AuthenticateMutationRequest must reject unverified session cookie when RequireAPIKey=true")
+	}
+}

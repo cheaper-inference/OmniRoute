@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("messages-correlation-19035");
-const { POST } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../src/app/api/v1/messages/handler.ts");
 const { resolveIncomingCorrelationId } =
   await import("../../src/shared/utils/correlationPreserve.ts");
 const streamBody =

@@ -65,7 +65,7 @@ test("contract: /api/v1/embeddings OPTIONS exposes POST/GET/OPTIONS", async () =
 test("contract: /api/v1 and /api/v1/models return consistent model IDs", async () => {
   const [{ GET: getV1 }, { GET: getV1Models }] = await Promise.all([
     import("../../src/app/api/v1/route.ts"),
-    import("../../src/app/api/v1/models/route.ts"),
+    import("../../src/app/api/v1/models/handler.ts"),
   ]);
 
   const [v1Response, v1ModelsResponse] = await Promise.all([
@@ -91,7 +91,7 @@ test("contract: /api/v1 and /api/v1/models return consistent model IDs", async (
 });
 
 test("contract: /api/v1/models returns OpenAI-compatible model shape", async () => {
-  const { GET: getV1Models } = await import("../../src/app/api/v1/models/route.ts");
+  const { GET: getV1Models } = await import("../../src/app/api/v1/models/handler.ts");
   const response = await getV1Models(authedRequest("/api/v1/models"));
 
   assert.equal(response.status, 200);

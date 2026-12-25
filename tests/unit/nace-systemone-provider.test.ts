@@ -17,7 +17,7 @@ const { __flushCatalogBackgroundRefreshForTest } =
   await import("../../src/app/api/v1/models/catalog.ts");
 const systemOne = await import("../../src/app/api/v1/systemone/route.ts");
 const decisionCatalog = await import("../../src/app/api/v1/systemone/models/route.ts");
-const chat = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chat = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { isChatSelectableModel } = await import("../../open-sse/services/modelEndpointPolicy.ts");
 

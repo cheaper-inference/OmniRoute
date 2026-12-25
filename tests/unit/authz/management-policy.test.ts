@@ -545,3 +545,150 @@ test("managementPolicy: rejects remote inspector ingest as LOCAL_ONLY (D4)", asy
     assert.equal(out.code, "LOCAL_ONLY");
   }
 });
+
+// ─── /api/internal/v1-fallback/* — Go -> TS fallback secret + loopback gate ──
+
+const V1_FALLBACK_PATH = "/api/internal/v1-fallback/chat/completions";
+const V1_FALLBACK_SECRET_HEADER = "x-omniroute-v1-fallback-secret";
+const V1_FALLBACK_TEST_SECRET = "test-v1-fallback-secret-0123456789";
+
+test("managementPolicy: v1-fallback denies non-loopback peer even with valid secret and spoofed Host", async () => {
+  process.env.JWT_SECRET = "test-jwt-secret-for-v1-fallback";
+  process.env.INITIAL_PASSWORD = "initial-pass";
+  process.env.OMNIROUTE_V1_FALLBACK_SECRET = V1_FALLBACK_TEST_SECRET;
+  await settingsDb.updateSettings({ requireLogin: true });
+  const policy = await loadPolicy();
+
+  try {
+    const remote = await policy.evaluate(
+      ctx(
+        stampedHeaders("203.0.113.9", {
+          host: "127.0.0.1:20128",
+          [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET,
+        }),
+        "POST",
+        V1_FALLBACK_PATH,
+        { nextUrl: { hostname: "127.0.0.1", pathname: V1_FALLBACK_PATH } }
+      )
+    );
+    assert.equal(remote.allow, false);
+    if (!remote.allow) {
+      assert.equal(remote.status, 403);
+      assert.equal(remote.code, "LOCAL_ONLY");
+    }
+
+    // Loopback TCP socket relayed by a reverse proxy is NOT a local caller.
+    process.env.OMNIROUTE_PEER_STAMP_TOKEN = POLICY_STAMP_TOKEN;
+    const proxied = await policy.evaluate(
+      ctx(
+        new Headers({
+          "x-omniroute-peer-ip": `${POLICY_STAMP_TOKEN}|127.0.0.1`,
+          "x-omniroute-via-proxy": `${POLICY_STAMP_TOKEN}|1`,
+          [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET,
+        }),
+        "POST",
+        V1_FALLBACK_PATH
+      )
+    );
+    assert.equal(proxied.allow, false);
+    if (!proxied.allow) {
+      assert.equal(proxied.status, 403);
+      assert.equal(proxied.code, "LOCAL_ONLY");
+    }
+  } finally {
+    delete process.env.OMNIROUTE_PEER_STAMP_TOKEN;
+    delete process.env.OMNIROUTE_V1_FALLBACK_SECRET;
+  }
+});
+
+test("managementPolicy: v1-fallback denies missing or wrong secret in bare standalone (peer === null)", async () => {
+  process.env.JWT_SECRET = "test-jwt-secret-for-v1-fallback";
+  process.env.INITIAL_PASSWORD = "initial-pass";
+  process.env.OMNIROUTE_V1_FALLBACK_SECRET = V1_FALLBACK_TEST_SECRET;
+  await settingsDb.updateSettings({ requireLogin: true });
+  const policy = await loadPolicy();
+
+  try {
+    const missing = await policy.evaluate(ctx(new Headers(), "POST", V1_FALLBACK_PATH));
+    assert.equal(missing.allow, false);
+    if (!missing.allow) {
+      assert.equal(missing.status, 403);
+      assert.equal(missing.code, "LOCAL_ONLY");
+    }
+
+    const wrong = await policy.evaluate(
+      ctx(new Headers({ [V1_FALLBACK_SECRET_HEADER]: "wrong-secret" }), "POST", V1_FALLBACK_PATH)
+    );
+    assert.equal(wrong.allow, false);
+    if (!wrong.allow) {
+      assert.equal(wrong.status, 403);
+      assert.equal(wrong.code, "LOCAL_ONLY");
+    }
+
+    delete process.env.OMNIROUTE_V1_FALLBACK_SECRET;
+    const unset = await policy.evaluate(
+      ctx(
+        new Headers({ [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET }),
+        "POST",
+        V1_FALLBACK_PATH
+      )
+    );
+    assert.equal(unset.allow, false);
+    if (!unset.allow) {
+      assert.equal(unset.status, 403);
+      assert.equal(unset.code, "LOCAL_ONLY");
+    }
+  } finally {
+    delete process.env.OMNIROUTE_V1_FALLBACK_SECRET;
+  }
+});
+
+test("managementPolicy: v1-fallback allows valid secret in bare standalone (peer === null) and scopes to fallback prefix only", async () => {
+  process.env.JWT_SECRET = "test-jwt-secret-for-v1-fallback";
+  process.env.INITIAL_PASSWORD = "initial-pass";
+  process.env.OMNIROUTE_V1_FALLBACK_SECRET = V1_FALLBACK_TEST_SECRET;
+  await settingsDb.updateSettings({ requireLogin: true });
+  const policy = await loadPolicy();
+
+  try {
+    const fallbackAllowed = await policy.evaluate(
+      ctx(
+        new Headers({ [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET }),
+        "POST",
+        V1_FALLBACK_PATH
+      )
+    );
+    assert.equal(fallbackAllowed.allow, true);
+    if (fallbackAllowed.allow) {
+      assert.equal(fallbackAllowed.subject.kind, "management_key");
+      assert.equal(fallbackAllowed.subject.id, "v1-fallback");
+      assert.equal(fallbackAllowed.subject.label, "v1-fallback-secret");
+    }
+
+    const loopbackAllowed = await policy.evaluate(
+      ctx(
+        stampedHeaders("127.0.0.1", {
+          [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET,
+        }),
+        "GET",
+        "/api/internal/v1-fallback/models"
+      )
+    );
+    assert.equal(loopbackAllowed.allow, true);
+
+    // The secret carve-out must NEVER widen any other LOCAL_ONLY route.
+    for (const otherPath of ["/api/cli-tools/runtime/foo", "/api/mcp/stream"]) {
+      const denied = await policy.evaluate(
+        ctx(new Headers({ [V1_FALLBACK_SECRET_HEADER]: V1_FALLBACK_TEST_SECRET }), "GET", otherPath)
+      );
+      assert.equal(denied.allow, false, `${otherPath} must stay LOCAL_ONLY`);
+      if (!denied.allow) {
+        assert.equal(denied.status, 403);
+        assert.equal(denied.code, "LOCAL_ONLY");
+      }
+    }
+  } finally {
+    delete process.env.OMNIROUTE_PEER_STAMP_TOKEN;
+    delete process.env.OMNIROUTE_V1_FALLBACK_SECRET;
+  }
+});

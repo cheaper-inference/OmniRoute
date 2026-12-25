@@ -28,9 +28,9 @@ const { __flushCatalogBackgroundRefreshForTest } =
   await import("../../src/app/api/v1/models/catalog.ts");
 const systemOneRoute = await import("../../src/app/api/v1/systemone/route.ts");
 const decisionCatalogRoute = await import("../../src/app/api/v1/systemone/models/route.ts");
-const chatCompletionsRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatCompletionsRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
-const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
+const messagesRoute = await import("../../src/app/api/v1/messages/handler.ts");
 const {
   GEMINI_DECISIONS_CONTEXT_LENGTH,
   GEMINI_DECISIONS_URL,

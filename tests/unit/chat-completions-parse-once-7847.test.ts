@@ -15,7 +15,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-chat-pars
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { resolveChatRequestBody } = await import("../../src/sse/handlers/requestBody.ts");
 
 function makeCountingRequest(body: string) {

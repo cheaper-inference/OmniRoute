@@ -60,7 +60,7 @@ process.env.OMNIROUTE_SELF_HOSTED_PROVIDERS = [
   "    model: gpt-oss",
 ].join("\n");
 
-const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const chatRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 test.after(async () => {
   // The stub upstream keeps its keep-alive sockets open by default, which left
@@ -103,7 +103,7 @@ test("#14485: self-hosted divert must not bypass enforceApiKeyPolicy for a disab
     200,
     "BUG #14485: a DISABLED OmniRoute API key reached the self-hosted upstream " +
       `(status=${response.status}, upstream received ${upstreamCalls} call(s)) — ` +
-      "the divert at src/app/api/v1/chat/completions/route.ts skips enforceApiKeyPolicy entirely"
+      "the divert at src/app/api/v1/chat/completions/handler.ts skips enforceApiKeyPolicy entirely"
   );
   assert.equal(
     response.status,

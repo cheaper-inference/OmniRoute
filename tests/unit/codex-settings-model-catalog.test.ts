@@ -79,7 +79,7 @@ await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\
 });
 
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 const profiles = await import("../../src/app/api/cli-tools/codex-profiles/route.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");

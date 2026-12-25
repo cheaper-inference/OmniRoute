@@ -78,6 +78,7 @@ import {
   notifyOnExpiredTransition,
   type ConnectionAuthFailureContext,
 } from "@/lib/webhooks/connectionAuthFailed";
+import { onUpdateProviderConnection } from "@/lib/providers/zeroConfigAutoEnable";
 
 import {
   withNullableMaxConcurrent,
@@ -1359,6 +1360,13 @@ export async function updateProviderConnection(
   backupDbFile("pre-write");
   invalidateConnectionUpdate(id, data, opts);
   bumpProxyConfigGeneration();
+
+  // Trigger zero-config auto-enable opt-out if a zero-config provider connection is updated
+  // (e.g., priority set to 0 or apiKey cleared). Non-blocking, fire-and-forget.
+  const mergedProvider = typeof merged.provider === "string" ? merged.provider : "";
+  if (mergedProvider) {
+    void onUpdateProviderConnection(mergedProvider, data);
+  }
 
   // Zero is the internal move-to-top sentinel. Explicit positive priorities
   // are operator-selected values, not ranks to compact after every edit.

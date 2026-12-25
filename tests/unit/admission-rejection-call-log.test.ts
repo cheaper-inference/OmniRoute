@@ -17,7 +17,7 @@ const callLogs = await import("../../src/lib/usage/callLogs.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const runtimeModule = await import("../../open-sse/services/admission/runtime.ts");
 const chatAdmission = await import("../../src/sse/handlers/chatAdmission.ts");
-const completionsRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
+const completionsRoute = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const responsesRoute = await import("../../src/app/api/v1/responses/route.ts");
 const chatHandler = await import("../../src/sse/handlers/chat.ts");
 

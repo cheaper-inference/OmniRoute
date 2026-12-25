@@ -27,7 +27,7 @@ const keysDb = await import("../../src/lib/db/apiKeys.ts");
 const settingsDb = await import("../../src/lib/db/settings.ts");
 const readCache = await import("../../src/lib/db/readCache.ts");
 const catalog = await import("../../src/app/api/v1/models/catalog.ts");
-const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/handler.ts");
 const healthRoute = await import("../../src/app/api/health/ping/route.ts");
 const { aiHordeImageCatalog } = await import("../../open-sse/services/aihordeImageCatalog.ts");
 

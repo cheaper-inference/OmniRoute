@@ -359,7 +359,7 @@ describe("API Routes — dashboard and tool consumers", () => {
 
 describe("API Routes — T09 /v1 catalog consistency", () => {
   const v1RouteSrc = readProjectFile("src/app/api/v1/route.ts");
-  const v1ModelsRouteSrc = readProjectFile("src/app/api/v1/models/route.ts");
+  const v1ModelsRouteSrc = readProjectFile("src/app/api/v1/models/handler.ts");
   const v1CatalogSrc = readProjectFile("src/app/api/v1/models/catalog.ts");
 
   it("/api/v1 should delegate model catalog to unified builder", () => {
@@ -370,7 +370,7 @@ describe("API Routes — T09 /v1 catalog consistency", () => {
   });
 
   it("/api/v1/models route should only consume unified model catalog builder", () => {
-    assert.ok(v1ModelsRouteSrc, "src/app/api/v1/models/route.ts should exist");
+    assert.ok(v1ModelsRouteSrc, "src/app/api/v1/models/handler.ts should exist");
     assert.match(v1ModelsRouteSrc, /from\s+["']\.\/catalog["']/);
     assert.doesNotMatch(
       v1ModelsRouteSrc,

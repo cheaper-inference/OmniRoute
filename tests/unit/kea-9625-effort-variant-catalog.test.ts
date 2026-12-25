@@ -22,8 +22,8 @@ const { addCustomModel, replaceSyncedAvailableModelsForConnection } =
 const { getActiveSyncedCatalog } = await import("../../src/lib/db/models/activeSyncedCatalog.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
 const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { GET } = await import("../../src/app/api/v1/models/route.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { GET } = await import("../../src/app/api/v1/models/handler.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { getModelInfo } = await import("../../src/sse/services/model.ts");
 
 const provider = "cheaperinference";

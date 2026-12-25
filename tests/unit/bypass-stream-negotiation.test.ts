@@ -12,7 +12,7 @@ const { ensureDbInitialized, resetDbInstance } = await import("../../src/lib/db/
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { stopSemanticCachePruneJob } = await import("../../src/lib/jobs/semanticCachePruneJob.ts");
 const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 
 test.before(async () => {
   await ensureDbInitialized();

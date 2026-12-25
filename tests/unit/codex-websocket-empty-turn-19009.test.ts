@@ -53,7 +53,7 @@ test("#19009 other WebSocket origins and paths keep the empty-content guard", as
 await test.describe("#19009 chat completions over the Codex WebSocket transport", async () => {
   const core = await import("../../src/lib/db/core.ts");
   const providers = await import("../../src/lib/db/providers.ts");
-  const route = await import("../../src/app/api/v1/chat/completions/route.ts");
+  const route = await import("../../src/app/api/v1/chat/completions/handler.ts");
   const { __setCodexWebSocketTransportForTesting } =
     await import("../../open-sse/executors/codex.ts");
   const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");

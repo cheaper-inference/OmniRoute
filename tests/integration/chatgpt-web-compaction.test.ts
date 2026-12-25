@@ -12,7 +12,7 @@ process.env.REQUIRE_API_KEY = "false";
 const { closeDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { waitForCallLogSaves, closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
 const { getExecutor } = await import("../../open-sse/executors/index.ts");
 const { ChatGptWebExecutor } = await import("../../open-sse/executors/chatgpt-web.ts");
 

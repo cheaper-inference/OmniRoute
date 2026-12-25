@@ -41,7 +41,7 @@ test("KEA-10840: a 4xx for an unknown model carries X-OmniRoute-Version", async 
 });
 
 test("KEA-10840: GET /v1/models carries the build version", async () => {
-  const { GET } = await import("../../src/app/api/v1/models/route.ts");
+  const { GET } = await import("../../src/app/api/v1/models/handler.ts");
   const response = await GET(new Request("http://localhost/v1/models"));
 
   assert.equal(response.status, 200);

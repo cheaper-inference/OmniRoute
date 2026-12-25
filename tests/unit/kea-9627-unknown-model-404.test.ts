@@ -15,8 +15,8 @@ test.after(() => {
   rmSync(testDir, { recursive: true, force: true });
 });
 
-const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
-const { POST: postMessages } = await import("../../src/app/api/v1/messages/route.ts");
+const { POST } = await import("../../src/app/api/v1/chat/completions/handler.ts");
+const { POST: postMessages } = await import("../../src/app/api/v1/messages/handler.ts");
 
 test("KEA-9627: chat completions returns model_not_found for an unknown bare model", async (t) => {
   const upstream = t.mock.method(globalThis, "fetch", async () => {
