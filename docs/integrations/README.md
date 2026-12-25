@@ -18,6 +18,7 @@ Convert documents, PDFs, images, and web pages to markdown using the Microsoft M
 - **Type**: External Python MCP Server
 - **Documentation**: [MARKITDOWN_MCP.md](./MARKITDOWN_MCP.md)
 - **Quick Start**:
+
   ```bash
   pip install markitdown-mcp
   npm run mcp:markitdown:http
