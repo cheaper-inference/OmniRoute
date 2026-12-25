@@ -3,6 +3,7 @@ import type {
   HttpAttemptRejectionSlot,
 } from "../utils/providerHttpAttempts.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
+import { fitNodeOutputBudget } from "./chatCore/nodeOutputBudget.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
 import { learnToolLimitFromError } from "../services/toolLimitDetector.ts";
@@ -3190,7 +3191,8 @@ async function handleChatCoreInner({
       log,
     });
   }
-  translatedBody = finalizedRequest.translatedBody;
+  const room = outputBudget.availableOutputTokens;
+  translatedBody = fitNodeOutputBudget(finalizedRequest.translatedBody, provider, targetFormat, room);
   const { requestToolIdentityMap, toolNameMap } = finalizedRequest;
 
   // Strip unsupported parameters for reasoning models (o1, o3, etc.) and any

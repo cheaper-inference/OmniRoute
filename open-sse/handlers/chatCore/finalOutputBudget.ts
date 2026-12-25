@@ -24,6 +24,7 @@ import {
 import { declaresNamedOpenAITool } from "../../translator/request/openai-to-claude/unwrapToolDefinition.ts";
 import { normalizeResponsesReasoningEffort } from "../../translator/request/openai-responses/helpers.ts";
 import { normalizeClaudeAdaptiveThinking } from "../../services/claudeAdaptiveThinking.ts";
+import { isWindowBoundNode } from "./nodeOutputBudget.ts";
 import { enforceOutputTokenBudget } from "./outputTokenBudget.ts";
 import { estimateFinalInputTokenBreakdown } from "./contextEstimation.ts";
 
@@ -57,6 +58,8 @@ function wirePath(
   model?: string,
   provider?: string
 ): "claude-wire" | "bedrock-claude" | "other" {
+  // A compatible node reserves no default room: fitNodeOutputBudget fits it after the gate.
+  if (isWindowBoundNode(provider, targetFormat)) return "other";
   if (targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE) return "claude-wire";
   // Bedrock declares registry format "openai", but its Converse executor maps Claude
   // models to the Messages-API thinking shape (claudeThinkingFields) and raises
@@ -213,7 +216,9 @@ export function enforceFinalOutputTokenBudget({
     contextWindowChecksDisabled || finalContextLimit == null
       ? Number.MAX_SAFE_INTEGER
       : finalContextLimit,
-    targetFormat === FORMATS.CLAUDE && sourceFormat !== FORMATS.CLAUDE ? DEFAULT_MAX_TOKENS : 0,
+    wirePath(sourceFormat, targetFormat, effectiveModel, provider) === "claude-wire"
+      ? DEFAULT_MAX_TOKENS
+      : 0,
     modelOutputCap,
     effectiveInputCap
   );
