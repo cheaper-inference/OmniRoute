@@ -1,1 +1,0 @@
-- **fix(cli):** `omniroute doctor` no longer waits for the version of every CLI tool on the machine. It never showed those versions, and with Gemini CLI installed the wait could take more than ten seconds. `omniroute status` and `omniroute config list` still show versions, and a tool that does not answer within 5 seconds no longer holds them longer than that
