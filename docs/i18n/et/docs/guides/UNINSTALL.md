@@ -8,122 +8,120 @@
 
 See juhend kirjeldab, kuidas OmniRoute oma süsteemist korralikult eemaldada.
 
-## Kliendi konfiguratsiooni taastamine
+## Taasta kliendi konfiguratsioon
 
-Desinstaller peatab PM2 hallatava OmniRoute'i protsessi, kui see on olemas, ja jätab kliendi
-konfiguratsiooni alles. OmniRoute'ile endiselt viitavad kliendid kaotavad ühenduse, kui see
-peatub. Täielik eemaldamine kustutab ka andmekataloogi, vaikimisi `~/.omniroute`, koos
-kliendi konfiguratsiooni varukoopiatega.
+Desinstalliprogramm peatab PM2 hallatava OmniRoute protsessi, kui see on olemas, ja jätab kliendi konfiguratsiooni paika. Kliendid, kes osutavad endiselt OmniRoute kaotavad ühenduse, kui see peatub. Täielik eemaldamine kustutab OmniRoute kasutatava andmekataloogi (vt [Andmekataloogid](#data-directories) ). Esmalt kopeerib see kliendi konfiguratsiooni varukoopiad `<DATA_DIR>/backups/<tool>/` -st selle kõrval olevasse kausta, näiteks `~/.omniroute-client-backups-<timestamp>`, ja prindib selle tee. See ei taasta neid. Koopia võib sisaldada API -klahve ja märke ning ainult teie kasutaja saab seda lugeda; kustutage see, kui te seda enam ei vaja.
 
-### 1. Kasutage armatuurlauda, kui OmniRoute töötab
+### 1. Kasutage CLI, isegi kui OmniRoute on peatatud
 
-Avage armatuurlaual **CLI Code** (`/dashboard/cli-code`) ja leidke kaart **Claude Code**.
-**Apply** kirjutab OmniRoute'i hosti Claude Code'i seadete faili, vaikimisi `~/.claude/settings.json`.
-Kui teil on enne OmniRoute'i seadete rakendamist tehtud varukoopia, avage **Backups**
-ja taastage see. Vastasel juhul valige **Reset**, et lüüsi seaded `env`-ist eemaldada.
-Apply ja Reset teevad olemasolevast failist esmalt varukoopia. Varukoopiad salvestatakse
-kataloogi `<DATA_DIR>/backups`.
+Claude Code ja Codex jaoks käivitage käsk masinas, kus klient töötab:
 
-Kui `CLI_ALLOW_CONFIG_WRITES=false` või armatuurlaud pole saadaval, taastage fail käsitsi.
-Kui OmniRoute töötab Dockeris ja klient töötab hostis, taastage hosti konfiguratsioon.
-Ühendamata konteineri kodukataloogis olevad failid hosti klienti ei mõjuta.
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
 
-### 2. Taastage ülejäänud muudatused käsitsi
+Käsk ei vaja lüüsi. See redigeerib kliendi konfiguratsioonifaili ja jätab kõik muud sätted nii nagu need on:
 
-Claude Code'i puhul kontrollige faili `~/.claude/settings.json`, faili `settings.json`
-asukohas `CLAUDE_CONFIG_DIR`, kui see on määratud, ning projekti faili
-`.claude/settings.json`. Reset eemaldab `env`-ist järgmised võtmed.
-Eemaldage OmniRoute'i jaoks lisatud väärtused või taastage varasemad väärtused.
+- Claude kood: 3. sammus loetletud `env` klahvid naasevad väärtustele, mis olid neil uusimas enne OmniRoute rakendamist tehtud varukoopias. Võtmed, mida varukoopial pole, eemaldatakse.
+- Codex: `model_provider`, `model` ja `model_context_window` lähevad samamoodi tagasi ja `[model_providers.omniroute]` eemaldatakse. Kui OmniRoute kirjutas `OPENAI_API_KEY` sisse `~/.codex/auth.json`, eemaldatakse võti. ChatGPT sisselogimismärgid jäävad alles.
+
+Enne kirjutamist varundab käsk faili `<DATA_DIR>/backups/<tool>/`. Seejärel saadab klient oma päringud otse oma teenusepakkujale teie enda kontol, väljaspool OmniRoute eelarveid, võtmepoliitikaid ja taotluste logisid. Tagasilülitamiseks käivitage `omniroute config reconnect claude` või `omniroute config reconnect codex`. See kopeerib OmniRoute sätted tagasi uusimast varukoopiast, mis tehti kliendi ühenduse ajal. Kummagi käsu uuesti käivitamine ei muuda midagi.
+
+Juhtpaneelil on viis varukoopiat faili kohta. Pärast paljusid rakendamis- ja lähtestamisringe võib OmniRoute eelne varukoopia kaduda ja `disconnect` eemaldab vanemate väärtuste taastamise asemel OmniRoute sätted. Kui `auth.json` hoidis teie enda `OPENAI_API_KEY` enne Codex ühendamist, lisage see käsitsi tagasi.
+
+### 2. Kasutage OmniRoute töötamise ajal armatuurlauda
+
+Avatud**CLI kood** (`/dashboard/cli-code`) armatuurlaual ja otsige üles**Claude kood** kaardile.** Rakenda** kirjutab OmniRoute hosti Claude koodi seadete faili, vaikimisi `~/.claude/settings.json`. Kui teil on enne OmniRoute -sätete rakendamist varukoopia, avage** Varukoopiad** ja taastada see. Vastasel juhul valige** Lähtesta** lüüsi sätete eemaldamiseks `env` st. Rakenda ja lähtesta esmalt olemasoleva faili varukoopia. Varukoopiad salvestatakse `<DATA_DIR>/backups` alla.
+
+Kui `CLI_ALLOW_CONFIG_WRITES=false` või armatuurlaud pole saadaval, kasutage CLI alates 1. sammust või ennistage fail käsitsi. Kui OmniRoute töötab Docker ja klient töötab hostis, ennistage hosti konfiguratsioon. Ühendamata konteineri kodus olevad failid ei mõjuta hostkliendit.
+
+### 3. Taasta ülejäänud muudatused käsitsi
+
+Claude koodi jaoks kontrollige `~/.claude/settings.json`, `settings.json` `CLAUDE_CONFIG_DIR` -s, kui see on määratud, ja projekti `.claude/settings.json`. Lähtestamine eemaldab `env` st järgmised klahvid. Eemaldage OmniRoute jaoks lisatud väärtused või taastage eelmised väärtused.
 
 - `"ANTHROPIC_BASE_URL"`, `"ANTHROPIC_AUTH_TOKEN"` ja `"ANTHROPIC_API_KEY"`
-- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ja
-  `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
+- `"ANTHROPIC_DEFAULT_OPUS_MODEL"`, `"ANTHROPIC_DEFAULT_SONNET_MODEL"` ja `"ANTHROPIC_DEFAULT_HAIKU_MODEL"`
 - `"API_TIMEOUT_MS"`
 
-Reset jätab `env`-i alles `ANTHROPIC_MODEL`-i ning tipptaseme seaded `model` ja
-`apiKeyHelper`. Kui need valivad OmniRoute'i mudeli või mandaadi, eemaldage need käsitsi
-või taastage varasemad väärtused. Ärge kasutage OmniRoute'i profiili, mille lõi
-`omniroute setup-claude` asukohas `~/.claude/profiles/<name>/`, või taastage selle
-`settings.json`. Seadistuskäsk kirjutab profiili ilma vaikeseadete faili muutmata või
-tokent salvestamata. Eemaldage või taastage vastavad ekspordid shelli käivitusfailides ja
-tühjendage vanad väärtused praegusest shellist. `omniroute launch` ja `omniroute run claude`
-seavad lüüsi URL-i ja tokeni ainult alamprotsessi jaoks.
+Lähtestamine jätab `ANTHROPIC_MODEL` sisse `env` ning tipptasemel `model` ja `apiKeyHelper` sätted paika. Eemaldage või taastage need käsitsi, kui nad valivad OmniRoute mudeli või mandaadi. Lõpetage mis tahes OmniRoute profiili kasutamine, mille `omniroute setup-claude` loob `~/.claude/profiles/<name>/` all, või tühistage selle `settings.json`. Seadistuskäsk kirjutab profiili ilma vaikesätete faili muutmata või luba salvestamata. Eemaldage või taastage oma kesta käivitusfailides sobivad ekspordid ja kustutage praegusest kestast vanad väärtused. `omniroute launch` ja `omniroute run claude` määravad lüüsi URL ja märgi ainult alamprotsessi jaoks.
 
-Codexi puhul taastage varasem pakkuja ja mudel failis `~/.codex/config.toml`, kui see sisaldab
-`model_provider = "omniroute"`. Eemaldage `[model_providers.omniroute]`, kui see lisati
-selle lüüsi jaoks. Taastage või eemaldage `openai_base_url`, kui see viitab OmniRoute'ile.
-OpenAI-ga ühilduvate klientide puhul taastage või tühjendage `OPENAI_BASE_URL` kõikjal, kus
-selle OmniRoute'i jaoks määrasite.
+Codex puhul taastage `~/.codex/config.toml` eelmine pakkuja ja mudel, kui see sisaldab `model_provider = "omniroute"`. Eemaldage `[model_providers.omniroute]`, kui see lisati selle lüüsi jaoks. Taasta või eemalda `openai_base_url`, kui see osutab OmniRoute. OpenAI-ga ühilduvate klientide puhul taastage või tühjendage `OPENAI_BASE_URL` kõikjal, kus selle OmniRoute jaoks määrate.
 
-### 3. Kontrollige, kas klient töötab peatatud OmniRoute'iga
+### 4. Veenduge, et klient töötaks ka OmniRoute seiskamisega
 
-Kontrollige Claude Code'i vaikeseadeid ja praeguse shelli keskkonda.
+Kontrollige Claude koodi vaikesätteid ja praegust kestakeskkonda.
 
 ```bash
 grep -n ANTHROPIC ~/.claude/settings.json
 env | grep ANTHROPIC
 ```
 
-Kumbki kontroll ei tohiks näidata `ANTHROPIC_BASE_URL`-i, mis viitab OmniRoute'ile. Kui kasutate
-profiili või projekti seadeid, kontrollige ka neid faile. Kui OmniRoute on peatatud ja teie
-tavapärane autentimine taastatud, käivitage Claude Code otse.
+Kumbki kontroll ei tohiks näidata `ANTHROPIC_BASE_URL` mis osutab OmniRoute. Kui kasutate profiili või projekti sätteid, kontrollige ka neid faile. Kui OmniRoute on peatatud ja tavapärane autentimine taastatud, käivitage otse Claude Code.
 
 ```bash
 claude -p "say hello"
 ```
 
-Claude Code peaks vastama taastatud konfiguratsiooni alusel. Kui see viitab endiselt
-peatatud lüüsile, nurjub päring ühenduse veaga.
+Claude kood peaks reageerima taastatud konfiguratsiooni abil. Kui see viitab endiselt peatatud lüüsile, nurjub taotlus ühendusevea tõttu.
 
 ---
 
-## Kiire desinstallimine (v3.6.2+)
+## Kiire desinstallimine (v3.6.2 +)
 
-> [Taasta kliendi konfiguratsioon](#revert-client-configuration) esmalt, kuni OmniRoute veel töötab.
+> Kui OmniRoute veel töötab, [taastage esmalt kliendi konfiguratsioon](#revert-client-configuration).
 
-OmniRoute sisaldab puhtaks eemaldamiseks kahte sisseehitatud skripti:
+Globaalsel npm-installil on käsk `omniroute uninstall` (v3.8.56 +). See kustutab `omniroute` PM2 protsessi, kui see on olemas, ja eemaldab globaalse npm-paketi. Allikakassast töötab sama desinstaller nagu `npm run uninstall` ja `npm run uninstall:full`. `npm run uninstall` jätab globaalse paketi vahele, nii et eemaldage üks paketi abil `npm uninstall -g omniroute`.
 
-### Säilita oma andmed
+### Hoidke oma andmeid
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-See eemaldab OmniRoute'i rakenduse, kuid **säilitab** teie andmebaasi, konfiguratsioonid, API-võtmed ja teenusepakkuja seaded asukohas `~/.omniroute/`. Kasutage seda juhul, kui plaanite hiljem uuesti installida ja soovite oma seadistuse alles hoida.
+See eemaldab OmniRoute rakenduse, kuid** konservid** oma andmebaasi, konfiguratsioonid, API -võtmed ja pakkuja seaded andmekataloogis ning prindib selle kataloogi asukohast. Kasutage seda, kui kavatsete hiljem uuesti installida ja soovite oma seadistuse säilitada.
 
 ### Täielik eemaldamine
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
 
-See eemaldab rakenduse **ja kustutab jäädavalt** kõik andmed:
+`omniroute uninstall --full` küsib enne andmekataloogi kustutamist. Küsimuse vahelejätmiseks lisage `--yes` ; ilma terminalita, nagu skriptis, käsk peatub, kui `--yes` pole antud. Desinstaller keeldub kustutamast failisüsteemi juurfaili, kodukataloogi või seda sisaldavat kataloogi (näiteks `DATA_DIR` väärtuseks on seatud `/` või `$HOME`) ja peatub enne, kui see midagi muudab.
+
+See eemaldab rakenduse** ja kustutab jäädavalt** kõik andmed:
 
 - Andmebaas (`storage.sqlite`)
-- Teenusepakkujate konfiguratsioonid ja API-võtmed
-- Varundusfailid
+- Pakkuja konfiguratsioonid ja API klahvid
+- Andmebaasi varukoopiad (kliendi konfiguratsiooni varukoopiad kopeeritakse kõigepealt välja, nagu on kirjeldatud [jaotises Kliendi konfiguratsiooni taastamine](#revert-client-configuration) )
 - Logifailid
-- Kõik failid kataloogis `~/.omniroute/`
+- Kõik muud failid andmekataloogis. Desinstallija leiab selle samamoodi nagu rakendus (vt [Andmekataloogid](#data-directories) ).
 
-> ⚠️ **Hoiatus:** `npm run uninstall:full` toimingut ei saa tagasi võtta. Kõik teie ühendused teenusepakkujatega, kombinatsioonid, API-võtmed ja kasutusajalugu kustutatakse jäädavalt.
+> ⚠️** Hoiatus:** `omniroute uninstall --full` ja `npm run uninstall:full` on pöördumatud. Kõik teie teenusepakkuja ühendused, kombinatsioonid, API -klahvid ja kasutusajalugu kustutatakse jäädavalt.
 
 ---
 
 ## Käsitsi desinstallimine
 
-> Esmalt [taasta kliendi konfiguratsioon](#revert-client-configuration), kui OmniRoute veel töötab.
+> Kui OmniRoute veel töötab, [taastage esmalt kliendi konfiguratsioon](#revert-client-configuration).
 
-### Globaalne NPM-i install
+### NPM globaalne installimine
+
+`omniroute uninstall --full` teeb mõlemad alltoodud sammud ja hoiab kliendi konfiguratsiooni varukoopiaid (vt [Täielik eemaldamine](#full-removal) ). Käsitsi:
 
 ```bash
-# Eemalda globaalne pakett
+# Remove the global package
 npm uninstall -g omniroute
 
-# (Valikuline) Eemalda andmekataloog
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
-### Globaalne pnpm-i install
+### pnpm globaalne installimine
 
 ```bash
 pnpm uninstall -g omniroute
@@ -133,53 +131,53 @@ rm -rf ~/.omniroute
 ### Docker
 
 ```bash
-# Peata konteiner ja eemalda see
+# Stop and remove the container
 docker stop omniroute
 docker rm omniroute
 
-# Eemalda köide (kustutab kõik andmed)
+# Remove the volume (deletes all data)
 docker volume rm omniroute-data
 
-# (Valikuline) Eemalda image
+# (Optional) Remove the image
 docker rmi cheaperinference/omniroute:latest
-# Vanemad installid laadisid pärandnimega image'i:
+# Older installs pulled the legacy name:
 docker rmi diegosouzapw/omniroute:latest
 ```
 
-### Docker Compose
+### Docker Koosta
 
 ```bash
-# Peata konteinerid ja eemalda need
+# Stop and remove containers
 docker compose down
 
-# Eemalda ka köited (kustutab kõik andmed)
+# Also remove volumes (deletes all data)
 docker compose down -v
 ```
 
-### Electroni töölauarakendus
+### Electron töölauarakendus
 
 **Windows:**
 
 - Ava `Settings → Apps → OmniRoute → Uninstall`
-- Või käivita installikataloogist NSIS-i desinstaller
+- Või käivitage installikataloogist NSIS desinstaller
 
 **macOS:**
 
-- Lohista `OmniRoute.app` kataloogist `/Applications` prügikasti
+- Lohistage `OmniRoute.app` kaustast `/Applications` prügikasti
 - Eemalda andmed: `rm -rf ~/Library/Application Support/omniroute`
 
 **Linux:**
 
-- Eemalda AppImage'i fail
+- Eemaldage AppImage fail
 - Eemalda andmed: `rm -rf ~/.omniroute`
 
-### Installimine lähtekoodist (git clone)
+### Allika installimine (giti kloon)
 
 ```bash
-# Eemalda kloonitud kataloog
+# Remove the cloned directory
 rm -rf /path/to/omniroute
 
-# (Valikuline) Eemalda andmekataloog
+# (Optional) Remove data directory
 rm -rf ~/.omniroute
 ```
 
@@ -187,26 +185,26 @@ rm -rf ~/.omniroute
 
 ## Andmekataloogid
 
-OmniRoute salvestab andmeid vaikimisi järgmistesse asukohtadesse:
+OmniRoute salvestab andmeid vaikimisi järgmistes kohtades:
 
-| Platvorm    | Vaikimisi asukoht             | Ülekirjutamine                     |
-| ----------- | ----------------------------- | ---------------------------------- |
-| Linux       | `~/.omniroute/`               | `DATA_DIR` keskkonnamuutuja        |
-| macOS       | `~/.omniroute/`               | `DATA_DIR` keskkonnamuutuja        |
-| Windows     | `%APPDATA%/omniroute/`        | `DATA_DIR` keskkonnamuutuja        |
-| Docker      | `/app/data/` (ühendatud maht) | `DATA_DIR` keskkonnamuutuja        |
-| XDG-ühilduv | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` keskkonnamuutuja |
+| Platvorm    | Vaiketee                               | Alistada                  |
+| ----------- | -------------------------------------- | ------------------------- |
+| Linux       | `~/.omniroute/`                        | `DATA_DIR` env var        |
+| macOS       | `~/.omniroute/`                        | `DATA_DIR` env var        |
+| Windows     | `%APPDATA%/omniroute/`                 | `DATA_DIR` env var        |
+| Docker      | `/app/data/` (monteeritud helitugevus) | `DATA_DIR` env var        |
+| XDG-ühilduv | `$XDG_CONFIG_HOME/omniroute/`          | `XDG_CONFIG_HOME` env var |
 
-### Failid andmekataloogis
+### Andmekataloogis olevad failid
 
-| Fail/kataloog        | Kirjeldus                                                     |
-| -------------------- | ------------------------------------------------------------- |
-| `storage.sqlite`     | Peamine andmebaas (pakkujad, kombinatsioonid, seaded, võtmed) |
-| `storage.sqlite-wal` | SQLite kirjutusloogika logi (ajutine)                         |
-| `storage.sqlite-shm` | SQLite jagatud mälu (ajutine)                                 |
-| `call_logs/`         | Päringute sisu arhiivid                                       |
-| `backups/`           | Automaatsed andmebaasi varukoopiad                            |
-| `log.txt`            | Pärandpäringute logi (valikuline)                             |
+| File/Directory       | Kirjeldus                                                      |
+| -------------------- | -------------------------------------------------------------- |
+| `storage.sqlite`     | Põhiandmebaas (pakkujad, kombinatsioonid, seaded, võtmed)      |
+| `storage.sqlite-wal` | SQLite ettekirjutamise logi (ajutine)                          |
+| `storage.sqlite-shm` | SQLite jagatud mälu (ajutine)                                  |
+| `call_logs/`         | Taotlege kasuliku koormuse arhiive                             |
+| `backups/`           | Andmebaasi varukoopiad ja kliendi konfiguratsiooni varukoopiad |
+| `log.txt`            | Pärandtaotluste logi (valikuline)                              |
 
 ---
 

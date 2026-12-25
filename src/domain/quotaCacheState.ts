@@ -14,6 +14,7 @@
 
 import type { ClaudeQuotaMetadata } from "@omniroute/open-sse/services/usage/quota.ts";
 import type { QuotaBurnMetrics } from "./quotaBurnMetrics.ts";
+import { bumpAvailabilityCacheVersion } from "../lib/db/stateReset";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -104,15 +105,33 @@ export function getQuotaCacheState(): QuotaCacheState {
 // #14359 — arm the healthy override for one park window (chat success hook).
 export function markQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.set(connectionId, Date.now() + EXHAUSTED_MAX_PARK_MS);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — clear the healthy override (a genuine 429 re-parks immediately).
 export function unmarkQuotaHealthy(connectionId: string): void {
   getQuotaCacheState().healthyUntil.delete(connectionId);
+  bumpAvailabilityCacheVersion();
 }
 
 // #14359 — true while the healthy override for this connection is armed.
 export function isQuotaHealthy(connectionId: string): boolean {
   const until = getQuotaCacheState().healthyUntil.get(connectionId);
   return until !== undefined && until > Date.now();
+}
+
+export function isStaleCodexReading(
+  provider: string,
+  prior: QuotaCacheEntry | null,
+  observedAt?: number
+): boolean {
+  return (
+    provider === "codex" &&
+    observedAt !== undefined &&
+    prior !== null &&
+    // fetchedAt covers entries with no windows, such as a 429 exhaustion mark.
+    (prior.fetchedAt > observedAt ||
+      (prior.completeAt ?? 0) > observedAt ||
+      Object.values(prior.quotas).some((quota) => (quota.observedAt ?? 0) > observedAt))
+  );
 }

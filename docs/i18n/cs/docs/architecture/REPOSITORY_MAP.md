@@ -491,7 +491,6 @@ Inventář a zásady brány: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zmrazené potlačení ESLint aplikované pomocí `npm run lint`                                                                    |
 | `quality/gate-manifest.json`             | Manifest brány zkontrolovaný `scripts/quality/gate-manifest.mjs`                                                              |
 | `quality/vitest-exclusions.json`         | Karanténní inventář pro `vitest.quarantine.config.ts`                                                                         |
-| `quality/skill-templates/`               | Kanonické šablony SKILL.md kontrolované `scripts/quality/check-skill-contract.mjs`                                            |
 | `quality/release-acceptance.schema.json` | Schéma důkazů o uvolnění a přijetí — viz [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                         |
 | `release/`                               | Odsouhlasení protokolu změn a nativní manifest wreq-js, inventář licencí a upozornění                                         |
 

@@ -15,6 +15,7 @@ for (const [id, alias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
 // These live outside the registry because they represent multiple providers
 // or backward-compatible slug changes, not a single provider's display name.
 // opencode/ → opencode-zen (OpenCode Zen; opencode-go is a separate tier)
+ALIAS_TO_PROVIDER_ID["moonshot"] = "kimi";
 ALIAS_TO_PROVIDER_ID["opencode"] = "opencode-zen";
 // xiaomi/ is the user-visible prefix for MiMo models; register it so
 // parseModel("xiaomi/mimo-v2-flash") resolves provider = "xiaomi-mimo" instead
@@ -28,6 +29,14 @@ ALIAS_TO_PROVIDER_ID["llamacpp"] = "llama-cpp";
 // These short prefixes are published by the dashboard for chat models.
 ALIAS_TO_PROVIDER_ID["mdl"] = "modal";
 ALIAS_TO_PROVIDER_ID["copilot"] = "copilot-web";
+ALIAS_TO_PROVIDER_ID["azure"] = "azure-openai";
+ALIAS_TO_PROVIDER_ID["ven"] = "venice-web";
+ALIAS_TO_PROVIDER_ID["ollama"] = "ollama-local";
+ALIAS_TO_PROVIDER_ID["lmstudio"] = "lm-studio";
+ALIAS_TO_PROVIDER_ID["dmr"] = "docker-model-runner";
+ALIAS_TO_PROVIDER_ID["ooba"] = "oobabooga";
+ALIAS_TO_PROVIDER_ID["cpa"] = "cliproxyapi";
+ALIAS_TO_PROVIDER_ID["nr"] = "9router";
 // agy/ is the short alias for antigravity provider.
 ALIAS_TO_PROVIDER_ID["agy"] = "antigravity";
 // aq/ is the user-visible prefix for the Amazon Q (AWS Builder ID) provider.

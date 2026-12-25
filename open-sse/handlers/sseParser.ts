@@ -1,5 +1,6 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { classifyChoicelessErrorFrame } from "../utils/streamErrorFormat.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
 import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
@@ -74,7 +75,13 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
     if (Array.isArray(record.choices)) continue;
 
     const err = record.error;
-    if (err == null) continue;
+    if (err == null) {
+      // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
+      const frame = classifyChoicelessErrorFrame(record);
+      const text = frame && sanitizeErrorMessage(frame.message);
+      if (frame && text) return { message: text, status: frame.status };
+      continue;
+    }
 
     let message = "";
     if (typeof err === "string") {
@@ -436,6 +443,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   let role = "assistant";
   let stopReason = "end_turn";
   let stopSequence = null;
+  let safeguardResults: unknown = null;
   let sawClaudeEvent = false;
   let sawClaudeTerminal = false;
   const closedBlockIndexes = new Set<number>();
@@ -580,6 +588,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       stopReason = toString(delta.stop_reason, stopReason);
       stopSequence =
         typeof delta.stop_sequence === "string" ? String(delta.stop_sequence) : stopSequence;
+      safeguardResults = delta.safeguard_results ?? safeguardResults;
       mergeUsage(payload.usage);
       continue;
     }
@@ -664,6 +673,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       content: finalContent,
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
+      ...(safeguardResults != null ? { safeguard_results: safeguardResults } : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),
     },
     streamCut

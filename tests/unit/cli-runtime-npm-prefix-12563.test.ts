@@ -2,6 +2,7 @@ import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import os from "os";
 import path from "path";
+import type { ExecFileOptions } from "node:child_process";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { pathToFileURL } from "node:url";
 
@@ -27,14 +28,14 @@ function restoreEnv() {
   Object.assign(process.env, originalEnv);
 }
 
-function mockNpm(run: () => string | Error) {
+function mockNpm(run: (options: ExecFileOptions) => string | Error) {
   childProcess.execFile = (
     _command: string,
     _args: string[],
-    _options: unknown,
+    options: ExecFileOptions,
     done: (error: Error | null, stdout: string) => void
   ) => {
-    const result = run();
+    const result = run(options);
     if (result instanceof Error) done(result, "");
     else done(null, result);
     return new childProcess.ChildProcess();
@@ -49,6 +50,54 @@ afterEach(() => {
 });
 
 describe("#12563 — npm global prefix soft-fail cache", () => {
+  for (const store of [true, false]) {
+    it(`sets npm update-notifier options for the ${store ? "Store" : "standard"} edition`, async () => {
+      delete process.env.npm_config_prefix;
+      process.env.OMNIROUTE_STORE_EDITION = store ? "1" : "0";
+      process.env.npm_config_update_notifier = "true";
+      const prefix = path.join(os.tmpdir(), "omniroute-store-npm-prefix");
+      const options: ExecFileOptions[] = [];
+      mockNpm((opts) => {
+        options.push(opts);
+        return prefix;
+      });
+
+      const mod = await importFresh("store-notifier");
+      assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
+      assert.equal(options.length, 1);
+      assert.equal(Object.hasOwn(options[0], "env"), store);
+      if (store) {
+        assert.equal(options[0].env?.npm_config_update_notifier, "false");
+        assert.equal(options[0].env?.OMNIROUTE_STORE_EDITION, "1");
+      }
+      assert.equal(process.env.npm_config_update_notifier, "true");
+    });
+  }
+
+  it("drops inherited spellings of the notifier key in the Store edition", async () => {
+    // Windows env names are case-insensitive, and Node keeps the first spelling in sorted
+    // order, so an inherited NPM_CONFIG_UPDATE_NOTIFIER would override the lowercase key.
+    delete process.env.npm_config_prefix;
+    process.env.OMNIROUTE_STORE_EDITION = "1";
+    process.env.NPM_CONFIG_UPDATE_NOTIFIER = "true";
+    const prefix = path.join(os.tmpdir(), "omniroute-store-npm-prefix-case");
+    const options: ExecFileOptions[] = [];
+    mockNpm((opts) => {
+      options.push(opts);
+      return prefix;
+    });
+
+    const mod = await importFresh("store-notifier-case");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
+    const env = options[0]?.env ?? {};
+    assert.deepEqual(
+      Object.keys(env).filter((key) => key.toLowerCase() === "npm_config_update_notifier"),
+      ["npm_config_update_notifier"]
+    );
+    assert.equal(env.npm_config_update_notifier, "false");
+    assert.equal(process.env.NPM_CONFIG_UPDATE_NOTIFIER, "true");
+  });
+
   it("does not permanently cache an empty prefix after npm spawn failure", async () => {
     delete process.env.npm_config_prefix;
 

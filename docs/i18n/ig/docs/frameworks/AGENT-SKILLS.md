@@ -143,66 +143,66 @@ Lee [A2A-SERVER.md](./A2A-SERVER.md) maka nkọwa protocol.
 
 ---
 
-## Katalọgụ — ID Nka 45
+## Katalọgụ — 45 Skill IDs
 
-### Nka API (23)
+### API nka (23)
 
-| ID                     | Mpaghara        | Ebe Mbata                               |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Nnyenye ikike + njikwa session          |
-| `omni-providers`       | providers       | Njikwa njikọ provider                   |
-| `omni-models`          | models          | Katalọgụ model na ikike ya              |
-| `omni-combos-routing`  | combos-routing  | Atụmatụ combo routing                   |
-| `omni-api-keys`        | api-keys        | Njikwa igodo API                        |
-| `omni-usage-logs`      | usage-logs      | Ndekọ ojiji na ụgwọ                     |
-| `omni-budget`          | budget          | Nchedo mmefu ego                        |
-| `omni-settings`        | settings        | Ntọala zuru ụwa ọnụ                     |
-| `omni-proxies`         | proxies         | Njikwa ọdọ proxy                        |
-| `omni-cache`           | cache           | Cache semantic + prompt                 |
-| `omni-compression`     | compression     | Engines mkpakọ context                  |
-| `omni-context-rtk`     | context-rtk     | Mkpakọ RTK                              |
-| `omni-resilience`      | resilience      | Circuit breakers + cooldowns            |
-| `omni-cli-tools`       | cli-tools       | Proxy REST maka ngwá ọrụ CLI            |
-| `omni-tunnels`         | tunnels         | Njikwa tunnel                           |
-| `omni-sync-cloud`      | sync-cloud      | Mmekọrịta cloud                         |
-| `omni-db-backups`      | db-backups      | Ndabere database                        |
-| `omni-webhooks`        | webhooks        | Onye nkesa mmemme webhook               |
-| `omni-mcp`             | mcp             | Server MCP (ngwá ọrụ 110, transports 3) |
-| `omni-agents-a2a`      | agents-a2a      | Protocol agent A2A                      |
-| `omni-version-manager` | version-manager | Njikwa version na mmelite               |
-| `omni-inference`       | inference       | Inference / completions ozugbo          |
+| ID                     | Mpaghara            | Ebe ntinye                               |
+| :--------------------- | :------------------ | :--------------------------------------- |
+| `omni-auth`            | nyocha              | njikwa oge Auth +                        |
+| `omni-providers`       | ndị na-enye         | Njikwa njikọ onye na-eweta               |
+| `omni-models`          | ụdị                 | Nlereanya katalọgụ na ike                |
+| `omni-combos-routing`  | combos-ụzọ          | Atụmatụ ụzọ mgbanaka                     |
+| `omni-api-keys`        | api- igodo          | njikwa igodo API                         |
+| `omni-usage-logs`      | ojiji-akwụkwọ ndekọ | Ojiji na ndekọ ọnụ ahịa                  |
+| `omni-budget`          | mmefu ego           | Ndị nche mmefu ego                       |
+| `omni-settings`        | ntọala              | Ntọala zuru ụwa ọnụ                      |
+| `omni-proxies`         | proxies             | Nlekọta ọdọ mmiri proxy                  |
+| `omni-cache`           | cache               | cache ozugbo + Semantic                  |
+| `omni-compression`     | mkpakọ              | Igwe okwu mkpakọ                         |
+| `omni-context-rtk`     | ọnọdụ-rtk           | RTK                                      |
+| `omni-resilience`      | resilience          | Ndị na-agbagharị sekit + jụụ             |
+| `omni-cli-tools`       | cli-ngwaọrụ         | CLI ngwaọrụ REST proxy                   |
+| `omni-tunnels`         | tunnels             | Njikwa ọwara                             |
+| `omni-sync-cloud`      | mmekọrịta-igwe ojii | Mmekọrịta igwe ojii                      |
+| `omni-db-backups`      | db-ndabere          | Ndokwa nchekwa data                      |
+| `omni-webhooks`        | webhooks            | Onye na-eziga ihe omume Webhook          |
+| `omni-mcp`             | mcp                 | ihe nkesa MCP (ngwaọrụ 110, ụgbọ njem 3) |
+| `omni-agents-a2a`      | agents-a2a          | A2A agent protocol                       |
+| `omni-version-manager` | version-onye njikwa | Ụdị na njikwa mmelite                    |
+| `omni-inference`       | ntinye aka          | Ntinye aka / mmecha                      |
 
-### Nka CLI (21)
+### CLI nka (21)
 
-| ID                    | Mpaghara           | Mgbọrọgwụ Iwu CLI       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Mpaghara              | CLI Command Root        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-eje ozi           | `omniroute serve`       |
+| `cli-health`          | cli-ike               | `omniroute health`      |
+| `cli-providers`       | cli-ndị na-enye       | `omniroute providers`   |
+| `cli-keys`            | cli-igodo             | `omniroute keys`        |
+| `cli-models`          | cli-ụdị               | `omniroute models`      |
+| `cli-chat`            | cli-chat              | `omniroute chat`        |
+| `cli-routing`         | cli-routing           | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience        | `omniroute resilience`  |
+| `cli-compression`     | cli-mkpakọ            | `omniroute compression` |
+| `cli-contexts`        | cli-okwu              | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ọnụ-ojiji         | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-ọwara             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-ndabere-mmekọrịta | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | cli-batches           | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-nkà       | `omniroute plugin`      |
+| `cli-setup`           | cli-ntọala            | `omniroute setup`       |
+| `cli-skill-collector` | cli-ntọala            | `omniroute skills`      |
 
-### Usoro nhazi (1)
+### Usoro nhazi nhazi (1)
 
-| ID                 | Mpaghara         | Ebe Mbata             |
-| :----------------- | :--------------- | :-------------------- |
-| `config-codex-cli` | config-codex-cli | Usoro nhazi Codex CLI |
+| ID                 | Mpaghara         | Ebe ntinye                |
+| :----------------- | :--------------- | :------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI nhazi usoro ọrụ |
 
 ---
 

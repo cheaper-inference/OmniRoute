@@ -51,6 +51,7 @@ const FAL_VENDOR_OWNERS = new Set([
   "google",
   "lightricks",
   "luma",
+  "meta",
   "minimax",
   "mirage-api",
   "mirelo-ai",

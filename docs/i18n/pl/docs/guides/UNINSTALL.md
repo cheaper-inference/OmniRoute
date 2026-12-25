@@ -10,15 +10,33 @@ W tym przewodniku opisano, jak w czysty sposób usunąć OmniRoute z systemu.
 
 ## Przywróć konfigurację klienta
 
-Deinstalator zatrzymuje proces OmniRoute zarządzany przez PM2, jeśli jest obecny, i pozostawia konfigurację klienta na miejscu. Klienci, którzy nadal wskazują na OmniRoute tracą połączenie po jego zatrzymaniu. Pełne usunięcie powoduje również usunięcie katalogu danych, domyślnie `~/.omniroute`, wraz z kopiami zapasowymi konfiguracji klienta.
+Deinstalator zatrzymuje proces OmniRoute zarządzany przez PM2, jeśli jest obecny, i pozostawia konfigurację klienta na miejscu. Klienci, którzy nadal wskazują na OmniRoute tracą połączenie po jego zatrzymaniu. Pełne usunięcie usuwa katalog danych używany OmniRoute (zobacz [Katalogi danych](#data-directories) ). Najpierw kopiuje kopie zapasowe konfiguracji klienta z `<DATA_DIR>/backups/<tool>/` do folderu obok, takiego jak `~/.omniroute-client-backups-<timestamp>` i drukuje tę ścieżkę. Nie przywraca ich. Kopia może zawierać klucze i tokeny API i tylko Twój użytkownik może ją odczytać; usuń go, gdy nie będzie już potrzebny.
 
-### 1. Użyj pulpitu nawigacyjnego, gdy OmniRoute jest uruchomiona
+### 1. Użyj CLI nawet przy zatrzymanym OmniRoute
+
+W przypadku kodu Claude i Codex uruchom komendę na komputerze, na którym działa klient:
+
+```bash
+omniroute config disconnect claude
+omniroute config disconnect codex
+```
+
+Polecenie nie wymaga bramy. Edytuje plik konfiguracyjny klienta i zachowuje wszystkie pozostałe ustawienia w niezmienionej postaci:
+
+- Kod Claude : klucze `env` wymienione w kroku 3 wracają do wartości, jakie miały w najnowszej kopii zapasowej wykonanej przed zastosowaniem OmniRoute. Klucze, których nie ma w kopii zapasowej, są usuwane.
+- Codex: `model_provider`, `model` i `model_context_window` wracają w ten sam sposób, a `[model_providers.omniroute]` jest usuwane. Jeśli OmniRoute zapisał `OPENAI_API_KEY` w `~/.codex/auth.json`, klucz zostanie usunięty. Tokeny logowania ChatGPT pozostają.
+
+Przed zapisaniem polecenie tworzy kopię zapasową pliku w `<DATA_DIR>/backups/<tool>/`. Następnie klient wysyła swoje żądania bezpośrednio do swojego dostawcy, na Twoje własne konto, poza budżetami OmniRoute, kluczowymi politykami i dziennikami żądań. Aby przełączyć się z powrotem, uruchom `omniroute config reconnect claude` lub `omniroute config reconnect codex`. Kopiuje ustawienia OmniRoute z najnowszej kopii zapasowej wykonanej, gdy klient był podłączony. Ponowne uruchomienie któregokolwiek polecenia nic nie zmienia.
+
+Pulpit nawigacyjny przechowuje pięć kopii zapasowych na plik. Po wielu rundach stosowania i resetowania kopia zapasowa sprzed OmniRoute może zniknąć, a następnie `disconnect` usuwa ustawienia OmniRoute zamiast przywracać starsze wartości. Jeśli `auth.json` trzymał własne `OPENAI_API_KEY` przed połączeniem Codex, dodaj je ręcznie.
+
+### 2. Użyj pulpitu nawigacyjnego, gdy OmniRoute jest uruchomiona
 
 Otwarte** Kod CLI** (`/dashboard/cli-code`) na desce rozdzielczej i znajdź plik** Kod Claude** karta.** Stosować** zapisuje do pliku ustawień kodu Claude hosta OmniRoute, domyślnie `~/.claude/settings.json`. Jeśli masz kopię zapasową sprzed zastosowania ustawień OmniRoute, otwórz** Kopie zapasowe** i przywróć go. W przeciwnym razie wybierz** Nastawić** aby usunąć ustawienia bramy z `env`. Zastosuj i zresetuj, najpierw utwórz kopię zapasową istniejącego pliku. Kopie zapasowe są przechowywane w `<DATA_DIR>/backups`.
 
-Jeśli `CLI_ALLOW_CONFIG_WRITES=false` lub pulpit nawigacyjny są niedostępne, przywróć plik ręcznie. Jeśli OmniRoute działa w Docker, a klient działa na hoście, przywróć konfigurację hosta. Pliki w niezamontowanym domu kontenera nie mają wpływu na klienta hosta.
+Jeśli `CLI_ALLOW_CONFIG_WRITES=false` lub pulpit nawigacyjny są niedostępne, użyj CLI z kroku 1 lub przywróć plik ręcznie. Jeśli OmniRoute działa w Docker, a klient działa na hoście, przywróć konfigurację hosta. Pliki w niezamontowanym domu kontenera nie mają wpływu na klienta hosta.
 
-### 2. Przywróć ręcznie pozostałe zmiany
+### 3. Przywróć ręcznie pozostałe zmiany
 
 W przypadku kodu Claude sprawdź `~/.claude/settings.json`, `settings.json` w `CLAUDE_CONFIG_DIR` jeśli jest ustawione, i `.claude/settings.json` projektu. Reset usuwa następujące klucze z `env`. Usuń wartości dodane dla OmniRoute lub przywróć poprzednie wartości.
 
@@ -30,7 +48,7 @@ Zresetuj pozostawia `ANTHROPIC_MODEL` w `env` i najwyższe ustawienia `model` i 
 
 W przypadku Codex przywróć poprzedniego dostawcę i model w `~/.codex/config.toml`, jeśli zawiera on `model_provider = "omniroute"`. Usuń `[model_providers.omniroute]` jeśli został dodany dla tej bramy. Przywróć lub usuń `openai_base_url` jeśli wskazuje na OmniRoute. W przypadku klientów zgodnych z OpenAI przywróć lub wyczyść `OPENAI_BASE_URL` gdziekolwiek ustawisz tę opcję dla OmniRoute.
 
-### 3. Sprawdź, czy klient działa przy zatrzymanym OmniRoute
+### 4. Sprawdź, czy klient działa przy zatrzymanym OmniRoute
 
 Sprawdź domyślne ustawienia kodu Claude i bieżące środowisko powłoki.
 
@@ -53,31 +71,37 @@ Kod Claude powinien odpowiedzieć przy użyciu przywróconej konfiguracji. Jeśl
 
 > Najpierw [przywróć konfigurację klienta](#revert-client-configuration), gdy OmniRoute nadal działa.
 
-OmniRoute udostępnia dwa wbudowane skrypty do czystego usuwania:
+Globalna instalacja npm ma polecenie `omniroute uninstall` (v3.8.56 +). Usuwa proces `omniroute` PM2, jeśli taki istnieje, i usuwa globalny pakiet npm. Z sprawdzenia źródła ten sam deinstalator działa co `npm run uninstall` i `npm run uninstall:full`. `npm run uninstall` pomija pakiet globalny, więc usuń go za pomocą `npm uninstall -g omniroute`.
 
 ### Zachowaj swoje dane
 
 ```bash
+omniroute uninstall
+# from a source checkout:
 npm run uninstall
 ```
 
-Spowoduje to usunięcie aplikacji OmniRoute but** konserwuje** twoja baza danych, konfiguracje, klucze API i ustawienia dostawcy w `~/.omniroute/`. Użyj tej opcji, jeśli planujesz ponowną instalację później i chcesz zachować swoją konfigurację.
+Spowoduje to usunięcie aplikacji OmniRoute but** konserwuje** bazę danych, konfiguracje, klucze API i ustawienia dostawcy w katalogu danych i wypisuje informację, gdzie znajduje się ten katalog. Użyj tej opcji, jeśli planujesz ponowną instalację później i chcesz zachować swoją konfigurację.
 
 ### Pełne usunięcie
 
 ```bash
+omniroute uninstall --full
+# from a source checkout:
 npm run uninstall:full
 ```
+
+pyta `omniroute uninstall --full` zanim usunie katalog danych. Dodaj `--yes`, aby pominąć pytanie; bez terminala, jak w skrypcie, polecenie zatrzymuje się, chyba że zostanie podane `--yes`. Deinstalator odmawia usunięcia katalogu głównego systemu plików, katalogu domowego lub katalogu, który go zawiera (na przykład `DATA_DIR` ustawionego na `/` lub `$HOME`) i zatrzymuje się, zanim cokolwiek zmieni.
 
 Spowoduje to usunięcie aplikacji** i trwale usuwa** wszystkie dane:
 
 - Baza danych (`storage.sqlite`)
 - Konfiguracje dostawców i klucze API
-- Kopie zapasowe plików
+- Kopie zapasowe bazy danych (w pierwszej kolejności kopiowane są kopie zapasowe konfiguracji klienta, zgodnie z opisem w [sekcji Przywracanie konfiguracji klienta](#revert-client-configuration) )
 - Pliki dziennika
-- Wszystkie pliki w katalogu `~/.omniroute/`
+- Wszystkie pozostałe pliki w katalogu data. Deinstalator znajdzie to w taki sam sposób, jak aplikacja (zobacz [Katalogi danych](#data-directories) ).
 
-> ⚠️** Ostrzeżenie:** `npm run uninstall:full` jest nieodwracalne. Wszystkie połączenia z dostawcami, kombinacje, klucze API i historia użytkowania zostaną trwale usunięte.
+> ⚠️** Ostrzeżenie:** `omniroute uninstall --full` i `npm run uninstall:full` są nieodwracalne. Wszystkie połączenia z dostawcami, kombinacje, klucze API i historia użytkowania zostaną trwale usunięte.
 
 ---
 
@@ -86,6 +110,8 @@ Spowoduje to usunięcie aplikacji** i trwale usuwa** wszystkie dane:
 > Najpierw [przywróć konfigurację klienta](#revert-client-configuration), gdy OmniRoute nadal działa.
 
 ### NPM Instalacja globalna
+
+`omniroute uninstall --full` wykonuje oba poniższe kroki i przechowuje kopie zapasowe konfiguracji klienta (zobacz [Pełne usuwanie](#full-removal) ). Ręcznie:
 
 ```bash
 # Remove the global package
@@ -161,24 +187,24 @@ rm -rf ~/.omniroute
 
 OmniRoute domyślnie przechowuje dane w następujących lokalizacjach:
 
-| Platforma     | Domyślna ścieżka              | Nadpisanie                |
-| ------------- | ----------------------------- | ------------------------- |
-| Linux         | `~/.omniroute/`               | `DATA_DIR` env var        |
-| macOS         | `~/.omniroute/`               | `DATA_DIR` env var        |
-| Windows       | `%APPDATA%/omniroute/`        | `DATA_DIR` env var        |
-| Docker        | `/app/data/` (mounted volume) | `DATA_DIR` env var        |
-| XDG-compliant | `$XDG_CONFIG_HOME/omniroute/` | `XDG_CONFIG_HOME` env var |
+| Platforma    | Domyślna ścieżka                   | Prześcigać                |
+| ------------ | ---------------------------------- | ------------------------- |
+| Linux        | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| macOS        | `~/.omniroute/`                    | `DATA_DIR` env var        |
+| Windows      | `%APPDATA%/omniroute/`             | `DATA_DIR` env var        |
+| Docker       | `/app/data/` (zamontowany wolumin) | `DATA_DIR` env var        |
+| Zgodny z XDG | `$XDG_CONFIG_HOME/omniroute/`      | `XDG_CONFIG_HOME` env var |
 
 ### Pliki w katalogu danych
 
-| Plik/katalog         | Opis                                                      |
-| -------------------- | --------------------------------------------------------- |
-| `storage.sqlite`     | Główna baza danych (providery, combo, ustawienia, klucze) |
-| `storage.sqlite-wal` | Dziennik write-ahead SQLite (tymczasowy)                  |
-| `storage.sqlite-shm` | Pamięć współdzielona SQLite (tymczasowa)                  |
-| `call_logs/`         | Archiwa payloadów żądań                                   |
-| `backups/`           | Automatyczne kopie zapasowe bazy danych                   |
-| `log.txt`            | Starszy log żądań (opcjonalny)                            |
+| File/Directory       | Opis                                                            |
+| -------------------- | --------------------------------------------------------------- |
+| `storage.sqlite`     | Główna baza danych (dostawcy, kombinacje, ustawienia, klucze)   |
+| `storage.sqlite-wal` | dziennik zapisu SQLite z wyprzedzeniem (tymczasowy)             |
+| `storage.sqlite-shm` | SQLite pamięć współdzielona (tymczasowa)                        |
+| `call_logs/`         | Poproś o archiwa ładunku                                        |
+| `backups/`           | Kopie zapasowe baz danych i kopie zapasowe konfiguracji klienta |
+| `log.txt`            | Dziennik żądań starszej wersji (opcjonalnie)                    |
 
 ---
 

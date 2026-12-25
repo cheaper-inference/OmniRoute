@@ -13,7 +13,6 @@
     "docs.mistral.ai",
     "docs.routeway.ai",
     "kenari.id",
-    "logfare.ai",
     "onomeo.com",
     "openrouter.ai",
     "router.bynara.id",
@@ -331,30 +330,6 @@
         }
       ],
       "note": "The public summary still reports daily limits of 5 for the large cup and 50 for the small cup."
-    },
-    {
-      "id": "logfare-models",
-      "provider": "logfare",
-      "type": "model-list",
-      "url": "https://logfare.ai/v1/models",
-      "addedAt": "2026-11-25",
-      "source": "public-api",
-      "minIds": 3,
-      "filter": {
-        "field": "access_tier",
-        "equals": "standard"
-      },
-      "note": "The API still returns standard-tier IDs. The probe reports those IDs for catalog review."
-    },
-    {
-      "id": "logfare-docs",
-      "provider": "logfare",
-      "type": "page-text",
-      "url": "https://logfare.ai/docs",
-      "addedAt": "2026-11-25",
-      "source": "public-docs",
-      "mustContain": ["5,000 requests per day"],
-      "note": "The public docs still include the 5,000-request daily limit."
     },
     {
       "id": "simplellm-models",

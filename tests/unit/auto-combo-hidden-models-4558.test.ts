@@ -93,3 +93,11 @@ test("an explicit visible custom-model setting overrides a hidden compat fallbac
   assert.equal(getModelIsHidden(PROVIDER, modelId), false);
   assert.equal(getHiddenModelsByProvider().get(PROVIDER)?.has(modelId) ?? false, false);
 });
+
+test("a hidden dotted Anthropic id also hides its canonical dashed id", () => {
+  mergeModelCompatOverride("anthropic", "claude-opus-4.7", { isHidden: true });
+
+  const hidden = getHiddenModelsByProvider().get("anthropic");
+  assert.equal(hidden?.has("claude-opus-4.7"), true);
+  assert.equal(hidden?.has("claude-opus-4-7"), true);
+});

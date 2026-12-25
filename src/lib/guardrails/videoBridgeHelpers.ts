@@ -1,3 +1,4 @@
+import { parseBase64DataUrl, stripBase64Whitespace } from "@omniroute/open-sse/utils/dataUrl";
 import { detectMediaParts, type MediaPart } from "@omniroute/open-sse/utils/mediaParts";
 
 import { fetchRemoteMedia, type RemoteMediaFetchResult } from "@/shared/network/remoteImageFetch";
@@ -408,13 +409,60 @@ export async function deduplicateVideoFrames(
   return { dropped, frames: capped };
 }
 
+function isBase64AlphabetChar(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2b || // +
+    code === 0x2f // /
+  );
+}
+
+function isWhitespaceChar(str: string, index: number, code: number): boolean {
+  return (
+    code === 0x20 ||
+    (code >= 0x09 && code <= 0x0d) ||
+    code === 0xa0 ||
+    code === 0xfeff ||
+    (code > 0x7f && /\s/.test(str[index]))
+  );
+}
+
+function isBase64PayloadCharset(payload: string): boolean {
+  if (payload.length === 0) return false;
+  for (let i = 0; i < payload.length; i++) {
+    const code = payload.charCodeAt(i);
+    if (
+      !isBase64AlphabetChar(code) &&
+      code !== 0x3d && // =
+      !isWhitespaceChar(payload, i, code)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isValidPaddedBase64(normalized: string): boolean {
+  const len = normalized.length;
+  if (len === 0 || len % 4 !== 0) return false;
+  let bodyEnd = len;
+  if (normalized.charCodeAt(bodyEnd - 1) === 0x3d) {
+    bodyEnd--;
+    if (bodyEnd > 0 && normalized.charCodeAt(bodyEnd - 1) === 0x3d) {
+      bodyEnd--;
+    }
+  }
+  for (let i = 0; i < bodyEnd; i++) {
+    if (!isBase64AlphabetChar(normalized.charCodeAt(i))) return false;
+  }
+  return true;
+}
+
 function normalizeBase64(base64: string): string {
-  const normalized = base64.replace(/\s/g, "");
-  if (
-    normalized.length === 0 ||
-    normalized.length % 4 !== 0 ||
-    !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)
-  ) {
+  const normalized = stripBase64Whitespace(base64);
+  if (!isValidPaddedBase64(normalized)) {
     throw new Error("Video data URI contains invalid base64");
   }
   return normalized;
@@ -434,9 +482,10 @@ export function decodeVideoDataUri(
   maxBytes = VIDEO_BRIDGE_INLINE_MAX_BYTES,
   decode: (base64: string) => Buffer = (base64) => Buffer.from(base64, "base64")
 ): Buffer | null {
-  const match = /^data:video\/[A-Za-z0-9.+-]+;base64,([A-Za-z0-9+/=\s]+)$/i.exec(ref);
-  if (!match) return null;
-  const normalized = normalizeBase64(match[1]);
+  const parsed = parseBase64DataUrl(ref, { caseInsensitive: true });
+  if (!parsed || !/^video\/[A-Za-z0-9.+-]+$/i.test(parsed.mediaType)) return null;
+  if (!isBase64PayloadCharset(parsed.data)) return null;
+  const normalized = normalizeBase64(parsed.data);
   const estimatedBytes = estimateNormalizedBase64Bytes(normalized);
   if (estimatedBytes > maxBytes) {
     throw new Error("Inline video exceeds the maximum size");
