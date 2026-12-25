@@ -335,21 +335,8 @@ export default function EditCompatibleNodeModal({
           placeholder="https://example.com/logo.png"
           hint={iconUrlError ?? t("iconUrlHint")}
         />
-        <Toggle
-          label={t("newApiAggregatorToggleLabel")}
-          description={t("newApiAggregatorToggleHint")}
-          checked={formData.newApiAggregatorBalance}
-          onChange={(checked: boolean) =>
-            setFormData({ ...formData, newApiAggregatorBalance: checked })
-          }
-        />
         <NewApiAggregatorFields
-          enabled={formData.newApiAggregatorBalance}
-          values={{
-            consoleApiKey: formData.consoleApiKey,
-            newApiUserId: formData.newApiUserId,
-            quotaPerUnit: formData.quotaPerUnit,
-          }}
+          values={formData}
           onChange={(patch) => setFormData({ ...formData, ...patch })}
           t={t}
         />
