@@ -107,3 +107,8 @@ it.each([
   renderCacheRead(tokens, sources);
   expect(screen.getByLabelText(`${label}: ${expected}`).textContent).toBe(`CR: ${expected}`);
 });
+
+it("names the counter in the tooltip without repeating the source", () => {
+  renderCacheRead({ in: 1000, cacheRead: 800 }, reported);
+  expect(screen.getByText("800 (80%)").getAttribute("title")).toBe(label);
+});
