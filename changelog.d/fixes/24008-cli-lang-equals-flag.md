@@ -1,0 +1,1 @@
+- **fix(cli):** `omniroute --lang=<code>` now sets the display language like `--lang <code>`; before, the `=` form was accepted and ignored, so the output stayed in English ([#24008](https://github.com/cheaper-inference/OmniRoute/pull/24008))

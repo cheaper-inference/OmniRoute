@@ -415,7 +415,7 @@ export async function GET(
         data: orderedGroupKeys
           .map((groupKey) => groupedModels.get(groupKey))
           .filter(Boolean)
-          .map((model) => enrichModelForVscode(model as CatalogModelEntry, authorizedRequest)),
+          .map((model) => enrichModelForVscode(model as CatalogModelEntry, request)),
       };
     })(),
     {

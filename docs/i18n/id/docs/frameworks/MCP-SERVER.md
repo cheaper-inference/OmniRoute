@@ -285,17 +285,13 @@ Transport SSE dan HTTP yang dapat dialirkan sama-sama diblokir hingga server MCP
 
 ---
 
-# Autentikasi & Cakupan
+## Autentikasi & Cakupan
 
 Panggilan alat MCP membaca string cakupan dari pemanggil. Pemeriksaan itu adalah
 satu dari tiga namespace yang independen. Kelulusan dari satu pemeriksa bukan
 berarti kelulusan dari pemeriksa lainnya.
 Aturannya ada di [Tiga namespace cakupan](#three-scope-namespaces).
 Katalog alatnya ada di [Cakupan alat MCP](#mcp-tool-scopes).
-
-## Otentikasi & Cakupan
-
-alat MCP memanggil string cakupan baca dari pemanggil. Cek itu adalah salah satu dari tiga namespace independen. Sebuah operan dari satu pemeriksa bukan merupakan operan dari pemeriksa lainnya. Aturannya adalah [Three scope namespace](#three-scope-namespaces). Katalog alat adalah [cakupan alat MCP](#mcp-tool-scopes).
 
 ### Tiga ruang nama cakupan
 
