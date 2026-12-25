@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { transformToOllama } = await import("../../open-sse/utils/ollamaTransform.ts");
+const { transformToOllama, toOllamaErrorResponse } =
+  await import("../../open-sse/utils/ollamaTransform.ts");
 
 const DONE = "data: [DONE]\n\n";
 const frame = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
@@ -82,6 +83,57 @@ test("an empty error field is not an error", async () => {
 
 const RAW = "boom\n    at run (/srv/app/dist/server.js:10:5)";
 
-test("the error text carries no stack trace", async () => {
+test("the error text carries no stack trace on either path", async () => {
   assert.deepEqual(await ollamaLines(frame({ error: { message: RAW } })), [{ error: "boom" }]);
+  for (const error of [{ message: RAW }, RAW]) {
+    const early = await toOllamaErrorResponse(Response.json({ error }, { status: 502 }));
+    assert.deepEqual(await early.json(), { error: "boom" });
+  }
+});
+
+test("an error before the answer starts keeps its status, headers and other fields", async () => {
+  const rest = { type: "rate_limit_error", retry_after: 7, reset_at: "2030-01-01T00:00:00.000Z" };
+  const upstream_details = { error: { message: "slow down" } };
+  const early = await toOllamaErrorResponse(
+    Response.json(
+      { error: { message: "slow down", ...rest }, upstream_details },
+      {
+        status: 429,
+        statusText: "Too Many Requests",
+        headers: { "Retry-After": "7", "Content-Length": "999" },
+      }
+    )
+  );
+  assert.equal(early.status, 429);
+  assert.equal(early.statusText, "Too Many Requests");
+  assert.equal(early.headers.get("Retry-After"), "7");
+  assert.equal(early.headers.get("Content-Length"), null);
+  assert.match(early.headers.get("Content-Type") ?? "", /^application\/json/);
+  assert.deepEqual(await early.json(), { error: "slow down", ...rest, upstream_details });
+});
+
+test("answers that are not a JSON error are left as they are", async () => {
+  for (const response of [
+    Response.json({ error: { message: "not a failure" } }),
+    new Response("Bad Gateway", { status: 502 }),
+    new Response(null, { status: 503 }),
+    Response.json({ message: "no error field" }, { status: 400 }),
+    Response.json(null, { status: 400 }),
+  ]) {
+    assert.equal(await toOllamaErrorResponse(response), response);
+    assert.equal(response.bodyUsed, false);
+  }
+});
+
+test("the route also converts a request refused before the handler runs", async () => {
+  const { POST } = await import("../../src/app/api/v1/api/chat/route.ts");
+  const response = await POST(
+    new Request("http://localhost/v1/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Content-Length": String(10 ** 12) },
+      body: "{}",
+    })
+  );
+  assert.equal(response.status, 413);
+  assert.equal(typeof ((await response.json()) as { error?: unknown }).error, "string");
 });

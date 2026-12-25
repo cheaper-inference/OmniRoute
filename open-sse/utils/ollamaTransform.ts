@@ -133,6 +133,25 @@ async function transformOllamaCompletion(response: Response, model: string): Pro
   );
 }
 
+/** Give an error that came before the answer started the Ollama shape. */
+export async function toOllamaErrorResponse(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  const body = await response
+    .clone()
+    .json()
+    .catch(() => null);
+  const error = readErrorText(body?.error);
+  if (error === null) return response;
+  const headers = new Headers(response.headers);
+  headers.delete("Content-Length");
+  // The other fields, such as code and reset_at, move next to the text.
+  const details = typeof body.error === "object" ? body.error : {};
+  return Response.json(
+    { ...body, ...details, message: body.message, error },
+    { status: response.status, statusText: response.statusText, headers }
+  );
+}
+
 export async function transformToOllama(response: Response, model: string): Promise<Response> {
   if (!response.ok || !response.body) return response;
   const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
