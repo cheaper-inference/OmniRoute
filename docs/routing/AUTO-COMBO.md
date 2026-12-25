@@ -107,7 +107,7 @@ closed when:
   `free`/`pro` tier (`auto/coding:free`), or it is `auto/subscription`;
 - an operator setting decides who may serve: `freeAccessPolicy: "strict"` always does, and
   `hidePaidModels`, a model visibility list and `excludeTosAvoid` do when they skip a model of a
-  connected account, paused or not;
+  connected account, even one that is paused or that `auto` leaves out;
 - the API key excludes an account on that channel (see the next section).
 
 Any other empty route still expands to the active connections.

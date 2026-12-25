@@ -62,6 +62,7 @@ import {
   filterTosAvoidCandidates,
   findBudgetEntry,
   strictZeroCostThresholds,
+  type StrictZeroCostCandidate,
 } from "./strictZeroCostFilter";
 import { resolveFreeAccessState } from "./freeAccessQuota";
 import { canRenewOAuthToken, isOAuthTokenExpired } from "./oauthCredential";
@@ -70,7 +71,7 @@ import { resolveProviderAlias } from "../model.ts";
 import { filterExcludedCandidates } from "./candidateOverrides";
 import { getExcludedConnectionIds } from "@/lib/db/autoCandidateOverrides";
 import { isNoAuthProviderReadyForAutoRouting } from "./noAuthReadiness";
-import { getModelEndpointDecision } from "../modelEndpointPolicy.ts";
+import { declaresOnlyNonChatEndpoints, getModelEndpointDecision } from "../modelEndpointPolicy.ts";
 import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
@@ -228,7 +229,7 @@ export interface PreparedVirtualAutoComboInputs {
     readonly family: readonly VirtualAutoComboCandidate[];
     readonly connectionsById: Map<string, ConnectionResilienceView>;
     readonly settings: Record<string, unknown>;
-    readonly closedBySettings: () => boolean;
+    readonly closedBySettings: () => Promise<boolean>;
   };
 }
 
@@ -576,6 +577,61 @@ export function isProviderPolicyNonChatModel(
   return decision.reason === "provider-policy" && !decision.chatSelectable;
 }
 
+/** A synced or custom row, as stored: a malformed one can lack the id, or be `null`. */
+type StoredModelRow = { id: string; supportedEndpoints?: unknown };
+
+/** The visible chat models the user has on a provider, or its static catalog when there are none. */
+async function readChatModelIds(
+  provider: string,
+  staticIds: string[],
+  hidden?: Set<string>
+): Promise<string[]> {
+  const { storedByConnection, rawCustomModels } = readAutoComboModelCatalog(provider);
+  const refs = await getActiveConnectionAdmissionRefs(provider);
+  const synced = admitSyncedModelsByConnection(provider, storedByConnection, refs);
+  const visible = (rows: StoredModelRow[]) => rows.filter((row) => row?.id && !hidden?.has(row.id));
+  const custom = visible([rawCustomModels].flat());
+  const own = [...visible(Object.values(synced.byConnection).flat()), ...custom].filter(
+    (row) =>
+      !declaresOnlyNonChatEndpoints(row.supportedEndpoints) &&
+      !isProviderPolicyNonChatModel(provider, row)
+  );
+  const hasOwn = synced.freeOnlyExhausted || custom.length > 0 || own.length > 0;
+  return hasOwn ? own.map(({ id }) => id) : staticIds;
+}
+
+/**
+ * What the combo fills an empty open route with: the models of every active account, read as
+ * `expandAutoComboCandidatePool` reads them. The pool leaves some of these accounts out, such as a
+ * keyless provider outside the curated list or an account without a usable credential.
+ */
+export async function readActiveCatalog(
+  connections: readonly VirtualFactoryConn[],
+  hiddenModelsMap: ReadonlyMap<string, Set<string>>
+): Promise<StrictZeroCostCandidate[]> {
+  const registry = getProviderRegistry();
+  const catalog: StrictZeroCostCandidate[] = [];
+  const providerOf = (conn: VirtualFactoryConn) => canonicalAutoComboProviderId(conn.provider);
+  for (const provider of new Set(connections.map(providerOf))) {
+    if (registry[provider]?.manualRoutingOnly) continue;
+    const staticModels = registry[provider]?.models ?? [];
+    let ids: string[];
+    if (hasNativeAutoComboInventory(provider)) {
+      const accounts = connections.filter((conn) => providerOf(conn) === provider);
+      // An unreadable inventory fills nothing either.
+      const native = await getNativeAutoComboCandidates(provider, accounts, staticModels).catch(
+        () => []
+      );
+      ids = native.map(({ modelId }) => modelId);
+    } else {
+      const staticIds = staticModels.map(({ id }) => id);
+      ids = await readChatModelIds(provider, staticIds, hiddenModelsMap.get(provider));
+    }
+    for (const model of ids) catalog.push({ provider, model, connectionId: null });
+  }
+  return catalog;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
     includeResolvedCapabilities?: boolean;
@@ -894,16 +950,18 @@ export async function prepareVirtualAutoComboInputs(
     return pool;
   };
 
-  const regularPool = connectedPool(false);
-  let closedBySettings: boolean | undefined;
+  let closedBySettings: Promise<boolean> | undefined;
   const emptyPoolFacts = {
-    regular: regularPool,
+    regular: connectedPool(false),
     // #6453/#8183: family selectors bypass the reliability-curated no-auth allowlist.
     family: connectedPool(true),
     connectionsById,
     settings,
     // Worked out for the first empty route and kept: a listing builds dozens of them.
-    closedBySettings: () => (closedBySettings ??= settingsCloseAutoPool(settings, regularPool)),
+    closedBySettings: () =>
+      (closedBySettings ??= settingsCloseAutoPool(settings, () =>
+        readActiveCatalog(runtimeConnections, hiddenModelsMap)
+      )),
   };
   const regularCandidates = buildPreparedPool(emptyPoolFacts.regular);
   const familyCandidates = buildPreparedPool(emptyPoolFacts.family);
@@ -1217,13 +1275,14 @@ function whyEmpty(
 }
 
 /** An empty pool must stay empty when an exclusion of the key or a setting may be the reason. */
-function isClosedByOperator(
+async function isClosedByOperator(
   prepared: PreparedVirtualAutoComboInputs,
   effectivePool: VirtualAutoComboCandidate[],
   excludedConnectionIds: Set<string>
-): boolean {
+): Promise<boolean> {
   if (effectivePool.length > 0) return false;
-  return excludedConnectionIds.size > 0 || prepared.emptyPoolFacts?.closedBySettings() === true;
+  if (excludedConnectionIds.size > 0) return true;
+  return (await prepared.emptyPoolFacts?.closedBySettings()) === true;
 }
 
 export async function createVirtualAutoComboFromPrepared(
@@ -1239,7 +1298,7 @@ export async function createVirtualAutoComboFromPrepared(
   const emptyRoute = whyEmpty(prepared, spec, effectivePool, excludedConnectionIds);
   const closing = failClosedAutoConfig(
     spec,
-    isClosedByOperator(prepared, effectivePool, excludedConnectionIds)
+    await isClosedByOperator(prepared, effectivePool, excludedConnectionIds)
   );
   if (candidatePool.length === 0) {
     log.warn("AUTO", "No connected providers with valid credentials for virtual auto-combo");

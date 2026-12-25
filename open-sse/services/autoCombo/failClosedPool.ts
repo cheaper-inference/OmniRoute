@@ -2,7 +2,6 @@ import type { AutoComboSpec } from "./virtualFactory";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
 import { buildFamilyCandidateFilter } from "./modelFamily";
 import { filterPaidOnlyCandidates } from "./paidModelFilter";
-import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "./resilienceCandidateFilter";
 import { filterTosAvoidCandidates, type StrictZeroCostCandidate } from "./strictZeroCostFilter";
 import { buildAutoCandidateFilter } from "./suffixComposition";
 
@@ -29,22 +28,19 @@ export function isEmptyClosedRoute(
  * True when the operator's settings decide who may serve an `auto/*` route. The active catalog
  * reads none of them, so it must not fill the pool they left empty.
  *
- * A setting counts only when it skips a model of a connected account, paused or not: an account can
- * be out for both reasons. The strict policy always counts, because the readings that decide whom it
- * skips change by the minute.
+ * A setting counts only when it skips a model that catalog would bring back. The strict policy
+ * always counts, because the readings that decide whom it skips change by the minute.
  */
-export function settingsCloseAutoPool(
+export async function settingsCloseAutoPool(
   settings: Record<string, unknown>,
-  connected: readonly StrictZeroCostCandidate[]
-): boolean {
+  readCatalog: () => Promise<StrictZeroCostCandidate[]>
+): Promise<boolean> {
   if (settings.freeAccessPolicy === "strict") return true;
-  const accounts = connected.filter(
-    ({ connectionId }) => connectionId !== SYNTHETIC_NOAUTH_CONNECTION_ID
-  );
-  let allowed = filterPaidOnlyCandidates(accounts, settings.hidePaidModels === true);
+  const catalog = await readCatalog();
+  let allowed = filterPaidOnlyCandidates(catalog, settings.hidePaidModels === true);
   allowed = filterModelExposureCandidates(allowed, settings);
   allowed = filterTosAvoidCandidates(allowed, settings.excludeTosAvoid === true);
-  return allowed.length < accounts.length;
+  return allowed.length < catalog.length;
 }
 
 /**
