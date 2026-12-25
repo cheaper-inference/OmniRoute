@@ -12499,7 +12499,7 @@
     "clientClaudeBullet1Suffix": "(antityngdekraft) præfiks.",
     "clientWindsurfTitle": "Windsurf",
     "clientWindsurfBullet1": "Brug OmniRoute som en OpenAI-kompatibel basis-URL, og behold eksplicitte udbyderpræfikser til deterministisk routing.",
-    "clientWindsurfBullet2": "Ret modeller til `/v1/chat/afslutninger` for generel trafik og bevar `/v1/responses` for flows i Codex-stil.",
+    "clientWindsurfBullet2": "Ret modeller til `/v1/chat/completions` for generel trafik og bevar `/v1/responses` for flows i Codex-stil.",
     "clientWindsurfBullet3": "Brug Dashboard -> CLI Tools til en færdiglavet Windsurf-konfigurationsvejledning.",
     "clientClineTitle": "Cline",
     "clientClineBullet1": "Cline fungerer bedst med eksplicitte udbyder/modelpræfikser, så routeren aldrig behøver at gætte backend.",

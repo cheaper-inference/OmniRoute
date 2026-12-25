@@ -129,7 +129,7 @@ test("no locale shows an internal translation marker", () => {
   assert.deepEqual(violations, []);
 });
 
-// Commands the reader types, and two literals shown as code. Translation had turned "npm install" and "setup-crush" into words of
+// Commands the reader types, and other literals shown as code. Translation had turned "npm install" and "setup-crush" into words of
 // the language, and the privacy page told people to run a command that does not exist.
 const COMMANDS: Record<string, string[]> = {
   "cliTools.guides.opencode.steps.1.desc": ["npm install -g @opencode/cli@latest"],
@@ -161,6 +161,7 @@ const COMMANDS: Record<string, string[]> = {
   "oauthModal.devinPasteDescription": ["devin auth login"],
   "oauthModal.claudeSetupTokenDescription": ["claude setup-token"],
   "oauthModal.step2Hint": ["<code>code#state</code>"],
+  "docs.clientWindsurfBullet2": ["/v1/chat/completions", "/v1/responses"],
   "omniglyph.enableDescription": ["<code>omniglyph</code>"],
   "agentSkills.catalog.cli-health.description": [
     "`health`",
