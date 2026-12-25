@@ -1,3 +1,4 @@
+import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import type { AutoComboSpec } from "./virtualFactory";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
 import { buildFamilyCandidateFilter } from "./modelFamily";
@@ -29,14 +30,23 @@ export function isEmptyClosedRoute(
  * reads none of them, so it must not fill the pool they left empty.
  *
  * A setting counts only when it skips a model that catalog would bring back. The strict policy
- * always counts, because the readings that decide whom it skips change by the minute.
+ * always counts, because the readings that decide whom it skips change by the minute. So does a
+ * catalog that cannot be read: nobody knows whom the settings would skip.
  */
 export async function settingsCloseAutoPool(
   settings: Record<string, unknown>,
   readCatalog: () => Promise<StrictZeroCostCandidate[]>
 ): Promise<boolean> {
   if (settings.freeAccessPolicy === "strict") return true;
-  const catalog = await readCatalog();
+  let catalog: StrictZeroCostCandidate[];
+  try {
+    catalog = await readCatalog();
+  } catch (err) {
+    log.warn("AUTO", "Could not read the active catalog; the empty route stays closed", {
+      err: err instanceof Error ? err.message : String(err),
+    });
+    return true;
+  }
   let allowed = filterPaidOnlyCandidates(catalog, settings.hidePaidModels === true);
   allowed = filterModelExposureCandidates(allowed, settings);
   allowed = filterTosAvoidCandidates(allowed, settings.excludeTosAvoid === true);

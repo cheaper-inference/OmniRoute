@@ -34,6 +34,8 @@ const { __resetNoAuthReadinessForTests, registerNoAuthReadiness } =
   await import("@omniroute/open-sse/services/autoCombo/noAuthReadiness");
 const { createVirtualAutoCombo, readActiveCatalog } =
   await import("@omniroute/open-sse/services/autoCombo/virtualFactory");
+const { settingsCloseAutoPool } =
+  await import("@omniroute/open-sse/services/autoCombo/failClosedPool");
 const { expandAutoComboCandidatePool } =
   await import("@omniroute/open-sse/services/combo/autoStrategy");
 const { __testing: quota } = await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota");
@@ -347,6 +349,11 @@ test("the models that can close an empty route are the ones that would fill it",
   const filling = await expandAutoComboCandidatePool([], null);
   const decidingIds = new Set(deciding.map(({ provider, model }) => `${provider}/${model}`));
   assert.deepEqual([...decidingIds].sort(), filling.map(({ modelStr }) => modelStr).sort());
+});
+
+test("an empty route closes when the accounts that would fill it cannot be read", async () => {
+  const unreadable = () => Promise.reject(new Error("fixture: unreadable catalog"));
+  assert.equal(await settingsCloseAutoPool(DEFAULTS, unreadable), true);
 });
 
 async function excludeForNewKey(connectionId: string): Promise<{ id: string; key: string }> {

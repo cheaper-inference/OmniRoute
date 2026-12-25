@@ -590,7 +590,7 @@ async function readChatModelIds(
   const refs = await getActiveConnectionAdmissionRefs(provider);
   const synced = admitSyncedModelsByConnection(provider, storedByConnection, refs);
   const visible = (rows: StoredModelRow[]) => rows.filter((row) => row?.id && !hidden?.has(row.id));
-  const custom = visible([rawCustomModels].flat());
+  const custom = visible(Array.isArray(rawCustomModels) ? rawCustomModels : []);
   const own = [...visible(Object.values(synced.byConnection).flat()), ...custom].filter(
     (row) =>
       !declaresOnlyNonChatEndpoints(row.supportedEndpoints) &&
