@@ -86,6 +86,27 @@ const writeOmniRouteProvider = async (baseUrl: string, model: string) => {
   await fs.writeFile(KILO_CONFIG_PATH, applyEdits(text, edits));
 };
 
+// `omniroute setup-kilo` also puts the key into the VS Code user settings.json; remove it there.
+// Older versions did too, in ~/.config on every platform.
+const cleanVscodeSettings = async () => {
+  const settingsPaths = new Set([
+    resolveVscodeSettingsPath(),
+    path.join(os.homedir(), ".config", "Code", "User", "settings.json"),
+  ]);
+  for (const settingsPath of settingsPaths) {
+    try {
+      const raw = await fs.readFile(settingsPath, "utf-8");
+      const cleaned = mergeVscodeSettings(raw, {
+        "kilocode.customProvider": undefined,
+        "kilocode.defaultModel": undefined,
+      });
+      if (cleaned !== raw) await fs.writeFile(settingsPath, cleaned);
+    } catch {
+      /* missing, or not a file that setup-kilo would have written to */
+    }
+  }
+};
+
 // GET - Check kilo CLI and read current settings
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -281,24 +302,7 @@ export async function DELETE(request: Request) {
 
     await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
-    // `omniroute setup-kilo` also puts the key into the VS Code user settings.json; remove it there.
-    // Older versions did too, in ~/.config on every platform.
-    const vscodeSettingsPaths = new Set([
-      resolveVscodeSettingsPath(),
-      path.join(os.homedir(), ".config", "Code", "User", "settings.json"),
-    ]);
-    for (const vscodeSettingsPath of vscodeSettingsPaths) {
-      try {
-        const raw = await fs.readFile(vscodeSettingsPath, "utf-8");
-        const cleaned = mergeVscodeSettings(raw, {
-          "kilocode.customProvider": undefined,
-          "kilocode.defaultModel": undefined,
-        });
-        if (cleaned !== raw) await fs.writeFile(vscodeSettingsPath, cleaned);
-      } catch {
-        /* missing, or not a file that setup-kilo would have written to */
-      }
-    }
+    await cleanVscodeSettings();
 
     // Clear last-configured timestamp
     try {
