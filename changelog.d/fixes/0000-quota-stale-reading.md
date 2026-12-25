@@ -1,0 +1,1 @@
+- **Quota cache:** a background quota read that the provider refused, or that only repeats an old answer, no longer overwrites the known windows; an account at 0% stays parked.

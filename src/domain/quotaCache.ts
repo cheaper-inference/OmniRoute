@@ -1393,6 +1393,17 @@ export function isQuotaRefreshableConnection(
   return false;
 }
 
+/**
+ * A refused read (a message and no window) or a repeated old answer is no reading: keep the known
+ * windows and their age. `checkedAt` keeps the normal interval before the next read.
+ */
+function isNewReading(entry: QuotaCacheEntry, usage: Record<string, unknown>): boolean {
+  const refused = !!usage.message && Object.keys(usage.quotas as object).length === 0;
+  if (!usage._stale && !refused) return true;
+  entry.checkedAt = Date.now();
+  return false;
+}
+
 async function refreshEntry(entry: QuotaCacheEntry) {
   const { cache, refreshingSet } = getState();
   if (refreshingSet.has(entry.connectionId)) return;
@@ -1425,7 +1436,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
     const getUsage = (await import("@omniroute/open-sse/services/usage.ts")).getUsageForProvider;
     const usage = await runWithProxyContext(proxyInfo?.proxy || null, () => getUsage(connection));
 
-    if (usage?.quotas) {
+    if (usage?.quotas && isNewReading(entry, usage)) {
       runWithCodexConnectionFence(
         fence,
         () =>
@@ -1450,6 +1461,7 @@ async function refreshEntry(entry: QuotaCacheEntry) {
 }
 
 function needsRefresh(entry: QuotaCacheEntry, now: number): boolean {
+  if (entry.checkedAt && now - entry.checkedAt < ACTIVE_TTL_MS) return false;
   const age = now - entry.fetchedAt;
   if (entry.exhausted) {
     if (entry.nextResetAt) {
