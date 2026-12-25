@@ -159,15 +159,12 @@ export async function POST(request: Request) {
       if (slowProbe && testedUpstream > 0 && SLOW_PROBE_DELAY_MS > 0) {
         await sleep(SLOW_PROBE_DELAY_MS);
       }
-      // `runSingleModelTest` only engages the Bottleneck rate limiter when
-      // `connectionId` is provided. To honor `respectRateLimit=false`, we
-      // omit the connectionId so the runner bypasses `withRateLimit`.
-      const effectiveConnectionId =
-        connectionId && respectRateLimit !== false ? connectionId : undefined;
       const result = await runSingleModelTest({
         providerId,
         modelId,
-        ...(effectiveConnectionId ? { connectionId: effectiveConnectionId } : {}),
+        ...(connectionId ? { connectionId } : {}),
+        selectedAccountOnly: true,
+        respectRateLimit,
         timeoutMs: DEFAULT_MODEL_TEST_TIMEOUT_MS,
         streamChat: true,
       });

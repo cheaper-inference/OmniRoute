@@ -1,0 +1,1 @@
+- **fix(dashboard):** Choose which connected account runs single and bulk model tests directly in the provider's model list. ([#22531](https://github.com/cheaper-inference/OmniRoute/pull/22531)) — thanks @KiaroSama
