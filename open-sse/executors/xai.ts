@@ -11,6 +11,7 @@ import { flattenNamespaceToolName } from "../translator/request/openai-responses
 import { stripForeignGrokBuildReasoning } from "./grokCliReasoningReplay.ts";
 import { flattenXaiRootUnions, sanitizeXaiToolSchemas } from "../services/toolSchemaSanitizer.ts";
 import { stableSessionUuid } from "../utils/stableSessionUuid.ts";
+import { getAccessToken } from "../services/tokenRefresh.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -310,44 +311,19 @@ export class XaiExecutor extends BaseExecutor {
   ): Promise<Partial<ProviderCredentials> | null> {
     if (this.provider !== "xai-oauth" || !credentials.refreshToken) return null;
 
-    try {
-      const response = await fetch(this.config.tokenUrl || "https://auth.x.ai/oauth2/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          client_id: this.config.clientId || "",
-          refresh_token: credentials.refreshToken,
-        }),
-      });
+    // The refresh token works once, so the shared path keeps one refresh per login.
+    const result = await getAccessToken(this.provider, credentials, log);
+    if (!result) return null;
+    // Every failure stays a plain null, as before: a dead-token sentinel would make the chat
+    // route switch the connection off.
+    if (result.error || !result.accessToken) return null;
 
-      if (!response.ok) {
-        log?.warn?.("TOKEN_REFRESH", `xAI OAuth refresh failed with status ${response.status}`);
-        return null;
-      }
-
-      const data = await response.json();
-      if (!data.access_token) {
-        log?.warn?.("TOKEN_REFRESH", "xAI OAuth refresh response omitted access_token");
-        return null;
-      }
-
-      const expiresIn = Number(data.expires_in) || 21600;
-      return {
-        accessToken: data.access_token,
-        refreshToken: data.refresh_token || credentials.refreshToken,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
-      };
-    } catch (error) {
-      log?.warn?.(
-        "TOKEN_REFRESH",
-        `xAI OAuth refresh error: ${error instanceof Error ? error.message : String(error)}`
-      );
-      return null;
-    }
+    const expiresIn = Number(result.expiresIn) || 21600;
+    return {
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken || credentials.refreshToken,
+      expiresAt: result.expiresAt || new Date(Date.now() + expiresIn * 1000).toISOString(),
+    };
   }
 
   transformRequest(
