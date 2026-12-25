@@ -131,7 +131,7 @@ test("the command list describes update instead of showing its progress message"
     registerUpdate(program);
     const description = program.commands[0].description();
     assert.notEqual(description, en.update.checking);
-    assert.match(description, /update/i);
+    assert.equal(description, en.update.description);
   } finally {
     resetForTests();
   }
