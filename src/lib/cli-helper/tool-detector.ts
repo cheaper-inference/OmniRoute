@@ -135,12 +135,25 @@ async function getDetectorLookupEnv(): Promise<NodeJS.ProcessEnv> {
   return getLookupEnv();
 }
 
-async function detectBinary(name: string): Promise<{ installed: boolean; version?: string }> {
+interface DetectOptions {
+  /** Run each tool with `--version`. `false` only looks it up on PATH. */
+  version?: boolean;
+}
+
+async function detectBinary(
+  name: string,
+  { version: withVersion = true }: DetectOptions = {}
+): Promise<{ installed: boolean; version?: string }> {
   const binaries = getCliToolCommandCandidates(name);
   if (binaries.length === 0) return { installed: false };
   const env = await getDetectorLookupEnv();
 
   for (const binary of binaries) {
+    if (!withVersion) {
+      if ((await locateCommandImpl(binary, env)).installed) return { installed: true };
+      continue;
+    }
+
     if (process.platform === "win32") {
       const result = await detectBinaryWindows(binary, env);
       if (result.installed) return result;
@@ -148,7 +161,12 @@ async function detectBinary(name: string): Promise<{ installed: boolean; version
     }
 
     try {
-      const { stdout } = await execFileImpl(binary, ["--version"], { timeout: 5000, env });
+      // SIGKILL, because a tool that handles SIGTERM (Gemini CLI) would outlive the timeout.
+      const { stdout } = await execFileImpl(binary, ["--version"], {
+        timeout: 5000,
+        killSignal: "SIGKILL",
+        env,
+      });
       const version = stdout.trim().replace(/^v/, "");
       return { installed: true, version };
     } catch {
@@ -178,12 +196,15 @@ async function readConfigFile(configPath: string): Promise<string | null> {
   }
 }
 
-export async function detectTool(id: string): Promise<DetectedTool | null> {
+export async function detectTool(
+  id: string,
+  options?: DetectOptions
+): Promise<DetectedTool | null> {
   const canonicalId = normalizeCliToolId(id);
   const tool = TOOLS.find((t) => t.id === canonicalId);
   if (!tool) return null;
 
-  const { installed, version } = await detectBinary(tool.id);
+  const { installed, version } = await detectBinary(tool.id, options);
   const configPath =
     tool.id === "hermes" || tool.id === "hermes-agent"
       ? getHermesConfigPath()
@@ -234,8 +255,8 @@ export async function detectTool(id: string): Promise<DetectedTool | null> {
   return result;
 }
 
-export async function detectAllTools(): Promise<DetectedTool[]> {
-  const results = await Promise.allSettled(TOOLS.map((t) => detectTool(t.id)));
+export async function detectAllTools(options?: DetectOptions): Promise<DetectedTool[]> {
+  const results = await Promise.allSettled(TOOLS.map((t) => detectTool(t.id, options)));
 
   return results
     .filter((r) => r.status === "fulfilled" && r.value !== null)
