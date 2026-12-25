@@ -114,6 +114,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         {
           accessToken: connection.accessToken ?? "",
           machineId: connection.providerSpecificData?.machineId as string | null | undefined,
+          accountId: connection.providerSpecificData?.accountId as string | null | undefined,
         },
         { tryIdeAuth: uncachedTryIdeAuth }
       );

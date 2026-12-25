@@ -3,6 +3,7 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { createKeyedMutex } from "@/shared/utils/keyedMutex";
 import { resolveCursorAgentBinary, runCursorAgent } from "@/lib/providerModels/cursorAgent";
 import { tryAgentAuth, tryIdeAuth } from "@/lib/cursor/tokenExtractor";
+import { getCursorTokenAccountId } from "@/lib/oauth/services/cursorLogin";
 
 const CURSOR_AGENT_NUDGE_TIMEOUT_MS = 10_000;
 const CURSOR_AGENT_STATUS_TIMEOUT_MS = 5_000;
@@ -220,6 +221,8 @@ export async function renewCursorConnection(
   current: {
     accessToken: string;
     machineId?: string | null;
+    /** The stored account id of the connection. Without it, the current token names the account. */
+    accountId?: string | null;
   },
   deps?: {
     tryIdeAuth?: typeof tryIdeAuth;
@@ -247,7 +250,14 @@ export async function renewCursorConnection(
 
     const [ideResult, agentResult] = await Promise.all([resolveIdeAuth(), resolveAgentAuth()]);
 
-    if (ideResult.found && ideResult.accessToken && ideResult.accessToken !== current.accessToken) {
+    // The login on this host can belong to another account than this connection.
+    const accountId = current.accountId || getCursorTokenAccountId(current.accessToken);
+    const isNewer = (token: string | undefined): token is string =>
+      !!token &&
+      token !== current.accessToken &&
+      (!accountId || getCursorTokenAccountId(token) === accountId);
+
+    if (ideResult.found && isNewer(ideResult.accessToken)) {
       return {
         status: "renewed",
         accessToken: ideResult.accessToken,
@@ -256,11 +266,7 @@ export async function renewCursorConnection(
       };
     }
 
-    if (
-      agentResult.found &&
-      agentResult.accessToken &&
-      agentResult.accessToken !== current.accessToken
-    ) {
+    if (agentResult.found && isNewer(agentResult.accessToken)) {
       return {
         status: "renewed",
         accessToken: agentResult.accessToken,

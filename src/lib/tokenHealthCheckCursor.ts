@@ -50,6 +50,7 @@ export async function checkCursorConnectionIfNeeded(params: {
       {
         accessToken: conn.accessToken,
         machineId: conn.providerSpecificData?.machineId ?? null,
+        accountId: conn.providerSpecificData?.accountId ?? null,
       },
       deps
     );

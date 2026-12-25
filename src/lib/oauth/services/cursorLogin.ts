@@ -68,6 +68,11 @@ function cursorJwtEmail(value: unknown): string | undefined {
   return value.toLowerCase();
 }
 
+/** The account that a Cursor access token belongs to (JWT `sub`), when the token names one. */
+export function getCursorTokenAccountId(token: string): string | undefined {
+  return cursorJwtIdentity(decodeCursorJwtPayload(token)?.sub);
+}
+
 /** Resolve token expiry (Date) from JWT `exp` minus skew; ~1h fallback. */
 export function getCursorTokenExpiry(token: string): Date {
   const decoded = decodeCursorJwtPayload(token);
