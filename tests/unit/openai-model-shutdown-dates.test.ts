@@ -8,8 +8,8 @@ import {
 } from "../../open-sse/services/modelLifecycle.ts";
 
 // https://developers.openai.com/api/docs/deprecations as read on 2026-12-24. Left out: ids that
-// another suite already covers, and the "-completions" and "ft-" spellings of the same models,
-// which the page lists but no request can name.
+// another suite already covers, ids gone by October 2025 that OmniRoute never listed, and the
+// "-completions" and "ft-" spellings of the same models, which no request can name.
 const OPENAI_SHUTDOWNS: Record<string, string[]> = {
   "2026-05-07": ["gpt-4o-realtime-preview-2024-12-17", "gpt-4o-realtime-preview-2025-06-03"],
   "2026-09-24": [
