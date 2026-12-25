@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { sanitizeErrorMessage } from "./errorSanitization.ts";
 import { getReadableReasoningValue } from "./reasoningFields.ts";
 
 type PendingToolCall = {
@@ -93,6 +94,12 @@ function buildOllamaCompletionMessage(
   return message;
 }
 
+// Ollama reports an error as text, {"error":"<message>"}, and its clients read no other shape.
+function readErrorText(error: unknown): string | null {
+  const text = typeof error === "object" ? (error as { message?: unknown } | null)?.message : error;
+  return typeof text === "string" && text ? sanitizeErrorMessage(text) : null;
+}
+
 async function transformOllamaCompletion(response: Response, model: string): Promise<Response> {
   let body: unknown;
   try {
@@ -183,6 +190,14 @@ export async function transformToOllama(response: Response, model: string): Prom
       parsed = JSON.parse(data);
     } catch {
       return; // Ignore non-JSON SSE payloads (keep-alives, comments).
+    }
+
+    const error = readErrorText(parsed.error);
+    if (error !== null) {
+      // As in Ollama, the error is the last line: a done:true would say the answer is complete.
+      doneSent = true;
+      controller.enqueue(encoder.encode(JSON.stringify({ error }) + "\n"));
+      return;
     }
 
     const delta = parsed.choices?.[0]?.delta || {};
