@@ -1,0 +1,1 @@
+- **fix(streaming):** a non-stream request whose upstream answers with a stream keeps the leading indent and the trailing whitespace of the reply text. Reasoning text is still trimmed.
