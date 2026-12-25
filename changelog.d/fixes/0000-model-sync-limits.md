@@ -1,0 +1,1 @@
+- fix(models): a model sync keeps the context window and the output limit that an OpenAI-style provider reports
