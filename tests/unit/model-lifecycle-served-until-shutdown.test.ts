@@ -177,6 +177,17 @@ test("image, speech and transcription models leave /v1/models on their shutdown 
   assert.deepEqual(await listedOn("2027-02-26"), []);
 });
 
+test("a saved alias does not put a model back on /v1/models after its shutdown date", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-13T23:58:00.000Z") });
+  await seedConnection("openai");
+  await modelsDb.setModelAlias("fast", "openai/gpt-4o");
+  assert.ok((await listedIds()).has("openai/gpt-4o"));
+
+  t.mock.timers.setTime(Date.parse("2027-01-14T00:00:00.000Z"));
+
+  assert.equal((await listedIds()).has("openai/gpt-4o"), false);
+});
+
 test("an openai connection on its own server keeps a model OpenAI shut down", async () => {
   const connection = await seedConnection("openai", {
     providerSpecificData: { baseUrl: `${OWN_SERVER}/v1` },

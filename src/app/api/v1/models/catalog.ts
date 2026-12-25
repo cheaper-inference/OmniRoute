@@ -2367,6 +2367,8 @@ async function prepareCatalogBuild(
         canonicalProviderId,
       });
 
+      if (!isCatalogModelServed(canonicalProviderId, bareModelId, getConnectionsForProvider))
+        continue;
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||
         (bareModelId !== modelId &&
