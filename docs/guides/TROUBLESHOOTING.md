@@ -80,12 +80,12 @@ To raise the limit, save a higher value at `/dashboard/settings/advanced`, or se
 
 ## npm install Warnings (ERESOLVE / peer / deprecated)
 
-When you run `npm install -g omniroute`, you may see a wall of warnings like `npm warn ERESOLVE`, peer-dependency notices, and `deprecated` messages. **These are expected and harmless.** Your install succeeded if you see `added <N> packages` in the output.
+When you install OmniRoute with npm, you may see a wall of warnings like `npm warn ERESOLVE`, peer-dependency notices, and `deprecated` messages. **These are expected and harmless.** Your install succeeded if you see `added <N> packages` in the output.
 
-To suppress the peer-dependency resolution warnings, use OmniRoute's supported install form:
+To suppress the peer-dependency resolution warnings, add `--legacy-peer-deps` to the install command:
 
 ```bash
-npm install -g omniroute --legacy-peer-deps
+npm install -g --ignore-scripts --include=optional --legacy-peer-deps omniroute
 ```
 
 `--legacy-peer-deps` suppresses `ERESOLVE` and peer-dependency notices only. Deprecation notices remain visible because they come from transitive third-party packages; they do not indicate that the install failed.
@@ -176,7 +176,7 @@ The install finished, but Windows does not look in the folder where npm puts glo
    It is usually `C:\Users\<you>\AppData\Roaming\npm`.
 
 2. Open the Start menu and search for **Edit environment variables for your account**. Select `Path` → **Edit** → **New**, paste the folder and confirm.
-3. Open a new terminal. Terminals that were already open keep the old `PATH`.
+3. Open a new terminal. Terminals that were already open keep the old `PATH`. If you use the VS Code terminal, close VS Code completely and open it again.
 4. Check it:
 
    ```bash
@@ -184,6 +184,10 @@ The install finished, but Windows does not look in the folder where npm puts glo
    ```
 
 If it is still not found, run `npm list -g omniroute`. An empty list means the install did not finish, so run the [install command](#npm-install-scripts-blocked-warning-global-install) again.
+
+### PowerShell says "running scripts is disabled on this system"
+
+npm and `omniroute` start through script files in PowerShell, and Windows PowerShell blocks script files by default. Run the same commands in Command Prompt instead: open the Start menu, type `cmd` and press Enter. You do not need to change the security policy.
 
 ---
 

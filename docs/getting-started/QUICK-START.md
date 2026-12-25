@@ -30,15 +30,21 @@ npm install -g --ignore-scripts --include=optional omniroute
 
 The first install downloads many packages and can take several minutes. It is done when npm prints `added <N> packages`.
 
-The flags skip package install scripts and keep the prebuilt native files. npm may print `ERESOLVE` and `deprecated` warnings, which [are harmless](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated). If Windows does not find `omniroute` after the install, see [`omniroute` is not recognized](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+The flags skip package install scripts and keep the prebuilt native files. npm may print `ERESOLVE` and `deprecated` warnings, which [are harmless](../guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated).
+
+If the install stops or the command does not run:
+
+- **Windows, "running scripts is disabled on this system":** PowerShell is blocking npm. [Use Command Prompt](../guides/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled-on-this-system) (`cmd`) instead.
+- **Windows, "omniroute is not recognized":** follow [these steps](../guides/TROUBLESHOOTING.md#windows-omniroute-is-not-recognized).
+- **macOS or Linux, `EACCES`:** your user cannot write to npm's global folder. npm explains [how to fix it](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally).
 
 ### Option B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
+docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-The `-v` option keeps your data in a Docker volume. Without it, you lose the data when you recreate the container.
+The `-v` option keeps your data in a Docker volume. Without it, you lose the data when you recreate the container. With `127.0.0.1`, only this computer can open OmniRoute.
 
 `:latest` is the highest **published** stable SemVer. It does **not** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` for GitOps. See [Image Tags / Release Channels](../guides/DOCKER_GUIDE.md#release-channels).
 
@@ -79,6 +85,14 @@ omniroute
 OmniRoute starts at `http://localhost:20128`. The dashboard opens automatically.
 
 The desktop app starts the server when you open it. With Docker or from source, the server is already running, so open `http://localhost:20128` in your browser.
+
+With Docker, the setup wizard asks for a one-time **Bootstrap token** after you choose a password. Show the container log and copy the token from the end of the `[BOOTSTRAP]` line:
+
+```bash
+docker logs omniroute
+```
+
+On macOS and Linux, `docker logs omniroute | grep BOOTSTRAP` shows only that line.
 
 ---
 
