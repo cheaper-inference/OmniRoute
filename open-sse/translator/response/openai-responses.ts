@@ -1115,7 +1115,7 @@ function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, arg
 // Native client-executed tool_search_call close (#24121): object arguments on the item, and
 // none of the function_call_arguments.* events a plain function_call would get — the same
 // event sequence the vendored codex-chatgpt-web bridge emits for tool_search.
-function emitToolSearchCallDone(state, emit, callId, outputIndex, selection, args): object {
+function emitToolSearchCallDone(_state, emit, callId, outputIndex, selection, args): object {
   const funcItem = {
     ...buildResponsesToolCallItem({
       callId,
