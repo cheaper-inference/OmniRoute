@@ -19,8 +19,9 @@
  *
  * Translate mode also sees upstream shapes passthrough never relays, so each payload is read
  * through `translatedBareErrorView` first: an Antigravity frame is the Gemini response wrapped
- * in `response`, and a CLOVA v3 `token` event carries a delta in `message` while its `result`
- * event only repeats the whole answer and ends the turn.
+ * in `response`, a Gemini image or blocked prompt has no text, and a CLOVA v3 `token` event
+ * carries a delta in `message` while its `result` event only repeats the whole answer and ends
+ * the turn.
  */
 import type { BareSseErrorBuffer } from "./bareSseError.ts";
 import {
@@ -51,11 +52,34 @@ const openAiChoice = (delta: JsonRecord, finishReason: string | null) => ({
  */
 export function translatedBareErrorView(payload: unknown): unknown {
   if (!isRecord(payload)) return payload;
-  // Antigravity wraps the Gemini response in `response` (Responses events never have candidates).
-  if (isRecord(payload.response) && Array.isArray(payload.response.candidates)) {
-    return payload.response;
+  // Antigravity wraps the Gemini response in `response` (Responses events have neither field).
+  const { response } = payload;
+  if (isRecord(response) && (Array.isArray(response.candidates) || response.promptFeedback)) {
+    return geminiFrameView(response) ?? response;
   }
-  return clovaFrameView(payload) ?? payload;
+  return geminiFrameView(payload) ?? clovaFrameView(payload) ?? payload;
+}
+
+/**
+ * Two Gemini frames the shared predicates misread: a generated image has no text, and a blocked
+ * prompt ends the turn without a candidate.
+ *
+ * @param response - a Gemini response
+ * @returns the equivalent OpenAI-style chunk, or null when the predicates read it correctly
+ */
+function geminiFrameView(response: JsonRecord): JsonRecord | null {
+  const candidate = Array.isArray(response.candidates) ? response.candidates[0] : null;
+  if (!isRecord(candidate)) {
+    const feedback = response.promptFeedback;
+    return isRecord(feedback) && feedback.blockReason ? openAiChoice({}, "content_filter") : null;
+  }
+  const parts = isRecord(candidate.content) ? candidate.content.parts : null;
+  const images = (Array.isArray(parts) ? parts : [])
+    .map((part) => (isRecord(part) ? (part.inlineData ?? part.inline_data) : null))
+    .filter((image) => isRecord(image) && image.data);
+  return images.length > 0
+    ? openAiChoice({ images }, isTerminalStreamPayload(response) ? "stop" : null)
+    : null;
 }
 
 /**

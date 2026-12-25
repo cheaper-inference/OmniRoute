@@ -427,3 +427,54 @@ test("#23797: CLOVA answer text next to an empty thinkingContent still clears a 
   assert.equal(r.failures.length, 0, `no failure, got:\n${r.text}`);
   assert.equal(r.completes[0].status, 200);
 });
+
+/** One Gemini frame that carries a single part. */
+const geminiPart = (part: Record<string, unknown>, finishReason?: string) =>
+  `data: ${JSON.stringify({
+    candidates: [{ content: { role: "model", parts: [part] }, finishReason }],
+  })}\n\n`;
+
+const FROM_GEMINI = { sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.GEMINI };
+
+test("#23797: a generated image after a bare error clears it", async () => {
+  const r = await run(
+    [
+      geminiPart({ text: "here is " }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+      geminiPart({ inlineData: { mimeType: "image/png", data: "aW1hZ2U=" } }, "STOP"),
+    ],
+    FROM_GEMINI
+  );
+
+  assert.match(r.text, /aW1hZ2U=/, `the image reaches the client:\n${r.text}`);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23797: a bare error after a blocked prompt is trailing noise", async () => {
+  const r = await run(
+    [
+      `data: ${JSON.stringify({ promptFeedback: { blockReason: "SAFETY" } })}\n\n`,
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+    ],
+    FROM_GEMINI
+  );
+
+  assert.match(r.text, /"finish_reason":"content_filter"/);
+  assert.equal(r.failures.length, 0);
+  assert.equal(r.completes[0].status, 200);
+});
+
+test("#23797: an image without data does not clear a bare error", async () => {
+  const r = await run(
+    [
+      geminiPart({ text: "here is " }),
+      `${PRETTY_BARE_ERROR.join("\n")}\n\n`,
+      geminiPart({ inlineData: { mimeType: "image/png", data: "" } }, "STOP"),
+    ],
+    FROM_GEMINI
+  );
+
+  assert.equal(r.failures.length, 1, `the error still ends the stream:\n${r.text}`);
+  assert.equal(r.completes[0].status, 503);
+});
