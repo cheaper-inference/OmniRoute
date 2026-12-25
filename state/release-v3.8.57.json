@@ -248,7 +248,19 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-25T22:20:46Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.57/b27-8f42a559f836",
+      "requestedAt": "2026-12-25T23:42:28.289Z",
+      "afterMs": 1798242121000,
+      "runIds": [
+        51862652540
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Package Artifact"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -330,7 +342,7 @@
     "ciRuns": 28,
     "landedPrs": 77,
     "landedBatches": 26,
-    "redBatches": 1,
+    "redBatches": 2,
     "bisections": 0,
     "culprits": 0
   },
@@ -1926,9 +1938,62 @@
       "kind": "root",
       "window": 11,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862532862"
+    },
+    {
+      "at": "2026-12-25T23:42:28.290Z",
+      "type": "checks-red",
+      "batchId": "b27",
+      "prs": [
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
+      ],
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "detail": "Gate / CI, Package Artifact",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Package Artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51865810977"
+    },
+    {
+      "at": "2026-12-25T23:42:28.291Z",
+      "type": "flaky-rerun",
+      "batchId": "b27",
+      "prs": [
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
+      ],
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "detail": "re-running the failed jobs of b27 once (Gate / CI, Package Artifact) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51865810977"
     }
   ],
-  "updatedAt": "2026-12-25T23:15:44.682Z",
+  "updatedAt": "2026-12-25T23:42:53.239Z",
   "batchWindow": 11,
   "lastFullReadAt": "2026-12-25T23:14:47.357Z",
   "stack": [
