@@ -53,6 +53,7 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "qwen-cloud",
   "qwen-cloud-token-plan",
   "synthetic",
+  "telnyx",
   "thebai",
   "together",
   "trustedrouter",

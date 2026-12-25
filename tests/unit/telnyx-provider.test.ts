@@ -1,21 +1,31 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
-import { getRegistryEntry } from "../../open-sse/config/providerRegistry.ts";
-import { getExecutor } from "../../open-sse/executors/index.ts";
-import { parseModel } from "../../open-sse/services/model.ts";
-import { GET as discoverModels } from "../../src/app/api/providers/[id]/models/route.ts";
-import { resetDbInstance } from "../../src/lib/db/core.ts";
-import { createProviderConnection } from "../../src/lib/db/providers.ts";
-import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
-import { APIKEY_PROVIDERS, getProviderByAlias } from "../../src/shared/constants/providers.ts";
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-telnyx-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const { getRegistryEntry } = await import("../../open-sse/config/providerRegistry.ts");
+const { getExecutor } = await import("../../open-sse/executors/index.ts");
+const { parseModel } = await import("../../open-sse/services/model.ts");
+const { GET: discoverModels } = await import("../../src/app/api/providers/[id]/models/route.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { validateProviderApiKey } = await import("../../src/lib/providers/validation.ts");
+const { APIKEY_PROVIDERS, getProviderByAlias } =
+  await import("../../src/shared/constants/providers.ts");
 
 const PROVIDER = "telnyx";
 const API_KEY = "unit-test-key";
 const MODELS_URL = "https://api.telnyx.com/v2/ai/openai/models";
 const CHAT_URL = "https://api.telnyx.com/v2/ai/openai/chat/completions";
 
-test.after(() => resetDbInstance());
+test.after(() => {
+  resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 test("Telnyx is an OpenAI-compatible API-key provider with a prefixed catalog", () => {
   const entry = getRegistryEntry(PROVIDER);
