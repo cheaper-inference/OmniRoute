@@ -72,6 +72,7 @@ import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetiremen
 import { applyCodexChildCooldownClearOnUpdate } from "./providers/codexAccountState";
 import { sameQwenworkEnterpriseIdentity } from "@/lib/providers/qwenworkIdentity";
 import { hasCoolingOptOut, stripTransientCoolingForOptOut } from "./providers/coolingOptOut";
+import { withoutRefusalReset } from "./providers/storedRefusal";
 import { invalidateCoolingOptOutCache, isConnectionCoolingDisabled } from "./providers/rateLimit";
 import { sameM365Account } from "@/lib/providers/m365Identity";
 import {
@@ -1112,6 +1113,8 @@ export type ProviderConnectionUpdateOpts = UpdateOpts & {
    * Connection edits leave this unset, so omitting a setting there still clears it.
    */
   relogin?: boolean;
+  /** Token renewals and late successes: never clear a stored Kimi Coding refusal. */
+  keepRefusal?: boolean;
   /**
    * Apply the write only while providerSpecificData still holds this exact
    * (decrypted) value. The comparison runs inside the same transaction as the
@@ -1331,7 +1334,8 @@ export async function updateProviderConnection(
     if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
-    const updateData = applyApiKeyMerge(data, existingCamel, opts?.mergeApiKey);
+    const kept = withoutRefusalReset(data, existingCamel, opts?.keepRefusal);
+    const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);
 

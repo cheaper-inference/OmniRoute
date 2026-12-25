@@ -1117,6 +1117,7 @@ export async function checkConnection(conn: any) {
             try {
               const persistedConnection = await updateProviderConnection(conn.id, updateData, {
                 expectedRefreshToken: presentedRefreshToken(),
+                keepRefusal: true,
               });
               if (!persistedConnection) return;
             } catch (dbErr) {
@@ -1303,6 +1304,7 @@ export async function checkConnection(conn: any) {
 
       const persistedConnection = await updateProviderConnection(conn.id, updateData, {
         expectedRefreshToken: presentedRefreshToken(),
+        keepRefusal: true,
       });
       if (!persistedConnection) return;
     }
