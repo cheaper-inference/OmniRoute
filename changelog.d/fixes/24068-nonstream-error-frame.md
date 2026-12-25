@@ -1,0 +1,1 @@
+- A non-stream request now fails when the upstream stream reports an error after some text. Before, a Kiro request, or a provider with an empty `choices` list in its error frame, got 200 with half of the answer. ([#24068](https://github.com/cheaper-inference/OmniRoute/pull/24068))
