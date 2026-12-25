@@ -159,12 +159,15 @@ interface Sent {
 }
 
 /** Runs a command in this process, with the global --timeout default, and records its requests. */
-function recordRequests(t: test.TestContext, answer: () => Response | Promise<Response>): Sent[] {
+function recordRequests(
+  t: test.TestContext,
+  answer: (signal?: AbortSignal | null) => Response | Promise<Response>
+): Sent[] {
   const sent: Sent[] = [];
   t.mock.method(globalThis, "fetch", async (_url: string, init: FetchInit) => {
     const { dispatcher, signal } = init;
     sent.push({ body: JSON.parse(String(init.body)), dispatcher, signal });
-    return answer();
+    return answer(signal);
   });
   return sent;
 }
@@ -227,7 +230,15 @@ async function until(condition: () => boolean, what: string) {
 
 test("repl waits long, and leaving it cancels every request in progress", async (t) => {
   const stdin = fakeTerminal(t);
-  const sent = recordRequests(t, () => new Promise<Response>(() => {}));
+  // Like the real fetch, it fails when it is cancelled. Otherwise the timers of these two requests
+  // would keep this process open for 21 minutes.
+  const sent = recordRequests(
+    t,
+    (signal) =>
+      new Promise((_resolve, reject) =>
+        signal?.addEventListener("abort", () => reject(signal.reason))
+      )
+  );
   const type = async (text: string) => {
     stdin.write(text);
     // Ink reads the text and Enter as separate keys only when they arrive apart.
@@ -235,6 +246,7 @@ test("repl waits long, and leaving it cancels every request in progress", async 
     stdin.write("\r");
   };
 
+  await import("../../bin/cli/tui/Repl.jsx"); // Slow to load, so it stays out of the wait below.
   const closed = run(registerRepl, ["repl"]);
   await until(() => stdin.listenerCount("readable") > 0, "the REPL reads the keyboard");
   await type("first");

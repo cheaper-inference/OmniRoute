@@ -849,7 +849,7 @@
     "output": "Output format (table, json, jsonl, csv)",
     "quiet": "Suppress non-essential output",
     "no_color": "Disable colored output",
-    "timeout": "HTTP request timeout in milliseconds. Unless it is set, chat and repl wait 21 minutes and eval run has no limit",
+    "timeout": "HTTP request timeout in milliseconds. Unless this or OMNIROUTE_HTTP_TIMEOUT_MS is set, chat and repl wait 21 minutes, chat --stream 30 seconds for the first event, and eval run has no limit",
     "api_key": "API key for OmniRoute server",
     "base_url": "OmniRoute server base URL",
     "context": "Server context/profile to use for this command",
