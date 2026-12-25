@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
-import { apiFetch, getBaseUrl, resolveCredential } from "../api.mjs";
+import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -50,26 +49,6 @@ async function confirm(q) {
     process.stdin.setEncoding("utf8");
     process.stdin.once("data", (c) => resolve(c.toString().trim().toLowerCase().startsWith("y")));
   });
-}
-
-async function watchRun(runId, globalOpts) {
-  let lastStatus = "";
-  while (true) {
-    await sleep(3000);
-    const res = await apiFetch(`/api/evals/${runId}`);
-    if (!res.ok) continue;
-    const r = await res.json();
-    if (r.status !== lastStatus) {
-      const done = r.progress?.completed ?? 0;
-      const total = r.progress?.total ?? "?";
-      process.stderr.write(`[${new Date().toISOString()}] ${r.status} — ${done}/${total}\n`);
-      lastStatus = r.status;
-    }
-    if (["completed", "failed", "cancelled"].includes(r.status)) {
-      emit(r, globalOpts, runSchema);
-      return;
-    }
-  }
 }
 
 function renderScorecard(data) {
@@ -124,35 +103,39 @@ export async function runEvalSuitesCreate(opts, cmd) {
 }
 
 export async function runEvalRun(suiteId, opts, cmd) {
+  // Reject missing/empty suiteId before any network call (T1)
+  if (!suiteId) {
+    process.stderr.write("Error: suiteId is required\n");
+    process.exit(1);
+  }
+
   const globalOpts = cmd.optsWithGlobals();
+
+  // Build target from --model or --combo; omit when neither given (suite-default)
+  let target;
+  if (opts.model && opts.model !== "auto") {
+    target = { type: "model", id: opts.model };
+  } else if (opts.combo) {
+    target = { type: "combo", id: opts.combo };
+  }
+
   const body = {
     suiteId,
-    model: opts.model ?? "auto",
-    ...(opts.combo ? { combo: opts.combo } : {}),
-    concurrency: opts.concurrency ?? 4,
-    ...(opts.tag ? { tag: opts.tag } : {}),
+    ...(target ? { target } : {}),
   };
+
   const res = await apiFetch("/api/evals", { method: "POST", body });
   if (!res.ok) {
     process.stderr.write(`Error: ${res.status}\n`);
     process.exit(1);
   }
-  const run = await res.json();
-  emit(run, globalOpts, runSchema, run.runs);
-  if (opts.watch) {
-    if (process.stdout.isTTY) {
-      const { startEvalWatchTui } = await import("../tui/EvalWatch.jsx");
-      await startEvalWatchTui({
-        runId: run.id,
-        suiteId: opts.suite,
-        baseUrl: getBaseUrl(globalOpts),
-        apiKey: await resolveCredential(globalOpts),
-      });
-    } else {
-      process.stderr.write("\nWatching run... (Ctrl+C to detach)\n");
-      await watchRun(run.id, globalOpts);
-    }
+  const data = await res.json();
+  const run = data.runs?.[0];
+  if (!run) {
+    process.stderr.write("Error: no runs in response\n");
+    process.exit(1);
   }
+  emit(data, globalOpts, runSchema, data.runs);
 }
 
 export async function runEvalList(opts, cmd) {
@@ -238,9 +221,6 @@ export function registerEval(program) {
     .description(t("eval.run.description"))
     .option("-m, --model <id>", t("eval.run.model"), "auto")
     .option("--combo <name>", t("eval.run.combo"))
-    .option("--concurrency <n>", t("eval.run.concurrency"), parseInt, 4)
-    .option("--tag <tag>", t("eval.run.tag"))
-    .option("--watch", t("eval.run.watch"))
     .action(runEvalRun);
 
   evalCmd
