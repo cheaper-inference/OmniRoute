@@ -3,86 +3,30 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b25",
+    "batchId": "b26",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b25-b30777c66e49",
-    "candidateSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
-    "baseSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
-    "treeSha": "b8c9b90d37d02098e19edc116e10994ba8f9762d",
+    "candidateRef": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
+    "candidateSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
+    "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+    "treeSha": "c3f0b282f732140bed11078ba02f781614d6703f",
     "prs": [
       {
-        "n": 24054,
-        "head": "afbf52cc4ddae6d60cedecae93db29f307000e89",
-        "title": "fix(stream): report a cut Responses stream as an error to Chat clients",
+        "n": 24070,
+        "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
+        "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
         "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:15:13Z"
+        "labeledAt": "2026-12-25T22:20:32Z"
       },
       {
-        "n": 24069,
-        "head": "5e152b142a895a2c798a1c3240e4bffc3f78e14e",
-        "title": "fix(sse): send mid-stream provider errors to Antigravity in Google's format",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T22:18:22Z"
-      },
-      {
-        "n": 23949,
-        "head": "1c93a3168c16e262ecbc25012137c4eaa5920fcd",
-        "title": "fix(sse): keep Command Code session IDs stable per conversation",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-25T22:18:37Z"
-      },
-      {
-        "n": 23971,
-        "head": "9f024163f4181fb43a829a87e370eafbaad2e5ca",
-        "title": "fix(db): keep the live database when an import cannot copy the upload",
-        "author": "abdelrahmanwesamgad",
-        "labeledAt": "2026-12-25T22:18:51Z"
-      },
-      {
-        "n": 23684,
-        "head": "f5a27bf9c9e0fc2f37e7b2304d5c798cf68dc589",
-        "title": "fix(sse): treat a legacy function_call delta as a tool call in stream recovery",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-25T22:19:03Z"
-      },
-      {
-        "n": 23925,
-        "head": "1a570fbe3acdf98596c570bfd9ed3fe4bb593ce7",
-        "title": "fix(i18n): show Norwegian to systems and browsers set to nb or nn",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-25T22:19:17Z"
-      },
-      {
-        "n": 24056,
-        "head": "bd10de1802acf9eb417a17f6788de6d628b4c179",
-        "title": "fix(proxy): read an environment proxy written as host:port as an http proxy",
+        "n": 24066,
+        "head": "98c72c238ac885441b35f4805a655c80b2afb680",
+        "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
         "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:19:32Z"
-      },
-      {
-        "n": 24057,
-        "head": "5263c246d51a24c60c3f0c815d7b88ba1e417581",
-        "title": "fix(api): apply the key's endpoint categories to the Fish Audio voice routes",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:19:48Z"
-      },
-      {
-        "n": 24059,
-        "head": "1178b91ae4af3b23fc0b8b63bdef4403aead9aee",
-        "title": "fix(sse): keep text after `to=<word>` in non-streaming answers",
-        "author": "abhisheksharma2411",
-        "labeledAt": "2026-12-25T22:20:01Z"
-      },
-      {
-        "n": 24065,
-        "head": "cda3b1e194a8a4383f05026fff9526acde567078",
-        "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:20:17Z"
+        "labeledAt": "2026-12-25T22:20:46Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T22:43:23.619Z",
+    "stage": "testing",
+    "startedAt": "2026-12-25T22:45:10.715Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
@@ -156,11 +100,87 @@
         "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
         "author": "serenity-X",
         "labeledAt": "2026-12-25T22:14:56Z"
+      },
+      {
+        "n": 24054,
+        "head": "afbf52cc4ddae6d60cedecae93db29f307000e89",
+        "title": "fix(stream): report a cut Responses stream as an error to Chat clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:15:13Z"
+      },
+      {
+        "n": 24069,
+        "head": "5e152b142a895a2c798a1c3240e4bffc3f78e14e",
+        "title": "fix(sse): send mid-stream provider errors to Antigravity in Google's format",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:18:22Z"
+      },
+      {
+        "n": 23949,
+        "head": "1c93a3168c16e262ecbc25012137c4eaa5920fcd",
+        "title": "fix(sse): keep Command Code session IDs stable per conversation",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-25T22:18:37Z"
+      },
+      {
+        "n": 23971,
+        "head": "9f024163f4181fb43a829a87e370eafbaad2e5ca",
+        "title": "fix(db): keep the live database when an import cannot copy the upload",
+        "author": "abdelrahmanwesamgad",
+        "labeledAt": "2026-12-25T22:18:51Z"
+      },
+      {
+        "n": 23684,
+        "head": "f5a27bf9c9e0fc2f37e7b2304d5c798cf68dc589",
+        "title": "fix(sse): treat a legacy function_call delta as a tool call in stream recovery",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-25T22:19:03Z"
+      },
+      {
+        "n": 23925,
+        "head": "1a570fbe3acdf98596c570bfd9ed3fe4bb593ce7",
+        "title": "fix(i18n): show Norwegian to systems and browsers set to nb or nn",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:19:17Z"
+      },
+      {
+        "n": 24056,
+        "head": "bd10de1802acf9eb417a17f6788de6d628b4c179",
+        "title": "fix(proxy): read an environment proxy written as host:port as an http proxy",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:19:32Z"
+      },
+      {
+        "n": 24057,
+        "head": "5263c246d51a24c60c3f0c815d7b88ba1e417581",
+        "title": "fix(api): apply the key's endpoint categories to the Fish Audio voice routes",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:19:48Z"
+      },
+      {
+        "n": 24059,
+        "head": "1178b91ae4af3b23fc0b8b63bdef4403aead9aee",
+        "title": "fix(sse): keep text after `to=<word>` in non-streaming answers",
+        "author": "abhisheksharma2411",
+        "labeledAt": "2026-12-25T22:20:01Z"
+      },
+      {
+        "n": 24065,
+        "head": "cda3b1e194a8a4383f05026fff9526acde567078",
+        "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:20:17Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "ref": "omni-queue/release-v3.8.57/b25-b30777c66e49",
+      "status": "green",
+      "startedAt": "2026-12-25T22:43:23.619Z",
+      "signatures": []
+    },
     {
       "baseSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
       "ref": "omni-queue/release-v3.8.57/b24-7a72a81dceec",
@@ -223,23 +243,16 @@
       "status": "green",
       "startedAt": "2026-12-24T22:15:46.144Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bc48f521eb9fc6c0474713ea33a1ef889ff6e80e",
-      "ref": "omni-queue/release-v3.8.57/b15-bc48f521eb9f",
-      "status": "green",
-      "startedAt": "2026-12-24T21:10:24.843Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 26,
-    "ciRuns": 26,
-    "landedPrs": 65,
-    "landedBatches": 24,
+    "batchSeq": 27,
+    "ciRuns": 27,
+    "landedPrs": 75,
+    "landedBatches": 25,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1691,33 +1704,171 @@
       ],
       "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
+    },
+    {
+      "at": "2026-12-25T23:12:20.130Z",
+      "type": "land-blessed",
+      "batchId": "b25",
+      "prs": [
+        24054,
+        24069,
+        23949,
+        23971,
+        23684,
+        23925,
+        24056,
+        24057,
+        24059,
+        24065
+      ],
+      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
+    },
+    {
+      "at": "2026-12-25T23:12:23.409Z",
+      "type": "landed",
+      "batchId": "b25",
+      "prs": [
+        24054,
+        24069,
+        23949,
+        23971,
+        23684,
+        23925,
+        24056,
+        24057,
+        24059,
+        24065
+      ],
+      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
+    },
+    {
+      "at": "2026-12-25T23:13:45.937Z",
+      "type": "batch-started",
+      "batchId": "b27",
+      "prs": [
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
+      ],
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "detail": "11 PR(s) on fdec01a4ef73; window 11; stacked on b26, compared with e46bd2c57b82",
+      "labeledAt": {
+        "23678": "2026-12-25T22:45:35Z",
+        "23916": "2026-12-25T22:45:48Z",
+        "23940": "2026-12-25T22:46:25Z",
+        "24037": "2026-12-25T22:46:39Z",
+        "24042": "2026-12-25T22:47:09Z",
+        "24046": "2026-12-25T22:46:01Z",
+        "24047": "2026-12-25T22:46:14Z",
+        "24050": "2026-12-25T22:46:54Z",
+        "24076": "2026-12-25T22:45:00Z",
+        "24077": "2026-12-25T22:45:12Z",
+        "24082": "2026-12-25T22:45:23Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51862370045"
     }
   ],
-  "updatedAt": "2026-12-25T23:12:18.065Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-25T22:44:24.815Z",
+  "updatedAt": "2026-12-25T23:13:47.376Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-25T23:12:49.567Z",
   "stack": [
     {
-      "batchId": "b26",
-      "candidateRef": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
-      "candidateSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
-      "baseSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "batchId": "b27",
+      "candidateRef": "omni-queue/release-v3.8.57/b27-8f42a559f836",
+      "candidateSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
       "compareSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "treeSha": "c3f0b282f732140bed11078ba02f781614d6703f",
+      "treeSha": "dd02e31d6479688472cad139e9fc7219a81ff274",
       "prs": [
         {
-          "n": 24070,
-          "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
-          "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
+          "n": 24076,
+          "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
+          "title": "fix(bifrost): use the normal request path when redaction is on",
           "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:20:32Z"
+          "labeledAt": "2026-12-25T22:45:00Z"
         },
         {
-          "n": 24066,
-          "head": "98c72c238ac885441b35f4805a655c80b2afb680",
-          "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
+          "n": 24077,
+          "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
+          "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
           "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:20:46Z"
+          "labeledAt": "2026-12-25T22:45:12Z"
+        },
+        {
+          "n": 24082,
+          "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
+          "title": "fix(bifrost): use the normal relay path when redaction is on",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:23Z"
+        },
+        {
+          "n": 23678,
+          "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
+          "title": "fix(dashboard): refresh every quota card countdown on refresh all",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-25T22:45:35Z"
+        },
+        {
+          "n": 23916,
+          "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
+          "title": "fix(sse): detect the claude-cli user agent as Claude Code",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:45:48Z"
+        },
+        {
+          "n": 24046,
+          "head": "0bfca700d07a769344e99ef97aa6605317cede55",
+          "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:46:01Z"
+        },
+        {
+          "n": 24047,
+          "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
+          "title": "fix(cli): show omniroute setup in the selected language",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:46:14Z"
+        },
+        {
+          "n": 23940,
+          "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
+          "title": "fix(cli-tools): store the Codex key where Codex reads it",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:46:25Z"
+        },
+        {
+          "n": 24037,
+          "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
+          "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:46:39Z"
+        },
+        {
+          "n": 24050,
+          "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
+          "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:46:54Z"
+        },
+        {
+          "n": 24042,
+          "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
+          "title": "ci: refresh the Semgrep container digest",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:47:09Z"
         }
       ],
       "chainPrs": [
@@ -1860,14 +2011,24 @@
           "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
           "author": "serenity-X",
           "labeledAt": "2026-12-25T22:20:17Z"
+        },
+        {
+          "n": 24070,
+          "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
+          "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:20:32Z"
+        },
+        {
+          "n": 24066,
+          "head": "98c72c238ac885441b35f4805a655c80b2afb680",
+          "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:20:46Z"
         }
       ],
-      "startedAt": "2026-12-25T22:45:10.715Z",
-      "status": "green"
+      "startedAt": "2026-12-25T23:13:40.179Z",
+      "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T23:12:18.065Z"
-  }
+  ]
 }
