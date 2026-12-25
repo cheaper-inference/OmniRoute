@@ -6,7 +6,7 @@ lastUpdated: 2026-06-28
 
 # AgentBridge
 
-AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy. It intercepts HTTPS traffic from IDE AI agents, records it in the Traffic Inspector and sends the requests that have a model mapping through OmniRoute's routing engine. Model mapping works for Antigravity, Kiro, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code and Open Code. Cursor and Zed are capture only, and Trae is still under investigation. §4 has the details for each agent.
+AgentBridge is OmniRoute's MITM (Man-in-the-Middle) proxy. It intercepts HTTPS traffic from IDE AI agents, records it in the Traffic Inspector and sends the requests that have a model mapping through OmniRoute's routing engine. Model mapping works for Antigravity, GitHub Copilot, GHE Copilot, OpenAI Codex, Claude Code and Open Code. For Kiro, AgentBridge intercepts only `api.anthropic.com`, not the hosts that Kiro publishes. Cursor and Zed are capture only, and Trae is still under investigation. §4 has the details for each agent.
 
 **Dashboard location:** `/dashboard/tools/agent-bridge`
 **Sidebar group:** Tools (after Cloud Agents)
@@ -33,7 +33,7 @@ This means you can:
 | ----------------- | :-----: | :------: | :-------------: | :-----------------------: |
 | Antigravity       |    ✓    |    ✓     |        —        |             ✓             |
 | GitHub Copilot    |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)        |    ✓    |    ✓     |        —        |             ✓             |
+| Kiro (AWS)        |    ✓    |    ✓     |        —        |     Limited (see §4)      |
 | OpenAI Codex      |    —    |    ✓     |        —        |             ✓             |
 | Cursor IDE        |    ✓    |    ✓     |        —        |       Capture only        |
 | Zed Industries    |    —    |    ✓     |        —        |       Capture only        |
@@ -366,7 +366,7 @@ What is **NOT** in the config: server running state, cert paths, per-agent DNS s
 | #   | Agent              | Status           | Hosts intercepted                                                  | Model mapping applies to                                                        | Auth type      |
 | --- | ------------------ | ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | -------------- |
 | 1   | **Antigravity**    | ✅ Supported     | `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com` | `:generateContent`, `:streamGenerateContent`                                    | Firebase OAuth |
-| 2   | **Kiro (AWS)**     | ✅ Supported (1) | `api.anthropic.com`                                                | `/v1/messages`                                                                  | AWS SigV4      |
+| 2   | **Kiro (AWS)**     | Limited (1)      | `api.anthropic.com`                                                | `/v1/messages`                                                                  | AWS SigV4      |
 | 3   | **GitHub Copilot** | ✅ Supported     | `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com`     | `/chat/completions`, `/responses`, `/v1/messages`                               | GitHub OAuth   |
 | 4   | **OpenAI Codex**   | ✅ Supported (2) | `chatgpt.com`                                                      | `/backend-api/codex/responses`, `/backend-api/codex/chat/completions`           | OpenAI key     |
 | 5   | **Cursor IDE**     | Capture only (3) | `api2.cursor.sh`                                                   | —                                                                               | Cursor OAuth   |
