@@ -93,40 +93,54 @@ export class RollingRpmGate {
       }
 
       const now = Date.now();
-      const blockedUntil = this.blockedUntil.get(blockKey) ?? 0;
-      if (blockedUntil <= now) this.blockedUntil.delete(blockKey);
-      let scopeBlockedUntil = 0;
-      for (const scope of scopes) {
-        const scopeBlocked = this.blockedUntil.get(scope.key) ?? 0;
-        if (scopeBlocked > now) scopeBlockedUntil = Math.max(scopeBlockedUntil, scopeBlocked);
-        else if (scopeBlocked > 0) this.blockedUntil.delete(scope.key);
-      }
-      const forcedWaitMs = Math.max(0, blockedUntil - now, scopeBlockedUntil - now);
-
+      const forcedWaitMs = this.getForcedWaitMs(blockKey, scopes, now);
+      let waitMs = forcedWaitMs;
       if (forcedWaitMs === 0) {
         const result = this.limiter.tryAcquireMany(scopes);
         if (result.allowed) return result.lease ?? null;
-        const retryAfterMs = Math.max(1, result.retryAfterMs);
-        const remainingMs = maxWaitMs > 0 ? maxWaitMs - (now - startedAt) : retryAfterMs;
-        if (maxWaitMs > 0 && remainingMs <= 0) {
-          throw this.options.createQueueTimeoutError(provider, model, maxWaitMs);
-        }
-        await sleepOrAbort(
-          Math.min(retryAfterMs, maxWaitMs > 0 ? remainingMs : retryAfterMs),
-          signal
-        );
-        continue;
+        waitMs = Math.max(1, result.retryAfterMs);
       }
 
-      const remainingMs = maxWaitMs > 0 ? maxWaitMs - (now - startedAt) : forcedWaitMs;
-      if (maxWaitMs > 0 && remainingMs <= 0) {
-        throw this.options.createQueueTimeoutError(provider, model, maxWaitMs, "upstream-cooldown");
-      }
-      await sleepOrAbort(
-        Math.min(forcedWaitMs, maxWaitMs > 0 ? remainingMs : forcedWaitMs),
-        signal
+      waitMs = this.limitWait(
+        waitMs,
+        maxWaitMs,
+        now - startedAt,
+        provider,
+        model,
+        forcedWaitMs !== 0
       );
+      await sleepOrAbort(waitMs, signal);
     }
+  }
+
+  private limitWait(
+    waitMs: number,
+    maxWaitMs: number,
+    elapsedMs: number,
+    provider: string,
+    model: string | null,
+    cooldown: boolean
+  ): number {
+    if (!(maxWaitMs > 0)) return waitMs;
+    const remainingMs = maxWaitMs - elapsedMs;
+    if (remainingMs <= 0) {
+      if (cooldown)
+        throw this.options.createQueueTimeoutError(provider, model, maxWaitMs, "upstream-cooldown");
+      throw this.options.createQueueTimeoutError(provider, model, maxWaitMs);
+    }
+    return Math.min(waitMs, remainingMs);
+  }
+
+  private getForcedWaitMs(blockKey: string, scopes: RateLimitScope[], now: number): number {
+    const blockedUntil = this.blockedUntil.get(blockKey) ?? 0;
+    if (blockedUntil <= now) this.blockedUntil.delete(blockKey);
+    let scopeBlockedUntil = 0;
+    for (const scope of scopes) {
+      const scopeBlocked = this.blockedUntil.get(scope.key) ?? 0;
+      if (scopeBlocked > now) scopeBlockedUntil = Math.max(scopeBlockedUntil, scopeBlocked);
+      else if (scopeBlocked > 0) this.blockedUntil.delete(scope.key);
+    }
+    return Math.max(0, blockedUntil - now, scopeBlockedUntil - now);
   }
 
   block(provider: string, connectionId: string, model: string | null, retryAfterMs: number): void {
