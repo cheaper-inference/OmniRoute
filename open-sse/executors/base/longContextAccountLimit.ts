@@ -19,10 +19,14 @@ export function creditsReason(model: string): string {
   return /claude-(?:opus|sonnet)-4-6(?!\d)/i.test(model) ? REASON_CREDITS : REASON_CREDITS_NATIVE;
 }
 
+/** The account has no usage credits for the 1M window, which upstream answers with a 429. */
+export function isMissingCreditsLimit(errorText: unknown): boolean {
+  return String(errorText ?? "").includes(NEEDS_CREDITS);
+}
+
 /** A size refusal that belongs to the account that answered, not to the request. */
 export function isAccountContextLimit(errorText: unknown): boolean {
-  const text = String(errorText ?? "");
-  return text.includes(NEEDS_CREDITS) || text.includes(BLOCKS_EXTRA_USAGE);
+  return isMissingCreditsLimit(errorText) || String(errorText ?? "").includes(BLOCKS_EXTRA_USAGE);
 }
 
 interface ClaudeAccount {
