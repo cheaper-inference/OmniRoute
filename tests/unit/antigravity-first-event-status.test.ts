@@ -10,11 +10,29 @@ const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
 const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
 const { seedAntigravityIdeVersionCache, seedAntigravityCliVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
+const { _setEgressProbeForTests } = await import("../../src/lib/proxyEgress.ts");
 const { BaseExecutor, buildRequest, resetStorage, settingsDb } = harness;
+
+// The chat route starts background reads (quota, egress address) that can run past a test.
+// The fake fetch stays in place for the whole file, so none of them leaves the run.
+const notFound = (_url: string) => new Response("{}", { status: 404 });
+let upstream = notFound;
+const fakeFetch = (async (input: string | URL | Request) =>
+  upstream(String(input instanceof Request ? input.url : input))) as typeof fetch;
+// The egress address probe does not use fetch.
+_setEgressProbeForTests(async () => ({ ip: "192.0.2.1", latencyMs: 0 }));
+
+/** The harness puts the real fetch back before its first await: replace it at once. */
+async function keepFakeFetch(step: () => Promise<unknown>) {
+  const done = step();
+  globalThis.fetch = fakeFetch;
+  await done;
+}
 
 test.beforeEach(async () => {
   BaseExecutor.RETRY_CONFIG.delayMs = 0;
-  await resetStorage();
+  upstream = notFound;
+  await keepFakeFetch(resetStorage);
   clearAllModelLockouts();
   // No cooldown wait and restart: the answer under test is the first one.
   await settingsDb.updateSettings({ requestRetry: 0 });
@@ -36,17 +54,15 @@ test.beforeEach(async () => {
 
 test.after(async () => {
   BaseExecutor.RETRY_CONFIG.delayMs = harness.originalRetryDelayMs;
-  await harness.cleanup();
+  await keepFakeFetch(harness.cleanup);
 });
 
 /** Each generation call takes the next body; the last one repeats. */
 async function chat(bodies: string | string[], stream = false) {
   const queue = [bodies].flat();
   let calls = 0;
-  globalThis.fetch = async (url) => {
-    if (!String(url).includes(":streamGenerateContent")) {
-      return new Response("{}", { status: 404 });
-    }
+  upstream = (url) => {
+    if (!url.includes(":streamGenerateContent")) return notFound(url);
     const body = queue[Math.min(calls++, queue.length - 1)];
     const wire =
       body === RESET
