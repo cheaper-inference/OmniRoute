@@ -110,7 +110,7 @@ insertCloudAgentTask({
 insertCloudAgentTask({
   ...TASK,
   id: "task_16fd2706-8baf-433b-82eb-8c7fada847da",
-  provider_id: "jules",
+  provider_id: "codex-cloud",
   status: "running",
   prompt: "Bump the lockfile",
   created_at: "2026-12-23T09:30:00.000Z",
@@ -118,6 +118,15 @@ insertCloudAgentTask({
 });
 // An update stamps the row with SQLite's datetime('now'): UTC, without a zone.
 updateCloudAgentTask("task_16fd2706-8baf-433b-82eb-8c7fada847da", { status: "completed" });
+insertCloudAgentTask({
+  ...TASK,
+  id: "task_1b4e28ba-2fa1-41d2-883f-0016d3cca427",
+  provider_id: "jules",
+  status: "completed",
+  prompt: "Write the release notes",
+  created_at: "2026-12-22T08:00:00.000Z",
+  updated_at: "2026-12-22T08:00:00.000Z",
+});
 
 for (const [model, passed, createdAt] of [
   ["openai/gpt-4o", 9, "2026-12-24T10:00:00.000Z"],
@@ -370,7 +379,7 @@ test("sessions list shows the active sessions, with their times in milliseconds"
   );
 });
 
-test("cloud task list shows the tasks, with both date formats read as UTC", async () => {
+test("cloud task list shows the tasks of its agent, with both date formats read as UTC", async () => {
   type Task = {
     id: string;
     providerId: string;
@@ -380,10 +389,8 @@ test("cloud task list shows the tasks, with both date formats read as UTC", asyn
     updatedAt: string;
   };
   const columns = ["Task ID", "Agent", "Status", "Prompt", "Created", "Updated"];
-  const args = ["cloud", "codex", "task", "list"];
-  await check<{ data: Task[] }>(args, columns, 2, ({ data }) => {
-    assert.match(data[1].updatedAt, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
-    return data.map((task) => [
+  const cells = ({ data }: { data: Task[] }) =>
+    data.map((task) => [
       task.id,
       task.providerId,
       task.status,
@@ -391,7 +398,12 @@ test("cloud task list shows the tasks, with both date formats read as UTC", asyn
       local(task.createdAt),
       local(task.updatedAt.includes("T") ? task.updatedAt : `${task.updatedAt}Z`),
     ]);
+  await check<{ data: Task[] }>(["cloud", "codex", "task", "list"], columns, 2, (body) => {
+    assert.match(body.data[1].updatedAt, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
+    return cells(body);
   });
+  await check(["cloud", "jules", "task", "list"], columns, 1, cells);
+  await check(["cloud", "codex", "task", "list", "--status", "completed"], columns, 1, cells);
 });
 
 type EvalRun = {

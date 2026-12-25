@@ -86,7 +86,9 @@ function registerTaskCommands(parent, agent) {
     .option("--status <s>", t("cloud.task.list.status"))
     .option("--limit <n>", t("cloud.task.list.limit"), parseInt, 50)
     .action(async (opts, cmd) => {
-      const params = new URLSearchParams({ agent, limit: String(opts.limit ?? 50) });
+      // The server knows Codex's cloud agent as "codex-cloud".
+      const provider = agent === "codex" ? "codex-cloud" : agent;
+      const params = new URLSearchParams({ provider, limit: String(opts.limit ?? 50) });
       if (opts.status) params.set("status", opts.status);
       const res = await apiFetch(`/api/v1/agents/tasks?${params}`);
       if (!res.ok) {
