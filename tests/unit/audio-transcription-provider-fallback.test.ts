@@ -90,6 +90,14 @@ test("a provider whose only account is out of credit is skipped", async (t) => {
   });
 });
 
+test("a bearer that is not an OmniRoute key still reaches another provider", async (t) => {
+  await connect(t, "openrouter");
+  assert.deepEqual(await transcribe(t, "openai/whisper-1", "your-api-key"), {
+    status: 200,
+    hosts: [HOSTS.openrouter],
+  });
+});
+
 test("a provider the API key blocks is skipped", async (t) => {
   await connect(t, "openrouter");
   await connect(t, "cheaperinference");

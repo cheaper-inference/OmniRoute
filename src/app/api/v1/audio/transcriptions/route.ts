@@ -366,7 +366,7 @@ async function transcribeWithAlias(
     apiKeyName,
     allowedConnections,
     signal,
-    (target) => isModelAllowedForKey(apiKey, modelStr, target, apiKeyId ?? undefined)
+    apiKeyId ? (target) => isModelAllowedForKey(apiKey, modelStr, target, apiKeyId) : undefined
   );
 }
 
