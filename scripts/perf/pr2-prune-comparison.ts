@@ -20,7 +20,6 @@ const { referenceEstimateTokens, referencePruneOlderInlineImages } =
   await import("../../tests/helpers/context-estimation-reference.ts");
 
 const b64 = (n: number) => Buffer.alloc(n, 65).toString("base64");
-const IMG = { type: "image_url", image_url: { url: `data:image/png;base64,${b64(64_000)}` } };
 
 function multimodalHistory(messages: number): Record<string, unknown>[] {
   return Array.from({ length: messages }, (_, i) => ({
