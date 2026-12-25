@@ -8,8 +8,10 @@ const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { clearPiiSettingsCache, setPiiSettings } = await import("../../src/lib/db/piiSettings.ts");
 const { getPiiDetectionStats, resetPiiDetectionStats } =
   await import("../../src/lib/pii/piiDetectionStats.ts");
-const { sanitizePII, sanitizePiiStreamText } = await import("../../src/lib/piiSanitizer.ts");
+const { masksInStream, sanitizePII, sanitizePiiStreamText } =
+  await import("../../src/lib/piiSanitizer.ts");
 const { createPiiSseTransform } = await import("../../src/lib/streamingPiiTransform.ts");
+const { previewPiiCustomPattern } = await import("../../src/shared/utils/piiCustomPatterns.ts");
 
 interface Frame {
   type?: string;
@@ -348,3 +350,27 @@ test("stream window: a larger PII_WINDOW_SIZE still counts", async (t) => {
   useRules([], ["CORP-[a-z0-9]{300}"]);
   assert.equal(await heldBack(), 2000);
 });
+
+for (const [name, pattern, value] of [
+  ["a long value of a known length", "CORP-[a-z0-9]{300}", `CORP-${run(300)}`],
+  ["a value past every window", "CORP-[a-z0-9]{1500}", `CORP-${run(1500)}`],
+  ["a long value of an open pattern", "CORP-[a-z0-9]+", `CORP-${run(1500)}`],
+  ["a long value that needs its ending", "CORP-[a-z0-9]+-END", `CORP-${run(300)}-END`],
+  ["a short value that needs its ending", "CORP-[a-z0-9]+-END", "CORP-1a-END"],
+  ["a value that needs text far after it", "CORP-[0-9]+(?=:[a-z0-9]+!)", `CORP-77:${run(300)}!`],
+  [
+    "a value that needs text far before it",
+    "(?<=id:[a-z ]+)[0-9]{8}",
+    `id:${"ab ".repeat(100)}12345678`,
+  ],
+  ["a value that starts like a shorter one", "CORP-[a-z0-9]+-END|CORP-", `CORP-${run(300)}-END`],
+]) {
+  test(`the pattern test in the panel is right about ${name}`, async () => {
+    useRules([], [pattern]);
+    const sampleText = `${FILLER}${value} ${FILLER}`;
+    const result = previewPiiCustomPattern({ type: "regex", pattern, sampleText });
+    assert.ok(result.valid);
+    const masked = (await stream(sampleText, 4)) === result.preview;
+    assert.equal(masksInStream(sampleText, result.regex), masked);
+  });
+}

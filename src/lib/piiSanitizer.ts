@@ -18,6 +18,11 @@ import { getPiiRuleConfig, type PiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 import { recordPiiDetections } from "@/lib/pii/piiDetectionStats";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
 import { buildSharedPiiRule } from "@/shared/utils/piiCommonPatterns";
+import {
+  CUSTOM_PII_REPLACEMENT,
+  piiStreamWindow,
+  streamWindowOf,
+} from "@/shared/utils/piiCustomPatterns";
 
 const isEnabled = () => isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION");
 
@@ -526,14 +531,28 @@ function findStreamCut(
  * in a whole answer, and a value is judged by the same text before it.
  */
 export function sanitizePiiStreamText(
-  { sent, read }: PiiStreamState,
+  state: PiiStreamState,
   pending: string,
   keep: number,
   options: SanitizePiiOptions = {}
 ): { text: string; rest: string; state: PiiStreamState } {
+  const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
+  const mode = getModeFor(options);
+  const { found, ...masked } = maskStreamText(state, pending, keep, patterns, mode);
+  handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
+  return masked;
+}
+
+/** The masking of `sanitizePiiStreamText`, and the values it found. */
+function maskStreamText(
+  { sent, read }: PiiStreamState,
+  pending: string,
+  keep: number,
+  patterns: PIIPattern[],
+  mode: PiiMode
+) {
   const text = sent + pending;
   const ctx: PatternScanContext = { text, ...buildCleanTextMap(text) };
-  const patterns = isEnabled() ? resolveActivePatterns(options.rules ?? getPiiRuleConfig()) : [];
   const ranges: RedactRange[] = [];
   const searches = patterns.map((pattern) => {
     const from = sent.length + (read.get(pattern.regex) ?? 0);
@@ -554,17 +573,44 @@ export function sanitizePiiStreamText(
     if (end > cleanCut) state.read.set(regex, end - cleanCut);
   }
   const ready = ranges.filter(({ end }) => end <= cut);
-  const mode = getModeFor(options);
   // `block` refuses a finished value even while it is held back: nothing after it should go out.
   const found =
     mode === "block" ? ranges.filter(({ end }) => end <= cut || end < text.length) : ready;
-  handlePiiModeSideEffects(buildPiiDetections(found, patterns), mode, options);
   const head = text.slice(0, cut);
   return {
+    found,
     text: (mode === "redact" ? applyRedactionRanges(head, ready) : head).slice(sent.length),
     rest: text.slice(cut),
     state,
   };
+}
+
+/** How much held text calls for the next scan, which reads all of it: 1/8 more, past the default window. */
+export function nextPiiScanAt(held: number): number {
+  return held > 200 ? Math.ceil(held * 1.125) : 0;
+}
+
+/** Whether a stream masks `sample` as a whole reply does, with only this pattern, in any mode. */
+export function masksInStream(sample: string, regex: RegExp): boolean {
+  const patterns: PIIPattern[] = [
+    { name: "custom", regex, replacement: CUSTOM_PII_REPLACEMENT, severity: "high" },
+  ];
+  const start: PiiStreamState = { sent: "", read: new Map() };
+  const window = piiStreamWindow(streamWindowOf(regex));
+  let state = start;
+  let pending = "";
+  let masked = "";
+  // In small pieces, as models send it: a large one could bring all of a value at once.
+  for (let from = 0, scanAt = 0; from < sample.length; from += 4) {
+    pending += sample.slice(from, from + 4);
+    if (pending.length < scanAt) continue;
+    const next = maskStreamText(state, pending, window, patterns, "redact");
+    masked += next.text;
+    ({ rest: pending, state } = next);
+    scanAt = nextPiiScanAt(pending.length);
+  }
+  masked += maskStreamText(state, pending, 0, patterns, "redact").text;
+  return masked === maskStreamText(start, sample, 0, patterns, "redact").text;
 }
 
 // Where a response puts the input of a tool call, as an object or as JSON text. The model names

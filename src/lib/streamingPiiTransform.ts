@@ -12,6 +12,7 @@ import {
   sanitizePII,
   sanitizePiiStreamText,
   getPiiResponseMode,
+  nextPiiScanAt,
   type PiiStreamState,
 } from "./piiSanitizer";
 import {
@@ -23,6 +24,7 @@ import {
   type TextBuffers,
 } from "./sseTextBuffers";
 import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
+import { piiStreamWindow } from "@/shared/utils/piiCustomPatterns";
 
 const RECORD_STATS = { recordStats: true } as const;
 
@@ -144,11 +146,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     return buf;
   };
 
-  let windowSize = Math.max(
-    200,
-    options?.windowSize ?? (parseInt(process.env.PII_WINDOW_SIZE || "", 10) || 200),
-    getPiiRuleConfig().streamWindow
-  );
+  let windowSize = piiStreamWindow(getPiiRuleConfig().streamWindow, options?.windowSize);
   if (options?.windowSize !== undefined && process.env.PII_TEST_BYPASS_MIN_WINDOW === "true") {
     windowSize = options.windowSize;
   }
@@ -163,9 +161,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     const state = lanes.get(lane)?.state ?? { sent: "", read: new Map() };
     const next = sanitizePiiStreamText(state, buffers[field], keep, RECORD_STATS);
     buffers[field] = next.rest;
-    // A scan reads all the held text: past the default window, the next one waits for 1/8 more.
-    const held = next.rest.length;
-    lanes.set(lane, { state: next.state, scanAt: held > 200 ? Math.ceil(held * 1.125) : 0 });
+    lanes.set(lane, { state: next.state, scanAt: nextPiiScanAt(next.rest.length) });
     return next.text;
   };
 

@@ -190,6 +190,14 @@ export function streamWindowOf(regex: RegExp): number {
   return getPiiPatternSpanUpperBound(regex, MAX_STREAM_WINDOW) ?? 0;
 }
 
+/** Characters a stream holds back: 200, `PII_WINDOW_SIZE` or the longest pattern. */
+export function piiStreamWindow(
+  patternWindow: number,
+  windowSize = parseInt(process.env.PII_WINDOW_SIZE || "", 10) || 200
+): number {
+  return Math.max(200, windowSize, patternWindow);
+}
+
 /** Only callers explicitly requiring a bounded window run span analysis. */
 function finishPatternCompilation(
   regex: RegExp,
@@ -241,6 +249,7 @@ export function previewPiiCustomPattern(input: {
   const all = input.sampleText.match(compiled.regex) ?? [];
   return {
     valid: true as const,
+    regex: compiled.regex,
     matches: all.slice(0, MAX_PREVIEW_MATCHES),
     count: all.length,
     preview: input.sampleText.replace(compiled.regex, CUSTOM_PII_REPLACEMENT),
