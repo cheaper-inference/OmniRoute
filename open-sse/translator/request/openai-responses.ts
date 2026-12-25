@@ -834,9 +834,71 @@ export function openaiResponsesToOpenAIRequest(
       continue;
     }
 
+    // Codex's client-executed tool-discovery items (#24121). The request side downgrades a
+    // declared `tool_search` tool onto a Chat function, so a replayed call must become a
+    // real assistant tool call and its result a real tool message. Dropping them (the old
+    // behavior) erased the discovery from history so the model re-issued tool_search every
+    // turn; an unhandled `tool_search_output` (the vendored bridge's result type) threw
+    // unsupportedFeature and failed the whole follow-up turn.
+    if (itemType === "tool_search_call") {
+      // Same pairing rule as function_call (#2893): a call with a blank call_id can never
+      // be matched to its result, so skip it instead of feeding the upstream an orphan.
+      const searchCallId = toString(item.call_id ?? item.id).trim();
+      if (!searchCallId) continue;
+      if (!currentAssistantMsg) {
+        currentAssistantMsg = {
+          role: "assistant",
+          content: null,
+          tool_calls: [],
+        };
+        if (pendingReasoningContent) {
+          currentAssistantMsg.reasoning_content = pendingReasoningContent;
+          pendingReasoningContent = "";
+        }
+      }
+      const searchToolCalls = Array.isArray(currentAssistantMsg.tool_calls)
+        ? currentAssistantMsg.tool_calls
+        : [];
+      // Codex replays the arguments as a JSON object ({query, limit}); Chat needs strings.
+      searchToolCalls.push({
+        id: searchCallId,
+        type: "function",
+        function: {
+          name: "tool_search",
+          arguments: coerceToolCallArguments(item.arguments),
+        },
+      });
+      currentAssistantMsg.tool_calls = searchToolCalls;
+      pendingCallIds.push(searchCallId);
+      continue;
+    }
+
+    if (itemType === "tool_search_result" || itemType === "tool_search_output") {
+      const searchResultId = claimToolCallId(item.call_id);
+      // An orphan result (no call_id, no pending call) is metadata-only: keep dropping it
+      // like the old skip did instead of feeding the upstream a tool message with an
+      // empty call id (#2893).
+      if (!searchResultId.trim()) continue;
+      if (currentAssistantMsg) {
+        messages.push(currentAssistantMsg);
+        currentAssistantMsg = null;
+      }
+      if (pendingToolResults.length > 0) {
+        for (const toolResult of pendingToolResults) {
+          messages.push(toolResult);
+        }
+        pendingToolResults = [];
+      }
+      messages.push({
+        role: "tool",
+        tool_call_id: searchResultId,
+        content: toolSearchResultContent(item, flatToolNames),
+      });
+      continue;
+    }
+
     // Items with no Chat message form (RESPONSES_ITEM_TYPES_DROPPED_FOR_CHAT, which the final
-    // input token gate reads too). tool_search_call/tool_search_result are Codex's dynamic
-    // tool-discovery items; web_search_call is emitted by OmniRoute's web-search fallback
+    // input token gate reads too). web_search_call is emitted by OmniRoute's web-search fallback
     // alongside function_call_output, which already carries the result for Chat Completions.
     // image_generation_call is the image the model made on an earlier turn (a base64 result the
     // client replays). Replayed metadata has no lossless Chat representation and must not fail a
@@ -1314,6 +1376,47 @@ export function openaiResponsesToOpenAIRequest(
   }
 
   return result;
+}
+
+/**
+ * The content a replayed tool_search result carries: the EXACT Chat wire names of the tools
+ * it loaded (namespaces flattened the same way the tools conversion flattens them), so the
+ * model calls them by name instead of re-issuing tool_search forever. Mirrors the vendored
+ * codex-chatgpt-web replay (responses/parser.ts), which is the proven wording for Codex.
+ */
+// Collects the Chat wire names a tools[] spec list refers to, flattening namespace specs the
+// same way the tools conversion flattens them. Plain specs keep their own name.
+function collectSpecWireNames(specs: unknown[], flatToolNames: ReadonlySet<string>, wireNames: string[]): void {
+  for (const specValue of specs) {
+    const spec = toRecord(specValue);
+    const name = toString(spec.name);
+    if (spec.type === "namespace" && Array.isArray(spec.tools)) {
+      for (const innerValue of spec.tools) {
+        const inner = toRecord(innerValue);
+        const leaf = toString(inner.name);
+        if (leaf) wireNames.push(flattenNamespaceToolName(name, leaf, flatToolNames));
+      }
+    } else if (name) {
+      wireNames.push(name);
+    }
+  }
+}
+
+function toolSearchResultContent(item: JsonRecord, flatToolNames: ReadonlySet<string>): string {
+  const status = toString(item.status);
+  const failed = !!status && status !== "completed" && status !== "success";
+  const specs = Array.isArray(item.tools) ? item.tools : [];
+  const wireNames: string[] = [];
+  collectSpecWireNames(specs, flatToolNames, wireNames);
+  if (failed && wireNames.length === 0) return `Tool search failed (status: ${status}).`;
+  if (wireNames.length > 0) {
+    return `Tool search loaded these tools — they are now in your available tools. Call one by its EXACT name: ${wireNames.join(", ")}.`;
+  }
+  // Some clients replay the raw result payload instead of a tools[] spec list.
+  if (item.output !== undefined) {
+    return toolOutputContentToString(item.output) || "Tool search returned no tools.";
+  }
+  return "Tool search returned no tools.";
 }
 
 /**
