@@ -37,7 +37,8 @@ export interface ElectronAPI {
   // ── Invoke (async) ─────────────────────────────────────
   getAppInfo(): Promise<AppInfo>;
   openExternal(url: string): Promise<void>;
-  getDataDir(): Promise<string>;
+  /** Data folder of the embedded server; null in Remote Server Mode. */
+  getDataDir(): Promise<string | null>;
   restartServer(): Promise<{ success: boolean }>;
   getAppVersion(): Promise<string>;
 

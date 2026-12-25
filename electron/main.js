@@ -109,6 +109,7 @@ let initialStartPending = true;
 let portDiscoveryEngaged = false;
 let embeddedStartup = null;
 let embeddedPortConfirmed = false;
+let serverDataDir = null;
 let secondInstanceDeferred = false;
 
 // ── Remote Server Mode ──────────────────────────────────────
@@ -881,6 +882,7 @@ function startNextServer() {
   const preferredEnvPath = getPreferredEnvFilePath(process.env);
   const preferredEnv = preferredEnvPath ? parseEnvFile(preferredEnvPath) : {};
   const dataDir = resolveDataDir(null, { ...preferredEnv, ...process.env });
+  serverDataDir = dataDir;
   const serverEnvPath = path.join(dataDir, "server.env");
   // GHSA-mh4f-3xj9-4gc4: server.env holds JWT_SECRET / STORAGE_ENCRYPTION_KEY /
   // API_KEY_SECRET. Repair a file an earlier version wrote world-readable (and the
@@ -1343,7 +1345,11 @@ function setupIpcHandlers() {
     }
   });
 
-  appHandle("get-data-dir", () => app.getPath("userData"));
+  // The folder with the database of the server this app runs, not Electron's userData. A remote
+  // server keeps its data on another computer, so there is no folder to show.
+  appHandle("get-data-dir", () =>
+    remoteServerUrl ? null : (serverDataDir ?? resolveDataDir(null, process.env))
+  );
 
   // Fix #2: Add timeout to restart
   appHandle("restart-server", async () => {
