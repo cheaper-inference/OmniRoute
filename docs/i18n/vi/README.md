@@ -868,8 +868,8 @@ Thu thập vào 2026-12-23.
 | lượt tải npm trong 30 ngày qua                |   249,000+ | `omniroute`, 30 ngày trước ngày thu thập                                                                                         |
 | Lượt pull Docker, cả hai image                | 2,688,000+ | `diegosouzapw/omniroute` và `cheaperinference/omniroute`, kể từ tháng 2 năm 2026                                                 |
 | Tổng lượt tải các asset phát hành trên GitHub |   775,000+ | Trình cài đặt cùng manifest cập nhật, kho lưu trữ mã nguồn, SBOM và các gói tùy chọn                                             |
-| Thành viên Discord                            |      2,572 | Thành viên máy chủ Discord của dự án                                                                                             |
-| Thành viên Telegram                           |      2,410 | Thành viên nhóm Telegram của dự án                                                                                               |
+| Thành viên Discord                            |      2,578 | Thành viên máy chủ Discord của dự án                                                                                             |
+| Thành viên Telegram                           |      2,414 | Thành viên nhóm Telegram của dự án                                                                                               |
 | Người theo dõi WhatsApp                       |        379 | Người theo dõi kênh WhatsApp của dự án                                                                                           |
 | lượt tải npm kể từ lần phát hành đầu tiên     | 1,450,000+ | `omniroute`, 14 tháng 2 – 15 tháng 11 năm 2026                                                                                   |
 | lượt kéo Docker, image lịch sử                |  2,167,893 | `diegosouzapw/omniroute`, tháng 2 – 29 tháng 11 năm 2026                                                                         |
@@ -1428,12 +1428,12 @@ Tiêu đề và chú thích của người sáng tạo là nội dung riêng c�
 
 | <img width="2000" height="0" alt=""> Nền tảng |     Video | Lượt xem đã biết |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,528 |       17,527,377 |
-| Instagram                                     |       675 |       18,210,203 |
-| TikTok                                        |       825 |       13,668,846 |
-| **Tổng**                                      | **4,028** |   **49,406,426** |
+| YouTube                                       |     2,547 |       17,527,377 |
+| Instagram                                     |       680 |       18,210,203 |
+| TikTok                                        |       838 |       13,668,846 |
+| **Tổng**                                      | **4,065** |   **49,406,426** |
 
-Ảnh chụp dữ liệu ngày 2026-12-23: **4,028 video duy nhất** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 lượt xem đã biết**, **2,481 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
+Ảnh chụp dữ liệu ngày 2026-12-23: **4,065 video duy nhất** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 lượt xem đã biết**, **2,505 kênh và hồ sơ**. Các mục trùng lặp được hợp nhất theo URL chuẩn, giữ lại số lượt xem cao nhất; những video chưa có số lượt xem chưa được tính. Thời điểm thu thập dữ liệu khác nhau tùy nền tảng.
 
 ### Nếu bạn đã tạo một video
 

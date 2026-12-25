@@ -868,8 +868,8 @@ Recolhido em 2026-12-23.
 | downloads do npm, últimos 30 dias                    |   249,000+ | `omniroute`, os 30 dias anteriores à data de recolha                                                          |
 | pulls do Docker, ambas as imagens                    | 2,688,000+ | `diegosouzapw/omniroute` e `cheaperinference/omniroute`, desde fevereiro de 2026                              |
 | Todos os downloads de recursos das versões do GitHub |   775,000+ | Instaladores, além de manifestos de atualização, arquivos de código-fonte, SBOMs e pacotes opcionais          |
-| Membros do Discord                                   |      2,572 | Membros do servidor Discord do projeto                                                                        |
-| Membros do Telegram                                  |      2,410 | Membros do grupo Telegram do projeto                                                                          |
+| Membros do Discord                                   |      2,578 | Membros do servidor Discord do projeto                                                                        |
+| Membros do Telegram                                  |      2,414 | Membros do grupo Telegram do projeto                                                                          |
 | Seguidores do WhatsApp                               |        379 | Seguidores do canal WhatsApp do projeto                                                                       |
 | Transferências npm desde a primeira publicação       | 1 450 000+ | `omniroute`, 14 de fevereiro – 15 de novembro de 2026                                                         |
 | Pulls do Docker, imagem histórica                    |  2 167 893 | `diegosouzapw/omniroute`, fevereiro – 29 de novembro de 2026                                                  |
@@ -1428,12 +1428,12 @@ Os títulos e as legendas dos criadores são da sua autoria. Alguns prometem mai
 
 | <img width="2000" height="0" alt=""> Plataforma |    Vídeos | Visualizações conhecidas |
 | ----------------------------------------------- | --------: | -----------------------: |
-| YouTube                                         |     2,528 |               17,527,377 |
-| Instagram                                       |       675 |               18,210,203 |
-| TikTok                                          |       825 |               13,668,846 |
-| **Total**                                       | **4,028** |           **49,406,426** |
+| YouTube                                         |     2,547 |               17,527,377 |
+| Instagram                                       |       680 |               18,210,203 |
+| TikTok                                          |       838 |               13,668,846 |
+| **Total**                                       | **4,065** |           **49,406,426** |
 
-Instantâneo de 2026-12-23: **4,028 vídeos únicos** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 visualizações conhecidas**, **2,481 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
+Instantâneo de 2026-12-23: **4,065 vídeos únicos** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 visualizações conhecidas**, **2,505 canais e perfis**. Os duplicados são agrupados pelo URL canónico, mantendo a contagem mais elevada; os vídeos que ainda não têm uma contagem de visualizações não são contabilizados. Os horários de recolha variam consoante a plataforma.
 
 ### Se criou um vídeo
 
