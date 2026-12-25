@@ -182,6 +182,14 @@ export function compilePiiCustomPattern(
   return finishPatternCompilation(regex, options);
 }
 
+/** Longest pattern a stream waits for: past it, every streamed reply would lag too far behind. */
+const MAX_STREAM_WINDOW = 1024;
+
+/** Text a stream holds back for this pattern, or 0 if its length is not known or is too long. */
+export function streamWindowOf(regex: RegExp): number {
+  return getPiiPatternSpanUpperBound(regex, MAX_STREAM_WINDOW) ?? 0;
+}
+
 /** Only callers explicitly requiring a bounded window run span analysis. */
 function finishPatternCompilation(
   regex: RegExp,

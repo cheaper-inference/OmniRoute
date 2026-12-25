@@ -1,0 +1,1 @@
+- **feat(pii):** a streamed reply now holds back enough text for the longest enabled custom PII pattern, up to 1,024 characters. Longer patterns still need a larger `PII_WINDOW_SIZE`.

@@ -22,6 +22,7 @@ import {
   type BufferedField,
   type TextBuffers,
 } from "./sseTextBuffers";
+import { getPiiRuleConfig } from "@/lib/pii/piiRuleConfig";
 
 const RECORD_STATS = { recordStats: true } as const;
 
@@ -145,7 +146,8 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
   let windowSize = Math.max(
     200,
-    options?.windowSize ?? (parseInt(process.env.PII_WINDOW_SIZE || "", 10) || 200)
+    options?.windowSize ?? (parseInt(process.env.PII_WINDOW_SIZE || "", 10) || 200),
+    getPiiRuleConfig().streamWindow
   );
   if (options?.windowSize !== undefined && process.env.PII_TEST_BYPASS_MIN_WINDOW === "true") {
     windowSize = options.windowSize;
