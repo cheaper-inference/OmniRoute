@@ -651,11 +651,19 @@ function writeResetPasswordCommand(projectRoot, outDir, log) {
     bundle: true,
     packages: "external",
     define: { module: "undefined" },
+    metafile: true,
     write: false,
   });
   clearStaleDest(dest);
   fsSync.mkdirSync(path.dirname(dest), { recursive: true });
   fsSync.writeFileSync(dest, built.outputFiles[0].contents);
+
+  // bin/cli/i18n.mjs reads its messages from `locales/`, next to the file it runs from.
+  if (Object.keys(built.metafile.inputs).some((input) => input.endsWith("bin/cli/i18n.mjs"))) {
+    const messages = path.join(path.dirname(dest), "locales", "en.json");
+    fsSync.mkdirSync(path.dirname(messages), { recursive: true });
+    fsSync.copyFileSync(path.join(projectRoot, "bin", "cli", "locales", "en.json"), messages);
+  }
   log.log("[assembleStandalone] Built the reset-password command");
   return true;
 }

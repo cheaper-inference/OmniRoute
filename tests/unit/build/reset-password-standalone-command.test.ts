@@ -118,11 +118,15 @@ test("every import of the assembled reset command is in the output or in the ima
     metafile: true,
     write: false,
   });
-  const packages = Object.values(metafile.inputs)
+  const external = Object.values(metafile.inputs)
     .flatMap((input) => input.imports)
-    .filter((entry) => entry.external)
-    .map((entry) => entry.path)
-    .filter((name) => !isBuiltin(name) && !name.startsWith("bun:"));
+    .filter((entry) => entry.external && !isBuiltin(entry.path) && !entry.path.startsWith("bun:"));
+  // A static import has to resolve or the command does not start. The dynamic ones are optional
+  // packages the command can run without, except the SQLite driver the image is built with.
+  const packages = external
+    .filter((entry) => entry.kind === "import-statement" || entry.path === "better-sqlite3")
+    .map((entry) => entry.path);
+  assert.ok(packages.includes("bcryptjs"), "the static imports must be visible here");
   assert.ok(packages.includes("better-sqlite3"), "the SQLite driver import must be visible here");
 
   const shipped = new Set(
@@ -194,6 +198,26 @@ test("the assembly fails when the reset command imports a file that does not exi
     () => syncStandaloneExtraModules(broken, fs.promises, silent, outDir),
     /absent\.mjs/
   );
+});
+
+test("a reset command that uses the CLI messages ships with the message file", () => {
+  const root = path.join(tmp, "with-messages");
+  const distDir = standaloneFixture(root);
+  const cli = path.join(REPOSITORY, "bin", "cli");
+  fs.mkdirSync(path.join(root, "bin", "cli", "locales"), { recursive: true });
+  for (const file of ["i18n.mjs", path.join("locales", "en.json")]) {
+    fs.copyFileSync(path.join(cli, file), path.join(root, "bin", "cli", file));
+  }
+  fs.writeFileSync(
+    path.join(root, COMMAND),
+    'import { t } from "./cli/i18n.mjs";\nconsole.log(t("common.error"));\n'
+  );
+  const outDir = path.join(tmp, "with-messages-out");
+  assembleStandalone({ projectRoot: root, distDir, outDir });
+
+  const child = spawnSync(process.execPath, [COMMAND], { cwd: outDir, encoding: "utf8" });
+  const messages = JSON.parse(fs.readFileSync(path.join(cli, "locales", "en.json"), "utf8"));
+  assert.equal(child.stdout.trim(), messages.common.error, child.stderr);
 });
 
 test("the image build stops when the assembly did not write the reset command", () => {

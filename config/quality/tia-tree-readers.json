@@ -41,6 +41,7 @@
         "Dockerfile",
         "bin/reset-password.mjs",
         "bin/cli/*.mjs",
+        "bin/cli/locales/en.json",
         "scripts/build/assembleStandalone.mjs",
         "scripts/build/build-next-isolated.mjs",
         "src/lib/buildPhase.ts",
