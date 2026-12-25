@@ -1,6 +1,6 @@
 /**
- * The lists that nodes, policy, sessions, cloud, eval, memory, skills and translator print, plus
- * `memory get` and `eval run`, show what their routes answer.
+ * The lists that nodes, policy, sessions, cloud, eval, memory, skills, translator and sync tokens
+ * print, plus `memory get`, `eval run` and `policy export`, show what their routes answer.
  *
  * The commands run in process and the real route handlers answer them on a test database, so each
  * table is checked against the shape the API sends, and a route that drifts from it fails here.
@@ -30,15 +30,21 @@ const { registerCloud } = await import("../../bin/cli/commands/cloud.mjs");
 const { registerEval } = await import("../../bin/cli/commands/eval.mjs");
 const { registerMemory } = await import("../../bin/cli/commands/memory.mjs");
 const { registerSkills } = await import("../../bin/cli/commands/skills.mjs");
+const { registerSync } = await import("../../bin/cli/commands/sync.mjs");
 const { registerTranslator } = await import("../../bin/cli/commands/translator.mjs");
 
 const { resetDbInstance, getDbInstance } = await import("../../src/lib/db/core.ts");
 const { createProviderNode } = await import("../../src/lib/db/providers/nodes.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { saveCustomEvalSuite, saveEvalRun } = await import("../../src/lib/db/evals.ts");
+const { listSuites } = await import("../../src/lib/evals/evalRunner.ts");
 const { createCloudAgentTaskTable, insertCloudAgentTask, updateCloudAgentTask } =
   await import("../../src/lib/cloudAgent/db.ts");
 const { recordFailedAttempt } = await import("../../src/domain/lockoutPolicy.ts");
+const { createSyncTokenRecord, revokeSyncToken, touchSyncTokenLastUsed } =
+  await import("../../src/lib/db/syncTokens.ts");
+const { AUTHZ_HEADER_AUTH_KIND, AUTHZ_HEADER_AUTH_LABEL } =
+  await import("../../src/server/authz/headers.ts");
 const { createMemory } = await import("../../src/lib/memory/store.ts");
 const { MemoryType } = await import("../../src/lib/memory/types.ts");
 const { skillRegistry } = await import("../../src/lib/skills/registry.ts");
@@ -57,6 +63,7 @@ const routes = {
   "/api/skills": await import("../../src/app/api/skills/route.ts"),
   "/api/skills/executions": await import("../../src/app/api/skills/executions/route.ts"),
   "/api/skills/marketplace": await import("../../src/app/api/skills/marketplace/route.ts"),
+  "/api/sync/tokens": await import("../../src/app/api/sync/tokens/route.ts"),
   "/api/translator/history": await import("../../src/app/api/translator/history/route.ts"),
 } as unknown as Record<string, Record<string, Handler>>;
 
@@ -202,6 +209,15 @@ for (const [id, status, error, duration, createdAt] of [
   addExecution.run(id, search.id, status, error, duration, `2026-12-24T${createdAt}.000Z`);
 }
 
+const laptop = await createSyncTokenRecord({
+  name: "laptop",
+  tokenHash: "hash-1",
+  expiresAt: "2027-01-24T10:00:00.000Z",
+});
+await touchSyncTokenLastUsed(laptop.id, "2026-12-24T10:00:00.000Z");
+const oldServer = await createSyncTokenRecord({ name: "old server", tokenHash: "hash-2" });
+await revokeSyncToken(oldServer.id);
+
 await updateSettings({ skillsmpApiKey: "test-key" });
 /** One entry of SkillsMP's answer (https://skillsmp.com/openapi.json, schema Skill). */
 const SKILLSMP_SKILL = {
@@ -236,24 +252,32 @@ for (const [provider, model, targetFormat, statusCode] of [
 /** The server: its own routes, and SkillsMP behind the marketplace route. */
 async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const request = new Request(input, init);
+  // The authz pipeline checks the CLI's machine token and stamps the request for the route.
+  request.headers.set(AUTHZ_HEADER_AUTH_KIND, "management_key");
+  request.headers.set(AUTHZ_HEADER_AUTH_LABEL, "local-cli-token");
   const { host, pathname } = new URL(request.url);
   if (host === "skillsmp.com") {
     return Response.json({ success: true, data: { skills: [SKILLSMP_SKILL] } });
   }
   const id = pathname.match(/^\/api\/memory\/(.+)$/)?.[1];
   if (id) return memoryItem.GET(request, { params: Promise.resolve({ id }) });
-  return routes[pathname][request.method](request);
+  const handler = routes[pathname]?.[request.method];
+  return handler ? handler(request) : new Response(null, { status: 405 });
 }
 
 /** Runs a command and returns what it printed and the body the server answered. */
-async function run(output: string, args: string[]): Promise<{ out: string; body: string }> {
+async function run(
+  output: string,
+  args: string[],
+  server: typeof fetch = answer
+): Promise<{ out: string; body: string }> {
   const chunks: string[] = [];
   let body = "";
   const realFetch = globalThis.fetch;
   const realWrite = process.stdout.write;
   const realExit = process.exit;
   globalThis.fetch = (async (input, init) => {
-    const response = await answer(input, init);
+    const response = await server(input, init);
     body = await response.clone().text();
     return response;
   }) as typeof fetch;
@@ -275,6 +299,7 @@ async function run(output: string, args: string[]): Promise<{ out: string; body:
     registerEval(program);
     registerMemory(program);
     registerSkills(program);
+    registerSync(program);
     registerTranslator(program);
     await program.parseAsync(["--output", output, ...args], { from: "user" });
   } finally {
@@ -301,13 +326,14 @@ function tableCells(out: string): string[][] {
 /**
  * Table and csv print `columns` and, for each of the `count` entries of the answer, the cells that
  * `rows` picks from it. Each column has a value in some entry, so a field that leaves the answer
- * fails here. json and jsonl print the answer as it came.
+ * fails here. json and jsonl print the answer as it came, or the part that `listed` picks.
  */
 async function check<Body>(
   args: string[],
   columns: string[],
   count: number,
-  rows: (body: Body) => string[][]
+  rows: (body: Body) => string[][],
+  listed: (body: Body) => unknown = (body) => body
 ): Promise<void> {
   const expected = (body: string): string[][] => {
     const cells = rows(JSON.parse(body));
@@ -327,9 +353,12 @@ async function check<Body>(
   assert.equal(csv.out, stringify(expected(csv.body)));
 
   const json = await run("json", args);
-  assert.equal(json.out, `${JSON.stringify(JSON.parse(json.body), null, 2)}\n`);
+  assert.equal(json.out, `${JSON.stringify(listed(JSON.parse(json.body)), null, 2)}\n`);
   const jsonl = await run("jsonl", args);
-  assert.equal(jsonl.out, `${JSON.stringify(JSON.parse(jsonl.body))}\n`);
+  const lines = [listed(JSON.parse(jsonl.body))]
+    .flat()
+    .map((entry) => `${JSON.stringify(entry)}\n`);
+  assert.equal(jsonl.out, lines.join(""));
 }
 
 const local = (when: string | number) => new Date(when).toLocaleString();
@@ -357,6 +386,13 @@ test("policy list shows the identifiers that the server has locked", async () =>
       `${Math.ceil(lock.remainingMs / 1000)}s`,
     ])
   );
+});
+
+test("policy export counts the locked identifiers that it writes", async () => {
+  const file = path.join(dataDir, "policies.json");
+  const { out, body } = await run("table", ["policy", "export", file]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), JSON.parse(body));
+  assert.equal(out, `Exported 2 locked identifiers to ${file}\n`);
 });
 
 test("sessions list shows the active sessions, with their times in milliseconds", async () => {
@@ -404,6 +440,31 @@ test("cloud task list shows the tasks of its agent, with both date formats read 
   });
   await check(["cloud", "jules", "task", "list"], columns, 1, cells);
   await check(["cloud", "codex", "task", "list", "--status", "completed"], columns, 1, cells);
+});
+
+test("eval suites list shows the built-in suites and the custom ones", async () => {
+  type Suite = {
+    id: string;
+    name: string;
+    caseCount: number;
+    source: string;
+    updatedAt?: string;
+  };
+  const columns = ["Suite ID", "Name", "Cases", "Source", "Updated"];
+  await check<{ suites: Suite[] }>(
+    ["eval", "suites", "list"],
+    columns,
+    listSuites().length,
+    ({ suites }) =>
+      suites.map((entry) => [
+        entry.id,
+        entry.name,
+        String(entry.caseCount),
+        entry.source,
+        entry.updatedAt ? local(entry.updatedAt) : "",
+      ]),
+    ({ suites }) => suites
+  );
 });
 
 type EvalRun = {
@@ -528,6 +589,29 @@ test("skills marketplace featured and search without a term show the popular lis
   }
 });
 
+test("sync tokens list shows the tokens, and which ones are revoked", async () => {
+  type Token = {
+    id: string;
+    name: string;
+    createdAt: string;
+    expiresAt: string | null;
+    lastUsedAt: string | null;
+    revokedAt: string | null;
+  };
+  const columns = ["Token ID", "Name", "Created", "Expires", "Last Used", "Revoked"];
+  const when = (value: string | null) => (value ? local(value) : "");
+  await check<{ tokens: Token[] }>(["sync", "tokens", "list"], columns, 2, ({ tokens }) =>
+    tokens.map((token) => [
+      token.id,
+      token.name,
+      local(token.createdAt),
+      when(token.expiresAt),
+      when(token.lastUsedAt),
+      when(token.revokedAt),
+    ])
+  );
+});
+
 test("translator history shows one row per event", async () => {
   type Event = {
     timestamp: string;
@@ -552,4 +636,17 @@ test("translator history shows one row per event", async () => {
       event.endpoint,
     ])
   );
+});
+
+test("an error of the server ends the command, and policy export writes no file", async () => {
+  const file = path.join(dataDir, "not-written.json");
+  const refuse = async () => new Response(null, { status: 403 });
+  for (const args of [
+    ["eval", "suites", "list"],
+    ["sync", "tokens", "list"],
+    ["policy", "export", file],
+  ]) {
+    await assert.rejects(run("table", args, refuse), /the command exited with 1/, args.join(" "));
+  }
+  assert.equal(fs.existsSync(file), false);
 });

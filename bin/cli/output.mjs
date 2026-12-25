@@ -162,7 +162,7 @@ function renderTable(rows, schema, opts = {}) {
 }
 
 function renderCsv(rows, schema) {
-  if (rows.length === 0) {
+  if (rows.length === 0 && !schema) {
     process.stdout.write("\n");
     return;
   }
