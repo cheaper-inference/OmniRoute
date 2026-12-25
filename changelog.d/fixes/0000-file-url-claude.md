@@ -1,0 +1,1 @@
+- A PDF given by `file_url` (Chat or Responses) now reaches Claude targets as a URL document. Before, the file was removed without a message.
