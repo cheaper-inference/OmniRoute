@@ -1,0 +1,1 @@
+- **feat(audio):** Add an opt-in strict single-attempt transcription endpoint for audited direct providers ([#23171](https://github.com/cheaper-inference/OmniRoute/pull/23171)) — thanks @Bl0ck154

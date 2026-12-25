@@ -22,6 +22,7 @@ export { buildMultipartBody } from "../utils/audioMultipart.ts";
 import {
   getTranscriptionProvider,
   parseTranscriptionModel,
+  resolveStrictTranscriptionModel,
   type AudioProvider,
 } from "../config/audioRegistry.ts";
 import { buildAuthHeaders } from "../config/registryUtils.ts";
@@ -38,6 +39,9 @@ import {
   ASSIGNED_PROXY_UNAVAILABLE,
   runWithAssignedConnectionProxy,
 } from "../utils/assignedConnectionProxy.ts";
+import { resolveAssignedConnectionProxy } from "../services/connectionProxyFetch.ts";
+import { resolveProxyForRequest } from "../utils/proxyFetch.ts";
+import { sendStrictSttMultipart, type StrictSttAttempt } from "../utils/strictSttTransport.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
 import { isJsonObject } from "../utils/kieTask.ts";
 import { handleOpenRouterTranscription } from "./openrouterTranscription.ts";
@@ -1125,6 +1129,7 @@ export async function handleAudioTranscription({
   remoteMediaFetcher = null,
   signal = null,
   runCodexAccounts,
+  strictAttempt,
 }: {
   formData: FormData;
   credentials?: TranscriptionCredentials | null;
@@ -1135,6 +1140,7 @@ export async function handleAudioTranscription({
   /** Client request abort signal; kills spawned helpers on disconnect. */
   signal?: AbortSignal | null;
   runCodexAccounts?: RunCodexTranscription;
+  strictAttempt?: StrictSttAttempt;
 }): Promise<Response> {
   const model = validateTranscriptionInput(formData);
   if (typeof model !== "string") return model;
@@ -1150,6 +1156,26 @@ export async function handleAudioTranscription({
     return errorResponse(
       400,
       `No transcription provider found for model "${model}". Available: openai, openrouter, groq, deepgram, assemblyai, nvidia, huggingface, qwen, gladia, rev-ai, speechmatics, gemini`
+    );
+  }
+
+  if (strictAttempt) {
+    const exact = resolveStrictTranscriptionModel(model);
+    if (
+      !exact || exact.config !== providerConfig || exact.model !== modelId ||
+      !credentials?.apiKey || !credentials.connectionId ||
+      formData.has("url") || !(formData.get("file") instanceof Blob)
+    ) return audioErrorResponse(400, "Unsupported strict STT route or input");
+    if (signal?.aborted) return audioErrorResponse(499, "Strict STT cancelled");
+    // Never bypass an assigned proxy or enter a transport which might replay.
+    if (
+      await resolveAssignedConnectionProxy(credentials.connectionId) ||
+      resolveProxyForRequest(providerConfig.baseUrl).proxyUrl
+    ) return audioErrorResponse(503, "Strict STT direct transport unavailable");
+
+    return transcribeAudio(
+      providerConfig, modelId, credentials.apiKey, formData.get("file") as Blob,
+      formData, credentials, signal, strictAttempt
     );
   }
 
@@ -1202,7 +1228,8 @@ async function transcribeAudio(
   file: Blob & { name?: unknown },
   formData: FormData,
   credentials: TranscriptionCredentials | null | undefined,
-  signal: AbortSignal | null
+  signal: AbortSignal | null,
+  strictAttempt?: StrictSttAttempt
 ): Promise<Response> {
   // Route to provider-specific handler
   if (providerConfig.format === "minimax-asr") {
@@ -1324,13 +1351,15 @@ async function transcribeAudio(
   });
 
   try {
-    const res = await fetch(providerConfig.baseUrl, {
-      method: "POST",
-      headers: { ...buildAuthHeaders(providerConfig, token), "Content-Type": multipartCT },
-      body: multipartBody,
-    });
+    const headers = { ...buildAuthHeaders(providerConfig, token), "Content-Type": multipartCT };
+    const res = strictAttempt
+      ? await sendStrictSttMultipart(providerConfig.baseUrl, headers, multipartBody, signal, strictAttempt)
+      : await fetch(providerConfig.baseUrl, { method: "POST", headers, body: multipartBody });
 
-    if (!res.ok) {
+    if (!res.ok || (strictAttempt && res.status !== 200)) {
+      if (strictAttempt) {
+        return audioErrorResponse(res.status >= 400 ? res.status : 502, "Strict STT upstream error");
+      }
       return upstreamErrorResponse(res, await res.text());
     }
 
@@ -1342,6 +1371,9 @@ async function transcribeAudio(
       headers: { "Content-Type": respContentType },
     });
   } catch (err) {
+    if (strictAttempt) {
+      return audioErrorResponse(signal?.aborted ? 499 : 502, "Strict STT transport failed");
+    }
     const error = err instanceof Error ? err : new Error(String(err));
     return audioErrorResponse(500, `Transcription request failed: ${error.message}`);
   }

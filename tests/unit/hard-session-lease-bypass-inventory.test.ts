@@ -79,7 +79,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // before running (chat's #9057 rule) — one extra scoped lookup per site.
     "src/app/api/v1/audio/speech/route.ts": 2,
     "src/app/api/v1/_shared/videoModelResolution.ts": 1,
-    "src/app/api/v1/audio/transcriptions/route.ts": 3,
+    // Strict STT: exact provider/model lookup within the authenticated key scope;
+    // no live quota preflight or post-dispatch credential rotation.
+    "src/app/api/v1/audio/transcriptions/route.ts": 4,
     // Codex STT fallback stays on the transcription route's API-key connection scope.
     "src/app/api/v1/audio/transcriptions/codexAccounts.ts": 1,
     "src/app/api/v1/audio/translations/route.ts": 2,
