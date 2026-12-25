@@ -304,6 +304,24 @@ function ResultSummary({
   );
 }
 
+/** Shown above a form after a submit that saved nothing. */
+function NotSavedNotice({
+  step,
+  error,
+  t,
+}: {
+  step: WizardStep;
+  error: string | null;
+  t: ProviderMessageTranslator;
+}) {
+  if (!error || (step !== "credentials" && step !== "oauth")) return null;
+  return (
+    <Notice variant="critical">
+      {providerText(t, "onboardingProviderNotSaved", "Provider not saved")}: {error}
+    </Notice>
+  );
+}
+
 export default function ProviderOnboardingWizard() {
   const router = useRouter();
   const t = useTranslations("providers");
@@ -573,11 +591,7 @@ export default function ProviderOnboardingWizard() {
 
       {status && <Notice variant="info">{status}</Notice>}
 
-      {error && (step === "credentials" || step === "oauth") && (
-        <Notice variant="critical">
-          {text("onboardingProviderNotSaved", "Provider not saved")}: {error}
-        </Notice>
-      )}
+      <NotSavedNotice step={step} error={error} t={t} />
 
       {selectedProvider && (step === "credentials" || step === "oauth") && (
         <ProviderTosNotice providerId={selectedProvider.id} />
