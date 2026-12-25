@@ -82,9 +82,20 @@ const TYPED_ACCOUNT_CAP_IDS = new Set([
 const ZAI_USAGE_CAP_CODES = new Set(["1308", "1310"]);
 const ZAI_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai", "bigmodel"]);
 
+/** The global and the China site of the MiniMax API (same error codes). */
+export const MINIMAX_API_PROVIDERS: ReadonlySet<string> = new Set(["minimax", "minimax-cn"]);
+
+/**
+ * MiniMax code 2056, written as "(2056)" in the message: a 5-hour usage window of the plan is
+ * spent (https://platform.minimax.io/docs/api-reference/errorcode).
+ */
+export function isMinimaxSpentWindow(provider?: string | null, errorText?: string): boolean {
+  return MINIMAX_API_PROVIDERS.has(provider ?? "") && !!errorText?.includes("(2056)");
+}
+
 /**
  * A 429 that names a spent account cap: by its structured code or type, whatever the message
- * says, or, for ChatGPT only, by the refusal sentence that opens `errorText` (#23854).
+ * says, or by a marker in `errorText` for ChatGPT (#23854) and MiniMax only.
  */
 export function isTypedAccountCap(
   error?: { code?: unknown; type?: unknown } | null,
@@ -92,6 +103,7 @@ export function isTypedAccountCap(
   errorText?: string
 ): boolean {
   if (isChatGPTSubscriptionSharingQuota(provider, 429, errorText, error)) return true;
+  if (isMinimaxSpentWindow(provider, errorText)) return true;
   const values = [error?.code, error?.type].map((v) =>
     typeof v === "string" || typeof v === "number" ? String(v).toLowerCase() : ""
   );
