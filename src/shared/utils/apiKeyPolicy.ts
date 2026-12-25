@@ -11,6 +11,8 @@
 import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { resolveNoLogEnabled } from "@omniroute/open-sse/handlers/chatCore/headers.ts";
+import { admitEndUserKey } from "@omniroute/open-sse/utils/endUserAttributionContext.ts";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
 import {
   getApiKeySelfServiceSettings,
@@ -1369,6 +1371,16 @@ async function validateFalReceiptPolicy(context: PolicyContext) {
   );
 }
 
+function finalizeKeyPolicyLimits(
+  { apiKey, apiKeyInfo, request }: PolicyContext,
+  { rejection, reservation }: Awaited<ReturnType<typeof runLimitValidators>>
+): ApiKeyPolicyResult {
+  if (!rejection && !resolveNoLogEnabled(apiKeyInfo, request.headers)) {
+    admitEndUserKey(apiKeyInfo.id);
+  }
+  return { apiKey, apiKeyInfo, rejection, keyQuotaReservation: reservation };
+}
+
 async function enforceResolvedApiKeyPolicy(
   request: Request,
   modelStr: string | null,
@@ -1427,13 +1439,7 @@ async function enforceResolvedApiKeyPolicy(
     (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
-  const limits = await runLimitValidators(context, options);
-  return {
-    apiKey,
-    apiKeyInfo,
-    rejection: limits.rejection,
-    keyQuotaReservation: limits.reservation,
-  };
+  return finalizeKeyPolicyLimits(context, await runLimitValidators(context, options));
 }
 
 export async function enforceApiKeyPolicy(

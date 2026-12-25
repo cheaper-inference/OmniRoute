@@ -3,6 +3,7 @@ import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
+import { bindEndUserAttribution } from "../../utils/endUserAttributionContext.ts";
 import {
   formatDroppedRequestFields,
   getDroppedRequestFields,
@@ -494,7 +495,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
 
   // Callback to save call log when stream completes (include responseBody when provided by stream)
   let streamTimingOriginOffsetMs: number | null = null; // startTime → StreamTiming start
-  const onStreamComplete = ({
+  const completeStream = ({
     status: streamStatus,
     usage: streamUsage,
     buyerCostMicro,
@@ -783,6 +784,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
   };
 
+  const onStreamComplete = bindEndUserAttribution(completeStream);
   const streamFailureFinalizers = streamFailure.createStreamFailureFinalizers({
     isFailureCompletionRecorded: () => streamFailureCompletionRecorded,
     isStreamCompletionRecorded: () => streamCompletionRecorded,

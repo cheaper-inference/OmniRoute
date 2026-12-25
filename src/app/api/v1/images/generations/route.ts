@@ -36,6 +36,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
 import { authorizeRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -622,7 +623,7 @@ async function postHandler(request, _context) {
   return response;
 }
 
-const guardedPost = withInjectionGuard(postHandler);
+const guardedPost = withEndUserAttribution(withInjectionGuard(postHandler));
 
 export function POST(request: Request, context?: unknown) {
   // #16260 — the Playground SSE keepalive wrapper is honoured only with
