@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b21",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b21-3a1a0cce24a4",
+    "candidateSha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
+    "baseSha": "b517f8318fc78404356ced092592c570c908c1fb",
+    "treeSha": "d640069754201f3b8e85bc31a8e6c4e2e3e4f260",
+    "prs": [
+      {
+        "n": 24058,
+        "head": "6ac2fdd4d078c352957300ba72f939f442cd5e79",
+        "title": "fix(translator): keep the text of two assistant items in a row on a Responses input",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T01:12:20Z"
+      },
+      {
+        "n": 24060,
+        "head": "d69911053e2b9454dde3bba9b3fa40bf571790da",
+        "title": "fix(onboarding): the first-run wizard adds Google AI with the provider id the server accepts",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T01:12:32Z"
+      },
+      {
+        "n": 24061,
+        "head": "5eee8a7e64b0fb72b39ae150c28a2972e45e9be4",
+        "title": "fix(dashboard): translate seven badges and the costs link of the API keys page",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T01:12:49Z"
+      },
+      {
+        "n": 24062,
+        "head": "59d7f6a25659ea36cb4b3a832ef229813c92309e",
+        "title": "fix(dashboard): translate the remaining texts of the conversations page",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T01:13:09Z"
+      },
+      {
+        "n": 24063,
+        "head": "2347432b75e6a09125a857f248d35eea6bb82c35",
+        "title": "fix(dashboard): translate the log export destination dialog",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T01:13:25Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-25T01:21:54.923Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "b517f8318fc78404356ced092592c570c908c1fb",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 20,
-    "ciRuns": 20,
+    "batchSeq": 21,
+    "ciRuns": 21,
     "landedPrs": 49,
     "landedBatches": 20,
     "redBatches": 1,
@@ -1215,8 +1263,32 @@
       ],
       "sha": "b517f8318fc78404356ced092592c570c908c1fb",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51697774000"
+    },
+    {
+      "at": "2026-12-25T01:22:00.304Z",
+      "type": "batch-started",
+      "batchId": "b21",
+      "prs": [
+        24058,
+        24060,
+        24061,
+        24062,
+        24063
+      ],
+      "sha": "3a1a0cce24a4becb0f37fc69d6cbbdad78f4937a",
+      "detail": "5 PR(s) on b517f8318fc7; window 9",
+      "labeledAt": {
+        "24058": "2026-12-25T01:12:20Z",
+        "24060": "2026-12-25T01:12:32Z",
+        "24061": "2026-12-25T01:12:49Z",
+        "24062": "2026-12-25T01:13:09Z",
+        "24063": "2026-12-25T01:13:25Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51700964920"
     }
   ],
-  "updatedAt": "2026-12-25T00:58:56.974Z",
+  "updatedAt": "2026-12-25T01:22:01.940Z",
   "batchWindow": 9
 }
