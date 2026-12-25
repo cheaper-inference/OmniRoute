@@ -751,9 +751,12 @@ export function describeCapabilityFilterExhaustion(
       : unmet[0];
   const toolCount = Array.isArray(body.tools) ? body.tools.length : 0;
   const name = comboName && comboName.trim().length > 0 ? comboName : "this combo";
+  // Some target calls tools, but not one that also accepts the image.
+  const split =
+    unmet.includes("vision") && rejected.some((entry) => !entry.reasons.includes("tools"));
   let message: string;
   if (primary === "tools") {
-    message = `No target in combo ${name} supports tool calling; request carried ${toolCount} tools`;
+    message = `No target in combo ${name} supports ${split ? "both tool calling and image input" : "tool calling"}; request carried ${toolCount} tools`;
   } else if (primary === "vision") {
     message = `No target in combo ${name} accepts image input: every target is explicitly marked non-vision for this image request`;
   } else if (primary === "output_tokens") {
@@ -1011,13 +1014,16 @@ function filterTargetsWithCompatibilityDetails(
 
     // #8332: vision is never safe to guess — never resurrect vision-rejected targets.
     if (hasMediaRequirements(requirements)) {
+      // A target without tool calling cannot serve a tool request, image or not.
       const visionSafe = targets.filter(
-        (target) => !isVisionIncompatibleTarget(target, requirements)
+        (target) =>
+          !isVisionIncompatibleTarget(target, requirements) &&
+          (failOpen || !targetReasons.get(target)?.includes("tools"))
       );
       if (visionSafe.length === 0) {
         log.warn(
           "COMBO",
-          `${label}: all ${targets.length} targets lack confirmed vision; failing closed (#8488)`
+          `${label}: none of ${targets.length} targets has confirmed vision (and tool calling, if asked); failing closed (#8488)`
         );
         return [];
       }
