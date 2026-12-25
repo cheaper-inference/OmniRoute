@@ -325,3 +325,34 @@ for (const targetFormat of ["gemini", "antigravity"]) {
     assert.match(res.message, /Overloaded/);
   });
 }
+
+test("text and then an error frame with a blank message fails the non-stream call", async () => {
+  const res = await parseNonStreamingResponseBody({
+    ...baseOpts,
+    targetFormat: "openai",
+    providerResponse: makeResponse(
+      halfAnswer + chatChunk({ error: { message: "", status: 429 } }) + "data: [DONE]\n\n",
+      "text/event-stream"
+    ),
+  });
+  assert.equal(res.kind, "invalid_sse");
+  if (res.kind !== "invalid_sse") return;
+  assert.equal(res.status, 429);
+});
+
+test("text and then a wrapped Antigravity error fails the non-stream call", async () => {
+  const candidates = [{ content: { parts: [{ text: "The first half" }] } }];
+  const res = await parseNonStreamingResponseBody({
+    ...baseOpts,
+    targetFormat: "antigravity",
+    providerResponse: makeResponse(
+      sseFrame({ response: { candidates } }) +
+        sseFrame({ response: { error: { code: 503, message: "Overloaded" } } }),
+      "text/event-stream"
+    ),
+  });
+  assert.equal(res.kind, "invalid_sse");
+  if (res.kind !== "invalid_sse") return;
+  assert.equal(res.status, 503);
+  assert.match(res.message, /Overloaded/);
+});

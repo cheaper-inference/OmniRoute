@@ -80,7 +80,8 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
     if (Array.isArray(choices) && (choices.length > 0 || !projectStreamFailureEvent(record)))
       continue;
 
-    const err = record.error;
+    // Antigravity wraps its frames: `{"response":{"error":{...}}}`.
+    const err = record.error ?? (record.response as Record<string, unknown> | null)?.error;
     if (err == null) {
       // Gateways also fail without an `error` key: `{"statusCode":429,...}` on HTTP 200.
       const frame = classifyChoicelessErrorFrame(record);
@@ -94,7 +95,7 @@ export function extractSSEErrorFrame(rawSSE: unknown): { message: string; status
       message = err;
     } else if (typeof err === "object" && !Array.isArray(err)) {
       const errRecord = err as Record<string, unknown>;
-      if (typeof errRecord.message === "string") {
+      if (typeof errRecord.message === "string" && errRecord.message.trim()) {
         message = errRecord.message;
       } else {
         message = JSON.stringify(err);
