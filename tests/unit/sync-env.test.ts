@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -189,4 +190,22 @@ test("syncEnv oauth scope only copies oauth defaults", () => {
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
+});
+
+test("the env sync CLI generates .env at the checkout root", (t) => {
+  const rootDir = createTempRoot();
+  t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }));
+  const script = path.join(rootDir, "scripts/dev/sync-env.mjs");
+  fs.mkdirSync(path.dirname(script), { recursive: true });
+  fs.copyFileSync(new URL("../../scripts/dev/sync-env.mjs", import.meta.url), script);
+  writeEnvExample(rootDir);
+
+  const result = spawnSync(process.execPath, [script], {
+    cwd: rootDir,
+    env: { ...process.env, DATA_DIR: rootDir },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Created \.env from \.env\.example/);
+  assert.match(fs.readFileSync(path.join(rootDir, ".env"), "utf8"), /^MACHINE_ID_SALT=omniroute-/m);
 });

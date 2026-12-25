@@ -6,15 +6,24 @@
 
 Šajā lapā ir izskaidrota projekta lokālā `.env` darbība un tas, kā rīkoties ar vides failiem un noslēpumiem, izstrādājot OmniRoute.
 
-## .env darbība pēc instalēšanas
+## Checkout iestatīšana
 
-Izstrādātāju ērtībai projekts `npm install` / `postinstall` laikā var ģenerēt lokālu `.env` failu. Šis fails ir paredzēts tikai lokālai izstrādei un testēšanai, un to nekādā gadījumā nedrīkst iekļaut versiju kontroles sistēmā.
+Palaidiet šīs komandas kasē ar savu atkarības koku.
 
-Galvenie aspekti:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Repozitorija `.gitignore` jau ignorē `.env*` failus (skatiet ierakstu `.gitignore` failā). Nenoņemiet un nemainiet šo kārtulu, ja vien apzināti neplānojat iekļaut konkrētu parauga failu un jums nav dokumentēta procesa šādai rīcībai.
-- Ja repozitorijā nejauši tiek iekļauts īsts noslēpums, nekavējoties nomainiet/atsauciet akreditācijas datus un izņemiet tos no repozitorija vēstures (piemēram, izmantojot `git filter-repo` vai līdzvērtīgu novēršanas darbplūsmu). Ja nepieciešama palīdzība, sazinieties ar par drošību atbildīgo personu vai kontaktpersonu.
-- CI un produkcijas vidēm izmantojiet CI noslēpumus vai noslēpumu pārvaldnieku (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault utt.), nevis iekļaujiet noslēpumus failos.
+Iestatīšanas skripts sagatavo `root-dev` profilu, pārbauda instalētās atkarības, sinhronizē `.env` no `.env.example` un instalē Husky. Pēc izmaiņu ievilkšanas veidnē vēlreiz palaidiet `npm run env:sync`. Esošās vērtības tiek saglabātas.
+
+CI instalē ar `npm ci --ignore-scripts` un izmanto [pārskatīto politiku](../config/quality/npm-install-scripts.json) darbiem, kuriem nepieciešams Bun vai OpenCode. Tas palaiž vietējās izpildlaika pārbaudes un sinhronizē `.env` gan svaigām instalācijām, gan atjaunotajām atkarības kešatmiņām. Lai redzētu, kurš āķis ir atlasīts profilā, palaidiet `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Galvenie punkti:
+
+- Repozitorija `.gitignore` jau ignorē `.env*` failus (skatiet `.gitignore` ierakstu). Neizņemiet vai nemainiet šo noteikumu, ja vien neesat apzināti plānojis izveidot konkrētu parauga failu un tam nav dokumentēts process.
+- Ja repo netīšām ir ietverts īsts noslēpums, nekavējoties rotate/revoke akreditācijas datus un noņemiet to no repozitorija vēstures (piemēram, izmantojot `git filter-repo` vai līdzvērtīgu labošanas darbplūsmu). Ja nepieciešama palīdzība, sazinieties ar security/contact īpašnieku.
+- CI un ražošanai izmantojiet CI noslēpumus vai noslēpumu pārvaldnieku (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault utt.), nevis saglabājiet noslēpumus failos.
 
 ## Ieteicamā lokālā darbplūsma
 

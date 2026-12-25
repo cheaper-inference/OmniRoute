@@ -22,6 +22,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import v8 from "node:v8";
+import { realpathSync } from "node:fs";
 
 export const BYTES_PER_TOKEN_EQUIVALENT = 4;
 export const DEFAULT_TOKEN_EQUIVALENTS = [100_000, 300_000, 600_000] as const;
@@ -936,6 +937,15 @@ async function runDriver(): Promise<void> {
 
   const cases: unknown[] = [];
   const scriptFile = fileURLToPath(import.meta.url);
+  // Carry the CI test's explicit repository preload through the filtered launch.
+  const coveragePreload = new URL("../ci/native-worker-v8-layout.mjs", import.meta.url).href;
+  const coverageArgs =
+    process.env.NODE_V8_COVERAGE &&
+    process.execArgv.some(
+      (arg, index) => arg === "--import" && process.execArgv[index + 1] === coveragePreload
+    )
+      ? ["--import", coveragePreload]
+      : [];
   for (const tokenEquivalent of tokenCases) {
     const caseDir = path.join(outputDir, `context-${tokenEquivalent}`);
     privateDirectory(caseDir);
@@ -944,6 +954,7 @@ async function runDriver(): Promise<void> {
       const worker = spawnSync(
         process.execPath,
         [
+          ...coverageArgs,
           "--expose-gc",
           "--import",
           "tsx/esm",
@@ -1051,8 +1062,7 @@ async function main(): Promise<void> {
   return runDriver();
 }
 
-const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : "";
-if (invokedPath === import.meta.url) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   process.on("exit", () => {
     removeTrackedHeapSnapshots();
   });

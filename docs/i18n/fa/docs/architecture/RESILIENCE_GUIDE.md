@@ -12,277 +12,238 @@ OmniRoute دارای سه مکانیسم انعطاف پذیری متمایز ا
 
 > **اولویت Env-vs-داشبورد برای جابجایی های انعطاف پذیری.** ضامنهای انعطافپذیری انتخابشده از محیط — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`، `PROVIDER_COOLDOWN_ENABLED`، `STREAM_RECOVERY_ENABLED`، `STREAM_RECOVERY_MIDSTREAM_ENABLED`، `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — فقط پیشفرض را تامین میکنند (`DEFAULT_RESILIENCE_SETTINGS`، `src/lib/resilience/settings.ts`). یک بولی در `resilienceSettings` باقی ماند (داشبورد →** تنظیمات → Resilience** / `PATCH /api/resilience`، ذخیره شده در `key_value`) بر مقدار env پیروز می شود: نرمال سازی (`toBoolean`، `src/lib/resilience/settings/normalize.ts`) هر زمان که وجود داشته باشد، Boolean ذخیره شده را حفظ می کند. تنظیم چنین env var به `true` در استقراری که داشبورد قبلاً `false` را ذخیره کرده است، بنابراین هیچ چیز تغییر نمیکند — کلید را تغییر دهید** تنظیمات → Resilience** (یا قسمت ذخیره شده را پاک کنید).
 
-## ۱. قطعکنندهٔ مدار ارائهدهنده (Circuit Breaker)
+## 1. مدار شکن ارائه دهنده
 
-**دامنه:** کل ارائهدهنده (مثلاً `glm`، `openai`، `anthropic`).
+**محدوده:** کل ارائه دهنده (به عنوان مثال، `glm`، `openai`، `anthropic`).
 
-**هدف:** توقف ارسال ترافیک به ارائهدهندهای که بهطور مکرر در سطح آپاستریم/سرویس دچار خطا میشود.
+**هدف:** ارسال ترافیک به ارائهدهندهای که مکرراً در سطح upstream/service شکست میخورد را متوقف کنید.
 
-**پیادهسازی:**
+**پیاده سازی:**
 
 - کلاس اصلی: `src/shared/utils/circuitBreaker.ts`
-- نقاط اتصال: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API وضعیت: `GET /api/monitoring/health`
-- API بازنشانی: `POST /api/resilience/reset`
-- Wrapperها: `open-sse/services/accountFallback.ts`
-- جدول پایگاه داده: `domain_circuit_breakers`
+- سیم کشی: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- وضعیت API: `GET /api/monitoring/health`
+- بازنشانی API: `POST /api/resilience/reset`
+- لفاف ها: `open-sse/services/accountFallback.ts`
+- جدول DB : `domain_circuit_breakers`
 
-**وضعیتها:**
+**ایالات:**
 
 - `CLOSED` — ترافیک عادی مجاز است
-- `DEGRADED` — ترافیک همچنان مجاز است، اما خطاهای فزایندهٔ ارائهدهنده ردیابی میشوند؛ در صورت تعداد کافی موفقیت، یک تست اتصال معتبر، یا پس از سپری شدن طولانیترین مدت نگهداشت `OPEN` برای آخرین نوع خطا (مقدار `cooldownByKind` مربوط به آن، در غیر این صورت `resetTimeout`، × `maxBackoffMultiplier`، حداقل به اندازهٔ یک کولداون) بدون رخ دادن خطای جدید، به `CLOSED` بازمیگردد
-- `OPEN` — ارائهدهنده بهطور موقت مسدود است؛ مسیریابی combo آن را رد میکند
-- `HALF_OPEN` — مهلت بازنشانی سپری شده است؛ درخواست probe مجاز است
+- ترافیک `DEGRADED` — هنوز مجاز است، اما خرابی های ارائه دهنده افزایش یافته در حال پیگیری است. در صورت موفقیتهای کافی، در آزمایش اتصال معتبر، یا پس از طولانیترین نگهداشتن `OPEN` برای آخرین نوع خرابی (مقدار `cooldownByKind` آن، else `resetTimeout`، × `maxBackoffMultiplier`، حداقل یک خنکسازی) به `CLOSED` بازمیگردد.
+- ارائه دهنده `OPEN` — به طور موقت مسدود شده است. مسیریابی ترکیبی از آن عبور می کند
+- زمان بازنشانی `HALF_OPEN` — سپری شد. درخواست بررسی مجاز است
 
-**مقادیر پیشفرض قابل پیکربندی (`open-sse/config/constants.ts`، در Dashboard → Settings → Resilience در دسترس است):**
+**پیشفرضهای قابل تنظیم (`open-sse/config/constants.ts`، نمایش داده شده در Dashboard → Settings → Resilience):**
 
-| کلاس     | ورود به DEGRADED پس از | باز شدن پس از | مهلت بازنشانی |
-| -------- | ---------------------- | ------------- | ------------- |
-| OAuth    | ۵ خطا                  | ۸ خطا         | 60s           |
-| کلید API | ۷ خطا                  | ۱۲ خطا        | 30s           |
-| محلی     | مشتقشده                | ۲ خطا         | 15s           |
+| کلاس     | تنزل یافته در | در باز می شود | بازنشانی مهلت زمانی |
+| -------- | ------------- | ------------- | ------------------- |
+| OAuth    | 5 شکست        | 8 شکست        | دهه 60              |
+| کلید API | 7 شکست        | 12 شکست       | دهه 30              |
 
-`degradationThreshold` تعیین میکند ارائهدهنده چه زمانی وارد `DEGRADED` شود؛ `failureThreshold` تعیین میکند چه زمانی باز شود و رد شود. پروفایلهای ارائهدهندهٔ محلی هنوز در صفحهٔ تنظیمات Resilience در دسترس نیستند.
+`degradationThreshold` زمانی که یک ارائه دهنده `DEGRADED` را وارد می کند، کنترل می کند. `failureThreshold` زمانی که باز میشود و رد میشود کنترل میکند. `PROVIDER_PROFILES.local` (2 شکست / 15s) در `open-sse/config/constants.ts` but تعریف شده است** هنوز سیم کشی نشده** : `getProviderCategory()` فقط `oauth` یا `apikey` را برمی گرداند، بنابراین ارائه دهندگان محلی از نمایه کلید OAuth یا API استفاده می کنند.
 
-**کدهای فعالسازی (trip):** فقط وضعیتهای سطح ارائهدهنده `[408, 500, 502, 503, 504]`. برای خطاهای سطح حساب فعال **نمیشود** (بیشتر 401/403/429 — آنها مربوط به کولداون یا قفلشدن (lockout) هستند).
+**کدهای سفر:** فقط وضعیت های سطح ارائه دهنده `[408, 500, 502, 503, 504]`. برای خطاهای سطح حساب NOT trip را انجام دهید (بیشتر 401/403/429 — مربوط به cooldown یا lockout هستند).
 
-**بازیابی تنبل (lazy):** وقتی `OPEN` منقضی میشود، `getStatus()`، `canExecute()`، `getRetryAfterMs()` وضعیت را به `HALF_OPEN` تازهسازی میکنند. همین خواندنها (و خطای بعدی) یک `DEGRADED` کهنه را به `CLOSED` بازمیگردانند. نیازی به تایمر پسزمینه نیست.
+**بهبودی تنبل:** هنگامی که `OPEN` منقضی می شود، `getStatus()`، `canExecute()`، `getRetryAfterMs()` حالت تازه سازی به `HALF_OPEN` می شود. همان میخواند (و شکست بعدی) یک `DEGRADED` کهنه را به `CLOSED` تبدیل میکند. بدون نیاز به تایمر پس زمینه
 
 ---
 
-### کولداون سراسری اختیاری ارائهدهنده (دروازهٔ پنجره)
+### شرکت در Cooldown ارائه دهنده جهانی (دروازه پنجره)
 
-یک لایهٔ چهارم **اختیاری** (`PROVIDER_COOLDOWN_ENABLED`، پیشفرض **خاموش**) حافظهای بیندرخواستی از ارائهدهندگانِ خطاکار را در `open-sse/services/providerCooldownTracker.ts` نگه میدارد که هنگام تعیین مقصد combo به آن مراجعه میشود تا درخواستهای combo متوالی دیگر ارائهدهندهای را که هماکنون خطا داده است دوباره مرور نکنند. ورودیهای سطح ارائهدهنده از دروازهٔ پنجرهٔ `PROVIDER_PROFILES` پیروی میکنند:
+چهارمی،** انتخاب کنید** لایه (`PROVIDER_COOLDOWN_ENABLED`، پیش فرض** خاموش** ) یک حافظه درخواست متقابل از ارائه دهندگان ناموفق را در `open-sse/services/providerCooldownTracker.ts` نگه می دارد، که با وضوح هدف ترکیبی مورد مشورت قرار می گیرد، بنابراین درخواست های متوالی ترکیبی از راه رفتن مجدد ارائه دهنده ای که به تازگی شکست خورده است، جلوگیری می کند. ورودیهای سطح ارائهدهنده دروازه پنجره `PROVIDER_PROFILES` را نشان میدهد:
 
-| پروفایل  | فعالسازی پس از (`providerFailureThreshold`) | در بازهٔ (`providerFailureWindowMs`) | مدت کولداون (`providerCooldownMs`) |
-| -------- | ------------------------------------------: | -----------------------------------: | ---------------------------------: |
-| OAuth    |                                        `10` |                              `15min` |                             `5min` |
-| کلید API |                                        `15` |                              `30min` |                            `10min` |
+| نمایه    | سفرهای بعد از (`providerFailureThreshold`) | داخل (`providerFailureWindowMs`) | خنک کننده برای (`providerCooldownMs`) |
+| -------- | -----------------------------------------: | -------------------------------: | ------------------------------------: |
+| OAuth    |                                       `10` |                          `15min` |                                `5min` |
+| کلید API |                                       `15` |                          `30min` |                               `10min` |
 
-پایینتر از آستانه، ارائهدهنده در حال کولداون محسوب **نمیشود**؛ یک موفقیت پنجره را پاک میکند. ورودیهای سطح اتصال (`provider:connectionId`) در عوض همان عقبنشینی نمایی `minRetryCooldownMs → maxRetryCooldownMs` را حفظ میکنند. موارد بازنویسی: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. محافظ رگرسیون: `tests/unit/provider-cooldown-window-gate.test.ts`.
+زیر آستانه ارائه دهنده است** نه** خنک کننده در نظر گرفته شده است. موفقیت پنجره را باز می کند ورودی های سطح اتصال (`provider:connectionId`) به جای آن، `minRetryCooldownMs → maxRetryCooldownMs` نمایی را نگه می دارند. لغو: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. رگرسیون گارد: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
-## ۲. وقفهٔ اتصال
+## 2. Cooldown اتصال
 
-**محدوده:** اتصال/حساب/کلید یک ارائهدهندهٔ منفرد.
+**محدوده:** ارائه دهنده تک connection/account/key.
 
-**هدف:** رد کردن یک کلید نامعتبر، درحالیکه سایر اتصالهای همان ارائهدهنده به سرویسدهی ادامه میدهند.
+**هدف:** یک کلید بد را نادیده بگیرید در حالی که سایر اتصالات برای همان ارائه دهنده به خدمت ادامه می دهند.
 
-**پیادهسازی:**
+**پیاده سازی:**
 
-- علامتگذاری بهعنوان نامتاح: `src/sse/services/auth.ts::markAccountUnavailable()`
+- علامت در دسترس نیست: `src/sse/services/auth.ts::markAccountUnavailable()`
 - انتخاب: `getProviderCredentials*` در همان فایل
-- محاسبهٔ وقفه: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- کالک خنک کننده: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - تنظیمات: `src/lib/resilience/settings.ts`
 
-**فیلدهای هر اتصال:**
+**فیلدها در هر اتصال:**
 
-- `rateLimitedUntil` — زمان انقضای وقفه
+- مُهر زمانی `rateLimitedUntil` — تا زمان انقضای خنکدان
 - `testStatus: "unavailable"`
-- `lastError`، `lastErrorType`، `errorCode`
-- `backoffLevel` — شمارندهٔ عقبنشینی نمایی
+- `lastError`, `lastErrorType`, `errorCode`
+- `backoffLevel` — شمارنده عقب نشینی نمایی
 
-**وقفههای پیشفرض:**
+**خنک کننده های پیش فرض:**
 
-- پایهٔ OAuth: ‏۵ ثانیه
-- پایهٔ کلید API: ‏۳ ثانیه
-- خطای 429 کلید API: ترجیحاً از هدرهای بالادستی `Retry-After`/reset یا متن قابلتجزیهٔ reset استفاده میکند
-- عقبنشینی: `baseCooldownMs * 2 ** failureIndex`
+- پایه OAuth : 5 ثانیه
+- پایه کلید API: 3 ثانیه
+- API-key 429: متن بازنشانی `Retry-After`/reset headers/parseable بالادست را ترجیح می دهد
+- عقب نشینی: `baseCooldownMs * 2 ** failureIndex`
 
-**تأخیر بازپخش برای هر ارائهدهنده.** صفحهٔ جزئیات ارائهدهنده دارای فهرست انتخاب **تأخیر بازپخش** است (خودکار، از ۱۵ ثانیه تا ۱ ساعت). این مقدار، `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (از ۱ تا ۲۱۶۰۰، از طریق `PATCH /api/resilience`) را ذخیره میکند. وقتی خطای محدودیت نرخ فاقد راهنمای بازپخش بالادستی باشد، این مقدار جایگزین عقبنشینی مقیاسشده برای ارائهدهنده میشود و `backoffLevel` را به ۰ بازنشانی میکند (`open-sse/services/rotationConfig.ts::overrideFor`). اولویت برای خطای محدودیت نرخ، از بیشترین به کمترین، به این ترتیب است: راهنمای بازپخش بالادستی، سپس `providerSpecificData.rotationOverrides.rateLimitResetSeconds` برای هر اتصال، سپس تأخیر بازپخش ارائهدهنده، سپس `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` در محیط، و در نهایت عقبنشینی مقیاسشده. حالت خودکار این فیلد را حذف میکند. این تنظیم فقط بر دلیل محدودیت نرخ اثر میگذارد و هرگز حالتهای پایانی را تغییر نمیدهد.
+**تأخیر تلاش مجدد هر ارائه دهنده.** صفحه جزئیات ارائه دهنده دارای یک است** تلاش مجدد با تأخیر** (خودکار، 15 ثانیه تا 1 ساعت) را انتخاب کنید. `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` ذخیره می کند (1–21600، از طریق `PATCH /api/resilience`). هنگامی که یک خطای محدود نرخ هیچ اشاره ای برای تلاش مجدد در بالادست ندارد، آن مقدار جایگزین backoff مقیاس شده برای ارائه دهنده می شود و `backoffLevel` به 0 (`open-sse/services/rotationConfig.ts::overrideFor`) بازنشانی می کند. اولویت برای خطای محدود با نرخ، ابتدا بالاترین: اشاره مجدد در بالادست، سپس `providerSpecificData.rotationOverrides.rateLimitResetSeconds` در هر اتصال، سپس تأخیر تلاش مجدد به ازای هر ارائه دهنده، سپس env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`، سپس پسانداز کوچکشده. خودکار میدان را حذف می کند. این فقط بر دلیل محدودیت نرخ تاثیر می گذارد، نه حالت های پایانی.
 
-**محافظ جلوگیری از هجوم همزمان:** مانع میشود خطاهای همزمان وقفه را بیش از حد طولانی کنند یا `backoffLevel` را دو بار افزایش دهند.
+**سقف `Retry-After` داخلی به ازای هر ارائه دهنده.** یک `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` اختیاری (عدد صحیح، 1–2592000، `PATCH /api/resilience`، خالی به طور پیشفرض) یک انتظار داخلی NEW که از سرآیند `Retry-After` بالادست میآید محدود میکند: خنککردن connection/model در `checkFallbackError()`، انتظار داخلی خوانده شده توسط مسیرهای خطای جریانی و غیر جریانی (`internalRetryAfterMs`)، مکث خنککننده سلامت کلید و Codex. در نمایه موثر به عنوان `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`) حل می شود. قوانین:
 
-**خطاهای 429 مربوط به محدودیت همزمانی، در نردبان عقبنشینی پیشروی نمیکنند.** یک `429` که بدنهٔ آن از محدودیت همزمانی خبر میدهد («درخواستهای همزمان بیش از حد»، «محدودیت همزمانی»، «محدودیت درخواستهای موازی»، یا `并发数过高` در GLM) به این معناست که حساب سالم اما مشغول است. `checkFallbackError()` دلیل `concurrency_limited` را برمیگرداند: فوراً به اتصال بعدی منتقل شوید، این اتصال را برای مدت ثابت `CONCURRENCY_LIMIT_COOLDOWN_MS` (۱ ثانیه) یا راهنمای بازپخش بالادستی سرد کنید، `backoffLevel` را بدون تغییر نگه دارید و `skipProviderBreaker` را تنظیم کنید. وجود بدنهٔ صریح سهمیه همچنان اولویت دارد؛ بنابراین بدنهای که با الگوی سهمیه نیز مطابقت داشته باشد، همچنان بهعنوان سهمیه تشخیص داده میشود. تشخیص: `looksLikeConcurrencyLimit()` در `src/shared/utils/classify429.ts`؛ نتیجه: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (مقدار `FailureKind` مربوط به قطعکننده) بدون تغییر باقی میماند و برای این بدنهها همچنان `rate_limit` را میخواند.
+- فقط انتظارهایی که پس از ذخیره تنظیمات ایجاد می شوند، محدود می شوند. خنکدانهایی که قبلاً ذخیره شدهاند در زمان اصلی خود منقضی میشوند.
+- با تنظیم سقف، `Retry-After` به شدت خوانده می شود: ثانیه های کامل مثبت یا تاریخ HTTP آینده. `60junk`، `-1`، `0`، `1.5` و تاریخهای منقضی شده کنار گذاشته میشوند و یک `X-RateLimit-Reset` معتبر همچنان با مدت زمان اصلی خود اعمال میشود (هرگز محدودیتی ندارد).
+- سرد کردن قوانین صریح، مسیرهای سهمیه روزانه (TPD)، هفتگی و جلسه، نکات بدنه/`RetryInfo` و بیان مجدد دروازه مصنوعی ضرب الاجل خاص خود را حفظ می کنند.
+- `Retry-After` ارسال شده به مشتریان با این تنظیم، با یا بدون مقدار، در خطاهای پخش جریانی و غیر جریانی به طور یکسان محدود نمیشود: همانطور که در بالادست ارسال شده باقی میماند، فقط مشمول `CLIENT_RETRY_AFTER_MAX_SECONDS` میشود.
+- ارائه دهنده بدون ارزش رفتار قبلی را دقیقاً حفظ می کند. هیچ پرچم ویژگی وجود ندارد.
 
-**توقفهای محتوای جریان، حساب را سرد نمیکنند.** هنگامی که ناظر توقف محتوا (`open-sse/utils/streamHandler.ts`) از جریانی که بهموقع هیچ خروجی مدلی ارسال نکرده است صرفنظر میکند، `markAccountUnavailable()` خطا را روی اتصال ثبت میکند، اما هیچ وقفهای تنظیم نمیکند: این توقف به همان درخواست مربوط است و اغلب ناشی از یک نوبت استدلال طولانی است که هنوز خروجی تولید نکرده است. اپراتورها میتوانند با استفاده از `resilienceSettings.streamStallCooldown.enabled` (پیشفرض `false`) این قابلیت را فعال کنند.
+**محافظ گله ضد رعد و برق:** از خرابیهای همزمان از افزایش بیش از حد خنکدان یا افزایش دو برابری `backoffLevel` جلوگیری میکند.
 
-**سیگنال تأخیر اختیاری برای انتخاب حساب `p2c`.** هر تلاش ارسالشده، زمان رسیدن به اولین بایت و نتیجهٔ خود را برای هر اتصال (و برای هر اتصال بههمراه مدل) در یک پنجرهٔ غلتانِ درون حافظه ثبت میکند: ۲۰ نمونهٔ آخر در بازهٔ ۱۵ دقیقه (`open-sse/services/connectionLatencyTracker.ts`، ثبتشده از `safeLogEvents()` در `src/sse/handlers/chatHelpers.ts`). وقتی وزن `resilienceSettings.p2cLatency.weight` بیشتر از `0` باشد (بازهٔ ۰ تا ۲۰، پیشفرض `0` = خاموش)، `compareP2CConnections()` در `src/sse/services/auth.ts` حداکثر `weight` امتیاز به هر نامزد جفت اضافه میکند. نیمی از این مقدار از تأخیر، بهصورت نسبت به نامزد سریعتر، به دست میآید (دو برابر کندتر بودن، کل نیمه را میگیرد) و نیم دیگر از نرخ خطای غلتان حاصل میشود. این مؤلفه فقط زمانی اعمال میشود که هر دو نامزد دستکم ۳ نمونه داشته باشند؛ بنابراین حسابهای جدید جریمه نمیشوند و سقف آن پایینتر از جریمههای مسدودشده بهدلیل سهمیه و تمامشده بهدلیل سهمیه باقی میماند. این قابلیت مدار مستقلی ایجاد نمیکند: حسابهای ناموفق همچنان توسط لایههای وقفه، قفل و قطعکننده مدیریت میشوند. آن را با `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` تنظیم کنید.
+**429 های محدود همزمان از نردبان عقب نشینی بالا نمی روند.** `429` که بدنه آن محدودیت همزمانی را گزارش میکند («درخواستهای همزمان بیش از حد»، «محدودیت همزمان»، «محدودیت درخواست موازی»، GLM `并发数过高`) به این معنی است که حساب سالم است اما مشغول است. `checkFallbackError()` دلیل `concurrency_limited` را برمیگرداند: اکنون به اتصال بعدی وارد شوید، این یکی را برای یک `CONCURRENCY_LIMIT_COOLDOWN_MS` ثابت (1s) یا راهنمایی بالادستی مجدداً خنک کنید، `backoffLevel` بدون تغییر نگه دارید و `skipProviderBreaker` را تنظیم کنید. یک بدنه سهمیه صریح همچنان برنده است، بنابراین بدنی که با الگوی سهمیهای مطابقت دارد، حکم سهمیه باقی میماند. تشخیص: `looksLikeConcurrencyLimit()` در `src/shared/utils/classify429.ts`; حکم: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` ( `FailureKind` شکن) بدون تغییر است و همچنان برای این اجسام `rate_limit` می خواند.
 
-**فریمهای استدلال، بودجهٔ توقف محتوا را از نو شروع میکنند.** یک مدل استدلال ممکن است پیش از نخستین توکن قابلمشاهده چند دقیقه فکر کند: Claude فریمهای `thinking_delta` را جریانی ارسال میکند که متن استدلال آنها ممکن است خالی باشد، و Responses API نیز یک مورد استدلال را پس از دیگری بهصورت جریانی ارسال میکند. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) این فریمها را تشخیص میدهد و ناظر، بهجای لغو نوبت، بودجهٔ خود را با هر فریم دوباره شروع میکند. این فریمها همچنان خروجی مدل محسوب نمیشوند؛ بنابراین نوبتی که فقط با استدلال پایان یابد همچنان خالی گزارش میشود و نوبتی که استدلال را متوقف کند و فقط ضربان قلب بفرستد نیز همچنان ناظر را فعال میکند.
+**غرفه های محتوای جریانی حساب را خنک نمی کند.** هنگامی که نگهبان محتوا (`open-sse/utils/streamHandler.ts`) از جریانی که هیچ خروجی مدلی را به موقع ارسال نمیکند، منصرف میشود، `markAccountUnavailable()` خطا را در اتصال ثبت میکند اما خنکدانی تنظیم نمیکند: استال متعلق به آن درخواست است، اغلب یک چرخش استدلال طولانی بدون خروجی است. اپراتورها میتوانند دوباره با `resilienceSettings.streamStallCooldown.enabled` (پیشفرض `false`) انتخاب کنند.
 
-فریمهای باینری `reasoningContentEvent` در Kiro با امضای غیرخالی، این فعالیت استدلالی را از طریق اجراکننده بهصورت یک دلتای خالی `reasoning_content` حفظ میکنند. امضا ارسال نمیشود. فراداده، فریمهای ناقص و امضاهای خالی، بودجهٔ محتوا را دوباره شروع نمیکنند؛ زمانسنج مستقل جریان فعال و لغو توسط کلاینت همچنان اعمال میشوند (`open-sse/executors/kiro/reasoning.ts`).
+**انتخاب سیگنال تاخیر برای انتخاب حساب `p2c`.** هر تلاش ارسال شده، زمان تا بایت اول و نتیجه هر اتصال (و هر مدل + اتصال) را در یک پنجره چرخشی در حافظه ثبت میکند: 20 نمونه آخر در 15 دقیقه (`open-sse/services/connectionLatencyTracker.ts`، ثبت شده از `safeLogEvents()` در `src/sse/handlers/chatHelpers.ts`). وقتی `resilienceSettings.p2cLatency.weight` بالاتر از `0` باشد (محدوده 0-20، `0` = خاموش)، `compareP2CConnections()` در `src/sse/services/auth.ts` به هر نامزد جفت امتیاز `weight` اضافه میکند. نیمی از آن از تأخیر به عنوان نسبت به نامزد سریعتر (دو برابر کندتر نصف کامل را می گیرد) و نیمی از نرخ خطای چرخش ناشی می شود. این اصطلاح فقط زمانی اعمال میشود که هر دو نامزد حداقل 3 نمونه داشته باشند، بنابراین حسابهای جدید جریمه نمیشوند و سقف آن زیر جریمههای مسدود شده و سهمیهبندی شده باقی میماند. این قانون به این معنی است که یک اکانت آهسته در برابر حسابی که هرگز امتحان نشده است به پیروزی می رسد، بنابراین اکانت امتحان نشده هرگز اولین نمونه های خود را دریافت نمی کند. `p2cLatency.oneSidedFloorMs` (محدوده 0-600000، پیشفرض `0` = خاموش) در مقایسه یکطرفه انتخاب میشود: وقتی فقط یک نامزد 3 نمونه داشته باشد، اگر میانگین TTFB بالاتر از کف باشد، در مقابل کف اندازهگیری شود (دو برابر کف نصف کامل را میگیرد)، به اضافه نصف میزان خطای آن، جریمه تاخیر را میگیرد. نامزد محاکمه نشده هرگز جریمه نمی شود. هیچ مداری به خودی خود اضافه نمی کند: حساب های خراب هنوز توسط لایه های خنک کننده، قفل و شکن کنترل می شوند. آن را با `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` یا `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` تنظیم کنید تا کف یک طرفه را اضافه کنید.
 
-**حالتهای پایانی (وقفه نیستند):**
+**فریم های استدلالی بودجه سکونت محتوا را دوباره راه اندازی می کنند.** یک مدل استدلال میتواند قبل از اولین نشانه قابل مشاهده خود، دقیقهها فکر کند: Claude فریمهای `thinking_delta` را که ممکن است متن تفکر آنها خالی باشد، پخش میکند، و Responses API موارد استدلالی را یکی پس از دیگری پخش میکند. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) این فریمها را تشخیص میدهد و سازمان دیدهبان بهجای لغو چرخش، بودجه خود را برای هر یک از نو شروع میکند. آنها هنوز خروجی مدل نیستند، بنابراین چرخشی که فقط با استدلال خاتمه مییابد همچنان خالی گزارش میشود، و چرخشی که استدلال را متوقف میکند و فقط ضربان قلب میفرستد، همچنان نگهبان را تحت تأثیر قرار میدهد.
 
-- `banned` — با تشخیص کلیدواژهٔ ممنوع / ممنوعشدن حساب تنظیم میشود (به [BAN_DETECTION](../security/BAN_DETECTION.md) مراجعه کنید). رد شدنهای بالادستی در هر درخواست (`request_rejected`، برای نمونه OAuth 403 آنتروپیک با پیام «Request not allowed») هرگز آن را تنظیم نمیکنند: این موارد برای هر اتصال و مدل شمارش میشوند و آن مدل را با وقفهای افزایشی که سقف آن `REQUEST_REJECTED_MAX_COOLDOWN_MS` (۱ ساعت) است از چرخش خارج میکنند، یا زمانی که مدلی مشخص نباشد، اتصال را سرد میکنند — `open-sse/services/requestRejectedStreak.ts`
-- `expired` (پس از تعداد محدودی تلاش مجدد، به حالت پایانی منتقل میشود — `EXPIRED_RETRY_MAX = 3` با عقبنشینی نمایی — تا خطاهای موقت OAuth پیش از غیرفعالشدن دائمی حساب فرصت ترمیم خودکار داشته باشند)
+فریمهای `reasoningContentEvent` باینری Kiro با امضای غیر خالی این فعالیت استدلالی را از طریق مجری بهعنوان یک دلتای `reasoning_content` خالی حفظ میکنند. امضا ارسال نمی شود. ابرداده ها، فریم های ناقص و امضاهای خالی بودجه محتوا را دوباره راه اندازی نمی کنند. مهلت زمانی مستقل جریان فعال و لغو مشتری همچنان اعمال می شود (`open-sse/executors/kiro/reasoning.ts`).
+
+**حالت های ترمینال (سرد شدن NOT ):**
+
+- `banned` — با تشخیص کلمه کلیدی ممنوع / ممنوعیت حساب تنظیم شده است (به [BAN_DETECTION](../security/BAN_DETECTION.md) مراجعه کنید). رد کردن هر درخواست بالادست (`request_rejected`، به عنوان مثال Anthropic OAuth 403 "درخواست مجاز نیست") هرگز آن را تنظیم نمی کند: آنها در هر اتصال و مدل شمارش می شوند و آن مدل را از چرخش خارج می کنند و با کاهش روزافزون محدود به `REQUEST_REJECTED_MAX_COOLDOWN_MS` (1 ساعت)، یا زمانی که هیچ مدلی شناخته شده نیست — اتصال را خنک می کنند `open-sse/services/requestRejectedStreak.ts`
+- `expired` (انتقال به ترمینال پس از تلاشهای مجدد محدود — `EXPIRED_RETRY_MAX = 3` با — عقبنشینی نمایی، بنابراین خطاهای گذرا OAuth میتوانند قبل از غیرفعال شدن دائمی حساب خودبهخود بهبود یابند)
 - `credits_exhausted`
 
-این وضعیتها تا زمانی که اعتبارنامهها تغییر کنند یا اپراتور آنها را بازنشانی کند، باقی میمانند. وضعیتهای نهایی را با وضعیت موقت cooldown بازنویسی نکنید.
+اینها تا زمانی که اعتبارنامه ها تغییر کند یا اپراتور آنها را بازنشانی کند، باقی می مانند. حالت های پایانه را با حالت خنک کننده گذرا بازنویسی نکنید.
 
-**بازیابی تنبل:** وقتی `rateLimitedUntil` سپری شود، اتصال دوباره واجد شرایط میشود. پس از استفاده موفق، `clearAccountError()` همه فیلدهای خطا را پاک میکند.
+**بهبودی تنبل:** وقتی `rateLimitedUntil` گذشته است، اتصال دوباره واجد شرایط می شود. در صورت استفاده موفقیت آمیز، `clearAccountError()` تمام فیلدهای خطا را پاک می کند.
 
-### دیوار مصرف Claude OAuth: مسیر با اولویت پایینتر + بازنشانی محدودیت نشست
+### انصراف از خنک کننده هر اتصال (`disableCooling`، #2997)
 
-**محدوده:** یک اتصال اشتراکی Claude (OAuth). هر دو قابلیت در سطح **هر اتصال بهصورت opt-in** فعال میشوند (Edit connection → بخش Claude → `lowPriorityMode` / `autoLimitReset` در `providerSpecificData`؛ هر دو بهصورت پیشفرض خاموش هستند) و رفتار فرمانهای `/low-priority` و `/limit-reset` در Claude Code را بازتاب میدهند (قرارداد wire از Claude Code 2.1.263 استخراج شده است).
+`providerSpecificData.disableCooling === true` یک اتصال را در هر شکست گذرا قابل مسیریابی نگه می دارد. خطا همچنان ثبت می شود (`lastError`، `errorCode`)، اما:
 
-**پیادهسازی:**
+- خنکسازی مداوم هرگز نمیچسبد: `buildMergedConnectionUpdate()` در `src/lib/db/providers.ts` یک `rateLimitedUntil` آینده، یک `testStatus` گذرا (`unavailable` / `rate_limited`) و `backoffLevel` از طریق `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) را رها میکند، هر نویسندهای که آنها را تولید کرده باشد. `setConnectionRateLimitUntil()` یک no-op است.
+- فعال کردن پرچم مواردی را که قبلاً باقی مانده بود پاک میکند و `clearCoolingForOptedOutConnections()` در هنگام راهاندازی چنین ردیفهایی را جارو میکند.
+- قفلهای مدل (`lockModel`، `lockExactModel`، `recordModelLockoutFailure`، `isModelLocked`)، خنککردنهای Codex child (codex/spark)، قطعکننده مدار با محدوده اتصال، ردیاب خنککننده ترکیبی برای هر اتصال، بلوک سمافور حساب و مکثهای بالادستی مدیر محدودیت نرخ همگی خواندن `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`، 2 ثانیه).
 
-- ماشین حالت + دستهبندی پاسخ: `open-sse/services/claudeLowPriority.ts`
-- کلاینت وضعیت/دریافت بازنشانی: `open-sse/services/claudeLimitReset.ts`
-- هوک اجراکننده (تزریق هدر + تلاش مجدد با همان حساب): `open-sse/executors/base.ts::execute()`
-- ماندگارسازی opt-in: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
+حالتهای ترمینال (`banned`، `expired`، `credits_exhausted`، `deactivated`) همچنان اتصال را قطع میکنند، و همچنین Claude "مسدود استفاده اضافی" محافظ خرج کردن (`lastErrorSource: "extra_usage"`)، که سیاست اپراتور به جای خنککننده است، همینطور است. مکانیسم های سراسر ارائه دهنده (شکن مدار ارائه دهنده، پنجره خنک کننده ارائه دهنده) تحت تأثیر قرار نمی گیرند.
 
-**محرک:** دیوار مصرف ۵ ساعته — یک `429` که هدرهای آن شامل
-`anthropic-ratelimit-unified-status: rejected` و، زمانی که حساب واجد شرایط باشد،
-`anthropic-ratelimit-unified-slow-offer: treatment` هستند. پیش از نخستین `429` دیوار، چیزی ارسال نمیشود؛ یک 429 ناگهانی بدون هدرهای unified از مسیر عادی cooldown عبور میکند.
+### دیوار استفاده Claude OAuth : خط با اولویت پایین تر جلسه + بازنشانی محدودیت
 
-**مسیر با اولویت پایینتر** (`lowPriorityMode`):
+**محدوده:** یک اتصال اشتراک Claude (OAuth). هر دو ویژگی هستند** انتخاب کردن در هر اتصال** (ویرایش اتصال → Claude بخش → `lowPriorityMode` / `autoLimitReset` در `providerSpecificData`، هر دو به طور پیش فرض خاموش) و دستورات `/low-priority` و `/limit-reset` کد Claude را آینه کنید (قرارداد سیم گرفته شده از کد Claude 2.1.263).
 
-- در 429 دیوار، اجراکننده پیشنهاد را میپذیرد و بلافاصله با همان حساب و با
-  `anthropic-usage-limit: slow` دوباره تلاش میکند؛ مسیر تا زمان اعلامشده
-  `anthropic-ratelimit-unified-reset` (+۶۰ ثانیه مهلت) فعال میماند و هر درخواست در این بازه هدر مربوطه را حمل میکند. 429 رهگیریشده هرگز به `handleChatCore` نمیرسد؛ بنابراین اتصال وارد cooldown
-  نمیشود و از آن عبور داده نمیشود.
-- `anthropic-ratelimit-unified-slow-status` در پاسخهای بعدی: مقادیر `active` / `not_needed`
-  مسیر را حفظ میکنند؛ مقدار `slot_busy` (429) یا `529` باعث میشود مدت انتظار
-  `anthropic-ratelimit-unified-slow-retry-after` سرور (پیشفرض ۲۰ ثانیه، محدودشده به ۵–۶۰۰ ثانیه، با jitter ±۳۰٪) سپری شود و سپس تلاش مجدد انجام شود؛ این روند با
-  `anthropic-ratelimit-unified-slow-max-wait` (پیشفرض ۲۰ دقیقه، محدودشده به
-  ۱ دقیقه–۶ ساعت) کرانگذاری میشود — پس از آن مسیر پایان مییابد و یک دوره خنکسازی ۱۰ دقیقهای، پذیرش مجدد را مسدود میکند. این انتظار همچنین با زمان باقیمانده از timeout آغاز upstream خود درخواست
-  (`resolveFetchStartTimeout`، بهصورت پیشفرض ۱۰ دقیقه) منهای یک حاشیه ۵ ثانیهای محدود میشود: بدون این محدودیت، مقدار پیشفرض max-wait برابر با ۲۰ دقیقه از طول عمر درخواست بیشتر میشود و خواب در میانه لغو خواهد شد و بهجای پایان graceful با `max_wait` و cool-off، یک `TimeoutError` نمایان میشود.
-- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`، چرخش پنجره ۵ ساعته، یا
-  `ineligible` بههمراه `anthropic-ratelimit-unified-overage-in-use: true` (که اکنون، چون overage پولی دیوار را پوشش میدهد، در هر وضعیتی آن را با وضعیت `extra_usage` پایان میدهد) مسیر را خاتمه میدهند؛ سپس پاسخ از مسیر عادی cooldown عبور میکند. `budget_exhausted` تا زمان بازنشانی بودجه اعلامشده (حداکثر ۸ روز) به خاطر سپرده میشود.
-- بررسی دیوار پس از تلاشهای مجدد درونتلاشی خود اجراکننده که بهدلیل 400 انجام میشوند (ویرایش context، محدودسازی thinking/effort، یادگیری خودکار پارامترها) اجرا میشود؛ بنابراین اگر 429 دیوار فقط در یکی از این تلاشهای مجدد ظاهر شود، همچنان رهگیری میشود و به مسیر cooldown نمیرسد.
-- وضعیت برای هر اتصال در حافظه نگهداری میشود (راهاندازی مجدد باعث میشود برای پذیرش مجدد، یک 429 دیوار اضافی لازم باشد).
+**پیاده سازی:**
 
-**بازنشانی محدودیت نشست** (`autoLimitReset`، وقتی هر دو قابلیت فعال باشند پیش از مسیر بررسی میشود):
+- طبقه بندی پاسخ + ماشین حالت: `open-sse/services/claudeLowPriority.ts`
+- بازنشانی مشتری status/claim : `open-sse/services/claudeLimitReset.ts`
+- قلاب مجری (تزریق هدر + همان حساب دوباره امتحان کنید): `open-sse/executors/base.ts::execute()`
+- تداوم انتخاب: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → بلوک
-  `juniper_tide`؛ وقتی `arm: "reset"` و `available: true` باشند،
-  `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` با
-  `{ "program": "juniper_tide" }` اجرا میشود (شناسه UUID سازمان از
-  `providerSpecificData.organizationUUID`، با fallback مربوط به bootstrap).
-- `result: reset|not_limited` → درخواست با سرعت کامل دوباره ارسال میشود (بدون هدر slow).
-  `already_used` / `not_offered`، مقدار `next_available_at` را در حافظه ثبت میکنند (پیشفرض یک هفته)؛ هر خطا باعث backoff بهمدت ۱۵ دقیقه میشود. بازنشانی هفتهای یکبار انجام میشود و همچنان جزو محدودیت هفتگی به حساب میآید.
+**ماشه:** دیوار استفاده 5 ساعته — a `429` که سرصفحههای آن `anthropic-ratelimit-unified-status: rejected` را نشان میدهد و در صورت واجد شرایط بودن حساب، `anthropic-ratelimit-unified-slow-offer: treatment`. هیچ چیز قبل از اولین دیوار 429 ارسال نمی شود. یک burst 429 بدون سرصفحه یکپارچه از مسیر خنک شدن عادی عبور می کند.
 
-محافظهای رگرسیون: `tests/unit/claude-low-priority-mode.test.ts`,
-`tests/unit/claude-limit-reset.test.ts`,
-`tests/unit/claude-low-priority-executor.test.ts`.
+**خط با اولویت پایین تر** (`lowPriorityMode`):
 
-### اعمال خودکار بازنشانیهای ذخیرهشده
+- روی دیوار 429 مجری پیشنهاد را می پذیرد و بلافاصله مجدداً اقدام می کند** همان** حساب با `anthropic-usage-limit: slow`; خط تا زمانی که `anthropic-ratelimit-unified-reset` اعلام شده (+ 60s grace) فعال می ماند و هر درخواستی در آن پنجره حاوی هدر است. 429 رهگیری شده هرگز به `handleChatCore` نمی رسد، بنابراین اتصال برقرار است** نه** در خنک کننده قرار می گیرد و دور نمی چرخد.
+- `anthropic-ratelimit-unified-slow-status` در پاسخ های بعدی: `active` / `not_needed` خط را حفظ کنید. `slot_busy` (429) یا `529` صبر کنید `anthropic-ratelimit-unified-slow-retry-after` سرور (پیشفرض 20 ثانیه، گیره 5 تا 600 ثانیه، ± 30 درصد لرزش) و دوباره امتحان کنید، محدود به `anthropic-ratelimit-unified-slow-max-wait` (پیشفرض 20 دقیقه، گیره 1 دقیقه تا 6 ساعت) — بعد از پایان خط و یک بلوک خنک کردن مجدد 10- دقیقه. علاوه بر این، انتظار با آنچه از زمان شروع بالادستی درخواست باقی مانده است (`resolveFetchStartTimeout`، 10 دقیقه به طور پیشفرض) منهای حاشیه 5 ثانیه محدود میشود: بدون آن سقف، حداکثر انتظار پیشفرض 20 دقیقه از درخواست بیشتر میماند و خواب در اواسط انتظار متوقف میشود، و به جای `max_wait` زیبا + یک `TimeoutError` را نشان میدهد.
+- `weekly_limit` / `budget_exhausted` / `off` / `ineligible`، یک پنجره 5h رولور، یا `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (که آن را در هر وضعیتی به عنوان `extra_usage` خاتمه میدهد، زیرا اضافه پرداختی اکنون دیوار را پوشش میدهد) خط را پایان دهید. سپس پاسخ به مسیر خنک شدن عادی جریان می یابد. `budget_exhausted` تا زمان بازنشانی بودجه اعلام شده (≤ 8 روز) به خاطر سپرده می شود.
+- بررسی دیوار پس از 400 تلاش مجدد خود مجری اجرا میشود (ویرایش زمینه، گیرههای thinking/effort ، یادگیری خودکار param)، بنابراین دیوار 429 که فقط روی یکی از آن تلاشهای مجدد ظاهر میشود، بهجای رسیدن به مسیر سرد کردن، همچنان رهگیری میشود.
+- وضعیت به ازای هر اتصال در حافظه است (راه اندازی مجدد یک دیوار اضافی 429 هزینه برای پذیرش مجدد دارد).
 
-**محدوده:** اتصالات اشتراکی Codex و Claude (OAuth). **Opt-in:** تنظیم
-`bankedResetAutoApply` بهصورت پیشفرض خاموش و در حالت `dry-run` است
-(Settings → AI → Auto-apply banked resets).
+**بازنشانی محدودیت جلسه** (`autoLimitReset`، قبل از خط زمانی که هر دو روشن هستند امتحان شد):
 
-**هدف:** بازنشانیهای ذخیرهشده را هنگام رسیدن حساب به دیوار مصرف، بهصورت خودکار مصرف کند، بهجای اینکه منتظر بماند اپراتور در صفحه Provider Limits روی «Redeem» کلیک کند.
+- `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` ; وقتی `arm: "reset"` و `available: true`، `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` با `{ "program": "juniper_tide" }` (سازمان UUID از `providerSpecificData.organizationUUID`، bootstrap fallback).
+- `result: reset|not_limited` → درخواست با سرعت کامل دوباره امتحان می شود (بدون هدر آهسته). `already_used` / `not_offered` memoise `next_available_at` (پیش فرض یک هفته); هر شکستی 15 دقیقه از بین می رود. بازنشانی یک بار در هفته است و همچنان به عنوان محدودیت هفتگی به حساب می آید.
 
-| نوع اعتبار (`creditTypes`) | مورد بازخریدشده                                 | محل اجرا                                        |
-| -------------------------- | ----------------------------------------------- | ----------------------------------------------- |
-| `codexCredits`             | اعتبارهای بازنشانی Codex                        | کار پسزمینه، هر ۶۰ ثانیه                        |
-| `claudeCredits`            | کمکهزینههای ذخیرهشده Claude (اعتبارهای `GRANT`) | کار پسزمینه، هر ۶۰ ثانیه                        |
-| `claudeSessionReset`       | بازنشانی هفتگی محدودیت نشست Claude (بالا)       | مسیر درخواست، از طریق همان سیاست toggle هر حساب |
+گاردهای رگرسیون: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
-**پیادهسازی:**
+### بازنشانی های بانکی را به طور خودکار اعمال کنید
 
-- تصمیمگیری خالص (یک مجموعه قانون برای هر دو مسیر): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
-- کار پسزمینه: `src/lib/services/bankedResetAutoApply.ts` (شروعشده در `src/instrumentation-node.ts`)
-- دروازه مسیر درخواست Claude: `src/lib/usage/claudeSessionResetPolicy.ts`، ثبتشده از طریق
-  `setClaudeLimitResetPolicy()` در `open-sse/services/claudeLimitReset.ts`
-- تاریخچه، سقفها و webhook: `src/lib/usage/bankedResetAudit.ts`
-- API تاریخچه: `GET /api/settings/banked-reset-auto/history?limit=50` (احراز هویت مدیریت)
+**محدوده:** اتصالات اشتراک Codex و Claude (OAuth).** انتخاب کنید** : تنظیم `bankedResetAutoApply` به طور پیش فرض خاموش و در حالت `dry-run` است (تنظیمات → AI → اعمال بازنشانی بانکی خودکار).
 
-**ترتیب تصمیمگیری** (نخستین قانونی که شکست بخورد، بهعنوان دلیل ثبتشده درج میشود):
+**هدف:** به جای اینکه منتظر بمانید تا اپراتور «Redeem» را در صفحه «محدودیتهای ارائهدهنده» فشار دهد، بازنشانیهای بانکی را خود به خود خرج میکنند.
 
-1. قابلیت خاموش است، نوع اعتبار خاموش است، یا حساب خارج از محدوده است (`accountScope` `all` / `selected`
-   بهعلاوهٔ نگاشت `connections` برای هر حساب).
-2. خارج از برنامهٔ زمانی اختیاری UTC است (`startHourUtc` > `endHourUtc` از نیمهشب عبور میکند).
-3. سقفها در ۲۴ ساعت گذشته: `maxPerAccountPerDay` (1)، `maxPerDay` (3)، و
-   `minSpacingMinutes` (30) بین هر دو بازخرید.
-4. محرک: یک پنجرهٔ `session` یا `weekly` محدودشده (خواندهشده از
-   `getQuotaWindowStatus().reachedThreshold`، نه `isAccountQuotaExhausted()` که فقط
-   حسابی را گزارش میکند که تمام پنجرههایش مصرف شدهاند)، یا اعتباری که حداکثر تا
-   `expiringCreditHours` (24) ساعت دیگر منقضی میشود، در حسابی که دستکم
-   `expiringCreditMinUsedPercent` (50) درصد از اعتبار آن استفاده شده است.
-5. محافظ بازنشانی طبیعی: اگر پنجرهٔ ۵ساعتهٔ محدودشده در مدت `sessionResetGuardMinutes` (90) دقیقه
-   بازنشانی شود، یا پنجرهٔ هفتگی محدودشده در مدت `weeklyResetGuardHours` (12) ساعت، صرفنظر کن.
-6. کف هفتگی: اگر اعتبار باقیماندهٔ هفتگی کمتر از `weeklyFloorPercent` (10) درصد باشد، بازنشانی ۵ساعته را نادیده بگیر.
-7. حالت `last-resort`: تا زمانی که حساب دیگری از همان ارائهدهنده و در همان محدوده، دستکم
-   `poolHeadroomPercent` (10) درصد اعتبار در هر دو پنجره داشته باشد، صرفنظر کن. محرکهای اعتبارِ در حال انقضا از این مورد مستثنا هستند.
-8. `dry-run` یک ردیف ثبت میکند و هیچ اعتباری را بازخرید نمیکند؛ `last-resort` و `eager` بازخرید میکنند.
+| نوع اعتبار (`creditTypes`) | آنچه بازخرید می شود                           | جایی که اجرا می شود                                          |
+| -------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| `codexCredits`             | اعتبارات Codex را بازنشانی کنید               | کار پس زمینه، هر 60 ثانیه                                    |
+| `claudeCredits`            | کمک های مالی بانکی Claude (اعتبارات `GRANT` ) | کار پس زمینه، هر 60 ثانیه                                    |
+| `claudeSessionReset`       | بازنشانی محدودیت جلسه هفتگی Claude (در بالا)  | مسیر درخواست، از طریق همان خط مشی به عنوان تغییر جهت هر حساب |
 
-دادهٔ سهمیهٔ مفقود هرگز بازخرید را فعال نمیکند: زمان بازنشانی نامشخص یا میزان مصرف هفتگی باعث صرفنظر کردن میشود.
+**پیاده سازی:**
 
-**بازنشانی نشست Claude:** وقتی قابلیت خاموش باشد، یا `claudeSessionReset` خاموش باشد، کلید تغییر وضعیت
-`autoLimitReset` برای هر حساب دقیقاً مانند گذشته تصمیم میگیرد. وقتی هر دو روشن باشند، این قابلیت جایگزین
-کلیدهای هر حساب میشود: یک حسابِ در محدوده فقط زمانی میتواند درخواست کند که سیاست اجازه دهد، و در حالت
-`dry-run` هیچ درخواستی انجام نمیشود.
+- تصمیم محض (یک قانون برای هر دو راه تعیین شده است): `src/lib/usage/bankedResetPolicy.ts::decideBankedReset()`
+- شغل پیشینه: `src/lib/services/bankedResetAutoApply.ts` (شروع در `src/instrumentation-node.ts`)
+- دروازه درخواست مسیر Claude : `src/lib/usage/claudeSessionResetPolicy.ts`، ثبت شده از طریق `setClaudeLimitResetPolicy()` در `open-sse/services/claudeLimitReset.ts`
+- تاریخچه، کلاه ها و وب هوک: `src/lib/usage/bankedResetAudit.ts`
+- تاریخچه API: `GET /api/settings/banked-reset-auto/history?limit=50` (مدیریت auth)
 
-**ایمنی:** این job در هر تیک حداکثر یک اعتبار را بازخرید میکند، پیش از فهرست کردن اعتبارها تصمیم میگیرد
-(حسابی که از آن صرفنظر شده هرگز فهرست نمیشود)، از کلیدهای idempotency با قالب
-`auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` استفاده میکند، و پس از فهرستکردن یا بازخرید ناموفق،
-حساب را بهمدت ۱ ساعت عقب میکشد. هر بازخرید، خطا و تصمیم `dry-run` در `audit_log` ثبت میشود
-(`action: "bankedReset.redeem"`، بدون توکن یا شناسهٔ اعتبار)؛ سقفها از همین ردیفها شمارش میشوند،
-بنابراین پس از راهاندازی مجدد نیز حفظ میشوند. بازخریدهای موفق همچنین webhook
-`provider.reset_redeemed` را فعال میکنند.
+**دستور تصمیم گیری** (اولین قانون شکست، دلیل ثبت شده است):
 
-محافظهای رگرسیون:
-`tests/unit/banked-reset-policy.test.ts`,
-`tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`,
-`tests/unit/banked-reset-history-route.test.ts`.
+1. ویژگی خاموش، نوع اعتبار خاموش، یا حساب خارج از محدوده (`accountScope` `all` / `selected` به اضافه نقشه `connections` هر حساب).
+2. خارج از برنامه اختیاری UTC (`startHourUtc` > `endHourUtc` از نیمه شب عبور می کند).
+3. محدودیتها در 24 ساعت گذشته: `maxPerAccountPerDay` (1)، `maxPerDay` (3) و `minSpacingMinutes` (30) بین هر دو بازخرید.
+4. ماشه: یک پنجره دیواری `session` یا `weekly` (خوانده شده از `getQuotaWindowStatus().reachedThreshold`، نه `isAccountQuotaExhausted()`، که فقط یک حساب را با هر پنجره خرج شده گزارش میکند)، یا اعتباری که در `expiringCreditHours` (24) منقضی میشود در حسابی که حداقل `expiringCreditMinUsedPercent` (50) استفاده کرده است.
+5. حفاظ تنظیم مجدد طبیعی: از زمانی که پنجره 5 ساعته دیواردار در داخل `sessionResetGuardMinutes` (90) یا پنجره هفتگی دیواردار در داخل `weeklyResetGuardHours` (12) بازنشانی میشود، رد شوید.
+6. طبقه هفتگی: وقتی باقیمانده هفتگی کمتر از `weeklyFloorPercent` (10) است، از تنظیم مجدد 5 ساعته صرفنظر کنید.
+7. حالت `last-resort` : رد شوید در حالی که یک حساب دیگر از همان ارائه دهنده حداقل `poolHeadroomPercent` (10) در هر دو پنجره باقی مانده است. محرکهای اعتبار در حال انقضا این را دور میزنند.
+8. `dry-run` ردیفی را ثبت میکند و چیزی را بازخرید نمیکند. `last-resort` و `eager` بازخرید.
 
-### وابستگی نشست (#7274)
+دادههای سهمیه از دست رفته هرگز بازخرید را باز نمیکند: زمان بازنشانی ناشناخته یا استفاده هفتگی رد میشود.
 
-**محدوده:** یک نشست کلاینت (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header)
-برای هر ارائهدهندهای، به یک connection متصل میشود.
+**بازنشانی جلسه Claude :** با خاموش بودن ویژگی یا `claudeSessionReset` خاموش، کلید `autoLimitReset` برای هر حساب دقیقاً مانند قبل تصمیم می گیرد. با روشن بودن هر دو، این ویژگی جایگزین کلیدهای هر حساب میشود: یک حساب درون دامنه فقط زمانی میتواند ادعا کند که خطمشی اجازه میدهد، و در حالت `dry-run` هیچ ادعایی وجود ندارد.
 
-**هدف:** نگهداشتن یک عامل چندنوبتی (Claude Code، aider، عاملهای سفارشی) روی همان حساب در درخواستهای
-متوالی، برای کاهش از دست رفتن زمینه بین حسابها و تکرار خطاهای سرد 429 در ارائهدهندگانی که وضعیت نشست
-را برای هر حساب نگه میدارند.
+**ایمنی:** شغل حداکثر یک اعتبار در هر تیک بازخرید می کند، قبل از فهرست کردن اعتبار تصمیم می گیرد (یک حساب حذف شده هرگز فهرست نمی شود)، از کلیدهای عدم توانایی `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` استفاده می کند، و یک حساب پس از یک لیست یا بازخرید ناموفق به مدت 1 ساعت پشتیبان می گیرد. هر تصمیم بازخرید، شکست و اجرای خشک به `audit_log` نوشته میشود (`action: "bankedReset.redeem"`، بدون توکن یا شناسه اعتباری). کلاه ها از آن ردیف ها شمارش می شوند، بنابراین از راه اندازی مجدد جان سالم به در می برند. بازخریدهای موفقیت آمیز همچنین وب هوک `provider.reset_redeemed` را فعال می کند.
 
-**پیادهسازی:**
+رگرسیون گاردها: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/banked-reset-auto-apply.test.ts`, `tests/unit/claude-limit-reset-policy-gate.test.ts`, `tests/unit/banked-reset-history-route.test.ts`.
 
-- تعیین TTL: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
-- انتخاب/ایجاد اتصال ثابت: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
-- استخراج header (عمومی، برای هر ارائهدهنده): `src/sse/services/auth.ts::extractSessionAffinityKey()`
-- جدول اتصال ثابت ذخیرهشده: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
-- تنظیم: `sessionAffinityTtlMs` (TTL سراسری برحسب میلیثانیه، `0` برای غیرفعالسازی) —
-  `src/lib/db/settings.ts`. این تنظیم از مقدار فقطبرایCodex به نام `codexSessionAffinityTtlMs`
-  توسط مهاجرت `124_generic_session_affinity_ttl.sql` تغییر نام داده است؛ این مهاجرت هر TTL تنظیمشدهٔ
-  قبلی Codex را بهعنوان پیشفرض جدید منتقل میکند.
+### قرابت جلسه (#7274)
 
-پیش از #7274، تابع `resolveSessionAffinityTtlMs()` برای هر ارائهدهندهای بهجز `codex` بلافاصله
-مقدار `0` را برمیگرداند؛ بنابراین تنظیم TTL (و headerهای نشست) در هیچ جای دیگری اثری نداشت، با اینکه
-سازوکار اتصال ثابت و استخراج header از ابتدا مستقل از ارائهدهنده بودند. این اصلاح آن بازگشت زودهنگام
-را حذف کرد؛ اکنون TTL پس از تنظیم سراسری روی مقداری بزرگتر از `0`، بهطور یکسان برای همهٔ
-ارائهدهندگان اعمال میشود.
+**محدوده:** یک جلسه کلاینت ( هدر `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) به یک اتصال پین شده است، برای** هر** ارائه دهنده
 
-سه header وابستگی نشست هرگز به upstream ارسال نمیشوند — executorها headerهای upstream خود را از ابتدا
-میسازند و headerهای کلاینت را عبور نمیدهند؛ بنابراین این مقدار فقط یک شناسهٔ همبستگی داخلی باقی میماند.
+**هدف:** یک عامل چند نوبتی (کد Claude ، ader، عوامل سفارشی) را در یک حساب در تمام درخواستها نگه دارید، کاهش از دست دادن زمینه بین حساب و 429s شروع سرد مکرر در ارائهدهندگان با وضعیت جلسه هر حساب.
 
-### اجارههای انحصاری اتصال نشست مدیریتشده
+**پیاده سازی:**
 
-**محدوده:** یک کلاینت/نشست HTTP مدیریتشدهٔ فعال، مالک یک connection واجد شرایط OmniRoute است.
+- وضوح TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
+- پین selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- پینهای جدید: `fill-first`، `priority` و `cost-optimized` یک جلسه جدید را به ترتیب اولویت به اولین حساب واجد شرایط پین میکنند (پرش از حسابها در سقف همزمانی آنها)، بنابراین اولویتهای پایینتر فقط به صورت شکستی باقی میمانند. سایر استراتژیهای حساب آن را به حسابی که اخیراً استفاده شده است (`startsNewSessionsOnLru()`) پین میکنند.
+- استخراج سربرگ (عمومی، هر ارائه دهنده): `src/sse/services/auth.ts::extractSessionAffinityKey()`
+- جدول پین ماندگار: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
+- تنظیم: `sessionAffinityTtlMs` ( TTL جهانی در ms، `0` غیرفعال میکند) — `src/lib/db/settings.ts`. Codex نام از `codexSessionAffinityTtlMs` فقط کدکس با مهاجرت `124_generic_session_affinity_ttl.sql` TTL
 
-**هدف:** فراهمکردن مالکیت انحصاری و پایدار اتصال برای کلاینتهایی که به یک مرز سخت مسیریابی در میان
-درخواستها نیاز دارند. این قابلیت با وابستگی نشست تفاوت دارد که یک ترجیح نرم برای تداوم است:
-یک اجارهٔ انحصاری وضعیت چرخهٔ حیات را در SQLite ذخیره میکند، یکتایی مالک فعال سراسری و اتصال فعال
-را اعمال میکند، و پیش از ارسال به ارائهدهنده، نسل منسوخ را رد میکند.
+قبل از #7274، `resolveSessionAffinityTtlMs()` برای هر ارائهدهندهای به جز `codex` به `0` تبدیل میشد، بنابراین تنظیمات TTL (و سرصفحههای جلسه) هیچ تأثیری در هیچ جای دیگری نداشت، حتی اگر مکانیسم پین کردن و استخراج سرصفحه قبلاً ارائهدهنده ناشناس بود. اصلاح آن بازگشت زودهنگام را حذف کرد. TTL اکنون به طور یکنواخت برای هر ارائه دهنده ای اعمال می شود که در سطح جهانی بالاتر از `0` تنظیم شود.
 
-این قابلیت برای هر کلید API بهصورت اختیاری فعال میشود. یک کلید مدیریتشده باید scope
-`lease:exclusive` و یک فهرست صریح و غیرخالی `allowedConnections` داشته باشد. هر کلاینت HTTP میتواند
-از endpoint چرخهٔ حیات استفاده کند؛ نام کلاینت، user-agent، ارائهدهنده، روش OAuth یا مدل لازم نیست.
-اجاره مالک یک connection است، نه یک مدل؛ بنابراین تغییر مدل تا زمانی که connection معمولاً واجد شرایط
-باشد، اتصال را حفظ میکند. قوانین عادی مدل، سهمیه، سلامت، cooldown و allowlist همچنان معتبرند و ممکن
-است همان نسل را به یک connection آزاد و واجد شرایط دیگر منتقل کنند.
+سه سرصفحه مربوط به جلسه هرگز ارسال نمیشوند. مجریهای — سرصفحههای بالادستی خود را از ابتدا به جای ارسال سرصفحههای کلاینت میسازند، بنابراین این فقط یک شناسه همبستگی داخلی باقی میماند.
 
-چرخهٔ حیات شامل `POST /api/v1/session-leases` با کنشهای JSON یعنی `acquire`، `renew` و `release`
-است. درخواستهای استنتاج مدیریتشده مقدار مات و مبهم `X-OmniRoute-Lease-Owner` و مقدار دقیق
-`X-OmniRoute-Lease-Generation` را ارائه میکنند. مالک از `vlo_` بهعلاوهٔ 43 نویسهٔ base64url تشکیل
-میشود؛ فقط hash مربوط به SHA-256 آن ذخیره میشود. هر مرز نهایی ارسال، شناسهٔ کلید API احراز هویتشده
-و شناسهٔ connection فعال را نیز مقید میکند. headerهای کنترلی اجاره از گزارشها، snapshotهای درخواست
-حفظشده و headerهای executor بالادستی حذف میشوند.
+### Failover پس از اعتبار لغو شده (`revokedCredentialFailover`)
 
-اگر مسیریابی عادی، گزینههای مدیریتشدهٔ واجد شرایط داشته باشد اما هر گزینهٔ آزاد توسط یک اجارهٔ فعال
-خارجی اشغال شده باشد، OmniRoute پاسخ HTTP `429`، کد lease-capacity-unavailable، وضعیت
-waiting-for-capacity و `Retry-After` محدودشدهای را برمیگرداند که از نزدیکترین زمان انقضای مرتبط
-محاسبه شده است. خالیبودن عادی گزینههای واجد شرایط، رقابت بر سر اجاره محسوب نمیشود و معنای خطای
-مسیریابی موجود خود را حفظ میکند.
+**محدوده:** یک درخواست مشتری (هر هدف از یک درخواست ترکیبی آن را به اشتراک می گذارد). انتخاب کردن؛ وجود ندارد یا `any-account` failover پیش فرض را نگه می دارد.
 
-مکانیزمهای مرتبط همچنان جدا از یکدیگر باقی میمانند:
+**هدف:** هنگامی که یک حساب با کلاس ابطال 401 پاسخ می دهد (`token_invalidated`، `token_revoked`، یک نشانه رفرش رد شده، یک حساب غیرفعال شده)، روتر پیش فرض درخواست را در حساب بعدی دوباره پخش می کند. برای صندلیهای OAuth که در یک فضای کاری بالادست مشترک هستند (مثلاً چند صندلی ChatGPT Business/Team )، که مکالمهای را که روی صندلی باطل شده روی صندلی خواهر و برادری در همان فضای کاری شروع شده است، دوباره پخش میکند. اپراتورهایی که ترجیح می دهند 401 ظاهر شوند، می توانند آن failover را محدود یا خاموش کنند.
 
-- اشغال نشست OAuth توزیع نرمِ محلیِ فرایند برای حسابهای OAuth است.
-- سمافورهای حساب مجوزهای همزمانیِ درخواست را اعطا میکنند و با تکمیل درخواست پایان مییابند.
-- اجارههای انحصاری نشست مدیریتشده، مالکیت پایدار چرخهٔ عمر را با یک حصار نسل فراهم میکنند.
+- تنظیم: `revokedCredentialFailover: { mode, providers }` — `mode` `any-account` (پیشفرض)، `other-workspace` (پرش از حسابهای با همان `providerSpecificData.workspaceId`، مقدار Codex به عنوان `chatgpt-account-id` ارسال میشود) یا `none` (هیچ حساب دیگری از ارائهدهنده وجود ندارد؛ مشتری 401 را دریافت میکند). `providers` `mode` برای هر شناسه ارائهدهنده لغو میکند. طرحواره: `src/shared/validation/settingsSchemas.ts`; وضوح: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`
+- اجرا: `src/sse/handlers/chat/revokedCredentialFailover.ts` (طبقهبند و محافظ با محدوده درخواست)، سیمکشی به `handleSingleModelChat` در `src/sse/handlers/chat.ts`. هدف ترکیبی بلوکهای نگهبان به صورت محلی با `revoked_credential_failover_blocked` پاسخ داده میشود، یک کد با محدوده درخواست، بنابراین حسابی که هرگز شمارهگیری نکرده است، خنک نمیشود.
+- فقط failover در درخواست تغییر می کند. حساب ابطال شده همچنان با `markAccountUnavailable` و مسیر رفرش مانند قبل مشخص می شود و درخواست بعدی به طور عادی روت می شود. حسابهای بدون شناسه فضای کاری هرگز بهعنوان اشتراکگذاری تلقی نمیشوند. هنگامی که بیش از حد مجاز است `none` استفاده کنید.
+
+گارد پسرفت: `tests/unit/revoked-credential-failover.test.ts`.
+
+### اجاره های انحصاری اتصال جلسه مدیریت شده
+
+**محدوده:** یک HTTP client/session مدیریت شده فعال دارای یک اتصال OmniRoute واجد شرایط است.
+
+**هدف:** مالکیت اتصال انحصاری بادوام را برای مشتریانی که نیاز به یک حصار مسیریابی سخت در سراسر درخواست دارند، فراهم کنید. این با تمایل به جلسه، که یک ترجیح تداوم نرم است، متفاوت است: اجاره انحصاری وضعیت چرخه حیات را در SQLite ادامه میدهد، منحصربهفرد بودن مالک فعال و اتصال فعال جهانی را اعمال میکند و نسل قدیمی قبل از ارسال ارائهدهنده را رد میکند.
+
+این ویژگی برای هر کلید API انتخاب می شود. یک کلید مدیریت شده باید دارای محدوده `lease:exclusive` و یک لیست `allowedConnections` غیر خالی صریح باشد. هر مشتری HTTP می تواند از نقطه پایانی چرخه حیات استفاده کند. هیچ نام مشتری، عامل کاربر، ارائه دهنده، روش OAuth یا مدل مورد نیاز نیست. اجاره مالک یک اتصال است، نه یک مدل، بنابراین تغییر مدل الزام آور را حفظ می کند در حالی که اتصال به طور معمول واجد شرایط است. قوانین مدل معمولی، سهمیه، سلامت، خنککردن و لیست مجاز همچنان معتبر هستند و ممکن است همان نسل را به یک اتصال واجد شرایط رایگان دیگر انتقال دهند.
+
+چرخه حیات `POST /api/v1/session-leases` با اعمال JSON `acquire`، `renew` و `release` است. درخواستهای استنتاج مدیریتشده مقدار `X-OmniRoute-Lease-Owner` غیر شفاف و `X-OmniRoute-Lease-Generation` دقیق را نشان میدهند. مالک از `vlo_` و به دنبال آن 43 کاراکتر base64url استفاده می کند. فقط SHA-256 hash آن ذخیره می شود. هر حصار اعزام نهایی نیز کلید API تایید شده ID و اتصال فعال ID را متصل می کند. سرصفحههای کنترل اجاره از لاگها، عکسهای فوری درخواست حفظ شده و سرصفحههای اجرایی بالادست حذف میشوند.
+
+اگر مسیریابی معمولی دارای نامزدهای مدیریت شده واجد شرایط باشد، اما هر نامزد آزاد توسط اجاره نامه فعال خارجی اشغال شده باشد، OmniRoute HTTP `429`، کد ظرفیت اجاره، وضعیت انتظار برای ظرفیت، و `Retry-After` محدود را که از اولین انقضای مربوطه مشتق شده است، برمی گرداند. واجد شرایط بودن خالی معمولی بحث اجاره نیست و معنای خطای مسیریابی موجود خود را حفظ می کند.
+
+مکانیسم های مرتبط جدا باقی می مانند:
+
+- اشغال جلسه OAuth توزیع نرم محلی-فرآیند برای حساب های OAuth است.
+- سمافورهای حساب مجوزهای درخواست همزمان را می دهند و با تکمیل درخواست پایان می یابند.
+- اجاره های جلسه مدیریت شده انحصاری، مالکیت چرخه عمر بادوام با حصار نسل است.
 
 ---
 
@@ -368,7 +329,7 @@ waiting-for-capacity و `Retry-After` محدودشدهای را برمیگردا
 | تنظیم                   | پیشفرض                           | مفهوم                                                                        |
 | ----------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
 | `enabled`               | `false`                          | کلید اصلی — قفل مدل بهصورت پیشفرض **خاموش** است.                             |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | وضعیتهای بالادستی که بهعنوان شکستِ محدود به مدل محسوب میشوند.                |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | وضعیتهای بالادستی که بهعنوان شکستِ محدود به مدل محسوب میشوند.                 |
 | `baseCooldownMs`        | `120_000` (120 s)                | مدت اولیه قفل برای نخستین شکست.                                              |
 | `maxCooldownMs`         | `1_800_000` (30 min)             | سقف مهلت خنکسازی افزایشیافته.                                                |
 | `maxBackoffSteps`       | `10`                             | حداکثر گامهای افزایش نمایی بازگشت.                                           |
@@ -388,6 +349,25 @@ waiting-for-capacity و `Retry-After` محدودشدهای را برمیگردا
 `recordModelLockoutFailure()`، در صورت وقوع شکستها در بازه افزایش، شمارش را
 افزایش میدهد (و مهلت خنکسازی را افزایش میدهد). این کاهش پس از موفقیت، علاوه
 بر پایان عادی تایمر است — هر یک از این دو مسیر میتواند مدل را دوباره فعال کند.
+
+### خنکسازی مدل متقاطع (بهطور پیشفرض انتخاب، غیرفعال)
+
+**محدوده:** مدل + ارائهدهنده، در هر connection/key آن ارائهدهنده.
+
+**هدف:** از ضرب یک قطع گذرا در بالادست در اندازه استخر کلید جلوگیری کنید. هنگامی که چندین کلید مجزا از یک ارائه دهنده به همان مدل با یک خطای سرور گذرا پاسخ می دهند، چرخش از طریق کلیدهای باقی مانده فقط هر تلاشی را برای شکست یکسان می سوزاند. هنگامی که نگهبان حرکت می کند، مدل را روی کلیدهای ALL برای مدت کوتاهی خنک می کند، بنابراین مسیریابی بلافاصله به یک مدل یا هدف برادر یا خواهر پیش می رود. مدل های دیگر در همان ارائه دهنده واجد شرایط می مانند.
+
+**پیاده سازی:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config)، ضبط شده از `markAccountUnavailable()` در `src/sse/services/auth.ts`، با مشورت `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` در `open-sse/services/accountFallback.ts`، و پاکسازی توسط `clearModelLock()`، `decayModelFailureCount()` (پاسخ سالم) و `clearAllModelLockouts()`. `scanTransientModelLock()` و کمک کننده خنک کننده ترکیبی دلیل `cross_key_model_cooldown` را به عنوان گذرا برای انتظارهای کوتاه برای تلاش مجدد دستهبندی میکنند.
+
+**متغیرها:**
+
+- خاموش است مگر اینکه `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (پیشفرض `false`).
+- سفرها فقط بعد از >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` (پیشفرض `2`)** متمایز** `connectionId` در همان `(provider, model)` با وضعیت واجد شرایط در `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` (پیشفرض `120000`) شکست میخورد.
+- یک کلید که مکرراً از کار می افتد، هرگز آن را خاموش نمی کند. هنگامی که خنک کننده خاموش می شود، پنجره شکست بازنشانی می شود.
+- `429` هرگز شمرده نمی شود، حتی اگر فهرست شده باشد. فقط کدهای گذرا 5xx پذیرفته می شوند (پیش فرض `502,503,504`).
+- مدت زمان خنک شدن `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (پیشفرض `45000`) است. انقضا تنبل است و failures/entries قدیمی در خواندن و نوشتن هرس می شوند، با یک نقشه محدود، بنابراین حالت نمی تواند حافظه را نشت کند.
+- فیلتر ارائهدهنده اختیاری: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (شناسههای متعارف جدا شده با کاما، تنظیمنشده = همه ارائهدهندگان).
+
+گارد پسرفت: `tests/unit/cross-key-model-cooldown.test.ts`.
 
 **وضعیت:** قفلشدنها بهصورت **در حافظه** نگهداری میشوند (مجموعههای `Map` در هر فرایند از
 `ModelLockoutEntry` که بر اساس `provider:connectionId:model` کلیدگذاری شدهاند؛ قفلهای محدودهٔ دقیق بر اساس
@@ -663,9 +643,7 @@ Code، `403` را دائمی در نظر میگیرند و نشست را متو�
 
 **پیادهسازی:**
 
-- رجیستری + تطبیقدهنده: `open-sse/config/upstreamStatusRestatement.ts` — فهرستی
-  از قواعد بهازای هر ارائهدهنده (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`) که از طریق `applyStatusRestatement()` تطبیق داده میشوند.
+- تطبیق کننده رجیستری + : `open-sse/config/upstreamStatusRestatement.ts` — فهرستی از قوانین برای هر ارائه دهنده (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`)، مطابق با `applyStatusRestatement()`.
 - محل فراخوانی: بلوک `providerFailure:` در `open-sse/handlers/chatCore.ts`
   (حدود خط 3654)، درست پس از آنکه `parseUpstreamError()` پاسخ بالادستی دارای
   وضعیت HTTP خطا (`!providerResponse.ok`) را تجزیه میکند، و پیش از اجرای هرگونه
@@ -729,19 +707,8 @@ _پیش از_ بازگشت زودهنگام عمومیِ دسته apikey برا�
 `permanent` و هرگز `creditsExhausted` — حفاظی در برابر جفتشدن احتمالی آینده
 دامنه `"connection"` با یک وضعیت دائمی حساب). دو مصرفکننده آن را فراخوانی میکنند:
 
-- **ماندگاری** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  بهجای ورود به شاخهٔ قفلگذاری **بهازای هر مدل** برای ارائهدهندهٔ passthrough (agentrouter دارای `passthroughModels: true` است → `hasPerModelQuota()` مقدار `true` برمیگرداند)، یک **دورهٔ خنکسازی موقت اتصال** اعمال میکند —
-  `testStatus: "unavailable"` + `rateLimitedUntil`، و هرگز یک وضعیت نهایی
-  (`credits_exhausted`/`banned`/`expired`) تعیین نمیکند — بنابراین اتصال پس از پایان دورهٔ خنکسازی، خودکار بازیابی میشود و نیازی به بازنشانی دستی اعتبارنامه ندارد.
-  برای اتصالهایی که `disableCooling: true` دارند (#2997) نادیده گرفته میشود: این گزینهٔ انصراف، بهجای آن به قفلگذاری بهازای هر مدل منتقل میشود (یک مصالحهٔ مستند — به توضیح کد بالای این شاخه مراجعه کنید).
-- **مسیریابی ترکیبی در همان درخواست** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): همین نگهبان، اتصال را در مجموعهٔ درونحافظهای `exhaustedConnections` علامتگذاری میکند که کلید آن
-  `${provider}:${connectionId}` است. این کار فقط یک هدف باقیماندهٔ SAME-REQUEST را نادیده میگیرد که _خودش از قبل همان `connectionId` دقیق را_ در شیء هدف اختصاصی خود داشته باشد (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`، شرط `if (provider &&
-connectionId)` پیش از جستوجوی `exhaustedConnections`) — یک ترکیب سادهٔ فهرستمدل، که در آن اهداف همتا شناسهٔ `connectionId` ثابتشدهٔ اختصاصی خود را ندارند و هر هدف تنها هنگام dispatch از هدر پاسخ
-  `X-OmniRoute-Selected-Connection-Id` resolve میشود، هرگز با آن تطبیق کلید مواجه نمیشود. در این حالت رایج، محافظت واقعی در برابر استفادهٔ دوبارهٔ یک leg باقیمانده از حسابی که همین حالا تمامشده، این `Set` نیست — بلکه لایهٔ ماندگاری بالاست (مقدار `rateLimitedUntil` اتصال اکنون در آینده است) که با همین نگهبان ترکیب میشود تا `transientRateLimitedProviders` را برای این شکست سرکوب کند (به بخش «طراحی دومرحلهای» و توضیح کد مربوط به شاخهٔ
-  `isAgentrouterConnectionQuotaScope` در `targetExhaustion.ts` مراجعه کنید): با علامتگذارینشدن این `Set`، اجازهدهی اجباری `allowRateLimitedConnection` در `combo.ts`
-  (`open-sse/services/combo.ts:1005-1013`، `:2734-2738`) برای legهای باقیماندهٔ ارائهدهنده فعال نمیشود؛ بنابراین فیلتر `rateLimitedUntil` در انتخاب اعتبارنامه (`src/sse/services/auth.ts:1238`) بهطور عادی رعایت میشود و یک leg باقیمانده یا اتصال دیگری از agentrouter را که هنوز واجد شرایط است انتخاب میکند یا با نبود اعتبارنامه شکست میخورد — و خود را به اتصال این شاخه که بهتازگی وارد دورهٔ خنکسازی شده است تحمیل نمیکند.
+- **ماندگاری** (`markAccountUnavailable()`، `src/sse/services/auth.ts`): بجای افتادن در رهگذر** در هر مدل** شعبه قفل (agentrouter `passthroughModels: true` → `hasPerModelQuota()` `true` را برمیگرداند)، این یک را اعمال میکند** خنک شدن اتصال موقت** — `testStatus: "unavailable"` + `rateLimitedUntil`، هرگز وضعیت ترمینال (`credits_exhausted`/`banned`/`expired`) — ، بنابراین بهجای نیاز به تنظیم مجدد اعتبارنامه دستی، پس از اتمام خنکدان، اتصال خود به خود بازیابی میشود. برای اتصالات با `disableCooling: true` (#2997): این انصراف از قفل هر مدل نیز رد میشود، بنابراین اتصال قابل مسیریابی باقی میماند (به «انصراف خنککننده برای هر اتصال» در زیر مراجعه کنید).
+- **مسیریابی ترکیبی با همان درخواست** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): همان محافظ اتصال به مجموعه `exhaustedConnections` درون حافظه را با کلید `${provider}:${connectionId}` مشخص می کند. این فقط از یک هدف SAME-REQUEST باقی مانده که _خود از قبل همان `connectionId`_ را روی شی هدف خود حمل می کند (`getExhaustedTargetSkipReason()`، `open-sse/services/combo/comboPredicates.ts`، `if (provider && connectionId)` قبل از جستجوی `exhaustedConnections` ) رد می شود — یک ترکیب ساده مدل-لیست، که در آن اهداف خواهر و برادر هیچ `connectionId` پین شده ای را حمل نمی کنند و یک هدف فقط هیچگاه به ازای هر ارسال، کلید `X-OmniRoute-Selected-Connection-Id` برخورد نمی کند. For that common case, the real protection against a remaining leg reusing the just-exhausted account is NOT this Set — it is the persistence layer above (the connection's `rateLimitedUntil` is now in the future) combined with this same guard suppressing `transientRateLimitedProviders` for the failure (see "Two-stage design" and the code comment on the `isAgentrouterConnectionQuotaScope` branch in `targetExhaustion.ts`): with that Set left unmarked, `combo.ts`'s `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) does NOT kick in for the provider's remaining legs, so credential selection's `rateLimitedUntil` filter (`src/sse/services/auth.ts:1238`) is honored normally and a remaining leg either picks a different, still-eligible agentrouter connection or fails with no credentials available — it does not force its way back onto the connection this branch just cooled down.
 
 ### طراحی دومرحلهای: بازبیان وضعیت، سپس طبقهبندی
 
@@ -790,28 +757,20 @@ connectionId)` پیش از جستوجوی `exhaustedConnections`) — یک تر�
 
 هیچ تغییری در `chatCore.ts`، `classifyError` یا combo لازم نیست.
 
-#### قفل دستهبندیشده بر اساس خروجی (#10880)
+#### قفل سطل خروجی (#10880)
 
-ارائهدهندگان موجود در `EGRESS_BUCKETED_LOCK_PROVIDERS` (خانواده opencode) بهعنوان بالادستیِ دستهبندیشده بر اساس IP در نظر گرفته میشوند (سطح رایگان opencode بر اساس IP دستهبندی میشود، نه بر اساس حساب — به #9611 مراجعه کنید): وضعیت-429 که بهصورت `quota_exhausted`
-**یا** `rate_limit_exceeded` طبقهبندی شده باشد، پیش از آنکه چرخش بتواند اتصالها را امتحان کند، هر اتصال از خانواده فهرستمجاز را که آخرین IP خروجی شناختهشدهاش با IP اتصال ناموفق یکسان است، وارد مهلت میکند
-— و از فراخوانیهای بالادستی تضمیناً ناموفقِ N-1 جلوگیری میکند (با همان الگوی #10460/#10525).
-`rate_limit_exceeded` عمداً گنجانده شده است: در مسیر `markAccountUnavailable`، قوانین اختصاصی opencode هرگز منطبق نمیشوند (هیچ هدر/بدنهای به `checkFallbackError` داده نمیشود و opencode در `FULL_TEXT_RULE_PROVIDERS` نیست)، بنابراین یک 429 که بدنهاش متن سهمیه اشتراک («monthly usage limit
-reached») را دارد، پیش از رسیدن به قانون `status_429`، توسط بازگشت متنی سهمیه
-(`buildSubscriptionQuotaFallback`، `accountFallback.ts`؛ مهلت ۱ ساعته) بهصورت
-`quota_exhausted` طبقهبندی میشود — در حالی که یک 429 فاقد متن سهمیه (محدودسازی نرخ ساده) از طریق قانون `status_429` بهصورت `rate_limit_exceeded` طبقهبندی میشود و همچنان خانواده IP را وارد مهلت میکند. برای ارائهدهندهای که در فهرست مجاز قرار دارد، محدودیت نرخ مبتنی بر IP همان سیگنال سهمیه تمامشده است. محدودیتهای واقعی:
+ارائهدهندگان در `EGRESS_BUCKETED_LOCK_PROVIDERS` (خانواده کد باز) بهعنوان سطل IP در بالادست تلقی میشوند (سطح رایگان کد باز دارای IP سطل است، نه — با سطل حساب، #9611 را ببینید): status-429 طبقهبندی شده `quota_exhausted`** یا** `rate_limit_exceeded` هر اتصال خانواده لیست مجاز را که آخرین خروجی شناخته شده IP با اتصال ناموفق مطابقت دارد خنک می کند، قبل از اینکه چرخش بتواند آنها را امتحان کند — از تماس های بالادستی تضمین شده-شکست خورده N-1 (همان شکل #10460/#10525) را امتحان کند. `rate_limit_exceeded` عمداً گنجانده شده است: در مسیر `markAccountUnavailable` قوانین خاص کد باز هرگز مطابقت ندارند (بدون headers/body به `checkFallbackError`، کد باز در `FULL_TEXT_RULE_PROVIDERS` نیست)، بنابراین یک 429 که متن آن حاوی متن سهمیه اشتراک است ("به حد مجاز استفاده ماهانه رسیده است") `quota_exhausted` توسط quota-text قبل از `buildSubscriptionQuotaFallback` طبقه بندی می شود. قانون `status_429` همیشه به — می رسد در حالی که یک 429 بدون متن سهمیه (محدود کردن نرخ ساده) `accountFallback.ts` طریق قانون `status_429` به عنوان `rate_limit_exceeded` طبقه بندی می شود و همچنان خانواده IP را خنک می کند. برای یک ارائهدهنده لیست مجاز، محدودیت نرخ با سطل IP، همان سیگنالی است که سهمیه تمام شده است. حدود صادقانه:
 
-- **بهترین تلاش**: قفل، `egress_ip` شناختهشدهٔ اخیر اتصال را از `proxy_logs` حل میکند (پنجرهٔ ۲۴ساعته، همگام، بدون کش). کش سرد (هرگز برای IP خروجی کاوشی انجام نشده) یا نبود ردیف → اتصال خطاداده همچنان توسط شاخه وارد دورهٔ سردشدن میشود (مانند امروز ثبت میشود)، اما هیچ اتصال همخانوادهای قفل نمیشود.
-- **هرگز نهایی نیست**: دورهٔ سردشدن یک پنجرهٔ سهمیهای تمدیدشونده است
-  (`testStatus: "unavailable"`)، و هرگز وضعیت دائمی از یک سیگنال در سطح IP
-  استخراج نمیشود. اتصالهای `disableCooling` این شاخه را بهطور کامل رد میکنند.
-- **تغییر دانهبندی قفل برای خانوادهٔ فهرستمجاز**: این یک تغییر دامنه است، نه صرفاً بهینهسازی اتصالهای همخانواده. opencode یک ارائهدهندهٔ `passthroughModels` است، بنابراین پیش از این شاخه، یک 429 باعث قفلشدن جداگانهٔ هر MODEL میشد؛ اکنون باعث دورهٔ سردشدن اتصال میشود — حتی برای اپراتوری که تنها یک اتصال و هیچ اتصال همخانوادهای ندارد. این همان دانهبندیای است که جدول قوانین opencode از قبل آن را صحیح اعلام میکند (`scope: "connection"`،
-  `providerErrorRules.ts`)؛ اما تاکنون هرگز رعایت نشده بود، چون opencode در
-  `HONORS_RULE_LOCK_SCOPE_PROVIDERS` قرار ندارد. این شاخه دورهٔ سردشدن اتصال خطاداده و `backoffLevel` آن را خودش مینویسد، مشابه شاخهٔ connection-scoped برای agentrouter، و بازمیگردد — بنابراین بلوک هر مدل و مسیر عمومی زیر هرگز اجرا نمیشوند.
-- **ترکیب نیز شامل میشود**: مانند شاخهٔ agentrouter، این دامنه عمداً تنزل `persistUnavailableState`/`isCombo` را که یک فراخوان ترکیبی برای 429 اعمال میکند، نادیده میگیرد. قفلشدن هر مدل شکل ضعیفتری از این دامنه نیست؛ بلکه واحد اشتباهی است: دربارهٔ IP تمامشده چیزی نمیگوید، بنابراین چرخش ترکیبی همچنان برای هر اتصال همخانواده یک فراخوانی تضمیناً ناموفق را مصرف خواهد کرد.
-- **ایمنی اتصال همخانواده**: اتصال همخانوادهای که از قبل نهایی است (banned/credits_exhausted) یا از قبل در دورهٔ سردشدن طولانیتری قرار دارد، هرگز بازنویسی نمیشود.
-- **فهرستمجاز انحصاری**: گسترش `EGRESS_BUCKETED_LOCK_PROVIDERS` یک تصمیم صریح مالک است؛ هیچ اتصال عمومیای انجام نمیشود (الگوی #10334/#10419). کوئری اتصالهای همخانواده به همان فهرستمجاز متصل میشود، بهجای اینکه آن را بهصورت یک مقدار ثابت SQL تکرار کند؛ بنابراین گسترش آن همچنان تغییری یکخطی باقی میماند.
-- **چرخش IP خروجی، در هر دو جهت**: پنجرهٔ جستوجو (۲۴ ساعت) بسیار گستردهتر از TTL کش IP خروجی (۵ دقیقه) است، بنابراین «آخرین IP شناختهشده» تاریخچه است، نه وضعیت فعلی. اگر پروکسی یک اتصال در طول این پنجره چرخیده باشد، قفل ممکن است یک IP واقعاً مشترک را **از دست بدهد** (IP ثبتشده همان IP جدید و تمامنشده است) — و بهطور متقارن ممکن است اتصال همخانوادهای را که از آن زمان از IP تمامشده **چرخیده و دور شده است**، وارد دورهٔ سردشدن کند. حالت دوم برای آن اتصال یک پنجرهٔ سردشدن هزینه دارد؛ هر دو مورد بهعنوان محدودیتهای پذیرفتهشدهٔ بهترین تلاش در جستوجوی مبتنی بر تاریخچه پذیرفته میشوند.
-- **هزینه**: دو پیمایش محدودشده در `proxy_logs` (با فیلتر پنجره از طریق `idx_pl_timestamp`)، تنها با بسامد 429. هیچ ایندکس جدیدی لازم نیست (مهاجرت 134، YAGNI). اندازهگیری روی یک کپی از پایگاهدادهٔ ترافیک واقعی با اندازهٔ متوسط انجام شده است؛ یک نمونهٔ پرترافیک، در همان پنجره، بهتناسب ردیفهای بیشتری نگه میدارد.
+- **بهترین تلاش** : قفل آخرین `egress_ip` شناخته شده اتصال را از `proxy_logs` حل می کند (پنجره 24 ساعته، همزمان، بدون حافظه پنهان). حافظه پنهان سرد (خروج IP هرگز کاوش نشد) یا بدون ردیف → اتصال خراب هنوز توسط شاخه خنک می شود (مثل امروز ضبط شده است)، فقط هیچ خواهر و برادری قفل نمی شود.
+- **هرگز ترمینال** : cooldown یک پنجره سهمیه در حال تمدید است (`testStatus: "unavailable"`). یک حالت دائمی هرگز از یک سیگنال سطح IP مشتق نمی شود. اتصالات `disableCooling` به طور کامل از شاخه پرش می شود.
+- **جزئیات قفل برای خانواده لیست مجاز تغییر می کند** : این یک تغییر دامنه است، نه تنها بهینه سازی خواهر و برادر. opencode یک ارائه دهنده `passthroughModels` است، بنابراین قبل از این شعبه یک 429 یک قفل برای هر مدل تولید می کرد. اکنون یک خنک کننده اتصال — ایجاد می کند، از جمله برای اپراتوری که یک اتصال واحد را بدون هیچ خواهر و برادری اجرا می کند. این همان جزئیاتی است که جدول قوانین opencode قبلاً درست اعلام کرده است (`scope: "connection"`، `providerErrorRules.ts`)، تا کنون هرگز مورد توجه قرار نگرفته است زیرا opencode در `HONORS_RULE_LOCK_SCOPE_PROVIDERS` نیست. انشعاب خود + `backoffLevel` اتصال شکست خورده را می نویسد، شعبه agentrouter با محدوده اتصال را منعکس می کند و — بلوک هر مدل و مسیر عمومی زیر هرگز به آن نمی رسد را برمی گرداند.
+- **ترکیبی گنجانده شده است** : مانند شاخه agentrouter، scope عمداً کاهش `persistUnavailableState`/`isCombo` را نادیده میگیرد. یک تماسگیرنده ترکیبی برای 429 اعمال میشود. قفل هر مدل شکل ضعیفتری از این محدوده نیست، واحد اشتباهی است: چیزی در مورد IP خستهشده نمیگوید، بنابراین چرخش یک ترکیبی سوزانده شده در هر گارانتی حفظ میشود.
+- **ایمنی خواهر و برادر** : یک خواهر و برادر از قبل ترمینال (banned/credits_exhausted) یا در حال حاضر در یک خنک کننده طولانی تر هرگز رونویسی نمی شود.
+- **لیست مجاز انحصاری** : تعریض `EGRESS_BUCKETED_LOCK_PROVIDERS` یک تصمیم صریح مالک است. بدون سیم کشی عمومی (الگوی #10334/#10419). پرس و جوی خواهر و برادر به جای تکرار آن به عنوان یک کلمه SQL به همان لیست مجاز متصل می شود، بنابراین گسترش آن یک تغییر یک خطی باقی می ماند.
+- **خروج از چرخش IP ، هر دو جهت** : پنجره جستجو (24 ساعت) بسیار گسترده تر از egress-IP cache TTL (5 دقیقه) است، بنابراین "آخرین IP شناخته شده" تاریخ است، نه وضعیت فعلی. اگر پروکسی اتصال در پنجره چرخیده باشد، قفل ممکن است** خانم** یک IP واقعی به اشتراک گذاشته شده ( IP ثبت شده جدید و تمام نشده است) — و به طور متقارن ممکن است** خواهر و برادری را که از آن زمان دور شده است، خنک کن** از IP خسته . مورد دوم برای خواهر یا برادر یک پنجره خنک کننده هزینه دارد. هر دو محدودیت بهترین تلاش برای جستجوی مبتنی بر تاریخچه پذیرفته شده هستند.
+- **هزینه** : دو اسکن محدود `proxy_logs` (پنجره فیلتر شده از طریق `idx_pl_timestamp`)، فقط در فرکانس 429. شاخص جدیدی وجود ندارد ( مهاجرت 134 YAGNI). اندازه گیری شده بر روی یک کپی DB ترافیک واقعی با اندازه متوسط. یک نمونه با توان عملیاتی بالا به نسبت ردیف های بیشتری را در همان پنجره نگه می دارد.
+
+---
 
 ## سایر قابلیتهای تابآوری
 
@@ -819,7 +778,25 @@ reached») را دارد، پیش از رسیدن به قانون `status_429`،
 - **مسیریابی آگاه از بازنشانی** (v3.8.0) — اتصالها را بر اساس زمان بازنشانی سهمیه در اولویت قرار میدهد.
 - **تنزل حالت پسزمینه** — Responses API با `background: true` در صورت بروز هشدار، به حالت همگام تنزل مییابد.
 - **تشخیص پویای محدودیت ابزار** — هنگام رسیدن به محدودیت تعداد ابزار، از ارائهدهندگان فاصله میگیرد.
-- **بازگشت اضطراری** — توسط `OMNIROUTE_EMERGENCY_FALLBACK` کنترل میشود؛ اپراتورها میتوانند بدون راهاندازی مجدد، آن را از صفحهٔ Feature Flags لغو کنند.
+- **بازگشت اضطراری** — کنترل شده توسط `OMNIROUTE_EMERGENCY_FALLBACK`; اپراتورها می توانند آن را از صفحه Feature Flags بدون راه اندازی مجدد لغو کنند. اهداف ترکیبی و کاوشگرهای خودکار (تست حساب داشبورد، آزمایش زنده ترکیبی، ارزیابی ها) هرگز آن را قبول نمی کنند، بنابراین یک آزمایش خطای خود حساب آزمایش شده را گزارش می کند.
+
+---
+
+## وقتی خود OmniRoute دست نیافتنی است
+
+کلید مدار ارائه دهنده، خنک شدن اتصال و قفل شدن مدل همگی در داخل دروازه اجرا می شوند. اگر کلاینت نتواند به دروازه دسترسی پیدا کند، یک خطای اتصال دریافت می کند. OmniRoute نمی تواند این شکست را متوقف کند. مشتری تصمیم می گیرد که دوباره امتحان کند و چه پیامی را نشان دهد.
+
+OmniRoute به سرعت از کار می افتد و هیچ بازگشتی خودکار سمت مشتری ارسال نمی شود. ارسال درخواستها مستقیماً به یک ارائهدهنده در حالی که دروازه خاموش است، بودجهها، خطمشیهای کلیدی، نردههای محافظ و گزارشهای درخواست را نادیده میگیرد و بدون اطلاع قبلی، صورتحساب حساب ارائهدهنده خود کاربر را دریافت میکند. برای استفاده از کلاینت بدون OmniRoute، آن را به صراحت تغییر دهید:
+
+- `omniroute config disconnect claude` (یا `codex`) مشتری را به ارائهدهنده خود هدایت میکند. با گیتوی متوقف شده کار میکند: فقط فایل پیکربندی مشتری را ویرایش میکند و از نسخههای پشتیبان در `<DATA_DIR>/backups/<tool>/` استفاده مجدد میکند.
+- `omniroute config reconnect claude` (یا `codex`) با تنظیمات ذخیره شده در حین اتصال، مشتری را به OmniRoute برمیگرداند.
+
+- `GET /api/health` زنده بودن را بدون احراز هویت بررسی می کند.
+- `GET /api/health/ping` آمادگی را بررسی می کند، از جمله اینکه آیا پایگاه داده پاسخ می دهد یا خیر.
+- `GET /api/monitoring/health` به تماسگیرندگان احراز هویت شده دید کلی تری درباره سلامتی میدهد.
+- `omniroute launch <tool>` قبل از راه اندازی مشتری، `/api/monitoring/health` را بررسی می کند. می تواند یک دروازه محلی را به طور خودکار راه اندازی کند. با `--no-start`، یک دروازه غیر قابل دسترس منجر به `GatewayUnreachable` و کد خروج `69` می شود.
+
+برای قطع ارتباط کلاینت از OmniRoute، [پیکربندی کلاینت را](../guides/UNINSTALL.md#revert-client-configuration) برگردانید.
 
 ---
 
@@ -834,88 +811,74 @@ reached») را دارد، پیش از رسیدن به قانون `status_429`،
 
 ---
 
-## وضعیت زمان اجرا — مرجع سریع ایجنت
+## در دسترس نبودن مدل تأیید شد
 
-> بهصورت تحتاللفظی از `AGENTS.md` ← بخش «Resilience Runtime State» منتقل شده است (PR #12743) تا
-> راهنمای ایجنت زیر سقف بودجهی 40k کانتکست باقی بماند. این نمای فشرده و روبهروی ایجنت از
-> بخشهای بالاست؛ بخشهای شمارهدار همچنان مرجع کامل باقی میمانند.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` به طور پیش فرض خاموش است و می توان آن را بدون راه اندازی مجدد فعال کرد. این برای اتصالات OpenAI ثابت و تک کلیدی و اتصالات سازگار با تکمیلهای چت بالادستی یا نقطه پایانی پاسخها قابل تأیید است. یک HTTP 404 صریح باید مدل دقیق ارسال شده به بالادست را شناسایی کند. دو درخواست مستقل در عرض 24 ساعت عدم وجود آن اتصال، بازبینی، نقطه پایانی و مدل را تایید می کند. تایید 30 روز پس از مشاهده دوم منقضی می شود. پاسخ موفقیتآمیز پذیرفتهشده برای همان محدوده آن را پاک میکند و تغییرات اعتبار یا نقطه پایانی به اتصال بهروز شده تجدیدنظر جدیدی میدهد. کاوشگرها هنوز هم می توانند مدل را بررسی کنند و خرابی آنها به تأیید کمک نمی کند.
 
-OmniRoute سه مکانیزم مرتبط اما متمایز برای خطاهای موقت دارد. هنگام اشکالزدایی رفتار مسیریابی،
-دامنهی آنها را از یکدیگر جدا نگه دارید. برای نقشهی یکنگر،
-[نمودار تابآوری ۳ لایه](../diagrams/exported/resilience-3layers.svg)
-(منبع: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-را ببینید.
+مسیریابی از اهداف تایید شده عبور می کند و همچنان می تواند اتصال یا هدف ترکیبی دیگری را انتخاب کند. اگر هیچ هدفی به دلیل غیبت تایید شده واجد شرایط باقی نماند، چت مستقیم `404 model_not_found` را برمی گرداند. تاریخ انقضا هرگز یک `Retry-After` رو به مشتری را ارائه نمی کند. قابلیت مشاهده کاتالوگ و سرد کردن معمولی به طور جداگانه مدیریت می شوند.
 
-### قطعکن مدار ارائهدهنده (Provider Circuit Breaker)
+## مرجع سریع عامل — حالت زمان اجرا
 
-**دامنه**: کل ارائهدهنده، مثلاً `glm`، `openai`، `anthropic`.
+> کلمه به کلمه از `AGENTS.md` → "Resilience Runtime State" (PR #12743) منتقل شد تا راهنمای عامل تحت بودجه زمینه 40k باقی بماند. این نمای فشرده و رو به عامل از بخش های بالا است. بخش های شماره گذاری شده مرجع کامل باقی می مانند.
 
-**هدف**: توقف ارسال ترافیک به ارائهدهندهای که در سطح آپاستریم/سرویس مرتباً در حال شکست است، تا یک ارائهدهندهی ناسالم همهی درخواستها را کند نکند.
+OmniRoute دارای سه مکانیسم شکست موقت مرتبط اما متمایز است. هنگام اشکال زدایی رفتار مسیریابی، دامنه آنها را جدا نگه دارید. [نمودار ارتجاعی 3 لایه](../diagrams/exported/resilience-3layers.svg) (منبع: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) را برای یک نقشه در یک نگاه ببینید.
 
-**پیادهسازی**:
+### مدار شکن ارائه دهنده
+
+**دامنه** : ارائه دهنده کل، به عنوان مثال `glm`، `openai`، `anthropic`.
+
+**هدف** : ارسال ترافیک به ارائهدهندهای را متوقف کنید که مکرراً در سطح upstream/service با شکست مواجه میشود، بنابراین یک ارائهدهنده ناسالم سرعت هر درخواست را کاهش نمیدهد.
+
+**پیاده سازی** :
 
 - کلاس اصلی: `src/shared/utils/circuitBreaker.ts`
-- سیمبندی گیت/اجرای چت: `src/sse/handlers/chatHelpers.ts`، `src/sse/handlers/chat.ts`
-- API وضعیت زمان اجرا: `src/app/api/monitoring/health/route.ts`
-- پوششهای مشترک: `open-sse/services/accountFallback.ts`
-- جدول وضعیت پایدار: `domain_circuit_breakers`
+- سیم کشی چت gate/execution : `src/sse/handlers/chatHelpers.ts`، `src/sse/handlers/chat.ts`
+- وضعیت زمان اجرا API: `src/app/api/monitoring/health/route.ts`
+- لفاف های مشترک: `open-sse/services/accountFallback.ts`
+- جدول حالت ماندگار: `domain_circuit_breakers`
 
-**وضعیتها** (4 مورد — `src/shared/utils/circuitBreaker.ts`):
+**ایالات** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-- `CLOSED`: ترافیک عادی مجاز است.
-- `DEGRADED`: باند هشدار زودهنگام — خطاها از آستانهی تنزل عبور کردهاند اما هنوز به آستانهی قطعکن نرسیدهاند؛ ترافیک همچنان جریان دارد، داشبوردها هشدار را نشان میدهند. یک تست اتصال معتبر یا یک پنجرهی آرام بدون خطای جدید، آن را به `CLOSED` بازمیگرداند
-  (پنجره در `docs/architecture/RESILIENCE_GUIDE.md` آمده است).
-- `OPEN`: ارائهدهنده بهطور موقت مسدود است؛ فراخوانندهها پاسخ provider-circuit-open دریافت میکنند
-  یا مسیریابی کامبو به هدف دیگری پرش میکند.
-- `HALF_OPEN`: مهلت ریست سپری شده است؛ اجازهی یک درخواست کاوش (probe) داده میشود. موفقیت، قطعکن را میبندد و شکست، آن را دوباره باز میکند.
+- `CLOSED`: تردد عادی مجاز است.
+- `DEGRADED`: خرابیهای باند هشدار زودهنگام — از آستانه تخریب عبور کردند اما هنوز از آستانه شکستن عبور نکردهاند. ترافیک همچنان جریان دارد، داشبوردها هشدار را نشان می دهند. یک تست اتصال معتبر یا یک پنجره آرام بدون خرابی جدید، آن را به `CLOSED` برمیگرداند (`docs/architecture/RESILIENCE_GUIDE.md` دارای پنجره است).
+- `OPEN`: ارائه دهنده به طور موقت مسدود شده است. تماسگیرندگان یک پاسخ مدار باز ارائهدهنده دریافت میکنند یا مسیریابی ترکیبی به هدف دیگری میپرد.
+- `HALF_OPEN`: بازنشانی زمان سپری شده است. اجازه دادن به درخواست کاوش موفقیت شکن را می بندد، شکست دوباره آن را باز می کند.
 
-**پیشفرضها** (`open-sse/config/constants.ts` ← `PROVIDER_PROFILES`، که از طریق
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` در `src/lib/resilience/settings.ts` ←
-`getCircuitBreaker(provider, …)` در `src/sse/handlers/chatHelpers.ts` مصرف میشود). قطعکن کل-ارائهدهنده روی `circuitBreakerThreshold` / `circuitBreakerReset` اجرا میشود:
+**پیش فرض ها** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES` مستعمل از طریق `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` در `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` در `src/sse/handlers/chatHelpers.ts`). شکن کل ارائه دهنده روی `circuitBreakerThreshold` / `circuitBreakerReset` اجرا می شود:
 
-| پروفایل |   تنزل در | باز شدن در (`circuitBreakerThreshold`) | ریست (`circuitBreakerReset`) |
-| ------- | --------: | -------------------------------------: | ---------------------------: |
-| OAuth   |       `5` |                                    `8` |                        `60s` |
-| API key |       `7` |                                   `12` |                        `30s` |
-| Local   | (مشتقشده) |                                    `2` |                        `15s` |
+| نمایه    | تنزل می دهد در | در (`circuitBreakerThreshold`) باز می شود | تنظیم مجدد (`circuitBreakerReset`) |
+| -------- | -------------: | ----------------------------------------: | ---------------------------------: |
+| OAuth    |            `5` |                                       `8` |                              `60s` |
+| کلید API |            `7` |                                      `12` |                              `30s` |
 
-`PROVIDER_PROFILES` همچنین `providerFailureThreshold` (10/15/2)،
-`providerFailureWindowMs` (15/30/5 دقیقه) و `providerCooldownMs` (5/10/1 دقیقه) را تعریف میکند: اینها موتور
-**گیت پنجرهی Provider Cooldown سراسری اختیاری** (`PROVIDER_COOLDOWN_ENABLED`، پیشفرض خاموش) هستند — یک ورودی در سطح ارائهدهنده در `open-sse/services/providerCooldownTracker.ts` تنها پس از `providerFailureThreshold` خطا درون `providerFailureWindowMs` بهعنوان در حال کولداون محسوب میشود و سپس به مدت `providerCooldownMs` سرد میشود. اینها آستانههای قطعکن فعال نیستند — آنها را با انتظار رفتار قطعکن تنظیم نکنید. هر پیشفرضی از طریق
-متغیرهای محیطی `OMNIROUTE_PROVIDER_BREAKER_*` و `OMNIROUTE_CIRCUIT_BREAKER_*` قابل بازنویسی است؛ جدول
-مرجع دقیقِ زمان اجرا در `docs/architecture/RESILIENCE_GUIDE.md` قرار دارد.
+یک نمایه `local` (شکستهای `2` / `15s`) نیز در `PROVIDER_PROFILES` وجود دارد، اما به شکن سیمکشی نمیشود: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) فقط `oauth` یا `apikey` را میپذیرد و `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) یکی از آن دو را برمیگرداند (ارائهدهندگان ثبتنشده `apikey` دریافت میکنند).
 
-فقط وضعیتهای خطا در سطح ارائهدهنده باید قطعکن ارائهدهنده را فعال کنند:
+`PROVIDER_PROFILES` همچنین `providerFailureThreshold` (10/15/2)، `providerFailureWindowMs` (15/30/5 min) و `providerCooldownMs` (5/10/1 min) — OAuth/API key/local را تعریف میکند، که در آن مقادیر محلی به همان دلیل فوق بیاثر هستند: اینها قدرت** گیت پنجره ای از Cooldown جهانی ارائه دهنده انتخاب** (`PROVIDER_COOLDOWN_ENABLED`، پیشفرض خاموش) — یک ورودی در سطح ارائهدهنده در `open-sse/services/providerCooldownTracker.ts` فقط پس از خرابی `providerFailureThreshold` در `providerFailureWindowMs` به عنوان خنککننده حساب میشود و سپس برای `providerCooldownMs` خنک میشود. آنها NOT آستانه های شکن زنده هستند — آنها را در انتظار رفتار شکن تنظیم نمی کند. هر پیش فرضی از طریق `OMNIROUTE_PROVIDER_BREAKER_*` و `OMNIROUTE_CIRCUIT_BREAKER_*` env vars قابل جبران است. جدول مرجع دقیق زمان اجرا در `docs/architecture/RESILIENCE_GUIDE.md` زندگی می کند.
+
+فقط وضعیتهای خرابی در سطح ارائهدهنده باید بریکر ارائهدهنده را خاموش کنند:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-قطعکن کل-ارائهدهنده را برای خطاهای عادی حساب/کلید/مدل مانند بیشتر
-موارد `401`، `403` یا `429` فعال نکنید. آنها معمولاً متعلق به کولداون اتصال یا قفل
-مدل هستند. یک `403` عمومی از ارائهدهندهی API key باید قابل بازیابی باشد، مگر اینکه
-بهعنوان خطای نهایی ارائهدهنده/حساب طبقهبندی شده باشد.
+برای خطاهای معمولی account/key/model مانند اکثر موارد `401`، `403` یا `429` ، شکن کل ارائه دهنده را خاموش نکنید. این موارد معمولاً مربوط به خنک شدن اتصال یا قفل مدل هستند. یک ارائه دهنده کلید API عمومی `403` باید قابل بازیابی باشد مگر اینکه به عنوان یک خطای ترمینال provider/account طبقه بندی شود.
 
-بریکر از بازیابی تنبل (lazy) استفاده میکند، نه تایمر پسزمینه. وقتی `OPEN` منقضی میشود،
-خواندنهایی مانند `getStatus()`، `canExecute()` و `getRetryAfterMs()` وضعیت را به
-`HALF_OPEN` تازهسازی میکنند، بنابراین داشبوردها و سازندگان نامزد ترکیبی (combo) یک
-ارائهدهنده منقضیشده را تا ابد حذف نمیکنند.
+شکن از بازیابی تنبلی استفاده می کند، نه از تایمر پس زمینه. وقتی `OPEN` منقضی میشود، خواندنیهایی مانند `getStatus()`، `canExecute()`، و `getRetryAfterMs()` وضعیت را به `HALF_OPEN` باز میکنند، بنابراین داشبوردها و سازندگان نامزد ترکیبی، ارائهدهنده منقضی شده را برای همیشه کنار نمیگذارند.
 
-### کولداون اتصال
+### خنک شدن اتصال
 
-**دامنه**: یک اتصال/حساب/کلید ارائهدهنده.
+**دامنه** : یک ارائه دهنده connection/account/key.
 
-**هدف**: رد کردن موقت یک کلید/حساب معیوب، در حالی که به اتصالهای دیگر همان
-ارائهدهنده اجازه داده میشود به سرویسدهی به درخواستها ادامه دهند.
+**هدف** : به طور موقت از یک key/account بد صرف نظر کنید در حالی که به سایر اتصالات برای همان ارائه دهنده اجازه می دهید تا به درخواست ها ادامه دهند.
 
-**پیادهسازی**:
+**پیاده سازی** :
 
-- مسیر نوشتن/بهروزرسانی: `src/sse/services/auth.ts::markAccountUnavailable()`
-- انتخاب/فیلتر کردن حساب: `src/sse/services/auth.ts::getProviderCredentials...`
-- محاسبه کولداون: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- مسیر Write/update : `src/sse/services/auth.ts::markAccountUnavailable()`
+- حساب selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- محاسبه Cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - تنظیمات: `src/lib/resilience/settings.ts`
 
-فیلدهای مهم روی اتصالهای ارائهدهنده:
+فیلدهای مهم در اتصالات ارائه دهنده:
 
 ```ts
 rateLimitedUntil;
@@ -926,66 +889,50 @@ errorCode;
 backoffLevel;
 ```
 
-در حین انتخاب حساب، یک اتصال تا زمانی که شرط زیر برقرار باشد رد میشود:
+در حین انتخاب حساب، یک اتصال رد می شود در حالی که:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-کولداونها نیز تنبل هستند: وقتی `rateLimitedUntil` در گذشته قرار گیرد، اتصال دوباره
-واجد شرایط میشود. پس از استفاده موفق، `clearAccountError()` فیلدهای `testStatus`،
-`rateLimitedUntil`، فیلدهای خطا و `backoffLevel` را پاک میکند.
+Cooldown ها نیز تنبل هستند: وقتی `rateLimitedUntil` در گذشته باشد، اتصال دوباره واجد شرایط می شود. در صورت استفاده موفقیت آمیز، `clearAccountError()` `testStatus`، `rateLimitedUntil`، فیلدهای خطا و `backoffLevel` را پاک می کند.
 
-رفتار پیشفرض کولداون اتصال:
+رفتار خنککردن اتصال پیشفرض:
 
-- کولداون پایه OAuth: `5s`.
-- کولداون پایه کلید API: `3s`.
-- برای خطای `429` در کلید API باید در صورت وجود، راهنماییهای تلاش مجدد سمت بالادست
-  (`Retry-After`، هدرهای ریست، یا متن ریست قابل تجزیه) ترجیح داده شوند.
-- خطاهای تکراری قابل بازیابی از عقبنشینی نمایی استفاده میکنند:
+- OAuth base cooldown: `5s`.
+- خنکسازی پایه کلید API: `3s`.
+- کلید API `429` باید راهنمایی های بالادستی (`Retry-After`، هدرهای بازنشانی یا متن بازنشانی قابل تجزیه) را در صورت وجود ترجیح دهد.
+- خرابی های قابل بازیابی مکرر از عقب نشینی نمایی استفاده می کنند:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-محافظ ضد هجوم گلهای (thundering herd) جلوگیری میکند از اینکه خطاهای همزمان روی یک
-اتصال بهطور مکرر کولداون را تمدید کنند یا `backoffLevel` را دو بار افزایش دهند.
+محافظ گله ضد رعد و برق از افزایش مکرر خنکدان یا افزایش مکرر `backoffLevel` از خرابیهای همزمان در همان اتصال جلوگیری میکند.
 
-وضعیتهای پایانی (terminal) کولداون نیستند. `banned`، `expired` (که تنها پس از N
-تلاش مجدد محدود از طریق `EXPIRED_RETRY_MAX` به وضعیت پایانی تبدیل میشود) و
-`credits_exhausted` قرار است تا زمانی که اعتبارنامهها/تنظیمات تغییر کنند یا یک
-اپراتور آنها را بازنشانی کند، غیرقابل دسترس بمانند. وضعیتهای پایانی را با وضعیت
-کولداون گذرا بازنویسی نکنید.
+حالت های پایانی خنک کننده نیستند. `banned`، `expired` (که فقط پس از تلاش مجدد با N محدود از طریق `EXPIRED_RETRY_MAX` تبدیل به ترمینال می شود)، و `credits_exhausted` در نظر گرفته شده است که تا زمانی که credentials/settings تغییر نکند یا اپراتور آنها را بازنشانی نکند، در دسترس باقی بمانند. حالت های پایانه را با حالت خنک کننده گذرا بازنویسی نکنید.
 
 ### قفل مدل
 
-**دامنه**: ارائهدهنده + اتصال + مدل.
+**دامنه** : ارائه دهنده + اتصال مدل +.
 
-**هدف**: جلوگیری از غیرفعال شدن کل یک اتصال وقتی فقط یک مدل برای آن اتصال غیرقابل
-دسترس یا محدودشده بر اساس سهمیه است.
+**هدف** : از غیرفعال کردن یک اتصال کامل در زمانی که فقط یک مدل در دسترس نیست یا برای آن اتصال محدود است، خودداری کنید.
 
-مثالها:
+مثال ها:
 
-- ارائهدهندگانی با سهمیه بهازای هر مدل که `429` برمیگردانند.
-- ارائهدهندگان محلی که برای یک مدل گمشده `404` برمیگردانند.
-- خطاهای مجوز حالت/مدل مخصوص ارائهدهنده، مانند حالتهای منتخب Grok.
+- ارائه دهندگان سهمیه هر مدل `429` را برمی گرداند.
+- ارائهدهندگان محلی `404` برای یک مدل گمشده برمیگردانند.
+- خطاهای مجوز mode/model خاص ارائه دهنده مانند حالت های انتخاب شده Grok.
 
-قفل مدل در `open-sse/services/accountFallback.ts` قرار دارد و به همان اتصال اجازه
-میدهد به سرویسدهی به مدلهای دیگر ادامه دهد.
+قفل مدل در `open-sse/services/accountFallback.ts` زندگی می کند و به همان اتصال اجازه می دهد تا به مدل های دیگر خدمت کند.
 
-### راهنمای اشکالزدایی
+### راهنمای رفع اشکال
 
-- اگر همه کلیدهای یک ارائهدهنده رد میشوند، هم وضعیت بریکر ارائهدهنده و هم
-  `rateLimitedUntil`/`testStatus` هر اتصال را بررسی کنید.
-- اگر یک ارائهدهنده پس از پنجره بازنشانی بهصورت دائمی حذف شده به نظر میرسد، بررسی
-  کنید که آیا کد بهجای استفاده از `getStatus()`/`canExecute()` مقدار خام `state` را
-  میخواند یا نه.
-- اگر یک کلید ارائهدهنده با خطا مواجه میشود اما بقیه باید کار کنند، کولداون اتصال
-  را بر بریکر ارائهدهنده ترجیح دهید.
-- اگر فقط یک مدل با خطا مواجه میشود، قفل مدل را بر کولداون اتصال ترجیح دهید.
-- اگر یک وضعیت باید خودبهخود بازیابی شود، باید یک مهر زمانی آینده/مهلت بازنشانی و یک
-  مسیر خواندن داشته باشد که وضعیت منقضیشده را تازهسازی کند. وضعیتهای دائمی به
-  تغییرات دستی در اعتبارنامه یا پیکربندی نیاز دارند.
+- اگر همه کلیدهای یک ارائهدهنده نادیده گرفته میشوند، هم وضعیت قطع کننده ارائهدهنده و هم `rateLimitedUntil`/`testStatus` هر اتصال را بررسی کنید.
+- اگر بعد از پنجره بازنشانی، ارائهدهندهای برای همیشه حذف شده است، بررسی کنید که آیا کد به جای استفاده از `getStatus()`/`canExecute()` `state` خام را میخواند یا خیر.
+- اگر یکی از کلیدهای ارائه دهنده خراب شد اما سایرین باید کار کنند، خنک کردن اتصال را به قطع کننده ارائه دهنده ترجیح دهید.
+- اگر تنها یک مدل با مشکل مواجه شد، قفل مدل را به خنککردن اتصال ترجیح دهید.
+- اگر حالتی باید خودش را بازیابی کند، باید در آینده یک مهلت زمانی timestamp/reset و یک مسیر خواندنی داشته باشد که حالت منقضی شده را بازخوانی کند. وضعیت های دائمی نیاز به اعتبارنامه دستی یا تغییرات پیکربندی دارند.
 
 ---
 

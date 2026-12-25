@@ -10,6 +10,7 @@ import ModalityBridgeAudioTab from "@/app/(dashboard)/dashboard/settings/compone
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 // KEA-7886: the advanced numeric fields live in the kit Accordion (Collapsible adapter), which
@@ -117,6 +118,17 @@ describe("ModalityBridgeAudioTab", () => {
     return el;
   }
 
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const el = await render();
+    const rows = [...el.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(1);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
+
   it("shows only transcription models and exposes selectable Auto", async () => {
     const el = await render();
     expect(fetchMock).toHaveBeenCalledWith("/api/models/catalog", {
@@ -182,7 +194,7 @@ describe("ModalityBridgeAudioTab", () => {
     );
   });
 
-  it("runs the Audio Bridge self-test with an input_audio part", async () => {
+  it("runs the Audio Bridge self-test with a nonempty WAV clip", async () => {
     const el = await render();
     const button = Array.from(el.querySelectorAll("button")).find((candidate) =>
       candidate.textContent?.includes("modalityBridgeAudioTestButton")
@@ -195,10 +207,20 @@ describe("ModalityBridgeAudioTab", () => {
 
     const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/api/guardrails/test"));
     const body = JSON.parse(String(call?.[1]?.body)) as {
-      input?: { messages?: Array<{ content?: Array<{ type?: string }> }> };
+      input?: {
+        messages?: Array<{
+          content?: Array<{ type?: string; input_audio?: { data: string; format: string } }>;
+        }>;
+      };
     };
-    expect(body.input?.messages?.[0]?.content?.some((part) => part.type === "input_audio")).toBe(
-      true
-    );
+    const audio = body.input?.messages?.[0]?.content?.find((part) => part.type === "input_audio");
+    expect(audio?.input_audio?.format).toBe("wav");
+    const wav = Buffer.from(audio?.input_audio?.data ?? "", "base64");
+    expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(wav.toString("ascii", 8, 12)).toBe("WAVE");
+    expect(wav.toString("ascii", 36, 40)).toBe("data");
+    expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
+    expect(wav.readUInt32LE(40) / wav.readUInt32LE(28)).toBe(0.2);
+    expect(wav.subarray(44).every((value) => value === 0)).toBe(true);
   });
 });

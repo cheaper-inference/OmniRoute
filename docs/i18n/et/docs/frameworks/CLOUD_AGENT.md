@@ -4,19 +4,13 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/cloudAgent/` ja `src/app/api/v1/agents/tasks/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40 (frontmatter'i värskendus; 4 agenti, sh cursor-cloud)
+> **Tõe allikas:** `src/lib/cloudAgent/` `src/app/api/v1/agents/tasks/`
 
-OmniRoute orkestreerib kolmandate osapoolte pilvemajutusega programmeerimisagente (Codex Cloud, Cursor,
-Devin, Jules) pikaajaliste ülesannetena. Iga agent on ümbritsetud ühtse liidesega, et
-kliendid saaksid esitada viiba + repositooriumi URL-i ja saada tulemusi ilma
-teenusepakkujapõhiste API-dega tegelemata.
+OmniRoute korraldab kolmandate osapoolte pilve hostitud kodeerimisagendid (Codex Cloud, Cursor, Devin, Jules) kauakestvate ülesannetena. Iga agent on ümbritsetud ühtse liidese taga, et kliendid saaksid esitada viipe + repo URL ja saada tulemusi ilma teenusepakkujapõhise APIs-ga tegelemata.
 
-Cloud Agenti ülesanne **ei ole** tavaline vestluse lõpuleviimine. See on püsiv, mitmeetapiline
-tööüksus, mille täitmine võib võtta minuteid kuni tunde, mille artefaktiks võib olla Pull Request
-ja mis toetab järelteateid ning (mõne teenusepakkuja puhul) plaani kinnitamise kontrollpunkte.
+Pilveagendi ülesanne on** mitte** regulaarne vestluse lõpetamine. See on vastupidav, mitmeastmeline tööüksus, mis võib kesta minuteid kuni tunde, võib toota oma artefaktina tõmbetaotlust ning toetab järelteateid ja (mõnede pakkujate puhul) plaanide kinnitusväravaid.
 
-![Cloud Agenti ülesande elutsükkel](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Allikas: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -330,19 +324,16 @@ muutujast `OMNIROUTE_API_KEY` pärineva juurutusvõtme puhul, tagastatakse ka ma
 pikkuse võtme korral mitte ühtegi) ja ühenduse `projectId`. Kõigi teiste võtmete korral jäetakse
 mõlemad väljad vastusest välja.
 
-## Mandaatide lahendamine
+## Mandaatide resolutsioon
 
-`getCloudAgentCredentials(providerId)` failis `src/lib/cloudAgent/api.ts`:
+`getCloudAgentCredentials(providerId)` `src/lib/cloudAgent/api.ts`:
 
-1. Laadib aktiivsed teenusepakkuja ühendused funktsiooniga `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Eelistab iga ühenduse puhul `apiKey` väärtust (kärbitud). Selle puudumisel kasutab `accessToken` väärtust.
-3. Tagastab esimese mittetühja loa kujul `{ apiKey: token }`.
-4. Tagastab `null`, kui kasutatavat luba ei leita — API vastab olekukoodiga `400` ja teatega
-   `"Pilveagendi teenusepakkuja jaoks pole aktiivseid mandaate seadistatud: <id>"`.
+1. Laadib aktiivsed teenusepakkuja ühendused `getProviderConnections({ provider: providerId, isActive: true })` kaudu.
+2. Iga ühenduse jaoks eelistab `apiKey` (kärbitud). Langeb tagasi `accessToken`.
+3. Tagastab esimese mittetühja märgi, mis on pakitud kujul `{ apiKey: token }`.
+4. Tagastab `null`, kui kasutatavat märki ei leitud — API vastab `400` le `"No active credentials configured for cloud agent provider: <id>"`.
 
-See tähendab, et pilveagendid kasutavad sama teenusepakkuja ühenduste tabelit nagu tavalised LLM-i
-teenusepakkujad. Julesi lubamiseks looge aktiivne ühendus väärtusega `provider: "jules"`
-ja täidetud väljaga `apiKey`.
+See tähendab, et pilvagendid kasutavad sama teenusepakkuja ühenduse tabelit nagu tavalised LLM pakkujad. Jules lubamiseks loo aktiivne ühendus `provider: "jules"` ja asustatud `apiKey`.
 
 ## Töölaud
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **Tiesos šaltinis:** `electron/` darbo vieta** Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
+> **Tiesos šaltinis:** `electron/` darbo vieta
 
-OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 41** +** elektronų statytojas 26.10** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
+OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 45** +** elektronų statytojas 26.18** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
 
 ## Architektūra
 
@@ -35,11 +35,11 @@ Patvirtinta iš `electron/package.json`:
 
 | Paketas              | Versija                                                              |
 | -------------------- | -------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                            |
-| `electron-builder`   | `^26.15.3`                                                           |
-| `electron-updater`   | `^6.8.9`                                                             |
-| `better-sqlite3`     | root `^13.0.2` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
-| Programos versija    | `3.8.0`                                                              |
+| `electron`           | `^45.8.2`                                                            |
+| `electron-builder`   | `^26.18.0`                                                           |
+| `electron-updater`   | `^6.8.11`                                                            |
+| `better-sqlite3`     | root `^13.0.3` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
+| Programos versija    | `3.8.56`                                                             |
 | Programos ID         | `online.omniroute.desktop`                                           |
 | Produkto pavadinimas | `OmniRoute`                                                          |
 
@@ -149,6 +149,16 @@ Svarbiausi dalykai:
 - `before-quit` laukia iki 5 s grakštaus SIGTERM (WAL checkpoint), tada siunčia SIGKILL.
 - Dėkle esantis prievadų perjungiklis (`20128`, `3000`, `8080`) sustabdo ir iš naujo paleidžia serverį, tada iš naujo įkelia BrowserWindow.
 
+### Kitas nemokamas prievadas (pasirinkite)
+
+Pagal numatytuosius nustatymus įterptinis serveris prašo prievado `20128` ir ten sustoja. Naudojant `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (reikalaujama iš naujo paleisti funkcijos vėliavėlę, numatytoji išjungta), užimtas `20128` priverčia programą po vieną išbandyti `20129` to `20133` ir naudoti pirmąjį, kurį gali susieti.
+
+- **Kur skaitoma vėliava.** Pagrindinis Electron procesas yra CommonJS ir paleidžia serverį, kol dar neegzistuoja duomenų bazė arba prietaisų skydelis, todėl jis nuskaito vėliavėlę iš savo aplinkos: proceso aplinkos, `<DATA_DIR>/.env` arba `<DATA_DIR>/server.env`. Pagrindinis procesas neskaito prietaisų skydelio vėliavos nepaisymo; nustatykite aplinkos kintamąjį ir paleiskite programą iš naujo. Supakuota programa neturi priklausomybės nuo zod, todėl vėliavėlės reikšmė ir IPC įvykiai patvirtinami ranka `electron/lib/localServerStartup.js` (griežtas tipas, prievado diapazonas, ribojamas kodas, atitikimo prieigos raktas).
+- **Skaičiuojamas tik patvirtintas susiejimas.** Serverio paketas (`server-ws.mjs`) praneša apie `listening` arba klausymo klaidą apvalkalui per privatų IPC kanalą, pažymėtą kiekvieno bandymo prieigos raktu, kad apvalkalas praeina per aplinką (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Apvalkalas juda į kitą prievadą tik po aktyvaus vaiko pranešto `EADDRINUSE` ir to vaiko išėjimo. Kita programa, atsakanti į `200` `20128` niekada nieko neįgalioja: langas URL, dėklas, `port-changed`, `server-status`, `get-app-info` ir serverio `PORT`/`OMNIROUTE_PORT` seka prievadą, kurį patvirtino aktyvus vaikas (ir išlaikė sveikatos patikrinimą).
+- **Taikymo sritis.** Vietinis grafinis režimas tik su numatytuoju prievadu. Aiškus `PORT` arba `OMNIROUTE_PORT`, padalintas `API_PORT`/`DASHBOARD_PORT`, nuotolinis serveris, kūrimo režimas ir režimas be galvos palaiko vieno prievado paleidimą. Paleidžiama iš naujo, o dėklo prievado perjungiklis naudoja patvirtintą prievadą ir daugiau niekada neieško. Nėra atsitiktinio prievado atsarginio atšaukimo.
+- **Kai kiekvienas uostas užimtas** (arba susiejimas nepavyksta dėl kitos priežasties, pvz., `EACCES`) programa parodo klaidos laukelį ir išjungiama, o ne atidaro langą.
+- **Palikimo paketai.** Grupė, kurios `server-ws.mjs` nepraneša apie savo susiejimą (senesnės versijos arba tuščias `server.js`), negali patvirtinti prievado, todėl paieška lieka išjungta, o paleidimas yra senasis.
+
 ## Nulinės konfigūracijos slaptas įkrovos diržas
 
 Pirmą kartą paleidus, pagrindinis procesas automatiškai sugeneruojamas ir lieka trūkstamų paslapčių:
@@ -198,10 +208,10 @@ Nustatyti per `session.defaultSession.webRequest.onHeadersReceived`. Svarbios in
 
 ## Automatinis atnaujinimas
 
-Naudoja `electron-updater` su GitHub teikėju (`diegosouzapw/OmniRoute`).
+Naudoja `electron-updater` su GitHub teikėju (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Įvykiai, persiųsti atvaizduotojui per `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (su `percent`), `downloaded`, `error`
+- Įvykiai, persiųsti į atvaizduotoją per `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (su `percent`), `downloaded`, `error`
 - `installUpdate()` nužudo serverį, tada iškviečia `autoUpdater.quitAndInstall()`
 - Praleista kūrimo režimu (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ Naudoja `electron-updater` su GitHub teikėju (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js autonominis `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → iš naujo pereina į `.next/electron-standalone` ir perrašo absoliučiuosius kelius `server.js` + `required-server-files.json` viduje, kad rinkinį būtų galima perkelti.
 3. `electron-builder` paketai `main.js`, `preload.js`, `node_modules` ir `extraResources: { ../.next/electron-standalone → app }`.
+
+### Įdiekite išjungę gyvavimo ciklo scenarijus
+
+Paleiskite `npm ci --ignore-scripts` į `electron/`. Darbalaukio užrakinimo faile nėra patvirtintų diegimo kabliukų. Išleidimo darbo eiga naudoja tą patį pagrindinį diegimą be scenarijaus, skirtą bendrinamam savarankiškam ir atskiram vykdytojui, tada prieš supakuojant hidratuoja pasirenkamus platformos elementus.
+
+`prepare:bundle` reikalingas pakopinis `better-sqlite3` paketas ir mazgo API išankstinė kūrimo priegloba. Jei norite pakuoti kryžminį paketą, nustatykite `ELECTRON_TARGET_PLATFORM` ir `ELECTRON_TARGET_ARCHS` kad jie atitiktų diegimo programos tikslus. Linux leidimas naudoja `linux` ir `x64,arm64` abiem glibc prebuildams patikrinti.
 
 ### Sukurkite taikinius
 
@@ -220,6 +236,44 @@ Naudoja `electron-updater` su GitHub teikėju (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
 NSIS nustatymai: `oneClick: false`, leidžia vartotojui pasirinkti diegimo katalogą, sukuria darbalaukio ir pradžios meniu nuorodas.
+
+### Microsoft Store leidimas
+
+Sukurkite x64 MSIX ant Windows. Rezervavę programą Partnerių centre, iš išsamios programos tapatybės informacijos nukopijuokite paketo tapatybės pavadinimą, išskirtinį leidėjo pavadinimą ir leidėjo rodomą pavadinimą. Įdiegę šakninę ir Electron priklausomybę, paleiskite šias komandas iš repo šaknies PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Parduotuvės kūrimas sujungia atskirą paketą ir įrašo `.msix` į `.build/electron-store/`. Parduotuvė pasirašo pateiktą pakuotę, kai nebuvo pateiktas pasirašymo sertifikatas. Pakeitę programos piktogramą naudodami `node scripts/build/generate-appx-tiles.mjs`, iš naujo sugeneruokite plytelių vaizdus.
+
+Parduotuvės paketai įgalina šį leidimą automatiškai. Norėdami naudoti parduotuvės apribojimus įprastoje darbalaukio versijoje, prieš paleisdami Electron pagrindinio proceso aplinkoje nustatykite `OMNIROUTE_STORE_EDITION=1` arba `true`. Pagrindinis procesas nustato įterptojo serverio leidimą. Šiai vėliavai naudokite `.env` arba `server.env` tik tada, kai veikia vienas serveris.
+
+„Store“ leidimas išjungia darbalaukio automatinį paleidimą, MITM ir eismo perėmimo valdiklius, valdomą „cloudflared“ tunelį (dvejetainį atsisiuntimą ir paleidimą) ir Tailscale diegimo programą. ngrok ir Tailscale klientas, kuris jau įdiegtas, lieka pasiekiami. Jis blokuoja visas užklausas įterptųjų paslaugų tvarkytojams pagal `/api/services`, praleidžia įterptosios paslaugos automatinį paleidimą ir pažymi, kad jų saugomi modeliai nepasiekiami. Jis taip pat blokuoja mutacijas pagal `/api/local` (vietinių paslaugų paleidimo priemonės), `/api/vnc-session` ir `/api/system/version`.
+
+„Store“ leidimas blokuoja papildinių prekyvietės diegimus per `POST /api/plugins/marketplace/install` ir blokuoja CLIProxyAPI naujinimų paiešką `/api/version-manager/check-update` kiekvienam HTTP metodui, kurį tvarko valdymo politika, įskaitant `GET`. Įdiegti papildiniai ir papildiniai iš vietinių aplankų lieka prieinami. Vietos „Cloudflared“ ir AgentBridge būsenos skaitymai išlieka pasiekiami. Integruoti įgūdžiai `eval_code` ir `execute_command` atmeta užklausas prieš paleidžiant smėlio dėžės konteinerį.
+
+Kai valdiklis išjungtas, prietaisų skydelyje rodoma „Nepasiekiama Microsoft Store leidime“. užuot leidę veiksmui žlugti. Pranešimas rodomas Antigravity MITM kortelėje, Cloudflare tunelyje ir Tailscale diegimo veiksmuose, Agent Bridge, Eismo inspektoriaus ir įterptųjų paslaugų puslapiuose bei įgūdžių smėlio dėžėje.
+
+Microsoft Store“ pristato programų naujinius. Prietaisų skydelis praleidžia leidimų paieškas ir paslepia atnaujinimo reklamjuostę bei atsisiuntimo nuorodą. [Microsoft parduotuvės politika](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Prietaisų skydelyje taip pat slepiasi partnerių kortelės pagrindiniame puslapyje (Kimi, Cheaper Inference ir OmniCopilot) ir Kimi kodavimo iš anksto nustatytas Combos puslapyje.
+
+„Store“ leidime norint automatiškai ieškoti Claude Code“, GitHub Copilot CLI ir Codex CLI versijų, reikalingas aktyvus atitinkamo teikėjo ryšys. OpenRouter teikėjo statistika atnaujinama pagal poreikį, o paleidimo modelio-katalogo apšilimas praleidžia tiesioginį AI Horde atnaujinimą. Prietaisų skydelyje ir dokumentacijos kalbos parinkikliuose naudojamos supakuotos vėliavėlės, o npm visuotinio priešdėlio aptikimas išjungia npm naujinimo pranešiklį.
+
+#### .msix kūrimas
+
+Kai darbo eiga yra numatytojoje saugyklos šakoje, atidarykite** Veiksmai → Build Microsoft Store MSIX → Vykdykite darbo eigą** . Nukopijuokite reikšmes iš savo programos** Produkto valdymas → Produkto tapatybė** puslapyje Partnerių centre.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Kai bėgimas pavyks, atsisiųskite `omniroute-store-msix` iš** Artefaktai** . Jame yra nepasirašytas x64 `.msix` ir jis saugomas tris dienas.
 
 ## Dūmų bandymo supakuota konstrukcija
 
@@ -263,7 +317,7 @@ npm run electron:build:win
 
 ### Linux
 
-AppImage signing yra neprivaloma, jei pasirašoma, — nustatyti `LINUX_GPG_KEY`.
+AppImage pasirašymas yra neprivalomas, jei pasirašoma, — nustatyti `LINUX_GPG_KEY`.
 
 ## Paskirstymas
 
@@ -273,7 +327,7 @@ Artefaktai patenka į `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Leidimai skelbiami GitHub Releases (`diegosouzapw/OmniRoute`), kur `electron-updater` taip pat tikrina, ar nėra naujų versijų.
+Leidimai skelbiami GitHub Releases (`cheaper-inference/OmniRoute`), kur `electron-updater` taip pat tikrina, ar nėra naujų versijų.
 
 ## Trikčių šalinimas
 

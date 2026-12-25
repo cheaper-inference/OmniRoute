@@ -149,20 +149,20 @@ omniroute resilience reset
 omniroute resilience profile
 ```
 
-### `resilience show`
+### `resilience profile show`
 
 **Example:**
 
 ```bash
-omniroute resilience show
+omniroute resilience profile show
 ```
 
-### `resilience set <name>`
+### `resilience profile set <name>`
 
 **Example:**
 
 ```bash
-omniroute resilience set <name>
+omniroute resilience profile set <name>
 ```
 
 ### `resilience config`
@@ -173,24 +173,25 @@ omniroute resilience set <name>
 omniroute resilience config
 ```
 
-### `resilience show`
+### `resilience config show`
 
 **Example:**
 
 ```bash
-omniroute resilience show
+omniroute resilience config show
 ```
 
-### `resilience set`
+### `resilience config set`
 
 **Flags:**
 
 - `--threshold <n>`
 - `--reset-timeout <ms>`
 - `--base-cooldown <ms>`
+- `--p2c-latency-weight <0-20>`
 
 **Example:**
 
 ```bash
-omniroute resilience set
+omniroute resilience config set
 ```

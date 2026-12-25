@@ -8,7 +8,7 @@
 #
 # This is the local DX companion to the CI TIA gate (#8084 D1). It uses the SAME
 # selector as CI (scripts/quality/select-impacted-tests.mjs) against the import-graph
-# impact map (config/quality/test-impact-map.json, gitignored):
+# impact map (.artifacts/test-impact-map.json, gitignored):
 # - Changed test files → run those directly
 # - Changed source files → run every unit test whose import graph reaches them
 # - Hub files (tsconfig, package.json, …) or unmapped sources → full suite (fail-safe)
@@ -27,7 +27,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-MAP_FILE="$REPO_ROOT/config/quality/test-impact-map.json"
+MAP_FILE="$REPO_ROOT/.artifacts/test-impact-map.json"
 
 STAGED=false
 FULL=false
@@ -55,7 +55,7 @@ fi
 
 # ── 2. Impact map (build on --full or when missing) ──────────────────────────
 if [ "$FULL" = true ] || [ ! -f "$MAP_FILE" ]; then
-  echo "[test:scoped] Building the import-graph impact map (config/quality/test-impact-map.json)…"
+  echo "[test:scoped] Building the import-graph impact map (.artifacts/test-impact-map.json)…"
   (cd "$REPO_ROOT" && node scripts/quality/build-test-impact-map.mjs)
 fi
 

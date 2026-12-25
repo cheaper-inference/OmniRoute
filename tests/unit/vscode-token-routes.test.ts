@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vscode-token-routes-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -39,6 +40,7 @@ async function resetStorage() {
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 async function seedConnection(provider: string, overrides: Record<string, unknown> = {}) {
@@ -289,7 +291,10 @@ test("vscode tokenized combos root route exposes importable combo metadata", asy
 
   assert.equal(response.status, 200);
   assert.ok(combo, "expected balanced-load in combo root response");
-  assert.equal(combo.url.includes("/responses#models.ai.azure.com"), true);
+  assert.equal(
+    combo.url,
+    `http://localhost/api/v1/vscode/combos/${encodeURIComponent(key.key)}/responses#models.ai.azure.com`
+  );
   // #11179: codex static catalog maxInputTokens is now the usable 872K window.
   assert.equal(combo.maxInputTokens, 872000);
   assert.equal(combo.toolCalling, true);

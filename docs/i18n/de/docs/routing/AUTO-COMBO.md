@@ -8,124 +8,114 @@
 
 > Selbstverwaltende Modellketten mit adaptiver Bewertung und konfigurationsfreiem automatischem Routing
 
-## Konfigurationsfreies Auto-Routing (Präfix `auto/`)
+## Zero-Config Auto-Routing (`auto/` Präfix)
 
-> **NEU:** Keine Combo-Erstellung erforderlich. Verwenden Sie das Präfix `auto/` direkt in jedem Client.
+Es ist keine Combo-Erstellung erforderlich. Verwenden Sie `auto` oder eine `auto/` Variante direkt in Ihrem Client.
 
-### Kurze Beispiele
+### Schnelle Beispiele
 
-| Modell-ID      | Variante | Verhalten                                                                         |
-| -------------- | -------- | --------------------------------------------------------------------------------- |
-| `auto`         | default  | Alle verbundenen Anbieter, LKGP-Strategie, ausgewogene Gewichtungen               |
-| `auto/coding`  | coding   | Qualitätsorientierte Gewichtungen, geeignet für die Codegenerierung               |
-| `auto/fast`    | fast     | Gewichtete Auswahl mit niedriger Latenz                                           |
-| `auto/cheap`   | cheap    | Kostenoptimiertes Routing (niedrigste Kosten zuerst)                              |
-| `auto/offline` | offline  | Bevorzugt Anbieter mit der höchsten Kontingentverfügbarkeit                       |
-| `auto/smart`   | smart    | Qualitätsorientiert + höhere Explorationsrate (10 %) zur besseren Modellerkennung |
-| `auto/lkgp`    | lkgp     | Explizites LKGP (identisch mit dem Standard `auto`)                               |
-| `auto/chaos`   | chaos    | Paralleler Fan-out, ein Modell pro Anbieter (keine Fehlerinjektion)               |
+| Modell ID           | Verhalten                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Geeignete Anbietermodelle, LKGP Strategie und ausgewogene Gewichtungen                                                                                                        |
+| `auto/coding`       | Qualität-erste Gewichte für Codierungsaufgaben                                                                                                                                |
+| `auto/fast`         | Bevorzugt geringere Latenz und gesunde Anbieter                                                                                                                               |
+| `auto/cheap`        | Kostensparende Gewichte: begünstigt niedrigere Katalogpreise; behält LKGP Klebrigkeit bei, keine strikte „billigste zuerst“-Sorte                                             |
+| `auto/subscription` | Nur im Plan enthaltenes Kontingent, live verifiziert; Ein leerer Pool gibt HTTP 503 zurück, niemals einen in Rechnung gestellten Fallback                                     |
+| `auto/thrifty`      | Abonnement → schlüssellos → kostenlos → günstig → Premium, eine Sprosse nach der anderen; abrechnen kann                                                                      |
+| `auto/offline`      | Begünstigt die Verfügbarkeit von Kontingenten und den Zustand des Anbieters (`offline-friendly` pack); Keine Offline-Inferenz- — -Anfragen gehen weiterhin an Remote-Anbieter |
+| `auto/smart`        | Qualität steht an erster Stelle mit einer Explorationsrate von 10 %                                                                                                           |
+| `auto/lkgp`         | Explizites LKGP mit den gleichen Gewichtungen wie das Standard- `auto`                                                                                                        |
+| `auto/chaos`        | Paralleles Panel mit einem Modell pro Anbieter, standardmäßig bis zu fünf, das eine Antwort zurückgibt                                                                        |
 
-### Zusammensetzung aus Kategorie × Stufe (`auto/<category>:<tier>`)
+Die Gewichtsvarianten behalten LKGP Stickiness bei, sodass `fast` und `cheap` Präferenzen ausdrücken, anstatt bei jeder Anfrage die niedrigste Latenz oder den niedrigsten Preis zu garantieren. `auto/chaos` führt mehrere Upstream-Aufrufe durch. `auto/thrifty` kann kostenpflichtige Kapazitäten nutzen; Die Rückkehr zum Plankontingent hängt von der erneuten Berechtigung und der Abklingzeit der Verbindung ab, nicht nur von der Zurücksetzungszeit. Siehe [Abonnement-First-Routing](./SUBSCRIPTION_LADDER.md).
 
-Suffixe im OpenRouter-Stil trennen **die Art der Route** (Kategorie) davon, **wie sie optimiert wird** (Stufe), sodass sie frei kombiniert werden können (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Kategorie × Tierzusammensetzung (`auto/<category>:<tier>`)
 
-- **Kategorien** (filtern den Kandidatenpool nach Fähigkeiten): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` behalten vision-fähige Modelle bei; `reasoning` behält Reasoning-/Thinking-Modelle bei.
-- **Stufen** (legen die Bewertungsgewichtungen bzw. den Poolfilter fest): `fast` (schnelle Bereitstellung) · `cheap` (Alias `floor`, kostensparend) · `reliable` (Circuit-Breaker-Zustand + Latenzstabilität) · `free` / `pro` (filtern den Pool über `classifyTier` nach Modellstufe — kostenlose Stufe gegenüber Premium).
+Suffixe im OpenRouter-Stil werden getrennt** Was für eine Route** (Kategorie) von** wie man es optimiert** (Stufe), sodass Sie sie frei zusammenstellen können (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Beispiel               | Wird aufgelöst zu                                              |
-| ---------------------- | -------------------------------------------------------------- |
-| `auto/coding:fast`     | Coding-Pool, Gewichtungen für niedrige Latenz                  |
-| `auto/coding:cheap`    | Coding-Pool, kostenoptimiert (Alias `auto/coding:floor`)       |
-| `auto/reasoning:pro`   | ausschließlich Reasoning-/Thinking-Modelle, Premium-Stufe      |
-| `auto/vision`          | vision-fähige Modelle (keine Stufe → ausgewogene Gewichtungen) |
-| `auto/multimodal:free` | multimodal-fähige Modelle, ausschließlich kostenlose Stufe     |
+- **Kategorien** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` behalten visionsfähige Modelle; `reasoning` behält reasoning/thinking Modelle. `coding` und `chat` fügen keinen Fähigkeitsfilter hinzu. Bei Nicht-Chat-Kategorien wird die Qualität an erster Stelle gewichtet, bevor eine Rangüberschreibung erfolgt.
+- **Ebenen** (Wählen Sie die Bewertungsgewichte / Poolfilter aus): `fast` (versandschnell) · `cheap` (alias `floor`, Kostensparer) · `reliable` (Leistungsschalterzustand + -Latenzstabilität) · `free` / `pro` (Filtern Sie den Pool nach Modellstufe über `classifyTier` — Free-Tier vs. Premium). `subscription` und `thrifty` wenden die verbindungsbasierte [Abonnementleiter](./SUBSCRIPTION_LADDER.md) an.
 
-Jedes gültige `auto/<category>[:<tier>]` wird bei Bedarf aufgelöst; eine kuratierte Teilmenge wird in `/v1/models` und im Dashboard aufgeführt (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Die Filterung ist **fail-open** — wenn eine Einschränkung auf keine verbundenen Modelle zutrifft, wird der vollständige Pool verwendet, damit das Routing niemals unterbrochen wird. Der zentrale Scorer (`combo.ts`) bleibt unverändert; der Kategorie-/Stufenfilter wird in `buildAutoCandidates` angewendet.
+| Beispiel               | Löst sich auf                                                     |
+| ---------------------- | ----------------------------------------------------------------- |
+| `auto/coding:fast`     | geeigneter Pool, Gewichte mit geringer Latenz                     |
+| `auto/coding:cheap`    | berechtigter Pool, Kostenspargewichte (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | Nur reasoning/thinking Modelle, Premium-Stufe                     |
+| `auto/vision`          | visionäre Modelle mit qualitätsorientierten Gewichten             |
+| `auto/multimodal:free` | Multimodal-fähige Modelle, nur Free-Kontingent                    |
 
-> **Live-Modellinformationen:** Die Eignungsbewertung für das Auto-Routing basiert auf aktuellen **Arena ELO**-Ranglisten und **models.dev**-Stufendaten, wenn das Flag `ARENA_ELO_SYNC_ENABLED` aktiviert ist (andernfalls wird auf die statische Eignungszuordnung zurückgegriffen).
+Jeder gültige `auto/<category>[:<tier>]` wird bei Bedarf aufgelöst; Eine kuratierte Teilmenge wird in `/v1/models` und im Dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`) beworben. Category/tier Filterung ist** standardmäßig fehlgeschlagen** : Wenn keine geeigneten Modelle übereinstimmen, hat die virtuelle Combo einen leeren Pool und der Chat-Resolver gibt HTTP 503 (`src/sse/handlers/chatHelpers.ts`) zurück. Der Filter ist `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Verwendung:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` stellt den alten category/tier Fallback auf den vollständigen Pool wieder her, wenn der Filter mit nichts übereinstimmt; Dadurch kann die angeforderte Tier- oder Fähigkeitseinschränkung verworfen werden. Modellfamilienfilter verwenden diesen Fallback nie und für das reine Abonnement-Routing ist weiterhin eine verifizierte, im Plan enthaltene Kapazität erforderlich.
+
+> **Live-Modell-Intelligenz:** Die automatische Routing-Fitness wird live mitgeteilt** Arena ELO** Rangliste +** models.dev** Tierdaten, wenn das `ARENA_ELO_SYNC_ENABLED` Flag aktiviert ist (andernfalls wird auf die statische Fitnesskarte zurückgegriffen).
+
+**Anwendung:**
 
 ```bash
-# Beliebiges IDE- oder CLI-Tool, das das OpenAI-Format unterstützt
-Basis-URL: http://localhost:20128/v1
-API-Schlüssel:  <Ihr-Endpunkt-Schlüssel>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Legen Sie in Ihrem Code/Ihrer Konfiguration das Modell wie folgt fest:
-model: "auto"                 # ausgewogener Standard
-model: "auto/coding"          # am besten für Coding-Aufgaben
-model: "auto/fast"            # schnellste verfügbare Option
-model: "auto/cheap"           # günstigste Option pro Token
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Was geschieht:**
 
-1. OmniRoute erkennt das Präfix `auto/` in `src/sse/handlers/chat.ts`
-2. Fragt alle **aktiven Anbieterverbindungen** aus der Datenbank ab
-3. Filtert nach Verbindungen mit gültigen Anmeldedaten (API-Schlüssel oder OAuth-Token)
-4. Bestimmt das Modell pro Verbindung (`connection.defaultModel` oder das erste Modell des Anbieters)
-5. Erstellt im Arbeitsspeicher eine **virtuelle Combo** (wird nicht in der DB gespeichert)
-6. Führt das Routing mithilfe des Gewichtungsprofils der ausgewählten Variante und der LKGP-Strategie durch
+1. OmniRoute erkennt `auto/` Präfix in `src/sse/handlers/chat.ts`
+2. Fragt alle ab** aktive Providerverbindungen** aus der Datenbank
+3. Wendet Anmeldeinformations-, Modellsichtbarkeits- und Berechtigungsfilter an
+4. Erstellt logische provider/model Kandidaten aus verfügbaren Modellen und hält berechtigte Kontozulassungslisten für den Versand bereit
+5. Baut ein** virtuelle Combo** im Speicher (nicht in DB gespeichert)
+6. Routen mit der Gewichtsprofil- + LKGP Strategie der ausgewählten Variante
 
-**Wesentliche Eigenschaften:**
+**Haupteigenschaften:**
 
-- ✅ **Immer aktiv:** Kein Schalter, keine Combo-Erstellung und keine Konfiguration erforderlich
-- ✅ **Dynamisch:** Spiegelt automatisch die aktuell verbundenen Anbieter wider
-- ✅ **Sitzungsbindung:** LKGP stellt sicher, dass der zuletzt erfolgreiche Anbieter priorisiert wird
-- ✅ **Unterstützung mehrerer Konten:** Jede Anbieterverbindung wird zu einem separaten Kandidaten
-- ✅ **Keine DB-Schreibvorgänge:** Die virtuelle Combo existiert nur für die Anfrage, ohne Persistenz-Overhead
+- ✅** Immer eingeschaltet:** Kein Umschalten, keine Combo-Erstellung, keine Konfiguration erforderlich
+- ✅** Dynamisch:** Zeigt automatisch die aktuell verbundenen Anbieter an
+- ✅** Sitzungsklebrigkeit:** LKGP stellt sicher, dass der letzte erfolgreiche Anbieter priorisiert wird
+- ✅** Multi-Account-fähig:** Logische provider/model Kandidaten behalten die Zulassungslisten für berechtigte Konten bei
+- ✅** Keine gespeicherte Kombination erforderlich:** Die virtuelle Konfiguration bleibt im Speicher; Normale Routing-Metriken und der Laufzeitstatus können weiterhin bestehen bleiben
 
-### Kandidatensteuerung pro Schlüssel (#7819, Level 1+2)
+### Kandidatenkontrolle pro Schlüssel (#7819, Level 1 + 2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = das Suffix nach `auto/` oder
-das Literal `auto` für den Basiskanal) ist ein **schreibgeschützter** Endpunkt, der den
-aktuellen Kandidatenpool eines `auto/*`-Kanals einschließlich Live-Erreichbarkeit auflistet und
-dabei die bestehenden Resilienzabfragen wiederverwendet (niemals den rohen Breaker-`state`):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = das Suffix nach `auto/` oder das Literal `auto` für den Basiskanal) ist a** schreibgeschützt** Endpunkt, der den aktuellen Kandidatenpool eines `auto/*` Kanals auflistet, der mit Live-Erreichbarkeit versehen ist und die vorhandenen Resilienz-Lesevorgänge wiederverwendet (nie Raw Breaker `state`):
 
-- Circuit Breaker des Anbieters — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- Abklingzeit der Verbindung — `rateLimitedUntil` / `testStatus` in der aufgelösten
-  `provider_connections`-Zeile
+- Leistungsschalter des Anbieters — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- Verbindungsabklingzeit — `rateLimitedUntil` / `testStatus` in der aufgelösten `provider_connections` Zeile
 - Modellsperre — `isModelLocked(provider, connectionId, model)`
 
-Jeder Kandidat enthält außerdem das Flag `excluded` dieses API-Schlüssels. Ausschlüsse werden
-pro API-Schlüssel gespeichert (Tabelle `auto_candidate_overrides`, Migration `128`) — OmniRoute ist
-mandantenfähig mit nur einem Mandanten und besitzt keine Tabelle `users`, daher ist `apiKeyId` die am ehesten
-geeignete reale Identität pro Aufrufer — und werden am Engpass des Kandidatenpools in
-`open-sse/services/autoCombo/virtualFactory.ts` über die reine, mit Unit-Tests geprüfte Funktion
-`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) durchgesetzt.
-Der Filter ist **fail-open**: Sowohl eine nicht gesetzte apiKeyId/ein nicht gesetzter Kanal als auch ein Fehler bei der DB-Abfrage
-lassen den Pool ungefiltert, sodass ein Betreiber ohne konfigurierte Überschreibungen ein Routing erhält,
-das auf Byte-Ebene mit dem Verhalten vor Einführung dieser Funktion identisch ist.
+Jeder Kandidat trägt auch die `excluded` Flagge dieses API Schlüssels. Ausschlüsse werden pro API-Schlüssel gespeichert (`auto_candidate_overrides` Tabelle, Migration `128`). — OmniRoute ist Single-Tenant ohne `users` Tabelle, daher ist `apiKeyId` die nächstgelegene reale pro-Anrufer-Identität — und wird am Kandidatenpool-Chokepoint in `open-sse/services/autoCombo/virtualFactory.ts` über das reine, einheitsgetestete `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) durchgesetzt. Der Filter ist** Fail-Open** : Ein nicht festgelegter apiKeyId/channel oder DB Suchfehler lässt den Pool ungefiltert, sodass ein Operator, für den keine Überschreibungen konfiguriert sind, das Routing Byte-identisch mit dem vor dieser Funktion sieht.
 
-**Auf ein Folge-Issue verschoben:** kandidatenbezogene Gewichtungen + explizite Reihenfolge (Stufe 3
-— fließt in die vorhandenen gewichteten/Prioritäts-Strategiepfade ein) und Festlegen einer bestimmten
-`combo.ts`-Strategie pro `auto/*`-Kanal (Stufe 4). Siehe den Plan zu #7819 bezüglich der offenen
-Frage, ob Überschreibungen weiterhin pro API-Schlüssel gelten oder angesichts des
-Single-Tenant-Modells global werden sollen.
+**Auf ein Folgeproblem verschoben:** Pro-Kandidat gewichtet die explizite + Reihenfolge (Level 3 — speist sich in die vorhandenen weighted/priority -Strategiepfade ein) und fixiert eine bestimmte `combo.ts` Strategie pro `auto/*` Kanal (Level 4). Sehen Sie sich den #7819 Plan für die offene Frage an, ob Überschreibungen pro API-Schlüssel bleiben oder angesichts des Single-Tenant-Modells global werden sollten.
 
 **Hinter den Kulissen:**
 
 ```txt
-Anfrage: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts erkennt das Präfix
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool aus aktiven Verbindungen
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (dieselbe Engine wie bei gespeicherten Kombinationen)
+handleComboChat (same engine as persisted combos)
    ↓
-Automatische Bewertung wählt pro Anfrage den besten Anbieter/das beste Modell aus
+Auto-scoring selects best provider/model per request
 ```
 
 **Implementierungsdateien:**
 
-| Datei                                                     | Zweck                                                         |
-| --------------------------------------------------------- | ------------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Präfix-Parser (`parseAutoPrefix`)                             |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Erstellt virtuelle `AutoComboConfig`-Objekte                  |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test-Hook zum Mocken der Anbieter-Registry                    |
-| `src/sse/handlers/chat.ts`                                | Integration: Kurzschlussverarbeitung für automatische Präfixe |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto`-Systemeintrag                         |
+| Datei                                                     | Zweck                                               |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Präfix-Parser (`parseAutoPrefix`)                   |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Erstellt virtuelle `AutoComboConfig` Objekte        |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Test-Hook zum Verspotten der Provider-Registrierung |
+| `src/sse/handlers/chat.ts`                                | Integration: Auto-Präfix-Kurzschluss                |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` Systemeintrag               |
 
 ## Kontoeinstellungen für gespeicherte Auto-Combos
 
@@ -148,46 +138,25 @@ Eine weggelassene oder leere Karte behält die vorhandene Routenführung bei. Di
 
 Konfigurierte Einstellungen verwenden den kontobewussten Auto-Pfad: Ungebundener Kontext-Cache, Smart-Pipeline, Chaos und Schattenverknüpfungen werden nicht gesendet. Die spekulative Absicherung ist für diese Anfragen deaktiviert, sodass Reservekonten nicht mit bevorzugten Konten konkurrieren können. Andere Combo-Strategien interpretieren diese Einstellung nicht. Wenn Sie eine Kombination von „Automatisch“ ändern, bleiben die gespeicherten Einstellungen für einen späteren Wechsel zurück erhalten.
 
-## Combo-Namen, die einer echten Modell-ID entsprechen
+## Kombinationsnamen, die mit einer echten Modell-ID übereinstimmen
 
-Eine Combo, deren `name` mit einer reinen Modell-ID identisch ist (z. B. eine Combo namens
-`gpt-5.5`), ist ein **beabsichtigtes und unterstütztes Muster** und kein Fehler: Es handelt sich um den
-in [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940) dokumentierten Mechanismus für einen Provider-Fallback pro Modell-ID. Da die Combo-Auflösung vor der Auflösung reiner Modell-IDs geprüft wird
-(`getComboForModel()` in `src/sse/services/model.ts`), wird eine Anfrage für die reine
-ID `gpt-5.5` über die Ziele der Combo (z. B.
-`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) geleitet, anstatt direkt an
-einen einzelnen Provider zu gehen — dabei wird die für
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) implementierte Priorität „Combo vor Umschreibung“ wiederverwendet und durch `tests/unit/responses-combo-resolution-3227.test.ts` sowie
-`tests/unit/combo-name-codex-responses-rewrite.test.ts` auf Regressionen getestet.
+Eine Combo, deren `name` mit einer bloßen Modell-ID identisch ist (z. B. eine Combo mit dem Namen `gpt-5.5`), ist eine** absichtliches, unterstütztes Muster** , kein Fehler: Es handelt sich um den Mechanismus für den Anbieter-Fallback pro Modell-ID, der in [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) dokumentiert ist. Da die Combo-Auflösung vor der Bare-Model-ID-Auflösung (`getComboForModel()` in `src/sse/services/model.ts`) überprüft wird, wird eine Anfrage für die Bare-ID `gpt-5.5` über die Combo-Ziele (z. B. `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) geleitet und nicht direkt an einen einzelnen Anbieter — Dadurch wird die für [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) erstellte Combo-before-rewrite-Priorität wiederverwendet und von `tests/unit/responses-combo-resolution-3227.test.ts` und `tests/unit/combo-name-codex-responses-rewrite.test.ts` regressionsgetestet.
 
-Das Erstellen oder Umbenennen einer Combo auf einen Namen, der eine echte Modell-ID überschattet, wird
-**niemals abgelehnt** — andernfalls würde dieser dokumentierte Workflow nicht mehr funktionieren. Stattdessen
-fügen `POST /api/combos` und `PUT /api/combos/[id]` (#8530) der Antwort ein nicht blockierendes
-`warning`-Feld hinzu, wenn der (neue) Name mit einer echten
-Modell-ID kollidiert:
+Das Erstellen oder Umbenennen einer Combo in einen Namen, der eine echte Modell-ID widerspiegelt, ist** nie abgelehnt** — würde dadurch diesen dokumentierten Arbeitsablauf unterbrechen. Stattdessen (#8530) fügen `POST /api/combos` und `PUT /api/combos/[id]` ein nicht blockierendes `warning` Feld an die Antwort an, wenn der (neue) Name mit einer echten Modell-ID kollidiert:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-Beim Start protokolliert `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) außerdem eine einzeilige `[STARTUP]`-Warnung,
-die jede vorhandene Combo aufführt, die eine Modell-ID überschattet, sodass Betreiber, bei denen dies versehentlich auftritt (statt wie gemäß #6940 beabsichtigt), einen entsprechenden Hinweis erhalten.
-Die Hilfsfunktion zur Erkennung befindet sich in `src/lib/combos/modelNameCollision.ts`.
+Beim Booten protokolliert `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) außerdem eine einzeilige `[STARTUP]` -Warnung, die jede vorhandene Combo auflistet, die eine Modell-ID verschattet, sodass Bediener, die dies versehentlich (und nicht absichtlich per #6940) treffen, ein Signal erhalten. Der Erkennungshelfer lebt in `src/lib/combos/modelNameCollision.ts`.
 
-## Aufrufen einer benutzerdefinierten Combo über einen Client
+## Aufrufen einer benutzerdefinierten Combo von einem Client aus
 
-Persistierte Combos (Einstellungen → Combos) werden nur verwendet, wenn der Client den **exakten Namen** der Combo im Feld `model` sendet — es gibt weder eine unscharfe noch eine partielle Übereinstimmung mit dem Combo-Namen und es wird auch kein Präfix `auto/` verwendet. Reihenfolge der Auflösung (`getComboForModel()` in `src/sse/services/model.ts`):
+Dauerhafte Combos (Einstellungen → Combos) werden nur verwendet, wenn der Client die Combos sendet** genauer Name** Im `model` Feld — gibt es keine unscharfe oder teilweise Übereinstimmung des Kombinationsnamens und es ist kein `auto/` Präfix beteiligt. Auflösungsreihenfolge (`getComboForModel()` in `src/sse/services/model.ts`):
 
-1. exakte Übereinstimmung mit dem Combo-Namen (`model: "my-combo"`),
-2. Präfix `combo/<name>` (`model: "combo/my-combo"`),
-3. Glob-Zuordnungen von Modell zu Combo (`/api/model-combo-mappings`).
+1. genaue Kombinationsnamenübereinstimmung (`model: "my-combo"`),
+2. `combo/<name>` Präfix (`model: "combo/my-combo"`),
+3. Modell → Combo Glob Mappings (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -196,16 +165,16 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Zwei häufige Stolperfallen:
+Zwei häufige Fallstricke:
 
-- **`auto` verwendet Ihre Combos nicht.** `auto`/`auto/*` erstellt einen eigenen konfigurationsfreien Kandidatenpool und berücksichtigt persistierte Combos nur dann, wenn eine Combo tatsächlich `auto` heißt (nicht empfohlen). Um über eine Combo zu routen, senden Sie deren exakten Namen — nicht `auto`.
-- **`openrouter/auto` ist ein echtes kostenpflichtiges OpenRouter-Produkt** („Auto Best Available“) und kein OmniRoute-Alias. Es ist der einzige statische Modelleintrag der OpenRouter-Registry (`open-sse/config/providers/registry/openrouter/index.ts`) und wird separat abgerechnet. Verwenden Sie Einstellungen → Routing → Kostenpflichtige Modelle ausblenden, um es aus `auto`-Pools auszuschließen.
+- **`auto` nutzt deine Combos nicht.** `auto`/`auto/*` erstellt seinen eigenen Kandidatenpool ohne Konfiguration und konsultiert nur dann persistente Combos, wenn eine Combo wörtlich `auto` heißt (nicht empfohlen). Um über eine Combo zu routen, senden Sie den genauen Namen — nicht `auto`.
+- **`openrouter/auto` ist ein echtes kostenpflichtiges OpenRouter Produkt** („Auto Best Available“), kein OmniRoute Alias. Es handelt sich um den einzelnen statischen Modelleintrag der OpenRouter -Registrierung (`open-sse/config/providers/registry/openrouter/index.ts`) und wird separat in Rechnung gestellt. Verwenden Sie Einstellungen → Routing → Bezahlte Modelle ausblenden, um es aus `auto` Pools auszuschließen.
 
-Siehe [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) und [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) zu den ursprünglichen Missverständnissen, die hier dokumentiert werden.
+Siehe [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) und [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) für die ursprüngliche Verwirrung dieser Dokumente.
 
 ## So funktioniert es (Persistente Auto-Combos)
 
-Die Auto-Combo Engine wählt mithilfe von a dynamisch die beste provider/model für jede Anfrage aus** 16-Faktor-Bewertungsfunktion** (definiert in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Die Standardgewichte summieren sich auf `1.0`; Benutzerdefinierte Gewichtungen werden durch `normalizeScoringWeights()` renormiert. Zwei der sechzehn — `cacheAffinity` und `resetWindowAffinity` — haben die Standardgewichtung `0`; `reliability` trägt `0` in `DEFAULT_WEIGHTS` aber `0.03` in generischen Paketen und `0.04` in `reliability-first`, und `quality` trägt `0.02` in Paketen (`0.03` in `quality-first`): Sie werden immer noch für jeden Kandidaten berechnet, und `cacheAffinity` grenzt die Prompt-Cache-Deduplizierung außerhalb des Scores ein, sodass die Zero-Default-Faktoren einfach nicht standardmäßig stimmen, während dies bei Paketen der Fall ist.
+Die Auto-Combo Engine bewertet provider/model Kandidaten dynamisch mit** 16 deklarierte Faktoren** (definiert in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Die Standardgewichte summieren sich auf `1.0`; Benutzerdefinierte Gewichtungen werden durch `normalizeScoringWeights()` renormiert. Drei Faktoren haben standardmäßig eine Gewichtung von Null: `cacheAffinity`, `resetWindowAffinity` und `reliability`. Moduspakete geben `reliability` ein Gewicht von `0.03` oder `0.04` in `reliability-first`; `quality` trägt standardmäßig `0.03` und in `quality-first` sowie `0.02` in den anderen Paketen. `cacheAffinity` begrenzt auch die Prompt-Cache-Deduplizierung außerhalb der gewichteten Bewertung.
 
 ![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
@@ -224,7 +193,7 @@ Die Auto-Combo Engine wählt mithilfe von a dynamisch die beste provider/model f
 | `specificityMatch`    | 0.0476          | Übereinstimmung zwischen Anforderungsspezifität (manifester Hinweis) und Modellebene                                                                                                                                                      |
 | `contextAffinity`     | 0.0476          | Affinität zwischen dem Kontextfensterbedarf der Anfrage und dem Kontextfenster des Modells                                                                                                                                                |
 | `sessionAvailability` | 0.0476          | OAuth Sitzungsverfügbarkeit der Kandidatenverbindung für diese Sitzung (`getOAuthSessionAvailability()`; Nicht-OAuth-Verbindungsbewertung 1,0)                                                                                            |
-| `connectionDensity`   | 0.0476          | Verteilt die Last auf Verbindungen desselben Anbieters (Anti-Konzentration)                                                                                                                                                               |
+| `connectionDensity`   | 0.0476          | Verteilt die Last auf Verbindungen desselben Anbieters (Anti-Konzentration).                                                                                                                                                              |
 | `cacheAffinity`       | 0.00            | Rendezvous-Hash-Affinität zu der Verbindung, die am wahrscheinlichsten bereits das Prompt-Cache-Präfix (`open-sse/services/combo/promptCacheAffinity.ts`) dieser Anfrage enthält; Standardmäßig deaktiviert (#8008)                       |
 | `resetWindowAffinity` | 0.00            | Ausrichtung auf Verbindungen, deren Kontingent-Reset-Fenster günstig ist (standardmäßig deaktiviert)                                                                                                                                      |
 | `quality`             | 0.03            | Rückkopplungsgesteuertes Ausgangsqualitätssignal vom Routing-Event-Qualitäts-Tracker; Kandidaten ohne Beobachtungen erhalten eine neutrale 0,5                                                                                            |
@@ -232,60 +201,57 @@ Die Auto-Combo Engine wählt mithilfe von a dynamisch die beste provider/model f
 
 Der speicherinterne `quality` Tracker (`open-sse/services/routing/quality.ts`) ist nach einem Kaltstart leer, sodass jeder Kandidat einen neutralen `0.5` erhält, bis die ersten Beobachtungen landen.
 
-> **Unlesbares Kontingent (#15347).** Wenn ein Anbieter über einen Kontingentabrufer verfügt, dieser aber nichts Lesbares zurückgibt (fehlgeschlagener Abruf, fehlende Anmeldeinformationen, Nur-Nachrichten-Nutzung oder ein fehlerhafter Snapshot ohne analysierbares `windows` und kein endliches `percentUsed`, einschließlich `percentUsed: null`), bewertet der Kandidat `0` auf der `quota` Achse und sein Endergebnis wird mit `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0,5, `autoStrategy.ts`) multipliziert, das gleiche Soft-Penalty-Muster wie die Verbindungsstatus-Penalty. Eine fehlgeschlagene Nutzungsablesung ist ein Beweis für die Telemetrie und nicht für den Anbieter. Daher ist sie strikt niedriger als jede tatsächliche Lesung, einschließlich einer bestätigten 100-prozentigen -used Lesung, wird jedoch niemals hart blockiert oder entfernt. Ein Anbieter ohne Obergrenze meldet `unlimited: true` und erhält die volle Quote; Ein Anbieter ohne registrierten Quotenabrufer hat überhaupt keine Telemetriequelle und behält die Standardeinstellung `100` bei.
+> **Unlesbares Kontingent (#15347).** Wenn ein Anbieter über einen Kontingentabrufer verfügt, dieser aber nichts Lesbares zurückgibt (fehlgeschlagener Abruf, fehlende Anmeldeinformationen, Nur-Nachrichten-Nutzung oder ein fehlerhafter Snapshot ohne analysierbares `windows` und kein endliches `percentUsed`, einschließlich `percentUsed: null`), bewertet der Kandidat `0` auf der `quota` Achse und sein Endergebnis wird mit `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0,5, `autoStrategy.ts`) multipliziert, das gleiche Soft-Penalty-Muster wie die Verbindungsstatus-Penalty. Eine fehlgeschlagene Nutzungsablesung ist ein Beweis für die Telemetrie und nicht für den Anbieter. Daher ist sie strikt niedriger als jede tatsächliche Lesung, einschließlich einer bestätigten 100-prozentigen -used Lesung, wird jedoch niemals hart blockiert oder entfernt. Ein Anbieter ohne Obergrenze meldet `unlimited: true` und erhält die volle Quote; Ein Anbieter ohne registrierten Quotenabrufer hat überhaupt keine Telemetriequelle und behält den Standardwert von `100` bei.
 
 **Summe:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` wie in `DEFAULT_WEIGHTS` deklariert; Vom Benutzer konfigurierte Gewichte werden von `normalizeScoringWeights()` vor der Bewertung in eine Verteilung renormiert.
 
-## Modus-Pakete
+## Moduspakete
 
-6 vordefinierte Gewichtungsprofile in `open-sse/services/autoCombo/modePacks.ts`. Jedes Paket ersetzt die Standardgewichtungen vollständig, um die Auswahl auf ein bestimmtes Ziel auszurichten. Die Summe jedes Pakets beträgt bereits `1.0` (`0.9999` bei einer Ausgabe mit vier Dezimalstellen), sodass `normalizeScoringWeights()` bei einem aktiven Paket nichts Wesentliches zu korrigieren hat — die folgenden Werte entsprechen, abgesehen von Rundungen, den vom Scorer verwendeten Werten.
+6 vordefinierte Gewichtsprofile in `open-sse/services/autoCombo/modePacks.ts`. Jedes Paket ersetzt vollständig die Standardgewichte, um die Auswahl auf ein Ziel auszurichten. Jedes Paket summiert sich bereits zu `1.0` (`0.9999` mit vier Dezimalstellen gedruckt), sodass `normalizeScoringWeights()` nichts Sinnvolles zu korrigieren hat, wenn ein Paket aktiv ist — Die folgenden Werte sind zum Runden diejenigen, die der Bewerter anwendet.
 
-| Faktor                | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Faktor                | Schiffsschnell | Kostenersparnis | Qualität steht an erster Stelle | offline-freundlich | Zuverlässigkeit geht vor | Chaos-Modus |
+| :-------------------- | :------------- | :-------------- | :------------------------------ | :----------------- | :----------------------- | :---------- |
+| `quota`               | 0.1133         | 0.1133          | 0.0752                          | **0.3324**         | 0.1133                   | 0.0376      |
+| `health`              | 0.2667         | 0.1810          | 0.1714                          | 0.2667             | **0.3524**               | **0.4000**  |
+| `costInv`             | 0.0276         | **0.3324**      | 0.0276                          | 0.0752             | 0.0181                   | 0.0140      |
+| `latencyInv`          | **0.3048**     | 0.0476          | 0.0476                          | 0.0476             | 0.0476                   | 0.0186      |
+| `taskFit`             | 0.0952         | 0.0952          | **0.3524**                      | 0.0000             | 0.0952                   | 0.1905      |
+| `stability`           | 0.0000         | 0.0476          | 0.1429                          | 0.0952             | 0.1905                   | 0.1714      |
+| `tierPriority`        | 0.0376         | 0.0376          | 0.0276                          | 0.0376             | 0.0276                   | 0.0040      |
+| `tierAffinity`        | 0.0000         | 0.0000          | 0.0000                          | 0.0000             | 0.0000                   | 0.0000      |
+| `specificityMatch`    | 0.0000         | 0.0000          | 0.0000                          | 0.0000             | 0.0000                   | 0.0000      |
+| `contextAffinity`     | 0.0095         | 0.0000          | 0.0000                          | 0.0000             | 0.0000                   | 0.0186      |
+| `sessionAvailability` | 0.0476         | 0.0476          | 0.0476                          | 0.0476             | 0.0476                   | 0.0476      |
+| `resetWindowAffinity` | 0.0000         | 0.0000          | 0.0000                          | 0.0000             | 0.0000                   | 0.0000      |
+| `connectionDensity`   | 0.0476         | 0.0476          | 0.0476                          | 0.0476             | 0.0476                   | 0.0476      |
+| `quality`             | 0.02           | 0.02            | **0.03**                        | 0.02               | 0.02                     | 0.02        |
+| `reliability`         | 0.03           | 0.03            | 0.03                            | 0.03               | **0.04**                 | 0.03        |
 
 Hinweise:
 
-- **Pakete enthalten `quality` und `reliability`** (`quality 0.02`, bei `quality-first 0.03`; `reliability 0.03`, bei `reliability-first 0.04`) und ersetzen die Gewichtungszuordnung vollständig (`weights = pack`, keine Zusammenführung). `DEFAULT_WEIGHTS` enthält `quality 0.03 / reliability 0`; bei Auswahl von `balanced`/`default` bleiben diese Standardwerte erhalten, bei Auswahl eines Pakets werden die oben aufgeführten Werte des Pakets verwendet. Bei einem kalten Pool (noch keine Beobachtungen, daher `quality 0.5` und `reliability 1`) tragen diese beiden Faktoren bei einem generischen Paket `+0.04` bei (`0.03 + 0.01`), bei `quality-first` `+0.045` und bei `reliability-first` `+0.05`.
-- `tierAffinity`, `specificityMatch` und `resetWindowAffinity` sind in jedem Paket explizit auf `0` gesetzt.
-- Die Schwerpunkte der einzelnen Pakete auf einen Blick:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (Verbindungen mit niedriger Latenz und gutem Zustand)
-  - **cost-saver** → costInv 0.3324 (die günstigsten Tokens gewinnen)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, der höchste Wert aller Pakete (bestes Modell für die Aufgabe, konsistent)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maximaler Spielraum unabhängig von Geschwindigkeit/Kosten)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, der höchste Wert aller Pakete (wenigste Überraschungen)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (das Gewichtungspaket, das `auto/chaos` seinen Panel-Mitgliedern zuweist; der parallele Fan-out liest diese Gewichtungen nicht, und dies ist kein Fehlerinjektionsprofil, siehe [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Rucksäcke tragen `quality` und `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) und ersetzen Sie die Gewichtskarte im Großhandel (`weights = pack`, keine Zusammenführung). `DEFAULT_WEIGHTS` trägt `quality 0.03 / reliability 0`; Wenn Sie `balanced`/`default` auswählen, bleiben diese Standardeinstellungen erhalten. Bei der Auswahl eines Pakets werden die oben genannten Werte des Pakets verwendet. In einem kalten Pool (noch keine Beobachtungen, also `quality 0.5` und `reliability 1`) fügen diese beiden Faktoren `+0.04` unter einem generischen Paket (`0.03 + 0.01`), `+0.045` unter `quality-first` und `+0.05` unter `reliability-first` hinzu.
+- `tierAffinity`, `specificityMatch` und `resetWindowAffinity` sind in jedem Paket explizit `0`.
+- Die Schwerpunkte der einzelnen Packungen auf einen Blick:
+  - **Schiffsschnell** → latencyInv 0,3048 + Health 0,2667 (geringe Latenz, gesunde Verbindungen)
+  - **Kostenersparnis** → costInv 0,3324 (billigster Token-Gewinn)
+  - **Qualität steht an erster Stelle** → taskFit 0,3524 + Stabilität 0,1429 + Qualität 0,03, die höchste aller Pakete (bestes Modell für die Aufgabe, konsistent)
+  - **offline-freundlich** → Quote 0,3324 + Gesundheit 0,2667 (maximaler Spielraum unabhängig von speed/cost)
+  - **Zuverlässigkeit geht vor** → -Gesundheit 0,3524 + Stabilität 0,1905 + Zuverlässigkeit 0,04, die höchste aller Pakete (wenigste Überraschungen)
+  - **Chaos-Modus** → Health 0,4000 + taskFit 0,1905 (das Gewichtspaket `auto/chaos` seinen Panel-Mitgliedern zuweist; der parallele Fan-Out liest diese Gewichte nicht, und dies ist kein Fehlerinjektionsprofil, siehe [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Steuerung pro Anfrage (Header) — #6023 / #6024 / #6025 / #3470
+### Per-Request-Steuerelemente (Header) — #6023 / #6024 / #6025 / #3470
 
-Eine `auto`-Kombination kann **pro Anfrage** über drei Header gesteuert werden, ohne die
-gespeicherte Konfiguration der Kombination zu verändern. Diese gelten nur für die `auto`-Strategie und nur für die Anfrage,
-die sie enthält; die gespeicherten Werte `modePack`/`budgetCap`/`budgetFallback` der Kombination werden verwendet,
-wenn der Header fehlt.
+Eine `auto` Combo kann gesteuert werden** pro Anfrage** über drei Header, ohne die gespeicherte Konfiguration der Combo zu verändern. Diese gelten nur für die `auto` -Strategie und nur für die Anfrage, die sie trägt; Die gespeicherten `modePack`/`budgetCap`/`budgetFallback` der Combo werden verwendet, wenn der Header fehlt.
 
-| Header                        | Akzeptiert                                                                                                                                                                                                           | Wirkung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-Mode`            | einen vordefinierten Alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) oder einen unveränderten Paketnamen (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Überschreibt die Gewichtungen der Bewertung für diese Anfrage. `balanced`/`default` erzwingen die Standardgewichtungen (kein Paket). Unbekannte Werte werden ignoriert (die Konfiguration bleibt erhalten).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `X-OmniRoute-Budget`          | eine positive Zahl (maximaler USD-Betrag pro Anfrage)                                                                                                                                                                | Harte Kostenobergrenze: Kandidaten, deren geschätzte Kosten diesen Wert überschreiten, werden vor der Auswahl herausgefiltert. Was geschieht, wenn **jeder** Kandidat diesen Wert überschreitet, wird durch `X-OmniRoute-Budget-Fallback` weiter unten gesteuert.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (Standard, Aliasse: `cheapest-viable`, `soft`) oder `strict` (Aliasse: `block`, `hard`)                                                                                                                   | `cheapest`: greift auf den insgesamt günstigsten Kandidaten zurück, obwohl dieser die Obergrenze weiterhin überschreitet (bisheriges Verhalten). `strict`: verweigert die Auswahl — die Anfrage schlägt sofort mit `HTTP 402` fehl, anstatt die Kostenobergrenze stillschweigend zu überschreiten. Unbekannte Werte werden ignoriert.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Effort`          | `auto` (andere Werte sind reserviert)                                                                                                                                                                                | Adaptives Denkbudget: Wenn die Anfrage **kein** Reasoning-Feld in irgendeiner Form enthält (`reasoning_effort`, `reasoning`, `thinking`), löst das Gateway `auto` anhand deterministischer Signale aus der Anfragestruktur (Länge der letzten Benutzernachricht, Kontextgröße bis zur letzten Benutzernachricht, vorherige Tool-Ergebnisse, Tiefe der Tool-Schleife) zu `low`/`medium`/`high` auf. Die Signale sind auf den aktuellen Turn beschränkt — alles nach der letzten Benutzernachricht wird ignoriert —, sodass jede Anfrage in einer Tool-Schleife auf dieselbe Stufe aufgelöst wird (zustandslose Festlegung pro Turn, kein Sitzungsstatus, keine Eskalation während der Schleife, die vorgelagerte Präfixe des Prompt-Caches ungültig machen würde). Ein explizites Reasoning-Feld des Clients hat immer Vorrang. Dies gilt nur für Anfragen, deren vorgelagerte Weiterleitung auf das OpenAI-Chat-Completions-Format aufgelöst wird (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` ist ein OpenAI-spezifisches Feld, daher hat der Header bei einer an Claude oder Gemini gerichteten Anfrage keine Wirkung (siehe `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Kopfzeile                     | Akzeptiert                                                                                                                                                                                             | Wirkung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-Mode`            | ein voreingestellter Alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) oder ein Rohpaketname (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Überschreibt die Bewertungsgewichtungen für diese Anfrage. `balanced`/`default` erzwingt die Standardgewichte (kein Pack). Unbekannte Werte werden ignoriert (Konfiguration bleibt erhalten).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Budget`          | eine positive Zahl (max. USD pro Anfrage)                                                                                                                                                              | Harte Kostenobergrenze: Kandidaten, deren geschätzte Kosten diese überschreiten, werden vor der Auswahl gefiltert. Was passiert wann** jeder** Der Kandidat überschreitet den Grenzwert und wird von `X-OmniRoute-Budget-Fallback` unten kontrolliert.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (Standard, Aliase: `cheapest-viable`, `soft`) oder `strict` (Aliase: `block`, `hard`)                                                                                                       | `cheapest`: greift auf den weltweit günstigsten Kandidaten zurück, auch wenn dieser die Obergrenze immer noch überschreitet (Legacy-Verhalten). `strict`: weigert sich, — auszuwählen. Die Anfrage schlägt mit `HTTP 402` schnell fehl, anstatt stillschweigend zu viel auszugeben. Unbekannte Werte werden ignoriert.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Effort`          | `auto` (andere Werte vorbehalten)                                                                                                                                                                      | Auf OpenAI -Chat-Completions-Zielen löst das Gateway `auto` in `low`, `medium` oder `high` aus der letzten Benutzernachricht, der Kontextlänge und den Tool-Ergebnissen vor der aktuellen Runde auf. Es ignoriert Ereignisse nach der letzten Benutzernachricht, um den Aufwand in einer Tool-Schleife stabil zu halten. Explizite Client-Steuerelemente haben Vorrang. Ein `reasoning` Objekt, das nur ein boolesches `exclude` enthält, steuert die Sichtbarkeit, sodass jedes Kombinationsziel weiterhin seinen Aufwand anwenden kann. Das Gateway behält `exclude` bei und fügt `reasoning.effort` auf Zielen hinzu, die dieses Objekt akzeptieren. Der Header hat keine Auswirkung auf Claude oder Gemini -Ziele (siehe `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Beispielsweise fordern bei `reasoning: {"exclude": true}` sowohl ein primäres `-medium` als auch ein `-xhigh` Fallback eine versteckte Argumentation an, verwenden jedoch unterschiedliche Aufwandsstufen. Durch das Senden von `reasoning: {"exclude": true, "effort": "low"}` bleibt `low` bei beiden Versuchen erhalten. Das Sichtbarkeitsflag allein führt niemals dazu, dass eine Anfrage in einen adaptiven Aufwand umgewandelt wird. |
 
 ```bash
-# Das schnellste Profil erzwingen, diese Anfrage auf $0.05 begrenzen und bei einer Überschreitung strikt blockieren
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -294,41 +260,68 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Die Auflösung ist eine reine Funktion (`open-sse/services/autoCombo/requestControls.ts`); die
-aufgelösten Werte werden an die vorhandenen Eingaben `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` der Engine übergeben. Das gespeicherte `config.budgetFallback` einer Kombination ("strict" |
-"cheapest") legt die dauerhafte Richtlinie fest; der Header überschreibt sie für eine einzelne Anfrage.
+Die Auflösung ist eine reine Funktion (`open-sse/services/autoCombo/requestControls.ts`); Die aufgelösten Werte speisen die vorhandenen `config.modePack` / `config.budgetCap` / `config.budgetFallback` -Eingänge der Engine. Die gespeicherte `config.budgetFallback` („streng“ | „billigste“) einer Combo legt die dauerhafte Richtlinie fest; Der Header überschreibt ihn für eine einzelne Anfrage.
+
+Bei einem weichen Budget wird unabhängig von der Router-Strategie derselbe Satz geeigneter Modelle für die erste Auswahl und die Wiederholungsversuche verwendet. Wenn mindestens ein Modell passt, fällt ein fehlgeschlagener Versuch nicht an Modelle weiter, deren geschätzte Kosten die Obergrenze überschreiten. Wenn keiner der ursprünglichen Kandidaten passt, verbleiben nur die Modelle mit der niedrigsten Schätzung in der anfänglichen Wiederholungsreihenfolge. Eine ansonsten anspruchsberechtigte Familienrückgewinnung kann weiterhin ein Geschwisterkind nutzen, das nicht in der Kombination aufgeführt ist, jedoch nur mit einer bekannten Schätzung innerhalb der Obergrenze (oder nicht höher als die niedrigste Schätzung, wenn der Soft-Fallback gilt). Bei einem strengen Budget muss die Wiederherstellung auch eine bekannte Schätzung innerhalb der Obergrenze haben.
 
 ## Alle Routing-Strategien
 
 Die Combo-Engine von OmniRoute unterstützt** 22 Routing-Strategien** (deklariert in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Die Auto Combo-Engine selbst wird im Rahmen der `auto` -Strategie offengelegt; Die anderen sind für dauerhafte Combos verfügbar.
 
-| Strategie           | Beschreibung                                                                                                                                                                                                                                                                         |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Geordnete Liste des ersten Ziels mit expliziter Priorität                                                                                                                                                                                                                            |
-| `weighted`          | Zufällig gewichtet nach Gewicht pro Ziel                                                                                                                                                                                                                                             |
-| `round-robin`       | Durchlaufen Sie die Ziele der Reihe nach (stapelweise; siehe unten).                                                                                                                                                                                                                 |
-| `context-relay`     | Übergeben Sie den Kontext zielübergreifend (lange Gespräche)                                                                                                                                                                                                                         |
-| `fill-first`        | Füllen Sie die Quote jedes Ziels aus, bevor Sie zum nächsten übergehen                                                                                                                                                                                                               |
-| `p2c`               | Power-of-2-choices zufälliger Lastausgleich                                                                                                                                                                                                                                          |
-| `random`            | Einheitliche Zufallsauswahl                                                                                                                                                                                                                                                          |
-| `least-used`        | Wählen Sie das Ziel mit der niedrigsten aktuellen Last                                                                                                                                                                                                                               |
-| `cost-optimized`    | Minimieren Sie $ pro Anfrage angesichts der Katalogpreise                                                                                                                                                                                                                            |
-| `reset-aware` ⭐    | Priorisieren Sie nach Kontingent-Reset-Zeit — Kurze Reset-Fenster werden höher eingestuft                                                                                                                                                                                            |
-| `reset-window`      | Bevorzugen Sie Ziele, deren Quotenfenster am schnellsten zurückgesetzt wird                                                                                                                                                                                                          |
-| `expiry-first`      | Geben Sie das Konto, dessen Kontingent andernfalls ungenutzt ablaufen würde, zuerst aus — der höchste verbleibende Betrag mit der nächstgelegenen Rücksetzfrist zuerst verwendet wird                                                                                                |
-| `headroom`          | Wählen Sie das Ziel mit dem größten verbleibenden Quotenspielraum aus                                                                                                                                                                                                                |
-| `quota-weighted`    | Überspringen Sie erschöpfte Konten und wählen Sie dann im Verhältnis zum verbleibenden Kontingent dividiert durch die Fluglast aus dem Rest aus; Bestehende Konversationen bleiben angepinnt                                                                                         |
-| `strict-random`     | Zufällig ohne Deduplizierung von Wiederholungen                                                                                                                                                                                                                                      |
-| `auto`              | Verwenden Sie die automatische Kombinationsbewertung (16-Faktor) —** empfohlen**                                                                                                                                                                                                     |
-| `lkgp`              | Last-Known-Good-Pfad (wird an den letzten erfolgreichen Anbieter angeheftet und greift dann auf die Regeln zurück)                                                                                                                                                                   |
-| `context-optimized` | Wählen Sie das Ziel aus, das am besten zur aktuellen Kontextgröße passt                                                                                                                                                                                                              |
-| `cache-optimized`   | Ziele nach Prompt-Cache-Affinität neu anordnen — Die Verbindung, die am wahrscheinlichsten bereits das zwischengespeicherte Präfix dieser Anfrage enthält, wird zuerst versucht (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                            |
-| `fusion` 🧬         | Verteilen Sie die Ergebnisse parallel an eine Gruppe von Modellen und fassen Sie dann mithilfe eines Jurors eine Antwort zusammen (siehe unten).                                                                                                                                     |
-| `pipeline`          | Führen Sie Ziele nacheinander aus und verknüpfen Sie die Ausgabe jedes Schritts mit der Eingabe des nächsten Schritts. Es wird nur die endgültige Antwort zurückgegeben (#6396)                                                                                                      |
-| `jev`               | Vom Benutzer bewertete Präferenzliste; TypeSafe Jev gibt an, welche Einträge für diese Anfrage ausgeführt werden. Der Gewinner zuerst, die anderen zugelassenen Ziele behalten die Benutzerreihenfolge bei. Kann vom Benutzer bestellt werden, wenn Jev nicht verfügbar ist (#15276) |
+| Strategie           | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Geordnete Liste des ersten Ziels mit expliziter Priorität                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `weighted`          | Proportionale Zufallsziehung pro Anfrage nach Zielgewicht; die anderen Ziele werden zu Fallbacks (siehe unten)                                                                                                                                                                                                                                                                                                                                                           |
+| `round-robin`       | Durchlaufen Sie die Ziele der Reihe nach in festen Stapeln (standardmäßig 3 Erfolge pro Ziel; siehe unten).                                                                                                                                                                                                                                                                                                                                                              |
+| `context-relay`     | Prioritätsreihenfolge sowie eine Zusammenfassung der Übergabe, wenn die Konversation auf ein anderes Konto verschoben wird                                                                                                                                                                                                                                                                                                                                               |
+| `fill-first`        | Füllen Sie die Quote jedes Ziels aus, bevor Sie zum nächsten übergehen                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `p2c`               | Probieren Sie zwei Ziele aus und bevorzugen Sie das gesündere und schnellere                                                                                                                                                                                                                                                                                                                                                                                             |
+| `random`            | Frischer Fisher-Yates-Shuffle auf Anfrage; Aufeinanderfolgende Anfragen können auf demselben Ziel beginnen                                                                                                                                                                                                                                                                                                                                                               |
+| `least-used`        | Wählen Sie das Ziel mit den wenigsten aufgezeichneten Anfragen in dieser Kombination aus (pro Modell + -Konto).                                                                                                                                                                                                                                                                                                                                                          |
+| `cost-optimized`    | Versuchen Sie es zunächst mit dem niedrigsten Preis für den Eingabetoken im Katalog. Unbekannte Preise kommen zuletzt (nicht die endgültigen Anfragekosten)                                                                                                                                                                                                                                                                                                              |
+| `reset-aware` ⭐    | Bewerten Sie verbleibende Sitzungen und wöchentliche Quoten sowie die Dringlichkeit des Zurücksetzens. Beinahe-Unentschieden rotieren                                                                                                                                                                                                                                                                                                                                    |
+| `reset-window`      | Bevorzugen Sie Ziele, deren Quotenfenster am schnellsten zurückgesetzt wird                                                                                                                                                                                                                                                                                                                                                                                              |
+| `expiry-first`      | Geben Sie das Konto, dessen Kontingent andernfalls ungenutzt ablaufen würde, zuerst aus — der höchste verbleibende Betrag mit der nächstgelegenen Rücksetzfrist zuerst verwendet wird                                                                                                                                                                                                                                                                                    |
+| `headroom`          | Wählen Sie das Ziel mit dem größten verbleibenden Quotenspielraum aus                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `quota-weighted`    | Verteilen Sie Anfragen nach Kontingentverfügbarkeit und In-Flight-Last; Bewahren Sie die Sitzungsaffinität                                                                                                                                                                                                                                                                                                                                                               |
+| `strict-random`     | Gemischtes Deck pro Kombination: Jedes Ziel wird einmal verwendet, bevor es neu gemischt wird. Der letzte Zyklus beginnt nie mit dem nächsten                                                                                                                                                                                                                                                                                                                            |
+| `auto`              | Verwenden Sie die automatische Kombinationsbewertung (16-Faktor) —** empfohlen**                                                                                                                                                                                                                                                                                                                                                                                         |
+| `lkgp`              | Last-Known-Good-Pfad (wird an den letzten erfolgreichen Anbieter angeheftet und greift dann auf die Regeln zurück)                                                                                                                                                                                                                                                                                                                                                       |
+| `context-optimized` | Probieren Sie zuerst das größte bekannte Kontextfenster aus (aufgelöste Modellfähigkeitsgrenzen)                                                                                                                                                                                                                                                                                                                                                                         |
+| `cache-optimized`   | Bevorzugen Sie die geeignete Verbindung, die wahrscheinlich das Eingabeaufforderungspräfix im Cache enthält (`open-sse/services/combo/promptCacheAffinity.ts`, #8008).                                                                                                                                                                                                                                                                                                   |
+| `fusion` 🧬         | Verteilen Sie die Ergebnisse parallel an eine Gruppe von Modellen und fassen Sie dann mithilfe eines Jurors eine Antwort zusammen (siehe unten).                                                                                                                                                                                                                                                                                                                         |
+| `pipeline`          | Führen Sie Ziele nacheinander aus und verknüpfen Sie die Ausgabe jedes Schritts mit der Eingabe des nächsten Schritts. Es wird nur die endgültige Antwort zurückgegeben (#6396)                                                                                                                                                                                                                                                                                          |
+| `jev`               | Vom Benutzer bewertete Präferenzliste; TypeSafe Jev gibt an, welche Einträge für diese Anfrage ausgeführt werden. Der Gewinner zuerst, die anderen zugelassenen Ziele behalten Ihre Reihenfolge. Opt-in und kostenpflichtig: wird nur aufgerufen, wenn `COMBO_JEV_STRATEGY_ENABLED` aktiviert ist (standardmäßig deaktiviert); Jeder Aufruf sendet einen begrenzten Auszug an api.typesafe.ai. Fällt auf Ihre Bestellung zurück, wenn diese nicht verfügbar ist (#15276) |
 
 ⭐ = Neu in v3.8.0 · 🧬 = Neu in v3.8.36
+
+Die `jev` Strategie führt kostenpflichtige TypeSafe -Anrufe nur durch, wenn `COMBO_JEV_STRATEGY_ENABLED` aktiviert ist. Ein gespeicherter TypeSafe Schlüssel allein ermöglicht es nicht. Wenn die Flagge ausgeschaltet ist, behält die Combo den Befehl des Operators bei, ohne diesen Aufruf zu tätigen (`open-sse/services/combo/jevAsk.ts`).
+
+### Prioritätsreihenfolge und Kompatibilität anfordern
+
+`priority` beginnt mit der in der Combo gespeicherten Reihenfolge. Dies ist die Grundlinie und kein Versprechen, dass bei jeder Anfrage das erste konfigurierte Ziel versucht wird.
+
+Beispielsweise kann eine kurze Anfrage die gespeicherte Reihenfolge beibehalten, während eine lange Anfrage zuerst ein Modell mit niedrigerem Rang ausprobieren kann. Wenn geschätzt wird, dass die Anfrage die bekannte Kontextgrenze eines Ziels überschreitet und mehrere Kandidaten übrig bleiben, kann der Kompatibilitätsfilter Ziele fördern, die scheinbar passen. Die Schätzung kann sowohl das Input- als auch das angeforderte Output-Budget umfassen. Die hochgestuften Ziele behalten ihre gespeicherte Reihenfolge bei und die Ziele mit einem zu kleinen oder unbekannten Kontextfenster folgen ihnen, ebenfalls in der gespeicherten Reihenfolge. Ein zu kleines oder unbekanntes Kontextfenster ist an sich kein harter Ausschluss. In einem Fall werden die Anpassungsziele dennoch neu angeordnet: Wenn die Schätzung über einer manuellen Kontextüberschreibung liegt, aber nicht mehr als das Fünffache davon beträgt, werden zuerst die Anpassungsziele mit einer gespeicherten Überschreibung verwendet, dann das manuell überschriebene Ziel und dann die Anpassungsziele, deren Grenzwert nur aus dem Katalog stammt. Eine gespeicherte Überschreibung kann sowohl aus der automatischen Modellerkennung als auch aus einer Bearbeitung durch einen Bediener stammen.
+
+Die standardmäßig deaktivierte Kombinationsoption `demoteZeroOutputHeadroom` ermöglicht, dass die angeforderte Ausgabe auch die Reihenfolge ändert. Wenn diese Option aktiviert ist und eine Anfrage nach einer Begründung fragt und die bekannte Ausgabeobergrenze eines Argumentationsziels gleich `max_tokens` ist, werden die späteren Ziele mit einer bekannten größeren Obergrenze zuvor ausprobiert, da die Argumentation das gesamte Budget verwenden kann, bevor die Antwort beginnt. Schalten Sie es in den erweiterten Einstellungen des Combos ein („Probieren Sie zuerst Modelle mit mehr Ausgaberaum aus“) oder stellen Sie es im `config` des Combos ein. Die globale Kombination ist standardmäßig voreingestellt und wird vom Anbieter überschrieben.
+
+Die Option ändert nur die Reihenfolge. Es erhöht nie den `max_tokens` des Clients, sondern sendet von selbst denselben Wert mit der größeren Obergrenze (`open-sse/services/reasoningTokenBuffer.ts`) an das Ziel. Die größere Decke wird in zwei Fällen verwendet:
+
+- Eine Anfrage im OpenAI-Format geht an ein Ziel im Claude-Format mit einem Budget für numerisches Denken. Der Übersetzer addiert dieses Budget zu `max_tokens` bis zur Obergrenze des Ziels (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` ist über dem angeforderten Wert eingestellt. OmniRoute erhöht dann `max_tokens` auf diesen Boden, bis zur Obergrenze des Ziels.
+
+Vier Dinge begrenzen die Änderung:
+
+- Ein Ziel, das so eingestellt ist, dass es nur bei Erschöpfung der Quote vorrückt, behält seinen Platz und kein späteres Ziel bewegt sich vor ihm vorbei.
+- Bei einer `weighted` Combo bewegt sich ein Ziel, dessen Schritt das Gewicht `0` hat, niemals vorwärts. Es bleibt ein Rückfall.
+- Ein Ziel mit einem unbekannten Kontextfenster passiert nie eines, von dem bekannt ist, dass es passt.
+- `outputLimitAdvisory: true` behält die gespeicherte Reihenfolge bei.
+
+Die Option hat keine Auswirkung auf die Kombinationen `round-robin`, `jev`, `fusion` und `pipeline`. Außerdem werden die Einträge einer Combo, die eine verschachtelte Combo mit `nestedComboMode: "execute"` ausführt, nicht neu angeordnet; Die verschachtelte Kombination folgt ihrer eigenen Einstellung. Bei Strategien wie `cost-optimized`, `least-used` und `random` wird die Prompt-Cache-Affinität später ausgeführt und kann die Ziele erneut neu anordnen.
+
+Wenn `evalRouting` aktiviert ist, können ausgewählte aktuelle Auswertungsergebnisse außerdem Ziele neu anordnen, bevor der Kompatibilitätsfilter ausgeführt wird.
+
+Wenn Sie eine Auftragsänderung untersuchen, vergleichen Sie die versuchten Ziele für die tatsächliche Anfrage mit der gespeicherten Liste. Überprüfen Sie das evaluierungsgesteuerte Routing sowie die Kontextfenster und Überschreibungen der Ziele. Das `Trying model N/M` -Protokoll gibt die Position in der Versuchsreihenfolge der Anfrage an, nicht den konfigurierten Slot. Das MCP Tool `omniroute_simulate_route` meldet einen Fallback-Baum aus der konfigurierten Liste. Es akzeptiert eine Token-Schätzung zur Kostenberechnung, keinen Anfragetext, und führt den Kompatibilitätsfilter für Live-Anfragen nicht aus. Eine kurze Probe oder die Simulation kann daher eine andere Reihenfolge anzeigen als eine lange Anfrage.
 
 ### `weighted` Semantik
 
@@ -357,7 +350,7 @@ Optional wendet `config.agenticOrchestration.contextCompaction` vor jedem Planer
 }
 ```
 
-Hierbei handelt es sich um vom Bediener ausgewählte serialisierte JSON Zeichenbudgets, nicht um Token-Kontextfenster oder garantierte Upstream-Grenzwerte. Das genaue Modell IDs überschreibt die Standardeinstellung. Oberhalb des Schwellenwerts entfernt die Komprimierung identische Werkzeugdefinitionen, schneidet übergroße Werkzeugnachweise mit einem Digest ab und entfernt alte vollständige Verlaufsgruppen in Richtung des Zielverhältnisses. Es speichert system/developer -Anweisungen, die letzte Benutzeranfrage, die letzte Tool-Runde einschließlich parallelem calls/results und die führende Routing-Anweisung von Gemini. Anweisungen und Werkzeugeinstellungen der obersten Ebene bleiben erhalten. Eine Auslassungsmarkierung zeichnet die Entfernungshistorie auf; Dies ist eine deterministische Kürzung, keine semantische Zusammenfassung. Wenn der angeheftete Kontext immer noch das Budget überschreitet, gibt die Anfrage 413 zurück, bevor das Modell kontaktiert wird. Wenn die Komprimierung deaktiviert ist oder unter dem Schwellenwert liegt, wird die Anfrage unverändert weitergeleitet.
+Hierbei handelt es sich um vom Bediener ausgewählte serialisierte JSON Zeichenbudgets, nicht um Token-Kontextfenster oder garantierte Upstream-Grenzwerte. Das genaue Modell IDs überschreibt die Standardeinstellung. Oberhalb des Schwellenwerts entfernt die Komprimierung identische Werkzeugdefinitionen, schneidet übergroße Werkzeugnachweise mit einem Digest ab und entfernt alte vollständige Verlaufsgruppen in Richtung des Zielverhältnisses. Es speichert system/developer -Anweisungen, die letzte Benutzeranfrage, die letzte Tool-Runde einschließlich parallelem calls/results und die führende Routing-Anweisung von Gemini. Anweisungen und Werkzeugeinstellungen der obersten Ebene bleiben erhalten. Eine Auslassungsmarkierung zeichnet den entfernten Verlauf auf; Dies ist eine deterministische Kürzung, keine semantische Zusammenfassung. Wenn der angeheftete Kontext immer noch das Budget überschreitet, gibt die Anfrage 413 zurück, bevor das Modell kontaktiert wird. Wenn die Komprimierung deaktiviert ist oder unter dem Schwellenwert liegt, wird die Anfrage unverändert weitergeleitet.
 
 Bei Werkzeugergebnisfortsetzungen stoppt OmniRoute auch die Ausführung, wenn zwei aufeinanderfolgende abgeschlossene Runden dieselben Werkzeugaufrufe mit unveränderten Ergebnissen wiederholen oder wenn jedes explizit markierte Ergebnis in zwei aufeinanderfolgenden Runden fehlschlägt. Veränderte Ergebnisse ermöglichen wiederholte Aufrufe (z. B. Polling). Der Wächter wird bei einer neuen Benutzeranfrage zurückgesetzt, gruppiert parallele Anrufe in einer Runde und unterstützt Anthropic, Chat-Abschlüsse, Antworten und Gemini Verläufe. Der Planer erhält den Grund und besitzt die endgültige Antwort, auch wenn er eine weitere Werkzeugrunde anfordert.
 
@@ -384,6 +377,50 @@ Round-Robin erfolgt stapelweise, nicht eine Anfrage pro Schritt:
 - Prompt-Cache-Lokalitätsrouting (`promptCacheAffinityEnabled`, Standard).** WAHR** ) ordnet angeheftete Verbindungen neu an, sodass übereinstimmende Cache-Schlüssel auf einem Konto verbleiben. Es hat Vorrang vor Round-Robin und der gewichteten Rotation über festgelegte Schritte pro Konto. Deaktivieren Sie es unter „Einstellungen → Combo-Standardeinstellungen“, wenn Sie eine strikte Rotation benötigen. Es gibt keine Überschreibung pro Kombination.
 
 Für die Rotation mehrerer Konten auf einem Modell bevorzugen Sie** ein dynamischer Kontoschritt** (leerer `connectionId`, ganzer Pool) mit Sticky-Limit `1`, nicht drei fixierten `connectionId` s. Angepinnte Schritte und Affinität fallen auf dasselbe Konto, auch wenn der RR Zähler weiterläuft.
+
+### Zurückbehaltung der Begründung (Opt-in)
+
+Standardmäßig legt eine Combo ein Streaming-Ziel fest, sobald ihr erstes Ereignis eine Begründung liefert. Ein Ziel, das eine Weile argumentiert und dann unterbrochen wird, hat den Stream bereits festgeschrieben, sodass die Combo nicht sauber umschalten kann. Der Holdback schließt diese Lücke für Combos, die danach verlangen:
+
+- Es benötigt das Feature-Flag `COMBO_REASONING_HOLDBACK_ENABLED` (Standard).** aus** ) und `retainReasoningBeforeAnswer: true` in den Combos** eigen** config. Die Standardeinstellungen → Combo gewähren dies nie.
+- Umfang: eine Streaming-Single-Choice-Chat-Abschlussanfrage mit einem Nur-Text-Verlauf (keine Tools, Tool-Ergebnisse oder Medien), keiner gebundenen Sitzung oder angehefteten Modell und sequenziellem Versand (keine Absicherung, kein geschütztes Prioritätsziel). Alles andere behält das heutige Verhalten bei. Es läuft innerhalb des Pro-Target-First-Output-Gates und benötigt daher auch ein Pro-Target-Timeout über `0`: Wenn das Timeout deaktiviert ist, wird der Holdback nicht angewendet (die Reasoning-Streams wie üblich) und der Runner protokolliert eine Warnung, die das Ziel benennt.
+- Während das Ziel nur Begründungen, Rollenereignisse oder Kommentare sendet, wird der Stream angehalten. Das erste Antwort-Token, der erste Tool-Aufruf, die Ablehnung, der Beendigungsgrund oder der nicht erkannte Frame führt zu einem Commit und jedes gehaltene Byte erreicht den Client einmal in der angegebenen Reihenfolge. Maximal** 64 KiB** gehalten wird und das verbleibende Erstausgabebudget des Zielunternehmens weiterhin gilt.
+- Wenn das Ziel abgeschnitten wird, eine Zeitüberschreitung auftritt oder die Obergrenze beim Denken überschritten wird, wechselt die Combo zum nächsten Ziel. Das Gleiche passiert, wenn die Runde mit dem Ausgabelimit (`finish_reason` `length` oder ein rohes `max_tokens`) nach nur einer Begründung endet: Nichts von diesem Ziel erreicht den Client, und wenn kein späteres Ziel antwortet, gibt die Combo ihren aggregierten `502` Fehler zurück. Nur ein Schnitt oder eine Zeitüberschreitung hinterlässt einen Entwurf; Überlauf und die Ausgabegrenze leiten niemals einen weiter. Der Entwurf wird nur an ein Ziel weitergeleitet, dessen Anbieter im `reasoningCheckpointProviders` der Combo aufgeführt ist und in einer führenden Systemnachricht als nicht vertrauenswürdige JSON Daten mit redigierten Zeichenfolgen in Form von Anmeldeinformationen aufgeführt ist. Ein Ziel, das nicht aufgeführt ist, oder eine Anfrage, die Tools aufrufen könnte, erhält den Originaltext. Signierte, verschlüsselte oder versteckte Begründungen sind niemals Teil eines Entwurfs.
+- Der Entwurf bleibt nur für die Anfrage im Speicher. Es wird nie protokolliert und der Versand, der es weiterleitet, wird wie eine No-Log-Anfrage behandelt: Kein Anrufprotokoll, keine Pipeline-Erfassung oder keine beibehaltene Anforderungsnutzlast behält den Hauptteil, der sie trägt (Nutzungszähler und Ergebnisse werden weiterhin aufgezeichnet).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Fortsetzen eines Cut-Streams (Opt-in)
+
+Der obige Holdback behandelt einen Schnitt während der Argumentation. Ein Schnitt, nachdem ein Teil der Antwort den Client erreicht hat, ist ein anderer Fall: Die Combo kann ihn beim nächsten Ziel fortsetzen.
+
+- Es benötigt das Feature-Flag `COMBO_STREAM_CHECKPOINT_ENABLED` (Standard).** aus** ), `resumeStreamFromCheckpoint: true` in den Combos** eigen** config und ein nicht leeres `reasoningCheckpointProviders`; Nur ein späteres Ziel eines börsennotierten Anbieters kann übernehmen. Es braucht kein `retainReasoningBeforeAnswer`.
+- Der Umfang ist derselbe wie beim Holdback (Streaming, Single-Choice-Chat-Abschlüsse, Nur-Text-Verlauf, keine gebundene Sitzung oder angeheftetes Modell, sequenzieller Versand).
+- Ein Ersatz pro Schnitt, zugelassen durch die normalen Tore, unter Verwendung eines `maxGlobalAttempts` Slots. Es muss einen exakten Anker aus dem gelieferten Text widerspiegeln; Der Kunde erhält dann nur das Folgende. Ohne passenden Anker oder bei einem Fehler behält der Client sein Präfix und erhält den ursprünglichen Fehler.
+
+Details, Grenzen und Vorrang vor der Fortsetzung mit demselben Ziel: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusionsstrategie
 
@@ -456,19 +493,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Rufen Sie sie anschließend wie jede andere Combo auf: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuelle Auto-Combo-Factory
+## Virtuelle Auto-Combo-Fabrik
 
-Die Auto-Combo-Engine benötigt keine vordefinierten Combos. Stattdessen erstellt `open-sse/services/autoCombo/virtualFactory.ts` Kandidaten dynamisch:
+Für die Auto Combo-Engine sind keine vordefinierten Combos erforderlich. Stattdessen erstellt `open-sse/services/autoCombo/virtualFactory.ts` Kandidaten spontan:
 
-1. Ruft `getProviderConnections({ isActive: true })` ab (alle aktivierten Verbindungen)
-2. Filtert nach Verbindungen mit gültigen Anmeldedaten (API-Schlüssel oder nicht abgelaufenes OAuth-Token über `hasUsableOAuthToken()`)
-3. Gleicht sie mit `getProviderRegistry()` hinsichtlich Modellverfügbarkeit und Preisen ab
-4. Erstellt für jedes Tupel `(provider, model, connection)` einen `VirtualAutoComboCandidate`
-5. Wählt `connection.defaultModel` (oder das erste Modell der Registry) als Weiterleitungsziel aus
-6. Bewertet jeden Kandidaten mit dem 16-Faktoren-`scorePool()` und dem Gewichtungspaket der Variante
-7. Gibt die resultierende speicherinterne `AutoComboConfig` für `handleComboChat()` zurück — sie wird nie in der DB persistiert
+1. Zieht `getProviderConnections({ isActive: true })` (alle aktivierten Verbindungen)
+2. Filtert nach Personen mit gültigen Anmeldeinformationen (API Schlüssel oder nicht abgelaufenes OAuth -Token über `hasUsableOAuthToken()`).
+3. Querverweise mit `getProviderRegistry()` für Modellverfügbarkeit, + Preise
+4. Erstellt für jedes Tupel `(provider, model, connection)` ein `VirtualAutoComboCandidate`
+5. Wählt `connection.defaultModel` (oder das erste Modell der Registrierung) als Versandziel
+6. Bewertet jeden Kandidaten anhand des 16-Faktor `scorePool()` und des Gewichtspakets der Variante
+7. Gibt den resultierenden In-Memory `AutoComboConfig` für `handleComboChat()` zurück — wurde nie auf DB gespeichert
 
-Das bedeutet: **Das Hinzufügen eines neuen Providers mit aktiviertem `auto/*` erweitert automatisch den Kandidatenpool** — eine manuelle Bearbeitung der Combo ist nicht erforderlich. Die virtuelle Combo wird für jede Anfrage neu erstellt, sodass neu hinzugefügte oder wieder funktionsfähige Verbindungen sofort berücksichtigt werden.
+Das heisst** Durch das Hinzufügen eines neuen Anbieters mit aktiviertem `auto/*` wird der Kandidatenpool automatisch erweitert** — keine manuelle Combo-Bearbeitung erforderlich. Die virtuelle Kombination wird auf Anfrage neu erstellt, sodass neu hinzugefügte oder neu funktionierende Verbindungen sofort übernommen werden.
+
+Der Kandidaten-Builder verwendet dekodierte synchronisierte und benutzerdefinierte Katalogzeilen nur dann wieder, wenn der aktuelle SQLite Wert unverändert bleibt. Der Kandidatenpool wird nicht zwischengespeichert, sodass Katalogänderungen und -entfernungen beim nächsten Build berücksichtigt werden.
 
 ## Selbstheilung
 
@@ -483,22 +522,22 @@ Das bedeutet: **Das Hinzufügen eines neuen Providers mit aktiviertem `auto/*` e
 
 ## API
 
-Es gibt **keinen dedizierten Endpunkt `POST /api/combos/auto`** — Auto-Combo wird auf zwei Arten verwendet:
+Es gibt** Kein dedizierter `POST /api/combos/auto` Endpunkt** — Auto-Combo wird auf zwei Arten genutzt:
 
-1. **Ohne Konfiguration (empfohlen):** Senden Sie eine beliebige Chat-Completion-Anfrage mit `model: "auto"` oder `model: "auto/<variant>"`. Die virtuelle Factory erstellt die Combo für jede Anfrage — keine Persistierung und keine API-Aufrufe erforderlich.
+1. **Nullkonfiguration (empfohlen):** Senden Sie eine beliebige Chat-Abschlussanfrage mit `model: "auto"` oder `model: "auto/<variant>"`. Die virtuelle Fabrik erstellt die Combo pro Anforderung — keine Persistenz, keine API -Aufrufe erforderlich.
 
-2. **Persistierte Combo mit `strategy: "auto"`:** Erstellen Sie über `POST /api/combos` eine reguläre Combo und legen Sie `strategy: "auto"` sowie `config.auto.weights` / `config.auto.candidatePool` fest. Dabei wird dieselbe Scoring-Engine verwendet; die Combo wird in `combos` gespeichert und kann über ihre ID wiederverwendet werden.
+2. **Bestehende Kombination mit `strategy: "auto"`:** Erstellen Sie eine reguläre Kombination über `POST /api/combos` und legen Sie `strategy: "auto"` plus `config.auto.weights` / `config.auto.candidatePool` fest. Es wird die gleiche Scoring-Engine verwendet; Die Kombination wird in `combos` gespeichert und von ID wiederverwendet.
 
-Zur Ermittlung der verfügbaren Optionen listet `GET /api/combos/auto` jede Variante mit ihrem aufgelösten Kandidatenpool sowie `context_length` / `max_output_tokens` auf — jeweils der MAXIMALWERT über die Kontextfenster des Kandidatenpools hinweg. Clients (z. B. das opencode-Plugin) müssen diese Werte anstelle von `0` angeben: Ein Kontextwert von null deaktiviert die automatische Komprimierung von opencode vollständig, sodass Sitzungen wachsen können, bis die Bereinigung des Verlaufs durch das Gateway den Kontext zerstört. Die Angabe des MAXIMALWERTS ist sicher, da der Kontext-Vorfilter der Auto-Combo übergroße Anfragen an Kandidaten mit großen Kontextfenstern weiterleitet.
+Zur Erkennung listet `GET /api/combos/auto` jede Variante mit ihrem aufgelösten Kandidatenpool sowie `context_length` / `max_output_tokens` — die MAX in den Fenstern des Kandidatenpools auf. Clients (z. B. das Opencode-Plugin) müssen diese Werte anstelle von `0` ankündigen: Ein Nullkontext deaktiviert die automatische Komprimierung von Opencode vollständig und lässt Sitzungen wachsen, bis die Verlaufsbereinigung des Gateways den Kontext zerstört. MAX kann sicher beworben werden, da der Vorfilter für den automatischen Kombinationskontext übergroße Anforderungen an Kandidaten mit großem Fenster weiterleitet.
 
 ```bash
-# Verwendung ohne Konfiguration (keine Combo-Erstellung)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Persistierte Auto-Combo über den regulären Combos-Endpunkt
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
@@ -506,33 +545,24 @@ curl -X POST http://localhost:20128/api/combos \
 
 ### Auto-Router-Strategien
 
-Persistierte Combos mit `strategy: "auto"` können `config.routerStrategy` (oder das veraltete
-`config.auto.routerStrategy`) auf einen der folgenden Werte setzen:
+Persistente `strategy: "auto"` Kombinationen können `config.routerStrategy` (oder Legacy- `config.auto.routerStrategy`) auf einen der folgenden Werte setzen:
 
-- `rules` — standardmäßiges gewichtetes Scoring
-- `score` — wählt den höchsten konfigurierten gewichteten Score aus. Bei exakt gleichen Werten bleibt die konfigurierte
-  Reihenfolge der Kandidaten erhalten; die bestehende `explorationRate` wählt Stichproben aus dem vollständigen sortierten Pool aus.
-- `cost` / `eco` — günstigster fehlerfrei arbeitender Provider
-- `latency` / `fast` — niedrigste p95-Latenz mit Zuverlässigkeitsabzug
-- `sla-aware` / `sla` — bevorzugt Kandidaten, die die SLOs für p95-Latenz, Fehlerrate und optional
-  Kosten erfüllen
-- `lkgp` — zuletzt als funktionierend bekannter Provider zuerst
-- `nadir` — fragt die Entscheidungs-API von [Nadir](https://getnadir.com), welches Modell im Pool für den
-  Prompt erforderlich ist; Opt-in, bei Fehlern offener Rückfall auf `rules`
+- Standardgewichtete Bewertung `rules` —
+- `score` — wählt die höchste konfigurierte gewichtete Punktzahl aus. Exakte Bindungen bewahren die konfigurierte Kandidatenreihenfolge; die vorhandenen `explorationRate` Stichproben aus dem vollständig bewerteten Pool.
+- `cost` / `eco` — günstigster gesunder Anbieter
+- `latency` / `fast` — niedrigste p95-Latenz mit Zuverlässigkeitseinbußen
+- `sla-aware` / `sla` — bevorzugen Kandidaten, die p95-Latenz, Fehlerrate und optionale Kosten SLOs erfüllen
+- `lkgp` — letzter bekanntermaßen guter Anbieter zuerst
+- `nadir` — ask [Nadirs](https://getnadir.com) Entscheidung API welches Modell im Pool die Eingabeaufforderung benötigt; Opt-in, Fail-Open für `rules`
+- `decision` — fragt einen konfigurierten Entscheider (TypeSafe System One, Ihre eigene Entscheidung URL oder eines der eigenen Modelle der Combo), welches Modell im Pool zur Anfrage passt; Hinter dem standardmäßig deaktivierten `COMBO_DECISION_ROUTER_ENABLED` Flag wird ein Fail-Open für `rules` ausgeführt
 
 ### Router-Strategien im Detail
 
-Die Auto-Combo-Engine stellt 7 austauschbare **RouterStrategy**-Implementierungen bereit, die
-Sie über `config.routerStrategy` (oder das veraltete `config.auto.routerStrategy`) wechseln können.
-Jede Strategie wählt anhand eines `RoutingContext` einen Provider aus dem Kandidatenpool aus
-(Aufgabentyp, Hinweise auf Tools/Bildverarbeitung, Token-Schätzung, optionale SLA-Richtlinie, optionaler
-zuletzt als funktionierend bekannter Provider).
+Die Auto-Combo-Engine verfügt über 7 steckbare**RouterStrategy** Implementierungen, die Sie über `config.routerStrategy` (oder das alte `config.auto.routerStrategy`) austauschen können. Jede Strategie wählt einen Anbieter aus dem Kandidatenpool aus, wenn ein `RoutingContext` (Aufgabentyp, tool/vision -Hinweise, Tokenschätzung, optionale SLA Richtlinie, optionaler Anbieter mit dem letzten als funktionierend bekannten Anbieter) angegeben ist.
 
-#### 1. `rules` (Standard) — gewichtetes Scoring mit 16 Faktoren
+#### 1. `rules` (Standard) — 16-Faktor-gewichtete Bewertung
 
-Umschließt die vorhandene Scoring-Engine. Filtert Circuit-Breaker-Kandidaten mit dem Status `OPEN`
-heraus und führt anschließend `scorePool()` mit dem aktuellen Aufgabentyp und `getTaskFitness()` aus,
-wobei der Provider mit der höchsten Bewertung ausgewählt wird.
+Umschließt die vorhandene Scoring-Engine. Filtert `OPEN` -Leistungsschalterkandidaten heraus, führt dann `scorePool()` mit dem aktuellen Aufgabentyp und `getTaskFitness()` aus und wählt den Anbieter mit der höchsten Bewertung aus.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -552,16 +582,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Verwendungsempfehlung**: Standard. Verwenden Sie diese Strategie, wenn Sie einen ausgewogenen Kompromiss zwischen allen Signalen wünschen.
+**Wann zu verwenden** : Standard. Verwenden Sie diese Option, wenn Sie einen ausgewogenen Kompromiss über alle Signale hinweg wünschen.
 
-**Alias**: `rules` (kein Alias)
+**Alias** : `rules` (kein Alias)
 
 ---
 
-#### 2. `cost` / `eco` — günstigster fehlerfrei arbeitender Provider
+#### 2. `cost` / `eco` — günstigster gesunder Anbieter
 
-Sortiert den Kandidatenpool nach `costPer1MTokens` (aufsteigend) und wählt den günstigsten aus.
-Filtert zunächst Kandidaten mit dem Status `OPEN` heraus.
+Sortiert den Kandidatenpool nach `costPer1MTokens` (aufsteigend) und wählt den günstigsten aus. Filtert zuerst `OPEN` Kandidaten heraus.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -576,16 +605,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Verwendungsempfehlung**: Kostensensible Workloads, Batch-Verarbeitung oder Hintergrundaufträge.
+**Wann zu verwenden** : Kostenkritische Arbeitslasten, Stapelverarbeitung oder Hintergrundjobs.
 
-**Aliasse**: `cost`, `eco`
+**Aliase** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — niedrigste p95-Latenz mit Zuverlässigkeitsabzug
+#### 3. `latency` / `fast` — niedrigste p95-Latenz mit Zuverlässigkeitseinbußen
 
-Sortiert nach `p95LatencyMs + (errorRate * 1000)`. Der Fehlerratenabzug stellt sicher,
-dass unzuverlässige Provider niedriger eingestuft werden, selbst wenn ihre nominale Latenz gering ist.
+Sortiert nach `p95LatencyMs + (errorRate * 1000)`. Die Fehlerratenstrafe sorgt dafür, dass unzuverlässige Anbieter auch dann schlechter eingestuft werden, wenn ihre nominale Latenz niedrig ist.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -602,28 +630,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Verwendungsempfehlung**: Latenzsensible Workloads wie Echtzeit-Chat, Autovervollständigung oder
-interaktive Programmierassistenten.
+**Wann zu verwenden** : Latenzempfindliche Arbeitslasten wie Echtzeit-Chat, Autovervollständigung oder interaktive Codierungsassistenten.
 
-**Aliasse**: `latency`, `fast`
+**Aliase** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — Einhaltung von Latenz-/Fehler-/Kosten-SLOs
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO Konformität
 
-Bewertet jeden Kandidaten danach, wie gut er die konfigurierte SLO-Richtlinie erfüllt:
+Bewertet jeden Kandidaten danach, wie gut er die konfigurierte SLO Richtlinie erfüllt:
 
-| Faktor          | Gewichtung | Formel                                            |
-| --------------- | ---------- | ------------------------------------------------- |
-| Latenzwert      | 35%        | `threshold / max(value, ε)`                       |
-| Fehlerwert      | 35%        | `threshold / max(value, ε)`                       |
-| Zustandswert    | 15%        | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
-| Kostenwert      | 10%        | `threshold / max(value, ε)` oder invers normiert  |
-| Stabilitätswert | 5%         | invers normierte Standardabweichung der Latenz    |
+| Faktor               | Gewicht | Formel                                               |
+| -------------------- | ------- | ---------------------------------------------------- |
+| Latenzwert           | 35%     | `threshold / max(value, ε)`                          |
+| Fehlerbewertung      | 35%     | `threshold / max(value, ε)`                          |
+| Gesundheitsbewertung | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)    |
+| Kostenpunktzahl      | 10%     | `threshold / max(value, ε)` oder invers normalisiert |
+| Stabilitätsbewertung | 5%      | inverse normalisierte Latenz stddev                  |
 
-Wenn `hardConstraints: true` gilt, werden Kandidaten primär nach dem **Verletzungswert**
-sortiert (wie weit sie ein SLO überschreiten) und anschließend nach dem Gesamtwert. Andernfalls
-wird nur nach dem Gesamtwert sortiert.
+Bei `hardConstraints: true` werden die Kandidaten hauptsächlich nach sortiert** Verstoßpunktzahl** (wie weit sie alle SLO überschreiten), dann nach zusammengesetzter Punktzahl. Ansonsten ist es nur die zusammengesetzte Punktzahl.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -632,12 +657,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... bewertet jeden Kandidaten anhand der Richtlinie: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA-Felder** (in der Kombinationskonfiguration festgelegt):
+**SLA Felder** (in der Combo-Konfiguration festgelegt):
 
 ```json
 {
@@ -652,17 +677,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Verwendung**: Produktions-Workloads mit strikten Vorgaben für Latenz, Fehlerrate oder Kosten.
+**Wann zu verwenden** : Produktions-Workloads mit strengen Latenz-, Fehlerraten- oder Kostenbudgets.
 
-**Aliasse**: `sla-aware`, `sla`
+**Aliase** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — zuletzt bekanntermaßen funktionierenden Anbieter zuerst verwenden
+#### 5. `lkgp` — letzter bekanntermaßen guter Anbieter zuerst
 
-Versucht zuerst den **zuletzt bekanntermaßen funktionierenden Anbieter** (sofern festgelegt) und
-greift anschließend auf die Strategie `rules` zurück. Nützlich für die Sitzungsbindung — derselbe
-Anbieter verarbeitet Folgeanfragen innerhalb einer Unterhaltung.
+Versucht das** letzter bekanntermaßen guter Anbieter** (falls festgelegt) zuerst, dann wird auf die `rules` -Strategie zurückgegriffen. Nützlich für Sitzungsstabilität — Derselbe Anbieter bearbeitet Folgeanfragen in einer Konversation.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -683,28 +706,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Rückgriff auf die Strategie „rules“
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Verwendung**: Mehrstufige Unterhaltungen, bei denen derselbe Anbieter
-Folgeanfragen verarbeiten soll (z. B. wegen Caching, Kontextkontinuität oder einheitlicher Preisgestaltung).
+**Wann zu verwenden** : Konversationen mit mehreren Runden, bei denen derselbe Anbieter Folgeanfragen bearbeiten soll (z. B. für Caching, Kontextkontinuität oder Preiskonsistenz).
 
-**Alias**: `lkgp` (kein Alias)
+**Alias** : `lkgp` (kein Alias)
 
 ---
 
-#### 6. `nadir` — promptabhängige Modellauswahl über Nadir
+#### 6. `nadir` — -Prompt-bewusste Modellauswahl über Nadir
 
-Jede der oben aufgeführten Strategien ordnet die Kandidaten anhand ihrer eigenen Telemetriedaten ein;
-keine von ihnen liest die Anfrage. `nadir` sendet den letzten Benutzerbeitrag zusammen mit den Modell-IDs
-des Pools an die Entscheidungs-API von [Nadir](https://getnadir.com) (`POST /v1/bucket`) und leitet die
-Anfrage an das Modell weiter, das Nadir aus diesem Angebot auswählt (`simple` → das günstigste geeignete
-Modell, `complex` → das Frontier-Modell). Die Verbindung, die dieses Modell bereitstellt, wird weiterhin
-durch `rules` ausgewählt, sodass Kontingent, Zustand und Kosten darüber entscheiden, welches Konto
-verwendet wird.
+Jede der oben genannten Strategien ordnet die Kandidaten anhand ihrer eigenen Telemetrie; Keiner von ihnen liest die Anfrage. `nadir` sendet den letzten Benutzerzug plus die Modell-IDs des Pools an [Nadirs](https://getnadir.com) Entscheidungs- API (`POST /v1/bucket`) und leitet an das Modell weiter, das Nadir aus diesem Menü auswählt (`simple` → das günstigste fähige Modell, `complex` → das Grenzmodell). Die Verbindung, die dieses Modell bedient, wird immer noch von `rules` ausgewählt, sodass Quote, Zustand und Kosten weiterhin darüber entscheiden, welches Konto verwendet wird.
 
 ```json
 {
@@ -720,36 +736,75 @@ verwendet wird.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` und `OMNIROUTE_NADIR_BASE_URL` dienen als Umgebungsvariablen-Fallbacks für
-die beiden Zeichenfolgen. `baseUrl` ist nur für eine selbst gehostete Nadir-Instanz erforderlich (ein
-abschließendes `/v1` wird akzeptiert). Aufrufe ohne Schlüssel werden der anonymen Nadir-Stufe zugeordnet,
-deren Rate-Limit pro IP-Adresse gilt. Mit einem Schlüssel
-([hier erstellen](https://app.getnadir.com/dashboard/api-keys)) wird jede Entscheidung in Ihrem
-Nadir-Dashboard protokolliert. Vollständige Einrichtung und Überprüfung:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` und `OMNIROUTE_NADIR_BASE_URL` sind Env-Fallbacks für die beiden Strings. `baseUrl` wird nur für einen selbstgehosteten Nadir benötigt (ein nachgestellter `/v1` wird toleriert). Schlüssellose Anrufe landen auf der anonymen Ebene von Nadir, die pro IP ratenbegrenzt ist. Mit einem Schlüssel ( [einen erstellen](https://app.getnadir.com/dashboard/api-keys) ) wird jede Entscheidung in Ihrem Nadir-Dashboard protokolliert und zählt als Nadir-Anfrage: Die ersten 50 pro Monat sind kostenlos, dann zieht jeder eine Gebühr pro Anfrage von einem Prepaid-Guthaben ( [aktueller Preis](https://getnadir.com/pricing) ) ab. Bei einem leeren Kontostand antwortet Nadir HTTP 402, die Protokollzeile trägt ihren `balance_empty` Grund und die Combo-Routen mit `rules`, bis Sie aufladen. Vollständige Einrichtung und Überprüfung: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Folgende Daten verlassen das System: der Text der letzten Benutzernachricht (die ersten 16.000 Zeichen),
-die Modell-IDs der Kandidaten und ein Kanal-Tag `source: "omniroute"`. System-Prompt, Verlauf, Tools oder
-Header werden nicht übertragen.
+Was das Feld verlässt: der Text der letzten Benutzernachricht (erste 16.000 Zeichen), die Kandidatenmodell-IDs und ein `source: "omniroute"` -Kanal-Tag. Keine Systemaufforderung, kein Verlauf, keine Tools oder Header.
 
-Das Fehlerverhalten ist ausfallsicher: Ein Timeout (standardmäßig 2000 ms), eine Nicht-2xx-Antwort, ein
-nicht erreichbarer Host, eine fehlerhafte Antwort oder eine Auswahl außerhalb des Pools führt zur
-Entscheidung von `rules`, wobei dem Grund `NadirStrategy: fallback (…)` vorangestellt wird. Nach einem
-fehlgeschlagenen Aufruf überspringt die Strategie das Netzwerk für 30 s, sodass ein Ausfall nur einmal
-pro 30 s einen Timeout verursacht und nicht einmal pro Anfrage. Routing-Ereignisse melden
-`strategy: "nadir"` nur dann, wenn Nadir die Auswahl tatsächlich getroffen hat.
+Das Fehlerverhalten ist Fail-Open: Eine Zeitüberschreitung (Standard 2000 ms), ein non-2xx, ein nicht erreichbarer Host, eine fehlerhafte Antwort oder eine Auswahl außerhalb des Pools führt zur `rules` -Entscheidung und dem Grund wird `NadirStrategy: fallback (…)` vorangestellt. Nach einem fehlgeschlagenen Anruf überspringt die Strategie das Netzwerk 30 Sekunden lang, sodass ein Ausfall ein Timeout pro 30 Sekunden und nicht nur ein Timeout pro Anfrage kostet. Nach einem 401, 402 oder 403 (schlechter Schlüssel oder leeres Guthaben) wird 5 Minuten gewartet. Routing-Ereignisse melden `strategy: "nadir"` nur, wenn Nadir tatsächlich die Wahl getroffen hat.
 
-**Verwendung**: Datenverkehr mit unterschiedlich anspruchsvollen Anfragen in einem Pool, der mehrere
-Modellstufen umfasst (ein kleines, ein mittleres und ein Frontier-Modell), wenn Sie die Kosten der
-ausschließlichen Nutzung des Frontier-Modells senken möchten.
+**Wann zu verwenden** : Verkehr mit gemischtem Schwierigkeitsgrad in einem Pool, der sich über Modellstufen erstreckt (ein kleines, ein mittleres und ein Grenzmodell), wobei immer „Grenze“ die Kosten sind, die Sie senken möchten.
 
-**Alias**: `nadir` (kein Alias)
+**Alias** : `nadir` (kein Alias)
+
+---
+
+#### 7. `decision` — -Pluggable-Entscheider wählt das Modell aus
+
+`decision` fragt a** Entscheider** Welches Modell im Pool zur Anforderung passt, schränkt dann den Pool auf dieses Modell ein und lässt `rules` die Verbindung auswählen (Kontingent, Gesundheit und Kosten wählen weiterhin das Konto). Der Entscheider wird im Entscheidungsblock — `config.decision` der Combo festgelegt, wenn die Router-Knöpfe oben auf `config` (was das Dashboard schreibt) oder `config.auto.decision` neben `config.auto.routerStrategy` sitzen:
+
+| `decider`     | Wer antwortet                                                                                                                | Bedürfnisse                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), Standardmodell `jev-latest`                               | eine `typesafe` -Verbindung oder der Env-Schlüssel |
+| `http`        | Ihr eigener Entscheider bei `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) oder `"openai-chat"` (Chat-Abschlüsse) | `baseUrl` + `model`; Schlüssel optional            |
+| `combo-model` | eines Ihrer Anbietermodelle, im Prozess wie der Fusionsrichter einberufen                                                    | `model` als `provider/model` (keine Kombination)   |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Felder (überprüft durch ein striktes Schema beim Speichern und erneut zum Zeitpunkt der Anforderung):
+
+- `decider` — `systemone`, `http` oder `combo-model`.
+- `model` — TypeSafe Modell, das Entscheidungsmodell an Ihrem URL oder das `provider/model` eines Combo-Modell-Aufrufs (bis zu 200 Zeichen).
+- Nur `baseUrl` — `http` : ein `http(s)` URL mit bis zu 500 Zeichen, ohne Anmeldeinformationen, Abfrage oder Fragment. Ein auf dieses OmniRoute zeigendes URL (Loopback + `PORT`) wird abgelehnt.
+- Nur `wire` — `http` : `systemone` (Standard) oder `openai-chat`.
+- `connectionId` — die gespeicherte Verbindung, deren Schlüssel verwendet wird (nur innerhalb der zulässigen Verbindungen des aufrufenden API -Schlüssels). Ohne sie liest `systemone` eine `typesafe` -Verbindung und jeder Netzwerkentscheider greift auf `OMNIROUTE_DECISION_API_KEY` zurück. Es gibt kein `apiKey` Feld: Ein Schlüssel wird niemals in einer Combo gespeichert.
+- `timeoutMs` — Ganzzahl, 100–5000, Standard 2000.
+- `minConfidence` — 0–1; Eine Antwort mit geringerer Konfidenz fällt auf `rules` zurück (ein Entscheider, der keine Konfidenz meldet, zählt als 0).
+- `descriptions` — bis zu 50 Einträge (Schlüssel bis zu 300, Text bis zu 1000 Zeichen), verschlüsselt nach Modell-ID oder `provider/model`; Nicht gesetzte Einträge erhalten eine generierte Kosten-Rang-Beschreibung.
+
+**Flagge.** `COMBO_DECISION_ROUTER_ENABLED` (Standard `false`) sperrt jeden Entscheider. Während es ausgeschaltet ist, liest eine `decision` Kombination keine Anmeldeinformationen, tätigt keinen Anruf und leitet mit `rules` weiter; Im Protokoll steht `fallback (disabled)`. Ein gespeicherter Schlüssel allein schaltet es nie ein. Combos ohne Entscheidungsblock sind davon überhaupt nicht betroffen.
+
+**Was verlässt die Box?** Nur der Text der letzten Benutzernachricht (bis zu 8000 Zeichen; chat/Claude `messages` oder Antworten `input`) und das Menü der Modell-IDs mit ihren Beschreibungen. Niemals die Systemaufforderung, Antworten `instructions`, Tools, Verlauf, Header oder Kontodaten. Netzwerkanrufe durchlaufen den ausgehenden Schutz des Anbieters ohne Wiederholungsversuche, ohne Umleitungen und mit einer Antwortobergrenze von 64 KB. Der `combo-model` -Aufruf ist kein Streaming, kein Tool, `temperature: 0`, mit einem Budget von 256 Token; Eine innerhalb eines Entscheidungsaufrufs eingeleitete Entscheidung wird abgelehnt.
+
+**Fehlerverhalten** ist Fail-Open: Jeder Fehler führt zur `rules` Entscheidung und der Grund lautet `decision(<decider>): fallback (<reason>)`, wobei `<reason>` einer von `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` oder `no_user_text` ist. Nach einem Timeout, HTTP Fehler oder Netzwerkfehler wird der Endpunkt für 30 s übersprungen. Eine erfolgreiche Auswahl lautet `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Kein URL, Schlüssel-, Eingabeaufforderungs- oder Upstream-Body erreicht das Protokoll.
+
+Der Combo Builder zeigt diese Felder an, wenn die Router-Strategie `decision` ist, mit den generierten Beschreibungen als Platzhalter und a** Testentscheidung** Schaltfläche, die `POST /api/combos/decision-preview` einmal mit den nicht gespeicherten Einstellungen aufruft (gleiches Flag).
+
+**Wann zu verwenden** : Verkehr mit gemischtem Schwierigkeitsgrad, bei dem die Stufe pro Anfrage von einem von Ihnen gewählten Klassifikator ausgewählt werden soll, nicht speziell von Nadir.
+
+**Alias** : `decision` (kein Alias)
 
 ---
 
 ### Benutzerdefinierte Router-Strategien
 
-Sie können über die öffentliche API Ihre eigene Implementierung von `RouterStrategy` registrieren:
+Sie können Ihre eigene `RouterStrategy` Implementierung über das öffentliche API registrieren:
 
 ```ts
 import {
@@ -762,7 +817,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Ihre Routing-Logik hier
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -777,7 +832,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Verwenden Sie sie anschließend:
+Dann nutzen Sie es:
 
 ```json
 {
@@ -790,18 +845,19 @@ Verwenden Sie sie anschließend:
 
 ---
 
-### Leitfaden zur Auswahl einer Router-Strategie
+### Leitfaden zur Auswahl der Router-Strategie
 
-| Anwendungsfall          | Strategie   | Begründung                                      |
-| ----------------------- | ----------- | ----------------------------------------------- |
-| Ausgewogene Workload    | `rules`     | Standard — berücksichtigt alle Faktoren         |
-| Kosten minimieren       | `cost`      | Wählt immer den günstigsten Anbieter            |
-| Latenz minimieren       | `latency`   | Wählt den schnellsten zuverlässigen Anbieter    |
-| Strikte SLOs            | `sla-aware` | Filtert nach p95-/Fehler-/Kostenschwellenwerten |
-| Mehrstufiger Chat       | `lkgp`      | Sitzungsbindung                                 |
-| Gemischte Schwierigkeit | `nadir`     | Wählt die Modellstufe für jeden Prompt          |
+| Anwendungsfall                | Strategie   | Grund                                              |
+| ----------------------------- | ----------- | -------------------------------------------------- |
+| Ausgewogene Arbeitsbelastung  | `rules`     | Der Standard- — berücksichtigt alle Faktoren       |
+| Kosten minimieren             | `cost`      | Wählt immer das günstigste aus                     |
+| Minimieren Sie die Latenz     | `latency`   | Wählt den schnellsten und zuverlässigsten Anbieter |
+| Strenge SLOs                  | `sla-aware` | Filtert nach p95/error/cost -Schwellenwerten       |
+| Multi-Turn-Chat               | `lkgp`      | Sitzungsklebrigkeit                                |
+| Gemischter Schwierigkeitsgrad | `nadir`     | Wählt die Modellebene pro Eingabeaufforderung aus  |
+| Eigener Klassifikator         | `decision`  | Ihr Entscheider wählt das Modell aus               |
 
-SLA-bezogene Felder:
+SLA-fähige Felder:
 
 ```json
 {
@@ -820,13 +876,13 @@ SLA-bezogene Felder:
 
 Mehr als 30 Modelle wurden für 6 Aufgabentypen bewertet (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Unterstützt Platzhaltermuster (z. B. `*-coder` → hohe Bewertung für Programmierung).
 
-## Zusammenfassung der Auto-Varianten
+## Zusammenfassung der Autovarianten
 
-Einschließlich des einfachen `auto` (Standard) sowie der 6 in `autoPrefix.ts` deklarierten `AutoVariant`-Werte gibt es **7 aufrufbare Modell-IDs**:
+`AutoVariant` in `autoPrefix.ts` erklärt** 7 Werte** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together mit nacktem `auto` (von `parseAutoPrefix()` als `variant: undefined` behandelt) und den beiden Flat-Tier-Overlays `auto/subscription` und `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` in `builtinCatalog.ts`) gibt es** 10 flaches Modell IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` selbst zählt 6 Werte auf; die 7. Option ist „keine Variante“ — das einfache `auto` — und wird von `parseAutoPrefix()` als `variant: undefined` behandelt.)
+Darüber hinaus werden auch `auto/<category>[:<tier>]` Kompositionen, die Modellfamilie IDs (zum Beispiel `auto/claude-opus`) und die `auto/best-*` / `auto/pro-*` -Aliase in `builtinCatalog.ts` aufgelöst.
 
 ## Wie Tiers in Auto-Combo einfließen
 
@@ -851,7 +907,7 @@ Definitionen der Tiers und die Klassifizierung der Anbieter finden Sie unter [`d
 
 `tests/integration/combo-matrix/*.test.ts` beweist das Routing** Entscheidung** Von den öffentlichen Strategien deckt es End-to-End durch die echte Combo-Pipeline mit einem simulierten Upstream ab. Der Versicherungsschutz umfasst:
 
-- Alle 21 `ROUTING_STRATEGY_VALUES` -Strategien (geordnet, gewichtet, Kosten, Kontext, Fusion, …).
+- 18 der 22 öffentlichen `ROUTING_STRATEGY_VALUES` Strategien (geordnet, gewichtet, Kosten, Kontext, Fusion, …); `quota-weighted`, `cache-optimized`, `pipeline` und `jev` werden nicht von der Matrix ausgeübt und basieren auf ihren eigenen Komponententests.
 - `quota-share` (intern) Ende-zu-Ende: DRR Fairness + -Sättigungsdepriorisierung über die echte `selectQuotaShareTarget` Naht (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
 - `context-relay` Universal-Handoff-Abdeckung für jede Zielanzahl.
 

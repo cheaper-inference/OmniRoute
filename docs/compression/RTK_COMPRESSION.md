@@ -161,6 +161,172 @@ grouping. This is the structural counterpart to `deduplicateThreshold`: dedup ha
 grouping handles "the same shape with small differences". Both flags are part of the `rtkConfig` JSON
 persisted in the `key_value` table (see Configuration above), so the setting survives restarts.
 
+## Structural Renderers (opt-in)
+
+A tool result can be summarised by its format instead of cut by the filters. This is off by
+default and needs all of: the feature flag `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (see
+[Feature Flags](../reference/FEATURE_FLAGS.md)), `rtkConfig.enableRenderers: true`,
+`rtkConfig.applyToToolResults: true` and a request whose compression policy allows RTK (a `safe`
+request never runs RTK, so it never reaches this path). With any of them off, the output is
+byte-identical to the legacy pipeline. The flag is read once per request at the compression entry
+point and travels with the request to the memoization key and to the compression worker; it cannot
+be set from `stepConfig`.
+
+The first format is a unified `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`).
+It keeps every file header, significant metadata (created, deleted, renamed, copied and
+mode-changed files), every hunk header and every changed line, adds a `# +N -M` count per file
+computed from the whole input, and drops blob ids and unchanged context. Dispatch lives in
+`engines/rtk/renderers/structural.ts`:
+
+- It runs on the original output, before any filter, dedup or truncation. An accepted summary goes
+  straight to token accounting and raw-output retention.
+- The format comes from the correlated shell command (`git diff` / `git show`) when there is one,
+  otherwise from a diff signature on the first line. Non-shell tools, assistant text and code
+  blocks are never routed here, with one exception: the native `Grep` tool (see "Search matches"
+  below), selected by tool name; in a Responses body only an eligible `local_shell_call_output`
+  is. Anthropic `tool_result` blocks marked `is_error: true` or carrying `cache_control` are
+  returned untouched, as before.
+- A recognised diff that cannot be summarised faithfully is returned **unchanged**: combined (merge)
+  diffs, conflict markers, binary sections (`Binary files … differ`, `GIT binary patch`), hunks
+  whose declared line counts do not match, word-diff output (`--word-diff`, `--color-words`, or a
+  hunk with no changed line), truncated sections or trailing text. The same applies
+  when the summary exceeds `maxLinesPerResult` / `maxCharsPerResult` (after the intensity scaling of
+  `effectiveMaxLines`, which never goes below one line, so a `maxLinesPerResult` of `0` is a
+  one-line budget here exactly as on the legacy path) or is not smaller in tokens.
+- Analysis ceiling: input over 512 KiB, 8,192 lines or 16 KiB (UTF-8 bytes) on one line skips the parser and uses
+  the legacy RTK; the rule `rtk:structural:over-budget` is recorded so the incidence can be measured.
+- A project or global filter that matches the command, any explicitly enabled filter, or the matched
+  filter being explicitly disabled keeps the legacy path. The `rtkConfig.renderers` allowlist is
+  matched against the format name (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`,
+  `aws`, a runner name for test output, and the listing formats below).
+
+### File listings
+
+`engines/rtk/renderers/fileListing.ts` summarises directory and file listings. Every name and path
+is kept; only columns that carry no path information are dropped. Allowlist names in parentheses.
+
+| Source (`rtkConfig.renderers` name)                     | Recognised by                                                                                                                                                | Summary                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ls -l` (`shell-ls`)                                    | correlated command with a short option cluster containing `l`                                                                                                | `total` line, then `mode size name` per entry (symlinks keep `name -> target`). Link counts and dates are dropped; an identical owner/group on every line becomes one `owner:group` line, otherwise it stays per entry.                                                        |
+| `find` (`shell-find`)                                   | correlated command                                                                                                                                           | Paths grouped by directory as `dir/ (N)` plus the N indented names, in order of first appearance. A directory with fewer than 3 entries keeps its full paths.                                                                                                                  |
+| `tree` (`shell-tree`)                                   | correlated command, or (no command) a root line, a connector on line 2 and a footer whose counts match                                                       | Two spaces per level instead of drawing characters (Unicode, ASCII and non-breaking-space layouts), `/` after a directory that has children, footer kept verbatim.                                                                                                             |
+| Native `Glob` and directory listings (`native-listing`) | tool name `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` or `dir` (any case) | One path per line, optionally behind a `Found N files` header whose count must match. Grouped as for `find`, but a run of paths ends when the directory changes, because the order of a Glob result is meaningful. The `tool_result` / tool message envelope is never touched. |
+
+A listing is returned **unchanged** when any line is not classified: a diagnostic
+(`find: …: Permission denied`, `ls: cannot open …`), a truncation note, search matches
+(`path:12:text`), a wrong `Found N` or tree footer count, mixed CRLF/LF endings (a lone CR may be
+part of a name), or an option that changes the layout (`ls -i`/`-R`/`--full-time`, `find -exec`
+/`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). CRLF listings are read and summarised with
+LF. `ls` without `-l`, a pipe into anything but `head`/`tail`/`sort`/`uniq`/`cat` and a `find` or
+`ls` result with no correlated command stay on the legacy path. Without a saving in tokens, or
+above the RTK line and character limits, the original is kept as well.
+
+### Search matches (`rg`, `grep`, `ag`, native `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) summarises content-mode
+search output, where every line is `path:line:text` (`rg -n`, `grep -rn`). Per file, in first-seen
+order, it keeps the path, the total number of matches, the first five matches verbatim (line number
+included) and an `(+N omitted)` count; a one-line `N matches in M files` header opens the summary.
+The command is recognised from the correlated shell call (`rg`, `grep`, `ag`) and the output must
+also open like a match listing, otherwise the legacy path runs.
+For `rg` and `grep` the command also has to ask for line numbers (`-n`, `--line-number`,
+`--vimgrep`; the last of `-n` / `-N` / `--no-line-number` wins): without them a numeric prefix is
+file content, not a location, so the output comes back unchanged.
+
+The native `Grep` tool is routed by its tool name (case-insensitive) through `NATIVE_TOOL_ROUTES`
+in `structural.ts`, because RTK never runs shell filters on non-shell tools. Content-mode output is
+summarised the same way; an optional `Found N matches` header and a `[Showing results with
+pagination = …]` footer are kept verbatim, so the envelope survives. `files_with_matches`, count and
+"no matches" outputs do not open like a match listing and stay on the legacy path.
+
+The renderer validates the whole listing and declines on the first line that does not fit: a context
+line (`path-12-text`) or `--` separator, a `Binary file … matches` notice, an I/O error such as
+`rg: … No such file or directory`, a blank line, a non-numeric line field, or a path with an
+ambiguous colon (a Windows drive path). A listing that starts valid and ends with an unknown line is
+therefore returned in full, never with a partial count.
+
+### Git status (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, format `git-status`) accepts only the textual v1 shape:
+an optional `## branch` line, then `XY path` entries. It keeps the branch line verbatim and splits
+the entries into `staged`, `unstaged`, `unmerged`, `untracked` and `ignored`, each with its total. A
+file changed on both axes (`MM`) appears under both, with the letter of each axis; renames and
+copies keep both sides (`R old.ts -> new.ts`). Staged, unstaged and unmerged entries are listed in
+full; untracked and ignored files are grouped by directory with a total and their first three names.
+Quoted paths (names with spaces or special bytes) are listed as written, never regrouped.
+
+The command must ask for this format (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); the
+human-readable `git status` stays on the legacy path. `-z` output (NUL separated), porcelain v2,
+colour codes, unknown status letters, a rename without both sides, a `##` line after the first or any
+stray line are returned in full: `-z` and v2 are recognised from the command alone so they never
+reach a truncating filter.
+
+### Test runner output (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) summarises a test run that provably
+passed. The format is named by the correlated command (`vitest`, `jest`, `pytest`, also behind
+`npx`, `pnpm exec`, `yarn`, `python -m` and `uv run`); a package script such as `npm test` only
+routes when the output itself identifies the runner. Without a command nothing is guessed. The
+`rtkConfig.renderers` allowlist names are `test-vitest`, `test-jest` and `test-pytest`, and an
+accepted summary is tagged `rtk-render:test-summary`.
+
+- **Kept:** the runner's own totals (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` /
+  `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest
+  `collected N items` and the final `N passed, M skipped in Xs` line), behind a one-line note with
+  the number of omitted progress lines. Passing per-file, per-test and progress-dot lines are
+  dropped.
+- **Classification is strict.** The output is read with ANSI codes removed (the summary carries
+  none), and every non-blank line must be one the runner prints for a passing run. The runner's
+  counts must agree with each other (declared totals equal the outcomes) and with the progress
+  lines (pytest dots and `PASSED` lines against the final counts, Vitest and Jest per-file lines
+  against the file and suite counts), and the final summary must be present. `failed: 0` /
+  `0 failed` is accepted; any failed or error count above zero is not. The failure guards of
+  `renderTestGreen` (`hasFailureSignal`) run over the lines that are kept.
+- **Anything else is returned whole**, not handed to the legacy filters: a failure, snapshot diff
+  or stack trace, a console or `stdout |` block, pytest warnings, coverage tables, a missing or
+  truncated summary, verbose Jest headings, xdist or watch-mode output, terminal redraw codes
+  (cursor movement, erase line), a mixed runner format, or counts that do not add up.
+- Input over the analysis ceiling above still uses the legacy RTK (a test command over the ceiling
+  records `rtk:structural:over-budget`).
+
+**Repeated logs** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`,
+format name `docker-logs`). The format comes from the correlated command only. The renderer collapses
+a run of `>= 3` lines that are byte-identical, consecutive and routine (levels `TRACE`, `DEBUG`,
+`INFO`, `NOTICE`, with an optional compose prefix and timestamp) into the first line plus
+`[N repetições omitidas]`, where `N` is the number of lines dropped. It counts runs with the same
+helper the legacy deduplicator uses (`identicalRunLength`), whose output is unchanged. Everything
+else is copied verbatim and in order: diagnostic levels (`WARN`, `ERROR`, `FATAL`, ...) even when
+repeated, routine lines that mention a failure word from the shared severity vocabulary or carry a
+result (`started`, `finished`, `listening`, ...), continuation lines (stack frames, payloads, blank
+lines) and a routine record that owns continuation lines. Two bursts separated by any other line are
+counted separately. An input that already contains a line shaped like the omission marker is
+ambiguous and is returned unchanged, as is any text with no run to collapse.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) compacts one indented JSON document. It
+validates the whole text with `JSON.parse` and then removes only the whitespace between tokens (space,
+tab, CR, LF) with a linear string-aware scan, so the output is not a re-serialisation: key order,
+duplicate keys, number lexemes (`9007199254740993`, `1.50`, `1E+400`) and string escapes come out
+byte-for-byte as they went in, and whitespace inside strings is kept.
+
+- Routing: the correlated command must be `jq`, `cat <file>.json`, or `aws` with no `--output` flag or
+  `--output json` (any other `--output` stays on the legacy path). The text must start with `{` or
+  `[`. A call with no command is never routed to JSON. The `rtkConfig.renderers` allowlist matches
+  `json-output` for `jq`/`cat` and `aws` for `aws`, the same names the legacy detector uses.
+- Already compact JSON, or a document with no whitespace to remove, is returned **unchanged**. There
+  is no sampling or omission mode.
+- Text that is not exactly one valid document (truncated, trailing comma, several concatenated
+  documents, trailing words) is returned unchanged.
+- A compacted document that does not fit `maxCharsPerResult` is returned unchanged, as for any other
+  format.
+- Input over the analysis ceiling (512 KiB, 8,192 lines, 16 KiB on one line) goes to the legacy RTK
+  without the parser being called (`rtk:structural:over-budget`).
+- With the structural path on, a call routed to JSON no longer reaches the legacy `structured-table`
+  renderer: a JSON array of objects is compacted with every row and column, or kept intact, instead
+  of being cut to a table. The table renderer is unchanged and still serves every other case (flag
+  off, over-budget input, a different command).
+
 ## Code Comment Stripping (`stripCodeComments` / `preserveDocstrings`)
 
 When `rtkConfig.applyToCodeBlocks` is enabled, RTK can also strip comments from fenced code blocks:
@@ -362,23 +528,33 @@ RTK supports **3 intensity levels** that trade off between **compression aggress
 
 ### The 3 Levels
 
-| Level                | Truncation threshold | Token savings | Risk     | Best for                         |
-| -------------------- | -------------------- | ------------- | -------- | -------------------------------- |
-| `minimal`            | 24 lines per section | ~20-40%       | Very low | Production with critical context |
-| `standard` (default) | 24 lines per section | ~50-70%       | Low      | Daily coding sessions            |
-| `aggressive`         | 16 lines per section | ~70-90%       | Medium   | Long sessions, max savings       |
+| Level                | Line budget (`maxLinesPerResult` x) | Head / tail kept | Token savings | Risk     | Best for                         |
+| -------------------- | ----------------------------------- | ---------------- | ------------- | -------- | -------------------------------- |
+| `minimal`            | x1.5 (180 lines at the default 120) | 24 / 24          | ~20-40%       | Very low | Production with critical context |
+| `standard` (default) | x1 (120 lines)                      | 24 / 24          | ~50-70%       | Low      | Daily coding sessions            |
+| `aggressive`         | x0.5 (60 lines)                     | 16 / 16          | ~70-90%       | Medium   | Long sessions, max savings       |
+
+Intensity only scales the **line/char budget**. It is not a safety switch: every filter stage
+runs at every level, so `minimal` still drops the lines a filter's `dropPatterns` match and still
+applies its `includePatterns`.
 
 ### Where the Truncation Happens
 
-The truncation threshold affects `lineFilter.ts`:
+The budget is computed in `open-sse/services/compression/engines/rtk/index.ts:573`
+(`effectiveMaxLines`), scaled onto `maxLinesPerResult` / `maxCharsPerResult` at the call site
+(`index.ts:369-374`), and enforced by `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// From open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Both the **head** and **tail** of each section are preserved; middle content is dropped when truncation kicks in.
+Both the **head** and **tail** of each section are preserved; middle content is dropped when
+truncation kicks in. Severity lines and lines matching a filter's `preserve.*Patterns` are kept
+outside those slices, and the `[rtk:truncated N lines]` marker is recounted after the char pass,
+so the number in the text always matches what is missing.
 
 ### What Stays vs. What Gets Cut
 
@@ -391,6 +567,31 @@ Both the **head** and **tail** of each section are preserved; middle content is 
 | Routine output (info logs) | 🟡 collapsed | 🟡 collapsed | ❌ dropped   |
 | Progress bars              | 🟡 collapsed | ❌ dropped   | ❌ dropped   |
 | Banner / ASCII art         | 🟡 collapsed | ❌ dropped   | ❌ dropped   |
+
+### Guarantees of the line stages
+
+- **Outcome lines survive.** An exit-status line (`exit code 0` / `exit code 1`), an uppercase
+  status token such as the ones scripts print on a passing check, and
+  the pipeline's own `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` markers are
+  exempt from `dropPatterns`, always kept by `includePatterns`, and never collapsed
+  (`severityVocabulary.ts:isOutcomeLine`, called from `lineFilter.ts`). Verbose per-test lines
+  (a per-test line ending in `ok`, or a `PASS` line naming a test file) are still droppable: that
+  is what the jest/cargo include
+  lists are for.
+- **A filter can only delete lines when its command is confirmed.** Filter selection also falls
+  back to the filter's own `match.patterns`, and one content hit is confidence `0.25`. The
+  line-deleting stages (`includePatterns` / `dropPatterns` / `collapsePatterns`) therefore require
+  detector confidence `>= 0.5` or the filter's own `commands` pattern matching the detected
+  command (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). On weaker evidence the filter
+  still contributes its preserve/priority patterns, it just cannot delete anything.
+- **Multi-file results are elided per file.** A tool result that concatenates several files
+  (`--- path ---`, `=== path ===`, `<file path=...>`) is split into segments and each one keeps
+  its own header plus a slice of its own content, each with its own drop count
+  (`smartTruncate.ts:splitFileSegments`). Fewer than two headers means no split, so a single-file
+  read is never reshaped.
+- **A non-shell read is not capped on one content-detector hit.** For `read`/`glob`/`grep` style
+  tools a classification needs two aligned content patterns before the generic line/char cap
+  applies (`index.ts:isDocumentLikeRead`).
 
 ### Choosing the Right Intensity
 
@@ -601,7 +802,7 @@ To validate all installed filters, call `runRtkFilterTests()` which is exported 
 1. **Always include `tests[]`** — they prove your filter works and prevent regressions
 2. **Use `matchOutput` for short-circuits** — if a single line tells the story, replace the whole block
 3. **Prefer `keep` over `strip`** — explicit "always preserve" rules are safer than "always remove"
-4. **Test at all 3 intensity levels** — `minimal` should be a no-op, `aggressive` should still preserve errors
+4. **Test at all 3 intensity levels** — `minimal` only widens the line budget, so a filter that deletes too much is equally visible there; `aggressive` should still preserve errors
 5. **Use the `unless` field** — guard short-circuits with "don't trigger if X is present"
 
 ---
@@ -695,11 +896,11 @@ if (!result.passed) {
 
 1. Every filter loads and passes schema validation
 2. Every `tests[]` entry produces expected output
-3. `minimal` intensity is a no-op (preserves original, only applies structural filters)
+3. `minimal` intensity widens the line budget (x1.5) but still applies every filter stage
 4. `aggressive` intensity preserves errors, test failures, and stack traces
 5. Compressed output is never larger than original input
 
-- Source: `open-sse/services/compression/engines/rtk/` (63 files, ~70KB)
+- Source: `open-sse/services/compression/engines/rtk/` (engine modules plus `filters/`)
 
 - **Before merging a filter change** — always ensure tests pass
 - **After upgrading RTK engine** — schema may have changed
@@ -713,4 +914,4 @@ if (!result.passed) {
 - [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Full compression pipeline overview
 - [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Engine registry and built-in engines
 - [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Custom engines, language packs, stacked pipelines
-- Source: `open-sse/services/compression/engines/rtk/` (63 files, ~70KB)
+- Source: `open-sse/services/compression/engines/rtk/` (engine modules plus `filters/`)

@@ -25,6 +25,10 @@ interface UseServiceLogsResult {
 
 const MAX_LINES = 1000;
 
+export function serviceLogsPath(name: string): string {
+  return `/api/services/${name}/logs`;
+}
+
 export function useServiceLogs(
   name: string,
   options: UseServiceLogsOptions = {}
@@ -51,7 +55,7 @@ export function useServiceLogs(
     if (options.tail !== undefined) params.set("tail", String(options.tail));
     if (filter) params.set("filter", filter);
 
-    const url = `/api/services/${name}/logs?${params.toString()}`;
+    const url = `${serviceLogsPath(name)}?${params.toString()}`;
     const es = new EventSource(url);
     esRef.current = es;
 

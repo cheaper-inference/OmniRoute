@@ -52,6 +52,7 @@ const {
   getProviderBreakerState,
   isCreditsExhausted,
   CREDITS_EXHAUSTED_SIGNALS,
+  __setConnectionFailureDedupLimitForTests,
 } = accountFallback;
 
 const { selectAccount } = accountSelector;
@@ -177,7 +178,9 @@ test("checkFallbackError classifies 'free tier of the model has been exhausted' 
   const result = checkFallbackError(429, "free tier of the model has been exhausted");
   assert.equal(result.shouldFallback, true);
   assert.equal(result.reason, RateLimitReason.QUOTA_EXHAUSTED);
-  assert.equal(result.creditsExhausted, true);
+  // Message-only text with no structured credit code and no known provider stays a
+  // quota cooldown: outside 402 it is not proof of a spent account.
+  assert.notEqual(result.creditsExhausted, true);
 });
 
 test("checkFallbackError treats non-429 exhausted credits as long quota cooldowns", () => {
@@ -721,28 +724,35 @@ test("recordProviderFailure preserves provider breaker cooldown while open", () 
   }
 });
 
+// The two dedupe-pruning tests below run against a lowered cap: every failure creates a
+// connection breaker, and filling the 10k production cap took ~2.5 min of CI time. Pruning
+// behaves the same at any cap, so the loops are written relative to it.
+const DEDUP_TEST_LIMIT = 200;
+
 test("recordProviderFailure keeps recent connection dedupe entries when pruning", () => {
   const originalNow = Date.now;
   const now = 1_700_000_000_000;
   Date.now = () => now;
+  __setConnectionFailureDedupLimitForTests(DEDUP_TEST_LIMIT);
 
   try {
     const provider = "test-provider-dedupe-prune";
     const profile = { failureThreshold: 20_000, resetTimeoutMs: 60_000 };
     clearProviderFailure(provider);
 
-    for (let i = 0; i <= 10_000; i++) {
+    for (let i = 0; i <= DEDUP_TEST_LIMIT; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
     const beforeDuplicate = getProviderBreakerState(provider)?.failureCount;
-    recordProviderFailure(provider, undefined, "conn-10000", profile);
+    recordProviderFailure(provider, undefined, `conn-${DEDUP_TEST_LIMIT}`, profile);
     const afterDuplicate = getProviderBreakerState(provider)?.failureCount;
 
     assert.equal(afterDuplicate, beforeDuplicate);
     assert.equal(isProviderInCooldown(provider), false);
   } finally {
     Date.now = originalNow;
+    __setConnectionFailureDedupLimitForTests(null);
     clearProviderFailure("test-provider-dedupe-prune");
   }
 });
@@ -751,20 +761,21 @@ test("recordProviderFailure refreshes insertion order for existing dedupe keys",
   const originalNow = Date.now;
   let now = 1_700_000_000_000;
   Date.now = () => now;
+  __setConnectionFailureDedupLimitForTests(DEDUP_TEST_LIMIT);
 
   try {
     const provider = "test-provider-dedupe-lru";
     const profile = { failureThreshold: 20_000, resetTimeoutMs: 60_000 };
     clearProviderFailure(provider);
 
-    for (let i = 0; i < 9_999; i++) {
+    for (let i = 0; i < DEDUP_TEST_LIMIT - 1; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
     now += 10_000;
     recordProviderFailure(provider, undefined, "conn-0", profile);
 
-    for (let i = 10_000; i < 10_050; i++) {
+    for (let i = DEDUP_TEST_LIMIT; i < DEDUP_TEST_LIMIT + 50; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
@@ -773,6 +784,7 @@ test("recordProviderFailure refreshes insertion order for existing dedupe keys",
     assert.equal(isProviderInCooldown(provider), false);
   } finally {
     Date.now = originalNow;
+    __setConnectionFailureDedupLimitForTests(null);
     clearProviderFailure("test-provider-dedupe-lru");
   }
 });
@@ -1178,7 +1190,9 @@ test("isCreditsExhausted returns false for Gemini RPM 429 body text", () => {
 test("isCreditsExhausted returns true for actual credits-exhausted signals", () => {
   assert.equal(isCreditsExhausted("insufficient_quota"), true);
   assert.equal(isCreditsExhausted("credits exhausted"), true);
-  assert.equal(isCreditsExhausted("payment required"), true);
+  // "payment required" is the 402 wording; the status counts on its own, so it is not
+  // a free-text signal (tests/unit/credit-text-status-anchor.test.ts).
+  assert.equal(isCreditsExhausted("payment required"), false);
   assert.equal(isCreditsExhausted("free tier of the model has been exhausted"), true);
   assert.equal(isCreditsExhausted("exceeded your current usage quota"), true);
   // #5239: "Insufficient account balance" out-of-credit bodies

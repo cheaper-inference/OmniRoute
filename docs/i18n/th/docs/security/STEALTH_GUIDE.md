@@ -4,11 +4,9 @@
 
 ---
 
-> **แหล่งข้อมูลหลัก:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **อัปเดตล่าสุด:** 2026-09-02 — v3.8.51
-> **กลุ่มผู้อ่าน:** วิศวกรที่ดูแลการผสานรวมแบบซ่อนตัวซึ่งเฉพาะเจาะจงตามผู้ให้บริการ
+> **ที่มาของความจริง:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** ผู้ชม:** วิศวกรที่ดูแลการบูรณาการการลักลอบเฉพาะของผู้ให้บริการ
 
-OmniRoute ผสานรวมกับผู้ให้บริการที่ระบบเอดจ์ตรวจสอบลายนิ้วมือของไคลเอนต์ที่ไม่เป็นทางการอย่างจริงจัง (TLS JA3/JA4, ลำดับส่วนหัว, รูปแบบเนื้อหา JSON, โทเค็นความถูกต้องสมบูรณ์) หน้านี้อธิบายพื้นผิวการซ่อนตัวที่ OmniRoute เปิดให้ใช้งานและตำแหน่งที่นำไปใช้งาน
+OmniRoute ทำงานร่วมกับผู้ให้บริการที่มี Edge คอยสแกนลายนิ้วมือไคลเอนต์ที่ไม่เป็นทางการ (TLS JA3/JA4, การสั่งซื้อส่วนหัว, รูปร่าง JSON, โทเค็นความสมบูรณ์) หน้านี้บันทึกการเปิดเผยพื้นผิวล่องหน OmniRoute และตำแหน่งที่นำไปใช้
 
 ## ประกาศด้านกฎหมายและจริยธรรม
 
@@ -76,65 +74,68 @@ Native Runtime ไม่พร้อมใช้งาน ผู้เรีย�
 
 ---
 
-## ชุดพรางตัว Claude Code
+## ชุดซ่อนรหัส Claude
 
-เมื่อเปิดใช้ `cliCompatMode` OmniRoute จะปรับรูปแบบคำขอ Claude ขาออกให้ไม่สามารถแยกแยะจากทราฟฟิกของ `claude-cli` ได้ โดยมีโมดูลสามตัวทำงานร่วมกัน:
+เมื่อเปิด `cliCompatMode` OmniRoute จะปรับเปลี่ยนคำขอ Claude ขาออกใหม่ ดังนั้นจึงแยกไม่ออกจากการรับส่งข้อมูล `claude-cli` สามโมดูลทำงานร่วมกัน:
 
 ### `claudeCodeFingerprint.ts`
 
-คำนวณลายนิ้วมือ `cc_version` ขนาด 3 อักขระที่ฝังอยู่ในส่วนหัวการเรียกเก็บเงิน:
+คำนวณลายนิ้วมือ 3-char `cc_version` ที่ฝังอยู่ในส่วนหัวการเรียกเก็บเงิน:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (ฮาร์ดโค้ดไว้ และตรงกับไคลเอนต์อย่างเป็นทางการ)
-- อินพุต: อักขระที่ดัชนี 4, 7 และ 20 ของข้อความผู้ใช้แรก + สตริงเวอร์ชัน
-- เอาต์พุต: คำนำหน้าเลขฐานสิบหกขนาด 3 อักขระ
+- `FINGERPRINT_SALT = "59cf53e54c78"` (ฮาร์ดโค้ด ตรงกับไคลเอนต์อย่างเป็นทางการ)
+- อินพุต: ตัวอักษรที่ดัชนี 4, 7, 20 ของข้อความข้อความผู้ใช้ตัวแรก สตริงเวอร์ชัน +
+- เอาต์พุต: คำนำหน้าฐานสิบหก 3 อักขระ
 
 ### `claudeCodeCCH.ts` (แฮชเนื้อหาไคลเอนต์)
 
-การตรวจสอบความถูกต้องสมบูรณ์ฝั่งเซิร์ฟเวอร์ซึ่ง Claude Code CLI อย่างเป็นทางการคำนวณผ่าน Bun/Zig โดย OmniRoute นำมาสร้างใหม่ด้วย `xxhash-wasm`:
+ความสมบูรณ์ฝั่งเซิร์ฟเวอร์ตรวจสอบรหัส Claude อย่างเป็นทางการ CLI คำนวณผ่าน Bun/Zig. OmniRoute ปรับใช้ใหม่ด้วย `xxhash-wasm`:
 
-1. แปลงบอดีเป็นข้อมูลอนุกรมโดยใช้ตัวแทน `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. เลขฐานสิบหกตัวพิมพ์เล็กขนาด 5 อักขระ โดยเติมศูนย์ด้านหน้า
-4. แทนที่ `cch=00000;` ด้วยโทเค็นที่คำนวณได้
+1. ทำให้เนื้อหาเป็นอนุกรมด้วยตัวยึดตำแหน่ง `cch=00000;`
+2. สร้างมุมมองแฮชด้วยการแทนที่ข้อความธรรมดาสองตัว ตามลำดับนี้ (`hashView()`):
+   - ทุกการจับคู่ของ `/"model":"[^"]*"/g` จะกลายเป็น `"model":""` — การแข่งขันจะหยุดที่ `"` แรก ดังนั้นค่าที่มีเครื่องหมายคำพูดแบบ Escape (`"model":"a\"b"`) จะว่างเปล่าจนถึงเครื่องหมายคำพูดนั้นเท่านั้น ดังที่ลูกค้าทำ
+   - ทุกการจับคู่ของ `/"max_tokens":\d+,|,?"max_tokens":\d+/g` จะถูกลบออกเฉพาะค่าตัวเลข — ที่ความลึกเท่าใดก็ได้
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. เลขฐานสิบหกตัวพิมพ์เล็ก 5 อักขระแบบไม่มีเบาะ
+5. แทนที่ `cch=00000;` ด้วยโทเค็นที่คำนวณแล้ว
 
 ค่าคงที่:
 
-- ค่าตั้งต้น: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (จับคู่การจับภาพย้อนกลับของ Claude Code 2.1.252 และ 2.1.322)
 - รูปแบบ: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-แทรก Unicode **ตัวเชื่อมความกว้างเป็นศูนย์** (`U+200D`) หลังอักขระแรกของชื่อไคลเอนต์ที่ "ละเอียดอ่อน" เพื่อให้ตัวกรองต้นทางไม่สามารถค้นหาชื่อเหล่านั้นด้วย grep ได้ รายการคำเริ่มต้น:
+แทรก Unicode** ช่างไม้ที่มีความกว้างเป็นศูนย์** (`U+200D`) หลังอักขระตัวแรกของชื่อไคลเอ็นต์ "ละเอียดอ่อน" ดังนั้นตัวกรองอัปสตรีมจึงไม่สามารถ grep ได้ รายการคำเริ่มต้น:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-ใช้กับ: บล็อก `system`, `messages[].content` ทั้งหมด และ `tools[].description` / `tools[].function.description` ผู้ดำเนินการสามารถกำหนดทับได้ผ่าน `setSensitiveWords()`
+นำไปใช้กับ: บล็อก `system`, ทั้งหมด `messages[].content` และ `tools[].description` / `tools[].function.description` โอเปอเรเตอร์เอาชนะได้ผ่าน `setSensitiveWords()`
 
 ### `claudeCodeCompatible.ts` — ผู้ให้บริการ `anthropic-compatible-cc-*`
 
-สำหรับรีเลย์ Anthropic ของบุคคลที่สามซึ่งยอมรับเฉพาะทราฟฟิก "Claude Code จริง":
+สำหรับรีเลย์ Anthropic ของบริษัทอื่นที่ยอมรับเฉพาะการรับส่งข้อมูล "รหัส Claude จริง" เท่านั้น:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- โดยค่าเริ่มต้น `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- ตัวเลือก "Enable redact-thinking beta" ระดับการเชื่อมต่อจะเพิ่ม `redact-thinking-2026-02-12` เมื่อระบบต้นทางที่เข้ากันได้กับ CC ต้องการสตรีมการคิดที่ผ่านการปกปิดโดยเฉพาะ
-- ตัวเลือก "Enable summarized thinking display" ระดับการเชื่อมต่อจะจัดเก็บ `providerSpecificData.requestDefaults.summarizeThinking` และเพิ่ม `display: "summarized"` ลงในคำขอการคิดที่เข้ากันได้กับ CC ซึ่งยังไม่ได้กำหนดโหมดการแสดงผล
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (ตระกูล Opus/Sonnet 4.x)
-- พาธเริ่มต้น: `/v1/messages?beta=true`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` ตามค่าเริ่มต้น
+- การสลับ "เปิดใช้งานการคิดแบบเบต้า" ต่อการเชื่อมต่อจะเพิ่ม `redact-thinking-2026-02-12` เมื่อต้นทางที่เข้ากันได้กับ CC ต้องใช้สตรีมการคิดแบบแก้ไขโดยเฉพาะ
+- ต่อการเชื่อมต่อ "เปิดใช้งานการแสดงการคิดแบบสรุป" สลับจัดเก็บ `providerSpecificData.requestDefaults.summarizeThinking` และเพิ่ม `display: "summarized"` ไปยัง CC คำขอการคิดที่เข้ากันได้ซึ่งยังไม่ได้ตั้งค่าโหมดการแสดงผล
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` ( ตระกูล Opus/Sonnet 4.x)
+- เส้นทางเริ่มต้น: `/v1/messages?beta=true`
 
-โมดูลที่เกี่ยวข้องในชุดเดียวกัน:
+โมดูลพี่น้องในกลุ่มเดียวกัน:
 
-- `claudeCodeConstraints.ts` — กฎอุณหภูมิ + การควบคุมแคช
-- `claudeCodeToolRemapper.ts` — การแมปชื่อเครื่องมือใหม่
-- `claudeCodeExtraRemap.ts` — การปรับเพย์โหลดเพิ่มเติมให้เป็นมาตรฐาน
+- `claudeCodeConstraints.ts` — อุณหภูมิ กฎการควบคุมแคช +
+- การแมปชื่อเครื่องมือ `claudeCodeToolRemapper.ts` — ใหม่
+- `claudeCodeExtraRemap.ts` — การปรับมาตรฐานเพย์โหลดเพิ่มเติม
 
 ---
 
@@ -155,7 +156,7 @@ aider, continue.dev, copilot, avante, codecompanion
 **เหตุใดจึงดึงดูดการตรวจจับการละเมิดได้รุนแรงกว่าการใช้งานระดับฟรีเท่านั้น:**
 
 - การใช้จ่ายอัตโนมัติอย่างต่อเนื่องในบัญชี Google เดียวจะแตกต่างจาก Hit-โควต้าและหยุดในระดับฟรี
-- เครดิตส่วนเกินไม่มีเพดานอัตรา ดังนั้นไคลเอนต์ที่กำหนดค่าไม่ถูกต้องสามารถเผาผลาญหลายร้อย USD ได้ในไม่กี่นาที และดูเหมือนการขายคีย์ API หรือปริมาณการใช้บอท
+- เครดิตส่วนเกินไม่มีเพดานอัตรา ดังนั้นไคลเอนต์ที่กำหนดค่าไม่ถูกต้องสามารถเผาผลาญหลายร้อย USD ได้ในไม่กี่นาที และดูเหมือนการขายต่อคีย์ API หรือปริมาณการใช้บอท
 - ผู้ใช้ OmniRoute หลายคนได้รับเครดิตเกินขนาดพร้อมกันจาก IP ภายนอกเดียวกันจะรวมสัญญาณ
 
 **ท่าที่แนะนำ:**
@@ -186,7 +187,7 @@ Please submit an appeal to continue using this product.
 | `gemini`         | Gemini (Google AI สตูดิโอ) | คีย์Gemini API จาก Google AI Studio (มีระดับฟรี)                             |
 | `vertex`         | จุดยอด AI                  | บัญชีบริการ JSON โทเค็นการเข้าถึง OAuth หรือคีย์ Vertex Express API (Gemini) |
 
-ผู้ให้บริการเหล่านี้ใช้ปัญหาข้อมูลประจำตัว Google สำหรับการเข้าถึง API ซึ่งแตกต่างจากเซสชันผลิตภัณฑ์ Antigravity พวกเขาไม่ได้ทำให้ทุกการใช้งานเป็นไปตามข้อกำหนดหรือขจัดความเสี่ยงในการบังคับใช้: แต่ละรายการอยู่ภายใต้ข้อกำหนดของตนเอง ซึ่งผู้ปฏิบัติงานจะต้องตรวจสอบการใช้งานของตน ตัวอย่างเช่น [ข้อกำหนดในการให้บริการเพิ่มเติม Gemini API](https://ai.google.dev/gemini-api/terms) อนุญาตเฉพาะบริการแบบชำระเงินก็ต่อเมื่อลูกค้า API พร้อมให้บริการแก่ผู้ใช้ในเขตเศรษฐกิจยุโรป สวิตเซอร์แลนด์ หรือสหราชอาณาจักร และเนื้อหาที่ส่งไปยังบริการที่ยังไม่ได้ชำระเงินอาจนำไปใช้เพื่อปรับปรุงผลิตภัณฑ์ของ Google ได้ Vertex AI ตกอยู่ภายใต้เงื่อนไข Google Cloud แทน ( [Service Individual Terms](https://cloud.google.com/terms/service-terms) ) ราคาและโควต้าเป็นไปตามเงื่อนไข API แทนที่จะเป็นการสมัครสมาชิก Antigravity
+ผู้ให้บริการเหล่านี้ใช้ปัญหาข้อมูลประจำตัว Google สำหรับการเข้าถึง API ซึ่งแตกต่างจากเซสชันผลิตภัณฑ์ Antigravity พวกเขาไม่ได้ทำให้ทุกการใช้งานเป็นไปตามข้อกำหนดหรือขจัดความเสี่ยงในการบังคับใช้: แต่ละรายการอยู่ภายใต้ข้อกำหนดของตนเอง ซึ่งผู้ปฏิบัติงานจะต้องตรวจสอบการใช้งานของตน ตัวอย่างเช่น [ข้อกำหนดในการให้บริการเพิ่มเติม Gemini API](https://ai.google.dev/gemini-api/terms) อนุญาตเฉพาะบริการแบบชำระเงินก็ต่อเมื่อลูกค้า API พร้อมให้บริการแก่ผู้ใช้ในเขตเศรษฐกิจยุโรป สวิตเซอร์แลนด์ หรือสหราชอาณาจักร และเนื้อหาที่ส่งไปยังบริการที่ยังไม่ได้ชำระเงินอาจนำไปใช้เพื่อปรับปรุงผลิตภัณฑ์ของ Google ได้ Vertex AI ตกอยู่ภายใต้เงื่อนไข Google Cloud แทน ( [Service Individual Terms](https://cloud.google.com/terms/service-terms) ) ราคาและโควต้าเป็นไปตามเงื่อนไข API เหล่านั้น แทนที่จะเป็นการสมัครสมาชิก Antigravity
 
 ผู้ให้บริการที่ต้องการหลีกเลี่ยงการระงับ Antigravity ที่อธิบายไว้ข้างต้นควรกำหนดเส้นทางการรับส่งข้อมูล Gemini ผ่านผู้ให้บริการรายใดรายหนึ่งเหล่านี้แทน `antigravity` / `agy` หลังจากตรวจสอบว่าการใช้งานตรงกับข้อกำหนดของผู้ให้บริการแล้ว
 
@@ -194,7 +195,31 @@ Please submit an appeal to continue using this product.
 
 - `open-sse/executors/antigravity.ts` — อ่าน `process.env.ANTIGRAVITY_CREDITS`
 - ประปาข้อมูลรับรอง `src/lib/oauth/providers/antigravity.ts` —
-- รายงานเหตุการณ์ดั้งเดิม: การสนทนา [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- รายงานเหตุการณ์ดั้งเดิม: การสนทนา [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### รถเทียมข้างรถจักรยานยนต์ Go TLS ที่เป็นอุปกรณ์เสริมสำหรับโปรไฟล์ `cli`
+
+แฟล็กคุณลักษณะ `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (ค่าเริ่มต้น `false`) จะส่งคำขอ HTTP ขาออกของโปรไฟล์ไคลเอ็นต์ `cli` ของผู้ให้บริการ `antigravity` และ `agy` ผ่านตัวช่วย Go ขนาดเล็ก ดังนั้นการจับมือ TLS และเฟรม HTTP/1.1 จึงมาจากไลบรารีมาตรฐานของ Go เช่นเดียวกับที่ทำเพื่อ Antigravity CLI เอง โปรไฟล์ลูกค้ารายอื่นและผู้ให้บริการรายอื่นไม่เคยใช้มัน จัดส่งในรูป #21477 เป็นการขนส่งแบบเลือกใช้ (ตรวจสอบการสนับสนุน: #22565) และจะไม่เปลี่ยนแปลงบันทึกความเสี่ยงของบัญชีด้านบน
+
+**สภาพแวดล้อมที่รองรับ**
+
+- ตัวช่วยเป็นไบนารีแยกต่างหากที่สร้างจาก `open-sse/native/antigravity-go-tls/` ด้วย Go 1.22 หรือใหม่กว่า สำหรับแพลตฟอร์มของโฮสต์ build เมื่อนั่นคือ Linux, macOS หรือ Windows บน x64 หรือ arm64 `npm run build` สร้างมันขึ้นมาเมื่อ `go` อยู่บน PATH และคัดลอกมันลงในบันเดิลแบบสแตนด์อโลน หากไม่มี Go บิลด์จะบันทึก `Antigravity Go TLS sidecar skipped` และดำเนินต่อไป ในการชำระเงินแหล่งที่มา `npm run build:native:antigravity-go-tls` จะสร้างมันขึ้นมา
+- เมื่อเริ่มต้น OmniRoute จะค้นหา `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` บน Windows) ใต้รูทของแอป: รูทโปรเจ็กต์ที่ตั้งค่าใน `next.config.mjs` หรือไดเร็กทอรีของ `server.js` ในบิลด์แบบสแตนด์อโลน
+- อิมเมจที่สร้างจากที่เก็บ `Dockerfile` ไม่มีตัวช่วย เนื่องจากขั้นตอนการ build ไม่มี Go toolchain ที่นั่นธงไม่มีผล
+
+**ข้อจำกัดที่ทราบ**
+
+- ตัวช่วยจะเริ่มทำงานเมื่อเซิร์ฟเวอร์บู๊ตเท่านั้น ดังนั้นการเปิดแฟล็กจำเป็นต้องรีสตาร์ท
+- หากไบนารีหายไป ไม่รายงานความพร้อมภายใน 5 วินาที หรือออกในภายหลัง คำขอจะใช้เส้นทาง `fetch` มาตรฐาน OmniRoute จะไม่รีสตาร์ทตัวช่วยจนกว่าเซิร์ฟเวอร์จะรีสตาร์ท
+- คำขอยังใช้เส้นทาง `fetch` มาตรฐานเมื่อส่งผ่านพร็อกซีรีเลย์หรือพร็อกซีที่มีรูปแบบไม่ใช่ `http`, `https`, `socks5` หรือ `socks5h` เมื่อเนื้อหาเป็นสตรีมหรือ `FormData` หรือเมื่อต้องการโปรแกรมเลือกจ่ายงานที่กำหนดเองหรือการปักหมุด DNS
+- คำขอจะย้อนกลับไปที่เส้นทาง `fetch` มาตรฐานเมื่อไม่เคยไปถึงตัวช่วยเหลือ หรือเมื่อตัวช่วยรายงานข้อผิดพลาดที่แสดงว่าไม่มีการถูกส่งต้นทาง: การเชื่อมต่อถูกปฏิเสธ, ไม่พบโฮสต์, ใบรับรอง TLS ที่ถูกปฏิเสธ, การตั้งค่าพร็อกซีที่ใช้ไม่ได้ หรือข้อมูลเมตาของคำขอที่ไม่สามารถอ่านได้ คำขอที่ผู้โทรถูกยกเลิก ปลายทางถูกบล็อกโดยเจ้าหน้าที่รักษาความปลอดภัยขาออก และการเปลี่ยนเส้นทางที่คำขอไม่อนุญาตให้ล้มเหลวแทน หลังจากเกิดข้อผิดพลาดอื่นๆ การหมดเวลาจะรวมอยู่ด้วย จะมีเพียงคำขอ `GET`, `HEAD` และ `OPTIONS` เท่านั้นที่จะถูกลองอีกครั้ง คำขออื่นใด เช่น แชท `POST` ล้มเหลวแทนที่จะถูกส่งสองครั้ง
+- ตัวช่วยจะฟังเฉพาะบน `127.0.0.1` บนพอร์ตที่ OS กำหนด และยอมรับเฉพาะคำขอที่มีโทเค็น OmniRoute ส่งผ่านไปยังโทเค็นนั้นเมื่อเริ่มต้นระบบ
+
+จุดสัมผัส:
+
+- `open-sse/utils/antigravityGoFetch.ts` — ซึ่งคำขอใช้ตัวช่วยและกฎทางเลือก
+- `open-sse/utils/antigravityGoTlsStartup.ts` — การค้นหาและการเริ่มต้นไบนารี
+- `scripts/build/build-antigravity-go-tls.mjs` — บิลด์เสริม
 
 ---
 
@@ -267,14 +292,16 @@ interface CliFingerprint {
 
 | ตัวแปร              | ค่าเริ่มต้น                                   |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ไม่ได้ตั้งค่า ดูหมายเหตุด้านล่าง)_          |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
 ใช้โดย `open-sse/executors/base.ts::buildHeaders()` ผ่านการค้นหาแบบไดนามิก** ชนสิ่งเหล่านี้เมื่อผู้ให้บริการออกเวอร์ชัน CLI ใหม่** — สตริง UA เก่าเริ่มถูกปฏิเสธเนื่องจากไคลเอ็นต์ล้าสมัย
+
+Kiro สร้างเอกลักษณ์ใน `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId แฮชของตัวระบุบัญชี) และใช้ `KIRO_USER_AGENT` ใน `open-sse/executors/kiro.ts` เฉพาะเมื่อตั้งชื่อ Kiro IDE เวอร์ชันที่ใหม่กว่าพิน หากต้องการติดตามการชนพื้นเวอร์ชัน Kiro ให้ตั้งค่า `KIRO_IDE_VERSION` แทน
 
 ## สวิตช์โหมดความเข้ากันได้ของ CLI (`.env.example` ส่วนที่ 13)
 

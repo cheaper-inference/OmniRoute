@@ -192,12 +192,12 @@ export function AgentCard({
 
             {/* Investigating notice */}
             {isInvestigating && (
-              <div className="rounded-control border border-border bg-bg-subtle p-3">
+              <Card.Section>
                 <p className="text-xs text-text-muted">
                   {t("investigatingNotice") ||
                     "This agent is under investigation. Hosts and API surface are still being confirmed. Setup will be available once the upstream API is documented."}
                 </p>
-              </div>
+              </Card.Section>
             )}
 
             {/* Model mappings */}
@@ -219,10 +219,7 @@ export function AgentCard({
               <Alert
                 variant="success"
                 icon={<Icon name="check_circle" size={16} />}
-                description={(
-                  t("resetDone") ||
-                  "Default DNS restored for {agent}. Fully quit the app (not just minimize) and reopen it for the change to take effect."
-                ).replace("{agent}", target.name)}
+                description={t("resetDone", { agent: target.name })}
                 dismissLabel={tc("close")}
                 onDismiss={() => setResetDone(false)}
               />

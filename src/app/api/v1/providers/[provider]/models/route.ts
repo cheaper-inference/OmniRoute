@@ -1,8 +1,10 @@
 import { getUnifiedModelsResponse as fetchUnifiedModels } from "@/app/api/v1/models/catalog";
+import { catalogStringResponse } from "@/app/api/v1/models/catalogPagination";
 import { getProviderNodeById } from "@/lib/db/providers/nodes";
 import { getServiceModels } from "@/lib/db/serviceModels";
 import { isServiceBackendPluginId } from "@/lib/services/serviceBackends";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { getSpeechProviderForConnection } from "@omniroute/open-sse/config/audioRegistry";
 import { getProviderById, getProviderByAlias } from "@/shared/constants/providers";
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
 import { stripStaleEncodingHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders.ts";
@@ -29,8 +31,11 @@ export async function OPTIONS() {
  */
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider: rawProvider } = await params;
+  const speechOnly = new URL(request.url).searchParams.get("subtype") === "speech";
   if (isServiceBackendPluginId(rawProvider)) {
-    const models = getServiceModels(rawProvider).filter((model) => model.available !== false);
+    const models = getServiceModels(rawProvider).filter(
+      (model) => model.available !== false && (!speechOnly || model.subtype === "speech")
+    );
     return Response.json({
       object: "list",
       data: models.map((model) => ({
@@ -93,12 +98,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     return response;
   }
 
+  const speechProvider = speechOnly ? getSpeechProviderForConnection(providerId) : undefined;
+  const speechPrefix = speechProvider && `${speechProvider.id}/`;
   const toUnprefixedModelId = (model: Record<string, any>) => {
     const root = typeof model.root === "string" && model.root.trim().length > 0 ? model.root : null;
     if (root) return root;
 
     const id = typeof model.id === "string" ? model.id : "";
     if (!id) return id;
+    if (speechPrefix && id.startsWith(speechPrefix)) return id.slice(speechPrefix.length);
     if (id.startsWith(`${providerAlias}/`)) return id.slice(providerAlias.length + 1);
     if (id.startsWith(`${providerId}/`)) return id.slice(providerId.length + 1);
     if (compatiblePrefix && id.startsWith(`${compatiblePrefix}/`)) {
@@ -109,8 +117,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
 
   const acceptedOwners = new Set([providerId, providerAlias]);
   if (compatiblePrefix) acceptedOwners.add(compatiblePrefix);
+  if (speechProvider) acceptedOwners.add(speechProvider.id);
   const filtered = payload.data.filter(
-    (model) => typeof model?.owned_by === "string" && acceptedOwners.has(model.owned_by)
+    (model) =>
+      typeof model?.owned_by === "string" &&
+      acceptedOwners.has(model.owned_by) &&
+      (!speechOnly || (model.type === "audio" && model.subtype === "speech"))
   );
   const deduped = new Map<string, Record<string, any>>();
 
@@ -121,6 +133,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     deduped.set(unprefixedId, {
       ...model,
       id: unprefixedId,
+      ...(speechOnly ? { qualifiedId: speechPrefix ? speechPrefix + unprefixedId : model.id } : {}),
       parent: null,
     });
   }
@@ -129,16 +142,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   // content-length/content-encoding/transfer-encoding must not ride onto this
   // smaller body — a stale length makes the response never complete for the
   // client (the dashboard model picker hangs on "loading" forever, #14092).
+  // Write through the same framed writer GET /v1/models uses, so the declared
+  // length is computed from these exact bytes instead of left to the runtime
+  // (#17196).
   const headers = stripStaleEncodingHeaders(response.headers);
 
-  return Response.json(
-    {
+  return catalogStringResponse(
+    JSON.stringify({
       object: payload.object || "list",
       data: [...deduped.values()],
-    },
-    {
-      status: response.status,
-      headers,
-    }
+    }),
+    headers,
+    response.status
   );
 }

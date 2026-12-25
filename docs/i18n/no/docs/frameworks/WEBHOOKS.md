@@ -4,19 +4,15 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Sist oppdatert:** 2026-06-28 — v3.8.40
+> **Kilde til sannhet:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute kan utløse HTTP-webhooks ved plattformhendelser. Bruk dem til å integrere med
-Slack, PagerDuty, Datadog, interne varslingstjenester eller en hvilken som helst HTTP-mottaker.
+OmniRoute kan avfyre HTTP webhooks på plattformhendelser. Bruk dem til å integrere med Slack, PagerDuty, Datadog, interne varslingstjenester eller en hvilken som helst HTTP mottaker.
 
-Dispatcher-komponenten signerer hver levering med HMAC-SHA256, prøver på nytt ved midlertidige
-feil, sporer leveringsstatusen for hver webhook og deaktiverer automatisk endepunkter som
-fortsetter å feile.
+Senderen signerer hver levering med HMAC-SHA256, prøver på nytt på forbigående feil, sporer leveringshelse per webhook og deaktiverer automatisk endepunkter som stadig mislykkes.
 
 ## Støttede arrangementer
 
-`WebhookEvent` typen (`src/lib/webhooks/eventDescriptions.ts`, konsumert av `src/lib/webhookDispatcher.ts`) modellerer for tiden åtte hendelser:
+`WebhookEvent` typen (`src/lib/webhooks/eventDescriptions.ts`) definerer de støttede hendelsene:
 
 | Hendelse                  | Fyrer når                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -27,31 +23,49 @@ fortsetter å feile.
 | `proxy.pool.exhausted`    | Hvert medlem av en proxy pool-omfang er satt til side                                               |
 | `provider.reset_redeemed` | Auto-apply banked resets innløste en tilbakestilt kreditt eller Claude ukentlig økt tilbakestilling |
 | `provider.exhausted`      | Hver konto til en leverandør avkjøles (maks én gang per leverandør hvert 10. minutt)                |
+| `connection.auth_failed`  | Én konto mislyktes med autentisering eller trenger re-autentisering (eksplisitt abonnement kreves)  |
+| `token.refresh_failed`    | En OAuth -tokenoppdatering mislykkes for en leverandørtilkobling (eksplisitt abonnement kreves)     |
 | `test.ping`               | Syntetisk hendelse brukt av testendepunktet                                                         |
 
-Abonnementer godtar den bokstavelige `"*"` for å motta hver begivenhet. Ukjente hendelsesnavn i `events` ignoreres ved utsendelsestidspunktet.
+Abonnementer godtar `"*"` for standardarrangementer. Legg til `"token.refresh_failed"` eksplisitt for å motta OAuth -oppdateringsvarsler, inkludert når du abonnerer med `"*"`. Oppdateringsvarsler har leverandøren, tilkoblingen ID og fast `refresh_failed` -klassifisering. Legitimasjon og oppstrømsfeildetaljer er ekskludert.
 
 > Merk: dispatcher API er kablet, men produksjonsanropssteder for noen av ikke-`test.ping` -hendelsene lander fortsatt. Sjekk `grep dispatchEvent` for å se hvilke stier som for øyeblikket påkaller avsenderen i utgivelsen din.
+
+### `connection.auth_failed`
+
+Navngir den ene kontoen (tilkoblingen) til en leverandørpool som mislyktes med autentisering, slik at en operatør får vite om en tilbakekalt pålogging mens ruteren fortsetter å betjene klienter fra de andre kontoene. To kilder sender det:
+
+- `stage: "request"`: en live-forespørsel fikk en 401/403 -godkjenningsdom for denne kontoen og ruteren gikk videre. Høyst én gang per konto hvert 10. minutt. En forespørsel hvis token ble oppdatert i tide og et nytt forsøk lyktes, sender ingenting.
+- `needsReauth: true`: Kontoens status flyttet til `expired` (et avvist oppdateringstoken, et manglende oppdateringstoken, en tilbakekalt pålogging). Sendt en gang per episode, aldri deduped; `stage` er `"request"` når en direkteforespørsel parkerte kontoen og `"refresh"` for bakgrunnsoppdateringer og helsesjekker. En pensjonert forsørger rapporteres ikke.
+
+```json
+{
+  "provider": "codex",
+  "connectionId": "conn-a",
+  "account": "ali*******@*******com",
+  "stage": "refresh",
+  "status": null,
+  "code": "refresh_token_reused",
+  "needsReauth": true
+}
+```
+
+`account` er tilkoblingens visningsnavn, eller dens maskerte e-post. `code` er en kort maskinkode (en oppstrøms feilkode eller OmniRoute feilklasse); fritekst faller bort. Nyttelasten har aldri tokens, oppdateringstokener eller oppstrøms responskropper.
+
+I likhet med `token.refresh_failed` er ikke denne hendelsen dekket av et `*` -abonnement: en webhook mottar den bare når hendelseslisten heter `connection.auth_failed`.
 
 ## Arkitektur
 
 ```
-Kallende part (håndterer, tjeneste, overvåker)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrer etter webhook.events
-    -> for hvert treff (parallelt):
-       deliverWebhook(url, payload, secret)
-         bygg nyttelast { event, timestamp, data }
-         signer brødteksten med HMAC-SHA256 (hvis en hemmelighet finnes)
-         POST med 10 s tidsavbrudd
-         prøv på nytt opptil 3 ganger ved 5xx-feil / nettverksfeil
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Utsendelsen skjer asynkront uten at den kallende parten venter på resultatet: `Promise.allSettled` absorberer
-feil per webhook, slik at én defekt mottaker ikke kan blokkere de andre.
+Arbeideren starter med Node.js serveren og fortsetter ventende leveranser etter omstart. Hver levering i kø har samme `X-Webhook-Id` på alle forsøk. En omstart etter at mottakeren har godtatt forespørselen og før SQLite registrerer resultatet kan forårsake en duplikat. Mottakere kan bruke ID til å deduplisere.
 
 ## HMAC-signering
 
@@ -86,44 +100,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Verifiser alltid mot den **rå** forespørselsbrødteksten før JSON-parsing.
 
-## Retningslinjer for nye forsøk og feil
+## Retningslinjer for forsøk og feil
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Leveringer i kø bruker følgende retningslinjer:
 
-- Tidsavbrudd på 10 sekunder per forsøk (`AbortController`).
-- HTTP 2xx regnes som vellykket.
-- HTTP 3xx/4xx regnes som en endelig status uten nye forsøk — registrert som levert
-  med `success = res.ok`.
-- HTTP 5xx og nettverksfeil prøves på nytt med eksponentiell ventetid:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Etter `maxRetries` registreres leveringen som mislykket.
-- Hver levering oppdaterer `last_triggered_at`, `last_status` og enten nullstiller
-  eller øker `failure_count`.
-- Dispatcher-funksjonen kaller `disableWebhooksWithHighFailures(10)` etter hver fan-out,
-  slik at alle webhooks med `failure_count >= 10` deaktiveres automatisk.
+- 10 sekunders timeout per forsøk (`AbortController`).
+- HTTP 2xx teller som suksess.
+- HTTP 4xx og blokkerte destinasjoner mislykkes uten å prøve på nytt. Omdirigeringer sjekkes av den utgående URL vakten ved hvert hopp.
+- HTTP 5xx og nettverksfeil prøves på nytt med eksponentiell backoff: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Etter fire forsøk registreres leveringen som mislykket.
+- Hver levering oppdaterer `last_triggered_at`, `last_status`, og enten tilbakestiller eller øker `failure_count`.
+- En webhook med `failure_count >= 10` blir automatisk deaktivert.
 
 ## Database
 
-Tabellen `webhooks` (migrering `011_webhooks.sql`):
+Tabell `webhooks` (migrering `011_webhooks.sql`):
 
-| Kolonne             | Type    | Merknader                                    |
-| ------------------- | ------- | -------------------------------------------- |
-| `id`                | TEXT PK | UUID                                         |
-| `url`               | TEXT    | Destinasjons-URL                             |
-| `events`            | TEXT    | JSON-array; standardverdi `["*"]`            |
-| `secret`            | TEXT    | HMAC-hemmelighet (autogenerert hvis utelatt) |
-| `enabled`           | INT     | 0/1; standardverdi er 1                      |
-| `description`       | TEXT    | Valgfri lesbar etikett                       |
-| `created_at`        | TEXT    | `datetime('now')`                            |
-| `last_triggered_at` | TEXT    | Oppdateres ved hvert leveringsforsøk         |
-| `last_status`       | INT     | HTTP-status for siste forsøk (0 = nettverk)  |
-| `failure_count`     | INT     | Nullstilles ved suksess, +1 ved feil         |
+| Søyle               | Type    | Notater                                          |
+| ------------------- | ------- | ------------------------------------------------ |
+| `id`                | TEXT PK | UUID                                             |
+| `url`               | TEXT    | Destinasjon URL                                  |
+| `events`            | TEXT    | JSON array; standard `["*"]`                     |
+| `secret`            | TEXT    | HMAC secret (automatisk generert hvis ikke gitt) |
+| `enabled`           | INT     | 0/1; standard til 1                              |
+| `description`       | TEXT    | Valgfri menneskelig etikett                      |
+| `created_at`        | TEXT    | `datetime('now')`                                |
+| `last_triggered_at` | TEXT    | Oppdatert ved hvert leveringsforsøk              |
+| `last_status`       | INT     | HTTP status for siste forsøk (0 = -nettverk)     |
+| `failure_count`     | INT     | Tilbakestilles til 0 ved suksess, + 1 ved feil   |
 
-Leveringshistorikken lagres i den dedikerte tabellen `webhook_deliveries`
-(migrering `069_webhook_deliveries.sql`, skrevet via
-`src/lib/db/webhookDeliveries.ts::insertDelivery` ved hvert forsøk), i tillegg
-til de aggregerte tellerne i `webhooks`-raden. Metadata om type (Slack / Discord /
-Telegram / egendefinerte payload-transformatorer) ble lagt til av `070_webhooks_kind_metadata.sql`.
+Leveringshistorikken opprettholdes i den dedikerte `webhook_deliveries` tabellen (migrering `069_webhook_deliveries.sql`) når en levering når et endelig utfall, i tillegg til de samlede tellerne på `webhooks` raden. `webhook_delivery_queue` tabellen lagrer ventende nyttelaster, forsøkstellinger og tidsplaner for forsøk på nytt til fullføring. Snille metadata (Slack / Discord / Telegram / tilpassede nyttelasttransformatorer) ble lagt til av `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

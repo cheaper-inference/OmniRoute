@@ -7,6 +7,7 @@ import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { CHEAPERINFERENCE_BRAND_COLOR } from "./providers/featuredProviders";
 
 // The URL in README.md's Open Source Friends section. This used to go through
@@ -33,7 +34,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DISMISS_EVENT, callback);
 }
 
-// SSR has no localStorage, so the server always renders the banner visible;
+// SSR has no localStorage, so the server assumes the banner was not dismissed;
 // useSyncExternalStore reconciles that against the real client-side value
 // right after hydration, mirroring KimiSponsorBanner's pattern.
 function getServerSnapshot() {
@@ -48,9 +49,10 @@ function getServerSnapshot() {
  */
 export default function CheaperInferenceSponsorBanner() {
   const t = useTranslations("cheaperInferenceSponsorBanner");
+  const storeEdition = useStoreEdition();
   const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
 
-  if (!visible) {
+  if (storeEdition || !visible) {
     return null;
   }
 

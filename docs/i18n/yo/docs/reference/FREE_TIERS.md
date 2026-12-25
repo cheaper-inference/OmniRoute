@@ -4,33 +4,33 @@
 
 ---
 
-> **Fún Àwọn Olùlò**: Ṣé o ń wá ìtọ́sọ́nà tó rọrùn? Wo [Ìtọ́sọ́nà Àwọn Ìpele Ọ̀fẹ́](../getting-started/FREE-TIERS-GUIDE.md) fún àwọn ìlànà ìgbésẹ̀-nípasẹ̀-ìgbésẹ̀ lórí bí o ṣe lè gba AI lọ́fẹ̀ẹ́.
+> **Fun Awọn olumulo** : Nwa fun itọsọna ti o rọrun? Wo [Itọsọna Awọn ipele Ọfẹ](../getting-started/FREE-TIERS-GUIDE.md) fun awọn ilana igbesẹ-nipasẹ-igbesẹ lori gbigba AI ọfẹ.
 
-> **Ìwádìí tó kẹ́yìn:** 2026-06-17 — ìwádìí wẹ́ẹ̀bù fún olùpèsè kọ̀ọ̀kan (àwọn ìwé àṣẹ ìṣiṣẹ́ + ìròyìn ọjọ́ méje tó kọjá, ìṣàyẹ̀wò aṣojú 50 pẹ̀lú ìmúdájú alátakò) láti sọ gbogbo iye ìpín ipele-ọ̀fẹ́ + ToS di ọ̀tun. **Àtúnyẹ̀wò apá kan 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — wo àkọsílẹ̀ onídéètì ní ìsàlẹ̀).
-> **Orísun òtítọ́ (àkójọ):** `open-sse/config/freeModelCatalog.ts` (àwọn ìnáwó fún MODEL kọ̀ọ̀kan, tí a ti yọ àwọn adágún àdáwòkọ kúrò). Àwọn iye ìnáwó token tó wà ní ìsàlẹ̀ wá láti inú ìwádìí wẹ́ẹ̀bù lọ́wọ́lọ́wọ́, wọ́n sì jẹ́ **ìṣírò isunmọ́** — wo [Ọ̀nà ìwádìí & àwọn àkíyèsí](#methodology--caveats).
+> **Ayẹwo ikẹhin:** 2026-11-23. Gbogbo ila pẹlu ipin kan, gbogbo ipese ti fẹyìntì ati gbogbo ẹnu-bode kaadi ni a tun ṣii si oju-iwe ti olupese ti ara rẹ ni ọjọ yẹn (`config/quality/free-catalog-evidence.json`). Sẹyìn kọja: 2026-06-17 iwadi fun olupese ati 2026-09-02 apa kan tun-ayẹwo.** Orisun otitọ (katalogi):** `open-sse/config/freeModelCatalog.ts` (fun-MODEL isuna, pool-deduped). Awọn nọmba tokini-isuna ti o wa ni isalẹ wa lati iwadii wẹẹbu laaye ati pe o jẹ ẹya** isunmọ** — wo [Ilana & awọn ifọju](#methodology--caveats).
 
 ## TL;DR — melo ni itọka ọfẹ ṣe ni apapọ OmniRoute gangan?
 
-Awọn isiro wọnyi ṣapejuwe awọn akọọlẹ ẹnikẹta lọtọ ati awọn ipo yiyan kọja katalogi naa. OmniRoute ko funni ni isuna yii: o gbọdọ gba awọn akọọlẹ ti o nilo tabi awọn iwe-ẹri, so awọn olupese ti o yẹ, ati bọwọ fun awọn opin wọn. Agbara ohun elo gidi le jẹ kekere, pẹlu odo lori fifi sori tuntun laisi ipa ọna to yẹ. Awọn olupese ti samisi `tos: avoid` ko yọkuro lati ipa-ọna aifọwọyi nipasẹ aiyipada.
+Awọn isiro wọnyi ṣapejuwe awọn akọọlẹ ẹnikẹta lọtọ ati awọn ipo yiyan kọja katalogi naa. OmniRoute ko funni ni isuna yii: o gbọdọ gba awọn akọọlẹ ti o nilo tabi awọn iwe-ẹri, so awọn olupese ti o yẹ, ati bọwọ fun awọn opin wọn. Agbara ohun elo gidi le jẹ kekere, pẹlu odo lori fifi sori tuntun laisi ipa-ọna ti o yẹ. Awọn olupese ti samisi `tos: avoid` ko yọkuro lati ipa-ọna aifọwọyi nipasẹ aiyipada.
 
 **Ṣayẹwo 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) nfunni kirẹditi ipolowo $5 kan-akoko kan to nilo ọna isanwo kan, ipari lẹhin awọn ọjọ 30. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) ṣe atẹjade awọn opin oṣuwọn project/model/tier ; o si maa wa ni ita awọn iwon akọle oṣooṣu.
 
-| Metiriki                                       | Àmi / osù         | Itumo                                                                                                                                                                                                                                        |
-| ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ẹbun loorekoore ti a ṣe akọsilẹ (duro)**     | **~ 1.62B**       | Ọfẹ-ipele** adagun** (fun-awoṣe katalogi), kọọkan pín pool kà** lẹẹkan** . Orisun laaye lẹhin `/api/free-tier/summary` ati oju-iwe Isuna Ọfẹ-Tier Dasibodu naa.** Lo nọmba yii.**                                                            |
-| **+ osu akọkọ pẹlu awọn kirediti iforukọsilẹ** | **~ 2.22B**       | Awọn kirediti iforukọsilẹ akoko-ọkan + (Z.AI 20M, DeepSeek 5M, …), yọkuro fun akọọlẹ kan.** Oṣu akọkọ nikan** — ko tun waye.                                                                                                                 |
-| **+ ọfẹ patapata, ko si fila ti a tẹjade**     | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — wiwọle loorekoore gidi, rate/concurrency-limited,** ko si fila àmi lati ka** . Ti ṣe atokọ, ko ṣe akopọ (kika wọn ni `RPM×24/7` jẹ afikun ti a kọ).   |
-| **+ idogo-šiši igbelaruge**                    | **+~ 24M**        | A ọkan-akoko** $10** OpenRouter oke-soke gbe adagun-ọfẹ rẹ soke lati 50 → 1000 req/day. Ijabọ lọtọ ki o ma ṣe fa nọmba ti o duro duro rara.                                                                                                  |
-| **+ lẹhin ayẹwo idanimọ agbegbe**              | **+~ 6M**         | `modelscope` (Alibaba Awọsanma abuda + oluile-China ijẹrisi-orukọ gidi). Iwọn loorekoore gidi, ti o farahan bi `gatedRecurringTokens` / `gatedProviders` ati lori dasibodu naa. Maṣe ṣe akopọ si akọle: +~ 6M lẹhin ijẹrisi idanimọ agbegbe. |
-| Aja ile-ijinlẹ (gbogbo awọn opin oṣuwọn, 24/7) | ~ 10B             | Apapọ iye oṣuwọn olupese gbogbo ti a ṣe afikun si lilo ti kii ṣe iduro.** Ko kan lopolopo** — ma ṣe akọle yii.                                                                                                                               |
+| Metiriki                                       | Àmi / osù         | Itumo                                                                                                                                                                                                                                                    |
+| ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ẹbun loorekoore ti a ṣe akọsilẹ (duro)**     | **~ 135M**        | Ọfẹ-ipele** adagun** (fun-awoṣe katalogi), kọọkan pín pool kà** lẹẹkan** . Orisun laaye lẹhin `/api/free-tier/summary` ati oju-iwe Isuna Ọfẹ-Tier Dasibodu naa.** Lo nọmba yii.**                                                                        |
+| **+ osu akọkọ pẹlu awọn kirediti iforukọsilẹ** | **~ 266M**        | Awọn kirẹditi iforukọsilẹ akoko kan + duro, ti yọkuro fun akọọlẹ kan.** Oṣu akọkọ nikan** — ko tun waye.** Loni o dọgba si eeya ti o duro:** ko si kirẹditi Iforukosile ninu katalogi ni iye tokini ti gbogbo eniyan, nitorinaa ko si ọkan ti a ṣafikun. |
+| **+ ọfẹ patapata, ko si fila ti a tẹjade**     | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — wiwọle loorekoore gidi, rate/concurrency-limited,** ko si fila àmi lati ka** . Ti ṣe atokọ, ko ṣe akopọ (kika wọn ni `RPM×24/7` jẹ afikun ti a kọ).               |
+| **+ idogo-šiši igbelaruge**                    | **+~ 24M**        | A ọkan-akoko** $10** OpenRouter oke-soke gbe adagun-ọfẹ rẹ soke lati 50 → 1000 req/day. Ijabọ lọtọ ki o ma ṣe fa nọmba ti o duro duro rara.                                                                                                              |
+| **+ lẹhin ayẹwo idanimọ agbegbe**              | **+~ 12M**        | `modelscope` (Alibaba Awọsanma abuda + oluile-China ijẹrisi-orukọ gidi). Iwọn loorekoore gidi, ti o farahan bi `gatedRecurringTokens` / `gatedProviders` ati lori dasibodu naa. Maṣe ṣe akopọ si akọle: +~ 12M lẹhin ijẹrisi idanimọ agbegbe.            |
 
-**Akọle otitọ:** _OmniRoute aggregates**~ 1.62B ṣe akọsilẹ awọn ami ọfẹ fun oṣu kan** (to ~ 2.22B ni oṣu akọkọ rẹ pẹlu awọn kirẹditi iforukọsilẹ) kọja awọn adagun-odo-ọfẹ 34 — pẹlu iru gigun ti ọfẹ-pipe, awọn olupese ti ko si fila — ati RTK + Caveman funmorawon (15–95% awọn ifowopamọ ami) na siwaju sii._
+**Akọle otitọ:** _OmniRoute katalogi**~ 135M free àmi** oṣu kan ti o le lo nitootọ, lati awọn adagun-omi 34 pẹlu ipin ti a tẹjade, pẹlu iru gigun ti ọfẹ patapata, awọn olupese ti ko si fila. RTK + Caveman funmorawon (15–95% tokini ifowopamọ) na siwaju sii._
 
-> **Kini idi ti eyi fi silẹ lati ~ ti tẹlẹ 1.94B.** Itura 2026-06-17 jẹ atunṣe otitọ, kii ṣe ipadanu: `gemini` ti wa ni bayi-deduped adagun (ti ṣe afikun nipasẹ kika iyatọ Flash kọọkan lọtọ, 462M → 60M), `cloudflare-ai` ti ṣe atunṣe si 10k-Neurons/day gidi rẹ (122M → 30M), fifisilẹ `doubao` bi (tipasilẹ akoko-kirẹditi)`chutes`/`phind`/`kluster` dawọ duro). Aiṣedeede ni apakan nipasẹ `llm7` ( 5M/day → 150M ti o tọ) ati awọn olupese ọfẹ tuntun (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+> _Awọn akọsilẹ itan. Awọn isiro ni isalẹ apejuwe awọn katalogi ni akoko; wọn kii ṣe awọn nọmba oni._
 >
-> **Atunse siwaju si ~ 1.37B ni v3.8.42:** `longcat` jẹ atunṣe lati ẹbun 150M/mo loorekoore si kirẹditi iforukọsilẹ akoko kan 10M lẹhin awotẹlẹ ọfẹ rẹ ti pari. Ofin otitọ kanna — ko si olupese ti o lọ silẹ nipasẹ aṣiṣe.
+> **Kini idi ti eyi fi silẹ lati 1.94 bilionu ti tẹlẹ.** Itura 2026-06-17 jẹ atunṣe otitọ, kii ṣe ipadanu: `gemini` ti wa ni bayi-deduped adagun (ti ṣe afikun nipasẹ kika iyatọ Flash kọọkan lọtọ, 462M → 60M), atunṣe `cloudflare-ai` si 10k-Neurons/day gidi rẹ (122M → 30M), iforukọsilẹ `doubao` ti a ṣe atunṣe bi ọkan-kuro (kii ṣe atunṣe akoko-kirẹditi)`chutes`/`phind`/`kluster` ti dawọ). Aiṣedeede ni apakan nipasẹ `llm7` ( 5M/day → 150M ti o tọ) ati awọn olupese ọfẹ tuntun (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Imudojuiwọn ni 2026-08-26 lẹhin ti o ti fẹyìntì Felo Web:** Felo Web ti wa ni rara nigba ti GPL-ti ari provenance/licensing si maa wa lori HOLD; orisun royin 38 awọn bọtini adagun ni akoko naa. Nọmba adagun-odo naa wa laaye ati CI-gated (`check:docs-counts` kuna kikọ ti awọn nọmba loke ba lọ kuro ni `computeFreeModelTotals()`).
+> **Atunse siwaju si 1.37 bilionu ni v3.8.42:** `longcat` ti jẹ atunṣe lati ẹbun loorekoore 150M/mo si kirẹditi iforukọsilẹ akoko kan 10M lẹhin awotẹlẹ ọfẹ rẹ ti pari. Ofin otitọ kanna — ko si olupese ti o lọ silẹ nipasẹ aṣiṣe.
+>
+> **Imudojuiwọn ni 2026-08-26 lẹhin ti o ti fẹyìntì Felo Web:** Felo Web ti wa ni rara nigba ti GPL-ti ari provenance/licensing si maa wa lori HOLD; orisun royin 38 awọn bọtini adagun ni akoko naa.
 >
 > **Tun-ṣayẹwo ni 2026-09-02 lodi si awọn oju-iwe ti awọn olupese** (awọn orisun: awọn asọye `// evidence:` lẹgbẹẹ titẹ sii atunyẹwo kọọkan ni `open-sse/config/freeModelCatalog.data.ts`): `gemini` ati `ollama-cloud` ko ṣe atẹjade eeya ami kan mọ (Google yọkuro tabili ọfẹ fun awoṣe ni ọdun 2025-12-23; Eto ọfẹ Ollama jẹ “awọn kirẹditi lilo ibẹrẹ”) ati pe a ṣe akojọ rẹ bayi bi** uncapped** , ko ṣe akopọ (− 80M); `groq` jẹ marun** fun-awoṣe** 200K-TPD bọtini (6M kọọkan, + 15M) pẹlu mẹta ti fẹyìntì IDs silẹ; `nara` jẹ garawa 7M/day kan (+ 60M, 210M). `mistral`'s 1B han nikan ni console akọọlẹ — wo _Evidence classes_ labẹ Ilana.
 >
@@ -38,26 +38,115 @@ Awọn isiro wọnyi ṣapejuwe awọn akọọlẹ ẹnikẹta lọtọ ati aw�
 >
 > **Atunse ni 2026-09-03 (#11773):** `cerebras` jẹ atunṣe lati ẹbun 30M/mo loorekoore (idanwo ti kii-kaadi 1M tokens/day atijọ) si kirẹditi iforukọsilẹ $5 kan ti o nilo ọna isanwo kan. Ilana otitọ kanna bi LongCat.
 >
-> **Pẹlupẹlu xKiro (2026-09-03):** adagun-odo `xkiro-free` tuntun (150M/mo) ṣe afikun bọtini adagun loorekoore 35. Felo Wẹẹbu duro ni imukuro nigba ti GPL ti o jẹri provenance/licensing wa lori HOLD. Awọn orisun bayi iroyin** 34 loorekoore pool bọtini** ati**~ 1.62B duro** — awọn ifiwe, CI-gated nọmba (`check:docs-counts` kuna awọn Kọ ti o ba ti yi drifts lati `computeFreeModelTotals()`).
+> **Pẹlupẹlu xKiro (2026-09-03):** adagun-odo `xkiro-free` tuntun (150M/mo) ṣe afikun bọtini adagun loorekoore 35. Felo Wẹẹbu duro ni imukuro nigba ti GPL ti o jẹri provenance/licensing wa lori HOLD. Ni akoko ti awọn orisun royin 34 pool bọtini ati ki o 1,62 bilionu àmi osu kan (duro).
 
-Ti o tobi julọ** ni akọsilẹ** olùkópa: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (marun fun-awoṣe fila), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` ti yọkuro — rẹ 10M LongCat-2.0 ẹbun jẹ akoko kan, kirẹditi iforukọsilẹ-gated KYC, kii ṣe isunawo oṣooṣu loorekoore.)
+Ti o tobi julọ** ni akọsilẹ** olùkópa si awọn ti gidi olusin loni: `groq` 24M (4 fun-awoṣe fila), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` ko ni iṣiro mọ: awọn awoṣe ọfẹ ti a ṣe akojọ rẹ ti fẹyìntì lati inu katalogi naa. `longcat` ko si ohun to ka boya: awọn oniwe LongCat-2.0 ìfilọ ti wa ni samisi ti dawọ.
 
-> ⚠️ Aja ilana imọ-jinlẹ (~ 10B) jẹ inflated nipasẹ awọn olupese iye-oṣuwọn nikan pẹlu** ko si atejade àmi fila** (`tencent`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`) ti awọn nọmba rẹ yoo jẹ `RPM/TPM × 24/7 × 30d` — ti o pọju imọ-ọrọ ko si akọọlẹ kan ti yoo duro. Wọn jẹ** yọkuro** lati awọn defensible nọmba (han ni "yẹ free, ko si fila" kana dipo). Eyi jẹ afikun kanna ti o jẹ ki awọn ẹtọ ti ọpọlọpọ-bilionu awọn oludije jẹ igbẹkẹle.
+## Atunse, Oṣu kọkanla ọdun 2026
+
+Titi di igbasilẹ yii, oju-iwe yii ati README sọ awọn ami-ami ọfẹ 1.62 bilionu ni oṣu kan. Iyẹn jẹ aṣiṣe. Awọn adagun omi mẹrin ti gbe 93% rẹ, ati pe gbogbo mẹrin ti yipada ni olupese lakoko ti katalogi wa duro kanna. Nọmba gidi loni jẹ awọn ami ọfẹ ~ 135M ni oṣu kan. Awọn tabili fi ohun ti yipada ni kọọkan olupese tókàn si ohun ti a ni ti ko tọ si.
+
+| Kini yipada ni olupese (ọjọ, orisun)                                                                                           | Ohun ti a ṣe aṣiṣe (kini, lati igba wo)                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Mistral: ipo ọfẹ ko pẹlu wiwọle API mọ (docs.mistral.ai, ka lori 2026-11-18)                                                   | A tọju kika awọn ami-ami bilionu 1 ni oṣu kan lati kika console kan ti 2026-09-02 ati pe ko ṣayẹwo lẹẹkansi |
+| Nara: Eto Ọfẹ ṣe atokọ ko si awọn awoṣe ( `router.bynara.id/api/plans` olupese, ka ni 2026-11-18)                              | A ka awọn ami-ami 210 milionu ni oṣu kan                                                                    |
+| xKiro: Awọn ami ami 500k ni ọjọ kan fun akọọlẹ kan (xkiro.com, ka ni 2026-11-18)                                               | 30 awoṣe IDs ti ko si ohun to wa ninu awọn katalogi                                                         |
+| LLM7: oju-iwe awọn opin ti lọ ko si si oju-iwe osise ti o ṣe atẹjade ipin ọfẹ kan (2026-11-23)                                 | A ka awọn ami-ami miliọnu 150 ni oṣu kan laisi ẹri ọjọ                                                      |
+| Groq: awoṣe kan ninu adagun ọfẹ ti fẹyìntì (2026-09-14)                                                                        | Awọn pool pa awọn oniwe-atijọ iwọn                                                                          |
+| AgentRouter: Olupese ṣe atokọ kirẹditi-iṣayẹwo $25 lojoojumọ ati $50 diẹ sii fun awọn iforukọsilẹ ifiwepe (ka lori 2026-11-23) | A ṣe atokọ kirẹditi iforukọsilẹ $200 kan                                                                    |
+| Predibase: ọja ti pari                                                                                                         | A tun ka kirẹditi iforukọsilẹ rẹ ni oṣu akọkọ                                                               |
+| (ko si)                                                                                                                        | Awọn olupese 16 tọju asia ọfẹ-ọfẹ lẹhin ti ipese wọn pari                                                   |
+| (ko si)                                                                                                                        | README naa ṣe ileri atunyẹwo atunyẹwo ni gbogbo ọsẹ meji. Eyi ti o kẹhin ṣaaju eyi jẹ ni 2026-09-02         |
+| (ko si)                                                                                                                        | Ṣayẹwo awọn docs gba laaye fiseete 0.05B ati pe ko le ka awọn isiro ni awọn miliọnu                         |
+
+Akopọ ipin kan fun ọna kan n ṣe afikun katalogi eyikeyi, tiwa pẹlu. README naa ṣe samisi eeya-lapapọ pẹlu aami akiyesi ati ṣe alaye awọn isiro mejeeji ni akọsilẹ ẹsẹ rẹ.
+
+## Ohun ti o ṣe pataki
+
+Oju ila kan ka si awọn eeka ọfẹ nigbati gbogbo eyi ni:
+
+- Awọn ipin naa tun waye ati pe o jẹ atẹjade lori oju-iwe olupese ti ara rẹ, pẹlu ẹri ọjọ lẹgbẹẹ ila ninu katalogi naa.
+- Iwe akọọlẹ kan fun olupese. Ko si ohun ti o nilo owo sisan, kaadi, idogo tabi ayẹwo idanimọ (KYC). Ipin ti o nilo nọmba foonu kan, Telegram tabi Discord lati forukọsilẹ ni a ṣe akojọ lọtọ, gẹgẹbi "pẹlu iforukọsilẹ awujọ", kii ṣe ni nọmba gidi.
+- Ko si olupese ti o fi ami si `tos: "avoid"`, ati pe API ti olupese nikan.
+- Awọn kirẹditi iforukọsilẹ akoko-ọkan nikan ni nọmba oṣu akọkọ, ati pe nigbati ko ba beere kaadi. Idogo akoko kan ti o gbe ipin kan jẹ igbelaruge lọtọ. Awọn igbega ko ka ni nọmba gidi.
+- Wiwa, ohun ati awọn olupese media duro kuro ninu awọn iṣiro nipasẹ iru wiwọle ati jade ninu gbogbo nọmba ami. Wọn gba awọn iṣiro tiwọn, ni awọn ipin tiwọn (awọn abajade, awọn kikọ, awọn aworan), ni oju-iwe yii nigbati atunwi ba ṣafikun wọn; awon ti wa ni ko fi kun si kọọkan miiran tabi yipada sinu àmi.
+
+Kini kika gbogbo eniyan tumọ si:
+
+- **Awọn olupese pẹlu wiwọle ọfẹ** (78 loni: 75 pẹlu bọtini API kan, 1 laisi bọtini, 2 nipasẹ akọọlẹ irinṣẹ): awọn olupese pẹlu o kere ju laini katalogi kan ti o funni ni iwọle ọfẹ, nipasẹ bii o ṣe de ọdọ rẹ.
+- **Awọn ori ila katalogi pẹlu iwọle ọfẹ** (214 loni): ọna kan fun olupese ati awoṣe.
+- **Awọn adagun omi pẹlu ipin ti a tẹjade** (12 loni): awọn ipin ipin ti o pin lẹhin nọmba gidi, ọkọọkan ka ni ẹẹkan.
+- **Awọn awoṣe ọfẹ ti o yatọ** (185 loni): awọn ori ila ti a ṣe akojọpọ nipasẹ awoṣe ID.
+- **Aami pẹlu a free ìfilọ** (140 + loni): gbogbo olupese ti titẹsi iforukọsilẹ gbe `hasFree`, pẹlu wiwa, ohun ati awọn olupese media, awọn idanwo ati awọn kirẹditi iforukọsilẹ.
+
+Gbogbo kika ti wa ni katalogi, ko ṣe idanwo fun ipe kan: o sọ kini awọn atokọ katalogi, kii ṣe pe ipa ọna kọọkan dahun ni bayi.
+
+## Bawo ni a ṣe kà
+
+Awọn eeya mẹta wa lati inu katalogi kanna, ti a ṣe ayẹwo ni 2026-11-23:
+
+- **Nọmba gidi, ~ 135M awọn ami ọfẹ ni oṣu kan.** Ipin ipin kọọkan ni a ka ni ẹẹkan, nitorinaa awọn awoṣe marun lẹhin iyọọda ojoojumọ kan jẹ iyọọda kan. Eyi ni akọọlẹ kan ni olupese kọọkan le lo gangan. Awọn kirẹditi iforukọsilẹ ko ṣafikun nkankan si loni.
+- **Nọmba nla naa, ~ 11.8B ṣe akopọ ila-ila** , pari ipese to wa. Eyi ni ọna kika awọn katalogi miiran. Fere gbogbo rẹ jẹ itan-akọọlẹ: 94.2% lati awọn ipese ti ko si tẹlẹ. README ṣe aami nọmba yii pẹlu aami akiyesi. Akọsilẹ ẹsẹ rẹ funni ni aami ila-apao, eeya gidi ati ọna asopọ si apakan yii.
+- **Awọn ifiwe katalogi, ~ 680M summed fun ifiwe kana** : kanna ila-nipasẹ-ila apao lai pari ipese.
+
+Ọna ila-ila-ila (`row-sum-v1`) tẹle awọn ofin mẹrin:
+
+1. Gbogbo awọn ila ti a ṣe akojọ ti wa ni afikun bi o ti jẹ, laisi dapọ awọn ori ila ti o pin adagun kan.
+2. Awọn ipin nikan ti a tẹjade ni awọn ami-ami ni a ṣafikun. Iwọn ti a tẹjade ni awọn ibeere, awọn kirẹditi tabi awọn neuronu ka bi odo (`FREE_QUOTA_UNIT` ni `open-sse/config/freeModelCatalog.ts`).
+3. Awọn kirẹditi iforukọsilẹ, awọn igbega idogo ati awọn ori ila ti a ti pa (`enabled: false`) ni a fi silẹ.
+4. Nọmba nla naa ṣafikun iwe-ipamọ ti awọn ipese ti o pari (`open-sse/config/freeModelCatalog.retired.data.ts`) ni ipin ti o kẹhin ni ila kọọkan ti a ṣe akojọ. Awọn ori ila nikan ti fẹyìntì lati igba ti `RETIRED_LEDGER_SINCE` wọ inu rẹ, ati pe ila kọọkan yoo jade ni oṣu 12 lẹhin ti o pari.
+
+Ti ọna ila-ila-ila ti kika da duro ni wọpọ, tabi olutọju naa pinnu bẹ, nọmba nla fi oju-iwe kọọkan silẹ ati pe nọmba gidi nikan duro.
+
+## Ti yọ kuro / ko si ipele ọfẹ
+
+Awọn olupese ti ipese ọfẹ wọn pari tabi ko le jẹrisi. Wọn duro ni iforukọsilẹ pẹlu `hasFree: false` (tabi ti fẹyìntì lati inu katalogi ọfẹ) ati pe ko ka ni nọmba ọfẹ eyikeyi. Eyi kii ṣe atokọ ti awọn olupese ti a yọkuro lati OmniRoute lori ibeere (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Olupese                  | Niwon      | Kí nìdí                                                                        | Orisun                                          |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `logfare`                | 2026-12-17 | Ile-iṣẹ tiipa (ojula ati API dudu); olupese ni kikun kuro                      | logfare.ai                                      |
+| `mistral`                | 2026-11-23 | Ipo ọfẹ ko pẹlu wiwọle API mọ                                                  | docs.mistral.ai (ipin lilo)                     |
+| `nara`                   | 2026-11-23 | Eto ọfẹ ko ṣe atokọ awọn awoṣe                                                 | `router.bynara.id/api/plans`                    |
+| `llm7`                   | 2026-11-23 | Ko si oju-iwe osise ti o ṣe atẹjade ipin ọfẹ kan                               | ojula olupese                                   |
+| `navy`                   | 2026-11-23 | Ko si ipin ọfẹ ti o le jẹrisi lori awọn oju-iwe osise                          | api.ọgagun                                      |
+| `bluesminds`             | 2026-11-23 | Lilo nilo kirẹditi ra lati ọdọ olupese                                         | `api.bluesminds.com/api/status`                 |
+| `arcee-ai`               | 2026-11-23 | Idiyele isanwo nikan                                                           | docs.arcee.ai (ifowoleri)                       |
+| `huggingface`            | 2026-11-23 | Awọn akọọlẹ ọfẹ gbọdọ ra awọn kirẹditi tabi igbesoke si PRO                    | huggingface.co (Ifowoleri Awọn Olupese Itọkasi) |
+| `huggingchat`            | 2026-11-23 | Ifaramọ Oju oju nilo awọn kirẹditi rira tabi PRO                               | huggingface.co (Ifowoleri Awọn Olupese Itọkasi) |
+| `ainative`               | 2026-11-23 | Eto Hobbyist jẹ sisan lẹhin idanwo ọjọ mẹta kan                                | oju-iwe idiyele olupese                         |
+| `stepfun`                | 2026-11-23 | Owo sisan-fun-lilo nikan                                                       | oju-iwe idiyele olupese                         |
+| `predibase`              | 2026-11-23 | Ọja ti dawọ duro                                                               | predibase.com                                   |
+| `poolside`               | 2026-10-31 | Itọkasi taara tiipa                                                            | Syeed.poolside.ai                               |
+| `amazon-q`               | 2026-05-15 | Ko si awọn iforukọsilẹ Ipele Ọfẹ tuntun                                        | oju-iwe olupese                                 |
+| `chat-oripe`             | 2026-11-23 | Olugbalejo API dahun HTTP 530                                                  | API ogun                                        |
+| `naga-ai`                | 2026-11-23 | Àdáwòkọ ti Naga.ac olupese                                                     | api.naga.ac                                     |
+| `dxnt`                   | 2026-11-23 | Awọn ajeseku Iforukosile wa, sugbon ko si awoṣe gba o                          | dxnt.com                                        |
+| `ollama-cloud`           | 2026-11-09 | Awọn awoṣe awọsanma jẹ isanwo fun ami-ami tabi bo nipasẹ awọn ero isanwo       | ollama.com (#19334)                             |
+| `chutes`                 | 2026-03    | Ipele ọfẹ ti pari                                                              | oju-iwe olupese                                 |
+| `phind`                  | 2026-01    | Ile-iṣẹ ti wa ni pipade                                                        | oju-iwe olupese                                 |
+| `kluster`                | 2026-06-09 | Iwọoorun (gbe lọ si MITO)                                                      | oju-iwe olupese                                 |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo free fagile; Igbega Nemotron pari ni ọdun 2026-06 (tun-ṣayẹwo 2026-06-18) | oju-iwe olupese                                 |
+| `aimlapi`                | 2026-06-18 | Ipele ọfẹ duro                                                                 | oju-iwe olupese                                 |
+| `yi`                     | 2026-06-18 | Yi-Light ti fẹyìntì, sanwo-bi-o-lọ                                             | oju-iwe olupese                                 |
+| `featherless-ai`         | 2026-06    | Ko si ipele ọfẹ lọwọlọwọ                                                       | oju-iwe olupese                                 |
+| `chipotle`               | 2026-09-15 | Ẹrọ ailorukọ iwiregbe lẹhin rẹ dahun 404 ni gbogbo ipa ọna (#13131, #4037)     | amelia.chipotle.com                             |
+
+`iflytek` / `sparkdesk` duro ti a ṣe akojọ pẹlu akọsilẹ iṣọra ToS: Spark Lite jẹ ọfẹ, ṣugbọn ToS ṣe ihamọ aṣoju ati lilo yii.
 
 ---
 
-## 2026-06-17 ìṣọ́dọ̀tun — ohun tó yí padà láti 2026-06-05
+## 2026-06-17 sọtun — kini o yipada lati ọdun 2026-06-05
 
-Ìwádìí ayélujára kan pẹ̀lú agent 50 (àwọn àkọsílẹ̀ òṣìṣẹ́ + ìròyìn ọjọ́ méje sẹ́yìn, tí a fìdí rẹ̀ múlẹ̀ lọ́nà àdánilẹ́jà) ṣọ́dọ̀tun gbogbo kátálógù náà. Àwọn ohun pàtàkì:
+Iwe-iwadi oju opo wẹẹbu aṣoju 50 kan (awọn iwe aṣẹ osise + last-7-days awọn iroyin, ti o jẹrisi ọta) tu gbogbo katalogi naa pada. Awọn pataki:
 
-- **Tí a yọ kúrò / kò sí ìpele ọ̀fẹ́ mọ́ (2026):** `chutes` (ìpele ọ̀fẹ́ rẹ̀ parí 2026-03), `phind` (ilé-iṣẹ́ náà parí iṣẹ́ 2026-01), `kluster` (wọ́n parí rẹ̀ 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (wọ́n dá ọ̀fẹ́ MiMo padà 2026-05-24, ìpolówó Nemotron parí 2026-06 — tí a tún fìdí rẹ̀ múlẹ̀ 2026-06-18), `aimlapi` (ìpele ọ̀fẹ́ dúró fún ìgbà díẹ̀ — tí a tún fìdí rẹ̀ múlẹ̀ 2026-06-18), `yi` (Yi-Light kúrò ní iṣẹ́, ó ti yí sí sanwó-bí-o-ṣe-nlò — tí a tún fìdí rẹ̀ múlẹ̀ 2026-06-18), `featherless-ai` (kò sí ìpele ọ̀fẹ́ lọ́wọ́lọ́wọ́), `chipotle` ("Pepper AI" ti Chipotle — widget ìfòrọ̀wérọ̀ Amelia `amelia.chipotle.com` tí a ṣe reverse-engineer, eyí tí olùpèsè náà ń bá ọ sọ̀rọ̀, báyìí ń dá 404 lórí gbogbo ọ̀nà rẹ̀, pẹ̀lú root pàápàá; backend tí a yọ kúrò ní iṣẹ́ tàbí tí a gbe lọ sí ibòmíràn, tí a fìdí rẹ̀ múlẹ̀ 2026-09-15 — tí a yọ ọ́ kúrò pátápátá nínú kátálógù, #13131/#4037). `iflytek` / `sparkdesk` ṣì wà lórí àkàtò ṣùgbọ́n wọ́n gbé àkíyèsí ìṣọ̀ra lórí ToS kan (Spark Lite jẹ́ ọ̀fẹ́; ToS náà dín ìlò proxy/relay kù).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` parí iṣẹ́ ní 2026-06-01, `2.5 Pro` sì kúrò nínú ìpele ọ̀fẹ́ (2026-04); ìpele ọ̀fẹ́ báyìí jẹ́ **Ẹbí Flash nìkan** (2.5/3/3.1/3.5 Flash + Gemma). Kátálógù náà báyìí **dárúpọ̀** ẹbí Flash papò (nọ́ńbà náà tẹ́lẹ̀ ga jù nítorí pé wọ́n ń kà ẹ̀yà kọ̀ọ̀kan lọ́tọ̀lọ́tọ̀: 462M → 60M).
-- **Àwọn nọ́ńbà tí a ṣàtúnṣe:** `cloudflare-ai` 122M → **30M** (10k-Neurons/lọ́jọ́ gidi), `doubao` tí a tún ṣàtúnsọ̀kalẹ̀ gẹ́gẹ́ bí kírédìtì ìforúkọsílẹ̀ ẹẹ́kan (kì í ṣe lẹ́ẹ̀kọ̀ọ̀kan), `llm7` 4M → **150M** (5M tokens/lọ́jọ́ bí àkọsílẹ̀ ṣe sọ), `together` àwọn endpoints "-Free" tí a dáwọ́ dúró → kírédìtì ìforúkọsílẹ̀ $25 náà sì jẹ́ yíyọ kúrò (ó nílò ìràjà kéré-jùlọ ti $5, kò sí ìdánwò ọ̀fẹ́), `longcat` Preview parí + àwọn àwoṣe Flash ti kúrò ní iṣẹ́ → **LongCat-2.0** nìkan, tí a tún ṣàtúnsọ̀kalẹ̀ gẹ́gẹ́ bí kírédìtì ìforúkọsílẹ̀ token **10M** ẹẹ́kan (tí KYC dí lọ́wọ́, kì í ṣe lẹ́ẹ̀kọ̀ọ̀kan).
-- **Ìparí inference tààrà Poolside (tí a fìdí rẹ̀ múlẹ̀ 2026-10-20):** [pẹpẹ òṣìṣẹ́ náà](https://platform.poolside.ai/) kéde ìparí iṣẹ́ lọ́jọ́ **2026-10-31**, ó sì darí àwọn olùṣe láti ṣe ìgbàsí àwọn àwoṣe rẹ̀ láti Hugging Face fún fífi ṣe àgbékalẹ̀ fúnra wọn (self-hosting). Olùpèsè `poolside` tààrà gbé ìkìlọ̀ yìí. Kátálógù ọ̀fẹ́ tí a ṣe àkójọpọ̀ pẹ̀lú ọwọ́ kò ní àkọsílẹ̀ Poolside tààrà kankan; àwọn àkọsílẹ̀ rẹ̀ tí wọ́n pe ní orúkọ Poolside jẹ́ ti `kilo-gateway`. Ìkéde yìí kò fìdí síṣẹ̀ṣẹ̀ àwọn àwoṣe tí Kilo, Cline, NVIDIA tàbí àwọn àtẹ̀kùn (gateways) mìíràn ń pèsè múlẹ̀, nítorí náà a kò yọ àwọn àkàtò wọ́nyẹn kúrò lórí ìdí yẹn.
-- **Àwọn olùpèsè ọ̀fẹ́ tuntun tí a ṣàwárí:** ⭐ **Kilo Code** (`kilo-gateway` — ṣètì "Auto Free" tó ń yí padà: ẹbí NVIDIA Nemotron 3, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — àwoṣe kíkọ kóòdù ọ̀fẹ́ mẹ́wàá tí wọ́n ń yí padà, tí a ṣọ́dọ̀tun 2026-10-20), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash jẹ́ ọ̀fẹ́ láé + ẹ̀bùn ìforúkọsílẹ̀ 20M), àti `arcee-ai` Trinity Large Preview.
-- **Àwọn ìpele òdodo tuntun** (wo apá Ìlànà iṣẹ́): ẹ̀yà _ọ̀fẹ́-láé-láìní-ààlà_ kan (ìwọ̀le gidi tó ń ṣe lẹ́ẹ̀kọ̀ọ̀kan, kò sí ààlà token láti kà) àti _ìgbéga tí deposit ṣí sílẹ̀_ kan (OpenRouter $10 → +24M/oṣù), tí a fi wọ́n hàn **lọ́tọ̀lọ́tọ̀** kí wọ́n kò má baà jẹ́ kí nọ́ńbà àkópọ̀ ga jù lọ́nà àìtọ́.
+- **Ti yọ kuro / ko si ipele ọfẹ:** gbe si [apakan tirẹ](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` tiipa 2026-06-01 ati `2.5 Pro` kuro ni ipele ọfẹ (2026-04); ipele ọfẹ ni bayi** Flash-ebi nikan** (2.5/3/3.1/3.5 Flash + Gemma). Awọn katalogi bayi** adagun** Idile Flash (ti ni afikun nipasẹ kika iyatọ kọọkan lọtọ: 462M → 60M).
+- **Awọn nọmba ti a ṣe atunṣe:** `cloudflare-ai` 122M →** 30M** ( 10k-Neurons/day gidi ), `doubao` tun pin gẹgẹbi kirẹditi iforukọsilẹ akoko-ọkan (kii ṣe loorekoore), `llm7` 4M →** 150M** (ti o ṣe iwe-aṣẹ 5M tokens/day), `together` “-Free” awọn aaye ipari ti dawọ → $25 kirẹditi iforukọsilẹ tun kuro (nbeere rira ti o kere ju $5, ko si idanwo ọfẹ), Awotẹlẹ `longcat` pari + Awọn awoṣe Flash ti fẹyìntì →**LongCat-2.0** nikan, reclassified bi a ọkan-akoko** 10M** kirẹditi iforukọsilẹ -token (KYC-gated, kii ṣe loorekoore).
+- **Ipari itọka taara Poolside (ti o daju 2026-10-20):** [Syeed osise](https://platform.poolside.ai/) n kede tiipa lori** 2026-10-31** ati pe o ṣe itọsọna awọn olumulo lati ṣe igbasilẹ awọn awoṣe rẹ lati Face Face fun gbigbalejo ara ẹni. Olupese `poolside` taara n gbe ikilọ yii. Katalogi ọfẹ ti a fi ọwọ ṣe ko ni awọn titẹ sii Poolside taara; awọn titẹ sii ti Poolside-orukọ rẹ jẹ ti `kilo-gateway`. Ikede yii ko fi idi wiwa awọn awoṣe ṣiṣẹ nipasẹ Kilo, Cline, NVIDIA tabi awọn ẹnu-ọna miiran, nitorinaa awọn atokọ yẹn ko ti fẹyìntì lori ipilẹ yẹn.
+- **Awari awọn olupese ọfẹ titun:** ⭐** Kilo koodu** (`kilo-gateway` — yiyi "Auto Free" ṣeto: NVIDIA Nemotron 3 idile, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 awọn awoṣe ifaminsi ọfẹ yiyi, isọdọtun 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Filaṣi ọfẹ ọfẹ + 20M ajeseku iforukọsilẹ), ati Awotẹlẹ Mẹtalọkan Large `arcee-ai`.
+- **New otitọ tiers** (wo Ilana): ẹka _free-free-ṣugbọn-uncapped_ (wiwọle loorekoore gidi, ko si fila ami lati ka) ati _deposit-unlock boost_ (OpenRouter $10 → +24M/mo), mejeeji farahan** lọtọ** ki nwọn kò inflate awọn akọle.
 
-> Tábìlì ẹ̀kúnrẹ́rẹ́ fún olùpèsè-kọ̀ọ̀kan ní ìsàlẹ̀ jẹ́ **àwòrán 2026-06-05**; àwọn ìyípadà tó wà lókè ló gba ipò rẹ̀. Orísun tó gbéṣẹ́, tó jẹ́ aṣáájú-ọnà, ni kátálógù àwoṣe-kọ̀ọ̀kan `open-sse/config/freeModelCatalog.ts`.
+> Awọn tabili alaye fun-olupese siwaju si isalẹ ni awọn** 2026-06-05 aworan** ; deltas loke supersede o. Awọn ifiwe, orisun canonical ni awọn fun-awoṣe katalogi `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
@@ -98,26 +187,26 @@ tí kò bá ohun tí ó ṣẹlẹ̀ nígbà títẹ̀ mu jáde — a mọ̀ọ�
 
 ## Ilana & caveats
 
-- Awọn nọmba jẹ** oke-owun nkan** lati awọn opin ipele ọfẹ ti olupese kọọkan ti ni akọsilẹ bi ti** 2026-06-17** , ti a pejọ nipasẹ iwadi wẹẹbu. Awọn ipele ọfẹ yipada nigbagbogbo — tun-jẹrisi ṣaaju ki o to dale lori eeya kan.
-- **Ohun ti titẹsi kosi vouches fun.** Ko si titẹsi ti o gbe igbelewọn igbẹkẹle-ila kan, ati pe API ko ṣe itọju — kankan fun gbogbo eeya loke bi iṣiro ti didara kanna, ti a ko sọ. Awọn otitọ meji yatọ, nitori wọn ṣe itọju nipasẹ ọwọ ju ki a ṣe akiyesi wọn: awọn titẹ sii 44 gbe iduro lile ti o ni idasilẹ ti ominira (39 ninu wọn awọn ila xKiro, eyiti gbogbo wọn pin ipinfunni ojoojumọ kan), ati awọn titẹ sii 22 gbe ifihan ikẹkọ-kia. `hardStopGuaranteed` ti ṣeto nikan nigbati awọn ofin olupese ti ara rẹ sọ pe ti o kọja iyọọda ọfẹ kọ ibeere naa ju ki o bẹrẹ ni idakẹjẹ lati fi owo fun ọ, pẹlu orisun ni asọye lẹgbẹẹ titẹ sii; it is never defaulted to `true`, ati awọn ẹya titẹsi ko si eniti o ti wadi duro aito. Nitorinaa asia ti o padanu lile-iduro tumọ si “ko ṣe iṣeto”, kii ṣe “mọ lati ṣe owo fun ọ”.**STRICT** (oluṣọ afisona `freeAccessPolicy=strict` ijade) nikan ni igbẹkẹle awọn titẹ sii ti o gbe asia; gbogbo ipele ọfẹ miiran ni a yọkuro bi `no-hard-stop` (wo `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Nigbati oluso ba ṣe asẹ adagun-odo kan, akọọlẹ ti o han oniṣẹ ṣe ijabọ mejeeji kika iyasoto ati ipin `no-hard-stop` rẹ.
+- Awọn nọmba jẹ** oke-owun nkan** lati awọn opin ipele ọfẹ ti olupese kọọkan ti ni akọsilẹ, ṣayẹwo kẹhin** 2026-11-23** fun gbogbo kana pẹlu kan ipin. Awọn ipele ọfẹ yipada nigbagbogbo — tun-jẹrisi ṣaaju ki o to dale lori eeya kan.
+- **Ohun ti titẹsi kosi vouches fun.** Ko si titẹsi ti o gbe igbelewọn igbẹkẹle-ila kan, ati pe API ko ṣe itọju — kankan fun gbogbo eeya loke bi iṣiro ti didara kanna, ti a ko sọ. Awọn otitọ meji yatọ, nitori wọn ṣe itọju nipasẹ ọwọ ju ki a ṣe akiyesi wọn: awọn titẹ sii 89 gbe iduro lile ti o ni iwe-aṣẹ ominira (39 ninu wọn awọn ila xKiro, eyiti gbogbo wọn pin ipinfunni ojoojumọ kan), ati awọn titẹ sii 67 gbe ifihan ikẹkọ-kia. `hardStopGuaranteed` ti ṣeto nikan nigbati awọn ofin olupese ti ara rẹ sọ pe ti o kọja iyọọda ọfẹ kọ ibeere naa ju ki o bẹrẹ ni idakẹjẹ lati fi owo fun ọ, pẹlu orisun ni asọye lẹgbẹẹ titẹ sii; it is never defaulted to `true`, ati awọn ẹya titẹsi ko si eniti o ti wadi duro aito. Nitorinaa asia ti o padanu lile-iduro tumọ si “ko ṣe iṣeto”, kii ṣe “mọ lati ṣe owo fun ọ”.**STRICT** (oluṣọ afisona `freeAccessPolicy=strict` ijade) nikan ni igbẹkẹle awọn titẹ sii ti o gbe asia; gbogbo ipele ọfẹ miiran ni a yọkuro bi `no-hard-stop` (wo `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Nigbati oluso ba ṣe asẹ adagun-odo kan, akọọlẹ ti o han oniṣẹ ṣe ijabọ mejeeji kika iyasoto ati ipin `no-hard-stop` rẹ.
 - `estMonthlyFreeTokens` = loorekoore oṣooṣu àmi nikan.** Awọn kirẹditi iforukọsilẹ akoko kan ko tun waye** ki o si ka bi 0. Awọn ipele ti o dawọ tun jẹ 0.
 - Lojoojumọ àmi fila → `monthly = daily × 30`. Nikan RPD ti ni akọsilẹ → `RPD × ~800 output tokens × 30`. RPM/TPM nikan (ko si fila ojoojumọ) →** uncapped** (wo isalẹ).
 - **Wiwọle ọfẹ, ṣugbọn ko si fila ami atẹjade** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): awọn wọnyi ni rate/concurrency-limited. A pin wọn ni `recurring-uncapped` ati** ko akopọ wọn** — isodipupo `RPM × 24/7 × 30d` yoo ṣe agbejade aja irokuro kan (afikun ti a kọ). NVIDIA's API jẹ idanwo-lilo nikan; wo awọn oniwe ToS caveat ni isalẹ.
 - **Ilọru ṣiṣi silẹ idogo idogo:** oke-oke kekere ti akoko kan ti o gbe ipin ọfẹ kan dide lailai (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Ti royin bi eeya lọtọ, ti a pa kuro ninu akọle ti o duro.
 - **Yiyẹ ni-gated awọn ipin** (`eligibilityGate: "regional-identity"`): ipin loorekoore gidi kan ti o ṣii nikan lẹhin ayẹwo idanimọ ti agbegbe kan (ifọwọsi orukọ gidi-ilu China loni). Ti a kà pẹlu ofin dedupe adagun-odo kan naa sinu eeya lọtọ (`gatedRecurringTokens`), rara sinu akọle iduro. Ilana naa (`freeType`) ko yipada, nitorinaa ipa-ọna ko yipada.
-- **Awọn kilasi ẹri.** Ofin naa: nọmba kan ninu katalogi tọka orisun rẹ ni asọye `// evidence:` lẹgbẹẹ titẹsi — `public-page` (oju-iwe olupese ti ẹnikẹni le ka), `api-public` (oju-iwe ipari ti ko ni ijẹrisi ti olupese, fun apẹẹrẹ NaraRouter’s public plans endpoint at router.bynara.id), tabi `console-verified <date> por <who>` (nọmba naa han nikan ninu console akọọlẹ kan; asọye asọye ti o rii ni gbangba ati nigba ti o sọ). Ipinle loni: awọn bulọọki marun ti a tun ṣe ayẹwo ni 2026-09-02 gbe (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); awọn titẹ sii ti o ṣaju 2026-09-02 tun-ayẹwo jogun iwadi iṣaaju titi ti wọn fi fi ọwọ kan; eyikeyi** titun tabi yipada** nọmba laisi asọye ẹri jẹ aṣiṣe. Loni `mistral` nikan ni idaniloju-console.
+- **Awọn kilasi ẹri.** Ofin naa: nọmba kan ninu katalogi tọka orisun rẹ ni asọye `// evidence:` lẹgbẹẹ titẹsi — `public-page` (oju-iwe olupese ti ẹnikẹni le ka), `api-public` (oju-iwe ipari ti ko ni ijẹrisi ti olupese, fun apẹẹrẹ NaraRouter’s public plans endpoint at router.bynara.id), tabi `console-verified <date> por <who>` (nọmba naa han nikan ninu console akọọlẹ kan; asọye asọye ti o rii ni gbangba ati nigbati iyẹn sọ). Ipinle loni: awọn bulọọki marun ti a tun ṣe ayẹwo ni 2026-09-02 gbe (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); awọn titẹ sii ti o ṣaju 2026-09-02 tun-ayẹwo jogun iwadi iṣaaju titi ti wọn fi fi ọwọ kan; eyikeyi** titun tabi yipada** nọmba laisi asọye ẹri jẹ aṣiṣe. Loni `mistral` nikan ni idaniloju-console.
 
 ---
 
-## Ìdí tí iye tiwa fi kéré ju ti àwọn olùṣàkójọpọ̀ míì lọ
+## Kini idi ti nọmba wa kere ju awọn alaropọ miiran lọ '
 
-Ọ̀pọ̀ jù lọ àwọn iye “token ọ̀fẹ́ fún oṣù kan” ní ààyè yìí jẹ́ àpapọ̀ àwọn iye tí a kọ sí ẹ̀gbẹ́ ọ̀kọ̀ọ̀kan model. Tiwa kò rí bẹ́ẹ̀, a sì mọ̀ọ́mọ̀ ṣe bẹ́ẹ̀:
+Pupọ awọn nọmba “awọn ami-ami ọfẹ fun oṣu kan” ni aaye yii jẹ awọn akopọ ti awọn aami-apẹẹrẹ kọọkan. Tiwa kii ṣe, ni idi:
 
-- **A ka pool àjọpín kọ̀ọ̀kan lẹ́ẹ̀kan ṣoṣo.** Ètò ọ̀fẹ́ Mistral jẹ́ ààyè 1B/oṣù kan fún organization kọ̀ọ̀kan; fífi í sí abẹ́ model márùn-ún kò sọ ọ́ di 5B. Tí a bá ṣàkójọpọ̀ rẹ̀ fún model kọ̀ọ̀kan, catalog tiwa fúnra rẹ̀ yóò jẹ́ **~7.4B** (a tún ṣírò rẹ̀ ní 2026-09-03; CI kò fi òfin mú iye yìí — tún wọn ọ́ nígbàkigbà tí catalog bá yí padà) — àkọlé náà sọ **~1.47B** nítorí pé ìyẹn ni iye tí account kan láti ọ̀dọ̀ provider kọ̀ọ̀kan lè ná ní ti gidi.
-- **A máa ń yí àwọn òpin ojoojúmọ́ padà, kì í ṣe àwọn rate.** Òpin tokens/day tí a ṣàkọsílẹ̀ di `× 30`; òpin requests/day tí a ṣàkọsílẹ̀ di `RPD × ~800 tokens × 30`; provider tí ó bá ṣe atẹ̀jáde requests-per-minute nìkan kò ní iye oṣooṣù, a sì máa ń kọ ọ́ sílẹ̀ gẹ́gẹ́ bí _aláìlópin_, a kì í sì í fi kún àpapọ̀. Ìsọdipúpọ̀ rate limit pẹ̀lú 24/7 ni ìfikún iye àṣejù tí a kọ̀ láti ṣe.
-- **A fi àwọn quota tí ó nílò àyẹ̀wò ìdánimọ̀ agbègbè hàn lọ́tọ̀** (`+~6M behind regional identity verification`), nítorí pé ọ̀pọ̀ àwọn òǹkàwé kò lè lò wọ́n.
-- **Àwọn credit ìforúkọsílẹ̀ wà fún oṣù àkọ́kọ́ nìkan**, a sì máa ń jùmọ̀ wọn gẹ́gẹ́ bí iye kejì; a kì í da wọn pọ̀ mọ́ iye tí ó dúró ṣinṣin.
-- **CI ń fipá mú iye náà.** `npm run check:docs-counts` tún máa ń ṣírò àpapọ̀ láti inú catalog, yóò sì mú kí build kùnà nígbà tí file yìí, README tàbí budget card bá yà kúrò nínú wọn.
+- **Kọọkan pín pool ti wa ni kà lẹẹkan.** Awọn awoṣe marun lẹhin iyọọda kan jẹ iyọọda kan, kii ṣe marun. Kika ila-ila-ila ti katalogi kanna, ati idi ti a fi tẹ sita, wa lori [Bawo ni a ṣe ka](#how-we-count).
+- **Awọn bọtini ojoojumọ jẹ iyipada, awọn oṣuwọn kii ṣe.** Fila tokens/day o ni akọsilẹ di `× 30`; fila requests/day ti o ni akọsilẹ di `RPD × ~800 tokens × 30`; olupese ti o ṣe atẹjade awọn ibeere-fun iṣẹju kan ni** rara** eeya oṣooṣu ati pe a ṣe akojọ si bi _uncapped_, ko ṣe akopọ rara. Pipodipo iye oṣuwọn nipasẹ 24/7 jẹ afikun ti a kọ.
+- **Awọn ipin lẹhin ayẹwo idanimọ agbegbe jẹ afihan lọtọ** (+~ 12M lẹhin ijẹrisi idanimọ agbegbe), nitori ọpọlọpọ awọn oluka ko le lo wọn.
+- **Awọn kirẹditi iforukọsilẹ jẹ oṣu akọkọ nikan** ati pe o royin bi eeya keji, ko dapọ mọ nọmba ti o duro.
+- **Kini ayẹwo awọn docs ṣe.** `npm run check:docs-counts` (ipo itusilẹ) ṣe iṣiro eeya gidi, eeya oṣu akọkọ ati awọn akojọpọ ila-ila-ila meji lati inu katalogi, o kuna nigbati README, oju-iwe yii tabi Itọsọna Tiers Ọfẹ tẹjade iye ti o yatọ tabi tẹ nọmba nla laisi aami rẹ ati ọkan gidi. Kaadi isuna ti wa ni atunkọ lati awọn otitọ kanna ni itusilẹ.
 
 ---
 
@@ -226,74 +315,98 @@ tí kò bá ohun tí ó ṣẹlẹ̀ nígbà títẹ̀ mu jáde — a mọ̀ọ�
 
 ---
 
-## Olupese-ọfẹ-ipele (Bytez/Nous ṣayẹwo 2026-10-15; tun-ṣayẹwo awọn ori ila 2026-09-02; awọn miiran 2026-06-17)
+## Olupese-ọfẹ-ipele (ayẹwo iwe akọọlẹ 2026-12-16)
 
-> Atunse lati awọn fun-awoṣe katalogi (`open-sse/config/freeModelCatalog.ts`), pool-deduped. To lẹsẹsẹ nipasẹ tokens/mo. `uncapped*` = ti o duro loorekoore ni ọfẹ ṣugbọn ko si fila ami atẹjade (rate/concurrency-limited) — wiwọle gidi,** kii ṣe** akopọ sinu akọle. `—` = kirẹditi-nikan / keyless / kii ṣe ami-iye.
+> Ti ipilẹṣẹ lati inu katalogi awoṣe-kọọkan (`open-sse/config/freeModelCatalog.data.ts`) nipasẹ isọdọtun ti ari. Lati yi kana, yi awọn katalogi; awọn atunṣe nibi ti wa ni kọ. Awọn ori ila pẹlu lapapọ àmi oṣooṣu ti gbogbo eniyan wa akọkọ, apapọ ti o ga julọ akọkọ. Lẹhinna wa awọn ipese ti ko ni idasilẹ nipasẹ kirẹditi oṣu akọkọ ti o ga julọ, awọn ipese loorekoore laisi apapọ oṣooṣu ti gbogbo eniyan nipasẹ olupese ID, awọn ipese kirẹditi loorekoore nipasẹ olupese ID, awọn kirẹditi iforukọsilẹ nipasẹ kirẹditi oṣu akọkọ ti o ga julọ, ati awọn ipese ti ko ni bọtini nipasẹ olupese ID. Awọn iye deede ni a paṣẹ nipasẹ olupese ID, pẹlu awọn kirẹditi sonu nikẹhin. `uncapped*` tumọ si wiwọle ọfẹ loorekoore laisi fila ami ti a tẹjade ati pe ko ṣe alabapin awọn ami oṣooṣu si lapapọ gbogbo eniyan. `not counted` tumọ si ipese loorekoore ko ni ipin ti oṣooṣu rere ti gbangba ninu katalogi naa. `not counted` ti o tẹle pẹlu (`avoid`) awọn ami iyasọtọ loorekoore ti a yọkuro nipasẹ idajo ToS wọn. `behind a … check` tumọ si gbogbo igbasilẹ ọfẹ fun olupese ti wa ni gated, pẹlu ẹnu-ọna iwulo akọkọ ti o han. `—` tumọ si pe katalogi ko ni iye ami ti gbogbo eniyan fun sẹẹli yẹn. Awọn olupese ti ipese wọn pari wa ni [Yiyọ / ko si ipele ọfẹ](#removed--no-free-tier).
 
-| Olupese          | Iru ọfẹ            | tokens/mo ti o duro | Kirẹditi osu akọkọ | ToS      | Awọn awoṣe |
-| ---------------- | ------------------ | ------------------- | ------------------ | -------- | ---------- |
-| `mistral`        | loorekoore         | ~ 1.00B             | —                  | ṣọra     | 5          |
-| `nara`           | loorekoore         | ~ 210M              | —                  | ṣọra     | 8          |
-| `llm7`           | loorekoore         | ~ 150M              | —                  | ṣọra     | 4          |
-| `xkiro`          | loorekoore         | ~ 150M              | —                  | ṣọra     | 39         |
-| `longcat`        | ni akoko kan       | —                   | 10M                | ṣọra     | 1          |
-| `cerebras`       | ni akoko kan       | —                   | $5 gbese           | ṣọra     | 2          |
-| `cloudflare-ai`  | loorekoore         | ~ 30M               | —                  | ṣọra     | 9          |
-| `groq`           | loorekoore         | ~ 30M               | —                  | ṣọra     | 5          |
-| `api-airforce`   | loorekoore         | ~ 24M               | —                  | ṣọra     | 7          |
-| `bluesminds`     | loorekoore         | ~ 7M                | —                  | aibikita | 22         |
-| `sambanova`      | loorekoore         | ~ 6M                | —                  | ṣọra     | 5          |
-| `arcee-ai`       | loorekoore         | ~ 5M                | —                  | ṣọra     | 1          |
-| `bazaarlink`     | loorekoore         | ~ 4M                | —                  | ṣọra     | 32         |
-| `openrouter`     | loorekoore         | ~ 1M                | —                  | ṣọra     | 1          |
-| `cohere`         | loorekoore         | ~ 800K              | —                  | ṣọra     | 6          |
-| `huggingchat`    | loorekoore         | ~ 500K              | —                  | ṣọra     | 4          |
-| `morph`          | loorekoore         | ~ 400K              | —                  | ok       | 2          |
-| `huggingface`    | loorekoore         | ~ 200K              | —                  | ṣọra     | 6          |
-| `kiro`           | loorekoore         | ~ 25k               | —                  | yago fun | 12         |
-| `glm-cn`         | uncapped           | ti ko ni ideri \*   | ~ 20M              | ok       | 4          |
-| `baidu`          | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 1          |
-| `gemini`         | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 4          |
-| `kilo-gateway`   | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 7          |
-| `opencode-zen`   | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 10         |
-| `tencent`        | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 1          |
-| `vertex`         | Iforukosile gbese  | —                   | ~ 300M             | ṣọra     | 10         |
-| `agentrouter`    | Iforukosile gbese  | —                   | ~ 200M             | ṣọra     | 4          |
-| `predibase`      | Iforukosile gbese  | —                   | ~ 25M              | ṣọra     | 1          |
-| `doubao`         | Iforukosile gbese  | —                   | ~ 15M              | aibikita | 1          |
-| `ai21`           | Iforukosile gbese  | —                   | ~ 10M              | yago fun | 2          |
-| `deepseek`       | Iforukosile gbese  | —                   | ~ 5M               | ok       | 2          |
-| `hyperbolic`     | Iforukosile gbese  | —                   | ~ 5M               | ok       | 8          |
-| `nscale`         | Iforukosile gbese  | —                   | ~ 5M               | ṣọra     | 6          |
-| `bytez`          | kirẹditi (atunṣe.) | —                   | aimọ               | aibikita | 1          |
-| `deepinfra`      | Iforukosile gbese  | —                   | ~ 1M               | ṣọra     | 22         |
-| `fireworks`      | Iforukosile gbese  | —                   | ~ 1M               | yago fun | 10         |
-| `nebius`         | Iforukosile gbese  | —                   | ~ 1M               | ṣọra     | 1          |
-| `qoder`          | Iforukosile gbese  | —                   | ~ 1M               | ṣọra     | 14         |
-| `scaleway`       | Iforukosile gbese  | —                   | ~ 1M               | ok       | 6          |
-| `novita`         | Iforukosile gbese  | —                   | ~ 500K             | ṣọra     | 1          |
-| `agy`            | keyless            | —                   | —                  | yago fun | 16         |
-| `baichuan`       | keyless            | —                   | —                  | aibikita | 1          |
-| `blackbox`       | keyless            | —                   | —                  | yago fun | 6          |
-| `coze`           | keyless            | —                   | —                  | yago fun | 1          |
-| `duckduckgo-web` | keyless            | —                   | —                  | yago fun | 6          |
-| `freemodel-dev`  | keyless            | —                   | —                  | aimọ     | 4          |
-| `friendliai`     | keyless            | —                   | —                  | yago fun | 2          |
-| `iflytek`        | keyless            | —                   | —                  | yago fun | 1          |
-| `inference-net`  | keyless            | —                   | —                  | ṣọra     | 3          |
-| `liquid`         | keyless            | —                   | —                  | aimọ     | 1          |
-| `monsterapi`     | keyless            | —                   | —                  | aibikita | 1          |
-| `muse-spark-web` | keyless            | —                   | —                  | yago fun | 3          |
-| `nlpcloud`       | keyless            | —                   | —                  | yago fun | 1          |
-| `nvidia`         | uncapped           | ti ko ni ideri \*   | —                  | ṣọra     | 3          |
-| `pollinations`   | keyless            | —                   | —                  | ṣọra     | 31         |
-| `publicai`       | keyless            | —                   | —                  | ṣọra     | 3          |
-| `reka`           | keyless            | —                   | —                  | ṣọra     | 2          |
-| `sensenova`      | keyless            | —                   | —                  | ṣọra     | 1          |
-| `sparkdesk`      | keyless            | —                   | —                  | ṣọra     | 1          |
-| `stepfun`        | keyless            | —                   | —                  | ok       | 1          |
-| `t3-web`         | keyless            | —                   | —                  | yago fun | 23         |
-| `uncloseai`      | keyless            | —                   | —                  | ṣọra     | 3          |
+| Olupese          | Iru ọfẹ            | tokens/mo gidi                | Kirẹditi osu akọkọ | ToS      | Awọn awoṣe |
+| ---------------- | ------------------ | ----------------------------- | ------------------ | -------- | ---------- |
+| `groq`           | loorekoore         | ~ 24M (4 fun-awoṣe awọn fila) | —                  | ṣọra     | 4          |
+| `cloudflare-ai`  | loorekoore         | ~ 23M                         | —                  | ṣọra     | 6          |
+| `dreamprompting` | loorekoore         | ~ 15M                         | —                  | ṣọra     | 1          |
+| `xkiro`          | loorekoore         | ~ 15M                         | —                  | ṣọra     | 38         |
+| `plugsky`        | loorekoore         | ~ 7.5M                        | —                  | ṣọra     | 2          |
+| `zylo-api`       | loorekoore         | ~ 6M                          | —                  | ṣọra     | 10         |
+| `requesty`       | loorekoore         | ~ 4.8M                        | —                  | ṣọra     | 5          |
+| `routeway`       | loorekoore         | ~ 4.8M                        | —                  | ṣọra     | 7          |
+| `gitlawb`        | loorekoore         | ~ 3.6M                        | —                  | ok       | 1          |
+| `onomeo`         | loorekoore         | ~ 3.5M                        | —                  | ṣọra     | 6          |
+| `jamaibase`      | loorekoore         | ~ 3M                          | —                  | aibikita | 1          |
+| `meldport`       | loorekoore         | ~ 3M                          | —                  | ṣọra     | 6          |
+| `dgrid`          | loorekoore         | ~ 2.4M                        | —                  | ṣọra     | 1          |
+| `naga-ac`        | loorekoore         | ~ 2.4M                        | —                  | ṣọra     | 13         |
+| `bee-heossi`     | loorekoore         | ~ 2M                          | —                  | ṣọra     | 1          |
+| `lucidity`       | loorekoore         | ~ 1.9M                        | —                  | ṣọra     | 8          |
+| `synap`          | loorekoore         | ~ 1.5M                        | —                  | ṣọra     | 1          |
+| `bazaarlink`     | loorekoore         | ~ 1.4M                        | —                  | ṣọra     | 1          |
+| `hanzo`          | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 1          |
+| `inferbase`      | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 1          |
+| `kenari`         | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 15         |
+| `kiosapi`        | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 3          |
+| `meganova-ai`    | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 8          |
+| `openrouter`     | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 10         |
+| `septor`         | loorekoore         | ~ 1.2M                        | —                  | ṣọra     | 47         |
+| `cohere`         | loorekoore         | ~ 800K                        | —                  | ṣọra     | 6          |
+| `free-ai`        | loorekoore         | ~ 800K                        | —                  | ok       | 10         |
+| `sambanova`      | loorekoore         | ~ 480K                        | —                  | ṣọra     | 2          |
+| `morph`          | loorekoore         | ~ 160K                        | —                  | ok       | 2          |
+| `rewind`         | loorekoore         | ~ 150K                        | —                  | ṣọra     | 1          |
+| `miapi`          | loorekoore         | ~ 80k                         | —                  | ṣọra     | 1          |
+| `agy`            | uncapped           | ti ko ni ideri \*             | —                  | yago fun | 4          |
+| `aihubmix`       | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 1          |
+| `anyapi`         | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 3          |
+| `bigmodel`       | uncapped           | sile foonu ayẹwo              | —                  | ṣọra     | 6          |
+| `empiriolabs`    | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 3          |
+| `gemini`         | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 7          |
+| `gizmo`          | uncapped           | sile a ayẹwo ekun             | —                  | ṣọra     | 6          |
+| `iflytek`        | uncapped           | ti ko ni ideri \*             | —                  | yago fun | 1          |
+| `infron`         | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 1          |
+| `kilo-gateway`   | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 4          |
+| `kilocode`       | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 12         |
+| `llm-kiwi`       | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 1          |
+| `merkium`        | uncapped           | ti ko ni ideri \*             | —                  | ok       | 7          |
+| `mixlayer`       | uncapped           | ti ko ni ideri \*             | —                  | ok       | 1          |
+| `nlpcloud`       | uncapped           | ti ko ni ideri \*             | —                  | yago fun | 1          |
+| `nvidia`         | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 7          |
+| `opper`          | uncapped           | ti ko ni ideri \*             | —                  | ok       | 4          |
+| `sealion`        | uncapped           | ti ko ni ideri \*             | —                  | ok       | 5          |
+| `siliconflow-cn` | uncapped           | sile a KYC ayẹwo              | —                  | ṣọra     | 2          |
+| `sparkdesk`      | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 1          |
+| `tokenharbor`    | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 2          |
+| `typhoon`        | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 1          |
+| `zai`            | uncapped           | ti ko ni ideri \*             | —                  | ṣọra     | 3          |
+| `zro`            | uncapped           | ti ko ni ideri \*             | —                  | ok       | 1          |
+| `aion`           | loorekoore         | sile ayẹwo kaadi              | —                  | ok       | 6          |
+| `gigachat`       | loorekoore         | sile foonu ayẹwo              | —                  | ṣọra     | 2          |
+| `gonka-broker`   | loorekoore         | sile foonu ayẹwo              | —                  | ok       | 3          |
+| `kiro`           | loorekoore         | ko ka (`avoid`)               | —                  | yago fun | 7          |
+| `modelscope`     | loorekoore         | lẹhin ayẹwo idanimọ agbegbe   | —                  | ṣọra     | 2          |
+| `nabh-cloud`     | loorekoore         | ko kà                         | —                  | ṣọra     | 1          |
+| `nara`           | loorekoore         | sile a Telegram ayẹwo         | —                  | ṣọra     | 1          |
+| `navy`           | loorekoore         | sile a Discord ayẹwo          | —                  | ṣọra     | 5          |
+| `t3-web`         | loorekoore         | ko ka (`avoid`)               | —                  | yago fun | 23         |
+| `bytez`          | kirẹditi (atunṣe.) | —                             | —                  | aibikita | 1          |
+| `dahl`           | Iforukosile gbese  | —                             | 100M               | ṣọra     | 3          |
+| `regolo`         | Iforukosile gbese  | —                             | 30M                | ok       | 1          |
+| `gonkarouter`    | Iforukosile gbese  | —                             | 1M                 | ṣọra     | 3          |
+| `agentrouter`    | Iforukosile gbese  | —                             | —                  | ṣọra     | 1          |
+| `ai21`           | Iforukosile gbese  | —                             | —                  | yago fun | 2          |
+| `alibaba`        | Iforukosile gbese  | —                             | —                  | ṣọra     | 2          |
+| `alibaba-cn`     | Iforukosile gbese  | —                             | —                  | ṣọra     | 3          |
+| `byteplus`       | Iforukosile gbese  | —                             | —                  | ṣọra     | 14         |
+| `cerebras`       | Iforukosile gbese  | —                             | —                  | ṣọra     | 1          |
+| `crazyrouter`    | Iforukosile gbese  | —                             | —                  | ṣọra     | 1          |
+| `doubao`         | Iforukosile gbese  | —                             | —                  | aibikita | 3          |
+| `freemodel-dev`  | Iforukosile gbese  | —                             | —                  | aimọ     | 4          |
+| `monsterapi`     | Iforukosile gbese  | —                             | —                  | aibikita | 1          |
+| `publicai`       | Iforukosile gbese  | —                             | —                  | ṣọra     | 2          |
+| `qoder`          | Iforukosile gbese  | —                             | —                  | ṣọra     | 1          |
+| `scaleway`       | Iforukosile gbese  | —                             | —                  | ok       | 3          |
+| `sensenova`      | Iforukosile gbese  | —                             | —                  | ṣọra     | 1          |
+| `vertex`         | Iforukosile gbese  | —                             | —                  | ṣọra     | 5          |
+| `aihorde`        | keyless            | —                             | —                  | ok       | 2          |
+| `duckduckgo-web` | keyless            | —                             | —                  | yago fun | 6          |
+| `muse-spark-web` | keyless            | —                             | —                  | yago fun | 3          |
 
 ---
 
@@ -326,8 +439,8 @@ tí kò bá ohun tí ó ṣẹlẹ̀ nígbà títẹ̀ mu jáde — a mọ̀ọ�
 - **`duckduckgo-web`** — Ijuwe “iwọle ailorukọ ọfẹ” pataki si tun wa, ṣugbọn iṣẹ naa ti dagba ni pataki: bayi o ti ni awọn ipele isanwo ti o han gbangba (Plus/Pro) pẹlu awọn opin ti o ga julọ ti o tumọ si pe ipele ọfẹ jẹ iṣiro-iwọn…
 - **`exa-search`** — Catalog awọn ọkọ oju omi freeNote "(ko si)" ṣugbọn Exa ni akọsilẹ ti ipele ọfẹ loorekoore ti 1,000 requests/month. Eyi jẹ aafo pataki — ipele ọfẹ wa ati pe o wa titi lailai.
 - **`featherless-ai`** — Wa ti a firanṣẹ freeNote sọ pe “Ipele ọfẹ wa” ṣugbọn ko si ipele ọfẹ gbogbogbo. Wiwọle ọfẹ nikan ni nipasẹ eto invitation/application-based Builder Series, eyiti kii ṣe boṣewa ọfẹ…
-- **`firecrawl`** — Katalogi wa ti firanṣẹ freeNote "(ko si)", tumọ si pe ko si ipele ọfẹ. Ni otitọ Firecrawl ni eto ọfẹ loorekoore ti akọsilẹ pẹlu 1,000 credits/month — titẹsi katalogi ko tọ.
-- **`freemodel-dev`** — freeNote wa ti a firanṣẹ jẹ "(ko si)" — eyi ṣee ṣe ibi ipamọ ti o tumọ si olupese ko tii katalogi. Ni otitọ olupese naa ni ipese kirẹditi idanwo igba kan $300 kan. Sibẹsibẹ, eyi jẹ…
+- **`firecrawl`** — Katalogi wa ti firanṣẹ freeNote "(ko si)", tumọ si pe ko si ipele ọfẹ. Ni otito Firecrawl ni eto ọfẹ loorekoore ti a gbasilẹ pẹlu 1,000 credits/month — titẹsi katalogi ko tọ.
+- **`freemodel-dev`** — freeNote wa ti a firanṣẹ jẹ "(ko si)" — eyi ṣee ṣe aaye ibi kan ti o tumọ si olupese ko tii katalogi. Ni otitọ olupese naa ni ipese kirẹditi idanwo igba kan $300 kan. Sibẹsibẹ, eyi jẹ…
 - **`friendliai`** — freeNote ti a firanṣẹ (“Ipele ọfẹ fun itọkasi olupin”) jẹ deede ni apakan ṣugbọn ṣinilọna. Wiwọle ọfẹ wa nipasẹ Ipele 0 ati awọn awoṣe iyasọtọ ọfẹ, ṣugbọn awọn opin oṣuwọn jẹ aisọye ati ada…
 - **`gemini`** — freeNote ti a firanṣẹ sọ pe “1,500 req/day fun Gemini 2.5 Filaṣi” — eyi jẹ deede ṣaaju Oṣu kejila ọdun 2025. Google ge awọn opin ipele ọfẹ nipasẹ 50-80% ni Oṣu kejila ọdun 2025, dinku Gemini 2.5 Filaṣi lati 1,500 R…
 - **`gitlawb`** — freeNote a fi ranṣẹ “Ipele ọfẹ wa” ti wa ni imunadoko. Wiwọle MiMo ọfẹ ọfẹ ti yọkuro ni May 2026; aṣayan “ọfẹ” to ku nikan jẹ awoṣe ipolowo igba diẹ (Nemotron 3 U…
@@ -341,14 +454,15 @@ tí kò bá ohun tí ó ṣẹlẹ̀ nígbà títẹ̀ mu jáde — a mọ̀ọ�
 - **`jina-reader`** — freeNote wa ti a firanṣẹ jẹ "(ko si)", eyiti ko tọ. Oluka Jina ti ni ipele ọfẹ ti o ni akọsilẹ ni gbangba lati igba ifilọlẹ: iraye si bọtini ni 20 RPM pẹlu ẹbun ami-ami akoko 10M kan pẹlu bọtini API ọfẹ kan. …
 - **`kiro`** — Catalog ti o firanṣẹ freeNote "(ko si)" — ṣugbọn Kiro ni iwe-ipamọ kan, ipele ọfẹ ayeraye ti 50 credits/month. Ipele ọfẹ wa lati igba ifilọlẹ gbangba Kiro(ifowoleri ti ṣe agbekalẹ ~ Oṣu Kẹwa Ọdun 2025). Eyi jẹ…
 - **`llm7`** Awọn opin Oṣuwọn — ti pọ lati freeNote ti a firanṣẹ (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Ibeere "ko si iforukosile ti o beere" ti di igba atijọ — ami-ami ọfẹ lati token.llm7.io ni bayi nilo (tho…
+- **`logfare`** — Logfare ti wa ni pipade ni Oṣu Keji ọjọ 17, Ọdun 2026: oju-iwe akọkọ rẹ sọ pe “Logfare ti tiipa” ati pe “ni ọjọ 17 Oṣu kejila ọdun 2026 aaye naa ati API naa ṣokunkun”, ati `GET /v1/models` bayi da awoṣe `logfare/shut-down` tombstone kan pada. Olupese ti wa** ni kikun kuro** lati awọn katalogi (iforukọsilẹ, API-bọtini titẹsi, Awari ṣeto ati free-awoṣe katalogi); ìpele ìpele rẹ duro ni `RUNTIME_RETIRED_PROVIDER_IDS` bi okuta ibojì nitoribẹẹ awọn pinni stale kuna ni pipade dipo ja bo pada si konbo kan nipasẹ suffix tabi si ipade aṣa aropo — ti o baamu iṣaaju-iyọkuro iṣẹ-iṣẹ (`phind`). Eyi kii ṣe igbasilẹ oniṣẹ, nitorina ko si titẹsi `REMOVED_PROVIDERS.md`.
 - **`longcat`** — Awọn preview/beta ti gbogbo eniyan pari ati awọn awoṣe Flash ti fẹyìntì; GA `LongCat-2.0` nikan ni o ku. Ipele ọfẹ jẹ a** ọkan-akoko 10M-àmi eleyinju** ṣiṣi silẹ lẹhin iforukọsilẹ +**KYC ijerisi** — o ṣe** kii ṣe** tun ojoojumọ tabi oṣooṣu. Ni ikọja ẹbun o jẹ sisan-bi-o-lọ.
-- **`mistral`** — freeNote ti a firanṣẹ (“Ipele Idanwo Ọfẹ: iraye si opin-oṣuwọn si gbogbo awọn awoṣe”) jẹ deede ni itọsọna ṣugbọn ti ko ni alaye. Otitọ lọwọlọwọ n ṣafikun awọn opin iwe-aṣẹ kan pato: 2 RPM, 500K TPM, awọn ami ami 1B/…
+- **`mistral`** — freeNote ti a fi ranṣẹ (“Ipele Idanwo Ọfẹ: iraye si opin-oṣuwọn si gbogbo awọn awoṣe”) jẹ deede ni itọsọna ṣugbọn ko ni alaye. Otitọ lọwọlọwọ n ṣafikun awọn opin iwe-kikọ pato: 2 RPM, 500K TPM, awọn ami ami 1B/…
 - **`monsterapi`** — ti a firanṣẹ freeNote sọ pe “Awọn kirẹditi ọfẹ fun itọkasi GPU ti a ti pin” eyiti o jẹ deede — awọn kirẹditi idanwo akoko-ọkan wa lori iforukọsilẹ. Sibẹsibẹ, ipele ọfẹ loorekoore ni 0 credits/month…
 - **`morph`** — freeNote ti a firanṣẹ n mẹnuba “250K credits/month” eyiti o baamu ipin kirẹditi lọwọlọwọ; sibẹsibẹ, idiwọ pataki diẹ sii jẹ 200 requests/month eyiti a ko mu ninu atilẹba c…
 - **`muse-spark-web`** — freeNote ti a firanṣẹ (“Ọfẹ pẹlu iwọle — Meta AI Syeed pẹlu awọn awoṣe Llama ”) jẹ deede ni gbooro nipa ibeere iwọle ati iraye si awoṣe Llama. Ko si tightening ti ipele ọfẹ ti a rii; o r…
 - **`nlpcloud`** — freeNote ti a firanṣẹ sọ pe “Awọn kirẹditi idanwo fun awọn akọọlẹ tuntun,” eyiti o tumọ si idanwo akoko kan. Ni otitọ, ipele ọfẹ ti NLP Cloud jẹ ero ọfẹ ti oṣooṣu loorekoore (10,000 requests/month), kii ṣe kirẹditi idanwo…
-- **`nomic`** — Wa ti a firanṣẹ freeNote sọ pe "Nomic Embed API Ọfẹ" laisi afijẹẹri, ti o tumọ si iraye si ọfẹ ti nlọ lọwọ. Otitọ jẹ kirẹditi idanwo ami-ami-ọkan-ọkan kan — lẹhin ti o ti jẹ isunawo ami yẹn, awọn isanwo isanwo…
-- **`nous-research`** Atunyẹwo — 2026-10-15: [ero Ọfẹ Portal Nous](https://portal.nousresearch.com/) nfunni awọn awoṣe ọfẹ pẹlu awọn kirẹditi oṣooṣu $ 0, ṣugbọn ko ṣe agbekalẹ iraye si ọfẹ fun Hermes-4-405B tabi Hermes-4-70B. Mejeeji awọn titẹ sii ti a ko rii daju ni a yọkuro lati katalogi ọfẹ ti o firanṣẹ. Eyi ko fi idi rẹ mulẹ pe Nous ko ni awọn awoṣe ọfẹ.
+- **`nomic`** — Wa ti a firanṣẹ freeNote sọ pe "Nomic Embed API Ọfẹ" laisi afijẹẹri, ti o tumọ si iraye si ọfẹ ti nlọ lọwọ. Otitọ jẹ kirẹditi idanwo-ami-ọkan-ọkan-ọkan nikan — lẹhin ti o ti jẹ isunawo ami yẹn, awọn owo-owo sisan…
+- **`nous-research`** Atunyẹwo — 2026-10-15: [ero Ọfẹ Portal Nous](https://portal.nousresearch.com/) nfunni awọn awoṣe ọfẹ pẹlu awọn kirẹditi oṣooṣu $ 0, ṣugbọn ko ṣe agbekalẹ iraye si ọfẹ fun Hermes-4-405B tabi Hermes-4-70B. Mejeeji awọn titẹ sii ti a ko rii daju ni a yọkuro lati katalogi ọfẹ ti o firanṣẹ. Eyi ko fi idi rẹ mulẹ pe Nous ko ni awọn awoṣe ọfẹ. Niwọn igba ti #19562 agbewọle ọfẹ-nikan ka atokọ awoṣe ifiwe laaye Nous ni ọna kanna bi SiliconFlow's (#17028): awoṣe ti id id dopin ni `:free` jẹ agbewọle bi ọfẹ, ati asia isanwo ti o han gbangba tabi idiyele rere ni titẹ sii kanna jẹ vetoes. Hermes-4 jẹ ọfẹ nikan ti atokọ awoṣe ti ara Nous ba samisi bẹ bẹ.
 - **`nvidia`** — Awọn aaye ipari-katalogi ọfẹ meji ti nṣiṣe lọwọ (Gemma 4 31B ati Nemotron 3.5 Super VL) jẹ ipin bi `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) fun awọn ọmọ ẹgbẹ Eto Olùgbéejáde ni iwọle si API ọfẹ fun iṣapẹrẹ, ati awọn oju-iwe awoṣe wọn ṣe ipolowo awọn aaye ipari ọfẹ. Iwe akọọlẹ kan ati bọtini API nilo. [Oṣuwọn katalogi-ipin akiyesi](https://build.nvidia.com/search) atẹjade titi di 40 RPM ati 10,000 requests/day, koko ọrọ si awoṣe ati fifunni ijabọ; o nkede ko si nomba tokini alawansi. Awọn iye token/credit odo tumọ si iraye ti ko ni iwọn, kii ṣe agbejade ailopin tabi iṣeduro ìdíyelé. Awọn ihamọ lilo idanwo wa (`tos: caution`); awọn ofin idanwo le gba awọn kirediti. Awọn ti fẹyìntì `openai/gpt-oss-120b` julọ kana ti wa ni lököökan lọtọ ni [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) ati ki o ti wa ni rara lati awọn meji ti nṣiṣe lọwọ awoṣe loke.
 - **`ollama-cloud`** — Tun-audited 2026-11-09 (#19334): Ollama pari ipele ọfẹ rẹ o si yipada gbogbo awọn awoṣe awọsanma lati sanwo-bi-o-lọ fun ami-ami (https://ollama.com/pricing). Yọọ kuro ninu katalogi ti ipele ọfẹ.
 - **`openrouter`** — RPD ṣinṣin lati 200 si 50 fun awọn akọọlẹ kirẹditi odo (RPM ko yipada ni 20). Akọsilẹ katalogi naa jẹ deede lori RPM ṣugbọn ti sọ RPD ju nipasẹ 4x fun ipele ipilẹ ti ko si awọn kirẹditi.** Titele akoko ṣiṣe (#6842)** : eyi kii ṣe akọsilẹ aimi mọ — `open-sse/services/openrouterQuotaFetcher.ts` awọn idibo `/api/v1/key` + `/api/v1/credits` fun fun-bọtini kirẹditi cap/remaining/reset ati daily/weekly/monthly USD na, ati `open-sse/services/openrouterFreeWindow.ts` agbegbe awọn orin `:free` -model 50-tabi-1000-fun-ọjọ + 20 RPM windows ti salaye loke (atunse lati `X-RateLimit-*` idahun awọn akọle lori dada → ).
@@ -358,7 +472,7 @@ tí kò bá ohun tí ó ṣẹlẹ̀ nígbà títẹ̀ mu jáde — a mọ̀ọ�
 - **`publicai`** — freeNote ti a fi ranṣẹ (“Ipele atọwọdọwọ agbegbe ọfẹ”) jẹ deede ni gbooro ṣugbọn ko ṣe alaye ni pato: opin oṣuwọn RPM 20 ti ni akọsilẹ ni bayi. Ko si pataki tightening ri; iṣẹ naa wa ni ọfẹ…
 - **`puter`** —** Ni kikun kuro** lati katalogi (iforukọsilẹ, alaṣẹ, katalogi awoṣe-ọfẹ ati titẹsi bọtini API) ni ibeere ti oniwun Puter (Nariman Jelveh) — wo iṣaaju-iyọkuro iṣẹ-iyọkuro loke (`phind`).
 - **`qoder`** — Katalogi wa n gbe ọkọ freeNote "(ko si)", ṣugbọn Qoder ni ipele ọfẹ kan: Ẹya Agbegbe kan pẹlu awọn ipari awoṣe ipilẹ-ailopin (fifun lojoojumọ, opin ti ko ni pato) pẹlu akoko kan 14-day/300-credit Pr…
-- **`sambanova`** — Akọsilẹ ti a firanṣẹ nikan ṣapejuwe kirẹditi $5 ẹyọkan (ifọwọsi-ọjọ 30). Otitọ ti o wa lọwọlọwọ pẹlu ipele ọfẹ loorekoore ayeraye pẹlu awọn opin oṣuwọn iwe aṣẹ (20 RPM, 20 RPD, 200k TPD) ti o yẹ…
+- **`sambanova`** — Akọsilẹ ti a firanṣẹ nikan ṣapejuwe kirẹditi $5 ẹyọkan (ifọwọsi-ọjọ 30). Otitọ lọwọlọwọ pẹlu ipele ọfẹ loorekoore igbagbogbo pẹlu awọn opin oṣuwọn ti a gbasilẹ (20 RPM, 20 RPD, 200k TPD) ti o jẹ…
 - **`sensenova`** — Wa ti a firanṣẹ freeNote sọ pe “awọn awoṣe SenseTime Ọfẹ” eyiti o jẹ aiduro ṣugbọn itọsọna ti o tọ — wiwọle ọfẹ ko wa. Bibẹẹkọ, otitọ jẹ nuanced diẹ sii: iraye si ọfẹ jẹ beta ti gbogbo eniyan ni opin akoko (Token…
 - **`serper-search`** — freeNote ti a firanṣẹ sọ pe “(ko si)” eyiti o jẹ deede — apakan ko si eto ọfẹ — ṣugbọn Serper nfunni ni awọn kirẹditi idanwo akoko kan 2,500 lori iforukọsilẹ. Akọsilẹ katalogi le jẹ kongẹ diẹ sii…
 - **`siliconflow`** — Imudojuiwọn 2026-10-18 (#17028): kirẹditi iforukọsilẹ jẹ idanwo-akoko kan, kii ṣe ero ọfẹ loorekoore. Awọn ids flagship ti owo sisan mẹwa ti yọkuro lati inu katalogi ọfẹ aimi. Diẹ ninu awọn awoṣe le tun jẹ samisi ni ọfẹ nipasẹ SiliconFlow's ifiwe fun-awoṣe katalogi; agbewọle ati baaji Ọfẹ nilo ẹri yẹn (pẹlu eyikeyi idiyele ti o daju ti o sọ ọ). Ko si ipin ọfẹ ti a ko ni aimi ti a sọ.

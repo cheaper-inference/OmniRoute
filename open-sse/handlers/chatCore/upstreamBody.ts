@@ -12,7 +12,13 @@ import { getEffectiveToolLimit, getKnownToolLimit } from "../../services/toolLim
 import { OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME } from "../../services/webSearchFallback.ts";
 import { OMNIROUTE_WEB_FETCH_FALLBACK_TOOL_NAME } from "../../services/webFetchInterception.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../../translator/request/openai-to-claude.ts";
-import { applyToolDisclosure, type ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import { fitThinkingToMaxTokens } from "../../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeThinkingFromOpenAIRequest } from "../../translator/request/openai-to-claude/thinkingConfig.ts";
+import {
+  applyToolDisclosure,
+  collectHistoryToolNames,
+  type ToolDisclosureConfig,
+} from "../../utils/toolDisclosure.ts";
 import {
   isOpenCodeLane,
   providerSupportsCaching,
@@ -20,17 +26,28 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { defaultImageDetail } from "./opencodeImageDetail.ts";
+import { raiseResponsesOutputFloor } from "../../utils/responsesOutputFloor.ts";
+import {
+  liftTranslatedSystemPrompt,
+  restoreTranslatedSystemPrompt,
+} from "../../utils/responsesInstructionsAsDeveloper.ts";
+import { isGpt62Model } from "../../config/gpt62Models.ts";
+import { acceptsThinkingDisabled } from "../../config/thinkingDisabledProviders.ts";
+import { getThinkingBudgetConfig, ThinkingMode } from "../../services/thinkingBudget.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { sanitizeRequestForResolvedTarget } from "../../services/targetRequestSanitizer.ts";
 import { getForcedReasoningEffort } from "../../utils/reasoningRuleContext.ts";
 import { resolveReasoningControl } from "../../utils/reasoningControl.ts";
-import { normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
+import { getModelSpec, normalizeThinkingForModel } from "@/shared/constants/modelSpecs.ts";
+import { normalizeReasoningRequest } from "@/shared/reasoning/effortStandardization.ts";
 import {
   normalizeClaudeAdaptiveThinking,
   normalizeClaudeDisabledThinkingEffort,
 } from "../../services/claudeAdaptiveThinking.ts";
 import { normalizeClaudeHaikuConstraints } from "../../services/claudeHaikuConstraints.ts";
+import { hasExplicitReasoningField } from "../../services/adaptiveEffort.ts";
 import { applyDefaultReasoningEffort } from "../../services/defaultReasoningEffort.ts";
 import { normalizeMimoThinking } from "../../services/mimoThinking.ts";
 import {
@@ -44,7 +61,14 @@ import {
   stripGpt5ReasoningWhenTools,
   foldReasoningForOpenAIChat,
 } from "../../services/gpt5SamplingGuard.ts";
-import { wireAdaptiveEffort } from "./adaptiveEffortWiring.ts";
+import { wireAdaptiveEffort, type AdaptiveEffortContext } from "./adaptiveEffortWiring.ts";
+import { stripClientTierFields } from "./clientTierFieldStrip.ts";
+import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.ts";
+import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
+import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import { applySessionPromptCacheKey, originalCacheSession } from "./sessionPromptCacheKey.ts";
+import { deriveStableUUIDv4, getCodexPromptCacheKeyScope } from "../../config/codexIdentity.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -55,6 +79,7 @@ type CredentialsLike =
   | {
       apiKey?: unknown;
       accessToken?: unknown;
+      connectionId?: unknown;
       providerSpecificData?: Record<string, unknown> | null;
     }
   | null
@@ -169,10 +194,13 @@ function isFallbackTool(tool: unknown): boolean {
   return FALLBACK_TOOL_NAMES.has(unprefixed);
 }
 
-function capToolList(tools: unknown[], limit: number): unknown[] {
-  let pinnedRoom = Math.min(limit, tools.filter(isFallbackTool).length);
+function capToolList(tools: unknown[], limit: number, keepNames: ReadonlySet<string>): unknown[] {
+  // Kept ahead of the cap: the fallback tools, the tool a forced tool_choice names, and the
+  // tools the conversation already called (the same set tool disclosure never drops).
+  const pinned = (tool: unknown) => isFallbackTool(tool) || keepNames.has(toolDisplayName(tool));
+  let pinnedRoom = Math.min(limit, tools.filter(pinned).length);
   let room = limit - pinnedRoom;
-  return tools.filter((tool) => (isFallbackTool(tool) ? pinnedRoom-- > 0 : room-- > 0));
+  return tools.filter((tool) => (pinned(tool) ? pinnedRoom-- > 0 : room-- > 0));
 }
 
 const MAX_LOGGED_DROPPED_TOOLS = 15;
@@ -194,7 +222,9 @@ function applyToolCap(
   provider: string | null | undefined,
   log?: LoggerLike
 ): Body {
-  const truncatedTools = capToolList(tools, limit);
+  const keepNames = new Set<string>();
+  collectHistoryToolNames(bodyToSend, keepNames);
+  const truncatedTools = capToolList(tools, limit, keepNames);
   const kept = new Set(truncatedTools);
   const dropped = tools.filter((tool) => !kept.has(tool)).map(toolDisplayName);
   const sample = dropped.slice(0, MAX_LOGGED_DROPPED_TOOLS).join(", ");
@@ -239,84 +269,34 @@ function truncateToolList(
   return bodyToSend;
 }
 
-// OpenCode's AI SDK file-part serializer omits `image_url.detail`, which makes wide, text-dense
-// screenshots fall back to low-detail vision sampling upstream. Gated on `isOpencodeClient` (the
-// request's User-Agent / `x-opencode-*` header signal, not the `provider` field — `provider` is
-// the upstream target and can be anything regardless of which client sent the request) so this
-// override doesn't change the detail default for non-OpenCode callers on any provider.
-function defaultImageDetail(bodyToSend: Body, isOpencodeClient: boolean): Body {
-  if (!isOpencodeClient) return bodyToSend;
-
-  let nextBody = bodyToSend;
-
-  if (Array.isArray(bodyToSend.messages)) {
-    const messages = bodyToSend.messages.map((message) => {
-      if (!message || typeof message !== "object" || Array.isArray(message)) return message;
-      const messageRecord = message as Record<string, unknown>;
-      if (!Array.isArray(messageRecord.content)) return message;
-
-      let changed = false;
-      const content = messageRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        const imageUrl = partRecord.image_url;
-        if (
-          partRecord.type !== "image_url" ||
-          !imageUrl ||
-          typeof imageUrl !== "object" ||
-          Array.isArray(imageUrl)
-        ) {
-          return part;
-        }
-
-        const imageUrlRecord = imageUrl as Record<string, unknown>;
-        if (imageUrlRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, image_url: { ...imageUrlRecord, detail: "high" } };
-      });
-
-      return changed ? { ...messageRecord, content } : message;
-    });
-
-    if (messages.some((message, index) => message !== bodyToSend.messages?.[index])) {
-      nextBody = { ...nextBody, messages };
-    }
-  }
-
-  if (Array.isArray(bodyToSend.input)) {
-    const input = bodyToSend.input.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
-      const itemRecord = item as Record<string, unknown>;
-      if (!Array.isArray(itemRecord.content)) return item;
-
-      let changed = false;
-      const content = itemRecord.content.map((part) => {
-        if (!part || typeof part !== "object" || Array.isArray(part)) return part;
-        const partRecord = part as Record<string, unknown>;
-        if (partRecord.type !== "input_image" || partRecord.detail !== undefined) return part;
-        changed = true;
-        return { ...partRecord, detail: "high" };
-      });
-
-      return changed ? { ...itemRecord, content } : item;
-    });
-
-    if (input.some((item, index) => item !== bodyToSend.input?.[index])) {
-      nextBody = { ...nextBody, input };
-    }
-  }
-
-  return nextBody;
-}
-
 // OpenCode's model-derived cache support only describes implicit prefix caching. Nothing shows
 // its gateway accepts this field, so only an explicit connection opt-in sends it (#18787).
 function providerRejectsPromptCacheKey(
   provider: string | null | undefined,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): boolean {
-  if (["nvidia", "xai"].includes(provider)) return true;
+  if (provider === "nvidia") return true;
   return isOpenCodeLane(provider) && connectionCacheOverride?.supportsPromptCaching !== true;
+}
+
+// A Responses body carries its stable prefix in `instructions` plus leading
+// system/developer input items; normalize it into the message shape the prefix analyzer reads.
+function responsesBodyPrefixMessages(body: Body): Array<{ role: string; content: string }> {
+  const messages: Array<{ role: string; content: string }> = [];
+  if (typeof body.instructions === "string" && body.instructions.length > 0) {
+    messages.push({ role: "system", content: body.instructions });
+  }
+  if (!Array.isArray(body.input)) return messages;
+  for (const item of body.input) {
+    const record = item && typeof item === "object" ? (item as Body) : null;
+    if (record?.role !== "system" && record?.role !== "developer") break;
+    messages.push({
+      role: "system",
+      content:
+        typeof record.content === "string" ? record.content : JSON.stringify(record.content ?? ""),
+    });
+  }
+  return messages;
 }
 
 // Inject prompt_cache_key only for providers that support it.
@@ -326,8 +306,13 @@ async function injectPromptCacheKey(
   targetFormat: string,
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
+  const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
+  // Mistral and xAI accept `prompt_cache_key` on their Responses endpoints too. xAI's default
+  // connections still get none: `providerSupportsCaching` needs the connection's own opt-in.
+  const isResponses =
+    targetFormat === FORMATS.OPENAI_RESPONSES && (provider === "mistral" || provider === "xai");
   if (
-    targetFormat === FORMATS.OPENAI &&
+    (isChat || isResponses) &&
     providerSupportsCaching(
       provider,
       undefined,
@@ -335,13 +320,17 @@ async function injectPromptCacheKey(
       bodyToSend.model as string
     ) &&
     !bodyToSend.prompt_cache_key &&
-    Array.isArray(bodyToSend.messages) &&
     !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
   ) {
-    const { generatePromptCacheKey } = await import("@/lib/promptCache");
-    const cacheKey = generatePromptCacheKey(bodyToSend.messages);
-    if (cacheKey) {
-      bodyToSend = { ...bodyToSend, prompt_cache_key: cacheKey };
+    const { analyzePrefix } = await import("@/lib/promptCache");
+    const analysis = analyzePrefix(
+      isChat ? (bodyToSend.messages as never) : responsesBodyPrefixMessages(bodyToSend)
+    );
+    // No prefix (the first turn is already the user's): the analyzer's legacy empty-content
+    // hash is one constant, so every such body would share one cache key. Send none, as the
+    // affinity path does (promptCacheAffinity.ts).
+    if (analysis.prefixEndIdx >= 0) {
+      bodyToSend = { ...bodyToSend, prompt_cache_key: `omni-${analysis.prefixHash.slice(0, 32)}` };
     }
   }
   return bodyToSend;
@@ -356,19 +345,235 @@ type PrepareUpstreamBodyOptions = {
   originModel?: string | null;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
   bypassDefaultToolLimit?: boolean;
   isOpencodeClient?: boolean;
   /** Raw (pre-translation) request body — turn-scoped signals for adaptive effort (#13448). */
-  rawBody?: { messages?: unknown } | undefined;
+  rawBody?: Body;
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: ReadonlyMap<string, ModelRequestDefaults>;
+  /** Authenticated OmniRoute key ID, never an inbound identity hint. */
+  cachePrincipalId?: string | null;
   /** Incoming client request — read for the x-omniroute-effort header (#13448). */
-  clientRawRequest?: { headers?: unknown } | undefined;
+  clientRawRequest?: { headers?: unknown; body?: unknown } | undefined;
   /** Opt-in relevance-based tool selection (settings.toolDisclosure); null/absent = off. */
   toolDisclosure?: ToolDisclosureConfig | null;
   log?: LoggerLike;
 };
 
+function applyOpenAiGpt62Selector(body: Body, options: PrepareUpstreamBodyOptions): Body {
+  const { provider, targetFormat, modelToCall, originModel, resolvedThinkingEffort } = options;
+  if (
+    provider !== "openai" ||
+    targetFormat !== FORMATS.OPENAI_RESPONSES ||
+    modelToCall !== originModel ||
+    !isGpt62Model(modelToCall) ||
+    !resolvedThinkingEffort ||
+    readBodyReasoningEffort(body) !== null
+  ) {
+    return body;
+  }
+  const reasoning = body.reasoning && typeof body.reasoning === "object" ? body.reasoning : {};
+  return { ...body, reasoning: { ...reasoning, effort: resolvedThinkingEffort } };
+}
+
+function applySavedModelRequestDefaults(opts: PrepareUpstreamBodyOptions, body: Body): Body {
+  const { modelToCall, provider, targetFormat, rawBody, credentials, modelServiceTier } = opts;
+  const defaults = opts.modelRequestDefaultsById?.get(modelToCall);
+  if (!provider || !defaults) return body;
+  const hasChatEffortSuffix =
+    targetFormat === FORMATS.OPENAI &&
+    modelToCall === opts.originModel &&
+    opts.resolvedThinkingEffort;
+  const withDefaults = applyModelRequestDefaults(body, {
+    source: (opts.clientRawRequest?.body as Body | undefined) ?? rawBody,
+    provider,
+    model: modelToCall,
+    format: targetFormat,
+    defaults,
+    spec: getModelSpec(modelToCall),
+    outputLimit: opts.modelRequestDefaultsOutputLimit,
+    hasForcedReasoning: Boolean(
+      getForcedReasoningEffort(credentials) ||
+      rawBody?._omnirouteReasoningRule ||
+      modelServiceTier?.effort ||
+      hasChatEffortSuffix
+    ),
+  });
+  // A saved `maxTokens` default is written after the translation floored the value.
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) raiseResponsesOutputFloor(withDefaults, provider);
+  return withDefaults;
+}
+
+function hasClaudeOutputEffort(body?: Body): boolean {
+  return (body?.output_config as Body | undefined)?.effort !== undefined;
+}
+
+function applyClaudeEffortThinking(body: Body, effortBody: Body, model: string): void {
+  const toolChoice = body.tool_choice;
+  const choiceType = (toolChoice as Body | undefined)?.type;
+  if (toolChoice === "any" || choiceType === "any" || choiceType === "tool") return;
+
+  const { thinking, effort } = claudeThinkingFromOpenAIRequest(effortBody, model);
+  if (!thinking) return;
+  const fitted = fitThinkingToMaxTokens(
+    model,
+    Number(body.max_tokens) || 0,
+    thinking,
+    "cheaperinference"
+  );
+  if (!fitted.thinking) return;
+  body.thinking = fitted.thinking;
+  body.max_tokens = fitted.maxTokens;
+  if (effort) body.output_config = { ...(body.output_config as Body | undefined), effort };
+  delete body.temperature;
+}
+
+function canApplyCheaperInferenceVariantThinking(
+  { provider, targetFormat, translatedBody, rawBody }: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): boolean {
+  // Translation can consume explicit choices such as reasoning_effort: "none".
+  return (
+    provider === "cheaperinference" &&
+    targetFormat === FORMATS.CLAUDE &&
+    !hasClaudeOutputEffort(translatedBody) &&
+    !(rawBody && (hasExplicitReasoningField(rawBody) || hasClaudeOutputEffort(rawBody))) &&
+    !hadExplicitReasoning
+  );
+}
+
+// #19862: an effort opt-out (none or off) reaches Claude-format targets as
+// `thinking: {type: "disabled"}`, in every form the translator reads: `reasoning_effort`, the
+// Responses `reasoning.effort`, the canonical `effort` and `reasoning.enabled: false` (both
+// folded by normalizeReasoningRequest). Only the providers in config/thinkingDisabledProviders.ts
+// have a verified contract that accepts that field. Every other provider receives no thinking field for that opt-out,
+// as before, whether the opt-out came from the client body, from the body the route derived from it
+// (the no-think/ alias, the /v1beta Gemini thinkingLevel) or from a reasoning rule whose target is
+// none. A disabled thinking object in the routed body (the client's, the /v1/messages alias, the
+// classifier shim) is not touched, unless a forced none rule cleared it, and neither is a disabled
+// that a saved model default adds after the translation (with or without an effort opt-out) or
+// that comes from the operator's custom budget.
+// The Chat no-think/ alias replaces the client's object there, so that object no longer counts,
+// and an enabled object does not count either: when the disabled comes with one, operator AUTO
+// mode stripped it and kept only the opt-out.
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
+function expressesEffortOptOut(source: Body, provider: string): boolean {
+  const normalized = normalizeReasoningRequest(source, provider) as Body;
+  const reasoning = normalized.reasoning;
+  const nestedEffort =
+    reasoning && typeof reasoning === "object" && !Array.isArray(reasoning)
+      ? (reasoning as Body).effort
+      : undefined;
+  // The translator reads reasoning_effort first and the Responses reasoning.effort after it.
+  const effort = normalized.reasoning_effort ?? nestedEffort;
+  return typeof effort === "string" && THINKING_OPT_OUT_EFFORTS.has(effort.trim().toLowerCase());
+}
+
+function hasDisabledThinkingObject(body: Body | undefined): boolean {
+  const thinking = body?.thinking;
+  return !!thinking && typeof thinking === "object" && (thinking as Body).type === "disabled";
+}
+
+// A thinking level of none becomes that same disabled object (normalizeThinkingLevel in
+// services/thinkingBudget.ts, which reads thinkingLevel first and thinking_level after it).
+function requestsDisabledThinking(body: Body | undefined): boolean {
+  const level = body?.thinkingLevel || body?.thinking_level;
+  return (
+    hasDisabledThinkingObject(body) || (typeof level === "string" && level.toLowerCase() === "none")
+  );
+}
+
+// The reasoning-routing directive (src/lib/reasoningRouting/policy.ts) that translateRequest
+// applies: its target none becomes reasoning_effort "none" before the Claude mapping.
+function reasoningRuleOptOutMode(rawBody: Body | undefined): unknown {
+  const rule = rawBody?._omnirouteReasoningRule as Body | undefined;
+  if (!rule?.id || typeof rule.targetEffort !== "string") return null;
+  return rule.targetEffort.trim().toLowerCase() === "none" ? rule.effortMode : null;
+}
+
+function clientRequestedEffortOptOut(
+  source: Body,
+  rawBody: Body | undefined,
+  provider: string
+): boolean {
+  const ruleMode = reasoningRuleOptOutMode(rawBody);
+  // A forced none rule clears every reasoning control first, a thinking object included.
+  if (ruleMode === "force") return true;
+  // A disabled thinking object in the routed body (the client's, the /v1/messages no-think/
+  // alias, the classifier shim) is what reaches the provider, as before. The Chat no-think/ alias
+  // replaces the client's object with reasoning_effort "none" there, so the client body alone
+  // does not keep the field, and neither does an enabled object that operator AUTO mode stripped.
+  // A thinking level of none counts as the disabled object it becomes.
+  if (requestsDisabledThinking(rawBody ?? source)) return false;
+  if (ruleMode === "default") return true;
+  // The routed body carries what the route derived from the client body: the Chat no-think/
+  // alias and the /v1beta Gemini thinkingLevel both become reasoning_effort "none" there.
+  return (
+    expressesEffortOptOut(source, provider) ||
+    (!!rawBody && typeof rawBody === "object" && expressesEffortOptOut(rawBody, provider))
+  );
+}
+
+function dropUnverifiedEffortOptOut(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  translatedDisabled: boolean
+): Body {
+  const { provider, rawBody } = opts;
+  if (!provider || acceptsThinkingDisabled(provider)) return body;
+  // A custom operator budget sets the thinking field itself, so its disabled is the operator's.
+  if (getThinkingBudgetConfig().mode === ThinkingMode.CUSTOM) return body;
+  // Only a disabled the translation produced is the opt-out's: a saved model default's stays.
+  if (!translatedDisabled || !hasDisabledThinkingObject(body)) return body;
+  const source = (opts.clientRawRequest?.body as Body | undefined) ?? rawBody;
+  if (!source || typeof source !== "object") return body;
+  if (!clientRequestedEffortOptOut(source, rawBody, provider)) return body;
+  const { thinking: _optOut, ...rest } = body;
+  return rest as Body;
+}
+
+function maybeApplyCheaperInferenceVariantThinking(
+  body: Body,
+  opts: PrepareUpstreamBodyOptions,
+  canApplyVariantThinking: boolean
+): void {
+  if (!canApplyVariantThinking) return;
+
+  // Only the effort an effort-variant id (`<model>-high`) resolved to becomes thinking: it
+  // is the client's explicit choice. Catalog and model-spec default efforts add no thinking,
+  // as for every other provider that receives Claude-format requests.
+  const { modelToCall, resolvedThinkingEffort } = opts;
+  if (modelToCall !== opts.originModel || !resolvedThinkingEffort) return;
+  // An opt-out variant (`<model>-none`, `<model>-off`) asks for no thinking: it adds no field
+  // and leaves temperature and max_tokens as they are.
+  if (THINKING_OPT_OUT_EFFORTS.has(resolvedThinkingEffort.trim().toLowerCase())) return;
+  applyClaudeEffortThinking(body, { reasoning_effort: resolvedThinkingEffort }, modelToCall);
+}
+
+function buildAdaptiveEffortContext(
+  opts: PrepareUpstreamBodyOptions,
+  hadExplicitReasoning: boolean
+): AdaptiveEffortContext {
+  return {
+    rawBody: opts.rawBody as AdaptiveEffortContext["rawBody"],
+    clientRawRequest: opts.clientRawRequest,
+    // Constraints can strip an explicit control. Suppress only header inference,
+    // not resolution of an explicit auto effort that survived normalization.
+    headerEffort: hadExplicitReasoning ? null : undefined,
+    targetFormat: opts.targetFormat,
+    provider: opts.provider,
+    model: opts.modelToCall,
+    codexThinking: opts.credentials?.providerSpecificData?._omnirouteCodexThinking,
+  };
+}
+
 function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
-  const { translatedBody, modelToCall, provider, targetFormat, log } = opts;
+  const { modelToCall, provider, targetFormat, log } = opts;
+  const modifiedBody = applyAttemptModelModifiers(opts);
+  const translatedDisabled = hasDisabledThinkingObject(modifiedBody);
+  const translatedBody = applySavedModelRequestDefaults(opts, modifiedBody);
   // Capture intent before constraints remove unsupported fields. Removed explicit
   // choices must not turn into permission to inject automatic defaults.
   const templateKwargs =
@@ -385,10 +590,11 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
     (typeof templateKwargs?.thinking === "boolean" ||
       typeof templateKwargs?.enable_thinking === "boolean");
   const hadExplicitReasoning =
-    translatedBody.reasoning_effort !== undefined ||
-    translatedBody.reasoning !== undefined ||
-    translatedBody.thinking !== undefined ||
-    hasExplicitTemplateReasoning;
+    hasExplicitReasoningField(translatedBody) || hasExplicitTemplateReasoning;
+  const canApplyVariantThinking = canApplyCheaperInferenceVariantThinking(
+    opts,
+    hadExplicitReasoning
+  );
   // Codex's Responses transform normalizes input into new item records before
   // mutation and independently copies its mutable tools/reasoning fields.
   // Keep the potentially huge input history shared until that boundary: the
@@ -400,9 +606,12 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       : structuredClone(translatedBody);
   let bodyToSend: Body = { ...attemptSource, model: modelToCall };
   bodyToSend = normalizeThinkingForModel(bodyToSend, modelToCall);
+  bodyToSend = dropUnverifiedEffortOptOut(bodyToSend, opts, translatedDisabled);
+  maybeApplyCheaperInferenceVariantThinking(bodyToSend, opts, canApplyVariantThinking);
   bodyToSend = normalizeClaudeAdaptiveThinking(bodyToSend, modelToCall);
   bodyToSend = normalizeClaudeDisabledThinkingEffort(bodyToSend, modelToCall, provider);
   bodyToSend = normalizeClaudeHaikuConstraints(bodyToSend, modelToCall);
+  bodyToSend = applyOpenAiGpt62Selector(bodyToSend, opts);
   if (targetFormat === FORMATS.OPENAI && !hadExplicitReasoning) {
     const isOriginModel = modelToCall === opts.originModel;
     bodyToSend = applyDefaultReasoningEffort(
@@ -412,17 +621,12 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
       isOriginModel ? opts.defaultThinkingEffort : undefined
     );
   }
-  // #13448: resolve an "auto" effort (X-OmniRoute-Effort header or ModelSpec default) to a
-  // concrete level. Runs per attempt, right after applyDefaultReasoningEffort — the same
-  // position it held inline in chatCore.ts before this chain moved here (#13720); it
-  // self-scopes to FORMATS.OPENAI and no-ops when the body carries explicit reasoning.
+  // Resolve automatic effort per attempt before provider/model effort clamping.
   if (!hasExplicitTemplateReasoning) {
-    bodyToSend = wireAdaptiveEffort(bodyToSend, {
-      rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
-      clientRawRequest: opts.clientRawRequest,
-      targetFormat,
-      model: modelToCall,
-    });
+    bodyToSend = wireAdaptiveEffort(
+      bodyToSend,
+      buildAdaptiveEffortContext(opts, hadExplicitReasoning)
+    );
   }
   if (provider === "xiaomi-mimo") bodyToSend = normalizeMimoThinking(bodyToSend);
   if (isOpencodeGoProvider(provider)) bodyToSend = stripBooleanReasoning(bodyToSend);
@@ -449,6 +653,95 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
   return bodyToSend;
 }
 
+function applyAttemptModelModifiers(opts: PrepareUpstreamBodyOptions): Body {
+  const { translatedBody, modelServiceTier, credentials, targetFormat } = opts;
+  if (!modelServiceTier) return translatedBody;
+  const withTier = applyModelServiceTier(
+    translatedBody,
+    modelServiceTier,
+    credentials?.providerSpecificData
+  );
+  if (getForcedReasoningEffort(credentials)) return withTier;
+  return applyModelReasoningEffort(withTier, modelServiceTier.effort, targetFormat);
+}
+
+/**
+ * A Codex connection on the opt-in `thread` prompt-cache scope gets its key aligned to the
+ * converged thread-id by the executor; a synthesized session key would override it (#21317).
+ */
+function codexThreadScopeOwnsCacheKey(
+  provider: string | null | undefined,
+  credentials: CredentialsLike
+): boolean {
+  return (
+    provider === "codex" &&
+    getCodexPromptCacheKeyScope(credentials?.providerSpecificData) === "thread"
+  );
+}
+
+function applyPreparedSessionCacheKey(
+  bodyToSend: Body,
+  opts: PrepareUpstreamBodyOptions,
+  finalWireModel: string,
+  connectionCacheOverride: ConnectionCacheOverride | null
+): Body {
+  const { provider, targetFormat, credentials } = opts;
+  if (codexThreadScopeOwnsCacheKey(provider, credentials)) return bodyToSend;
+  if (
+    [FORMATS.OPENAI, FORMATS.CODEX, FORMATS.OPENAI_RESPONSES].includes(targetFormat) &&
+    (provider === "codex" || provider === "openai" || provider?.startsWith("openai-compatible-")) &&
+    providerSupportsCaching(provider, undefined, connectionCacheOverride, finalWireModel) &&
+    !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
+  ) {
+    return applySessionPromptCacheKey(bodyToSend, {
+      rawBody: opts.rawBody,
+      headers: opts.clientRawRequest?.headers,
+      principalId: opts.cachePrincipalId,
+      provider,
+      connectionId: credentials?.connectionId,
+      model: finalWireModel,
+    });
+  }
+  return bodyToSend;
+}
+
+/**
+ * Sign in with ChatGPT caches a prompt prefix per conversation, and the backend routes that
+ * cache on the `session_id` header the chatgpt executor mirrors from `prompt_cache_key`.
+ * `/v1/messages` clients (Claude Code) identify their conversation through headers or
+ * `metadata.user_id`, both of which the Claude → Responses translation drops. Resolve that
+ * identity from the pre-translation request and derive a tenant/account/model-scoped UUID so
+ * every turn of a conversation sends the same key, even when the first user message (for
+ * example a refreshed `<system-reminder>` block) changes; without it the executor can only
+ * fall back to a content anchor that rotates with the first turn and collides across sessions
+ * sharing an opening message.
+ */
+function applyChatGptSessionPromptCacheKey(
+  bodyToSend: Body,
+  opts: PrepareUpstreamBodyOptions,
+  finalWireModel: string
+): Body {
+  if (opts.provider !== "chatgpt") return bodyToSend;
+  if (typeof bodyToSend.prompt_cache_key === "string" && bodyToSend.prompt_cache_key.trim()) {
+    return bodyToSend;
+  }
+  const explicit = opts.rawBody?.prompt_cache_key;
+  if (typeof explicit === "string" && explicit.trim()) {
+    return { ...bodyToSend, prompt_cache_key: explicit };
+  }
+  const session = originalCacheSession(opts.clientRawRequest?.headers, opts.rawBody);
+  if (!session) return bodyToSend;
+  const seed = JSON.stringify([
+    "omniroute:chatgpt-prompt-cache-key:v1",
+    opts.cachePrincipalId ?? null,
+    opts.provider,
+    opts.credentials?.connectionId ?? null,
+    finalWireModel,
+    session,
+  ]);
+  return { ...bodyToSend, prompt_cache_key: deriveStableUUIDv4(seed) };
+}
+
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
   const {
     modelToCall,
@@ -460,18 +753,26 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log,
   } = opts;
 
-  let bodyToSend = normalizeAttemptBody(opts);
+  let bodyToSend = stripClientTierFields(
+    normalizeAttemptBody(opts),
+    credentials?.providerSpecificData
+  );
   const payloadRuleModel =
     typeof bodyToSend.model === "string" && bodyToSend.model.length > 0
       ? bodyToSend.model
       : modelToCall;
   const payloadRuleProtocols = resolvePayloadRuleProtocols({ provider, targetFormat });
-  const payloadRuleResult = await applyConfiguredPayloadRules(
+  // Rules see the system prompt in `instructions` even where the translator moved it into `input`.
+  const { body: bodyForRules, lifted } = liftTranslatedSystemPrompt(
     bodyToSend,
+    opts.translatedBody
+  );
+  const payloadRuleResult = await applyConfiguredPayloadRules(
+    bodyForRules,
     payloadRuleModel,
     payloadRuleProtocols
   );
-  bodyToSend = payloadRuleResult.payload;
+  bodyToSend = restoreTranslatedSystemPrompt(payloadRuleResult.payload, lifted);
 
   if (payloadRuleResult.applied.length > 0) {
     log?.debug?.(
@@ -543,6 +844,13 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log
   );
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
+  bodyToSend = applyPreparedSessionCacheKey(
+    bodyToSend,
+    opts,
+    finalWireModel,
+    connectionCacheOverride
+  );
+  bodyToSend = applyChatGptSessionPromptCacheKey(bodyToSend, opts, finalWireModel);
   bodyToSend = await injectPromptCacheKey(
     bodyToSend,
     provider,

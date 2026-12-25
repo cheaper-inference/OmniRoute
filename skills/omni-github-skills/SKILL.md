@@ -11,11 +11,30 @@ Search, score, scan, and import agent skills from GitHub repositories that conta
 
 ## Authentication
 
-All requests require a valid Bearer token or session cookie. Obtain a token via `POST /api/auth/login` or configure `REQUIRE_API_KEY=false` for local development.
+`POST /api/auth/login` returns an `auth_token` session cookie. Management routes (`/api/*`) accept that cookie or `Authorization: Bearer <key>` with an API key that has the `manage` scope. The client API (`/v1/*`) needs a Bearer API key only when `REQUIRE_API_KEY=true`.
 
 ## Endpoints
 
-_No endpoints mapped for this area yet._
+### GET /api/github-skills
+
+GET github skills
+
+```bash
+curl http://localhost:20128/api/github-skills \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN"
+```
+
+### POST /api/github-skills
+
+POST github skills
+
+```bash
+curl -X POST http://localhost:20128/api/github-skills \
+  -H "Authorization: Bearer $OMNIROUTE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
 ## Payloads
 
 See the full OpenAPI specification at `GET /api/openapi/spec` or `docs/openapi.yaml` for detailed request/response schemas.

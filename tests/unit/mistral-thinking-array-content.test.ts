@@ -23,6 +23,8 @@ const core = await import("../../src/lib/db/core.ts");
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { normalizeArrayContentDelta } = await import("../../open-sse/utils/arrayContentDelta.ts");
+const { translateNonStreamingClientResponse } =
+  await import("../../open-sse/handlers/chatCore/nonStreamingClientTranslate.ts");
 
 const textEncoder = new TextEncoder();
 
@@ -140,4 +142,98 @@ test("normalizeArrayContentDelta leaves string content alone and splits mixed ar
   const thinkingOnly: Record<string, unknown> = thinking("e");
   normalizeArrayContentDelta(thinkingOnly);
   assert.deepEqual(thinkingOnly, { reasoning_content: "e" });
+});
+
+const jsonContent = [
+  { type: "thinking", thinking: [{ type: "text", text: "Consider " }], closed: true },
+  { type: "thinking", thinking: [{ type: "text", text: "the question." }], closed: true },
+  { type: "text", text: "Hi " },
+  { type: "text", text: "there!" },
+];
+
+function translateJson(
+  clientResponseFormat: string,
+  messages: Record<string, unknown>[],
+  clientHeaders: Headers | null = null
+) {
+  return translateNonStreamingClientResponse({
+    responseBody: {
+      id: "cmpl_mistral",
+      object: "chat.completion",
+      model: "labs-leanstral-1-5",
+      choices: messages.map((message, index) => ({
+        index,
+        message: { role: "assistant", ...message },
+        finish_reason: "stop",
+      })),
+    },
+    responsePayloadFormat: FORMATS.OPENAI,
+    clientResponseFormat,
+    sourceFormat: clientResponseFormat,
+    provider: "mistral",
+    model: "labs-leanstral-1-5",
+    requestBody: {},
+    responseToolNameMap: null,
+    requestToolIdentityMap: null,
+    reasoningCacheScope: null,
+    clientHeaders,
+    isClaudeCodeCompatible: false,
+    requestedThinking: true,
+    phase: "final",
+  }).response;
+}
+
+test("Mistral JSON exposes answer text and reasoning separately in every OpenAI choice", () => {
+  const result = translateJson(FORMATS.OPENAI, [
+    { content: jsonContent },
+    thinking("Still thinking."),
+  ]);
+
+  assert.ok(Array.isArray(result.choices));
+  assert.deepEqual(
+    result.choices.map((choice) => choice.message),
+    [
+      { role: "assistant", content: "Hi there!", reasoning_content: "Consider the question." },
+      { role: "assistant", content: null, reasoning_content: "Still thinking." },
+    ]
+  );
+});
+
+test("Mistral JSON maps reasoning and answer to separate Anthropic blocks", () => {
+  const result = translateJson(FORMATS.CLAUDE, [{ content: jsonContent }]);
+
+  assert.deepEqual(result.content, [
+    { type: "thinking", thinking: "Consider the question.", signature: "" },
+    { type: "text", text: "Hi there!" },
+  ]);
+});
+
+test("Mistral JSON leaves multimodal parts intact and avoids duplicating existing reasoning", () => {
+  const multimodal = [
+    ...jsonContent,
+    { type: "image_url", image_url: { url: "https://example.com/image.png" } },
+  ];
+  const result = translateJson(FORMATS.OPENAI, [
+    { content: multimodal },
+    { content: jsonContent, reasoning_content: "Consider the question." },
+  ]);
+
+  assert.ok(Array.isArray(result.choices));
+  assert.deepEqual(result.choices[0].message.content, multimodal);
+  assert.deepEqual(result.choices[1].message, {
+    role: "assistant",
+    content: "Hi there!",
+    reasoning_content: "Consider the question.",
+  });
+});
+
+test("Mistral JSON honors the OpenAI strip-reasoning header", () => {
+  const result = translateJson(
+    FORMATS.OPENAI,
+    [{ content: jsonContent }],
+    new Headers({ "x-omniroute-strip-reasoning": "1" })
+  );
+
+  assert.ok(Array.isArray(result.choices));
+  assert.deepEqual(result.choices[0].message, { role: "assistant", content: "Hi there!" });
 });

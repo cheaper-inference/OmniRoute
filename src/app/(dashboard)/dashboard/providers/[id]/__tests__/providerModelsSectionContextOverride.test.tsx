@@ -153,7 +153,10 @@ afterEach(() => {
 describe("ProviderModelsSection catalog context-window override", () => {
   it("reads the overrides under the canonical provider id and shows the badge", async () => {
     const el = await render(buildProps());
-    const get = calls.find((c) => !c.init?.method || c.init.method === "GET");
+    const get = calls.find(
+      (c) =>
+        (!c.init?.method || c.init.method === "GET") && c.url.startsWith("/api/provider-models")
+    );
     expect(get?.url).toBe(`/api/provider-models?provider=${PROVIDER_ID}`);
     // KEA-7886: the override badge is the kit CapabilityBadge titled with the hint.
     expect(el.querySelector('[title="contextWindowOverrideHint"]')?.textContent).toContain(
@@ -164,7 +167,7 @@ describe("ProviderModelsSection catalog context-window override", () => {
   it("saves via PUT with {provider, modelId, contextWindowOverride} under the provider id", async () => {
     const el = await render(buildProps());
     const edit = [...el.querySelectorAll("button")].find(
-      (b) => b.getAttribute("title") === "contextWindowOverrideLabel"
+      (b) => b.getAttribute("aria-label") === "contextWindowOverrideLabel"
     )!;
     expect(edit).toBeDefined();
     act(() => edit.click());
@@ -193,7 +196,7 @@ describe("ProviderModelsSection catalog context-window override", () => {
   it("turns invalid input into an error toast without a PUT", async () => {
     const el = await render(buildProps());
     const edit = [...el.querySelectorAll("button")].find(
-      (b) => b.getAttribute("title") === "contextWindowOverrideLabel"
+      (b) => b.getAttribute("aria-label") === "contextWindowOverrideLabel"
     )!;
     act(() => edit.click());
     const input = el.querySelector(

@@ -12,8 +12,16 @@ import assert from "node:assert/strict";
 // their own globalThis.fetch wrapper before any test reassigns it for mocking —
 // a dynamic import after the mock assignment would let that wrapper silently
 // clobber the test's mock and hit the real network.
-const { getImageProvider } = await import("../../open-sse/config/imageRegistry.ts");
+const { getAllImageModels, getImageProvider } =
+  await import("../../open-sse/config/imageRegistry.ts");
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
+const { closeCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(async () => {
+  await closeCallLogSaves(5_000);
+  resetDbInstance();
+});
 
 test("Cloudflare Workers AI is registered as an image provider with a dedicated cloudflare-ai-image format", () => {
   const cfg = getImageProvider("cloudflare-ai");
@@ -36,6 +44,14 @@ test("Cloudflare Workers AI image provider exposes at least one text-to-image mo
     Array.isArray(cfg?.supportedSizes) && cfg.supportedSizes.length > 0,
     "image provider must declare at least one supported size"
   );
+});
+
+test("the image catalog lists FLUX.1 Schnell without selectable sizes", () => {
+  const model = getAllImageModels().find(
+    ({ id }) => id === "cloudflare-ai/@cf/black-forest-labs/flux-1-schnell"
+  );
+  assert.ok(model);
+  assert.deepEqual(model.supportedSizes, []);
 });
 
 test("handleImageGeneration rejects a Cloudflare Workers AI request with no Account ID", async () => {
@@ -95,6 +111,39 @@ test("handleImageGeneration dispatches cloudflare-ai-image format to the Workers
     globalThis.fetch = originalFetch;
   }
 });
+
+const dimensionCases = [
+  {
+    model: "@cf/black-forest-labs/flux-1-schnell",
+    expectedBody: { prompt: "a red panda", seed: 42 },
+  },
+  {
+    model: "@cf/bytedance/stable-diffusion-xl-lightning",
+    expectedBody: { prompt: "a red panda", seed: 42, width: 1024, height: 1024 },
+  },
+];
+
+for (const { model, expectedBody } of dimensionCases) {
+  test(`handleImageGeneration sends the expected Cloudflare Workers AI payload for ${model}`, async (t) => {
+    const fetchMock = t.mock.method(
+      globalThis,
+      "fetch",
+      async (_input: Parameters<typeof fetch>[0], _init?: RequestInit) =>
+        Response.json({ success: true, result: { image: "ZmFrZS1pbWFnZQ==" } })
+    );
+
+    const result = await handleImageGeneration({
+      body: { model: `cloudflare-ai/${model}`, prompt: "a red panda", size: "1024x1024", seed: 42 },
+      credentials: { apiKey: "test-token", providerSpecificData: { accountId: "acct-123" } },
+      log: null,
+    });
+
+    assert.equal(result.success, true);
+    const requestBody = fetchMock.mock.calls[0]?.arguments[1]?.body;
+    assert.ok(typeof requestBody === "string");
+    assert.deepEqual(JSON.parse(requestBody), expectedBody);
+  });
+}
 
 test("handleImageGeneration surfaces Cloudflare Workers AI upstream errors without a network 404", async () => {
   const originalFetch = globalThis.fetch;

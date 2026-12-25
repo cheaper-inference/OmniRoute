@@ -6,6 +6,8 @@ import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
+import NumberInput from "@/shared/components/NumberInput";
+
 import Select from "@/shared/components/Select";
 import Textarea from "@/shared/components/Textarea";
 import type { Team } from "./helpers";
@@ -17,7 +19,10 @@ export interface TeamPayload {
 }
 type Duration = "1d" | "7d" | "30d";
 
-/** Returns the i18n key of the first problem, or "" when the form is valid. */
+/**
+ * Returns the i18n key of the first problem, or "" when the form is valid. The length limits are
+ * checked here only: a `maxLength` on the fields would cut a pasted text without a word.
+ */
 function validateTeamForm(fields: {
   name: string;
   description: string;
@@ -62,12 +67,11 @@ function BudgetFields({
       >
         <div className="overflow-hidden">
           <fieldset disabled={!enabled || pending} className="space-y-3">
-            <Input
+            <NumberInput
               label={t("amount")}
-              type="number"
-              step="any"
-              value={amount}
-              onChange={(e) => onAmount(e.target.value)}
+              precision={6}
+              value={amount === "" ? null : Number(amount)}
+              onValueChange={(value) => onAmount(value === null ? "" : String(value))}
             />
             <Select
               label={t("duration")}
@@ -100,18 +104,11 @@ function ProfileFields({
   const descriptionId = useId();
   return (
     <>
-      <Input
-        label={t("name")}
-        value={name}
-        onChange={(e) => onName(e.target.value)}
-        required
-        maxLength={200}
-      />
+      <Input label={t("name")} value={name} onChange={(e) => onName(e.target.value)} required />
       <Field label={t("description")} htmlFor={descriptionId}>
         <Textarea
           id={descriptionId}
           value={description}
-          maxLength={2000}
           onChange={(e) => onDescription(e.target.value)}
         />
       </Field>

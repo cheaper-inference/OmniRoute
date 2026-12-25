@@ -1,0 +1,1 @@
+- **fix(bedrock):** an empty turn or an empty tool result no longer sends a blank text block, which Bedrock Converse rejects; OmniRoute now sends `(empty)` in its place. ([#23950](https://github.com/cheaper-inference/OmniRoute/pull/23950))

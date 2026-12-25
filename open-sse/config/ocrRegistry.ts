@@ -1,4 +1,9 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { NUTRIENT_TRANSFORMATION } from "./ocrTransformations/nutrient.ts";
+import { UNSTRUCTURED_TRANSFORMATION } from "./ocrTransformations/unstructured.ts";
+import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
+import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
+import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
 
 /**
  * OCR Provider Registry
@@ -42,6 +47,12 @@ export interface OcrTransformation {
   parseResponse(raw: unknown): OcrResponseShape;
   /** Async providers (Azure DI): return the poll URL from the first response, else null. */
   pollUrl?(res: Response): string | null;
+  pollUrlFromBody?(body: unknown, requestUrl: string): string | null;
+  pollState?(body: unknown): "succeeded" | "failed" | "running";
+  resultUrl?(pollBody: unknown, pollUrl: string): string | null;
+  documentInputs?: ReadonlyArray<"url" | "data-url">;
+  pollMaxAttempts?: number;
+  pollIntervalMs?: number;
 }
 
 export const MISTRAL_PASSTHROUGH: OcrTransformation = {
@@ -107,10 +118,10 @@ export const AZURE_DI_TRANSFORMATION: OcrTransformation = {
 };
 
 /**
- * Vertex AI DeepSeek OCR (deepseek-ai/deepseek-ocr-maas), served through Vertex's generic
+ * Vertex AI DeepSeek OCR (self-deployed Model Garden endpoint), served through Vertex's generic
  * OpenAI-compatible partner endpoint ("openapi/chat/completions"). Modeled on litellm's
  * VertexAIDeepSeekOCRConfig (litellm/llms/vertex_ai/ocr/deepseek_transformation.py):
- *   - request: OpenAI chat-completions shape, model prefixed with "deepseek-ai/", the OCR
+ *   - request: OpenAI chat-completions shape, model id sent as supplied, the OCR
  *     document sent as a single image_url content part (document_url documents are mapped to
  *     the same image_url shape — Vertex accepts both gs:// and https:// URLs there).
  *   - response: an OpenAI chat-completions body whose choices[0].message.content is either a
@@ -129,6 +140,14 @@ function vertexDeepseekOcrContent(document: Record<string, unknown> | undefined)
   return { type: "image_url", image_url: url };
 }
 
+/**
+ * Google retired the managed (MaaS) `deepseek-ocr-maas` model on Vertex AI on 2026-10-21; the only
+ * remaining path is a self-deployed DeepSeek-OCR on Model Garden (#20423). The provider therefore
+ * has no built-in model: callers pass `vertex-deepseek-ocr/<deployed-model-id>` plus the dedicated
+ * endpoint in `providerSpecificData.baseUrl`, and the id is sent upstream exactly as supplied.
+ */
+export const VERTEX_DEEPSEEK_RETIRED_MODEL_ID = "deepseek-ocr-maas";
+
 export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
   buildRequest({ baseUrl, token, body, modelId }) {
     return {
@@ -137,7 +156,7 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          model: `deepseek-ai/${modelId}`,
+          model: modelId,
           messages: [
             {
               role: "user",
@@ -154,7 +173,7 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
       choices?: Array<{ message?: { content?: unknown } }>;
       usage?: Record<string, unknown>;
     };
-    const model = r.model ?? "deepseek-ocr-maas";
+    const model = r.model ?? "vertex-deepseek-ocr";
     const content = r.choices?.[0]?.message?.content;
 
     if (typeof content === "string") {
@@ -204,8 +223,71 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
     baseUrl: "",
     authType: "apikey",
     authHeader: "bearer",
-    models: [{ id: "deepseek-ocr-maas", name: "DeepSeek OCR (Vertex AI MaaS)" }],
+    models: [],
     transformation: VERTEX_DEEPSEEK_TRANSFORMATION,
+  },
+  nutrient: {
+    id: "nutrient",
+    baseUrl: "https://api.nutrient.io/extraction/parse",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "text", name: "Text" },
+      { id: "structure", name: "Structure" },
+      { id: "understand", name: "Understand" },
+      { id: "agentic", name: "Agentic" },
+      { id: "auto", name: "Auto" },
+    ],
+    transformation: NUTRIENT_TRANSFORMATION,
+  },
+  unstructured: {
+    id: "unstructured",
+    baseUrl: "https://transform.unstructured.io/api/v2/parse",
+    authType: "apikey",
+    authHeader: "unstructured-api-key",
+    models: [
+      { id: "balanced", name: "Balanced" },
+      { id: "best", name: "Best" },
+    ],
+    transformation: UNSTRUCTURED_TRANSFORMATION,
+  },
+  llamaparse: {
+    id: "llamaparse",
+    baseUrl: "https://api.cloud.llamaindex.ai/api/v2/parse/upload",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "fast", name: "Fast" },
+      { id: "cost_effective", name: "Cost Effective" },
+      { id: "agentic", name: "Agentic" },
+      { id: "agentic_plus", name: "Agentic Plus" },
+    ],
+    transformation: LLAMAPARSE_TRANSFORMATION,
+  },
+  datalab: {
+    id: "datalab",
+    baseUrl: "https://www.datalab.to/api/v1/convert",
+    authType: "apikey",
+    authHeader: "X-API-Key",
+    models: [
+      { id: "lite", name: "Lite" },
+      { id: "fast", name: "Fast" },
+      { id: "balanced", name: "Balanced" },
+      { id: "accurate", name: "Accurate" },
+    ],
+    transformation: DATALAB_TRANSFORMATION,
+  },
+  "ocr-space": {
+    id: "ocr-space",
+    baseUrl: "https://api.ocr.space/parse/image",
+    authType: "apikey",
+    authHeader: "apikey",
+    models: [
+      { id: "1", name: "OCR Engine 1" },
+      { id: "2", name: "OCR Engine 2" },
+      { id: "3", name: "OCR Engine 3" },
+    ],
+    transformation: OCR_SPACE_TRANSFORMATION,
   },
 };
 

@@ -6,15 +6,24 @@
 
 Halaman ini menjelaskan perilaku `.env` lokal proyek dan cara menangani file lingkungan serta rahasia saat mengembangkan OmniRoute.
 
-## Perilaku postinstall .env
+## Pengaturan pembayaran
 
-Proyek dapat menghasilkan file `.env` lokal selama `npm install` / `postinstall` demi kemudahan pengembang. File ini hanya ditujukan untuk pengembangan dan pengujian lokal serta tidak boleh pernah di-commit ke sistem kontrol versi.
+Jalankan perintah ini di checkout dengan pohon ketergantungannya sendiri.
 
-Poin-poin utama:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- `.gitignore` repositori sudah mengabaikan file `.env*` (lihat entri `.gitignore`). Jangan hapus atau ubah aturan tersebut kecuali Anda memang bermaksud meng-commit file contoh tertentu dan memiliki proses terdokumentasi untuk itu.
-- Jika rahasia yang sebenarnya secara tidak sengaja di-commit ke repositori, segera rotasi/cabut kredensial tersebut dan hapus dari riwayat repositori (misalnya, menggunakan `git filter-repo` atau alur kerja remediasi yang setara). Hubungi penanggung jawab keamanan/kontak jika Anda memerlukan bantuan.
-- Untuk CI dan produksi, gunakan rahasia CI atau pengelola rahasia (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, dll.) alih-alih meng-commit rahasia ke dalam file.
+Skrip pengaturan menyiapkan profil `root-dev`, memverifikasi dependensi yang diinstal, menyinkronkan `.env` dari `.env.example`, dan menginstal Husky. Jalankan `npm run env:sync` lagi setelah melakukan perubahan pada template. Nilai-nilai yang ada tetap dipertahankan.
+
+CI menginstal dengan `npm ci --ignore-scripts` dan menggunakan [kebijakan yang telah ditinjau](../config/quality/npm-install-scripts.json) untuk pekerjaan yang memerlukan Bun atau OpenCode. Ini menjalankan pemeriksaan runtime asli dan menyinkronkan `.env` untuk instalasi baru dan cache ketergantungan yang dipulihkan. Untuk melihat kait mana yang dipilih profil, jalankan `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Poin-poin penting:
+
+- `.gitignore` repositori sudah mengabaikan file `.env*` (lihat entri `.gitignore` ). Jangan menghapus atau mengubah aturan tersebut kecuali Anda dengan sengaja bermaksud untuk melakukan file contoh tertentu dan memiliki proses yang terdokumentasi untuk itu.
+- Jika rahasia sebenarnya secara tidak sengaja dimasukkan ke dalam repo, segera rotate/revoke kredensial tersebut dan hapus dari riwayat repositori (misalnya, menggunakan `git filter-repo` atau alur kerja remediasi yang setara). Hubungi pemilik security/contact jika Anda memerlukan bantuan.
+- Untuk CI dan produksi, gunakan rahasia CI atau manajer rahasia (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, dll.) daripada memasukkan rahasia ke file.
 
 ## Alur kerja lokal yang direkomendasikan
 

@@ -24,8 +24,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { hasUnblockedOccurrence } from "./glossary-normalize.mjs";
+import { realpathSync } from "node:fs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SCRIPT_DIR, "..", "..");
@@ -84,13 +85,14 @@ export function checkGlossaryConsistency(localeMessages, glossary, protectedTerm
   const leaves = collectLeaves(localeMessages || {});
 
   const terms = glossary && glossary.terms ? glossary.terms : {};
+  const wholeWords = glossary?.wholeWords === true;
   for (const [concept, def] of Object.entries(terms)) {
     const synonyms = Array.isArray(def.synonyms) ? def.synonyms : [];
     const blockedPrefixes = Array.isArray(def.blockedPrefixes) ? def.blockedPrefixes : [];
     for (const synonym of synonyms) {
       if (!synonym) continue;
       for (const leaf of leaves) {
-        if (hasUnblockedOccurrence(leaf.value, synonym, blockedPrefixes)) {
+        if (hasUnblockedOccurrence(leaf.value, synonym, blockedPrefixes, wholeWords)) {
           violations.push({
             type: "glossary-synonym",
             concept,
@@ -206,7 +208,7 @@ async function main() {
   if (!opts.report) process.exit(1);
 }
 
-const isDirectRun = import.meta.url === pathToFileURL(process.argv[1]).href;
+const isDirectRun = process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 if (isDirectRun) {
   main().catch((err) => {
     console.error(LOG_PREFIX, "ERROR", err?.stack || err?.message || String(err));

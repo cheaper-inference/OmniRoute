@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
+import { getPasskeyLoginState } from "@/lib/auth/passkeyMode";
+import { isHostOperatorRequest } from "@/server/auth/loginPeer";
 import {
   ensurePersistentManagementPasswordHash,
   getStoredManagementPassword,
   hasManagementPasswordConfigured,
   hashManagementPassword,
+  isKnownInsecureManagementPassword,
+  isStoredManagementPasswordKnownInsecure,
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
 import { consumeBootstrapToken } from "@/lib/auth/bootstrapToken";
@@ -34,9 +38,15 @@ import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 const LOGIN_SETTINGS_FORBIDDEN_MESSAGE =
   "Changing login settings requires a signed-in dashboard session or the local CLI; API keys and access tokens cannot set the management password or toggle the login requirement.";
 
+// next/headers has no request scope outside a request; tests swap the store here, as with
+// authRouteInternals in the login route.
+export const requireLoginRouteInternals = {
+  getCookieStore: cookies,
+};
+
 async function checkSessionAuthenticated(): Promise<boolean> {
   try {
-    const cookieStore = await cookies();
+    const cookieStore = await requireLoginRouteInternals.getCookieStore();
     const token = cookieStore.get(DASHBOARD_SESSION_COOKIE)?.value;
     return (await verifyDashboardSessionToken(token, getDashboardJwtSecret())) !== null;
   } catch {
@@ -59,6 +69,21 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
 }
 
 /**
+ * True when the management password in force is the well-known default password (CHANGEME):
+ * either the stored hash matches it, or nothing is stored yet and INITIAL_PASSWORD is the
+ * placeholder.
+ * The onboarding wizard uses it to ask for a real password instead of "already set".
+ * @param settings - current settings
+ * @returns whether the password is still the well-known default
+ */
+async function isPasswordStillDefault(settings: Record<string, unknown>): Promise<boolean> {
+  const stored = getStoredManagementPassword(settings);
+  if (stored) return isStoredManagementPasswordKnownInsecure(stored);
+  const initial = process.env.INITIAL_PASSWORD;
+  return typeof initial === "string" && isKnownInsecureManagementPassword(initial);
+}
+
+/**
  * GET /api/settings/require-login — login state for the login page and the onboarding wizard.
  *
  * When settings cannot be read it still answers 200 with fail-closed values (`requireLogin` and
@@ -67,7 +92,7 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
  *
  * @returns the login-settings JSON response
  */
-export async function GET() {
+export async function GET(request?: Request) {
   const nodeInfo = getNodeCompatibility();
   try {
     const settings = await getSettings();
@@ -75,20 +100,38 @@ export async function GET() {
     const authenticated = await checkSessionAuthenticated();
     const hasPassword = hasManagementPasswordConfigured(settings);
     const setupComplete = !!settings.setupComplete;
+    // This GET is public and CORS-relaxed (src/shared/constants/publicApiRoutes.ts), so only a
+    // signed-in dashboard session learns whether the well-known default password (CHANGEME) is
+    // still in force. The wizard reads it after login; everyone else always gets false.
+    const passwordIsDefault =
+      authenticated && hasPassword ? await isPasswordStillDefault(settings) : false;
     const oidcEnabled = !!settings.oidcEnabled;
-    const oidcDisablePasswordLogin =
-      oidcEnabled &&
-      (settings.oidcDisablePasswordLogin === true ||
-        isFeatureFlagEnabled("OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN") ||
-        process.env.OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN === "true" ||
-        process.env.OIDC_DISABLE_PASSWORD_LOGIN === "true");
+    const oidcDisablePasswordLogin = isOidcPasswordLoginDisabled(settings);
+    // Booleans only. No passkey count and no credential id. A missing request
+    // cannot be proved loopback, so passkey-only hides the password form.
+    let passkeyAvailable = false;
+    let passwordLoginAllowed = true;
+    try {
+      const passkeyState = await getPasskeyLoginState();
+      passkeyAvailable = passkeyState.available;
+      const hostRecovery = Boolean(request && isHostOperatorRequest(request));
+      passwordLoginAllowed = !(passkeyState.effectiveMode === "only" && !hostRecovery);
+    } catch (error) {
+      console.error(
+        "[API] Passkey login state unavailable:",
+        error instanceof Error ? error.name : "unknown"
+      );
+    }
     return NextResponse.json({
       authenticated,
       requireLogin,
       hasPassword,
+      passwordIsDefault,
       setupComplete,
       oidcEnabled,
       oidcDisablePasswordLogin,
+      passkeyAvailable,
+      passwordLoginAllowed,
       ...nodeInfo,
     });
   } catch (error) {
@@ -104,6 +147,8 @@ export async function GET() {
         setupComplete: true,
         oidcEnabled: false,
         oidcDisablePasswordLogin: false,
+        passkeyAvailable: false,
+        passwordLoginAllowed: true,
         ...nodeInfo,
       },
       { status: 200 }

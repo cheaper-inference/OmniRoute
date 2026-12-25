@@ -15,8 +15,10 @@ export interface ModelPricing {
 export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "gpt-4o": { inputCostPer1M: 2.5, outputCostPer1M: 10.0, isFree: false },
   "gpt-4o-mini": { inputCostPer1M: 0.15, outputCostPer1M: 0.6, isFree: false },
+  "claude-fable-5-2": { inputCostPer1M: 8.0, outputCostPer1M: 40.0, isFree: false },
   "claude-fable-5-1": { inputCostPer1M: 10.0, outputCostPer1M: 50.0, isFree: false },
   "claude-fable-5": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
+  "claude-opus-5-6": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5-5": { inputCostPer1M: 4.0, outputCostPer1M: 20.0, isFree: false },
   "claude-opus-5": { inputCostPer1M: 5.0, outputCostPer1M: 25.0, isFree: false },
   "claude-opus-4-8": { inputCostPer1M: 15.0, outputCostPer1M: 75.0, isFree: false },
@@ -24,6 +26,7 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "claude-sonnet-4-6": { inputCostPer1M: 3.0, outputCostPer1M: 15.0, isFree: false },
   "claude-sonnet-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-sonnet-5-5": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
+  "claude-sonnet-5-6": { inputCostPer1M: 2.0, outputCostPer1M: 10.0, isFree: false },
   "claude-haiku-4-5": { inputCostPer1M: 0.8, outputCostPer1M: 4.0, isFree: false },
   // Base (<=100k prompt) tier; see CLAUDE_HAIKU_5_PRICING for the over-100k tier.
   "claude-haiku-5-5": { inputCostPer1M: 0.1, outputCostPer1M: 0.5, isFree: false },
@@ -37,12 +40,8 @@ export const KNOWN_MODEL_PRICING: Record<string, ModelPricing> = {
   "grok-4-fast": { inputCostPer1M: 0.2, outputCostPer1M: 0.5, isFree: false },
   "kimi-k2-thinking": { inputCostPer1M: 0, outputCostPer1M: 0, isFree: true },
   "qwen3-coder-plus": { inputCostPer1M: 0, outputCostPer1M: 0, isFree: true },
-  "longcat-2.0": {
-    inputCostPer1M: 0.75,
-    outputCostPer1M: 2.95,
-    isFree: true,
-    freeQuotaLimit: 10000000,
-  },
+  // https://longcat.chat/platform/docs/change-log (2026-11-27): the API uses paid billing.
+  "longcat-2.0": { inputCostPer1M: 0.75, outputCostPer1M: 2.95, isFree: false },
 };
 
 export function getModelPricing(provider: string, model: string): ModelPricing {

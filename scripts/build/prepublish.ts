@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 
 import { assembleStandalone } from "./assembleStandalone.mjs";
 import { buildMitmUtilities } from "./buildMitm.mjs";
+import { bundleCallLogArtifactWorker } from "./colocate-standalone.mjs";
 import { isNativeExecutable, resolveLocalBinEntry } from "./buildToolRunner.mjs";
 import { resolveBundledNpmEntry } from "./resolveNpmEntry.ts";
 import { getPrepublishDistDirRefusal } from "./prepublishPathSafety.ts";
@@ -317,26 +318,59 @@ runBuildTool(
   { cwd: ROOT, stdio: "inherit" }
 );
 
-const callLogWorkerSrc = join(ROOT, "src", "lib", "usage", "callLogArtifactWorker.ts");
-const callLogWorkerDest = join(DIST_DIR, "src", "lib", "usage", "callLogArtifactWorker.js");
-if (!existsSync(callLogWorkerSrc)) {
-  throw new Error("Required call-log artifact worker source is missing");
+const dbWorkersDestDir = join(DIST_DIR, "src/lib/db");
+mkdirSync(dbWorkersDestDir, { recursive: true });
+for (const name of ["readQueryWorker", "exportCopyWorker"]) {
+  runBuildTool(
+    "esbuild",
+    "esbuild",
+    [
+      `src/lib/db/${name}.ts`,
+      "--bundle",
+      "--platform=node",
+      "--packages=external",
+      "--format=esm",
+      `--outfile=${join(dbWorkersDestDir, name + ".js")}`,
+    ],
+    { cwd: ROOT, stdio: "inherit" }
+  );
 }
-console.log("  🔨 Bundling call-log artifact worker...");
-mkdirSync(dirname(callLogWorkerDest), { recursive: true });
+// The db workers are --format=esm bundles beneath a CommonJS root; give the
+// directory its own ESM scope (as for logExport below) so Node loads them as ESM.
+const dbWorkerScope = join(dbWorkersDestDir, "package.json");
+if (!existsSync(dbWorkerScope)) {
+  writeFileSync(dbWorkerScope, JSON.stringify({ type: "module" }) + "\n");
+}
+
+const vacuumWorkerSrc = join(ROOT, "src", "lib", "db", "cleanup", "vacuumSnapshotWorker.ts");
+const vacuumWorkerDest = join(DIST_DIR, "src", "lib", "db", "cleanup", "vacuumSnapshotWorker.js");
+const vacuumWorkerScope = join(dirname(vacuumWorkerDest), "package.json");
+if (!existsSync(vacuumWorkerScope)) {
+  mkdirSync(dirname(vacuumWorkerScope), { recursive: true });
+  writeFileSync(vacuumWorkerScope, JSON.stringify({ type: "module" }) + "\n");
+}
+if (!existsSync(vacuumWorkerSrc)) {
+  throw new Error("Required vacuum snapshot worker source is missing");
+}
+console.log("  🔨 Bundling vacuum snapshot worker...");
+mkdirSync(dirname(vacuumWorkerDest), { recursive: true });
 runBuildTool(
   "esbuild",
   "esbuild",
   [
-    "src/lib/usage/callLogArtifactWorker.ts",
+    "src/lib/db/cleanup/vacuumSnapshotWorker.ts",
     "--bundle",
     "--platform=node",
     "--packages=external",
     "--format=esm",
-    `--outfile=${callLogWorkerDest}`,
+    `--outfile=${vacuumWorkerDest}`,
   ],
   { cwd: ROOT, stdio: "inherit" }
 );
+
+const callLogWorkerDest = join(DIST_DIR, "src", "lib", "usage", "callLogArtifactWorker.js");
+console.log("  🔨 Bundling call-log artifact worker...");
+bundleCallLogArtifactWorker(callLogWorkerDest);
 
 const logExportChildSrc = join(ROOT, "src", "lib", "logExport", "exportChild.ts");
 const logExportChildDest = join(DIST_DIR, "src", "lib", "logExport", "exportChild.js");
@@ -503,7 +537,9 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         // transient network failures fail fast and recover instead of hanging.
         const npmEntry = resolveBundledNpmEntry("npm-cli.js");
         const installArgs = [
-          "install",
+          "ci",
+          "--ignore-scripts",
+          "--include=dev",
           "--no-audit",
           "--no-fund",
           "--fetch-retries=2",
@@ -536,9 +572,7 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
             if (attempt > 1) {
-              console.log(
-                `  🔄 @omniroute/opencode-plugin npm install retry (attempt ${attempt}/3)`
-              );
+              console.log(`  🔄 @omniroute/opencode-plugin npm ci retry (attempt ${attempt}/3)`);
             }
             runPluginInstall();
             installError = null;
@@ -547,7 +581,7 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
             installError = err;
             if (attempt < 3) {
               console.warn(
-                `  ⚠️  plugin npm install failed (attempt ${attempt}/3): ${err?.message ?? String(err)} — retrying in 10s`
+                `  ⚠️  plugin npm ci failed (attempt ${attempt}/3): ${err?.message ?? String(err)} — retrying in 10s`
               );
               sleepSync(10_000);
             }
@@ -555,7 +589,9 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
         }
         if (installError) throw installError;
       }
-      runBuildTool("tsup", "tsup", [], {
+      const tsup = resolveLocalBinEntry("tsup", "tsup", opencodePluginSrc);
+      if (!tsup) throw new Error("tsup is missing from the plugin's installed dependencies.");
+      execFileSync(process.execPath, [tsup], {
         cwd: opencodePluginSrc,
         stdio: "inherit",
         env: { ...process.env, NODE_ENV: "production" },
@@ -565,14 +601,14 @@ if (existsSync(opencodePluginSrc) && existsSync(join(opencodePluginSrc, "package
       console.error("  ❌ Failed to build @omniroute/opencode-plugin:", err.message);
       console.error("     The published package would be missing the plugin dist.");
       console.error(
-        "     Run `cd @omniroute/opencode-plugin && npm install && npm run build` to debug."
+        "     Run `cd @omniroute/opencode-plugin && npm ci --ignore-scripts --include=dev && npm run build` to debug."
       );
       process.exit(1);
     }
   } else {
     console.log("  ✅ @omniroute/opencode-plugin dist/ already present (skipping rebuild)");
   }
-  // Remove plugin node_modules after build — hard links created by npm install on Linux
+  // Remove plugin node_modules after build — hard links created by npm ci on Linux
   // (CI runner) end up in the tarball as LINK entries, which npm registry rejects with
   // E415 "Hard link is not allowed". The node_modules are only needed for the tsup build;
   // they must not ship in the published package.

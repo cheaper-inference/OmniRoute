@@ -1,3 +1,4 @@
+import { canonicalKimiModel } from "@omniroute/open-sse/config/kimiProvider.ts";
 /**
  * POST /api/v1/relay/chat/completions/bifrost
  *
@@ -31,6 +32,8 @@
 import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
 import { stripSensitiveResponseHeaders } from "@omniroute/open-sse/utils/upstreamResponseHeaders";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { wouldRefuseAgent } from "@/lib/guardrails/agentGuard/enforcement";
+import * as log from "@/sse/utils/logger";
 import { getRelayTokenByHash, checkRateLimit, recordRelayUsage } from "@/lib/db/relayProxies";
 import {
   buildErrorBody,
@@ -159,6 +162,25 @@ export async function POST(request: Request) {
       });
     }
 
+    if (wouldRefuseAgent({ headers: request.headers, log })) {
+      // The TS path decides on the provider the request resolves to.
+      return new Response(
+        JSON.stringify(
+          buildErrorBody(
+            503,
+            "This request is served by the TS path. Use /api/v1/relay/chat/completions."
+          )
+        ),
+        {
+          status: 503,
+          headers: {
+            ...JSON_CORS_HEADERS,
+            "X-Bifrost-Fallback": "/api/v1/relay/chat/completions",
+          },
+        }
+      );
+    }
+
     // 2a. Per-(token,IP) gate — mirrors the TypeScript relay fallback so the
     // sidecar path does not weaken leaked-token abuse protection.
     const ipCheck = checkIpRateLimit(token.id, throttleKey);
@@ -244,9 +266,13 @@ export async function POST(request: Request) {
     const allowedModels: string[] = JSON.parse(token.allowedModels);
     if (allowedModels.length > 0 && !allowedModels.includes("*")) {
       const model = (body as { model?: string }).model || "";
-      const allowed = allowedModels.some(
-        (p) => model === p || (p.endsWith("*") && model.startsWith(p.slice(0, -1)))
-      );
+      const canonicalModel = canonicalKimiModel(model);
+      const allowed = allowedModels
+        .map(canonicalKimiModel)
+        .some(
+          (p) =>
+            canonicalModel === p || (p.endsWith("*") && canonicalModel.startsWith(p.slice(0, -1)))
+        );
       if (!allowed) {
         return new Response(
           JSON.stringify(buildErrorBody(403, `Model "${model}" not allowed by this relay token`)),

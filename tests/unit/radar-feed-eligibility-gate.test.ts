@@ -10,7 +10,7 @@ const fixture = JSON.parse(
   readFileSync(new URL("../fixtures/radar-feed-canonical.json", import.meta.url), "utf8")
 ) as { models: Array<Record<string, unknown>> };
 
-test("feed schema: eligibilityGate is optional, nullable and closed to unknown values", () => {
+test("feed schema: eligibilityGate is optional, nullable and normalizes unknown values", () => {
   const absent = RadarFeedSchema.parse(structuredClone(fixture));
   assert.equal(absent.models[0]!.eligibilityGate, undefined);
   const gated = structuredClone(fixture);
@@ -21,7 +21,7 @@ test("feed schema: eligibilityGate is optional, nullable and closed to unknown v
   assert.equal(RadarFeedSchema.parse(nulled).models[0]!.eligibilityGate, null);
   const bad = structuredClone(fixture);
   bad.models[0]!.eligibilityGate = "vip";
-  assert.throws(() => RadarFeedSchema.parse(bad));
+  assert.equal(RadarFeedSchema.parse(bad).models[0]!.eligibilityGate, "other");
 });
 
 function feedModel(overrides: Partial<FeedModel> = {}): FeedModel {

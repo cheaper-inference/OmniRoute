@@ -203,7 +203,17 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Note:** Credentials are preserved unless you explicitly send non-empty replacements. Sending empty strings for `username`/`password` will keep the stored values.
+For HTTP, HTTPS and SOCKS5, omit `username` and `password` to keep stored
+credentials. An explicit empty string clears that field.
+
+### Editing a relay
+
+For Cloudflare, Vercel and Deno, change the host only to a trusted endpoint
+for the same relay. OmniRoute sends that relay's credential to the configured
+host. Ordinary edits preserve it, including its encrypted representation.
+The dashboard edits operator notes separately. Empty or null notes clear only
+that text. The 1,000-character limit includes any private metadata. To switch
+backends, create a separate entry.
 
 ### Deleting a Proxy
 
@@ -288,7 +298,7 @@ This happens once on first startup after upgrade. Use `migrateLegacyProxyConfigT
 
 ## 1proxy Free Proxy Marketplace
 
-> 🆕 **Contributed by [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (Issue [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕 **Contributed by [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (Issue [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788))
 
 OmniRoute integrates with the **[1proxy](https://1proxy-api.aitradepulse.com)** community platform to provide access to **hundreds of free, validated proxies** from around the world. This is perfect for users who don't have their own proxy infrastructure.
 
@@ -818,7 +828,7 @@ How it fits into a multi-proxy chain:
    set to `dead`.
 3. `dead` is one of the statuses the alive-status filter used by pool/rotation
    resolution excludes, so a scope's rotation (round-robin / random / sticky /
-   latency — see [Rotation Strategy Decision Tree](#rotation-strategy-decision-tree))
+   latency / session — see [Rotation Strategy Decision Tree](#rotation-strategy-decision-tree))
    immediately stops handing that proxy to new requests. No other proxies in the
    pool are affected, and the whole pool never silently falls back to a direct
    connection — see the [4-Level Proxy System](#4-level-proxy-system) fail-closed

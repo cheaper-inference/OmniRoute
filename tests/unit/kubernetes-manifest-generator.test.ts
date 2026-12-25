@@ -102,6 +102,20 @@ test("an unknown ingress class gets no invented annotations", () => {
 
 // ── Target profiles ───────────────────────────────────────────────────────────
 
+test("every profile with Ingress enabled generates a ConfigMap that requires API keys", () => {
+  for (const target of deploySpecSchema.shape.target.options) {
+    const spec = defaultSpec(target);
+    if (!spec.ingress.enabled) continue;
+
+    const docs = docsFor({
+      ...spec,
+      ingress: { ...spec.ingress, host: spec.ingress.host ?? "llms.example.com" },
+    });
+    const configMap = ofKind(docs, "ConfigMap");
+    assert.equal(configMap.data?.REQUIRE_API_KEY, "true", `${target}: REQUIRE_API_KEY`);
+  }
+});
+
 test("the vps profile defaults to requiring API keys and TLS", () => {
   const vps = defaultSpec("vps");
   assert.equal(
@@ -215,6 +229,12 @@ test("generated ConfigMap keys match the committed ConfigMap", () => {
     Object.keys(baseConfig.data ?? {}).sort(),
     "the dashboard would ship a different env surface than the committed manifests"
   );
+});
+
+// The dashboard sign-in for MiniMax Code stores its credential only in this directory.
+test("generated ConfigMap keeps the MiniMax Code sign-in on the data volume", () => {
+  const generated = ofKind(docsFor(defaultSpec("local")), "ConfigMap");
+  assert.equal(generated.data?.MINIMAX_CODE_PROFILE_DIR, "/app/data/minimax");
 });
 
 // The default image is the Cheaper Inference Docker Hub repository; the Helm chart and the

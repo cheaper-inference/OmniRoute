@@ -12,57 +12,53 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 > **env-vs-dashboard នាំមុខសម្រាប់ការបិទបើកភាពធន់។** ការជ្រើសរើសភាពធន់នឹងបិទបើកគ្រាប់ពូជពីបរិស្ថាន — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — ផ្គត់ផ្គង់តែ _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`) ប៉ុណ្ណោះ។ ប៊ូលីនបានបន្តនៅក្នុង `resilienceSettings` (ផ្ទាំងគ្រប់គ្រង →** ការកំណត់ → ភាពធន់** / `PATCH /api/resilience` រក្សាទុកក្នុង `key_value`) ឈ្នះលើតម្លៃ env: normalization (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) រក្សា boolean ដែលបានរក្សាទុកនៅពេលណាដែលមាន។ ការកំណត់ env var ទៅ `true` នៅលើការដាក់ពង្រាយដែលផ្ទាំងគ្រប់គ្រងដែលបានរក្សាទុករួចហើយ `false` ដូច្នេះមិនផ្លាស់ប្តូរអ្វី — ត្រឡប់បិទបើក** ការកំណត់ → ភាពធន់** (ឬជម្រះវាលដែលបានរក្សាទុក) ជំនួសវិញ។
 
-## 1. Circuit Breaker កម្រិត Provider
+## 1. អ្នកផ្តល់សេវាបំបែកសៀគ្វី
 
-**វិសាលភាព:** ទាំងមូល provider (ឧ. `glm`, `openai`, `anthropic`)។
+**វិសាលភាព៖** អ្នកផ្តល់សេវាទាំងមូល (ឧទាហរណ៍ `glm`, `openai`, `anthropic`) ។
 
-**គោលបំណង:** បញ្ឈប់ការផ្ញើ traffic ទៅកាន់ provider ដែលបរាជ័យជាប់ៗគ្នានៅកម្រិត upstream/service ។
+**គោលបំណង៖** បញ្ឈប់ការបញ្ជូនចរាចរណ៍ទៅកាន់អ្នកផ្តល់សេវាដែលបរាជ័យម្តងហើយម្តងទៀតនៅកម្រិត upstream/service ។
 
-**ការអនុវត្ត:**
+**ការអនុវត្ត៖**
 
-- ថ្នាក់សំខាន់: `src/shared/utils/circuitBreaker.ts`
-- ការភ្ជាប់ (wiring): `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API ស្ថានភាព: `GET /api/monitoring/health`
-- API កំណត់ឡើងវិញ: `POST /api/resilience/reset`
-- Wrapper: `open-sse/services/accountFallback.ts`
-- តារាង DB: `domain_circuit_breakers`
+- ថ្នាក់ស្នូល៖ `src/shared/utils/circuitBreaker.ts`
+- ខ្សែភ្លើង៖ `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- ស្ថានភាព API: `GET /api/monitoring/health`
+- កំណត់ API ឡើងវិញ៖ `POST /api/resilience/reset`
+- រុំ៖ `open-sse/services/accountFallback.ts`
+- តារាង DB : `domain_circuit_breakers`
 
-**ស្ថានភាព:**
+**រដ្ឋ៖**
 
-- `CLOSED` — អនុញ្ញាត traffic ធម្មតា
-- `DEGRADED` — នៅតែអនុញ្ញាត traffic ប៉ុន្តែកំពុងតាមដានការបរាជ័យរបស់ provider ដែលកើនឡើង; ត្រឡប់ទៅ `CLOSED` នៅពេលមានការជោគជ័យគ្រប់គ្រាន់ នៅពេល connection test ត្រឹមត្រូវ ឬក្រោយពីការរង់ចាំ `OPEN` យូរបំផុតសម្រាប់ប្រភេទបរាជ័យចុងក្រោយ (តម្លៃ `cooldownByKind` របស់វា បើមិនមាន `resetTimeout` × `maxBackoffMultiplier` យ៉ាងតិចមួយ cooldown) ដោយគ្មានការបរាជ័យថ្មី
-- `OPEN` — provider ត្រូវបានបិទជាបណ្តោះអាសន្ន; combo routing រំលងវា
-- `HALF_OPEN` — reset timeout ផុតកំណត់ហើយ; អនុញ្ញាតសំណើ probe
+- `CLOSED` — ចរាចរណ៍ធម្មតាត្រូវបានអនុញ្ញាត
+- ចរាចរណ៍`DEGRADED` — នៅតែត្រូវបានអនុញ្ញាត ប៉ុន្តែការបរាជ័យរបស់អ្នកផ្តល់សេវាកើនឡើងកំពុងត្រូវបានតាមដាន។ ត្រឡប់ទៅ `CLOSED` នៅលើជោគជ័យគ្រប់គ្រាន់ លើការធ្វើតេស្តការតភ្ជាប់ដែលមានសុពលភាព ឬបន្ទាប់ពីការរង់ចាំ `OPEN` យូរបំផុតសម្រាប់ប្រភេទបរាជ័យចុងក្រោយ (តម្លៃ `cooldownByKind` របស់វា ផ្សេងទៀត `resetTimeout`, × `maxBackoffMultiplier` យ៉ាងហោចណាស់ការ cooldown មួយ) ដោយគ្មានការបរាជ័យថ្មី
+- អ្នកផ្តល់សេវា`OPEN` — ត្រូវបានរារាំងជាបណ្តោះអាសន្ន; ផ្លូវបន្សំរំលងវា។
+- `HALF_OPEN` — កំណត់ពេលវេលាកំណត់ឡើងវិញបានកន្លងផុតទៅ; សំណើស៊ើបអង្កេតត្រូវបានអនុញ្ញាត
 
-**តម្លៃលំនាំដើមដែលកំណត់បាន (`open-sse/config/constants.ts`, បង្ហាញក្នុង Dashboard → Settings → Resilience):**
+**លំនាំដើមដែលអាចកំណត់បាន (`open-sse/config/constants.ts`, លាតត្រដាងនៅក្នុងផ្ទាំងគ្រប់គ្រង → ការកំណត់ → ភាពធន់)៖**
 
-| ថ្នាក់  | ចូល DEGRADED នៅ | ចូល OPEN នៅ  | Reset timeout |
-| ------- | --------------- | ------------ | ------------- |
-| OAuth   | បរាជ័យ 5 ដង     | បរាជ័យ 8 ដង  | 60s           |
-| API-key | បរាជ័យ 7 ដង     | បរាជ័យ 12 ដង | 30s           |
-| Local   | គណនាតាម         | បរាជ័យ 2 ដង  | 15s           |
+| ថ្នាក់    | អន់ថយនៅ  | បើកនៅ    | កំណត់ការអស់ពេលឡើងវិញ |
+| ------- | ------- | -------- | ---------------- |
+| OAuth   | 5 បរាជ័យ | 8 បរាជ័យ  | 60s              |
+| API-key | 7 បរាជ័យ | 12 បរាជ័យ | 30s              |
 
-`degradationThreshold` គ្រប់គ្រងពេលដែល provider ចូល `DEGRADED`; `failureThreshold` គ្រប់គ្រងពេលដែលវា open ហើយត្រូវបានរំលង។ Profile របស់ Local provider មិនទាន់បានបង្ហាញនៅលើទំព័រការកំណត់ Resilience នៅឡើយទេ។
+`degradationThreshold` គ្រប់គ្រងនៅពេលដែលអ្នកផ្តល់សេវាចូល `DEGRADED`; `failureThreshold` គ្រប់គ្រងនៅពេលដែលវាបើក ហើយត្រូវបានរំលង។ `PROVIDER_PROFILES.local` (2 បរាជ័យ / 15s) ត្រូវបានកំណត់នៅក្នុង `open-sse/config/constants.ts` ប៉ុន្តែ** មិនទាន់មានខ្សែនៅឡើយទេ** ៖ `getProviderCategory()` ត្រឡប់តែ `oauth` ឬ `apikey` ប៉ុណ្ណោះ ដូច្នេះអ្នកផ្តល់សេវាក្នុងស្រុកប្រើទម្រង់ OAuth ឬ API-key ។
 
-**កូដ trip:** តែ status កម្រិត provider `[408, 500, 502, 503, 504]` ប៉ុណ្ណោះ។ កុំ trip ចំពោះកំហុសកម្រិតគណនី (ភាគច្រើន 401/403/429 — ពួកនោះស្ថិតក្រោម cooldown ឬ lockout)។
+**លេខកូដធ្វើដំណើរ៖** ស្ថានភាពកម្រិតអ្នកផ្តល់សេវាតែប៉ុណ្ណោះ `[408, 500, 502, 503, 504]`។ ធ្វើដំណើរ NOT សម្រាប់កំហុសកម្រិតគណនី ( 401/403/429 — ភាគច្រើនជារបស់ cooldown ឬ lockout) ។
 
-**ការស្តារឡើងវិញបែប lazy:** នៅពេល `OPEN` ផុតកំណត់ `getStatus()`, `canExecute()`, `getRetryAfterMs()` refresh ស្ថានភាពទៅ `HALF_OPEN` ។ ការអានដដែលទាំងនេះ (និងការបរាជ័យបន្ទាប់) បន្សាប `DEGRADED` ដែល stale ឱ្យត្រឡប់ទៅ `CLOSED` វិញ។ មិនត្រូវការ background timer ទេ។
+**ការងើបឡើងវិញខ្ជិល៖** នៅពេលដែល `OPEN` ផុតកំណត់ `getStatus()`, `canExecute()`, `getRetryAfterMs()` refresh state ទៅជា `HALF_OPEN`។ ការអានដូចគ្នា (និងការបរាជ័យបន្ទាប់) បំផ្លាញ `DEGRADED` stale ត្រឡប់ទៅ `CLOSED`។ មិនត្រូវការកម្មវិធីកំណត់ពេលផ្ទៃខាងក្រោយទេ។
 
 ---
 
-### Provider Cooldown សកលជាជម្រើស opt-in (window gate)
+### ជ្រើសរើសអ្នកផ្តល់សេវាសកល Cooldown (ច្រកទ្វារបង្អួច)
 
-ស្រទាប់ទីបួន ជា **opt-in** (`PROVIDER_COOLDOWN_ENABLED`, លំនាំដើម **បិទ**) រក្សាទុកអង្គចងចាំឆ្លងសំណើ (cross-request) នៃ provider ដែលបរាជ័យ ក្នុង
-`open-sse/services/providerCooldownTracker.ts` ដែលការកំណត់គោលដៅ combo (combo target resolution) យកមកពិគ្រោះ ដូច្នេះសំណើ combo ជាប់ៗគ្នាឈប់ walk ឡើងវិញលើ provider ដែលទើបតែបរាជ័យ។ ធាតុកម្រិត provider គោរពតាម window gate របស់ `PROVIDER_PROFILES`:
+ទីបួន** ជ្រើសរើសចូល** ស្រទាប់ (`PROVIDER_COOLDOWN_ENABLED` លំនាំដើម** បិទ** ) រក្សាសតិនៃសំណើឆ្លងនៃអ្នកផ្តល់សេវាដែលបរាជ័យនៅក្នុង `open-sse/services/providerCooldownTracker.ts` ដែលត្រូវបានពិគ្រោះយោបល់ដោយដំណោះស្រាយគោលដៅបន្សំ ដូច្នេះសំណើបន្សំជាប់ៗគ្នាឈប់ដំណើរការអ្នកផ្តល់សេវាដែលទើបតែបរាជ័យ។ ធាតុកម្រិតអ្នកផ្តល់សេវាគោរពតាមច្រកទ្វារបង្អួច `PROVIDER_PROFILES` ៖
 
-| Profile | trip ក្រោយពេល (`providerFailureThreshold`) | ក្នុងរយៈពេល (`providerFailureWindowMs`) | cool រយៈពេល (`providerCooldownMs`) |
-| ------- | -----------------------------------------: | --------------------------------------: | ---------------------------------: |
-| OAuth   |                                       `10` |                                 `15min` |                             `5min` |
-| API key |                                       `15` |                                 `30min` |                            `10min` |
+| ប្រវត្តិរូប    | ការធ្វើដំណើរបន្ទាប់ពី (`providerFailureThreshold`) | ខាងក្នុង (`providerFailureWindowMs`) | ត្រជាក់សម្រាប់ (`providerCooldownMs`) |
+| ---------- | --------------------------------------------: | ---------------------------------: | --------------------------------: |
+| OAuth      |                                          `10` |                            `15min` |                            `5min` |
+| គ្រាប់ចុច API |                                          `15` |                            `30min` |                           `10min` |
 
-ក្រោម threshold នេះ provider **មិន** ត្រូវបានចាត់ទុកថាកំពុងស្ថិតក្នុង cooldown ទេ; ការជោគជ័យមួយសម្អាត window ។ ធាតុកម្រិត connection (`provider:connectionId`) រក្សា backoff អិចស្បូណង់ស្យែល `minRetryCooldownMs → maxRetryCooldownMs` ជំនួសវិញ។ ការ override:
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}` ។
-ការការពារ regression: `tests/unit/provider-cooldown-window-gate.test.ts` ។
+នៅក្រោមកម្រិតដែលអ្នកផ្តល់សេវាគឺ** ទេ។** ចាត់ទុកថាត្រជាក់; ជោគជ័យមួយជម្រះបង្អួច។ ធាតុកម្រិតនៃការតភ្ជាប់ (`provider:connectionId`) រក្សាការបិទឡើងវិញ `minRetryCooldownMs → maxRetryCooldownMs` និទស្សន្តជំនួសវិញ។ បដិសេធ៖ `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`។ ការការពារតំរែតំរង់៖ `tests/unit/provider-cooldown-window-gate.test.ts`។
 
 ## 2. ការតភ្ជាប់ Cooldown
 
@@ -93,17 +89,25 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 **ការពន្យាពេលព្យាយាមម្តងទៀតរបស់អ្នកផ្តល់សេវា។** ទំព័រលម្អិតអ្នកផ្តល់សេវាមាន ក** ព្យាយាមពន្យាពេលម្តងទៀត** ជ្រើសរើស (ស្វ័យប្រវត្តិ ១៥ វិនាទីរហូតដល់ ១ ម៉ោង) ។ វារក្សាទុក `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1-21600 តាមរយៈ `PATCH /api/resilience`) ។ នៅពេលដែលកំហុសកម្រិតអត្រាមិនមានព័ត៌មានជំនួយការព្យាយាមឡើងវិញ តម្លៃនោះជំនួសការថយក្រោយដែលបានកំណត់សម្រាប់អ្នកផ្តល់សេវា ហើយកំណត់ `backoffLevel` ឡើងវិញទៅ 0 (`open-sse/services/rotationConfig.ts::overrideFor`)។ អាទិភាពសម្រាប់កំហុសដែលមានកម្រិតអត្រា ខ្ពស់បំផុតដំបូងបង្អស់៖ ការណែនាំអំពីការព្យាយាមឡើងវិញនៅលើចរន្ត បន្ទាប់មក `providerSpecificData.rotationOverrides.rateLimitResetSeconds` ក្នុងមួយការតភ្ជាប់ បន្ទាប់មកការពន្យាពេលនៃការព្យាយាមម្តងទៀតរបស់អ្នកផ្តល់សេវា បន្ទាប់មក env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS` បន្ទាប់មកការបិទការធ្វើមាត្រដ្ឋាន។ ដកវាលដោយស្វ័យប្រវត្តិ។ វាប៉ះពាល់តែលើហេតុផលកំណត់អត្រាប៉ុណ្ណោះ មិនដែលស្ថានភាពស្ថានីយទេ។
 
+**ពិដាន `Retry-After` ខាងក្នុងសម្រាប់អ្នកផ្តល់សេវា។** `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` ស្រេចចិត្ត (ចំនួនគត់, 1–2592000, `PATCH /api/resilience`, ទទេតាមលំនាំដើម) កំណត់ការរង់ចាំខាងក្នុង NEW ដែលចេញមកពីបឋមកថា `Retry-After` ខាងលើ៖ connection/model cooldown ក្នុង `checkFallbackError()` ការរង់ចាំខាងក្នុងអានដោយផ្លូវកំហុសក្នុងការស្ទ្រីម និងមិនស្ទ្រីម Codex `internalRetryAfterMs`) ការផ្អាក key-health ។ វាដោះស្រាយចូលទៅក្នុងទម្រង់ដែលមានប្រសិទ្ធភាពដូច `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`) ។ ច្បាប់៖
+
+- មានតែការរង់ចាំដែលបានបង្កើតបន្ទាប់ពីការកំណត់ត្រូវបានរក្សាទុកត្រូវបានបិទ។ cooldowns ដែលត្រូវបានរក្សាទុករួចហើយផុតកំណត់នៅពេលវេលាដើមរបស់ពួកគេ។
+- ជាមួយនឹងសំណុំពិដាន `Retry-After` ត្រូវបានអានយ៉ាងតឹងរ៉ឹង៖ វិនាទីវិជ្ជមាន ឬកាលបរិច្ឆេទ HTTP នាពេលអនាគត។ `60junk`, `-1`, `0`, `1.5` និងកាលបរិច្ឆេទផុតកំណត់ត្រូវបានលុបចោល ហើយ `X-RateLimit-Reset` ត្រឹមត្រូវបន្ទាប់មកនៅតែអនុវត្តជាមួយនឹងរយៈពេលដើមរបស់វា (វាមិនដែលកំណត់)។
+- ការបន្ថយច្បាប់ច្បាស់លាស់ ប្រចាំថ្ងៃ (TPD) ផ្លូវកូតាប្រចាំសប្តាហ៍ និងវគ្គ ការណែនាំអំពីតួ/`RetryInfo` និងការបញ្ជាក់ឡើងវិញនូវច្រកផ្លូវសំយោគរក្សាពេលវេលាកំណត់របស់ពួកគេផ្ទាល់។
+- `Retry-After` ផ្ញើទៅអតិថិជនវិញគឺមិនត្រូវបានកំណត់ដោយការកំណត់នេះ ដោយមានឬគ្មានតម្លៃ នៅក្នុងការស្ទ្រីម និងមិនស្ទ្រីមមានកំហុសដូចគ្នា៖ វានៅតែជាចរន្តបញ្ជូនវា ប្រធានបទសម្រាប់ `CLIENT_RETRY_AFTER_MAX_SECONDS` ប៉ុណ្ណោះ។
+- អ្នកផ្តល់សេវាដែលមិនមានតម្លៃរក្សាឥរិយាបថពីមុនយ៉ាងពិតប្រាកដ។ មិនមានទង់មុខងារទេ។
+
 **ឆ្មាំការពារហ្វូងសត្វ៖** ការពារការបរាជ័យក្នុងពេលដំណាលគ្នាពីការ cooldown លើសពីការពង្រីក ឬ `backoffLevel` កើនឡើងទ្វេដង។
 
 **Concurrency-limit 429s មិនឡើងលើជណ្ដើរថយក្រោយទេ។** `429` ដែលរាងកាយរាយការណ៍ដែនកំណត់ស្របគ្នា ("សំណើស្របគ្នាច្រើនពេក", "ដែនកំណត់ស្របគ្នា", "ដែនកំណត់សំណើប៉ារ៉ាឡែល", GLM `并发数过高`) មានន័យថាគណនីមានសុខភាពល្អ ប៉ុន្តែរវល់។ `checkFallbackError()` ត្រឡប់ហេតុផល `concurrency_limited`: បរាជ័យក្នុងការតភ្ជាប់បន្ទាប់ឥឡូវនេះ ត្រជាក់វាសម្រាប់ `CONCURRENCY_LIMIT_COOLDOWN_MS` ថេរ (1s) ឬព័ត៌មានជំនួយព្យាយាមឡើងវិញ រក្សា `backoffLevel` មិនផ្លាស់ប្តូរ ហើយកំណត់ `skipProviderBreaker`។ ស្ថាប័នកូតាច្បាស់លាស់នៅតែឈ្នះ ដូច្នេះស្ថាប័នដែលត្រូវគ្នានឹងគំរូកូតានៅតែជាសាលក្រមកូតា។ ការរកឃើញ៖ `looksLikeConcurrencyLimit()` ក្នុង `src/shared/utils/classify429.ts`; សាលក្រម៖ `open-sse/services/accountFallback/concurrencyLimit429.ts`។ `classify429()` ( `FailureKind` របស់ breaker ) មិនផ្លាស់ប្តូរ ហើយនៅតែអាន `rate_limit` សម្រាប់តួទាំងនេះ។
 
 **ស្ទ្រីមមាតិកាស្ទ្រីមមិនធ្វើឱ្យគណនីត្រជាក់ទេ។** នៅពេលដែលក្រុមឃ្លាំមើលមាតិកា (`open-sse/utils/streamHandler.ts`) បោះបង់ការផ្សាយដែលមិនបានបញ្ជូនលទ្ធផលគំរូទាន់ពេល `markAccountUnavailable()` កត់ត្រាកំហុសនៅលើការតភ្ជាប់ ប៉ុន្តែមិនបានកំណត់ការចុះត្រជាក់ទេ៖ តូបជាកម្មសិទ្ធិរបស់សំណើនោះ ដែលភាគច្រើនជាវេនហេតុផលវែងឆ្ងាយដែលមិនទាន់មានលទ្ធផលនៅឡើយ។ ប្រតិបត្តិករអាចជ្រើសរើសត្រឡប់មកវិញជាមួយ `resilienceSettings.streamStallCooldown.enabled` ( `false` លំនាំដើម) ។
 
-**ជ្រើសរើសសញ្ញាភាពយឺតយ៉ាវសម្រាប់ការជ្រើសរើសគណនី `p2c` ។** ការប៉ុនប៉ងដែលបានបញ្ជូននីមួយៗកត់ត្រាពីពេលវេលាទៅបៃដំបូងរបស់វា និងលទ្ធផលក្នុងមួយការតភ្ជាប់ (និងសម្រាប់ការតភ្ជាប់ + គំរូ) នៅក្នុងបង្អួចរំកិលក្នុងអង្គចងចាំ៖ គំរូ 20 ចុងក្រោយក្នុងរយៈពេល 15 នាទី (`open-sse/services/connectionLatencyTracker.ts` កត់ត្រាពី `safeLogEvents()` ក្នុង `src/sse/handlers/chatHelpers.ts`) ។ នៅពេលដែល `resilienceSettings.p2cLatency.weight` លើសពី `0` (ជួរ 0-20, លំនាំដើម `0` = បិទ) `compareP2CConnections()` ក្នុង `src/sse/services/auth.ts` បន្ថែមរហូតដល់ `weight` ដល់បេក្ខជននីមួយៗនៃគូ។ ពាក់កណ្តាលនៃនោះបានមកពីភាពយឺតយ៉ាវជាសមាមាត្រទៅនឹងបេក្ខជនដែលលឿនជាងមុន (យឺតជាងពីរដងត្រូវចំណាយពេលពាក់កណ្តាលពេញ) និងពាក់កណ្តាលពីអត្រាកំហុសរំកិល។ ពាក្យនេះអនុវត្តតែនៅពេលដែលបេក្ខជនទាំងពីរមានយ៉ាងហោចណាស់ 3 គំរូ ដូច្នេះគណនីថ្មីមិនត្រូវបានពិន័យទេ ហើយពិដានរបស់វានៅតែស្ថិតនៅក្រោមការពិន័យដែលបិទដោយកូតា និងកាត់បន្ថយកូតា។ វាមិនបន្ថែមសៀគ្វីរបស់វាទេ៖ គណនីដែលបរាជ័យនៅតែត្រូវបានគ្រប់គ្រងដោយ cooldown, lockout និង breaker layers។ កំណត់វាជាមួយ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }`។
+**ជ្រើសរើសសញ្ញាភាពយឺតយ៉ាវសម្រាប់ការជ្រើសរើសគណនី `p2c` ។** ការប៉ុនប៉ងដែលបានបញ្ជូននីមួយៗកត់ត្រាពីពេលវេលាទៅបៃដំបូងរបស់វា និងលទ្ធផលក្នុងមួយការតភ្ជាប់ (និងសម្រាប់ការតភ្ជាប់ + គំរូ) នៅក្នុងបង្អួចរំកិលក្នុងអង្គចងចាំ៖ គំរូ 20 ចុងក្រោយក្នុងរយៈពេល 15 នាទី (`open-sse/services/connectionLatencyTracker.ts` កត់ត្រាពី `safeLogEvents()` ក្នុង `src/sse/handlers/chatHelpers.ts`) ។ នៅពេលដែល `resilienceSettings.p2cLatency.weight` លើសពី `0` (ជួរ 0-20, លំនាំដើម `0` = បិទ) `compareP2CConnections()` ក្នុង `src/sse/services/auth.ts` បន្ថែមរហូតដល់ `weight` ដល់បេក្ខជននីមួយៗនៃគូ។ ពាក់កណ្តាលនៃនោះបានមកពីភាពយឺតយ៉ាវជាសមាមាត្រទៅនឹងបេក្ខជនដែលលឿនជាងមុន (យឺតជាងពីរដងត្រូវចំណាយពេលពាក់កណ្តាលពេញ) និងពាក់កណ្តាលពីអត្រាកំហុសរំកិល។ ពាក្យនេះអនុវត្តតែនៅពេលដែលបេក្ខជនទាំងពីរមានយ៉ាងហោចណាស់ 3 គំរូ ដូច្នេះគណនីថ្មីមិនត្រូវបានពិន័យទេ ហើយពិដានរបស់វានៅតែស្ថិតនៅក្រោមការពិន័យដែលបិទដោយកូតា និងកាត់បន្ថយកូតា។ ច្បាប់នោះមានន័យថាគណនីយឺតរក្សាទំនាក់ទំនងឈ្នះជាមួយនឹងគណនីដែលមិនធ្លាប់សាកល្បង ដូច្នេះអ្នកដែលមិនបានសាកល្បងមិនដែលទទួលបានគំរូដំបូងឡើយ។ `p2cLatency.oneSidedFloorMs` (ជួរ 0-600000, លំនាំដើម `0` = បិទ) ជ្រើសរើសការប្រៀបធៀបមួយចំហៀង៖ នៅពេលដែលបេក្ខជនម្នាក់មាន 3 គំរូ វាត្រូវចំណាយពេលពិន័យ latency ប្រសិនបើ TTFB ជាមធ្យមរបស់វានៅពីលើឥដ្ឋ វាស់ទល់នឹងកម្រាលឥដ្ឋ (ពីរដងជាន់ត្រូវចំណាយពេលពាក់កណ្តាលពេញ) បូកនឹងអត្រាកំហុសរបស់វាពាក់កណ្តាល។ បេក្ខជនដែលមិនបានសាកល្បងមិនដែលត្រូវបានដាក់ពិន័យឡើយ។ វាមិនបន្ថែមសៀគ្វីរបស់វាទេ៖ គណនីដែលបរាជ័យនៅតែត្រូវបានគ្រប់គ្រងដោយ cooldown, lockout និង breaker layers។ កំណត់វាជាមួយ `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` ឬ `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` ដើម្បីបន្ថែមជាន់ម្ខាង។
 
 **ស៊ុមហេតុផលចាប់ផ្តើមថវិកាផ្អាកមាតិកាឡើងវិញ។** គំរូហេតុផលអាចគិតបានប៉ុន្មាននាទី មុនពេលនិមិត្តសញ្ញាដែលអាចមើលឃើញដំបូងរបស់វា៖ Claude ស្ទ្រីមស៊ុម `thinking_delta` ដែលអត្ថបទនៃការគិតអាចទទេ ហើយការឆ្លើយតប API ស្ទ្រីមធាតុហេតុផលមួយបន្ទាប់ពីមួយផ្សេងទៀត។ `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) ទទួលស្គាល់ស៊ុមទាំងនេះ ហើយអ្នកឃ្លាំមើលចាប់ផ្ដើមថវិការបស់ខ្លួនម្ដងទៀតជាជាងបោះបង់វេន។ ពួកគេនៅតែមិនមែនជាគំរូលទ្ធផល ដូច្នេះវេនដែលបញ្ចប់ដោយការវែកញែកនៅតែត្រូវបានរាយការណ៍ថាទទេ ហើយវេនដែលបញ្ឈប់ការវែកញែក ហើយគ្រាន់តែបញ្ជូនចង្វាក់បេះដូងនៅតែដើរតាមអ្នកឃ្លាំមើល។
 
-ស៊ុម `reasoningContentEvent` គោលពីររបស់Kiro ដែលមានហត្ថលេខាមិនទទេរក្សាសកម្មភាពហេតុផលនេះតាមរយៈប្រតិបត្តិករជាតំបន់ដីសណ្ត `reasoning_content` ទទេ។ ហត្ថលេខាមិនត្រូវបានបញ្ជូនបន្តទេ។ ទិន្នន័យមេតា ស៊ុមមិនពេញលេញ និងហត្ថលេខាទទេ មិនចាប់ផ្តើមថវិកាមាតិកាឡើងវិញទេ។ ការអស់ពេលស្ទ្រីមឯករាជ្យ និងការលុបចោលអតិថិជននៅតែអនុវត្ត (`open-sse/executors/kiro/reasoning.ts`) ។
+ស៊ុម `reasoningContentEvent` គោលពីររបស់Kiro ដែលមានហត្ថលេខាមិនទទេរក្សាសកម្មភាពហេតុផលនេះតាមរយៈប្រតិបត្តិករជាដីសណ្ត `reasoning_content` ទទេ។ ហត្ថលេខាមិនត្រូវបានបញ្ជូនបន្តទេ។ ទិន្នន័យមេតា ស៊ុមមិនពេញលេញ និងហត្ថលេខាទទេ មិនចាប់ផ្តើមថវិកាមាតិកាឡើងវិញទេ។ ការអស់ពេលស្ទ្រីមឯករាជ្យ និងការលុបចោលអតិថិជននៅតែអនុវត្ត (`open-sse/executors/kiro/reasoning.ts`) ។
 
 **ស្ថានភាពស្ថានីយ (NOT cooldowns )៖**
 
@@ -114,6 +118,16 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 ទាំងនេះនៅតែបន្តរហូតដល់ការផ្លាស់ប្តូរអត្តសញ្ញាណប័ណ្ណ ឬប្រតិបត្តិករកំណត់ពួកវាឡើងវិញ។ កុំសរសេរជាន់លើស្ថានភាពស្ថានីយជាមួយនឹងស្ថានភាពត្រជាក់បណ្តោះអាសន្ន។
 
 **ការងើបឡើងវិញខ្ជិល៖** នៅពេលដែល `rateLimitedUntil` កន្លងផុត ការតភ្ជាប់នឹងមានសិទ្ធិម្តងទៀត។ នៅពេលប្រើដោយជោគជ័យ `clearAccountError()` សម្អាតវាលកំហុសទាំងអស់។
+
+### ការជ្រើសរើសមិនចេញម៉ាស៊ីនត្រជាក់ក្នុងមួយការតភ្ជាប់ (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` រក្សាការតភ្ជាប់ដែលអាចដំណើរការបានតាមរយៈរាល់ការបរាជ័យបណ្តោះអាសន្ន។ កំហុសនៅតែត្រូវបានកត់ត្រា (`lastError`, `errorCode`) ប៉ុន្តែ៖
+
+- ភាពត្រជាក់ជាប់រហូតមិនដែលជាប់៖ `buildMergedConnectionUpdate()` ក្នុង `src/lib/db/providers.ts` ទម្លាក់ `rateLimitedUntil` អនាគតមួយ `testStatus` ណ្តោះអាសន្ន (`unavailable` / `rate_limited`) និង `backoffLevel` តាមរយៈ `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) អ្នកនិពន្ធណាមួយផលិតពួកវា។ `setConnectionRateLimitUntil()` គឺជា no-op;
+- ការបើកទង់ជាតិជម្រះនូវអ្វីដែលបានបន្ត ហើយ `clearCoolingForOptedOutConnections()` បោសសំអាតជួរបែបនេះនៅពេលចាប់ផ្តើម។
+- ការចាក់សោរគំរូ (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex child (codex/spark) cooldowns, ការតភ្ជាប់-scoped circuit breaker, combo per-connection cooldown tracker, account semaphore block and the rate-limit manager's upstream stops all read `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`), 2s
+
+ស្ថានភាពស្ថានីយ (`banned`, `expired`, `credits_exhausted`, `deactivated`) នៅតែដកការតភ្ជាប់ចេញ ហើយ Claude "ទប់ស្កាត់ការប្រើប្រាស់បន្ថែម" ចំណាយយាម (`lastErrorSource: "extra_usage"`) ដែលជាគោលការណ៍ប្រតិបត្តិជាជាងការធ្វើឱ្យត្រជាក់។ យន្តការទូលំទូលាយរបស់អ្នកផ្តល់សេវា (ឧបករណ៍បំលែងសៀគ្វីអ្នកផ្តល់សេវា បង្អួចត្រជាក់អ្នកផ្តល់សេវា) មិនរងផលប៉ះពាល់ទេ។
 
 ### Claude OAuth ជញ្ជាំងការប្រើប្រាស់៖ ផ្លូវអាទិភាពទាប + session-limit កំណត់ឡើងវិញ
 
@@ -149,11 +163,11 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 **គោលបំណង៖** ចំណាយតាមធនាគារកំណត់ឡើងវិញដោយខ្លួនឯង នៅពេលដែលគណនីប៉ះជញ្ជាំងនៃការប្រើប្រាស់ ជំនួសឱ្យការរង់ចាំឱ្យប្រតិបត្តិករចុច "ប្រោសលោះ" នៅលើទំព័រដែនកំណត់អ្នកផ្តល់សេវា។
 
-| ប្រភេទឥណទាន (`creditTypes`) | អ្វីដែលត្រូវបានប្រោសលោះ                         | កន្លែងដែលវារត់                                              |
-| --------------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
-| `codexCredits`              | Codex កំណត់ឥណទានឡើងវិញ                          | ការងារផ្ទៃខាងក្រោយ រៀងរាល់ 60 វិនាទី                        |
-| `claudeCredits`             | ការផ្តល់ជំនួយពីធនាគារ Claude (ឥណទាន `GRANT` )   | ការងារផ្ទៃខាងក្រោយ រៀងរាល់ 60 វិនាទី                        |
-| `claudeSessionReset`        | Claude ប្រចាំសប្តាហ៍កំណត់ការកំណត់ឡើងវិញ (ខាងលើ) | ផ្លូវស្នើសុំ តាមរយៈគោលការណ៍ដូចគ្នានឹងការបិទ/បើកក្នុងមួយគណនី |
+| ប្រភេទឥណទាន (`creditTypes`) | អ្វីដែលត្រូវបានប្រោសលោះ                       | កន្លែងដែលវារត់                                  |
+| -------------------------- | ---------------------------------------- | --------------------------------------------- |
+| `codexCredits`             | Codex កំណត់ឥណទានឡើងវិញ                      | ការងារផ្ទៃខាងក្រោយ រៀងរាល់ 60 វិនាទី               |
+| `claudeCredits`            | ការផ្តល់ជំនួយពីធនាគារ Claude (ឥណទាន `GRANT` ) | ការងារផ្ទៃខាងក្រោយ រៀងរាល់ 60 វិនាទី               |
+| `claudeSessionReset`       | Claude ប្រចាំសប្តាហ៍កំណត់ការកំណត់ឡើងវិញ (ខាងលើ)   | ផ្លូវស្នើសុំ តាមរយៈគោលការណ៍ដូចគ្នានឹងការបិទ/បើកក្នុងមួយគណនី |
 
 **ការអនុវត្ត៖**
 
@@ -176,7 +190,7 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 ការបាត់ទិន្នន័យកូតាមិនដែលដោះសោការប្រោសលោះទេ៖ ពេលវេលាកំណត់ឡើងវិញដែលមិនស្គាល់ ឬរំលងការប្រើប្រាស់ប្រចាំសប្តាហ៍។
 
-**កំណត់វគ្គ Claude ឡើងវិញ៖** ជាមួយនឹងមុខងារបិទ ឬបិទ `claudeSessionReset` បិទ/បើក `autoLimitReset` ក្នុងមួយគណនីសម្រេចចិត្តយ៉ាងពិតប្រាកដដូចពីមុន។ ជាមួយនឹងការបើកទាំងពីរ មុខងារជំនួសការបិទ/បើកក្នុងមួយគណនី៖ គណនីក្នុងវិសាលភាពអាចទាមទារបានលុះត្រាតែគោលការណ៍អនុញ្ញាត ហើយនៅក្នុងរបៀប `dry-run` គ្មានការទាមទារណាមួយត្រូវបានធ្វើឡើងទេ។
+**កំណត់សម័យ Claude ឡើងវិញ៖** ជាមួយនឹងមុខងារបិទ ឬបិទ `claudeSessionReset` បិទ/បើក `autoLimitReset` ក្នុងមួយគណនីសម្រេចចិត្តយ៉ាងពិតប្រាកដដូចពីមុន។ ជាមួយនឹងការបើកទាំងពីរ មុខងារជំនួសការបិទ/បើកក្នុងមួយគណនី៖ គណនីក្នុងវិសាលភាពអាចទាមទារបានលុះត្រាតែគោលការណ៍អនុញ្ញាត ហើយនៅក្នុងរបៀប `dry-run` គ្មានការទាមទារណាមួយត្រូវបានធ្វើឡើងទេ។
 
 **សុវត្ថិភាព៖** ការងារនឹងប្តូរយកឥណទានច្រើនបំផុតក្នុងមួយធីក សម្រេចចិត្តមុនពេលចុះបញ្ជីឥណទាន (គណនីដែលរំលងមិនត្រូវបានរាយក្នុងបញ្ជី) ប្រើ idempotency keys `auto-reset:<connectionId>:<yyyy-mm-dd>:<n>` ហើយបិទគណនីមួយក្នុងរយៈពេល 1 ម៉ោងបន្ទាប់ពីការចុះបញ្ជីបរាជ័យ ឬការលោះ។ រាល់ការប្រោសលោះ ការបរាជ័យ និងការសម្រេចចិត្តស្ងួតត្រូវបានសរសេរទៅកាន់ `audit_log` (`action: "bankedReset.redeem"`, no tokens or credit ids ); មួកត្រូវបានរាប់ពីជួរទាំងនោះ ដូច្នេះពួកវាអាចរួចផុតពីការចាប់ផ្តើមឡើងវិញ។ ការប្រោសលោះដោយជោគជ័យក៏បាញ់ `provider.reset_redeemed` webhook ផងដែរ។
 
@@ -184,7 +198,7 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 ### ភាពស្និទ្ធស្នាលសម័យ (#7274)
 
-**វិសាលភាព៖** សម័យម៉ាស៊ីនភ្ញៀវមួយ (ក្បាល `X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` ) ត្រូវបានខ្ទាស់ទៅការតភ្ជាប់មួយ សម្រាប់** ណាមួយ។** អ្នកផ្តល់សេវា។
+**វិសាលភាព៖** វគ្គអតិថិជនមួយ (`X-Session-Id` / `x-codex-session-id` / `x-omniroute-session` header) ត្រូវបានខ្ទាស់ទៅការតភ្ជាប់មួយ សម្រាប់** ណាមួយ។** អ្នកផ្តល់សេវា។
 
 **គោលបំណង៖** រក្សាភ្នាក់ងារពហុវេន (Claude Code, aider, custom agents) នៅលើគណនីដូចគ្នានៅលើសំណើ កាត់បន្ថយការបាត់បង់បរិបទឆ្លងគណនី និងការចាប់ផ្តើមត្រជាក់ម្តងទៀត 429s លើអ្នកផ្តល់សេវាដែលមានស្ថានភាពនៃវគ្គក្នុងមួយគណនី។
 
@@ -192,6 +206,7 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 - ដំណោះស្រាយ TTL : `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - ខ្ទាស់ selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- ម្ជុលថ្មី៖ `fill-first`, `priority` និង `cost-optimized` ខ្ទាស់វគ្គថ្មីទៅកាន់គណនីដែលមានសិទ្ធិដំបូងក្នុងលំដាប់អាទិភាព (រំលងគណនីនៅតម្លៃស្របគ្នារបស់ពួកគេ) ដូច្នេះអាទិភាពទាបជាងនៅតែបរាជ័យ។ យុទ្ធសាស្ត្រគណនីផ្សេងទៀតដាក់វាទៅគណនីដែលប្រើតិចបំផុត (`startsNewSessionsOnLru()`) ។
 - ការទាញយកបឋមកថា (ទូទៅ, អ្នកផ្តល់សេវាណាមួយ): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - តារាងលេខសម្គាល់ដែលនៅជាប់៖ `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - ការកំណត់៖ `sessionAffinityTtlMs` ( TTL សកលក្នុង ms, `0` បិទ) — `src/lib/db/settings.ts`។ បានប្តូរឈ្មោះពី Codex-only `codexSessionAffinityTtlMs` ដោយការ migration `124_generic_session_affinity_ttl.sql` ដែលអនុវត្តលើ Codex TTL ដែលបានកំណត់ពីមុនណាមួយជាលំនាំដើមថ្មី។
@@ -200,7 +215,19 @@ OmniRoute មានយន្តការបីផ្សេងគ្នាប៉�
 
 បឋមកថាទំនាក់ទំនងវគ្គទាំងបីមិនត្រូវបានបញ្ជូនបន្តទេ អ្នកប្រតិបត្តិ — ខាងលើបង្កើតបឋមកថាផ្ទាល់របស់ពួកគេពីដំបូងជាជាងការឆ្លងកាត់បឋមកថារបស់អតិថិជន ដូច្នេះនេះនៅតែជាលេខសម្គាល់ទំនាក់ទំនងខាងក្នុងប៉ុណ្ណោះ។
 
-### ការជួលការតភ្ជាប់សម័យដែលបានគ្រប់គ្រងផ្តាច់មុខ
+### បរាជ័យបន្ទាប់ពីដកចេញលិខិតសម្គាល់ខ្លួន (`revokedCredentialFailover`)
+
+**វិសាលភាព៖** សំណើអតិថិជនមួយ (រាល់គោលដៅនៃសំណើបន្សំចែករំលែកវា)។ ជ្រើសរើសចូល; អវត្តមាន ឬ `any-account` រក្សាការបរាជ័យលំនាំដើម។
+
+**គោលបំណង៖** នៅពេលដែលគណនីមួយឆ្លើយជាមួយនឹង revocation-class 401 (`token_invalidated`, `token_revoked`, rejected refresh token , a deactivated account ) រ៉ោតទ័រលំនាំដើមនឹងចាក់សំណើរឡើងវិញនៅលើគណនីបន្ទាប់។ សម្រាប់កៅអី OAuth ដែលចែករំលែកកន្លែងធ្វើការខាងលើមួយ (ឧទាហរណ៍កៅអី ChatGPT Business/Team ជាច្រើន) ដែលចាក់សារឡើងវិញការសន្ទនាដែលបានចាប់ផ្តើមនៅលើកៅអីដែលត្រូវបានដកហូតនៅលើកៅអីបងប្អូននៃកន្លែងធ្វើការដូចគ្នា។ ប្រតិបត្តិករដែលចង់បង្ហាញ 401 អាចកំណត់ ឬបិទការបរាជ័យនោះ។
+
+- ការកំណត់៖ `revokedCredentialFailover: { mode, providers }` — `mode` គឺ `any-account` (លំនាំដើម) `other-workspace` (រំលងគណនីដែលមាន `providerSpecificData.workspaceId` ដូចគ្នា តម្លៃ Codex ផ្ញើជា `chatgpt-account-id`) ឬ `none` (មិនមានគណនីផ្សេងទៀតរបស់អ្នកផ្តល់សេវាទេ អតិថិជនទទួលបាន 401) ។ `providers` បដិសេធ `mode` ក្នុងមួយលេខសម្គាល់អ្នកផ្តល់សេវា។ គ្រោងការណ៍៖ `src/shared/validation/settingsSchemas.ts`; ដំណោះស្រាយ៖ `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`។
+- ការអនុវត្ត៖ `src/sse/handlers/chat/revokedCredentialFailover.ts` (អ្នកចាត់ថ្នាក់ និងការការពារតាមវិសាលភាពនៃសំណើ) ដែលភ្ជាប់ទៅ `handleSingleModelChat` ក្នុង `src/sse/handlers/chat.ts`។ បន្សំគោលដៅដែលប្លុកយាមត្រូវបានឆ្លើយតបក្នុងមូលដ្ឋានជាមួយ `revoked_credential_failover_blocked` ដែលជាកូដដែលមានវិសាលភាពសំណើ ដូច្នេះគណនីដែលវាមិនដែលបានចុចមិនត្រូវបានធ្វើឱ្យត្រជាក់ទេ។
+- មានតែការបរាជ័យក្នុងការស្នើសុំប៉ុណ្ណោះដែលផ្លាស់ប្តូរ។ គណនីដែលត្រូវបានដកហូតនៅតែត្រូវបានសម្គាល់ដោយ `markAccountUnavailable` និងផ្លូវធ្វើឱ្យស្រស់ដូចពីមុន ហើយសំណើនៅពេលក្រោយត្រូវបានបញ្ជូនជាធម្មតា។ គណនីដែលគ្មានលេខសម្គាល់កន្លែងធ្វើការមិនដែលត្រូវបានចាត់ទុកជាការចែករំលែកតែមួយទេ។ ប្រើ `none` នៅពេលដែលវាអនុញ្ញាតពេក។
+
+ការការពារតំរែតំរង់៖ `tests/unit/revoked-credential-failover.test.ts`។
+
+### ការជួលការតភ្ជាប់វគ្គដែលបានគ្រប់គ្រងផ្តាច់មុខ
 
 **វិសាលភាព៖** HTTP client/session ដែលគ្រប់គ្រងសកម្មមួយ ជាម្ចាស់ការតភ្ជាប់ OmniRoute ដែលមានសិទ្ធិមួយ។
 
@@ -298,13 +325,13 @@ _រាយបញ្ជី_ lockout សកម្ម) — កាតថ្មីន
 `DEFAULT_MODEL_LOCKOUT_SETTINGS`
 (`src/lib/resilience/modelLockoutSettings.ts`)៖
 
-| ការកំណត់                | លំនាំដើម                         | អត្ថន័យ                                                          |
-| ----------------------- | -------------------------------- | ---------------------------------------------------------------- |
-| `enabled`               | `false`                          | បិទបើកមេ — ការចាក់សោម៉ូដែល **បិទតាមលំនាំដើម**។                   |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | ស្ថានភាពពី upstream ដែលរាប់ជាកំហុសកម្រិតម៉ូដែល។                  |
-| `baseCooldownMs`        | `120_000` (120 s)                | រយៈពេល lockout ដំបូងសម្រាប់ការបរាជ័យលើកទីមួយ។                    |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | ព្រំដែនខ្ពស់បំផុតនៃការផ្អាកដែលបានបង្កើន។                         |
-| `maxBackoffSteps`       | `10`                             | ចំនួនជំហានអតិបរមានៃការបង្កើន exponential-backoff។                |
+| ការកំណត់                  | លំនាំដើម                           | អត្ថន័យ                                               |
+| ----------------------- | -------------------------------- | --------------------------------------------------- |
+| `enabled`               | `false`                          | បិទបើកមេ — ការចាក់សោម៉ូដែល **បិទតាមលំនាំដើម**។             |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | ស្ថានភាពពី upstream ដែលរាប់ជាកំហុសកម្រិតម៉ូដែល។              |
+| `baseCooldownMs`        | `120_000` (120 s)                | រយៈពេល lockout ដំបូងសម្រាប់ការបរាជ័យលើកទីមួយ។              |
+| `maxCooldownMs`         | `1_800_000` (30 min)             | ព្រំដែនខ្ពស់បំផុតនៃការផ្អាកដែលបានបង្កើន។                    |
+| `maxBackoffSteps`       | `10`                             | ចំនួនជំហានអតិបរមានៃការបង្កើន exponential-backoff។        |
 | `useExponentialBackoff` | `true`                           | កំណត់ថាតើការបរាជ័យដដែលៗនឹងបង្កើនការផ្អាកតាមអិចស្ប៉ូណង់ស្យែលឬអត់។ |
 
 ការកំណត់ត្រូវបានរក្សាទុកតាមរយៈ settings store ធម្មតា និងផ្ទៀងផ្ទាត់តាម resilience settings schema។
@@ -320,6 +347,25 @@ _រាយបញ្ជី_ lockout សកម្ម) — កាតថ្មីន
 ធាតុ lockout ត្រូវបានលុបទាំងស្រុង។ មុខងារផ្ទុយ `recordModelLockoutFailure()` បង្កើនចំនួន
 (និងបង្កើនការផ្អាក) នៅពេលមានការបរាជ័យក្នុង escalation window។ ការថយចុះតាមជោគជ័យនេះ បន្ថែមលើ
 ការផុតកំណត់ timer ធម្មតា — ផ្លូវណាមួយក៏អាចបើកម៉ូដែលឡើងវិញបានដែរ។
+
+### ម៉ូដែល Cross-Key Cooldown (ជ្រើសរើសចូល បិទតាមលំនាំដើម)
+
+**វិសាលភាព៖** គំរូអ្នកផ្តល់សេវា + នៅទូទាំង connection/key នៃអ្នកផ្តល់សេវានោះ។
+
+**គោលបំណង៖** បញ្ឈប់ការដាច់ចរន្តចរន្តតែមួយពីការគុណនឹងទំហំនៃកូនសោ។ នៅពេលដែលសោផ្សេងគ្នាជាច្រើនរបស់អ្នកផ្តល់សេវាឆ្លើយតបទៅនឹងម៉ូដែលដូចគ្នាជាមួយនឹងកំហុសម៉ាស៊ីនមេបណ្តោះអាសន្ន ការបង្វិលតាមរយៈសោដែលនៅសល់គ្រាន់តែដុតរាល់ការប៉ុនប៉ងលើការបរាជ័យដូចគ្នា។ នៅពេលដែលឆ្មាំធ្វើដំណើរ វាធ្វើឱ្យម៉ូដែលនៅលើគ្រាប់ចុច ALL ត្រជាក់ក្នុងរយៈពេលខ្លី ដូច្នេះការនាំផ្លូវឆ្ពោះទៅរកគំរូបងប្អូនបង្កើត ឬគោលដៅភ្លាមៗ។ ម៉ូដែលផ្សេងទៀតនៅលើអ្នកផ្តល់សេវាដូចគ្នានៅតែមានសិទ្ធិ។
+
+**ការអនុវត្ត៖** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config) កត់ត្រាពី `markAccountUnavailable()` ក្នុង `src/sse/services/auth.ts` ពិគ្រោះដោយ `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` ក្នុង `open-sse/services/accountFallback.ts` និងជម្រះដោយ `clearModelLock()` `decayModelFailureCount()` (ការឆ្លើយតបប្រកបដោយសុខភាពល្អ) និង `clearAllModelLockouts()`។ `scanTransientModelLock()` និង combo cooldown helper ចាត់ថ្នាក់ហេតុផល `cross_key_model_cooldown` ថាជាបណ្តោះអាសន្នសម្រាប់ការរង់ចាំ combo retry ខ្លី។
+
+**បំរែបំរួល៖**
+
+- បិទ លុះត្រាតែ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` ( `false` លំនាំដើម) ។
+- ការធ្វើដំណើរតែបន្ទាប់ពី >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` ( `2` លំនាំដើម)** ប្លែក** `connectionId` s បរាជ័យដូចគ្នា `(provider, model)` ជាមួយនឹងស្ថានភាពដែលមានលក្ខណៈសម្បត្តិគ្រប់គ្រាន់នៅក្នុង `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ( `120000` លំនាំដើម ).
+- គ្រាប់ចុចមួយបរាជ័យម្តងហើយម្តងទៀតមិនដែលឆ្លងកាត់វាទេ។ បង្អួចបរាជ័យកំណត់ឡើងវិញនៅពេលដែល cooldown ធ្វើដំណើរ។
+- `429` មិនដែលត្រូវបានរាប់សូម្បីតែប្រសិនបើបានរាយបញ្ជី; មានតែលេខកូដ 5xx បណ្តោះអាសន្នប៉ុណ្ណោះដែលត្រូវបានទទួលយក ( `502,503,504` លំនាំដើម) ។
+- រយៈពេល Cooldown គឺ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` ( `45000` លំនាំដើម ); ការផុតកំណត់គឺខ្ជិល ហើយ failures/entries stale ត្រូវបានកាត់ចេញនៅពេលអាន និងសរសេរ ដោយមានផែនទីកំណត់ ដូច្នេះរដ្ឋមិនអាចលេចធ្លាយអង្គចងចាំបានទេ។
+- តម្រងអ្នកផ្តល់សេវាស្រេចចិត្ត៖ `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (លេខសម្គាល់ Canonical ដែលបំបែកដោយសញ្ញាក្បៀស មិនកំណត់ = អ្នកផ្តល់សេវាទាំងអស់)។
+
+ការការពារតំរែតំរង់៖ `tests/unit/cross-key-model-cooldown.test.ts`។
 
 **ស្ថានភាព៖** ការចាក់សោត្រូវបានរក្សាទុក **ក្នុងអង្គចងចាំ** (ជា `Map`s តាមដំណើរការនីមួយៗ
 នៃ `ModelLockoutEntry` ដែលមានសោជា `provider:connectionId:model` និងការចាក់សោតាមវិសាលភាពជាក់លាក់
@@ -460,9 +506,7 @@ fallback engine នឹងចាត់ថ្នាក់វាជា `AUTH_ERROR`
 
 **ការអនុវត្ត៖**
 
-- Registry + matcher៖ `open-sse/config/upstreamStatusRestatement.ts` — បញ្ជីច្បាប់
-  តាម provider (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`) មួយ
-  ដែលផ្គូផ្គងតាមរយៈ `applyStatusRestatement()`។
+- Registry + matcher៖ `open-sse/config/upstreamStatusRestatement.ts` — a per-provider list of rules (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`) ត្រូវគ្នាតាមរយៈ `applyStatusRestatement()`។
 - ទីតាំងហៅ៖ block `providerFailure:` ក្នុង `open-sse/handlers/chatCore.ts`
   (ប្រហែលជុំវិញបន្ទាត់ 3654) ភ្លាមៗបន្ទាប់ពី `parseUpstreamError()` ញែក response
   ពី upstream ដែលមាន error HTTP status (`!providerResponse.ok`) ហើយមុនពេលចាប់ផ្តើម
@@ -513,38 +557,8 @@ allowlist `HONORS_RULE_LOCK_SCOPE_PROVIDERS` (`providerErrorRules.ts` —
 (scope `"connection"`, reason `quota_exhausted`, មិនដែលជា `permanent` ឬ `creditsExhausted` — ជាវិធានការការពារប្រឆាំងនឹងការផ្គូផ្គងនាពេលអនាគត
 រវាង scope `"connection"` និងស្ថានភាព account អចិន្ត្រៃយ៍)។ មាន consumer ពីរហៅវា៖
 
-- **ការរក្សាទុក** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  ជំនួសឱ្យធ្លាក់ទៅក្នុងសាខា lockout តាម **ម៉ូដែលនីមួយៗ** របស់អ្នកផ្តល់សេវា passthrough
-  (agentrouter គឺ `passthroughModels: true` → `hasPerModelQuota()`
-  ត្រឡប់ `true`) វាអនុវត្ត **រយៈពេលផ្អាកការតភ្ជាប់បណ្ដោះអាសន្ន** —
-  `testStatus: "unavailable"` + `rateLimitedUntil` ហើយមិនដែលកំណត់ស្ថានភាពចុងក្រោយ
-  (`credits_exhausted`/`banned`/`expired`) ឡើយ — ដូច្នេះការតភ្ជាប់អាចស្តារឡើងវិញដោយខ្លួនឯង
-  នៅពេលរយៈពេលផ្អាកផុតកំណត់ ជំនួសឱ្យតម្រូវឱ្យកំណត់ព័ត៌មានសម្ងាត់ឡើងវិញដោយដៃ។
-  មិនអនុវត្តចំពោះការតភ្ជាប់ដែលមាន `disableCooling: true` (#2997)៖ ជម្រើសមិនចូលរួមនេះ
-  នឹងបន្តទៅកាន់ lockout តាមម៉ូដែលនីមួយៗវិញ (ជាការដោះដូរដែលមានការកត់ត្រាទុក —
-  សូមមើលមតិយោបល់ក្នុងកូដនៅខាងលើសាខានេះ)។
-- **ការបញ្ជូន combo ក្នុងសំណើដដែល** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`)៖ guard ដដែលនេះក៏សម្គាល់
-  ការតភ្ជាប់នៅក្នុងសំណុំក្នុងអង្គចងចាំ `exhaustedConnections` ដែលមានសោជា
-  `${provider}:${connectionId}` ផងដែរ។ វារំលងតែ target ដែលនៅសល់ក្នុង SAME-REQUEST
-  ហើយ _ខ្លួនវាផ្ទាល់មាន `connectionId` ដូចគ្នាយ៉ាងពិតប្រាកដ_ នៅលើ target object
-  របស់ខ្លួន (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `if (provider &&
-connectionId)` មុនពេលស្វែងរកក្នុង `exhaustedConnections`) — combo ធម្មតាដែលមានបញ្ជី
-  ម៉ូដែល ដែល target ជាបងប្អូនមិនមាន `connectionId` ដែលបាន pin ទុកដោយខ្លួនឯងទេ ហើយ
-  មានតែការដោះស្រាយមួយក្នុងមួយ dispatch ពី header `X-OmniRoute-Selected-Connection-Id`
-  របស់ response ប៉ុណ្ណោះ នឹងមិនដែលត្រូវនឹងសោនោះឡើយ។ សម្រាប់ករណីទូទៅនេះ ការការពារពិតប្រាកដ
-  មិនឱ្យ leg ដែលនៅសល់យកគណនីដែលទើបអស់សិទ្ធិប្រើឡើងវិញ មិនមែនជា Set នេះទេ —
-  ប៉ុន្តែជាស្រទាប់ persistence ខាងលើ (`rateLimitedUntil` របស់ការតភ្ជាប់ឥឡូវស្ថិតនៅពេលអនាគត)
-  រួមជាមួយ guard ដដែលនេះដែលរារាំង `transientRateLimitedProviders` សម្រាប់ការបរាជ័យ
-  (សូមមើល "ការរចនាពីរដំណាក់កាល" និងមតិយោបល់ក្នុងកូដលើសាខា
-  `isAgentrouterConnectionQuotaScope` ក្នុង `targetExhaustion.ts`)៖ នៅពេល Set នោះមិនត្រូវបានសម្គាល់
-  `combo.ts`'s `allowRateLimitedConnection` force-allow
-  (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) នឹងមិនចាប់ផ្ដើមសម្រាប់ leg
-  ដែលនៅសល់របស់អ្នកផ្តល់សេវានោះទេ ដូច្នេះ filter `rateLimitedUntil` របស់ការជ្រើសរើសព័ត៌មានសម្ងាត់
-  (`src/sse/services/auth.ts:1238`) ត្រូវបានគោរពជាធម្មតា ហើយ leg ដែលនៅសល់នឹងជ្រើស
-  ការតភ្ជាប់ agentrouter ផ្សេងទៀតដែលនៅតែមានសិទ្ធិប្រើ ឬបរាជ័យដោយគ្មានព័ត៌មានសម្ងាត់ដែលអាចប្រើបាន —
-  វាមិនបង្ខំត្រឡប់ទៅការតភ្ជាប់ដែលសាខានេះទើបផ្អាកនោះទេ។
+- **ការតស៊ូ** (`markAccountUnavailable()`, `src/sse/services/auth.ts`) : ជំនួសឱ្យការធ្លាក់ចូលទៅក្នុងអ្នកផ្តល់ការឆ្លងកាត់** ក្នុងមួយម៉ូដែល** សាខាចាក់សោ (Agentrouter គឺ `passthroughModels: true` → `hasPerModelQuota()` ត្រឡប់ `true`) វាអនុវត្ត** ការបន្ថយការតភ្ជាប់បណ្តោះអាសន្ន** — `testStatus: "unavailable"` + `rateLimitedUntil` មិនដែលស្ថានភាពស្ថានីយ (`credits_exhausted`/`banned`/`expired`) — ដូច្នេះការតភ្ជាប់នឹងងើបឡើងវិញដោយខ្លួនឯងនៅពេលដែល cooldown lapses ជំនួសឱ្យការទាមទារការកំណត់អត្តសញ្ញាណដោយដៃឡើងវិញ។ បានរំលងសម្រាប់ការតភ្ជាប់ជាមួយ `disableCooling: true` (#2997): ការជ្រើសរើសមិនចេញក៏រំលងការចាក់សោរតាមគំរូផងដែរ ដូច្នេះការតភ្ជាប់នៅតែអាចដំណើរការបាន (សូមមើល "ការបិទការភ្ជាប់ត្រជាក់ក្នុងមួយការតភ្ជាប់" ខាងក្រោម)។
+- **ដំណើរការបន្សំសំណើដូចគ្នា** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`) : ឆ្មាំដូចគ្នាសម្គាល់ការតភ្ជាប់ទៅក្នុងសំណុំ `exhaustedConnections` ក្នុងអង្គចងចាំ ដែលត្រូវបានចុច `${provider}:${connectionId}`។ វារំលងតែគោលដៅ SAME-REQUEST ដែលនៅសល់ដែល _ខ្លួនវាផ្ទុក `connectionId` ពិតប្រាកដនោះរួចហើយ _ នៅលើវត្ថុគោលដៅរបស់វាផ្ទាល់ (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` មុនពេល `exhaustedConnections` lookup ) — បន្សំបញ្ជីគំរូធម្មតា ដែលគោលដៅបងប្អូនបង្កើតមិនមានការខ្ទាស់ `connectionId` របស់ពួកគេផ្ទាល់ ហើយមួយត្រូវបានដោះស្រាយតែក្នុងមួយការបញ្ជូន `X-OmniRoute-Selected-Connection-Id` ។ សម្រាប់ករណីទូទៅនោះ ការការពារពិតប្រាកដប្រឆាំងនឹងជើងដែលនៅសេសសល់ដោយប្រើគណនីដែលទើបតែហត់នឿយគឺ NOT នេះកំណត់ — វាជាស្រទាប់បន្តបន្ទាប់ខាងលើ ( `rateLimitedUntil` របស់ការតភ្ជាប់គឺឥឡូវនេះនាពេលអនាគត) រួមបញ្ចូលគ្នាជាមួយឆ្មាំដូចគ្នានេះទប់ស្កាត់ `transientRateLimitedProviders` សម្រាប់ការបរាជ័យ (សូមមើល "ការរចនាពីរដំណាក់កាល" និងកូដអត្ថាធិប្បាយនៅលើសាខា `isAgentrouterConnectionQuotaScope` ក្នុង `targetExhaustion.ts` កំណត់ -a ) ជាមួយនោះ`open-sse/services/combo.ts:1005-1013` `combo.ts` `:2734-2738`) NOT `allowRateLimitedConnection` សម្រាប់ជើងដែលនៅសល់របស់អ្នកផ្តល់សេវា ដូច្នេះតម្រង `rateLimitedUntil` របស់អ្នកផ្តល់ព័ត៌មាន (`src/sse/services/auth.ts:1238`) ត្រូវបានគោរពជាធម្មតា ហើយជើងដែលនៅសល់ជ្រើសរើសការភ្ជាប់ភ្នាក់ងាររ៉ោតទ័រផ្សេងដែលនៅតែមានសិទ្ធិ ឬបរាជ័យដោយគ្មានព័ត៌មានបញ្ជាក់ — វាមិនបង្ខំឱ្យដំណើរការរបស់វាត្រឡប់ទៅការតភ្ជាប់សាខានេះ ទើបបានត្រជាក់ចុះ។
 
 ### ការរចនាពីរដំណាក់កាល៖ ការរៀបរាប់ស្ថានភាពឡើងវិញ បន្ទាប់មកការចាត់ថ្នាក់
 
@@ -629,32 +643,20 @@ allowlist ណាមួយក៏ដោយ។
 
 មិនចាំបាច់មានការផ្លាស់ប្តូរទៅលើ `chatCore.ts`, `classifyError` ឬ combo ទេ។
 
-#### Egress-bucketed lock (#10880)
+#### សោរដាក់ធុង (#10880)
 
-Provider ដែលស្ថិតនៅក្នុង `EGRESS_BUCKETED_LOCK_PROVIDERS` (ត្រកូល opencode) ត្រូវបានចាត់ទុកថាជា upstream ដែលបែងចែកតាម IP (កម្រិត free របស់ opencode បែងចែកតាម IP មិនមែនតាមគណនីទេ — មើល #9611)៖ status-429 ដែលត្រូវបានចាត់ថ្នាក់ជា
-`quota_exhausted` **ឬ** `rate_limit_exceeded` នឹងដាក់ cooldown លើ connection នៃត្រកូលដែលមានក្នុង allowlist ទាំងអស់
-ដែលមាន egress IP ដែលបានស្គាល់ចុងក្រោយ ផ្គូផ្គងនឹង egress IP របស់ connection ដែលបរាជ័យ មុនពេល rotation អាចសាកល្បងពួកវា
-— ដើម្បីជៀសវាងការហៅ upstream ដែលត្រូវបរាជ័យជាក់ជាមិនខានចំនួន N-1 ដង (មានរូបរាងដូចគ្នានឹង #10460/#10525)។
-`rate_limit_exceeded` ត្រូវបានបញ្ចូលដោយចេតនា៖ នៅលើផ្លូវ `markAccountUnavailable` ច្បាប់ជាក់លាក់របស់ opencode មិនដែលផ្គូផ្គងទេ (គ្មាន headers/body ត្រូវបានបញ្ជូនទៅ `checkFallbackError` ហើយ opencode មិនស្ថិតក្នុង `FULL_TEXT_RULE_PROVIDERS` ទេ) ដូច្នេះ 429 ដែល body របស់វាមានអត្ថបទ subscription-quota ("monthly usage limit
-reached") នឹងត្រូវបានចាត់ថ្នាក់ជា `quota_exhausted` ដោយ quota-text fallback
-(`buildSubscriptionQuotaFallback`, `accountFallback.ts`; cooldown 1 ម៉ោង) មុនពេលឈានដល់ច្បាប់
-`status_429` — ខណៈដែល 429 ដែលគ្មាន quota-text (ការកំណត់អត្រាធម្មតា) នឹងត្រូវបានចាត់ថ្នាក់តាមច្បាប់
-`status_429` ជា `rate_limit_exceeded` ហើយនៅតែដាក់ cooldown លើត្រកូល IP ដដែល។ ដែនកំណត់ដែលមានភាពសមហេតុផល៖
+អ្នកផ្តល់សេវានៅក្នុង `EGRESS_BUCKETED_LOCK_PROVIDERS` (គ្រួសារកូដចំហ) ត្រូវបានចាត់ទុកជា IP-bucketed upstream (ថ្នាក់ឥតគិតថ្លៃ opencode គឺ IP-bucketed មិនមែន account-bucketed — see #9611): a status-429 classified `quota_exhausted`** ឬ** `rate_limit_exceeded` ធ្វើឱ្យត្រជាក់ចុះរាល់ការតភ្ជាប់គ្រួសារដែលមានបញ្ជីអនុញ្ញាតដែល IP egress ដែលស្គាល់ចុងក្រោយត្រូវគ្នានឹងការភ្ជាប់ដែលបរាជ័យ មុនពេលការបង្វិលអាចសាកល្បងពួកវា — ជៀសវាងការហៅទូរសព្ទឡើងលើដែលមិនបានធានា N-1 (រូបរាងដូចគ្នានឹង #10460/#10525) ។ `rate_limit_exceeded` ត្រូវបានរួមបញ្ចូលដោយចេតនា៖ នៅលើផ្លូវ `markAccountUnavailable` ច្បាប់ជាក់លាក់នៃកូដបើកចំហមិនដែលផ្គូផ្គង (គ្មាន headers/body ប្រគល់ទៅ `checkFallbackError` កូដបើកចំហមិននៅក្នុង `FULL_TEXT_RULE_PROVIDERS` ទេ) ដូច្នេះ 429 ដែលរាងកាយផ្ទុកអត្ថបទកូតាការជាវ ("ដែនកំណត់ការប្រើប្រាស់ប្រចាំខែបានដល់") ត្រូវបានចាត់ថ្នាក់ `quota_exhausted` ដោយអត្ថបទកូតាធ្លាក់ចុះ `status_429` `buildSubscriptionQuotaFallback` 1 `accountFallback.ts` មុនពេល ធ្លាប់បានឈានដល់ — ខណៈពេលដែល កូតា-អត្ថបទគ្មានអត្ថបទ 429 (ការកំណត់អត្រាធម្មតា) ចាត់ថ្នាក់តាមរយៈច្បាប់ `status_429` ជា `rate_limit_exceeded` ហើយនៅតែធ្វើឱ្យគ្រួសារ IP ធ្លាក់ចុះ។ សម្រាប់អ្នកផ្តល់សេវាដែលបានចុះបញ្ជីអនុញ្ញាត ដែនកំណត់អត្រាអត្រា IP-bucketed គឺជាសញ្ញាដូចគ្នានឹងកូតាដែលអស់។ ដែនកំណត់ស្មោះត្រង់៖
 
-- **ប្រឹងប្រែងតាមដែលអាចធ្វើបាន**: lock នឹងដោះស្រាយ `egress_ip` ដែលបានស្គាល់ចុងក្រោយរបស់ connection
-  ពី `proxy_logs` (បង្អួច 24h, synchronous, គ្មាន cache)។ Cache ត្រជាក់ (មិនដែល probe
-  IP ចេញ) ឬគ្មាន row → connection ដែលបរាជ័យនៅតែត្រូវបានធ្វើឱ្យត្រជាក់ដោយ branch
-  (កត់ត្រាដូចបច្ចុប្បន្ន) មានតែ sibling ប៉ុណ្ណោះដែលមិនត្រូវបាន lock។
-- **មិនដែលជាស្ថានភាពបញ្ចប់**: cooldown គឺជាបង្អួច quota ដែលបន្តធ្វើថ្មី
-  (`testStatus: "unavailable"`)។ ស្ថានភាពអចិន្ត្រៃយ៍មិនដែលត្រូវបានសន្និដ្ឋានពីសញ្ញាកម្រិត IP ទេ។ Connection ដែលមាន `disableCooling` នឹងរំលង branch ទាំងស្រុង។
-- **កម្រិត lock ផ្លាស់ប្តូរសម្រាប់គ្រួសារ allowlisted**: នេះគឺជាការផ្លាស់ប្តូរ scope មិនមែនគ្រាន់តែជាការបង្កើនប្រសិទ្ធភាព sibling ទេ។ opencode គឺជា provider `passthroughModels` ដូច្នេះមុនពេល branch នេះ 429 នឹងបង្កើតការចាក់សោតាម MODEL; ឥឡូវនេះវាបង្កើត cooldown សម្រាប់ connection — រួមទាំងករណី operator ដំណើរការ connection តែមួយដែលគ្មាន sibling ទាល់តែសោះ។ នេះគឺជាកម្រិតដែលតារាងច្បាប់ opencode បានប្រកាសរួចហើយថាត្រឹមត្រូវ (`scope: "connection"`,
-  `providerErrorRules.ts`) ប៉ុន្តែមិនដែលត្រូវបានគោរពរហូតមកដល់ពេលនេះ ព្រោះ opencode មិនស្ថិតក្នុង `HONORS_RULE_LOCK_SCOPE_PROVIDERS`។ Branch នឹងសរសេរ cooldown របស់ connection ដែលបរាជ័យ + `backoffLevel` ដោយខ្លួនឯង ដោយធ្វើតាម branch agentrouter ដែលមាន scope ជា connection ហើយ return — per-model block និង generic path ខាងក្រោមនឹងមិនត្រូវបានឈានដល់ទេ។
-- **រួមបញ្ចូល Combo**: ដូចជា branch agentrouter ដែរ scope នេះចេតនាមិនអើពើនឹងការបន្ថយ `persistUnavailableState`/`isCombo` ដែល combo caller អនុវត្តចំពោះ 429។ ការចាក់សោតាម model មិនមែនជាទម្រង់ខ្សោយជាងនៃ scope នេះទេ វាគឺជាឯកតាខុស៖ វាមិនប្រាប់អ្វីសោះអំពី IP ដែលអស់សមត្ថភាព ដូច្នេះការបង្វិល combo នឹងបន្តខាតការហៅដែលបរាជ័យជាក់ជាមិនខានមួយដងក្នុងមួយ sibling។
-- **សុវត្ថិភាពរបស់ Sibling**: sibling ដែលស្ថិតក្នុងស្ថានភាពបញ្ចប់រួចហើយ (banned/credits_exhausted)
-  ឬស្ថិតក្នុង cooldown ដែលយូរជាងរួចហើយ នឹងមិនត្រូវបានសរសេរជំនួសឡើយ។
-- **Allowlist ផ្តាច់មុខ**: ការពង្រីក `EGRESS_BUCKETED_LOCK_PROVIDERS` គឺជាការសម្រេចចិត្តជាក់លាក់របស់ម្ចាស់; គ្មាន generic wiring (pattern #10334/#10419) ទេ។ Sibling query ចងភ្ជាប់ allowlist ដដែលនោះ ជំនួសឱ្យការសរសេរវាម្តងទៀតជា SQL literal ដូច្នេះការពង្រីកវានៅតែជាការផ្លាស់ប្តូរមួយបន្ទាត់។
-- **ការបង្វិល Egress IP ទាំងពីរទិស**: បង្អួចស្វែងរក (24h) ធំទូលាយជាង egress-IP cache TTL (5 min) ឆ្ងាយណាស់ ដូច្នេះ “last known IP” គឺជាប្រវត្តិ មិនមែនស្ថានភាពបច្ចុប្បន្នទេ។ ប្រសិនបើ proxy របស់ connection មួយបានបង្វិលក្នុងបង្អួចនោះ lock អាច **ខកខាន** IP ដែលចែករំលែកគ្នាពិតប្រាកដ (IP ដែលបានកត់ត្រាគឺជា IP ថ្មី ដែលមិនទាន់អស់សមត្ថភាព) — ហើយតាមសញ្ញាដូចគ្នា វាអាច **ធ្វើឱ្យ sibling ត្រជាក់** ដែលបានបង្វិលចេញពី IP ដែលអស់សមត្ថភាពរួចទៅហើយ។ ករណីទីពីរនឹងធ្វើឱ្យ sibling នោះខាតបង់ cooldown window មួយ; ទាំងពីរត្រូវបានទទួលយកជាដែនកំណត់ best-effort នៃការស្វែងរកផ្អែកលើប្រវត្តិ។
-- **ថ្លៃដើម**: ការស្កេន `proxy_logs` ចំនួនពីរដែលមានព្រំដែន (ត្រងតាមបង្អួចដោយប្រើ `idx_pl_timestamp`) តែពេលមាន 429 ប៉ុណ្ណោះ។ មិនមាន index ថ្មីទេ (migration 134 YAGNI)។ បានវាស់វែងលើច្បាប់ចម្លង DB ដែលមានចរាចរណ៍ពិត និងទំហំមធ្យម; instance ដែលមាន throughput ខ្ពស់នឹងរក្សាទុក rows ច្រើនជាងតាមសមាមាត្រនៅក្នុងបង្អួចដដែល។
+- **ការខិតខំប្រឹងប្រែងល្អបំផុត** ៖ សោដោះស្រាយ `egress_ip` ដែលស្គាល់ចុងក្រោយនៃការតភ្ជាប់ពី `proxy_logs` (បង្អួច 24 ម៉ោង ធ្វើសមកាលកម្ម គ្មានឃ្លាំងសម្ងាត់)។ ឃ្លាំងសម្ងាត់ត្រជាក់ (egress IP មិនដែលស៊ើបអង្កេត) ឬគ្មានជួរ → ការតភ្ជាប់ដែលបរាជ័យនៅតែត្រូវបានធ្វើឱ្យត្រជាក់ដោយសាខា (បានកត់ត្រាដូចសព្វថ្ងៃនេះ) មានតែបងប្អូនបង្កើតមិនត្រូវបានចាក់សោទេ។
+- **មិនដែលស្ថានីយ** ៖ cooldown គឺជាបង្អួចកូតាបន្ត (`testStatus: "unavailable"`); ស្ថានភាពអចិន្ត្រៃយ៍មិនដែលទទួលបានពីសញ្ញាកម្រិត IP ទេ។ ការតភ្ជាប់ `disableCooling` រំលងសាខាទាំងស្រុង។
+- **ចាក់សោរការផ្លាស់ប្តូរលម្អិតសម្រាប់គ្រួសារដែលបានចុះបញ្ជីអនុញ្ញាត** ៖ នេះគឺជាការផ្លាស់ប្តូរវិសាលភាព មិនត្រឹមតែការបង្កើនប្រសិទ្ធភាពបងប្អូនប៉ុណ្ណោះទេ។ opencode គឺជាអ្នកផ្តល់សេវា `passthroughModels` ដូច្នេះមុនពេលសាខានេះ 429 បានបង្កើតការចាក់សោរក្នុងមួយម៉ូឌែល។ ឥឡូវនេះវាបង្កើតការតភ្ជាប់ cooldown — រួមទាំងសម្រាប់ប្រតិបត្តិករដែលកំពុងដំណើរការការតភ្ជាប់តែមួយដោយគ្មានបងប្អូនបង្កើតអ្វីទាំងអស់។ នោះជាភាពលម្អិតដែលតារាងច្បាប់កូដបើកបានប្រកាសថាត្រឹមត្រូវ (`scope: "connection"`, `providerErrorRules.ts`) មិនដែលមានកិត្តិយសរហូតមកដល់ពេលនេះទេ ព្រោះកូដបើកកូដមិនស្ថិតនៅក្នុង `HONORS_RULE_LOCK_SCOPE_PROVIDERS`។ សាខាសរសេរ cooldown នៃការតភ្ជាប់ដែលបរាជ័យ + `backoffLevel` ខ្លួនវាផ្ទាល់ ដោយឆ្លុះបញ្ចាំងពីសាខាភ្នាក់ងាររ៉ោតទ័រដែលមានវិសាលភាពនៃការតភ្ជាប់ ហើយត្រឡប់ — នៃប្លុកក្នុងមួយម៉ូដែល ហើយផ្លូវទូទៅខាងក្រោមមិនត្រូវបានទៅដល់ទេ។
+- **រួមបញ្ចូល** ៖ ដូចជាសាខាភ្នាក់ងាររ៉ោតទ័រ វិសាលភាពមិនអើពើដោយចេតនា `persistUnavailableState`/`isCombo` បន្ទាបថ្នាក់អ្នកហៅចូលបន្សំអនុវត្តចំពោះ 429 ។ ការចាក់សោរតាមគំរូមិនមែនជាទម្រង់ខ្សោយនៃវិសាលភាពនេះទេ វាគឺជាឯកតាខុស៖ វានិយាយអ្វីអំពី IP ដែលហត់នឿយ ដូច្នេះការបង្វិលដែលជាប់នឹងការធានាមួយនឹងបន្ត។
+- **សុវត្ថិភាពបងប្អូន** ៖ បងប្អូនបង្កើតរួចហើយស្ថានីយ (banned/credits_exhausted) ឬរួចហើយនៅក្នុង cooldown យូរជាងនេះមិនត្រូវបានសរសេរជាន់ពីលើទេ។
+- **បញ្ជីអនុញ្ញាតផ្តាច់មុខ** ៖ ការពង្រីក `EGRESS_BUCKETED_LOCK_PROVIDERS` គឺជាការសម្រេចចិត្តរបស់ម្ចាស់ច្បាស់លាស់។ មិនមានខ្សែភ្លើងទូទៅ (លំនាំ #10334/#10419) ។ សំណួរបងប្អូនបង្កើតចងបញ្ជីអនុញ្ញាតដូចគ្នាជាជាងការនិយាយឡើងវិញជាអក្សរ SQL ដូច្នេះការពង្រីកវានៅតែជាការផ្លាស់ប្តូរមួយជួរ។
+- **ការបង្វិល IP ឆ្ពោះទៅទិសទាំងពីរ** ៖ បង្អួចរកមើល (24 ម៉ោង) គឺធំជាង egress-IP cache TTL (5 នាទី) ដូច្នេះ " IP ដែលស្គាល់ចុងក្រោយ" គឺជាប្រវត្តិ មិនមែនជាស្ថានភាពបច្ចុប្បន្នទេ។ ប្រសិនបើប្រូកស៊ីនៃការតភ្ជាប់បានបង្វិលនៅក្នុងបង្អួច សោអាច** នឹក** IP ដែលបានចែករំលែកយ៉ាងពិតប្រាកដ ( IP ដែលបានកត់ត្រាគឺជាថ្មី ដែលមិនហត់នឿយ) — និងស៊ីមេទ្រីវាអាច** ត្រជាក់បងប្អូនបង្កើតដែលបានវិលទៅឆ្ងាយ** ពី IP ហត់នឿយ។ ករណីទីពីរមានតម្លៃដែលបងប្អូនបង្កើតបង្អួចត្រជាក់មួយ; ទាំងពីរត្រូវបានទទួលយកដែនកំណត់នៃកិច្ចខិតខំប្រឹងប្រែងល្អបំផុតនៃការស្វែងរកដោយផ្អែកលើប្រវត្តិសាស្រ្ត។
+- **ការចំណាយ** ៖ ការស្កេនព្រំដែនចំនួនពីរនៃ `proxy_logs` (ច្រោះតាមបង្អួចតាមរយៈ `idx_pl_timestamp`) តែនៅប្រេកង់ 429 ប៉ុណ្ណោះ។ មិនមានលិបិក្រមថ្មីទេ (ការធ្វើចំណាកស្រុក 134 YAGNI) ។ បានវាស់វែងនៅលើច្បាប់ចម្លង DB ចរាចរណ៍ពិតប្រាកដនៃទំហំមធ្យម; វត្ថុដែលឆ្លងកាត់ខ្ពស់មានជួរដេកច្រើនតាមសមាមាត្រនៅក្នុងបង្អួចតែមួយ។
+
+---
 
 ## លក្ខណៈពិសេសធន់ទ្រាំផ្សេងទៀត។
 
@@ -662,7 +664,25 @@ reached") នឹងត្រូវបានចាត់ថ្នាក់ជា 
 - **កំណត់ផ្លូវដឹងឡើងវិញ** (v3.8.0) — ផ្តល់អាទិភាពដល់ការតភ្ជាប់ដោយពេលវេលាកំណត់កូតាឡើងវិញ។
 - **ការខូចទ្រង់ទ្រាយផ្ទៃខាងក្រោយ** — ការឆ្លើយតប API `background: true` ត្រូវបានបង្ខូចដើម្បីធ្វើសមកាលកម្មជាមួយនឹងការព្រមាន។
 - **ការរកឃើញដែនកំណត់ឧបករណ៍ថាមវន្ត** — បិទអ្នកផ្តល់សេវា នៅពេលដែលដែនកំណត់ចំនួនឧបករណ៍បានមកដល់។
-- **ការថយក្រោយពេលមានអាសន្ន** — គ្រប់គ្រងដោយ `OMNIROUTE_EMERGENCY_FALLBACK`; ប្រតិបត្តិករអាចបដិសេធវាពីទំព័រទង់មុខងារដោយមិនចាំបាច់ចាប់ផ្តើមឡើងវិញ។
+- **ការថយក្រោយពេលមានអាសន្ន** — គ្រប់គ្រងដោយ `OMNIROUTE_EMERGENCY_FALLBACK`; ប្រតិបត្តិករអាចបដិសេធវាពីទំព័រទង់មុខងារដោយមិនចាំបាច់ចាប់ផ្តើមឡើងវិញ។ គោលដៅបន្សំ និងការស៊ើបអង្កេតដោយស្វ័យប្រវត្តិ (ការធ្វើតេស្តគណនីផ្ទាំងគ្រប់គ្រង ការធ្វើតេស្តផ្ទាល់ ការវាយតម្លៃ) មិនដែលយកវាទេ ដូច្នេះការធ្វើតេស្តរាយការណ៍អំពីកំហុសផ្ទាល់ខ្លួនរបស់គណនីដែលបានសាកល្បង។
+
+---
+
+## នៅពេលដែល OmniRoute ខ្លួនវាមិនអាចទៅដល់បាន។
+
+ឧបករណ៍បំបែកសៀគ្វីអ្នកផ្តល់សេវា ការធ្វើឱ្យត្រជាក់នៃការតភ្ជាប់ និងការចាក់សោរម៉ូដែលទាំងអស់ដំណើរការនៅខាងក្នុងច្រកទ្វារ។ ប្រសិនបើម៉ាស៊ីនភ្ញៀវមិនអាចទៅដល់ច្រកចេញទេ វាទទួលបានកំហុសក្នុងការតភ្ជាប់។ OmniRoute មិនអាចស្ទាក់ចាប់ការបរាជ័យនោះបានទេ។ អតិថិជនសម្រេចចិត្តថាតើត្រូវព្យាយាមម្តងទៀត និងសារអ្វីដែលត្រូវបង្ហាញ។
+
+OmniRoute បរាជ័យយ៉ាងឆាប់រហ័ស ហើយដឹកជញ្ជូនមិនមានការថយក្រោយផ្នែកអតិថិជនដោយស្វ័យប្រវត្តិទេ។ ការផ្ញើសំណើដោយផ្ទាល់ទៅកាន់អ្នកផ្តល់សេវា ខណៈពេលដែលច្រកផ្លូវបិទនឹងរំលងថវិកា គោលការណ៍សំខាន់ៗ ផ្លូវការពារ និងកំណត់ហេតុសំណើ ហើយនឹងចេញវិក្កយបត្រគណនីអ្នកផ្តល់សេវាផ្ទាល់ខ្លួនរបស់អ្នកប្រើប្រាស់ដោយមិនមានការជូនដំណឹងជាមុន។ ដើម្បីប្រើម៉ាស៊ីនភ្ញៀវដោយគ្មាន OmniRoute សូមប្តូរវាយ៉ាងច្បាស់៖
+
+- `omniroute config disconnect claude` (ឬ `codex`) ចង្អុលអតិថិជនត្រឡប់ទៅអ្នកផ្តល់សេវារបស់ខ្លួនវិញ។ វាដំណើរការជាមួយច្រកផ្លូវឈប់៖ វាកែសម្រួលតែឯកសារកំណត់រចនាសម្ព័ន្ធរបស់អតិថិជន ហើយប្រើការបម្រុងទុកក្នុង `<DATA_DIR>/backups/<tool>/` ឡើងវិញ។
+- `omniroute config reconnect claude` (ឬ `codex`) ចង្អុលម៉ាស៊ីនភ្ញៀវត្រឡប់ទៅ OmniRoute ជាមួយនឹងការកំណត់ដែលបានរក្សាទុកខណៈពេលដែលវាត្រូវបានភ្ជាប់។
+
+- `GET /api/health` ពិនិត្យភាពរស់រវើកដោយគ្មានការផ្ទៀងផ្ទាត់។
+- `GET /api/health/ping` ពិនិត្យមើលការត្រៀមខ្លួន រួមទាំងថាតើមូលដ្ឋានទិន្នន័យឆ្លើយតបដែរឬទេ។
+- `GET /api/monitoring/health` ផ្តល់ឱ្យអ្នកហៅចូលដែលមានការផ្ទៀងផ្ទាត់នូវទិដ្ឋភាពទូទៅអំពីសុខភាពកាន់តែស៊ីជម្រៅ។
+- `omniroute launch <tool>` ស៊ើបអង្កេត `/api/monitoring/health` មុនពេលចាប់ផ្តើមម៉ាស៊ីនភ្ញៀវ។ វាអាចចាប់ផ្តើមច្រកក្នុងស្រុកដោយស្វ័យប្រវត្តិ។ ជាមួយ `--no-start` ច្រកផ្លូវដែលមិនអាចទៅដល់បាននាំឱ្យ `GatewayUnreachable` និងចេញកូដ `69`។
+
+ដើម្បីផ្តាច់ម៉ាស៊ីនភ្ញៀវពី OmniRoute សូមអនុវត្តតាម [ការកំណត់រចនាសម្ព័ន្ធម៉ាស៊ីនភ្ញៀវឡើងវិញ](../guides/UNINSTALL.md#revert-client-configuration) ។
 
 ---
 
@@ -677,93 +697,74 @@ reached") នឹងត្រូវបានចាត់ថ្នាក់ជា 
 
 ---
 
-## State នៅ runtime — ឯកសារយោងរហ័សសម្រាប់ agent
+## បញ្ជាក់ភាពមិនមានម៉ូដែល
 
-> ផ្ទេរមកដោយរក្សាពាក្យដដែលពី `AGENTS.md` → "Resilience Runtime State" (PR #12743) ដើម្បីឱ្យមគ្គុទ្ទេសក៍
-> agent នៅក្រោមថវិកា context 40k។ នេះជាទិដ្ឋភាពសង្ខេបសម្រាប់ agent នៃ
-> ផ្នែកខាងលើ; ផ្នែកដែលមានលេខរៀងនៅតែជាឯកសារយោងពេញលេញ។
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` ត្រូវបានបិទតាមលំនាំដើម ហើយអាចត្រូវបានបើកដោយមិនចាំបាច់ចាប់ផ្តើមឡើងវិញ។ វាអនុវត្តចំពោះការតភ្ជាប់ OpenAI ដែលជាប់លាប់ តែមួយគ្រាប់ និងការតភ្ជាប់ដែលត្រូវគ្នាជាមួយការបញ្ចប់ការជជែកតាមចរន្តដែលអាចផ្ទៀងផ្ទាត់បាន ឬចំណុចបញ្ចប់នៃការឆ្លើយតប។ HTTP 404 ច្បាស់លាស់ត្រូវតែកំណត់អត្តសញ្ញាណគំរូពិតប្រាកដដែលបានផ្ញើទៅបណ្តាញខាងលើ។ សំណើឯករាជ្យចំនួនពីរក្នុងរយៈពេល 24 ម៉ោងបញ្ជាក់ពីអវត្តមានសម្រាប់ការតភ្ជាប់ ការពិនិត្យឡើងវិញ ចំណុចបញ្ចប់ និងគំរូនោះ។ ការបញ្ជាក់ផុតកំណត់ 30 ថ្ងៃបន្ទាប់ពីការសង្កេតលើកទីពីរ។ ការឆ្លើយតបដោយជោគជ័យដែលទទួលយកសម្រាប់វិសាលភាពដូចគ្នានឹងជម្រះវា ហើយការផ្លាស់ប្តូរអត្តសញ្ញាណប័ណ្ណ ឬចំណុចបញ្ចប់ផ្តល់ឱ្យការតភ្ជាប់ដែលបានធ្វើបច្ចុប្បន្នភាពនូវការពិនិត្យឡើងវិញថ្មី។ ការស៊ើបអង្កេតនៅតែអាចពិនិត្យមើលគំរូ ហើយការបរាជ័យរបស់ពួកគេមិនរួមចំណែកដល់ការបញ្ជាក់នោះទេ។
 
-OmniRoute មានយន្តការបរាជ័យបណ្តោះអាសន្នបី ដែលទាក់ទងគ្នាប៉ុន្តែខុសគ្នា។ រក្សា
-scope របស់ពួកវាឱ្យដាច់ពីគ្នា នៅពេល debug អាកប្បកិរិយា routing។ សូមមើល
-[គំនូសតាង resilience 3 ជាន់](../diagrams/exported/resilience-3layers.svg)
-(ប្រភព: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd))
-សម្រាប់ផែនទីសង្ខេបមើលភ្លាមៗ។
+ការបញ្ជូនបន្តរំលងគោលដៅដែលបានបញ្ជាក់ ហើយនៅតែអាចជ្រើសរើសការតភ្ជាប់ ឬគោលដៅបន្សំផ្សេងទៀត។ ប្រសិនបើគ្មានគោលដៅនៅតែមានសិទ្ធិដោយសារអវត្តមានដែលបានបញ្ជាក់នោះ ការជជែកផ្ទាល់នឹងត្រឡប់មកវិញ `404 model_not_found`។ ការផុតកំណត់មិនដែលផ្គត់ផ្គង់ `Retry-After` ដែលប្រឈមមុខនឹងអតិថិជនទេ។ ការមើលឃើញកាតាឡុក និងការចុះត្រជាក់ធម្មតាត្រូវបានគ្រប់គ្រងដោយឡែកពីគ្នា។
 
-### Provider Circuit Breaker
+## សេចក្តីយោងរហ័សភ្នាក់ងារ — ស្ថានភាពពេលវេលាដំណើរការ
 
-**វិសាលភាព**: គ្រប់ provider ទាំងមូល ឧ. `glm`, `openai`, `anthropic`។
+> បានផ្លាស់ទីពាក្យសំដីពី `AGENTS.md` → "Resilience Runtime State" (PR #12743) ដូច្នេះការណែនាំភ្នាក់ងាររក្សានៅក្រោមថវិកាបរិបទ 40k ។ វាគឺជាទិដ្ឋភាពដែលប្រឈមមុខនឹងភ្នាក់ងារនៃផ្នែកខាងលើ។ ផ្នែកដែលមានលេខរៀងនៅតែជាឯកសារយោងពេញលេញ។
 
-**គោលបំណង**: បញ្ឈប់ការផ្ញើ traffic ទៅកាន់ provider ដែលកំពុងបរាជ័យដដែលៗនៅកម្រិត
-upstream/service ដើម្បីកុំឱ្យ provider មិនល្អមួយធ្វើឱ្យរាល់ request យឺត។
+OmniRoute មានយន្តការចំនួនបីដែលទាក់ទងគ្នា ប៉ុន្តែមានភាពខុសប្លែកគ្នានៃយន្តការបរាជ័យបណ្តោះអាសន្ន។ រក្សាវិសាលភាពរបស់វាដោយឡែកពីគ្នានៅពេលកែកំហុសការធ្វើដំណើរផ្លូវ។ សូមមើល [ដ្យាក្រាមភាពធន់ 3 ស្រទាប់](../diagrams/exported/resilience-3layers.svg) (ប្រភព៖ [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) សម្រាប់ផែនទីមើលមួយភ្លែត។
 
-**ការអនុវត្ត**:
+### អ្នកផ្តល់សេវាបំបែកសៀគ្វី
 
-- ថ្នាក់ស្នូល: `src/shared/utils/circuitBreaker.ts`
-- ការភ្ជាប់ gate/execution របស់ chat: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- API ស្ថានភាព runtime: `src/app/api/monitoring/health/route.ts`
-- Wrapper រួម: `open-sse/services/accountFallback.ts`
-- តារាង state ដែលបានរក្សាទុក: `domain_circuit_breakers`
+**វិសាលភាព** ៖ អ្នកផ្តល់សេវាទាំងមូល ឧទាហរណ៍ `glm`, `openai`, `anthropic`។
 
-**State** (4 — `src/shared/utils/circuitBreaker.ts`):
+**គោលបំណង** ៖ បញ្ឈប់ការបញ្ជូនចរាចរណ៍ទៅកាន់អ្នកផ្តល់សេវាដែលបរាជ័យម្តងហើយម្តងទៀតនៅកម្រិត upstream/service ដូច្នេះអ្នកផ្តល់សេវាដែលមិនមានសុខភាពល្អមិនបន្ថយរាល់សំណើនោះទេ។
 
-- `CLOSED`: អនុញ្ញាត traffic ធម្មតា។
-- `DEGRADED`: តំបន់ព្រមានលឿន — ការបរាជ័យបានឆ្លងកាត់ degradation threshold ប៉ុន្តែមិនទាន់ដល់
-  breaker threshold នៅឡើយ; traffic នៅតែហូរ ហើយ dashboard បង្ហាញការព្រមាន។ ការធ្វើតេស្ត connection
-  ដែលត្រឹមត្រូវ ឬ window ស្ងប់ស្ងាត់ដោយគ្មានការបរាជ័យថ្មី នឹងបង្វិលវាទៅ `CLOSED`
-  (`docs/architecture/RESILIENCE_GUIDE.md` មាន window នោះ)។
-- `OPEN`: provider ត្រូវបានរារាំងបណ្តោះអាសន្ន; caller ទទួលបាន response ប្រភេទ
-  provider-circuit-open ឬ combo routing រំលងទៅ target ផ្សេង។
-- `HALF_OPEN`: reset timeout បានកន្លងផុតទៅ; អនុញ្ញាត probe request មួយ។ ជោគជ័យបិទ
-  breaker បរាជ័យបើកវាម្តងទៀត។
+**ការអនុវត្ត** :
 
-**តម្លៃលំនាំដើម** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES` ប្រើប្រាស់តាម
-`DEFAULT_RESILIENCE_SETTINGS.providerBreaker` ក្នុង `src/lib/resilience/settings.ts` →
-`getCircuitBreaker(provider, …)` ក្នុង `src/sse/handlers/chatHelpers.ts`)។ Breaker
-ថ្នាក់ provider ទាំងមូលដំណើរការលើ `circuitBreakerThreshold` / `circuitBreakerReset`:
+- ថ្នាក់ស្នូល៖ `src/shared/utils/circuitBreaker.ts`
+- ខ្សែភ្លើង gate/execution ៖ `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- ស្ថានភាពពេលវេលាដំណើរការ API: `src/app/api/monitoring/health/route.ts`
+- កន្សែងរុំរួមគ្នា៖ `open-sse/services/accountFallback.ts`
+- តារាងរដ្ឋដែលជាប់គាំង៖ `domain_circuit_breakers`
 
-| Profile |   ថយចុះនៅ | បើកនៅ (`circuitBreakerThreshold`) | reset (`circuitBreakerReset`) |
-| ------- | --------: | --------------------------------: | ----------------------------: |
-| OAuth   |       `5` |                               `8` |                         `60s` |
-| API key |       `7` |                              `12` |                         `30s` |
-| Local   | (គណនាចេញ) |                               `2` |                         `15s` |
+**រដ្ឋ** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-`PROVIDER_PROFILES` ក៏កំណត់ `providerFailureThreshold` (10/15/2),
-`providerFailureWindowMs` (15/30/5 នាទី) និង `providerCooldownMs` (5/10/1 នាទី) ផងដែរ: ទាំងនេះផ្តល់ថាមពលដល់
-**window gate នៃ Provider Cooldown ជាជម្រើស opt-in ថ្នាក់សាកល** (`PROVIDER_COOLDOWN_ENABLED` លំនាំដើម
-បិទ) — entry ថ្នាក់ provider ក្នុង `open-sse/services/providerCooldownTracker.ts` ចាត់ទុកថាកំពុង
-cool បានក៏តែបន្ទាប់ពីការបរាជ័យចំនួន `providerFailureThreshold` ដងក្នុងរយៈពេល `providerFailureWindowMs` ហើយបន្ទាប់មក
-cool រយៈពេល `providerCooldownMs`។ ពួកវាមិនមែនជា threshold របស់ breaker ដែលកំពុងដំណើរការទេ — កុំ tune ពួកវា
-ដោយរំពឹងអាកប្បកិរិយារបស់ breaker។ តម្លៃលំនាំដើមទាំងអស់អាច override បានតាម
-env var `OMNIROUTE_PROVIDER_BREAKER_*` និង `OMNIROUTE_CIRCUIT_BREAKER_*`;
-តារាងយោងដែលត្រឹមត្រូវតាម runtime ស្ថិតនៅក្នុង `docs/architecture/RESILIENCE_GUIDE.md`។
+- `CLOSED`: ចរាចរណ៍ធម្មតាត្រូវបានអនុញ្ញាត។
+- `DEGRADED`: ការបរាជ័យនៃក្រុម — ដែលព្រមានជាមុនបានឆ្លងផុតកម្រិតនៃការរិចរិល ប៉ុន្តែមិនទាន់ឈានដល់កម្រិតបំបែកនៅឡើយ។ ចរាចរណ៍នៅតែហូរ ផ្ទាំងគ្រប់គ្រងបង្ហាញការព្រមាន។ ការសាកល្បងការតភ្ជាប់ត្រឹមត្រូវឬបង្អួចស្ងាត់ដោយមិនមានការបរាជ័យថ្មីត្រឡប់វាទៅ `CLOSED` (`docs/architecture/RESILIENCE_GUIDE.md` មានបង្អួច) ។
+- `OPEN`: អ្នកផ្តល់សេវាត្រូវបានរារាំងជាបណ្តោះអាសន្ន។ អ្នកហៅចូលទទួលបានការឆ្លើយតបបើកសៀគ្វីរបស់អ្នកផ្តល់សេវា ឬដំណើរការផ្លូវបន្សំរំលងទៅគោលដៅផ្សេងទៀត។
+- `HALF_OPEN`: កំណត់ពេលវេលាកំណត់ឡើងវិញបានកន្លងផុតទៅហើយ; អនុញ្ញាតឱ្យមានការស៊ើបអង្កេត។ ជោគជ័យបិទឧបករណ៍បំបែក ការបរាជ័យបើកវាម្តងទៀត។
 
-មានតែ status បរាជ័យថ្នាក់ provider ប៉ុណ្ណោះដែលគួរ trip provider breaker:
+**លំនាំដើម** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES` ប្រើប្រាស់តាមរយៈ `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` ក្នុង `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` ក្នុង `src/sse/handlers/chatHelpers.ts`) ។ ឧបករណ៍បំបែកអ្នកផ្តល់សេវាទាំងមូលដំណើរការលើ `circuitBreakerThreshold` / `circuitBreakerReset`៖
+
+| ប្រវត្តិរូប    | degrades នៅ | បើកនៅ (`circuitBreakerThreshold`) | កំណត់ឡើងវិញ (`circuitBreakerReset`) |
+| ---------- | ----------: | --------------------------------: | -------------------------------: |
+| OAuth      |         `5` |                               `8` |                            `60s` |
+| គ្រាប់ចុច API |         `7` |                              `12` |                            `30s` |
+
+ទម្រង់ `local` (`2` បរាជ័យ / `15s`) ក៏មាននៅក្នុង `PROVIDER_PROFILES` ដែរ ប៉ុន្តែវាមិនត្រូវបានភ្ជាប់ទៅក្នុងឧបករណ៍បំបែកទេ៖ `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) ទទួលយកតែ `oauth` ឬ `apikey` ហើយ `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) ត្រឡប់មួយក្នុងចំណោមទាំងពីរនោះ (អ្នកផ្តល់សេវាដែលមិនបានចុះឈ្មោះទទួលបាន `apikey`) ។
+
+`PROVIDER_PROFILES` ក៏កំណត់ `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min ) និង `providerCooldownMs` (5/10/1 min ) — OAuth/API key/local ដែលតម្លៃមូលដ្ឋានគឺ inert សម្រាប់ហេតុផលដូចគ្នាដូចខាងលើ៖ ទាំងនេះផ្តល់ថាមពលដល់** ច្រកទ្វារបង្អួចនៃជម្រើសនៅក្នុង Global Provider Cooldown** (`PROVIDER_COOLDOWN_ENABLED`, default off ) — ធាតុកម្រិតអ្នកផ្តល់សេវានៅក្នុង `open-sse/services/providerCooldownTracker.ts` រាប់តែជាការត្រជាក់បន្ទាប់ពីការបរាជ័យ `providerFailureThreshold` នៅខាងក្នុង `providerFailureWindowMs` ហើយបន្ទាប់មកត្រជាក់សម្រាប់ `providerCooldownMs`។ ពួកគេគឺជា NOT ដែលជាកម្រិតកំណត់របស់អ្នកបំបែកផ្ទាល់ — មិនកំណត់ពួកគេរំពឹងថានឹងមានអាកប្បកិរិយាបំបែក។ រាល់លំនាំដើមគឺអាចបដិសេធបានតាមរយៈ `OMNIROUTE_PROVIDER_BREAKER_*` និង `OMNIROUTE_CIRCUIT_BREAKER_*` env vars; តារាងយោងត្រឹមត្រូវពេលដំណើរការ រស់នៅក្នុង `docs/architecture/RESILIENCE_GUIDE.md`។
+
+មានតែស្ថានភាពបរាជ័យកម្រិតអ្នកផ្តល់សេវាប៉ុណ្ណោះដែលគួរដំណើរការឧបករណ៍បំបែកអ្នកផ្តល់សេវា៖
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-កុំ trip breaker ថ្នាក់ provider ទាំងមូលសម្រាប់កំហុស account/key/model ធម្មតា ដូចជា
-ករណី `401`, `403` ឬ `429` ភាគច្រើន។ ពួកនោះជាធម្មតាស្ថិតក្រោមការទទួលខុសត្រូវរបស់ connection cooldown ឬ model
-lockout។ `403` របស់ API-key provider ទូទៅគួរតែអាចស្តារបាន លុះត្រាតែវាត្រូវបានចាត់ថ្នាក់
-ជាកំហុស provider/account ប្រភេទ terminal។
+កុំដំណើរការឧបករណ៍បំបែកអ្នកផ្តល់សេវាទាំងមូលសម្រាប់កំហុស account/key/model ធម្មតាដូចជាករណី `401`, `403` ឬ `429` ភាគច្រើន។ ជាធម្មតាវាជាកម្មសិទ្ធិរបស់ការតភ្ជាប់ cooldown ឬការចាក់សោម៉ូដែល។ អ្នកផ្តល់សេវាគន្លឹះ API ទូទៅ `403` គួរតែអាចទាញយកមកវិញបាន លុះត្រាតែវាត្រូវបានចាត់ថ្នាក់ជាកំហុស provider/account ស្ថានីយ។
 
-breaker ប្រើការស្តារឡើងវិញបែប lazy មិនមែនប្រើ background timer ទេ។ នៅពេល `OPEN` ផុតកំណត់ ការអានដូចជា `getStatus()`, `canExecute()` និង `getRetryAfterMs()` នឹង refresh ស្ថានភាពទៅជា `HALF_OPEN` ដូច្នេះ dashboard និង combo candidate builder មិនបន្តដកចេញ provider ដែលផុតកំណត់ជាអចិន្ត្រៃយ៍ទេ។
+ឧបករណ៍បំបែកប្រើការសង្គ្រោះខ្ជិល មិនមែនជាកម្មវិធីកំណត់ពេលផ្ទៃខាងក្រោយទេ។ នៅពេលដែល `OPEN` ផុតកំណត់ អានដូចជា `getStatus()`, `canExecute()`, និង `getRetryAfterMs()` ធ្វើឱ្យស្ថានភាពឡើងវិញទៅជា `HALF_OPEN` ដូច្នេះផ្ទាំងគ្រប់គ្រង និងអ្នកបង្កើតបេក្ខជនបន្សំមិនរក្សាការមិនរាប់បញ្ចូលអ្នកផ្តល់សេវាដែលផុតកំណត់ជារៀងរហូតទេ។
 
-### Cooldown តំណភ្ជាប់
+### ការតភ្ជាប់ Cooldown
 
-**វិសាលភាព**: តំណភ្ជាប់/គណនី/key របស់ provider មួយ។
+**វិសាលភាព** ៖ អ្នកផ្តល់សេវាមួយ connection/account/key.
 
-**គោលបំណង**: រំលង key/គណនីដែលមានបញ្ហាមួយជាបណ្តោះអាសន្ន ខណៈដែលអនុញ្ញាតឱ្យតំណភ្ជាប់ផ្សេងទៀតសម្រាប់ provider ដដែលបន្តបម្រើសំណើ។
+**គោលបំណង** ៖ រំលង key/account អាក្រក់មួយបណ្ដោះអាសន្ន ខណៈពេលដែលអនុញ្ញាតឱ្យមានការតភ្ជាប់ផ្សេងទៀតសម្រាប់អ្នកផ្តល់សេវាដូចគ្នាបន្តការបម្រើសំណើ។
 
-**ការអនុវត្ត**:
+**ការអនុវត្ត** :
 
-- ផ្លូវសរសេរ/ធ្វើបច្ចុប្បន្នភាព: `src/sse/services/auth.ts::markAccountUnavailable()`
-- ការជ្រើសរើស/តម្រងគណនី: `src/sse/services/auth.ts::getProviderCredentials...`
-- ការគណនា cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
-- ការកំណត់: `src/lib/resilience/settings.ts`
+- ផ្លូវ Write/update : `src/sse/services/auth.ts::markAccountUnavailable()`
+- គណនី selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- ការគណនា Cooldown: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- ការកំណត់៖ `src/lib/resilience/settings.ts`
 
-Field សំខាន់ៗលើតំណភ្ជាប់ provider:
+វាលសំខាន់លើការតភ្ជាប់អ្នកផ្តល់សេវា៖
 
 ```ts
 rateLimitedUntil;
@@ -774,50 +775,50 @@ errorCode;
 backoffLevel;
 ```
 
-ក្នុងអំឡុងការជ្រើសរើសគណនី តំណភ្ជាប់ត្រូវបានរំលង នៅពេល:
+ក្នុងអំឡុងពេលជ្រើសរើសគណនី ការតភ្ជាប់ត្រូវបានរំលងខណៈពេលដែល៖
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Cooldown ក៏ជាបែប lazy ដែរ៖ នៅពេល `rateLimitedUntil` កន្លងផុតទៅហើយ តំណភ្ជាប់នឹងមានសិទ្ធិឡើងវិញ។ នៅពេលប្រើប្រាស់បានជោគជ័យ `clearAccountError()` នឹងសម្អាត `testStatus`, `rateLimitedUntil`, field កំហុស និង `backoffLevel`។
+Cooldowns ក៏ខ្ជិលដែរ៖ នៅពេលដែល `rateLimitedUntil` ស្ថិតនៅក្នុងអតីតកាល ការតភ្ជាប់នឹងមានសិទ្ធិម្តងទៀត។ នៅពេលប្រើប្រាស់ដោយជោគជ័យ `clearAccountError()` ជម្រះ `testStatus`, `rateLimitedUntil`, error fields និង `backoffLevel`។
 
-អាកប្បកិរិយា cooldown តំណភ្ជាប់លំនាំដើម:
+ឥរិយាបទត្រជាក់នៃការតភ្ជាប់លំនាំដើម៖
 
-- Cooldown មូលដ្ឋាន OAuth: `5s`។
-- Cooldown មូលដ្ឋាន API-key: `3s`។
-- API-key `429` គួរផ្តល់អាទិភាពលើ retry hint ពី upstream (`Retry-After`, reset header ឬអត្ថបទ reset ដែលអាច parse បាន) នៅពេលមាន។
-- ការបរាជ័យដែលអាចស្តារបាន ដែលកើតឡើងដដែលៗ ប្រើ exponential backoff:
+- OAuth មូលដ្ឋាន cooldown: `5s`។
+- API-key base cooldown: `3s`។
+- API-key `429` គួរតែចូលចិត្តការណែនាំអំពីការសាកល្បងឡើងវិញ (`Retry-After` កំណត់បឋមកថាឡើងវិញ ឬអត្ថបទកំណត់ឡើងវិញដែលអាចញែកបាន) នៅពេលមាន។
+- ការបរាជ័យដែលអាចយកមកវិញបានម្តងហើយម្តងទៀត ប្រើការថយក្រោយអិចស្ប៉ូណង់ស្យែល៖
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-ការការពារ anti-thundering-herd បង្ការការបរាជ័យ concurrent លើតំណភ្ជាប់ដដែល មិនឱ្យពង្រីក cooldown ដដែលៗ ឬបង្កើន `backoffLevel` ទ្វេដង។
+ការការពារហ្វូងសត្វប្រឆាំងនឹងផ្គរលាន់ការពារការបរាជ័យក្នុងពេលដំណាលគ្នានៅលើការតភ្ជាប់ដូចគ្នាពីការពង្រីកការ cooldown ម្តងហើយម្តងទៀតឬ `backoffLevel` កើនឡើងទ្វេដង។
 
-ស្ថានភាព terminal មិនមែនជា cooldown ទេ។ `banned`, `expired` (ដែលក្លាយជា terminal បន្ទាប់ពីការព្យាយាមឡើងវិញដែលមានដែនកំណត់ N ដងតាមរយៈ `EXPIRED_RETRY_MAX`) និង `credits_exhausted` មានគោលបំណងឱ្យនៅមិនអាចប្រើបាន រហូតដល់ credential/ការកំណត់ផ្លាស់ប្តូរ ឬ operator កំណត់ឡើងវិញ។ កុំសរសេរជាន់ស្ថានភាព terminal ដោយស្ថានភាព cooldown បណ្តោះអាសន្ន។
+ស្ថានភាពស្ថានីយមិនមែនជាការចុះត្រជាក់ទេ។ `banned`, `expired` (ដែលក្លាយជាស្ថានីយបន្ទាប់ពី N bounded ព្យាយាមម្តងទៀតតាមរយៈ `EXPIRED_RETRY_MAX`) ហើយ `credits_exhausted` មានបំណងបន្តមិនអាចប្រើបានរហូតដល់ការផ្លាស់ប្តូរ credentials/settings ឬប្រតិបត្តិករកំណត់ពួកវាឡើងវិញ។ កុំសរសេរជាន់លើស្ថានភាពស្ថានីយជាមួយនឹងស្ថានភាពត្រជាក់បណ្តោះអាសន្ន។
 
-### Model Lockout
+### ម៉ូដែលចាក់សោ
 
-**វិសាលភាព**: provider + តំណភ្ជាប់ + model។
+**វិសាលភាព** ៖ អ្នកផ្តល់សេវា + ការតភ្ជាប់ + គំរូ។
 
-**គោលបំណង**: ជៀសវាងការបិទតំណភ្ជាប់ទាំងមូល នៅពេលមានតែ model មួយប៉ុណ្ណោះដែលមិនអាចប្រើបាន ឬត្រូវបានកំណត់ quota សម្រាប់តំណភ្ជាប់នោះ។
+**គោលបំណង** ៖ ជៀសវាងការបិទការតភ្ជាប់ទាំងមូល នៅពេលដែលមានតែម៉ូដែលមួយប៉ុណ្ណោះមិនអាចប្រើបាន ឬមានកូតាកំណត់សម្រាប់ការតភ្ជាប់នោះ។
 
-ឧទាហរណ៍:
+ឧទាហរណ៍៖
 
-- Provider ដែលមាន quota តាម model នីមួយៗ ដែល return `429`។
-- Provider ក្នុងស្រុក (local) ដែល return `404` សម្រាប់ model ដែលបាត់មួយ។
-- ការបរាជ័យសិទ្ធិ mode/model ជាក់លាក់របស់ provider ដូចជា Grok mode ដែលបានជ្រើសរើស។
+- អ្នកផ្តល់កូតាតាមគំរូដែលត្រឡប់ `429`។
+- អ្នកផ្តល់សេវាក្នុងស្រុកត្រឡប់ `404` សម្រាប់គំរូដែលបាត់មួយ។
+- ការបរាជ័យការអនុញ្ញាត mode/model ជាក់លាក់របស់អ្នកផ្តល់សេវា ដូចជារបៀប Grok ដែលបានជ្រើសរើស។
 
-Model lockout ស្ថិតនៅក្នុង `open-sse/services/accountFallback.ts` ហើយអនុញ្ញាតឱ្យតំណភ្ជាប់ដដែលបន្តបម្រើ model ផ្សេងទៀត។
+ការចាក់សោម៉ូដែលរស់នៅក្នុង `open-sse/services/accountFallback.ts` និងអនុញ្ញាតឱ្យការតភ្ជាប់ដូចគ្នាបន្តបម្រើម៉ូដែលផ្សេងទៀត។
 
-### ការណែនាំអំពីការ Debug
+### ការណែនាំអំពីការបំបាត់កំហុស
 
-- ប្រសិនបើ key ទាំងអស់សម្រាប់ provider ត្រូវបានរំលង សូមពិនិត្យទាំងស្ថានភាព breaker របស់ provider និង `rateLimitedUntil`/`testStatus` របស់តំណភ្ជាប់នីមួយៗ។
-- ប្រសិនបើ provider ហាក់ដូចជាត្រូវបានដកចេញជាអចិន្ត្រៃយ៍បន្ទាប់ពី reset window សូមពិនិត្យមើលថាតើ code កំពុងអាន `state` ដោយផ្ទាល់ ជំនួសឱ្យការប្រើ `getStatus()`/`canExecute()` ឬទេ។
-- ប្រសិនបើ key របស់ provider មួយបរាជ័យ ប៉ុន្តែ key ផ្សេងទៀតគួរដំណើរការ សូមផ្តល់អាទិភាព connection cooldown ជាង provider breaker។
-- ប្រសិនបើមានតែ model មួយប៉ុណ្ណោះដែលបរាជ័យ សូមផ្តល់អាទិភាព model lockout ជាង connection cooldown។
-- ប្រសិនបើស្ថានភាពមួយគួរស្តារឡើងវិញដោយខ្លួនឯង វាគួរមាន timestamp/reset timeout នាពេលអនាគត និងផ្លូវអានដែល refresh ស្ថានភាពដែលផុតកំណត់។ ស្ថានភាពអចិន្ត្រៃយ៍ត្រូវការការផ្លាស់ប្តូរ credential ឬ config ដោយដៃ។
+- ប្រសិនបើសោទាំងអស់សម្រាប់អ្នកផ្តល់សេវាត្រូវបានរំលង សូមពិនិត្យមើលស្ថានភាពបំបែកអ្នកផ្តល់សេវាទាំងពីរ និង `rateLimitedUntil`/`testStatus` នៃការតភ្ជាប់នីមួយៗ។
+- ប្រសិនបើអ្នកផ្តល់សេវាលេចឡើងត្រូវបានដកចេញជាអចិន្ត្រៃយ៍បន្ទាប់ពីបង្អួចកំណត់ឡើងវិញ សូមពិនិត្យមើលថាតើកូដកំពុងអាន `state` ឆៅ ជំនួសឱ្យការប្រើ `getStatus()`/`canExecute()`។
+- ប្រសិនបើសោអ្នកផ្តល់សេវាមួយបរាជ័យ ប៉ុន្តែអ្នកផ្សេងទៀតគួរតែដំណើរការ ចូលចិត្តការបន្ថយការតភ្ជាប់ជាងឧបករណ៍បំបែកអ្នកផ្តល់សេវា។
+- ប្រសិនបើម៉ូដែលតែមួយបរាជ័យ ចូលចិត្តការចាក់សោរម៉ូដែលជាងការបិទការតភ្ជាប់។
+- ប្រសិនបើរដ្ឋមួយគួរតែងើបឡើងវិញដោយខ្លួនឯង វាគួរតែមានការអស់ពេល timestamp/reset នាពេលអនាគត និងផ្លូវអានដែលធ្វើអោយស្ថានភាពផុតកំណត់ឡើងវិញ។ ស្ថានភាពអចិន្ត្រៃយ៍តម្រូវឱ្យមានការផ្លាស់ប្តូរអត្តសញ្ញាណប័ណ្ណ ឬការកំណត់រចនាសម្ព័ន្ធដោយដៃ។
 
 ---
 
@@ -832,11 +833,11 @@ Model lockout ស្ថិតនៅក្នុង `open-sse/services/accountFal
 លើសពីការធ្វើតេស្តឯកតាសម្រាប់តក្កវិជ្ជាភាពធន់ មានការធ្វើតេស្តចំនួនបីដែលសាកល្បងពេលដំណើរការក្រោម
 ស្ថានភាពស្ត្រេស/បរាជ័យពិតប្រាកដ (ទាំងអស់ជាការធ្វើតេស្តរួមបញ្ចូល/ប្រចាំយប់ — គ្មានណាមួយរារាំង PR ទេ):
 
-| ការធ្វើតេស្ត | អ្វីដែលធ្វើ                                                                                                                                                                                            | ការដំណើរការ                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| Chaos        | ថ្នាំង upstream ក្លែងក្លាយបញ្ចូលភាពយឺត/ការកំណត់ឡើងវិញ/ការផុតពេល/503 ពិតប្រាកដ; ផ្ទៀងផ្ទាត់ថា circuit breaker បើក/សង្គ្រោះឡើងវិញ ហើយ `checkFallbackError` ចាត់ថ្នាក់ 503 ជា fallback ដែលអាចសង្គ្រោះបាន។ | `RUN_CHAOS_INT=1 npm run test:chaos`       |
-| Heap-growth  | ស្ទ្រីមប្រហែល 500 ក្នុងមួយ `createSSEStream` ក្រោម `--expose-gc`; បរាជ័យប្រសិនបើ heap លូតលាស់លើសដែនកំណត់ (ការការពារ OOM #3069)។                                                                        | `npm run test:heap`                        |
-| k6 soak      | បន្ទុកបន្តបន្ទាប់ទៅ `/api/monitoring/health`; កម្រិត p95/កំហុស។                                                                                                                                        | `k6 run tests/load/k6-soak.js` (ប្រចាំយប់) |
+| ការធ្វើតេស្ត  | អ្វីដែលធ្វើ                                                                                                                                                                       | ការដំណើរការ                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Chaos       | ថ្នាំង upstream ក្លែងក្លាយបញ្ចូលភាពយឺត/ការកំណត់ឡើងវិញ/ការផុតពេល/503 ពិតប្រាកដ; ផ្ទៀងផ្ទាត់ថា circuit breaker បើក/សង្គ្រោះឡើងវិញ ហើយ `checkFallbackError` ចាត់ថ្នាក់ 503 ជា fallback ដែលអាចសង្គ្រោះបាន។ | `RUN_CHAOS_INT=1 npm run test:chaos`    |
+| Heap-growth | ស្ទ្រីមប្រហែល 500 ក្នុងមួយ `createSSEStream` ក្រោម `--expose-gc`; បរាជ័យប្រសិនបើ heap លូតលាស់លើសដែនកំណត់ (ការការពារ OOM #3069)។                                                               | `npm run test:heap`                     |
+| k6 soak     | បន្ទុកបន្តបន្ទាប់ទៅ `/api/monitoring/health`; កម្រិត p95/កំហុស។                                                                                                                         | `k6 run tests/load/k6-soak.js` (ប្រចាំយប់) |
 
 រៀបចំដោយ `.github/workflows/nightly-resilience.yml` (cron + dispatch). នៅក្នុង
 `test:integration` លំនាំដើម chaos និង heap រំលងខ្លួនឯង (ដោយគ្មាន `RUN_CHAOS_INT`/`--expose-gc`).

@@ -8,123 +8,114 @@
 
 > 적응형 점수 계산과 무설정 자동 라우팅을 사용하는 자체 관리형 모델 체인
 
-## 무설정 자동 라우팅(`auto/` 접두사)
+## 제로 구성 자동 라우팅(`auto/` 접두사)
 
-> **신규:** 콤보를 생성할 필요가 없습니다. 모든 클라이언트에서 `auto/` 접두사를 직접 사용하세요.
+콤보 생성이 필요하지 않습니다. 클라이언트에서 직접 `auto` 또는 `auto/` 변형을 사용하세요.
 
-### 빠른 예시
+### 빠른 예
 
-| 모델 ID        | 변형    | 동작                                                  |
-| -------------- | ------- | ----------------------------------------------------- |
-| `auto`         | 기본값  | 연결된 모든 제공자, LKGP 전략, 균형 잡힌 가중치       |
-| `auto/coding`  | coding  | 품질 우선 가중치, 코드 생성에 적합                    |
-| `auto/fast`    | fast    | 지연 시간이 짧은 항목을 우선하는 가중 선택            |
-| `auto/cheap`   | cheap   | 비용 최적화 라우팅(비용이 가장 낮은 항목 우선)        |
-| `auto/offline` | offline | 할당량 가용성이 가장 높은 제공자를 우선               |
-| `auto/smart`   | smart   | 품질 우선 + 더 나은 모델 탐색을 위한 높은 탐색률(10%) |
-| `auto/lkgp`    | lkgp    | 명시적 LKGP(기본 `auto`와 동일)                       |
-| `auto/chaos`   | chaos   | 병렬 팬아웃, 제공자당 모델 하나(장애 주입 아님)       |
+| 모델 ID             | 행동                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | 적격 공급자 모델, LKGP 전략 및 균형 잡힌 가중치                                                                                    |
+| `auto/coding`       | 코딩 작업을 위한 품질 우선 가중치                                                                                                  |
+| `auto/fast`         | 대기 시간이 짧고 건강한 공급자를 선호합니다.                                                                                       |
+| `auto/cheap`        | 비용 절감 가중치: 더 낮은 카탈로그 가격을 선호합니다. 엄격한 최저가 우선 정렬이 아닌 LKGP 접착성을 유지합니다.                     |
+| `auto/subscription` | 계획에 포함된 할당량만, 실시간으로 확인됩니다. 빈 풀은 HTTP 503을 반환하며 요금이 청구되지 않습니다.                               |
+| `auto/thrifty`      | → 키리스 → 무료 → 저렴한 → 프리미엄, 한 번에 한 단계씩 구독; 청구할 수 있다                                                        |
+| `auto/offline`      | 할당량 가용성 및 공급자 상태를 선호합니다(`offline-friendly` 팩). 오프라인 추론이 아님 — 요청은 여전히 원격 공급자에게 전달됩니다. |
+| `auto/smart`        | 탐색률 10%의 품질 우선 가중치                                                                                                      |
+| `auto/lkgp`         | 기본 LKGP 와 동일한 가중치를 갖는 명시적 `auto`                                                                                    |
+| `auto/chaos`        | 공급자당 하나의 모델(기본적으로 최대 5개)이 포함된 병렬 패널, 하나의 답변 반환                                                     |
 
-### 카테고리 × 티어 조합(`auto/<category>:<tier>`)
+가중치 변형은 LKGP 고정성을 유지하므로 `fast` 및 `cheap` 모든 요청에 대해 최저 대기 시간이나 가격을 보장하기보다는 선호도를 표현합니다. `auto/chaos` 여러 업스트림 호출을 수행합니다. `auto/thrifty` 유료 용량을 사용할 수 있습니다. 계획 할당량으로 돌아가는 것은 재설정 시간뿐만 아니라 갱신된 자격 및 연결 휴지 시간에 따라 달라집니다. [구독 우선 라우팅을](./SUBSCRIPTION_LADDER.md) 참조하세요.
 
-OpenRouter 스타일 접미사는 **어떤 종류의 경로인지**(카테고리)와 **어떻게 최적화할지**(티어)를 분리하므로 자유롭게 조합할 수 있습니다(#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`).
+### 카테고리 × 계층 구성(`auto/<category>:<tier>`)
 
-- **카테고리**(기능에 따라 후보 풀 필터링): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal`은 비전 기능을 지원하는 모델을 유지하며, `reasoning`은 추론/사고 모델을 유지합니다.
-- **티어**(점수 가중치/풀 필터 선택): `fast`(빠른 제공) · `cheap`(별칭 `floor`, 비용 절감) · `reliable`(회로 차단기 상태 + 지연 시간 안정성) · `free` / `pro`(`classifyTier`를 통해 모델 티어별로 풀 필터링 — 무료 티어와 프리미엄 티어).
+OpenRouter 스타일 접미사는 별도입니다.** 어떤 종류의 경로** (카테고리) 에서** 그것을 최적화하는 방법** (tier)이므로 자유롭게 구성할 수 있습니다(#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`).
 
-| 예시                   | 해석 결과                                         |
-| ---------------------- | ------------------------------------------------- |
-| `auto/coding:fast`     | 코딩 풀, 짧은 지연 시간 가중치                    |
-| `auto/coding:cheap`    | 코딩 풀, 비용 최적화(별칭 `auto/coding:floor`)    |
-| `auto/reasoning:pro`   | 추론/사고 모델만, 프리미엄 티어                   |
-| `auto/vision`          | 비전 기능 지원 모델(티어 없음 → 균형 잡힌 가중치) |
-| `auto/multimodal:free` | 멀티모달 기능 지원 모델, 무료 티어만              |
+- **카테고리** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` 비전 지원 모델을 유지합니다. `reasoning` reasoning/thinking 모델을 유지합니다. `coding` 및 `chat` 기능 필터를 추가하지 않습니다. 비채팅 카테고리는 등급을 재정의하기 전에 품질 우선 가중치를 선택합니다.
+- **계층** (점수 가중치 선택/풀 필터): `fast` (빠른 배송) · `cheap` (별칭 `floor`, 비용 절감) · `reliable` (회로 차단기 상태 + 대기 시간 안정성) · `free` / `pro` ( `classifyTier` — 프리 티어 대 프리미엄을 통해 모델 티어별로 풀 필터링). `subscription` 및 `thrifty` 연결 기반 [구독 래더를](./SUBSCRIPTION_LADDER.md) 적용합니다.
 
-유효한 모든 `auto/<category>[:<tier>]`는 요청 시 해석됩니다. 엄선된 일부 항목은 `/v1/models`와 대시보드(`open-sse/services/autoCombo/builtinCatalog.ts`의 `AUTO_SUFFIX_VARIANTS`)에 표시됩니다. 필터링은 **장애 시 개방** 방식입니다. 제약 조건과 일치하는 연결된 모델이 없으면 전체 풀이 사용되므로 라우팅이 중단되지 않습니다. 핵심 점수 계산기(`combo.ts`)는 변경되지 않으며, 카테고리/티어 필터는 `buildAutoCandidates`에서 적용됩니다.
+| 예                     | 다음으로 해결됨                                     |
+| ---------------------- | --------------------------------------------------- |
+| `auto/coding:fast`     | 적격 풀, 지연 시간이 짧은 가중치                    |
+| `auto/coding:cheap`    | 적격 풀, 비용 절감 가중치(별칭 `auto/coding:floor`) |
+| `auto/reasoning:pro`   | reasoning/thinking 모델만 해당, 프리미엄 등급       |
+| `auto/vision`          | 품질 우선 가중치를 갖춘 비전 지원 모델              |
+| `auto/multimodal:free` | 다중 모드 지원 모델, 무료 등급만 해당               |
 
-> **실시간 모델 인텔리전스:** `ARENA_ELO_SYNC_ENABLED` 플래그가 켜져 있으면 실시간 **Arena ELO** 순위와 **models.dev** 티어 데이터를 바탕으로 자동 라우팅 적합도를 판단합니다(그렇지 않으면 정적 적합도 맵으로 대체).
+유효한 `auto/<category>[:<tier>]` 요청 시 해결됩니다. 선별된 하위 집합은 `/v1/models` 및 대시보드( `open-sse/services/autoCombo/builtinCatalog.ts` 의 `AUTO_SUFFIX_VARIANTS` )에 광고됩니다. Category/tier 필터링은** 기본적으로 페일클로즈됨** : 적합한 모델이 일치하지 않으면 가상 콤보에는 빈 풀이 있고 채팅 확인자는 HTTP 503(`src/sse/handlers/chatHelpers.ts`)을 반환합니다. 필터는 `open-sse/services/autoCombo/virtualFactory.ts` 의 `narrowPoolByCategoryTier` 입니다.
+
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` 필터가 아무것도 일치하지 않을 때 레거시 category/tier 폴백을 전체 풀로 복원합니다. 이는 요청된 계층 또는 기능 제약 조건을 삭제할 수 있습니다. 모델 제품군 필터는 해당 대체를 사용하지 않으며 구독 전용 라우팅에는 여전히 확인된 계획 포함 용량이 필요합니다.
+
+> **실시간 모델 인텔리전스:** 자동 라우팅 적합성은 실시간으로 알려줍니다.** 아레나 ELO** 순위 +** models.dev** `ARENA_ELO_SYNC_ENABLED` 플래그가 켜져 있으면 데이터 계층화(그렇지 않으면 정적 피트니스 맵으로 대체).
 
 **사용 방법:**
 
 ```bash
-# OpenAI 형식을 지원하는 모든 IDE 또는 CLI 도구
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# 코드/구성에서 모델을 다음과 같이 설정:
-model: "auto"                 # 균형 잡힌 기본값
-model: "auto/coding"          # 코딩 작업에 가장 적합
-model: "auto/fast"            # 사용 가능한 항목 중 가장 빠름
-model: "auto/cheap"           # 토큰당 비용이 가장 저렴함
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**처리 과정:**
+**무슨 일이 일어나는지:**
 
-1. OmniRoute가 `src/sse/handlers/chat.ts`에서 `auto/` 접두사를 감지합니다
-2. 데이터베이스에서 모든 **활성 제공자 연결**을 조회합니다
-3. 유효한 자격 증명(API 키 또는 OAuth 토큰)이 있는 연결만 필터링합니다
-4. 연결별 모델(`connection.defaultModel` 또는 제공자의 첫 번째 모델)을 결정합니다
-5. 메모리 내에 **가상 콤보**를 생성합니다(DB에 저장되지 않음)
-6. 선택한 변형의 가중치 프로필 + LKGP 전략을 사용해 라우팅합니다
+1. OmniRoute `src/sse/handlers/chat.ts` 에서 `auto/` 접두사를 감지합니다.
+2. 모두 쿼리** 활성 공급자 연결** 데이터베이스에서
+3. 자격 증명, 모델 가시성 및 자격 필터를 적용합니다.
+4. 사용 가능한 모델에서 논리적 provider/model 후보를 구축하고 파견을 위한 적격 계정 허용 목록을 유지합니다.
+5. 빌드** 가상 콤보** 메모리 내 ( DB 에 저장되지 않음)
+6. 선택한 변형의 가중치 프로필 + LKGP 전략을 사용하여 경로
 
 **주요 속성:**
 
-- ✅ **상시 활성화:** 토글, 콤보 생성 또는 구성이 필요하지 않음
-- ✅ **동적:** 현재 연결된 제공자를 자동으로 반영
-- ✅ **세션 고정성:** LKGP가 마지막으로 성공한 제공자를 우선하도록 보장
-- ✅ **다중 계정 인식:** 각 제공자 연결이 별도의 후보가 됨
-- ✅ **DB 쓰기 없음:** 가상 콤보는 요청에 대해서만 존재하므로 영속성 오버헤드가 없음
+- ✅** 상시 접속:** 토글 없음, 콤보 생성 없음, 구성 필요 없음
+- ✅** 동적:** 현재 연결된 공급자를 자동으로 반영합니다.
+- ✅** 세션 고정성:** LKGP 마지막으로 성공한 공급자가 우선순위를 갖도록 보장합니다.
+- ✅** 다중 계정 인식:** 논리적인 provider/model 후보자는 적격 계정 허용 목록을 유지합니다.
+- ✅** 저장된 콤보가 필요하지 않습니다.** 가상 구성은 메모리에 유지됩니다. 일반 라우팅 메트릭과 런타임 상태는 계속 유지될 수 있습니다.
 
-### 키별 후보 제어(#7819, 레벨 1+2)
+### 키별 후보 제어(#7819, 레벨 1 + 2)
 
-`GET /v1/auto-combo/{channel}/candidates`에서 (`{channel}` = `auto/` 뒤의 접미사 또는
-기본 채널의 경우 리터럴 `auto`)는 기존 복원력 조회를 재사용하여 실시간
-도달 가능성 정보가 추가된 `auto/*` 채널의 현재 후보 풀을 나열하는 **읽기 전용**
-엔드포인트입니다(회로 차단기의 원시 `state`는 사용하지 않음).
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` 뒤의 접미사 또는 기본 채널의 리터럴 `auto` )는** 읽기 전용** 기존 복원력 읽기를 재사용하여 실시간 연결 가능성으로 장식된 `auto/*` 채널의 현재 후보 풀을 나열하는 엔드포인트(원시 차단기 `state` 아님):
 
-- 제공자 회로 차단기 — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- 연결 쿨다운 — 확인된 `provider_connections` 행의 `rateLimitedUntil` /
-  `testStatus`
-- 모델 잠금 — `isModelLocked(provider, connectionId, model)`
+- 공급자 회로 차단기 — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- 해결된 `provider_connections` 행의 연결 쿨다운 — `rateLimitedUntil` / `testStatus`
+- 모델 잠금 장치 — `isModelLocked(provider, connectionId, model)`
 
-각 후보에는 이 API 키의 `excluded` 플래그도 포함됩니다. 제외 설정은 API 키별로
-저장됩니다(`auto_candidate_overrides` 테이블, 마이그레이션 `128`). OmniRoute는
-`users` 테이블이 없는 단일 테넌트이므로 `apiKeyId`가 실제 호출자별 ID에 가장
-가깝습니다. 이 설정은 순수 함수이자 단위 테스트를 거친
-`filterExcludedCandidates()`(`open-sse/services/autoCombo/candidateOverrides.ts`)를
-통해 `open-sse/services/autoCombo/virtualFactory.ts`의 후보 풀 병목 지점에서
-적용됩니다. 필터는 **장애 시 개방** 방식입니다. apiKeyId/채널이 설정되지 않았거나
-DB 조회에 실패하면 풀이 필터링되지 않으므로, 재정의가 구성되지 않은 운영자에게는
-이 기능 도입 이전과 바이트 단위로 동일한 라우팅이 제공됩니다.
+각 후보는 또한 이 API 키의 `excluded` 플래그를 전달합니다. 제외는 API 키별로 저장됩니다(`auto_candidate_overrides` 테이블, 마이그레이션 `128`) — OmniRoute 는 `users` 테이블이 없는 단일 테넌트이므로 `apiKeyId` 는 가장 가까운 실제 호출자별 ID — 이며 순수 단위 테스트를 거친 `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`)를 통해 `open-sse/services/autoCombo/virtualFactory.ts` 의 후보 풀 초크포인트에서 시행됩니다. 필터는** 페일오픈** : 설정되지 않은 apiKeyId/channel 또는 DB 조회 실패는 둘 다 풀을 필터링하지 않은 상태로 두므로 재정의가 구성되지 않은 운영자는 이 기능 이전과 동일한 라우팅 바이트를 봅니다.
 
-**후속 이슈로 연기됨:** 후보별 가중치 + 명시적 순서 지정(Level 3
-— 기존의 가중치/우선순위 전략 경로에 반영) 및 `auto/*` 채널별로 특정
-`combo.ts` 전략 고정(Level 4). 단일 테넌트 모델을 고려할 때 재정의를 API 키별로
-유지할지 전역으로 변경할지에 대한 미해결 질문은 #7819 계획을 참조하세요.
+**후속 문제로 연기됨:** 후보별 가중치 + 명시적 순서 지정(레벨 3 — 기존 weighted/priority 전략 경로에 적용) 및 `auto/*` 채널당 특정 `combo.ts` 전략 고정(레벨 4). 재정의가 API 키별로 유지되어야 하는지 아니면 단일 테넌트 모델을 고려하여 전역화되어야 하는지에 대한 공개 질문은 #7819 계획을 참조하세요.
 
-**내부 동작:**
+**비하인드 스토리:**
 
 ```txt
-요청: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts에서 접두사 감지
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → 활성 연결로부터 candidatePool 생성
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat(저장된 콤보와 동일한 엔진)
+handleComboChat (same engine as persisted combos)
    ↓
-자동 점수 산정으로 요청별 최적의 제공자/모델 선택
+Auto-scoring selects best provider/model per request
 ```
 
 **구현 파일:**
 
-| 파일                                                      | 목적                                    |
-| --------------------------------------------------------- | --------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | 접두사 파서(`parseAutoPrefix`)          |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | 가상 `AutoComboConfig` 객체 생성        |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 제공자 레지스트리 모킹을 위한 테스트 훅 |
-| `src/sse/handlers/chat.ts`                                | 통합: auto 접두사 단락 처리             |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` 시스템 항목     |
+| 파일                                                      | 목적                                      |
+| --------------------------------------------------------- | ----------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | 접두사 파서(`parseAutoPrefix`)            |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | 가상 `AutoComboConfig` 객체를 생성합니다. |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 공급자 레지스트리 모의를 위한 테스트 후크 |
+| `src/sse/handlers/chat.ts`                                | 통합: 자동 접두사 단락                    |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` 시스템 항목       |
 
 ## 저장된 자동 콤보에 대한 계정 환경설정
 
@@ -149,29 +140,23 @@ Intelligent Auto 편집기는 옵션을 제공합니다.** 계정 환경설정**
 
 ## 실제 모델 ID와 일치하는 콤보 이름
 
-`name`이 접두사 없는 모델 ID와 동일한 콤보(예: 이름이 `gpt-5.5`인 콤보)는 버그가 아니라 **의도적으로 지원되는 패턴**입니다. 이는 [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940)에 문서화된 모델 ID별 공급자 폴백 메커니즘입니다. 접두사 없는 모델 ID를 확인하기 전에 콤보 해석을 먼저 확인하므로(`src/sse/services/model.ts`의 `getComboForModel()`), 접두사 없는 ID `gpt-5.5`에 대한 요청은 단일 공급자로 곧바로 전달되지 않고 콤보의 대상(예: `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`)을 통해 라우팅됩니다. 이는 [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227)을 위해 구현된 재작성 전 콤보 우선순위를 재사용하며, `tests/unit/responses-combo-resolution-3227.test.ts` 및 `tests/unit/combo-name-codex-responses-rewrite.test.ts`에서 회귀 테스트됩니다.
+`name` 가 기본 모델 ID와 동일한 콤보(예: `gpt-5.5` 라는 콤보)는** 의도적이며 지원되는 패턴** , 버그가 아닙니다. 이는 [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) 에 문서화된 모델 ID별 공급자 대체 메커니즘입니다. 베어 모델 ID 확인( `src/sse/services/model.ts` 의 `getComboForModel()` ) 전에 콤보 확인이 확인되기 때문에 베어 ID `gpt-5.5` 에 대한 요청은 단일 제공자 — 로 바로 전달되는 대신 콤보의 대상(예: `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`)을 통해 라우팅됩니다. 이는 [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) 용으로 구축된 재작성 전 콤보 우선 순위를 재사용하고 `tests/unit/responses-combo-resolution-3227.test.ts` 및 `tests/unit/combo-name-codex-responses-rewrite.test.ts` 에 의해 회귀 테스트됩니다.
 
-실제 모델 ID를 가리는 이름으로 콤보를 생성하거나 이름을 변경하는 작업은 **절대로 거부되지 않습니다**. 이를 거부하면 문서화된 이 워크플로가 중단되기 때문입니다. 대신 (#8530), 새 이름이 실제 모델 ID와 충돌하면 `POST /api/combos`와 `PUT /api/combos/[id]`가 응답에 비차단 `warning` 필드를 추가합니다.
+실제 모델 ID를 숨기는 이름으로 콤보를 만들거나 이름을 바꾸는 것은** 결코 거절하지 않았다** — 그렇게 하면 문서화된 작업 흐름이 중단될 수 있습니다. 대신(#8530), `POST /api/combos` 및 `PUT /api/combos/[id]` (새) 이름이 실제 모델 ID와 충돌할 때 응답에 비차단 `warning` 필드를 첨부합니다.
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-부팅 시 `scanComboModelNameCollisionsAtBoot()`(`src/instrumentation-node.ts`)는 모델 ID를 가리는 기존의 모든 콤보를 나열하는 한 줄짜리 `[STARTUP]` 경고도 기록합니다. 따라서 #6940에 따라 의도적으로 사용한 경우가 아니라 실수로 이 상황을 초래한 운영자도 이를 인지할 수 있습니다. 감지 헬퍼는 `src/lib/combos/modelNameCollision.ts`에 있습니다.
+부팅 시 `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`)는 모델 ID를 섀도잉하는 모든 기존 콤보를 나열하는 한 줄 `[STARTUP]` 경고도 기록하므로 (고의적으로 #6940 아닌) 우연히 이 경고를 누른 운영자는 신호를 받습니다. 탐지 도우미는 `src/lib/combos/modelNameCollision.ts` 에 있습니다.
 
-## 클라이언트에서 사용자 지정 콤보 호출하기
+## 클라이언트에서 사용자 정의 콤보 호출
 
-영구 저장된 콤보(Settings → Combos)는 클라이언트가 `model` 필드에 콤보의 **정확한 이름**을 전송할 때만 사용됩니다. 콤보 이름에 대한 유사 또는 부분 일치는 없으며, `auto/` 접두사도 사용되지 않습니다. 해석 순서(`src/sse/services/model.ts`의 `getComboForModel()`):
+지속형 콤보( → 콤보 설정)는 클라이언트가 콤보를 보낼 때만 사용됩니다.** 정확한 이름** `model` 필드 — 에는 콤보 이름의 퍼지 또는 부분 일치가 없으며 `auto/` 접두사가 포함되지 않습니다. 해결 순서(`getComboForModel()` in `src/sse/services/model.ts`):
 
 1. 정확한 콤보 이름 일치(`model: "my-combo"`),
 2. `combo/<name>` 접두사(`model: "combo/my-combo"`),
-3. 모델→콤보 glob 매핑(`/api/model-combo-mappings`).
+3. 모델 → 콤보 글로브 매핑(`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -180,16 +165,16 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-흔히 발생하는 두 가지 문제:
+두 가지 일반적인 함정:
 
-- **`auto`는 사용자의 콤보를 사용하지 않습니다.** `auto`/`auto/*`는 자체적인 무설정 후보 풀을 구성하며, 콤보 이름이 문자 그대로 `auto`인 경우에만 영구 저장된 콤보를 참조합니다(권장하지 않음). 콤보를 통해 라우팅하려면 `auto`가 아니라 해당 콤보의 정확한 이름을 전송하세요.
-- **`openrouter/auto`는 실제 유료 OpenRouter 제품**("Auto Best Available")이며 OmniRoute 별칭이 아닙니다. 이는 OpenRouter 레지스트리(`open-sse/config/providers/registry/openrouter/index.ts`)의 단일 정적 모델 항목이며 별도로 요금이 청구됩니다. `auto` 풀에서 제외하려면 Settings → Routing → Hide paid models를 사용하세요.
+- **`auto` 콤보를 사용하지 않습니다.** `auto`/`auto/*` 자체적으로 구성이 없는 후보 풀을 구축하고 콤보 이름이 문자 그대로 `auto` 인 경우에만 지속형 콤보를 참조합니다(권장하지 않음). 콤보를 통해 라우팅하려면 `auto` 아닌 정확한 이름 — 보내십시오.
+- **`openrouter/auto` 는 실제 유료 OpenRouter 제품입니다** ("Auto Best Available"), OmniRoute 별칭이 아닙니다. 이는 OpenRouter 레지스트리(`open-sse/config/providers/registry/openrouter/index.ts`)의 단일 정적 모델 항목이며 별도로 비용이 청구됩니다. 설정 → 라우팅 → 유료 모델 숨기기를 사용하여 `auto` 풀에서 제외하세요.
 
-이 문서에서 다루는 최초의 혼동에 대해서는 [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) 및 [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111)을 참조하세요.
+이 문서의 원래 혼동에 대해서는 [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) 및 [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) 참조하십시오.
 
 ## 작동 방식(지속적인 자동 콤보)
 
-자동 콤보 엔진은 다음을 사용하여 각 요청에 가장 적합한 provider/model 동적으로 선택합니다.** 16요인 채점 기능** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` 에 정의됨) 기본 가중치 합계는 `1.0` 입니다. 사용자 정의 가중치는 `normalizeScoringWeights()` 에 의해 재정규화됩니다. 16개의 — `cacheAffinity` 및 `resetWindowAffinity` — 중 2개는 `0` 의 기본 가중치를 갖습니다. `reliability` `DEFAULT_WEIGHTS` 에서 `0` 운반하지만 zqq에서는 `0.03`, `reliability-first` 에서 `0.04` 운반하며, `quality` `0.02` 팩으로 운반합니다(`0.03` 에서 `quality-first`): 여전히 모든 후보에 대해 계산되며 `cacheAffinity` 점수 외부에서 프롬프트 캐시 중복 제거를 수행하므로 팩이 수행하는 동안 기본 팩터가 0인 요소는 기본적으로 투표하지 않습니다.
+자동 콤보 엔진은 다음을 사용하여 provider/model 후보의 점수를 동적으로 매깁니다.** 16개의 선언된 요소** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` 에 정의됨) 기본 가중치 합계는 `1.0` 입니다. 사용자 정의 가중치는 `normalizeScoringWeights()` 에 의해 재정규화됩니다. 세 가지 요소 `cacheAffinity`, `resetWindowAffinity` 및 `reliability` 는 기본적으로 가중치가 0입니다. 모드 팩은 `reliability` `0.03` 의 가중치를 부여하거나 `reliability-first` 에 `0.04` 합니다. `quality` 기본적으로 `quality-first` 에서 `0.03` 운반하고 다른 팩에서는 `0.02` 운반합니다. `cacheAffinity` 또한 가중치 점수를 벗어나 프롬프트 캐시 중복 제거를 수행합니다.
 
 ![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
@@ -222,53 +207,51 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 ## 모드 팩
 
-`open-sse/services/autoCombo/modePacks.ts`에 사전 정의된 6개의 가중치 프로필이 있습니다. 각 팩은 기본 가중치를 완전히 대체하여 하나의 목표에 맞게 선택 편향을 조정합니다. 모든 팩의 합계는 이미 `1.0`(소수점 넷째 자리까지 표시하면 `0.9999`)이므로 팩이 활성화된 경우 `normalizeScoringWeights()`가 실질적으로 보정할 내용은 없습니다. 아래 값은 반올림 오차를 제외하면 스코어러가 적용하는 값입니다.
+`open-sse/services/autoCombo/modePacks.ts` 에 미리 정의된 6개의 가중치 프로필. 각 팩은 하나의 목표를 향해 선택을 편향하기 위해 기본 가중치를 완전히 대체합니다. 모든 팩은 이미 `1.0` (소수점 4자리로 인쇄된 `0.9999` )의 합계를 가지므로 `normalizeScoringWeights()` 팩이 활성화될 때 수정할 의미가 없습니다. — 아래 값은 반올림하여 득점자가 적용하는 값입니다.
 
-| 요소                  | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| 요인                  | 배송이 빠른 | 비용 절감  | 품질 우선  | 오프라인 친화적 | 신뢰성 우선 | 카오스 모드 |
+| :-------------------- | :---------- | :--------- | :--------- | :-------------- | :---------- | :---------- |
+| `quota`               | 0.1133      | 0.1133     | 0.0752     | **0.3324**      | 0.1133      | 0.0376      |
+| `health`              | 0.2667      | 0.1810     | 0.1714     | 0.2667          | **0.3524**  | **0.4000**  |
+| `costInv`             | 0.0276      | **0.3324** | 0.0276     | 0.0752          | 0.0181      | 0.0140      |
+| `latencyInv`          | **0.3048**  | 0.0476     | 0.0476     | 0.0476          | 0.0476      | 0.0186      |
+| `taskFit`             | 0.0952      | 0.0952     | **0.3524** | 0.0000          | 0.0952      | 0.1905      |
+| `stability`           | 0.0000      | 0.0476     | 0.1429     | 0.0952          | 0.1905      | 0.1714      |
+| `tierPriority`        | 0.0376      | 0.0376     | 0.0276     | 0.0376          | 0.0276      | 0.0040      |
+| `tierAffinity`        | 0.0000      | 0.0000     | 0.0000     | 0.0000          | 0.0000      | 0.0000      |
+| `specificityMatch`    | 0.0000      | 0.0000     | 0.0000     | 0.0000          | 0.0000      | 0.0000      |
+| `contextAffinity`     | 0.0095      | 0.0000     | 0.0000     | 0.0000          | 0.0000      | 0.0186      |
+| `sessionAvailability` | 0.0476      | 0.0476     | 0.0476     | 0.0476          | 0.0476      | 0.0476      |
+| `resetWindowAffinity` | 0.0000      | 0.0000     | 0.0000     | 0.0000          | 0.0000      | 0.0000      |
+| `connectionDensity`   | 0.0476      | 0.0476     | 0.0476     | 0.0476          | 0.0476      | 0.0476      |
+| `quality`             | 0.02        | 0.02       | **0.03**   | 0.02            | 0.02        | 0.02        |
+| `reliability`         | 0.03        | 0.03       | 0.03       | 0.03            | **0.04**    | 0.03        |
 
 참고:
 
-- **팩에는 `quality`와 `reliability`가 포함되며**(`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) 가중치 맵을 통째로 대체합니다(병합이 아니라 `weights = pack`). `DEFAULT_WEIGHTS`에는 `quality 0.03 / reliability 0`이 포함되어 있습니다. `balanced`/`default`를 선택하면 이러한 기본값이 유지되고, 팩을 선택하면 위에 나온 해당 팩의 값이 사용됩니다. 콜드 풀(아직 관측값이 없어 `quality 0.5`, `reliability 1`인 경우)에서는 이 두 요소가 일반 팩에서 `+0.04`(`0.03 + 0.01`), `quality-first`에서 `+0.045`, `reliability-first`에서 `+0.05`를 추가합니다.
-- 모든 팩에서 `tierAffinity`, `specificityMatch`, `resetWindowAffinity`는 명시적으로 `0`입니다.
-- 각 팩의 중점 사항을 한눈에 보면 다음과 같습니다.
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667(지연 시간이 짧고 정상 상태인 연결)
-  - **cost-saver** → costInv 0.3324(가장 저렴한 토큰이 우선)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03으로 모든 팩 중 가장 높음(작업에 가장 적합하고 일관된 모델)
-  - **offline-friendly** → quota 0.3324 + health 0.2667(속도/비용과 관계없이 최대 여유 용량)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04로 모든 팩 중 가장 높음(예상치 못한 상황 최소화)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905(`auto/chaos` 가중치 팩이 패널 구성원에게 할당하는 값이며, 병렬 팬아웃은 이러한 가중치를 읽지 않습니다. 또한 이는 장애 주입 프로필이 아닙니다. [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) 참조)
+- **팩에는 `quality` 및 `reliability` 포함됩니다.** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) 가중치 맵 전체를 대체합니다 ( 병합이 아닌 `weights = pack`). `DEFAULT_WEIGHTS` `quality 0.03 / reliability 0` 운반합니다. `balanced`/`default` 를 선택하면 해당 기본값이 유지되고, 팩을 선택하면 위의 팩 값이 사용됩니다. 콜드 풀(아직 관찰이 없으므로 `quality 0.5` 및 `reliability 1`)에서 이 두 요소는 일반 팩(`0.03 + 0.01`) 아래에 `+0.04` 추가하고, `quality-first` 아래에 `+0.045`, `reliability-first` 아래에 `+0.05` 추가합니다.
+- `tierAffinity`, `specificityMatch` 및 `resetWindowAffinity` 모든 팩에서 명시적으로 `0` 입니다.
+- 각 팩의 강조점을 한눈에 살펴보세요:
+  - **배송이 빠른** → latencyInv 0.3048 + health 0.2667(낮은 대기 시간, 건강한 연결)
+  - **비용 절감** → costInv 0.3324 (가장 저렴한 토큰이 승리)
+  - **품질 우선** → taskFit 0.3524 + 안정성 0.1429 + 품질 0.03, 모든 팩 중 최고(작업에 가장 적합한 모델, 일관성)
+  - **오프라인 친화적** → 할당량 0.3324 + 상태 0.2667 ( speed/cost 에 관계없이 최대 헤드룸)
+  - **신뢰성 우선** → health 0.3524 + 안정성 0.1905 + 신뢰성 0.04, 모든 팩 중 가장 높음(놀라움이 가장 적음)
+  - **카오스 모드** → health 0.4000 + taskFit 0.1905 ( `auto/chaos` 패널 멤버에 할당하는 가중치 팩. 병렬 팬아웃은 이러한 가중치를 읽지 않으며 이는 오류 주입 프로필이 아닙니다. [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) 참조)
 
 ### 요청별 제어(헤더) — #6023 / #6024 / #6025 / #3470
 
-`auto` 콤보는 저장된 구성을 변경하지 않고도 세 가지 헤더를 통해 **요청별로** 조정할 수 있습니다.
-이 설정은 `auto` 전략에만 적용되며 해당 헤더가 포함된 요청에만 적용됩니다. 헤더가 없으면
-콤보에 저장된 `modePack`/`budgetCap`/`budgetFallback`이 사용됩니다.
+`auto` 콤보를 조종할 수 있습니다** 요청에 따라** 콤보의 저장된 구성을 변경하지 않고 세 개의 헤더를 통해. 이는 `auto` 전략과 해당 전략을 전달하는 요청에만 적용됩니다. 콤보에 저장된 `modePack`/`budgetCap`/`budgetFallback` 헤더가 없을 때 사용됩니다.
 
-| 헤더                          | 허용 값                                                                                                                                                                           | 효과                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | 프리셋 별칭(`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) 또는 원시 팩 이름(`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | 이 요청의 점수 산정 가중치를 재정의합니다. `balanced`/`default`는 기본 가중치를 강제로 적용합니다(팩 없음). 알 수 없는 값은 무시됩니다(설정 유지).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Budget`          | 양수(요청당 최대 USD)                                                                                                                                                             | 엄격한 비용 상한: 예상 비용이 이를 초과하는 후보는 선택 전에 필터링됩니다. **모든** 후보가 상한을 초과할 때의 동작은 아래의 `X-OmniRoute-Budget-Fallback`으로 제어됩니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `X-OmniRoute-Budget-Fallback` | `cheapest`(기본값, 별칭: `cheapest-viable`, `soft`) 또는 `strict`(별칭: `block`, `hard`)                                                                                          | `cheapest`: 여전히 상한을 초과하더라도 전체 후보 중 가장 저렴한 후보로 대체합니다(레거시 동작). `strict`: 선택을 거부하며, 조용히 예산을 초과하는 대신 요청이 `HTTP 402`와 함께 즉시 실패합니다. 알 수 없는 값은 무시됩니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `X-OmniRoute-Effort`          | `auto` (기타 값은 예약됨)                                                                                                                                                         | 적응형 사고 예산: 요청에 어떤 형태의 추론 필드(`reasoning_effort`, `reasoning`, `thinking`)도 **없는** 경우, 게이트웨이는 결정론적인 요청 형태 신호(마지막 사용자 메시지 길이, 마지막 사용자 메시지까지의 컨텍스트 크기, 이전 도구 결과, 도구 루프 깊이)를 바탕으로 `auto`를 `low`/`medium`/`high` 중 하나로 결정합니다. 신호는 현재 턴으로 한정되며, 마지막 사용자 메시지 이후의 모든 내용은 무시됩니다. 따라서 도구 루프의 모든 요청은 동일한 수준으로 결정됩니다(턴별 무상태 고정, 세션 상태 없음, 업스트림 프롬프트 캐시 접두사를 깨뜨릴 수 있는 루프 중간 단계 상향 없음). 클라이언트가 명시적으로 지정한 추론 필드가 항상 우선합니다. 업스트림 디스패치가 OpenAI Chat Completions 형식(`targetFormat === FORMATS.OPENAI`)으로 결정되는 요청에만 적용됩니다. `reasoning_effort`는 OpenAI 형식의 필드이므로, Claude 또는 Gemini를 대상으로 하는 요청에서는 이 헤더가 아무런 효과가 없습니다(`open-sse/handlers/chatCore/adaptiveEffortWiring.ts` 참조). |
+| 헤더                          | 수락                                                                                                                                                                                   | 효과                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | 미리 설정된 별칭(`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) 또는 원시 팩 이름(`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | 이 요청에 대한 점수 가중치를 재정의합니다. `balanced`/`default` 기본 가중치를 강제 적용합니다(팩 없음). 알 수 없는 값은 무시됩니다(구성 유지).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Budget`          | 양수(요청당 최대 USD )                                                                                                                                                                 | 하드 비용 상한선: 예상 비용이 이를 초과하는 후보자는 선택 전에 필터링됩니다. 언제 무슨 일이 일어나는가** 모든** 이를 초과하는 후보는 아래 `X-OmniRoute-Budget-Fallback` 에 의해 제어됩니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (기본값, 별칭: `cheapest-viable`, `soft`) 또는 `strict` (별칭: `block`, `hard`)                                                                                             | `cheapest`: 여전히 한도를 초과하더라도 전 세계적으로 가장 저렴한 후보로 대체됩니다(레거시 동작). `strict`: — 선택을 거부합니다. 요청은 자동으로 초과 지출하는 대신 `HTTP 402` 사용하여 빠르게 실패합니다. 알 수 없는 값은 무시됩니다.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Effort`          | `auto` (다른 값은 예약되어 있음)                                                                                                                                                       | OpenAI Chat Completions 대상에서 게이트웨이는 마지막 사용자 메시지, 컨텍스트 길이 및 현재 차례 이전의 도구 결과에서 `auto` 를 `low`, `medium` 또는 `high` 로 확인합니다. 도구 루프에서 노력을 안정적으로 유지하기 위해 마지막 사용자 메시지 이후의 이벤트를 무시합니다. 명시적 클라이언트 제어가 우선 적용됩니다. 부울 `exclude` 만 포함하는 `reasoning` 객체는 가시성을 제어하므로 각 콤보 대상은 여전히 노력을 적용할 수 있습니다. 게이트웨이는 `exclude` 유지하고 해당 객체를 허용하는 대상에 `reasoning.effort` 추가합니다. 헤더는 Claude 또는 Gemini 대상에 영향을 주지 않습니다( `open-sse/handlers/chatCore/adaptiveEffortWiring.ts` 참조). 예를 들어, `reasoning: {"exclude": true}` 의 경우 `-medium` 기본 및 `-xhigh` 폴백은 모두 숨겨진 추론을 요청하지만 서로 다른 노력 수준을 사용합니다. `reasoning: {"exclude": true, "effort": "low"}` 보내면 두 시도 모두에서 `low` 유지됩니다. 가시성 플래그만으로는 요청을 적응 노력으로 선택하지 않습니다. |
 
 ```bash
-# 가장 빠른 프로필을 강제하고, 이 요청의 한도를 $0.05로 설정하며, 초과 지출 대신 엄격하게 차단
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -277,41 +260,68 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-결정 과정은 순수 함수(`open-sse/services/autoCombo/requestControls.ts`)이며,
-결정된 값은 엔진의 기존 `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` 입력으로 전달됩니다. 콤보에 저장된 `config.budgetFallback` ("strict" |
-"cheapest")은 영구 정책을 설정하며, 헤더는 단일 요청에 한해 이를 재정의합니다.
+분해능은 순수 함수(`open-sse/services/autoCombo/requestControls.ts`)입니다. 확인된 값은 엔진의 기존 `config.modePack` / `config.budgetCap` / `config.budgetFallback` 입력을 제공합니다. 콤보의 저장된 `config.budgetFallback` ("엄격한" | "가장 저렴한")는 지속적인 정책을 설정합니다. 헤더는 단일 요청에 대해 이를 재정의합니다.
+
+소프트 예산의 경우 라우터 전략에 관계없이 초기 선택 및 재시도에 동일한 적격 모델 세트가 사용됩니다. 하나 이상의 모델이 적합한 경우 예상 비용이 상한선을 초과하는 모델에는 실패한 시도가 적용되지 않습니다. 초기 후보 중 적합한 것이 없으면 초기 재시도 순서에 가장 낮은 추정 모델만 남습니다. 적격한 동일 계열 복구에서는 콤보에 나열되지 않은 형제를 계속 사용할 수 있지만 한도 내에서 알려진 추정치(또는 소프트 대체가 적용될 때 가장 낮은 추정치보다 높지 않음)만 사용할 수 있습니다. 예산이 엄격할 경우 복구에는 한도 내에서 알려진 추정치가 있어야 합니다.
 
 ## 모든 라우팅 전략
 
 OmniRoute 의 콤보 엔진은 다음을 지원합니다.** 22가지 라우팅 전략** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` 에 선언됨) Auto Combo 엔진 자체는 `auto` 전략에 노출됩니다. 나머지는 지속적인 콤보에 사용할 수 있습니다.
 
-| 전략                | 설명                                                                                                                                                                                                        |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | 명시적인 우선순위가 있는 첫 번째 대상 순서 목록                                                                                                                                                             |
-| `weighted`          | 목표별 가중치에 따라 무작위로 가중치 부여                                                                                                                                                                   |
-| `round-robin`       | 대상을 순서대로 순환합니다(일괄 처리, 아래 참조).                                                                                                                                                           |
-| `context-relay`     | 대상 전체에 걸쳐 컨텍스트 전달(긴 대화)                                                                                                                                                                     |
-| `fill-first`        | 다음 단계로 이동하기 전에 각 대상의 할당량을 채우세요.                                                                                                                                                      |
-| `p2c`               | Power-of-2-choices 무작위 로드 밸런싱                                                                                                                                                                       |
-| `random`            | 균일한 무작위 선택                                                                                                                                                                                          |
-| `least-used`        | 현재 부하가 가장 낮은 대상 선택                                                                                                                                                                             |
-| `cost-optimized`    | 카탈로그 가격을 고려하여 요청당 $를 최소화하세요.                                                                                                                                                           |
-| `reset-aware` ⭐    | 할당량 재설정 시간에 따라 우선순위 지정 — 짧은 재설정 기간이 더 높은 순위에 있음                                                                                                                            |
-| `reset-window`      | 할당량이 가장 빨리 재설정되는 대상을 선호합니다.                                                                                                                                                            |
-| `expiry-first`      | 그렇지 않으면 할당량이 만료될 계정을 사용하지 않고 먼저 사용합니다. — 재설정 기한이 가장 가까운 가장 높은 남은 금액이 먼저 사용됩니다.                                                                      |
-| `headroom`          | 할당량 헤드룸이 가장 많이 남은 대상을 선택합니다.                                                                                                                                                           |
-| `quota-weighted`    | 소진된 계정을 건너뛰고 남은 할당량을 기내 부하로 나눈 비율에 따라 나머지 계정 중에서 선택합니다. 기존 대화는 고정된 상태로 유지됩니다.                                                                      |
-| `strict-random`     | 반복 중복 제거 없이 무작위로 수행                                                                                                                                                                           |
-| `auto`              | 자동 콤보 점수(16요인) — 사용** 추천**                                                                                                                                                                      |
-| `lkgp`              | 마지막으로 알려진 양호한 경로(마지막으로 성공한 공급자에 고정한 다음 규칙으로 대체)                                                                                                                         |
-| `context-optimized` | 현재 컨텍스트 크기에 가장 적합한 대상을 선택하세요.                                                                                                                                                         |
-| `cache-optimized`   | 프롬프트 캐시 선호도에 따라 대상 재정렬 — 이 요청의 캐시된 접두사를 이미 보유하고 있을 가능성이 가장 높은 연결이 먼저 시도됩니다(`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                   |
-| `fusion` 🧬         | 모델 패널을 병렬로 팬아웃한 다음 심사위원을 통해 하나의 답변을 종합합니다(아래 참조).                                                                                                                       |
-| `pipeline`          | 대상을 순차적으로 실행하여 각 단계의 출력을 다음 단계의 입력으로 스레딩합니다. 최종 답변만 반환됩니다(#6396).                                                                                               |
-| `jev`               | 사용자 순위 선호도 목록; TypeSafe Jev는 이 요청에 대해 어떤 항목이 실행되는지 인정합니다. 승자 우선, 다른 승인된 대상은 사용자 순서를 유지합니다. Jev를 사용할 수 없을 때 사용자 주문이 가능합니다(#15276). |
+| 전략                | 설명                                                                                                                                                                                                                                                                                                                                             |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | 명시적인 우선순위가 있는 첫 번째 대상 순서 목록                                                                                                                                                                                                                                                                                                  |
+| `weighted`          | 목표 가중치에 따라 요청당 비례 무작위 추첨; 다른 대상은 대체 대상이 됩니다(아래 참조).                                                                                                                                                                                                                                                           |
+| `round-robin`       | 고정 배치로 순서대로 대상을 순환합니다(기본적으로 대상당 3개의 성공, 아래 참조).                                                                                                                                                                                                                                                                 |
+| `context-relay`     | 대화가 다른 계정으로 이동할 때 우선순위 순서와 전달 요약                                                                                                                                                                                                                                                                                         |
+| `fill-first`        | 다음 단계로 이동하기 전에 각 대상의 할당량을 채우세요.                                                                                                                                                                                                                                                                                           |
+| `p2c`               | 두 개의 대상을 샘플링하고 더 건강하고 빠른 대상을 선호합니다.                                                                                                                                                                                                                                                                                    |
+| `random`            | 요청에 따라 신선한 Fisher-Yates 셔플; 연속 요청은 동일한 대상에서 시작할 수 있습니다.                                                                                                                                                                                                                                                            |
+| `least-used`        | 이 콤보에서 기록된 요청이 가장 적은 대상을 선택하세요(모델 + 계정당).                                                                                                                                                                                                                                                                            |
+| `cost-optimized`    | 가장 낮은 카탈로그 입력 토큰 가격을 먼저 시도해 보십시오. 알 수 없는 가격은 마지막에 적용됩니다(최종 요청 비용 아님).                                                                                                                                                                                                                            |
+| `reset-aware` ⭐    | 남은 세션 및 주간 할당량에 더해 긴급성 재설정 점수를 매깁니다. 가까운 동점 회전                                                                                                                                                                                                                                                                  |
+| `reset-window`      | 할당량이 가장 빨리 재설정되는 대상을 선호합니다.                                                                                                                                                                                                                                                                                                 |
+| `expiry-first`      | 그렇지 않으면 할당량이 만료될 계정을 사용하지 않고 먼저 사용합니다. — 재설정 기한이 가장 가까운 가장 높은 남은 금액이 먼저 사용됩니다.                                                                                                                                                                                                           |
+| `headroom`          | 할당량 헤드룸이 가장 많이 남은 대상을 선택합니다.                                                                                                                                                                                                                                                                                                |
+| `quota-weighted`    | 할당량 가용성 및 진행 중인 로드를 기준으로 요청을 분산합니다. 세션 선호도 유지                                                                                                                                                                                                                                                                   |
+| `strict-random`     | 콤보당 셔플된 덱: 모든 대상은 재편성되기 전에 한 번 사용됩니다. 한 사이클의 마지막 사이클은 결코 다음 사이클을 시작하지 않습니다                                                                                                                                                                                                                 |
+| `auto`              | 자동 콤보 점수(16요인) — 사용** 추천**                                                                                                                                                                                                                                                                                                           |
+| `lkgp`              | 마지막으로 알려진 양호한 경로(마지막으로 성공한 공급자에 고정한 다음 규칙으로 대체)                                                                                                                                                                                                                                                              |
+| `context-optimized` | 알려진 가장 큰 컨텍스트 창을 먼저 시도해 보세요(모델 기능 제한 해결).                                                                                                                                                                                                                                                                            |
+| `cache-optimized`   | 캐시에 프롬프트 접두어를 보유할 가능성이 있는 적합한 연결을 선호합니다(`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                  |
+| `fusion` 🧬         | 모델 패널을 병렬로 팬아웃한 다음 심사위원을 통해 하나의 답변을 종합합니다(아래 참조).                                                                                                                                                                                                                                                            |
+| `pipeline`          | 대상을 순차적으로 실행하여 각 단계의 출력을 다음 단계의 입력으로 스레딩합니다. 최종 답변만 반환됩니다(#6396).                                                                                                                                                                                                                                    |
+| `jev`               | 사용자 순위 선호도 목록; TypeSafe Jev는 이 요청에 대해 어떤 항목이 실행되는지 인정합니다. 승자가 먼저, 다른 승인된 대상이 순서를 유지합니다. 선택 및 유료: `COMBO_JEV_STRATEGY_ENABLED` 켜져 있을 때만 호출됩니다(기본값은 꺼져 있음). 각 호출은 api.typesafe.ai에 제한된 발췌 내용을 보냅니다. 사용할 수 없는 경우 주문으로 돌아갑니다(#15276). |
 
 ⭐ = v3.8.0의 새로운 기능 · 🧬 = v3.8.36의 새로운 기능
+
+`jev` 전략은 `COMBO_JEV_STRATEGY_ENABLED` 활성화된 경우에만 유료 TypeSafe 호출을 수행합니다. 저장된 TypeSafe 키만으로는 활성화되지 않습니다. 플래그를 끄면 콤보는 해당 호출(`open-sse/services/combo/jevAsk.ts`)을 하지 않고도 운영자의 명령을 유지합니다.
+
+### 우선순위 주문 및 요청 호환성
+
+`priority` 콤보에 저장된 순서로 시작됩니다. 이는 모든 요청에 대해 처음으로 구성된 대상이 시도된다는 약속이 아니라 기준입니다.
+
+예를 들어, 짧은 요청은 저장된 순서를 유지할 수 있는 반면, 긴 요청은 낮은 순위의 모델을 먼저 시도할 수 있습니다. 요청이 대상의 알려진 컨텍스트 제한을 초과하는 것으로 추정되고 여러 후보가 남아 있는 경우 호환성 필터는 적합한 것으로 보이는 대상을 승격할 수 있습니다. 추정에는 입력 예산과 요청된 출력 예산이 모두 포함될 수 있습니다. 승격된 대상은 저장된 순서를 유지하고, 크기가 작거나 알 수 없는 컨텍스트 창이 있는 대상도 저장된 순서대로 따릅니다. 크기가 작거나 알 수 없는 컨텍스트 창은 그 자체로는 엄격한 제외가 아닙니다. 한 가지 사례에서는 여전히 피팅 대상을 재정렬합니다. 추정치가 수동 컨텍스트 재정의보다 높지만 5배 이하인 경우 저장된 재정의가 있는 피팅 대상이 먼저 이동한 다음 해당 수동 재정의 대상, 그 다음 제한이 카탈로그에서만 나오는 피팅 대상이 됩니다. 저장된 재정의는 자동 모델 검색 및 운영자 편집을 통해 이루어질 수 있습니다.
+
+기본적으로 꺼져 있는 콤보 옵션 `demoteZeroOutputHeadroom` 사용하면 요청된 출력의 순서도 변경할 수 있습니다. 이 기능을 켜면 요청이 추론을 요청하고 추론 대상의 알려진 출력 한도가 `max_tokens` 와 같을 때 추론이 답변이 시작되기 전에 전체 예산을 사용할 수 있기 때문에 알려진 더 큰 한도를 가진 이후의 대상이 그보다 먼저 시도됩니다. 콤보의 고급 설정에서 이를 켜거나("먼저 출력 공간이 더 많은 모델을 사용해 보십시오") 콤보의 `config` 에서 설정하십시오. 전역 콤보가 기본값이고 공급자가 이를 거부합니다.
+
+옵션은 순서만 변경합니다. 클라이언트의 `max_tokens` 올리지 않으므로 자체적으로 더 큰 상한선(`open-sse/services/reasoningTokenBuffer.ts`)을 가진 대상에 동일한 값을 보냅니다. 더 큰 천장은 두 가지 경우에 사용됩니다.
+
+- OpenAI 형식 요청은 숫자적 사고 예산이 있는 Claude 형식 대상으로 이동합니다. 변환기는 해당 예산을 목표의 최대 한도(`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`)까지 `max_tokens` 에 추가합니다.
+- `OMNIROUTE_REASONING_MIN_BUDGET` 요청된 값보다 높게 설정되었습니다. 그런 다음 OmniRoute `max_tokens` 해당 바닥, 대상의 천장까지 올립니다.
+
+변경을 제한하는 네 가지 요소는 다음과 같습니다.
+
+- 할당량 소진 시에만 진행되도록 설정된 목표는 그 자리를 유지하며 이후의 목표는 그 앞으로 이동하지 않습니다.
+- `weighted` 콤보에서는 걸음에 무게가 `0` 인 대상은 결코 앞으로 움직이지 않습니다. 대체로 유지됩니다.
+- 알 수 없는 컨텍스트 창이 있는 대상은 적합한 것으로 알려진 창을 절대 통과하지 않습니다.
+- `outputLimitAdvisory: true` 저장된 순서를 유지합니다.
+
+이 옵션은 `round-robin`, `jev`, `fusion` 및 `pipeline` 콤보에는 효과가 없습니다. 또한 `nestedComboMode: "execute"` 와 함께 중첩된 콤보를 실행하는 콤보 항목의 순서를 바꾸지 않습니다. 중첩된 콤보는 자체 설정을 따릅니다. `cost-optimized`, `least-used` 및 `random` 와 같은 전략에서는 프롬프트 캐시 선호도가 나중에 실행되고 대상을 다시 재정렬할 수 있습니다.
+
+별도로, `evalRouting` 활성화된 경우 적격한 최근 평가 결과는 호환성 필터가 실행되기 전에 대상을 재정렬할 수 있습니다.
+
+순서대로 변경을 조사할 때 실제 요청에 대한 시도 대상과 저장된 목록을 비교합니다. 평가 기반 라우팅과 대상의 컨텍스트 창 및 재정의를 확인하세요. `Trying model N/M` 로그는 구성된 슬롯이 아닌 요청 시도 순서의 위치를 제공합니다. MCP 도구 `omniroute_simulate_route` 구성된 목록에서 대체 트리를 보고합니다. 비용 계산을 위해 요청 본문이 아닌 토큰 추정치를 허용하며 실시간 요청 호환성 필터를 실행하지 않습니다. 따라서 짧은 프로브 또는 시뮬레이션은 긴 요청과 다른 순서를 표시할 수 있습니다.
 
 ### `weighted` 의미론
 
@@ -356,7 +366,7 @@ OmniRoute 의 콤보 엔진은 다음을 지원합니다.** 22가지 라우팅 �
 }
 ```
 
-실행기는 하나의 응답으로 여러 개의 독립적인 호출을 내보낼 수 있습니다. 종속 호출은 이후 클라이언트 도구 결과 차례에서 처리되며 플래너는 모든 결과를 검토합니다. `maxToolRounds` 의 기본값은 `8` 이며 `1`–`32` 를 허용합니다. 일단 도달하면 계획자는 가능한 최상의 최종 답변을 생성해야 합니다. 내부 기획자 결정은 버퍼링되는 반면, 선택한 클라이언트 측 응답은 원래 스트리밍 기본 설정을 유지합니다.
+실행기는 하나의 응답으로 여러 개의 독립적인 호출을 내보낼 수 있습니다. 종속 호출은 이후 클라이언트 도구 결과 차례에서 처리되며 플래너는 모든 결과를 검토합니다. `maxToolRounds` 의 기본값은 `8` 이며 `1`–`32` 를 허용합니다. 일단 도달하면 계획자는 가능한 최상의 최종 답변을 생성해야 합니다. 내부 계획자의 결정은 버퍼링되는 반면, 선택한 클라이언트 측 응답은 원래 스트리밍 기본 설정을 유지합니다.
 
 ### `round-robin` 고정 배치 및 계정 확장
 
@@ -367,6 +377,50 @@ OmniRoute 의 콤보 엔진은 다음을 지원합니다.** 22가지 라우팅 �
 - 프롬프트 캐시 지역 라우팅(`promptCacheAffinityEnabled`, 기본값** 진실** ) 일치하는 캐시 키가 하나의 계정에 유지되도록 고정된 연결을 다시 정렬합니다. 이는 고정된 계정별 단계 전체에서 라운드 로빈 및 가중 순환보다 우선합니다. 엄격한 회전이 필요한 경우 설정 → 콤보 기본값에서 이를 끄십시오. 콤보별 재정의는 없습니다.
 
 하나의 모델에 대한 다중 계정 순환의 경우 다음을 선호합니다.** 하나의 동적 계정 단계** (빈 `connectionId`, 전체 풀) 고정 제한 `1` 있고 3개의 고정된 `connectionId` 가 없습니다. RR 카운터가 진행되는 동안에도 고정된 단계와 선호도는 동일한 계정으로 축소됩니다.
+
+### 추론 보류(선택)
+
+기본적으로 콤보는 첫 번째 이벤트에 추론이 전달되는 순간 스트리밍 대상을 커밋합니다. 한동안 추론하다가 잘린 대상은 이미 스트림을 커밋했기 때문에 콤보가 깔끔하게 실패할 수 없습니다. 홀드백은 이를 요구하는 콤보의 격차를 줄여줍니다.
+
+- 기능 플래그 `COMBO_REASONING_HOLDBACK_ENABLED` 필요합니다(기본값** 끄다** ) 및 콤보의 `retainReasoningBeforeAnswer: true`** 소유하다** 구성. 설정 → Combo 기본값은 이를 부여하지 않습니다.
+- 범위: 일반 텍스트 기록(도구, 도구 결과 또는 미디어 없음), 바인딩된 세션 또는 고정 모델 없음, 순차 디스패치(헤징 없음, 보호된 우선순위 대상 없음)가 포함된 스트리밍, 단일 선택 채팅 완료 요청입니다. 다른 어떤 것도 오늘의 행동을 유지합니다. 이는 대상별 첫 번째 출력 게이트 내에서 실행되므로 `0` 이상의 대상별 시간 제한도 필요합니다. 시간 초과를 비활성화하면 홀드백이 적용되지 않고(추론은 평소와 같이 스트리밍됨) 실행기가 대상 이름을 지정하는 경고를 기록합니다.
+- 대상이 추론, 역할 이벤트 또는 설명만 보내는 동안 스트림은 유지됩니다. 첫 번째 응답 토큰, 도구 호출, 거부, 완료 이유 또는 인식할 수 없는 프레임이 이를 커밋하고 모든 보유 바이트가 순서대로 한 번씩 클라이언트에 도달합니다. 기껏해야** 64 KiB** 유지되고 대상의 남은 첫 번째 출력 예산이 계속 적용됩니다.
+- 추론 중 대상이 절단되거나 타임아웃되거나 상한선을 초과하는 경우 콤보는 다음 대상으로 이동합니다. 추론만 한 후에 출력 제한(`finish_reason` `length` 또는 원시 `max_tokens`)에서 차례가 닫히는 경우에도 동일한 일이 발생합니다. 해당 대상 중 어느 것도 클라이언트에 도달하지 않으며, 이후 대상이 응답하지 않으면 콤보는 집계된 `502` 오류를 반환합니다. 컷이나 타임아웃만 초안을 남깁니다. 오버플로 및 출력 제한은 절대로 하나를 전달하지 않습니다. 초안은 자격 증명 모양의 문자열이 수정된 선행 시스템 메시지에서 신뢰할 수 없는 JSON 데이터로 인용된 콤보의 `reasoningCheckpointProviders` 에 공급자가 나열된 대상에만 전달됩니다. 나열되지 않은 대상이나 도구를 호출할 수 있는 요청은 원본 본문을 가져옵니다. 서명되거나 암호화되거나 숨겨진 추론은 결코 초안의 일부가 아닙니다.
+- 초안은 요청에 대해서만 메모리에 저장됩니다. 이는 기록되지 않으며 이를 전달하는 디스패치는 로그 없는 요청처럼 처리됩니다. 호출 로그, 파이프라인 캡처 또는 유지된 요청 페이로드는 이를 전달하는 본문을 유지하지 않습니다(사용 카운터 및 결과는 계속 기록됩니다).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### 컷 스트림 재개(선택)
+
+위의 홀드백은 추론 중에 컷을 처리합니다. 답변의 일부가 클라이언트에 도달한 후의 컷은 다른 경우입니다. 콤보는 다음 대상에서 재개할 수 있습니다.
+
+- 기능 플래그 `COMBO_STREAM_CHECKPOINT_ENABLED` 필요합니다(기본값** 끄다** ), 콤보의 `resumeStreamFromCheckpoint: true`** 소유하다** config 및 비어 있지 않은 `reasoningCheckpointProviders`; 나열된 공급자의 이후 대상만 인수할 수 있습니다. `retainReasoningBeforeAnswer` 필요하지 않습니다.
+- 범위는 보류(스트리밍, 단일 선택 채팅 완료, 일반 텍스트 기록, 바인딩된 세션 또는 고정 모델 없음, 순차 디스패치)와 동일합니다.
+- `maxGlobalAttempts` 의 한 슬롯을 사용하여 일반 게이트에서 허용되는 컷당 하나의 교체입니다. 전달된 텍스트의 정확한 앵커를 에코해야 합니다. 그러면 클라이언트는 다음에 오는 내용만 받습니다. 일치하는 앵커가 없거나 오류가 발생한 경우 클라이언트는 접두사를 유지하고 원래 오류를 가져옵니다.
+
+동일한 대상 연속에 대한 세부 정보, 제한 및 우선 순위: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusion 전략
 
@@ -440,19 +494,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 그런 다음 다른 콤보와 마찬가지로 `{"model":"fusion-panel","messages":[...]}` 형식으로 호출합니다.
 
-## 가상 Auto-Combo 팩토리
+## 가상 자동 콤보 공장
 
-Auto Combo 엔진에는 사전 정의된 콤보가 필요하지 않습니다. 대신 `open-sse/services/autoCombo/virtualFactory.ts`가 즉석에서 후보를 생성합니다.
+자동 콤보 엔진에는 미리 정의된 콤보가 필요하지 않습니다. 대신 `open-sse/services/autoCombo/virtualFactory.ts` 즉시 후보를 구축합니다.
 
-1. `getProviderConnections({ isActive: true })`를 호출합니다(활성화된 모든 연결).
-2. 유효한 자격 증명(API 키 또는 `hasUsableOAuthToken()`을 통해 확인된 만료되지 않은 OAuth 토큰)이 있는 연결만 필터링합니다.
-3. 모델 가용성 및 가격 정보를 확인하기 위해 `getProviderRegistry()`와 교차 참조합니다.
-4. 각 `(provider, model, connection)` 튜플에 대해 `VirtualAutoComboCandidate`를 생성합니다.
-5. `connection.defaultModel`(또는 레지스트리의 첫 번째 모델)을 디스패치 대상으로 선택합니다.
-6. 16개 요소로 구성된 `scorePool()`과 변형의 가중치 팩을 사용해 각 후보의 점수를 계산합니다.
-7. 결과로 생성된 인메모리 `AutoComboConfig`를 `handleComboChat()`에 반환하며, DB에는 절대 저장하지 않습니다.
+1. `getProviderConnections({ isActive: true })` 가져오기(활성화된 모든 연결)
+2. 유효한 자격 증명(API 키 또는 `hasUsableOAuthToken()` 통해 만료되지 않은 OAuth 토큰)을 가진 항목으로 필터링합니다.
+3. 모델 가용성에 대한 `getProviderRegistry()` 와의 상호 참조 + 가격 책정
+4. 각 튜플 `(provider, model, connection)` 에 대해 `VirtualAutoComboCandidate` 빌드합니다.
+5. `connection.defaultModel` (또는 레지스트리의 첫 번째 모델)를 디스패치 대상으로 선택합니다.
+6. 16-팩터 `scorePool()` 와 변형의 가중치 팩을 사용하여 각 후보의 점수를 매깁니다.
+7. `handleComboChat()` — DB 에 지속되지 않은 결과 메모리 내 `AutoComboConfig` 반환합니다.
 
-즉, **`auto/*`가 활성화된 새 공급자를 추가하면 후보 풀이 자동으로 확장됩니다**. 수동으로 콤보를 편집할 필요가 없습니다. 가상 콤보는 요청마다 다시 생성되므로 새로 추가되거나 상태가 새롭게 정상화된 연결이 즉시 반영됩니다.
+이는 다음을 의미합니다.** `auto/*` 활성화된 새 공급자를 추가하면 후보 풀이 자동으로 확장됩니다.** — 수동 콤보 편집이 필요하지 않습니다. 가상 콤보는 요청별로 재구축되므로 새로 추가되거나 새로 건강한 연결이 즉시 선택됩니다.
+
+후보 빌더는 현재 SQLite 값이 변경되지 않은 경우에만 디코딩된 동기화 및 사용자 정의 카탈로그 행을 재사용합니다. 후보 풀을 캐시하지 않으므로 카탈로그 편집 및 제거가 다음 빌드에 반영됩니다.
 
 ## 자가 복구
 
@@ -467,55 +523,47 @@ Auto Combo 엔진에는 사전 정의된 콤보가 필요하지 않습니다. �
 
 ## API
 
-**전용 `POST /api/combos/auto` 엔드포인트는 없습니다** — Auto-Combo는 다음 두 가지 방식으로 사용됩니다.
+있다** 전용 `POST /api/combos/auto` 엔드포인트 없음** — 자동 콤보는 두 가지 방법으로 소비됩니다:
 
-1. **구성 불필요(권장):** `model: "auto"` 또는 `model: "auto/<variant>"`를 사용하여 채팅 완성 요청을 보내세요. 가상 팩토리가 요청마다 콤보를 생성하므로 영속화나 API 호출이 필요하지 않습니다.
+1. **구성 없음(권장):** `model: "auto"` 또는 `model: "auto/<variant>"` 사용하여 채팅 완료 요청을 보냅니다. 가상 팩토리는 — 요청당 콤보를 구축하며 지속성도 없고 API 호출도 필요하지 않습니다.
 
-2. **`strategy: "auto"`를 사용하는 영속 콤보:** `POST /api/combos`를 통해 일반 콤보를 생성하고 `strategy: "auto"`와 함께 `config.auto.weights` / `config.auto.candidatePool`을 설정하세요. 동일한 점수 산정 엔진이 사용되며, 콤보는 `combos`에 저장되어 ID로 재사용할 수 있습니다.
+2. **`strategy: "auto"` 와의 지속적인 콤보 :** `POST /api/combos` 통해 일반 콤보를 만들고 `strategy: "auto"` + `config.auto.weights` / `config.auto.candidatePool` 를 설정합니다. 동일한 채점 엔진이 사용됩니다. 콤보는 `combos` 에 저장되고 ID 에 의해 재사용 가능합니다.
 
-탐색을 위해 `GET /api/combos/auto`는 해석된 후보 풀과 함께 모든 변형을 나열하며, 후보 풀의 컨텍스트 윈도우에서 가장 큰 값인 `context_length` / `max_output_tokens`도 제공합니다. 클라이언트(예: opencode 플러그인)는 `0` 대신 이 값을 표시해야 합니다. 컨텍스트가 0이면 opencode의 자동 압축이 완전히 비활성화되어, 게이트웨이의 기록 정리로 컨텍스트가 소실될 때까지 세션이 계속 커집니다. Auto-Combo의 컨텍스트 사전 필터가 크기가 초과된 요청을 큰 윈도우를 가진 후보로 라우팅하므로 최댓값을 표시해도 안전합니다.
+검색을 위해 `GET /api/combos/auto` 해결된 후보 풀과 함께 모든 변종을 나열하고 후보 풀의 창에 걸쳐 `context_length` / `max_output_tokens` — MAX 나열합니다. 클라이언트(예: 오픈코드 플러그인)는 `0` 대신 이러한 값을 광고해야 합니다. 컨텍스트가 0이면 오픈코드의 자동 압축이 완전히 비활성화되어 게이트웨이의 기록 제거로 컨텍스트가 파괴될 때까지 세션이 증가할 수 있습니다. 자동 콤보 컨텍스트 사전 필터가 대형 요청을 대형 창 후보로 라우팅하기 때문에 MAX 광고하기에 안전합니다.
 
 ```bash
-# 구성을 생성하지 않고 사용(콤보 생성 없음)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# 일반 콤보 엔드포인트를 통한 영속 Auto 콤보
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Auto 라우터 전략
+### 자동 라우터 전략
 
-영속 `strategy: "auto"` 콤보는 `config.routerStrategy`(또는 레거시
-`config.auto.routerStrategy`)를 다음 중 하나로 설정할 수 있습니다.
+지속형 `strategy: "auto"` 콤보는 `config.routerStrategy` (또는 레거시 `config.auto.routerStrategy`)를 다음 중 하나로 설정할 수 있습니다.
 
-- `rules` — 기본 가중치 기반 점수 산정
-- `score` — 구성된 가중 점수가 가장 높은 후보를 선택합니다. 점수가 정확히 같은 경우 구성된
-  후보 순서를 유지하며, 기존 `explorationRate`는 순위가 매겨진 전체 풀에서 샘플링합니다.
-- `cost` / `eco` — 정상 상태인 공급자 중 가장 저렴한 공급자
-- `latency` / `fast` — 신뢰성 페널티를 적용한 가장 낮은 p95 지연 시간
-- `sla-aware` / `sla` — p95 지연 시간, 오류율 및 선택적
-  비용 SLO를 충족하는 후보를 우선합니다.
-- `lkgp` — 마지막으로 정상 상태였던 공급자를 우선합니다.
-- `nadir` — 풀에서 프롬프트에 필요한 모델을 [Nadir](https://getnadir.com)의 의사 결정 API에
-  질의합니다. 옵트인 방식이며, 실패 시 `rules`로 개방형 장애 처리를 수행합니다.
+- `rules` — 기본 가중 점수
+- `score` — 구성된 가장 높은 가중치 점수를 선택합니다. 정확한 동점은 구성된 후보 순서를 유지합니다. 전체 순위 풀의 기존 `explorationRate` 샘플.
+- `cost` / `eco` — 가장 저렴한 건강한 공급자
+- `latency` / `fast` — 신뢰성 저하로 가장 낮은 p95 대기 시간
+- `sla-aware` / `sla` — p95 대기 시간, 오류율 및 선택적 비용을 만족하는 후보를 선호합니다 SLOs
+- `lkgp` — 마지막으로 알려진 양호한 공급자 먼저
+- `nadir` — [Nadir](https://getnadir.com) 의 결정을 묻습니다 API 프롬프트에 필요한 풀의 모델은 무엇입니까? 옵트인, `rules` 에 대한 페일오픈
+- `decision` — 구성된 결정자(TypeSafe System One, 자체 결정 URL 또는 콤보 자체 모델 중 하나)에게 풀의 어떤 모델이 요청에 맞는지 물어봅니다. 기본 꺼진 `COMBO_DECISION_ROUTER_ENABLED` 플래그 뒤에 `rules` 에 대한 페일오픈
 
-### 라우터 전략 상세
+### 라우터 전략 세부정보
 
-Auto-Combo 엔진은 `config.routerStrategy`(또는 레거시 `config.auto.routerStrategy`)를 통해
-교체할 수 있는 7개의 플러그형 **RouterStrategy** 구현을 제공합니다.
-각 전략은 `RoutingContext`(작업 유형, 도구/비전 힌트, 토큰 추정치, 선택적 SLA 정책,
-선택적 마지막 정상 공급자)를 기반으로 후보 풀에서 하나의 공급자를 선택합니다.
+자동 콤보 엔진은 7개의 플러그형을 노출합니다.**RouterStrategy** `config.routerStrategy` (또는 레거시 `config.auto.routerStrategy`)를 통해 교체할 수 있는 구현입니다. 각 전략은 `RoutingContext` (작업 유형, tool/vision 힌트, 토큰 추정, 선택적 SLA 정책, 선택적 마지막으로 알려진 양호한 공급자)를 고려하여 후보 풀에서 하나의 공급자를 선택합니다.
 
-#### 1. `rules` (기본값) — 16개 요소 가중치 기반 점수 산정
+#### 1. `rules` (기본값) — 16요인 가중치 점수
 
-기존 점수 산정 엔진을 래핑합니다. `OPEN` 상태인 회로 차단기
-후보를 제외한 다음, 현재 작업 유형 및 `getTaskFitness()`와 함께 `scorePool()`을 실행하여
-점수가 가장 높은 공급자를 선택합니다.
+기존 채점 엔진을 래핑합니다. `OPEN` 회로 차단기 후보를 필터링한 다음 현재 작업 유형 및 `getTaskFitness()` 로 `scorePool()` 실행하여 최고 점수 제공자를 선택합니다.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -535,16 +583,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**사용 시점**: 기본값입니다. 모든 신호를 균형 있게 절충하려는 경우 사용하세요.
+**언제 사용하나요?** : 기본. 모든 신호에 걸쳐 균형 잡힌 균형을 원할 때 사용합니다.
 
-**별칭**: `rules` (별칭 없음)
+**별명** : `rules` (별칭 없음)
 
 ---
 
-#### 2. `cost` / `eco` — 정상 상태인 공급자 중 가장 저렴한 공급자
+#### 2. `cost` / `eco` — 가장 저렴한 건강한 공급자
 
-후보 풀을 `costPer1MTokens` 기준 오름차순으로 정렬하고 가장 저렴한 공급자를 선택합니다.
-먼저 `OPEN` 상태인 후보를 제외합니다.
+후보 풀을 `costPer1MTokens` (오름차순)로 정렬하고 가장 저렴한 것을 선택합니다. 먼저 `OPEN` 후보를 필터링합니다.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -559,16 +606,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**사용 시점**: 비용에 민감한 워크로드, 배치 처리 또는 백그라운드 작업에 사용하세요.
+**언제 사용하나요?** : 비용에 민감한 워크로드, 일괄 처리 또는 백그라운드 작업.
 
-**별칭**: `cost`, `eco`
+**별칭** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — 신뢰성 페널티를 적용한 가장 낮은 p95 지연 시간
+#### 3. `latency` / `fast` — 최저 p95 대기 시간(신뢰성 저하)
 
-`p95LatencyMs + (errorRate * 1000)`을 기준으로 정렬합니다. 오류율 페널티를 통해
-명목상 지연 시간이 낮더라도 신뢰할 수 없는 공급자의 순위가 낮아집니다.
+`p95LatencyMs + (errorRate * 1000)` 로 정렬합니다. 오류율 페널티는 명목상 지연 시간이 낮더라도 신뢰할 수 없는 공급자의 순위를 낮추도록 보장합니다.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -585,28 +631,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**사용 시점**: 실시간 채팅, 자동 완성 또는 대화형 코딩 어시스턴트와 같이
-지연 시간에 민감한 워크로드에 사용하세요.
+**언제 사용하나요?** : 실시간 채팅, 자동 완성 또는 대화형 코딩 도우미와 같이 지연 시간에 민감한 워크로드입니다.
 
-**별칭**: `latency`, `fast`
+**별칭** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — 지연 시간/오류/비용 SLO 준수
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO 준수
 
-구성된 SLO 정책을 얼마나 잘 충족하는지에 따라 각 후보의 점수를 산정합니다.
+구성된 SLO 정책을 얼마나 잘 충족하는지에 따라 각 후보에 점수를 매깁니다.
 
-| 요소           | 가중치 | 공식                                              |
-| -------------- | ------ | ------------------------------------------------- |
-| 지연 시간 점수 | 35%    | `threshold / max(value, ε)`                       |
-| 오류 점수      | 35%    | `threshold / max(value, ε)`                       |
-| 상태 점수      | 15%    | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
-| 비용 점수      | 10%    | `threshold / max(value, ε)` 또는 역정규화         |
-| 안정성 점수    | 5%     | 지연 시간 표준 편차를 역정규화                    |
+| 요인           | 무게 | 공식                                              |
+| -------------- | ---- | ------------------------------------------------- |
+| 대기 시간 점수 | 35%  | `threshold / max(value, ε)`                       |
+| 오류 점수      | 35%  | `threshold / max(value, ε)`                       |
+| 건강 점수      | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
+| 비용 점수      | 10%  | `threshold / max(value, ε)` 또는 역 정규화        |
+| 안정성 점수    | 5%   | 역정규화 대기시간 표준편차                        |
 
-`hardConstraints: true`인 경우 후보는 우선 **위반 점수**
-(SLO를 얼마나 초과하는지)를 기준으로 정렬된 다음, 종합 점수를 기준으로 정렬됩니다. 그렇지 않으면
-종합 점수만 사용됩니다.
+`hardConstraints: true` 인 경우 후보자는 주로 다음을 기준으로 정렬됩니다.** 위반 점수** (얼마나 SLO 초과하는지), 그런 다음 종합 점수로 계산됩니다. 그렇지 않으면 단지 종합 점수일 뿐입니다.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -615,12 +658,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... 정책에 따라 각 후보의 점수를 계산합니다: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA 필드**(콤보 구성에서 설정):
+**SLA 필드** (콤보 구성에서 설정):
 
 ```json
 {
@@ -635,17 +678,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**사용 시점**: 지연 시간, 오류율 또는 비용 예산이 엄격한 프로덕션 워크로드.
+**언제 사용하나요?** : 대기 시간, 오류율 또는 비용 예산이 엄격한 프로덕션 워크로드입니다.
 
-**별칭**: `sla-aware`, `sla`
+**별칭** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — 마지막으로 정상 동작한 공급자를 우선 사용
+#### 5. `lkgp` — 마지막으로 알려진 양호한 공급자 먼저
 
-**마지막으로 정상 동작한 공급자**가 설정되어 있으면 먼저 시도한 다음,
-`rules` 전략으로 폴백합니다. 세션 고정에 유용하며, 대화의 후속 요청을
-동일한 공급자가 처리합니다.
+시도** 마지막으로 알려진 양호한 공급자** (설정된 경우) 먼저 `rules` 전략으로 돌아갑니다. 세션 고정성에 유용합니다. — 동일한 공급자가 대화에서 후속 요청을 처리합니다.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -666,27 +707,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // rules 전략으로 폴백
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**사용 시점**: 후속 요청을 동일한 공급자가 처리하도록 하려는
-멀티턴 대화(예: 캐싱, 컨텍스트 연속성 또는 가격 일관성을 위해).
+**언제 사용하나요?** : 동일한 공급자가 후속 요청(예: 캐싱, 컨텍스트 연속성 또는 가격 일관성)을 처리하기를 원하는 다중 전환 대화입니다.
 
-**별칭**: `lkgp`(별칭 없음)
+**별명** : `lkgp` (별칭 없음)
 
 ---
 
-#### 6. `nadir` — Nadir를 통한 프롬프트 인식 모델 선택
+#### 6. Nadir을 통한 `nadir` — 프롬프트 인식 모델 선택
 
-위의 모든 전략은 자체 텔레메트리를 기준으로 후보의 순위를 지정하며, 요청 내용은 읽지 않습니다.
-`nadir`는 마지막 사용자 턴과 풀의 모델 ID를
-[Nadir](https://getnadir.com)의 결정 API(`POST /v1/bucket`)로 전송하고, 해당 목록에서 Nadir가
-선택한 모델로 라우팅합니다(`simple` → 요구 사항을 충족하는 가장 저렴한 모델, `complex` → 최첨단
-모델). 해당 모델을 제공하는 연결은 여전히 `rules`에 의해 선택되므로, 어떤 계정을 사용할지는
-할당량, 상태 및 비용에 따라 계속 결정됩니다.
+위의 모든 전략은 자체 원격 측정을 통해 후보자의 순위를 매깁니다. 그들 중 누구도 요청을 읽지 않습니다. `nadir` 마지막 사용자 차례와 풀의 모델 ID를 [Nadir](https://getnadir.com) 의 결정 API (`POST /v1/bucket`)에 보내고 Nadir이 해당 메뉴에서 선택한 모델(`simple` → 가장 저렴한 모델, `complex` → 프론티어 모델)로 라우팅합니다. 해당 모델을 제공하는 연결은 여전히 `rules` 에 의해 선택되므로 할당량, 상태 및 비용에 따라 어떤 계정이 계속 결정됩니다.
 
 ```json
 {
@@ -702,34 +737,75 @@ class LKGPStrategyImpl implements RouterStrategy {
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY`와 `OMNIROUTE_NADIR_BASE_URL`은 두 문자열에 대한 환경 변수
-폴백입니다. `baseUrl`은 자체 호스팅 Nadir에만 필요합니다(끝의 `/v1`은 허용됨).
-키가 없는 호출은 IP별 속도 제한이 적용되는 Nadir의 익명 티어로 전달됩니다. 키를 사용하면
-([키 생성](https://app.getnadir.com/dashboard/api-keys)) 각 결정이
-Nadir 대시보드에 기록됩니다. 전체 설정 및 확인 방법:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` 및 `OMNIROUTE_NADIR_BASE_URL` 는 두 문자열에 대한 환경 대체입니다. `baseUrl` 는 자체 호스팅 Nadir에만 필요합니다(후행 `/v1` 는 허용됩니다). 무키 호출은 IP 당 속도가 제한되는 Nadir의 익명 계층에 연결됩니다. 키( [하나 생성](https://app.getnadir.com/dashboard/api-keys) )를 사용하면 각 결정이 Nadir 대시보드에 기록되고 Nadir 요청으로 계산됩니다. 한 달에 처음 50개는 무료이며, 그 후 각 결정은 선불 잔액( [현재 가격](https://getnadir.com/pricing) )에서 요청당 수수료를 가져옵니다. 빈 잔고에서 Nadir은 HTTP 402로 응답하고, 로그 라인은 `balance_empty` 이유를 전달하며, 충전할 때까지 콤보 경로는 `rules` 입니다. 전체 설정 및 확인: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-외부로 전송되는 정보: 마지막 사용자 메시지의 텍스트(처음 16k자), 후보
-모델 ID 및 `source: "omniroute"` 채널 태그입니다. 시스템 프롬프트, 기록, 도구 또는
-헤더는 전송되지 않습니다.
+상자에서 나오는 내용: 마지막 사용자 메시지의 텍스트(처음 16,000자), 후보 모델 ID 및 `source: "omniroute"` 채널 태그. 시스템 프롬프트, 기록, 도구 또는 헤더가 없습니다.
 
-실패 시에는 페일 오픈 방식으로 동작합니다. 시간 초과(기본값 2000 ms), 2xx가 아닌 응답, 연결할 수 없는
-호스트, 잘못된 형식의 응답 또는 풀에 없는 선택 항목이 발생하면 `rules`
-결정으로 폴백하며, 사유 앞에 `NadirStrategy: fallback (…)`가 붙습니다. 호출이 실패하면
-전략은 30초 동안 네트워크 호출을 건너뛰므로, 장애 발생 시 요청마다 한 번이 아니라 30초마다
-한 번의 시간 초과 비용만 발생합니다. Nadir가 실제로 선택을 수행한 경우에만 라우팅 이벤트에서
-`strategy: "nadir"`가 보고됩니다.
+실패 동작은 페일오픈(fail-open)입니다. 시간 초과(기본값 2000ms), non-2xx, 연결할 수 없는 호스트, 잘못된 응답 또는 풀 외부 선택은 `rules` 결정으로 해결되며 그 이유는 접두사 `NadirStrategy: fallback (…)` 로 표시됩니다. 호출이 실패한 후 전략은 30초 동안 네트워크를 건너뛰므로 중단으로 인해 요청당 시간 초과가 아닌 30초당 시간 초과 비용이 발생합니다. 401, 402 또는 403(잘못된 키 또는 빈 잔고) 후에는 5분을 기다립니다. 라우팅 이벤트는 Nadir이 실제로 선택한 경우에만 `strategy: "nadir"` 보고합니다.
 
-**사용 시점**: 여러 모델 티어(소형, 중간급 및 최첨단 모델)에 걸친 풀에서 난이도가 다양한
-트래픽을 처리하며, 항상 최첨단 모델을 사용하는 데 드는 비용을 절감하려는 경우.
+**언제 사용하나요?** : 모델 계층(소형, 중간 및 프론티어 모델)에 걸쳐 있는 풀의 혼합 난이도 트래픽. 여기서 항상 프론티어는 절감하려는 비용입니다.
 
-**별칭**: `nadir`(별칭 없음)
+**별명** : `nadir` (별칭 없음)
 
 ---
 
-### 사용자 정의 라우터 전략
+#### 7. `decision` — 플러그형 결정자가 모델을 선택합니다.
 
-공개 API를 통해 자체 `RouterStrategy` 구현을 등록할 수 있습니다.
+`decision` 묻는다** 결정자** 풀의 어떤 모델이 요청에 맞는지, 그 모델로 풀의 범위를 좁히고 `rules` 연결을 선택하도록 합니다(할당량, 상태 및 비용은 여전히 계정을 선택합니다). 결정자는 라우터 손잡이가 `config` (대시보드가 작성하는 것)의 상단에 있거나 `config.auto.routerStrategy` 옆에 `config.auto.decision` 있을 때 콤보의 결정 블록 — `config.decision` 에 설정됩니다.
+
+| `decider`     | 누가 대답합니까?                                                                                                | 요구사항                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `systemone`   | TypeSafe System One(`POST https://api.typesafe.ai/v1/systemone`), 기본 모델 `jev-latest`                        | `typesafe` 연결 또는 env 키                 |
+| `http`        | `baseUrl` 에서 자신만의 결정자: `wire: "systemone"` (`{baseUrl}/v1/systemone`) 또는 `"openai-chat"` (채팅 완료) | `baseUrl` + `model`; 선택적인 키            |
+| `combo-model` | 융합 판사와 같은 프로세스에서 호출되는 제공자 모델 중 하나                                                      | `model` `provider/model` 로 사용(콤보 없음) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+필드(저장 시 및 요청 시 다시 엄격한 스키마로 검증됨):
+
+- `decider` — `systemone`, `http` 또는 `combo-model`.
+- `model` — TypeSafe 모델, URL 의 결정 모델 또는 콤보 모델 호출의 `provider/model` (최대 200자).
+- `baseUrl` — `http` 전용: 자격 증명, 쿼리 또는 조각 없이 `http(s)` URL 최대 500자입니다. 이 OmniRoute (루프백 + `PORT`)를 가리키는 URL 거부됩니다.
+- `wire` — `http` 전용: `systemone` (기본값) 또는 `openai-chat`.
+- `connectionId` — 키가 사용되는 저장된 연결입니다(호출 API 키의 허용된 연결 내에서만). 이것이 없으면 `systemone` `typesafe` 연결을 읽고 모든 네트워크 결정자는 `OMNIROUTE_DECISION_API_KEY` 로 대체됩니다. `apiKey` 필드가 없습니다. 키는 콤보에 저장되지 않습니다.
+- `timeoutMs` — 정수, 100–5000, 기본값은 2000입니다.
+- `minConfidence` — 0–1; 신뢰도가 낮은 답변은 `rules` 로 돌아갑니다(신뢰도가 없다고 보고하는 결정자는 0으로 계산됩니다).
+- `descriptions` — 최대 50개 항목(키는 최대 300개, 텍스트는 최대 1000자), 모델 ID 또는 `provider/model` 로 키 지정; 설정되지 않은 항목은 생성된 비용 순위 설명을 얻습니다.
+
+**깃발.** `COMBO_DECISION_ROUTER_ENABLED` (기본값 `false`)는 모든 결정자를 게이트합니다. 꺼져 있는 동안 `decision` 콤보는 자격 증명을 읽지 않고 호출도 하지 않으며 `rules` 로 라우팅합니다. 로그에 `fallback (disabled)` 라고 나와 있습니다. 저장된 키만으로는 절대로 켜지지 않습니다. 결정 블록이 없는 콤보는 전혀 영향을 받지 않습니다.
+
+**상자를 떠나는 것.** 마지막 사용자 메시지의 텍스트(최대 8000자, chat/Claude `messages` 또는 응답 `input`)와 해당 설명이 포함된 모델 ID 메뉴만 있습니다. 시스템 프롬프트, 응답 `instructions`, 도구, 기록, 헤더 또는 계정 데이터를 사용하지 마십시오. 네트워크 통화는 재시도, 리디렉션 및 64 KB 응답 제한 없이 공급자 아웃바운드 가드를 통과합니다. `combo-model` 호출은 스트리밍이 아니며, 도구가 필요 없으며, `temperature: 0` 예산이 256개입니다. 결정 호출 내에서 시작된 결정은 거부됩니다.
+
+**실패 행동** 페일오픈(fail-open): 모든 실패는 `rules` 결정으로 해결되고 이유는 `decision(<decider>): fallback (<reason>)` 로 읽혀지며, `<reason>` 는 `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` 또는 `no_user_text` 중 하나입니다. 시간 초과, HTTP 오류 또는 네트워크 오류가 발생하면 30초 동안 엔드포인트를 건너뜁니다. 성공적인 선택은 `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)` 읽습니다. URL, 키, 프롬프트 또는 업스트림 본문이 로그에 도달하지 않습니다.
+
+콤보 빌더는 라우터 전략이 `decision` 일 때 생성된 설명을 자리 표시자로 표시하고** 테스트 결정** 저장되지 않은 설정(동일 플래그)으로 `POST /api/combos/decision-preview` 한 번 호출하는 버튼입니다.
+
+**언제 사용하나요?** : 특별히 Nadir이 아닌 선택한 분류자가 요청별로 계층을 선택하려는 혼합 난이도 트래픽입니다.
+
+**별명** : `decision` (별칭 없음)
+
+---
+
+### 맞춤형 라우터 전략
+
+공개 API 통해 자신만의 `RouterStrategy` 구현을 등록할 수 있습니다.
 
 ```ts
 import {
@@ -742,7 +818,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // 여기에 라우팅 로직을 작성합니다
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -757,7 +833,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-그런 다음 다음과 같이 사용합니다.
+그런 다음 사용하십시오.
 
 ```json
 {
@@ -772,14 +848,15 @@ registerStrategy("my-custom", new MyCustomStrategy());
 
 ### 라우터 전략 선택 가이드
 
-| 사용 사례          | 전략        | 이유                                   |
-| ------------------ | ----------- | -------------------------------------- |
-| 균형 잡힌 워크로드 | `rules`     | 기본값 — 모든 요소를 고려              |
-| 비용 최소화        | `cost`      | 항상 가장 저렴한 옵션을 선택           |
-| 지연 시간 최소화   | `latency`   | 가장 빠르고 안정적인 제공업체를 선택   |
-| 엄격한 SLO         | `sla-aware` | p95/오류/비용 임계값을 기준으로 필터링 |
-| 멀티턴 채팅        | `lkgp`      | 세션 고정성                            |
-| 다양한 난이도      | `nadir`     | 프롬프트별로 모델 티어를 선택          |
+| 사용 사례        | 전략        | 이유                                     |
+| ---------------- | ----------- | ---------------------------------------- |
+| 균형 잡힌 작업량 | `rules`     | 기본 — 모든 요소를 고려합니다.           |
+| 비용 최소화      | `cost`      | 항상 최저가를 고른다                     |
+| 대기 시간 최소화 | `latency`   | 가장 빠르고 신뢰할 수 있는 제공업체 선택 |
+| 엄격한 SLOs      | `sla-aware` | p95/error/cost 임계값으로 필터링         |
+| 다단계 채팅      | `lkgp`      | 세션 고정성                              |
+| 혼합 난이도      | `nadir`     | 프롬프트별로 모델 계층을 선택합니다.     |
+| 자체 분류기      | `decision`  | 결정자가 모델을 선택합니다.              |
 
 SLA 인식 필드:
 
@@ -800,13 +877,13 @@ SLA 인식 필드:
 
 6가지 작업 유형(`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`)에 걸쳐 30개 이상의 모델에 점수가 부여됩니다. 와일드카드 패턴도 지원합니다(예: `*-coder` → 높은 코딩 점수).
 
-## 자동 변형 요약
+## 자동차 변형 요약
 
-기본 `auto`와 `autoPrefix.ts`에 선언된 6개의 `AutoVariant` 값을 포함하면, **호출 가능한 모델 ID는 7개**입니다.
+`autoPrefix.ts` 의 `AutoVariant` 선언합니다.** 7가지 가치** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). 베어 `auto` 가 있는 Together ( `parseAutoPrefix()` 에 의해 `variant: undefined` 으로 처리됨)와 두 개의 평면 계층 오버레이 `auto/subscription` 및 `auto/thrifty` ( `builtinCatalog.ts` 의 `FLAT_TIER_OVERLAY_IDS` )에는 다음이 있습니다.** 10 플랫 모델 IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` 자체는 6개의 값을 열거합니다. 7번째 옵션은 "변형 없음"을 의미하는 기본 `auto`이며, `parseAutoPrefix()`에서 `variant: undefined`로 처리됩니다.)
+그 외에도 `auto/<category>[:<tier>]` 구성, 모델 계열 IDs (예: `auto/claude-opus`) 및 `builtinCatalog.ts` 의 `auto/best-*` / `auto/pro-*` 별칭도 해결됩니다.
 
 ## 티어가 Auto-Combo에 적용되는 방식
 
@@ -835,9 +912,9 @@ Tier 1(구독)을 강하게 선호하려면 `tierPriority` 가중치를 높이�
 
 ### 결정적 라우팅 결정 행렬(`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` 라우팅을 증명합니다** 결정** 공개 전략 중 모의 업스트림을 사용하여 실제 콤보 파이프라인을 통해 엔드투엔드를 다룹니다. 보장 내용은 다음과 같습니다:
+`tests/integration/combo-matrix/*.test.ts` 라우팅을 증명합니다** 결정** 공개 전략 중 모의 업스트림을 사용하여 실제 콤보 파이프라인을 통해 엔드투엔드를 다루고 있습니다. 보장 내용은 다음과 같습니다:
 
-- 모든 21가지 `ROUTING_STRATEGY_VALUES` 전략(순서, 가중치, 비용, 컨텍스트, 융합 등).
+- 22개의 공개 `ROUTING_STRATEGY_VALUES` 전략 중 18개(순서, 가중치, 비용, 컨텍스트, 융합 등) `quota-weighted`, `cache-optimized`, `pipeline` 및 `jev` 행렬에 의해 실행되지 않으며 자체 단위 테스트에 의존합니다.
 - `quota-share` (내부) 종단 간: 실제 `selectQuotaShareTarget` 솔기(`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`)를 통한 DRR 공정성 + 포화 우선 순위 해제.
 - 모든 대상 수에 대한 `context-relay` 범용 핸드오프 적용 범위.
 

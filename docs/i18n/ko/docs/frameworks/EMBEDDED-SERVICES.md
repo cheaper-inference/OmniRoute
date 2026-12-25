@@ -4,9 +4,9 @@
 
 ---
 
-> **버전:** v3.8.44** 마지막 업데이트:** 2026-10-28** 청중:** 임베디드 서비스(9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box)를 추가, 유지 관리 또는 디버깅하는 엔지니어.
+> **버전:** v3.8.44** 청중:** 임베디드 서비스(9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box)를 추가, 유지 관리 또는 디버깅하는 엔지니어.
 
-임베디드 서비스는 OmniRoute 최고 수준의 라우팅 대상으로 설치, 감독 및 노출하는 로컬 설치 프로세스 사이드카 도구입니다. API 키를 통해 인터넷을 통해 연결되는 외부 공급자와는 달리, 임베디드 서비스는 OmniRoute 와 동일한 시스템에서 실행되며 루프백을 통해 통신합니다.
+임베디드 서비스는 OmniRoute 최고 수준의 라우팅 대상으로 설치, 감독 및 노출하는 로컬에 설치된 프로세스 사이드카 도구입니다. API 키를 통해 인터넷을 통해 연결되는 외부 공급자와는 달리, 임베디드 서비스는 OmniRoute 와 동일한 시스템에서 실행되며 루프백을 통해 통신합니다.
 
 ---
 
@@ -557,6 +557,8 @@ GET|POST|... /dashboard/providers/services/9router/embed/[...path]
 - `<base href>` 주입하고 절대 경로를 정규화하기 위해 HTML 응답을 다시 작성합니다(`/foo` → `/dashboard/.../embed/foo`)
 
 내장된 대시보드에 대한 WebSocket 업그레이드는 전용 포트의 Companion Server에 의해 처리됩니다( `src/lib/services/embedWsProxy.ts` 참조).
+
+모든 업그레이드는 HTTP 포함 경로와 동일한 규칙에 따라 터널이 열리기 전에 승인됩니다. 피어는 역방향 프록시 전달 헤더 없이 루프백되어야 하고, 브라우저 `Origin` 대시보드 원본이어야 하며(`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` 루프백 기본값을 확장함) 호출자는 대시보드 로그인이 비활성화되지 않는 한 대시보드 세션 또는 관리 범위 API 키가 필요합니다.
 
 **보안:** 포함된 프록시 경로는 `LOCAL_ONLY_API_PREFIXES` 로 분류되며 루프백에서만 연결할 수 있습니다. Cloudflare/Ngrok 터널을 통해 JWT 획득한 공격자는 임베디드 서비스로 프록시를 사용할 수 없습니다.
 

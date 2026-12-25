@@ -184,6 +184,13 @@ function normalizeNestedSubObjects(
       delete normalized.cache;
     }
   }
+
+  if (
+    "quotaPreflightEnabled" in normalized &&
+    typeof normalized.quotaPreflightEnabled !== "boolean"
+  ) {
+    delete normalized.quotaPreflightEnabled;
+  }
 }
 
 export function normalizeProviderSpecificData(
@@ -270,6 +277,11 @@ export function normalizeProviderSpecificData(
     typeof normalized.keepMidConversationSystem !== "boolean"
   ) {
     delete normalized.keepMidConversationSystem;
+  }
+
+  // Strict chat-history repair (open-sse/utils/strictChatHistory.ts) — real booleans only.
+  if ("strictChatHistory" in normalized && typeof normalized.strictChatHistory !== "boolean") {
+    delete normalized.strictChatHistory;
   }
 
   // Claude OAuth usage-wall opt-ins (open-sse/services/claudeLowPriority.ts) — only

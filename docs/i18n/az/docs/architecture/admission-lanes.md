@@ -134,23 +134,10 @@ isə hər bir tenant üzrə yönləndirmə xərcini məhdudlaşdırır. #9654-d�
 yük sıçrayışı digər sessiya üçün 503 xətasına səbəb olmur”) sistem 1 tərəfindən qeyd-şərtsiz,
 sistem 2 tərəfindən isə seçim əsasında aktivləşdirildikdən sonra təmin edilir.
 
-## 4. Bir prosesdə uzun `/v1/responses` (sağlam ehtiyat)
+## 4. Bir proses uzun `/v1/responses` (sağlam başlıq)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437), yığın
-`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` həddindən aşağı olduqda struktur baxımından
-ağır ikinci sorğunun qəbul edilməsi üçün `tryAcquireHealthyHeadroom` əlavə etdi.
-`admitChatRequest` tərəfindən istifadə edilən BYTE yolu (həcmi
-`OMNIROUTE_CHAT_LARGE_BODY_BYTES` həddinə bərabər və ya ondan böyük olan gövdələr;
-standart olaraq 256 KiB, o cümlədən `POST /v1/responses`) **eyni** güzəştdən istifadə edir.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` əlavə etdi, beləliklə yığın `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` dən aşağı olduqda ikinci struktur cəhətdən ağır sorğu qəbul edilir. `admitChatRequest` tərəfindən istifadə edilən BYTE yolu (bədənlər ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, standart 256 KiB, `POST /v1/responses` daxil olmaqla) istifadə edir** eyni** qaçmaq.
 
-Bu, iki ədəddən çox paralel uzun SSE `/v1/responses` üçün dəstəklənən
-**bir prosesli** yanaşmadır: əsas limiti və sağlam ehtiyatı yalnız yığının və proses miqyaslı
-emal edilən bayt büdcəsinin (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) imkan verdiyi qədər artırın. Onlarla uzun SSE klientinin (40–50) dəstəklənməsi
-məhsulun sərt “maksimum 2” limiti deyil, məhz həmin yaddaş büdcəsi məsələsidir.
-Təzyiq altındakı yığın yenə də təkrar cəhd edilə bilən `503` xətası ilə yükü azaldır ki,
-#7849 geri qayıtmasın.
+Bu dəstəklənir** bir proses** ikidən çox eyni vaxtda uzun SSE `/v1/responses` üçün resept: ilkin + sağlam başlıq boşluğunu yalnız yığın və proses boyu uçuş bayt büdcəsinin (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) imkan verdiyi qədər artırın. Onlarla uzun SSE müştərisi (40-50) yaddaş büdcəsi sualıdır, çətin "maksimum 2" məhsul limiti deyil. Təzyiqli yığın hələ də təkrar cəhd edilə bilən `503` ilə tökülür, buna görə də #7849 geri qayıtmır.
 
-**Yığınların sayını artırmaq** üçün N müstəqil `DATA_DIR` (#11024) ilə işləyin.
-Bir SQLite faylında heç vaxt `replicas > 1` istifadə etməyin (#10350). Bu bölmə
-DATA_DIR miqyaslandırma yanaşmasının yenidən müzakirəyə açılması deyil.
+Kimə** yığınları çoxaldır** , N müstəqil `DATA_DIR` s (#11024) işlədin. Heç vaxt bir SQLite faylında `replicas > 1` (#10350). Bu bölmə DATA_DIR miqyasını genişləndirən reseptin yenidən açılması deyil.

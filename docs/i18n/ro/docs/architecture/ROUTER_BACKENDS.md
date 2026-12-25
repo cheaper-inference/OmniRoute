@@ -4,15 +4,9 @@
 
 ---
 
-> **Stare:** Acceptată · **Context:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Contract:** `domain/routing/routerBackends.ts`
-> (registru tipizat — codul este livrat odată cu [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Stare:** Acceptat ·** Context:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Contracta:** `domain/routing/routerBackends.ts` (codul — de registru tastat aterizează cu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Acest ADR stabilește modul în care motoarele `ts` (nativ), `bifrost`, `cliproxy`, `9router` și
-cele compatibile cu VibeProxy se raportează unele la altele, astfel încât contribuitorii să nu mai
-confunde două concepte distincte din punct de vedere arhitectural. Documentează registrul tipizat
-introdus prin lucrările aferente registrului backendurilor de rutare ca sursă unică de
-adevăr pentru acest model.
+Acest ADR stabilește modul în care motoarele `ts` (native), `bifrost`, `cliproxy`, `9router` și compatibile cu VibeProxy se relaționează între ele, astfel încât colaboratorii nu mai confundă două lucruri distincte din punct de vedere arhitectural. Documentează registrul tipizat introdus de munca router-backend-registry ca sursă unică de adevăr pentru acel model.
 
 ## Distincția fundamentală — două axe ortogonale
 
@@ -36,31 +30,21 @@ la furnizor utilizată de fluxul nativ**, nu un backend alternativ pentru trimit
 `bifrost` este opusul — un backend pentru trimiterea cererilor prin releu care (istoric)
 era exclusiv `external`.
 
-## Registrul — sursa unică de adevăr
+## Registrul — sursă unică de adevăr
 
-Contractul `domain/routing/routerBackends.ts` (codul este livrat odată cu
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) declară fiecare motor o singură dată, împreună cu
-ciclul său de viață, capabilitățile, identitatea serviciului, portul implicit, configurația
-stării de sănătate și suportul pentru telemetrie. Consumatorii caută motoarele prin `getRouterBackend(id)`,
-`listRouterBackends()` și `listRouterBackendsByCapability(cap)`, în loc să
-trateze separat fiecare serviciu auxiliar.
+Contractul `domain/routing/routerBackends.ts` (codul ajunge cu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) declară fiecare motor o dată, cu ciclul său de viață, capabilități, identitatea serviciului, portul implicit, configurația de sănătate și suportul de telemetrie. Consumatorii caută motoarele prin `getRouterBackend(id)`, `listRouterBackends()`, și `listRouterBackendsByCapability(cap)` în loc să acopere fiecare sidecar.
 
-| Backend     | Ciclu de viață | Serviciu (axa A) | Backend de releu (axa B) | Stare de sănătate | Port implicit |
-| ----------- | -------------- | ---------------- | ------------------------ | ----------------- | ------------- |
-| `ts`        | `in-process`   | —                | `ts` (nativ)             | —                 | —             |
-| `bifrost`   | `external`¹    | —¹               | `bifrost` / `auto`       | `/health`         | —             |
-| `cliproxy`  | `supervised`   | `cliproxy`       | — (furnizor)             | `/v1/models`      | 8317          |
-| `9router`   | `supervised`   | `9router`        | — (furnizor)             | `/api/health`     | 20130         |
-| `vibeproxy` | `external`     | —                | — (adaptor de furnizor)  | `/v1/models`      | —             |
+| Backend     | Ciclu de viață | Serviciu (axa A) | Backend releu (axa B) | Sănătate      | Port implicit |
+| ----------- | -------------- | ---------------- | --------------------- | ------------- | ------------- |
+| `ts`        | `in-process`   | —                | `ts` (nativ)          | —             | —             |
+| `bifrost`   | `external`¹    | —¹               | `bifrost` / `auto`    | `/health`     | —             |
+| `cliproxy`  | `supervised`   | `cliproxy`       | — (furnizor)          | `/v1/models`  | 8317          |
+| `9router`   | `supervised`   | `9router`        | — (furnizor)          | `/api/health` | 20130         |
+| `vibeproxy` | `external`     | —                | — (adaptor furnizor)  | `/v1/models`  | —             |
 
-¹ Promovarea Bifrost la statutul de serviciu încorporat `supervised` (care poate fi instalat/pornit
-din `/api/services/bifrost/`) este urmărită în
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); până la integrarea acesteia,
-Bifrost rămâne exclusiv `external` (accesibil numai prin `BIFROST_BASE_URL`).
+¹ Promovarea Bifrost la un serviciu încorporat `supervised` (installable/startable de la `/api/services/bifrost/`) este urmărită în [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; până când se îmbină, Bifrost este `external` -only (accesibil numai prin `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) le permit apelanților
-să filtreze în funcție de ceea ce poate face efectiv un motor, în loc să codifice explicit ramificații pentru fiecare id.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) permite apelanților să filtreze după ceea ce poate face un motor, mai degrabă decât să codifice ramurile per-id.
 
 ## Axa A — servicii încorporate (partea proceselor supervizate)
 
@@ -105,27 +89,18 @@ discriminatorul acționabil programatic. Mesajele sunt pre-sanitizate
 **înainte de autentificare**, deoarece aceste rute pornesc procese copil (Regulile stricte 15
 și 17). Accesarea lor printr-un tunel public returnează `403` în mod intenționat.
 
-## Axa B — backendul de rutare al releului (partea de expediere)
+## Backend de rutare a releului axa B — (partea de expediere)
 
-Doar calea proxy a releului `/api/v1/relay/chat/completions` selectează un backend
-de expediere; suprafața principală `/api/v1/chat/completions` nu consultă niciodată
-`routingBackend.ts`.
+Doar calea proxy de releu `/api/v1/relay/chat/completions` selectează un backend de expediere; suprafața principală `/api/v1/chat/completions` nu consultă niciodată `routingBackend.ts`.
 
-- **Selecție** (`resolveRelayRoutingBackend`): un singur comutator global de mediu —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Dacă nu este setat, se folosește `auto` când Bifrost este configurat+activat, altfel `ts`.
+- **Selecţie** (`resolveRelayRoutingBackend`): o singură comutare globală înv — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Dacă este nesetat, `auto` când Bifrost este configurat + activat, altfel `ts`.
 - **Comportament:**
-  - `bifrost` (forțat): eșec Bifrost → eroare fermă `502`, fără fallback.
-  - `auto`: încearcă Bifrost, iar în caz de eșec/perioadă de cooldown continuă în mod silențios cu implementarea nativă.
-  - `ts` / după fallback: pipeline-ul nativ de traducere/execuție `open-sse`.
-- **Cooldown:** perioadă de cooldown per `baseUrl` după eșec, în `bifrostCooldown.ts`.
+  - `bifrost` (forțat): Eroare Bifrost → hard `502`, fără rezervă.
+  - `auto`: încercați Bifrost, pe failure/cooldown cădeți în tăcere la nativ.
+  - `ts` / post-fallback: conducta nativă `open-sse` translator/executor.
+- **Răcire:** per-`baseUrl` eșec cooldown în `bifrostCooldown.ts`.
 
-În prezent, selecția este **totul-sau-nimic la nivelul releului** — nu există schimbare de motor per furnizor
-sau per cerere în `release/v3.8.43`. Mecanismul de control per cerere este adăugat
-prin lucrările la manifestul sidecar
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-ceea ce permite modului `auto` să direcționeze prin Bifrost doar furnizorii eligibili conform manifestului.
+Selectia este** totul sau nimic la nivel de ștafetă astăzi** — nu există nicio schimbare de motor per furnizor sau per cerere pe `release/v3.8.43`. Poarta per cerere este adăugată de lucrarea sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), care îi permite `auto` să direcționeze numai furnizorii eligibili pentru manifest prin Bifrost.
 
 ## Integrarea cu tabloul de bord
 

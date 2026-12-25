@@ -8,102 +8,108 @@
 
 > Itsehallinnoituvat malliketjut mukautuvalla pisteytyksellä ja ilman määrityksiä toimivalla automaattisella reitityksellä
 
-## Automaattinen reititys ilman määrityksiä (`auto/`-etuliite)
+## Nollamäärityksinen automaattinen reititys (`auto/`-etuliite)
 
-> **UUTTA:** Yhdistelmän luomista ei tarvita. Käytä `auto/`-etuliitettä suoraan missä tahansa asiakasohjelmassa.
+Yhdistelmän luomista ei tarvita. Käytä `auto`-tunnistetta tai jotakin `auto/`-muunnelmaa suoraan asiakasohjelmassasi.
 
-### Pikaesimerkit
+### Lyhyet esimerkit
 
-| Mallitunnus    | Muunnelma | Toiminta                                                                            |
-| -------------- | --------- | ----------------------------------------------------------------------------------- |
-| `auto`         | oletus    | Kaikki yhdistetyt palveluntarjoajat, LKGP-strategia, tasapainotetut painot          |
-| `auto/coding`  | coding    | Laatua painottavat painot, soveltuu koodin generointiin                             |
-| `auto/fast`    | fast      | Pienen viiveen painotettu valinta                                                   |
-| `auto/cheap`   | cheap     | Kustannusoptimoitu reititys (pienin kustannus ensin)                                |
-| `auto/offline` | offline   | Suosii palveluntarjoajia, joilla on eniten kiintiötä käytettävissä                  |
-| `auto/smart`   | smart     | Laatu ensin + suurempi tutkimisaste (10 %) parempaan mallien löytämiseen            |
-| `auto/lkgp`    | lkgp      | Eksplisiittinen LKGP (sama kuin oletusarvoinen `auto`)                              |
-| `auto/chaos`   | chaos     | Rinnakkainen hajautus, yksi malli palveluntarjoajaa kohti (ei vikojen injektointia) |
+| Mallin tunnus       | Toiminta                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Kelvolliset palveluntarjoajien mallit, LKGP-strategia ja tasapainotetut painot                                                                                               |
+| `auto/coding`       | Laatua suosivat painot koodaustehtäviin                                                                                                                                      |
+| `auto/fast`         | Suosii pienempää viivettä ja hyväkuntoisia palveluntarjoajia                                                                                                                 |
+| `auto/cheap`        | Kustannuksia säästävät painot: suosii luettelon halvempia hintoja; säilyttää LKGP-kiinnittyvyyden, ei ole tiukka halvimmasta alkaen -järjestys                               |
+| `auto/subscription` | Vain tilaukseen sisältyvä kiintiö, varmennettu reaaliajassa; tyhjä joukko palauttaa HTTP 503:n, eikä laskutettua varavaihtoehtoa käytetä                                     |
+| `auto/thrifty`      | tilaus → avaimeton → ilmainen → halpa → premium, yksi porras kerrallaan; voi olla maksullinen                                                                                |
+| `auto/offline`      | Suosii kiintiön saatavuutta ja palveluntarjoajan kuntoa (`offline-friendly`-paketti); ei tarkoita paikallista päättelyä — pyynnöt lähetetään edelleen etäpalveluntarjoajille |
+| `auto/smart`        | Laatua suosivat painot ja 10 %:n tutkimusaste                                                                                                                                |
+| `auto/lkgp`         | Nimenomainen LKGP samoilla painoilla kuin oletusarvoinen `auto`                                                                                                              |
+| `auto/chaos`        | Rinnakkainen paneeli, jossa on yksi malli palveluntarjoajaa kohden, oletusarvoisesti enintään viisi, ja joka palauttaa yhden vastauksen                                      |
 
-### Kategorian × tason koostaminen (`auto/<category>:<tier>`)
+Painomuunnelmat säilyttävät LKGP-kiinnittyvyyden, joten `fast` ja `cheap` ilmaisevat mieltymyksiä
+eivätkä takaa pienintä viivettä tai hintaa jokaisella pyynnöllä. `auto/chaos` tekee useita
+kutsuja ylävirtaan. `auto/thrifty` saattaa käyttää maksullista kapasiteettia; palaaminen
+tilauksen kiintiöön riippuu uudelleen saavutetusta kelvollisuudesta ja yhteyden jäähdytysajasta,
+ei pelkästään nollausajasta. Katso [Tilaukseen perustuva reititys](./SUBSCRIPTION_LADDER.md).
 
-OpenRouter-tyyliset jälkiliitteet erottavat toisistaan **reitityksen tyypin** (kategoria) ja **sen optimointitavan** (taso), joten niitä voi yhdistellä vapaasti (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Luokka × taso -koostaminen (`auto/<category>:<tier>`)
 
-- **Kategoriat** (suodattavat ehdokasjoukon ominaisuuksien mukaan): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` säilyttävät konenäköä tukevat mallit; `reasoning` säilyttää päättely-/ajattelumallit.
-- **Tasot** (valitsevat pisteytyspainot / joukkosuodattimen): `fast` (nopea toimitus) · `cheap` (alias `floor`, kustannussäästö) · `reliable` (katkaisijan kunto + viiveen vakaus) · `free` / `pro` (suodattavat joukon mallitason mukaan käyttämällä `classifyTier`-toimintoa — ilmainen taso vs. premium-taso).
+OpenRouter-tyyliset jälkiliitteet erottavat **millainen reitti** (luokka) on kyseessä siitä,
+**miten sitä optimoidaan** (taso), joten voit yhdistellä niitä vapaasti (#4235 Phase B,
+`open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Esimerkki              | Ratkaistaan muotoon                                           |
-| ---------------------- | ------------------------------------------------------------- |
-| `auto/coding:fast`     | koodausjoukko, pienen viiveen painot                          |
-| `auto/coding:cheap`    | koodausjoukko, kustannusoptimoitu (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | vain päättely-/ajattelumallit, premium-taso                   |
-| `auto/vision`          | konenäköä tukevat mallit (ei tasoa → tasapainotetut painot)   |
-| `auto/multimodal:free` | multimodaalisuutta tukevat mallit, vain ilmainen taso         |
+- **Luokat**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` säilyttävät näkökykyä tukevat mallit; `reasoning` säilyttää päättelyä/ajattelua tukevat mallit. `coding` ja `chat` eivät lisää ominaisuussuodatinta. Muut kuin chat-luokat valitsevat laatua suosivat painot ennen mahdollisia taso-ohituksia.
+- **Tasot** (valitse pisteytyspainot / joukon suodatin): `fast` (ship-fast) · `cheap` (alias `floor`, kustannuksia säästävä) · `reliable` (katkaisijan kunto + viiveen vakaus) · `free` / `pro` (suodata joukko mallitasojen mukaan `classifyTier`-toiminnolla — ilmaistaso vs. premium). `subscription` ja `thrifty` soveltavat yhteyteen perustuvaa [tilausporrastusta](./SUBSCRIPTION_LADDER.md).
 
-Kaikki kelvolliset `auto/<category>[:<tier>]`-muodot ratkaistaan tarvittaessa; kuratoitu osajoukko ilmoitetaan `/v1/models`-rajapinnassa ja hallintapaneelissa (`AUTO_SUFFIX_VARIANTS` tiedostossa `open-sse/services/autoCombo/builtinCatalog.ts`). Suodatus on **fail-open** — jos mikään yhdistetty malli ei täytä rajoitetta, käytetään koko joukkoa, jotta reititys ei koskaan rikkoudu. Pisteytyksen ydin (`combo.ts`) pysyy muuttumattomana; kategoria-/tasosuodatinta käytetään funktiossa `buildAutoCandidates`.
+| Esimerkki              | Ratkeaa muotoon                                                               |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `auto/coding:fast`     | kelvollinen joukko, pienen viiveen painot                                     |
+| `auto/coding:cheap`    | kelvollinen joukko, kustannuksia säästävät painot (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | vain päättelyä/ajattelua tukevat mallit, premium-taso                         |
+| `auto/vision`          | näkökykyä tukevat mallit ja laatua suosivat painot                            |
+| `auto/multimodal:free` | multimodaalisuutta tukevat mallit, vain ilmaistaso                            |
 
-> **Ajantasainen mallitieto:** automaattisen reitityksen soveltuvuuteen vaikuttavat reaaliaikaiset **Arena ELO** -sijoitukset sekä **models.dev**-tasotiedot, kun `ARENA_ELO_SYNC_ENABLED`-valitsin on käytössä (muussa tapauksessa käytetään staattista soveltuvuuskarttaa).
+Mikä tahansa kelvollinen `auto/<category>[:<tier>]` ratkaistaan tarvittaessa; kuratoitu osajoukko
+ilmoitetaan `/v1/models`-päätepisteessä ja hallintapaneelissa
+(`AUTO_SUFFIX_VARIANTS` tiedostossa
+`open-sse/services/autoCombo/builtinCatalog.ts`). Luokka-/tasosuodatus on oletusarvoisesti
+**sulkeva**: jos yksikään kelvollinen malli ei täsmää, virtuaalisella yhdistelmällä on tyhjä
+joukko ja chat-ratkaisija palauttaa HTTP 503:n (`src/sse/handlers/chatHelpers.ts`). Suodatin on
+`narrowPoolByCategoryTier` tiedostossa `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Käyttöohje:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` palauttaa aiemman luokka-/tasovarmistuksen,
+jossa siirrytään koko joukkoon, jos suodatin ei löydä osumia; tämä voi hylätä pyydetyn tason tai
+ominaisuusrajoitteen. Malliperhesuodattimet eivät koskaan käytä tätä varmistusta, ja
+vain tilaukseen perustuva reititys edellyttää edelleen varmennettua tilaukseen sisältyvää
+kapasiteettia.
+
+> **Reaaliaikainen mallien älykkyys:** automaattisen reitityksen soveltuvuuteen vaikuttavat reaaliaikaiset **Arena ELO** -sijoitukset ja **models.dev**-tasotiedot, kun `ARENA_ELO_SYNC_ENABLED`-lippu on käytössä (muussa tapauksessa käytetään staattista soveltuvuuskarttaa).
+
+**Käyttö:**
 
 ```bash
-# Mikä tahansa IDE- tai CLI-työkalu, joka tukee OpenAI-muotoa
-Perus-URL: http://localhost:20128/v1
-API-avain: <päätepisteavaimesi>
+# Mikä tahansa OpenAI-muotoa tukeva IDE tai CLI-työkalu
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Aseta malliksi koodissa tai määrityksissä:
+# Aseta malliksi koodissa/määrityksissä:
 model: "auto"                 # tasapainotettu oletus
-model: "auto/coding"          # paras koodaustehtäviin
-model: "auto/fast"            # nopein saatavilla oleva
-model: "auto/cheap"           # edullisin tunnistetta kohti
+model: "auto/coding"          # suosi soveltuvuutta koodaustehtäviin
+model: "auto/fast"            # suosi pienempää viivettä
+model: "auto/cheap"           # suosi pienempiä luettelokustannuksia
 ```
 
 **Mitä tapahtuu:**
 
-1. OmniRoute tunnistaa `auto/`-etuliitteen tiedostossa `src/sse/handlers/chat.ts`
-2. Hakee kaikki **aktiiviset palveluntarjoajayhteydet** tietokannasta
-3. Suodattaa mukaan yhteydet, joilla on kelvolliset tunnistetiedot (API-avain tai OAuth-tunnus)
-4. Määrittää mallin yhteyskohtaisesti (`connection.defaultModel` tai palveluntarjoajan ensimmäinen malli)
-5. Rakentaa **virtuaalisen yhdistelmän** muistiin (sitä ei tallenneta tietokantaan)
-6. Reitittää valitun muunnelman painotusprofiilin ja LKGP-strategian avulla
+1. OmniRoute havaitsee `auto/`-etuliitteen tiedostossa `src/sse/handlers/chat.ts`
+2. Kysely hakee tietokannasta kaikki **aktiiviset palveluntarjoajien yhteydet**
+3. Käyttöoikeus-, mallin näkyvyys- ja kelvollisuussuodattimia sovelletaan
+4. Saatavilla olevista malleista muodostetaan loogiset palveluntarjoaja-/malliehdokkaat, ja lähettämistä varten säilytetään kelvollisten tilien sallitut listat
+5. Muistiin muodostetaan **virtuaalinen yhdistelmä** (sitä ei tallenneta tietokantaan)
+6. Reititys käyttää valitun muunnelman painoprofiilia ja LKGP-strategiaa
 
 **Keskeiset ominaisuudet:**
 
-- ✅ **Aina käytössä:** Ei valitsinta, ei yhdistelmän luomista eikä määrityksiä
-- ✅ **Dynaaminen:** Vastaa automaattisesti sillä hetkellä yhdistettyjä palveluntarjoajia
-- ✅ **Istunnon pysyvyys:** LKGP varmistaa, että viimeksi onnistunut palveluntarjoaja asetetaan etusijalle
-- ✅ **Tukee useita tilejä:** Jokaisesta palveluntarjoajayhteydestä tulee erillinen ehdokas
-- ✅ **Ei tietokantakirjoituksia:** Virtuaalinen yhdistelmä on olemassa vain pyynnön ajan, joten pysyvyydestä ei aiheudu lainkaan lisäkustannuksia
+- ✅ **Aina käytössä:** Ei valintakytkintä, yhdistelmän luomista tai määrityksiä tarvita
+- ✅ **Dynaaminen:** Heijastaa yhdistetyt palveluntarjoajat automaattisesti
+- ✅ **Istunnon pysyvyys:** LKGP varmistaa, että viimeksi onnistuneesti käytetty palveluntarjoaja asetetaan etusijalle
+- ✅ **Usean tilin huomioiva:** Loogiset palveluntarjoaja-/malliehdokkaat säilyttävät kelvollisten tilien sallittujen luetteloiden tiedot
+- ✅ **Tallennettua yhdistelmää ei tarvita:** Virtuaalinen määritys säilyy muistissa; normaalit reititysmittarit ja ajonaikainen tila voivat silti säilyä
 
 ### Avainkohtainen ehdokkaiden hallinta (#7819, tasot 1+2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = jälkiliite kohdan `auto/` jälkeen tai
-literaali `auto` peruskanavalle) on **vain luku** -päätepiste, joka luettelee
-`auto/*`-kanavan nykyisen ehdokasjoukon täydennettynä ajantasaisilla saavutettavuustiedoilla ja käyttää
-uudelleen nykyisiä vikasietoisuuden lukutoimintoja (ei koskaan katkaisijan raakaa `state`-arvoa):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = päätteenä oleva osa `auto/`-etuliitteen jälkeen tai kirjaimellinen `auto` peruskanavaa varten) on **vain lukuun tarkoitettu** päätepiste, joka luettelee `auto/*`-kanavan nykyisen ehdokasjoukon ja täydentää sen reaaliaikaisilla tavoitettavuustiedoilla käyttäen olemassa olevia vikasietoisuuden lukuoperaatioita (ei koskaan käsittelemätöntä katkaisijan `state`-tilaa):
 
-- palveluntarjoajan katkaisija — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- yhteyden jäähdytysaika — `rateLimitedUntil` / `testStatus` ratkaistulla
-  `provider_connections`-rivillä
+- palveluntarjoajan virtapiirin katkaisija — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- yhteyden jäähdytysaika — ratkaistun `provider_connections`-rivin `rateLimitedUntil` / `testStatus`
 - mallin lukitus — `isModelLocked(provider, connectionId, model)`
 
-Jokainen ehdokas sisältää myös tämän API-avaimen `excluded`-merkinnän. Poissulkemiset tallennetaan
-API-avainkohtaisesti (`auto_candidate_overrides`-taulu, migraatio `128`) — OmniRoute on
-yhden vuokraajan järjestelmä ilman `users`-taulua, joten `apiKeyId` on lähin todellinen kutsujakohtainen
-identiteetti — ja ne pannaan täytäntöön ehdokasjoukon keskistetyssä suodatuspisteessä tiedostossa
-`open-sse/services/autoCombo/virtualFactory.ts` käyttämällä puhdasta, yksikkötestattua
-`filterExcludedCandidates()`-funktiota (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Suodatin on **fail-open**: puuttuva apiKeyId/kanava tai tietokantahaun epäonnistuminen jättävät molemmat
-joukon suodattamatta, joten operaattori, jolle ei ole määritetty ohituksia, saa reitityksen
-tavutasolla täysin samanlaisena kuin ennen tätä ominaisuutta.
+Jokainen ehdokas sisältää myös tämän API-avaimen `excluded`-lipun. Poissulkemiset tallennetaan API-avainkohtaisesti (`auto_candidate_overrides`-taulu, migraatio `128`) — OmniRoute on yhden vuokraajan järjestelmässä ilman `users`-taulua, joten `apiKeyId` on lähin todellinen kutsukohtainen identiteetti — ja niitä sovelletaan ehdokasjoukon pullonkaulakohdassa tiedostossa `open-sse/services/autoCombo/virtualFactory.ts` puhtaan ja yksikkötesteillä testatun `filterExcludedCandidates()`-funktion avulla (`open-sse/services/autoCombo/candidateOverrides.ts`). Suodatin on **salliva häiriötilanteissa**: määrittämätön apiKeyId/channel tai tietokantahaun virhe jättää joukon suodattamatta, joten operaattori, jolle ei ole määritetty ohituksia, näkee reitityksen tavutasolla identtisenä aiempaan toimintaan verrattuna.
 
-**Siirretty jatkotoimenpiteenä käsiteltävään issueen:** ehdokaskohtaiset painotukset + eksplisiittinen järjestys (taso 3
-— hyödyntää olemassa olevia painotetun/priorisoidun strategian polkuja) sekä tietyn
-`combo.ts`-strategian kiinnittäminen kuhunkin `auto/*`-kanavaan (taso 4). Katso #7819-suunnitelmasta avoin
-kysymys siitä, pitäisikö ohitusten säilyä API-avainkohtaisina vai muuttua globaaleiksi
-yhden vuokraajan mallin vuoksi.
+**Jätetty myöhempään jatkokehitystehtävään:** ehdokaskohtaiset painot + eksplisiittinen järjestys (taso 3 — syötetään olemassa oleviin painotettuihin/prioriteettipohjaisiin strategiakulkuihin) sekä tietyn `combo.ts`-strategian kiinnittäminen kutakin `auto/*`-kanavaa varten (taso 4). Katso #7819-suunnitelmasta avoin kysymys siitä, pitäisikö ohitusten pysyä API-avainkohtaisina vai muuttua yleisiksi yhden vuokraajan mallin vuoksi.
 
-**Kulissien takana:**
+**Taustalla:**
 
 ```txt
 Pyyntö: { model: "auto/coding" }
@@ -114,18 +120,18 @@ createVirtualAutoCombo('coding') → candidatePool aktiivisista yhteyksistä
    ↓
 handleComboChat (sama moottori kuin tallennetuissa yhdistelmissä)
    ↓
-Automaattinen pisteytys valitsee parhaan palveluntarjoajan/mallin kullekin pyynnölle
+Automaattinen pisteytys valitsee parhaan palveluntarjoajan/mallin pyyntöä kohden
 ```
 
 **Toteutustiedostot:**
 
-| Tiedosto                                                  | Tarkoitus                                          |
-| --------------------------------------------------------- | -------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Etuliitteen jäsennin (`parseAutoPrefix`)           |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Luo virtuaalisia `AutoComboConfig`-olioita         |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testikoukku palveluntarjoajarekisterin mockaukseen |
-| `src/sse/handlers/chat.ts`                                | Integraatio: auto-etuliitteen oikopolku            |
-| `src/shared/constants/providers.ts`                       | Järjestelmämerkintä `SYSTEM_PROVIDERS.auto`        |
+| Tiedosto                                                  | Käyttötarkoitus                                     |
+| --------------------------------------------------------- | --------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Etuliitteen jäsennin (`parseAutoPrefix`)            |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Luo virtuaalisia `AutoComboConfig`-objekteja        |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testikoukku palveluntarjoajarekisterin simulointiin |
+| `src/sse/handlers/chat.ts`                                | Integraatio: automaattisen etuliitteen ohitus       |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto`-järjestelmämerkintä         |
 
 ## Tallennettujen automaattisten yhdistelmien tiliasetukset
 
@@ -148,50 +154,44 @@ Pois jätetty tai tyhjä kartta säilyttää olemassa olevan reitityksen. Asetuk
 
 Määritetyt asetukset käyttävät tilitietoista automaattista polkua: sitomatonta kontekstivälimuistia, älykästä putkistoa, kaaosta ja varjopikakuvakkeita ei lähetetä. Spekulatiivinen suojaus on poistettu käytöstä näille pyynnöille, joten varaustilit eivät voi kilpailla ensisijaisista tileistä. Muut yhdistelmästrategiat eivät tulkitse tätä asetusta. Yhdistelmän muuttaminen pois Auto-tilasta säilyttää tallennetut asetukset myöhempää vaihtoa varten.
 
-## Yhdistelmien nimet, jotka vastaavat todellista mallitunnusta
+## Oikean mallin tunnistetta vastaavat combon nimet
 
-Yhdistelmä, jonka `name` on sama kuin pelkkä mallitunnus (esim. yhdistelmä nimeltä
-`gpt-5.5`), on **tarkoituksellinen ja tuettu käyttötapa**, ei virhe: se on
-mekanismi mallitunnuskohtaiseen palveluntarjoajan varajärjestelyyn, joka on dokumentoitu
-kohdassa [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Koska yhdistelmän
-ratkaisu tarkistetaan ennen pelkän mallitunnuksen ratkaisua
-(`getComboForModel()` tiedostossa `src/sse/services/model.ts`), pelkkää tunnusta
-`gpt-5.5` käyttävä pyyntö reititetään yhdistelmän kohteiden (esim.
-`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) kautta eikä suoraan
-yhdelle palveluntarjoajalle — tämä hyödyntää uudelleen yhdistelmän uudelleenkirjoitusta edeltävää ensisijaisuutta, joka toteutettiin
-kohteita [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) varten ja jolle on
-regressiotestit tiedostoissa `tests/unit/responses-combo-resolution-3227.test.ts` ja
+Combo, jonka `name` on sama kuin paljas mallin tunniste (esimerkiksi combon nimi
+`gpt-5.5`), on **tarkoituksellinen ja tuettu toimintatapa**, ei virhe: se on
+mallitunnistekohtaisen palveluntarjoajan varajärjestelyn mekanismi, joka on kuvattu
+kohdassa [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Koska combon
+ratkaisu tarkistetaan ennen paljaan mallin tunnisteen ratkaisua
+(`getComboForModel()` tiedostossa `src/sse/services/model.ts`), paljaan tunnisteen
+`gpt-5.5` pyyntö reititetään combon kohteiden kautta (esimerkiksi
+`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) yhden palveluntarjoajan sijaan —
+tämä hyödyntää combon ennen uudelleenkirjoitusta tapahtuvaa etusijaa, joka rakennettiin
+kohteita [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) varten, ja
+jonka regressiotestit ovat `tests/unit/responses-combo-resolution-3227.test.ts` ja
 `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
 
-Todellisen mallitunnuksen peittävällä nimellä varustetun yhdistelmän luomista tai uudelleennimeämistä
-**ei koskaan hylätä** — se rikkoisi tämän dokumentoidun työnkulun. Sen sijaan
-(#8530) `POST /api/combos` ja `PUT /api/combos/[id]` liittävät vastaukseen estämättömän
-`warning`-kentän, kun (uusi) nimi on ristiriidassa todellisen
-mallitunnuksen kanssa:
+Combon luomista tai uudelleennimeämistä nimeksi, joka peittää oikean mallin tunnisteen,
+**ei koskaan hylätä** — tämä rikkoisi kuvatun työnkulun. Sen sijaan (#8530)
+`POST /api/combos` ja `PUT /api/combos/[id]` lisäävät vastaukseen estämättömän
+`warning`-kentän, kun (uusi) nimi törmää oikeaan mallin tunnisteeseen:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
 Käynnistyksen yhteydessä `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) kirjaa myös yksirivisen `[STARTUP]`-varoituksen,
-jossa luetellaan kaikki olemassa olevat mallitunnuksen peittävät yhdistelmät, jotta operaattorit,
-jotka päätyvät tähän vahingossa (eivätkä tarkoituksella kohdan #6940 mukaisesti), saavat siitä ilmoituksen.
+(`src/instrumentation-node.ts`) kirjaa myös yhden rivin `[STARTUP]`-varoituksen,
+jossa luetellaan jokainen olemassa oleva combo, joka peittää mallin tunnisteen. Näin
+vahingossa tähän tilanteeseen joutuvilla operaattoreilla (toisin kuin tarkoituksella
+toimivilla, kuten kohdassa #6940) on siitä ilmoitus.
 Tunnistuksen apufunktio sijaitsee tiedostossa `src/lib/combos/modelNameCollision.ts`.
 
-## Mukautetun yhdistelmän kutsuminen asiakasohjelmasta
+## Mukautetun combon kutsuminen asiakkaasta
 
-Tallennettuja yhdistelmiä (Asetukset → Yhdistelmät) käytetään vain, kun asiakasohjelma lähettää yhdistelmän **täsmällisen nimen** `model`-kentässä — yhdistelmän nimeen ei sovelleta sumeaa tai osittaista vastaavuutta eikä käytetä `auto/`-etuliitettä. Ratkaisujärjestys (`getComboForModel()` tiedostossa `src/sse/services/model.ts`):
+Pysyvää combomääritystä (Settings → Combos) käytetään vain, kun asiakas lähettää combon **täsmällisen nimen** `model`-kentässä — combon nimestä ei tehdä sumeaa tai osittaista hakua, eikä `auto/`-etuliitettä käytetä. Ratkaisujärjestys (`getComboForModel()` tiedostossa `src/sse/services/model.ts`):
 
-1. täsmällinen vastaavuus yhdistelmän nimeen (`model: "my-combo"`),
+1. täsmällinen combonimen vastaavuus (`model: "my-combo"`),
 2. `combo/<name>`-etuliite (`model: "combo/my-combo"`),
-3. model→combo-glob-määritykset (`/api/model-combo-mappings`).
+3. mallista comboksi -glob-määritykset (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -200,96 +200,110 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Kaksi yleistä sudenkuoppaa:
+Kaksi yleistä ongelmakohtaa:
 
-- **`auto` ei käytä yhdistelmiäsi.** `auto`/`auto/*` muodostaa oman ilman määrityksiä toimivan ehdokasjoukkonsa ja käyttää tallennettuja yhdistelmiä vain, jos jonkin yhdistelmän nimi on kirjaimellisesti `auto` (ei suositella). Reititä yhdistelmän kautta lähettämällä sen täsmällinen nimi — älä `auto`.
-- **`openrouter/auto` on todellinen maksullinen OpenRouter-tuote** ("Auto Best Available"), ei OmniRoute-alias. Se on OpenRouter-rekisterin ainoa staattinen mallimerkintä (`open-sse/config/providers/registry/openrouter/index.ts`), ja siitä laskutetaan erikseen. Sulje se pois `auto`-joukoista valitsemalla Asetukset → Reititys → Piilota maksulliset mallit.
+- **`auto` ei käytä omia combojasi.** `auto`/`auto/*` muodostaa oman nollamäärityksisen ehdokasjoukkonsa ja käyttää pysyviä comboja vain, jos combon kirjaimellinen nimi on `auto` (ei suositeltavaa). Jos haluat reitittää pyynnön combon kautta, lähetä sen täsmällinen nimi — älä `auto`.
+- **`openrouter/auto` on OpenRouterin todellinen maksullinen tuote** ("Auto Best Available"), ei OmniRouten alias. Se on OpenRouter-rekisterin ainoa staattinen mallimerkintä (`open-sse/config/providers/registry/openrouter/index.ts`), ja siitä veloitetaan erikseen. Käytä kohtaa Settings → Routing → Hide paid models sulkeaksesi sen pois `auto`-joukoista.
 
-Alkuperäinen tässä dokumentoitu epäselvyys on kuvattu kohdissa [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) ja [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111).
+Katso [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) ja [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111), joissa kuvataan tämän dokumentin taustalla oleva alkuperäinen epäselvyys.
 
-## Kuinka se toimii (jatkuvat automaattiset yhdistelmät)
+## Näin se toimii (pysyvät automaattiyhdistelmät)
 
-Auto-Combo Engine valitsee dynaamisesti parhaan provider/model kullekin pyynnölle käyttämällä a** 16-tekijäinen pisteytystoiminto** (määritetty `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Oletuspainojen summa on `1.0`; mukautetut painot normalisoidaan uudelleen `normalizeScoringWeights()`:llä. Kahdella kuudestatoista — `cacheAffinity` ja `resetWindowAffinity` — on oletuspaino `0`; `reliability` sisältää `0` n `DEFAULT_WEIGHTS` :ssä, mutta `0.03` yleisissä paketeissa ja `0.04` `reliability-first`:ssa, ja `quality` kuljettaa `0.02` paketeissa (`0.03` `quality-first`:ssa): ne lasketaan silti jokaiselle ehdokkaalle, ja `cacheAffinity` portit oletusarvoisen paketin välimuistin deduplikoinnin pistemäärän ulkopuolella, kun taas s ei yksinkertaisesti äänestä, joten zer ei äänestä.
+Auto-Combo Engine pisteyttää palveluntarjoaja-/malliehdokkaat dynaamisesti käyttäen **16 ilmoitettua
+tekijää** (määritetty tiedostossa `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Oletuspainot
+summautuvat arvoon `1.0`; mukautetut painot normalisoidaan uudelleen funktiolla `normalizeScoringWeights()`. Kolmen
+tekijän oletuspaino on nolla: `cacheAffinity`, `resetWindowAffinity` ja `reliability`.
+Tilapaketit antavat tekijälle `reliability` painon `0.03` tai `reliability-first`-tilassa `0.04`; tekijän `quality`
+oletuspaino ja paino `quality-first`-tilassa on `0.03` ja muissa paketeissa `0.02`.
+`cacheAffinity` ohjaa lisäksi kehotteiden välimuistin deduplikointia painotetun pistemäärän ulkopuolella.
 
 ![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Lähde: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (regeneroi `npm run docs:render-diagrams` kautta). Tiedostonimi on historiallinen; lähde ja renderöity kaavio näyttävät kaikki 16 `DEFAULT_WEIGHTS`:ssä ilmoitettua tekijää.
+> Lähde: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (luo uudelleen komennolla `npm run docs:render-diagrams`). Tiedostonimi on historiallinen; lähde ja renderöity kaavio näyttävät kaikki `DEFAULT_WEIGHTS`-määrityksessä ilmoitetut 16 tekijää.
 
-| Tekijä                | Oletuspaino | Kuvaus                                                                                                                                                                                                                |
-| :-------------------- | :---------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429      | Jäljellä oleva kiintiö / hintarajoitus [0..1]                                                                                                                                                                         |
-| `health`              | 0.1605      | Katkaisijan terveyspisteet (CLOSED= 1,0, HALF_OPEN= 0,5, OPEN= 0,0)                                                                                                                                                   |
-| `costInv`             | 0.1429      | Käänteinen** sekoitettu** hinta (60 % syöttö + 40 % lähtötunnus hinta, normalisoitu) — halvempi = korkeampi pistemäärä                                                                                                |
-| `latencyInv`          | 0.1143      | Käänteinen p95-viive normalisoitu, jotta saadaan — nopeampi = korkeampi pistemäärä                                                                                                                                    |
-| `taskFit`             | 0.0762      | Tehtävätyyppinen kunto (koodaus, tarkistus, suunnittelu, analyysi, virheenkorjaus, asiakirjat)                                                                                                                        |
-| `stability`           | 0.0476      | Varianssiin perustuva stabiilisuus latenssin keskihajonnasta — ehdokas, jonka vasteaika heilahtelee, saa vähemmän arvosanaa                                                                                           |
-| `tierPriority`        | 0.0476      | Tilitason prioriteetti — Ultra = 1.0, Pro = 0.67, tavallinen = 0.33, ilmainen = 0.0                                                                                                                                   |
-| `tierAffinity`        | 0.0476      | Ehdokkaan tason ja luettelon suositteleman tason välinen affiniteetti                                                                                                                                                 |
-| `specificityMatch`    | 0.0476      | Pyynnön tarkkuuden (ilmeinen vihje) ja mallitason vastaavuus                                                                                                                                                          |
-| `contextAffinity`     | 0.0476      | Pyynnön kontekstiikkunatarpeen ja mallin kontekstiikkunan välinen affiniteetti                                                                                                                                        |
-| `sessionAvailability` | 0.0476      | ehdokasyhteyden OAuth istunnon saatavuus tälle istunnolle (`getOAuthSessionAvailability()`; ei-OAuth-yhteyksien pistemäärä 1,0)                                                                                       |
-| `connectionDensity`   | 0.0476      | Jakaa kuorman saman palveluntarjoajan yhteyksille (keskittymisen esto)                                                                                                                                                |
-| `cacheAffinity`       | 0.00        | Rendezvous-hash-affiniteetti yhteyteen, joka todennäköisimmin sisältää jo tämän pyynnön välimuistin etuliite (`open-sse/services/combo/promptCacheAffinity.ts`); oletusarvoisesti poissa käytöstä (#8008)             |
-| `resetWindowAffinity` | 0.00        | Bias kohti yhteyksiä, joiden kiintiön palautusikkuna on suotuisa (oletusarvoisesti poissa käytöstä)                                                                                                                   |
-| `quality`             | 0.03        | Palauteohjattu lähtölaatuinen signaali reititystapahtuman laadun seurannasta; ehdokkaat ilman havaintoja saavat neutraalin 0,5                                                                                        |
-| `reliability`         | 0.00        | Havaittu menestysosuus, `1 - failureRate`, 24 tunnin käyttöhistoriasta kymmenen otoskerroksen takana (muuten reaaliaikaiset mittarit); ehdokkaat, joilla ei ole huomautuksia, lukevat 1.0. Oletuksena poissa käytöstä |
+| Tekijä                | Oletuspaino | Kuvaus                                                                                                                                                                                                                                              |
+| :-------------------- | :---------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429      | Jäljellä oleva kiintiö / nopeusrajoituksen vara [0..1]                                                                                                                                                                                              |
+| `health`              | 0.1605      | Piirikatkaisijan terveydentilapisteet (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                         |
+| `costInv`             | 0.1429      | **Yhdistetyn** kustannuksen käänteisluku (60 % syöte- + 40 % tulostustokenin hinta, normalisoitu) — halvempi = suurempi pistemäärä                                                                                                                  |
+| `latencyInv`          | 0.1143      | Pooliin normalisoidun p95-viiveen käänteisluku — nopeampi = suurempi pistemäärä                                                                                                                                                                     |
+| `taskFit`             | 0.0762      | Tehtävätyypin soveltuvuus (koodaus, tarkistus, suunnittelu, analyysi, virheenkorjaus, dokumentaatio)                                                                                                                                                |
+| `stability`           | 0.0476      | Latenssin keskihajontaan perustuva vakaus — ehdokas, jonka vastausaika vaihtelee paljon, saa pienemmän pistemäärän                                                                                                                                  |
+| `tierPriority`        | 0.0476      | Tilitason prioriteetti — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                               |
+| `tierAffinity`        | 0.0476      | Ehdokkaan tason ja manifestin suositteleman tason välinen yhteensopivuus                                                                                                                                                                            |
+| `specificityMatch`    | 0.0476      | Pyynnön täsmällisyyden (manifestin vihje) ja mallin tason välinen vastaavuus                                                                                                                                                                        |
+| `contextAffinity`     | 0.0476      | Pyynnön konteksti-ikkunan tarpeen ja mallin konteksti-ikkunan välinen yhteensopivuus                                                                                                                                                                |
+| `sessionAvailability` | 0.0476      | Ehdokasyhteyden OAuth-istunnon saatavuus tälle istunnolle (`getOAuthSessionAvailability()`); muut kuin OAuth-yhteydet saavat arvon 1.0                                                                                                              |
+| `connectionDensity`   | 0.0476      | Kuormituksen jakaminen saman palveluntarjoajan yhteyksien kesken (keskittymisen ehkäisy)                                                                                                                                                            |
+| `cacheAffinity`       | 0.00        | Rendezvous-hashin mukainen yhteensopivuus yhteyteen, jossa tämän pyynnön kehotteen välimuistin etuliite on todennäköisimmin jo olemassa (`open-sse/services/combo/promptCacheAffinity.ts`); oletusarvoisesti pois käytöstä (#8008)                  |
+| `resetWindowAffinity` | 0.00        | Painotus yhteyksiin, joiden kiintiön nollausikkuna on suotuisa (oletusarvoisesti pois käytöstä)                                                                                                                                                     |
+| `quality`             | 0.03        | Reititystapahtumien laadunseurannan palautteeseen perustuva tulostuslaadun signaali; ehdokkaat, joista ei ole havaintoja, saavat neutraalin arvon 0.5                                                                                               |
+| `reliability`         | 0.00        | Havaittu onnistumisosuus, `1 - failureRate`, käyttöympäristön 24 tunnin historiasta vähintään kymmenen näytteen perusteella (muutoin reaaliaikaiset mittarit); ehdokkaiden, joista ei ole havaintoja, arvona on 1.0. Oletusarvoisesti pois käytöstä |
 
-Muistissa oleva `quality` seurantalaite (`open-sse/services/routing/quality.ts`) on tyhjä kylmäkäynnistyksen jälkeen, joten jokainen ehdokas saa neutraalin `0.5` kunnes ensimmäiset havainnot saapuvat.
+Muistissa oleva `quality`-seuranta (`open-sse/services/routing/quality.ts`) on tyhjä
+kylmän uudelleenkäynnistyksen jälkeen, joten jokainen ehdokas saa neutraalin arvon `0.5`, kunnes
+ensimmäiset havainnot saapuvat.
 
-> **Lukematon kiintiö (#15347).** Kun palveluntarjoajalla on kiintiönhakija, mutta se ei palauta mitään luettavissa olevaa (epäonnistunut nouto, puuttuvat valtuustiedot, vain viestien käyttö tai virheellisesti muotoiltu tilannekuva, jossa ei ole jäsennettävää `windows` eikä rajallista `percentUsed`, mukaan lukien `percentUsed: null`), ehdokas saa `0` pisteet `quota` akselilla ja sen lopullinen pistemäärä on `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` 0 .z, `autoStrategy.ts` 0 .z. sama pehmeä rangaistuskuvio kuin yhteystilan rangaistus. Epäonnistunut käyttölukema on todiste telemetriasta, ei palveluntarjoajasta, joten se sijoittuu tiukasti kaikkien todellisten lukemien alapuolelle, mukaan lukien vahvistettu 100 %-used, mutta sitä ei koskaan estetty tai häädetty. Palveluntarjoaja, jolla ei ole ylärajaa, ilmoittaa `unlimited: true` ja pisteytyksen täydeksi kiintiöksi; palveluntarjoajalla, jolla ei ole rekisteröityä kiintiönhakijaa, ei ole lainkaan telemetrialähdettä ja se säilyttää oletusarvon `100`.
+> **Lukukelvoton kiintiö (#15347).** Kun palveluntarjoajalla on kiintiön noutaja, mutta se ei palauta mitään
+> luettavaa (nouto epäonnistui, tunnistetiedot puuttuvat, käyttömäärästä on saatavilla vain viesti tai tilannevedos
+> on virheellinen eikä siinä ole jäsennettävissä olevia `windows`-tietoja eikä äärellistä `percentUsed`-arvoa,
+> mukaan lukien `percentUsed: null`), ehdokas saa `quota`-akselilla pistemäärän `0` ja sen lopullinen pistemäärä
+> kerrotaan arvolla `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`), samalla pehmeän
+> rangaistuksen mallilla kuin yhteyden tilan rangaistuksessa. Epäonnistunut käyttömäärän luku kertoo telemetriasta,
+> ei palveluntarjoajasta, joten se sijoittuu tiukasti kaikkien todellisten lukemien alapuolelle, myös vahvistetun
+> 100-prosenttisesti käytetyn lukeman alapuolelle, mutta sitä ei koskaan estetä kokonaan tai poisteta. Palveluntarjoaja,
+> jolla ei ole ylärajaa, ilmoittaa `unlimited: true` ja saa täydet kiintiöpisteet; palveluntarjoajalla, jolla ei ole
+> rekisteröityä kiintiön noutajaa, ei ole telemetrialähdettä lainkaan, ja se säilyttää oletusarvon `100`.
 
-**Summa:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kuten `DEFAULT_WEIGHTS`:ssä on ilmoitettu; käyttäjän määrittämät painot normalisoidaan uudelleen jakaumaan `normalizeScoringWeights()` llä ennen pisteytystä.
+**Summa:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kuten `DEFAULT_WEIGHTS`-määrityksessä ilmoitetaan; käyttäjän määrittämät painot normalisoidaan jakaumaksi `normalizeScoringWeights()`-funktion avulla ennen pisteytystä.
 
 ## Tilapaketit
 
-6 ennalta määritettyä painoprofiilia tiedostossa `open-sse/services/autoCombo/modePacks.ts`. Kukin paketti korvaa oletuspainot kokonaan painottaakseen valintaa yhden tavoitteen suuntaan. Jokaisen paketin summa on jo `1.0` (neljän desimaalin tarkkuudella tulostettuna `0.9999`), joten `normalizeScoringWeights()`-funktiolla ei ole mitään merkityksellistä korjattavaa paketin ollessa aktiivinen — alla olevat arvot ovat pyöristykset huomioiden ne, joita pisteytys käyttää.
+6 ennalta määritettyä painoprofiilia `open-sse/services/autoCombo/modePacks.ts` ssa. Jokainen pakkaus korvaa oletuspainot suoraan painottaakseen valintaa kohti yhtä tavoitetta. Jokaisen paketin summa on jo `1.0` (`0.9999` painettuna neljän desimaalin tarkkuudella), joten `normalizeScoringWeights()` ei ole mitään järkevää korjattavaa, kun paketti on aktiivinen — alla olevat arvot ovat pyöristettynä niitä, joita pisteytys käyttää.
 
-| Tekijä                | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Tekijä                | laiva nopeasti | kustannussäästöjä | laatu ensin | offline-ystävällinen | luotettavuus ensin | kaaos-tila |
+| :-------------------- | :------------- | :---------------- | :---------- | :------------------- | :----------------- | :--------- |
+| `quota`               | 0.1133         | 0.1133            | 0.0752      | **0.3324**           | 0.1133             | 0.0376     |
+| `health`              | 0.2667         | 0.1810            | 0.1714      | 0.2667               | **0.3524**         | **0.4000** |
+| `costInv`             | 0.0276         | **0.3324**        | 0.0276      | 0.0752               | 0.0181             | 0.0140     |
+| `latencyInv`          | **0.3048**     | 0.0476            | 0.0476      | 0.0476               | 0.0476             | 0.0186     |
+| `taskFit`             | 0.0952         | 0.0952            | **0.3524**  | 0.0000               | 0.0952             | 0.1905     |
+| `stability`           | 0.0000         | 0.0476            | 0.1429      | 0.0952               | 0.1905             | 0.1714     |
+| `tierPriority`        | 0.0376         | 0.0376            | 0.0276      | 0.0376               | 0.0276             | 0.0040     |
+| `tierAffinity`        | 0.0000         | 0.0000            | 0.0000      | 0.0000               | 0.0000             | 0.0000     |
+| `specificityMatch`    | 0.0000         | 0.0000            | 0.0000      | 0.0000               | 0.0000             | 0.0000     |
+| `contextAffinity`     | 0.0095         | 0.0000            | 0.0000      | 0.0000               | 0.0000             | 0.0186     |
+| `sessionAvailability` | 0.0476         | 0.0476            | 0.0476      | 0.0476               | 0.0476             | 0.0476     |
+| `resetWindowAffinity` | 0.0000         | 0.0000            | 0.0000      | 0.0000               | 0.0000             | 0.0000     |
+| `connectionDensity`   | 0.0476         | 0.0476            | 0.0476      | 0.0476               | 0.0476             | 0.0476     |
+| `quality`             | 0.02           | 0.02              | **0.03**    | 0.02                 | 0.02               | 0.02       |
+| `reliability`         | 0.03           | 0.03              | 0.03        | 0.03                 | **0.04**           | 0.03       |
 
-Huomautukset:
+Huomautuksia:
 
-- **Paketit sisältävät `quality`- ja `reliability`-painot** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ja korvaavat painokartan kokonaisuudessaan (`weights = pack`, kyseessä ei ole yhdistäminen). `DEFAULT_WEIGHTS` sisältää arvot `quality 0.03 / reliability 0`; vaihtoehdon `balanced`/`default` valitseminen säilyttää nämä oletukset, kun taas paketin valitseminen käyttää yllä esitettyjä paketin arvoja. Kylmässä poolissa (havaintoja ei vielä ole, joten `quality 0.5` ja `reliability 1`) nämä kaksi tekijää lisäävät yleisellä paketilla arvon `+0.04` (`0.03 + 0.01`), paketilla `quality-first` arvon `+0.045` ja paketilla `reliability-first` arvon `+0.05`.
-- `tierAffinity`, `specificityMatch` ja `resetWindowAffinity` ovat nimenomaisesti `0` jokaisessa paketissa.
-- Kunkin paketin painotus lyhyesti:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (pienen viiveen terveet yhteydet)
-  - **cost-saver** → costInv 0.3324 (halvimmat tokenit voittavat)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, kaikista paketeista suurin (tehtävään parhaiten sopiva, johdonmukainen malli)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (mahdollisimman paljon liikkumavaraa nopeudesta tai kustannuksista riippumatta)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, kaikista paketeista suurin (vähiten yllätyksiä)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (painopaketti, jonka `auto/chaos` määrittää paneelinsa jäsenille; rinnakkainen hajautus ei lue näitä painoja, eikä tämä ole vikojen injektointiprofiili, katso [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Pakkauksissa on `quality` ja `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) ja korvaa painokartan tukkumyynti (`weights = pack`, ei yhdistäminen). `DEFAULT_WEIGHTS` kuljettaa `quality 0.03 / reliability 0`; Jos valitset `balanced`/`default`, nämä oletusasetukset säilyvät, paketin valitseminen käyttää pakkauksen yllä olevia arvoja. Kylmässä poolissa (ei vielä havaintoja, joten `quality 0.5` ja `reliability 1`) nämä kaksi tekijää lisäävät `+0.04` yleisen paketin alle (`0.03 + 0.01`), `+0.045` `quality-first` n alle ja `+0.05` `reliability-first` alle.
+- `tierAffinity`, `specificityMatch` ja `resetWindowAffinity` ovat nimenomaisesti `0` jokaisessa pakkauksessa.
+- Jokaisen pakkauksen painopiste yhdellä silmäyksellä:
+  - **laiva nopeasti** → latencyInv 0,3048 + health 0,2667 (pieni latenssi, terveet yhteydet)
+  - **kustannussäästöjä** → costInv 0.3324 (halvimmat rahakkeet voittaa)
+  - **laatu ensin** → taskFit 0,3524 + vakaus 0,1429 + laatu 0,03, paras kaikista pakkauksista (paras malli tehtävään, johdonmukainen)
+  - **offline-ystävällinen** → -kiintiö 0,3324 + terveys 0,2667 (maksimikorkeus speed/cost riippumatta)
+  - **luotettavuus ensin** → terveys 0,3524 + vakaus 0,1905 + luotettavuus 0,04, korkein kaikista pakkauksista (vähiten yllätyksiä)
+  - **kaaos-tila** → health 0,4000 + taskFit 0,1905 (painopaketti `auto/chaos` määrittää paneelin jäsenilleen; rinnakkaispuhallin ei lue näitä painoja, eikä tämä ole vika-injektioprofiili, katso [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Pyyntökohtaiset hallinta-asetukset (otsakkeet) — #6023 / #6024 / #6025 / #3470
+### Pyyntökohtaiset ohjaimet (otsikot) — #6023 / #6024 / #6025 / #3470
 
-`auto`-yhdistelmää voidaan ohjata **pyyntökohtaisesti** kolmella otsakkeella muuttamatta
-yhdistelmän tallennettua määritystä. Nämä koskevat vain `auto`-strategiaa ja vain sitä pyyntöä,
-joka sisältää ne; yhdistelmän tallennettuja arvoja `modePack`/`budgetCap`/`budgetFallback` käytetään,
-kun otsake puuttuu.
+`auto` -yhdistelmää voidaan ohjata** pyynnöstä** kolmen otsikon kautta muuttamatta yhdistelmän tallennettua konfiguraatiota. Nämä koskevat vain `auto` -strategiaa ja vain niitä sisältävää pyyntöä; yhdistelmän tallennettuja `modePack`/`budgetCap`/`budgetFallback` käytetään, kun otsikko puuttuu.
 
-| Otsake                        | Hyväksyy                                                                                                                                                                                               | Vaikutus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | esiasetusaliaksen (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) tai paketin raakaversion nimen (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Ohittaa tämän pyynnön pisteytyspainot. `balanced`/`default` pakottavat oletuspainot (ei pakettia). Tuntemattomat arvot ohitetaan (määritykset säilytetään).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Budget`          | positiivisen luvun (USD:n enimmäismäärä pyyntöä kohden)                                                                                                                                                | Tiukka kustannusraja: ehdokkaat, joiden arvioitu kustannus ylittää sen, suodatetaan pois ennen valintaa. Alla oleva `X-OmniRoute-Budget-Fallback` määrittää, mitä tapahtuu, kun **jokainen** ehdokas ylittää rajan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (oletus, aliakset: `cheapest-viable`, `soft`) tai `strict` (aliakset: `block`, `hard`)                                                                                                      | `cheapest`: valitsee varavaihtoehtona kaikista halvimman ehdokkaan, vaikka se edelleen ylittäisi rajan (aiempi toimintatapa). `strict`: kieltäytyy tekemästä valintaa — pyyntö epäonnistuu välittömästi virheellä `HTTP 402` sen sijaan, että budjetti ylitettäisiin huomaamatta. Tuntemattomat arvot ohitetaan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Effort`          | `auto` (muut arvot varattu)                                                                                                                                                                            | Mukautuva päättelybudjetti: kun pyyntö ei sisällä **minkäänmuotoista** päättelykenttää (`reasoning_effort`, `reasoning`, `thinking`), yhdyskäytävä määrittää `auto`-arvoksi `low`/`medium`/`high` determinististen, pyynnön rakenteeseen perustuvien signaalien perusteella (viimeisen käyttäjäviestin pituus, kontekstin koko viimeiseen käyttäjäviestiin asti, aiemmat työkalutulokset, työkalusilmukan syvyys). Signaalit on rajattu nykyiseen vuoroon — kaikki viimeisen käyttäjäviestin jälkeinen ohitetaan — joten jokainen työkalusilmukan pyyntö määrittyy samalle tasolle (tilaton vuorokohtainen kiinnitys, ei istuntotilaa eikä kesken silmukan tapahtuvaa korotusta, joka rikkoisi ylätason kehotevälimuistin etuliitteet). Asiakkaan eksplisiittinen päättelykenttä on aina etusijalla. Koskee pyyntöjä, joiden ylätason reititys määrittyy OpenAI Chat Completions -muotoon (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` on OpenAI-muotoinen kenttä, joten otsakkeella ei ole vaikutusta Claude- tai Gemini-kohteiseen pyyntöön (katso `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Otsikko                       | Hyväksyy                                                                                                                                                                                      | Vaikutus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | esiasetettu alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) tai raakapaketin nimi (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Ohittaa tämän pyynnön pisteytyspainot. `balanced`/`default` pakottaa oletuspainot (ei pakkausta). Tuntemattomat arvot jätetään huomioimatta (konfiguraatio säilyy).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Budget`          | positiivinen luku (max USD per pyyntö)                                                                                                                                                        | Kova kustannuskatto: ehdokkaat, joiden arvioidut kustannukset ylittävät sen, suodatetaan ennen valintaa. Mitä tapahtuu kun** joka** ehdokas ylittää sen hallitsee alla oleva `X-OmniRoute-Budget-Fallback`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (oletus, aliakset: `cheapest-viable`, `soft`) tai `strict` (aliakset: `block`, `hard`)                                                                                             | `cheapest`: palaa maailmanlaajuisesti halvimpaan ehdokkaaseen, vaikka se silti ylittää enimmäisrajan (vanha käyttäytyminen). `strict`: kieltäytyy valitsemasta — tä pyyntö epäonnistuu nopeasti `HTTP 402` llä sen sijaan, että kuluttaisi hiljaa yli. Tuntemattomat arvot ohitetaan.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Effort`          | `auto` (muut arvot varattu)                                                                                                                                                                   | OpenAI Chat Completions -kohteissa yhdyskäytävä ratkaisee `auto` - `low`, `medium` tai `high` viimeisestä käyttäjäviestistä, kontekstin pituuden ja työkalun tulokset ennen nykyistä vuoroa. Se jättää huomioimatta viimeisen käyttäjäviestin jälkeiset tapahtumat pitääkseen työn vakaana työkalusilmukassa. Selkeät asiakasohjaukset ovat etusijalla. Vain loogisen `exclude` sisältävä `reasoning` objekti ohjaa näkyvyyttä, joten jokainen yhdistelmäkohde voi silti käyttää ponnistuksiaan. Yhdyskäytävä säilyttää `exclude` ja lisää `reasoning.effort` kohteisiin, jotka hyväksyvät kyseisen objektin. Otsikolla ei ole vaikutusta Claude tai Gemini -kohteisiin (katso `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Esimerkiksi komennolla `reasoning: {"exclude": true}` `-medium` ensisijainen ja `-xhigh` -varamuuttaja pyytävät molemmat piilotettuja perusteluja, mutta käyttävät eri tehotasoja. `reasoning: {"exclude": true, "effort": "low"}` lähettäminen säilyttää `low` molemmilla yrityksillä. Pelkästään näkyvyyslippu ei koskaan valitse pyyntöä mukautuvaksi yritykseksi. |
 
 ```bash
-# Pakota nopein profiili, rajaa tämän pyynnön hinnaksi enintään $0.05 ja estä pyyntö ylikulutuksen sijaan
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -298,41 +312,68 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Määritys on puhdas funktio (`open-sse/services/autoCombo/requestControls.ts`); määritetyt
-arvot syötetään moottorin olemassa oleviin `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` -syötteisiin. Yhdistelmän tallennettu `config.budgetFallback` ("strict" |
-"cheapest") määrittää pysyvän käytännön; otsake ohittaa sen yksittäisen pyynnön ajaksi.
+Resoluutio on puhdas funktio (`open-sse/services/autoCombo/requestControls.ts`); ratkaistut arvot syöttävät moottorin olemassa olevia `config.modePack` / `config.budgetCap` / `config.budgetFallback` -tuloja. Yhdistelmän tallennettu `config.budgetFallback` ("tiukka" | "halvin") asettaa pysyvän käytännön; otsikko ohittaa sen yhden pyynnön osalta.
+
+Pehmeällä budjetilla samaa kelvollisten mallien sarjaa käytetään alkuperäisessä valinnassa ja uudelleenyrityksessä reititinstrategiasta riippumatta. Jos ainakin yksi malli sopii, epäonnistunut yritys ei mene malleihin, joiden arvioidut kustannukset ylittävät katon. Jos yksikään alkuperäisistä ehdokkaista ei sovi, vain alhaisimman arvion malli(t) jäävät alkuperäiseen uudelleenyritysjärjestykseen. Muutoin kelvollinen saman perheen palautus voi silti käyttää sisarusta, jota ei ole luettelossa yhdistelmässä, mutta vain tunnetulla arviolla enimmäismäärän sisällä (tai ei korkeampi kuin alhaisin arvio, kun pehmeää varoitusta sovelletaan). Tiukassa budjetissa myös takaisinperinnässä on oltava tiedossa oleva arvio katon sisällä.
 
 ## Kaikki reititysstrategiat
 
 OmniRoute yhdistelmämoottori tukee** 22 reititysstrategiaa** (ilmoitettu muodossa `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Itse Auto Combo -moottori on esillä `auto` strategian alla; muut ovat saatavilla pysyviin komboihin.
 
-| strategia           | Kuvaus                                                                                                                                                                                                                                    |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Ensimmäinen kohdejärjestetty luettelo selkeällä prioriteetilla                                                                                                                                                                            |
-| `weighted`          | Painotettu satunnaisesti tavoitepainon mukaan                                                                                                                                                                                             |
-| `round-robin`       | Kierrä kohteiden läpi järjestyksessä (erissä; katso alla)                                                                                                                                                                                 |
-| `context-relay`     | Jaa konteksti eri kohteiden välillä (pitkät keskustelut)                                                                                                                                                                                  |
-| `fill-first`        | Täytä kunkin kohteen kiintiö ennen kuin siirryt seuraavaan                                                                                                                                                                                |
-| `p2c`               | Power-of-2-choices satunnainen kuormituksen tasapainotus                                                                                                                                                                                  |
-| `random`            | Yhtenäinen satunnainen valinta                                                                                                                                                                                                            |
-| `least-used`        | Valitse kohde pienimmällä virtakuormalla                                                                                                                                                                                                  |
-| `cost-optimized`    | Minimoi $ per pyyntö luettelon hinnoittelussa                                                                                                                                                                                             |
-| `reset-aware` ⭐    | Priorisoi kiintiön palautusajan mukaan — lyhyet palautusikkunat sijoittuivat korkeammalle                                                                                                                                                 |
-| `reset-window`      | Suosi tavoitteita, joiden kiintiöikkuna nollautuu pian                                                                                                                                                                                    |
-| `expiry-first`      | Käytä tili, jonka kiintiö muuten vanhentuisi käyttämättömänä ensin —                                                                                                                                                                      |
-| `headroom`          | Valitse kohde, jolla on eniten jäljellä olevaa kiintiövaraa                                                                                                                                                                               |
-| `quota-weighted`    | Ohita loppuun käytetyt tilit ja valitse loput suhteessa jäljellä olevaan kiintiöön jaettuna lennon aikana; nykyiset keskustelut pysyvät kiinnitettyinä                                                                                    |
-| `strict-random`     | Satunnainen ilman toistojen kopioimista                                                                                                                                                                                                   |
-| `auto`              | Käytä Auto Combo -pisteytys (16-kerroin) —** suositellaan**                                                                                                                                                                               |
-| `lkgp`              | Viimeksi tunnettu-hyvä polku (kiinnittyy viimeiseen onnistuneeseen tarjoajaan ja palaa sitten sääntöihin)                                                                                                                                 |
-| `context-optimized` | Valitse kohde, joka sopii parhaiten nykyiseen kontekstin kokoon                                                                                                                                                                           |
-| `cache-optimized`   | Järjestä kohteet uudelleen kehotteen välimuistin affiniteetilla — yritetään ensin yhteyttä, jossa todennäköisimmin jo on tämän pyynnön välimuistissa oleva etuliite (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)             |
-| `fusion` 🧬         | Selaa mallien paneeliin rinnakkain ja syntetisoi sitten yksi vastaus tuomarin kautta (katso alla)                                                                                                                                         |
-| `pipeline`          | Suorita kohteet peräkkäin, ketjuttamalla kunkin vaiheen tulos seuraavan vaiheen syötteeseen; vain lopullinen vastaus palautetaan (#6396)                                                                                                  |
-| `jev`               | Käyttäjän asettama etusijaluettelo; TypeSafe Jev myöntää, mitkä merkinnät koskevat tätä pyyntöä. Voittaja ensin, muut hyväksytyt kohteet pitävät käyttäjien järjestyksen. Avautuu käyttäjätilaukselle, kun Jev ei ole saatavilla (#15276) |
+| strategia           | Kuvaus                                                                                                                                                                                                                                                                                                                                                                                             |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Ensimmäinen kohdejärjestetty luettelo selkeällä prioriteetilla                                                                                                                                                                                                                                                                                                                                     |
+| `weighted`          | Suhteellinen satunnainen arvonta pyyntöä kohden tavoitepainon mukaan; muista kohteista tulee varaosia (katso alla)                                                                                                                                                                                                                                                                                 |
+| `round-robin`       | Selaa kohteita järjestyksessä, tahmeissa erissä (oletusarvoisesti 3 onnistumista kohdetta kohden; katso alla)                                                                                                                                                                                                                                                                                      |
+| `context-relay`     | Tärkeysjärjestys sekä yhteysvastuun yhteenveto, kun keskustelu siirtyy toiselle tilille                                                                                                                                                                                                                                                                                                            |
+| `fill-first`        | Täytä kunkin kohteen kiintiö ennen kuin siirryt seuraavaan                                                                                                                                                                                                                                                                                                                                         |
+| `p2c`               | Ota näyte kahdesta kohteesta ja valitse terveellisempi, nopeampi                                                                                                                                                                                                                                                                                                                                   |
+| `random`            | Tuore Fisher-Yates shuffle pyynnöstä; peräkkäiset pyynnöt voivat alkaa samasta kohteesta                                                                                                                                                                                                                                                                                                           |
+| `least-used`        | Valitse kohde, jolla on vähiten tallennettuja pyyntöjä tässä yhdistelmässä (per malli + -tiliä)                                                                                                                                                                                                                                                                                                    |
+| `cost-optimized`    | Kokeile ensin alhaisinta luettelosyötteen hintaa. tuntemattomat hinnat jäävät viimeiseksi (ei lopullinen pyynnön hinta)                                                                                                                                                                                                                                                                            |
+| `reset-aware` ⭐    | Pisteet jäljellä oleva istunto ja viikoittainen kiintiö sekä nollaus kiireellisyys; läheiset siteet pyörivät                                                                                                                                                                                                                                                                                       |
+| `reset-window`      | Suosi tavoitteita, joiden kiintiöikkuna nollautuu pian                                                                                                                                                                                                                                                                                                                                             |
+| `expiry-first`      | Käytä tili, jonka kiintiö muuten vanhentuisi käyttämättömänä ensin —                                                                                                                                                                                                                                                                                                                               |
+| `headroom`          | Valitse kohde, jolla on eniten jäljellä olevaa kiintiövaraa                                                                                                                                                                                                                                                                                                                                        |
+| `quota-weighted`    | Jaa pyynnöt kiintiön saatavuuden ja lennon aikana tapahtuvan kuorman mukaan; säilyttää istunnon affiniteetti                                                                                                                                                                                                                                                                                       |
+| `strict-random`     | Sekoitettu paka per yhdistelmä: jokaista maalia käytetään kerran ennen uudelleenjärjestelyä; syklin viimeinen ei koskaan aloita seuraavaa                                                                                                                                                                                                                                                          |
+| `auto`              | Käytä Auto Combo -pisteytys (16-kerroin) —** suositellaan**                                                                                                                                                                                                                                                                                                                                        |
+| `lkgp`              | Viimeksi tunnettu-hyvä polku (kiinnittyy viimeiseen onnistuneeseen tarjoajaan ja palaa sitten sääntöihin)                                                                                                                                                                                                                                                                                          |
+| `context-optimized` | Kokeile ensin suurinta tunnettua kontekstiikkunaa (ratkaistu mallin kykyrajat)                                                                                                                                                                                                                                                                                                                     |
+| `cache-optimized`   | Valitse sopiva yhteys, joka todennäköisesti sisältää kehotteen etuliitettä välimuistissa (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                 |
+| `fusion` 🧬         | Selaa mallien paneeliin rinnakkain ja syntetisoi sitten yksi vastaus tuomarin kautta (katso alla)                                                                                                                                                                                                                                                                                                  |
+| `pipeline`          | Suorita kohteet peräkkäin, ketjuttamalla kunkin vaiheen tulos seuraavan vaiheen syötteeseen; vain lopullinen vastaus palautetaan (#6396)                                                                                                                                                                                                                                                           |
+| `jev`               | Käyttäjän asettama etusijaluettelo; TypeSafe Jev myöntää, mitkä merkinnät koskevat tätä pyyntöä. Voittaja ensin, muut hyväksytyt kohteet pitävät tilauksesi. Opt-in ja maksettu: kutsutaan vain, kun `COMBO_JEV_STRATEGY_ENABLED` on päällä (oletus ei käytössä); jokainen puhelu lähettää rajoitetun otteen osoitteeseen api.typesafe.ai. Palautuu tilaukseesi, kun se ei ole saatavilla (#15276) |
 
 ⭐ = Uutta v3.8.0:ssa · 🧬 = Uutta v3.8.36:ssa
+
+`jev` strategia tekee maksullisia TypeSafe -puheluita vain, kun `COMBO_JEV_STRATEGY_ENABLED` on käytössä. Pelkästään tallennettu TypeSafe -avain ei ota sitä käyttöön. Kun lippu ei ole käytössä, yhdistelmä säilyttää operaattorin järjestyksen soittamatta puhelua (`open-sse/services/combo/jevAsk.ts`).
+
+### Tärkeysjärjestys ja pyyntöjen yhteensopivuus
+
+`priority` alkaa yhdistelmään tallennetulla järjestyksellä. Tämä on lähtökohta, ei lupaus, että ensimmäinen määritetty kohde yritetään jokaiselle pyynnölle.
+
+Esimerkiksi lyhyt pyyntö voi säilyttää tallennetun tilauksen, kun taas pitkä pyyntö voi kokeilla ensin huonompaa mallia. Jos pyynnön arvioidaan ylittävän kohteen tunnetun kontekstin rajan ja useita ehdokkaita on jäljellä, yhteensopivuussuodatin voi edistää tavoitteita, jotka näyttävät sopivan. Arvio voi sisältää sekä panoksen että pyydetyn tulosbudjetin. Ylennetut kohteet säilyttävät tallennetun järjestyksensä, ja kohteet, joissa on alikokoinen tai tuntematon kontekstiikkuna, seuraavat niitä, myös tallennetussa järjestyksessä. Alikokoinen tai tuntematon konteksti-ikkuna ei sinänsä ole kova poissulkeminen. Yhdessä tapauksessa sovituskohteet järjestetään edelleen uudelleen: kun arvio on manuaalisen kontekstin ohituksen yläpuolella, mutta korkeintaan viisi kertaa, sovituskohteet, joissa on tallennettu ohitus, menevät ensin, sitten manuaalinen ohituskohde ja sitten sovituskohteet, joiden raja tulee vain luettelosta. Tallennettu ohitus voi tulla automaattisesta mallin etsinnästä sekä operaattorin muokkauksesta.
+
+Yhdistelmävaihtoehto `demoteZeroOutputHeadroom`, oletuksena pois päältä, sallii myös pyydetyn lähdön muuttaa järjestystä. Kun se on päällä, kun pyyntö kysyy perusteluja ja päättelykohteen tunnettu lähtökatto on yhtä suuri kuin `max_tokens`, ennen sitä kokeillaan myöhempiä tavoitteita, joilla on tunnettu suurempi katto, koska päättely voi käyttää koko budjetin ennen vastauksen alkamista. Ota se käyttöön yhdistelmän lisäasetuksissa ("Kokeile ensin malleja, joissa on enemmän lähtötilaa") tai aseta se yhdistelmän `config`-asetuksiin. Globaalin yhdistelmän oletusasetukset ja palveluntarjoaja ohittaa sen.
+
+Vaihtoehto muuttaa vain järjestystä. Se ei koskaan nosta asiakkaan `max_tokens`, joten se lähettää itse saman arvon kohteelle, jolla on suurempi katto (`open-sse/services/reasoningTokenBuffer.ts`). Suurempaa kattoa käytetään kahdessa tapauksessa:
+
+- OpenAI-muotoinen pyyntö menee Claude-muotoiseen kohteeseen, jossa on numeerinen ajattelubudjetti. Kääntäjä lisää budjetin `max_tokens` kohteen kattoon (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`) saakka.
+- `OMNIROUTE_REASONING_MIN_BUDGET` on asetettu pyydetyn arvon yläpuolelle. OmniRoute nostaa sitten `max_tokens` kyseiseen kerrokseen, kohteen kattoon asti.
+
+Muutosta rajoittaa neljä asiaa:
+
+- Tavoite, joka on asetettu etenemään vain kiintiön umpeutuessa, säilyttää paikkansa, eikä myöhempi tavoite etene sitä edellä.
+- `weighted` kombossa kohde, jonka askeleella on paino `0` ei koskaan liiku eteenpäin. Se pysyy varana.
+- Kohde, jolla on tuntematon kontekstiikkuna, ei koskaan ohita sellaista, jonka tiedetään sopivan.
+- `outputLimitAdvisory: true` säilyttää tallennetun järjestyksen.
+
+Vaihtoehto ei vaikuta `round-robin`, `jev`, `fusion` ja `pipeline` komboihin. Se ei myöskään järjestä uudelleen sellaisen yhdistelmän merkintöjä, joka suorittaa sisäkkäisen yhdistelmän `nestedComboMode: "execute"` kanssa; sisäkkäinen yhdistelmä noudattaa omaa asetustaan. Strategioissa, kuten `cost-optimized`, `least-used` ja `random`, välimuistin affiniteetti suoritetaan myöhemmin ja voi järjestää kohteet uudelleen.
+
+Jos `evalRouting` on käytössä, kelvolliset viimeaikaiset arviointitulokset voivat järjestää kohteet uudelleen ennen yhteensopivuussuodattimen suorittamista.
+
+Kun tutkit järjestyksen muutosta, vertaa todellisen pyynnön tavoitteita tallennettuun luetteloon. Tarkista eval-ohjattu reititys sekä kohteiden kontekstiikkunat ja ohitukset. `Trying model N/M` loki antaa sijainnin pyynnön yritysjärjestyksessä, ei määritettyä paikkaa. MCP -työkalu `omniroute_simulate_route` raportoi varapuun määritetystä luettelosta. Se hyväksyy kustannuslaskennan tunnusarvion, ei pyynnön runkoa, eikä suorita live-pyynnön yhteensopivuussuodatinta. Lyhyt anturi tai simulaatio voi siksi näyttää eri järjestyksen kuin pitkä pyyntö.
 
 ### `weighted` semantiikka
 
@@ -361,7 +402,7 @@ Valinnainen `config.agenticOrchestration.contextCompaction` käyttää erillist�
 }
 ```
 
-Nämä ovat operaattorin valitsemia sarjoitettuja JSON merkkibudjetteja, eivät merkkikontekstiikkunoita tai taattuja ylävirran rajoja. Tarkka malli IDs ohittaa oletusasetuksen. Kynnyksen ylittävä tiivistys poistaa identtiset työkalumäärittelyt, leikkaa liian suuret työkalun todisteet tiivisteellä ja poistaa vanhat täydelliset historiaryhmät kohti tavoitesuhdetta. Se säilyttää system/developer -ohjeet, viimeisimmän käyttäjäpyynnön, viimeisen työkalukierroksen, mukaan lukien rinnakkaiskäskyt calls/results, ja Gemini:n johtavan reitityskäskyn. Huipputason ohjeet ja työkaluasetukset säilyvät. Poistomerkki tallentaa poistetun historian; tämä on deterministinen trimmaus, ei semanttinen yhteenveto. Jos kiinnitetty konteksti ylittää edelleen budjetin, pyyntö palauttaa numeron 413 ennen yhteydenottoa malliin. Kun tiivistys on poistettu käytöstä tai kynnyksen alapuolella, pyyntö kulkee ennallaan.
+Nämä ovat operaattorin valitsemia sarjoitettuja JSON merkkibudjetteja, eivät merkkikontekstiikkunoita tai taattuja ylävirran rajoja. Tarkka malli IDs ohittaa oletusasetuksen. Kynnyksen ylittävä tiivistys poistaa identtiset työkalumäärittelyt, leikkaa liian suuret työkalun todisteet tiivisteellä ja poistaa vanhat täydelliset historiaryhmät kohti tavoitesuhdetta. Se säilyttää system/developer -ohjeet, viimeisimmän käyttäjän pyynnön, viimeisen työkalukierroksen, mukaan lukien rinnakkaiskäskyt calls/results, ja Gemini:n johtavan reitityskäskyn. Huipputason ohjeet ja työkaluasetukset säilyvät. Poistomerkki tallentaa poistetun historian; tämä on deterministinen trimmaus, ei semanttinen yhteenveto. Jos kiinnitetty konteksti ylittää edelleen budjetin, pyyntö palauttaa numeron 413 ennen yhteydenottoa malliin. Kun tiivistys on poistettu käytöstä tai kynnyksen alapuolella, pyyntö kulkee ennallaan.
 
 Työkalun tuloksen jatkuessa OmniRoute lopettaa suorituksen myös, kun kaksi peräkkäistä suoritettua kierrosta toistavat saman työkalukutsun muuttumattomin tuloksin tai kun jokainen erikseen merkitty tulos kahdella peräkkäisellä kierroksella epäonnistui. Muuttuneet tulokset sallivat toistuvat puhelut (esimerkiksi kyselyn). Vartija nollautuu uudesta käyttäjän pyynnöstä, ryhmittelee rinnakkaiset puhelut yhdeksi kierrokseksi ja tukee Anthropic, keskustelun loppuun saattamista, vastauksia ja Gemini historiaa. Suunnittelija saa syyn ja omistaa lopullisen vastauksen, vaikka se pyytäisi uutta työkalukierrosta.
 
@@ -384,10 +425,54 @@ Toimeenpanija voi lähettää useita itsenäisiä kutsuja yhdessä vastauksessa.
 Round-robin on jaettu, ei yksi pyyntö per vaihe:
 
 - `stickyRoundRobinLimit` (combo config, sitten `comboStickyRoundRobinLimit`, sitten `settings.stickyRoundRobinLimit`, oletus** 3** ) säilyttää saman tavoitteen useille peräkkäisille onnistumisille ennen kiertoa. Aseta yhdistelmäohitus arvoon `1` yhden pyynnön kiertoa varten. Yhdistelmäeditori näyttää tehollisen arvon ja mistä tasosta se tuli.
-- `connectionAwareExpansion` (yhdistelmäkokoonpano, sitten asetukset, oletus** väärä** ) laajentaa jokaisen tarjoajatason vaiheen tilikohtaisiksi tavoitteiksi ennen vuorottelua. Ryhmän B strategiat (prioriteetti, painotettu, round-robin, satunnainen, p2c, vähiten käytetty, kustannusoptimoitu, lkgp, täytä ensin, tiukka satunnainen, kontekstioptimoitu, välimuistioptimoitu, kontekstivälitys, fuusio, liukuhihna, jev) säilyttävät palveluntarjoajan tason näkymän, kunnes tämä on käytössä. Yhdistelmäeditori paljastaa inherit / on / off; inherit käyttää yleistä oletusarvoa (pois päältä).
+- `connectionAwareExpansion` (yhdistelmäkokoonpano, sitten asetukset, oletus** väärä** ) laajentaa jokaisen tarjoajatason vaiheen tilikohtaisiksi tavoitteiksi ennen vuorottelua. Ryhmän B strategiat (prioriteetti, painotettu, round-robin, satunnainen, p2c, vähiten käytetty, kustannusoptimoitu, lkgp, täytä ensin, tiukka satunnainen, kontekstioptimoitu, välimuistioptimoitu, kontekstivälitys, fuusio, liukuhihna, jev) säilyttävät palveluntarjoajatason näkymän, kunnes tämä on käytössä. Yhdistelmäeditori paljastaa inherit / on / off; inherit käyttää yleistä oletusarvoa (pois päältä).
 - Välimuistin paikallisreititys (`promptCacheAffinityEnabled`, oletus** totta** ) järjestää kiinnitetyt yhteydet uudelleen, joten vastaavat välimuistiavaimet pysyvät yhdellä tilillä. Se on etusijalla kiertoon ja painotettuun kiertoon nähden kiinnitettyjen tilikohtaisten vaiheiden välillä. Sammuta se kohdasta Asetukset → Combo oletusasetukset, jos tarvitset tiukkaa kiertoa. Yhdistelmäkohtaista ohitusta ei ole.
 
 Valitse mieluummin useamman tilin kierto yhdessä mallissa** yksi dynaamisen tilin vaihe** (tyhjä `connectionId`, koko allas) tarttumisrajalla `1`, ei kolmella kiinnitetyllä `connectionId`:llä. Kiinnitetyt vaiheet ja affiniteetti kutistuvat samalle tilille, vaikka RR -laskuri etenee.
+
+### Syyttelyn rajoitus (opt-in)
+
+Oletusarvoisesti yhdistelmä sitoo suoratoistokohteen heti, kun sen ensimmäinen tapahtuma sisältää perusteluja. Kohde, joka perustelee hetken ja leikataan sitten, on jo sitoutunut streamiin, joten yhdistelmä ei voi epäonnistua puhtaasti. Holdback sulkee aukon sitä pyytäville komboille:
+
+- Se tarvitsee ominaisuuslipun `COMBO_REASONING_HOLDBACK_ENABLED` (oletus** pois** ) ja `retainReasoningBeforeAnswer: true` yhdistelmässä** oma** config. Asetukset → Combo oletukset eivät koskaan myönnä sitä.
+- Laajuus: suoratoisto, yhden valinnan Chat Completions -pyyntö, jossa on pelkkä tekstihistoria (ei työkaluja, työkalutuloksia tai mediaa), ei sidottua istuntoa tai kiinnitettyä mallia ja peräkkäinen lähetys (ei suojausta, ei suojattua prioriteettikohdetta). Kaikki muu säilyttää tämän päivän käytöksen. Se toimii kohdekohtaisen ensimmäisen lähtöportin sisällä, joten se tarvitsee myös kohdekohtaisen aikakatkaisun `0` yläpuolella: kun aikakatkaisu ei ole käytössä, pitoa ei käytetä (päättely virtaa tavalliseen tapaan) ja juoksija kirjaa varoituksen, jossa kohde nimetään.
+- Vaikka kohde lähettää vain perusteluja, roolitapahtumia tai kommentteja, stream pidetään. Ensimmäinen vastaustunnus, työkalukutsu, hylkäys, lopetussyy tai tunnistamaton kehys sitoo sen ja jokainen pidetty tavu saavuttaa asiakkaan kerran järjestyksessä. Enintään** 64 KiB** pidetään, ja tavoitteen jäljellä oleva ensimmäisen tuotosbudjetti on edelleen voimassa.
+- Jos kohde leikataan, aikakatkaistaan tai ylittää ylärajan pohdiskelun aikana, yhdistelmä siirtyy seuraavaan kohteeseen. Sama tapahtuu, kun vuoro sulkeutuu lähtörajalla (`finish_reason` `length` tai raaka `max_tokens`) pelkän päättelyn jälkeen: mikään tästä kohteesta ei saavuta asiakasta, ja kun mikään myöhempi kohde ei vastaa, yhdistelmä palauttaa kootun `502` virheen. Vain leikkaus tai aikakatkaisu jättää luonnoksen; ylivuoto ja lähtöraja ei koskaan siirrä yhtä. Luonnos välitetään vain kohteelle, jonka palveluntarjoaja on listattu yhdistelmän `reasoningCheckpointProviders` ssä, joka on mainittu epäluotettavana JSON datana johtavassa järjestelmäviestissä valtuustietojen muotoisilla merkkijonoilla. Kohde, jota ei ole luettelossa, tai pyyntö, joka voi kutsua työkaluja, saa alkuperäisen rungon. Allekirjoitettu, salattu tai piilotettu perustelu ei ole koskaan osa luonnosta.
+- Luonnos elää vain pyynnön muistissa. Sitä ei koskaan kirjata lokiin, ja lähetystä, joka välittää sen, käsitellään kuten ei-lokipyyntöä: ei puhelulokia, putken kaappausta tai säilytetyn pyynnön hyötykuorma säilyttää sen kuljettavan rungon (käyttölaskurit ja tulokset tallennetaan edelleen).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Jatketaan leikattua striimiä (osallistu)
+
+Yllä oleva pito käsittelee päättelyn aikana tapahtuvaa leikkausta. Leikkaus sen jälkeen, kun osa vastauksesta on saavuttanut asiakkaan, on eri tapaus: yhdistelmä voi jatkaa sitä seuraavassa kohteessa.
+
+- Se tarvitsee ominaisuuslipun `COMBO_STREAM_CHECKPOINT_ENABLED` (oletus** pois** ), `resumeStreamFromCheckpoint: true` yhdistelmässä** oma** config ja ei-tyhjä `reasoningCheckpointProviders`; vain listatun palveluntarjoajan myöhempi kohde voi ottaa haltuunsa. Se ei tarvitse `retainReasoningBeforeAnswer`.
+- Laajuus on sama kuin rajoituksella (suoratoisto, yksivalintaiset keskustelun päättymiset, pelkkä tekstihistoria, ei sidottua istuntoa tai kiinnitettyä mallia, peräkkäinen lähetys).
+- Yksi vaihto leikkausta kohti, sallitaan normaaleissa porteissa, käyttäen yhtä `maxGlobalAttempts`-aukkoa. Sen on toistettava täsmällinen ankkuri toimitetusta tekstistä; asiakas saa sitten vain sen, mitä seuraavaksi. Ilman vastaavaa ankkuria tai vikatilanteessa asiakas säilyttää etuliitteensä ja saa alkuperäisen virheen.
+
+Yksityiskohdat, rajat ja etusija samaan tavoitteeseen verrattuna: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fuusiostrategia
 
@@ -460,19 +545,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Kutsu sitä sitten kuten mitä tahansa yhdistelmää: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuaalinen Auto-Combo-tehdas
+## Virtuaalinen Auto-Combo Factory
 
-Auto Combo -moottori ei edellytä ennalta määritettyjä comboja. Sen sijaan `open-sse/services/autoCombo/virtualFactory.ts` muodostaa ehdokkaat dynaamisesti:
+Auto Combo -moottori ei vaadi ennalta määritettyjä komboja. Sen sijaan `open-sse/services/autoCombo/virtualFactory.ts` rakentaa ehdokkaita lennossa:
 
-1. Hakee `getProviderConnections({ isActive: true })` (kaikki käytössä olevat yhteydet)
-2. Suodattaa mukaan yhteydet, joilla on kelvolliset tunnistetiedot (API-avain tai vanhentumaton OAuth-tunniste `hasUsableOAuthToken()`-funktion kautta)
-3. Vertaa niitä `getProviderRegistry()`-rekisteriin mallien saatavuuden ja hinnoittelun osalta
-4. Muodostaa jokaiselle `(provider, model, connection)`-monikolle `VirtualAutoComboCandidate`-ehdokkaan
-5. Valitsee välityskohteeksi `connection.defaultModel`-mallin (tai rekisterin ensimmäisen mallin)
-6. Pisteyttää jokaisen ehdokkaan 16 tekijän `scorePool()`-funktiolla ja variantin painopaketilla
-7. Palauttaa tuloksena olevan muistissa olevan `AutoComboConfig`-määrityksen `handleComboChat()`-funktiolle — sitä ei koskaan tallenneta tietokantaan
+1. Vetää `getProviderConnections({ isActive: true })` (kaikki käytössä olevat liitännät)
+2. Suodattaa niille, joilla on kelvolliset tunnistetiedot (API avain tai vanhentumaton OAuth -tunnus `hasUsableOAuthToken()` kautta)
+3. Ristiviittaukset `getProviderRegistry()` kanssa mallien saatavuuden + hinnoittelusta
+4. Jokaiselle monikko `(provider, model, connection)` rakentaa `VirtualAutoComboCandidate`
+5. Valitsee `connection.defaultModel` (tai rekisterin ensimmäisen mallin) lähetyskohteeksi
+6. Arvostelee kukin ehdokas käyttämällä 16-kertoimen `scorePool()` ja muunnelman painopakettia
+7. Palauttaa tuloksena olevan muistissa olevan `AutoComboConfig` : `handleComboChat()` :lle — never persisted arvoon DB
 
-Tämä tarkoittaa, että **uuden palveluntarjoajan lisääminen niin, että `auto/*` on käytössä, laajentaa ehdokasjoukkoa automaattisesti** — comboa ei tarvitse muokata manuaalisesti. Virtuaalinen combo muodostetaan uudelleen jokaiselle pyynnölle, joten uudet tai uudelleen toimintakuntoiset yhteydet otetaan käyttöön välittömästi.
+Tämä tarkoittaa** uuden palveluntarjoajan lisääminen, jossa `auto/*` on käytössä, laajentaa automaattisesti ehdokkaiden joukkoa** — ei vaadi manuaalista yhdistelmämuokkausta. Virtuaalinen yhdistelmä rakennetaan uudelleen pyynnöstä, joten äskettäin lisätyt tai uudet terveet yhteydet poimitaan välittömästi.
+
+Ehdokas rakentaja käyttää uudelleen purettuja synkronoituja ja mukautettuja luettelorivejä vain, kun nykyinen SQLite -arvo ei muutu. Se ei tallenna ehdokaspoolia välimuistiin, joten luettelon muokkaukset ja poistot näkyvät seuraavassa koontiversiossa.
 
 ## Itsekorjaavuus
 
@@ -487,56 +574,47 @@ Tämä tarkoittaa, että **uuden palveluntarjoajan lisääminen niin, että `aut
 
 ## API
 
-**Erillistä `POST /api/combos/auto`-päätepistettä ei ole** — Auto-Comboa käytetään kahdella tavalla:
+On** ei erillistä `POST /api/combos/auto` -päätepistettä** — Auto-Comboa käytetään kahdella tavalla:
 
-1. **Ilman määrityksiä (suositus):** Lähetä mikä tahansa chat-täydennyspyyntö arvolla `model: "auto"` tai `model: "auto/<variant>"`. Virtuaalinen tehdas muodostaa kombon pyyntökohtaisesti — pysyvää tallennusta tai API-kutsuja ei tarvita.
+1. **Zero-config (suositus):** Lähetä mikä tahansa chatin viimeistelypyyntö `model: "auto"` tai `model: "auto/<variant>"` llä. Virtuaalinen tehdas rakentaa yhdistelmän pyyntöä kohti — ei pysyvyyttä, ei API -kutsuja tarvita.
 
-2. **Tallennettu kombo arvolla `strategy: "auto"`:** Luo tavallinen kombo käyttämällä `POST /api/combos`-päätepistettä ja aseta `strategy: "auto"` sekä `config.auto.weights` / `config.auto.candidatePool`. Käytössä on sama pisteytysmoottori; kombo tallennetaan `combos`-kokoelmaan, ja sitä voidaan käyttää uudelleen tunnuksen perusteella.
+2. **Jatkuva yhdistelmä `strategy: "auto"` kanssa:** Luo tavallinen yhdistelmä `POST /api/combos` kautta ja aseta `strategy: "auto"` plus `config.auto.weights` / `config.auto.candidatePool`. Käytetään samaa pisteytysmoottoria; yhdistelmä on tallennettu `combos` -tiedostoon, ja ID voi käyttää sitä uudelleen.
 
-Saatavilla olevien vaihtoehtojen selvittämistä varten `GET /api/combos/auto` luettelee kaikki variantit sekä niiden ratkaistut ehdokasjoukot ja arvot `context_length` / `max_output_tokens` — nämä ovat ehdokasjoukon ikkunoiden suurimmat arvot. Asiakkaiden (esim. opencode-laajennuksen) on ilmoitettava nämä arvot arvon `0` sijaan: nollan kokoinen konteksti poistaa opencoden automaattisen tiivistyksen kokonaan käytöstä, jolloin istunnot kasvavat, kunnes yhdyskäytävän historian tyhjennys tuhoaa kontekstin. Suurimman arvon ilmoittaminen on turvallista, koska Auto-Combon kontekstin esisuodatus reitittää liian suuret pyynnöt suuren konteksti-ikkunan ehdokkaille.
+Löytämistä varten `GET /api/combos/auto` listaa jokaisen muunnelman ja sen ratkaistun ehdokasjoukon plus `context_length` / `max_output_tokens` — MAX ehdokasjoukon ikkunoissa. Asiakkaiden (esim. opencode-liitännäisen) on mainostettava näitä arvoja `0` sijasta: nollakonteksti poistaa Opencoden automaattisen tiivistyksen kokonaan käytöstä, jolloin istunnot kasvavat, kunnes yhdyskäytävän historian tyhjennys tuhoaa kontekstin. MAX on turvallista mainostaa, koska automaattinen yhdistelmäkontekstin esisuodatin reitittää ylisuuret pyynnöt suuren ikkunan ehdokkaille.
 
 ```bash
-# Käyttö ilman määrityksiä (komboa ei luoda)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Tallennettu automaattinen kombo tavallisen kombopäätepisteen kautta
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Automaattireitittimen strategiat
+### Automaattiset reititinstrategiat
 
-Tallennetut `strategy: "auto"`-kombot voivat asettaa kohteen `config.routerStrategy` (tai vanhan
-`config.auto.routerStrategy`) johonkin seuraavista arvoista:
+Pysyvät `strategy: "auto"` -yhdistelmät voivat asettaa `config.routerStrategy` (tai vanhan `config.auto.routerStrategy`) johonkin seuraavista:
 
 - `rules` — oletusarvoinen painotettu pisteytys
-- `score` — valitsee korkeimman määritetyn painotetun pistemäärän. Täsmälleen samat pistemäärät säilyttävät määritetyn
-  ehdokasjärjestyksen; nykyinen `explorationRate` ottaa näytteitä koko järjestetystä joukosta.
+- `score` — valitsee korkeimman konfiguroidun painotetun pistemäärän. Tarkat siteet säilyttävät määritetyn ehdokasjärjestyksen; olemassa olevat `explorationRate` näytteet täydestä rankatusta poolista.
 - `cost` / `eco` — halvin terve palveluntarjoaja
-- `latency` / `fast` — pienin p95-viive luotettavuusrangaistuksella
-- `sla-aware` / `sla` — suosii ehdokkaita, jotka täyttävät p95-viivettä, virheprosenttia ja valinnaisia
-  kustannuksia koskevat SLO-vaatimukset
-- `lkgp` — viimeisin tunnetusti toimiva palveluntarjoaja ensin
-- `nadir` — kysyy [Nadirin](https://getnadir.com) päätös-API:lta, minkä joukon mallin
-  kehote tarvitsee; erikseen käyttöön otettava, ja virhetilanteessa siirrytään avoimesti käyttämään `rules`-strategiaa
+- `latency` / `fast` — alin p95-latenssi luotettavuusrangaistuksella
+- `sla-aware` / `sla` — suosii ehdokkaita, jotka täyttävät p95-viiveen, virhesuhteen ja valinnaisen hinnan SLOs
+- `lkgp` — viimeinen tunnettu hyvä palveluntarjoaja ensin
+- `nadir` — kysy [Nadirin](https://getnadir.com) päätöstä API mikä malli poolissa nopeasti tarvitsee; opt-in, fail-open to `rules`
+- `decision` — kysy määritetyltä päättäjältä (TypeSafe System One, oma päätös URL tai jokin yhdistelmän omista malleista), mikä poolin malli sopii pyyntöön; oletuksena pois päältä `COMBO_DECISION_ROUTER_ENABLED` lipun takana, vika-open `rules` lle
 
 ### Reititinstrategiat yksityiskohtaisesti
 
-Auto-Combo-moottori tarjoaa 7 vaihdettavaa **RouterStrategy**-toteutusta, jotka
-voidaan vaihtaa kohteen `config.routerStrategy` (tai vanhan `config.auto.routerStrategy`) avulla.
-Kukin strategia valitsee ehdokasjoukosta yhden palveluntarjoajan annetun `RoutingContext`-kontekstin
-(tehtävätyyppi, työkalu-/kuvavihjeet, tunniste-estimaatti, valinnainen SLA-käytäntö ja valinnainen
-viimeisin tunnetusti toimiva palveluntarjoaja) perusteella.
+Automaattinen yhdistelmämoottori paljastaa 7 kytkettävää**RouterStrategy** toteutukset, jotka voit vaihtaa `config.routerStrategy` (tai vanhan `config.auto.routerStrategy`) kautta. Jokainen strategia valitsee ehdokasjoukosta yhden palveluntarjoajan, jolle annetaan `RoutingContext` (tehtävän tyyppi, tool/vision -vihjeet, tunnusarvio, valinnainen SLA käytäntö, valinnainen viimeisin tunnettu-hyvä tarjoaja).
 
-#### 1. `rules` (oletus) — 16 tekijän painotettu pisteytys
+#### 1. `rules` (oletus) — 16-kerroininen painotettu pisteytys
 
-Käärii nykyisen pisteytysmoottorin. Suodattaa pois ehdokkaat, joiden piirikatkaisijan tila on `OPEN`,
-ja suorittaa sitten funktion `scorePool()` käyttäen nykyistä tehtävätyyppiä ja funktiota `getTaskFitness()`
-sekä valitsee eniten pisteitä saaneen palveluntarjoajan.
+Kääri olemassa olevan pisteytysmoottorin. Suodattaa pois `OPEN` -katkaisijaehdokkaat ja suorittaa sitten `scorePool()` nykyisellä tehtävätyypillä ja `getTaskFitness()`, valitseen eniten pisteitä saaneen tarjoajan.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -556,16 +634,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Käyttötilanne**: Oletus. Käytä, kun haluat tasapainoisen kompromissin kaikkien signaalien välillä.
+**Milloin käyttää** : Oletus. Käytä, kun haluat tasapainoisen kompromissin kaikille signaaleille.
 
-**Alias**: `rules` (ei aliasta)
+**Alias** : `rules` (ei aliasta)
 
 ---
 
 #### 2. `cost` / `eco` — halvin terve palveluntarjoaja
 
-Järjestää ehdokasjoukon arvon `costPer1MTokens` mukaan (nousevasti) ja valitsee halvimman.
-Suodattaa ensin pois ehdokkaat, joiden tila on `OPEN`.
+Lajittelee ehdokasjoukon `costPer1MTokens` mukaan (nouseva) ja valitsee halvimman. Suodattaa ensin `OPEN` ehdokkaat.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -580,16 +657,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Käyttötilanne**: Kustannusherkät työkuormat, eräkäsittely tai taustatyöt.
+**Milloin käyttää** : Kustannusherkät työmäärät, eräkäsittely tai taustatyöt.
 
-**Aliakset**: `cost`, `eco`
+**Aliakset** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — pienin p95-viive luotettavuusrangaistuksella
+#### 3. `latency` / `fast` — alin p95-viive luotettavuusrangaistuksella
 
-Järjestää arvon `p95LatencyMs + (errorRate * 1000)` mukaan. Virheprosenttiin perustuva rangaistus varmistaa,
-että epäluotettavat palveluntarjoajat sijoittuvat alemmaksi, vaikka niiden nimellinen viive olisi pieni.
+Lajittelee `p95LatencyMs + (errorRate * 1000)` n mukaan. Virheprosentin sakko varmistaa, että epäluotettavat palveluntarjoajat sijoittuvat alemmas, vaikka niiden nimellinen latenssi on alhainen.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -606,28 +682,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Käyttötilanne**: Viiveherkät työkuormat, kuten reaaliaikainen chat, automaattinen täydennys tai
-interaktiiviset ohjelmointiassistentit.
+**Milloin käyttää** : Latenssiherkät työkuormat, kuten reaaliaikainen chat, automaattinen täydennys tai interaktiiviset koodausavustajat.
 
-**Aliakset**: `latency`, `fast`
+**Aliakset** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — viive-/virhe-/kustannus-SLO-vaatimusten täyttäminen
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO -yhteensopivuus
 
-Pisteyttää jokaisen ehdokkaan sen perusteella, kuinka hyvin se täyttää määritetyn SLO-käytännön:
+Arvioi jokaisen ehdokkaan sen mukaan, kuinka hyvin se täyttää määritetyn SLO käytännön:
 
-| Tekijä           | Painoarvo | Kaava                                                     |
-| ---------------- | --------- | --------------------------------------------------------- |
-| Viivepisteet     | 35%       | `threshold / max(value, ε)`                               |
-| Virhepisteet     | 35%       | `threshold / max(value, ε)`                               |
-| Kuntopisteet     | 15%       | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)         |
-| Kustannuspisteet | 10%       | `threshold / max(value, ε)` tai käänteisesti normalisoitu |
-| Vakauspisteet    | 5%        | käänteisesti normalisoitu viiveen keskihajonta            |
+| Tekijä           | Paino | Kaava                                                |
+| ---------------- | ----- | ---------------------------------------------------- |
+| Latenssipisteet  | 35%   | `threshold / max(value, ε)`                          |
+| Virhepisteet     | 35%   | `threshold / max(value, ε)`                          |
+| Terveyspisteet   | 15%   | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)    |
+| Kustannuspisteet | 10%   | `threshold / max(value, ε)` tai käänteisnormalisoitu |
+| Vakauspisteet    | 5%    | käänteinen normalisoitu latenssi stddev              |
 
-Kun `hardConstraints: true`, ehdokkaat lajitellaan ensisijaisesti **rikkomuspisteiden**
-(kuinka paljon ne ylittävät jonkin SLO-tavoitteen) ja sen jälkeen yhdistelmäpisteiden perusteella. Muussa tapauksessa
-käytetään vain yhdistelmäpisteitä.
+Kun `hardConstraints: true`, ehdokkaat lajitellaan ensisijaisesti** rikkomuspisteet** (kuinka paljon ne ylittävät minkä tahansa SLO), sitten yhdistelmäpisteillä. Muuten se on vain yhdistelmätulos.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -636,12 +709,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... pisteyttää jokaisen ehdokkaan käytännön perusteella: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA-kentät** (määritetään yhdistelmäkokoonpanossa):
+**SLA kentät** (asetettu yhdistelmäasetuksiin):
 
 ```json
 {
@@ -656,17 +729,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Käyttötilanne**: Tuotantokuormat, joilla on tiukat viive-, virheprosentti- tai kustannusrajat.
+**Milloin käyttää** : Tuotannon työmäärät, joissa on tiukat viive-, virheprosentti- tai kustannusbudjetit.
 
-**Aliakset**: `sla-aware`, `sla`
+**Aliakset** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — viimeisin tunnetusti toimiva palveluntarjoaja ensin
+#### 5. `lkgp` — viimeinen tunnettu hyvä palveluntarjoaja ensin
 
-Kokeilee ensin **viimeisintä tunnetusti toimivaa palveluntarjoajaa** (jos määritetty) ja palaa sitten
-`rules`-strategiaan. Hyödyllinen istunnon pysyvyyden kannalta — sama palveluntarjoaja käsittelee
-keskustelun jatkopyynnöt.
+Yrittää** viimeisin tunnettu hyvä palveluntarjoaja** (jos asetettu) ensin, sitten palaa `rules` strategiaan. Hyödyllinen istunnon tahmeudelle — sama palveluntarjoaja käsittelee keskustelun seurantapyynnöt.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -687,27 +758,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Palaa rules-strategiaan
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Käyttötilanne**: Monivaiheiset keskustelut, joissa haluat saman palveluntarjoajan käsittelevän
-jatkopyynnöt (esimerkiksi välimuistin, kontekstin jatkuvuuden tai hinnoittelun yhdenmukaisuuden vuoksi).
+**Milloin käyttää** : Monikäännökset keskustelut, joissa haluat saman palveluntarjoajan käsittelevän jatkopyynnöt (esim. välimuistiin, kontekstin jatkuvuuteen tai hinnoittelun johdonmukaisuuteen).
 
-**Alias**: `lkgp` (ei aliasta)
+**Alias** : `lkgp` (ei aliasta)
 
 ---
 
-#### 6. `nadir` — kehotteen huomioiva mallin valinta Nadirin avulla
+#### 6. `nadir` — -mallin valinta Nadirin kautta
 
-Kaikki edellä mainitut strategiat asettavat ehdokkaat järjestykseen oman telemetriansa perusteella; mikään niistä ei lue
-pyyntöä. `nadir` lähettää viimeisimmän käyttäjävuoron sekä poolin mallitunnukset
-[Nadirin](https://getnadir.com) päätösrajapintaan (`POST /v1/bucket`) ja reitittää pyynnön malliin,
-jonka Nadir valitsee tästä valikoimasta (`simple` → halvin soveltuva malli, `complex` → edistynein
-malli). Kyseistä mallia palveleva yhteys valitaan edelleen `rules`-strategialla, joten kiintiö,
-kunto ja kustannukset ratkaisevat yhä käytettävän tilin.
+Jokainen yllä oleva strategia luokittelee ehdokkaat oman telemetriansa perusteella; kukaan heistä ei lue pyyntöä. `nadir` lähettää viimeisen käyttäjän vuoron ja poolin mallitunnukset [Nadirin](https://getnadir.com) päätökseen API (`POST /v1/bucket`) ja reitittää malliin, jonka Nadir valitsee tästä valikosta (`simple` → halvin toimiva malli, `complex` → rajallinen). Tätä mallia palvelevan yhteyden valitsee edelleen `rules`, joten kiintiö, terveys ja kustannukset määräävät jatkuvasti, mikä tili.
 
 ```json
 {
@@ -723,34 +788,75 @@ kunto ja kustannukset ratkaisevat yhä käytettävän tilin.
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` ja `OMNIROUTE_NADIR_BASE_URL` ovat ympäristömuuttujien varavaihtoehdot näille kahdelle
-merkkijonolle. `baseUrl` tarvitaan vain itse ylläpidetylle Nadirille (lopussa oleva `/v1` hyväksytään).
-Ilman avainta tehdyt kutsut ohjautuvat Nadirin anonyymille tasolle, jonka nopeutta rajoitetaan IP-osoitekohtaisesti. Avainta käytettäessä
-([luo avain](https://app.getnadir.com/dashboard/api-keys)) jokainen päätös
-kirjataan Nadir-hallintapaneeliisi. Täydelliset määritys- ja varmennusohjeet:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` ja `OMNIROUTE_NADIR_BASE_URL` ovat env-varaosia kahdelle merkkijonolle. `baseUrl` tarvitaan vain itseisännöidylle Nadirille (jäljessä oleva `/v1` on sallittu). Avaimettomat puhelut laskeutuvat Nadirin anonyymille tasolle, jonka nopeus on rajoitettu per IP. Avaimella ( [luo yksi](https://app.getnadir.com/dashboard/api-keys) ) jokainen päätös kirjataan Nadir-hallintapaneeliisi ja lasketaan Nadir-pyynnöksi: ensimmäiset 50 kuukaudessa ovat ilmaisia, minkä jälkeen jokainen veloittaa pyyntökohtaisen maksun ennakkoon maksetusta saldosta ( [nykyinen hinta](https://getnadir.com/pricing) ). Tyhjällä saldolla Nadir vastaa HTTP 402:een, lokirivi sisältää `balance_empty` syynsä ja yhdistelmäreitit `rules` lla, kunnes lisäät. Täysi asennus ja vahvistus: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Ympäristöstä lähetetään seuraavat tiedot: viimeisimmän käyttäjäviestin teksti (ensimmäiset 16 000 merkkiä), ehdokkaiden
-mallitunnukset ja `source: "omniroute"`-kanavatunniste. Järjestelmäkehotetta, historiaa, työkaluja tai
-otsakkeita ei lähetetä.
+Mitä ruutuun jää: viimeisen käyttäjäviestin teksti (ensimmäiset 16 000 merkkiä), ehdokasmallin tunnukset ja `source: "omniroute"` -kanavatunniste. Ei järjestelmäkehotetta, historiaa, työkaluja tai otsikoita.
 
-Vikatilanteissa toiminta jatkuu avoimena: aikakatkaisu (oletusarvoisesti 2000 ms), muu kuin 2xx-vastaus, tavoittamaton
-palvelin, virheellisesti muotoiltu vastaus tai poolin ulkopuolinen valinta johtaa `rules`-strategian
-päätökseen, ja syyn alkuun lisätään `NadirStrategy: fallback (…)`. Epäonnistuneen kutsun jälkeen
-strategia ohittaa verkkokutsun 30 sekunnin ajan, joten käyttökatko aiheuttaa yhden aikakatkaisun 30 sekunnissa eikä
-yhtä jokaista pyyntöä kohden. Reititystapahtumat ilmoittavat `strategy: "nadir"` vain, kun Nadir todella teki
-valinnan.
+Epäonnistunut käyttäytyminen on epäonnistunutta: aikakatkaisu (oletus 2000 ms), non-2xx, tavoittamaton isäntä, väärin muotoiltu vastaus tai valinta poolin ulkopuolella ratkaisee `rules` -päätöksen ja syy on `NadirStrategy: fallback (…)`. Epäonnistuneen puhelun jälkeen strategia ohittaa verkon 30 sekunniksi, joten katkos maksaa yhden aikakatkaisun per 30 sekuntia yhden pyynnön sijaan; 401, 402 tai 403 (huono avain tai tyhjä saldo) jälkeen se odottaa 5 minuuttia. Reititystapahtumat raportoivat `strategy: "nadir"` vain, kun Nadir todella teki valinnan.
 
-**Käyttötilanne**: Vaikeustasoltaan vaihteleva liikenne poolissa, joka sisältää eri tasoisia malleja (pienen, keskitason
-ja edistyneimmän mallin), kun haluat vähentää aina edistyneimmän mallin käyttämisestä aiheutuvia kustannuksia.
+**Milloin käyttää** : vaihtelevan vaikeusasteen liikenne poolissa, joka kattaa mallitasot (pieni-, keski- ja rajamalli), jossa aina rajalla on kustannus, jota haluat leikata.
 
-**Alias**: `nadir` (ei aliasta)
+**Alias** : `nadir` (ei aliasta)
 
 ---
 
-### Mukautetut reititysstrategiat
+#### 7. `decision` — kytkettävä päättäjä valitsee mallin
 
-Voit rekisteröidä oman `RouterStrategy`-toteutuksesi julkisen API:n kautta:
+`decision` kysyy a** päättäjä** mikä poolin malli sopii pyyntöön, kaventaa poolin kyseiseen malliin ja antaa `rules` valita yhteyden (kiintiö, kunto ja hinta valitsevat silti tilin). Päättäjä asetetaan yhdistelmän päätöslohkoon — `config.decision` kun reitittimen nupit ovat `config` yläosassa (mitä kojelauta kirjoittaa), tai `config.auto.decision` `config.auto.routerStrategy` vieressä:
+
+| `decider`     | Kuka vastaa                                                                                                                   | Tarpeita                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), oletusmalli `jev-latest`                                   | `typesafe` -liitäntä tai env-näppäin           |
+| `http`        | oma päättäjäsi osoitteessa `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) tai `"openai-chat"` (chatin päättymiset) | `baseUrl` + `model`; avain valinnainen         |
+| `combo-model` | yksi palveluntarjoajasi malleista, kutsutaan prosessissa kuten fuusiotuomari                                                  | `model` kuin `provider/model` (ei yhdistelmää) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Kentät (tarkistaa tiukka kaava tallennuksen yhteydessä ja uudelleen pyynnöstä):
+
+- `decider` — `systemone`, `http` tai `combo-model`.
+- `model` — TypeSafe malli, URL n päätösmalli tai yhdistelmämallikutsun `provider/model` (enintään 200 merkkiä).
+- `baseUrl` — vain `http` : `http(s)` URL enintään 500 merkkiä ilman valtuustietoja, kyselyä tai fragmenttia. URL joka osoittaa tähän OmniRoute (loopback + `PORT`), hylätään.
+- `wire` — vain `http` : `systemone` (oletus) tai `openai-chat`.
+- `connectionId` — tallennettu yhteys, jonka näppäintä käytetään (vain kutsuvan API -näppäimen sallittujen yhteyksien sisällä). Ilman sitä `systemone` lukee `typesafe` -yhteyden ja jokainen verkon päättäjä palaa arvoon `OMNIROUTE_DECISION_API_KEY`. `apiKey` kenttää ei ole: avainta ei koskaan tallenneta yhdistelmään.
+- `timeoutMs` — kokonaisluku, 100–5000, oletusarvo 2000.
+- `minConfidence` — 0–1; alhaisemman luotettavuuden omaava vastaus putoaa takaisin arvoon `rules` (epäluottamukselliseksi ilmoittava päättäjä lasketaan 0:ksi).
+- `descriptions` — enintään 50 merkintää (avain enintään 300, teksti enintään 1000 merkkiä), näppäilty mallitunnuksella tai `provider/model` llä; unset-merkinnät saavat luodun kustannussijoituskuvauksen.
+
+**Lippu.** `COMBO_DECISION_ROUTER_ENABLED` (oletus `false`) portit jokaisen päättäjän. Kun se on pois päältä, `decision` yhdistelmä ei lue valtuustietoja, ei soita ja reitittää `rules`:llä; lokissa lukee `fallback (disabled)`. Pelkästään tallennettu avain ei koskaan käynnistä sitä. Yhdistelmät ilman päätöslohkoa eivät vaikuta lainkaan.
+
+**Mitä jättää laatikosta.** Vain viimeisimmän käyttäjäviestin teksti (enintään 8000 merkkiä; chat/Claude `messages` tai Responses `input`) ja mallitunnusten valikko kuvauksineen. Ei koskaan järjestelmäkehotetta, Responses `instructions`, työkaluja, historiaa, otsikoita tai tilitietoja. Verkkopuhelut menevät palveluntarjoajan lähtevän suojan kautta ilman uudelleenyrityksiä, uudelleenohjausta ja 64 KB vastausrajaa. `combo-model` -kutsu on ei-suoratoisto, työkaluvapaa, `temperature: 0`, jonka budjetti on 256; päätöskutsussa aloitettu päätös hylätään.
+
+**Epäonnistunut käyttäytyminen** on epäonnistunut: mikä tahansa vika ratkaisee `rules` -päätöksen ja syy on `decision(<decider>): fallback (<reason>)`, `<reason>` lla yksi seuraavista: `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion` tai `low_confidence`, `single_option` `no_user_text` Aikakatkaisun, HTTP -virheen tai verkkovirheen jälkeen päätepiste ohitetaan 30 sekunniksi. Onnistunut valinta lukee `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Mikään URL, avain, kehote tai ylävirran runko ei pääse tukkiin.
+
+Yhdistelmärakennusohjelma näyttää nämä kentät, kun reitittimen strategia on `decision`, luodut kuvaukset paikkamerkkeinä ja** Testipäätös** painike, joka kutsuu `POST /api/combos/decision-preview` tä kerran tallentamattomilla asetuksilla (sama lippu).
+
+**Milloin käyttää** : sekavaikeusasteinen liikenne, jossa haluat valita tason pyyntökohtaisesti valitsemasi luokituksen mukaan, ei nimenomaan Nadirin.
+
+**Alias** : `decision` (ei aliasta)
+
+---
+
+### Mukautetut reititinstrategiat
+
+Voit rekisteröidä oman `RouterStrategy` toteuksesi julkisen API kautta:
 
 ```ts
 import {
@@ -763,7 +869,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Oma reitityslogiikkasi tähän
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -778,7 +884,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Käytä sitä sitten näin:
+Käytä sitten sitä:
 
 ```json
 {
@@ -791,18 +897,19 @@ Käytä sitä sitten näin:
 
 ---
 
-### Reititysstrategian valintaopas
+### Reitittimen strategian valintaopas
 
-| Käyttötapaus             | Strategia   | Peruste                                          |
-| ------------------------ | ----------- | ------------------------------------------------ |
-| Tasapainoinen työkuorma  | `rules`     | Oletus — huomioi kaikki tekijät                  |
-| Kustannusten minimointi  | `cost`      | Valitsee aina edullisimman                       |
-| Viiveen minimointi       | `latency`   | Valitsee nopeimman luotettavan palveluntarjoajan |
-| Tiukat SLO:t             | `sla-aware` | Suodattaa p95-/virhe-/kustannuskynnysten mukaan  |
-| Monivuoroinen keskustelu | `lkgp`      | Istunnon pysyvyys                                |
-| Vaihteleva vaikeustaso   | `nadir`     | Valitsee mallitaso kullekin kehotteelle          |
+| Käyttötapaus                | strategia   | Syy                                              |
+| --------------------------- | ----------- | ------------------------------------------------ |
+| Tasapainoinen työmäärä      | `rules`     | Oletus — ottaa huomioon kaikki tekijät           |
+| Minimoi kustannukset        | `cost`      | Valitsee aina halvimman                          |
+| Minimoi latenssi            | `latency`   | Valitsee nopeimman luotettavan palveluntarjoajan |
+| Tiukka SLOs                 | `sla-aware` | Suodattimet p95/error/cost -kynnysten mukaan     |
+| Monipuolinen chat           | `lkgp`      | Istunnon tahmeus                                 |
+| Vaikeustasoltaan sekalainen | `nadir`     | Valitsee mallitason kehotteen mukaan             |
+| Oma luokitin                | `decision`  | Päättäjäsi valitsee mallin                       |
 
-SLA-tietoinen kentät:
+SLA-tietoiset kentät:
 
 ```json
 {
@@ -821,13 +928,19 @@ SLA-tietoinen kentät:
 
 Yli 30 mallia on pisteytetty kuudessa tehtävätyypissä (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Tukee jokerimerkkejä sisältäviä malleja (esim. `*-coder` → korkea ohjelmointipistemäärä).
 
-## Auto-varianttien yhteenveto
+## Auto-muunnelmien yhteenveto
 
-Kun mukaan lasketaan pelkkä `auto` (oletus) sekä tiedostossa `autoPrefix.ts` määritellyt kuusi `AutoVariant`-arvoa, käytettävissä on **7 kutsuttavaa mallitunnusta**:
+`AutoVariant` tiedostossa `autoPrefix.ts` määrittelee **7 arvoa** (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`). Yhdessä paljaan `auto`-arvon kanssa (jonka `parseAutoPrefix()` käsittelee muodossa
+`variant: undefined`) sekä kahden tasaisen tason päällysteen `auto/subscription` ja `auto/thrifty`
+kanssa (`FLAT_TIER_OVERLAY_IDS` tiedostossa `builtinCatalog.ts`) näitä on **10 tasaista mallitunnistetta**:
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` itsessään luettelee kuusi arvoa; seitsemäs vaihtoehto on ”ei varianttia” — pelkkä `auto` — jonka `parseAutoPrefix()` käsittelee arvona `variant: undefined`.)
+Näiden lisäksi myös koostetunnisteet `auto/<category>[:<tier>]`, malliperheen tunnisteet (esimerkiksi
+`auto/claude-opus`) sekä tiedostossa `builtinCatalog.ts` olevat `auto/best-*`- ja `auto/pro-*`-aliakset
+selvitetään.
 
 ## Miten tasot liittyvät Auto-Comboon
 
@@ -851,23 +964,25 @@ Katso tasojen määritelmät ja palveluntarjoajien luokittelu tiedostosta [`docs
 
 ### Deterministinen reitityspäätösmatriisi (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` todistaa reitityksen** päätös** julkisista strategioista se kattaa päästä päähän todellisen yhdistelmäputken kautta pilkatulla ylävirtaan. Takuu sisältää:
+`tests/integration/combo-matrix/*.test.ts` todistaa kattamiensa julkisten strategioiden reitityksen **päätöksen** päästä päähän todellisen combo-putken kautta käyttäen mockattua upstream-palvelua.
+Kattavuus sisältää:
 
-- Kaikki 21 `ROUTING_STRATEGY_VALUES` -strategiaa (järjestetty, painotettu, hinta, konteksti, fuusio jne.).
-- `quota-share` (sisäinen) päästä päähän: DRR oikeudenmukaisuus + kyllästymisen priorisointi todellisen `selectQuotaShareTarget` sauman kautta (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
-- `context-relay` universaali yhteysvastuun kattavuus kaikissa kohteissa.
+- 18 kaikkiaan 22 julkisesta `ROUTING_STRATEGY_VALUES`-strategiasta (järjestetty, painotettu, kustannus-, konteksti-, fuusio- ja muut); `quota-weighted`, `cache-optimized`, `pipeline` ja `jev` eivät ole matriisin testaamia, vaan ne perustuvat omiin yksikkötesteihinsä.
+- `quota-share` (sisäinen) päästä päähän: DRR-reiluus + kyllästymisen vuoksi tehtävä prioriteetin alentaminen todellisen `selectQuotaShareTarget`-liitoskohdan kautta (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay`-strategian yleiskattavuus kaikilla kohteiden määrillä.
 
-Tämä sarja toimii CI ssa (`test:integration` job) `--test-concurrency=1` ja `--test-force-exit` kanssa, joten se on deterministinen eikä vaadi reaaliaikaisia valtuustietoja.
+Tämä testisarja suoritetaan CI:ssä (`test:integration`-työssä) valitsimilla
+`--test-concurrency=1` ja `--test-force-exit`, joten se on deterministinen eikä vaadi aktiivisia tunnistetietoja.
 
-### Aidattu elävä savu (NOT in CI — todelliset tarjoajat)
+### Rajattu live-smoke-testaus (EI CI:SSÄ — todelliset palveluntarjoajat)
 
-| Komento                                | Mitä se tekee                                                                                |
-| :------------------------------------- | :------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Prosessin aikana todellinen reititys `RUN_COMBO_LIVE=1`:lla ; tilannekuvia live OmniRoute DB |
-| `npm run test:combo:live:vps`          | HTTP -kutsut live- OmniRoute -palvelinta vastaan (aseta `COMBO_LIVE_BASE_URL`)               |
-| `npm run test:combo:live:vps:failover` | Sama, tahallisissa vikasietotilanteissa                                                      |
+| Komento                                | Toiminto                                                                                                                   |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Prosessin sisäinen todellinen reititys käyttäen arvoa `RUN_COMBO_LIVE=1`; ottaa tilannekuvan aktiivisesta OmniRoute DB:stä |
+| `npm run test:combo:live:vps`          | HTTP-kutsut aktiivista OmniRoute-palvelinta vastaan (aseta `COMBO_LIVE_BASE_URL`)                                          |
+| `npm run test:combo:live:vps:failover` | Sama, tarkoituksellisten vikasietotilanteiden kanssa                                                                       |
 
-Nämä savutestit harjoittelevat todellista johtopolkua (kombo- → palveluntarjoajan → -valmistus). Ne on tarkoituksella jätetty CI ulkopuolelle, koska ne vaativat reaaliaikaisia valtuustietoja ja VPS käyttöoikeuden.
+Nämä smoke-testit testaavat todellista wire-polkuа (combo → provider → completion). Ne on tarkoituksella jätetty CI:n ulkopuolelle, koska ne vaativat aktiivisia tunnistetietoja ja VPS-yhteyden.
 
 ---
 

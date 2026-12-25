@@ -4,786 +4,594 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Sist oppdatert:** 2026-09-01 — v3.8.51
-> **Grense for dokumentasjon av den driftede tjenesten:** Reglene på serversiden som beskrives her, ble verifisert
-> 2026-09-01 mot den bevisst private Radar-serveren på den eksakte revisjonen
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Denne implementasjonen distribueres ikke i
-> dette OSS-repositoriet; driftet tilgjengelighet er fortsatt en separat operasjonell tilstand.
+> **Kilde til sannhet:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Bevisgrense for vertstjeneste:** serverside-regler beskrevet her ble verifisert 2026-12-18 mot den med vilje private radarserveren ved nøyaktig revisjon `main@13c768c1649439566a4979a67dc0b388df09d224`. Den implementeringen er ikke distribuert i dette OSS lageret; vertsbasert tilgjengelighet forblir en separat driftstilstand.
+>
+> **Offentlig side:** [radar.omniroute.online](https://radar.omniroute.online/) viser live-katalogen på engelsk, med hele tabellen på [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Den portugisiske siden er [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar er et **valgfritt tillegg** som legger en signert, nylig kuratert katalog over gratismodeller
-oppå utgivelsens grunnkatalog (`FREE_MODEL_BUDGETS` i
-`open-sse/config/freeModelCatalog.data.ts`). Det finnes fordi gratistilbudene endres
-raskere enn utgivelsestakten — leverandører legger til, reduserer eller avvikler gratiskvoter mellom
-utgivelser, og grunnkatalogen kan bare oppdateres når en ny versjon lanseres.
+Radar er en** valgfritt tillegg** som overlegger en signert, nylig kuratert gratismodellkatalog på toppen av utgivelsesgrunnlinjen (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Det eksisterer fordi frilagslandskapet beveger seg raskere enn utgivelsesfrekvensen — leverandører legger til, krymper eller avbryter gratis kvoter mellom utgivelser, og grunnlinjekatalogen kan bare oppdateres når en ny versjon sendes.
 
-**Ingenting som er gratis i dag, slutter å være gratis på grunn av den eksterne datastrømmen.** Radar
-legger aldri en betalingsmur på en oppføring i grunnkatalogen; det oppdaterer bare grense-/statusfelt ved lesing og kan
-legge til nylig oppdagede gratismodeller mellom utgivelser. En operatør kan fortsatt skjule en
-modell lokalt og gjenopprette den fra det samme kontrollpanelet. Selve grunnkatalogen
-endres aldri på disken — se
-[Regler for sammenslåing av overlegg ved lesing](#read-time-overlay-merge-rules) nedenfor.
+Utgivelseskatalogen er tilgjengelig uten en GitHub stjerne. Radar oppdaterer grenser og status ved lesetidspunkt og kan legge til nyoppdagede modeller mellom utgivelser. Operatører kan skjule og gjenopprette modeller lokalt. Se [regler for sammenslåing av lesetidsoverlegg](#read-time-overlay-merge-rules).
 
 ---
 
-## Leveringsstatus i v3.8.51
+## Leveringsstatus
 
-Følgende status skiller mellom det denne OSS-utgivelsen implementerer, og senere Radar-
-arbeidsstrømmer. Dette er en status på kodenivå, ikke et løfte om at en bestemt driftet distribusjon
-eller ekstern integrasjon er tilgjengelig for øyeblikket.
-
-| Område                                     | Status i denne utgivelsen                                                                                                                                                                                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Klient for signert katalog                 | Implementert bak `RADAR_ENABLED`, med separat aktivt samtykke, Ed25519-verifisering, lokale krypterte innstillinger/mellomlager, vedvarende visnings-/aktiveringsoverstyringer, reversible tombstones, planlegger og kontrollpanel.                                            |
-| Aktivering for bidragsytere                | Kontrollpanelet lenker til den serverdriftede GitHub-flyten for krav og godtar en eksisterende `omr_…`-nøkkel. Bidragsyterkvalifisering avgjøres av den private tjenesten; OSS-klienten inneholder ingen GitHub-token eller utstedelseslogikk.                                 |
-| Aktivering med støttenøkkel                | Implementert. Den ubehandlede nøkkelen valideres, krypteres ved lagring, maskeres ved lesing og sendes bare av synkronisering på serversiden. Endring eller sletting av nøkkelen ugyldiggjør alle de fire rettighetsavhengige mellomlagrene for datastrømmer.                  |
-| Henvisningslenker                          | Implementert som en separat signert datastrøm som oppdateres hver time. Faste lenker er umiddelbart tilgjengelige for fellesskapsnivået; begrensede kampanjer forblir data fra live-nivået.                                                                                    |
-| Tilbud til støttespillere                  | Implementert som en separat signert datastrøm kun for live-nivået og som en side i kontrollpanelet. Klienten validerer det lukkede fordelsskjemaet på nytt, beholder det siste fungerende mellomlageret, filtrerer ut utløpte oppføringer og merker partnertilbud uttrykkelig. |
-| Innsikt og anerkjennelse av støttespillere | Implementert som en streng, signert datastrøm kun for live-nivået, med Radar-eid ELO, faktisk katalogaktualitet/-trend, et verifisert lokalt støttespillermerke, en side i kontrollpanelet og CLI-kommandoer kun for lokal status/synkronisering.                              |
-| Betalinger og transaksjons-e-post          | Ikke implementert i OSS-klienten. Kjøp, donasjon, kvitteringsgjennomgang, gjenoppretting og levering av e-post hører til den private tjenesten; driftet tilgjengelighet avhenger fortsatt av dens overvåkede distribusjon og leverandørkonfigurasjon.                          |
-| Arbeidsstrøm for forskningsagent           | Ikke en del av denne klientutgivelsen. Innholdet i de kuraterte datastrømmene forblir data på serversiden; ingen autonom forskningsagent kjører i en OmniRoute-installasjon.                                                                                                   |
+| Område            | Klientatferd                                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signert katalog   | `RADAR_ENABLED` eksponerer Radar. Opt-in starter server-side-nedlastinger med Ed25519-verifisering, lokal hurtigbufring og modelloverstyringer ved lesing. |
+| Henvisningslenker | En separat signert feed leverer faste lenker og kampanjer etter sin egen oppdateringsplan.                                                                 |
+| Kampanjer         | En signert feed leverer Promotions-siden. Kortene viser beløp, betingelser, datoer og verifiseringsstatus.                                                 |
+| Intel             | En separat signert feed leverer rangeringer, katalogens aktualitet og katalogendringer. Radar-siden lenker til Intel når en hurtigbuffer er tilgjengelig.  |
+| CLI               | Kommandoene `omniroute radar status` og `omniroute radar sync` bruker det lokale API-et.                                                                   |
 
 ---
 
 ## Offentlig kunngjøringsleser
 
-Den generiske kunngjøringsleseren er separat fra Radar-funksjonsflagget. Hjem-siden i kontrollpanelet og
-endringsloggvisningen henter repositoriets offentlige `news.json` via en vanlig `GET` til
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). De sender ingen Radar-innstilling, ledetekst,
-leverandørkonfigurasjon, bruksregistrering eller lokal avvisningsstatus.
+Den generiske kunngjøringsleseren er separat fra Radar-funksjonsflagget. Instrumentbordets Hjem- og
+Endringsloggvisning henter repositoriets offentlige `news.json` gjennom en vanlig `GET` til
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). De sender ingen Radar-innstilling,
+forespørsel, leverandørkonfigurasjon, bruksregistrering eller lokal avvisningstilstand.
 
-`news.json` bruker det lukkede v2-skjemaet implementert av `parseNewsPayload()`:
+`news.json` bruker det lukkede v2-skjemaet som er implementert av `parseNewsPayload()`:
 
-- `schemaVersion: 2` og en begrenset `items[]`-samling;
-- stabile, unike `id`-verdier for kunngjøringer;
-- eksplisitte `active`- og ISO `publishedAt`-felt;
+- `schemaVersion: 2` og en avgrenset `items[]`-samling;
+- stabile, unike kunngjøringsverdier for `id`;
+- eksplisitte `active`- og ISO-`publishedAt`-felt;
 - obligatorisk engelsk tekst med valgfri lokalisert tekst;
-- valgfrie legitimasjonsfrie HTTPS-lenker og et ikon fra en tillatelsesliste;
-- valg av nyeste aktive først, tilbakefall til engelsk språkinnstilling og lokal avvisning per ID.
+- valgfrie HTTPS-lenker uten legitimasjonskrav og et ikon fra tillatelseslisten;
+- utvalg av nyeste aktive først, språkreserve til engelsk og lokal avvisning per ID.
 
-Parseren godtar midlertidig det tidligere entallsformatet `{ active, title, message, ... }`, slik at
-eldre forgreninger kan migrere uten en ødelagt endringsloggvisning. Ugyldige feeder er inaktive. Radar-lanseringsoppføringen
-leveres med `active: false`; å endre den til `true` er en separat utgivelseshandling etter sammenslåing og utrulling
-og endrer ikke `RADAR_ENABLED` eller det uavhengige samtykket til feedsynkronisering.
+Parseren godtar midlertidig den tidligere formen `{ active, title, message, ... }`, slik at
+eldre avgreininger kan migrere uten en ødelagt endringsloggvisning. Ugyldige feeds er inaktive.
+Radar-lanseringsoppføringen leveres med `active: false`; å endre den til `true` er en separat
+utgivelseshandling etter sammenslåing og utrulling, og endrer ikke `RADAR_ENABLED` eller den
+uavhengige opt-in-innstillingen for feedsynkronisering.
+
+### Alvorlighetsgrad og utløp (v3, opt-in)
+
+Når funksjonsflagget `ANNOUNCEMENT_SEVERITY_ENABLED` er aktivert (av som standard), forstår
+leseren også en v3-representasjon av den samme kanalen, publisert på
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` i `src/shared/utils/releaseNotes.ts`). Når flagget
+er av, leser instrumentbordet bare `news.json`, nøyaktig som ovenfor, og forespør aldri v3-filen.
+
+`parseSeverityNewsPayload()` validerer det lukkede v3-skjemaet:
+
+- `schemaVersion: 3`, de samme elementfeltene som i v2, samt en obligatorisk `severity` med verdien
+  `info`, `warning` eller `critical` og en valgfri `expiresAt` (ISO-dato og -klokkeslett, etter
+  `publishedAt`);
+- en `critical`-oppføring må ha `expiresAt`; det finnes ingen blokkerende modal, en kritisk
+  oppføring er et fremhevet banner som kan avvises;
+- de samme begrensningene som i v2: unike ID-er, HTTPS-lenker uten legitimasjonskrav, et ikon fra
+  tillatelseslisten og obligatorisk engelsk tekst.
+
+Leseregler (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- v3-forespørselen er en `GET` uten legitimasjonskrav, med en bytegrense (64 KiB) og en tidsgrense
+  (5 s);
+- en gyldig v3-feed er autoritativ, også når den er tom, slik at en tilbaketrekking publisert i v3
+  ikke får en v2-oppføring til å vises igjen; en utilgjengelig, for stor eller ugyldig v3-fil
+  faller tilbake til `news.json`;
+- v2 og den tidligere enkeltstående formen beholder sin atferd og leses som `info`;
+- en oppføring er synlig når `publishedAt <= now < expiresAt`; instrumentbordet evaluerer på nytt
+  ved neste publiserings- eller utløpstidspunkt (`nextNewsTransitionMs()`), slik at en tidsbegrenset
+  kunngjøring forsvinner fra en åpen side uten omlasting eller en ny forespørsel;
+- Hjem viser én kunngjøring, rangert etter alvorlighetsgrad og deretter dato, og hopper over
+  avviste ID-er (avvisningen forblir knyttet til ID-en); fanen for nyheter i Endringslogg beholder
+  kronologisk rekkefølge og angir alvorlighetsgraden for hver oppføring.
+
+V3-filen må beholde de samme ID-ene og aktiveringstilstanden som `news.json` (Radar-oppføringene
+forblir `active: false`); `tests/unit/news-feed-contract.test.ts` fastslår dette.
 
 ---
 
-## Flagg: `RADAR_ENABLED` (av som standard)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar er ende-til-ende-sperret av funksjonsflagget `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategori `policies`,
-`defaultValue: "false"`).
+## Flagg: `RADAR_ENABLED` (skjermer aktivert som standard; synkronisering krever aktivt samtykke)
 
-**Når flagget er av, finnes ikke grensesnittet:**
+`RADAR_ENABLED`-funksjonsflagget viser Radar-skjermene som standard
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, category `policies`,
+`defaultValue: "true"`). Nedlastinger av feeden krever separat samtykke.
 
-- Alle `/api/radar/*`-endepunkter, inkludert lokale lesinger og skrivinger av modelltilstand,
-  returnerer `404` før de berører noen Radar-modul.
-- Kontrollpanelsidene (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) gjengir
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) returnerer den urørte grunnlinjen —
-  samme antall oppføringer, samme verdier, hver oppføring merket med `origin: "baseline"` — og leser aldri
-  feedbufferen.
-- Det utføres aldri noe Radar-nettverkskall; hver synkroniseringsmodul returnerer `{ status: "disabled" }`
-  før den berører `fetch`.
+**Når flagget er eksplisitt deaktivert:**
 
-Dette er en streng overordnet sperre: Å slå på flagget låser bare opp _sidene_,
-ikke noe mer. Det laster ikke opp data, starter ikke en bakgrunnssynkronisering og endrer ikke
-ruting eller modellvalg — se det separate samtykket nedenfor.
+- Radar API-lesinger og -skrivinger returnerer `404` før autentisering, inkludert
+  endepunktene for lokal modelltilstand.
+- Radar-katalogen, kombinasjonene, tilbudene og Intel-sidene gjengis med
+  `notFound()`. Veiledet oppsett viser en melding om at flagget er deaktivert
+  når det prøver å laste inn en leverandør.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) returnerer det uendrede grunnlaget —
+  samme antall oppføringer, de samme verdiene, og hver oppføring er merket med
+  `origin: "baseline"` — og leser aldri feed-hurtigbufferen.
+- Hver synkroniseringsmodul returnerer `{ status: "disabled" }` før den kontakter feed-tjenesten.
 
 ---
 
-## Datasynkronisering er et SEPARAT samtykke — personvernløftet
+## Datasynkronisering er et SEPARAT aktivt valg — personvernløftet
 
-Å slå på `RADAR_ENABLED` låser bare opp brukergrensesnittet. Synkronisering av feeden krever et annet,
-uavhengig samtykke lagret i `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migrering `136_radar_cache_settings.sql`). `syncRadar()` kontrollerer flagget _og_ samtykket
-før det utfører et nettverkskall:
+Valget om å aktivere synkronisering lagres i `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migrering `136_radar_cache_settings.sql`). `syncRadar()` kontrollerer flagget og samtykket før den kontakter feed-tjenesten:
 
 ```
-Flagg av       → { status: "disabled" }   — ingen nettverkskall
-Samtykke false → { status: "opt_out" }    — ingen nettverkskall
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Når begge er slått på, er synkroniseringsforløpet:
+Før synkronisering aktiveres, forblir planleggeren inaktiv, katalogen leverer utgivelsesgrunnlaget, og feed-leserne holder tilbake bufrede data og metadata.
 
-1. `GET <feed base URL>/v1/catalog/latest` med `x-omniroute-radar-schema: 2` og en valgfri
-   `Authorization: Bearer <supporter key>`-header (se nedenfor). Servere bruker som standard den separat
-   signerte v1-overgangsartefakten når skjemaheaderen mangler, slik at eldre installerte klienter fortsetter
-   å motta oppdateringer.
-2. Dette er en programflyt kun for nedlasting, men det er fortsatt en HTTPS-forespørsel. Den driftede
-   infrastrukturen mottar ordinære tilkoblingsmetadata, for eksempel kilde-IP-en. Når en støttenøkkel
-   er konfigurert, sender synkroniseringen også denne nøkkelen i Bearer-headeren, slik at tjenesten kan fastslå
-   rettigheten. Ved den nøyaktige private serverrevisjonen som er identifisert i evidensgrensen ovenfor,
-   bruker registreringen av feedforespørsler nøkkelhasher, aggregert bruk og en daglig roterende, avkortet HMAC
-   av IP-adressen for manuell misbruksgjennomgang; disse tabellene lagrer verken nøkkelen eller IP-adressen i råformat.
-   Tilgangslogger for infrastrukturen og den krypterte leveringsutboksen er separate driftsmessige
-   grenser.
-3. OmniRoute sender aldri ledetekster, svar, samtaler, leverandørlegitimasjon, modelltrafikk,
-   oppetid, ventetid eller den lokale leverandørkonfigurasjonen til Radar-tjenesten.
-4. Svaret verifiseres, valideres og bufres lokalt (se
-   [Sikkerhetsmodell](#security-model)). Radar har nøyaktig fire nettverksbaner på serversiden:
-   `syncRadar()` for katalogen, `syncRadarReferrals()` for henvisninger og
-   `syncRadarOffers()` / `syncRadarIntel()` for tilbud og Intel kun for støttespillere.
+Når flagget og valget om å aktivere synkronisering er på, laster synkronisering på serversiden ned de publiserte Radar-feedene over HTTPS. Katalogforespørselen bruker `x-omniroute-radar-schema: 2`. De som drifter tjenesten selv, kan publisere et separat signert v1-artefakt for klienter som utelater skjemahodet.
 
-**Støttenøkkelen** er et valgfritt Bearer-token (`radar_settings.supporter_key`)
-som lar feedtjenesten avgjøre hvilket nivå som skal leveres (se
-[Nivåer](#tiers-community-and-live)). Den:
+Feed-tjenesten ser kilde-IP-adressen. Hvis du autoriserer [stjerneopplåsing](#star-unlock), sender OmniRoute GitHub-tokenet til Radar kun for å bekrefte stjernen. Den sender det lagrede passet, som inneholder GitHub-bruker-ID-en og innloggingen din, med hver synkronisering av katalog, kampanjer, tilbud eller Intel. Forespørslene for helsestatus og henvisninger inneholder ikke passet.
 
-- Lagres **kryptert i hvile** med de samme AES-256-GCM-`encrypt()`/`decrypt()`-
-  hjelpefunksjonene (`src/lib/db/encryption.ts`) som brukes for leverandørlegitimasjon.
-- Angis via `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) og
-  **returneres aldri** — svaret returnerer en maskert form (`omr_****abcd`).
-- Hvis den endres eller fjernes, ugyldiggjøres katalog-, henvisnings-, tilbuds- og Intel-bufferne atomisk. Den
-  neste synkroniseringen/lesingen fastslår den nye rettigheten på serversiden; lagring av en nøkkel utløser ikke i seg selv
-  noen nettverksforespørsel eller bruker opp en engangsaktiveringsnøkkel.
-- Sendes til feedtjenesten som et Bearer-token i synkroniseringens GET-forespørsel — ingenting annet om
-  nøkkelen forlater noensinne klienten.
+Radar-synkronisering sender aldri forespørsler, svar, samtaler, leverandørlegitimasjon, modelltrafikk, oppetid, forsinkelse eller lokal leverandørkonfigurasjon. OmniRoute verifiserer hvert feed-svar før innholdet bufres. Se [sikkerhetsmodell](#security-model).
+
+Planleggeren kontrollerer katalogen, eldre tilbud og Intel omtrent én gang om dagen. For disse feedene kan en samsvarende versjon fornye `fetchedAt` uten å erstatte det bufrede innholdet. Henvisninger og kampanjer har oppdateringsintervaller på seks timer. Henvisninger kan også oppdateres ved lesing. Hvis du slår av synkronisering, slettes de signerte feed-bufferne, stjernepasset og GitHub-tokenet. Lokale modelloverstyringer bevares.
 
 ---
 
-## Tilgangs- og sikkerhetsregler som vises før samtykke
+## Tilgangs- og sikkerhetsregler som vises før aktivering
 
-Det inaktive kontrollpanelet viser disse reglene fra
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **før** noen av aktiveringshandlingene.
-Den kanoniske tilgangsskalaen er:
-
-| Nivå                       | Kvalifikasjonskrav                                                                          | Tilgang                                               | Regel for gjentakelse/utløp                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Fellesskap                 | Alle; ingen nøkkel                                                                          | Komplett katalog forsinket med omtrent 30 dager       | Alltid tilgjengelig; ingen utstedelse                                         |
-| Stjerne + følg             | GitHub OAuth bekrefter både en stjerne på repositoriet og at eieren følges                  | Én direkteavlesning av katalogen, deretter Fellesskap | Én utstedelse per innlogging; utstedes aldri på nytt                          |
-| Bidragsyter Topp 10        | Plassering 1–10 i den siste fullførte ukentlige rangeringen                                 | 365 dager med direktetilgang                          | Kreves ved behov; å falle ut av rangeringen forkorter ikke en tildelt periode |
-| Bidragsyter Topp 100       | Plassering 11–100 i den rangeringen                                                         | 90 dager med direktetilgang                           | Samme behovsbaserte/idempotente regel for krav                                |
-| Supporterkjøp              | Engangskjøp for 6 måneder, 1 år eller livstid                                               | Direktekatalog, signerte direkte tilbud og Intel      | Ingen automatisk fornyelse                                                    |
-| Donasjon/manuell tildeling | Eiergodkjent donasjon eller en tildeling fra eieren for et uttrykkelig antall dager/livstid | Samme direkte rettighet i den tildelte perioden       | Revidert, idempotent tildeling                                                |
-
-Sammenslåtte PR-er, commits og endrede linjer er **kun grunnlag for rangeringen**. En innlogging utenfor Topp 100 får
-ingen bidragsytertildeling, uansett antall PR-er. Tidsbegrensede kjøp, donasjoner, bidragsyterperioder og
-manuelle tildelinger akkumuleres fra gjeldende utløpstidspunkt; livstid har forrang. En endring i rangeringen
-tilbakekaller eller forkorter aldri allerede tildelt tid med tilbakevirkende kraft.
-
-Den driftede lisensen er personlig, og den brukersynlige regelen er én aktiv installasjon om gangen. Denne
-utgivelsen hevder **ikke** å ha en maskinvarelås: OSS-synkroniseringen oppretter ikke fingeravtrykk av maskinvare og opprettholder ikke en
-kryptografisk enhetsleie. I den bekreftede revisjonen av den private serveren ovenfor består den implementerte håndhevingen
-av validering av rettigheter samt et signal for manuell gjennomgang når den samme aktive nøkkelen registreres fra en fjerde
-unik IP-adresse innen 24 timer. Dette signalet blokkerer eller tilbakekaller aldri en nøkkel automatisk. Gjenoppretting
-tilbakekaller og erstatter den tapte nøkkelen samtidig som den eksisterende utløpstiden beholdes; den starter ikke den
-kjøpte eller tildelte perioden på nytt.
-
-Direkte tilbud kurateres manuelt og kan endres eller utløpe. Samtykkeskjermen oppgir også den nøyaktige
-personverngrensen: signerte katalog-/henvisningsmetadata lastes ned; en gyldig nøkkel låser i tillegg opp
-signerte tilbud og Intel; Bearer-nøkkelen og vanlige tilkoblingsmetadata når den driftede tjenesten;
-ledetekster, svar, samtaler, leverandørlegitimasjon, modelltrafikk, oppetid, ventetid og lokal
-leverandørkonfigurasjon gjør ikke det.
+Det inaktive kontrollpanelet viser reglene for synkroniseringstilgang og personvern før
+aktiveringsknappen. Se [Stjerneopplåsing](#star-unlock) for tilgangsreglene til feedserveren.
+Kampanjer med en sluttdato utløper på tidspunktet som er angitt i feeden.
 
 ---
 
-## Slik får du en støttespillernøkkel
+## Aktivering fra ende til ende og veiledet oppsett
 
-Aktiveringsskjermen (`/dashboard/radar`) lenker til to prosesser for å **skaffe** en
-støttespillernøkkel. Selve OSS-repositoriet utsteder aldri en nøkkel, kjører aldri betalingskode og
-**oppgir aldri en pris** – prisene fastsettes og vises utelukkende på
-målsidene, ikke i dette repositoriet (spesifikasjonsbeslutning D14).
+1. Åpne `/dashboard/radar` og velg **Hold katalogen oppdatert**, eller godta
+   direkteoppdateringer på `/dashboard/free-tiers`. Begge handlingene lagrer samtykke med
+   `POST /api/radar/settings` og `{ optIn: true }`.
+2. La siden synkronisere katalogen, eller velg **Synkroniser nå**, og bekreft den viste
+   versjonen og hentetidspunktet. En autentisert `GET /api/radar/status` viser opt-in-status
+   og hurtigbufferstatus for hver feed. `POST /api/radar/sync-all` kan oppdatere alle feeder.
+3. Åpne `/dashboard/radar/setup?provider=<provider>` og følg leverandørens
+   oppsettsveiledning. Lagre tilkoblingen via leverandørkontrollpanelet, gå tilbake til
+   Radar, og velg **Test tilkobling**.
+4. Åpne `/dashboard/radar/combos` når kompatible leverandørtilkoblinger er aktive.
+   Gå gjennom den foreslåtte familien og opprett en kombinasjon.
+5. Last inn Radar og oppsettsiden på nytt for å bekrefte at opt-in-statusen, den hurtigbufrede
+   katalogen og leverandørtilkoblingen fortsatt er lagret.
 
-- **«Jeg er en bidragsyter»** – åpner `RADAR_CONTRIBUTOR_CLAIM_URL` (standardverdi
-  `https://radar.omniroute.online/auth/github`), en GitHub OAuth-prosess for å kreve tilgang, driftet på
-  den private Radar-serveren. Den kontrollerer den nyeste fullførte ukentlige rangeringen: De 10 beste får 365 dager,
-  og plasseringene 11–100 får 90 dager. Utenfor topp 100 gir antall PR-er aldri tilgang; prosessen
-  kontrollerer i stedet det separate engangsnivået for stjernemerking + følging.
-- **«Støtt prosjektet»** – åpner `RADAR_SUPPORTER_PLANS_URL` (standardverdi
-  `https://radar.omniroute.online/planos`), den driftede siden for engangsalternativene på 6 måneder, 1 år og
-  livstid. OSS-siden viser fortsatt ingen pengeverdi.
+## Privat lenke til administrasjonspanelet
 
-Begge URL-ene løses på serversiden (`src/lib/radar/links.ts`, samme mønster for
-overstyring via miljøvariabler som `RADAR_FEED_URL`) og videresendes til kontrollpanelet gjennom det eksisterende
-`GET /api/radar/settings`-svaret (`contributorClaimUrl`, `supporterPlansUrl`) –
-klientkomponenten leser aldri `process.env` selv.
+`RADAR_ADMIN_URL` legger valgfritt til **Radar-administrasjon ↗** umiddelbart etter det brukervendte
+Radar-elementet i sidestolpeseksjonen Kostnader. Den har med hensikt ingen standardverdi: når variabelen er
+utatt eller ugyldig, inneholder den statiske sidestolpen, kommandopaletten og skjermbildet for
+tilpasning av sidestolpen ingen administrasjonselementer og ingen privat URL.
 
-| Variabel                      | Formål                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Overstyrer URL-en for bidragsyterkrav (standardverdi `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Overstyrer URL-en for støttespillerplaner (standardverdi `https://radar.omniroute.online/planos`).  |
+Verdien løses på serversiden og videresendes gjennom det administrasjonsautentiserte
+`GET /api/settings`-svaret bare til en autentisert dashboardøkt, eller til den klarerte
+loopback-eieren under en lokal oppstart uten innlogging. CLI-, intern tjeneste- og API-nøkkelautentisering
+med manage-scope mottar den ikke. Nettleseren validerer svaret på nytt før den oppretter den eksterne lenken,
+som åpnes med `noopener noreferrer`.
 
-### Gjenoppretting av en tapt støttespillernøkkel
-
-Gjenopprettingsadressen til den driftede tjenesten er `https://radar.omniroute.online/recover`; den er også
-lenket fra plansiden. Gjenoppretting foregår fortsatt helt utenfor OSS-klienten fordi den lokale
-installasjonen aldri mottar kjøperens/bidragsyterens e-postadresse og ikke kan rekonstruere en rå nøkkel fra
-de krypterte innstillingene.
-
-1. Send inn e-postadressen som er knyttet til nøkkelen. Tjenesten returnerer den samme bekreftelsessiden uansett om en
-   gjenopprettbar lisens finnes eller ikke, slik at skjemaet ikke avslører hvilke kontoer som finnes.
-2. Hvis brukeren er kvalifisert, sender leveringsprosessen en kortvarig engangslenke. Når den åpnes, flyttes
-   tokenet umiddelbart til en midlertidig kryptert `HttpOnly`/`Secure`-informasjonskapsel, før brukeren omdirigeres til den rene
-   `/recover`-URL-en. Siden inneholder ikke noe token, noen e-postadresse, gammel nøkkel eller erstatningsnøkkel.
-3. Bekreft tilbakekallingen. Den private tjenesten tilbakekaller den forrige nøkkelen, oppretter erstatningen med
-   samme plan/utløpsdato og legger den i kø for sending via e-post i én transaksjon. Erstatningen
-   returneres aldri til nettleseren.
-4. Lim inn erstatningen i `/dashboard/radar`. Den gamle nøkkelen skal nå nedgraderes til `community`, mens
-   erstatningen skal gi en verifisert `live`-synkronisering. Hvis den samme gjenopprettingslenken åpnes på nytt, skal
-   det mislykkes med et generisk svar om at den er ugyldig/utløpt.
-
-Den driftede gjenopprettingsruten og e-postprosessen kan finnes i koden, men fortsatt være utilgjengelige i en gitt
-utrulling. Ikke betrakt prosessen som produksjonsklar før serveren er rullet ut, leverandøren for utsending
-er konfigurert med en kontrollert mottaker, og hele engangslenken er testet.
-
-Når en besøkende har en nøkkel (`omr_` + 40 heksadesimale tegn), har aktiveringsskjermen
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) et felt for å lime inn nøkkelen som primær
-fremgangsmåte: Når en nøkkel limes inn og sendes inn, sendes `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) i ett kall – å lime inn en nøkkel både angir den og melder brukeren inn,
-slik at skjermen låses opp. Formatet (`omr_` + 40 heksadesimale tegn) kontrolleres først på klientsiden
-med den delte hjelpefunksjonen `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-for å gi en bedre brukeropplevelse. Serverens Zod-skjema er uansett den autoritative kontrollen. Når en
-nøkkel er angitt, viser aktiveringsskjermen den maskerte formen (`supporterKeyMasked` fra
-`GET /api/radar/settings`) i stedet for et tomt felt, med en «endre nøkkel»-kontroll for å
-lime inn en ny – den rå nøkkelen vises aldri igjen. De to knappene for krav/planer ovenfor
-er fortsatt måten man _skaffer_ en nøkkel på i utgangspunktet. Dette feltet er der en operatør
-som allerede har en nøkkel, aktiverer den.
-
-### Ende-til-ende-aktivering og veiledet oppsett
-
-Den private feed-tjenesten og denne OSS-klienten har et bevisst avgrenset grensesnitt: Tjenesten
-utsteder og validerer støttespillernøkkelen, mens den lokale OmniRoute-installasjonen krypterer nøkkelen,
-synkroniserer signerte artefakter på serversiden og veileder oppsettet av leverandører. Rekkefølgen for assistert validering er:
-
-1. Skaff en nyutstedt eller gjenopprettet nøkkel fra bidragsyterkravet, plans/checkout, gjenopprettingsprosessen eller en autorisert operatør av en privat server. Ikke lim inn den rå nøkkelen i logger, skjermbilder, sakskommentarer eller kommandolinjeargumenter.
-2. Aktiver funksjonsflagget `RADAR_ENABLED` i den lokale OmniRoute-installasjonen. Dette gjør brukergrensesnittet tilgjengelig, men det forblir nettverksinaktivt til det separate samtykket er lagret.
-3. Åpne `/dashboard/radar`, lim inn nøkkelen og aktiver. Nettleseren sender én lokal `POST /api/radar/settings` med `{ optIn: true, supporterKey }`; nøkkelen krypteres lokalt, og svaret inneholder bare `omr_****<last4>`.
-4. La aktiveringsskjermen kjøre katalogsynkroniseringen, eller velg **Synkroniser nå**. Bekreft at siden viser `live`, en feedversjon og et hentetidspunkt. For en autentisert lokal diagnose rapporterer `GET /api/radar/status` status for samtykke/nøkkel og de fire hurtigbuffertilstandene uten å returnere nøkkelen. `POST /api/radar/sync-all` kan eksplisitt oppdatere katalog, henvisninger, tilbud og Intel.
-5. Åpne `/dashboard/radar/setup?provider=<provider>`. Følg den leverandøreide URL-en for påloggingsinformasjon, velg **Legg til API-nøkkel**, lagre via det faktiske leverandørskjemaet, gå tilbake til veiledningen og kjør **Test tilkobling**. Veiledningen bruker de vanlige rutene `/api/providers` og `/api/providers/<connection-id>/test`; den oppretter ikke separat påloggingsinformasjon for Radar.
-6. Åpne `/dashboard/radar/combos` etter at minst to kompatible leverandørtilkoblinger er aktive. Se gjennom den foreslåtte familien, og opprett kombinasjonen via det eksisterende API-et for kombinasjoner. Tilbud og Intel forblir separate, signerte hurtigbuffere som bare er aktive i `live`, og kan kontrolleres på de egne Radar-sidene.
-7. Last inn `/dashboard/radar` og oppsettsiden på nytt. Samtykket, statusen for den maskerte nøkkelen, den verifiserte hurtigbufferen, den lagrede leverandørtilkoblingen og testhandlingen må bestå etter ny innlasting. Registrer dokumentasjon først etter at den rå nøkkelen og leverandørens påloggingsinformasjon ikke lenger er synlige.
-
-Det å lagre en nøkkel er ikke i seg selv bevis på en aktiv rettighet. Beviset er kombinasjonen av resultatet fra den private tjenestens `GET /v1/license/check`, den åpne kildekodekatalogens leverte `live`-nivå, en verifisert signert hurtigbuffer og den faktiske flyten for leverandørtilkobling/testing. En ugyldig, utløpt eller tilbakekalt nøkkel nedgraderer katalogen trygt til `community`; den må ikke rapporteres som en vellykket validering av en aktiv nøkkel.
-
-### Lenke til privat administrasjonspanel
-
-`RADAR_ADMIN_URL` legger valgfritt til **Radar-administrasjon ↗** umiddelbart etter det brukervendte Radar-elementet i Kostnader-delen av sidefeltet. Det har bevisst ingen standardverdi: Når variabelen ikke er angitt eller er ugyldig, inneholder det statiske sidefeltet, kommandopaletten og skjermen for tilpasning av sidefeltet verken et administrasjonselement eller en privat URL.
-
-Verdien løses på serversiden og videreformidles gjennom det administrasjonsautentiserte `GET /api/settings`-svaret bare til en autentisert kontrollpaneløkt, eller til den betrodde loopback-eieren under lokal oppstart uten innlogging. Autentisering via CLI, interne tjenester og API-nøkler med manage-omfang mottar den ikke. Nettleseren validerer svaret på nytt før den eksterne lenken opprettes, og denne åpnes med `noopener noreferrer`.
-
-Bruk en HTTPS-URL uten påloggingsinformasjon for tunnel/tailnet. Ren HTTP godtas bare for en loopback-SSH-videresending, for eksempel `http://127.0.0.1:9351`; andre protokoller, innebygd påloggingsinformasjon, ugyldige URL-er og eksterne HTTP-mål avvises sikkert og gjør navigasjonen inaktiv.
+Bruk en HTTPS-URL for en tunnel eller tailnet uten legitimasjonsopplysninger. Vanlig HTTP godtas bare for en
+loopback-SSH-videresending som `http://127.0.0.1:9351`; andre skjemaer, innebygde legitimasjonsopplysninger,
+feilformaterte URL-er og eksterne HTTP-destinasjoner feiler lukket og lar navigasjonen være inaktiv.
 
 ---
 
 ## Sikkerhetsmodell
 
-### Ed25519-signatur over eksakte byteverdier
+### Ed25519 signatur over eksakte byte
 
-Feed-nyttelasten er signert med Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verifiserer signaturen over de **eksakte byteverdiene i responsen**
-som mottas over forbindelsen — nyttelasten serialiseres aldri på nytt før verifisering, slik at en
-byte-for-byte-omkoding ikke i det stille kan ugyldiggjøre eller omgå signaturkontrollen.
-Mislykket verifisering (`invalid_signature`) avbryter synkroniseringen før nyttelasten
-blir analysert eller bufret.
+Feednyttelasten er signert med Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verifiserer signaturen over** eksakte svarbytes** mottatt over ledningen — nyttelasten blir aldri re-serialisert før verifisering, så en byte-for-byte-omkoding kan ikke stille ugyldig eller omgå signatursjekken. Bekreftelsesfeil (`invalid_signature`) avbryter synkroniseringen før nyttelasten noen gang analyseres eller bufres.
 
-### Fastlåst offentlig nøkkel + rotasjon
+### Festet offentlig nøkkel + -rotasjon
 
-Den offentlige verifiseringsnøkkelen er fastlåst i `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), en matrise slik at en ny nøkkel kan legges til først før en
-rotasjon, mens gamle bufrede feeder signert med en tidligere nøkkel forblir gyldige frem til
-de synkroniseres på nytt.
+De offentlige bekreftende nøklene er festet i `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Nøkkelen som signerer i dag kommer først, og en offline reservenøkkel er allerede festet etter den, så en rotasjon venter ikke på en klientutgivelse. En feed bekrefter når en festet nøkkel godtar signaturen. Ved rotasjon flyttes den nye signeringsnøkkelen til fronten, og den gamle blir værende til hver bufrede feed har blitt signert på nytt. `RADAR_FEED_PUBKEY` erstatter hele arrayet, så en gaffel arver ikke reservenøkkelen.
 
-### Miljøoverstyringer som støtter forgreninger
+### Gaffelvennlige env-overstyringer
 
-To miljøvariabler lar forgreninger og de som drifter selv, peke klienten mot sin egen feed i stedet for
-standardtjenesten fra OmniRoute — se
-[Slik drifter du en feed selv](#how-to-self-host-a-feed) nedenfor:
+To env vars lar gafler og self-hosters peke klienten på sin egen feed i stedet for standard OmniRoute tjenesten — se [Hvordan selv hoste en feed](#how-to-self-host-a-feed) nedenfor:
 
-| Variabel            | Formål                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | Overstyrer feedens basis-URL (standard `https://radar.omniroute.online`).                                                            |
-| `RADAR_FEED_PUBKEY` | Overstyrer den fastlåste offentlige nøkkelen (base64-DER SPKI eller PEM) og erstatter den innebygde matrisen med denne ene nøkkelen. |
+| Var                 | Hensikt                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Overstyrer feedbasen URL (standard `https://radar.omniroute.online`).                                                                 |
+| `RADAR_FEED_PUBKEY` | Overstyrer den festede offentlige nøkkelen (base64-DER SPKI eller PEM), og erstatter den innebygde matrisen med denne enkeltnøkkelen. |
 
-### Nedre versjonsgrense
+### Versjon etasje
 
-`syncRadar()` avviser en nedlastet feed hvis `version` ikke er strengt nyere enn den
-gjeldende bufrede versjonen (`compareVersions()`, punktdelt `YYYY.MM.DD.n`-sammenligning) —
-`{ status: "stale" }`. Dette forhindrer at et kompromittert eller feilkonfigurert feed-endepunkt
-ruller en klient tilbake til en eldre, annerledes signert nyttelast.
+`syncRadar()` sammenligner den signerte `version` til en nedlastet katalog med den hurtigbufrede versjonen. `compareVersions()` leser `YYYY.MM.DD.n` én numerisk komponent om gangen. En høyere versjon erstatter cachen. En eldre eller lik versjon returnerer `{ status: "stale" }` og den hurtigbufrede nyttelasten forblir. Det forhindrer et kompromittert eller feilkonfigurert feedendepunkt fra å rulle en klient tilbake til en eldre nyttelast. En lik versjon servert med samme nivå fornyer fortsatt `fetchedAt`.
 
-### To datoer, og hvorfor begge beholdes
+To kompatibilitetstilfeller erstatter cachen ved eller under gulvet:
 
-En bufret feed inneholder to forskjellige datoer, og hele poenget med å beholde begge
-er å unngå å forveksle dem:
+- En katalog tjent som `community` erstatter en bufret `live` katalog, selv når versjonen er eldre.
+- En schema v2-katalog erstatter en bufret schema v1-katalog med samme versjon og servert nivå.
 
-| Felt          | Kommer fra                       | Besvarer                                    |
-| ------------- | -------------------------------- | ------------------------------------------- |
-| `generatedAt` | den signerte feedteksten         | hvor gamle **dataene** er                   |
-| `fetchedAt`   | klokken til denne installasjonen | når denne installasjonen **lastet dem ned** |
+### To datoer, og hvorfor begge holdes
 
-En feed som ble hentet for få minutter siden, kan inneholde flere uker gamle tall, så `fetchedAt` alene kan ikke
-fortelle en operatør om overlaget er ferskere enn grunnlaget det ligger oppå. Begge
-lagres i `radar_feed_cache`, returneres av `getRadarCatalog().meta` og rapporteres
-separat av `GET /api/radar/status`. En rad som ble bufret før kolonnen `generated_at`
-eksisterte (migrering 163), leses tilbake som `null` — ukjent forblir ukjent i stedet for
-å bruke hentetidspunktet. `radar_referrals_cache` har beholdt sin egen `generated_at` siden
-migrering 142.
+En bufret feed har to forskjellige datoer, og å forvirre dem er hele poenget med å beholde begge:
 
-Den nedre versjonsgrensen ovenfor sammenligner `version`, ikke noen av datoene.
+| Felt          | Kommer fra                   | Svar                                           |
+| ------------- | ---------------------------- | ---------------------------------------------- |
+| `generatedAt` | den signerte fôrkroppen      | hvor gammel** data** er                        |
+| `fetchedAt`   | denne installasjonens klokke | når denne installasjonen sist bekreftet cachen |
 
-To mangler gjenstår, begge med hensikt: Kontrollpanelet viser fortsatt bare `Last fetched`, så visning
-av byggedatoen der krever en ny etikett (og de 41 lokaliseringsoppføringene for den); og tilbuds- og intel-
-hurtigbufferne lagrer ingen byggedato i det hele tatt, selv om feed-skjemaene deres inneholder en — `GET
-/api/radar/status` utelater derfor feltet for disse to i stedet for å rapportere `null`,
-som ville blitt tolket som «ukjent».
+En feed hentet for minutter siden kan inneholde flere uker gamle figurer, så `fetchedAt` alene kan ikke fortelle en operatør om overlegget er ferskere enn grunnlinjen det sitter på. Begge er bevart i `radar_feed_cache`, returnert av `getRadarCatalog().meta`, og rapportert separat av `GET /api/radar/status`. En rad bufret før `generated_at` kolonnen eksisterte (migrering 163) leses tilbake som `null` — unknown forblir ukjent i stedet for å låne hentetiden. `radar_referrals_cache` har beholdt sin egen `generated_at` siden migrasjon 142.
+
+Versjonsgulvet ovenfor sammenligner `version`, ikke noen av datoene.
+
+Dashbordet viser `Last fetched`. Tilbudene og Intel-cachene lagrer kun `fetchedAt`, så oppføringene deres i `GET /api/radar/status` utelater `generatedAt`.
 
 ### Skjemavalidering
 
-De nedlastede byteverdiene analyseres og valideres mot `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, et Zod-skjema) **etter** signaturverifisering. Et
-skjemaavvik returnerer `{ status: "invalid_schema" }`, og hurtigbufferen forblir
-urørt. Den bufrede nyttelasten valideres forebyggende på nytt ved hver lesing
-(`getRadarCatalog()`) — en ødelagt eller manuelt redigert hurtigbufferrad faller tilbake til
-grunnlaget i stedet for å bli levert.
+De nedlastede bytene blir analysert og validert mot `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, et Zod -skjema)** etter** signaturverifisering. Et skjemamismatch returnerer `{ status: "invalid_schema" }` og cachen blir stående urørt. Den hurtigbufrede nyttelasten blir defensivt revalidert igjen for hver lesing (`getRadarCatalog()`) — en korrupt eller håndredigert cache-rad faller tilbake til grunnlinjen i stedet for å bli servert.
 
-### Grense for responsstørrelse (10 MB)
+### Svarstørrelsesbegrensning (10 MB)
 
-`syncRadar()` håndhever en **absolutt grense på 10 MB** for feed-responsens innhold — den signerte
-feeden er et JSON-dokument på noen få KB, så alt over dette tyder på en feilkonfigurert eller
-ondsinnet `RADAR_FEED_URL` (eller en oppstrømstjeneste som leverer søppel), ikke en legitim katalog.
-Håndhevingen har to lag:
+`syncRadar()` håndhever en** 10 MB hard cap** på feed-responsen — er den signerte feeden et JSON dokument i KB-skala, så alt forbi dette peker på en feilkonfigurert eller fiendtlig `RADAR_FEED_URL` (eller en oppstrøms serveringssøppel), ikke en legitim katalog. Håndhevelsen er to-lags:
 
-1. En forhåndskontroll av `Content-Length` unngår å lese innholdet fullstendig når
-   deklarert verdi i headeren allerede overskrider grensen.
-2. En løpende kontroll av totalstørrelsen under lesing av innholdet håndhever grensen selv når
-   `Content-Length` mangler eller angir en lavere verdi enn den faktiske størrelsen — headeren anses aldri
-   som pålitelig alene. Sammenslåing av de akkumulerte delene bevarer de eksakte
-   byteverdiene som trengs for den påfølgende Ed25519-signaturkontrollen.
+1. En `Content-Length` forhåndskontroll hopper over å lese brødteksten helt når headeren allerede erklærer en verdi over taket.
+2. En løpende totalsjekk mens du leser brødteksten fremtvinger cap selv når `Content-Length` er fraværende eller undervurderer den virkelige størrelsen — headeren er aldri klarert alene. Sammenknytting av de akkumulerte delene bevarer de nøyaktige bytene som trengs for Ed25519-signatursjekken etterpå.
 
-Overskridelse av grensen returnerer `{ status: "too_large" }` og lar hurtigbufferen være urørt,
-i tråd med det samme ikke-destruktive mønsteret som alle andre synkroniseringsfeil
-(`invalid_signature`, `invalid_schema`, `stale`).
+Overskridelse av grensen returnerer `{ status: "too_large" }` og lar cachen være urørt, etter det samme ikke-destruktive mønsteret som alle andre synkroniseringsfeil (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Verts- og fôrkontrakt
+
+Den offisielle Radar-verten er et statisk nettsted. Den publiserer signerte JSON filer og tar ingen avgjørelse per forespørsel om innholdet deres. OmniRoute verifiserer Ed25519-signaturen over de eksakte responsbytene før den analyserer eller cacher en feed. Se [Sikkerhetsmodell](#security-model).
+
+En feedvert svarer på disse forespørslene. Kun katalogen er nødvendig.
+
+| Forespørsel                 | Hva OmniRoute leser                                               |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Den signerte gratismodellkatalogen.                               |
+| `GET /v1/referrals/latest`  | Feeden for signerte henvisningslenker.                            |
+| `GET /v1/promotions/latest` | Den signerte kampanjefeeden.                                      |
+| `GET /v1/offers/latest`     | Den signerte arven tilbyr feed.                                   |
+| `GET /v1/intel/latest`      | Den signerte Intel-feeden.                                        |
+| `GET /health`               | Stjerneportens status i `starGate`. Dette svaret er ikke signert. |
+
+Kontrakten bruker tre overskrifter.
+
+| Overskrift                   | Retning            | Kontrakt                                                                                       |
+| ---------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Svar               | Base64 Ed25519 signatur av de eksakte body-bytene, på hver signert feed.                       |
+| `x-omniroute-feed-tier`      | Svar               | Kompatibilitetsetikett. Se [nivåer](#tiers-community-and-live).                                |
+| `x-omniroute-radar-schema`   | Katalogforespørsel | OmniRoute sender `2`. Den offisielle verten serverer den samme schema v2-filen med eller uten. |
+
+### Versjoner og publiseringstråkk
+
+Den offisielle utgiveren henter katalogen `version` fra UTC minuttet etter publisering. Formatet er `YYYY.MM.DD.n`, der `n` er 100 pluss minuttene som har gått siden midnatt UTC. Et senere minutt gir en høyere versjon, slik at hver publikasjon passerer [versjonsgulvet](#version-floor) selv når katalogdataene ikke ble endret. Den offisielle verten publiserer minst en gang om dagen.
+
+Etter opt-in, sjekker OmniRoute alderen på cachene hver time. Den laster ned katalogen, eldre tilbud og Intel igjen etter 24 timer. Henvisninger og kampanjer har et seks timers vindu.
+
+### Additive katalogfelt
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` og `priceReference` er valgfrie tillegg til katalogen. Hvis en av dem mislykkes i valideringen, behandler klienten den som fraværende og godtar fortsatt feeden. `priceReference` er et objekt med to positive tall, `yearlyUsd` og `lifetimeUsd`, og en `checkedAt` -dato i `YYYY-MM-DD` format.
+
+### Rader med porter
+
+Den offisielle utgiveren gir en katalograd som viser `gates` en `budget.kind` av `rate_only`, som ikke har noen månedlig tildeling. Når gated kvoten er kjent, bærer raden den separat i `gatedTokensPerMonth`, med en valgfri `gatedPoolId`. OmniRoute bruker det beløpet bare når raden har en annen port enn `new-accounts-only`.
 
 ---
 
 ## Nivåer: `community` og `live`
 
-Feed-skjemaet inneholder et `tier: "community" | "live"`-felt som bestemmes **på serversiden**
-av feed-tjenesten basert på forespørselen (om støttenøkkelen finnes og er gyldig)
-— klienten bestemmer aldri sitt eget nivå.
+Den statiske verten publiserer én signert fil per feed. Hver klient som kan hente en feed, mottar det samme innholdet. Laget er en kompatibilitetsetikett. Verten sender `community` med katalogen og henvisninger, og `live` med kampanjer, eldre tilbud og Intel. Katalogskjemaet godtar fortsatt begge verdiene.
 
-- **`community`** — gratiskatalogen, forsinket med omtrent 30 dager sammenlignet med de nyeste
-  dataene. Dette er det en uautentisert forespørsel eller en forespørsel med ugyldig nøkkel mottar.
-- **`live`** — den nyeste katalogen, levert til forespørsler som inneholder en gyldig
-  støttenøkkel.
+Med stjernehåndhevelse aktiv, trenger en forespørsel til en stjernekontrollert feed et gyldig pass. Hvis tjenesten avviser forespørselen på grunn av manglende gyldig pass, kan sync returnere `star_required` og beholde den eksisterende cachen.
 
-**En ugyldig eller utløpt støttenøkkel nedgraderes til `community` — det er aldri en
-feil.** Synkroniseringsflyten skiller bare signatur-/skjema-/versjonsfeil (alle
-kan gjenopprettes fra, og ingen er fatale for den bufrede tilstanden) fra en vellykket `{ status:
-"updated", version, tier }`. Det finnes ingen nivåspesifikk feilflyt som en klient må
-håndtere.
+### Hvordan OmniRoute leser det serverte nivået
 
-### Det leverte nivået kommer fra en responsheader, ikke den signerte meldingsteksten
+Det serverte nivået kommer fra `x-omniroute-feed-tier` -svarhodet. På den offisielle verten sier den signerte katalogteksten `live` og overskriften `community`. OmniRoute stoler på overskriften.
 
-`tier`-feltet i den signerte feedens **meldingstekst** er alltid `"live"` — feed-tjenesten leverer
-**to signerte artefakter per versjon**: live inkluderer gjeldende kampanjer, mens community
-utelater dem. Hvert artefakt signeres over sine egne eksakte byte. Meldingsteksten fungerer fortsatt ikke
-som tilgangsavgjørelsen; nivået som faktisk velges for en forespørsel, formidles
-i responsheaderen **`x-omniroute-feed-tier`**, og bestemmes på serversiden ut fra forespørselens
-`Authorization`-nøkkel.
+For katalogen og henvisningene godtar `parseServedTierHeader()` `community` eller `live`. Hvis overskriften mangler eller er ugyldig, bruker katalogleseren den signerte kroppens `tier` felt og henvisningsleseren bruker `community`. OmniRoute bufrer den løste verdien og viser den i dashbordet.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) er det eneste stedet
-som fastsetter nivået en klient skal stole på:
-
-1. Tolk `x-omniroute-feed-tier` med `RadarTierSchema` (Zod) — en manglende header eller
-   en verdi som ikke er nøyaktig `"community"` eller `"live"`, behandles som **ikke
-   til stede** (den lagres aldri uendret som en betrodd verdi i hurtigbufferen/grensesnittet; dette dekker også eldre feed-
-   servere fra før headeren ble innført).
-2. Bruk `tier`-feltet i den signerte meldingsteksten (alltid `"live"`) som reserve bare når trinn 1
-   ikke gir noen verdi.
-3. Det fastsatte nivået er det som bufres og returneres som `{ status: "updated",
-version, tier }` — dette er verdien kontrollpanelet viser, aldri det ubehandlede feltet fra
-   meldingsteksten.
+Kampanjer krever `live` i overskriften og returnerer `wrong_tier` for enhver annen verdi. Eldre tilbud og Intel leser ikke overskriften. De lagrer `live` når de godtar den signerte feeden.
 
 ---
 
-## Regler for overliggende sammenslåing ved lesing
+## Stjernelås opp
+
+Feedens `GET /health` rapporterer `starGate` med `mode` (`off` eller `enforce`) og `enforceAfter` (et tidsstempel eller `null`). Tilgangen endres bare når feedserveren setter `mode` til `enforce` og et hvilket som helst `enforceAfter` tidsstempel er nådd. Med `enforceAfter` satt til `null` starter håndhevingen umiddelbart.
+
+Når håndhevelsen starter, krever live katalogoppdateringer, kampanjer, tilbud og Intel en stjerne på [OmniRoute GitHub lageret](https://github.com/cheaper-inference/OmniRoute). De offentlige sidene, katalogtotaler og metodikk, henvisninger og fôrhelse er åpne uten stjerne. Utgivelseskatalogen forblir også tilgjengelig. Ruting, `/v1/models` og `auto` bruker utgivelseskatalogen.
+
+### Autoriser og verifiser
+
+1. Velge** Lås opp med GitHub** på Radar- eller Free Tiers-dashbordet når opplåsingskortet vises. Kjør `omniroute radar star` i en terminal.
+2. Skriv inn den viste koden ved [github.com/login/device](https://github.com/login/device) og autoriser enheten. GitHub -enhetsflyten ber om ingen OAuth omfang.
+3. OmniRoute sender tokenet til Radar-feedserveren. Radar sjekker stjernen din og returnerer et signert pass. Dashbordet prøver å synkronisere på nytt når kontrollen lykkes og synkronisering er aktivert. Hvis Radar ikke finner stjernen, stjernemerker du depotet og velger** Sjekk igjen** eller bruk `--recheck` for å gjenbruke det lagrede tokenet.
+
+OmniRoute kaller `POST https://github.com/login/device/code` for å be om koden og `POST https://github.com/login/oauth/access_token` for å spørre etter tokenet. Radar håndterer repository-star-sjekken på feedserveren. Under synkronisering prøver OmniRoute å fornye et pass nær utløp eller etter at feeden rapporterer at det har utløpt.
+
+### Oppbevaring og fjerning
+
+OmniRoute lagrer pass, GitHub token, pålogging og pass-utløp i den lokale SQLite `radar_settings` tabellen. Den krypterer passet og token i hvile når `STORAGE_ENCRYPTION_KEY` er konfigurert. Uten den nøkkelen lagrer den dem som ren tekst. Feedserveren vedvarer ikke tokenet eller passerer.
+
+For å fjerne autorisasjonen, kjør `omniroute radar star --forget`, eller send en autentisert `DELETE /api/radar/star` til dashbordet. Begge fjerner det lagrede passet og tokenet, sammen med påloggings- og passutløpet. Hvis du slår av radarsynkronisering, slettes de også.
+
+### CLI alternativer
+
+| Alternativ  | Oppførsel                                                       |
+| ----------- | --------------------------------------------------------------- |
+| `--status`  | Vis gjeldende opplåsingsstatus.                                 |
+| `--forget`  | Fjern den lokale autorisasjonen.                                |
+| `--recheck` | Bekreft stjernen igjen med det lagrede tokenet.                 |
+| `--json`    | Skriv resultatet som JSON. Send enhetsforespørselen til stderr. |
+
+Bruk en av `--status`, `--forget` eller `--recheck` per påkalling. `--json` kan kombineres med hvilken som helst av dem.
+
+### Lokale dashbordruter
+
+Disse rutene krever autentisering og et aktivert `RADAR_ENABLED` flagg.
+
+| Metode   | Rute                      | Oppførsel                                         |
+| -------- | ------------------------- | ------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Start enhetsautorisasjon og returner brukerkoden. |
+| `POST`   | `/api/radar/star/poll`    | Spør etter autorisasjon og bekreft stjernen.      |
+| `POST`   | `/api/radar/star/recheck` | Bekreft stjernen med det lagrede tokenet.         |
+| `DELETE` | `/api/radar/star`         | Fjern den lagrede autorisasjonen.                 |
+
+---
+
+## Regler for sammenslåing av overlegg ved lesing
 
 `applyFeed()` (`src/lib/radar/applyFeed.ts`) slår sammen den bufrede feeden **over**
-det statiske utgangspunktet ved **lesing**, inne i `getRadarCatalog()`. Utgangstabellen
-(`FREE_MODEL_BUDGETS`) muteres aldri — en ny `MergedEntry[]` beregnes ved hvert
-kall.
+den statiske grunnlinjen **ved lesing**, inne i `getRadarCatalog()`. Grunnlinjearrayet
+(`FREE_MODEL_BUDGETS`) endres aldri — en `MergedEntry[]` beregnes på nytt ved hvert kall.
 
-Fire regler, sortert etter prioritet:
+Fire regler, i prioritert rekkefølge:
 
-1. **Feeden overskriver aldri en lokal overstyring.** Per felt: Hvis operatøren har
-   tilpasset et felt i en oppføring (`localOverrides`-kartet, med `provider:modelId` som nøkkel),
-   hoppes feedens verdi for akkurat dette feltet over — operatørens verdi vinner.
-2. **`enabled: false` deaktiverer oppføringen, med proveniens.** En feed-oppføring som slår
-   av en oppføring, setter `enabled: false` og `disabledBy: "radar"` i det sammenslåtte resultatet,
-   slik at brukergrensesnittet kan forklare _hvorfor_ en oppføring gikk fra tilgjengelig til deaktivert.
-3. **En brukeropprettet oppføring som ikke finnes i feeden, overlever urørt.** Oppføringer som
-   bare finnes i utgangspunktet (eller ble lagt til lokalt), og ikke har en tilsvarende feed-
-   oppføring, videreføres uendret.
-4. **En gravlagt oppføring gjenopprettes aldri.** Hvis operatøren eksplisitt slettet en
-   oppføring (`tombstones`-settet), vil ikke feeden hente den tilbake dersom den legger til samme
-   `provider:modelId` på nytt i en senere versjon.
+1. **Feed overskriver aldri en lokal overstyring.** Felt for felt: Hvis operatøren har
+   tilpasset et felt på en oppføring (`localOverrides`-kart, med nøkkel
+   `provider:modelId`), hoppes feedens verdi for det aktuelle feltet over — operatørens
+   verdi vinner.
+2. **`enabled: false` deaktiverer oppføringen, med opprinnelse.** En feed-oppføring som
+   slår av en oppføring, setter `enabled: false` og `disabledBy: "radar"` på det
+   sammenslåtte resultatet, slik at grensesnittet kan forklare _hvorfor_ en oppføring
+   gikk fra tilgjengelig til deaktivert.
+3. **En brukerlagt oppføring som ikke finnes i feeden, beholdes uendret.** Oppføringer
+   som bare finnes i grunnlinjen (eller ble lagt til lokalt), og som ikke har en
+   tilsvarende feed-oppføring, sendes videre uendret.
+4. **En tombstonet oppføring gjenopprettes aldri.** Hvis operatøren uttrykkelig slettet
+   en oppføring (`tombstones`-sett), vil ikke feeden få den tilbake dersom den legger
+   til `provider:modelId` på nytt i en senere versjon.
 
-De redigerbare feltene og gravmarkørene lagres i
-`radar_local_model_state` (migrering `153_radar_local_model_state.sql`). Den offentlige DB-
-adapteren (`src/lib/db/radar.ts`) konverterer disse radene til `localOverrides`-kartet og
-`tombstones`-settet som brukes av `applyFeed()`; i produksjon laster `getRadarCatalog()` inn denne tilstanden
-etter at kontrollene for flagg, hurtigbuffer og skjema er bestått. Bare `displayName` og `enabled` kan
-redigeres av operatøren. Leverandør-/modellidentitet, feed-proveniens, kvote, funksjonalitet, bruksvilkår
-og konfigurasjonsdata kan ikke skrives gjennom denne flaten.
+De redigerbare feltene og tombstones lagres i
+`radar_local_model_state` (migreringen `153_radar_local_model_state.sql`). Den offentlige
+DB-adapteren (`src/lib/db/radar.ts`) konverterer disse radene til `localOverrides`-kartet
+og `tombstones`-settet som brukes av `applyFeed()`; produksjonens
+`getRadarCatalog()` laster denne tilstanden etter at flagg-, hurtigbuffer- og
+skjemakontrollene er bestått. Bare `displayName` og `enabled` kan redigeres av
+operatøren. Leverandør-/modellidentitet, feed-opprinnelse, kvote, funksjoner, ToS og
+oppsettsdata kan ikke skrives gjennom dette grensesnittet.
 
-Kontrollpanelet tilbyr fire lokale handlinger:
+Dashbordet tilbyr fire lokale handlinger:
 
-- **Rediger** endrer det lokale visningsnavnet og aktiveringsstatusen.
-- **Tilbakestill lokale endringer** tømmer begge de redigerbare feltene uten å endre en gravmarkør.
-- **Skjul** oppretter en gravmarkør, slik at senere feed-oppdateringer ikke kan gjenopprette raden.
-- **Gjenopprett** fjerner gravmarkøren; eventuelle separat lagrede overstyringer forblir gjeldende.
+- **Rediger** endrer det lokale visningsnavnet og den aktiverte tilstanden.
+- **Tilbakestill lokale endringer** tømmer begge redigerbare feltene uten å endre en tombstone.
+- **Skjul** oppretter en tombstone, slik at senere feed-oppdateringer ikke kan opprette raden på nytt.
+- **Gjenopprett** fjerner tombstonen; en separat lagret overstyring forblir gjeldende.
 
-Feed-verdien `enabled: false` er fortsatt sikkerhetsunntaket: Den vinner over en foreldet lokal
-`enabled: true`, beholder den sammenslåtte oppføringen deaktivert og registrerer `disabledBy: "radar"`.
+En feed `enabled: false` er fortsatt sikkerhetsunntaket: Den vinner over en utdatert lokal
+`enabled: true`, holder den sammenslåtte oppføringen deaktivert og registrerer
+`disabledBy: "radar"`.
 
 Katalogpubliseringer bruker `schemaVersion: 2`. `contextWindow` og hver av `tools`, `vision` og
-`thinking` er uavhengig av typen `number | null` / `boolean | null`: `null` betyr ukjent, mens
-`false` betyr at en D16-bekreftet offisiell leverandørkilde eksplisitt oppgir at funksjonen mangler.
-Interne flagg fra OmniRoute-registeret eller modellspesifikasjonen oppgraderes aldri direkte til feed-fakta. Klienten
-godtar fortsatt v1-øyeblikksbilder. Siden den gamle byggeren brukte `false` som plassholder for fravær, blir `false` i v1
-normalisert til ukjent, mens `true` i v1 fortsatt behandles som et faktum. Ukjente skjemaversjoner avvises sikkert, og den
-siste gyldige hurtigbufferen forblir tilgjengelig. Hver v2-modell med en kontekst-/funksjonsverdi som ikke er null, må ha en
-legitimasjonsfri HTTPS-`metadataEvidenceUrls[]`; ellers mislykkes skjemavalideringen, og hurtigbufferen
-erstattes ikke. Katalogtabellen viser alle tre tilstandene som `✓`, `✕` og `?`.
+`thinking` er uavhengig av hverandre `number | null` / `boolean | null`: `null` betyr ukjent, mens
+`false` betyr at en offisiell leverandørkilde bekreftet av D16 uttrykkelig sier at funksjonen ikke finnes.
+Interne OmniRoute-register-/modellspesifikasjonsflagg løftes aldri direkte til fakta i feeden. Klienten
+aksepterer fortsatt v1-øyeblikksbilder; fordi den gamle byggeren brukte `false` som plassholder for fravær,
+normaliseres v1 `false` til ukjent, mens v1 `true` fortsatt er et faktum. Ukjente skjemaversjoner
+avvises som standard, og den siste gyldige hurtigbufferen forblir tilgjengelig. Hver v2-modell med en
+ikke-null kontekst/funksjon må inneholde en legitimasjonsfri HTTPS-`metadataEvidenceUrls[]`; ellers
+mislykkes skjemavalideringen, og hurtigbufferen erstattes ikke. Katalogtabellen viser alle tre tilstandene
+som `✓`, `✕` og `?`.
 
 ### Veiledede kombinasjoner og MCP-tilgang
 
-Bekreftede `familyId`-verdier overlever den overliggende sammenslåingen ved lesing og driver den rene
+Bekreftede `familyId`-verdier videreføres gjennom overlegget ved lesing og styrer den rene
 `buildRadarComboSuggestions()`-modulen (`src/lib/radar/comboSuggestions.ts`). En familie foreslås
-bare når minst to ulike leverandører har aktive tilkoblinger og tilbyr den eksakte kuraterte modell-
-ID-en. Deaktiverte modeller, inaktive leverandører, manglende modell-ID-er, familier med bare ett medlem og tvetydige
-alias-/prefikstreff avvises sikkert. Forslag bruker den eksisterende `priority`-strategien og sorterer det
-største gjentakende månedsbudsjettet først; brukergrensesnittet oppretter dem bare gjennom `POST /api/combos`.
+bare når minst to ulike leverandører har aktive tilkoblinger og tilbyr den nøyaktige kuraterte
+modell-ID-en. Deaktiverte modeller, inaktive leverandører, manglende modell-ID-er, familier med bare
+én leverandør og tvetydige alias-/prefikstreff avvises som standard. Forslag bruker den eksisterende
+`priority`-strategien og sorterer den største tilbakevendende månedlige kvoten først; grensesnittet
+oppretter dem bare gjennom `POST /api/combos`.
 
-Det veiledede brukergrensesnittet finnes på `/dashboard/radar/combos`. Det leser bare de lokale
-endepunktene `GET /api/radar/catalog` og `GET /api/combos/builder/options`. Det utløser aldri Radar-synkronisering,
-leser leverandørlegitimasjon eller skriver direkte til combo-databasen.
+Det veiledede grensesnittet finnes på `/dashboard/radar/combos`. Det leser bare de lokale
+endepunktene `GET /api/radar/catalog` og `GET /api/combos/builder/options`. Det utløser aldri
+Radar-synkronisering, leser leverandørlegitimasjon eller skriver direkte til kombinasjonsdatabasen.
 
-MCP-klienter kan lese den samme lokale projeksjonen med `omniroute_radar_catalog` (`read:radar`). De
-valgfrie filtrene `provider`, `familyId` og `enabledOnly` evalueres etter én lokal
-`GET /api/radar/catalog`-lesing. Det avgrensede resultatet inkluderer katalogmetadata samt leverandør/modell,
-visningsnavn, `familyId`, kvote, funksjoner, aktivert status, opprinnelse og `disabledBy`; URL-er for oppsett,
-trinn, tilkoblinger, e-postadresser, nøkler og vervingsdata returneres aldri. Dette verktøyet er
+MCP-klienter kan lese den samme lokale projeksjonen med `omniroute_radar_catalog` (`read:radar`).
+De valgfrie filtrene `provider`, `familyId` og `enabledOnly` evalueres etter én lokal
+`GET /api/radar/catalog`-lesing. Det lukkede svaret inkluderer katalogmetadata samt leverandør/modell,
+visningsnavn, `familyId`, kvote, funksjoner, aktivert tilstand, opprinnelse og `disabledBy`; oppsetts-URL-er,
+trinn, tilkoblinger, e-postadresser, nøkler og henvisningsdata returneres aldri. Dette verktøyet er
 skrivebeskyttet og kaller aldri `/api/radar/sync`.
+Når den bufrede feeden er eldre enn den installerte katalogen, er `meta.olderThanRelease` `true`, og
+verktøyet returnerer modeller fra den installerte katalogen med lokale overstyringer og tombstones
+anvendt.
 
-### Opprinnelsesmarkører
+### Markører for opprinnelse
 
-Hver sammenslåtte oppføring har et `origin`-felt som brukergrensesnittet viser som et merke:
+Hver sammenslåtte oppføring har et `origin`-felt som grensesnittet viser som et merke:
 
 - `"baseline"` — uendret fra den statiske utgivelseskatalogen.
-- `"radar"` — ett eller flere felt ble oppdatert av datastrømmen.
-- `"local"` — operatøren har minst én lokal overstyring for denne oppføringen (lokale
-  overstyringer har alltid forrang over datastrømmen i henhold til regel 1, uansett hva datastrømmen angir).
+- `"radar"` — ett eller flere felt ble oppdatert av feeden.
+- `"local"` — operatøren har minst én lokal overstyring på denne oppføringen (lokale
+  overstyringer vinner alltid over feeden i henhold til regel 1, uavhengig av hva feeden sier).
 
 ---
 
-## Lokale grensesnitt — aldri en proxy for datastrømmen
+## Lokale overflater — aldri en feed proxy
 
-De lokale Radar-rutefamiliene nedenfor støtter brukergrensesnittet under `src/app/api/radar/`:
+De lokale Radar-rutefamiliene under støtter UI under `src/app/api/radar/`:
 
-| Rute                           | Metode | Formål                                                                                                                                 |
-| ------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Returnerer den sammenslåtte katalogen (`getRadarCatalog()`) fra den lokale hurtigbufferen.                                             |
-| `/api/radar/sync`              | POST   | Utløser `syncRadar()` på serversiden og returnerer den resulterende statusen.                                                          |
-| `/api/radar/settings`          | GET    | Returnerer `{ optIn, hasSupporterKey, supporterKeyMasked }` — aldri den ubehandlede nøkkelen.                                          |
-| `/api/radar/settings`          | POST   | Angir samtykke og/eller den (krypterte) støttenøkkelen.                                                                                |
-| `/api/radar/referrals`         | GET    | Returnerer `{ fixed, campaigns, tier }` fra den lokale hurtigbufferen — se [Henvisningslenker](#referral-links-free-credits) nedenfor. |
-| `/api/radar/offers`            | GET    | Returnerer aktive tilbud fra den verifiserte lokale live-hurtigbufferen; returnerer aldri støttenøkkelen.                              |
-| `/api/radar/offers/sync`       | POST   | Utløser den serversidebaserte `syncRadarOffers()`-prosessen, som bare bruker live-nøkkelen.                                            |
-| `/api/radar/intel`             | GET    | Returnerer verifisert lokal live-Intel samt en boolsk verdi for støttespillergjenkjenning; aldri en identitet eller nøkkel.            |
-| `/api/radar/intel/sync`        | POST   | Utløser den serversidebaserte `syncRadarIntel()`-prosessen, som bare bruker live-nøkkelen.                                             |
-| `/api/radar/status`            | GET    | Returnerer skrivebeskyttet lokal status for innstillinger/hurtigbuffer for katalog, henvisninger, tilbud og Intel, uten hemmeligheter. |
-| `/api/radar/sync-all`          | POST   | Kjører alle de fire synkroniseringsmodulene på serversiden og returnerer en separat status for hver datastrøm.                         |
-| `/api/radar/local-model-state` | GET    | Viser lagrede overstyringer og gravsteiner for redigerings- og gjenopprettingskontroller.                                              |
-| `/api/radar/local-model-state` | PATCH  | Angir eller fjerner de validerte overstyringsfeltene `displayName`/`enabled`.                                                          |
-| `/api/radar/local-model-state` | PUT    | Oppretter eller fjerner en gravstein med `{ provider, modelId, tombstoned }`.                                                          |
-| `/api/radar/local-model-state` | DELETE | Fjerner redigerbare overstyringsfelt, men bevarer eventuelle gravsteiner.                                                              |
+| Rute                                  | Metode | Hensikt                                                                                                                                 |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Returnerer den sammenslåtte katalogen (`getRadarCatalog()`) fra den lokale hurtigbufferen.                                              |
+| `/api/radar/sync`                     | POST   | Utløser `syncRadar()` server-side; returnerer den resulterende statusen.                                                                |
+| `/api/radar/settings`                 | GET    | Returnerer `{ optIn }`.                                                                                                                 |
+| `/api/radar/settings`                 | POST   | Angir opt-in fra `{ optIn: boolean }`.                                                                                                  |
+| `/api/radar/referrals`                | GET    | Returnerer `{ fixed, campaigns, tier }` fra den lokale cachen — se [henvisningslenker](#referral-links-free-credits) nedenfor.          |
+| `/api/radar/promotions`               | GET    | Returnerer `{ promotions, meta }` fra den lokale kampanjebufferen.                                                                      |
+| `/api/radar/promotions/sync`          | POST   | Kjører `syncRadarPromotions()` -serversiden når den er valgt inn.                                                                       |
+| `/api/radar/promotions/{id}/feedback` | POST   | Sender inn en anonym `works` eller `ended` -stemme når du har valgt Radar-synkronisering.                                               |
+| `/api/radar/offers`                   | GET    | Returnerer aktive oppføringer fra den gamle tilbudsbufferen.                                                                            |
+| `/api/radar/offers/sync`              | POST   | Kjører `syncRadarOffers()` -serversiden når den er valgt inn.                                                                           |
+| `/api/radar/intel`                    | GET    | Returnerer verifiserte lokale Intel og dens cache-metadata.                                                                             |
+| `/api/radar/intel/sync`               | POST   | Utløser `syncRadarIntel()` -serversiden når de er påmeldt.                                                                              |
+| `/api/radar/status`                   | GET    | Returnerer skrivebeskyttet lokal settings/cache -status for katalog, henvisninger, tilbud og Intel, uten hemmeligheter.                 |
+| `/api/radar/sync-all`                 | POST   | Kjører synkronisering på serversiden for kataloger, henvisninger, eldre tilbud, kampanjer og Intel. Returnerer en status for hver feed. |
+| `/api/radar/local-model-state`        | GET    | Lister over vedvarende overstyringer og gravsteiner for edit/restore kontroller.                                                        |
+| `/api/radar/local-model-state`        | PATCH  | Angir eller sletter de validerte `displayName`/`enabled` -overstyringsfeltene.                                                          |
+| `/api/radar/local-model-state`        | PUT    | Oppretter eller fjerner en gravstein med `{ provider, modelId, tombstoned }`.                                                           |
+| `/api/radar/local-model-state`        | DELETE | Tømmer redigerbare overstyringsfelt samtidig som gravsteinen bevares.                                                                   |
 
-**Ufravikelig regel: Disse rutene fungerer aldri som proxy for datastrømtjenesten.** Nettleseren kommuniserer bare
-med den lokale OmniRoute-serveren. De fire modulene som kommuniserer med Radar-tjenesten, er
-`src/lib/radar/sync.ts` (katalog), `src/lib/radar/referralsSync.ts` (henvisninger) og
-`src/lib/radar/offersSync.ts` (tilbud), samt `src/lib/radar/intelSync.ts` (Intel); alle kjører
-på serversiden, aldri på klientsiden. Dette holder
-datastrømmens URL og eventuelle støttenøkler fullstendig unna klientrettet nettverkstrafikk.
+Nettleseren snakker med den lokale OmniRoute serveren. Feednedlastinger kjører på serversiden i `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` og `intelSync.ts`.
 
-Alle Radar-endepunkter returnerer `404` når `RADAR_ENABLED` er deaktivert (se
-[Flagg](#flag-radar_enabled-default-off) ovenfor), og sender feilresponser gjennom
-`buildErrorBody()`/`sanitizeErrorMessage()` i henhold til regelen for feilsanitering i hele repositoriet
-(`docs/security/ERROR_SANITIZATION.md`).
+Alle radarendepunkter returnerer `404` når `RADAR_ENABLED` er av (se [Flagg](#flag-radar_enabled-default-off) ovenfor), og ruter feilresponser gjennom `buildErrorBody()`/`sanitizeErrorMessage()` i henhold til repo-omfattende feilsaneringsregel (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentisering
 
-Alle Radar-endepunkter krever autentisering via `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — en øktinformasjonskapsel for instrumentpanelet eller en
-administrasjonsbegrenset API-nøkkel, den samme sperren som beskytter resten av `/api/settings/*`.
-`404`-kontrollen for deaktivert flagg kjøres alltid **før** autentiseringskontrollen, slik at en installasjon der
-`RADAR_ENABLED` er deaktivert, forblir byteidentisk (ingen autentiseringsforespørsel bare for å finne ut at
-grensesnittet ikke finnes); når flagget er aktivert, får en uautentisert forespørsel `401` før
-noen lese- eller skriveoperasjon mot databasen. `GET /api/radar/settings` returnerer aldri den
-ubehandlede støttenøkkelen, uavhengig av autentiseringstilstand — bare den maskerte formen og en boolsk
-`hasSupporterKey`-verdi.
+Alle Radar-endepunkter krever autentisering via `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — en dashboard-sesjonsinformasjonskapsel eller en administrasjonsomfanget API nøkkel, den samme porten som beskytter resten av `/api/settings/*`. Avlags- `404` kontrollen kjører alltid** før** auth-sjekken, slik at en installasjon med `RADAR_ENABLED` av forblir byte-identisk (ingen auth-forespørsel bare for å finne ut at overflaten ikke eksisterer); når flagget er på, får en uautentisert forespørsel `401` før noen DB lese eller skrive.
+
+`GET /api/free-tier/summary` serverer katalogen på gratisnivået som brukes av dashbordet. Et gjeldende radaroverlegg er tilgjengelig for alle som ringer. Utgivelseskatalogen fungerer som reserve når et gjeldende overlegg ikke er tilgjengelig. De eksisterende totalene og `perModel` respekterer `?excludeTosAvoid=1`. Forekomstens bruk og gjenværende tokens er kun tilgjengelig med autentisering.
+
+- `source` gir katalogens `kind` (`release` eller `radar`), `version`, `generatedAt` og `servedAt` i UTC. For en utgivelse er `version` `null` og `generatedAt` er utgivelseskatalogens kurasjonsdato.
+- `realTokens` teller kvalifiserte tilbakevendende tokens med hver delt kvote telt én gang, unntatt ToS-`avoid` -oppføringer. `socialGatedTokens` rapporterer den separate totalen bak sosiale porter. Begge bruker den serverte katalogen og bruker reglene for offentlige overskrifter uavhengig av søkefilteret.
+- `rowSum` inneholder `row-sum-v1` metoden, `liveTokens`, `retiredTokens`, `totalTokens` og `retiredShare`. Den legger til gjentakende kvoter rad for rad, inkludert kvalifiserte avsluttede tilbud. `rowSumSource` identifiserer feed- eller utgivelsesberegningen. En manglende eller ikke-støttet matemetode bruker utgivelsesberegningen. Klienter skal bare vise radsummen ved siden av `realTokens` når `rowSumSource` samsvarer med `source.kind`.
+- `priceReference` er `{ yearlyUsd, lifetimeUsd, checkedAt }` når den serverte radarfeeden inneholder en gyldig referanse. Det er `null` ellers. `checkedAt` bruker `YYYY-MM-DD`.
+- Hver `perModel` rad inkluderer `inRelease` for medlemskap i den leverte gratismodellkatalogen og `routable` for leverandørmedlemskap i det lokale registeret.
+- `activePromotions` rapporterer `{ tokens, count, nextExpiry, asOf }` fra den lokale kampanjebufferen. Det er `null` når Radar er deaktivert eller hurtigbufferen er utilgjengelig. Kvalifikasjonsreglene er oppført under [Kampanjer](#promotions).
+
+### Slik sender du et salgsemne
+
+Bruk [kundeemneskjemaet for Radar-kampanje på GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) for å fortelle oss om et leverandørtilbud. Skriv inn leverandørens navn, tilbudslenken på sin egen side og hva tilbudet inkluderer. Hvis leverandøren ikke har noen tilbudsside, lenke til hjemmesiden og forklar hvor du så tilbudet i detaljene.
+
+Legg til sluttdatoen hvis du vet det, hvor du så tilbudet, og en egen kildelenke hvis du har en. Fullfør begge bekreftelsene. Avmerkingsboksen for belønning er valgfri. Feltene for henvisningslenke og henvisningsprogramtermer er både valgfrie og offentlige.
+
+En person sjekker hvert kundeemne før et tilbud publiseres.
+
+### Tilbyr klubbpolicy
+
+1. Et innlegg er en ledetråd, ikke et bevis. Vi sjekker hvert tilbud før det kommer på listen. Finner vi den på leverandørens egen side, får den et «Verified»-merke og datoen vi sjekket. Hvis vi ikke finner den der, kan den fortsatt gå på listen, merket som ikke bekreftet.
+2. Hva kommer inn: registreringskreditter, gjentakende kreditter, tidsbegrensede kampanjer, modeller som er gratis i en begrenset periode, bonuser fra en leverandørs offisielle henvisningsprogram og avtaler vi har forhandlet fram selv.
+3. Det som aldri kommer inn: tredjepartskoder, delte nøkler, forkortede lenker, lenker utenfor leverandørens domene, multikontotriks, faktureringshull, tilbud om «connect your wallet» og alt som trenger tredjepartsprogramvare. Kun ekte tilbud. Ingen triks.
+4. Noen lenker er henvisningslenker. De fleste er våre. Hvis du foreslår et tilbud vi godkjenner og sender din egen henvisningslenke med det, viser vi lenken din på det tilbudet i 7 dager, så lenge programmets vilkår tillater offentlig publisering. Etter det går tilbudet tilbake til lenken vår eller til den offisielle siden. Hver henvisningslenke sier "Referral link" ved siden av knappen, med den offisielle lenken ved siden av. Vi viser kun henvisningsprogrammer hvis vilkår tillater offentlig publisering.
+5. Kampanjer endrer ikke våre gratis-token-numre. Mens en kampanje er aktiv, vises den som en merket ekstra på toppen av det offisielle nummeret, og den forsvinner når kampanjen avsluttes. Bare kampanjer leverandøren oppgir i tokens teller mot det ekstra. Dollarkreditter forblir i dollar.
+6. Bots finner bare tilbud. En person godkjenner hver enkelt, en om gangen. En bot tar bare et tilbud ned når det utløper eller når siden vi sjekket er nede to ganger på rad.
+7. Som standard beholder vi ikke navnet, håndtaket eller teksten til den som sendte en kundeemne. Vil du ha en belønning? Merk av i boksen i skjemaet for potensielle salg, legg til henvisningslenken din eller begge deler. Den første personen som sender et tilbud som viser seg å være gyldig, får en belønning når tilbudet går live. En henvisningslenke du sender forblir på tilbudet i 7 dager (se punkt 4), og det programmet betaler for påmeldinger gjennom den går til deg. Begge henvisningsfeltene er offentlige, som resten av saken.
+8. Hvem som helst kan merke et tilbud som «Works» eller «Ended». Tallene vises på kortet og tilbakestilles når tilbudet endres eller et teammedlem godkjenner det igjen. Tre eller flere «Avsluttede»-stemmer, som overstiger «Works», flytt tilbudet til forsiden av sjekkene våre og legg til en «Vi sjekker»-notat. Stemmer tar aldri et tilbud ned. Vi lagrer ikke hvem som stemte. En stemme beholder bare en kryptert ID, og anti-misbruksgrensen holder en kryptert form av IP adressen din i 10 minutter.
 
 ---
 
-## Støttespillertilbud
+## Kampanjer
 
-Tilbud bruker sin egen signerte artefakt, `GET /v1/offers/latest`, og deler aldri katalog- eller
-henvisningsbufferen. Serverendepunktet krever en gyldig, aktiv Bearer-nøkkel for støttespillere; det
-finnes ingen reserveordning for fellesskapsversjonen. `syncRadarOffers()` stopper derfor før
-nettverkstilgang når funksjonsflagget er slått av, operatøren ikke har samtykket, eller ingen
-støttespillernøkkel er konfigurert.
+Åpne** Kampanjer** i Radar for å se tilbud fra den signerte `GET /v1/promotions/latest` feeden. Dashboardsiden er `/dashboard/radar/offers`. Den skjuler oppføringer på slutttidspunktet og viser start- og sluttdatoer når feeden leverer dem.
 
-Etter en vellykket GET-forespørsel verifiserer klienten Ed25519-signaturen over de nøyaktige
-responsbytene, validerer `RadarOffersFeedSchema`, krever at både den signerte brødteksten og
-`x-omniroute-feed-tier`-headeren angir `live`, håndhever en strengt nyere punktdelt versjon og
-erstatter først da `radar_offers_cache` atomisk (migrering `144_radar_offers_cache.sql`). Den samme
-grensen på 10 MB for header pluss strøm som brukes av de andre feedene, gjelder også her. Feil knyttet
-til signatur, skjema, nivå, repetisjon, størrelse, HTTP eller nettverk bevarer alle den sist
-verifiserte bufferen.
+Hvert kort viser betingelsene, inkludert porter som et nødvendig kort eller telefonnummer. Tilbud som kun er tilgjengelige i en leverandørs verktøy bærer** Bare inne i verktøyet** skilt. Kort viser** Verifisert på leverandørens side** eller** Ikke verifisert** basert på `verified`. Sjekkdatoen vises separat etter** Sjekket på leverandørens side på** eller** Sjekket manuelt på** , avhengig av kontrollmetoden. Kreditter oppgitt i dollar vises i dollar. Når et kort har en henvisningslenke,** Henvisningslenke** vises ved siden av** Registrer deg** . De** Offisiell side (ingen henvisning)** lenken sitter ved siden av den.
 
-Den lukkede tilbudsformen støtter tre sammenlignbare fordelstyper: prosentandel i basispunkter,
-kreditt i mindre valutaenheter eller prøvedager. Et partnertilbud må inneholde en offentlig
-referanseverdi av samme type, og fordelen må være strengt større; offisielle tilbud har ingen
-partnerreferanse. URL-er må bruke HTTPS og ikke inneholde påloggingsopplysninger.
-`getRadarOffers()` validerer defensivt den bufrede nyttelasten på nytt og filtrerer bort utløpte
-oppføringer ved hver lokale lesing; `/dashboard/radar/offers` filtrerer utløpte oppføringer på nytt
-før visning, bruker portugisisk tekst når den er tilgjengelig, med engelsk som reserve, og merker
-partnertilbud uttrykkelig.
+Nettleseren leser `GET /api/radar/promotions` for å laste den lokale cachen. Den kan be om en oppdatering gjennom `POST /api/radar/promotions/sync`. `syncRadarPromotions()` laster ned feeden etter opt-in og verifiserer signaturen før parsing og caching av nyttelasten. Timeplanleggeren oppdaterer kampanjebufferen når den er minst seks timer gammel. En lik feedversjon oppdaterer hentetiden. En mislykket oppdatering etterlater cachen tilgjengelig.
 
-Nettleseren kaller bare lokale ruter: Den leser det maskerte øyeblikksbildet av innstillingene, ber
-`POST /api/radar/offers/sync` om å oppdatere på serversiden og leser deretter
-`GET /api/radar/offers`. Uten en nøkkel viser den de eksisterende lenkene for bidragsytere og støtte
-i stedet for å forsøke en feedforespørsel. Eksterne tilbudslenker åpnes i en ny fane med
-`noopener noreferrer`. Ingen `radar_offers`-MCP-verktøy er eksponert i denne utgivelsen.
+`GET /api/free-tier/summary` teller aktive kampanjer separat i `activePromotions`. Et tilbud kvalifiserer hvis det har startet, har en fremtidig sluttdato, gir API tokens og ikke har noen porter. Summen aksepterer daglige, månedlige og engangsbeløp. Daglige mengder bruker 30 dager. For hver leverandør tar summen det største kvalifiserte beløpet. Begge verifiseringsstatene kan kvalifisere. Det gjentakende tallet, `rowSum`, og `socialGatedTokens` beregnes fra katalogen med frie lag.
+
+Tilbud bruker sin egen signerte artefakt, `GET /v1/offers/latest`, og en separat cache. `syncRadarOffers()` laster ned feeden når funksjonsflagget er aktivert og operatøren har meldt seg på. Etter cutoff krever feeden også et gyldig radarpass.
 
 ---
 
-## Radar Intel, støttespillermerke og CLI
+## Radar Intel, supportermerke og CLI
 
-Intel er en signert artefakt på `GET /v1/intel/latest`. Det lukkede `RadarIntelFeedSchema` godtar
-bare Radar-eide ELO-rangeringer utledet av den private kuratoren fra bekreftede sammenligninger og
-faktabaserte alders-/antallsendringer i katalogen utledet fra signerte katalogøyeblikksbilder.
-Metoden er fastsatt til en innledende vurdering på 1000 og K=32. En tom rangering er gyldig når
-ingen sammenligning er bekreftet; klienten genererer aldri en.
+Intel er en signert artefakt hos `GET /v1/intel/latest`. Den lukkede `RadarIntelFeedSchema` aksepterer bare radareide ELO rangeringer hentet av den private kuratoren fra bekreftede sammenligninger og faktiske age/count deltaer avledet fra signerte katalogøyeblikksbilder. Metodikken er fastsatt til initial rating 1000 og K = 32. En tom rangering er gyldig når ingen sammenligning er bekreftet; klienten syntetiserer aldri en.
 
-`syncRadarIntel()` bruker de samme kravene som tilbud for Bearer på serversiden, 30 sekunders
-tidsavbrudd, en strømmegrense på 10 MiB, Ed25519-verifisering av de nøyaktige bytene, strengt skjema,
-`live`-krav i brødtekst/header, versjonsgulv og bevaring av sist fungerende buffer. Etter at et
-verifisert aktivt øyeblikksbilde er lagret, utleder klienten `radar:<sha256(supporter key)>`, lagrer
-bare denne enveisidentiteten og sender den dedikerte `radar_supporter`-gjenkjenningshendelsen.
-Merket `radar-supporter` er idempotent og gir null XP; det oppdaterer aldri resultatlister eller
-gjenbruker `token_share`. `/dashboard/radar/intel` viser merket bare basert på verifiserte lokale
-buffermetadata.
+`syncRadarIntel()` laster ned feeden etter opt-in og verifiserer de eksakte responsbytene med Ed25519 før skjemavalidering. Etter cutoff krever feeden også et gyldig radarpass. En nyere versjon erstatter det lokale øyeblikksbildet, og en lik versjon oppdaterer bare hentetiden. En oppstrøms `404` returnerer `{ status: "unpublished" }` og tømmer Intel-cachen. Andre HTTP feil bevarer hurtigbufferen. Hovedradarsiden viser Intel-koblingen når lokal status rapporterer en tilgjengelig cache. Åpning av `/dashboard/radar/intel` viser den tomme tilstanden direkte når ingen øyeblikksbilde er tilgjengelig.
 
-CLI-et tilbyr `omniroute radar status` og `omniroute radar sync`. Begge kommuniserer bare med det
-lokale OmniRoute-API-et. `status` utfører en skrivebeskyttet `GET /api/radar/status`; `sync` sender én
-`POST /api/radar/sync-all` og skriver ut ett resultat per feed. Ingen av kommandoene leser, godtar
-eller skriver ut støttespillernøkkelen, og ingen av dem kontakter Radar-tjenesten direkte.
+`radar-supporter` -merket gjenkjenner tidlige Radar-supportere. Eksisterende priser forblir registrert. Radarsynkronisering utsteder ikke lenger merket.
+
+CLI eksponerer `omniroute radar status` og `omniroute radar sync`. Begge kommuniserer med den lokale OmniRoute API. `status` leser `GET /api/radar/status`. `sync` sender én `POST /api/radar/sync-all` og skriver ut resultatet for hver feed.
 
 ---
 
-## Vervelenker (gratis kreditter)
+## Henvisningslenker (gratis studiepoeng)
 
-Vervelenker leveres fra en **frittstående, alltid oppdatert** feed —
-`GET /v1/referrals/latest` — atskilt fra katalogfeeden. Dette er med hensikt:
-Katalogfeeden på fellesskapsnivået er et øyeblikksbilde som kan være opptil 30 dager
-gammelt, så en vervelenke hentet fra den kunne tidligere ligge like langt etter
-serverens reelle lenkeliste (en nylig lagt til vervelenke nådde kanskje ikke en
-gratis-/fellesskapsbruker før det hadde gått opptil en måned). Vervelenkefeeden fjerner
-denne forsinkelsen ved å synkronisere etter sin egen, mye kortere frekvens.
+Radar synkroniserer henvisningslenker fra den frittstående `GET /v1/referrals/latest` feeden etter sin egen tidsplan. Feeden er åpen uten en GitHub stjerne.
 
 ```ts
-// Svarkropp fra GET /v1/referrals/latest (Ed25519-signert, samme fastlåste nøkkel som
-// katalogfeeden):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministisk: max(updatedAt) på tvers av
-                                  // vervelenker, slik at to identiske forespørsler gir
-                                  // nøyaktig samme signerte byte/signatur
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // finnes på ALLE nivåer, inkludert uten autentisering/fellesskap
-    campaigns: RadarReferral[],  // fylles bare ut for en gyldig, aktiv Bearer-nøkkel
-                                  // (støttespiller); forespørsler uten autentisering eller
-                                  // med utløpt nøkkel får []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-I motsetning til katalogfeeden har denne kroppen ikke noe `tier`-felt — serveren
-bestemmer hva som skal inkluderes per forespørsel basert på `Authorization`-nøkkelen,
-så svarhodet `x-omniroute-feed-tier` er den ENESTE kilden til nivået som ble levert
-(`referralsSync.ts::syncRadarReferrals`); et manglende eller ukjent hode nedgraderes til
-`"community"`, antakelsen med færrest rettigheter. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) validerer hele kroppen og gjenbruker det samme
-`RadarReferralSchema` per vervelenke som eksporteres fra `feedSchema.ts`, slik at begge
-feedene validerer individuelle vervelenker identisk. Hver `RadarReferral.url` må være
-`https://` — en `http://`-URL består ikke skjemavalideringen.
+Kroppen bærer ikke noe `tier` felt. `x-omniroute-feed-tier` -svarhodet er kilden for det serverte nivået (`referralsSync.ts::syncRadarReferrals`); en absent/unrecognized header degraderer til `"community"`, den minst privilegerte antagelsen. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) validerer hele kroppen. Begge listene bruker `RadarReferralWithDisclosureSchema`, som utvider `RadarReferralSchema` med valgfrie felter `officialUrl`, `userBenefit`, `projectBenefit` og `termsUrl`. Parseren ignorerer et feilutformet valgfritt felt og beholder resten av oppføringen. Hver henvisning URL må bruke HTTPS.
 
-Det GAMLE kataloginnebygde `referrals`-feltet i `RadarFeedSchema` (`feedSchema.ts`)
-beholdes for bakoverkompatibilitet med katalogfeeder som allerede er mellomlagret, men
-`getRadarReferrals()` leser det ikke lenger — se [Aksessor](#accessor) nedenfor.
+Det OLD katalog-innebygde `referrals` feltet på `RadarFeedSchema` (`feedSchema.ts`) beholdes for bakoverkompat med allerede bufrede katalogfeeder, men `getRadarReferrals()` leser det ikke lenger — se [Accessor](#accessor) nedenfor.
 
-### Synkronisering
+### Synkroniser
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) er den ENESTE modulen som
-bruker nettverket for vervelenker, og gjenspeiler kontrakten til `syncRadar()` nøyaktig:
-flagg av → `disabled`; bortvalg → `opt_out`; laster ned
-`${RADAR_FEED_URL}/v1/referrals/latest` (samme forgreningsspesifikke overstyringer av
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` som katalogen), verifiserer Ed25519-signaturen over
-de nøyaktige byteverdiene i svaret (`verifyFeedBytes`), validerer mot
-`RadarReferralsFeedSchema` og mellomlagrer i tabellen `radar_referrals_cache`
-(migrering `142_radar_referrals_cache.sql`) — en tabell som er fullstendig atskilt fra
-katalogens `radar_feed_cache`. En grense på 10 MB for svar og en nedre grense for
-`generatedAt` avviser en innkommende feed som er eldre enn den mellomlagrede, noe som
-beskytter mot gjenavspilling av en eldre signert artefakt. Et identisk tidsstempel
-godtas: Serveren gir med hensikt fellesskaps- og aktiv-variantene av vervelenkefeeden
-samme deterministiske `generatedAt`, slik at den signerte nyttelasten og det leverte
-nivået kan endres etter en endring av støttespillernøkkelen uten at det underliggende
-lenkesettet endres. Kaster aldri unntak — returnerer alltid et statusobjekt; feil
-inneholder aldri en stakksporing i `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) håndterer nettverksforespørsler om henvisninger. Den returnerer `disabled` når flagget er av og `opt_out` når synkronisering er av. Den laster ned `${RADAR_FEED_URL}/v1/referrals/latest` ved å bruke de samme `RADAR_FEED_URL` og `RADAR_FEED_PUBKEY` -gaffeloverstyringene som katalogen. Henvisningsfeeden forblir åpen uten radarpass. Klienten verifiserer Ed25519-signaturen over de eksakte responsbytene (`verifyFeedBytes`), validerer feeden mot `RadarReferralsFeedSchema` og cacher den i `radar_referrals_cache` tabellen (migrering `142_radar_referrals_cache.sql`), atskilt fra `radar_feed_cache`. En responshette på 10 MB og et `generatedAt` -gulv avviser en innkommende feed som er eldre enn den bufrede, og beskytter mot omspilling av en eldre signert artefakt. Et likt tidsstempel godtas: den offisielle verten publiserer én henvisningsfil per publikasjon, servert med `community` nivået og stemplet med den publikasjonens `generatedAt`, så å hente den samme publikasjonen igjen returnerer det samme tidsstempelet. Kaster aldri — returnerer alltid et statusobjekt; feil har aldri et stabelspor i `reason`.
 
-To utløsere holder vervelenkebufferen varm, begge uavhengige av katalogens egen
-24-timersfrekvens:
+To triggere holder henvisningsbufferen varm, begge uavhengig av katalogens egen 24-timers tråkkfrekvens:
 
-- **Synkronisering ved lesing** — `GET /api/radar/referrals` kaller selv
-  `syncRadarReferrals()` direkte når hurtigbufferen mangler eller er eldre enn
-  `REFERRALS_STALE_MS` (1 t, `shouldSyncReferralsOnRead()`), før svaret leveres. Dette
-  gjør at faste lenker er «alltid oppdaterte» allerede ved neste innlasting av
-  kontrollpanelet, uten å måtte vente på en bakgrunnstidtaker.
-- **Sidesynkronisering via planleggeren** — `radarSchedulerTick()` (`scheduler.ts`)
-  vurderer uavhengig hvor utdaterte vervelenkene er ved den samme timesvise kjøringen
-  som brukes for katalogen, og kaller `syncRadarReferrals()` ved behov. Dette kjøres
-  uavhengig av om katalogen skulle oppdateres i den aktuelle kjøringen, og påvirker
-  aldri formen til `RadarTickResult` (kun en etter beste evne-bivirkning som ignoreres
-  ved feil).
+- **Synkroniser ved lesing** — etter opt-in kaller `GET /api/radar/referrals` `syncRadarReferrals()` inline når hurtigbufferen mangler eller er minst `REFERRALS_STALE_MS` gammel (6h, `shouldSyncReferralsOnRead()`), før svaret vises. Det er dette som gjør faste lenker "alltid aktuelle" for neste dashbordbelastning, uten å vente på noen bakgrunnstidtaker.
+- **Planlegger sidesynkronisering** — `radarSchedulerTick()` (`scheduler.ts`) evaluerer uavhengig av henvisninger på den samme time-haken som brukes for katalogen, og ringer `syncRadarReferrals()` ved forfall. Dette kjører uavhengig av om selve katalogen var på grunn av den haken, og påvirker aldri `RadarTickResult` sin form (kun beste-innsats bivirkning, svelget ved feil).
 
-### Aksessor
+### Tilbehør
 
-`src/lib/radar/index.ts` eksporterer to skrivebeskyttede aksessorer. Ingen av dem kaster
-unntak (samme defensive kontrakt som `getRadarCatalog()` — avslått flagg, manglende
-hurtigbuffer eller en skadet mellomlagret nyttelast resulterer alle i den tomme formen
-i stedet for en feil):
+`src/lib/radar/index.ts` eksporterer to skrivebeskyttede tilbehør. De returnerer tomme resultater når flagget er av, synkroniseringen ikke har samtykke, eller bufferen mangler eller er ugyldig.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  leser fra `radar_referrals_cache` (via `getRadarReferralsCache()`) og validerer
-  gjennom `RadarReferralsFeedSchema` — **ikke** katalogbufferen.
-- `getDefaultReferralFor(provider)` → den `fixed`-vervelenken med `isDefault: true` for
-  den aktuelle leverandøren, eller `null`. Ser bare på `fixed` — en kampanje brukes
-  aldri som en leverandørs «standardlenke».
+- `getRadarReferrals()` leser faste lenker og kampanjer fra `radar_referrals_cache` og validerer dem med `RadarReferralsFeedSchema`. `filterLiveCampaigns()` beholder kampanjer uten sluttdato og de som har `validUntil` i fremtiden. En kampanje faller fra svaret ved slutttidspunktet.
+- `getDefaultReferralFor(provider)` → `fixed` -henvisningen med `isDefault: true` for den leverandøren, eller `null`. Bare ser på `fixed` — en kampanje blir aldri brukt som en leverandørs "standard"-lenke.
 
-Den faktiske regelen for «hvilken vervelenke er standard for en leverandør» finnes i
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), en liten ren funksjon **uten
-DB-import** — den kan trygt importeres i en `"use client"`-komponent.
-`getRadarReferrals`/`getDefaultReferralFor` (i `index.ts`) trekker inn
-`@/lib/db/radar` og forblir derfor kun på serversiden; leverandørkontrollpanelet
-importerer `referrals.ts` direkte i stedet for `index.ts` (se nedenfor) for å unngå å
-pakke `better-sqlite3` inn i nettleserpakken.
+Selve "hvilken henvisning er standard for en leverandør"-regelen lever i `findDefaultReferral()` (`src/lib/radar/referrals.ts`), en liten ren funksjon med** ingen DB -import** — er det trygt å importere til en `"use client"` -komponent. `getRadarReferrals`/ `getDefaultReferralFor` (i `index.ts`) trekker inn `@/lib/db/radar` og forblir derfor kun server; leverandørens dashbord importerer `referrals.ts` direkte i stedet for `index.ts` (se nedenfor) for å unngå bunting av `better-sqlite3` i nettleseren.
 
 ### `GET /api/radar/referrals`
 
-Følger nøyaktig samme kontrollrekkefølge som alle andre Radar-ruter: `RADAR_ENABLED` av →
-`404` (kontrolleres først, byteidentisk standardoppførsel); ikke autentisert → `401`; ellers
-utløses en synkronisering ved lesing (se ovenfor) når dataene er utdaterte, etterfulgt av `200` med
-`{ fixed, campaigns, tier }` — `tier` kommer direkte fra den (muligens nettopp oppdaterte)
-cache-raden og er kun informativ (styrer brukergrensesnittets forsiktige oppsalgstekst nedenfor). Ruten
-videresender aldri direkte til feed-serveren — rutens egen kildekode inneholder ingen `fetch(`-kall;
-nettverkstrafikk skjer bare inne i `syncRadarReferrals()`, etter samme prinsipp om kun lokal cache
-som `/api/radar/catalog`.
+Følger nøyaktig samme portrekkefølge som alle andre radarruter: `RADAR_ENABLED` off → `404` (avkrysset først, byte-identisk treghet); uautentisert → `401`; ellers utløser en sync-on-read (se ovenfor) når foreldet, så kommer `200` med `{ fixed, campaigns, tier }` — `tier` rett fra (muligens nettopp oppdatert) cache-raden og er rent informativt. Proxy aldri feedserveren direkte — rutens egen kilde inneholder ingen `fetch(` kall; nettverket skjer bare i `syncRadarReferrals()`, samme lokale cache-bare prinsipp som `/api/radar/catalog`.
 
-### Brukergrensesnitt for kontrollpanelet — fanen "Gratis kreditter" på `/dashboard/radar`
+### Dashboard UI — "Gratis kreditter"-fanen på `/dashboard/radar`
 
-Gjenbruker den eksisterende Radar-siden (`src/app/(dashboard)/dashboard/radar/page.tsx`) som en
-ekstra fane i stedet for en ny rute — mindre overflate for ruting/i18n for en funksjon som er en
-variant av dataene siden allerede henter. Etter aktivering tilbyr fanelinjen
-**Katalog** (eksisterende tabell) og **Gratis kreditter**:
+Gjenbruker den eksisterende radarsiden (`src/app/(dashboard)/dashboard/radar/page.tsx`) som en andre fane i stedet for en ny rute — mindre routing/i18n overflate for en funksjon som er en variant av data siden allerede henter. Når du har registrert deg, tilbyr fanelinjen** Katalog** (eksisterende tabell) og** Gratis kreditter** :
 
-- Faste lenker grupperes etter leverandør, og hver av dem viser `requiredAction` (når den finnes)
-  og en knapp med `target="_blank" rel="noopener noreferrer"` til vervelenken.
-- Kampanjer viser det samme, i tillegg til `validUntil` når den finnes.
-- Når `campaigns` er tom **og** det leverte nivået er `community`, viser brukergrensesnittet en
-  kort oppsalgsmelding («tidsbegrensede kampanjer er en ekstra fordel for støttespillere») — dette
-  skjuler eller begrenser **aldri** listen over faste lenker, som forblir fullt utfylt for alle nivåer.
-  Oppsalget er kun en forsiktig melding, aldri en sperre.
+- Kort hvis `requiredAction` starter med `Referral link · Prefer no referral?` viser** Henvisningslenke** ved siden av** Registrer deg** , med** Offisiell side (ingen henvisning)** ved siden av det. Den offisielle lenken er primær når `userBenefit` er fraværende eller `null`. Programvilkår har sin egen lenke når tilgjengelig.
+- Kort hvis handling starter med `No referral ·` viser bare den offisielle lenken. Eldre kort viser eksisterende instruksjoner og en** Krev kreditter** link.
+- Kampanjer viser sluttdatoen når de er tilstede. Lenker åpnes i en ny fane med `noopener noreferrer`.
 
-### Vervelenke på leverandørnavnet (leverandørkontrollpanelet)
+### Leverandørhode
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-lenket allerede leverandørnavnet til `providerInfo.website` når den var tilgjengelig, med ett
-eksisterende eksempel på en inntektsgenererende lenke: merknaden for Kimi-partnerlenken (Moonshot AI)
-(i18n-nøkkelen `providers.kimiPartnerLinkNote`). D28 gjenbruker nøyaktig det samme diskrete
-merknadsmønsteret for Radars standardvervelenker i stedet for å innføre en ny nøkkel.
+Leverandørnavnet lenker til det offisielle nettstedet. Når en henvisning er tilgjengelig, viser `ReferralDisclosure`** Henvisningslenke** ved siden av** Registrer deg** . Den offisielle siden er den primære handlingen. Programvilkår har sin egen lenke når tilgjengelig.
 
-Løs kobling, med hensikt:
+`ProviderDetailPageClient` leser den faste listen fra `GET /api/radar/referrals`. En radaroppføring leverer header-lenkene når typen er `fixo`, `isDefault` er sann, `referralDisclosureOf(requiredAction)` returnerer `"referral"` og `officialUrl` er tilstede. Dens offisielle URL og henvisning har forrang over kataloglenkene.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  er en **ren** funksjon — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — uten avhengighet til `@/lib/radar` eller `@/lib/db/*`. `providerPageUtils.ts` som
-  helhet forblir fri for disse importene (verifisert av
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (en `"use client"`-komponent) er det eneste stedet som har tillatelse
-  til å hente Radar-data — via `fetch("/api/radar/referrals")`, det samme mønsteret med lokal rute
-  som Radar-kontrollpanelsiden selv bruker — og beregner standardvervelenken
-  på klientsiden med `findDefaultReferral()` fra den databasefrie `src/lib/radar/referrals.ts`.
-- Når `RADAR_ENABLED` er av, returnerer hentingen 404, `referralUrl` forblir `null`, og
-  `resolveProviderHeaderLink()` returnerer den statiske katalogverdien `website` uendret —
-  leverandørsiden er byteidentisk med slik den var før denne funksjonen eksisterte. Samme resultat når
-  det ennå ikke finnes noen cache eller ingen standardvervelenke for den aktuelle leverandøren.
-- Når en standardvervelenke gjelder, mottar `ProviderPageHeader` `isReferralLink`
-  og viser samme diskrete merknad/verktøytips som Kimi-partnerlenken (ved å gjenbruke
-  nøkkelen `providers.kimiPartnerLinkNote`) — aldri en ny, separat visuell utforming.
+Hvis ingen radaroppføring kvalifiserer, bruker `resolveProviderHeaderLinks()` katalogen `website` og valgfri `referral`. Dette dekker en deaktivert radar, synkronisering uten samtykke, en tom buffer og en leverandør uten standardhenvisning. Eldre sponsorkoblinger bruker katalogen URL.
+
+`ProviderSchema` validerer det valgfrie `referral` feltet på leverandørkonstanter:
+
+- `url` er HTTPS -henvisningen URL.
+- `userBenefitKey` er en nøkkel i engelske UI meldinger eller `null`.
+- `termsUrl` er den nødvendige HTTPS URL for programvilkårene.
 
 ---
 
-## Slik drifter du en feed selv
+## Hvordan være vert for en feed selv
 
-En fork eller selvdrifter som ønsker full kontroll over katalogen, kan kjøre sin egen feedtjeneste
-uten å endre klientkoden:
+En gaffel eller selv-hoster som ønsker full kontroll over katalogen kan publisere sin egen feed uten å berøre klientkoden. Enhver statisk vert som angir svarhoder per bane, kan betjene den.
 
-1. Tilby et `GET /v1/catalog/latest`-endepunkt som returnerer en JSON-kropp som oppfyller
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — med `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` og `totals` på toppnivå. Respekter `x-omniroute-radar-schema: 2`; en overgangskompatibel server
-   bør som standard sende forespørsler uten denne til en separat signert v1-artefakt.
-2. Signer de nøyaktige responsbytene med et Ed25519-nøkkelpar, og returner base64-signaturen
-   i responsheaderen `x-omniroute-feed-signature`.
-3. Sett `RADAR_FEED_URL` til den nye basis-URL-en og `RADAR_FEED_PUBKEY` til den tilhørende
-   offentlige nøkkelen (base64-DER SPKI eller PEM) — se
-   [referansen for miljøvariabler](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Aktiver `RADAR_ENABLED`, og gi samtykke via `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Bygg en JSON katalog som tilfredsstiller `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) med `schemaVersion: 2`. Gi hvert nye øyeblikksbilde en høyere `version` enn det forrige. Se [Versjon etasje](#version-floor).
+2. Signer de nøyaktige filbytene med et Ed25519 nøkkelpar. Server filen på `GET /v1/catalog/latest` med base64-signaturen i `x-omniroute-feed-signature` svaroverskriften. Publiser filen og dens signatur sammen, fordi OmniRoute avviser en kropp som ikke samsvarer med signaturen. Sett `x-omniroute-feed-tier` til `community` også. Uten den overskriften bruker OmniRoute `tier` feltet til den signerte kroppen. OmniRoute sender `x-omniroute-radar-schema: 2` med katalogforespørselen, og en statisk vert kan ignorere den.
+3. Sett `RADAR_FEED_URL` til den nye basen URL og `RADAR_FEED_PUBKEY` til den samsvarende offentlige nøkkelen (base64-DER SPKI eller PEM) — se [env var-referansen](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Med radarskjermene aktivert, meld deg på via `POST /api/radar/settings` (`{ optIn: true }`).
 
-Ingen andre kodeendringer er nødvendige — `verifyFeedBytes()` bruker overstyringen
-automatisk (`getFeedPublicKeys()` i `src/lib/radar/pinnedKeys.ts`), og versjonssammenligning,
-skjemavalidering og flettingsreglene gjelder på samme måte for en selvdriftet
-feed.
+Ingen andre kodeendringer kreves — `verifyFeedBytes()` plukker opp overstyringen automatisk (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), og versjonssammenligning, skjemavalidering og sammenslåingsreglene gjelder identisk for en selvvertsbasert feed.
 
-Henvisningslenker (se [Henvisningslenker (gratis kreditter)](#referral-links-free-credits)
-ovenfor) er en separat, valgfri artefakt: En fork som bare tilbyr `/v1/catalog/latest`,
-fungerer fortsatt fullt ut — `syncRadarReferrals()` går kontrollert over til `{ status: "error" }` ved en `404`
-fra `/v1/referrals/latest`, og hurtigbufferen forblir ganske enkelt tom, slik at
-`GET /api/radar/referrals` fortsetter å returnere `{ fixed: [], campaigns: [], tier: null }`
-i stedet for å forårsake feil på resten av siden. For også å tilby henvisningslenker kan du tilby
-`GET /v1/referrals/latest` som oppfyller `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), og signere den med det samme Ed25519-nøkkelparet som
-katalogfeeden.
+Henvisningslenker (se [henvisningslenker (gratis studiepoeng)](#referral-links-free-credits) ovenfor) er en separat, valgfri artefakt: en gaffel som kun tjener `/v1/catalog/latest` fungerer fortsatt fullt ut — `syncRadarReferrals()` degraderes til `{ status: "error" }` på en `404` fra `/v1/referrals/latest` og cachen forblir ganske enkelt tom, så `GET /api/radar/referrals` fortsetter å returnere `{ fixed: [], campaigns: [], tier: null }` i stedet for å feile resten av siden. For også å tilby henvisningslenker, server `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) og signer den med det samme Ed25519 nøkkelparet som katalogfeeden.
 
-Supportertilbud er en annen valgfri artefakt. For å tilby dem må du implementere
-`GET /v1/offers/latest` med det lukkede `RadarOffersFeedSchema`
-(`src/lib/radar/offersFeedSchema.ts`), kreve en aktiv rettighet, returnere
-`x-omniroute-feed-tier: live` og signere de nøyaktige bytene med den samme nøkkelen. En fork som utelater dette
-endepunktet, beholder uendret oppførsel for katalogen og henvisningene. Oppdatering av tilbud mislykkes uten å
-ødelegge data, og den sist verifiserte lokale hurtigbufferen for tilbud forblir tilgjengelig.
+Kampanjer bruker den valgfrie `GET /v1/promotions/latest` artefakten. Server formen akseptert av `parseRadarPromotionsFeed()` i `src/lib/radar/promotionsSchema.ts`. Sett `x-omniroute-feed-tier` responsoverskriften til `live` og signer de nøyaktige bytene med samme nøkkel.
 
-Intel er valgfritt på samme måte. En selvdrifter kan tilby `GET /v1/intel/latest` ved hjelp av
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), kreve en aktiv rettighet, returnere
-`x-omniroute-feed-tier: live` og signere de nøyaktige bytene med den delte Ed25519-nøkkelen. Hvis
-endepunktet utelates, forblir katalogen, henvisningene og tilbudene uendret. Oppdatering av Intel bevarer
-det sist verifiserte lokale øyeblikksbildet.
+Intel er valgfritt på samme måte. En selv-hoster kan betjene `GET /v1/intel/latest` ved å bruke `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) og signere de nøyaktige bytene med den delte Ed25519-nøkkelen. En `404` fra dette endepunktet tømmer den lokale Intel-cachen.
 
 ---
 

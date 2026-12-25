@@ -163,6 +163,46 @@ test("Gemini -> Claude stream: absent prompt field preserves earlier cache usage
   });
 });
 
+test("Gemini -> Claude stream: a later snapshot without candidatesTokenCount counts thoughts once", () => {
+  const state = {};
+  geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "a" }] } }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10, thoughtsTokenCount: 5 },
+    },
+    state
+  );
+  const result = geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "b" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 1000, thoughtsTokenCount: 5 },
+    },
+    state
+  );
+  const usage = result.find((event) => event.type === "message_delta").usage;
+  assert.equal(usage.output_tokens, 15);
+});
+
+test("Gemini -> Claude stream: a later snapshot without thoughtsTokenCount keeps the thought tokens", () => {
+  const state = {};
+  geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "a" }] } }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 5, thoughtsTokenCount: 14 },
+    },
+    state
+  );
+  const result = geminiToClaudeResponse(
+    {
+      candidates: [{ content: { parts: [{ text: "b" }] }, finishReason: "STOP" }],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10 },
+    },
+    state
+  );
+  const usage = result.find((event) => event.type === "message_delta").usage;
+  assert.equal(usage.output_tokens, 24);
+});
+
 test("Gemini -> Claude stream: explicit zero cache usage remains reported", () => {
   const result = geminiToClaudeResponse(
     {
@@ -304,4 +344,49 @@ test("Gemini -> Claude stream: input_tokens equals promptTokenCount when nothing
   const delta = result.find((event) => event.type === "message_delta");
   assert.equal(delta.usage.input_tokens, 100);
   assert.equal(delta.usage.cache_read_input_tokens, undefined);
+});
+
+test("Gemini -> Claude stream: a re-sent functionCall snapshot with the same id is emitted once (#19183)", () => {
+  const state = {};
+  const call = (id, args) => ({
+    candidates: [
+      { content: { role: "model", parts: [{ functionCall: { id, name: "edit", args } }] } },
+    ],
+  });
+  const events = flatten([
+    geminiToClaudeResponse(call("call-edit-1", { filePath: "a.ts" }), state),
+    geminiToClaudeResponse(call("call-edit-1", { filePath: "a.ts", content: "x" }), state),
+    geminiToClaudeResponse(call("call-other", { filePath: "b.ts" }), state),
+    geminiToClaudeResponse({ candidates: [{ finishReason: "STOP" }] }, state),
+  ]);
+
+  const starts = events.filter(
+    (event) => event.type === "content_block_start" && event.content_block.type === "tool_use"
+  );
+  assert.deepEqual(
+    starts.map((event) => [event.index, event.content_block.id]),
+    [
+      [0, "call-edit-1"],
+      [1, "call-other"],
+    ]
+  );
+});
+
+test("Gemini -> Claude stream: a signature on a re-sent call snapshot stays with that call", async () => {
+  const { getGeminiThoughtSignature, clearGeminiThoughtSignatureMemoryForTests } =
+    await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
+  clearGeminiThoughtSignatureMemoryForTests();
+
+  const state = { signatureNamespace: "conn-resent" };
+  const call = (id, extra = {}) => ({
+    candidates: [
+      { content: { parts: [{ functionCall: { id, name: "edit", args: {} }, ...extra }] } },
+    ],
+  });
+  geminiToClaudeResponse(call("call-a"), state);
+  geminiToClaudeResponse(call("call-a", { thoughtSignature: "sig-a" }), state);
+  geminiToClaudeResponse(call("call-b"), state);
+
+  assert.equal(getGeminiThoughtSignature("conn-resent:call-a"), "sig-a");
+  assert.equal(getGeminiThoughtSignature("conn-resent:call-b"), null);
 });

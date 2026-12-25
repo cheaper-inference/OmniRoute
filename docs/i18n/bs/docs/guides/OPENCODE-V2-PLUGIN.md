@@ -113,18 +113,22 @@ učitavanje samo kada su se katalog ili sloj zaista promijenili, nikada jednom p
 Gemini odbija cijeli zahtjev čije deklaracije alata sadrže `$schema` ili `additionalProperties`, odgovarajući sa `400 INVALID_ARGUMENT`. Dodatak uklanja te ključne riječi iz šema alata namijenjenih Gemini modelu ovog provajdera i ostavlja svaki drugi zahtjev netaknutim. Alat koji sadrži `$ref` se prosljeđuje netaknut umjesto da se ukloni, jer bi uklanjanje reference proširilo šemu na "prihvati bilo šta".
 Postavite `"geminiSanitization": false` da biste to isključili.
 
-## Otklanjanje problema
+## Rješavanje problema
 
-| Simptom                                        | Uzrok                                                                                                                            |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Birač ne prikazuje nijedan OmniRoute model     | Ključ nije razriješen (provjerite upozorenje pri pokretanju) ili gateway nije dostupan                                           |
-| Sirovi ID-ovi modela, bez kombinacija i cijena | Upravljačke krajnje tačke odbile su token — postavite `managementReadToken`                                                      |
-| Kratak ili prazan katalog `freeOnly`           | Nema upravljačkog tokena ili je token odbijen — pročitajte red sa sažetkom osvježavanja (broj `unmatched-free`) u dnevniku hosta |
-| Sesija vezana za `opencode-<id>/...`           | Dodatak v1 objavio je `opencode-<id>`; v2 objavljuje samo `<id>`, zato ponovo odaberite model pod `<id>/...`                     |
+| Simptom                                               | Uzrok                                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Birač ne prikazuje model OmniRoute                    | Nije riješen nijedan ključ (provjerite upozorenje o pokretanju) ili je gateway nedostupan                            |
+| Neobrađeni ID-ovi modela, bez kombinacija, bez cijena | Krajnje točke upravljanja odbile su token — skup `managementReadToken`                                               |
+| Kratak ili prazan `freeOnly` katalog                  | Nema token upravljanja ili odbijen token — čita redak sažetka osvježavanja (`unmatched-free` count) u dnevniku hosta |
+| Sesija zakačena na `opencode-<id>/...`                | Dodatak v1 je objavio `opencode-<id>`; v2 objavljuje `<id>` goli, pa ponovo izaberite model pod `<id>/...`           |
 
-Varijable okruženja moraju doseći proces servera opencode: kada host
-radi kao servis, ljuska u kojoj se pokreće `opencode models` i okruženje servera
-se razlikuju, zato izvezite ključ tamo gdje ga server čita.
+Varijable okruženja moraju doći do opencode serverskog procesa: kada se host pokreće kao usluga, ljuska koja pokreće `opencode models` i okruženje servera su različiti, pa izvezite ključ gdje ga server čita.
+
+### PDF priključci na Codex OAuth modelima
+
+OpenCode v2 koristi modalitete unosa koje oglašava vaš OmniRoute gateway. Direktna OpenAI veza ima svoj katalog, tako da isti naziv modela može pokazati različite mogućnosti. `cx/` prefiks bira OmniRoute-ov Codex OAuth provajder, a ne direktni OpenAI API.
+
+Ako `cx/` unos u `GET /v1/models` vašeg gatewaya navodi samo `text` i `image` u `input_modalities`, dodatak ne oglašava PDF ulaz za taj unos. Oznaka priloga slike ne podrazumijeva podršku PDF. Ako gateway već navodi `pdf` ali OpenCode ne, dozvolite dodatku da osvježi svoj keširani katalog, a zatim ponovo pokrenite OpenCode ako je birač još uvijek zastario. Sama promjena modaliteta unosa može ažurirati keširani katalog bez pokretanja ponovnog učitavanja u pokrenutom hostu. Ako gateway ne navodi `pdf`, ni osvježavanje ni ponovno pokretanje ga neće dodati. Koristite rutu koja eksplicitno reklamira PDF unos kada su vam potrebni PDF prilozi.
 
 ## Vidi također
 

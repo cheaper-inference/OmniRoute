@@ -47,7 +47,7 @@ docker run -d --name omniroute \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
   -e ENABLE_CC_COMPATIBLE_PROVIDER=true \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 Yeniden başlatmanın ardından kontrol paneli, mevcut OpenAI uyumlu ve Anthropic uyumlu akışlara ek olarak **Claude Code Uyumlu Ekle** seçeneğini gösterir.
@@ -97,24 +97,23 @@ yönetimi için bunu bir combo'ya ekleyin.
 
 ---
 
-## Wire image ayrıntıları
+## Tel görseli ayrıntıları
 
-Referans olması açısından, cc-compatible köprüsü her yukarı akış isteğinde
-aşağıdakileri gönderir (bkz. `open-sse/services/claudeCodeCompatible.ts`):
+Referans olması açısından, cc uyumlu köprü her yukarı akış isteğinde aşağıdakileri gönderir (bkz. `open-sse/services/claudeCodeCompatible.ts`):
 
-| Üstbilgi                                      | Değer                                                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `Authorization`                               | `Bearer <api-key>`                                                                                           |
-| `User-Agent`                                  | `claude-cli/2.1.280 (external, sdk-cli)`                                                                     |
-| `anthropic-version`                           | `2023-06-01`                                                                                                 |
-| `anthropic-beta`                              | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                     |
-| Bağlantı başına redact-thinking beta seçeneği | Özellikle redakte edilmiş düşünme akışları gerektiren yukarı akışlar için `redact-thinking-2026-02-12` ekler |
-| Bağlantı başına özetlenmiş düşünme seçeneği   | Henüz bir görüntüleme modu ayarlanmamış CC Compatible düşünme isteklerine `display: "summarized"` ekler      |
-| `anthropic-dangerous-direct-browser-access`   | `true`                                                                                                       |
-| `x-app`                                       | `cli`                                                                                                        |
-| `X-Stainless-*`                               | Çeşitli Stainless SDK üstbilgileri (dil, paket sürümü, işletim sistemi, mimari vb.)                          |
+| Başlık                                       | Değer                                                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Authorization`                              | `Bearer <api-key>`                                                                                           |
+| `User-Agent`                                 | `claude-cli/2.1.347 (external, sdk-cli)`                                                                     |
+| `anthropic-version`                          | `2023-06-01`                                                                                                 |
+| `anthropic-beta`                             | `claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24`                                     |
+| Bağlantı başına düzeltme düşünme beta geçişi | Özellikle redakte edilmiş düşünme akışları gerektiren yukarı akışlar için `redact-thinking-2026-02-12` ekler |
+| Bağlantı başına özetlenen düşünme geçişi     | CC `display: "summarized"` ekler Halihazırda bir görüntüleme modu ayarlamamış uyumlu düşünme istekleri       |
+| `anthropic-dangerous-direct-browser-access`  | `true`                                                                                                       |
+| `x-app`                                      | `cli`                                                                                                        |
+| `X-Stainless-*`                              | Çeşitli Paslanmaz SDK başlıkları (lang, paket sürümü, OS, arch vb.)                                          |
 
-İsteklerin yukarı akış WAF'ını / istemci izin listesini geçmesini sağlayan budur.
+İsteklerin yukarı akış WAF /istemci beyaz listesini geçmesine izin veren şey budur.
 
 ---
 

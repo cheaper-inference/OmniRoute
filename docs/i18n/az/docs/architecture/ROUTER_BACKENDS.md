@@ -4,11 +4,9 @@
 
 ---
 
-> **Status:** Qəbul edilib · **Kontekst:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Müqavilə:** `domain/routing/routerBackends.ts`
-> (tipləşdirilmiş reyestr — kod [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ilə əlavə olunur)
+> **Vəziyyət:** Qəbul edilib ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Müqavilə:** `domain/routing/routerBackends.ts` (yazılan reyestr — kodu [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ilə yerləşir)
 
-Bu ADR `ts` (yerli), `bifrost`, `cliproxy`, `9router` və VibeProxy ilə uyğun mühərriklərin bir-biri ilə necə əlaqəli olduğunu dəqiqləşdirir ki, töhfəçilər arxitektura baxımından fərqli olan iki anlayışı qarışdırmasınlar. O, marşrutlaşdırma backend-i reyestri işi çərçivəsində təqdim edilmiş tipləşdirilmiş reyestri bu model üçün vahid həqiqət mənbəyi kimi sənədləşdirir.
+Bu ADR `ts` (doğma), `bifrost`, `cliproxy`, `9router` və VibeProxy uyğun mühərriklərin bir-biri ilə necə əlaqəli olduğunu müəyyənləşdirir, buna görə də ianəçilər memarlıq baxımından fərqli olan iki şeyi birləşdirməyi dayandırırlar. O, marşrutlaşdırıcı-backend-reyestr işinin təqdim etdiyi tipli reyestri həmin model üçün yeganə həqiqət mənbəyi kimi sənədləşdirir.
 
 ## Əsas fərq — iki ortoqonal ox
 
@@ -25,23 +23,21 @@ Mühərrikin rolu reyestrin `RouterBackendDefinition` daxilində birlikdə kodla
 
 Yol verilməməli səhv: «daxili xidmət» və «marşrutlaşdırma backend-i» anlayışlarını vahid siyahı kimi qəbul etmək. Onlar eyni deyil. `supervised` mühərrik (9router/cliproxy) alternativ relay yönləndirmə backend-i deyil, **yerli emal xəttinin istifadə etdiyi provayder bağlantısıdır**. `bifrost` isə bunun əksidir — (tarixən) yalnız `external` olan relay yönləndirmə backend-idir.
 
-## Reyestr — vahid həqiqət mənbəyi
+## Reyestr — tək həqiqət mənbəyidir
 
-`domain/routing/routerBackends.ts` müqaviləsi (kod [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ilə əlavə olunur) hər bir mühərriki həyat dövrü, imkanları, xidmət identifikatoru, standart portu, sağlamlıq konfiqurasiyası və telemetriya dəstəyi ilə birlikdə bir dəfə elan edir. İstehlakçılar hər bir yan prosesi xüsusi şərtlərlə idarə etmək əvəzinə mühərrikləri `getRouterBackend(id)`, `listRouterBackends()` və `listRouterBackendsByCapability(cap)` vasitəsilə axtarırlar.
+`domain/routing/routerBackends.ts` müqaviləsi (kod [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ilə) hər bir mühərriki onun həyat dövrü, imkanları, xidmət identifikasiyası, defolt portu, sağlamlıq konfiqurasiyası və telemetriya dəstəyi ilə bir dəfə elan edir. İstehlakçılar mühərrikləri `getRouterBackend(id)`, `listRouterBackends()` və `listRouterBackendsByCapability(cap)` vasitəsilə axtarırlar.
 
-| Backend     | Həyat dövrü  | Xidmət (A oxu) | Relay backend-i (B oxu) | Sağlamlıq     | Standart port |
-| ----------- | ------------ | -------------- | ----------------------- | ------------- | ------------- |
-| `ts`        | `in-process` | —              | `ts` (yerli)            | —             | —             |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`      | `/health`     | —             |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (provayder)           | `/v1/models`  | 8317          |
-| `9router`   | `supervised` | `9router`      | — (provayder)           | `/api/health` | 20130         |
-| `vibeproxy` | `external`   | —              | — (provayder adapteri)  | `/v1/models`  | —             |
+| Backend     | Həyat dövrü  | Xidmət (ox A) | Relay arxa tərəfi (ox B) | Sağlamlıq     | Defolt port |
+| ----------- | ------------ | ------------- | ------------------------ | ------------- | ----------- |
+| `ts`        | `in-process` | —             | `ts` (doğma)             | —             | —           |
+| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`       | `/health`     | —           |
+| `cliproxy`  | `supervised` | `cliproxy`    | — (provayder)            | `/v1/models`  | 8317        |
+| `9router`   | `supervised` | `9router`     | — (provayder)            | `/api/health` | 20130       |
+| `vibeproxy` | `external`   | —             | — (provayder adapteri)   | `/v1/models`  | —           |
 
-¹ Bifrost-un `/api/services/bifrost/` ünvanından quraşdırıla və başladıla bilən `supervised` daxili xidmətə yüksəldilməsi
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) çərçivəsində izlənilir; bu dəyişiklik birləşdirilənədək Bifrost yalnız `external` olaraq qalır (yalnız `BIFROST_BASE_URL` vasitəsilə əlçatandır).
+¹ Bifrost-un `supervised` daxili xidmətinə ( `/api/services/bifrost/`-dən installable/startable ) irəliləməsi [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) -də izlənilir; birləşənə qədər Bifrost `external` -only (yalnız `BIFROST_BASE_URL` vasitəsilə əldə edilə bilər).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) çağıran tərəflərə hər bir identifikator üçün ayrıca şərtləri sərt şəkildə kodlaşdırmaq əvəzinə mühərrikləri onların faktiki olaraq nə edə bildiyinə görə filtrləməyə imkan verir.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) zəng edənlərə hər identifikator filialının sərt kodlaşdırılmasındansa mühərrikin əslində nə edə biləcəyinə görə süzgəcdən keçirsin.
 
 ## Ox A — daxilə yerləşdirilmiş xidmətlər (nəzarət edilən proses tərəfi)
 
@@ -86,27 +82,18 @@ maşın tərəfindən emal edilə bilən fərqləndiricidir. Mesajlar əvvəlcə
 çağıranı **autentifikasiyadan əvvəl** rədd edir, çünki bu marşrutlar törəmə proseslər işə salır
 (Sərt Qaydalar 15 və 17). Onlara açıq tunel vasitəsilə müraciət edilməsi dizayna əsasən `403` qaytarır.
 
-## Ox B — relay marşrutlaşdırma backend-i (dispetçerləşdirmə tərəfi)
+## Axis B — relay marşrutlaşdırma arxa hissəsi (göndərmə tərəfi)
 
-Yalnız `/api/v1/relay/chat/completions` relay proksi yolu dispetçerləşdirmə
-backend-i seçir; əsas `/api/v1/chat/completions` səthi heç vaxt
-`routingBackend.ts` ilə məsləhətləşmir.
+Yalnız relay proksi yolu `/api/v1/relay/chat/completions` göndərmə arxa ucunu seçir; əsas `/api/v1/chat/completions` səthi heç vaxt `routingBackend.ts` məsləhətləşmir.
 
-- **Seçim** (`resolveRelayRoutingBackend`): vahid qlobal mühit dəyişdiricisi —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Təyin edilməyibsə, Bifrost konfiqurasiya edilib və aktivdirsə `auto`, əks halda `ts`.
+- **Seçim** (`resolveRelayRoutingBackend`): tək qlobal env keçidi — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ayarlanmamışsa, Bifrost konfiqurasiya edildikdə `auto` + aktivdir, əks halda `ts`.
 - **Davranış:**
-  - `bifrost` (məcburi): Bifrost xətası → sərt `502`, ehtiyat varianta keçid yoxdur.
-  - `auto`: Bifrost-u sınayır, xəta/gözləmə müddəti halında səssizcə yerli varianta keçir.
-  - `ts` / ehtiyat varianta keçiddən sonra: yerli `open-sse` tərcüməçi/icraçı konveyeri.
-- **Gözləmə müddəti:** `bifrostCooldown.ts` daxilində hər `baseUrl` üçün xəta gözləmə müddəti.
+  - `bifrost` (məcburi): Bifrost çatışmazlığı → hard `502`, geri qayıtma yoxdur.
+  - `auto`: Bifrost-u sınayın, failure/cooldown -də səssizcə doğma dilə keçin.
+  - `ts` / post-fallback: yerli `open-sse` translator/executor boru kəməri.
+- **İstiləşmə müddəti:** `bifrostCooldown.ts`-də per-`baseUrl` uğursuzluğunun soyudulması.
 
-Seçim **hazırda relay səviyyəsində ya hamısı, ya heç nə prinsipinə əsaslanır** —
-`release/v3.8.43` versiyasında hər provayder və ya hər sorğu üzrə mühərrik dəyişimi yoxdur.
-Hər sorğu üzrə yoxlama sidecar manifesti işi ilə əlavə edilir
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`);
-bu, `auto` rejiminə yalnız manifestə uyğun provayderləri Bifrost vasitəsilə marşrutlaşdırmağa imkan verir.
+Seçimdir** ya hər şey ya heç nə bu gün relay səviyyəsində** — `release/v3.8.43`-də provayder və ya hər sorğu üzrə mühərrik dəyişdirmə yoxdur. Hər sorğu qapısı yan vaqon-manifest işi ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) tərəfindən əlavə edilir ki, bu da `auto` Bifrost vasitəsilə yalnız manifest-uyğun provayderlərə istiqamətləndirməyə imkan verir.
 
 ## İdarəetmə panelinə inteqrasiya
 
