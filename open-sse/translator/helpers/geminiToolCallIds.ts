@@ -51,9 +51,11 @@ export function createGeminiToolCallIdPairing(newId: () => string) {
 
     /** Id for a `functionCall` part: its own id, the one its reference names, or a generated one. */
     callId(call: { id?: unknown; name?: unknown }, referencedId?: string): string {
-      const generated = !(typeof call.id === "string" && call.id);
-      // A referenced id counts as generated: the client's response does not carry it either.
-      const id = generated ? referencedId || newId() : (call.id as string);
+      const ownId = typeof call.id === "string" ? call.id : "";
+      // An id that OmniRoute gave the client counts as generated, also when the client kept it:
+      // responses without an id then take the calls in order.
+      const generated = !ownId || ownId === referencedId;
+      const id = ownId || referencedId || newId();
       const name = typeof call.name === "string" ? call.name : "";
       const open = openCalls.get(name) ?? [];
       open.push({ id, generated });
@@ -84,21 +86,25 @@ function partsOf(content: unknown): unknown[] {
   return Array.isArray(parts) ? parts : [];
 }
 
-/** The ids the client set on a part's `functionCall` or `functionResponse`. */
+/** The ids on a part's `functionCall` or `functionResponse`, and the one its reference names. */
 function partIds(part: unknown): string[] {
   const record = part as {
     functionCall?: { id?: unknown };
     functionResponse?: { id?: unknown };
+    thoughtSignature?: unknown;
+    thought_signature?: unknown;
   } | null;
-  return [record?.functionCall?.id, record?.functionResponse?.id].filter(
-    (id): id is string => typeof id === "string" && id.length > 0
-  );
+  return [
+    record?.functionCall?.id,
+    record?.functionResponse?.id,
+    geminiCallIdFromReference(record?.thoughtSignature ?? record?.thought_signature),
+  ].filter((id): id is string => typeof id === "string" && id.length > 0);
 }
 
 /**
  * Id factory for the `functionCall` parts that carry no id: `call_gemini_0`, `call_gemini_1`, …
  * by position, so the same history always translates to the same bytes (a random id breaks the
- * upstream prompt cache). Every id the client set on a call or a response anywhere in
+ * upstream prompt cache). Every id on a call, a response or a call reference anywhere in
  * `contents` is reserved first, so a generated id never collides with one already in the history.
  */
 export function createStableGeminiCallIdFactory(contents: unknown): () => string {
