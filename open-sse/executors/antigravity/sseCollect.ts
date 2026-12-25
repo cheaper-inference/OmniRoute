@@ -10,6 +10,8 @@ import {
 
 export type AntigravityCollectedStream = {
   textContent: string;
+  /** Joined `thought: true` parts, returned as `reasoning_content`. */
+  reasoningContent?: string;
   finishReason: string;
   toolCalls: Array<{
     id: string;
@@ -134,6 +136,10 @@ export function processAntigravitySSEPayload(
             collected.pendingThoughtSignature = null;
           }
           collected.finishReason = "tool_calls";
+          continue;
+        }
+        if (typeof part.text === "string" && part.thought === true) {
+          collected.reasoningContent = (collected.reasoningContent ?? "") + part.text;
           continue;
         }
         if (typeof part.text === "string" && !part.thought) {

@@ -1480,9 +1480,18 @@ export class AntigravityExecutor extends BaseExecutor {
                 ? {
                     role: "assistant",
                     content: collected.textContent || null,
+                    ...(collected.reasoningContent && {
+                      reasoning_content: collected.reasoningContent,
+                    }),
                     tool_calls: collected.toolCalls,
                   }
-                : { role: "assistant", content: collected.textContent },
+                : {
+                    role: "assistant",
+                    content: collected.textContent,
+                    ...(collected.reasoningContent && {
+                      reasoning_content: collected.reasoningContent,
+                    }),
+                  },
             finish_reason: timedOut
               ? "length"
               : collected.toolCalls.length > 0
