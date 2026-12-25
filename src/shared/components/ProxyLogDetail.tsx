@@ -10,6 +10,7 @@ import {
 } from "@/shared/constants/colors";
 import {
   formatDuration as formatLatency,
+  formatLogTimestampTitle,
   maskAccount,
   maskSegment,
 } from "@/shared/utils/formatting";
@@ -175,13 +176,15 @@ function TlsBadge({ log, t }) {
   );
 }
 
-function ObservedMetadataGrid({ log, t, emailsVisible, attemptTotal }) {
+function ObservedMetadataGrid({ log, t, locale, emailsVisible, attemptTotal }) {
   const timeZone = useDisplayTimeZone();
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-bg-subtle rounded-xl border border-border">
       <div>
         <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("time")}</div>
-        <div className="text-sm font-medium">{formatDateValue(log.timestamp, timeZone)}</div>
+        <div className="text-sm font-medium">
+          {formatLogTimestampTitle(log.timestamp, locale, timeZone) ?? "—"}
+        </div>
       </div>
       <div>
         <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">{t("latency")}</div>
@@ -240,19 +243,6 @@ function ObservedMetadataGrid({ log, t, emailsVisible, attemptTotal }) {
   );
 }
 
-function formatDateValue(iso, timeZone: string) {
-  try {
-    const d = new Date(iso);
-    return (
-      d.toLocaleDateString("pt-BR", { timeZone }) +
-      ", " +
-      d.toLocaleTimeString("en-US", { hour12: false, timeZone })
-    );
-  } catch {
-    return iso;
-  }
-}
-
 // Proxy status string → kit Badge tone.
 function proxyStatusTone(status: unknown) {
   if (status === "success") return "success" as const;
@@ -261,7 +251,7 @@ function proxyStatusTone(status: unknown) {
   return "default" as const;
 }
 
-export default function ProxyLogDetail({ log, onClose, attemptTotal = null }) {
+export default function ProxyLogDetail({ log, onClose, attemptTotal = null, locale = "en" }) {
   const t = useTranslations("proxyLog");
   const { emailsVisible } = useEmailPrivacyStore();
 
@@ -288,6 +278,7 @@ export default function ProxyLogDetail({ log, onClose, attemptTotal = null }) {
         <ObservedMetadataGrid
           log={log}
           t={t}
+          locale={locale}
           emailsVisible={emailsVisible}
           attemptTotal={attemptTotal}
         />
