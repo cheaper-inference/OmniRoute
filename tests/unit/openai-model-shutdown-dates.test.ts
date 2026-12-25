@@ -154,6 +154,15 @@ test("OpenAI's dates do not reach the same id on another provider or on another 
   assert.deepEqual(refused, []);
 });
 
+test("a row suggests a Realtime API model only for another Realtime API model", () => {
+  const wrong = MODEL_LIFECYCLE_RECORDS.filter(
+    ({ kind, replacement }) =>
+      kind !== "realtime" && /^gpt-(live|realtime)-/.test(replacement?.model ?? "")
+  ).map(({ model, replacement }) => `${model} -> ${replacement?.model}`);
+
+  assert.deepEqual(wrong, []);
+});
+
 test("the model a row suggests still answers on the day the row takes effect", () => {
   const gone = MODEL_LIFECYCLE_RECORDS.filter(
     ({ replacement, shutdownAt }) =>

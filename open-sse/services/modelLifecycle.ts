@@ -180,11 +180,13 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   openAiRecord("o3-2025-04-16", "2026-12-11", "gpt-6.2-sol", "text"),
   openAiRecord("o3-pro", "2026-12-11", "gpt-6.2-sol", "text"),
   openAiRecord("o3-pro-2025-06-10", "2026-12-11", "gpt-6.2-sol", "text"),
-  openAiRecord("tts-1", "2027-01-06", "gpt-realtime-2.1-mini", "speech"),
-  openAiRecord("tts-1-hd", "2027-01-06", "gpt-realtime-2.1-mini", "speech"),
-  openAiRecord("gpt-4o-mini-tts", "2027-01-06", "gpt-realtime-2.1-mini", "speech"),
-  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2027-01-06", "gpt-realtime-2.1-mini", "speech"),
-  openAiRecord("gpt-4o-mini-tts-2025-12-15", "2027-01-06", "gpt-realtime-2.1-mini", "speech"),
+  // The page offers gpt-realtime-2.1-mini for these five. It runs on the Realtime API alone, so
+  // nothing from OpenAI takes over /v1/audio/speech.
+  openAiRecord("tts-1", "2027-01-06", null, "speech"),
+  openAiRecord("tts-1-hd", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-03-20", "2027-01-06", null, "speech"),
+  openAiRecord("gpt-4o-mini-tts-2025-12-15", "2027-01-06", null, "speech"),
   openAiRecord("gpt-4o", "2027-01-14", "gpt-6-luna", "text"),
   openAiRecord("gpt-4o-2024-08-06", "2027-01-14", "gpt-6-luna", "text"),
   openAiRecord("gpt-4o-2024-11-20", "2027-01-14", "gpt-6-luna", "text"),
