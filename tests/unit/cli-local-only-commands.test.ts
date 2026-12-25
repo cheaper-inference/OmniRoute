@@ -133,6 +133,25 @@ for (const line of ["", ...COMMANDS]) {
   });
 }
 
+test("a typed context wins over the environment", async () => {
+  useContext(there.url, "default");
+  process.env.OMNIROUTE_BASE_URL = `http://localhost:${here.port}`;
+  process.env.OMNIROUTE_CONTEXT = "prod";
+  const typed = ["--context", "prod"];
+  const reset = await capture(() =>
+    runResetEncryptedColumns(["reset-encrypted-columns", "--force", ...typed])
+  );
+  assert.equal(reset.code, 2, reset.all);
+  for (const line of COMMANDS) {
+    const { acted, code, err } = await attempt(line, ...typed);
+    assert.deepEqual({ acted, code }, { acted: false, code: 2 }, line);
+    assert.ok(err.includes(there.url), `${line}: ${err}`);
+  }
+  delete process.env.OMNIROUTE_BASE_URL;
+  delete process.env.OMNIROUTE_CONTEXT;
+  useContext(null);
+});
+
 test("omniroute setup opencode keeps its own use of --base-url", async () => {
   const { acted, code, err } = await attempt("setup opencode", "--base-url", there.url);
   assert.deepEqual({ acted, code, err }, { acted: true, code: 0, err: "" });

@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { isLocalServer, localServerUrl, serverAddress } from "./api.mjs";
+import { resolveActiveContext } from "./contexts.mjs";
 import { t } from "./i18n.mjs";
 
 /** The commands that can only act on this machine, and what to run for another server, if anything. */
@@ -45,7 +46,11 @@ export function refusesOtherServer(command, opts, alternative) {
 function refusesTypedServer(command, typed, alternative) {
   const isTyped = Boolean(typed.baseUrl || typed.context);
   try {
-    if (isTyped) return refusesOtherServer(command, typed, alternative);
+    if (isTyped) {
+      // The context is read here because OMNIROUTE_BASE_URL must not win over a typed one.
+      const baseUrl = typed.baseUrl || resolveActiveContext(typed.context).baseUrl;
+      return refusesOtherServer(command, { baseUrl }, alternative);
+    }
     if (!isLocalServer()) {
       console.error(t("localOnly.actsHere", { command, server: serverAddress() }));
     }
