@@ -97,7 +97,10 @@ export default function ObsidianSourceCard() {
         setConnected(true);
         setMessage({ type: "success", text: data.message });
       } else {
-        setMessage({ type: "error", text: data.error ?? t("obsidianConnectFailed") });
+        setMessage({
+          type: "error",
+          text: extractApiErrorMessage(data, t("obsidianConnectFailed")),
+        });
         setConnected(false);
       }
     } catch (err) {
@@ -122,7 +125,10 @@ export default function ObsidianSourceCard() {
         setBaseUrl(DEFAULT_URL);
         setMessage({ type: "success", text: data.message });
       } else {
-        setMessage({ type: "error", text: data.error ?? t("obsidianDisconnectFailed") });
+        setMessage({
+          type: "error",
+          text: extractApiErrorMessage(data, t("obsidianDisconnectFailed")),
+        });
       }
     } catch (err) {
       setMessage({
@@ -181,7 +187,10 @@ export default function ObsidianSourceCard() {
         setWebdavPassword(null);
         setMessage({ type: "success", text: t("obsidianWebdavDisabledMessage") });
       } else {
-        setMessage({ type: "error", text: data.error ?? t("obsidianDisableWebdavFailed") });
+        setMessage({
+          type: "error",
+          text: extractApiErrorMessage(data, t("obsidianDisableWebdavFailed")),
+        });
       }
     } catch (err) {
       setMessage({

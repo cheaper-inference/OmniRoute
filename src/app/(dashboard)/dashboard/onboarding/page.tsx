@@ -206,7 +206,7 @@ export default function OnboardingWizard() {
       });
       if (!loginRes.ok) {
         const data = await loginRes.json().catch(() => ({}));
-        setErrorMessage(data.error || t("connectionError"));
+        setErrorMessage(extractApiErrorMessage(data, t("connectionError")));
         return;
       }
       handleNext();
@@ -241,7 +241,7 @@ export default function OnboardingWizard() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setErrorMessage(data.error || t("failedAddProvider"));
+        setErrorMessage(extractApiErrorMessage(data, t("failedAddProvider")));
         return;
       }
       handleNext();
@@ -272,7 +272,7 @@ export default function OnboardingWizard() {
         setTestMessage(t("connectionSuccessful"));
       } else {
         setTestStatus("error");
-        setTestMessage(result.error || t("testFailed"));
+        setTestMessage(extractApiErrorMessage(result, t("testFailed")));
       }
     } catch {
       setTestStatus("error");

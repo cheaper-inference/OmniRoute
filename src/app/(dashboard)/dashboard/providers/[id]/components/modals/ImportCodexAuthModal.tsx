@@ -267,7 +267,9 @@ export function ImportCodexAuthModal({ onClose, onSuccess }: ImportCodexAuthModa
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setBulkZipError(data.error || t("codexImportBulkZipError") || "Failed to extract ZIP");
+        setBulkZipError(
+          extractApiErrorMessage(data, t("codexImportBulkZipError") || "Failed to extract ZIP")
+        );
         return;
       }
       const extracted: BulkEntry[] = (data.entries || []).map(
