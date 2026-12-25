@@ -800,6 +800,24 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     apiHint:
       "Create an API key at https://nodecode.ai/account/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://api.nodecode.ai/v1 (model nodecode-cyber-v1).",
   },
+  scenepond: {
+    id: "scenepond",
+    serviceKinds: ["llm"],
+    alias: "scenepond",
+    name: "Scenepond",
+    icon: "router",
+    color: "#111827",
+    textIcon: "SP",
+    passthroughModels: true,
+    website: "https://open.scenepond.ai",
+    authHint:
+      "Create an API key at https://open.scenepond.ai/keys, then paste it here as a Bearer token. OpenAI-compatible endpoint at https://open.scenepond.ai/v1.",
+    apiHint:
+      "Create an API key at https://open.scenepond.ai/keys, then paste it as a Bearer token. OpenAI-compatible endpoint at https://open.scenepond.ai/v1 (e.g. deepseek-flash, deepseek-v4-pro, gpt-6-luna, gpt-6.1-sol).",
+    notice: {
+      apiKeyUrl: "https://open.scenepond.ai/keys",
+    },
+  },
   "api-airforce": {
     id: "api-airforce",
     serviceKinds: ["llm"],
