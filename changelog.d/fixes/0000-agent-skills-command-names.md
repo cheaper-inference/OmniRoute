@@ -1,1 +1,0 @@
-- **fix(skills):** the generated CLI skills no longer name 14 commands that do not exist. For example, `omniroute cloud create` is now `omniroute cloud <agent> task create`, and `omniroute backup restore` is now `omniroute restore`. The database guide had the same wrong restore command.
