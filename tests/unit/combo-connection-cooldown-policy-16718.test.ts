@@ -115,14 +115,30 @@ test("an account without credits answers with the wait of a peer that is cooling
   const sooner = new Date(NOW + 1000).toISOString();
   const mixed = settle([NO_CREDITS, [429, "Rate limited"]], NOW + 5000, sooner);
   assert.deepEqual([mixed.status, mixed.retryAfter], [429, sooner]);
+
+  assert.equal(settle([NO_CREDITS], NOW + 5 * 60_000).status, 429);
+  const days = NOW + 3 * 86_400_000;
+  const late = new Date(days).toISOString();
+  assert.equal(settle([NO_CREDITS, [429, "Rate limited"]], undefined, late).status, 400);
+  // A 429 without a time is worth a retry, whatever a third account says.
+  const untimed = settle([NO_CREDITS, [429, "Rate limited"]], days);
+  assert.deepEqual([untimed.status, untimed.retryAfter], [429, null]);
 });
 
 test("a size refusal stays when waiting would not change it", () => {
   const until = NOW + 5000;
+  const blocked: [number, string] = [400, `${TOO_LONG}. ${REASON_BLOCKED}`];
+  const limited: [number, string] = [429, "Rate limited"];
   for (const [errors, peerUntil, status] of [
     [[NO_CREDITS], undefined, 400],
     [[[400, TOO_LONG]], until, 400],
-    [[[400, `${TOO_LONG}. ${REASON_BLOCKED}`]], until, 400],
+    [[blocked], until, 400],
+    [[NO_CREDITS], NOW + 5 * 60_000 + 1, 400],
+    [[blocked, limited], undefined, 400],
+    [[limited, NO_CREDITS, blocked], until, 400],
+    [[blocked, limited, [503, "Upstream down"]], undefined, 502],
+    // The phrase counts only on the size refusal itself.
+    [[[502, NO_CREDITS[1]]], until, 502],
     [[NO_CREDITS, [400, TOO_LONG]], until, 400],
     [[NO_CREDITS, [503, "Upstream down"]], until, 502],
   ] as Array<[Array<[number, string]>, number | undefined, number]>) {

@@ -40,6 +40,9 @@ const BLOCKED = /1M context window is off .* blocks extra usage/;
 const ALLOWS_EXTRA = { blockExtraUsage: false };
 
 const originalFetch = globalThis.fetch;
+/** What the account named "busy" answers with its 429, in seconds. */
+let busyRetryAfter = "120";
+const DAYS = 3 * 24 * 60;
 
 function reply(stream: boolean): Response {
   const message = { id: "msg_test", type: "message", role: "assistant", model: SONNET };
@@ -90,7 +93,7 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false): string[] {
       calls.push("busy");
       return Response.json(
         { type: "error", error: { type: "rate_limit_error", message: "Rate limited" } },
-        { status: 429, headers: { "retry-after": "120", "x-should-retry": "false" } }
+        { status: 429, headers: { "retry-after": busyRetryAfter, "x-should-retry": "false" } }
       );
     }
     const asks1m = (headers.get("anthropic-beta") ?? "").split(",").includes(CONTEXT_1M);
@@ -173,6 +176,7 @@ async function assertHealthy(connectionId: string) {
 }
 
 test.beforeEach(async () => {
+  busyRetryAfter = "120";
   clearInflight();
   resetAllCircuitBreakers();
   initTranslators();
@@ -265,9 +269,10 @@ async function createUnboundCombo(name: string) {
   return createCombo(name, `${SONNET}[1m]`, [undefined]);
 }
 
-async function coolDown(connectionId: string) {
+async function coolDown(connectionId: string, minutes = 2) {
   await providersDb.updateProviderConnection(connectionId, {
-    rateLimitedUntil: new Date(Date.now() + 10 * 60_000).toISOString(),
+    lastError: "You have hit your usage limit",
+    rateLimitedUntil: new Date(Date.now() + minutes * 60_000).toISOString(),
   });
 }
 
@@ -282,8 +287,11 @@ for (const inCombo of [false, true]) {
 
     const { status, body, retryAfter } = await ask(model, { client1m: !inCombo });
     assert.equal(status, 429, body);
-    assert.ok(Number(retryAfter) > 500 && Number(retryAfter) <= 600, String(retryAfter));
+    assert.ok(Number(retryAfter) > 60 && Number(retryAfter) <= 120, String(retryAfter));
     assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+    // The other account's stored error would be read as this account's quota.
+    assert.match(body, /needs usage credits/);
+    assert.ok(!body.includes("hit your usage limit"), body);
     assert.deepEqual(calls, ["pro:1m", "pro:200k"]);
     await assertHealthy(pro);
   });
@@ -303,7 +311,7 @@ for (const bound of ["the step", "cache affinity"]) {
 
     const { status, body, retryAfter } = await ask(combo, { client1m: byStep });
     assert.equal(status, 429, body);
-    assert.ok(Number(retryAfter) > 500 && Number(retryAfter) <= 600, String(retryAfter));
+    assert.ok(Number(retryAfter) > 60 && Number(retryAfter) <= 120, String(retryAfter));
     assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
     assert.deepEqual(calls, ["pro:1m", "pro:200k"]);
     await assertHealthy(pro);
@@ -323,6 +331,55 @@ for (const strategy of ["priority", "round-robin"]) {
     if (strategy === "priority") assert.ok(Number(retryAfter) > 0, String(retryAfter));
     assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
     assert.deepEqual([...calls].sort(), ["busy", "pro:1m", "pro:200k"]);
+  });
+}
+
+for (const where of ["direct model", "combo step", "combo step with no fixed account"]) {
+  test(`no credits and the other account cooling down for days, ${where}: the 400 with its reason`, async () => {
+    const pro = await seedAccount("pro", ALLOWS_EXTRA);
+    const max = await seedAccount("max", ALLOWS_EXTRA);
+    await coolDown(max, DAYS);
+    const direct = where === "direct model";
+    let model = `claude/${SONNET}`;
+    if (where === "combo step") model = await createCombo("days", `${SONNET}[1m]`, [pro, max]);
+    else if (!direct) model = await createUnboundCombo("days");
+    stubLongConversation(["max"]);
+
+    const { status, body, retryAfter } = await ask(model, { client1m: direct });
+    assert.equal(status, 400, body);
+    assert.equal(retryAfter, null);
+    assert.ok(!body.includes("reset after"), body);
+    assert.ok(body.includes(TOO_LONG), body);
+    assert.match(body, NEEDS_CREDITS);
+    await assertHealthy(pro);
+  });
+}
+
+test("no credits and the other account rate limited for days in the same request: the 400 stays", async () => {
+  busyRetryAfter = String(DAYS * 60);
+  const accounts = [await seedAccount("pro", ALLOWS_EXTRA), await seedAccount("busy")];
+  const combo = await createCombo("busy-days", `${SONNET}[1m]`, accounts);
+  const calls = stubLongConversation([]);
+
+  const { status, body, retryAfter } = await ask(combo);
+  assert.equal(status, 400, body);
+  assert.equal(retryAfter, null);
+  assert.match(body, NEEDS_CREDITS);
+  assert.deepEqual(calls, ["pro:1m", "pro:200k", "busy"]);
+});
+
+for (const strategy of ["priority", "round-robin"]) {
+  test(`extra usage blocked and the other account rate limited in the same request, ${strategy}: the 400 stays`, async () => {
+    const accounts = [await seedAccount("a"), await seedAccount("busy")];
+    const combo = await createCombo("blocked-busy", `${SONNET}[1m]`, accounts, strategy);
+    const calls = stubLongConversation([]);
+
+    const { status, body, retryAfter } = await ask(combo);
+    assert.equal(status, 400, body);
+    assert.equal(retryAfter, null);
+    assert.ok(body.includes(TOO_LONG), body);
+    assert.match(body, BLOCKED);
+    assert.deepEqual([...calls].sort(), ["a:200k", "busy"]);
   });
 }
 

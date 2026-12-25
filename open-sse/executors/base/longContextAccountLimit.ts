@@ -11,7 +11,7 @@ const BLOCKS_EXTRA_USAGE = "this Claude account blocks extra usage";
 const WINDOW_OFF = "The 1M context window is off for this request:";
 
 const REASON_CREDITS = `${WINDOW_OFF} ${NEEDS_CREDITS} it with this model.`;
-export const REASON_BLOCKED = `${WINDOW_OFF} ${BLOCKS_EXTRA_USAGE}. Turning off "Block extra Claude usage" on the connection allows it.`;
+export const REASON_BLOCKED = `${WINDOW_OFF} ${BLOCKS_EXTRA_USAGE}. Turning off "Block extra Claude usage" on the connection allows it and can spend usage credits.`;
 /** Newer models have a 1M window without the beta, so only the account's refusal is certain. */
 const REASON_CREDITS_NATIVE = `The account refused the 1M context beta: ${NEEDS_CREDITS} it with this model.`;
 
@@ -21,6 +21,14 @@ export function creditsReason(model: string): string {
 
 /** The same limit told as the 429 it was, without the size text that makes a client compact. */
 export const CREDITS_RATE_LIMIT = `${NEEDS_CREDITS} the 1M context window`;
+
+/** The longest wait worth more than compacting, the same ceiling as a combo's own cooldown wait. */
+const CREDITS_WAIT_MAX_MS = 5 * 60_000;
+
+/** A wait the client can sit out. A 429 that came without a time counts as one. */
+export function isShortCreditsWait(retryAt: unknown, now = Date.now()): boolean {
+  return !(new Date((retryAt as string) ?? NaN).getTime() - now > CREDITS_WAIT_MAX_MS);
+}
 
 /** The account has no usage credits for the 1M window, which upstream answers with a 429. */
 export function isMissingCreditsLimit(errorText: unknown): boolean {

@@ -65,7 +65,7 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
-  restoreCreditsRateLimit,
+  settleAccountLimits,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -1607,7 +1607,7 @@ export async function handleRoundRobinCombo({
 
   // #10501: same terminal-status policy as handleComboChat — see
   // comboErrorAggregation.ts::resolveComboTerminalStatus.
-  const outcomes = restoreCreditsRateLimit(rrOutcomes, false);
+  const outcomes = settleAccountLimits(rrOutcomes, earliestRetryAfter);
   const status = resolveComboTerminalStatus(outcomes, lastStatus);
   // #10314: same structured per-target aggregation as handleComboChat — list each
   // distinct reason separately (redacted), fall back to lastError when no outcome.

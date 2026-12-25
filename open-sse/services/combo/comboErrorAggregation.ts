@@ -19,7 +19,9 @@
 
 import {
   CREDITS_RATE_LIMIT,
+  isAccountContextLimit,
   isMissingCreditsLimit,
+  isShortCreditsWait,
 } from "../../executors/base/longContextAccountLimit.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
 
@@ -208,19 +210,24 @@ export function resolveComboTerminalStatus(
 }
 
 /**
- * A Claude account without credits for the 1M window ends in a size refusal, although upstream
- * answered it with a 429. When every other target is only waiting (rate limited here, or skipped
- * before dispatch), it counts as that 429 again, so the client waits instead of compacting. Any
- * other failure in the mix leaves the entries as they are.
+ * A size refusal that is the account's limit (see longContextAccountLimit.ts), when every other
+ * target is only waiting: rate limited here, or skipped before dispatch. Without credits and with a
+ * short wait it counts as the 429 upstream gave it, so the client waits instead of compacting. If
+ * waiting is long or would not help, only the refusal counts. Any other failure changes nothing.
  */
-export function restoreCreditsRateLimit(
+export function settleAccountLimits(
   entries: ComboErrorEntry[],
-  peerCoolingDown: boolean
+  retryAt: unknown,
+  peerSkipped = false,
+  now = Date.now()
 ): ComboErrorEntry[] {
-  const others = entries.filter((e) => !isMissingCreditsLimit(e.error));
-  const peerWaiting = peerCoolingDown || others.length > 0;
-  if (others.length === entries.length || !peerWaiting) return entries;
+  const refusals = entries.filter((e) => e.status === 400 && isAccountContextLimit(e.error));
+  const others = entries.filter((e) => !refusals.includes(e));
+  if (!refusals.length || (!others.length && !peerSkipped)) return entries;
   if (others.some((e) => e.kind !== "rate_limit")) return entries;
+  if (!isShortCreditsWait(retryAt, now) || !refusals.every((e) => isMissingCreditsLimit(e.error))) {
+    return others.length ? refusals : entries;
+  }
   return entries.map((e) =>
     others.includes(e)
       ? e
