@@ -1277,11 +1277,14 @@ function whyEmpty(
 /** An empty pool must stay empty when an exclusion of the key or a setting may be the reason. */
 async function isClosedByOperator(
   prepared: PreparedVirtualAutoComboInputs,
+  spec: AutoComboSpec | undefined,
   effectivePool: VirtualAutoComboCandidate[],
   excludedConnectionIds: Set<string>
 ): Promise<boolean> {
   if (effectivePool.length > 0) return false;
   if (excludedConnectionIds.size > 0) return true;
+  // Its own filter closes the route already: a listing builds dozens of these, so skip the reading.
+  if (failClosedAutoConfig(spec).failClosedWhenEmpty) return false;
   return (await prepared.emptyPoolFacts?.closedBySettings()) === true;
 }
 
@@ -1298,7 +1301,7 @@ export async function createVirtualAutoComboFromPrepared(
   const emptyRoute = whyEmpty(prepared, spec, effectivePool, excludedConnectionIds);
   const closing = failClosedAutoConfig(
     spec,
-    await isClosedByOperator(prepared, effectivePool, excludedConnectionIds)
+    await isClosedByOperator(prepared, spec, effectivePool, excludedConnectionIds)
   );
   if (candidatePool.length === 0) {
     log.warn("AUTO", "No connected providers with valid credentials for virtual auto-combo");
