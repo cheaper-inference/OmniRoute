@@ -173,6 +173,10 @@ import {
 import { isCodexCallerVersionUntrustedForLock } from "@omniroute/open-sse/config/codexClient.ts";
 import { persistCodexUnsupportedModel } from "@/lib/db/providers";
 import { isSharedWalletCredits402 } from "@omniroute/open-sse/services/accountFallback/sharedWalletCredits.ts";
+import {
+  accountQueueTurnMatchesConnection,
+  getActiveAccountQueueTurn,
+} from "@omniroute/open-sse/services/combo/accountQueueTurn.ts";
 import { resolveAvalancheCooldownMs } from "@omniroute/open-sse/services/accountFallback/antiAvalanche.ts";
 import { recordCrossKeyModelFailure } from "@omniroute/open-sse/services/accountFallback/crossKeyModelCooldown.ts";
 import { isModelScopedAccessDenial } from "@omniroute/open-sse/services/accountFallback/modelScopedAccessDenial.ts";
@@ -1224,6 +1228,13 @@ function skipFullAccounts(
   connections: ProviderConnectionView[],
   providerDefault: number | null | undefined
 ): ProviderConnectionView[] {
+  const activeTurn = getActiveAccountQueueTurn();
+  if (activeTurn?.isHeld()) {
+    const reserved = connections.find((connection) =>
+      accountQueueTurnMatchesConnection(activeTurn, provider, connection.id, connection.provider)
+    );
+    if (reserved) return [reserved];
+  }
   const open = connections.filter((connection) => {
     const fields = buildConnectionConcurrencyFields(connection);
     if (hasAccountQueue(provider)) {

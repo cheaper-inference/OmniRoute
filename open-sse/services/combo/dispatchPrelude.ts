@@ -26,7 +26,18 @@ import { hasMediaRequirements, nonImageMediaFailures } from "./mediaCompatibilit
 import { errorResponse, errorResponseWithComboDiagnostics } from "../../utils/error.ts";
 import { parseModel } from "../model.ts";
 import { handlePipelineChat, type PipelineStep } from "../pipeline.ts";
-import type { resolveComboSetupConfig } from "../comboConfig.ts";
+import {
+  resolveOrderedComboQueueTimeoutMs,
+  resolvePinnedComboQueueDepth,
+  type resolveComboSetupConfig,
+} from "../comboConfig.ts";
+import { dispatchWithAccountQueueTurn, type AccountQueueTurn } from "./accountQueueTurn.ts";
+import {
+  PINNED_CONCURRENCY_TURN_TARGET,
+  getTargetPoolFullReason,
+  resolveAndAcquireConcurrencyTurn,
+  resolveTargetConcurrencyCandidates,
+} from "./concurrencySpillover.ts";
 import {
   clampComboDepth,
   clampGlobalAttempts,
@@ -286,6 +297,54 @@ export function connectionsReadyNow(
   });
 }
 
+function filterConnectionsByIds<T extends { id?: string | null }>(
+  connections: T[],
+  allowedIds?: readonly string[] | null
+): T[] {
+  if (!Array.isArray(allowedIds) || allowedIds.length === 0) return connections;
+  const allowed = new Set(allowedIds);
+  return connections.filter((c) => typeof c.id === "string" && allowed.has(c.id));
+}
+
+async function isHigherPriorityTargetReady(
+  target: Pick<ResolvedComboTarget, "modelStr" | "connectionId" | "allowedConnectionIds">,
+  apiKeyAllowedConnections?: readonly string[] | null
+): Promise<boolean> {
+  const { provider, model } = parseModel(target.modelStr);
+  if (!provider) return false;
+  const { allowedConnectionIds } = resolvePinnedConnectionBinding([target], target.modelStr);
+  const rawConnections = (await getCachedProviderPoolConnections({
+    provider,
+    isActive: true,
+  })) as Array<{
+    id?: string | null;
+    testStatus?: string | null;
+    backoffLevel?: number | null;
+    rateLimitedUntil?: string | null;
+  }>;
+  let connections = filterConnectionsByIds(rawConnections || [], allowedConnectionIds);
+  connections = filterConnectionsByIds(connections, apiKeyAllowedConnections);
+  connections = connections.filter(
+    (c) => !(typeof c.id === "string" && isModelLocked(provider, c.id, model))
+  );
+  const now = Date.now();
+  const circuitState = getCircuitBreaker(provider)?.getStatus?.()?.state;
+  const readyConnections = connections.filter((c) => connectionsReadyNow(circuitState, [c], now));
+  if (readyConnections.length === 0) return false;
+  const readyConnectionIds = readyConnections
+    .map((c) => (typeof c.id === "string" ? c.id.trim() : ""))
+    .filter((id) => id.length > 0);
+  const pool = await resolveTargetConcurrencyCandidates({
+    provider,
+    connectionId: target.connectionId,
+    allowedConnectionIds: readyConnectionIds.length > 0 ? readyConnectionIds : allowedConnectionIds,
+    apiKeyAllowedConnections,
+    model,
+    allowRateLimitedConnection: false,
+  });
+  return !(pool.gated && getTargetPoolFullReason(pool.candidates) !== null);
+}
+
 /**
  * In an operator-ordered combo the pin records whichever target served the last turn. When
  * that was a fallback (the primary was rate limited for one turn), honoring the pin keeps the
@@ -296,33 +355,16 @@ async function findReadyHigherPriorityTarget(
   comboTargets: ReadonlyArray<
     Pick<ResolvedComboTarget, "modelStr" | "connectionId" | "allowedConnectionIds">
   >,
-  pinnedModel: string
+  pinnedModel: string,
+  apiKeyAllowedConnections?: readonly string[] | null
 ): Promise<string | null> {
   const pinIndex = comboTargets.findIndex((t) => t.modelStr === pinnedModel);
   if (pinIndex <= 0) return null;
   for (const target of comboTargets.slice(0, pinIndex)) {
     try {
-      const { provider, model } = parseModel(target.modelStr);
-      if (!provider) continue;
-      const { allowedConnectionIds } = resolvePinnedConnectionBinding([target], target.modelStr);
-      let connections = (await getCachedProviderPoolConnections({
-        provider,
-        isActive: true,
-      })) as Array<{
-        id?: string | null;
-        testStatus?: string | null;
-        backoffLevel?: number | null;
-        rateLimitedUntil?: string | null;
-      }>;
-      if (Array.isArray(allowedConnectionIds) && allowedConnectionIds.length > 0) {
-        const bound = new Set(allowedConnectionIds);
-        connections = connections.filter((c) => typeof c.id === "string" && bound.has(c.id));
+      if (await isHigherPriorityTargetReady(target, apiKeyAllowedConnections)) {
+        return target.modelStr;
       }
-      connections = (connections || []).filter(
-        (c) => !(typeof c.id === "string" && isModelLocked(provider, c.id, model))
-      );
-      const circuitState = getCircuitBreaker(provider)?.getStatus?.()?.state;
-      if (connectionsReadyNow(circuitState, connections, Date.now())) return target.modelStr;
     } catch {
       continue;
     }
@@ -348,9 +390,14 @@ function shouldCheckHigherPriorityTargets(
 async function releaseFallbackPinIfTargetReady(
   comboTargets: readonly ResolvedComboTarget[],
   pinnedModel: string,
-  log: ComboLogger
+  log: ComboLogger,
+  apiKeyAllowedConnections?: readonly string[] | null
 ): Promise<boolean> {
-  const preferred = await findReadyHigherPriorityTarget(comboTargets, pinnedModel);
+  const preferred = await findReadyHigherPriorityTarget(
+    comboTargets,
+    pinnedModel,
+    apiKeyAllowedConnections
+  );
   if (!preferred) return false;
 
   log.info(
@@ -594,6 +641,93 @@ function isPinnedModelInCombo(input: {
   return input.comboTargets.some((t) => t.modelStr === input.pinnedModel);
 }
 
+type TryPinnedArgs = Parameters<typeof tryPinnedModelDispatch>[0];
+type PinnedWaitResult =
+  | { kind: "proceed"; turn: AccountQueueTurn | undefined }
+  | { kind: "abort"; response: Response }
+  | { kind: "saturated" };
+
+/** #22421: bounded queue wait for already-pinned sessions before releasing the pin. */
+async function acquirePinnedConcurrencyTurn(
+  args: TryPinnedArgs,
+  comboTargets: ResolvedComboTarget[],
+  pinnedBinding: ReturnType<typeof resolvePinnedConnectionBinding>
+): Promise<PinnedWaitResult> {
+  const { pinnedModel, config, signal, log } = args;
+  const parsedPin = parseModel(pinnedModel);
+  const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
+  const pinnedProvider =
+    (pinnedTarget?.provider && pinnedTarget.provider !== "unknown"
+      ? pinnedTarget.provider
+      : parsedPin.provider) || "";
+  const queueTimeoutMs = resolveOrderedComboQueueTimeoutMs(config);
+  const effectiveWaitMs =
+    typeof config.comboTimeoutMs === "number" && config.comboTimeoutMs > 0
+      ? Math.min(queueTimeoutMs, config.comboTimeoutMs)
+      : queueTimeoutMs;
+  const acquired = await resolveAndAcquireConcurrencyTurn({
+    provider: pinnedProvider,
+    connectionId: pinnedBinding.connectionId,
+    allowedConnectionIds: pinnedBinding.allowedConnectionIds,
+    apiKeyAllowedConnections: args.apiKeyAllowedConnections,
+    model: parsedPin.model || pinnedModel,
+    allowRateLimitedConnection: false,
+    targetExecutionKey: PINNED_CONCURRENCY_TURN_TARGET,
+    queueDepth: resolvePinnedComboQueueDepth(config),
+    queueTimeoutMs: effectiveWaitMs,
+    deadline: Date.now() + effectiveWaitMs,
+    signal,
+  });
+  if (acquired.kind === "ungated") return { kind: "proceed", turn: undefined };
+  if (acquired.kind === "aborted") {
+    return { kind: "abort", response: errorResponse(499, "Client disconnected") };
+  }
+  if (acquired.kind === "saturated") {
+    log.warn(
+      "COMBO",
+      `Context-cache pin "${pinnedModel}" concurrency ${acquired.code === "SEMAPHORE_TIMEOUT" ? "timeout" : "queue full"} — releasing pin and spilling over to combo strategy`
+    );
+    args.onConcurrencySaturated?.();
+    return { kind: "saturated" };
+  }
+  return { kind: "proceed", turn: acquired.turn };
+}
+
+async function runHonoredPinAttempt(
+  args: TryPinnedArgs,
+  comboTargets: ResolvedComboTarget[],
+  pinnedBinding: ReturnType<typeof resolvePinnedConnectionBinding>
+): Promise<{ handled: true; response: Response | null } | { handled: false }> {
+  const wait = await acquirePinnedConcurrencyTurn(args, comboTargets, pinnedBinding);
+  if (wait.kind === "abort") return { handled: true, response: wait.response };
+  if (wait.kind === "saturated") return { handled: true, response: null };
+
+  args.log.info(
+    "COMBO",
+    `Bypassing strategy — routing directly to pinned context model: ${args.pinnedModel}`
+  );
+  const honored = await dispatchWithAccountQueueTurn(
+    wait.turn,
+    PINNED_CONCURRENCY_TURN_TARGET,
+    () =>
+      dispatchHonoredPin({
+        body: args.body,
+        combo: args.combo,
+        pinnedModel: args.pinnedModel,
+        comboTargets,
+        connectionBinding: pinnedBinding,
+        config: args.config,
+        clientRequestedStream: args.clientRequestedStream,
+        handleSingleModelWithTimeout: args.handleSingleModelWithTimeout,
+        log: args.log,
+        preContentTransportRecovery: Boolean(args.preContentTransportRecovery),
+        signal: args.signal,
+      }),
+    Boolean(wait.turn)
+  );
+  return honored ? { handled: true, response: honored } : { handled: false };
+}
+
 /**
  * Context-cache pin routing (Fix #679). Returns the pinned model's response when
  * it is honored AND usable; returns null to fall through to the combo strategy.
@@ -613,9 +747,12 @@ export async function tryPinnedModelDispatch(args: {
   handleSingleModelWithTimeout: HandleSingleModel;
   log: ComboLogger;
   hiddenModelsByProvider?: HiddenModelsByProvider;
+  apiKeyAllowedConnections?: string[] | null;
   preContentTransportRecovery?: boolean;
   enforceComboMembership?: boolean;
   signal?: AbortSignal | null;
+  /** Invoked when the pinned target's bounded concurrency wait timed out or filled (#22421). */
+  onConcurrencySaturated?: () => void;
 }): Promise<Response | null> {
   const {
     body,
@@ -626,7 +763,6 @@ export async function tryPinnedModelDispatch(args: {
     allCombos,
     config,
     clientRequestedStream,
-    handleSingleModelWithTimeout,
     log,
     hiddenModelsByProvider,
   } = args;
@@ -694,7 +830,12 @@ export async function tryPinnedModelDispatch(args: {
     pinInCombo &&
     haveFullCombos &&
     shouldCheckHigherPriorityTargets(combo, body, pinnedModelUsedAtMs, pinnedModelSinceMs) &&
-    (await releaseFallbackPinIfTargetReady(comboTargets, pinnedModel, log))
+    (await releaseFallbackPinIfTargetReady(
+      comboTargets,
+      pinnedModel,
+      log,
+      args.apiKeyAllowedConnections
+    ))
   ) {
     return null;
   }
@@ -711,24 +852,8 @@ export async function tryPinnedModelDispatch(args: {
     ? await isPinnedModelDurablyUnhealthy(pinnedModel, pinnedBinding.allowedConnectionIds)
     : false;
   if (pinInCombo && !pinDurablyDown) {
-    log.info(
-      "COMBO",
-      `Bypassing strategy — routing directly to pinned context model: ${pinnedModel}`
-    );
-    const honored = await dispatchHonoredPin({
-      body,
-      combo,
-      pinnedModel,
-      comboTargets,
-      connectionBinding: pinnedBinding,
-      config,
-      clientRequestedStream,
-      handleSingleModelWithTimeout,
-      log,
-      preContentTransportRecovery,
-      signal,
-    });
-    if (honored) return honored;
+    const attempt = await runHonoredPinAttempt(args, comboTargets, pinnedBinding);
+    if (attempt.handled) return attempt.response;
     // Fall through to the target iteration loop below — retries and sibling
     // models will be tried via the normal combo machinery.
   }
