@@ -427,6 +427,65 @@ test("a legacy `functions` request with only opted-in connections still reaches 
   }
 });
 
+test("handleChat sends a legacy `functions` request to the DashScope key, not the opted-in PAT", async () => {
+  const { handleChat } = await import("../../src/sse/handlers/chat.ts");
+  const { flushProxyLogsSync } = await import("../../src/lib/proxyLogger.ts");
+  await deleteProviderConnectionsByProvider("qoder");
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "PAT via qoder2api",
+    apiKey: PAT,
+    priority: 1,
+    isActive: true,
+    providerSpecificData: { authMode: "pat", transport: "qodercli", ...ON },
+  });
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "DashScope key",
+    apiKey: "dashscope-fixture",
+    priority: 2,
+    isActive: true,
+    providerSpecificData: {},
+  });
+  process.env.QODER2API_URL = origin;
+  const previousFetch = globalThis.fetch;
+  const hosts: string[] = [];
+  globalThis.fetch = (async (input: unknown) => {
+    const url = input instanceof Request ? input.url : String(input);
+    hosts.push(new URL(url).host);
+    return Response.json({
+      id: "chatcmpl-fixture",
+      choices: [
+        { message: { role: "assistant", content: "from DashScope" }, finish_reason: "stop" },
+      ],
+    });
+  }) as typeof fetch;
+  try {
+    const response = await handleChat(
+      new Request("http://localhost/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "qoder/kimi-k3",
+          stream: false,
+          messages: [{ role: "user", content: "Call lookup" }],
+          functions: [{ name: "lookup", parameters: { type: "object" } }],
+        }),
+      })
+    );
+    const text = await response.text();
+    assert.equal(response.status, 200, text);
+    assert.match(text, /from DashScope/);
+    assert.equal(seen.length, 0, "nothing was sent to the gateway");
+    assert.ok(hosts.length > 0 && hosts.every((host) => host.includes("dashscope")), hosts.join());
+  } finally {
+    globalThis.fetch = previousFetch;
+    flushProxyLogsSync();
+  }
+});
+
 test("the gateway health check refuses a name that resolves to a cloud-metadata address", async () => {
   // safeOutboundFetch resolves the name first (dns.promises) and the connection re-checks its own
   // lookup (dns.lookup); both answer the metadata address, so the key never leaves the process.
