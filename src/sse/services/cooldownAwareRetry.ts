@@ -38,6 +38,8 @@ export interface CooldownAwareRetrySettings {
   maxRetryWaitMs: number;
   /** Cumulative cap (ms) across all retry waits for one request — see settings/types.ts. */
   budgetMs: number;
+  /** An upstream answered `x-should-retry: false`: this request is not repeated. */
+  refused?: boolean;
 }
 
 function normalizeInteger(
