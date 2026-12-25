@@ -1,0 +1,1 @@
+- **fix(usage):** A streamed Chat reply keeps `prompt_tokens_details.cache_write_tokens` when the upstream sends it. Before, only the non-streamed reply had it.
