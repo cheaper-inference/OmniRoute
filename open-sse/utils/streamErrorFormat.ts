@@ -49,6 +49,8 @@ export type StreamFailurePayload = {
   /** Detected only after the stream had already been recorded as completed (#22014). */
   afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
+  /** Added to the call-log body next to the error (streamPartialReply.ts). */
+  partialReply?: object;
 };
 
 export type ProjectedStreamFailureEvent = {

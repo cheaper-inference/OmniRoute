@@ -98,6 +98,8 @@ test("a translated stream includes provider thinking and times a final buffered 
           delta: { type: "signature_delta", signature: "sig" },
         }),
       ],
+      // A stop reason, so this is a complete turn: without one the stream counts as cut.
+      [1000, sse({ type: "message_delta", delta: { stop_reason: "end_turn" } })],
       [
         1200,
         sse({

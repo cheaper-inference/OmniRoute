@@ -10,6 +10,7 @@ import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.t
 const harness = await createChatPipelineHarness("claude-to-openai-early-eof");
 const { claudeToOpenAIResponse } =
   await import("../../open-sse/translator/response/claude-to-openai.ts");
+const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const ORIGINAL_FETCH = globalThis.fetch;
 
 test.beforeEach(async () => {
@@ -153,4 +154,147 @@ test("a Claude upstream cut inside a tool call is reported as an error to a Resp
   const body = await response.text();
   assert.ok(!/event: response\.completed/.test(body), body.slice(-600));
   assert.match(body, /event: (response\.failed|error)/);
+});
+
+type LoggedBody = {
+  error?: { message?: string };
+  choices?: Array<{
+    finish_reason?: string | null;
+    message?: { content?: string; tool_calls?: unknown[] };
+  }>;
+};
+
+async function chatOnce(upstream: string) {
+  globalThis.fetch = async () =>
+    new Response(upstream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  const response = await harness.handleChat(
+    harness.buildRequest({
+      body: {
+        model: "claude/claude-sonnet-4-5",
+        stream: true,
+        temperature: 0,
+        messages: [{ role: "user", content: "cache probe" }],
+      },
+    })
+  );
+  await response.text();
+  assert.ok(await harness.callLogsDb.waitForCallLogSaves(10_000));
+  const row = await harness.waitFor(harness.getLatestCallLog, 10_000);
+  assert.ok(row, "no call-log row");
+  return row as { status: number; responseBody: LoggedBody };
+}
+
+const cacheEntries = () => harness.semanticCacheModule.getCacheStats().memoryEntries;
+
+test("control: a complete temperature-0 reply is stored in the semantic cache", async () => {
+  const row = await chatOnce(head + tail);
+  assert.equal(row.status, 200);
+  assert.ok(await harness.waitFor(() => cacheEntries() === 1), "the reply was not cached");
+});
+
+test("a cut turn is logged as failed, with the error and the partial reply", async () => {
+  const cut =
+    head +
+    event("content_block_stop", { index: 0 }) +
+    event("content_block_start", {
+      index: 1,
+      content_block: { type: "tool_use", id: "toolu_1", name: "remove", input: {} },
+    }) +
+    event("content_block_delta", {
+      index: 1,
+      delta: { type: "input_json_delta", partial_json: '{"name":"da' },
+    });
+  const row = await chatOnce(cut);
+  assert.equal(row.status, 502);
+  assert.equal(row.responseBody.error?.message, "Upstream stream ended without a terminal marker");
+  const choice = row.responseBody.choices?.[0];
+  assert.equal(choice?.message?.content, "Hello, the answer is");
+  // The log writer shortens nested values of a failed row, so the call is only counted here.
+  assert.equal(choice?.message?.tool_calls?.length, 1);
+  assert.equal(choice?.finish_reason ?? null, null);
+  assert.equal(cacheEntries(), 0, "a cut turn was stored in the semantic cache");
+});
+
+async function completionOf(targetFormat: string, sourceFormat: string, frames: string) {
+  let done: { status?: number; responseBody?: LoggedBody } = {};
+  await new Response(
+    new Response(frames).body!.pipeThrough(
+      createSSEStream({
+        mode: "translate",
+        targetFormat,
+        sourceFormat,
+        provider: "openai",
+        model: "m",
+        onComplete: (payload: typeof done) => {
+          done = payload;
+        },
+      } as never)
+    )
+  ).text();
+  assert.equal(done.status, 502);
+  assert.ok(done.responseBody?.error, "the error object is gone");
+  const choice = done.responseBody?.choices?.[0];
+  assert.equal(choice?.finish_reason ?? null, null);
+  return choice?.message;
+}
+
+const cutCall = { id: "toolu_1", name: "remove", args: '{"name":"da' };
+const loggedCall = [
+  { id: "toolu_1", type: "function", function: { name: "remove", arguments: '{"name":"da' } },
+];
+
+test("a cut Claude stream hands the partial tool call to the completion body", async () => {
+  const message = await completionOf(
+    "claude",
+    "openai",
+    head +
+      event("content_block_start", {
+        index: 1,
+        content_block: { type: "tool_use", id: cutCall.id, name: cutCall.name, input: {} },
+      }) +
+      event("content_block_delta", {
+        index: 1,
+        delta: { type: "input_json_delta", partial_json: cutCall.args },
+      })
+  );
+  assert.equal(message?.content, "Hello, the answer is");
+  assert.deepEqual(message?.tool_calls, loggedCall);
+});
+
+test("a cut Chat upstream does the same for a Claude client", async () => {
+  const chunk = (delta: object) =>
+    `data: ${JSON.stringify({
+      id: "chatcmpl-1",
+      object: "chat.completion.chunk",
+      model: "m",
+      choices: [{ index: 0, delta, finish_reason: null }],
+    })}\n\n`;
+  const message = await completionOf(
+    "openai",
+    "claude",
+    chunk({ role: "assistant", content: "Half of the answer" }) +
+      chunk({
+        tool_calls: [
+          {
+            index: 0,
+            id: cutCall.id,
+            type: "function",
+            function: { name: cutCall.name, arguments: cutCall.args },
+          },
+        ],
+      })
+  );
+  assert.equal(message?.content, "Half of the answer");
+  assert.deepEqual(message?.tool_calls, loggedCall);
+});
+
+test("a cut Responses upstream keeps its partial text in the completion body", async () => {
+  const message = await completionOf(
+    "openai-responses",
+    "openai",
+    event("response.created", {
+      response: { id: "resp_1", status: "in_progress", model: "gpt-5", output: [] },
+    }) + event("response.output_text.delta", { output_index: 0, delta: "Half of the answer" })
+  );
+  assert.equal(message?.content, "Half of the answer");
 });
