@@ -131,3 +131,14 @@ test("quota, refusal, transport and size failures keep their own status", async 
   assert.equal(large.response.status, 413);
   assert.equal(large.calls.length, 0);
 });
+
+test("a refused or cut-off candidate is an error, not silence or a full transcript", async () => {
+  const finished = (finishReason: string, text?: string) => () =>
+    Response.json({ candidates: [{ finishReason, content: { parts: text ? [{ text }] : [] } }] });
+  assert.equal((await transcribe(finished("SAFETY"))).response.status, 422);
+  assert.equal((await transcribe(finished("RECITATION", "la la"))).response.status, 422);
+
+  const cut = await transcribe(finished("MAX_TOKENS", "partial"));
+  assert.equal(cut.response.status, 502);
+  assert.ok(!(await cut.response.text()).includes("partial"));
+});

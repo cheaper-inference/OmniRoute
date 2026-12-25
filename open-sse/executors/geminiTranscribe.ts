@@ -12,6 +12,15 @@ import { CORS_HEADERS } from "../utils/cors.ts";
 const GEMINI_TRANSCRIBE_MODELS = new Set(["gemini-transcribe-1"]);
 const GEMINI_TRANSCRIBE_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 
+const REFUSED_FINISH_REASONS = new Set([
+  "SAFETY",
+  "RECITATION",
+  "LANGUAGE",
+  "BLOCKLIST",
+  "PROHIBITED_CONTENT",
+  "SPII",
+]);
+
 /** Upload MIME types the API names differently. */
 const MIME_ALIASES: Record<string, string> = {
   "audio/mp4": "audio/m4a",
@@ -30,6 +39,7 @@ type GeminiTranscribeCredentials = {
 type GeminiTranscribeResponse = {
   promptFeedback?: { blockReason?: unknown };
   candidates?: Array<{
+    finishReason?: string;
     content?: {
       parts?: Array<{ text?: unknown; audioTranscription?: { text?: unknown } } | null>;
     };
@@ -106,6 +116,14 @@ export async function handleGeminiTranscription(
 
     const data = (await response.json()) as GeminiTranscribeResponse;
     if (data.promptFeedback?.blockReason) {
+      return audioErrorResponse(422, "Gemini refused to transcribe this audio");
+    }
+    // A refused or cut-off candidate must not read as silence or as a full transcript.
+    const finishReason = data.candidates?.[0]?.finishReason;
+    if (finishReason === "MAX_TOKENS") {
+      return audioErrorResponse(502, "Gemini returned an incomplete transcript");
+    }
+    if (finishReason && REFUSED_FINISH_REASONS.has(finishReason)) {
       return audioErrorResponse(422, "Gemini refused to transcribe this audio");
     }
     return Response.json({ text: readTranscript(data) }, { headers: { ...CORS_HEADERS } });
