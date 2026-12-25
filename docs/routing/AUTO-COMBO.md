@@ -99,9 +99,9 @@ model: "auto/cheap"           # favor lower catalog cost
 ### When an `auto` route is refused (HTTP 503)
 
 Some `auto` routes are **closed**: when nobody can serve them, OmniRoute answers HTTP 503
-before it calls any provider, instead of filling the route from the rest of the active
-catalog. The global fallback model does not answer for a refused route either. An empty route
-is closed when:
+instead of filling the route from the rest of the active catalog. The request reaches no
+provider, and the global fallback model does not answer for it either. An empty route is
+closed when:
 
 - it filters by model family (`auto/glm`), by capability (`auto/vision`) or by the
   `free`/`pro` tier (`auto/coding:free`), or it is `auto/subscription`;
@@ -111,14 +111,15 @@ is closed when:
 
 Any other empty route still expands to the active connections.
 
-When only a missing quota reading leaves a closed route empty, the request reads the quota
-once, waits up to 2.5 seconds for it and tries again before it is refused.
+When only a missing quota reading leaves a closed route empty, the request first asks for the
+quota, renewing the account's expired sign-in if it has to. It waits up to 2.5 seconds, then
+checks the route again before it is refused.
 
 The message gives the reason without naming accounts:
 
 | Reason                                                        | What helps                                                                                              |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| The remaining quota is not known yet                          | Try again shortly                                                                                       |
+| The remaining quota is not known yet                          | Try again shortly; if it goes on, sign in to the account again                                          |
 | The matching accounts are paused                              | Try again when the pause ends                                                                           |
 | The matching accounts have no quota left                      | Try again after the reset                                                                               |
 | The connected accounts belong to providers marked ToS "avoid" | Turn on "Include providers marked ToS: avoid in auto" on the Combos page, or request the model directly |
@@ -126,9 +127,13 @@ The message gives the reason without naming accounts:
 | No connected provider matches                                 | Connect one, or use a different route                                                                   |
 
 When the wait is known, the answer carries `Retry-After`. `x-should-retry: false` tells the
-client not to repeat the request, because the wait is unknown or longer than 60 seconds.
+client not to repeat the request, because the wait is unknown or longer than 60 seconds. A
+streaming request that waited may already have its connection open: it receives the same reason
+as an error event, without these headers.
 
-A step of a stored combo that points at a refused route hands over to the next step.
+A model alias of an `auto` route follows the same rules. A step of a stored combo does not: it
+neither waits for the quota nor reads the key's excluded accounts, and when its route is empty the
+next step answers. If no step can, the global fallback model still may.
 
 ### Per-key candidate control (#7819, Level 1+2)
 
@@ -139,7 +144,8 @@ the existing resilience reads (never raw breaker `state`):
 
 - provider circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
 - connection cooldown — `rateLimitedUntil` / `testStatus` on the resolved
-  `provider_connections` row
+  `provider_connections` row (the `unavailable` status can outlast the pause by about a minute,
+  while routes already use the account)
 - model lockout — `isModelLocked(provider, connectionId, model)`
 
 Each candidate also carries this API key's `excluded` flag. Exclusions are stored

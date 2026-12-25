@@ -104,7 +104,8 @@ billing-API call per candidate per request. Reads are synchronous: a cache miss 
 nothing in the candidate-pool build path ever awaits a network call. The request itself waits
 once: when a missing reading is all that leaves a closed route empty, `buildAutoRoute()`
 (`src/sse/handlers/autoRouting.ts`) reads it, for up to 2.5 seconds, and builds the pool again
-before the route is [refused](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503).
+before the route is [refused](./AUTO-COMBO.md#when-an-auto-route-is-refused-http-503). That read
+renews an expired OAuth token first; the background ones never do.
 
 `invalidateFreeAccessState(provider, connectionId)` is called from
 `src/sse/services/auth.ts::markAccountUnavailable()` the moment a connection fails for any
