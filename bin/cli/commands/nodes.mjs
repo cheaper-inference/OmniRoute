@@ -147,7 +147,7 @@ export function registerNodes(program) {
     .option("--endpoint <url>", t("nodes.add.baseUrl"))
     .option("--base-url <url>", t("nodes.add.baseUrl"))
     .option("--name <n>", t("nodes.add.name"))
-    .option("--weight <w>", t("nodes.add.weight"), parseInt, 100)
+    .option("--weight <w>", t("nodes.add.weight"), (v) => parseInt(v, 10), 100)
     .option("--region <r>", t("nodes.add.region"))
     .option(
       "--auth-header <kv>",

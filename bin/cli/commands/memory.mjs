@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const VALID_TYPES = ["factual", "episodic", "procedural", "semantic"];
 
@@ -200,7 +201,7 @@ export function registerMemory(program) {
     .command("search <query>")
     .description(t("memory.search.description"))
     .option("--type <type>", t("memory.search.type"))
-    .option("--limit <n>", t("memory.search.limit"), parseInt, 20)
+    .option("--limit <n>", t("memory.search.limit"), parsePositiveInt, 20)
     .option("--api-key <key>", t("memory.search.api_key"))
     .option("--token-budget <n>", t("memory.search.token_budget"), parseInt)
     .action(runMemorySearch);
@@ -228,7 +229,7 @@ export function registerMemory(program) {
     .command("list")
     .description(t("memory.list.description"))
     .option("--type <type>", t("memory.list.type"))
-    .option("--limit <n>", t("memory.list.limit"), parseInt, 100)
+    .option("--limit <n>", t("memory.list.limit"), parsePositiveInt, 100)
     .option("--api-key <key>", t("memory.list.api_key"))
     .action(runMemoryList);
 

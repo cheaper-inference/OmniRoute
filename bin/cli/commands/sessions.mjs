@@ -2,6 +2,7 @@ import { createInterface } from "node:readline";
 import { apiFetch } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 function fmtTs(v) {
   if (!v) return "-";
@@ -42,7 +43,7 @@ export function registerSessions(program) {
     .option("--user <u>", t("sessions.list.user"))
     .option("--kind <k>", t("sessions.list.kind"))
     .option("--active", t("sessions.list.active"))
-    .option("--limit <n>", t("sessions.list.limit"), parseInt, 100)
+    .option("--limit <n>", t("sessions.list.limit"), parsePositiveInt, 100)
     .action(async (opts, cmd) => {
       const params = new URLSearchParams({ limit: String(opts.limit) });
       if (opts.user) params.set("user", opts.user);

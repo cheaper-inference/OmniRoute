@@ -52,7 +52,7 @@ export function extendComboSuggest(combo) {
     .option("--max-cost <usd>", t("combo.suggest.maxCost"), parseFloat)
     .option("--max-latency-ms <ms>", t("combo.suggest.maxLatencyMs"), parseInt)
     .option("--weights <json>", t("combo.suggest.weights"))
-    .option("--top <n>", t("combo.suggest.top"), parseInt, 5)
+    .option("--top <n>", t("combo.suggest.top"), (v) => parseInt(v, 10), 5)
     .option("--explain", t("combo.suggest.explain"))
     .option("--switch", t("combo.suggest.switch"))
     .action(async (opts, cmd) => {

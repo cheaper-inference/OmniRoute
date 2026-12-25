@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { apiFetch, getBaseUrl } from "../api.mjs";
 import { emit } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const FORMATS = ["openai", "anthropic", "gemini", "cohere"];
 
@@ -118,7 +119,7 @@ export function registerTranslator(program) {
     });
 
   tr.command("history")
-    .option("--limit <n>", t("translator.history.limit"), parseInt, 50)
+    .option("--limit <n>", t("translator.history.limit"), parsePositiveInt, 50)
     .action(async (opts, cmd) => {
       const res = await apiFetch(`/api/translator/history?limit=${opts.limit}`);
       if (!res.ok) {

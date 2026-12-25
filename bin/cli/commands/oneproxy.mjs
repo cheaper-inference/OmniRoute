@@ -47,7 +47,7 @@ export function registerOneProxy(program) {
 
   op.command("fetch")
     .description(t("oneproxy.fetch.description"))
-    .option("--count <n>", t("oneproxy.fetch.count"), parseInt, 1)
+    .option("--count <n>", t("oneproxy.fetch.count"), (v) => parseInt(v, 10), 1)
     .option("--type <t>", t("oneproxy.fetch.type"), "http")
     .action(async (opts, cmd) => {
       const data = await mcpCall("omniroute_oneproxy_fetch", {

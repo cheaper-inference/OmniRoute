@@ -5,6 +5,7 @@ import { apiFetch } from "../api.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
 import { emit, EXIT_CODES, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
+import { parsePositiveInt } from "../utils/positiveInteger.mjs";
 
 const fmtTs = (v) => (v ? new Date(v).toISOString().replace("T", " ").slice(0, 19) : "-");
 const maskKey = (v) => (typeof v === "string" ? maskSecret(v) : (v ?? "-"));
@@ -157,7 +158,7 @@ export function registerUsage(program, { operatorAgyEnv } = {}) {
   usage
     .command("logs")
     .description(t("usage.logs.description"))
-    .option("--limit <n>", t("usage.logs.limit"), parseInt, 100)
+    .option("--limit <n>", t("usage.logs.limit"), parsePositiveInt, 100)
     .option("--search <q>", t("usage.logs.search"))
     .option("--since <ts>", t("usage.logs.since"))
     .option("--follow", t("usage.logs.follow"))
@@ -175,14 +176,14 @@ export function registerUsage(program, { operatorAgyEnv } = {}) {
   usage
     .command("history")
     .description(t("usage.history.description"))
-    .option("--limit <n>", t("usage.history.limit"), parseInt, 100)
+    .option("--limit <n>", t("usage.history.limit"), parsePositiveInt, 100)
     .action(runUsageHistory);
 
   // proxy-logs
   usage
     .command("proxy-logs")
     .description(t("usage.proxy_logs.description"))
-    .option("--limit <n>", t("usage.proxy_logs.limit"), parseInt, 100)
+    .option("--limit <n>", t("usage.proxy_logs.limit"), parsePositiveInt, 100)
     .action(runUsageProxyLogs);
 }
 
