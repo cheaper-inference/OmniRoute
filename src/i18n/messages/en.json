@@ -17986,7 +17986,7 @@
     "fieldMaxRows": "Max rows per run",
     "fieldMaxRowsHint": "Caps a single hourly run",
     "fieldIncludeBodies": "Export prompts and responses",
-    "fieldIncludeBodiesNotice": "Ships the request and response payloads shown in the Logs detail pane, including the client and provider views of each call. Content is PII-sanitised and secret-redacted the same way the dashboard shows it, and calls made with a no-log API key carry none.",
+    "fieldIncludeBodiesNotice": "Ships the request and response payloads shown in the Logs detail pane, including the client and provider views of each call. Credential fields are redacted. Keys pasted into a prompt are not. Personal data in prompts and replies ships unmasked unless PII masking (PII_RESPONSE_SANITIZATION, off by default) was on when the call was logged. Calls made with a no-log API key store no payloads, so they carry none.",
     "fieldMaxBodyBytes": "Max payload bytes per field",
     "fieldMaxBodyBytesHint": "Longer payloads are truncated, not dropped",
     "fieldEnabled": "Enabled — include in the hourly export",
