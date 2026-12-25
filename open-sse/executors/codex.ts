@@ -502,7 +502,12 @@ function toCodexResponseFailedEvent(parsed: Record<string, unknown>): Record<str
   const statusCode =
     explicitStatus ??
     safety?.status ??
-    (looksLikeQuotaOrRateLimit(code, type, message) ? 429 : null);
+    // A full context window is the request's fault: Codex compacts on this code, not on a 502.
+    (code === "context_length_exceeded"
+      ? 400
+      : looksLikeQuotaOrRateLimit(code, type, message)
+        ? 429
+        : null);
   const error: Record<string, unknown> = {
     ...projectCodexPublicError({ status: statusCode, code, type, message }),
   };
