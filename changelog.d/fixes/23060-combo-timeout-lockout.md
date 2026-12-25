@@ -1,1 +1,1 @@
-- **fix(combo):** A combo target deadline without connection attribution (`scopedFailure`) no longer records a model lockout that cools the model for later requests
+- **fix(combo):** Local combo target timeouts now report the active connection via `X-OmniRoute-Selected-Connection-Id`, so model lockout isolates the stalled connection instead of locking every unpinned account for the model

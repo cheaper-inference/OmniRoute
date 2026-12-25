@@ -37,17 +37,28 @@ import type { HandleSingleModel, SingleModelTarget, ComboLogger } from "./types.
  * same target, `hook.onAttemptStart` re-arms the full budget until the new attempt's own first
  * output. A streamed target returns at its headers and is held by gateFirstOutput instead.
  */
+function normalizeConnectionId(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function getTargetConnectionId(target?: SingleModelTarget): string | null {
+  if (!target || !("connectionId" in target)) return null;
+  return normalizeConnectionId(target.connectionId);
+}
+
 function createTargetBudget(opts: {
   timeoutMs: number;
   modelStr: string;
   startedAt: number;
   log: ComboLogger;
+  initialConnectionId?: string | null;
   onExpire: () => void;
 }) {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let expired = false;
   let settled = false;
   let firstOutputAt = 0;
+  let selectedConnectionId = normalizeConnectionId(opts.initialConnectionId);
   const arm = () => {
     timeoutId = setTimeout(() => {
       if (settled) return;
@@ -75,10 +86,16 @@ function createTargetBudget(opts: {
         `Model ${opts.modelStr} is trying another account after a failed answer — the ${opts.timeoutMs}ms target budget applies again until it produces output`
       );
     },
+    onConnectionSelected: (connectionId: string) => {
+      if (expired || settled) return;
+      const normalized = normalizeConnectionId(connectionId);
+      if (normalized) selectedConnectionId = normalized;
+    },
   };
   return {
     hook,
     isExpired: () => expired,
+    getSelectedConnectionId: () => selectedConnectionId,
     settle: () => {
       settled = true;
       clearTimeout(timeoutId);
@@ -160,11 +177,14 @@ function ensureDiagnosticListener(): void {
 }
 
 /** The synthetic 504 a combo sees when its per-target budget runs out. */
-function targetTimeoutResponse(modelStr: string): Response {
+function targetTimeoutResponse(modelStr: string, connectionId?: string | null): Response {
   // HTTP 504 (not proprietary 524): this is OmniRoute's own per-target timer.
   // Typed as combo_target_timeout so request-scoped classification can keep the
   // connection eligible for fallback instead of treating it like Cloudflare 524
   // or a genuine upstream gateway timeout.
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const selectedId = normalizeConnectionId(connectionId);
+  if (selectedId) headers["X-OmniRoute-Selected-Connection-Id"] = selectedId;
   return new Response(
     JSON.stringify(
       buildErrorBody(504, sanitizeErrorMessage(`Model ${modelStr} timed out`), undefined, {
@@ -174,7 +194,7 @@ function targetTimeoutResponse(modelStr: string): Response {
     ),
     {
       status: 504,
-      headers: { "Content-Type": "application/json" },
+      headers,
     }
   );
 }
@@ -196,12 +216,20 @@ interface FirstOutputGateParams {
   startedAt: number;
   timeoutController: AbortController;
   signal: AbortSignal;
+  connectionId?: string | null;
   resolveDeclaredTargetBudgetMs?: (
     target?: SingleModelTarget
   ) => Promise<number | undefined> | number | undefined;
   log: ComboLogger;
   /** Hold the stream back while it carries only reasoning (see reasoningHoldback.ts). */
   reasoningHoldback?: ReasoningHoldbackRequest;
+}
+
+function resolveTimeoutConnectionId(params: FirstOutputGateParams): string | null {
+  return (
+    normalizeConnectionId(params.dispatched.headers?.get("X-OmniRoute-Selected-Connection-Id")) ??
+    normalizeConnectionId(params.connectionId)
+  );
 }
 
 /**
@@ -218,11 +246,12 @@ async function holdReasoningUntilAnswer(
     firstOutputBudgetMs - (Date.now() - startedAt),
     MIN_FIRST_OUTPUT_BUDGET_MS
   );
+  const timeoutConnectionId = resolveTimeoutConnectionId(params);
   const held = await holdComboReasoning(dispatched, {
     maxBytes: params.reasoningHoldback!.maxBytes,
     deadlineAt: Date.now() + remainingMs,
     signal,
-    timeoutResponse: () => targetTimeoutResponse(modelStr),
+    timeoutResponse: () => targetTimeoutResponse(modelStr, timeoutConnectionId),
   });
   if (held.kind === "commit") return held.response;
   // Cancelled from outside (hedge winner, client disconnect): not the target's fault, so the
@@ -317,7 +346,7 @@ async function gateFirstOutput(params: FirstOutputGateParams): Promise<Response>
     "COMBO",
     `Model ${modelStr} opened a stream but produced no output within ${Date.now() - startedAt}ms of dispatch (first-output budget ${firstOutputBudgetMs}ms) — falling back`
   );
-  return targetTimeoutResponse(modelStr);
+  return targetTimeoutResponse(modelStr, resolveTimeoutConnectionId(params));
 }
 
 /** Reject incompatible media before starting a target timer or provider request. */
@@ -428,6 +457,7 @@ export function buildTargetTimeoutRunner(deps: {
       modelStr,
       startedAt,
       log,
+      initialConnectionId: getTargetConnectionId(target),
       onExpire: () => {
         const abortErr = new Error(COMBO_PER_MODEL_TIMEOUT_REASON);
         recordTimeoutContext({
@@ -441,7 +471,7 @@ export function buildTargetTimeoutRunner(deps: {
           `Model ${modelStr} exceeded ${effectiveTimeoutMs}ms timeout — falling back`
         );
         timeoutController.abort(abortErr);
-        resolveTimeout(targetTimeoutResponse(modelStr));
+        resolveTimeout(targetTimeoutResponse(modelStr, budget.getSelectedConnectionId()));
       },
     });
     const parentHedgeSignal = target?.modelAbortSignal ?? null;
@@ -492,6 +522,7 @@ export function buildTargetTimeoutRunner(deps: {
       startedAt,
       timeoutController,
       signal: targetSignal,
+      connectionId: budget.getSelectedConnectionId(),
       resolveDeclaredTargetBudgetMs,
       log,
       reasoningHoldback,
