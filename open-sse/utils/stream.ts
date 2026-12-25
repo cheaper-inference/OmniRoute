@@ -3415,7 +3415,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               holdClaudeStop
             );
             buffer = "";
-            if (claudeTerminal?.invalid()) {
+            if (claudeTerminal?.invalid(true)) {
               forwardPendingClaudeText(controller);
               // An invalid frame that only became visible in the final,
               // unterminated tail is a premature EOF; a complete frame with

@@ -150,6 +150,11 @@ const TOLERATED: Record<string, string> = {
   "an unknown event without a type": complete + 'event: cost\ndata: {"cost":0.01}\n\n',
   "events typed only by their name": untyped(complete),
   "message_stop with an empty object": body + "event: message_stop\ndata: {}\n\n",
+  "pings and text before the turn": "event: ping\ndata: {}\n\ndata: keep-alive\n\n" + complete,
+  "a keepalive block with text": midStream("event: keepalive\ndata: waiting\n\n"),
+  "the object form of [DONE]": body + 'data: {"done":true}\n\n' + stop,
+  "a usage chunk without choices after the stop":
+    complete + 'data: {"choices":[],"usage":{"prompt_tokens":10},"error":null}\n\n',
 };
 for (const [name, wire] of Object.entries(TOLERATED)) {
   for (const client of CLIENT_NAMES) {
@@ -173,24 +178,30 @@ test("claude client: a ping always leaves with its type (#8744)", async () => {
   }
 });
 
-// A [DONE] says nothing about a Claude turn, so it cannot change what a cut stream becomes.
+// These frames say nothing about a Claude turn, so they cannot change what a cut stream becomes.
+const SILENT: Record<string, string> = {
+  "a [DONE]": done,
+  "a stop inside a keepalive block": 'event: keepalive\ndata: {"type":"message_stop"}\n\n',
+};
 const CUTS: Record<string, string> = {
   "before the message_delta": start + text,
   "after the message_delta": body,
 };
 for (const [name, wire] of Object.entries(CUTS)) {
   for (const client of CLIENT_NAMES) {
-    test(`${client} client: a stream cut ${name} ends the same with and without [DONE]`, async () => {
-      const { statuses, end, failures } = await run(client, wire);
-      await runAll(client, wire + done, (result, label) => {
-        assert.deepEqual(
-          { statuses: result.statuses, end: result.end, failures: result.failures },
-          { statuses, end, failures },
-          label
-        );
-        if (client === "claude") assert.notEqual(result.end, "end_turn+stop", label);
+    for (const [marker, frame] of Object.entries(SILENT)) {
+      test(`${client} client: a stream cut ${name} ends the same with ${marker}`, async () => {
+        const { statuses, end, failures } = await run(client, wire);
+        await runAll(client, wire + frame, (result, label) => {
+          assert.deepEqual(
+            { statuses: result.statuses, end: result.end, failures: result.failures },
+            { statuses, end, failures },
+            label
+          );
+          if (client === "claude") assert.notEqual(result.end, "end_turn+stop", label);
+        });
       });
-    });
+    }
   }
 }
 
@@ -198,6 +209,8 @@ const UNTYPED_ERRORS: Record<string, string> = {
   "an unnamed error": `data: ${overloaded}\n\n`,
   "a named error": `event: error\ndata: ${overloaded}\n\n`,
   "an unnamed error followed by [DONE]": `data: ${overloaded}\n\n` + done,
+  "an error inside a content event": `event: content_block_delta\ndata: ${overloaded}\n\n`,
+  "a named error with only a message": 'event: error\ndata: {"message":"Overloaded"}\n\n',
 };
 for (const [name, frame] of Object.entries(UNTYPED_ERRORS)) {
   for (const client of CLIENT_NAMES) {
@@ -222,6 +235,15 @@ const REJECTED: Record<string, string> = {
   "two payloads in one frame": body + 'data: {"type":"ping"}\ndata: {"type":"message_stop"}\n\n',
   "a bare error in the [DONE] frame": complete + '{"error":{"message":"busy"}}\n' + done,
   "a stream with only [DONE]": done,
+  "a stream with only pings and text": "event: ping\ndata: {}\n\ndata: keep-alive\n\n",
+  "a content event without data":
+    start + text + "event: content_block_delta\ndata:\n\n" + endTurn + stop,
+  "OpenAI content on the Claude wire":
+    start +
+    'data: {"choices":[{"index":0,"delta":{"content":"lost"}}]}\n\n' +
+    text +
+    endTurn +
+    stop,
 };
 for (const [name, wire] of Object.entries(REJECTED)) {
   for (const client of CLIENT_NAMES) {

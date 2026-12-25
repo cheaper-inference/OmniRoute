@@ -59,6 +59,7 @@ for (const mode of ["translate", "passthrough"]) {
   for (const [label, wire] of [
     ["before delta", start + delta],
     ["after delta", start + delta + end],
+    ["after delta, then [DONE]", start + delta + end + "data: [DONE]\n\n"],
   ]) {
     test(`${mode} cut stream ${label} publishes no success terminal`, async () => {
       const r = await run(mode, wire);
@@ -79,7 +80,6 @@ for (const mode of ["translate", "passthrough"]) {
       start + delta + end + "event: message_stop\ndata: {\n\n",
       "invalid_sse_payload",
     ],
-    ["bare [DONE] without stop", start + delta + end + "data: [DONE]\n\n", "invalid_sse_payload"],
     [
       "bare error sharing the [DONE] frame",
       start + delta + end + stop + '{"error":{"message":"busy"}}\ndata: [DONE]\n\n',

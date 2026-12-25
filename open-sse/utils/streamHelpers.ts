@@ -14,6 +14,7 @@
 import { FORMATS } from "../translator/formats.ts";
 import { hasAnyReasoningSignal } from "./reasoningFields.ts";
 import { getRegistryEntry } from "../config/providerRegistry.ts";
+import { isClaudeTurnPayload, judgeClaudeFrame, lastEventName } from "./claudeFrameGuard.ts";
 
 type SSEPayloadOptions = {
   eventType?: string;
@@ -38,9 +39,11 @@ type GeminiStreamPart = Record<string, unknown> & {
 };
 
 type SSEDataLineNormalizer = {
+  /** Something is left to judge at the end of the stream. */
   hasPending: () => boolean;
   normalize: (lines: string[], final?: boolean) => string[];
-  invalid: () => boolean;
+  /** A frame broke the turn. At the end of the stream, also when only extra frames arrived. */
+  invalid: (ended?: boolean) => boolean;
   stopped: () => boolean;
   /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
   hasHeldStop: () => boolean;
@@ -77,7 +80,6 @@ const ANSI_ESCAPE_RE =
 // Pre-compiled regex constants for hot-path SSE processing (avoid per-call compilation)
 const CR_STRIP_RE = /\r$/;
 const SSE_FIELD_RE = /^(?:event:|id:|retry:|:)/i;
-const SSE_EVENT_RE = /^event:\s*(.+)$/i;
 const SSE_ID_RETRY_RE = /^(?::|id:|retry:)/i;
 const SSE_EVENT_ONLY_RE = /^event:/i;
 
@@ -143,39 +145,6 @@ function extractSseDataLine(line: string): string | null {
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-type ClaudeFrameVerdict =
-  { kind: "invalid" } | { kind: "ignore" } | { kind: "stop"; payload: SSEJsonPayload } | null;
-
-/**
- * Validate one native Claude frame against the shared SSE framing rules.
- * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`. A lone `[DONE]` is the OpenAI
- * sentinel some gateways append: ignored after a valid `message_stop` (#24005),
- * invalid before one so a cut stream cannot pass as complete. A frame that also
- * carries an `event:` or a loose line (a bare error, #23768) is not a lone sentinel.
- */
-function claudeFrameVerdict(
-  passthroughLines: string[],
-  dataLines: string[],
-  stopped: boolean
-): ClaudeFrameVerdict {
-  const named = passthroughLines.filter((line) => line.startsWith("event:"));
-  const event = named.length ? named[named.length - 1].slice(6).trim() : "";
-  const onlyControlLines = passthroughLines.every((line) => SSE_ID_RETRY_RE.test(line));
-  if (stopped && onlyControlLines && dataLines.join("\n").trim() === "[DONE]") {
-    return { kind: "ignore" };
-  }
-  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
-  const badPayload =
-    dataLines.length > 0 &&
-    (!isRecord(parsed) ||
-      typeof parsed.type !== "string" ||
-      (event !== "" && event !== parsed.type));
-  const payloadlessStop = dataLines.length === 0 && event === "message_stop";
-  if (badPayload || payloadlessStop) return { kind: "invalid" };
-  return parsed?.type === "message_stop" ? { kind: "stop", payload: parsed } : null;
-}
-
 function partitionEventLines(eventLines: string[]) {
   const dataLines: string[] = [];
   const passthroughLines: string[] = [];
@@ -191,12 +160,11 @@ function emitNormalizedFrame(
   output: string[],
   eventLines: string[],
   passthroughLines: string[],
-  dataLines: string[],
+  parsed: SSEJsonPayload | null,
   normalizePayload: ((payload: SSEJsonPayload | null) => SSEJsonPayload[]) | undefined,
   encode: (payload: SSEJsonPayload) => string
 ) {
   output.push(...passthroughLines);
-  const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   if (parsed) {
     output.push(...(normalizePayload ? normalizePayload(parsed).map(encode) : [encode(parsed)]));
     return;
@@ -242,6 +210,9 @@ export function createSSEDataLineNormalizer(
   let invalid = false;
   let stopped = false;
   let heldStop: string[] | null = null;
+  let sawTurn = false;
+  let sawNoise = false;
+  const onlyNoise = () => sawNoise && !sawTurn;
   const encode = (payload: SSEJsonPayload) =>
     payload.done === true ? "data: [DONE]" : `data: ${JSON.stringify(payload)}`;
   const resetPending = () => {
@@ -260,31 +231,45 @@ export function createSSEDataLineNormalizer(
     return false;
   };
 
+  /** Judge the pending Claude frame. Null when nothing of it goes out now. */
+  const guardFrame = (lines: string[], dataLines: string[]) => {
+    const verdict = judgeClaudeFrame(lines, dataLines);
+    if (verdict.kind === "invalid") {
+      invalid = true;
+      return null;
+    }
+    if (verdict.kind === "ignore") {
+      sawNoise = true;
+      return null;
+    }
+    if (isClaudeTurnPayload(verdict.payload)) sawTurn = true;
+    else if (verdict.payload && typeof verdict.payload.type !== "string") sawNoise = true;
+    if (verdict.kind === "stop") {
+      stopped = true;
+      // Claude-format clients require a clean EOF before the success terminal
+      // is released; translated clients keep the provider's original timing.
+      if (options.holdClaudeStop) {
+        heldStop = [...verdict.lines, encode(verdict.payload), ""];
+        return null;
+      }
+    }
+    return verdict;
+  };
+
   const flush = (output: string[]) => {
     if (pendingEventLines.length === 0) return;
     const eventLines = pendingEventLines.filter((line) => line.trim().length > 0);
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
-
-    if (options.guardClaude) {
-      const verdict = claudeFrameVerdict(passthroughLines, dataLines, stopped);
-      if (verdict?.kind === "invalid" || verdict?.kind === "ignore") {
-        invalid ||= verdict.kind === "invalid";
-        resetPending();
-        return;
-      }
-      if (verdict?.kind === "stop") {
-        stopped = true;
-        // Claude-format clients require a clean EOF before the success terminal
-        // is released; translated clients keep the provider's original timing.
-        if (options.holdClaudeStop) {
-          heldStop = [...passthroughLines, encode(verdict.payload), ""];
-          resetPending();
-          return;
-        }
-      }
+    const frame = options.guardClaude
+      ? guardFrame(passthroughLines, dataLines)
+      : {
+          lines: passthroughLines,
+          payload: dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null,
+        };
+    if (frame) {
+      emitNormalizedFrame(output, eventLines, frame.lines, frame.payload, normalizePayload, encode);
+      output.push("");
     }
-    emitNormalizedFrame(output, eventLines, passthroughLines, dataLines, normalizePayload, encode);
-    output.push("");
     resetPending();
   };
 
@@ -292,11 +277,11 @@ export function createSSEDataLineNormalizer(
     shouldFlushBeforeFieldLine(pendingEventLines, trimmed, Boolean(options.guardClaude));
 
   return {
-    invalid: () => invalid,
+    invalid: (ended = false) => invalid || (ended && onlyNoise()),
     stopped: () => stopped,
     hasHeldStop: () => heldStop !== null,
     hasPending() {
-      return pendingEventLines.length > 0;
+      return pendingEventLines.length > 0 || onlyNoise();
     },
     normalize(lines: string[], final = false) {
       const output: string[] = [];
@@ -346,13 +331,7 @@ export function createSSEEventPrefixBuffer(options?: {
       lines = [];
       emitted = false;
     },
-    eventType() {
-      for (let i = lines.length - 1; i >= 0; i--) {
-        const match = lines[i].trim().match(SSE_EVENT_RE);
-        if (match) return match[1].trim();
-      }
-      return "";
-    },
+    eventType: () => lastEventName(lines),
     flush() {
       return hasUnemitted() ? prefix("\n") : "";
     },

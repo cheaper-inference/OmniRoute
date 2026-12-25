@@ -112,11 +112,19 @@ for (const format of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
     ["before message_delta", prefix().split("event: message_delta")[0]],
     ["after message_delta", prefix()],
   ]) {
-    test(`a stream cut ${label} then [DONE] is no success for ${format}`, async () => {
-      const r = await run(cut + "data: [DONE]\n\n", format, { chunk: 1 });
-      assert.doesNotMatch(r.output, success);
-      assert.ok(!r.statuses.includes(200), JSON.stringify(r));
-      assert.deepEqual(r.errors, ["invalid_sse_payload"]);
+    // [DONE] says nothing about a Claude turn: the end of the connection decides.
+    test(`a stream cut ${label} ends the same with and without [DONE] for ${format}`, async () => {
+      const [bare, marked] = [
+        await run(cut, format, { chunk: 1 }),
+        await run(cut + "data: [DONE]\n\n", format, { chunk: 1 }),
+      ].map(({ output, statuses, errors, rejected }) => ({
+        statuses,
+        errors,
+        rejected,
+        ends: output.match(/"finish_reason":"\w+"|event: response\.(?:completed|failed)/g),
+      }));
+      assert.deepEqual(marked, bare);
+      assert.doesNotMatch(JSON.stringify(marked.ends), /stop|tool_calls/);
     });
   }
   for (const nl of ["\n", "\r\n", "\r"]) {
