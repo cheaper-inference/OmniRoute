@@ -162,7 +162,7 @@ function getProxyDispatcherOptions(env: Record<string, string | undefined> = pro
   // by the retry-once-with-fresh-socket path in proxyFetch.ts (mirrors the
   // direct-path #4252 fix) instead of by killing all idle sockets after 1ms.
   //
-  // HTTP(S) proxies retain pipelining 4; SOCKS HTTP/1.1 is capped below.
+  // pipelining 1: with more, a second request waits on a socket whose HTTP/1.1 stream is open.
   return {
     ...options,
     // ProxyAgent ignores connect and builds both TLS hops separately (#15313).
@@ -171,7 +171,7 @@ function getProxyDispatcherOptions(env: Record<string, string | undefined> = pro
     connections: getProxyDispatcherConnectionLimit(env),
     keepAliveTimeout: Math.max(options.keepAliveTimeout, 30_000),
     keepAliveMaxTimeout: Math.max(options.keepAliveMaxTimeout, 60_000),
-    pipelining: 4,
+    pipelining: 1,
   };
 }
 
