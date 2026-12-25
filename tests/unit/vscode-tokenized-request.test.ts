@@ -44,3 +44,41 @@ test("vscode tokenized request helper carries POST bodies", async () => {
   assert.equal(rewritten.headers.get("x-api-key"), "sk-raw");
   assert.deepEqual(await rewritten.json(), { model: "test" });
 });
+
+for (const [name, sent, forwarded] of [
+  [
+    "grouped",
+    "/api/v1/vscode/sk-path/models?prefix=cx",
+    "/api/v1/vscode/[redacted]/models?prefix=cx",
+  ],
+  ["raw", "/api/v1/vscode/raw/sk-path/responses", "/api/v1/vscode/raw/[redacted]/responses"],
+  ["combos", "/api/v1/vscode/combos/sk-path/api/tags", "/api/v1/vscode/combos/[redacted]/api/tags"],
+  ["rewritten", "/vscode/sk-path/chat/completions", "/vscode/[redacted]/chat/completions"],
+  ["double slash", "/api/v1/vscode//sk-path/models", "/api/v1/vscode//[redacted]/models"],
+]) {
+  test(`vscode tokenized request helper forwards the ${name} URL without the key`, () => {
+    const request = new Request(`http://localhost${sent}`);
+    const rewritten = tokenizedRequest.withPathTokenApiKey(request);
+
+    assert.equal(rewritten.url, `http://localhost${forwarded}`);
+    assert.equal(rewritten.headers.get("authorization"), "Bearer sk-path");
+    assert.equal(request.url, `http://localhost${sent}`, "the original request is left alone");
+  });
+}
+
+test("vscode tokenized request helper leaves a URL without a key segment alone", () => {
+  for (const url of ["http://localhost/api/v1/vscode/raw", "http://localhost/api/v1/models"]) {
+    assert.equal(tokenizedRequest.withPathTokenApiKey(new Request(url), "sk-explicit").url, url);
+  }
+});
+
+test("vscode tokenized request helper keeps the path key usable next to the client's own headers", () => {
+  const request = new Request("http://localhost/api/v1/vscode/sk-path/models", {
+    headers: { authorization: "Bearer client-token", "x-api-key": "client-key" },
+  });
+  const rewritten = tokenizedRequest.withPathTokenApiKey(request);
+
+  assert.equal(rewritten.headers.get("authorization"), "Bearer client-token");
+  assert.equal(rewritten.headers.get("x-api-key"), "client-key");
+  assert.equal(rewritten.headers.get("x-goog-api-key"), "sk-path");
+});

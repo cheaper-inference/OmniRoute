@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React, { act, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../src/i18n/messages/en.json";
@@ -405,6 +406,35 @@ describe("real team costs components", () => {
       ).toBe(false);
     }
     expect(container.querySelector('[aria-label="Choose an API key"]')).toBeNull();
+  });
+  it.each([
+    { field: en.teamCosts.name, limit: 200 },
+    { field: en.teamCosts.description, limit: 2000 },
+  ])("refuses a $field over $limit characters instead of cutting it", async ({ field, limit }) => {
+    const paste = async (label: string, text: string) => {
+      await act(async () => {
+        const input = control(label);
+        await userEvent.clear(input);
+        await userEvent.click(input);
+        await userEvent.paste(text);
+      });
+      await flush();
+    };
+    await render();
+    await click(en.teamCosts.create);
+    await paste(en.teamCosts.name, "Gamma");
+    await paste(field, "x".repeat(limit + 1));
+    await click(en.teamCosts.save);
+
+    expect(writes()).toHaveLength(0);
+    expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(
+      en.teamCosts.invalidName
+    );
+    expect(control(field).value).toHaveLength(limit + 1);
+
+    await paste(field, "x".repeat(limit));
+    await click(en.teamCosts.save);
+    expect(writes()).toHaveLength(1);
   });
   it("preserves editable budget fields when backspaced, validates, and sends both null when disabled", async () => {
     await render();

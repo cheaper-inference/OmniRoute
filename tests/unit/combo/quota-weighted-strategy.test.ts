@@ -858,6 +858,7 @@ for (const transfer of [false, true]) {
     _setSecureRandomFloatSource(() => 0);
     healthyStickiness();
 
+    const drawnLoads: number[] = [];
     if (transfer) {
       const probe = await applySessionStickiness(
         [makeTarget(provider, drawn), makeTarget(provider, pinned)],
@@ -866,6 +867,10 @@ for (const transfer of [false, true]) {
       );
       assert.ok(probe.messageHash);
       recordStickyBinding(probe.messageHash, pinned, comboName);
+      __setStickinessConnectionFetcherForTests(async () => {
+        drawnLoads.push(getInflight(drawn));
+        return undefined;
+      });
     }
 
     const combo = {
@@ -906,6 +911,11 @@ for (const transfer of [false, true]) {
     assert.equal(second.orderedTargets[0]?.connectionId, dispatched);
     assert.ok(second.quotaShareRelease);
     assert.equal(getInflight(dispatched), 2);
+    assert.deepEqual(
+      drawnLoads,
+      transfer ? [1, 1] : [],
+      "the draw stays reserved during pin health evaluation"
+    );
     // The draw's in-flight reservation must not leak onto the account the pin moved away from.
     assert.equal(getInflight(transfer ? drawn : pinned), 0);
 

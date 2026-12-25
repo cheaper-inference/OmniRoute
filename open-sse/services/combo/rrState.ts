@@ -29,18 +29,20 @@ export const rrCounters = new Map<string, number>();
  * start at, and the pointer only moves forward.
  */
 /**
- * Advance the pointer to just past the target at `servedIndex`, staying in the current cycle.
- * `advanceRrCounter` compares absolute values, so a raw array index would be discarded as soon as
- * the counter passed one cycle and the rotation would stop moving.
+ * Lift the served index into the request's original rotation cycle, including wraparound.
+ * Use the dispatch snapshot, not a later counter: a delayed completion cannot account for
+ * a cycle that another request has already started.
  */
 export function advanceRrCounterToServed(
   comboName: string,
   servedIndex: number,
-  targetCount: number
+  targetCount: number,
+  counter = rrCounters.get(comboName) ?? 0
 ): number {
-  const current = rrCounters.get(comboName) ?? 0;
-  const cycle = targetCount > 0 ? Math.floor(current / targetCount) * targetCount : 0;
-  const next = servedIndex >= 0 ? cycle + servedIndex + 1 : current + 1;
+  const next =
+    targetCount > 0 && servedIndex >= 0 && servedIndex < targetCount
+      ? counter + ((servedIndex - (counter % targetCount) + targetCount) % targetCount) + 1
+      : counter + 1;
   return advanceRrCounter(comboName, next);
 }
 
@@ -107,16 +109,17 @@ export function recordStickyRoundRobinSuccess(
   comboName: string,
   target: ResolvedComboUnit,
   stickyLimit: number,
-  targets: ResolvedComboUnit[]
+  targets: ResolvedComboUnit[],
+  counter = rrCounters.get(comboName) ?? 0
 ): void {
+  // A prior batch may have settled while this request was in flight. Do not replace
+  // that batch's sticky target or advance beyond the request's own snapshot.
+  if ((rrCounters.get(comboName) ?? 0) > counter) return;
   const sticky = rrStickyTargets.get(comboName);
   const successCount = sticky?.executionKey === target.executionKey ? sticky.successCount + 1 : 1;
   if (successCount >= stickyLimit) {
     const servedIndex = targets.findIndex((entry) => entry.executionKey === target.executionKey);
-    // Advance only forwards, like every other writer: a burst that started earlier may already
-    // have moved the pointer past this request's snapshot. The served position is array-relative,
-    // so it is lifted into the current cycle first.
-    advanceRrCounterToServed(comboName, servedIndex, targets.length);
+    advanceRrCounterToServed(comboName, servedIndex, targets.length, counter);
     rrStickyTargets.delete(comboName);
     return;
   }

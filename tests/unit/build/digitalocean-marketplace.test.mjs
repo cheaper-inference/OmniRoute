@@ -37,6 +37,10 @@ const listingUrl = "https://marketplace.digitalocean.com/apps/omniroute";
 const dropletsUrl = "https://api.digitalocean.com/v2/droplets";
 const dropletUrl = `${dropletsUrl}/123`;
 const healthUrl = "https://203.0.113.42/api/health";
+const keysUrl = "https://api.digitalocean.com/v2/account/keys";
+const keyUrl = `${keysUrl}/77`;
+const submittedTag = "omniroute-submitted";
+const publicKey = "ssh-ed25519 AAAATESTKEY omniroute";
 const activeDroplet = {
   droplet: {
     status: "active",
@@ -85,6 +89,23 @@ function fakeClock() {
       time += milliseconds;
     },
   };
+}
+
+// A runner without ssh-keygen: the smoke test must still run, only without log collection.
+const noSsh = () => ({ status: 1, stdout: "", stderr: "" });
+
+// Writes the key pair like ssh-keygen and answers ssh with the given result.
+function fakeSsh(result) {
+  const calls = [];
+  const run = (command, args) => {
+    calls.push({ command, args });
+    if (command !== "ssh-keygen") return result;
+    const path = args[args.indexOf("-f") + 1];
+    writeFileSync(path, "private");
+    writeFileSync(`${path}.pub`, `${publicKey}\n`);
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  return { calls, run };
 }
 
 function routes(calls) {
@@ -189,8 +210,8 @@ test("CLI lists all six commands when invoked without a command", () => {
   );
 });
 
-function teamSnapshot(id, name, day) {
-  return { id, name, created_at: `2026-12-${day}T12:00:00Z` };
+function teamSnapshot(id, name, day, tags = []) {
+  return { id, name, created_at: `2026-12-${day}T12:00:00Z`, tags };
 }
 
 test("snapshots use only GET, follow trusted pages and list the older OmniRoute images by date", async () => {
@@ -234,7 +255,7 @@ test("snapshots use only GET, follow trusted pages and list the older OmniRoute 
 });
 
 test("snapshots skip an existing exact version only when requested and honor KEEP", async () => {
-  const found = teamSnapshot("50", "omniroute-3.8.55-104", "05");
+  const found = teamSnapshot("50", "omniroute-3.8.55-104", "05", [submittedTag]);
   for (const [VERSION, proceed, existing] of [
     ["v3.8.55", false, found.name],
     ["3.8.5", true, ""],
@@ -251,6 +272,56 @@ test("snapshots skip an existing exact version only when requested and honor KEE
     assert.deepEqual(result.outputs, { proceed, existing, older_count: 1 });
     if (!proceed) assert.match(logger.lines[0], /^::notice::.*omniroute-3\.8\.55-104.*skip/i);
   }
+});
+
+test("snapshots fail an automatic run when no run submitted the existing version", async () => {
+  // Re-running a failed automatic run used to skip every later step and end green.
+  for (const tags of [[], null, undefined, ["omniroute-1click-smoke"]]) {
+    const found = { ...teamSnapshot("50", "omniroute-3.8.55-104", "05"), tags };
+    const net = fakeNetwork(response(200, { snapshots: [found] }));
+    const logger = captureLog();
+    const result = await snapshots(
+      { ...snapshotsEnv, SKIP_EXISTING: "true" },
+      { ...net, ...logger }
+    );
+    assert.equal(result.exitCode, 1);
+    // proceed=false would make the run summary say the build was skipped.
+    assert.deepEqual(result.outputs, { existing: found.name, older_count: 0 });
+    assert.match(logger.lines[0], /^::error::.*omniroute-3\.8\.55-104 \(ID 50\)/);
+    assert.match(logger.lines[0], /version=3\.8\.55.*submit=true/);
+    // Accepted by the Marketplace, but the tag is missing: submitting again would be wrong.
+    assert.match(logger.lines[0], /in review.*tag it omniroute-submitted instead/);
+    assert.deepEqual(routes(net.calls), [["GET", snapshotsUrl]]);
+  }
+});
+
+test("snapshots skip when an older snapshot of the version was submitted", async () => {
+  const net = fakeNetwork(
+    response(200, {
+      snapshots: [
+        teamSnapshot("60", "omniroute-3.8.55-105", "06"),
+        teamSnapshot("50", "omniroute-3.8.55-104", "05", [submittedTag]),
+        teamSnapshot("40", "omniroute-3.8.54-103", "04", [submittedTag]),
+      ],
+    })
+  );
+  const logger = captureLog();
+  const result = await snapshots({ ...snapshotsEnv, SKIP_EXISTING: "true" }, { ...net, ...logger });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.outputs.existing, "omniroute-3.8.55-104");
+  assert.match(logger.lines[0], /^::notice::.*omniroute-3\.8\.55-104.*skip/i);
+});
+
+test("snapshots rebuild an unsubmitted version on a manual run", async () => {
+  const net = fakeNetwork(
+    response(200, { snapshots: [teamSnapshot("50", "omniroute-3.8.55-104", "05")] })
+  );
+  const result = await snapshots(
+    { ...snapshotsEnv, SKIP_EXISTING: "false" },
+    { ...net, ...captureLog() }
+  );
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.outputs.proceed, true);
 });
 
 test("snapshots stop after ten pages", async () => {
@@ -394,6 +465,7 @@ test("smoke waits for an active public IP and trusted HTTPS before deleting the 
       ...net,
       ...fakeClock(),
       ...captureLog(),
+      run: noSsh,
     }
   );
   assert.equal(result.exitCode, 0);
@@ -428,7 +500,7 @@ test("smoke deletes the Droplet after the HTTPS health budget expires", async ()
   const logger = captureLog();
   const result = await smoke(
     { ...smokeEnv, TIMEOUT_SECONDS: "5" },
-    { ...net, ...fakeClock(), ...logger }
+    { ...net, ...fakeClock(), ...logger, run: noSsh }
   );
   assert.equal(result.exitCode, 1);
   assert.match(logger.lines[0], /^::error::.*Timed out.*HTTPS health.*123.*Last attempt: HTTP 503/);
@@ -443,7 +515,7 @@ test("smoke deletes the Droplet after the HTTPS health budget expires", async ()
 test("smoke does not delete a Droplet when creation fails", async () => {
   const net = fakeNetwork(response(403, `denied ${token}`));
   const logger = captureLog();
-  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger });
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: noSsh });
   assert.equal(result.exitCode, 1);
   assert.deepEqual(routes(net.calls), [["POST", dropletsUrl]]);
   assert.match(logger.lines[0], /^::error::.*HTTP 403.*\[redacted\]/);
@@ -453,7 +525,7 @@ test("smoke does not delete a Droplet when creation fails", async () => {
 test("smoke names the Droplet to look for when the create response has no ID", async () => {
   const net = fakeNetwork(response(202, { droplet: {} }));
   const logger = captureLog();
-  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger });
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: noSsh });
   assert.equal(result.exitCode, 1);
   assert.deepEqual(routes(net.calls), [["POST", dropletsUrl]]);
   assert.match(logger.lines[0], new RegExp(`^::error::.*omniroute-1click-smoke-${imageId}`));
@@ -469,7 +541,7 @@ test("smoke reports why HTTPS was not ready when the request itself fails", asyn
   const logger = captureLog();
   const result = await smoke(
     { ...smokeEnv, TIMEOUT_SECONDS: "5" },
-    { ...net, ...fakeClock(), ...logger }
+    { ...net, ...fakeClock(), ...logger, run: noSsh }
   );
   assert.equal(result.exitCode, 1);
   assert.match(logger.lines[0], /Last attempt: ECONNREFUSED/);
@@ -484,10 +556,230 @@ test("smoke reports the Droplet ID when deletion fails after health passes", asy
     response(403)
   );
   const logger = captureLog();
-  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger });
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: noSsh });
   assert.equal(result.exitCode, 1);
   assert.match(logger.lines[0], /^::error::.*delete smoke Droplet 123.*HTTP 403/);
   assert.deepEqual(routes(net.calls).at(-1), ["DELETE", dropletUrl]);
+});
+
+const rateLimited =
+  "HTTP 429 urn:ietf:params:acme:error:rateLimited - too many certificates (5) already issued " +
+  "for this exact set of identifiers in the last 168h0m0s";
+
+// Network replies for a smoke test whose HTTPS check fails once with a TLS alert.
+function failedSmoke({ droplet = response(204), key = response(204) } = {}) {
+  return fakeNetwork(
+    response(201, { ssh_key: { id: 77 } }),
+    response(202, { droplet: { id: 123 } }),
+    response(200, activeDroplet),
+    new TypeError("fetch failed", { cause: { code: "ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR" } }),
+    droplet,
+    key
+  );
+}
+
+async function runFailedSmoke(net, ssh) {
+  const logger = captureLog();
+  const result = await smoke(
+    { ...smokeEnv, TIMEOUT_SECONDS: "5" },
+    { ...net, ...fakeClock(), ...logger, run: ssh.run }
+  );
+  return { result, lines: logger.lines, output: [...logger.lines, ...result.summary].join("\n") };
+}
+
+test("smoke that passes never opens SSH and removes its temporary key", async () => {
+  const net = fakeNetwork(
+    response(201, { ssh_key: { id: 77 } }),
+    response(202, { droplet: { id: 123 } }),
+    response(200, activeDroplet),
+    response(200),
+    response(204),
+    response(204)
+  );
+  const ssh = fakeSsh({ status: 0, stdout: "", stderr: "" });
+  const logger = captureLog();
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: ssh.run });
+  assert.equal(result.exitCode, 0);
+  assert.equal(logger.lines.length, 1);
+  assert.deepEqual(
+    ssh.calls.map(({ command }) => command),
+    ["ssh-keygen"]
+  );
+  assert.deepEqual(routes(net.calls), [
+    ["POST", keysUrl],
+    ["POST", dropletsUrl],
+    ["GET", dropletUrl],
+    ["GET", healthUrl],
+    ["DELETE", dropletUrl],
+    ["DELETE", keyUrl],
+  ]);
+  assert.deepEqual(JSON.parse(net.calls[0].body), {
+    name: `omniroute-1click-smoke-${imageId}`,
+    public_key: publicKey,
+  });
+  assert.deepEqual(JSON.parse(net.calls[1].body).ssh_keys, [77]);
+  assertRequestTimeouts(net.calls);
+  const args = ssh.calls[0].args;
+  assert.equal(existsSync(args[args.indexOf("-f") + 1]), false);
+});
+
+test("smoke reads only the Caddy journal, before deleting the Droplet", async () => {
+  const net = failedSmoke();
+  const ssh = fakeSsh({ status: 0, stdout: "", stderr: "" });
+  let callsBeforeSsh;
+  const run = (command, args) => {
+    if (command === "ssh") callsBeforeSsh = routes(net.calls);
+    return ssh.run(command, args);
+  };
+  await runFailedSmoke(net, { run });
+  assert.deepEqual(callsBeforeSsh.at(-1), ["GET", healthUrl]);
+  const sessions = ssh.calls.filter(({ command }) => command === "ssh");
+  assert.equal(sessions.length, 1);
+  const { args } = sessions[0];
+  // A fixed command: .env, omniroute_info.txt and the cloud-init output hold generated passwords.
+  assert.deepEqual(args.slice(-2), [
+    "root@203.0.113.42",
+    "journalctl -u caddy -o cat -n 200 --no-pager",
+  ]);
+  for (const option of ["BatchMode=yes", "ConnectTimeout=10", "ConnectionAttempts=1"]) {
+    assert.ok(args.includes(option), option);
+  }
+  assert.deepEqual(routes(net.calls).slice(-2), [
+    ["DELETE", dropletUrl],
+    ["DELETE", keyUrl],
+  ]);
+});
+
+test("smoke prints the certificate error and nothing else from the Caddy journal", async () => {
+  const entry = (fields) => JSON.stringify({ ts: 1, logger: "tls.obtain", ...fields });
+  const net = failedSmoke();
+  const ssh = fakeSsh({
+    status: 0,
+    stderr: "",
+    stdout: [
+      "INITIAL_PASSWORD=planted-password",
+      entry({ level: "info", msg: "obtaining certificate", identifier: "planted-field" }),
+      entry({
+        level: "error",
+        msg: "could not get certificate from issuer",
+        error: `[203.0.113.42] ${rateLimited}\n::error::forged ${token}`,
+        account: "planted-account",
+      }),
+    ].join("\n"),
+  });
+  const { result, lines, output } = await runFailedSmoke(net, ssh);
+  assert.equal(result.exitCode, 1);
+  assert.match(lines[0], /^::error::.*HTTPS health.*ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR/);
+  assert.match(lines[1], /^Caddy log: showing 2 of 2 .*Skipped 1 other line\.$/);
+  assert.ok(lines[2].startsWith("Caddy error: could not get certificate from issuer: "));
+  assert.ok(lines[2].includes(rateLimited));
+  assert.equal(lines[3], "Caddy info: obtaining certificate");
+  assert.equal(lines.length, 4);
+  for (const text of ["planted", "203.0.113.42", token]) assert.ok(!output.includes(text), text);
+  for (const line of lines.slice(1)) assert.doesNotMatch(line, /^(?:::|##)|[\r\n]/);
+});
+
+test("smoke caps the Caddy output, newest errors first, and folds repeated lines", async () => {
+  const entries = Array.from({ length: 60 }, (_, index) =>
+    JSON.stringify({ level: "error", msg: `failure ${index}`, error: "x".repeat(300) })
+  );
+  const repeated = JSON.stringify({ level: "error", msg: "same", error: rateLimited });
+  const net = failedSmoke();
+  const ssh = fakeSsh({
+    status: 0,
+    stderr: "",
+    stdout: [
+      ...entries,
+      repeated,
+      repeated,
+      repeated,
+      JSON.stringify({ level: "info", msg: "last" }),
+    ].join("\n"),
+  });
+  const { lines } = await runFailedSmoke(net, ssh);
+  const printed = lines.slice(2);
+  assert.match(printed[0], /^Caddy error \(3 times\): same: HTTP 429/);
+  assert.match(printed[1], /^Caddy error: failure 59: /);
+  assert.ok(printed.length <= 20);
+  assert.ok(printed.join("\n").length <= 4096);
+});
+
+test("smoke keeps the HTTPS error when the Caddy journal cannot be read", async () => {
+  for (const [answer, expected] of [
+    [
+      { status: 255, stdout: "", stderr: "root@203.0.113.42: Permission denied" },
+      /ssh failed.*Permission denied/,
+    ],
+    [{ status: null, error: new Error("spawnSync ssh ETIMEDOUT") }, /ssh failed.*ETIMEDOUT/],
+    [
+      { status: 0, stdout: "Please wait while we get your droplet ready...\n", stderr: "" },
+      /first boot had not finished/,
+    ],
+    [{ status: 0, stdout: "", stderr: "" }, /empty/],
+  ]) {
+    const net = failedSmoke();
+    const { result, lines, output } = await runFailedSmoke(net, fakeSsh(answer));
+    assert.equal(result.exitCode, 1);
+    assert.match(lines[0], /^::error::.*HTTPS health.*ERR_SSL_TLSV1_ALERT_INTERNAL_ERROR/);
+    assert.match(lines[1], /^::warning::/);
+    assert.match(lines[1], expected);
+    assert.ok(!output.includes("203.0.113.42"));
+    assert.deepEqual(routes(net.calls).slice(-2), [
+      ["DELETE", dropletUrl],
+      ["DELETE", keyUrl],
+    ]);
+  }
+});
+
+test("smoke deletes the Droplet and the key independently and names what is left", async () => {
+  const ssh = () => fakeSsh({ status: 0, stdout: "", stderr: "" });
+  const keyLeft = await runFailedSmoke(failedSmoke({ key: response(403) }), ssh());
+  assert.match(keyLeft.lines[0], /^::error::.*HTTPS health/);
+  assert.match(keyLeft.output, /::warning::.*SSH key 77.*HTTP 403/);
+
+  const net = failedSmoke({ droplet: response(500) });
+  const dropletLeft = await runFailedSmoke(net, ssh());
+  assert.equal(dropletLeft.result.exitCode, 1);
+  assert.match(dropletLeft.lines[0], /^::error::.*delete smoke Droplet 123.*HTTP 500/);
+  // The deletion failure must not hide why the smoke test failed.
+  assert.match(dropletLeft.lines[0], /HTTPS health/);
+  assert.deepEqual(routes(net.calls).at(-1), ["DELETE", keyUrl]);
+});
+
+test("smoke runs without log collection when the key cannot be registered", async () => {
+  const net = fakeNetwork(
+    response(403, `denied ${token}`),
+    response(202, { droplet: { id: 123 } }),
+    response(200, activeDroplet),
+    response(200),
+    response(204)
+  );
+  const ssh = fakeSsh({ status: 0, stdout: "", stderr: "" });
+  const logger = captureLog();
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: ssh.run });
+  assert.equal(result.exitCode, 0);
+  assert.match(logger.lines[0], /passed HTTPS health/);
+  assert.match(logger.lines[1], /^::warning::.*SSH key.*HTTP 403.*\[redacted\]/);
+  assert.equal(JSON.parse(net.calls[1].body).ssh_keys, undefined);
+  assert.deepEqual(routes(net.calls).at(-1), ["DELETE", dropletUrl]);
+});
+
+test("smoke removes the key when the Droplet cannot be created", async () => {
+  const net = fakeNetwork(
+    response(201, { ssh_key: { id: 77 } }),
+    response(422, "no capacity"),
+    response(204)
+  );
+  const ssh = fakeSsh({ status: 0, stdout: "", stderr: "" });
+  const logger = captureLog();
+  const result = await smoke(smokeEnv, { ...net, ...fakeClock(), ...logger, run: ssh.run });
+  assert.equal(result.exitCode, 1);
+  assert.match(logger.lines[0], /^::error::.*HTTP 422/);
+  assert.deepEqual(routes(net.calls), [
+    ["POST", keysUrl],
+    ["POST", dropletsUrl],
+    ["DELETE", keyUrl],
+  ]);
 });
 
 test("smoke uses HTTPS and leaves TLS verification enabled", () => {
@@ -537,17 +829,43 @@ test("submit skips missing credentials with a warning and summary", async () => 
 });
 
 test("submit patches the listing and reports the returned status", async () => {
-  const net = fakeNetwork(response(200, { status: { value: "pending" } }));
+  const net = fakeNetwork(
+    response(200, { status: { value: "pending" } }),
+    response(201, { tag: { name: submittedTag } }),
+    response(204)
+  );
   const result = await submit(submitEnv, { ...net, ...captureLog() });
   assert.equal(result.exitCode, 0);
   assert.equal(result.outputs.status, "pending");
   assert.match(result.summary[0], /Status: pending/);
   assert.deepEqual(routes(net.calls), [
     ["PATCH", "https://api.digitalocean.com/api/v1/vendor-portal/apps/marketplace-app_1"],
+    ["POST", "https://api.digitalocean.com/v2/tags"],
+    ["POST", `https://api.digitalocean.com/v2/tags/${submittedTag}/resources`],
   ]);
+  assert.deepEqual(JSON.parse(net.calls[1].body), { name: submittedTag });
+  assert.deepEqual(JSON.parse(net.calls[2].body), {
+    resources: [{ resource_id: imageId, resource_type: "image" }],
+  });
   assert.deepEqual(JSON.parse(net.calls[0].body), submissionBody(submitEnv));
   assert.equal(net.calls[0].headers.Authorization, `Bearer ${token}`);
   assertRequestTimeouts(net.calls);
+});
+
+test("submit stays accepted with a warning when the snapshot cannot be marked", async () => {
+  for (const replies of [
+    [response(201, {}), response(403, `denied ${token}`)],
+    [new Error(`Network failed for ${token}`)],
+  ]) {
+    const net = fakeNetwork(response(200, { status: { value: "pending" } }), ...replies);
+    const logger = captureLog();
+    const result = await submit(submitEnv, { ...net, ...logger });
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.outputs.status, "pending");
+    assert.match(logger.lines[0], /submission accepted/);
+    assert.match(logger.lines[1], new RegExp(`^::warning::.*${imageId}.*${submittedTag}`));
+    assert.ok(![...logger.lines, ...result.summary].join("\n").includes(token));
+  }
 });
 
 test("submit reports a 400 for an app pending or in review as blocked", async () => {
@@ -558,6 +876,8 @@ test("submit reports a 400 for an app pending or in review as blocked", async ()
     assert.equal(result.exitCode, 0);
     assert.equal(result.outputs.status, "blocked-by-review");
     assert.match(logger.lines[0], /^::warning::.*blocked/);
+    // Not submitted, so the snapshot must not be marked.
+    assert.equal(net.calls.length, 1);
   }
 });
 

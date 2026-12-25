@@ -309,3 +309,66 @@ test("a sticky batch completion advances into the current cycle instead of stall
   assert.equal(rrCounters.get("combo-cycle"), 9);
   rrCounters.delete("combo-cycle");
 });
+
+test("a sticky batch wrapping from C to A advances to B, including the next cycle", () => {
+  const targets = [{ executionKey: "a" }, { executionKey: "b" }, { executionKey: "c" }] as never[];
+  const combo = "wrap-two-batches";
+  rrCounters.set(combo, 2);
+  const { getStickyRoundRobinStartIndex, advanceRrCounterToServed } = rrStateModule;
+  for (const cycle of [2, 5]) {
+    assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 2);
+    // C failed, A served the batch. The continuation stays on A until the batch completes.
+    for (let i = 0; i < 3; i++) {
+      recordStickyRoundRobinSuccess(combo, targets[0], 3, targets, cycle);
+      if (i < 2) assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 0);
+    }
+    assert.equal(rrCounters.get(combo), cycle + 2);
+    assert.equal(getStickyRoundRobinStartIndex(combo, targets, 3).startIndex, 1);
+    // B serves its entire batch; the next round starts at C again.
+    for (let i = 0; i < 3; i++)
+      recordStickyRoundRobinSuccess(combo, targets[1], 3, targets, cycle + 2);
+  }
+  const later = rrCounters.get(combo);
+  advanceRrCounterToServed(combo, 0, 3, 2);
+  recordStickyRoundRobinSuccess(combo, targets[0], 3, targets, 2);
+  assert.equal(rrCounters.get(combo), later, "late completion must not advance a new cycle");
+  assert.equal(rrStickyTargets.has(combo), false, "late completion must not re-pin an old batch");
+});
+
+test("native round-robin batch starts at B after failing at C and serving at A", async () => {
+  const combo = makeRRCombo("rr-native-wrap", 3);
+  rrCounters.set(combo.name, 2);
+  const attempts: string[] = [];
+  for (let turn = 0; turn < 10; turn++) {
+    const response = await handleComboChat({
+      body: { messages: [{ role: "user", content: `ordinary turn ${turn}` }], stream: false },
+      combo,
+      allCombos: [combo],
+      isModelAvailable: async () => true,
+      settings: { promptCacheAffinityEnabled: false },
+      log: makeLog(),
+      handleSingleModel: async (_body, modelStr, target) => {
+        attempts.push(target?.connectionId ?? "");
+        if (target?.connectionId === "conn-C") {
+          return Response.json({ error: { message: "temporarily unavailable" } }, { status: 503 });
+        }
+        return Response.json({ choices: [{ message: { role: "assistant", content: modelStr } }] });
+      },
+    });
+    assert.equal(response.status, 200);
+  }
+  assert.deepEqual(attempts, [
+    "conn-C",
+    "conn-A",
+    "conn-A",
+    "conn-A",
+    "conn-B",
+    "conn-B",
+    "conn-B",
+    "conn-C",
+    "conn-A",
+    "conn-A",
+    "conn-A",
+    "conn-B",
+  ]);
+});

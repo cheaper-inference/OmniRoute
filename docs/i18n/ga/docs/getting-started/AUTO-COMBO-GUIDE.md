@@ -166,36 +166,36 @@ Cuidíonn sé seo le OmniRoute a fháil amach cé na soláthraithe is fearr a oi
 
 ## Ceisteanna Coitianta
 
-### "An roghnóidh sé an tsamhail is costasaí i gcónaí?"
+### "An roghnóidh sé an tsamhail is daoire i gcónaí?"
 
-**Ní roghnóidh.** Ní dhéanann costas ach 15% den scór de réir réamhshocraithe. Is féidir le soláthraí saor, tapa, sláintiúil ceann daor a shárú. Úsáid `auto/cheap` más mian leat tús áite níos mó fós a thabhairt don chostas.
+**Níl.** Níl an costas ach 15% den scór de réir réamhshocraithe. Is féidir le soláthraí saor, tapa, sláintiúil ceann daor a bhualadh. Úsáid `auto/cheap` más mian leat tosaíocht a thabhairt do chostas níos mó fós.
 
-### "Cad a tharlaíonn má théann soláthraí as feidhm?"
+### "Cad a tharlaíonn má théann soláthraí síos?"
 
-Gabhann OmniRoute thairis air go huathoibríoch agus baineann sé triail as an gcéad cheann eile. Má leanann soláthraí de bheith ag teip, eisiatar go sealadach é (5-30 nóiméad). Ní gá duit aon rud a dhéanamh.
+scipeann OmniRoute go huathoibríoch é agus déanann sé iarracht an chéad cheann eile. Má choinníonn soláthraí ag teip, déantar é a eisiamh go sealadach (5-30 nóiméad). Ní gá duit aon rud a dhéanamh.
 
-### "An féidir liom a fheiceáil cén soláthraí a úsáideadh?"
+### msgstr "An féidir liom a fheiceáil cén soláthraí a úsáideadh?"
 
-Seiceáil ceanntásca an fhreagra — cuireann OmniRoute an soláthraí agus an tsamhail a úsáideadh san áireamh i ngach freagra.
+Seiceáil na ceannteidil freagartha — OmniRoute folaíonn sé an soláthraí agus an tsamhail a úsáidtear i ngach freagra.
 
-### "An bhfoghlaimíonn sé ó m’úsáid?"
+### "An bhfuil sé ag foghlaim ó mo úsáid?"
 
-Foghlaimíonn! Úsáideann an córas scórála sonraí stairiúla (aga folaigh, rátaí earráide, rátaí ratha) chun cinntí níos fearr a dhéanamh le himeacht ama.
+Sea! Úsáideann an córas scórála sonraí stairiúla (latency, rátaí earráide, rátaí ratha) chun cinntí níos fearr a dhéanamh le himeacht ama.
 
 ### "Cad é an difríocht idir `auto` agus `auto/smart`?"
 
-- `auto` — Cothromaithe, taiscéalaíocht 5%
-- `auto/smart` — Tús áite don cháilíocht (na hualuithe céanna le `auto/coding`), taiscéalaíocht 10%
+- `auto` — Cothromaithe, taiscéalaíocht 5%.
+- `auto/smart` — Cáilíocht-an chéad (meáchain chéanna le `auto/coding`), taiscéalaíocht 10%
 
-Úsáid `auto/smart` nuair is mian leat an cháilíocht is fearr agus tú sásta le taiscéalaíocht ó am go chéile.
+Bain úsáid as `auto/smart` nuair is mian leat an caighdeán is fearr agus tá tú ceart go leor le taiscéalaíocht ócáideach.
 
-### "An féidir liom iallach a chur air soláthraí ar leith a úsáid?"
+### msgstr "An féidir liom iachall a chur ar sholáthraí ar leith?"
 
-Is féidir! Úsáid teaglaim leis an straitéis `priority` in ionad `auto`, ansin seol **ainm beacht** na teaglaime mar an réimse `model` (m.sh. `model: "my-combo"` — ní `auto`). Féach an [Tagairt Theicniúil](../routing/AUTO-COMBO.md) le haghaidh sonraí.
+Sea! Bain úsáid as teaglama le straitéis `priority` in ionad `auto`, ansin seol na teaglama** ainm cruinn** mar an réimse `model` (m.sh. `model: "my-combo"` — ní `auto`). Is é an t-ordú a shábháil an pointe tosaigh; Is féidir [le hiarratas comhoiriúnacht](../routing/AUTO-COMBO.md#priority-order-and-request-compatibility) athrú ar an sprioc a thriailtear ar dtús.
 
-### "Cén difríocht atá idir seo agus round-robin?"
+### "Cén chaoi a bhfuil sé seo difriúil ó bhabhta-robín?"
 
-Rothlaíonn round-robin trí na soláthraithe in ord. **Scórálann auto-combo gach soláthraí** agus roghnaíonn sé an ceann is fearr. Tá sé níos cliste — cuireann sé sláinte, luas, costas agus cáilíocht san áireamh.
+Timthriallta cruinne-robín trí sholáthraithe in ord. Auto- teaglama** scóir gach soláthraí** agus roghnaíonn sé an ceann is fearr. Tá sé níos cliste — gheall ar shláinte, luas, costas agus cáilíocht.
 
 ---
 

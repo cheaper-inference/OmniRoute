@@ -151,13 +151,17 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
   "fill-first": {
     ordering: "fill-first",
     runtimeUnitOrder: "declared",
+    stickinessRespectsDeclaredOrder: true,
     promptCacheAffinityScope: "model",
     protectsFirstTargetFromAffinity: true,
   },
   p2c: { ordering: "p2c" },
   random: { ordering: "random", runtimeUnitOrder: "shuffle", unitExecutionOrder: "shuffle" },
   "least-used": { ordering: "least-used" },
-  "cost-optimized": { ordering: "cost-optimized" },
+  "cost-optimized": {
+    ordering: "cost-optimized",
+    stickinessRespectsDeclaredOrder: true,
+  },
   // Quota-scored orderings are the operator's fallback ladder: prompt-cache affinity
   // may only reorder accounts inside a model, never lift a fallback model ahead of a
   // quota-backed one.
@@ -182,6 +186,7 @@ const STRATEGY_TRAIT_OVERRIDES: Record<AnyRoutingStrategyValue, StrategyTraitOve
   },
   auto: {
     ordering: "auto",
+    stickinessRespectsModelDeck: true,
     protectsFirstTargetFromAffinity: true,
     smartPipeline: true,
     autoWeightsCacheAffinity: true,

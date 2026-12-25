@@ -1,6 +1,7 @@
 /** Round-robin combo dispatcher. Lift-as-is from combo.ts. @internal */
 import { createRoundRobinTrace } from "./roundRobinTrace.ts";
 import { cloneForQuality } from "./preContentTransportFailure.ts";
+import { isNoSameConnectionReplayResponse } from "../../utils/noReplayResponse.ts";
 import {
   checkFallbackError,
   decayModelFailureCount,
@@ -10,6 +11,7 @@ import {
   isModelLocked,
   recordProviderSuccess,
 } from "../accountFallback.ts";
+import { isChatGPTSubscriptionSharingQuota } from "../accountFallback/chatgptSubscriptionQuota.ts";
 import { getOpencodeGoPlanLimitMatch } from "../../config/providerErrorRules.ts";
 import {
   errorResponse,
@@ -130,7 +132,7 @@ import {
 import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
-  handlePreContentStreamRetry,
+  handlePreContentStreamRetryUnlessQuota,
   isProviderSafetyStreamFailure,
   qualityValidationFailure,
 } from "./executeTargetClassify.ts";
@@ -142,7 +144,10 @@ import {
 import { isEmptyStreamSiblingRecoveryEnabled } from "../streamRecovery.ts";
 import { waitForCooldownAwareRetry } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { getCachedProviderConnectionById } from "../../../src/lib/db/readCache.ts";
-import { applyComboTargetExhaustion } from "./targetExhaustion.ts";
+import {
+  applyComboTargetExhaustion,
+  markChatGPTSubscriptionSharingQuotaExhaustion,
+} from "./targetExhaustion.ts";
 import { isRetryAfterEligibleStatus } from "./unavailableRetryGate.ts";
 import { isRecord } from "./comboData.ts";
 import { createRRDashboardEvents, selectedConnectionIdOf } from "./rrDashboardEvents.ts";
@@ -1077,6 +1082,26 @@ export async function handleRoundRobinCombo({
               // Fix #1707: Set terminal state so the fallback doesn't emit
               // misleading ALL_ACCOUNTS_INACTIVE when the real issue is quality.
               const qualityFailure = classifyQualityFailure(quality);
+              // #23854: a ChatGPT Subscription Sharing quota error frame in a
+              // 200 stream exhausts the connection for the remaining legs.
+              const chatGptQuotaFailure = markChatGPTSubscriptionSharingQuotaExhaustion(
+                {
+                  provider,
+                  connectionId: selectedConnectionIdOf(result) || target.connectionId,
+                },
+                {
+                  status: quality.upstreamFailure?.status ?? qualityFailure.status,
+                  errorText: quality.upstreamFailure?.message ?? quality.reason ?? "",
+                  structuredError: quality.upstreamFailure,
+                  sets: {
+                    exhaustedProviders,
+                    exhaustedConnections,
+                    transientRateLimitedProviders,
+                  },
+                  log,
+                  tag: "COMBO-RR",
+                }
+              );
               if (qualityFailure.requestScoped)
                 rejectedModelKeys.add(requestScopedReplayKey(modelStr));
               lastError = `Upstream response failed quality validation: ${quality.reason}`;
@@ -1088,7 +1113,13 @@ export async function handleRoundRobinCombo({
                 kind: qualityFailure.kind,
               });
               if (
-                handlePreContentStreamRetry(quality, retry, { maxRetries, signal, log }, modelStr)
+                handlePreContentStreamRetryUnlessQuota(
+                  quality,
+                  retry,
+                  { maxRetries, signal, log },
+                  modelStr,
+                  chatGptQuotaFailure
+                )
               )
                 continue;
               fallbackCount++;
@@ -1170,12 +1201,18 @@ export async function handleRoundRobinCombo({
             const servedIndex = findSameStepIndex(initialTargets, target);
             if (stickyRoundRobinEnabled) {
               const servedStep = initialTargets[servedIndex] ?? target;
-              recordStickyRoundRobinSuccess(combo.name, servedStep, stickyLimit, initialTargets);
+              recordStickyRoundRobinSuccess(
+                combo.name,
+                servedStep,
+                stickyLimit,
+                initialTargets,
+                counter
+              );
             } else if (offset > 0) {
               // Only a fallback needs the correction, and only forwards: a first-try success was
               // already counted at request start, and a concurrent sibling may have advanced the
               // pointer further than this request's snapshot.
-              advanceRrCounterToServed(combo.name, servedIndex, initialTargets.length);
+              advanceRrCounterToServed(combo.name, servedIndex, initialTargets.length, counter);
             }
 
             // #3825: (re)record the sticky binding so the next turn re-pins (prompt-cache).
@@ -1427,7 +1464,8 @@ export async function handleRoundRobinCombo({
             targetCooldownMs > 0 &&
             // Persisted on the one account it belongs to; the step gate is shared by all accounts.
             getOpencodeGoPlanLimitMatch(provider, result.status, result.headers, errorText)
-              ?.scope !== "connection"
+              ?.scope !== "connection" &&
+            !isChatGPTSubscriptionSharingQuota(provider, result.status, errorText, structuredError)
           ) {
             semaphore.markRateLimited(semaphoreKey, targetCooldownMs);
             log.warn(
@@ -1446,6 +1484,9 @@ export async function handleRoundRobinCombo({
           const isTransient =
             !isStreamReadinessFailure &&
             !isTokenLimitBreach &&
+            // A failover-only custom node already had its connection excluded (#23766); a
+            // same-target retry would dial that connection again.
+            !isNoSameConnectionReplayResponse(result) &&
             (!scopedFailure || isAccountSemaphoreCapacityFailure(structuredError)) &&
             [408, 429, 500, 502, 503, 504].includes(result.status);
           // Explicit failover preference applies only while a sibling target remains.

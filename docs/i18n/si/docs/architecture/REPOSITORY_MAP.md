@@ -487,11 +487,10 @@ scripts/
 | `ci/toolchain.json`                      | CI මෙවලම් දාම අනුවාද                                                                                                      |
 | `quality/quality-baseline.json`          | බහු-මෙට්‍රික් රැට්චෙට් මූලික රේඛාව (ආවරණය, අනතුරු ඇඟවීම්, අනුපිටපත් කිරීම, ...)                                           |
 | `quality/*-baseline.json`                | තනි ගේට්ටු සඳහා ශීත කළ මූලික රේඛා (සංකීර්ණත්වය, අනුපිටපත් කිරීම, ගොනු ප්‍රමාණය, ටයිප් චෙක් පෙති, පරීක්ෂණ සොයා ගැනීම, ...) |
-| `quality/*-allowlist.json`               | ගේට්ටු අවසර ලැයිස්තු (යැපීම්, බලපත්‍ර, AI ආරෝපණය, අමතක වූ-සහෝදර පරීක්ෂණ, ...)                                             |
+| `quality/*-allowlist.json`               | ද්වාර අවසර ලැයිස්තු (යැපීම්, බලපත්‍ර, AI ආරෝපණය, අමතක වූ-සහෝදර පරීක්ෂණ, ...)                                              |
 | `quality/eslint-suppressions.json`       | `npm run lint` මගින් යොදන ලද ශීත කළ ESLint මර්දනය                                                                         |
 | `quality/gate-manifest.json`             | ගේට් මැනිෆෙස්ටය `scripts/quality/gate-manifest.mjs` මගින් පරීක්ෂා කර ඇත                                                   |
 | `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` සඳහා නිරෝධායන ඉන්වෙන්ටරි                                                                    |
-| `quality/skill-templates/`               | `scripts/quality/check-skill-contract.mjs` මගින් පරීක්ෂා කරන ලද කැනොනිකල් SKILL.md සැකිලි                                 |
 | `quality/release-acceptance.schema.json` | මුදා හැරීමේ-පිළිගැනීමේ සාක්ෂි ක්‍රම — බලන්න [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
 | `release/`                               | චේන්ජ්ලොග් ප්‍රතිසන්ධාන සහ wreq-js ස්වදේශීය මැනිෆෙස්ටය, බලපත්‍ර ඉන්වෙන්ටරි සහ දැන්වීම්                                    |
 

@@ -491,7 +491,6 @@ Inventar porți și politici: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Suprimarea ESLint înghețată aplicată de `npm run lint`                                                                                                             |
 | `quality/gate-manifest.json`             | Manifestul poarta verificat de `scripts/quality/gate-manifest.mjs`                                                                                                 |
 | `quality/vitest-exclusions.json`         | Inventar de carantină pentru `vitest.quarantine.config.ts`                                                                                                         |
-| `quality/skill-templates/`               | Șabloane canonice SKILL.md verificate de `scripts/quality/check-skill-contract.mjs`                                                                                |
 | `quality/release-acceptance.schema.json` | Schema dovezi de eliberare-acceptare — vezi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                                           |
 | `release/`                               | Reconcilieri din jurnalul de modificări și manifestul nativ wreq-js, inventarul de licențe și notificări                                                           |
 

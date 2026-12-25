@@ -135,47 +135,46 @@ Vagy az irányítópulton keresztül: **Beállítások → Alagutak → Cloudfla
 
 ## 2. ngrok
 
-A `src/lib/ngrokTunnel.ts` az **`@ngrok/ngrok` SDK-t** használja (folyamaton belül, CLI-alfolyamat nélkül). A natív modul lusta betöltéssel, az első indításkor kerül importálásra, így az előre lefordított binárisokkal nem rendelkező platformokon az alkalmazás nem hibásodik meg rendszerindításkor.
+`src/lib/ngrokTunnel.ts`**`@ngrok/ngrok` SDK** (folyamatban, nincs CLI alfolyamat). A natív modult lustán importálják az első indításkor, így az előre beépített binárisok nélküli platformok nem törik meg az alkalmazást rendszerindításkor.
 
 ### Előfeltételek
 
-1. Regisztráljon a <https://ngrok.com> oldalon.
-2. Másolja ki az authtokent az ngrok vezérlőpultjáról.
-3. Adja meg az alábbi módok egyikén:
+1. Regisztráljon a <https://ngrok.com>.
+2. Másolja ki a hitelesítési kódot a ngrok irányítópultjáról.
+3. Adja meg az alábbi módon:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, vagy
-   - Vezérlőpult: **Beállítások → Alagutak → ngrok**, vagy
-   - REST-törzs (egyszeri): `{"action":"enable","authToken":"<token>"}`.
+   - Műszerfal:** Beállítások → Alagutak → ngrok** , vagy
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, csak erről a gépről vagy annak helyi hálózatáról fogadható el (loopback vagy privát LAN, soha nem fordított proxyn keresztül). A távoli irányítópult lehetővé teszi az alagutat a kiszolgáló `NGROK_AUTHTOKEN` jével.
 
-Ha egyik sincs beállítva, az állapot `phase: "needs_auth"` értéket ad vissza.
+Ha egyik sincs beállítva, az állapot `phase: "needs_auth"` értékkel tér vissza.
 
-### Engedélyezés / letiltás REST-en keresztül
+### Engedélyezés / letiltás REST keresztül
 
 ```bash
-# Engedélyezés (a környezetből származó NGROK_AUTHTOKEN használatával)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Engedélyezés közvetlenül megadott tokennel
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Állapot
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Letiltás
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-A válasz tartalmazza a hozzárendelt `publicUrl` értéket (például:
-`https://abcd-1234.ngrok-free.app`). Az egyéni tartományokat, régiókat és házirendszabályokat az ngrok vezérlőpultján kell konfigurálni — maga az OmniRoute csak a helyi cél-URL-t továbbítja az SDK-nak.
+A válasz tartalmazza a hozzárendelt `publicUrl` (pl. `https://abcd-1234.ngrok-free.app`). Az egyéni tartományokat, régiókat és házirendszabályokat a ngrok irányítópulton kell konfigurálni. — OmniRoute maga csak a helyi URL célt továbbítja a SDK nek.
 
 ## 3. Tailscale Funnel
 
@@ -226,24 +225,25 @@ Ha a Funnel nincs engedélyezve az adminisztrációs konzolon, a válasz tartalm
 | --------------- | ----------------------------------------------- |
 | `TAILSCALE_BIN` | A `tailscale` bináris útvonalának felülbírálása |
 
-## Végpontok összefoglalása
+## Végpont összefoglaló
 
-| Végpont                               | Metódus | Törzs                               | Hitelesítés |
+| Végpont                               | Módszer | Test                                | Auth        |
 | ------------------------------------- | ------- | ----------------------------------- | ----------- |
-| `/api/tunnels/cloudflared`            | `GET`   | —                                   | felügyeleti |
-| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | felügyeleti |
-| `/api/tunnels/ngrok`                  | `GET`   | —                                   | felügyeleti |
-| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | felügyeleti |
-| `/api/tunnels/tailscale`              | `GET`   | —                                   | felügyeleti |
-| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | felügyeleti |
-| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | felügyeleti |
-| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | felügyeleti |
-| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | felügyeleti |
-| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | felügyeleti |
-| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | felügyeleti |
+| `/api/tunnels/cloudflared`            | `GET`   | —                                   | menedzsment |
+| `/api/tunnels/cloudflared`            | `POST`  | `{action: "enable" \| "disable"}`   | menedzsment |
+| `/api/tunnels/ngrok`                  | `GET`   | —                                   | menedzsment |
+| `/api/tunnels/ngrok`                  | `POST`  | `{action, authToken?}`              | menedzsment |
+| `/api/tunnels/tailscale`              | `GET`   | —                                   | menedzsment |
+| `/api/tunnels/tailscale/check`        | `GET`   | —                                   | menedzsment |
+| `/api/tunnels/tailscale/install`      | `POST`  | `{sudoPassword?}` (SSE)             | menedzsment |
+| `/api/tunnels/tailscale/start-daemon` | `POST`  | `{sudoPassword?}`                   | menedzsment |
+| `/api/tunnels/tailscale/login`        | `POST`  | `{hostname?}`                       | menedzsment |
+| `/api/tunnels/tailscale/enable`       | `POST`  | `{sudoPassword?, hostname?, port?}` | menedzsment |
+| `/api/tunnels/tailscale/disable`      | `POST`  | `{sudoPassword?}`                   | menedzsment |
 
-Nincs központi `/api/settings/tunnels` végpont — minden háttérrendszer
-független.
+Nincs központi `/api/settings/tunnels` végpont — minden háttér független.
+
+A ngrok `POST` csak a visszacsatolásból vagy a privát LAN ből fogad `authToken` a törzsben; egy távoli hívó megkapja `403`, és engedélyezi az alagutat a szerver `NGROK_AUTHTOKEN` jével.
 
 ## Az OAuth-visszahívás szempontjai
 
@@ -283,35 +283,27 @@ függetlenül követi nyomon.
 
 ## Hibaelhárítás
 
-### „A cloudflared bináris nem található”
+### "Cloudflared bináris nem található"
 
-Az OmniRoute az első használatkor megpróbálja automatikusan telepíteni. Ha a telepítés blokkolva van
-(korlátozott hálózat, nincs GitHub-hozzáférés), töltse le manuálisan a `cloudflared` fájlt innen:
-<https://github.com/cloudflare/cloudflared/releases>, majd állítsa be a
-`CLOUDFLARED_BIN=/path/to/cloudflared` értéket.
+OmniRoute megkísérli az automatikus telepítést az első használatkor. Ha a telepítés le van tiltva (korlátozott hálózat, nincs GitHub hozzáférés), töltse le manuálisan `cloudflared` innen
+<https://github.com/cloudflare/cloudflared/releases> és állítsa be
+`CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### „ngrok: authtoken szükséges”
+### "ngrok: hitelesítés szükséges"
 
-A `phase: "needs_auth"` azt jelenti, hogy nem található authtoken. Állítsa be az `NGROK_AUTHTOKEN` változót az
-`.env` fájlban, konfigurálja az irányítópulton keresztül, vagy adja át az `authToken` értéket az engedélyező POST-kérés
-törzsében.
+`phase: "needs_auth"` azt jelenti, hogy nem található hitelesítő. Állítsa be `NGROK_AUTHTOKEN` `.env`-ben, konfigurálja a műszerfalon keresztül, vagy erről a gépről vagy annak helyi hálózatáról adja át `authToken` az engedélyezési POST törzsben.
 
-### „tailscale: a funnel nincs engedélyezve”
+### "tailscale: tölcsér nincs engedélyezve"
 
-Ha az engedélyezési válasz tartalmazza a `funnelNotEnabled: true` értéket, akkor a Funnel le van tiltva
-a tailnethez. Nyissa meg a visszaadott `enableUrl` címet (vagy a felügyeleti konzol funkcióoldalát),
-és kapcsolja be a Funnelt.
+Ha az engedélyezési válasz tartalmazza `funnelNotEnabled: true`, a tölcsér le van tiltva a hátsó hálózatnál. Nyissa meg a visszaküldött `enableUrl` (vagy a felügyeleti konzol szolgáltatásoldalát), és kapcsolja be a tölcsért.
 
-### Az alagút URL-jének változásai megszakítják az OAuth-ot
+### Alagút URL változások szünet OAuth
 
-Használjon fenntartott domainnel rendelkező ngrokot vagy Tailscale Funnelt (mindkettő csomópontonként stabil).
-A Cloudflare Quick Tunnelek jellegükből adódóan ideiglenesek, ezért hosszú távú
-OAuth-visszahívásokhoz nem ajánlottak.
+Használja ngrok lefoglalt domainnel vagy Tailscale tölcsérrel (mindkettő csomópontonként stabil). Cloudflare gyorsalagutak tervezésüknél fogva múlékonyak, és nem ajánlottak hosszú élettartamú OAuth visszahívásokhoz.
 
-### Engedély megtagadva Linux/macOS rendszeren a Tailscale használatakor
+### Engedély megtagadva a Linux/macOS Tailscale számára
 
-A `tailscaled` root jogosultságot igényel. Adja meg a `sudoPassword` értéket a megfelelő POST-végpontnak,
-vagy futtassa saját maga a démont (`sudo systemctl start tailscaled`).
+`tailscaled` nak root kell. Adja meg `sudoPassword` a megfelelő POST végponthoz, vagy futtassa saját maga a démont (`sudo systemctl start tailscaled`).
 
 ## Lásd még
 

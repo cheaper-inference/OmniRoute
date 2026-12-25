@@ -6,25 +6,8 @@
 
 @AGENTS.md
 
-**Tất cả các quy tắc dự án đều có trong [`AGENTS.md`](AGENTS.md)** — nguồn sự thật duy nhất cho mọi trợ lý AI ; quá trình nhập ở trên đã tải nó. Không thêm lại các quy tắc dự án ở đây. Mọi thứ bên dưới áp dụng ONLY cho Claude Code — sàng lọc hoạt động của các quy tắc đã được xác định trong `AGENTS.md`.
-
-## Cách ly Worktree — Claude Mã cụ thể
-
-- Xác nhận nhánh cơ sở với nhà điều hành thông qua `AskUserQuestion` (Quy tắc cứng #19) trừ khi họ đã thông báo cho bạn.
-- Tạo cây làm việc với `scripts/dev/new-worktree.sh <branch> <confirmed-base>` (nó nằm dưới `.claude/worktrees/`, liên kết cứng `node_modules` và sao chép `.husky/_`), sau đó gọi `EnterWorktree` bằng `path` của nó. Luôn vượt qua cơ sở: nếu không có nó, tập lệnh sẽ chọn `release/*` cao nhất, đây có thể không phải là giá trị mà nhà điều hành đã xác nhận. Một cây làm việc mà `EnterWorktree` tự tạo ra không có liên kết cứng cũng như không có móc nối, do đó không có cổng xác nhận trước nào chạy trong đó.
+Các quy tắc được chia sẻ bởi tất cả những người đóng góp đều có trong [AGENTS.md](../../../AGENTS.md). Việc nhập ở trên sẽ tải chúng.
 
 ## Các chất phụ và git
 
-Mọi tác nhân phụ chạm vào git (Công cụ tác nhân hoặc tập lệnh Quy trình công việc) đều nhận được nguyên văn `git stash` cấm của Quy tắc cứng #22 a trong lời nhắc của nó — sự tái diễn được ghi lại của sự cố cất giấu đến từ một tác nhân phụ.
-
-## Lập kế hoạch tạo phẩm — siêu năng lực ghi đè đường dẫn
-
-Kỹ năng siêu năng lực thông báo mặc định theo `docs/superpowers/plans/`, `docs/superpowers/specs/` và `docs/research/`. Viết lại từng cái thành `_tasks/` tương đương với nó trong `AGENTS.md` → "Các hiện vật lập kế hoạch và nghiên cứu" trước khi viết và cam kết nó với `git -C _tasks …`, không bao giờ có trong repo chính.
-
-## Tập tin cào — `_artifacts/`, không phải `/tmp`
-
-Dự án này ghi đè bảng ghi nhớ phiên của bộ khai thác (`/tmp/claude-*/…`). Viết các tệp tạm thời — xuất, zip được tạo, đầu ra trung gian một lần — đến `/home/diegosouzapw/dev/proxys/OmniRoute/_artifacts/`: một đường dẫn `_*` gốc được gitignored, do đó người vận hành tìm và xóa tất cả vết xước ở một nơi. Thay vào đó, các kế hoạch, thông số kỹ thuật, nghiên cứu và bàn giao lâu dài sẽ được chuyển đến `_tasks/` (Quy tắc cứng #23).
-
-## Đế đỏ
-
-Để tiêu hao trạng thái màu đỏ tích lũy (mũi cơ bản + đỏ PRs), hãy sử dụng kỹ năng `/sweep-reds`.
+Khi bạn giao công việc Git cho một tác nhân phụ, hãy đưa vào hướng dẫn của nó lệnh cấm `git stash` khỏi quy tắc cứng #22a.

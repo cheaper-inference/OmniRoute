@@ -677,3 +677,100 @@ test("a pin recorded for one step is not applied to another step on the same acc
     "the pinned step wins even when it starts second"
   );
 });
+
+test("the scoped peek and write use one identity even without a session header", async () => {
+  const messages = [{ role: "user", content: "ordinary conversation" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+  const options = { callerScope: "caller-a" };
+  const first = await applySessionStickiness(targets, messages, "combo-keyed", options);
+  assert.ok(first.messageHash);
+  recordStickyBinding(first.messageHash, "conn-A", "combo-keyed", targets[0].modelStr);
+  const matching = peekSessionStickinessBinding(messages, "combo-keyed", null, "caller-a");
+  assert.equal(matching.messageHash, first.messageHash);
+  assert.equal(matching.connectionId, "conn-A");
+  assert.equal(
+    peekSessionStickinessBinding(messages, "combo-keyed", null, "caller-b").connectionId,
+    null
+  );
+});
+
+test("model-selecting strategies keep the selected model and reuse its eligible account", async () => {
+  const messages = [{ role: "user", content: "model changes between turns" }];
+  const options = { sessionKey: "header:model-switch", respectModelDeck: true };
+  const oldModel = makeProviderTarget("openai", "openai/old");
+  const newModel = makeProviderTarget("openai", "openai/new");
+  const first = await applySessionStickiness([oldModel, newModel], messages, "combo-auto", options);
+  assert.ok(first.messageHash);
+  recordStickyBinding(
+    first.messageHash,
+    "conn-A",
+    "combo-auto",
+    oldModel.modelStr,
+    oldModel.executionKey
+  );
+  const second = await applySessionStickiness(
+    [newModel, oldModel],
+    messages,
+    "combo-auto",
+    options
+  );
+  assert.equal(second.targets[0].modelStr, newModel.modelStr);
+  assert.equal(second.targets[0].stickyPreferredConnectionId, "conn-A");
+  assert.equal(second.targets[1].stickyPreferredConnectionId, undefined);
+});
+
+test("ordered strategies may retain an account inside the chosen step but not lift a fallback", async () => {
+  const messages = [{ role: "user", content: "recovered primary" }];
+  const options = { sessionKey: "header:ordered-recovery", respectDeclaredOrder: true };
+  const primary = { ...makeTarget("conn-A"), executionKey: "primary@conn-A" };
+  const sibling = { ...primary, connectionId: "conn-B", executionKey: "primary@conn-B" };
+  const fallback = { ...makeTarget("conn-C"), executionKey: "fallback@conn-C" };
+  const first = await applySessionStickiness(
+    [primary, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.ok(first.messageHash);
+  recordStickyBinding(first.messageHash, "conn-C", "combo-recovery", fallback.modelStr, "fallback");
+  const recovered = await applySessionStickiness(
+    [primary, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.equal(recovered.targets[0].connectionId, "conn-A");
+  recordStickyBinding(first.messageHash, "conn-B", "combo-recovery", primary.modelStr, "primary");
+  const sameStep = await applySessionStickiness(
+    [primary, sibling, fallback],
+    messages,
+    "combo-recovery",
+    options
+  );
+  assert.equal(sameStep.targets[0].connectionId, "conn-B");
+});
+
+test("a delayed health check cannot clear a newer sticky account", async () => {
+  const messages = [{ role: "user", content: "ordinary concurrent conversation" }];
+  const targets = [makeTarget("conn-A"), makeTarget("conn-B")];
+  const initial = await applySessionStickiness(targets, messages, "combo-concurrent");
+  assert.ok(initial.messageHash);
+  recordStickyBinding(initial.messageHash, "conn-A", "combo-concurrent", targets[0].modelStr);
+  let finishHealth!: (health: StickyConnectionHealth) => void;
+  let entered!: () => void;
+  const checking = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  __setStickinessConnectionFetcherForTests(async () => {
+    entered();
+    return new Promise<StickyConnectionHealth>((resolve) => {
+      finishHealth = resolve;
+    });
+  });
+  const pending = applySessionStickiness(targets, messages, "combo-concurrent");
+  await checking;
+  recordStickyBinding(initial.messageHash, "conn-B", "combo-concurrent", targets[1].modelStr);
+  finishHealth({ testStatus: "banned" });
+  await pending;
+  assert.equal(peekStickyBinding(initial.messageHash)?.connectionId, "conn-B");
+});

@@ -5,13 +5,14 @@
  * a length cap, a flag allow-list, a compile check, the `safe-regex`
  * catastrophic-backtracking check, a timed probe run, and a refusal of patterns that match the
  * empty string (a global regex that matches "" never advances). A stored
- * pattern that somehow fails the gate later (hand-edited DB row) is skipped at
- * runtime instead of being compiled raw.
+ * pattern that fails the gate at runtime (hand-edited DB row, or a probe run that
+ * keeps timing out) is skipped instead of being compiled raw.
  */
 
 import vm from "node:vm";
 import safeRegex from "safe-regex";
 import { PII_CUSTOM_PATTERN_LIMITS } from "@/shared/constants/piiTypes";
+import { getPiiPatternSpanUpperBound } from "./piiPatternSpan";
 
 export type PiiCustomPatternType = "regex" | "wildcard";
 
@@ -31,10 +32,17 @@ export interface CompiledPiiRule {
 }
 
 export type PiiPatternRejection =
-  "too_long" | "invalid_flags" | "invalid" | "unsafe" | "matches_empty" | "matches_placeholder";
+  | "too_long"
+  | "invalid_flags"
+  | "invalid"
+  | "unsafe"
+  | "matches_empty"
+  | "matches_placeholder"
+  | "span_unavailable";
 
 export type PiiPatternCompileResult =
-  { ok: true; regex: RegExp } | { ok: false; reason: PiiPatternRejection };
+  | { ok: true; regex: RegExp; maxMatchCodeUnits?: number }
+  | { ok: false; reason: PiiPatternRejection; timedOut?: true };
 
 export const CUSTOM_PII_REPLACEMENT = "[CUSTOM_REDACTED]";
 
@@ -65,6 +73,7 @@ export const PII_PATTERN_REJECTION_MESSAGES: Record<PiiPatternRejection, string>
   unsafe: "Pattern rejected: potentially catastrophic backtracking (ReDoS)",
   matches_empty: "Pattern must not match an empty string",
   matches_placeholder: "Pattern must not match a redaction placeholder such as [CUSTOM_REDACTED]",
+  span_unavailable: "Pattern has no established span within the requested streaming window",
 };
 
 /**
@@ -94,22 +103,43 @@ export function wildcardToRegexSource(pattern: string): string {
 const PROBE_RUN_CHARS = ["a", "\u00e9", "1", " ", "-", "_", "."];
 const PROBE_RUN_LENGTH = 64;
 const PROBE_DEADLINE_MS = 100;
+// A busy or paused host can push a quick pattern past the deadline once, so only a run
+// that times out every time counts.
+const PROBE_TIMEOUT_ATTEMPTS = 3;
 const probeScript = new vm.Script("re.lastIndex = 0; re.test(s)");
 
-function finishesInTime(regex: RegExp): boolean {
-  for (const ch of PROBE_RUN_CHARS) {
-    try {
-      probeScript.runInNewContext(
-        { re: regex, s: ch.repeat(PROBE_RUN_LENGTH) + "!" },
-        { timeout: PROBE_DEADLINE_MS }
-      );
-    } catch {
-      return false;
-    } finally {
-      regex.lastIndex = 0;
-    }
+type ProbeOutcome = "finished" | "timed_out" | "failed";
+
+function probeOnce(regex: RegExp, ch: string): ProbeOutcome {
+  try {
+    probeScript.runInNewContext(
+      { re: regex, s: ch.repeat(PROBE_RUN_LENGTH) + "!" },
+      { timeout: PROBE_DEADLINE_MS }
+    );
+    return "finished";
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    return code === "ERR_SCRIPT_EXECUTION_TIMEOUT" ? "timed_out" : "failed";
+  } finally {
+    regex.lastIndex = 0;
   }
-  return true;
+}
+
+function probeRun(regex: RegExp, ch: string): ProbeOutcome {
+  let outcome = probeOnce(regex, ch);
+  for (let tries = 1; outcome === "timed_out" && tries < PROBE_TIMEOUT_ATTEMPTS; tries++) {
+    outcome = probeOnce(regex, ch);
+  }
+  return outcome;
+}
+
+/** The first outcome other than "finished" across the probe runs. */
+function probePattern(regex: RegExp): ProbeOutcome {
+  for (const ch of PROBE_RUN_CHARS) {
+    const outcome = probeRun(regex, ch);
+    if (outcome !== "finished") return outcome;
+  }
+  return "finished";
 }
 
 function normalizeFlags(flags: string | undefined): string | null {
@@ -122,11 +152,10 @@ function normalizeFlags(flags: string | undefined): string | null {
   return Array.from(unique).join("");
 }
 
-export function compilePiiCustomPattern(input: {
-  type: PiiCustomPatternType;
-  pattern: string;
-  flags?: string;
-}): PiiPatternCompileResult {
+export function compilePiiCustomPattern(
+  input: { type: PiiCustomPatternType; pattern: string; flags?: string },
+  options?: { maxCodeUnits: number }
+): PiiPatternCompileResult {
   const pattern = typeof input.pattern === "string" ? input.pattern : "";
   if (pattern.length === 0 || pattern.length > PII_CUSTOM_PATTERN_LIMITS.maxPatternLength) {
     return { ok: false, reason: "too_long" };
@@ -141,22 +170,44 @@ export function compilePiiCustomPattern(input: {
   } catch {
     return { ok: false, reason: "invalid" };
   }
-  if (!safeRegex(regex) || !finishesInTime(regex)) return { ok: false, reason: "unsafe" };
+  if (!safeRegex(regex)) return { ok: false, reason: "unsafe" };
+  const outcome = probePattern(regex);
+  if (outcome === "timed_out") return { ok: false, reason: "unsafe", timedOut: true };
+  if (outcome === "failed") return { ok: false, reason: "unsafe" };
   const probe = new RegExp(source, flags.replace("g", ""));
   if (probe.test("")) return { ok: false, reason: "matches_empty" };
   if (REDACTION_PLACEHOLDERS.some((placeholder) => probe.test(placeholder))) {
     return { ok: false, reason: "matches_placeholder" };
   }
-  return { ok: true, regex };
+  return finishPatternCompilation(regex, options);
 }
 
-/** Compile the enabled patterns that pass the gate; anything else is skipped. */
-export function compilePiiCustomRules(patterns: readonly PiiCustomPattern[] | null | undefined) {
+/** Only callers explicitly requiring a bounded window run span analysis. */
+function finishPatternCompilation(
+  regex: RegExp,
+  options?: { maxCodeUnits: number }
+): PiiPatternCompileResult {
+  if (!options) return { ok: true, regex };
+  const span = getPiiPatternSpanUpperBound(regex, options.maxCodeUnits);
+  return span === null
+    ? { ok: false, reason: "span_unavailable" }
+    : { ok: true, regex, maxMatchCodeUnits: span };
+}
+
+/**
+ * Compile the enabled patterns that pass the gate; anything else is skipped.
+ * `compile` lets a caller reuse earlier results, by position in `patterns`.
+ */
+export function compilePiiCustomRules(
+  patterns: readonly PiiCustomPattern[] | null | undefined,
+  compile: (entry: PiiCustomPattern, index: number) => PiiPatternCompileResult = (entry) =>
+    compilePiiCustomPattern(entry)
+) {
   const rules: CompiledPiiRule[] = [];
-  for (const entry of patterns ?? []) {
+  for (const [index, entry] of (patterns ?? []).entries()) {
     if (rules.length >= PII_CUSTOM_PATTERN_LIMITS.maxPatterns) break;
     if (!entry || entry.enabled === false) continue;
-    const compiled = compilePiiCustomPattern(entry);
+    const compiled = compile(entry, index);
     if ("reason" in compiled) continue;
     rules.push({
       name: `custom:${entry.name}`,

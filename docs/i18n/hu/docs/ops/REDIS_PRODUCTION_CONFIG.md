@@ -106,11 +106,11 @@ activedefrag yes                     # auto‑defragment when fragmentation >10%
 
 ### 3. Docker Beállítások írása
 
-A prod compose (`docker-compose.prod.yml`) `redis:8.6.2-alpine` használja. Hozzáadás:
+A prod compose (`docker-compose.prod.yml`) `redis:8.8.5-alpine` használja. Hozzáadás:
 
 ```yaml
 redis:
-  image: redis:8.6.2-alpine
+  image: redis:8.8.5-alpine
   command:
     [
       "redis-server",
@@ -189,7 +189,7 @@ flowchart LR
 | `src/lib/db/apiKeys.ts`            | Auth cache — Redis→SQLite tartalék                                                 |
 | `src/lib/quota/redisQuotaStore.ts` | Külön Redis kliens az opcionális kvótatárolóhoz                                    |
 | `src/lib/quota/storeFactory.ts`    | Váltás `sqlite` és `redis` kvóta-illesztőprogramok között                          |
-| `docker-compose.prod.yml`          | Prod Redis konténer (kép `redis:8.6.2-alpine`)                                     |
+| `docker-compose.prod.yml`          | Prod Redis konténer (kép `redis:8.8.5-alpine`)                                     |
 | `.env.example`                     | Redis env vars dokumentáció                                                        |
 | `src/app/api/local/redis/`         | API útvonalak a fejlesztői konténer hangszereléséhez                               |
 | `bin/cli/commands/redis.mjs`       | CLI parancsok a fejlesztői konténer hangszereléséhez                               |

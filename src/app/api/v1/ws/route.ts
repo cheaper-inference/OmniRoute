@@ -34,7 +34,7 @@ function getWsProtocol() {
     request: {
       type: "request",
       id: "req-1",
-      payload: { model: "openai/gpt-4.1-mini", messages: [] },
+      payload: { model: "openai/gpt-6-luna", messages: [] },
     },
     cancel: { type: "cancel", id: "req-1" },
     live: {

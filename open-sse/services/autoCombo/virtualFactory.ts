@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   canonicalAutoComboProviderId,
   hasNativeAutoComboInventory,
@@ -27,18 +28,13 @@ import {
   getResolvedModelCapabilities,
   type ModelCapabilityResolutionSnapshot,
 } from "@/lib/modelCapabilities";
-import {
-  buildAutoCandidateFilter,
-  tierToWeightVariant,
-  type AutoCategory,
-  type AutoTier,
-} from "./suffixComposition";
+import { tierToWeightVariant, type AutoCategory, type AutoTier } from "./suffixComposition";
 import { classifyTier } from "../tierResolver";
 import { getQualityScore } from "../routing/quality.ts";
 import { readBreakerStates, snapshotHealthFactor, type BreakerState } from "./snapshotBreaker.ts";
 import { resolveVirtualCost } from "../providerCostData";
 import type { AutoVariant } from "./autoPrefix";
-import { buildFamilyCandidateFilter, type ModelFamily } from "./modelFamily";
+import type { ModelFamily } from "./modelFamily";
 import { getHiddenModelsByProvider } from "@/models";
 import {
   getNativeAutoComboCandidates,
@@ -49,7 +45,11 @@ import {
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
-import { failClosedAutoConfig } from "./failClosedPool";
+import {
+  allowsUnfilteredAutoPool,
+  failClosedAutoConfig,
+  resolveAutoPoolFilter,
+} from "./failClosedPool";
 import {
   filterSubscriptionOnlyCandidates,
   orderPoolByRung,
@@ -1045,13 +1045,6 @@ async function applyCandidateOverrides(
   candidatePool.push(...overrideFilteredPool);
 }
 
-/** Opt-in legacy behavior (category/tier only): keep the full pool when the overlay matches nothing. */
-function isFullPoolFallbackEnabled(spec: AutoComboSpec | undefined): boolean {
-  if (spec?.family) return false;
-  const flag = process.env.OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL;
-  return flag === "true" || flag === "1";
-}
-
 /**
  * #4235 Phase B: narrow the pool by the `auto/<category>:<tier>` overlay
  * (vision/reasoning capability, free/premium model tier).
@@ -1072,11 +1065,7 @@ function narrowPoolByCategoryTier(
   spec: AutoComboSpec | undefined,
   traceInvocationId?: string
 ): VirtualAutoComboCandidate[] {
-  const candidateFilter = spec?.family
-    ? buildFamilyCandidateFilter(spec.family)
-    : spec
-      ? buildAutoCandidateFilter(spec.category, spec.tier)
-      : null;
+  const candidateFilter = resolveAutoPoolFilter(spec);
   if (!candidateFilter) return candidatePool;
 
   const narrowed = candidatePool.filter((candidate) => candidateFilter(candidate));
@@ -1092,7 +1081,7 @@ function narrowPoolByCategoryTier(
   const label = spec?.family
     ? `auto/${spec.family}`
     : `auto/${spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
-  if (isFullPoolFallbackEnabled(spec)) {
+  if (allowsUnfilteredAutoPool(spec)) {
     // Opt-in legacy behavior (category/tier only): warn loudly, then keep the full pool.
     log.warn(
       "AUTO",
@@ -1273,8 +1262,12 @@ export async function createVirtualAutoComboFromPrepared(
   const providerPool = [...new Set(effectivePool.map((c) => c.provider))];
   const breakerStates = readBreakerStates(providerPool);
   const snapshotScores = computeSnapshotWeights(effectivePool, weights, breakerStates);
-  const models = effectivePool.map((candidate, index) => ({
-    id: `virtual-auto-${variant || "default"}-${index + 1}-${candidate.provider}`,
+  const models = effectivePool.map((candidate) => ({
+    // Virtual pools are rebuilt per request. The candidate's identity must survive
+    // a preceding candidate entering cooldown or changing its priority.
+    id: `virtual-auto-${variant || "default"}-${createHash("sha256")
+      .update(JSON.stringify([candidate.provider, candidate.modelStr, candidate.connectionId]))
+      .digest("hex")}`,
     kind: "model" as const,
     model: candidate.modelStr,
     providerId: candidate.provider,

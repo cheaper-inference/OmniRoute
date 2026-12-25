@@ -339,6 +339,10 @@ export function deriveStickyBaseKey(
   return deriveMessageHash(messages);
 }
 
+function scopedPinNamespace(namespace?: string, callerScope?: string | null): string | undefined {
+  return callerScope ? `${namespace ?? ""}\0${callerScope}` : namespace;
+}
+
 /** Evict expired entries and enforce the hard cap. */
 function evict(): void {
   const now = Date.now();
@@ -462,7 +466,8 @@ export function peekStickyBinding(messageHash: string): {
 export function peekSessionStickinessBinding(
   messages: Array<{ role?: string; content?: unknown }> | null | undefined,
   namespace?: string,
-  sessionKey?: string | null
+  sessionKey?: string | null,
+  callerScope?: string | null
 ): {
   messageHash: string | null;
   connectionId: string | null;
@@ -472,7 +477,7 @@ export function peekSessionStickinessBinding(
   const rawMessageHash = deriveStickyBaseKey(messages, sessionKey);
   if (!rawMessageHash)
     return { messageHash: null, connectionId: null, modelStr: null, stepKey: null };
-  const messageHash = scopeMessageHash(rawMessageHash, namespace);
+  const messageHash = scopeMessageHash(rawMessageHash, scopedPinNamespace(namespace, callerScope));
   const entry = stickyMap.get(messageHash);
   if (!entry) return { messageHash, connectionId: null, modelStr: null, stepKey: null };
   if (Date.now() - entry.lastUsedAt > TTL_MS) {
@@ -604,13 +609,22 @@ async function isPinnedAccountUnusable(connectionId: string, provider: string): 
   return isStickyConnectionTerminallyUnhealthy(connHealth, Date.now()) || quotaExhausted;
 }
 
-/** Does this turn's model differ from the one the pin was recorded on? (a deck promised it would) */
-function pinConflictsWithChosenModel(
-  orderedTargets: ResolvedComboTarget[],
-  existing: StickyEntry
-): boolean {
-  const chosenModelStr = orderedTargets[0]?.modelStr ?? null;
-  return Boolean(existing.modelStr && chosenModelStr && existing.modelStr !== chosenModelStr);
+/** A strategy-selected model is authoritative. On a model switch, the existing account may
+ * follow to that model, but never move the previous model ahead of the selected one. */
+function pinForChosenModel(chosen: ResolvedComboTarget, existing: StickyEntry): StickyEntry | null {
+  if (existing.modelStr === chosen.modelStr) return existing;
+  // With a provider-level step we can only carry the preference across models of the same
+  // provider. Explicit account targets also have to match the stored account in locatePinnedTarget.
+  const previousProvider = existing.modelStr?.split("/", 1)[0];
+  const chosenProvider = chosen.modelStr.split("/", 1)[0];
+  if (previousProvider !== chosenProvider && chosen.connectionId !== existing.connectionId) {
+    return null;
+  }
+  return {
+    ...existing,
+    modelStr: chosen.modelStr,
+    stepKey: stepKeyOf(chosen.executionKey, chosen.connectionId) ?? undefined,
+  };
 }
 
 /**
@@ -622,7 +636,16 @@ function promotePinnedHead(
   index: number,
   options: ApplyStickinessOptions | undefined
 ): { targets: ResolvedComboTarget[]; stuck: boolean } {
-  if (options?.respectDeclaredOrder && index > 0) return { targets, stuck: false };
+  if (options?.respectDeclaredOrder && index > 0) {
+    const first = targets[0];
+    const pinned = targets[index];
+    if (
+      stepKeyOf(first.executionKey, first.connectionId) !==
+      stepKeyOf(pinned.executionKey, pinned.connectionId)
+    ) {
+      return { targets, stuck: false };
+    }
+  }
   return {
     targets: [targets[index], ...targets.slice(0, index), ...targets.slice(index + 1)],
     stuck: true,
@@ -648,9 +671,7 @@ function resolvePinKey(
   if (!rawMessageHash) return null;
   // Fold the caller into the namespace so a first-message fingerprint cannot cross callers: two API
   // keys that open with the same text must not read or extend each other's pin.
-  const callerScope = options?.callerScope ?? null;
-  const scopedNamespace = callerScope ? `${namespace ?? ""}\0${callerScope}` : namespace;
-  return scopeMessageHash(rawMessageHash, scopedNamespace);
+  return scopeMessageHash(rawMessageHash, scopedPinNamespace(namespace, options?.callerScope));
 }
 
 /**
@@ -724,12 +745,12 @@ export async function applySessionStickiness(
     const existing = loadLiveBinding(messageHash, namespace);
     if (!existing) return keep(messageHash);
 
-    // A deck promised a different model this turn; following the pin would undo that promise.
-    if (options?.respectModelDeck && pinConflictsWithChosenModel(orderedTargets, existing)) {
-      return keep(messageHash);
-    }
+    const pin = options?.respectModelDeck
+      ? pinForChosenModel(orderedTargets[0], existing)
+      : existing;
+    if (!pin) return keep(messageHash);
 
-    const located = locatePinnedTarget(orderedTargets, existing);
+    const located = locatePinnedTarget(orderedTargets, pin);
     // The candidate set cannot express this pin (model switched, scope narrowed, account expanded
     // away). Keep the binding for its TTL instead of deleting it: a transient shape change must not
     // cost the conversation its cache locality.
@@ -737,12 +758,13 @@ export async function applySessionStickiness(
 
     const { targets: workingTargets, index: stickyIdx, preferenceOnly } = located;
     const stickyTarget = workingTargets[stickyIdx];
-    if (await isPinnedAccountUnusable(existing.connectionId, stickyTarget.provider)) {
+    const checkedConnectionId = pin.connectionId;
+    if (await isPinnedAccountUnusable(checkedConnectionId, stickyTarget.provider)) {
       // Only a real failure releases a live pin: a terminal account, an exhausted quota window or a
       // cooldown still in force. Utilisation is not a failure. The health check awaited, so another
       // turn may have rebound the conversation meanwhile — only delete the binding we checked.
       const stillBound = stickyMap.get(messageHash);
-      if (!stillBound || stillBound.connectionId === existing.connectionId) {
+      if (!stillBound || stillBound.connectionId === checkedConnectionId) {
         clearStickyBinding(messageHash);
       }
       return keep(messageHash);

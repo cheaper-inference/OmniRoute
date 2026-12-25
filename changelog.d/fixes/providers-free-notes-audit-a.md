@@ -1,1 +1,0 @@
-- **fix(providers):** Update free-offer notes for 14 providers and mark Cerebrium as closed to new signups.

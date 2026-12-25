@@ -1,0 +1,1 @@
+- **fix(settings):** "Purge Expired Logs" and the retention badge in Settings > Storage follow the call log age saved on that page. The button used to delete everything older than `CALL_LOG_RETENTION_DAYS` or 7 days, even with a longer age saved.

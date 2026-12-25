@@ -410,6 +410,42 @@ test("weighted eligibility does not discard an existing sticky configured accoun
   }
 });
 
+test("authenticated weighted eligibility retains its continuing configured account", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("weighted-configured-a", 1, 1);
+  const b = await seedAccount("weighted-configured-b", 2, 1);
+  const combo = await createPinnedCombo("weighted-configured", [a, b], true, "weighted");
+  const key = await harness.seedApiKey({ name: "weighted-continuation-key" });
+  const dispatched = stubOpenAI();
+  const message = "synthetic weighted conversation with a stable first user message";
+  const releaseB = await occupy(b, 1);
+  try {
+    const first = await chat(
+      combo,
+      "weighted-session",
+      { Authorization: `Bearer ${key.key}` },
+      message
+    );
+    assert.equal(first.status, 200, await first.text());
+    assert.deepEqual(dispatched, [a.token]);
+    const releaseA = await occupy(a, 2);
+    try {
+      const second = await chat(
+        combo,
+        "weighted-session",
+        { Authorization: `Bearer ${key.key}` },
+        message
+      );
+      assert.equal(second.status, 200, await second.text());
+      assert.deepEqual(dispatched, [a.token, a.token]);
+    } finally {
+      releaseA();
+    }
+  } finally {
+    releaseB();
+  }
+});
+
 test("dispatch rechecks capacity after a successful cached-credential preflight", async () => {
   await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
   const a = await seedAccount("configured-race-a", 1, 1);

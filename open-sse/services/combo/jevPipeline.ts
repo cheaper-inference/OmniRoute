@@ -383,7 +383,12 @@ async function previewJevSessionStickiness(
     deps.body as { messages?: unknown; input?: unknown }
   );
   const sessionKey = deps.relayOptions?.occupancySessionKey ?? null;
-  const binding = peekSessionStickinessBinding(messages, deps.combo.name, sessionKey);
+  const binding = peekSessionStickinessBinding(
+    messages,
+    deps.combo.name,
+    sessionKey,
+    deps.relayOptions?.apiKeyId ?? null
+  );
   const noPin: ApplyStickinessResult = {
     targets,
     messageHash: binding.messageHash,

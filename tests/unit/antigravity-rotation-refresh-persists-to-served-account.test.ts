@@ -6,6 +6,11 @@ import test from "node:test";
 
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
+// A recorded Antigravity usage schedules a background quota refresh against the same upstream host.
+// Keep it outside the test run, or its calls land in the next case's modelCalls.
+const originalPostUsageRefreshDelay = process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS;
+process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = String(60 * 60 * 1_000);
+
 const harness = await createChatPipelineHarness("antigravity-rotation-refresh");
 const { BaseExecutor, buildRequest, handleChat, resetStorage, settingsDb } = harness;
 const providersDb = await import("../../src/lib/db/providers.ts");
@@ -44,6 +49,11 @@ test.afterEach(() => {
 
 test.after(async () => {
   await harness.cleanup();
+  if (originalPostUsageRefreshDelay === undefined) {
+    delete process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS;
+  } else {
+    process.env.PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = originalPostUsageRefreshDelay;
+  }
 });
 
 async function createAccount(

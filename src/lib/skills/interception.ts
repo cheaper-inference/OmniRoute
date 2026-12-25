@@ -331,7 +331,7 @@ export function buildWebSearchCallItem(
     type: "web_search_call",
     status: "completed",
     action: {
-      type: "web_search",
+      type: "search",
       query: typeof record.query === "string" ? record.query : "",
       sources,
     },

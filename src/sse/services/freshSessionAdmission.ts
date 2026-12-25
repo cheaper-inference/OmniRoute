@@ -50,6 +50,7 @@ export function pinnedAdmissionPreflightTarget<T extends ComboConnectionTarget>(
     settings: Record<string, unknown>;
     body: { messages?: unknown; input?: unknown };
     sessionKey?: string | null;
+    callerScope?: string | null;
   }
 ): T | null | undefined {
   const { settings, body, sessionKey } = request;
@@ -58,7 +59,8 @@ export function pinnedAdmissionPreflightTarget<T extends ComboConnectionTarget>(
   const binding = peekSessionStickinessBinding(
     normalizeStickinessMessages(body),
     combo.name,
-    sessionKey ?? null
+    sessionKey ?? null,
+    request.callerScope ?? null
   );
   return binding.connectionId === target.connectionId &&
     (!binding.modelStr || binding.modelStr === modelStr)
