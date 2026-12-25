@@ -1,0 +1,1 @@
+- **docs(release):** the release strategy now matches the roadmap for v3.8.55 to v3.8.59: fixes first, improvements still land. A feature pull request can still merge into the active release branch unless a maintainer holds it for v4 with the `v4-feature` label.

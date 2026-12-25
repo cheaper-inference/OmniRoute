@@ -1,6 +1,6 @@
 ---
 title: "Release Strategy — LTS rail, channels and labels"
-lastUpdated: 2026-10-09
+lastUpdated: 2026-12-25
 ---
 
 # Release Strategy: LTS rail, channels and labels
@@ -15,7 +15,7 @@ lastUpdated: 2026-10-09
 
 ```
 3.8.50 ─ 3.8.54   PREPARE   non-breaking structural prep (all PRs welcome)
-3.8.55 ─ 3.8.59   VALIDATE  fixes / docs / i18n / providers only; features get `v4-feature`
+3.8.55 ─ 3.8.59   VALIDATE  fixes first, improvements still land
 3.9.0             LTS       creates stable/v3 · develop · main (v4)
 4.0.0-nightly/rc  v4        modular platform, built on develop, candidates on main
 4.0.0             GA        npm `latest` switches to v4 · v3 stays supported as LTS
@@ -36,12 +36,12 @@ published v3 line and `release/vX.Y.Z` is still the integration branch.
 
 ## Where should my PR go?
 
-| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                  | After 3.9.0 |
-| ------------------ | ----------------------- | -------------------------------- | ----------- |
-| Bug fix / security | active `release/v3.8.x` | same                             | `stable/v3` |
-| Provider update    | active `release/v3.8.x` | same                             | `stable/v3` |
-| Docs / i18n        | active `release/v3.8.x` | same                             | `stable/v3` |
-| New feature        | active `release/v3.8.x` | held with the `v4-feature` label | `develop`   |
+| You are sending…   | Until 3.8.54            | 3.8.55 → 3.8.59                                                   | After 3.9.0 |
+| ------------------ | ----------------------- | ----------------------------------------------------------------- | ----------- |
+| Bug fix / security | active `release/v3.8.x` | same                                                              | `stable/v3` |
+| Provider update    | active `release/v3.8.x` | same                                                              | `stable/v3` |
+| Docs / i18n        | active `release/v3.8.x` | same                                                              | `stable/v3` |
+| New feature        | active `release/v3.8.x` | same, unless a maintainer [holds it for v4](#the-v4-feature-rule) | `develop`   |
 
 The "active" release branch is the highest open `release/v*` branch. If a
 [release freeze](./BRANCHING_MODEL.md#release-freeze-parallel-cycles) is open, that is the
@@ -89,8 +89,9 @@ Until then there is nothing to forward-port, because there is only one line.
 
 ## The validation window (3.8.55 → 3.8.59)
 
-These five versions stabilize the code that becomes the LTS line. Fixes, docs, i18n and
-provider updates keep flowing; new features wait.
+These five versions stabilize the code that becomes the LTS line: fixes first, improvements
+still land. Fixes, docs, i18n and provider updates keep flowing. A new feature can still merge
+into the active release branch unless a maintainer holds it for v4.
 
 | Version | Focus                                                                                 |
 | ------- | ------------------------------------------------------------------------------------- |
@@ -102,10 +103,14 @@ provider updates keep flowing; new features wait.
 
 ## The `v4-feature` rule
 
-From **3.8.55** on, a third-party PR that adds a feature (rather than fixing a bug, updating
-a provider, or changing docs/i18n):
+From **3.8.55** on, a maintainer can hold a third-party PR for v4 when it adds a feature
+(rather than fixing a bug, updating a provider, or changing docs/i18n). A feature PR without
+the label can still merge into the active release branch. If the public feature freeze described
+in the [ROADMAP](../../ROADMAP.md) is announced, all external feature PRs are held.
 
-1. Gets the `v4-feature` label. It is **not closed** — the contribution is kept.
+A held PR:
+
+1. Gets the `v4-feature` label. It is **not closed**: the contribution is kept.
 2. Stays open, without merging into the v3 release branch.
 3. Is re-targeted to `develop` when the v4 channel opens at 3.9.0, then reviewed and merged
    there with the author's credit intact.
