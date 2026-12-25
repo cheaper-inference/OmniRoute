@@ -113,22 +113,22 @@ export async function filterForeignProviderNodePrefixModels<T extends { id: stri
   providerId: string,
   models: readonly T[]
 ): Promise<T[]> {
-  let nodePrefixToNodeId: Record<string, string> = {};
+  const providerNodeIdByPrefix: Record<string, string> = {};
   let ownPrefix: string | null = null;
   try {
     const nodes = await getCachedProviderNodes();
     for (const node of nodes) {
       const prefix = resolveProviderNodePrefix(node);
       if (!prefix || !node?.id) continue;
-      nodePrefixToNodeId[prefix] = String(node.id);
+      providerNodeIdByPrefix[prefix] = String(node.id);
       if (String(node.id) === providerId) ownPrefix = prefix;
     }
   } catch {
+    // Fail-open on DB/node lookup errors; keep every discovered model.
     return [...models];
   }
-  if (Object.keys(nodePrefixToNodeId).length === 0) return [...models];
+  if (Object.keys(providerNodeIdByPrefix).length === 0) return [...models];
   return models.filter(
-    (model) =>
-      !isForeignProviderNodePrefix(model.id, providerId, nodePrefixToNodeId, ownPrefix)
+    (model) => !isForeignProviderNodePrefix(model.id, providerId, providerNodeIdByPrefix, ownPrefix)
   );
 }

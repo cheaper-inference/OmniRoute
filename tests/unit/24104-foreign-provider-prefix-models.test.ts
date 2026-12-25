@@ -51,6 +51,9 @@ test("#24104 real ollama-cloud ids and legitimate slashed upstream ids survive",
 });
 
 test("#24104 a node's own prefixed rows are not foreign, and its own alias still collapses", () => {
-  assert.equal(isForeignProviderNodePrefix("ver/qwen-3-32b", "node-ver", nodePrefixes, "ver"), false);
+  assert.equal(
+    isForeignProviderNodePrefix("ver/qwen-3-32b", "node-ver", nodePrefixes, "ver"),
+    false
+  );
   assert.equal(collapseProviderPrefix("ver/ver/qwen-3-32b", ["ver"]), "qwen-3-32b");
 });

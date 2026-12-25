@@ -1,4 +1,3 @@
-import { filterForeignProviderNodePrefixModels } from "./modelIdNormalization";
 import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
@@ -16,6 +15,7 @@ import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegist
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { filterForeignProviderNodePrefixModels } from "./modelIdNormalization";
 
 type JsonRecord = Record<string, unknown>;
 
