@@ -143,6 +143,20 @@ for (const [field, reason] of [
   });
 }
 
+test("tunnel create goes by the answer, not by a status left from an earlier funnel", async () => {
+  const body = {
+    success: false,
+    funnelNotEnabled: true,
+    enableUrl: "https://login.example/x",
+    status: { ...TAILSCALE_CLOSED, running: true },
+  };
+  const { code, output } = await run({ "POST /api/tunnels/tailscale/enable": { body } }, () =>
+    runTunnelCreateCommand("tailscale")
+  );
+  assert.equal(code, 1);
+  assert.match(output, /https:\/\/login\.example\/x/);
+});
+
 test("tunnel create waits for the server instead of giving up on a tunnel that still opens", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { code } = await run({}, () => {

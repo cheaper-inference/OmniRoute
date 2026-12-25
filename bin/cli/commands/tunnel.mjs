@@ -18,9 +18,8 @@ async function fetchTunnel(route, opts) {
 }
 
 /**
- * Open (`enable`) or close (`disable`) a tunnel. The server has its own time
- * limits, so there is none here: giving up first would report a failure for a
- * tunnel that still opens.
+ * Open (`enable`) or close (`disable`) a tunnel. There is no time limit here:
+ * giving up before the server would report a failure for a tunnel that still opens.
  */
 function switchTunnel(type, action) {
   const route = TUNNEL_ROUTES[type];
@@ -154,9 +153,10 @@ export async function runTunnelCreateCommand(type = "cloudflare", opts = {}) {
   }
 
   try {
-    const { status, authUrl, enableUrl } = await switchTunnel(type, "enable");
-    // The server also answers 200 when the tunnel did not open.
-    if (!status.running) {
+    const { success, status, authUrl, enableUrl } = await switchTunnel(type, "enable");
+    // The server also answers 200 when the tunnel did not open. ngrok shows that in the
+    // status, Tailscale in `success`: its status can be left from an earlier funnel.
+    if (!success || !status.running) {
       const url = authUrl ?? enableUrl;
       if (url) throw new Error(t("tunnel.approveFirst", { url }));
       throw new Error(status.lastError || t("tunnel.notOpened"));
