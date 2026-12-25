@@ -42,7 +42,7 @@ export interface EmptyPoolReason {
   hasQuota: () => boolean;
 }
 
-export type ReadQuota = (provider: string, connectionId: string) => FreeAccessState | undefined;
+type ReadQuota = (provider: string, connectionId: string) => FreeAccessState | undefined;
 
 interface EmptyPoolFacts<T extends LadderCandidate> {
   /** Everything connected, before pauses and operator settings. */

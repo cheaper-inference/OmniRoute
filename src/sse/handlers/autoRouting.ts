@@ -193,7 +193,7 @@ export function emptyAutoRouteResponse(
  * Builds the pool of an `auto` route. When only a missing quota reading leaves a closed route
  * empty, the reading is made and the pool is built once more. Throws when it cannot be built.
  */
-export async function buildAutoRoute(
+async function buildAutoRoute(
   state: AutoRoutingState,
   apiKeyId?: string,
   traceInvocationId?: string
