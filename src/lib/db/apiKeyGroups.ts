@@ -387,6 +387,18 @@ export function checkKeyModelAccess(
   return { allowed: false, matchedRules: permissions, deniedBy: null };
 }
 
+/** True when an active group grants exact `combo/<name>` (no wildcards/provider) and no deny matches. */
+export function isComboNamedByKeyGroup(keyId: string, comboName: string): boolean {
+  const rule = `combo/${comboName}`;
+  if (!comboName || rule.includes("*")) return false;
+  if (checkKeyModelAccess(keyId, rule).deniedBy !== null) return false;
+  return getKeyGroupsForApiKey(keyId).some((group) =>
+    getGroupPermissions(group.id).some(
+      (p) => p.accessType === "allow" && !p.provider && p.modelPattern === rule
+    )
+  );
+}
+
 /**
  * Compile a group model pattern.
  *

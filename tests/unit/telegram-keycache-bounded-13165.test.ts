@@ -36,6 +36,7 @@ before(async () => {
     "isModelAllowedByKeyGroups",
     "isModelAllowedForKey",
     "isModelBlockedByPatterns",
+    "isModelDeniedForKey",
     "pickApiKeyForInternalUse",
     "regenerateApiKey",
     "resetApiKeyState",

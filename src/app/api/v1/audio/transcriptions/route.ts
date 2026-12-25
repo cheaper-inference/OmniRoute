@@ -25,7 +25,7 @@ import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts"
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
-  createComboTargetKeyGate,
+  createComboChatKeyGates,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   keylessProviderRejection,
@@ -431,7 +431,10 @@ export async function POST(request) {
               allowedConnections,
               request.signal ?? null
             ),
-          isModelAvailable: createComboTargetKeyGate(policy, modelStr),
+          ...createComboChatKeyGates(policy, modelStr, {
+            combo,
+            endpoint: "audio-transcriptions",
+          }),
           log,
           settings,
           allCombos: allCombos as any,

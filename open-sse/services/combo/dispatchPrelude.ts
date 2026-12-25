@@ -19,7 +19,7 @@ import { isModelLocked } from "../accountFallback.ts";
 import { normalizeRoutingStrategy } from "../../../src/shared/constants/routingStrategies.ts";
 import { getCircuitBreaker } from "../../../src/shared/utils/circuitBreaker";
 import { fisherYatesShuffle, getNextFromDeck } from "../../../src/shared/utils/shuffleDeck";
-import { handleFusionChat, type FusionTuning } from "../fusion.ts";
+import { handleFusionChat, isToolBearingRequest, type FusionTuning } from "../fusion.ts";
 import { handleAgenticPipelineChat, type AgenticOrchestrationConfig } from "../agenticPipeline.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { hasMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
@@ -743,6 +743,42 @@ export async function tryPinnedModelDispatch(args: {
   return null;
 }
 
+/** The configured fusion judge, unless hidden (#8878) or lacking required media support (#3378/#8332). */
+function usableFusionJudge(
+  cfg: Record<string, unknown>,
+  body: Record<string, unknown>,
+  hiddenModelsByProvider?: HiddenModelsByProvider
+): string | undefined {
+  const judge = typeof cfg.judgeModel === "string" ? cfg.judgeModel : undefined;
+  if (!judge || !isComboModelVisible(judge, null, hiddenModelsByProvider)) return undefined;
+  const requirements = deriveRequestCompatibilityRequirements(body);
+  const caps = getResolvedModelCapabilities(judge);
+  const lacksMedia =
+    (requirements.requiresVision && caps?.supportsVision !== true) ||
+    nonImageMediaFailures(
+      {
+        provider: caps?.provider ?? "unknown",
+        providerId: caps?.provider ?? null,
+        modelStr: judge,
+        connectionId: null,
+      },
+      requirements
+    ).length > 0;
+  return lacksMedia ? undefined : judge;
+}
+
+/** The judge a fusion combo sends a tool-bearing request to, skipping the panel. */
+export function directFusionJudge(args: {
+  strategy: string;
+  body: Record<string, unknown>;
+  config: Record<string, unknown>;
+  hiddenModelsByProvider?: HiddenModelsByProvider;
+}): string | undefined {
+  if (getStrategyTraits(args.strategy).dispatchPrelude !== "fusion") return undefined;
+  if (!isToolBearingRequest(args.body)) return undefined;
+  return usableFusionJudge(args.config, args.body, args.hiddenModelsByProvider);
+}
+
 /**
  * Fusion strategy: parallel panel + judge synthesis. Handled here because it
  * neither iterates targets in order nor needs the failover/retry/credential
@@ -778,36 +814,7 @@ export async function tryFusionDispatch(args: {
 }): Promise<Response | null> {
   const { cfg, combo, config, strategy, log } = args;
   const configuredJudge = typeof cfg.judgeModel === "string" ? cfg.judgeModel : undefined;
-  const judgeFusionRequirements = deriveRequestCompatibilityRequirements(args.body);
-  // #3378: the judge stays in the original conversation (full history, including
-  // any image_url blocks) — a judge whose vision support cannot be confirmed is
-  // exactly as unsafe as an unconfirmed panel member (#8332). Drop it the same
-  // way an operator-hidden judge is dropped below, so fusion falls back to a
-  // (vision-confirmed) panel member instead of silently losing the image for
-  // the synthesis step.
-  const judgeCapabilities = configuredJudge ? getResolvedModelCapabilities(configuredJudge) : null;
-  const judgeLacksConfirmedVision =
-    !!configuredJudge &&
-    ((judgeFusionRequirements.requiresVision && judgeCapabilities?.supportsVision !== true) ||
-      nonImageMediaFailures(
-        {
-          provider: judgeCapabilities?.provider ?? "unknown",
-          providerId: judgeCapabilities?.provider ?? null,
-          modelStr: configuredJudge,
-          connectionId: null,
-        },
-        judgeFusionRequirements
-      ).length > 0);
-  // The panel is filtered for hidden models by resolveComboTargets, but the
-  // explicit judge is a bare string that never passes through it (#8878). Drop a
-  // hidden judge so fusion falls back to a surviving panel member instead of
-  // dispatching a model the operator hid.
-  const judgeModel =
-    configuredJudge &&
-    !judgeLacksConfirmedVision &&
-    isComboModelVisible(configuredJudge, null, args.hiddenModelsByProvider)
-      ? configuredJudge
-      : undefined;
+  const judgeModel = usableFusionJudge(cfg, args.body, args.hiddenModelsByProvider);
   const fusionTuning =
     cfg.fusionTuning && typeof cfg.fusionTuning === "object"
       ? (cfg.fusionTuning as FusionTuning)
@@ -856,7 +863,7 @@ export async function tryFusionDispatch(args: {
   // "confirmed vision" voice. Fusion deliberately keeps the stricter #8332 rule
   // (isVisionIncompatibleTarget: unknown is excluded too): a panel fan-out has no
   // "last resort" tier, so the panel only receives targets with confirmed vision.
-  const fusionRequirements = judgeFusionRequirements;
+  const fusionRequirements = deriveRequestCompatibilityRequirements(args.body);
   const resolvedFusionTargets = hasMediaRequirements(fusionRequirements)
     ? allResolvedFusionTargets.filter(
         (target) => !isVisionIncompatibleTarget(target, fusionRequirements)

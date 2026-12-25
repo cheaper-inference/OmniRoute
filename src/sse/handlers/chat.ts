@@ -152,6 +152,7 @@ import { resolveInternalUpstreamStartTimeoutMs } from "../services/internalUpstr
 import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
 import { evaluateComboTargetPreflight } from "./chat/comboTargetKeyPolicy.ts";
+import { createOidcComboTargetGate, type ExecutedCombo } from "../services/keyConnectionScope.ts";
 import {
   agentGuardFusionJudgeRefusal,
   agentGuardRefusal,
@@ -1274,7 +1275,7 @@ async function handleAdmittedChat(
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
-      combo = filtered;
+      combo = comboRouting.combo = filtered;
     }
     const [settings, allCombos] = await Promise.all([
       getCachedSettings().catch(() => ({})),
@@ -1352,6 +1353,7 @@ async function handleAdmittedChat(
         apiKeyInfo,
         requestedModelStr: comboPolicyName,
         isVirtualAutoCombo,
+        executedCombo: comboRouting,
         targetModelStr: modelString,
         isComboLiveTest,
         isModelAllowedForKey,
@@ -1497,12 +1499,7 @@ async function handleAdmittedChat(
             sessionAffinityKey,
             forceLiveComboTest: isComboLiveTest,
             automatedProbe: isAutomatedProbe,
-            ...resolvedPolicy.comboAuthorizationOptions(
-              apiKeyInfo,
-              comboPolicyName,
-              isVirtualAutoCombo
-            ),
-            isVirtualAutoCombo,
+            ...resolvedPolicy.comboDispatchOptions(apiKeyInfo, comboRouting),
             ...comboDispatchConnectionOptions(target),
             notePinnedSessionAdmissionBlocked:
               trafficTypeOf(target) === "shadow" ? undefined : notePinnedSessionAdmissionBlocked,
@@ -1557,6 +1554,7 @@ async function handleAdmittedChat(
           return res;
         }),
       isModelAvailable: checkModelAvailable,
+      isTargetPermitted: createOidcComboTargetGate({ apiKey, apiKeyInfo }, comboRouting),
       log,
       settings,
       allCombos,
@@ -1582,7 +1580,7 @@ async function handleAdmittedChat(
     // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
       !response.ok &&
-      [502, 503].includes(response.status) &&
+      ([502, 503].includes(response.status) || resolvedPolicy.isComboRefusedByKey(response)) &&
       (!pinnedSessionAdmissionBlocked ||
         foregroundDispatches.some((sink) => sink.upstreamDispatchedAt != null)) &&
       !isMarkedLocalProcessPressureResponse(response) &&
@@ -1901,6 +1899,7 @@ async function handleSingleModelChat(
     authorizationContextModel?: string | null; // admitted combo/alias (resolvedModelPolicy.ts)
     isVirtualAutoCombo?: boolean;
     comboGrantsTargets?: boolean; // server-computed allowedCombos grant (#14197)
+    executedCombo?: ExecutedCombo | null; // the record a group's combo grant covers (#23884)
     managedLease?: ManagedLeaseDispatchContext | null;
     /** #12150 P1b: video-bridge log/Memory shadow — undefined on every non-video request. */
     videoBridgeLog?: VideoBridgeLog;
@@ -2034,7 +2033,7 @@ async function handleSingleModelChat(
             automatedProbe: runtimeOptions.automatedProbe === true,
             authorizationContextModel: runtimeOptions.authorizationContextModel ?? modelStr,
             ...(isStoredAutoCombo &&
-              resolvedPolicy.comboAuthorizationOptions(apiKeyInfo, redirectCombo.name, false)),
+              resolvedPolicy.comboDispatchOptions(apiKeyInfo, { combo: redirectCombo })),
             isVirtualAutoCombo: resolved.isVirtualAutoCombo,
             // The redirected combo's own target pin and allow-list win over the caller's pin.
             // Expanded targets keep the legacy redirect path. Only configured pins opt in.
@@ -2118,6 +2117,7 @@ async function handleSingleModelChat(
     request,
     contextModel: runtimeOptions.authorizationContextModel,
     comboGrantsTargets: runtimeOptions.comboGrantsTargets,
+    executedCombo: runtimeOptions.executedCombo,
     provider,
     model,
     modelStr,

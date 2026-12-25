@@ -28,6 +28,7 @@ import { getModelLockoutInfo, isModelLocked } from "../accountFallback.ts";
 import { parseAutoPrefix } from "../autoCombo/autoPrefix.ts";
 import { handlePipelineCombo, buildPipelineResponse } from "../autoCombo/pipelineRouter.ts";
 import type { resolveComboSetupConfig } from "../comboConfig.ts";
+import { comboTargetsNotAllowedResponse } from "../comboKeyScope.ts";
 import { orderTargetsByEvalScores } from "../evalRouting.ts";
 import { parseModel } from "../model.ts";
 import { getRemainingCooldownMs, isProviderInCooldown } from "../providerCooldownTracker.ts";
@@ -1104,4 +1105,41 @@ export async function resolveComboTargetPipeline(
     familyRecoveryBudget: ordering.familyRecoveryBudget,
     emptyPoolQuotaExhausted: quotaOnlyExclusionVerdict(expansionExclusions),
   };
+}
+
+const ALL_TARGETS_REFUSED = Symbol.for("omniroute.combo-targets-refused-by-key");
+
+/** Whether a combo answered 403 only because the caller key may use none of its targets. */
+export function isComboRefusedByKey(response: Response): boolean {
+  return (response as unknown as Record<symbol, unknown>)[ALL_TARGETS_REFUSED] === true;
+}
+
+/** 403 before dispatch when the caller key refuses every target and no other filter dropped one. */
+export async function rejectComboRefusedByKey(options: {
+  combo: ComboLike;
+  allCombos?: ComboCollectionLike;
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
+  hasOtherExclusions: boolean;
+  maxDepth: number;
+  directModel?: string;
+}): Promise<Response | null> {
+  const { combo, allCombos, isTargetPermitted, directModel } = options;
+  if (!isTargetPermitted || options.hasOtherExclusions) return null;
+  const { expandedCombo, expandedAllCombos } = await expandComboWildcards(combo, allCombos);
+  // Hidden targets stay in the list: being hidden is not a permission refusal.
+  const targets = resolveComboTargets(
+    expandedCombo,
+    expandedAllCombos,
+    options.maxDepth,
+    new Map()
+  );
+  if (targets.length === 0) return null;
+  const models = new Set(targets.map((target) => target.modelStr));
+  if (directModel) models.add(directModel);
+  for (const modelStr of models) {
+    if (await isTargetPermitted(modelStr)) return null;
+  }
+  const response = comboTargetsNotAllowedResponse(combo.name);
+  Object.defineProperty(response, ALL_TARGETS_REFUSED, { value: true });
+  return response;
 }

@@ -161,6 +161,8 @@ export type HandleComboChatOptions = {
   scheduleTime?: number;
   /** Some targets were dropped by their schedule, so a pinned model must still be a member. */
   hasScheduleExclusions?: boolean;
+  /** Some targets were dropped because they cannot serve the endpoint. */
+  hasEndpointExclusions?: boolean;
   /** Dispatch surface; filter incompatible candidates before scoring or credential selection. */
   endpointCapability?: import("../../config/comboEndpoints.ts").ComboEndpoint;
   /** #10681: optional opaque parent invocation id for the decision trace. */
@@ -169,6 +171,8 @@ export type HandleComboChatOptions = {
   combo: ComboLike;
   handleSingleModel: HandleSingleModel;
   isModelAvailable?: IsModelAvailable;
+  /** The caller key's model policy alone; when it refuses every target the combo answers 403. */
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
   log: ComboLogger;
   settings?: Record<string, unknown> | null;
   allCombos?: ComboCollectionLike;

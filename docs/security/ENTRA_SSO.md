@@ -30,6 +30,9 @@ SSO user's shadow key starts with the defaults for all of those.
 | Access schedule, endpoint allowlist, combo allowlist                | No — per-key                            |
 | Call-log attribution (`usage_history.api_key_id`)                   | Yes — the shadow key is a real key row  |
 
+For OIDC inference tokens a group can also open a single combo, see
+[Let a group use a combo](#let-a-group-use-a-combo).
+
 To give SSO users any per-key control, set it on the provisioned `sso:<upn>` key
 directly. Applying a group-level default to those columns at provisioning time
 is a sensible follow-up, but this change does not do it.
@@ -338,3 +341,28 @@ mapped realm role or a configured default key group receive `403` in that setup.
 
 An OIDC user's shadow key must retain an active key-group binding. Requests
 receive `403` if that binding is unavailable, including individual batch items.
+
+### Let a group use a combo
+
+By default an OIDC user can reach only combo targets their key group allows. To
+open one stored combo without opening its models directly, add an `allow` rule
+`{"modelPattern": "combo/<name>", "accessType": "allow"}` via
+`POST /api/keys/groups/<group-id>/permissions`:
+
+- Call the combo as `<name>` (chat routes and `/v1/embeddings` also accept
+  `combo/<name>`). Direct requests to its targets stay refused unless allowed
+  elsewhere.
+- Exact stored name only, with no `provider`. `*`, `combo/*`, wildcards, a bare
+  name, and provider-scoped rules do not grant combo targets.
+- `deny` rules (on a target or `combo/<name>`) and the key's own model limits
+  still win.
+- The grant covers targets listed in the combo, including nested stored combos
+  and provider wildcards (anyone who can edit the combo therefore controls which
+  models the group reaches; naming a nested combo does not open an outer one).
+  Built-in `auto` routes, combos with an empty target list, and inactive or
+  deleted groups grant nothing.
+
+If the group refuses every target of a combo, the response is `403` without a
+retry time (chat can still fall back to an allowed global fallback model). If
+any target is allowed or was dropped for another reason, the usual combo error
+is returned.

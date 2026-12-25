@@ -11,6 +11,7 @@
  */
 import { errorResponse, unavailableResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import type { ComboEndpoint } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { allowlistPermitsSyntheticNoAuth } from "@omniroute/open-sse/services/autoCombo/resilienceCandidateFilter.ts";
 
 type KeyScopeBlockedCredentials = { blockedByKeyPolicy: true; blockedCount?: number };
@@ -45,6 +46,18 @@ export function withoutKeyScopeBlocked<T>(credentials: T): T | null {
   return isKeyScopeBlockedCredentials(credentials) ? null : credentials;
 }
 
+/** The combo record a request runs, and the route that decides which target list applies. */
+export interface ExecutedCombo {
+  combo: unknown;
+  endpoint?: ComboEndpoint;
+}
+
+/** Per-target model check; `executed` ties a group's combo grant to the record being run. */
+export type ComboTargetGate = (
+  targetModelStr: string,
+  executed?: ExecutedCombo
+) => Promise<boolean>;
+
 /** What a combo executor needs to keep its fan-out inside the caller key's scope. */
 export interface ComboKeyScope {
   /** The key's connection scope (null/undefined = unscoped). */
@@ -53,18 +66,20 @@ export interface ComboKeyScope {
    * Per-target model gate built by the route (`createComboTargetKeyGate` in
    * `src/sse/services/keyConnectionScope.ts`); undefined = no restriction.
    */
-  isTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  isTargetAllowed?: ComboTargetGate;
 }
 
 /** Drop the combo targets the key's model policy does not admit (order preserved). */
 export async function filterComboTargetsForKey<T extends { modelStr?: string | null }>(
   targets: T[],
-  isTargetAllowed: ComboKeyScope["isTargetAllowed"]
+  isTargetAllowed: ComboKeyScope["isTargetAllowed"],
+  executed?: ExecutedCombo
 ): Promise<T[]> {
   if (!isTargetAllowed) return targets;
   const admitted: T[] = [];
   for (const target of targets) {
-    if (target.modelStr && (await isTargetAllowed(target.modelStr))) admitted.push(target);
+    if (target.modelStr && (await isTargetAllowed(target.modelStr, executed)))
+      admitted.push(target);
   }
   return admitted;
 }
@@ -85,9 +100,10 @@ export function comboTargetsNotAllowedResponse(comboName: string): Response {
 export async function scopeComboTargetsForKey<T extends { modelStr?: string | null }>(
   targets: T[],
   keyScope: ComboKeyScope | null | undefined,
-  comboName: string
+  comboName: string,
+  executed?: ExecutedCombo
 ): Promise<{ targets: T[]; allowedConnections: string[] | null; rejection: Response | null }> {
-  const admitted = await filterComboTargetsForKey(targets, keyScope?.isTargetAllowed);
+  const admitted = await filterComboTargetsForKey(targets, keyScope?.isTargetAllowed, executed);
   const refusedAll = targets.length > 0 && admitted.length === 0;
   return {
     targets: admitted,

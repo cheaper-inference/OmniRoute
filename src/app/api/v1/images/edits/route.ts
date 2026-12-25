@@ -770,7 +770,8 @@ async function executeImageEditCombo(comboName: string, ctx: ImageEditContext): 
       `No image-edit-capable targets in combo "${comboName}"`
     );
   }
-  const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName);
+  const executed = { combo, endpoint: "image-edits" as const };
+  const scoped = await scopeComboTargetsForKey(editTargets, ctx.keyScope, comboName, executed);
   if (scoped.rejection) return scoped.rejection;
 
   const maskFilteredTargets = maskHonoringEditTargets(scoped.targets, ctx.hasMask);

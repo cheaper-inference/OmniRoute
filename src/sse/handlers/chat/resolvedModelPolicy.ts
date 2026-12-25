@@ -8,15 +8,19 @@
  */
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import type { ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
+export { isComboRefusedByKey } from "@omniroute/open-sse/services/combo/targetResolution.ts";
 import { supportsNativeVision } from "@/lib/providerModels/nativeVision";
 import { isConnectionDefaultPlaceholder } from "@omniroute/open-sse/services/model.ts";
-import { isModelAllowedForKey, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
+import {
+  isModelAllowedForKey,
+  isModelBlockedByPatterns,
+  isModelDeniedForKey,
+} from "@/lib/db/apiKeys";
+import { oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { resolveEnforcedPolicyKey } from "@/shared/utils/apiKeyPolicy";
 import { usesNativeRequiredApiKeyTransport } from "@/shared/utils/requiredApiKeyContext";
 import { rejectUnavailableRequiredApiKeyStream } from "@/shared/utils/requiredApiKeyTransport";
-import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
-import { getCachedProviderNodes } from "@/lib/db/readCache";
-import { getProviderById, resolveProviderId } from "@/shared/constants/providers";
 import { withHiddenModelGate } from "./hiddenModelGate.ts";
 import {
   checkResolvedModelPermission,
@@ -26,6 +30,7 @@ import {
   isComboNamedForKey,
   isExplicitlyAllowedComboForKey,
   keyGroupsAllowComboTarget,
+  nodeModelForms,
   oidcGroupAllowsComboTarget,
   type ComboTargetKeyPolicyInfo,
 } from "./comboTargetKeyPolicy.ts";
@@ -83,32 +88,6 @@ export function effectivePolicyTargets(
   return targets;
 }
 
-/**
- * A granted target and a provider-node blockedModels entry can name the same
- * model in two forms: node prefix (`mock/x`, how an alias target reaches the
- * gate) and node id (`${node.id}/x`). Check both. The prefix expands to the
- * provider ids dispatch searches for it (built-in providers never pick up a
- * node that reuses their name); a node id maps back to its own prefix unless
- * that prefix names a built-in provider.
- */
-async function blockedModelForms(resolvedModel: string): Promise<string[]> {
-  const forms = new Set([resolvedModel]);
-  const slash = resolvedModel.indexOf("/");
-  if (slash <= 0 || slash === resolvedModel.length - 1) return [...forms];
-  const provider = resolvedModel.slice(0, slash);
-  const model = resolvedModel.slice(slash + 1);
-  for (const id of await getProviderSearchPool(provider)) {
-    if (id) forms.add(`${id}/${model}`);
-  }
-  for (const node of await getCachedProviderNodes()) {
-    const prefix = typeof node?.prefix === "string" ? node.prefix.trim() : "";
-    if (node?.id === provider && prefix && !getProviderById(resolveProviderId(prefix))) {
-      forms.add(`${prefix}/${model}`);
-    }
-  }
-  return [...forms];
-}
-
 type ResolvedModelCheck = {
   hasApiKeyMetadata: boolean;
   apiKey: string | null | undefined;
@@ -118,7 +97,11 @@ type ResolvedModelCheck = {
   grantedTargets?: Set<string> | null;
   blockedModels?: string[] | null;
   /** The target as the combo wrote it, with the key it runs for. */
-  comboTarget?: { apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined; modelStr: string };
+  comboTarget?: {
+    apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined;
+    modelStr: string;
+    executedCombo?: ExecutedCombo | null;
+  };
 };
 
 /** The refusal of the key's groups for a combo target, or null when they admit it. */
@@ -131,11 +114,27 @@ async function keyGroupRefusal(
     apiKey,
     apiKeyInfo: comboTarget.apiKeyInfo,
     targetModelStr: comboTarget.modelStr,
+    isVirtualAutoCombo: false,
+    executedCombo: comboTarget.executedCombo,
+    scopedKeyId,
     isModelAllowedForKey: (key, model, resolved) =>
       isModelAllowedForKey(key, model, resolved, scopedKeyId),
   });
-  if (oidcAnswer ?? (await keyGroupsAllowComboTarget(comboTarget.apiKeyInfo, resolvedModel)))
-    return null;
+  if (oidcAnswer !== null) {
+    if (
+      oidcAnswer &&
+      apiKey &&
+      !(await isModelDeniedForKey(apiKey, comboTarget.modelStr, {
+        resolvedModelId: resolvedModel,
+        otherForms: await nodeModelForms(resolvedModel),
+        scopedKeyId,
+      }))
+    ) {
+      return null;
+    }
+    return apiKey ? "denied" : "unavailable";
+  }
+  if (await keyGroupsAllowComboTarget(comboTarget.apiKeyInfo, resolvedModel)) return null;
   return apiKey ? "denied" : "unavailable";
 }
 
@@ -151,7 +150,7 @@ async function grantedTargetPermission(
     const refusal = await keyGroupRefusal(opts, resolvedModel);
     if (refusal) return refusal;
     if (!opts.blockedModels?.length) return "allowed";
-    for (const form of await blockedModelForms(resolvedModel)) {
+    for (const form of await nodeModelForms(resolvedModel)) {
       if (await isModelBlockedByPatterns(opts.blockedModels, form)) return "denied";
     }
     return "allowed";
@@ -210,6 +209,25 @@ export function comboAuthorizationOptions(
   };
 }
 
+/** Combo authorization options plus the executing combo record for group combo grants. */
+export function comboDispatchOptions(
+  apiKeyInfo: ComboTargetKeyPolicyInfo | null | undefined,
+  routing: { combo: unknown; comboPolicyName?: string; isVirtualAutoCombo?: boolean }
+) {
+  const isVirtualAutoCombo = routing.isVirtualAutoCombo === true;
+  const comboPolicyName = routing.comboPolicyName ?? (routing.combo as { name: string }).name;
+  const base = comboAuthorizationOptions(apiKeyInfo, comboPolicyName, isVirtualAutoCombo);
+  const oidcOwned = Boolean(apiKeyInfo?.id && oidcIdentityForApiKeyId(apiKeyInfo.id));
+  return {
+    ...base,
+    // Every OIDC-owned stored combo target answers to its group at the resolved-model gate,
+    // even when allowedCombos matched the resolved combo name rather than the raw request.
+    comboGrantsTargets: !isVirtualAutoCombo && oidcOwned ? true : base.comboGrantsTargets,
+    isVirtualAutoCombo,
+    executedCombo: isVirtualAutoCombo ? null : { combo: routing.combo },
+  };
+}
+
 /**
  * #18471: the key apiKeyInfo was loaded from, resolved the way enforceApiKeyPolicy
  * resolves it (validated credential, bearer, bare header, dashboard playground
@@ -240,6 +258,8 @@ export function createResolvedModelGate(opts: {
   request: Request | null | undefined;
   contextModel: string | null | undefined;
   comboGrantsTargets: boolean | undefined;
+  /** The combo record this target was picked from. */
+  executedCombo?: ExecutedCombo | null;
   provider: string;
   model: string;
   modelStr: string;
@@ -260,6 +280,7 @@ export function createResolvedModelGate(opts: {
     comboTarget: {
       apiKeyInfo: opts.apiKeyInfo as ComboTargetKeyPolicyInfo | null | undefined,
       modelStr: opts.modelStr,
+      executedCombo: opts.executedCombo,
     },
   };
   return async (resolvedModels) => {

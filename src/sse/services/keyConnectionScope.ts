@@ -28,6 +28,7 @@
  */
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import type { ComboTargetGate, ExecutedCombo } from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { isModelAllowedForKey } from "@/lib/db/apiKeys";
 import { oidcIdentityForApiKeyId } from "@/lib/db/ssoIdentities";
 import { constrainConnectionsToQuota, resolveQuotaKeyScope } from "@/lib/quota/quotaKey";
@@ -49,6 +50,8 @@ export {
   scopeComboTargetsForKey,
   withoutKeyScopeBlocked,
   type ComboKeyScope,
+  type ComboTargetGate,
+  type ExecutedCombo,
 } from "@omniroute/open-sse/services/comboKeyScope.ts";
 
 /**
@@ -131,6 +134,11 @@ export interface ComboTargetKeyPolicy {
   apiKeyInfo?: ComboTargetKeyPolicyInfo | null;
 }
 
+type ComboTargetRequest = Partial<ExecutedCombo> & {
+  comboPolicyName: string;
+  isVirtualAutoCombo?: boolean;
+};
+
 /**
  * Per-target model check for combo fan-out, the one chat runs before
  * dispatching each target (`comboTargetPassesKeyModelPolicy`). Returns
@@ -139,14 +147,18 @@ export interface ComboTargetKeyPolicy {
  */
 export function createComboTargetKeyGate(
   policy: ComboTargetKeyPolicy | null | undefined,
-  requestedModelStr: string
-): ((targetModelStr: string) => Promise<boolean>) | undefined {
+  requested: string | ComboTargetRequest,
+  answerOnError = false
+): ComboTargetGate | undefined {
   const apiKey = policy?.apiKey;
   const apiKeyInfo = policy?.apiKeyInfo;
   if (!apiKey || !apiKeyInfo) return undefined;
   const oidcIdentity = apiKeyInfo.id ? oidcIdentityForApiKeyId(apiKeyInfo.id) : null;
   if (!oidcIdentity && !hasApiKeyModelRestrictions(apiKeyInfo)) return undefined;
-  return async (targetModelStr: string) => {
+  const request: ComboTargetRequest =
+    typeof requested === "string" ? { comboPolicyName: requested } : requested;
+  const { combo, endpoint } = request;
+  return async (targetModelStr, executed) => {
     try {
       // Lazy for the same reason as modelFallbackAuthorization: comboTargetKeyPolicy imports
       // apiKeyPolicy, and since #16499 this module is on the embeddings path that the MCP
@@ -156,12 +168,57 @@ export function createComboTargetKeyGate(
       return await comboTargetPassesKeyModelPolicy({
         apiKey,
         apiKeyInfo,
-        requestedModelStr,
+        requestedModelStr: request.comboPolicyName,
+        isVirtualAutoCombo: request.isVirtualAutoCombo,
+        // A record given up front wins over one bound later.
+        executedCombo: combo ? { combo, endpoint } : executed,
         targetModelStr,
         isModelAllowedForKey,
       });
     } catch {
-      return false;
+      return answerOnError;
     }
   };
+}
+
+/** Same check for OIDC keys only (`handleComboChat` 403 shortcut); errors do not count as refusal. */
+export function createOidcComboTargetGate(
+  policy: ComboTargetKeyPolicy | null | undefined,
+  requested: string | ComboTargetRequest
+): ComboTargetGate | undefined {
+  const keyId = policy?.apiKeyInfo?.id;
+  return keyId && oidcIdentityForApiKeyId(keyId)
+    ? createComboTargetKeyGate(policy, requested, true)
+    : undefined;
+}
+
+/** Bind combo key gates to the loaded combo record as 1-arg callbacks for `handleComboChat`. */
+export function bindComboChatKeyGates(
+  gates: { isComboTargetAllowed?: ComboTargetGate; isTargetPermitted?: ComboTargetGate },
+  executed: ExecutedCombo
+): {
+  isModelAvailable?: (targetModelStr: string) => Promise<boolean>;
+  isTargetPermitted?: (targetModelStr: string) => Promise<boolean>;
+} {
+  const bind = (gate: ComboTargetGate | undefined) =>
+    gate && ((targetModelStr: string) => gate(targetModelStr, executed));
+  return {
+    isModelAvailable: bind(gates.isComboTargetAllowed),
+    isTargetPermitted: bind(gates.isTargetPermitted),
+  };
+}
+
+/** Both `handleComboChat` key gates for a loaded combo. */
+export function createComboChatKeyGates(
+  policy: ComboTargetKeyPolicy | null | undefined,
+  comboPolicyName: string,
+  executed: ExecutedCombo
+) {
+  return bindComboChatKeyGates(
+    {
+      isComboTargetAllowed: createComboTargetKeyGate(policy, comboPolicyName),
+      isTargetPermitted: createOidcComboTargetGate(policy, comboPolicyName),
+    },
+    executed
+  );
 }

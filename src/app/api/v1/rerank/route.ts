@@ -12,10 +12,13 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
+  bindComboChatKeyGates,
   createComboTargetKeyGate,
+  createOidcComboTargetGate,
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
   resolveKeyConnectionScope,
+  type ComboTargetGate,
 } from "@/sse/services/keyConnectionScope";
 import { v1RerankSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -108,6 +111,7 @@ async function postHandler(request, _context) {
       apiKeyName: policy.apiKeyInfo?.name || null,
       allowedConnections: scope.allowedConnections,
       isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+      isTargetPermitted: createOidcComboTargetGate(policy, body.model),
     }
   );
 }
@@ -126,7 +130,9 @@ type RerankRequestMeta = {
   /** GHSA-3w2r: the caller key's connection scope (null/undefined = unscoped). */
   allowedConnections?: string[] | null;
   /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
-  isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  isComboTargetAllowed?: ComboTargetGate;
+  /** Same gate for an OIDC-owned key: all targets refused answers 403 (undefined = none). */
+  isTargetPermitted?: ComboTargetGate;
   requestedModel?: string | null;
   comboName?: string | null;
 };
@@ -172,7 +178,7 @@ export async function handleValidatedRerankRequestBody(
                 comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
               }
             ),
-          isModelAvailable: meta.isComboTargetAllowed,
+          ...bindComboChatKeyGates(meta, { combo, endpoint: "rerank" }),
           log,
           settings,
           allCombos: allCombos as any,

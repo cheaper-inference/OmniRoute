@@ -83,7 +83,10 @@ async function loadScopedVideoComboTargets(comboName: string, keyScope?: ComboKe
   if (!resolvedTargets || resolvedTargets.length === 0) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo "${comboName}" has no usable targets`);
   }
-  const scoped = await scopeComboTargetsForKey(resolvedTargets, keyScope, comboName);
+  const scoped = await scopeComboTargetsForKey(resolvedTargets, keyScope, comboName, {
+    combo,
+    endpoint: "videos",
+  });
   if (scoped.rejection) return scoped.rejection;
   return { projected, targets: scoped.targets, allowedConnections: scoped.allowedConnections };
 }

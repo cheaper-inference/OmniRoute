@@ -14,7 +14,7 @@ import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
-  createComboTargetKeyGate,
+  createComboChatKeyGates,
   keylessProviderRejection,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
@@ -279,7 +279,10 @@ export async function POST(request) {
               apiKeyName,
               allowedConnections
             ),
-          isModelAvailable: createComboTargetKeyGate(policy, modelStr),
+          ...createComboChatKeyGates(policy, modelStr, {
+            combo,
+            endpoint: "audio-translations",
+          }),
           log,
           settings,
           allCombos: allCombos as any,

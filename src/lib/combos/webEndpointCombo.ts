@@ -7,7 +7,7 @@ import {
 } from "@omniroute/open-sse/services/mediaComboFallback.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
-import { createComboTargetKeyGate } from "@/sse/services/keyConnectionScope";
+import { createComboChatKeyGates } from "@/sse/services/keyConnectionScope";
 import * as log from "@/sse/utils/logger";
 import type { ApiKeyPolicyResult } from "@/shared/utils/apiKeyPolicy";
 import { targetProvider } from "@omniroute/open-sse/services/combo/endpointCapabilities.ts";
@@ -52,7 +52,10 @@ export async function runWebEndpointCombo(options: WebComboOptions): Promise<Res
       log,
       signal: options.request.signal,
       apiKeyAllowedConnections: options.allowedConnections,
-      isModelAvailable: createComboTargetKeyGate(options.policy, options.name),
+      ...createComboChatKeyGates(options.policy, options.name, {
+        combo: record,
+        endpoint: options.endpoint,
+      }),
       handleSingleModel: async (_body, model, target) => {
         if (options.request.signal.aborted) return errorResponse(499, "Request aborted");
         if (!target || !("modelStr" in target))

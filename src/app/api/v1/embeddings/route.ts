@@ -5,6 +5,7 @@ import * as log from "@/sse/utils/logger";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import {
   createComboTargetKeyGate,
+  createOidcComboTargetGate,
   resolveKeyConnectionScope,
 } from "@/sse/services/keyConnectionScope";
 import { v1EmbeddingsSchema } from "@/shared/validation/schemas";
@@ -95,6 +96,7 @@ async function postHandler(request, _context) {
     connectionId: null,
     allowedConnections: scope.allowedConnections,
     isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
+    isTargetPermitted: createOidcComboTargetGate(policy, body.model),
   });
 }
 

@@ -125,6 +125,7 @@ import {
 } from "./combo/nativeCodexTurnPin.ts";
 import { waitForCooldownAwareRetry } from "../../src/sse/services/cooldownAwareRetry.ts";
 import {
+  directFusionJudge,
   pinIsDurablyUnhealthy,
   tryFusionDispatch,
   tryPinnedModelDispatch,
@@ -169,7 +170,7 @@ import {
   permittedActiveConnections,
 } from "./combo/autoConnectionScope.ts";
 import { withComboFamilyBudget } from "./combo/familyRecoveryBudget.ts";
-import { resolveComboTargetPipeline } from "./combo/targetResolution.ts";
+import { rejectComboRefusedByKey, resolveComboTargetPipeline } from "./combo/targetResolution.ts";
 import { dispatchWithCooldownRetry } from "./combo/comboAttemptLoop.ts";
 import {
   resolveHeldTruncatedResponse,
@@ -822,7 +823,7 @@ export async function handleComboChat(
 ): Promise<Response> {
   const projected = projectComboChatOptions(requested, scheduleTime);
   if (projected instanceof Response) return projected;
-  const { options, hasScheduleExclusions } = projected;
+  const { options, ...exclusions } = projected;
   const comboInvocationId = (options.combo as { traceInvocationId?: unknown } | null | undefined)
     ?.traceInvocationId;
   const traceInvocationId =
@@ -835,7 +836,7 @@ export async function handleComboChat(
   // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
   const inner = (opts: HandleComboChatOptions) =>
     runComboWithNoReplayLatch(opts, (latchedOptions) =>
-      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+      handleComboChatInner({ ...latchedOptions, scheduleTime, ...exclusions })
     );
   let response: Response;
   try {
@@ -885,6 +886,7 @@ async function handleComboChatInner({
   combo,
   handleSingleModel: dispatchSingleModel,
   isModelAvailable,
+  isTargetPermitted,
   log,
   settings,
   allCombos,
@@ -905,6 +907,7 @@ async function handleComboChatInner({
   endpointCapability = "chat",
   scheduleTime = Date.now(),
   hasScheduleExclusions = false,
+  hasEndpointExclusions = false,
 }: HandleComboChatOptions): Promise<Response> {
   hiddenModelsByProvider ??= await getHiddenChatModels();
   const handleSingleModel = withComboServiceTier(dispatchSingleModel, combo);
@@ -934,6 +937,17 @@ async function handleComboChatInner({
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
   const traceInvocationId = invocationId ?? createInvocationId();
   startComboTrace(traceInvocationId, { strategy, comboName: combo.name });
+
+  const keyRefusal = await rejectComboRefusedByKey({
+    combo,
+    allCombos,
+    isTargetPermitted,
+    // A target dropped for another reason: the key is not the only thing in the way.
+    hasOtherExclusions: hasScheduleExclusions || hasEndpointExclusions,
+    maxDepth: clampComboDepth(config.maxComboDepth),
+    directModel: directFusionJudge({ strategy, body, config, hiddenModelsByProvider }),
+  });
+  if (keyRefusal) return keyRefusal;
 
   const preContentTransportRecovery =
     clientRequestedStream && resilienceSettings.streamRecovery.enabled === true;

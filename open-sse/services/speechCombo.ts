@@ -73,7 +73,10 @@ export async function executeSpeechCombo(
         : `Combo "${comboName}" has no usable targets`;
     return errorResponse(HTTP_STATUS.BAD_REQUEST, message);
   }
-  const targets = await filterComboTargetsForKey(resolvedTargets, keyScope.isTargetAllowed);
+  const targets = await filterComboTargetsForKey(resolvedTargets, keyScope.isTargetAllowed, {
+    combo,
+    endpoint: "audio-speech",
+  });
   if (targets.length === 0) return comboTargetsNotAllowedResponse(comboName);
 
   // Dynamic provider nodes are resolved once and reused for every target, the

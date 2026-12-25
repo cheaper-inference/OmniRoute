@@ -148,6 +148,7 @@ export function projectComboForEndpoint(
   combo: ComboLike & { models: ComboStep[] };
   allCombos: ComboLike[];
   hasScheduleExclusions: boolean;
+  hasEndpointExclusions: boolean;
 } {
   const collection = Array.isArray(allCombos) ? allCombos : allCombos?.combos || [];
   const stored = collection.map((item) => {
@@ -162,18 +163,17 @@ export function projectComboForEndpoint(
   const comboNames = new Set(storedByName.keys());
   const matchesSchedule = createComboScheduleMatcher(now);
   let hasScheduleExclusions = false;
-  const project = (item: ComboLike) => ({
-    ...item,
-    models: item.models
+  let hasEndpointExclusions = false;
+  const project = (item: ComboLike) => {
+    const steps = item.models
       .map((entry, index) => normalizeComboStep(entry, { comboName: item.name, index, comboNames }))
-      .filter((step): step is ComboStep => Boolean(step))
-      .filter((step) => stepSupportsEndpoint(step, endpoint))
-      .filter((step) => {
-        if (matchesSchedule(step.schedule)) return true;
-        hasScheduleExclusions = true;
-        return false;
-      }),
-  });
+      .filter((step): step is ComboStep => Boolean(step));
+    const compatible = steps.filter((step) => stepSupportsEndpoint(step, endpoint));
+    if (compatible.length < steps.length) hasEndpointExclusions = true;
+    const active = compatible.filter((step) => matchesSchedule(step.schedule));
+    if (active.length < compatible.length) hasScheduleExclusions = true;
+    return { ...item, models: active };
+  };
   const projected = project(endpoint ? comboForEndpoint(combo, endpoint) : combo);
   // This runs on every chat request, so only the requested combo's own DAG is walked. Any other
   // saved combo keeps its route-selected steps for the engine to normalize if it is referenced.
@@ -213,6 +213,7 @@ export function projectComboForEndpoint(
   return {
     combo: prune(projected),
     hasScheduleExclusions,
+    hasEndpointExclusions,
     allCombos: stored.map((item) => {
       const reached = byName.get(item.name);
       return reached ? prune(reached) : item;
@@ -226,7 +227,10 @@ export function projectComboForEndpoint(
  */
 export function projectComboChatOptions<
   O extends { combo: unknown; allCombos?: unknown; endpointCapability?: unknown },
->(options: O, now: number): Response | { options: O; hasScheduleExclusions: boolean } {
+>(
+  options: O,
+  now: number
+): Response | { options: O; hasScheduleExclusions: boolean; hasEndpointExclusions: boolean } {
   const endpoint = (options.endpointCapability ?? "chat") as ComboEndpoint;
   const combo = options.combo as ComboLike;
   const projected = projectComboForEndpoint(
@@ -246,5 +250,6 @@ export function projectComboChatOptions<
   return {
     options: { ...options, combo: projected.combo, allCombos: projected.allCombos },
     hasScheduleExclusions: projected.hasScheduleExclusions,
+    hasEndpointExclusions: projected.hasEndpointExclusions,
   };
 }
