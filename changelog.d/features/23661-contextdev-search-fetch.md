@@ -1,0 +1,1 @@
+- Add Context.dev as an optional direct provider for web and news search, Markdown, HTML, link extraction and screenshots ([#23661](https://github.com/cheaper-inference/OmniRoute/pull/23661) — thanks @MENGUEDAVIS).

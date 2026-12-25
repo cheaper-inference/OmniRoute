@@ -208,6 +208,14 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
       body: JSON.stringify({ mode: "fast" }),
     },
   }),
+  "contextdev-search": (apiKey) => ({
+    url: "https://api.context.dev/v1/search",
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ query: "test", limit: 1 }),
+    },
+  }),
   // Keyed endpoint only: an invalid key answers 401, a valid one runs a 1-result search.
   // The key goes to the fixed Keenable host; validateSearchProvider never follows redirects.
   "keenable-search": (apiKey) => ({

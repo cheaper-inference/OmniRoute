@@ -173,6 +173,21 @@ export const SEARCH_PROVIDERS = {
     authHint: "API key from desearch.ai",
     serviceKinds: ["webSearch"],
   },
+  "contextdev-search": {
+    id: "contextdev-search",
+    alias: "contextdev",
+    name: "Context.dev",
+    icon: "travel_explore",
+    color: "#334155",
+    textIcon: "CD",
+    website: "https://www.context.dev",
+    hasFree: true,
+    authHint:
+      "Optional API key from https://www.context.dev/dashboard/api-keys. Key validation runs a search and can use credits.",
+    freeNote:
+      "Rate-limited web search (up to 10 results) and page reads work without a key. News and screenshots require a key.",
+    serviceKinds: ["webSearch", "webFetch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",

@@ -42,6 +42,7 @@ import * as kimiSearch from "./search/kimiSearch.ts";
 import * as parallelSearch from "./search/parallelSearch.ts";
 import * as deepseekSearch from "./search/deepseekSearch.ts";
 import * as keenableSearch from "./search/keenableSearch.ts";
+import * as contextdev from "./search/contextdevSearch.ts";
 import * as desearchSearch from "./search/desearchSearch.ts";
 import { DESEARCH_SEARCH_PROVIDER_ID } from "../config/desearch.ts";
 import { AIMLAPI_SEARCH_PROVIDER_ID } from "../config/aimlapiToolbox.ts";
@@ -807,6 +808,7 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   "parallel-search": parallelSearch.buildParallelSearchRequest,
   "deepseek-search": deepseekSearch.buildDeepSeekSearchRequest,
   "keenable-search": keenableSearch.buildKeenableSearchRequest,
+  "contextdev-search": contextdev.buildContextdevSearchRequest,
   [DESEARCH_SEARCH_PROVIDER_ID]: desearchSearch.buildDesearchSearchRequest,
   [AIMLAPI_SEARCH_PROVIDER_ID]: buildAimlapiSearchRequest,
 };
@@ -1450,6 +1452,8 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   // Keenable cannot express exclusions or several includes upstream; it filters its results.
   "keenable-search": (data, _query, _searchType, domainFilter) =>
     keenableSearch.normalizeKeenableSearchResponse(data, makeResult, domainFilter),
+  "contextdev-search": (data, _query, _type, domainFilter) =>
+    contextdev.normalizeContextdevSearchResponse(data, makeResult, domainFilter),
   [DESEARCH_SEARCH_PROVIDER_ID]: (data, _query, _searchType, domainFilter) =>
     desearchSearch.normalizeDesearchSearchResponse(data, makeResult, domainFilter),
   [AIMLAPI_SEARCH_PROVIDER_ID]: (data) => normalizeAimlapiSearchResponse(data, makeResult),

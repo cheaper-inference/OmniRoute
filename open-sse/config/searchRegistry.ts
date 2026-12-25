@@ -545,6 +545,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Only explicit requests use Context.dev. Its anonymous tier has rate limits, not a monthly allowance.
+  "contextdev-search": {
+    id: "contextdev-search",
+    name: "Context.dev",
+    baseUrl: "https://api.context.dev/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "bearer",
+    costPerQuery: 0,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 100,
+    timeoutMs: 15_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   // Keenable (https://keenable.ai): keyless by default through /v1/search/public
   // (per-IP rate limits). A configured key moves the call to /v1/search and only
   // lifts those limits. authType "none" keeps the keyless path reachable, as with
@@ -699,6 +718,7 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  contextdev: "contextdev-search",
   keenable: "keenable-search",
   desearch: DESEARCH_SEARCH_PROVIDER_ID,
   codex_search: "codex-search",

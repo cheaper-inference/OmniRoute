@@ -10,6 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const featureFlagsDb = await import("../../src/lib/db/featureFlags.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const { waitForCallLogSaves } = await import("../../src/lib/usage/callLogs.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
 const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
 
@@ -54,7 +55,7 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 27);
+  assert.equal(body.data.length, 28);
   assert.deepEqual(ids, [
     "deepseek-search",
     "serper-search",
@@ -79,11 +80,51 @@ test("v1 search GET lists all search providers", async () => {
     "xquik-search",
     "anysearch-search",
     "parallel-search",
+    "contextdev-search",
     "keenable-search",
     "desearch-search",
     "aimlapi-search",
     "codex-search",
   ]);
+});
+
+test("Context.dev cache follows key additions and removals for web and news", async (t) => {
+  const provider = "contextdev-search";
+  const fetch = t.mock.method(globalThis, "fetch", async (_input: string, init: RequestInit) => {
+    const { limit } = JSON.parse(String(init.body));
+    return Response.json({
+      results: Array.from({ length: limit }, (_, i) => ({ url: `https://example.org/${i}` })),
+    });
+  });
+  const post = (query: string, search_type = "web") =>
+    searchRoute.POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider, query, search_type, max_results: 20 }),
+      })
+    );
+  async function checkWeb(query: string, count: number, cached: boolean) {
+    const response = await post(query);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.results.length, count);
+    assert.equal(body.cached, cached);
+  }
+
+  await checkWeb("before adding key", 10, false);
+  await checkWeb("before adding key", 10, true);
+  const connection = await seedConnection(provider);
+  await checkWeb("before adding key", 20, false);
+  await checkWeb("before removing key", 20, false);
+  await checkWeb("before removing key", 20, true);
+  assert.equal((await post("cached news", "news")).status, 200);
+
+  await providersDb.deleteProviderConnection(connection.id);
+  await checkWeb("before removing key", 10, false);
+  assert.equal((await post("cached news", "news")).status, 400);
+  assert.equal(fetch.mock.callCount(), 5);
+  assert.equal(await waitForCallLogSaves(5000), true);
 });
 
 test("v1 search uses the existing AI/ML API connection and rejects caller endpoint overrides", async (t) => {
