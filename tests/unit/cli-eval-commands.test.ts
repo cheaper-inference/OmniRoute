@@ -1,6 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+type MockResponse = Response & { exitCode: number };
+
+interface MockCommand {
+  optsWithGlobals: () => { output: string; quiet?: boolean };
+}
+
+type EvalRunPayload = Record<string, unknown>;
+
+function makeResp(data: unknown, status = 200): MockResponse {
+  return Object.assign(
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { "content-type": "application/json" },
+    }),
+    { exitCode: status < 400 ? 0 : 1 }
+  );
+}
+
+function getRequestUrl(input: string | URL | Request): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.toString();
+  return input.url;
+}
+
+function makeCmd(output = "json"): MockCommand {
+  return { optsWithGlobals: () => ({ output, quiet: output !== "table" }) };
+}
+
+function makeExitMock(onExit: (code: number) => void): typeof process.exit {
+  return (code?: string | number | null): never => {
+    onExit(typeof code === "number" ? code : Number(code ?? 0));
+    throw new Error(`exit(${code})`);
+  };
+}
+
 const SUITE = {
   id: "suite-001",
   name: "Chat quality",
@@ -19,25 +54,6 @@ const RUN = {
   startedAt: "2026-05-14T10:00:00Z",
 };
 
-const SAMPLES = [
-  { id: "s1", score: 0.9, passed: true, input: "Hello", output: "Hi there" },
-  { id: "s2", score: 0.4, passed: false, input: "2+2=?", output: "5" },
-];
-
-function makeResp(data: unknown, status = 200) {
-  const obj = {
-    ok: status < 400,
-    status,
-    exitCode: status < 400 ? 0 : 1,
-    json: () => Promise.resolve(data),
-    text: () => Promise.resolve(JSON.stringify(data)),
-    headers: new Headers(),
-  };
-  obj.json = obj.json.bind(obj);
-  obj.text = obj.text.bind(obj);
-  return obj;
-}
-
 async function captureStdout(fn: () => Promise<void>): Promise<string> {
   const chunks: string[] = [];
   const orig = process.stdout.write.bind(process.stdout);
@@ -53,10 +69,6 @@ async function captureStdout(fn: () => Promise<void>): Promise<string> {
   return chunks.join("");
 }
 
-function makeCmd(output = "json") {
-  return { optsWithGlobals: () => ({ output, quiet: output !== "table" }) };
-}
-
 // T1: invalid/missing input is rejected BEFORE any network call
 test("T1: rejects missing suiteId before network call", async () => {
   let fetchCallCount = 0;
@@ -64,19 +76,18 @@ test("T1: rejects missing suiteId before network call", async () => {
   globalThis.fetch = (() => {
     fetchCallCount += 1;
     return Promise.resolve(makeResp(RUN));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalRun } = await import("../../bin/cli/commands/eval.mjs");
   let exitCode = 0;
   const origExit = process.exit;
-  process.exit = ((code: number) => {
+  process.exit = makeExitMock((code) => {
     exitCode = code;
-    throw new Error(`exit(${code})`);
-  }) as any;
+  });
 
   try {
-    await runEvalRun("", {}, makeCmd() as any);
-  } catch (e: any) {
+    await runEvalRun("", {}, makeCmd());
+  } catch {
     // Expected exit throw
   } finally {
     process.exit = origExit;
@@ -89,10 +100,10 @@ test("T1: rejects missing suiteId before network call", async () => {
 
 // T2: the POST payload is the exact contract shape
 test("T2: POST payload has exact contract shape with target", async () => {
-  let capturedBody: any = null;
+  let capturedBody: EvalRunPayload | null = null;
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((_url: string, opts: any) => {
-    if (opts?.body) capturedBody = JSON.parse(opts.body);
+  globalThis.fetch = ((_url: string, opts: Record<string, unknown>) => {
+    if (typeof opts?.body === "string") capturedBody = JSON.parse(opts.body) as EvalRunPayload;
     return Promise.resolve(
       makeResp({
         suiteId: "suite-001",
@@ -103,14 +114,15 @@ test("T2: POST payload has exact contract shape with target", async () => {
         historyScorecard: null,
       })
     );
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalRun } = await import("../../bin/cli/commands/eval.mjs");
-  await captureStdout(() => runEvalRun("suite-001", { model: "gpt-4o" }, makeCmd() as any));
+  await captureStdout(() => runEvalRun("suite-001", { model: "gpt-4o" }, makeCmd()));
 
   globalThis.fetch = origFetch;
 
   // Contract: no model/concurrency/tag at top level; target present as {type, id}
+  assert.ok(capturedBody !== null, "request body should be captured");
   assert.equal(capturedBody.model, undefined, "model should not be in payload");
   assert.equal(capturedBody.concurrency, undefined, "concurrency should not be in payload");
   assert.equal(capturedBody.tag, undefined, "tag should not be in payload");
@@ -127,13 +139,13 @@ test("T3: sends exactly one POST request to /api/evals with exact payload", asyn
   let requestCount = 0;
   let capturedUrl = "";
   let capturedMethod = "";
-  let capturedBody: any = null;
+  let capturedBody: EvalRunPayload | null = null;
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string, opts: any) => {
+  globalThis.fetch = ((url: string | URL | Request, opts: Record<string, unknown>) => {
     requestCount += 1;
-    capturedUrl = url;
-    capturedMethod = opts?.method || "GET";
-    if (opts?.body) capturedBody = JSON.parse(opts.body);
+    capturedUrl = getRequestUrl(url);
+    capturedMethod = (opts?.method as string) || "GET";
+    if (typeof opts?.body === "string") capturedBody = JSON.parse(opts.body) as EvalRunPayload;
     return Promise.resolve(
       makeResp({
         suiteId: "suite-001",
@@ -144,16 +156,17 @@ test("T3: sends exactly one POST request to /api/evals with exact payload", asyn
         historyScorecard: null,
       })
     );
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalRun } = await import("../../bin/cli/commands/eval.mjs");
-  await captureStdout(() => runEvalRun("suite-001", { combo: "panel-a" }, makeCmd() as any));
+  await captureStdout(() => runEvalRun("suite-001", { combo: "panel-a" }, makeCmd()));
 
   globalThis.fetch = origFetch;
 
   assert.equal(requestCount, 1, "should send exactly one request");
   assert.equal(capturedMethod, "POST", "method should be POST");
   assert.ok(capturedUrl.includes("/api/evals"), "path should be /api/evals");
+  assert.ok(capturedBody !== null, "request body should be captured");
   assert.equal(capturedBody.suiteId, "suite-001");
   assert.deepEqual(capturedBody.target, { type: "combo", id: "panel-a" });
 });
@@ -162,7 +175,7 @@ test("T3: sends exactly one POST request to /api/evals with exact payload", asyn
 test("T4: renders synchronous response as runs[0] with no polling or watch", async () => {
   let fetchCallCount = 0;
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((_url: string) => {
+  globalThis.fetch = ((_url: string | URL | Request) => {
     fetchCallCount += 1;
     return Promise.resolve(
       makeResp({
@@ -174,15 +187,15 @@ test("T4: renders synchronous response as runs[0] with no polling or watch", asy
         historyScorecard: null,
       })
     );
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalRun } = await import("../../bin/cli/commands/eval.mjs");
-  const out = await captureStdout(() => runEvalRun("suite-001", {}, makeCmd() as any));
+  const out = await captureStdout(() => runEvalRun("suite-001", {}, makeCmd()));
 
   globalThis.fetch = origFetch;
 
   assert.equal(fetchCallCount, 1, "should fetch exactly once - no polling or watch");
-  const parsed = JSON.parse(out);
+  const parsed: Record<string, unknown> = JSON.parse(out);
   // Should render runs[0] from the response
   assert.equal(parsed.id, "run-001", "should render runs[0]");
   assert.equal(parsed.suiteId, "suite-001");
@@ -193,19 +206,18 @@ test("T5: API errors and network failures exit with code 1", async () => {
   const origFetch = globalThis.fetch;
   globalThis.fetch = (() => {
     return Promise.resolve(makeResp({ error: "Internal error" }, 500));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalRun } = await import("../../bin/cli/commands/eval.mjs");
   let exitCode = 0;
   const origExit = process.exit;
-  process.exit = ((code: number) => {
+  process.exit = makeExitMock((code) => {
     exitCode = code;
-    throw new Error(`exit(${code})`);
-  }) as any;
+  });
 
   try {
-    await runEvalRun("suite-001", {}, makeCmd() as any);
-  } catch (e: any) {
+    await runEvalRun("suite-001", {}, makeCmd());
+  } catch {
     // Expected exit throw
   } finally {
     process.exit = origExit;
@@ -218,16 +230,16 @@ test("T5: API errors and network failures exit with code 1", async () => {
 // T6: suites list - exact request and response rendering
 test("T6: runEvalSuitesList returns list of suites", async () => {
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string) => {
-    assert.ok(url.endsWith("/api/evals"));
+  globalThis.fetch = ((url: string | URL | Request) => {
+    assert.ok(getRequestUrl(url).endsWith("/api/evals"));
     return Promise.resolve(makeResp({ suites: [SUITE] }));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalSuitesList } = await import("../../bin/cli/commands/eval.mjs");
-  const out = await captureStdout(() => runEvalSuitesList({}, makeCmd() as any));
+  const out = await captureStdout(() => runEvalSuitesList({}, makeCmd()));
 
   globalThis.fetch = origFetch;
-  const parsed = JSON.parse(out);
+  const parsed: Record<string, unknown>[] = JSON.parse(out);
   assert.ok(Array.isArray(parsed));
   assert.equal(parsed[0].id, "suite-001");
 });
@@ -236,14 +248,14 @@ test("T6: runEvalSuitesList returns list of suites", async () => {
 test("T7: runEvalList sends filters in query", async () => {
   let capturedUrl = "";
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string) => {
-    capturedUrl = url;
+  globalThis.fetch = ((url: string | URL | Request) => {
+    capturedUrl = getRequestUrl(url);
     return Promise.resolve(makeResp({ items: [RUN] }));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalList } = await import("../../bin/cli/commands/eval.mjs");
   await captureStdout(() =>
-    runEvalList({ suite: "suite-001", status: "completed", limit: 25 }, makeCmd() as any)
+    runEvalList({ suite: "suite-001", status: "completed", limit: 25 }, makeCmd())
   );
 
   globalThis.fetch = origFetch;
@@ -256,17 +268,17 @@ test("T7: runEvalList sends filters in query", async () => {
 test("T8: runEvalGet fetches run by id", async () => {
   let capturedUrl = "";
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string) => {
-    capturedUrl = url;
+  globalThis.fetch = ((url: string | URL | Request) => {
+    capturedUrl = getRequestUrl(url);
     return Promise.resolve(makeResp(RUN));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalGet } = await import("../../bin/cli/commands/eval.mjs");
-  const out = await captureStdout(() => runEvalGet("run-001", {}, makeCmd() as any));
+  const out = await captureStdout(() => runEvalGet("run-001", {}, makeCmd()));
 
   globalThis.fetch = origFetch;
   assert.ok(capturedUrl.includes("/api/evals/run-001"));
-  const parsed = JSON.parse(out);
+  const parsed: Record<string, unknown> = JSON.parse(out);
   assert.equal(parsed.id, "run-001");
 });
 
@@ -279,35 +291,18 @@ test("T9: runEvalScorecard renders scorecard in table mode", async () => {
     metrics: { accuracy: 0.87, fluency: 0.92 },
   };
   const origFetch = globalThis.fetch;
-  globalThis.fetch = ((_url: string) => {
+  globalThis.fetch = ((_url: string | URL | Request) => {
     return Promise.resolve(makeResp(scoreData));
-  }) as any;
+  }) as typeof globalThis.fetch;
 
   const { runEvalScorecard } = await import("../../bin/cli/commands/eval.mjs");
   const out = await captureStdout(() =>
-    runEvalScorecard("run-001", {}, { optsWithGlobals: () => ({ output: "table" }) } as any)
+    runEvalScorecard("run-001", {}, {
+      optsWithGlobals: () => ({ output: "table" }),
+    } satisfies MockCommand)
   );
 
   globalThis.fetch = origFetch;
   assert.ok(out.includes("87.0%") || out.includes("Scorecard"));
   assert.ok(out.includes("43/50") || out.includes("43"));
-});
-
-// T10: final audit confirming 10/10 traceability and zero anti-patterns
-test("T10: final audit - all tests present and no anti-patterns", async () => {
-  // This test confirms the test suite itself is complete
-  const testNames = [
-    "T1: rejects missing suiteId before network call",
-    "T2: POST payload has exact contract shape with target",
-    "T3: sends exactly one POST request to /api/evals with exact payload",
-    "T4: renders synchronous response as runs[0] with no polling or watch",
-    "T5: API errors and network failures exit with code 1",
-    "T6: runEvalSuitesList returns list of suites",
-    "T7: runEvalList sends filters in query",
-    "T8: runEvalGet fetches run by id",
-    "T9: runEvalScorecard renders scorecard in table mode",
-  ];
-  assert.equal(testNames.length, 9, "should have T1-T9 defined");
-  // T10 is this audit test itself
-  assert.ok(true, "all tests traceable to Test Coverage Matrix");
 });
