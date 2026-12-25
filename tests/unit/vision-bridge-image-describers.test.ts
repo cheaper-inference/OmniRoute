@@ -1,0 +1,273 @@
+/**
+ * Which model describes an image when nobody chose one.
+ *
+ * The registry lists each provider's flagship first, and the automatic pick took the first entry:
+ * an install with only an Anthropic connection described its images with Claude Fable 5.2, about
+ * eighty times the price of Claude Haiku 5.5 for the same caption.
+ */
+import test, { mock } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-image-describers-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "image-describers-secret";
+for (const name of ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "VISION_BRIDGE_API_KEY"]) {
+  delete process.env[name];
+}
+
+const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
+const { VisionBridgeGuardrail } = await import("../../src/lib/guardrails/visionBridge.ts");
+const { VideoBridgeGuardrail } = await import("../../src/lib/guardrails/videoBridge.ts");
+const { callVisionModel } = await import("../../src/lib/guardrails/visionBridgeHelpers.ts");
+const { clearSelectionCache, getBestVisionModel, getFallbackModels, recordLatency } =
+  await import("../../src/lib/guardrails/visionBridgeRouter.ts");
+const { PREFERRED_IMAGE_DESCRIBERS } =
+  await import("../../src/lib/guardrails/visionBridgeDescribers.ts");
+const { getResolvedModelCapabilities } = await import("../../src/lib/modelCapabilities.ts");
+const { getPricingForModel } = await import("../../src/shared/constants/pricing.ts");
+const { PROVIDER_MODELS } = await import("../../open-sse/config/providerModels.ts");
+const { resolveProviderId } = await import("../../src/shared/constants/providers.ts");
+const { isNoAuthProviderKey } = await import("../../src/shared/utils/noAuthProviders.ts");
+
+const LUNA = "openai/gpt-6-luna";
+const OTHER_LUNA = "openai/gpt-5.6-luna";
+const HAIKU = "anthropic/claude-haiku-5-5";
+const OTHER_HAIKU = "anthropic/claude-haiku-4-5-20251001";
+const FLAGSHIP = "anthropic/claude-fable-5-2";
+const FIVE_MINUTES = 300_000;
+const TEXT_MODEL = "groq/llama-3.3-70b-versatile";
+const IMAGE = "data:image/png;base64,iVBORw0KGgo=";
+
+// Each pick looks up every registered model in the database, which takes seconds. These tests need
+// only four providers and the ones that work without an account.
+const NEEDED = ["openai", "anthropic", "gemini", "groq"];
+for (const alias of Object.keys(PROVIDER_MODELS)) {
+  const needed = NEEDED.includes(alias) || isNoAuthProviderKey(alias, resolveProviderId(alias));
+  if (!needed) delete PROVIDER_MODELS[alias];
+}
+
+/** Router deps for an install where only these providers have a usable connection. */
+const connected = (...providers: string[]) => ({
+  hasUsableCredentials: async (model: string) => providers.includes(model.split("/")[0]),
+  getActiveSyncedCatalog: async () => ({ authoritative: false, models: [] }),
+});
+
+async function seedConnections(...providers: string[]) {
+  for (const provider of providers) {
+    await providersDb.createProviderConnection({
+      provider,
+      authType: "apikey",
+      name: `${provider}-image-describers`,
+      apiKey: `stub-${provider}`,
+      isActive: true,
+      testStatus: "active",
+      providerSpecificData: {},
+    });
+  }
+}
+
+/** Describes one image and returns the models called, in order. Every call in `failing` gets a 500. */
+async function describeWith(model: string, failing: (model: string) => boolean = () => false) {
+  const called: string[] = [];
+  const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
+    const { model: asked } = JSON.parse(String(init?.body)) as { model: string };
+    called.push(asked);
+    if (failing(asked)) return new Response("upstream error", { status: 500 });
+    return Response.json({ choices: [{ message: { content: "a green square" } }] });
+  }) as typeof fetch;
+  const description = await callVisionModel(IMAGE, {
+    model,
+    prompt: "Describe this image",
+    timeoutMs: 5000,
+    maxImages: 1,
+    fetchImpl,
+  }).catch(() => null);
+  return { called, description };
+}
+
+// The router remembers recent failures for the life of the process, so each test starts after the
+// failures of the one before it have expired.
+mock.timers.enable({ apis: ["Date"], now: Date.now() });
+
+test.beforeEach(async () => {
+  mock.timers.tick(FIVE_MINUTES + 1);
+  clearSelectionCache();
+  const connections = await providersDb.getProviderConnections({});
+  await providersDb.deleteProviderConnections(connections.map(({ id }) => String(id)));
+});
+
+test.after(() => {
+  mock.timers.reset();
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
+test("every preferred describer is registered, reads images and is listed cheapest first", () => {
+  assert.deepEqual([...PREFERRED_IMAGE_DESCRIBERS.keys()].sort(), ["anthropic", "openai"]);
+  for (const [provider, models] of PREFERRED_IMAGE_DESCRIBERS) {
+    const prices = models.map((id) => {
+      const name = `${provider}/${id}`;
+      assert.ok(
+        PROVIDER_MODELS[provider].some((model) => model.id === id),
+        `${name} left the registry: replace it in PREFERRED_IMAGE_DESCRIBERS`
+      );
+      assert.equal(
+        getResolvedModelCapabilities(name).supportsVision,
+        true,
+        `${name} no longer reads images: replace it in PREFERRED_IMAGE_DESCRIBERS`
+      );
+      const price = getPricingForModel(provider, id) as { input?: number } | null;
+      assert.ok(price?.input, `${name} has no price`);
+      return price.input;
+    });
+    assert.deepEqual(
+      prices,
+      [...prices].sort((a, b) => a - b),
+      `${provider} is not listed cheapest first`
+    );
+  }
+});
+
+test("with only Anthropic connected, Haiku describes the image", async () => {
+  await seedConnections("anthropic");
+  // The default bridge model is an OpenAI one, so the pick falls to the automatic choice.
+  const { called, description } = await describeWith(LUNA);
+  assert.deepEqual(called, [HAIKU]);
+  assert.equal(description, "a green square");
+});
+
+test("after gpt-6-luna fails, the other cheap OpenAI model is tried and it stops there", async () => {
+  await seedConnections("openai", "gemini");
+  const { called, description } = await describeWith(LUNA, () => true);
+  assert.deepEqual(called, [LUNA, OTHER_LUNA]);
+  assert.equal(description, null);
+});
+
+test("with both providers connected, the one that failed is tried again before the other", async () => {
+  assert.deepEqual(
+    await getFallbackModels(LUNA, { purpose: "describe" }, connected("openai", "anthropic")),
+    [OTHER_LUNA, HAIKU]
+  );
+});
+
+test("when a provider keeps failing, another connected provider describes the image", async () => {
+  await seedConnections("openai", "gemini");
+  const openaiIsDown = (model: string) => model.startsWith("openai/");
+  assert.equal((await describeWith(LUNA, openaiIsDown)).description, null);
+  const next = await describeWith(LUNA, openaiIsDown);
+  assert.equal(next.called[0], LUNA);
+  assert.match(next.called[1], /^gemini\//);
+  assert.equal(next.description, "a green square");
+});
+
+test("a provider that needs no account never gets the image of a connected provider that fails", async () => {
+  // Without a stored connection, providers such as OpenCode or Auggie count as usable.
+  await seedConnections("openai");
+  for (let image = 0; image < 3; image++) {
+    assert.deepEqual((await describeWith(LUNA, () => true)).called, [LUNA, OTHER_LUNA]);
+  }
+});
+
+test("an OpenAI key in the environment still falls back to the connected provider", async () => {
+  const [next] = await getFallbackModels(LUNA, { purpose: "describe" }, connected("gemini"));
+  assert.match(next, /^gemini\//);
+});
+
+test("a model chosen by hand is used, and only its failure moves on to the cheap ones", async () => {
+  await seedConnections("anthropic");
+  assert.deepEqual((await describeWith(FLAGSHIP)).called, [FLAGSHIP]);
+  const { called, description } = await describeWith(FLAGSHIP, (model) => model === FLAGSHIP);
+  assert.deepEqual(called, [FLAGSHIP, HAIKU]);
+  assert.equal(description, "a green square");
+});
+
+test("a failing describer steps back for five minutes and is never dropped", async () => {
+  const pick = (deps = connected("anthropic", "gemini")) => {
+    clearSelectionCache(); // a pick is otherwise reused for a minute
+    return getBestVisionModel({ purpose: "describe" }, deps);
+  };
+  assert.equal(await pick(), HAIKU);
+  recordLatency(HAIKU, 100, false);
+  assert.equal(await pick(), OTHER_HAIKU);
+  recordLatency(OTHER_HAIKU, 100, false);
+  assert.match(String(await pick()), /^gemini\//);
+  assert.equal(await pick(connected("anthropic")), HAIKU);
+  mock.timers.tick(FIVE_MINUTES + 1);
+  assert.equal(await pick(), HAIKU);
+});
+
+test("an API key keeps the describers it may use", async () => {
+  await seedConnections("groq", "anthropic");
+  const describedBy = async (allowedModels: string[]) => {
+    const key = await apiKeysDb.createApiKey("image-describers", "machine-image-describers");
+    await apiKeysDb.updateApiKeyPermissions(key.id, { allowedModels });
+    apiKeysDb.clearApiKeyCaches();
+    clearSelectionCache();
+    const apiKeyInfo = (await apiKeysDb.getApiKeyMetadata(key.key)) as unknown as Record<
+      string,
+      unknown
+    >;
+    const called: string[] = [];
+    const guardrail = new VisionBridgeGuardrail({
+      deps: {
+        getSettings: async () => ({
+          visionBridgeEnabled: true,
+          modalityBridgeVisionMode: "describe",
+          modalityBridgeCacheEnabled: false,
+        }),
+        callVisionModel: async (_image, config) => {
+          called.push(config.model);
+          return "a green square";
+        },
+      },
+    });
+    const content = [{ type: "image_url", image_url: { url: IMAGE } }];
+    await guardrail.preCall(
+      { model: TEXT_MODEL, messages: [{ role: "user", content }] },
+      { model: TEXT_MODEL, apiKeyInfo }
+    );
+    return called;
+  };
+  assert.deepEqual(await describedBy([TEXT_MODEL, FLAGSHIP, HAIKU]), [HAIKU]);
+  // None of the cheap ones is allowed: the key's owner chose the flagship.
+  assert.deepEqual(await describedBy([TEXT_MODEL, FLAGSHIP]), [FLAGSHIP]);
+});
+
+test("video frames are described by the same models", async () => {
+  await seedConnections("anthropic");
+  const called: string[] = [];
+  const bridge = new VideoBridgeGuardrail({
+    deps: {
+      getSettings: async () => ({
+        modalityBridgeVideoEnabled: true,
+        modalityBridgeCacheEnabled: false,
+      }),
+      getCapabilities: () => ({ supportsVideo: false }),
+      extractFrames: async () => ({
+        durationSeconds: 1,
+        frames: [{ timestampSeconds: 0.5, dataUri: "data:image/jpeg;base64,FRAME" }],
+      }),
+      callVisionModel: async (_image, config) => {
+        called.push(config.model);
+        return "a green square";
+      },
+    },
+  });
+  const content = [{ type: "input_video", video_url: "data:video/mp4;base64,QUJD" }];
+  await bridge.preCall({ model: TEXT_MODEL, messages: [{ role: "user", content }] }, {});
+  assert.deepEqual(called, [HAIKU]);
+});
+
+test("rerouting a whole request still picks from every vision model", async () => {
+  // The rerouted model answers the user, so it is not a caption: the pick stays as it was, and a
+  // caption chosen a moment earlier does not reach it through the selection cache.
+  const deps = connected("anthropic");
+  assert.equal(await getBestVisionModel({ purpose: "describe" }, deps), HAIKU);
+  assert.equal(await getBestVisionModel({}, deps), FLAGSHIP);
+  assert.equal(await getBestVisionModel({ purpose: "describe" }, deps), HAIKU);
+});

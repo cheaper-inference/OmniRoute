@@ -456,6 +456,7 @@ export async function callVisionModel(
   }
 
   ({ routerConfig, deps } = applyVisionKeyScope(config.keyScope, routerConfig, deps));
+  routerConfig = { ...routerConfig, purpose: "describe" };
 
   // Auto-select the best vision model. `deps` is the router's existing
   // injectable credential-check seam — without forwarding it, tests (and any

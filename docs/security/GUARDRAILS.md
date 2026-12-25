@@ -110,6 +110,21 @@ Flow:
 Forced modes short-circuit **before** the auto heuristic runs; `auto` behavior
 is byte-identical to the pre-PR-1 guardrail.
 
+#### Describe model choice (`visionBridgeDescribers.ts`)
+
+The configured model (`modalityBridgeVisionModel`, or the default) is called first
+when its provider has a usable connection. When it has none, the bridge picks a
+model by itself: OpenAI and Anthropic offer only the models listed for them in
+`PREFERRED_IMAGE_DESCRIBERS`, cheapest first, and any other provider offers all its
+vision models. Video frames follow the same choice. A reroute does not, because
+there the model answers the whole request.
+
+When a call fails, the bridge tries the other model listed for that provider, then
+the other listed provider if it is connected, and stops there. While everything a
+listed provider offers keeps failing, later images go to any other connected
+provider, but never to one that has no connection of its own. A listed model that
+fails gets its place back five minutes later.
+
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
 When the caller's API key restricts `allowedConnections`, quota pools
