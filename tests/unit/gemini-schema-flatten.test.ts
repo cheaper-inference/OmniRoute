@@ -147,3 +147,36 @@ test("untyped empty properties schema receives both type:object and placeholder 
   assert.equal(out.properties?.reason?.type, "string", JSON.stringify(out));
   assert.deepEqual(out.required, ["reason"]);
 });
+
+test("deeply nested all-null unions are visited once in linear time", () => {
+  let node: Record<string, unknown> = { type: "null" };
+  for (let i = 0; i < 30; i++) {
+    node = { type: "null", anyOf: [node] };
+  }
+  const start = performance.now();
+  const out = cleanSchema(node);
+  const elapsedMs = performance.now() - start;
+  assert.ok(elapsedMs < 500, `expected linear-time cleaning, took ${elapsedMs}ms`);
+  assert.equal(out.type, "string", JSON.stringify(out));
+});
+
+test("flattening nested unions preserves existing parent description", () => {
+  const withParentDesc = cleanSchema({
+    description: "Parent description",
+    anyOf: [
+      { anyOf: [{ type: "string", description: "Inner branch description" }, { type: "null" }] },
+      { type: "null" },
+    ],
+  }) as Schema & { description?: string };
+  assert.equal(withParentDesc.type, "string");
+  assert.equal(withParentDesc.description, "Parent description");
+
+  const withoutParentDesc = cleanSchema({
+    anyOf: [
+      { anyOf: [{ type: "string", description: "Inner branch description" }, { type: "null" }] },
+      { type: "null" },
+    ],
+  }) as Schema & { description?: string };
+  assert.equal(withoutParentDesc.type, "string");
+  assert.equal(withoutParentDesc.description, "Inner branch description");
+});

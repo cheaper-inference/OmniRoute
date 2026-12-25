@@ -894,12 +894,14 @@ function selectBest(items: unknown[]): number {
 }
 
 // Flatten anyOf/oneOf
-function flattenAnyOfOneOf(obj: unknown): void {
+function flattenAnyOfOneOf(obj: unknown, visited: WeakSet<object> = new WeakSet()): void {
   if (!obj || typeof obj !== "object") return;
+  if (visited.has(obj)) return;
+  visited.add(obj);
 
   if (Array.isArray(obj)) {
     for (const item of obj) {
-      flattenAnyOfOneOf(item);
+      flattenAnyOfOneOf(item, visited);
     }
     return;
   }
@@ -913,7 +915,7 @@ function flattenAnyOfOneOf(obj: unknown): void {
       const branches = record[key];
       if (Array.isArray(branches) && branches.length > 0) {
         for (const branch of branches) {
-          flattenAnyOfOneOf(branch);
+          flattenAnyOfOneOf(branch, visited);
         }
         const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
         if (nonNullSchemas.length > 0) {
@@ -928,7 +930,7 @@ function flattenAnyOfOneOf(obj: unknown): void {
     if (!changed) break;
   }
 
-  forEachSubschema(record, flattenAnyOfOneOf);
+  forEachSubschema(record, (sub) => flattenAnyOfOneOf(sub, visited));
 }
 
 // A branch may carry its own `properties`/`required` ("at least one of" constraint
@@ -946,6 +948,12 @@ function mergeBranchIntoRecord(record: JsonRecord, selected: unknown): void {
       record.required = Array.from(
         new Set([...parentRequired, ...(Array.isArray(branch.required) ? branch.required : [])])
       );
+    } else if (
+      key === "description" &&
+      typeof record.description === "string" &&
+      record.description.length > 0
+    ) {
+      continue;
     } else {
       record[key] = branch[key];
     }
