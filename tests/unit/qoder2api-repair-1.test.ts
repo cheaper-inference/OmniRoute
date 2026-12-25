@@ -17,7 +17,7 @@ process.env.DATA_DIR = dataDir;
 process.env.REQUIRE_API_KEY = "false";
 // The fetch-start budget the executor reads (FETCH_TIMEOUT_MS), kept short so a stream can
 // outlive it. The 0 = "no deadline" case needs its own process: qoder2api-fetch-timeout-zero.test.ts.
-process.env.FETCH_TIMEOUT_MS = "150";
+process.env.FETCH_TIMEOUT_MS = "1000";
 
 delete process.env.TLS_FINGERPRINT_PROVIDERS;
 const core = await import("../../src/lib/db/core.ts");
@@ -123,6 +123,7 @@ test("a stream that outlives the fetch-start budget is not cut once headers arri
   process.env.QODER2API_URL = origin;
   handler = (_req, res) => {
     res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.flushHeaders(); // Node otherwise holds the headers until the first write.
     let sent = 0;
     const timer = setInterval(() => {
       res.write(`data: {"n":${sent}}\n\n`);
@@ -130,7 +131,7 @@ test("a stream that outlives the fetch-start budget is not cut once headers arri
         clearInterval(timer);
         res.end("data: [DONE]\n\n");
       }
-    }, 60);
+    }, 250);
   };
   const { response } = await new Qoder2apiExecutor().execute({
     model: "kimi-k3",
@@ -149,7 +150,7 @@ test("the fetch-start budget still aborts a gateway that never sends headers", a
     setTimeout(() => {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end("{}");
-    }, 600);
+    }, 3000);
   };
   await assert.rejects(
     new Qoder2apiExecutor().execute({
