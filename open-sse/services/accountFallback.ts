@@ -215,6 +215,7 @@ import {
 import { isCreditsExhaustedWithSharedWallet } from "./accountFallback/sharedWalletCredits.ts";
 import {
   CREDITS_EXHAUSTED_SIGNALS,
+  isDashScopeTokenThrottle,
   isFreeQuotaExhausted403,
 } from "./accountFallback/creditExhaustionSignals.ts";
 import {
@@ -2689,6 +2690,9 @@ export function checkFallbackError(
         quotaResetHintMs: cooldownMs,
       };
     }
+
+    if (status === 429 && isDashScopeTokenThrottle(provider, errorStr, structuredError?.code))
+      return buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED);
 
     // Gemini-specific check — MUST run before isCreditsExhausted/
     // isDailyQuotaExhausted/the generic text classifier below: Gemini's free-

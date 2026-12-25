@@ -124,3 +124,25 @@ export function isFreeQuotaExhausted403(
   const message = extractUpstreamErrorMessage(errorText).toLowerCase();
   return FREE_QUOTA_403_PREFIXES.some((prefix) => message.startsWith(prefix));
 }
+
+// DashScope words its per-minute token throttle like a billing error:
+// https://www.alibabacloud.com/help/en/model-studio/error-code
+const DASHSCOPE_PROVIDERS = new Set(["alibaba", "qwen-cloud"]);
+const DASHSCOPE_TOKEN_LIMIT_LINK = /exceeded your current quota[\s\S]*error-code#token-limit/i;
+
+/** A 429 throttle that opens again within the minute. It is not spent credit. */
+export function isDashScopeTokenThrottle(
+  provider: string | null | undefined,
+  errorText: string,
+  code?: unknown
+): boolean {
+  const text = `${String(code ?? "")} ${errorText}`;
+  if (/Throttling\.AllocationQuota/i.test(text) || DASHSCOPE_TOKEN_LIMIT_LINK.test(text))
+    return true;
+  // Plan products (coding plan, token plan) bill in windows, so the code alone says nothing there.
+  return (
+    DASHSCOPE_PROVIDERS.has(provider || "") &&
+    /\binsufficient_quota\b/.test(text) &&
+    /exceeded your current quota/i.test(text)
+  );
+}
