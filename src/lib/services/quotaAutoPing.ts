@@ -25,6 +25,7 @@ import type { BaseExecutor, ExecuteInput } from "@omniroute/open-sse/executors/b
 import type { AntigravityExecuteInput } from "@omniroute/open-sse/executors/antigravity.ts";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { isDiscoverableAntigravityModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import { cooldownUntilMs } from "@omniroute/open-sse/services/accountFallback.ts";
 import { getAntigravityQuotaFamily } from "@omniroute/open-sse/services/antigravityQuotaFamily.ts";
 import { isModelSelectable } from "@omniroute/open-sse/services/modelLifecycle.ts";
 import { getCodexUsage } from "@omniroute/open-sse/services/usage/codex.ts";
@@ -277,7 +278,7 @@ function shouldSkipAfterFailure(state: QuotaAutoPingState, key: string, nowMs: n
 
 function isRateLimited(connection: QuotaAutoPingConnection, nowMs: number): boolean {
   if (!connection.rateLimitedUntil) return false;
-  const untilMs = new Date(connection.rateLimitedUntil).getTime();
+  const untilMs = cooldownUntilMs(connection.rateLimitedUntil);
   return Number.isFinite(untilMs) && untilMs > nowMs;
 }
 
