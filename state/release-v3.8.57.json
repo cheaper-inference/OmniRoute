@@ -2,7 +2,83 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b23",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b23-0bceb380b5f8",
+    "candidateSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+    "baseSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
+    "treeSha": "8a991d9f050029ac916cf56f546a0e1ce349d764",
+    "prs": [
+      {
+        "n": 24028,
+        "head": "e95ab5bed1d4c0cdb86ba09a4bcff4602b4a4d03",
+        "title": "docs(k8s): add MiniMax Code and volume notes to the Kubernetes guide",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:12:47Z"
+      },
+      {
+        "n": 24029,
+        "head": "5a2c4819dc7ed77fefb5094f45c94e939b37ff90",
+        "title": "fix(ci): remove emptied folders when preparing the ui-kit snapshot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:13:01Z"
+      },
+      {
+        "n": 24049,
+        "head": "922d2ef02f5ef318576fbddd9d93fa2d0604772a",
+        "title": "fix(providers): stop calling every Gemini Web refusal an expired cookie",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:13:15Z"
+      },
+      {
+        "n": 24075,
+        "head": "a4b0f9628e030fbdb19044adad9ec41d0db88cdf",
+        "title": "docs: correct Gamification MCP tool table",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-25T22:13:27Z"
+      },
+      {
+        "n": 24067,
+        "head": "360a2ae3d19770db010dfa4ac06b64c7971f863b",
+        "title": "chore(dashboard): sync the vendored CI UI Kit to 0.50.0",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:13:42Z"
+      },
+      {
+        "n": 24055,
+        "head": "85164609cb709f8db88887df1eab6b45a59863cd",
+        "title": "fix(sse): keep reasoning-only assistant turns for Moonshot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:13:57Z"
+      },
+      {
+        "n": 24031,
+        "head": "0ad5d6c53d3229c358254537bc7b4332e784f594",
+        "title": "fix(dashboard): match model search words in any order",
+        "author": "KeakReleaseBot",
+        "labeledAt": "2026-12-25T22:14:12Z"
+      },
+      {
+        "n": 24032,
+        "head": "5e9955e220d33e7f69f5ec88fc11a0c0acd555a2",
+        "title": "perf(api): build the model catalog once when nothing is hidden",
+        "author": "KeakReleaseBot",
+        "labeledAt": "2026-12-25T22:14:25Z"
+      },
+      {
+        "n": 24048,
+        "head": "af70678fd999365bedf3164a431847b8843a65b6",
+        "title": "fix(env): accept 1/yes/on for OMNIROUTE_DISABLE_BACKGROUND_SERVICES at start",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:14:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-25T22:15:31.452Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
@@ -79,8 +155,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 22,
-    "ciRuns": 22,
+    "batchSeq": 24,
+    "ciRuns": 24,
     "landedPrs": 55,
     "landedBatches": 22,
     "redBatches": 1,
@@ -1329,8 +1405,142 @@
       ],
       "sha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51709648086"
+    },
+    {
+      "at": "2026-12-25T22:15:35.029Z",
+      "type": "batch-started",
+      "batchId": "b23",
+      "prs": [
+        24028,
+        24029,
+        24049,
+        24075,
+        24067,
+        24055,
+        24031,
+        24032,
+        24048
+      ],
+      "sha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "detail": "9 PR(s) on e46bd2c57b82; window 9",
+      "labeledAt": {
+        "24028": "2026-12-25T22:12:47Z",
+        "24029": "2026-12-25T22:13:01Z",
+        "24031": "2026-12-25T22:14:12Z",
+        "24032": "2026-12-25T22:14:25Z",
+        "24048": "2026-12-25T22:14:41Z",
+        "24049": "2026-12-25T22:13:15Z",
+        "24055": "2026-12-25T22:13:57Z",
+        "24067": "2026-12-25T22:13:42Z",
+        "24075": "2026-12-25T22:13:27Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51855917407"
+    },
+    {
+      "at": "2026-12-25T22:15:39.293Z",
+      "type": "batch-started",
+      "batchId": "b24",
+      "prs": [
+        23333
+      ],
+      "sha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
+      "detail": "1 PR(s) on 0bceb380b5f8; window 9; stacked on b23, compared with e46bd2c57b82",
+      "labeledAt": {
+        "23333": "2026-12-25T22:14:56Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51855917407"
     }
   ],
-  "updatedAt": "2026-12-25T22:13:33.020Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-25T22:15:40.745Z",
+  "batchWindow": 9,
+  "stack": [
+    {
+      "batchId": "b24",
+      "candidateRef": "omni-queue/release-v3.8.57/b24-7a72a81dceec",
+      "candidateSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
+      "baseSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "compareSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
+      "treeSha": "8157ba9c0715e96e56f664edbe649dac75734dc4",
+      "prs": [
+        {
+          "n": 23333,
+          "head": "cd93af718b104120d8be65a4e9dd3d730fec33af",
+          "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:14:56Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24028,
+          "head": "e95ab5bed1d4c0cdb86ba09a4bcff4602b4a4d03",
+          "title": "docs(k8s): add MiniMax Code and volume notes to the Kubernetes guide",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:12:47Z"
+        },
+        {
+          "n": 24029,
+          "head": "5a2c4819dc7ed77fefb5094f45c94e939b37ff90",
+          "title": "fix(ci): remove emptied folders when preparing the ui-kit snapshot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:13:01Z"
+        },
+        {
+          "n": 24049,
+          "head": "922d2ef02f5ef318576fbddd9d93fa2d0604772a",
+          "title": "fix(providers): stop calling every Gemini Web refusal an expired cookie",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:13:15Z"
+        },
+        {
+          "n": 24075,
+          "head": "a4b0f9628e030fbdb19044adad9ec41d0db88cdf",
+          "title": "docs: correct Gamification MCP tool table",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-25T22:13:27Z"
+        },
+        {
+          "n": 24067,
+          "head": "360a2ae3d19770db010dfa4ac06b64c7971f863b",
+          "title": "chore(dashboard): sync the vendored CI UI Kit to 0.50.0",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:13:42Z"
+        },
+        {
+          "n": 24055,
+          "head": "85164609cb709f8db88887df1eab6b45a59863cd",
+          "title": "fix(sse): keep reasoning-only assistant turns for Moonshot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:13:57Z"
+        },
+        {
+          "n": 24031,
+          "head": "0ad5d6c53d3229c358254537bc7b4332e784f594",
+          "title": "fix(dashboard): match model search words in any order",
+          "author": "KeakReleaseBot",
+          "labeledAt": "2026-12-25T22:14:12Z"
+        },
+        {
+          "n": 24032,
+          "head": "5e9955e220d33e7f69f5ec88fc11a0c0acd555a2",
+          "title": "perf(api): build the model catalog once when nothing is hidden",
+          "author": "KeakReleaseBot",
+          "labeledAt": "2026-12-25T22:14:25Z"
+        },
+        {
+          "n": 24048,
+          "head": "af70678fd999365bedf3164a431847b8843a65b6",
+          "title": "fix(env): accept 1/yes/on for OMNIROUTE_DISABLE_BACKGROUND_SERVICES at start",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:14:41Z"
+        }
+      ],
+      "startedAt": "2026-12-25T22:15:35.797Z",
+      "status": "testing"
+    }
+  ]
 }
