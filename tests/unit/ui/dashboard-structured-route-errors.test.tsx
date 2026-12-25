@@ -21,6 +21,7 @@ import AddCompatibleProviderModal from "@/app/(dashboard)/dashboard/providers/co
 import SecurityTab from "@/app/(dashboard)/dashboard/settings/components/SecurityTab";
 import GlobalConfigTab from "@/app/(dashboard)/dashboard/settings/components/proxy/GlobalConfigTab";
 import { createManagementSessionHeaders } from "../../helpers/managementSession";
+import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
 
 vi.setConfig({ testTimeout: 60_000 });
 const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
@@ -122,6 +123,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+settleConnectionFollowUpsAfterEachTest();
 
 afterAll(() => {
   core.resetDbInstance();
