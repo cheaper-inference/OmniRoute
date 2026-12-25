@@ -1,5 +1,5 @@
 import Card from "@/shared/components/Card";
-import { createCurrencyFormatter } from "../CostOverviewTab";
+import { createCurrencyFormatter } from "../createCurrencyFormatter";
 
 export interface TopListCardProps {
   title: string;

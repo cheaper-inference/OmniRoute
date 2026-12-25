@@ -61,6 +61,7 @@ import {
   type CostRange,
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
+import { createCurrencyFormatter } from "./createCurrencyFormatter";
 import { TopListCard } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 
@@ -186,15 +187,6 @@ function formatWeekdayLabel(day: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
     new Date(Date.UTC(2024, 0, 7 + index))
   );
-}
-
-export function createCurrencyFormatter(locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
 
 /** USD with 6 / 4 / 2 fraction digits below $0.01 / $1 / above; 0 and non-finite are $0.00. */
