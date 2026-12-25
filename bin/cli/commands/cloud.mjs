@@ -5,16 +5,12 @@ import { t } from "../i18n.mjs";
 
 const AGENTS = ["codex", "devin", "jules"];
 
-function truncate(v, len = 35) {
-  if (v == null) return "-";
-  const s = String(v);
-  return s.length > len ? s.slice(0, len - 1) + "…" : s;
-}
-
 function fmtTs(v) {
   if (!v) return "-";
   try {
-    return new Date(v).toLocaleString();
+    // An updated task carries SQLite's "YYYY-MM-DD HH:MM:SS", which is UTC.
+    const iso = String(v).replace(/^(\d{4}-\d\d-\d\d) ([\d:]+)$/, "$1T$2Z");
+    return new Date(iso).toLocaleString();
   } catch {
     return String(v);
   }
@@ -33,10 +29,10 @@ function fmtStatus(v) {
 }
 
 const taskSchema = [
-  { key: "id", header: "Task ID", width: 22 },
-  { key: "agent", header: "Agent", width: 8 },
-  { key: "status", header: "Status", width: 14, formatter: fmtStatus },
-  { key: "title", header: "Title", width: 35, formatter: truncate },
+  { key: "id", header: "Task ID" },
+  { key: "providerId", header: "Agent" },
+  { key: "status", header: "Status", formatter: fmtStatus },
+  { key: "prompt", header: "Prompt", width: 35 },
   { key: "createdAt", header: "Created", formatter: fmtTs },
   { key: "updatedAt", header: "Updated", formatter: fmtTs },
 ];
@@ -98,7 +94,7 @@ function registerTaskCommands(parent, agent) {
         process.exit(1);
       }
       const data = await res.json();
-      emit(data.items ?? data, cmd.optsWithGlobals(), taskSchema);
+      emit(data.items ?? data, cmd.optsWithGlobals(), taskSchema, data.data);
     });
 
   task

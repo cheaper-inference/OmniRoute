@@ -28,17 +28,12 @@ const suiteSchema = [
 ];
 
 const runSchema = [
-  { key: "id", header: "Run ID", width: 22 },
-  { key: "suiteId", header: "Suite", width: 18 },
-  { key: "status", header: "Status", width: 12 },
-  { key: "model", header: "Model", width: 25 },
-  { key: "score", header: "Score", formatter: (v) => (v != null ? v.toFixed(3) : "-") },
-  {
-    key: "duration",
-    header: "Duration",
-    formatter: (v) => (v != null ? `${(v / 1000).toFixed(1)}s` : "-"),
-  },
-  { key: "startedAt", header: "Started", formatter: fmtTs },
+  { key: "id", header: "Run ID" },
+  { key: "suiteId", header: "Suite" },
+  { key: "target", header: "Target", formatter: (target) => target.label },
+  { key: "summary", header: "Score", formatter: (summary) => `${summary.passRate}%` },
+  { key: "avgLatencyMs", header: "Avg Latency", formatter: (v) => `${v}ms` },
+  { key: "createdAt", header: "Created", formatter: fmtTs },
 ];
 
 const sampleSchema = [
@@ -143,7 +138,7 @@ export async function runEvalRun(suiteId, opts, cmd) {
     process.exit(1);
   }
   const run = await res.json();
-  emit(run, globalOpts, runSchema);
+  emit(run, globalOpts, runSchema, run.runs);
   if (opts.watch) {
     if (process.stdout.isTTY) {
       const { startEvalWatchTui } = await import("../tui/EvalWatch.jsx");
@@ -171,7 +166,7 @@ export async function runEvalList(opts, cmd) {
     process.exit(1);
   }
   const data = await res.json();
-  emit(data.items ?? data, cmd.optsWithGlobals(), runSchema);
+  emit(data.items ?? data, cmd.optsWithGlobals(), runSchema, data.recentRuns);
 }
 
 export async function runEvalGet(id, opts, cmd) {

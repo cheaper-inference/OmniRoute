@@ -75,6 +75,57 @@ test("emit empty array outputs (empty) for table", async () => {
   assert.ok(out.includes("empty"));
 });
 
+test("emit shows the rows inside an answer in table and csv, and prints the answer as json", async () => {
+  const { emit } = await import("../../bin/cli/output.mjs");
+  const schema = [{ key: "id", header: "Node" }];
+  const answer = { nodes: [{ id: "n1" }, { id: "n2" }], total: 2 };
+  const print = (output: string, rows: unknown) =>
+    captureStdout(() => emit(answer, { output, quiet: true }, schema, rows));
+
+  assert.equal(print("table", answer.nodes), "------\n| n1   |\n| n2   |\n------\n");
+  assert.equal(print("csv", answer.nodes), "Node\nn1\nn2\n");
+  // One item is one row.
+  assert.equal(print("csv", answer.nodes[1]), "Node\nn2\n");
+
+  assert.equal(print("json", answer.nodes), `${JSON.stringify(answer, null, 2)}\n`);
+  assert.equal(print("jsonl", answer.nodes), `${JSON.stringify(answer)}\n`);
+});
+
+test("emit table prints a value with control characters on one line, and keeps formatter colors", async () => {
+  const { emit } = await import("../../bin/cli/output.mjs");
+  const schema = [
+    { key: "text", header: "Text" },
+    { key: "target", header: "Target", formatter: (v: { label: string }) => v.label },
+    { key: "status", header: "Status", formatter: (v: string) => `\x1b[32m${v}\x1b[0m` },
+  ];
+  const text = "one\r\n\x1b[31mtwo\x1b[0m\x1b[2J\u009b2J";
+  const rows = [{ text, target: { label: "a\nb" }, status: "ok" }];
+  const out = captureStdout(() => emit(rows, { output: "table", quiet: true }, schema));
+  assert.equal(out.split("\n")[1], "| one two [2J 2J | a b    | \x1b[32mok\x1b[0m     |");
+});
+
+test("emit csv leaves out colors and control characters, and quotes line breaks", async () => {
+  const { emit } = await import("../../bin/cli/output.mjs");
+  const schema = [
+    { key: "text", header: "Text" },
+    { key: "status", header: "Status", formatter: (v: string) => `\x1b[32m${v}\x1b[0m` },
+    // The formatter of a CLI plugin may return a number.
+    { key: "status", header: "Length", formatter: (v: string) => v.length },
+  ];
+  const rows = [{ text: "one\ttwo\r\nthree\x07\x1b[2J\u009b", status: "ok" }];
+  const out = captureStdout(() => emit(rows, { output: "csv" }, schema));
+  assert.equal(out, 'Text,Status,Length\n"one\ttwo\r\nthree[2J",ok,2\n');
+});
+
+test("emit without a schema prints the text of the answer as it came", async () => {
+  const { emit } = await import("../../bin/cli/output.mjs");
+  const text = "one\n\x1b[31mtwo\x1b[0m";
+  const table = captureStdout(() => emit({ text }, { output: "table" }));
+  assert.ok(table.includes(`| ${text} |`), table);
+  const csv = captureStdout(() => emit({ text }, { output: "csv" }));
+  assert.equal(csv, `text\n"${text}"\n`);
+});
+
 test("maskSecret redacts sk- keys", async () => {
   const { maskSecret } = await import("../../bin/cli/output.mjs");
   const masked = maskSecret("prefix sk-abcdefgh1234 suffix");

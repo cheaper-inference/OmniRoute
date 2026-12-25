@@ -93,14 +93,17 @@ console.log(t("setup.testFailed", { error: err.message }));
 
 Locale detection order: `OMNIROUTE_LANG` → `LC_ALL` → `LC_MESSAGES` → `LANG` → `en`.
 
-### `emit(data, opts)` — `output.mjs`
+### `emit(data, opts, schema, rows)` — `output.mjs`
 
-Format-aware output. Reads `opts.output` to select table/json/jsonl/csv.
+Format-aware output. Reads `opts.output` to select table/json/jsonl/csv. `schema` lists the
+columns of table and csv. When the entries to show are inside `data`, pass them as `rows`; json and
+jsonl print `data`.
 
 ```js
 import { emit, printError, EXIT_CODES } from "./output.mjs";
 
 emit(providers, { output: opts.output ?? "table" });
+emit(answer, cmd.optsWithGlobals(), nodeSchema, answer.nodes);
 printError("Something went wrong");
 process.exit(EXIT_CODES.SERVER_OFFLINE);
 ```
