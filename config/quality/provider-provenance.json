@@ -1902,6 +1902,14 @@
       "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
     },
     {
+      "providerId": "scenepond",
+      "addedOn": "2026-12-25",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://open.scenepond.ai/en/docs",
+      "checkedAt": "2026-12-25",
+      "checkedExcerpt": "Connect your application to an enabled model using the gateway URL and a Scenepond API key."
+    },
+    {
       "providerId": "lunaroute",
       "addedOn": "2026-11-10",
       "discoveredVia": "contributor-pr",

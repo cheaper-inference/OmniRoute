@@ -337,6 +337,16 @@ export const DEFAULT_PRICING_INFERENCE = {
     // and GET https://api.nodecode.ai/v1/models (nodecode-cyber-v1).
     "nodecode-cyber-v1": { input: 0.33, output: 1.32, cached: 0.009 },
   },
+  scenepond: {
+    // Scenepond's published USD/1M standard-window rates from https://open.scenepond.ai/api/pricing
+    // (checked 2026-12-25). DeepSeek models auto-halve during off-peak UTC+8 hours; GPT-6 tiers apply <=272k context.
+    "deepseek-flash": { input: 0.198, output: 0.792, cached: 0.00396 },
+    "deepseek-v4-pro": { input: 0.8712, output: 2.6136, cached: 0.02904 },
+    "gpt-6-luna": { input: 0.1, output: 0.5, cached: 0.01, cache_creation: 0.125 },
+    "gpt-6-sol": { input: 2, output: 10, cached: 0.2, cache_creation: 2.5 },
+    "gpt-6.1-sol": { input: 2, output: 10, cached: 0.1, cache_creation: 2.5 },
+    "gpt-6-astra": { input: 10, output: 50, cached: 1, cache_creation: 12.5 },
+  },
 
   synthetic: {
     "hf:openai/gpt-oss-120b": {
