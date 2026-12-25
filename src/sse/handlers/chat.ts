@@ -3526,9 +3526,9 @@ async function handleSingleModelChat(
 
       if (!dailyQuotaExhausted && !isRefusalReplay) {
         await maybeMarkChatAccountExhaustedFrom429({
+          ...result, // status and upstreamErrorBody; the fields below win
           connectionId: servedConnectionId,
           provider,
-          status: result.status,
           errorText: errorStr,
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
