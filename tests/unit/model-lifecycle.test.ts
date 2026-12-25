@@ -86,6 +86,11 @@ test("selectability can include deprecated models without reviving shutdown mode
   );
 });
 
+test("gpt-4-1106-preview has the single date the deprecations page now gives", () => {
+  const record = MODEL_LIFECYCLE_RECORDS.find((entry) => entry.model === "gpt-4-1106-preview");
+  assert.equal(record?.shutdownAt, "2026-10-23");
+});
+
 test("a non-lowercase spelling of a shut-down model gets the dated record verdict", () => {
   const decision = getModelLifecycleDecision("openai", "GPT-4-0314", CURRENT_DATE);
 
