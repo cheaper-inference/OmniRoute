@@ -22,6 +22,8 @@ const { updateSettings } = await import("@/lib/db/settings");
 const { flushProxyLogsSync } = await import("@/lib/proxyLogger");
 const { closeCallLogSaves } = await import("@/lib/usage/callLogs");
 const { NOAUTH_PROVIDERS } = await import("@/shared/constants/providers");
+const { getModelsByProviderId } = await import("@omniroute/open-sse/config/providerModels");
+const { lockModel } = await import("@omniroute/open-sse/services/accountFallback");
 const { createVirtualAutoCombo } =
   await import("@omniroute/open-sse/services/autoCombo/virtualFactory");
 const { __testing: quota } = await import("@omniroute/open-sse/services/autoCombo/freeAccessQuota");
@@ -32,7 +34,9 @@ type Settings = Parameters<typeof updateSettings>[0];
 const PAID = { provider: "openai", host: "api.openai.com" };
 const TOS_AVOID = { provider: "fireworks", host: "api.fireworks.ai" };
 const FREE = { provider: "groq", host: "api.groq.com" };
-const HOSTS = [PAID.host, TOS_AVOID.host, FREE.host];
+/** Has no paid model, so `hidePaidModels` skips nothing of it. */
+const ALL_FREE = { provider: "typhoon", host: "api.opentyphoon.ai" };
+const HOSTS = [PAID.host, TOS_AVOID.host, FREE.host, ALL_FREE.host];
 const DEFAULTS: Settings = {
   hidePaidModels: false,
   freeAccessPolicy: "off",
@@ -176,6 +180,21 @@ for (const { name, settings, removed } of CASES) {
     const ids = await arrange(settings, [removed.provider, FREE.provider]);
     markFreeAllowanceSafe(ids.get(FREE.provider) ?? "");
     assertServedBy(await send(t), FREE.host);
+  });
+}
+
+for (const { name, settings } of [
+  { name: "hidePaidModels", settings: { hidePaidModels: true } },
+  { name: "the model exposure denylist", settings: { modelVisibilityDenylist: ["anthropic/*"] } },
+] satisfies { name: string; settings: Settings }[]) {
+  test(`${name}: auto still waits for a locked model when it removes nobody`, async (t) => {
+    const { provider, host } = ALL_FREE;
+    const ids = await arrange({ ...NO_KEYLESS, ...settings }, [provider]);
+    for (const { id } of getModelsByProviderId(provider)) {
+      lockModel(provider, ids.get(provider) ?? "", id, "rate_limit", 1_500);
+    }
+    assert.equal(await poolSize(), 0, "precondition: every model is locked");
+    assertServedBy(await send(t), host);
   });
 }
 

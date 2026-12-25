@@ -24,7 +24,7 @@ interface ExposureFilterCandidate {
   model: string;
 }
 
-export function hasAnyExposureListEntries(
+function hasAnyExposureListEntries(
   settings: ModelExposureListSettings | null | undefined
 ): boolean {
   return (

@@ -1,6 +1,7 @@
 import type { AutoComboSpec } from "./virtualFactory";
-import { hasAnyExposureListEntries } from "./modelExposureFilter";
+import { filterModelExposureCandidates } from "./modelExposureFilter";
 import { buildFamilyCandidateFilter } from "./modelFamily";
+import { filterPaidOnlyCandidates } from "./paidModelFilter";
 import { SYNTHETIC_NOAUTH_CONNECTION_ID } from "./resilienceCandidateFilter";
 import { filterTosAvoidCandidates, type StrictZeroCostCandidate } from "./strictZeroCostFilter";
 import { buildAutoCandidateFilter } from "./suffixComposition";
@@ -28,21 +29,22 @@ export function isEmptyClosedRoute(
  * True when the operator's settings decide who may serve an `auto/*` route. The active catalog
  * reads none of them, so it must not fill the pool they left empty.
  *
- * A setting counts as soon as it is on, even if it removed nobody: the account it keeps out may
- * already be out for another reason, such as a pause. The ToS one is on by default, so it counts
- * only when it skips an account somebody connected.
+ * A setting counts only when it skips a model of a connected account, paused or not: an account can
+ * be out for both reasons. The strict policy always counts, because the readings that decide whom it
+ * skips change by the minute.
  */
 export function settingsCloseAutoPool(
   settings: Record<string, unknown>,
   connected: readonly StrictZeroCostCandidate[]
 ): boolean {
-  if (settings.hidePaidModels === true || settings.freeAccessPolicy === "strict") return true;
-  if (hasAnyExposureListEntries(settings)) return true;
-  if (settings.excludeTosAvoid !== true) return false;
+  if (settings.freeAccessPolicy === "strict") return true;
   const accounts = connected.filter(
     ({ connectionId }) => connectionId !== SYNTHETIC_NOAUTH_CONNECTION_ID
   );
-  return filterTosAvoidCandidates(accounts, true).length < accounts.length;
+  let allowed = filterPaidOnlyCandidates(accounts, settings.hidePaidModels === true);
+  allowed = filterModelExposureCandidates(allowed, settings);
+  allowed = filterTosAvoidCandidates(allowed, settings.excludeTosAvoid === true);
+  return allowed.length < accounts.length;
 }
 
 /**

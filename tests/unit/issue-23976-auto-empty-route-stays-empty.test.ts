@@ -33,6 +33,7 @@ const DEFAULTS = {
   hidePaidModels: false,
   freeAccessPolicy: "off",
   modelVisibilityAllowlist: [],
+  modelVisibilityDenylist: [],
 };
 let connectionId = "";
 let pausedId = "";
@@ -107,11 +108,19 @@ test("a key without exclusions still uses the active catalog", async () => {
   assert.ok((await dispatchable(await emptyRoute())).length > 0);
 });
 
-test("the default ToS setting does not close a route whose accounts are only paused", async () => {
-  await pause(connectionId, true);
-  await updateSettings({ excludeTosAvoid: true });
-  assert.equal((await emptyRoute()).autoConfig.failClosedWhenEmpty, undefined);
-});
+for (const [label, settings, closed] of [
+  ["the default ToS setting", { excludeTosAvoid: true }, undefined],
+  ["a denylist for other providers", { modelVisibilityDenylist: ["groq/*"] }, undefined],
+  ["an allowlist with these accounts", { modelVisibilityAllowlist: ["openai/*"] }, undefined],
+  ["a denylist with these accounts", { modelVisibilityDenylist: ["openai/*"] }, true],
+  ["hiding paid models", { hidePaidModels: true }, true],
+] as const) {
+  test(`when every account is paused, ${label} ${closed ? "closes" : "leaves"} the route`, async () => {
+    await pause(connectionId, true);
+    await updateSettings(settings);
+    assert.equal((await emptyRoute()).autoConfig.failClosedWhenEmpty, closed);
+  });
+}
 
 test("the exposure allowlist closes the route", async () => {
   await updateSettings({ modelVisibilityAllowlist: ["groq/*"] });
