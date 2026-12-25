@@ -1,3 +1,4 @@
+import { filterForeignProviderNodePrefixModels } from "./modelIdNormalization";
 import { readAstraMetadata } from "@/shared/services/codexModelMetadata";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { z } from "zod";
@@ -907,7 +908,10 @@ export async function persistDiscoveredModels(
   models: unknown,
   baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
+  const normalized = await filterForeignProviderNodePrefixModels(
+    providerId,
+    prepareDiscoveredModels(providerId, models, baseUrl)
+  );
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;
 }
@@ -923,7 +927,10 @@ export async function persistNonEmptyDiscoveredModels(
   models: unknown,
   baseUrl?: unknown
 ): Promise<SyncedAvailableModel[]> {
-  const normalized = prepareDiscoveredModels(providerId, models, baseUrl);
+  const normalized = await filterForeignProviderNodePrefixModels(
+    providerId,
+    prepareDiscoveredModels(providerId, models, baseUrl)
+  );
   if (normalized.length === 0) return normalized;
   await replaceSyncedAvailableModelsForConnection(providerId, connectionId, normalized);
   return normalized;

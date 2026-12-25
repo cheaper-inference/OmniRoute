@@ -1,6 +1,10 @@
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
-import { collapseProviderPrefix, resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import {
+  collapseProviderPrefix,
+  isForeignProviderNodePrefix,
+  resolveProviderNodePrefix,
+} from "@/shared/utils/modelIdPrefix";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry";
 
 /**
@@ -97,4 +101,34 @@ export async function resolveNormalizedIdMatcher(
 export async function normalizeNodeModelId(provider: string, modelId: string): Promise<string> {
   const normalize = await resolveNormalizedIdMatcher(provider);
   return normalize(modelId);
+}
+
+/**
+ * Drop rows that carry another compatible provider node's prefix from this
+ * provider's discovered catalog. One misconfigured chain-proxy node pointing at
+ * this gateway must not republish the whole prefixed catalog under a built-in
+ * provider (see #24104).
+ */
+export async function filterForeignProviderNodePrefixModels<T extends { id: string }>(
+  providerId: string,
+  models: readonly T[]
+): Promise<T[]> {
+  let nodePrefixToNodeId: Record<string, string> = {};
+  let ownPrefix: string | null = null;
+  try {
+    const nodes = await getCachedProviderNodes();
+    for (const node of nodes) {
+      const prefix = resolveProviderNodePrefix(node);
+      if (!prefix || !node?.id) continue;
+      nodePrefixToNodeId[prefix] = String(node.id);
+      if (String(node.id) === providerId) ownPrefix = prefix;
+    }
+  } catch {
+    return [...models];
+  }
+  if (Object.keys(nodePrefixToNodeId).length === 0) return [...models];
+  return models.filter(
+    (model) =>
+      !isForeignProviderNodePrefix(model.id, providerId, nodePrefixToNodeId, ownPrefix)
+  );
 }

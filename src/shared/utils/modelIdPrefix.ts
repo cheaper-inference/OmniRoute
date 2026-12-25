@@ -65,3 +65,24 @@ export function resolveProviderNodePrefix(
   const slug = name.replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
   return slug || null;
 }
+
+/**
+ * True when `modelId` is qualified with another compatible provider node's
+ * prefix (e.g. `ver/...` stored under a built-in provider). Such rows are a
+ * copy of the other node's prefixed catalog, never an upstream id of this
+ * provider. Legitimate slashed upstream ids (`hf.co/...`, `nvidia/...`) are
+ * kept because no provider node owns those leading segments.
+ */
+export function isForeignProviderNodePrefix(
+  modelId: string,
+  ownProviderId: string,
+  providerNodeIdByPrefix: Readonly<Record<string, string>>,
+  ownPrefix?: string | null
+): boolean {
+  const slash = modelId.indexOf("/");
+  if (slash <= 0) return false;
+  const lead = modelId.slice(0, slash);
+  if (ownPrefix && lead === ownPrefix) return false;
+  const ownerId = providerNodeIdByPrefix[lead];
+  return Boolean(ownerId && ownerId !== ownProviderId);
+}

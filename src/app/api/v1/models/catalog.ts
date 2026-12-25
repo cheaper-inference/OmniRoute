@@ -186,7 +186,10 @@ import { decideHidePaid } from "./catalogPaidFilter";
 import { findCatalogRegistryModel } from "./catalogRegistryLookup";
 import { isHiddenUnderAnyKey, specialtyRelativeIdResolver } from "./catalogSpecialtyVisibility";
 import { isModelExposureAllowed } from "@/shared/utils/modelExposureList";
-import { resolveProviderNodePrefix } from "@/shared/utils/modelIdPrefix";
+import {
+  isForeignProviderNodePrefix,
+  resolveProviderNodePrefix,
+} from "@/shared/utils/modelIdPrefix";
 import { stripStoredModelPrefix } from "@/lib/providerModels/modelIdNormalization";
 import { isCodexDiscoveryModelExcluded } from "@/shared/services/codexDiscoveryPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -1529,6 +1532,13 @@ async function prepareCatalogBuild(
           canonicalProviderId,
         });
         if (
+          isForeignProviderNodePrefix(sm.id, providerId, providerNodeIdByPrefix, prefix) ||
+          (bareModelId !== sm.id &&
+            isForeignProviderNodePrefix(bareModelId, providerId, providerNodeIdByPrefix, prefix))
+        ) {
+          continue;
+        }
+        if (
           isModelHiddenBulk(providerId, sm.id, canonicalProviderId) ||
           (bareModelId !== sm.id && isModelHiddenBulk(providerId, bareModelId, canonicalProviderId))
         )
@@ -2083,6 +2093,8 @@ async function prepareCatalogBuild(
         if (speechProvider && isCustomSpeechModel(model)) continue;
         const modelId = typeof model.id === "string" ? model.id : null;
         if (!modelId) continue;
+        if (isForeignProviderNodePrefix(modelId, providerId, providerNodeIdByPrefix, prefix))
+          continue;
         // A stored row can carry a stacked copy of this node's prefix or a
         // built-in provider's distinct public alias (written before the write
         // paths normalized ids); collapse it so the row emits `<alias>/<bare>`
