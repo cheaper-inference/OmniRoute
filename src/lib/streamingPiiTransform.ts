@@ -8,7 +8,12 @@ import {
   omitEmittedOpaqueReasoningFromFlush,
   type EnvelopeLocation,
 } from "./sseTextTransform";
-import { sanitizePII, sanitizePiiStreamText, getPiiResponseMode } from "./piiSanitizer";
+import {
+  sanitizePII,
+  sanitizePiiStreamText,
+  getPiiResponseMode,
+  type PiiStreamState,
+} from "./piiSanitizer";
 import {
   bufferField,
   ensureResponsesTextDeltaIds,
@@ -105,9 +110,6 @@ function createDetailBudget(limit: number) {
   let lanes = 0;
   let chars = 0;
   return {
-    clearText() {
-      chars = 0;
-    },
     add() {
       if (lanes >= limit) throw new Error("[PII] Stream detail lane limit exceeded");
       lanes++;
@@ -149,19 +151,19 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     windowSize = options.windowSize;
   }
   const W = windowSize;
-  // Per lane: the end of what went out, and how much held text calls for the next scan.
-  const lanes = new Map<string, { sent: string; scanAt: number }>();
+  // Per lane: what its last scan remembers, and how much held text calls for the next one.
+  const lanes = new Map<string, { state: PiiStreamState; scanAt: number }>();
 
   /** Take the text that is ready out of a lane, masked. The last `keep` characters stay. */
   const release = (index: string | number, field: BufferedField, keep: number): string => {
     const buffers = getBuffers(index);
     const lane = `${index}:${field}`;
-    const sent = lanes.get(lane)?.sent ?? "";
-    const next = sanitizePiiStreamText(sent, buffers[field], keep, RECORD_STATS);
+    const state = lanes.get(lane)?.state ?? { sent: "", read: new Map() };
+    const next = sanitizePiiStreamText(state, buffers[field], keep, RECORD_STATS);
     buffers[field] = next.rest;
     // A scan reads all the held text: past the default window, the next one waits for 1/8 more.
     const held = next.rest.length;
-    lanes.set(lane, { sent: next.sent, scanAt: held > 200 ? Math.ceil(held * 1.125) : 0 });
+    lanes.set(lane, { state: next.state, scanAt: held > 200 ? Math.ceil(held * 1.125) : 0 });
     return next.text;
   };
 
@@ -197,30 +199,34 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     return toEmit;
   };
 
-  /** Finalize only the closing Claude block; other blocks may still extend a PII match. */
-  const onFlush = (lastJson: any, isJsonStream = false, lastContentJson: any = null): any => {
+  /** Finalize only the closing Claude block or the finished choices: others may extend a match. */
+  const onFlush = (
+    lastJson: any,
+    isJsonStream = false,
+    lastContentJson: any = null,
+    finished: Set<number> | null = null
+  ): any => {
     const closingKey = `${typeof lastJson?.index === "number" ? lastJson.index : 0}_0`;
-    for (const [index, buffers] of choiceBuffers.entries()) {
-      if (lastJson?.type === "content_block_stop" && index !== closingKey) continue;
-      for (const key of Object.keys(buffers)) {
-        const field = key as BufferedField;
-        if (buffers[field]) {
-          buffers[field] = release(index, field, 0);
-        }
-      }
-    }
-
+    const isFinished = (choice: number) => !finished || finished.has(choice);
+    const closing = Array.from(choiceBuffers).filter(([key]) =>
+      lastJson?.type === "content_block_stop"
+        ? key === closingKey
+        : isFinished(Number(key.split("_")[0]))
+    );
     let hasRemaining = false;
-    for (const buffers of choiceBuffers.values()) {
-      for (const key of Object.keys(buffers)) {
-        if (buffers[key as BufferedField].length > 0) {
-          hasRemaining = true;
-        }
+    for (const [index, buffers] of closing) {
+      for (const field of Object.keys(buffers) as BufferedField[]) {
+        if (!buffers[field]) continue;
+        if (isDetailLane(index)) budget.account(buffers[field].length, 0);
+        buffers[field] = release(index, field, 0);
+        hasRemaining = true;
       }
     }
     if (!hasRemaining) {
       return null;
     }
+    // Finished choices drain into a chunk of theirs, also when the last frame was of another shape.
+    if (finished && !Array.isArray(lastJson?.choices)) lastJson = lastContentJson;
 
     if (!lastJson) {
       const buffers = getBuffers("0_0");
@@ -284,8 +290,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
           buffers.partialJson = "";
         }
       };
-      const entries = Array.from(choiceBuffers.entries())
-        .filter(([key]) => lastJson.type !== "content_block_stop" || key === closingKey)
+      const entries = closing
         .map(([key, buffers]) => [parseInt(key.split("_")[0] || "0", 10), buffers] as const)
         .sort((a, b) => a[0] - b[0]);
       for (const [index, buffers] of entries) drainBlock(index, buffers);
@@ -295,13 +300,11 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
 
     // 2. OpenAI Chat Completions
     if (lastJson.choices && Array.isArray(lastJson.choices)) {
-      const finalJson = flushOpenAiTextBuffers(
-        { get: getBuffers, takeAll: () => Array.from(choiceBuffers) },
-        lastJson
+      const choices = lastJson.choices.filter((choice: any) => isFinished(choice?.index ?? 0));
+      return flushOpenAiTextBuffers(
+        { get: getBuffers, takeAll: () => closing },
+        { ...lastJson, choices }
       );
-      // The detail tails have been drained. Retire only their retained-text charges.
-      budget.clearText();
-      return finalJson;
     }
 
     // 3. Responses API
@@ -367,7 +370,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
     return finalJson;
   };
 
-  return createSseTextTransform(processor, onFlush);
+  return createSseTextTransform(processor, onFlush, undefined, { finishPerChoice: true });
 }
 
 /**
