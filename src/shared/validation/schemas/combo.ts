@@ -22,6 +22,7 @@ import {
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
 import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
+import { emissaryRoutingConfigSchema } from "@omniroute/open-sse/services/emissary/schema.ts";
 
 // ──── Combo Schemas ────
 
@@ -281,10 +282,15 @@ export const comboRuntimeConfigSchema = z
     // `decision` auto-router strategy (open-sse/services/autoCombo/decisionStrategy.ts).
     // Strict: the credential is a connectionId reference, never a stored apiKey.
     decision: decisionRoutingConfigSchema.optional(),
-    // Virtual/auto combos keep their router knobs under `config.auto`; only its decision
-    // block is validated here, the rest stays as free-form as before.
+    // `emissary` auto-router strategy. Strict for the same reason as `decision`.
+    emissary: emissaryRoutingConfigSchema.optional(),
+    // Virtual/auto combos keep their router knobs under `config.auto`; only its decision and
+    // emissary blocks are validated here, the rest stays as free-form as before.
     auto: z
-      .object({ decision: decisionRoutingConfigSchema.optional() })
+      .object({
+        decision: decisionRoutingConfigSchema.optional(),
+        emissary: emissaryRoutingConfigSchema.optional(),
+      })
       .passthrough()
       .nullable()
       .optional(),
@@ -720,6 +726,21 @@ export const decisionPreviewSchema = z
     // Combo step model strings (`provider/model`); combo refs and wildcards are not sent.
     models: z.array(z.string().trim().min(1).max(300)).max(200),
     prompt: z.string().trim().min(1).max(8_000).optional(),
+  })
+  .strict();
+
+// POST /api/combos/emissary/router-models - The model steps of the combo being edited, each with
+// the accounts it is limited to (dashboard combo builder).
+export const emissaryRouterModelsSchema = z
+  .object({
+    connectionId: z.string().trim().min(1).max(200).optional(),
+    steps: z
+      .array(
+        comboModelStepInputSchema
+          .pick({ model: true, providerId: true, connectionId: true, allowedConnectionIds: true })
+          .strict()
+      )
+      .max(500),
   })
   .strict();
 

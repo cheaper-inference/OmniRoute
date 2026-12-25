@@ -31,6 +31,15 @@ import {
   MAX_RESULT_BYTES_TOTAL,
 } from "./followUpTranscript.ts";
 import { createErrorResult } from "@omniroute/open-sse/utils/error.ts";
+import { pickCacheCreationInPrompt } from "@omniroute/open-sse/utils/pickCacheCreationTokens.ts";
+import {
+  deriveUsageEvidence,
+  type FieldUsageEvidence,
+} from "@omniroute/open-sse/utils/usageEvidence.ts";
+import {
+  carryEstimatedUsageMarker,
+  isEstimatedUsage,
+} from "@omniroute/open-sse/utils/usageTracking.ts";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -39,6 +48,41 @@ export const LOOP_BUDGET_MS = 120_000;
 export const MIN_REMAINING_FOR_FOLLOW_UP_MS = 10_000;
 
 // ─── Usage aggregation ────────────────────────────────────────────────────────
+
+/** A total is only as good as its weakest leg. A leg without usage counts as unknown. */
+function weakestEvidence(
+  usages: Array<ProviderLegUsage | null>,
+  field: "input" | "output"
+): FieldUsageEvidence {
+  const legs = usages.map((usage) => deriveUsageEvidence(usage)[field]);
+  return (
+    legs.find((leg) => leg.source === "unknown") ??
+    legs.find((leg) => leg.source === "estimated") ?? { source: "reported" }
+  );
+}
+
+/** Keeps on the sum what its legs say about their counts. */
+function carryLegMarkers(
+  usages: Array<ProviderLegUsage | null>,
+  sum: ProviderLegUsage
+): ProviderLegUsage {
+  // Providers send the flag only with a write. Writes that disagree can't share one flag.
+  const writes = usages.filter((usage) => usage?.cache_creation_input_tokens);
+  const outsidePrompt =
+    writes.length > 0 && writes.every((usage) => pickCacheCreationInPrompt(usage) === false);
+  const markers = {
+    estimated: usages.some(isEstimatedUsage),
+    usage_evidence: {
+      ...deriveUsageEvidence(sum),
+      input: weakestEvidence(usages, "input"),
+      output: weakestEvidence(usages, "output"),
+    },
+  };
+  return carryEstimatedUsageMarker(markers, {
+    ...sum,
+    ...(outsidePrompt ? { prompt_tokens_details: { cache_creation_in_prompt: false } } : {}),
+  });
+}
 
 export function aggregateProviderLegUsage(
   usages: Array<ProviderLegUsage | null>
@@ -73,7 +117,7 @@ export function aggregateProviderLegUsage(
     }
   }
 
-  return {
+  return carryLegMarkers(usages, {
     prompt_tokens,
     completion_tokens,
     total_tokens: prompt_tokens + completion_tokens,
@@ -82,7 +126,7 @@ export function aggregateProviderLegUsage(
     ...(cache_creation_input_tokens !== undefined ? { cache_creation_input_tokens } : {}),
     ...(reasoning_tokens !== undefined ? { reasoning_tokens } : {}),
     ...(cost_in_usd_ticks !== undefined ? { cost_in_usd_ticks } : {}),
-  };
+  });
 }
 
 function aggregateUsageOrNull(usages: Array<ProviderLegUsage | null>): ProviderLegUsage | null {

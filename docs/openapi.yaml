@@ -3694,6 +3694,77 @@ paths:
         "500":
           description: Sanitized error
 
+  /api/combos/emissary/router-models:
+    post:
+      tags: [Combos]
+      summary: List Emissary's router models with a suggested mapping
+      description: >-
+        Reads the router models from Emissary with a saved Emissary key, for setting up the
+        `emissary` auto-router. The key is never returned. Also matches the given combo model
+        steps to the models Emissary can pick, and lists the steps that can't be used because
+        they don't report token usage. Requires management auth.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [steps]
+              properties:
+                connectionId:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: >-
+                    A saved Emissary connection. Without it, `OMNIROUTE_EMISSARY_API_KEY` is used.
+                steps:
+                  type: array
+                  maxItems: 500
+                  description: The combo's model steps.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [model]
+                    properties:
+                      model:
+                        type: string
+                        minLength: 1
+                        maxLength: 300
+                        description: Model string (`provider/model`).
+                      providerId:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                      connectionId:
+                        type: [string, "null"]
+                        minLength: 1
+                        maxLength: 200
+                        description: The connection the step is pinned to.
+                      allowedConnectionIds:
+                        type: array
+                        maxItems: 250
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 200
+                        description: The connections the step is limited to.
+      responses:
+        "200":
+          description: >-
+            `default` and `routerModels` as Emissary lists them; `suggestedMapping` (router model
+            id, then Emissary model, then the matching steps); `unpricedLabels` (router model id,
+            then the Emissary models without a catalog price); and `usageProblems` (model string,
+            then why it can't be used).
+        "400":
+          description: Invalid JSON or body, or no usable Emissary key
+        "401":
+          description: Management authentication required
+        "500":
+          description: Sanitized error
+        "502":
+          description: Emissary refused the key or is unreachable
+
   /api/settings:
     get:
       tags: [Settings]

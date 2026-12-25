@@ -75,7 +75,7 @@ import {
   recordAdaptiveConnectionResponse,
 } from "../../services/adaptiveConnectionConcurrency.ts";
 import { rethrowAdmissionError, remainingQueueBudgetMs } from "./queueBudget.ts";
-import { deduplicate } from "../../services/requestDedup.ts";
+import { deduplicate, markJoinedReply } from "../../services/requestDedup.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   classifyModelScope429,
@@ -1156,7 +1156,10 @@ export async function executeProviderRequest(
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
     inheritApiKeyFailureFence(dedupResult.result.response, result.response);
-    if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
+    if (dedupResult.wasDeduplicated) {
+      markJoinedReply(result.response);
+      return { ...result, upstreamHttpSelection: null };
+    }
     inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
     return result;
   }

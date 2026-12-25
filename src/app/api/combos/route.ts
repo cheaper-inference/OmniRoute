@@ -5,6 +5,7 @@ import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
 import { normalizeComboModels } from "@/lib/combos/steps";
+import { emissarySaveError } from "@/lib/emissary/saveCheck";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
 import { createComboSchema, paginationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -199,6 +200,9 @@ export async function POST(request) {
     if (existing) {
       return NextResponse.json({ error: "Combo name already exists" }, { status: 400 });
     }
+
+    const emissaryError = await emissarySaveError(comboInput, request);
+    if (emissaryError) return emissaryError;
 
     // Validate nested combo DAG (no circular references, max depth)
     // Temporarily add the new combo to validate its graph

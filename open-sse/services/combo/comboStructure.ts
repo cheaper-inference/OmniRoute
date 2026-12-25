@@ -849,6 +849,28 @@ export function resolveTargetRequestCompatibility(
   };
 }
 
+const NO_LOG: ComboLogger = { info() {}, warn() {}, debug() {} };
+
+/**
+ * The targets the filter above keeps for this request, without those it only keeps as a last
+ * resort because their context window is too small. Logs nothing: the filter itself runs later.
+ */
+export function selectFittingTargets(
+  targets: ResolvedComboTarget[],
+  body: Record<string, unknown>,
+  options?: CompatFilterOptions
+): ResolvedComboTarget[] {
+  const kept = resolveTargetRequestCompatibility(targets, body, NO_LOG, undefined, options);
+  const requirements = deriveRequestCompatibilityRequirements(body);
+  return kept.targets.filter((target) => {
+    const own = kept.contextRequirementsByTarget.get(target) ?? requirements;
+    return (
+      !getTargetCompatibilityFailures(target, own).includes("context_window") ||
+      isNearBoundaryOverrideReject(target, own)
+    );
+  });
+}
+
 function filterTargetsWithCompatibilityDetails(
   targets: ResolvedComboTarget[],
   body: Record<string, unknown>,

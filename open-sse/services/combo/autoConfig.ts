@@ -6,22 +6,14 @@ import {
 import { getModePack } from "../autoCombo/modePacks.ts";
 import { resolveNadirRoutingConfig } from "../autoCombo/nadirStrategy.ts";
 import { resolveDecisionRoutingConfig } from "../decision/schema.ts";
+import { resolveEmissaryRoutingConfig, type EmissaryConfigResolution } from "../emissary/schema.ts";
 import { isRecord } from "./comboData.ts";
 import { readAccountPreferences } from "./accountPreferences.ts";
 import { resolveAutoResetWindowConfig, resolveSlaRoutingPolicy } from "./quotaScoring.ts";
 import type { ComboLike, ResolvedComboTarget } from "./types.ts";
 
-/**
- * Resolve the auto-strategy routing configuration for a combo.
- *
- * Pure function of `(combo, eligibleTargets)`: derives the router strategy name,
- * candidate provider pool, scoring weights, exploration rate, budget cap, mode
- * pack, reset-window config, SLA policy, Nadir and decision config from the combo's
- * `autoConfig`/`config`.
- * No side effects, no early returns — extracted verbatim from `handleComboChat`
- * so its behavior is byte-identical to the previous inline block.
- */
-export function parseAutoConfig(combo: ComboLike, eligibleTargets: ResolvedComboTarget[]) {
+/** The object holding a combo's router knobs, and the router strategy it names. */
+function readAutoConfigSource(combo: ComboLike) {
   const rawAutoConfigSource =
     combo?.autoConfig ||
     (isRecord(combo?.config?.auto) ? combo.config.auto : null) ||
@@ -38,6 +30,29 @@ export function parseAutoConfig(combo: ComboLike, eligibleTargets: ResolvedCombo
         : typeof autoConfigSource.strategyName === "string"
           ? autoConfigSource.strategyName
           : "rules";
+  return { autoConfigSource, routingStrategy };
+}
+
+/** `null` when the combo does not use the `emissary` router strategy. */
+export function readEmissaryConfig(combo: ComboLike): EmissaryConfigResolution | null {
+  const { autoConfigSource, routingStrategy } = readAutoConfigSource(combo);
+  return routingStrategy === "emissary"
+    ? resolveEmissaryRoutingConfig(autoConfigSource.emissary)
+    : null;
+}
+
+/**
+ * Resolve the auto-strategy routing configuration for a combo.
+ *
+ * Pure function of `(combo, eligibleTargets)`: derives the router strategy name,
+ * candidate provider pool, scoring weights, exploration rate, budget cap, mode
+ * pack, reset-window config, SLA policy, Nadir and decision config from the combo's
+ * `autoConfig`/`config`.
+ * No side effects, no early returns — extracted verbatim from `handleComboChat`
+ * so its behavior is byte-identical to the previous inline block.
+ */
+export function parseAutoConfig(combo: ComboLike, eligibleTargets: ResolvedComboTarget[]) {
+  const { autoConfigSource, routingStrategy } = readAutoConfigSource(combo);
 
   const candidatePool = Array.isArray(autoConfigSource.candidatePool)
     ? autoConfigSource.candidatePool

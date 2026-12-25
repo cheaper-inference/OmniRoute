@@ -1,6 +1,9 @@
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
-import { isDecisionsOnlyModel } from "@omniroute/open-sse/config/decisionsProviders.ts";
+import {
+  decisionsOnlyChatMessage,
+  isDecisionsOnlyModel,
+} from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getComboByName } from "@/lib/db/combos";
 import { getCachedComboByName } from "@/lib/db/readCache";
@@ -40,7 +43,10 @@ export async function getSpecialtyOnlyChatRejection(
   if (await isChatDecisionsOnlyModel(model)) {
     return {
       logMessage: `Rejecting decision-only model on chat endpoint: ${model}`,
-      errorMessage: `Model '${model}' is a decision-only model and cannot be used on POST ${pathname}. Use POST /v1/systemone instead.`,
+      errorMessage: decisionsOnlyChatMessage(
+        model.split("/")[0],
+        `Model '${model}' is a decision-only model and cannot be used on POST ${pathname}. Use POST /v1/systemone instead.`
+      ),
     };
   }
   return null;

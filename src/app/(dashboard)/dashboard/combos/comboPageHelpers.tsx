@@ -9,6 +9,30 @@ export function getI18nOrFallback(t, key, fallback, values = undefined) {
   return fallback;
 }
 
+/** Why the save would refuse the combo's `emissary` block. */
+export function emissaryProblemText(t, { field, message }) {
+  const texts = {
+    routerModel: getI18nOrFallback(
+      t,
+      "emissaryNeedsRouterModel",
+      "Load the router models, then pick one."
+    ),
+    models: getI18nOrFallback(
+      t,
+      "emissaryNeedsMapping",
+      "Map at least one Emissary model to a model of this combo."
+    ),
+    default: getI18nOrFallback(t, "emissaryDefaultUnmapped", "Pick a default that is mapped."),
+    targets: getI18nOrFallback(
+      t,
+      "emissaryMappedModelGone",
+      `${message} is mapped to Emissary but isn't in this combo. Unmap it or add it back.`,
+      { model: message }
+    ),
+  };
+  return texts[field] ?? `${field}: ${message}`;
+}
+
 /** Subtitle naming the kind of target a combo editor step points at. */
 export function getComboStepKindLabel(t, entry) {
   if (entry.kind === "combo-ref") {

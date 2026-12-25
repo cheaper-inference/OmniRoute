@@ -1908,6 +1908,14 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "emissary",
+      "addedOn": "2026-12-22",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.withemissary.com/routing/get-started/",
+      "checkedAt": "2026-12-22",
+      "checkedExcerpt": "Proposal Mode: your app asks Emissary which model to use, calls the provider itself with its own keys, and then reports the usage."
     }
   ],
   "contributorPending": [

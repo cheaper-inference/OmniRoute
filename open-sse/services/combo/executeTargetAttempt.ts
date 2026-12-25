@@ -129,6 +129,8 @@ import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.t
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
 import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
+import { beginTargetAttempt } from "../emissary/attempt.ts";
+import { runInEmissaryAttempt } from "../emissary/scope.ts";
 import { markCheckpointResumeBody } from "./streamCheckpointAttempt.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import {
@@ -392,11 +394,15 @@ export async function executeTargetAttempt(
       failoverBeforeRetry:
         targetForAttempt.ignoreCachedQuotaExhaustion === true || deps.config.failoverBeforeRetry,
     };
-    const result = await dispatchHeldReasoning(
-      opts,
-      markCheckpointResumeBody(opts, attemptBody, dispatchTarget),
-      modelStr,
-      dispatchTarget
+    const emissary = await beginTargetAttempt(
+      deps.combo.name,
+      { ...target, modelStr },
+      attemptBody,
+      deps.sourceFormat ?? null
+    );
+    const sentBody = markCheckpointResumeBody(opts, emissary.body, dispatchTarget);
+    const result: Response = await runInEmissaryAttempt(emissary.attempt, () =>
+      dispatchHeldReasoning(opts, sentBody, modelStr, dispatchTarget)
     );
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
@@ -856,6 +862,8 @@ export async function executeTargetAttempt(
         });
       }
 
+      // Aborted: a sibling answered or the client left, so this response goes to nobody.
+      if (!targetSignal?.aborted) emissary.attempt?.accept();
       return { ok: true, response: result };
     }
 

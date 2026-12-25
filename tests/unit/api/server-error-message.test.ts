@@ -14,6 +14,18 @@ test("prefers error.details[0].message (field-level / COMBO_002 shape)", () => {
   assert.equal(resolveServerErrorMessage(body, FALLBACK), "Invalid compression mode");
 });
 
+test("names the field and reason of a combo save check (firstField / firstMessage)", () => {
+  const details = {
+    firstField: "config.emissary.models",
+    firstMessage: "acme/large is not one of this combo's models",
+  };
+  const body = { error: { code: "COMBO_002", message: "Invalid combo", details } };
+  assert.equal(
+    resolveServerErrorMessage(body, FALLBACK),
+    "config.emissary.models: acme/large is not one of this combo's models"
+  );
+});
+
 test("falls back to error.message when there are no details", () => {
   const body = { error: { message: "Combo not found" } };
   assert.equal(resolveServerErrorMessage(body, FALLBACK), "Combo not found");

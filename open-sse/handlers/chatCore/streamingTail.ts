@@ -91,6 +91,7 @@ import {
   isClaudeEmptyStreamPreflightEnabled,
   shouldArmEmptyStreamContentProbe,
 } from "../../services/streamRecovery.ts";
+import { holdStreamUsage } from "../../services/emissary/streamUsage.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -117,6 +118,7 @@ function flushPendingStreamCapture(reqLogger: unknown): void {
 }
 
 export async function runStreamingTail(deps: StreamingTailDeps) {
+  const emissaryUsage = holdStreamUsage();
   const {
     agentGoalPolicy,
     apiKeyInfo,
@@ -505,11 +507,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     reasoningMeta: streamReasoningMeta,
     error: streamError,
     errorCode: streamErrorCode,
+    ttft: firstForwardMs,
     firstOutputMs,
     itlMs: streamItlMs,
     generationMs,
     maxOutputGapMs,
-    interrupted: _streamInterrupted,
+    interrupted: streamInterrupted,
     cacheEvidence: streamCacheEvidence,
     partialUsage: streamPartialUsage,
   }) => {
@@ -522,6 +525,14 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       if (streamFailureCompletionRecorded) return;
       streamFailureCompletionRecorded = true;
     }
+    emissaryUsage.recordUsage({
+      usage: streamUsage,
+      status: normalizedStreamStatus,
+      provider,
+      // Without a first forwarded chunk the client got an empty body.
+      interrupted: streamInterrupted || firstForwardMs === null,
+      servedModel: currentModel === effectiveModel ? null : `${provider}/${currentModel}`,
+    });
     let cacheUsageLogMeta: ReturnType<typeof buildCacheUsageLogMeta>;
     let streamConnectionId = pendingConnId ?? connectionId;
     try {
@@ -796,6 +807,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   });
   const handleStreamFailure = streamFailureFinalizers.handleStreamFailure;
   onPipelineStreamError = streamFailureFinalizers.onPipelineStreamError;
+  onPipelineStreamError = emissaryUsage.discardOnError(onPipelineStreamError);
   // #9653: gives a genuine, race-delayed completion a chance to land (see
   // createClientDisconnectGraceHandler's doc comment) before persisting a false
   // 499/0-tokens for a request that actually delivered its full response.
@@ -995,7 +1007,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     streamController.signal,
     getReplayWindowMs
   );
-  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, releaseTurnExecution);
+  const clientFacingStream = wrapReadableStreamWithFinalize(replayableStream, () => {
+    emissaryUsage.release();
+    releaseTurnExecution();
+  });
 
   // ── Gamification event (fire-and-forget) ──
   await emitRequestGamificationEvent({ apiKeyId: apiKeyInfo?.id, model, provider });

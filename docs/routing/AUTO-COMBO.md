@@ -779,13 +779,15 @@ Persisted `strategy: "auto"` combos can set `config.routerStrategy` (or legacy
 - `lkgp` — last known good provider first
 - `nadir` — ask [Nadir](https://getnadir.com)'s decision API which model in the pool the
   prompt needs; opt-in, fail-open to `rules`
+- `emissary` — ask [Emissary](https://withemissary.com) to rank the combo's mapped models for
+  the request; opt-in, needs an Emissary key, fail-open to the default model
 - `decision` — ask a configured decider (TypeSafe System One, your own decision URL, or one
   of the combo's own models) which model in the pool fits the request; behind the
   default-off `COMBO_DECISION_ROUTER_ENABLED` flag, fail-open to `rules`
 
 ### Router strategies in detail
 
-The auto-combo engine exposes 7 pluggable **RouterStrategy** implementations that
+The auto-combo engine exposes pluggable **RouterStrategy** implementations that
 you can swap via `config.routerStrategy` (or the legacy `config.auto.routerStrategy`).
 Each strategy picks one provider from the candidate pool, given a `RoutingContext`
 (task type, tool/vision hints, token estimate, optional SLA policy, optional
@@ -1011,7 +1013,99 @@ and a frontier model), where always-frontier is the cost you want to cut.
 
 ---
 
-#### 7. `decision` — pluggable decider picks the model
+#### 7. `emissary` — Emissary ranks the models you map
+
+`emissary` asks [Emissary](https://withemissary.com) which of the combo's mapped models fits
+the request, then tries them in the order it returns. The connection serving a model is still
+picked by `rules`. It needs an Emissary key.
+
+In the dashboard, save the key under **Providers** and set the combo's strategy to
+**Intelligent Auto**. Under **Smart Routing**, pick Emissary as the **Router Strategy**, click
+**Load router models**, map Emissary's models to the combo's and choose the default. As JSON:
+
+```json
+{
+  "name": "emissary-coding",
+  "strategy": "auto",
+  "models": ["anthropic/claude-opus-5-5", "anthropic/claude-haiku-5-5"],
+  "config": {
+    "routerStrategy": "emissary",
+    "emissary": {
+      "connectionId": "<emissary connection id>",
+      "routerModel": "emissary-model-router-shared-v5",
+      "default": "claude-opus-5.5",
+      "models": [
+        {
+          "label": "claude-opus-5.5",
+          "targets": ["anthropic/claude-opus-5-5"],
+          "effortRouting": true
+        },
+        { "label": "claude-haiku-5.5", "targets": ["anthropic/claude-haiku-5-5"] }
+      ]
+    }
+  }
+}
+```
+
+`label` is Emissary's name for a model, and `targets` are the combo models that serve it.
+With `effortRouting`, Emissary's reasoning effort replaces the client's. Optional: `confidence`
+(0–1), `isZdr`, `timeoutMs` (100–5000, default 3000) and `circuitBreakerEnabled`. Without
+`connectionId`, the key is `OMNIROUTE_EMISSARY_API_KEY`.
+
+**Which models are used.** Only the mapped ones. One that can't take the request, for example
+because its context window is too small, is tried last. If none of the mapped models is in the
+combo any more, the combo's other models serve the request, as with an invalid config.
+
+**Which model was picked.** The server log says so for each request:
+`emissary: decision <id> <reason> picked <label> of [<labels>]`. The list holds the models Emissary
+found suitable, best first, so it can be shorter than the mapping.
+
+**When the model changes during a conversation**, OmniRoute's context handoff adds a summary to the
+request, and an extra model call writes that summary. It is on by default for every combo. Clients
+that send the whole conversation each time don't need it. To turn it off, set this on the combo:
+`"universal_handoff": { "enabled": false }`.
+
+**When Emissary can't decide** (no key, timeout, error), the default's models are tried first,
+then the other mapped ones. The log says `emissary: fallback (<reason>)`. After three timeouts,
+network errors or 5xx without a success in between, the combo skips Emissary for
+`circuitBreakerCooldownSeconds` (30).
+
+**What leaves the box.** The messages, system prompt, tool definitions, token limits, reasoning
+and output settings and `prompt_cache_key`; the combo's name, Emissary settings and mapped
+models with their known price, context window and vision support; and client, session, task and
+request identifiers. Tool connection settings (URLs, headers, tokens) are removed. Images, audio,
+video and files become a placeholder, and their names and titles aren't sent. Any other string in
+a message that isn't in a known text or label field, such as a signature, becomes a placeholder
+too. The text of plain-text documents and tool-call arguments are sent as is. The client's API key
+and cookies are never sent. Zero data retention is requested by default (`isZdr`).
+
+Routing requests and usage reports don't go through the proxies configured in the dashboard.
+
+**Usage reports.** Emissary's fee depends on reported usage. For a request it routed, OmniRoute
+sends at most one report, in the background: the model, status and token counts of the answer the
+client got. Estimates are never sent, so an answer without provider counts isn't reported. Nor is
+one that failed or was cut off because the client left or the stream broke.
+
+**Models that can't report usage** aren't used, and saving a combo that maps one is refused:
+
+- `disableStreamOptions: true` in a connection's `providerSpecificData` turns usage off for
+  streaming requests to an OpenAI-format provider. Set it to `false`.
+- Some providers don't reliably return token counts, such as `kiro` and most web-cookie ones
+  (`NO_COUNT_PROVIDERS` in `src/lib/emissary/host.ts`). Map another model.
+
+If no mapped model can report it, the client gets a 400 (`emissary_usage_required`) that names
+each model and the reason.
+
+**No-log keys.** Requests from an API key with `noLog` are routed, always with zero data
+retention requested, but not reported.
+
+**When to use**: mixed-difficulty traffic on a set of models you choose.
+
+**Alias**: `emissary` (no alias)
+
+---
+
+#### 8. `decision` — pluggable decider picks the model
 
 `decision` asks a **decider** which model in the pool fits the request, then narrows the
 pool to that model and lets `rules` pick the connection (quota, health and cost still
@@ -1148,6 +1242,7 @@ Then use it:
 | Strict SLOs       | `sla-aware` | Filters by p95/error/cost thresholds |
 | Multi-turn chat   | `lkgp`      | Session stickiness                   |
 | Mixed difficulty  | `nadir`     | Picks the model tier per prompt      |
+| Model per request | `emissary`  | Emissary ranks your mapped models    |
 | Own classifier    | `decision`  | Your decider picks the model         |
 
 SLA-aware fields:

@@ -15,9 +15,9 @@ import { DECISION_MODEL_REQUEST_HEADER, type DecisionFailureReason } from "./typ
 export const MAX_DECISION_RESPONSE_BYTES = 64 * 1024;
 
 export interface DecisionTransportInit {
-  method: "POST";
+  method: "GET" | "POST";
   headers: Record<string, string>;
-  body: string;
+  body?: string;
   timeoutMs: number;
   signal: AbortSignal;
   redirect: "error";

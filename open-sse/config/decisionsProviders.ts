@@ -6,6 +6,9 @@
  * POST /v1/systemone. Chat routing, chat catalogs and combos must never select
  * them — without the guard, getExecutor() would hand the provider key to the
  * DefaultExecutor and post a chat body to the decisions endpoint.
+ *
+ * `emissary` is in the set for the same reason, but it holds the key of a router
+ * strategy and has no models and no System One surface.
  */
 import {
   GEMINI_DECISION_MODEL_IDS,
@@ -14,16 +17,30 @@ import {
 } from "./systemOneRegistry.ts";
 import { SUBQ_SYSTEMONE_PROVIDER_ID } from "./providers/registry/subq/index.ts";
 import { NACE_SYSTEMONE_PROVIDER_ID } from "./providers/registry/nace/index.ts";
+import { EMISSARY_PROVIDER_ID } from "../services/emissary/schema.ts";
 
 export const DECISIONS_ONLY_PROVIDER_IDS: ReadonlySet<string> = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
   SUBQ_SYSTEMONE_PROVIDER_ID,
   NACE_SYSTEMONE_PROVIDER_ID,
+  EMISSARY_PROVIDER_ID,
 ]);
 
 export function isDecisionsOnlyProvider(provider: string | null | undefined): boolean {
   if (typeof provider !== "string") return false;
   return DECISIONS_ONLY_PROVIDER_IDS.has(provider.trim().toLowerCase());
+}
+
+/**
+ * Why chat refuses a decisions-only provider. `systemOneMessage` replaces the System One
+ * text for call sites with their own wording; Emissary always gets its own.
+ */
+export function decisionsOnlyChatMessage(
+  provider: string,
+  systemOneMessage = `Provider "${provider}" is a System One decisions provider. Use POST /v1/systemone.`
+): string {
+  if (provider.trim().toLowerCase() !== EMISSARY_PROVIDER_ID) return systemOneMessage;
+  return `Provider "${EMISSARY_PROVIDER_ID}" routes requests and does not serve chat. Pick the "${EMISSARY_PROVIDER_ID}" router strategy on an auto combo.`;
 }
 
 /**

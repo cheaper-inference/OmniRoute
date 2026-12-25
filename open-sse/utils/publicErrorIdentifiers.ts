@@ -107,6 +107,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "eai_again",
   "econnrefused",
   "econnreset",
+  "emissary_usage_required",
   "empty_acp_output",
   "empty_content",
   "empty_messages",

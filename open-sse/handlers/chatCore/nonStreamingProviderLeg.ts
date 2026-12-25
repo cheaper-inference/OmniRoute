@@ -33,7 +33,11 @@ import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
 import { cacheCreationFields } from "../../utils/cacheWriteUsage.ts";
-import { sanitizeUsagePayloadForRequest } from "../../utils/usageTracking.ts";
+import {
+  carryCacheCreationMarker,
+  carryEstimatedUsageMarker,
+  sanitizeUsagePayloadForRequest,
+} from "../../utils/usageTracking.ts";
 import { readBuyerCostMicro } from "../../utils/buyerCostMicro.ts";
 import {
   createErrorResult,
@@ -198,7 +202,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
   const r = raw as Record<string, unknown>;
   const pt = typeof r.prompt_tokens === "number" ? r.prompt_tokens : 0;
   const ct = typeof r.completion_tokens === "number" ? r.completion_tokens : 0;
-  return {
+  const summary: ProviderLegUsage = {
     ...cacheCreationFields(raw),
     prompt_tokens: pt,
     completion_tokens: ct,
@@ -210,6 +214,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
       typeof r.cache_creation_input_tokens === "number" ? r.cache_creation_input_tokens : undefined,
     reasoning_tokens: typeof r.reasoning_tokens === "number" ? r.reasoning_tokens : undefined,
   };
+  return carryCacheCreationMarker(raw, carryEstimatedUsageMarker(raw, summary));
 }
 
 // Errors chatCore maps itself (the four lease fence codes of managedLeaseFence.ts, semaphore 429, queued account unavailable 409). Every send must surface them as is.

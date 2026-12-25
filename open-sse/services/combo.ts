@@ -15,6 +15,7 @@ import { isProviderSafetyStopsEnabled } from "../utils/providerSafety.ts";
 import { createChaosHeaderBarrier } from "./combo/chaosHeaderBarrier.ts";
 import { runComboWithSafetyLatch } from "./combo/safetyStopLatch.ts";
 import { runComboWithNoReplayLatch } from "./combo/noReplayLatch.ts";
+import { runInEmissaryAttempt } from "./emissary/scope.ts";
 
 import { recordComboFailure } from "./combo/failureTracker.ts";
 import { buildRecoveryHint } from "./combo/pinRecovery.ts";
@@ -833,9 +834,12 @@ export async function handleComboChat(
   // PROVIDER_SAFETY_STOPS_TERMINAL (#17049, default off): latch explicit provider safety
   // stops as terminal for this invocation. Off, the combo runs exactly as before.
   // Custom JSON API nodes: a marked business response is final, never replayed elsewhere.
+  // A combo nested in another one's Emissary attempt must not record into that attempt.
   const inner = (opts: HandleComboChatOptions) =>
-    runComboWithNoReplayLatch(opts, (latchedOptions) =>
-      handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+    runInEmissaryAttempt(null, () =>
+      runComboWithNoReplayLatch(opts, (latchedOptions) =>
+        handleComboChatInner({ ...latchedOptions, scheduleTime, hasScheduleExclusions })
+      )
     );
   let response: Response;
   try {
@@ -1173,6 +1177,7 @@ async function handleComboChatInner({
     buildAutoCandidates,
     hiddenModelsByProvider,
     traceInvocationId,
+    requestHeaders,
   });
   if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
   const { stickyWeightedLimit, getWeightedStepKeyForTarget, preScreenMap, compatRejectedTargets } =

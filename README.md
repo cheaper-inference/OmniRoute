@@ -310,7 +310,7 @@ The 16-factor scorer uses quota, health, cost, latency, task fit, stability, tie
 
 <img src="./docs/diagrams/strategies-grid.svg" width="100%" alt="Animated grid showing how all 22 public OmniRoute combo routing strategies select, order, or chain targets."/>
 
-In a saved combo with `strategy: "auto"`, `config.routerStrategy` selects `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir` or `decision`. [Auto router strategies](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
+In a saved combo with `strategy: "auto"`, `config.routerStrategy` selects `rules`, `score`, `cost` (`eco`), `latency` (`fast`), `sla-aware` (`sla`), `lkgp`, `nadir`, `emissary` or `decision`. [Auto router strategies](./docs/routing/AUTO-COMBO.md#auto-router-strategies)
 
 <img src="./docs/diagrams/auto-router-strategies.svg" width="100%" alt="Eight auto router strategies with example picks and aliases grouped. Nadir and decision fall back to rules when their deciders are unavailable."/>
 

@@ -7,9 +7,11 @@ import { syncToCloud } from "@/lib/cloudSync";
 import { validateCompositeTiersConfig } from "@/lib/combos/compositeTiers";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { normalizeComboModels } from "@/lib/combos/steps";
+import { emissarySaveError } from "@/lib/emissary/saveCheck";
 import { buildComboConnectionLabels } from "@/lib/combos/controlCenterAccountLabels";
 import { validateComboDAG, clampComboDepth } from "@omniroute/open-sse/services/combo.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import type { ComboLike } from "@omniroute/open-sse/services/combo/types.ts";
 import { resolveCanonicalProviderModel } from "@omniroute/open-sse/services/model.ts";
 import { updateComboSchema } from "@/shared/validation/schemas";
 import {
@@ -334,6 +336,13 @@ export async function PUT(request, { params }) {
         { reason: failure.error.message, details: failure.error.details },
         request
       );
+    }
+    // Only when this update sends the Chat plan (`routes.chat` is one): a combo that became
+    // invalid since it was saved can still be renamed or switched off.
+    const { models, strategy, config } = validation.data;
+    if (models || strategy || config || explicitChat) {
+      const emissaryError = await emissarySaveError(nextComboState as ComboLike, request);
+      if (emissaryError) return emissaryError;
     }
 
     // Check if name already exists (exclude current combo)

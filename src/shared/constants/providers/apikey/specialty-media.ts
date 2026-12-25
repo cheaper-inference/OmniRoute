@@ -234,6 +234,21 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "Use a Drex API key from your own Nace account. Offering Nace as a standalone API to third parties requires a separate agreement with Nace.",
   },
+  // Holds the key of the `emissary` router strategy. No models and no chat.
+  emissary: {
+    id: "emissary",
+    serviceKinds: [],
+    alias: "emissary",
+    name: "Emissary",
+    icon: "alt_route",
+    color: "#7C3AED",
+    textIcon: "EM",
+    website: "https://withemissary.com",
+    authHint:
+      "Create the key in Emissary under Settings → Credentials; OmniRoute uses it for the emissary router strategy on auto combos, not for chat.",
+    apiHint:
+      "OmniRoute reports the served model's token usage to Emissary, and Emissary's fee is based on it.",
+  },
   "fal-ai": {
     id: "fal-ai",
     serviceKinds: [],

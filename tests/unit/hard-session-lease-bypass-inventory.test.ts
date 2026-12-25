@@ -346,6 +346,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // connections whose default model does not conflict with the requested one; the
     // connection itself is still selected by getProviderCredentials (class C).
     "src/lib/embeddings/service.ts": 1,
+    // Saving an `emissary` combo reads the named row only for its provider; it never selects a
+    // connection or dispatches (class C).
+    "src/lib/emissary/saveCheck.ts": 1,
     // Read-only validation of a pinned Fal row. New inference still goes through
     // the credential resolver above; existing receipts never choose another account (class C).
     "src/lib/fal/runtime.ts": 1,

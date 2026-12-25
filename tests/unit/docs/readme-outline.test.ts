@@ -349,8 +349,10 @@ for (const { name, out, render } of README_DIAGRAMS as Diagram[]) {
   });
 
   test(`${name}: real metrics: the outlined text stays on the canvas and no two strings collide`, async () => {
-    const svg = readFileSync(out, "utf8");
-    const [, canvasW, canvasH] = svg.match(/viewBox="0 0 (\d+) (\d+)"/) as RegExpMatchArray;
+    // The generator's own canvas: a feature PR can't commit the regenerated file.
+    const [, canvasW, canvasH] = (await render()).match(
+      /viewBox="0 0 (\d+) (\d+)"/
+    ) as RegExpMatchArray;
     const boxes = await captureTextBoxes(render);
     for (const b of boxes) {
       assert.ok(
