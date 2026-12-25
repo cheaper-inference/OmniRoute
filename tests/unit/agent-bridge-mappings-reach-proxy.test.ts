@@ -261,6 +261,12 @@ test("the mapping survives the antigravity model sync", async () => {
   await setMitmAliasAll("antigravity", { [SOURCE]: `antigravity/${SOURCE}` });
   await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
   assert.equal(seen?.model, "mapped/antigravity");
+
+  // The same for a "*" mapping, although the copy names the exact model.
+  setMappings("antigravity", [{ source: "*", target: "mapped/any" }]);
+  await send("cloudcode-pa.googleapis.com", "/v1internal:generateContent", cloudcode);
+  assert.equal(seen?.model, "mapped/any");
+  setMappings("antigravity", [{ source: SOURCE, target: "mapped/antigravity" }]);
 });
 
 test("the reasoning effort saved on the CLI Code page is kept", async () => {
