@@ -45,6 +45,9 @@ test("the unit shard command is carried verbatim, minus the shard flag", () => {
     "--import",
     "tsx/esm",
     ...LOADERS,
+    // nodejs/node#64274: see tests/unit/build/test-exit-hang-compile-flags.test.ts.
+    "--no-concurrent-sparkplug",
+    "--no-concurrent-recompilation",
     "--test",
     "--test-force-exit",
     "--test-concurrency=4",
