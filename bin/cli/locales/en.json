@@ -520,8 +520,9 @@
     "tailOpt": "Number of log lines to show",
     "typeRequired": "Tunnel type is required.",
     "noLogs": "No logs available.",
-    "notAvailable": "Tunnel info not available.",
-    "noTunnels": "No active tunnels.",
+    "approveFirst": "Tailscale needs your approval first. Open {url} and try again.",
+    "notOpened": "The tunnel did not open.",
+    "stillOpen": "The tunnel is still open.",
     "infoTitle": "Tunnel info: {type}",
     "rotated": "Tunnel URL rotated: {url}",
     "confirmRotate": "Rotate tunnel {type}? (a new URL will be generated)"
