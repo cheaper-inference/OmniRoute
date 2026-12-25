@@ -1167,6 +1167,7 @@ async function orderRuntimeUnitsForStrategy(
     occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
     body,
     comboName: combo.name,
+    capabilityRoute: combo.capabilityRoute,
     config,
     instructions: combo.config?.jevInstructions,
     settings,

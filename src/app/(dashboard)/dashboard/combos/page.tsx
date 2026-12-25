@@ -3013,6 +3013,7 @@ function ComboFormModal({
   const fetchModalData = async () => {
     setBuilderLoading(true);
     setBuilderLoadError(false);
+    setJevStrategyFlagOn(false);
     try {
       const [aliasesRes, nodesRes, pricingRes, builderRes, flagsRes] = await Promise.all([
         fetch("/api/models/alias"),
@@ -3038,6 +3039,8 @@ function ComboFormModal({
         );
         const rawVal = String(jevFlag?.effectiveValue ?? "").toLowerCase();
         setJevStrategyFlagOn(rawVal === "true" || rawVal === "1" || rawVal === "yes");
+      } else {
+        setJevStrategyFlagOn(false);
       }
 
       const [aliasesData, nodesData] = await Promise.all([aliasesRes.json(), nodesRes.json()]);
@@ -3059,6 +3062,7 @@ function ComboFormModal({
     } catch (error) {
       console.error("Error fetching modal data:", error);
       setBuilderLoadError(true);
+      setJevStrategyFlagOn(false);
       setBuilderOptions({ providers: [], comboRefs: [] });
       setStaleModels(new Set());
       setHiddenComboRefs(null);

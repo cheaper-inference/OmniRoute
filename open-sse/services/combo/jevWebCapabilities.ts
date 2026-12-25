@@ -9,8 +9,8 @@ import { SEARCH_PROVIDERS } from "../../config/searchRegistry.ts";
 
 export type WebJevEndpoint = "search" | "web-fetch";
 
-const SECRET_QUERY_PARAM_RE =
-  /^(?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret|password|passwd|pwd|key|sig|signature|x-api-key|authorization|client_secret)$/i;
+const SAFE_FETCH_QUERY_PARAM_RE =
+  /^(?:page|p|section|tab|lang|locale|hl|gl|version|v|ver|id|slug|format|sort|order|offset|limit|cursor|q|query|search|topic|category|tag|filter|view|mode)$/i;
 
 const WEB_FETCH_PROVIDER_DESCRIPTIONS: Readonly<Record<string, string>> = Object.freeze({
   firecrawl: "Firecrawl — full-page web scraping and JS-rendered markdown/HTML extraction",
@@ -31,8 +31,8 @@ export function isWebJevEndpoint(endpoint: unknown): endpoint is WebJevEndpoint 
 }
 
 /**
- * Strip URL userinfo credentials and redact secret-looking query parameters so a
- * fetch URL sent to the decision model never leaks embedded tokens or passwords.
+ * Strip URL userinfo credentials, fragments, and non-allowlisted query parameters so a
+ * fetch URL sent to the decision model never leaks embedded tokens, keys, or passwords.
  */
 export function sanitizeFetchUrlForJevState(rawUrl: string): string {
   const trimmed = rawUrl.trim();
@@ -41,15 +41,18 @@ export function sanitizeFetchUrlForJevState(rawUrl: string): string {
     const parsed = new URL(trimmed);
     parsed.username = "";
     parsed.password = "";
+    parsed.hash = "";
     for (const key of [...parsed.searchParams.keys()]) {
-      if (SECRET_QUERY_PARAM_RE.test(key)) {
-        parsed.searchParams.set(key, "[REDACTED]");
+      if (!SAFE_FETCH_QUERY_PARAM_RE.test(key)) {
+        parsed.searchParams.delete(key);
       }
     }
     return parsed.toString();
   } catch {
-    // Fallback if a non-standard URL string reaches here: strip userinfo before `@` in authority.
-    return trimmed.replace(/^([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)[^/@\s]+@/, "$1");
+    // Fallback if a non-standard URL string reaches here: strip userinfo, query, and fragment.
+    return trimmed
+      .replace(/^([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)[^/@\s]+@/, "$1")
+      .replace(/[?#][\s\S]*$/, "");
   }
 }
 
@@ -89,7 +92,7 @@ export type WebJevTargetLike = {
 
 /**
  * Describe a search or web-fetch route target using only its provider ID and a short
- * static capability/operator description — never connection IDs or credentials.
+ * static capability/operator description — never connection IDs, account labels, or credentials.
  */
 export function describeWebJevCandidateLabel(
   target: WebJevTargetLike,
@@ -101,10 +104,6 @@ export function describeWebJevCandidateLabel(
     target.modelStr.split("/")[0] ||
     target.modelStr
   ).trim();
-  const customLabel = typeof target.label === "string" ? target.label.trim() : "";
-  if (customLabel) {
-    return customLabel.startsWith(providerId) ? customLabel : `${providerId} — ${customLabel}`;
-  }
 
   if (endpoint === "search") {
     const entry = Object.hasOwn(SEARCH_PROVIDERS, providerId)

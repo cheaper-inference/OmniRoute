@@ -21,6 +21,8 @@ const { createComboSchema, updateComboSchema } =
 const { isAllowedCapabilityRouteStrategy } =
   await import("../../open-sse/config/comboEndpoints.ts");
 const { extractPromptForJevState } = await import("../../open-sse/services/combo/jevOrdering.ts");
+const { describeWebJevCandidateLabel, extractWebJevState } =
+  await import("../../open-sse/services/combo/jevWebCapabilities.ts");
 const { runWebEndpointCombo } = await import("../../src/lib/combos/webEndpointCombo.ts");
 
 test.beforeEach(() => {
@@ -94,7 +96,7 @@ test("extractPromptForJevState builds secret-free state for search and web-fetch
   assert.equal(searchState.includes("bearer-top-secret"), false);
 
   const fetchState = extractPromptForJevState({
-    url: "https://alice:super-secret-pw@docs.example.com/guide?api_key=leak123&section=intro&token=tok456",
+    url: "https://alice:super-secret-pw@docs.example.com/guide?api_key=leak123&x-goog-api-key=goog789&section=intro&token=tok456#access_token=fragsecret999",
     format: "markdown",
     content: "PAGE_BODY_MUST_NEVER_BE_SENT",
     apiKey: "fc-secret-key",
@@ -102,11 +104,35 @@ test("extractPromptForJevState builds secret-free state for search and web-fetch
   assert.equal(fetchState.includes("super-secret-pw"), false);
   assert.equal(fetchState.includes("alice"), false);
   assert.equal(fetchState.includes("leak123"), false);
+  assert.equal(fetchState.includes("goog789"), false);
   assert.equal(fetchState.includes("tok456"), false);
+  assert.equal(fetchState.includes("fragsecret999"), false);
+  assert.equal(fetchState.includes("access_token"), false);
   assert.equal(fetchState.includes("PAGE_BODY_MUST_NEVER_BE_SENT"), false);
   assert.equal(fetchState.includes("fc-secret-key"), false);
   assert.equal(fetchState.includes("docs.example.com/guide"), true);
   assert.equal(fetchState.includes("section=intro"), true);
+
+  // Web extractor ignores extra chat-style fields and candidate labels omit account metadata.
+  assert.equal(
+    extractWebJevState({
+      query: "public search query",
+      prompt: "PRIVATE_PROMPT_MUST_NOT_LEAK",
+      messages: [{ role: "user", content: "PRIVATE_MSG_MUST_NOT_LEAK" }],
+      input: "PRIVATE_INPUT_MUST_NOT_LEAK",
+    }),
+    "public search query"
+  );
+  const label = describeWebJevCandidateLabel(
+    {
+      providerId: "brave-search",
+      modelStr: "brave-search/web",
+      label: "alice-personal-account@company.internal",
+    },
+    "search"
+  );
+  assert.equal(label.includes("alice-personal-account"), false);
+  assert.equal(label.includes("brave-search"), true);
 });
 
 test("runWebEndpointCombo routes search via Jev and retains declared fallbacks when winner fails", async () => {
@@ -174,7 +200,11 @@ test("runWebEndpointCombo routes search via Jev and retains declared fallbacks w
       name: "search-jev-route",
       endpoint: "search",
       request: new Request("http://localhost/v1/search", { method: "POST" }),
-      body: { query: "breaking earnings filing", search_type: "news" },
+      body: {
+        query: "breaking earnings filing",
+        search_type: "news",
+        prompt: "PRIVATE_CATCHALL_PROMPT_DO_NOT_SEND",
+      },
       policy: { allowed: true, apiKeyInfo: null, rejection: null } as never,
       allowedConnections: null,
       dispatch: async (provider) => {
@@ -191,6 +221,10 @@ test("runWebEndpointCombo routes search via Jev and retains declared fallbacks w
 
     assert.equal(response.status, 200);
     assert.equal(capturedPayload?.state, "[search:news] breaking earnings filing");
+    assert.equal(
+      String(capturedPayload?.state ?? "").includes("PRIVATE_CATCHALL_PROMPT_DO_NOT_SEND"),
+      false
+    );
     const criteriaValues = Object.values(capturedPayload?.questions?.route?.criteria ?? {});
     assert.equal(criteriaValues.length, 3);
     assert.ok(criteriaValues[0]?.includes("serper-search"));
@@ -319,6 +353,108 @@ test("runWebEndpointCombo falls open to declared order on error/low confidence a
     assert.equal(res3.status, 200);
     assert.equal(systemOneCalls, 2, "single-target route must not call System One");
     assert.deepEqual(singleOrder, ["jina-reader"]);
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
+test("runWebEndpointCombo retains combo-ref declared fallbacks on web Jev routes", async () => {
+  process.env[JEV_FLAG] = "true";
+  await providersDb.createProviderConnection({
+    provider: "typesafe",
+    authType: "apikey",
+    apiKey: "ts-combo-ref-web-key",
+    name: "typesafe-combo-ref-web",
+    isActive: true,
+    testStatus: "active",
+  });
+
+  await combosDb.createCombo({
+    name: "search-fallback-child",
+    models: [],
+    strategy: "priority",
+    routes: {
+      search: {
+        strategy: "priority",
+        config: { maxRetries: 0 },
+        models: [
+          { kind: "model", id: "c1", providerId: "tavily-search", model: "tavily-search/web" },
+        ],
+      },
+    },
+  });
+
+  await combosDb.createCombo({
+    name: "search-jev-with-combo-ref",
+    models: [],
+    strategy: "priority",
+    routes: {
+      search: {
+        strategy: "jev",
+        config: { maxRetries: 0, disableSessionStickiness: true },
+        models: [
+          {
+            kind: "model",
+            id: "p1",
+            providerId: "brave-search",
+            model: "brave-search/web",
+            label: "private-account-label",
+          },
+          { kind: "combo-ref", id: "ref1", comboName: "search-fallback-child" },
+        ],
+      },
+    },
+  });
+
+  let capturedCriteria = "";
+  let capturedState = "";
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? "{}"));
+      capturedState = String(payload?.state ?? "");
+      capturedCriteria = JSON.stringify(payload?.questions?.route?.criteria ?? {});
+      const ids = Object.keys(payload?.questions?.route?.criteria ?? {});
+      const winner = ids[0];
+      const probabilities = Object.fromEntries(ids.map((id) => [id, id === winner ? 0.96 : 0.02]));
+      return Response.json({
+        answers: {
+          route: {
+            type: "choice",
+            choice: winner,
+            probabilities,
+            confidence: 0.95,
+          },
+        },
+      });
+    }
+  );
+
+  try {
+    const attempted: string[] = [];
+    const res = await runWebEndpointCombo({
+      name: "search-jev-with-combo-ref",
+      endpoint: "search",
+      request: new Request("http://localhost/v1/search", { method: "POST" }),
+      body: { query: "combo ref failover query", prompt: "PRIVATE_PROMPT_IN_REF_DISPATCH" },
+      policy: { allowed: true, apiKeyInfo: null, rejection: null } as never,
+      allowedConnections: null,
+      dispatch: async (provider) => {
+        attempted.push(provider);
+        if (provider === "brave-search") {
+          return new Response(JSON.stringify({ error: { message: "rate limited" } }), {
+            status: 429,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return Response.json({ provider, results: [{ title: "from-combo-ref-fallback" }] });
+      },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(capturedState, "combo ref failover query");
+    assert.equal(capturedCriteria.includes("private-account-label"), false);
+    assert.deepEqual(attempted, ["brave-search", "tavily-search"]);
   } finally {
     fetchMock.mock.restore();
   }

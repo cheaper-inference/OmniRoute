@@ -4,6 +4,11 @@ import { errorResponse } from "../../utils/error.ts";
 import { isRuntimeUnitAtConcurrencyCap } from "./runtimeUnitCapacity.ts";
 import { createJevAsk } from "./jevAsk.ts";
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
+import {
+  describeWebJevCandidateLabel,
+  extractWebJevState,
+  isWebJevEndpoint,
+} from "./jevWebCapabilities.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import {
   calculatePromptCacheAffinityScores,
@@ -31,6 +36,7 @@ type JevRuntimeUnitArgs = {
   units: ResolvedComboUnit[];
   body: Record<string, unknown>;
   comboName: string;
+  capabilityRoute?: string | null;
   config: Record<string, unknown>;
   instructions?: unknown;
   settings?: Record<string, unknown> | null;
@@ -205,13 +211,18 @@ export async function orderJevRuntimeUnits(
     eligibleUnits = promoteCacheAffinityWinner(eligibleUnits, args.body, args.occupancySessionKey);
   const pinnedIndex = findPinnedUnitIndex(eligibleUnits, pin);
   const sessionPinned = pinnedIndex >= 0 || hasPromptCachePin;
+  const webEndpoint = isWebJevEndpoint(args.capabilityRoute) ? args.capabilityRoute : null;
   const choiceTargets = eligibleUnits.map((unit) => ({
     unit,
     executionKey: unit.executionKey,
+    providerId: unit.kind === "model" ? unit.provider : null,
     modelStr: unit.kind === "model" ? unit.modelStr : `combo:${unit.comboName}`,
-    label: unitChoiceLabel(unit),
+    label: webEndpoint ? undefined : unitChoiceLabel(unit),
   }));
-  const outcome = await orderJevComboTargets(choiceTargets, extractPromptForJevState(args.body), {
+  const jevState = webEndpoint
+    ? (extractWebJevState(args.body) ?? "")
+    : extractPromptForJevState(args.body);
+  const outcome = await orderJevComboTargets(choiceTargets, jevState, {
     sessionPinned,
     ask: createJevAsk({
       apiKeyAllowedConnections: args.apiKeyAllowedConnections,
@@ -219,6 +230,13 @@ export async function orderJevRuntimeUnits(
       log: args.log,
       signal: args.signal,
     }),
+    describeCandidate: webEndpoint
+      ? (target) =>
+          target.unit.kind === "combo-ref"
+            ? `combo:${target.unit.comboName}`
+            : describeWebJevCandidateLabel(target, webEndpoint)
+      : undefined,
+    retainDeclaredFallbacks: webEndpoint !== null,
   });
   recordJevOutcome(args.invocationId, outcome);
 
