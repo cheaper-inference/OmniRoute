@@ -123,10 +123,10 @@ describe("ProviderQuotaWidget account label", () => {
 });
 
 describe("ProviderQuotaWidget accessibility", () => {
-  it("exposes each quota bar as a progressbar with its value", async () => {
+  it("exposes each quota bar as a meter with its value", async () => {
     await render(true);
 
-    const bars = Array.from(container.querySelectorAll('[role="progressbar"]'));
+    const bars = Array.from(container.querySelectorAll('[role="meter"]'));
     expect(bars.length).toBe(5);
     expect(bars[0].getAttribute("aria-valuenow")).toBe("50");
     expect(bars[0].getAttribute("aria-valuemin")).toBe("0");

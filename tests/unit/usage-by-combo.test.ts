@@ -81,7 +81,7 @@ test("by-combo groups requests and tokens per combo and ignores calls without co
 
 test("by-combo respects the range boundary", async () => {
   const dayStart = new Date();
-  dayStart.setDate(dayStart.getDate() - 1);
+  dayStart.setUTCDate(dayStart.getUTCDate() - 1);
   const minute = 60 * 1000;
   await saveLog({
     comboName: "coder",
@@ -186,12 +186,12 @@ test("by-combo rejects a custom range without endDate or with startDate after en
   assert.equal(equal.status, 200);
 });
 
-test("by-combo ytd starts on January 1st of the current year", async () => {
-  const year = new Date().getFullYear();
-  await saveLog({ comboName: "coder", timestamp: new Date(year, 0, 1, 0, 30).toISOString() });
+test("by-combo ytd starts on January 1st in UTC without a time zone", async () => {
+  const year = new Date().getUTCFullYear();
+  await saveLog({ comboName: "coder", timestamp: `${year}-01-01T00:30:00.000Z` });
   await saveLog({
     comboName: "coder",
-    timestamp: new Date(year - 1, 11, 31, 23, 30).toISOString(),
+    timestamp: `${year - 1}-12-31T23:30:00.000Z`,
   });
 
   const body = await (
@@ -218,4 +218,29 @@ test("by-combo includes a row stored exactly at a custom bound given without mil
   ).json();
 
   assert.equal(body.combos[0]?.requests, 1);
+});
+
+test("by-combo ytd starts on January 1st in the requested time zone", async () => {
+  const year = new Date().getUTCFullYear();
+  // 00:30 on January 1st in Madrid, still December 31st in UTC.
+  await saveLog({ comboName: "coder", timestamp: `${year - 1}-12-31T23:30:00.000Z` });
+
+  const combosFor = async (timeZone: string) => {
+    const query = new URLSearchParams({ range: "ytd", timeZone });
+    const response = await route.GET(
+      await makeManagementSessionRequest(`http://localhost/api/usage/by-combo?${query}`)
+    );
+    assert.equal(response.status, 200);
+    return (await response.json()).combos;
+  };
+
+  assert.equal((await combosFor("Europe/Madrid"))[0]?.requests, 1);
+  assert.deepEqual(await combosFor("UTC"), []);
+});
+
+test("by-combo rejects an unknown time zone", async () => {
+  const response = await route.GET(
+    await makeManagementSessionRequest("http://localhost/api/usage/by-combo?timeZone=Mars/Base")
+  );
+  assert.equal(response.status, 400);
 });

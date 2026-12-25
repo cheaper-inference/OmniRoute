@@ -153,8 +153,8 @@ it("renders its children after the Quick Start section", async () => {
 
   const text = container.textContent ?? "";
   expect(text).toContain("fork-widgets");
-  expect(text.indexOf("quickStart")).toBeGreaterThanOrEqual(0);
-  expect(text.indexOf("quickStart")).toBeLessThan(text.indexOf("fork-widgets"));
+  expect(text.indexOf("Quick Start")).toBeGreaterThanOrEqual(0);
+  expect(text.indexOf("Quick Start")).toBeLessThan(text.indexOf("fork-widgets"));
 });
 
 it("renders the dashboard home client without throwing an internal server error", async () => {

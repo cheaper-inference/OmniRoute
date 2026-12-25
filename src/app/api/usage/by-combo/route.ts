@@ -3,7 +3,8 @@ import { z } from "zod";
 
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getComboUsageSummary } from "@/lib/db/comboUsageSummary";
-import { getRangeStartIso } from "@/lib/usage/analyticsRange";
+import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
 
 const querySchema = z
@@ -11,6 +12,7 @@ const querySchema = z
     range: z.enum(["1d", "7d", "30d", "90d", "ytd", "all", "custom"]).default("1d"),
     startDate: z.string().datetime().optional(),
     endDate: z.string().datetime().optional(),
+    timeZone: displayTimeZoneQuerySchema,
   })
   .superRefine((value, ctx) => {
     if (value.range !== "custom") return;
@@ -34,6 +36,7 @@ export async function GET(request: Request) {
       range: searchParams.get("range") || undefined,
       startDate: searchParams.get("startDate") || undefined,
       endDate: searchParams.get("endDate") || undefined,
+      timeZone: searchParams.get("timeZone"),
     });
     if (!parsed.success) {
       return NextResponse.json(
@@ -42,11 +45,11 @@ export async function GET(request: Request) {
       );
     }
 
-    const { range, startDate, endDate } = parsed.data;
+    const { range, startDate, endDate, timeZone } = parsed.data;
     const since =
       range === "custom"
         ? new Date(startDate as string).toISOString()
-        : (getRangeStartIso(range) ?? new Date(0).toISOString());
+        : (getRangeStartIso(range, timeZone) ?? new Date(0).toISOString());
     const until = range === "custom" ? new Date(endDate as string).toISOString() : undefined;
     return NextResponse.json({ range, combos: getComboUsageSummary(since, until) });
   } catch (error) {

@@ -4905,6 +4905,13 @@ paths:
           schema:
             type: string
             format: date-time
+        - name: timeZone
+          in: query
+          description: >-
+            IANA time zone the preset ranges are calculated in, as in `/api/usage/analytics`.
+          schema:
+            type: string
+            default: UTC
       responses:
         "200":
           description: Usage per combo, ordered by requests
@@ -4931,7 +4938,7 @@ paths:
                         outputTokens:
                           type: integer
         "400":
-          description: Invalid range or custom dates
+          description: Invalid range, custom dates or time zone
         "401":
           $ref: "#/components/responses/ManagementInvalidToken"
 

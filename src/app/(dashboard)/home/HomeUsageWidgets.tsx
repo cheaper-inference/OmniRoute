@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Card, Skeleton } from "@/shared/components";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { fmtCompact, fmtCost, fmtFull } from "@/shared/utils/formatting";
 import { ActivityHeatmap, CustomRangePicker, StatCard } from "@/shared/components/analytics";
 import { formatPercentChange, percentChange, previousWindow } from "./usageTrend";
@@ -87,8 +88,8 @@ function toComboRows(combos: ComboUsage[]): TopRow[] {
   }));
 }
 
-function buildUsageQuery(range: Range, custom: CustomRange): string {
-  const params = new URLSearchParams({ range });
+function buildUsageQuery(range: Range, custom: CustomRange, timeZone: string): string {
+  const params = new URLSearchParams({ range, timeZone });
   if (range === "custom") {
     params.set("startDate", custom.start);
     params.set("endDate", custom.end);
@@ -96,11 +97,15 @@ function buildUsageQuery(range: Range, custom: CustomRange): string {
   return params.toString();
 }
 
-async function fetchPrevious(range: Range, custom: CustomRange): Promise<Analytics | null> {
-  const window = previousWindow(range, custom);
+async function fetchPrevious(
+  range: Range,
+  custom: CustomRange,
+  timeZone: string
+): Promise<Analytics | null> {
+  const window = previousWindow(range, custom, timeZone);
   if (!window) return null;
   try {
-    const params = new URLSearchParams({ range: "custom", ...window });
+    const params = new URLSearchParams({ range: "custom", timeZone, ...window });
     const response = await fetch(
       `/api/usage/analytics?${params.toString()}&includeFlatRateEstimates=true`
     );
@@ -110,11 +115,11 @@ async function fetchPrevious(range: Range, custom: CustomRange): Promise<Analyti
   }
 }
 
-async function fetchUsage(query: string, range: Range, custom: CustomRange) {
+async function fetchUsage(query: string, range: Range, custom: CustomRange, timeZone: string) {
   const [analyticsRes, combosRes, previous] = await Promise.all([
     fetch(`/api/usage/analytics?${query}&includeFlatRateEstimates=true`),
     fetch(`/api/usage/by-combo?${query}`),
-    fetchPrevious(range, custom),
+    fetchPrevious(range, custom, timeZone),
   ]);
   if (!analyticsRes.ok) throw new Error("analytics");
   const analytics = (await analyticsRes.json()) as Analytics;
@@ -130,12 +135,13 @@ function useUsageData(range: Range, custom: CustomRange, enabled: boolean) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const query = buildUsageQuery(range, custom);
+  const timeZone = useDisplayTimeZone();
+  const query = buildUsageQuery(range, custom, timeZone);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetchUsage(query, range, custom)
+    fetchUsage(query, range, custom, timeZone)
       .then((data) => {
         if (cancelled) return;
         setFailed(false);
@@ -152,7 +158,7 @@ function useUsageData(range: Range, custom: CustomRange, enabled: boolean) {
     return () => {
       cancelled = true;
     };
-    // `range` and `custom` are already folded into `query`.
+    // `range`, `custom` and `timeZone` are already folded into `query`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, enabled, attempt]);
 

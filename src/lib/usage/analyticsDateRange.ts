@@ -13,10 +13,14 @@ const ROLLING_DAYS: Readonly<Record<string, number>> = {
   "365d": 365,
 };
 
-export function getRangeStartIso(range: string, viewerTimeZone: string | null): string | null {
+export function getRangeStartIso(
+  range: string,
+  viewerTimeZone: string | null,
+  at: Date = new Date()
+): string | null {
   if (range !== "ytd" && !Object.hasOwn(ROLLING_DAYS, range)) return null;
   const timeZone = viewerTimeZone ?? "UTC";
-  const now = toDisplayDateTime(new Date(), timeZone);
+  const now = toDisplayDateTime(at, timeZone);
   const start =
     range === "ytd"
       ? `${now.slice(0, 4)}-01-01T00:00:00.000`

@@ -1,3 +1,5 @@
+import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+
 export type TrendRange = "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom";
 
 export interface TrendWindow {
@@ -5,15 +7,15 @@ export interface TrendWindow {
   endDate: string;
 }
 
-const FIXED_DAYS: Partial<Record<TrendRange, number>> = { "1d": 1, "7d": 7, "30d": 30, "90d": 90 };
-
 /**
  * The window of equal length that ends one millisecond before the selected range starts.
+ * Preset ranges start where the analytics endpoint starts them for the same time zone.
  * `all` has nothing before it; an invalid custom range or a reversed one has no window.
  */
 export function previousWindow(
   range: TrendRange,
   custom: { start: string; end: string },
+  timeZone: string,
   now: Date = new Date()
 ): TrendWindow | null {
   let start: Date;
@@ -24,17 +26,11 @@ export function previousWindow(
   if (range === "custom") {
     start = new Date(custom.start);
     end = new Date(custom.end);
-  } else if (range === "ytd") {
-    end = new Date(now);
-    start = new Date(now);
-    start.setMonth(0, 1);
-    start.setHours(0, 0, 0, 0);
   } else {
-    const days = FIXED_DAYS[range];
-    if (!days) return null;
-    end = new Date(now);
-    start = new Date(now);
-    start.setDate(start.getDate() - days);
+    const startIso = getRangeStartIso(range, timeZone, now);
+    if (!startIso) return null;
+    start = new Date(startIso);
+    end = now;
   }
 
   const length = end.getTime() - start.getTime();

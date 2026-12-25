@@ -31,6 +31,7 @@ vi.mock("@/shared/components/analytics", async (importOriginal) => ({
   ),
 }));
 
+import { setDisplayTimeZone } from "../../../src/shared/hooks/useDisplayTimeZone";
 import HomeUsageWidgets from "../../../src/app/(dashboard)/home/HomeUsageWidgets";
 
 const analytics = {
@@ -66,6 +67,7 @@ async function flush() {
 }
 
 beforeEach(() => {
+  setDisplayTimeZone("Europe/Madrid");
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -79,6 +81,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  setDisplayTimeZone("");
 });
 
 describe("HomeUsageWidgets", () => {
@@ -87,9 +90,9 @@ describe("HomeUsageWidgets", () => {
     await flush();
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/usage/analytics?range=1d&includeFlatRateEstimates=true"
+      "/api/usage/analytics?range=1d&timeZone=Europe%2FMadrid&includeFlatRateEstimates=true"
     );
-    expect(fetchMock).toHaveBeenCalledWith("/api/usage/by-combo?range=1d");
+    expect(fetchMock).toHaveBeenCalledWith("/api/usage/by-combo?range=1d&timeZone=Europe%2FMadrid");
     const text = container.textContent ?? "";
     expect(text).toContain("totalTokens");
     expect(text).toContain("2.0K");
@@ -160,9 +163,9 @@ describe("HomeUsageWidgets", () => {
     await flush();
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/usage/analytics?range=7d&includeFlatRateEstimates=true"
+      "/api/usage/analytics?range=7d&timeZone=Europe%2FMadrid&includeFlatRateEstimates=true"
     );
-    expect(fetchMock).toHaveBeenCalledWith("/api/usage/by-combo?range=7d");
+    expect(fetchMock).toHaveBeenCalledWith("/api/usage/by-combo?range=7d&timeZone=Europe%2FMadrid");
     expect(button.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -293,7 +296,9 @@ describe("HomeUsageWidgets", () => {
       ) as HTMLButtonElement;
       act(() => button.click());
       await flush();
-      expect(fetchMock).toHaveBeenCalledWith(`/api/usage/by-combo?range=${range}`);
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/usage/by-combo?range=${range}&timeZone=Europe%2FMadrid`
+      );
     }
   });
 
@@ -313,6 +318,7 @@ describe("HomeUsageWidgets", () => {
 
     const expected = new URLSearchParams({
       range: "custom",
+      timeZone: "Europe/Madrid",
       startDate: "2026-11-01T00:00:00.000Z",
       endDate: "2026-11-05T00:00:00.000Z",
     }).toString();
@@ -320,5 +326,24 @@ describe("HomeUsageWidgets", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       `/api/usage/analytics?${expected}&includeFlatRateEstimates=true`
     );
+  });
+
+  it("sends the display time zone with every request, the previous period included", async () => {
+    act(() => root.render(<HomeUsageWidgets />));
+    await flush();
+
+    const urls = fetchMock.mock.calls.map(([url]) => new URL(String(url), "http://localhost"));
+    expect(urls).toHaveLength(3);
+    expect(urls.some((url) => url.searchParams.get("range") === "custom")).toBe(true);
+    for (const url of urls) expect(url.searchParams.get("timeZone")).toBe("Europe/Madrid");
+  });
+
+  it("refetches when the display time zone changes", async () => {
+    act(() => root.render(<HomeUsageWidgets />));
+    await flush();
+    act(() => void setDisplayTimeZone("Asia/Tokyo"));
+    await flush();
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/usage/by-combo?range=1d&timeZone=Asia%2FTokyo");
   });
 });
