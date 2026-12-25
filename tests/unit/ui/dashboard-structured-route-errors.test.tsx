@@ -46,6 +46,7 @@ import StatusPage from "@/app/status/page";
 import en from "@/i18n/messages/en.json";
 import KiroAuthModal from "@/shared/components/KiroAuthModal";
 import { createManagementSessionHeaders } from "../../helpers/managementSession";
+import { settleConnectionFollowUpsAfterEachTest } from "../../helpers/connectionFollowUps.vitest.ts";
 
 vi.setConfig({ testTimeout: 60_000 });
 const { blank } = vi.hoisted(() => ({ blank: () => ({ default: () => null }) }));
@@ -164,6 +165,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+settleConnectionFollowUpsAfterEachTest();
 
 afterAll(() => {
   core.resetDbInstance();
