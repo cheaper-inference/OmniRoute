@@ -99,7 +99,7 @@ function estimateStringChars(value: string): number {
 // payload as text. In line with the owner's PoC (~1052 total for prompt +
 // 1 image) and litellm's calculate_img_tokens() default-count fast-path —
 // see #8368 research notes.
-const IMAGE_TOKEN_ESTIMATE = 1200;
+export const IMAGE_TOKEN_ESTIMATE = 1200;
 
 // #10840: same budget, deliberately. The Gemini `inlineData` matcher does not
 // inspect media type, so a base64 PDF arriving in that shape is ALREADY measured
