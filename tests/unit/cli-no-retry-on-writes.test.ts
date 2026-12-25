@@ -19,6 +19,7 @@ delete process.env.OMNIROUTE_HTTP_TIMEOUT_MS;
 
 const { apiFetch, shouldRetryStatus } = await import("../../bin/cli/api.mjs");
 const { runOAuthStart } = await import("../../bin/cli/commands/oauth.mjs");
+const { mcpCallTool } = await import("../../bin/cli/mcpClient.mjs");
 
 const WRITES = ["POST", "PUT", "PATCH", "DELETE"];
 const MAY_BE_DONE = /may already have been done/;
@@ -205,9 +206,17 @@ const LOGIN_POLLS = [
   },
 ];
 
-for (const flow of LOGIN_POLLS) {
-  test(`one slow answer does not end the ${flow.name} login`, async () => {
+const loginCases = LOGIN_POLLS.flatMap((flow) => [
+  { flow, first: "slow answer", firstPoll: neverAnswers },
+  { flow, first: "502", firstPoll: ((_req, res) => json(res, 502, {})) as Handler },
+]);
+
+for (const { flow, first, firstPoll } of loginCases) {
+  test(`one ${first} does not end the ${flow.name} login`, async (t) => {
     process.env.OMNIROUTE_HTTP_TIMEOUT_MS = String(TIMEOUT_MS);
+    t.mock.method(process, "exit", (code?: number) => {
+      throw new Error(`the login ended with exit code ${code}`);
+    });
     const handler: Handler = (req, res, hits) => {
       const url = req.url?.split("?")[0];
       if (url === flow.start) {
@@ -215,7 +224,8 @@ for (const flow of LOGIN_POLLS) {
         return json(res, 200, { authUrl, deviceCode: "d1", userCode: "U1", interval: 1 });
       }
       if (url !== flow.poll) return json(res, 404, { error: "not found" });
-      if (hits > 1) json(res, 200, { success: true, connection: { id: "c1" } });
+      if (hits === 1) return firstPoll(req, res, hits);
+      json(res, 200, { success: true, connection: { id: "c1" } });
     };
     try {
       await withServer(handler, async (baseUrl, count) => {
@@ -228,6 +238,16 @@ for (const flow of LOGIN_POLLS) {
     }
   });
 }
+
+test("one 502 does not stop an MCP call before its tool runs", async () => {
+  const gateway: Handler = (_req, res, hits) =>
+    hits === 1 ? json(res, 502, {}) : json(res, 200, { jsonrpc: "2.0", result: { ok: true } });
+  await withServer(gateway, async (baseUrl, count) => {
+    assert.deepEqual(await mcpCallTool("tool", {}, { baseUrl }), { ok: true });
+    // initialize twice, notifications/initialized and tools/call once each
+    assert.equal(count("POST /api/mcp/stream"), 4);
+  });
+});
 
 async function runCli(args: string[], baseUrl: string) {
   const child = spawn(process.execPath, [path.join(ROOT, "bin/omniroute.mjs"), ...args], {
