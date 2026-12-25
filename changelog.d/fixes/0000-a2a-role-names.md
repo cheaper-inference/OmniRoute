@@ -1,0 +1,1 @@
+- A2A 1.0 callers that send `ROLE_USER` and `ROLE_AGENT` now reach the model as `user` and `assistant`. Before, the raw names were passed on and Claude and Gemini did not read the turn as the user's.
