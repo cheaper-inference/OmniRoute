@@ -397,14 +397,21 @@ test("auto combo reuses unchanged catalog decoding and observes writes on the ne
       .map((model) => model.model)
       .sort();
 
+  // The hidden-model cache expires after 5 s; a stalled runner must not split the three builds.
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
   for (let i = 0; i < 3; i++) {
     assert.deepEqual(await pool(), ["openai/custom-catalog", "openai/source-catalog"]);
   }
   // Capability collection has its own vision and input-modality reads. The
   // candidate inventory decodes once; those two readers still decode per build.
   assert.equal(calls(synced), 7, "three builds should decode the synced candidate inventory once");
-  // Hidden-model and vision readers are unchanged, just like their model policy.
-  assert.equal(calls(custom), 7, "three builds should decode the custom candidate inventory once");
+  // Three readers decode the custom blob: the candidate inventory (once, above), the capability
+  // snapshot (once per build) and the hidden-model reader. The hidden-model reader is cached by
+  // catalog version (getHiddenModelsByProvider), so three builds decode it once. Writes stay
+  // visible: every hide or show write bumps that version (hidden-models-by-provider-cache.test.ts),
+  // and the writes below change the synced and custom rows the next build reads.
+  assert.equal(calls(custom), 5, "three builds decode the custom blob 1 + 3 + 1 times");
 
   const updatedSynced = JSON.stringify([{ id: "source-updated" }]);
   write.run("syncedAvailableModels", syncedKey, updatedSynced);
@@ -412,6 +419,42 @@ test("auto combo reuses unchanged catalog decoding and observes writes on the ne
   assert.equal(calls(updatedSynced), 3);
   db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run("customModels", "openai");
   assert.deepEqual(await pool(), ["openai/source-updated"]);
+});
+
+test("a hide or show write reaches the next auto combo build while the hidden-model cache is warm", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "OpenAI",
+    apiKey: "sk-hidden-cache",
+  });
+  const db = core.getDbInstance();
+  const write = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
+  );
+  write.run("customModels", "openai", JSON.stringify([{ id: "custom-catalog" }]));
+  write.run(
+    "syncedAvailableModels",
+    `openai:${connection.id}`,
+    JSON.stringify([{ id: "source-catalog" }])
+  );
+  const pool = async () =>
+    (await virtualFactory.createVirtualAutoCombo("fast")).models
+      .filter((model) => model.providerId === "openai")
+      .map((model) => model.model)
+      .sort();
+  const both = ["openai/custom-catalog", "openai/source-catalog"];
+  for (let i = 0; i < 3; i++) assert.deepEqual(await pool(), both);
+
+  for (const [id, remaining] of [
+    ["custom-catalog", ["openai/source-catalog"]],
+    ["source-catalog", ["openai/custom-catalog"]],
+  ] as const) {
+    modelsDb.setModelIsHidden("openai", id, true);
+    assert.deepEqual(await pool(), remaining, `hiding ${id} must show on the next build`);
+    modelsDb.setModelIsHidden("openai", id, false);
+    assert.deepEqual(await pool(), both, `showing ${id} must show on the next build`);
+  }
 });
 
 test("cached auto inventory rows cannot be mutated through another reader", async () => {
