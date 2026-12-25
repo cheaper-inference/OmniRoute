@@ -41,7 +41,11 @@ import {
   getProviderNodeIdByPrefixSync,
   getProviderNodePrefixSync,
 } from "@/lib/db/providers/nodePrefix";
-import { getCustomModelVisionOverride, getSyncedAvailableModelVision } from "@/lib/db/models";
+import {
+  getCustomModelTokenLimits,
+  getCustomModelVisionOverride,
+  getSyncedAvailableModelVision,
+} from "@/lib/db/models";
 import { getCompatibleVisionCatalog } from "@/lib/db/models/syncedAvailableModelVision";
 import type { ModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityResolutionSnapshot";
 import { resolveAudioCapability, resolveVideoCapability } from "@/lib/modelCapabilityModalities";
@@ -100,7 +104,7 @@ export { createModelCapabilityResolutionSnapshot } from "@/lib/modelCapabilityRe
 export { resolveAudioCapability } from "@/lib/modelCapabilityModalities";
 export type { ModelLimitSources } from "@/lib/modelCapabilityLimits";
 import { isTextOnlyChatTransport, isVisionModelId } from "@/shared/constants/visionModels";
-import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { getProviderAlias, isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { getCompatibleVisionEvidence, scopeNodeModel } from "@/lib/compatibleModelVision";
 import { getInputModalities, hasCodexInlineAudio } from "@/lib/db/models/inputModalities";
 
@@ -1050,6 +1054,16 @@ function standardVisionSources(
   };
 }
 
+function customTokenLimits(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  // The dashboard saves a built-in provider's custom rows under its alias.
+  const { provider, model } = resolved;
+  const ids = provider ? [...new Set([provider, getProviderAlias(provider)])] : [];
+  return getCustomModelTokenLimits(ids, model, snapshot?.customModelsByProvider);
+}
+
 export function getExplicitModelOutputCap(
   input: CapabilityInput,
   snapshot?: ModelCapabilityResolutionSnapshot | null
@@ -1065,6 +1079,9 @@ export function getExplicitModelOutputCap(
   // max_tokens fallback use the limit that made the compatibility filter reject.
   const observed = observedOutputCeilingFor(resolved);
   if (observed !== null) return observed;
+
+  const custom = customTokenLimits(resolved, snapshot).output;
+  if (custom !== null) return custom;
 
   const synced = getSyncedCapabilityForResolved(
     resolved.provider,
@@ -1212,6 +1229,7 @@ export function getResolvedModelCapabilities(
     spec,
     authoritativeContextWindow,
     observedMaxOutputTokens: observedOutputCeilingFor(resolved),
+    custom: usePersistedOverrides ? customTokenLimits(resolved, snapshot) : undefined,
   };
   const contextLimit = pickContextWindow(limitRows, persistedContextWindow);
   const contextWindow = contextLimit.value;

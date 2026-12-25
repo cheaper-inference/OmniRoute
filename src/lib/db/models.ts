@@ -1152,6 +1152,26 @@ export async function resetModelEndpointOverride(
   return true;
 }
 
+/**
+ * Token limits set on a custom model. A row that a model import wrote holds discovery data,
+ * not the operator's statement, so it does not count. `bulk` holds already-read rows.
+ */
+export function getCustomModelTokenLimits(
+  providerIds: string[],
+  modelId: string | null,
+  bulk?: Readonly<Record<string, unknown>>
+): { input: number | null; output: number | null } {
+  let row: JsonRecord | null = null;
+  for (const id of providerIds) {
+    if (row || !modelId) break;
+    row = bulk ? findModelRow(bulk[id], modelId) : getCustomModelRow(id, modelId);
+  }
+  const imported = ["imported", "api-sync", "auto-sync"].includes(String(row?.source));
+  const limit = (value: unknown) =>
+    !imported && typeof value === "number" && value > 0 ? value : null;
+  return { input: limit(row?.inputTokenLimit), output: limit(row?.outputTokenLimit) };
+}
+
 /** Single custom model row from key_value customModels, or null */
 export function getCustomModelRow(providerId: string, modelId: string): JsonRecord | null {
   const db = getDbInstance();
@@ -1161,28 +1181,31 @@ export function getCustomModelRow(providerId: string, modelId: string): JsonReco
   const value = getKeyValue(row).value;
   if (!value) return null;
   try {
-    const models = JSON.parse(value) as unknown;
-    if (!Array.isArray(models)) return null;
-    const isIdMatch = (x: unknown, id: string): boolean => {
-      if (!x || typeof x !== "object" || Array.isArray(x)) return false;
-      return (x as { id?: string }).id === id;
-    };
-    // #7364: exact match first; case-insensitive fallback so "glm-4.6V" resolves a
-    // custom model saved as "glm-4.6v" (see lookupCustomModelMeta in
-    // src/sse/services/model.ts for the sibling lookup this mirrors).
-    const m = (models.find((x: unknown) => isIdMatch(x, modelId)) ??
-      models.find(
-        (x: unknown) =>
-          x &&
-          typeof x === "object" &&
-          !Array.isArray(x) &&
-          typeof (x as { id?: string }).id === "string" &&
-          ((x as { id: string }).id as string).toLowerCase() === modelId.toLowerCase()
-      )) as JsonRecord | undefined;
-    return m ?? null;
+    return findModelRow(JSON.parse(value) as unknown, modelId);
   } catch {
     return null;
   }
+}
+
+function findModelRow(models: unknown, modelId: string): JsonRecord | null {
+  if (!Array.isArray(models)) return null;
+  const isIdMatch = (x: unknown, id: string): boolean => {
+    if (!x || typeof x !== "object" || Array.isArray(x)) return false;
+    return (x as { id?: string }).id === id;
+  };
+  // #7364: exact match first; case-insensitive fallback so "glm-4.6V" resolves a
+  // custom model saved as "glm-4.6v" (see lookupCustomModelMeta in
+  // src/sse/services/model.ts for the sibling lookup this mirrors).
+  const m = (models.find((x: unknown) => isIdMatch(x, modelId)) ??
+    models.find(
+      (x: unknown) =>
+        x &&
+        typeof x === "object" &&
+        !Array.isArray(x) &&
+        typeof (x as { id?: string }).id === "string" &&
+        ((x as { id: string }).id as string).toLowerCase() === modelId.toLowerCase()
+    )) as JsonRecord | undefined;
+  return m ?? null;
 }
 
 type NormalizeFlagSource = {
