@@ -837,6 +837,14 @@ export function classifyProviderError(
     if (isKiroProfile403) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
     }
+    // Cline and ClinePass keep some models for Cline's own products. The refusal is about that
+    // model and this kind of client; the credential still serves the other models.
+    if (
+      (p === "cline" || p === "clinepass") &&
+      /only available via cline product surfaces/i.test(bodyStr)
+    ) {
+      return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
     // A Cloudflare Sentinel/Turnstile 403 is a TERMINAL block for browser-session
     // providers: the user's IP/session needs a browser Turnstile challenge, and
     // retrying the same connection will keep 403ing. Classify as FORBIDDEN so

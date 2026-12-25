@@ -1,0 +1,1 @@
+- **ClinePass / Cline:** a 403 `only available via Cline product surfaces` for one model no longer bans the connection; its other models keep working.
