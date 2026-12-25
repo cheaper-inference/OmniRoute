@@ -1,0 +1,2 @@
+- **feat(search):** Add seven web search providers: SerpSearch, Outcrawl, Wikipedia (no key needed), SerpBase, fastCRW, API Serpent and DataForSEO. Automatic search picks the cheapest configured provider, so a new key can move ahead of the one you use today; Wikipedia answers only when a request names it ([#24138](https://github.com/cheaper-inference/OmniRoute/pull/24138)).
+- **feat(search):** Record the cost DataForSEO reports for each search, because operators such as `site:` raise its price ([#24138](https://github.com/cheaper-inference/OmniRoute/pull/24138)).
