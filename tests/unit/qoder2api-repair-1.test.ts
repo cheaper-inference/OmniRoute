@@ -464,6 +464,60 @@ test("the gateway health check releases a response body it does not read", async
   }
 });
 
+test("the gateway health check does not wait for a stalled body cleanup", async () => {
+  const { setTlsClientForTest } = await import("../../open-sse/utils/proxyFetch.ts");
+  const { TlsClient } = await import("../../open-sse/utils/tlsClient.ts");
+  const saved = {
+    ENABLE_TLS_FINGERPRINT: process.env.ENABLE_TLS_FINGERPRINT,
+    TLS_FIRST_BYTE_WATCHDOG_MS: process.env.TLS_FIRST_BYTE_WATCHDOG_MS,
+  };
+  process.env.QODER2API_URL = "https://127.0.0.1:1";
+  process.env.ENABLE_TLS_FINGERPRINT = "true";
+  process.env.TLS_FIRST_BYTE_WATCHDOG_MS = "0";
+  let cancels = 0;
+  let finishCleanup = () => {};
+  const cleanup = new Promise<void>((resolve) => (finishCleanup = resolve));
+  // Only the native session is fake: it answers 200 and its body cleanup stays pending.
+  const client = new TlsClient(async () => ({
+    fetch: async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          cancel() {
+            cancels++;
+            return cleanup;
+          },
+        }),
+        { status: 200 }
+      ),
+    close: async () => {},
+  }));
+  setTlsClientForTest(client);
+  const pending = validateProviderApiKey({
+    provider: "qoder",
+    apiKey: PAT,
+    providerSpecificData: ON,
+  });
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const stalled = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), 2000);
+    });
+    const result = await Promise.race([pending, stalled]);
+    assert.equal(result?.valid, true, "the check waited for the cleanup");
+    assert.equal(cancels, 1);
+  } finally {
+    clearTimeout(timer);
+    finishCleanup();
+    await pending;
+    setTlsClientForTest(null);
+    await client.exit();
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 test("the gateway health check refuses a name that resolves to a cloud-metadata address", async () => {
   // safeOutboundFetch resolves the name first (dns.promises) and the connection re-checks its own
   // lookup (dns.lookup); both answer the metadata address, so the key never leaves the process.
