@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { resolveDataDir } from "@/lib/dataPaths";
-import { getCallLogRetentionDays } from "@/lib/logEnv";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
+import { resolveCallLogRetentionDays } from "@/lib/usage/callLogRetention";
 
 /**
  * On-disk storage for generated media the caller could not otherwise fetch.
@@ -180,9 +180,10 @@ function sweepExpiredMedia(
  * several files share one mtime. That one file may alone exceed `maxBytes`: the cap bounds
  * the folder, it is not a hard limit on disk use.
  *
- * Deliberately reuses `CALL_LOG_RETENTION_DAYS` (default 7) so there is one
- * retention knob rather than two that can drift. The coupling is real: lowering
- * that value also shortens how long served media URLs stay valid.
+ * Deliberately reuses the call-log retention (`CALL_LOG_RETENTION_DAYS`, then the age saved in
+ * Settings > Storage, then 7 days) so there is one retention knob rather than two that can
+ * drift. The coupling is real: lowering that value also shortens how long served media URLs
+ * stay valid.
  *
  * Age comes from mtime, not from any database row — media ids are deliberately
  * stateless (see MEDIA_ID_PATTERN), so the filesystem is the only record.
@@ -199,7 +200,7 @@ export function pruneExpiredMedia(
   } catch {
     return 0;
   }
-  const cutoff = now - getCallLogRetentionDays() * 24 * 60 * 60 * 1000;
+  const cutoff = now - resolveCallLogRetentionDays() * 24 * 60 * 60 * 1000;
   const swept = sweepExpiredMedia(entries, cutoff);
   let removed = swept.removed;
 
