@@ -20,7 +20,11 @@ test("#3571 non-stream: chat.completion → text_completion with choices[].text"
     created: 1,
     model: "ds/deepseek-v4-flash",
     choices: [
-      { index: 0, message: { role: "assistant", content: "public class Test {}" }, finish_reason: "stop" },
+      {
+        index: 0,
+        message: { role: "assistant", content: "public class Test {}" },
+        finish_reason: "stop",
+      },
     ],
     usage: { prompt_tokens: 3, completion_tokens: 5, total_tokens: 8 },
   });
@@ -153,4 +157,17 @@ test("#3571/#3821 asTextCompletionResponse passes error responses through untouc
   });
   const out = await asTextCompletionResponse(upstream);
   assert.equal(out, upstream, "non-ok responses are returned as-is");
+});
+
+test("an event with choices and error keeps the error, and other events do not gain the field", () => {
+  const choices = [{ index: 0, delta: {}, finish_reason: "error" }];
+  const error = { message: "terminated", type: "server_error", code: "server_error" };
+  const convert = (event: unknown) => JSON.parse(transformSseData(JSON.stringify(event)));
+  const failed = convert({ object: "chat.completion.chunk", choices, error });
+  assert.deepEqual(failed.error, error);
+  assert.deepEqual(failed.choices, [
+    { text: "", index: 0, logprobs: null, finish_reason: "error" },
+  ]);
+  assert.equal("error" in convert({ choices, error: null }), false);
+  assert.equal("error" in convert({ choices }), false);
 });
