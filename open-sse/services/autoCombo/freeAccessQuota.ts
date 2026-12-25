@@ -23,6 +23,7 @@ import { isDisplayOnlyQuota } from "@omniroute/open-sse/services/usage/quota.ts"
 import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { providerHasFreeModels } from "@/shared/utils/freeModels";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
+import { getRegisteredCredentialRefresher } from "@omniroute/open-sse/utils/registeredCredentialRefresher.ts";
 import type { FreeAccessOverage, FreeAccessState } from "./strictZeroCostFilter";
 import { isOAuthTokenExpired } from "./oauthCredential";
 import { isStateStaleForReset } from "./subscriptionLadder";
@@ -56,6 +57,12 @@ const MAX_CONCURRENT_REFRESHES = 4;
 const HARD_EVICTION_AGE_MS = FALLBACK_TTL_MS * 20; // 1 hour at the default TTL
 const SWEEP_EVERY_N_CALLS = 200;
 
+/** A token renewal that failed is left alone this long, however many requests ask for it. */
+const RENEWAL_RETRY_MS = 60_000;
+
+/** A quota window at or below this percentage counts as used up (the plan rule's own default). */
+const SPENT_PERCENT = 2;
+
 interface CacheEntry {
   state: FreeAccessState;
   fetchedAtMs: number;
@@ -71,6 +78,7 @@ export interface FreeAccessKey {
 // refresh, or by the periodic sweep below; never wholesale.
 const cache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<void>>();
+const failedRenewals = new Map<string, number>();
 let resolveCallCount = 0;
 
 function cacheKey(provider: string, connectionId: string): string {
@@ -100,6 +108,17 @@ function sweepIfDue(): void {
   for (const [key, entry] of cache) {
     if (now - entry.fetchedAtMs > HARD_EVICTION_AGE_MS) cache.delete(key);
   }
+  for (const [key, failedAtMs] of failedRenewals) {
+    if (now - failedAtMs > RENEWAL_RETRY_MS) failedRenewals.delete(key);
+  }
+}
+
+/** What is left of one quota window, or null when the provider gives no number for it. */
+function percentLeft(window: Record<string, unknown>): number | null {
+  const { remainingPercentage, total, remaining } = window;
+  if (typeof remainingPercentage === "number") return remainingPercentage;
+  if (typeof total !== "number" || typeof remaining !== "number" || total <= 0) return null;
+  return (100 * remaining) / total;
 }
 
 /**
@@ -127,16 +146,7 @@ function extractRemainingAllowance(usage: unknown, opts?: { isFreeTier?: boolean
       sawUnlimited = true;
       continue;
     }
-    let pct: number | null =
-      typeof q.remainingPercentage === "number" ? q.remainingPercentage : null;
-    if (
-      pct === null &&
-      typeof q.total === "number" &&
-      typeof q.remaining === "number" &&
-      q.total > 0
-    ) {
-      pct = (100 * q.remaining) / q.total;
-    }
+    const pct = percentLeft(q);
     if (pct === null) continue;
     worstPercent = worstPercent === null ? pct : Math.min(worstPercent, pct);
   }
@@ -148,6 +158,27 @@ function toRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+function isSpentWindow(window: Record<string, unknown> | null): window is Record<string, unknown> {
+  if (!window || window.unlimited === true || isDisplayOnlyQuota(window)) return false;
+  const left = percentLeft(window);
+  return left !== null && left <= SPENT_PERCENT;
+}
+
+/**
+ * When a used-up account is back: the provider's own answer, or the last of its used-up windows
+ * to reset. Null when one of them gives no date, or gives one that already passed.
+ */
+function extractResetAt(usage: unknown): string | null {
+  const answer = toRecord(usage);
+  if (typeof answer?.resetAt === "string") return answer.resetAt;
+  const resets = Object.values((answer?.quotas ?? {}) as Record<string, unknown>)
+    .map(toRecord)
+    .filter(isSpentWindow)
+    .map((window) => Date.parse(String(window.resetAt)));
+  if (resets.length === 0 || !resets.every((time) => time > Date.now())) return null;
+  return new Date(Math.max(...resets)).toISOString();
 }
 
 /**
@@ -207,23 +238,54 @@ export function extractOverageState(provider: string, usage: unknown): FreeAcces
   }
 }
 
-async function readUsage(key: string, { provider, connectionId }: FreeAccessKey): Promise<void> {
+async function findConnection({ provider, connectionId }: FreeAccessKey) {
+  const connections = await getCachedProviderConnections();
+  return connections.find(
+    (c): c is Record<string, unknown> =>
+      !!c &&
+      typeof c === "object" &&
+      (c as Record<string, unknown>).id === connectionId &&
+      (c as Record<string, unknown>).provider === provider
+  );
+}
+
+/** No quota reader renews a token, so nothing can be read with one that expired. */
+const needsNewToken = (connection: Record<string, unknown>) =>
+  !connection.apiKey && isOAuthTokenExpired(connection);
+
+/** Renews an expired token the way the account's own next request would. */
+async function renewExpiredToken(account: FreeAccessKey): Promise<void> {
+  const { provider, connectionId } = account;
+  const key = cacheKey(provider, connectionId);
+  if (Date.now() - (failedRenewals.get(key) ?? 0) < RENEWAL_RETRY_MS) return;
   try {
-    const connections = await getCachedProviderConnections();
-    const connection = connections.find(
-      (c): c is Record<string, unknown> =>
-        !!c &&
-        typeof c === "object" &&
-        (c as Record<string, unknown>).id === connectionId &&
-        (c as Record<string, unknown>).provider === provider
-    );
+    const connection = await findConnection(account);
+    const renew = getRegisteredCredentialRefresher();
+    if (!connection || !renew || !needsNewToken(connection)) return;
+    const accessToken = connection.accessToken as string;
+    const expiresAt = (connection.tokenExpiresAt || connection.expiresAt) as string;
+    const credentials = { ...connection, connectionId, accessToken, expiresAt };
+    const renewed = await renew(provider, credentials);
+    if (renewed.accessToken === accessToken) failedRenewals.set(key, Date.now());
+  } catch (err) {
+    failedRenewals.set(key, Date.now());
+    log.warn("AUTO", "Could not renew the token needed to read this quota", {
+      provider,
+      err: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+async function readUsage(key: string, account: FreeAccessKey): Promise<void> {
+  const { provider } = account;
+  try {
+    const connection = await findConnection(account);
     if (!connection) {
       cache.delete(key);
       return;
     }
-    // No quota reader renews the token, so this read would only store an empty answer for a
-    // whole TTL. The next request renews the token, and the read after that gets the real one.
-    if (!connection.apiKey && isOAuthTokenExpired(connection)) return;
+    // Reading anyway would store an empty answer for a whole TTL.
+    if (needsNewToken(connection)) return;
     const usage = await getUsageForProvider(
       connection as unknown as Parameters<typeof getUsageForProvider>[0],
       { forceRefresh: false }
@@ -235,12 +297,7 @@ async function readUsage(key: string, { provider, connectionId }: FreeAccessKey)
       status: remaining === null ? "UNKNOWN" : remaining > 0 ? "SAFE" : "EXHAUSTED",
       remainingFreeAllowance: remaining,
       overage: extractOverageState(provider, usage),
-      resetAt:
-        usage &&
-        typeof usage === "object" &&
-        typeof (usage as Record<string, unknown>).resetAt === "string"
-          ? ((usage as Record<string, unknown>).resetAt as string)
-          : null,
+      resetAt: extractResetAt(usage),
       checkedAt: new Date().toISOString(),
     };
     cache.set(key, { state, fetchedAtMs: Date.now() });
@@ -269,6 +326,7 @@ function refresh(account: FreeAccessKey): Promise<void> {
 /**
  * Reads the quota of these accounts, a few at a time, until `enough` says so, every read ended
  * or the time is up. A read still running by then ends on its own and serves a later request.
+ * An expired token is renewed first; the background reads below never do that.
  */
 export function readFreeAccessStates(
   accounts: readonly FreeAccessKey[],
@@ -287,6 +345,7 @@ export function readFreeAccessStates(
       while (!enough()) {
         const account = queue.shift();
         if (!account) return;
+        await renewExpiredToken(account);
         await refresh(account);
       }
       stop();
@@ -346,4 +405,10 @@ export function invalidateFreeAccessState(provider: string, connectionId: string
   cache.delete(cacheKey(provider, connectionId));
 }
 
-export const __testing = { cache, extractRemainingAllowance, extractOverageState, sweepIfDue };
+export const __testing = {
+  cache,
+  extractRemainingAllowance,
+  extractResetAt,
+  extractOverageState,
+  sweepIfDue,
+};
