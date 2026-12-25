@@ -226,6 +226,18 @@ export function getCodexFastCostMultiplier(
 }
 
 /**
+ * Claude fast mode, stored as the priority tier. Only Opus 5.5 has a confirmed price: 8/40 against
+ * 4/20. https://platform.claude.com/docs/en/about-claude/pricing
+ */
+function getClaudeFastCostMultiplier(options: CostCalculationOptions): number {
+  const fast =
+    ["anthropic", "claude", "cc"].includes(normalizeServiceTier(options.provider)) &&
+    normalizeServiceTier(options.serviceTier) === "priority" &&
+    /^claude-opus-5[-.]5($|-)/.test(normalizeModelName(String(options.model ?? "")));
+  return fast ? 2 : 1;
+}
+
+/**
  * Long-context pricing tier: a row may carry `long_context: { threshold, inclusive?, ...rates }`
  * (e.g. OpenAI bills prompts above 272K input tokens at 2x input / 1.5x output for the whole
  * request; xAI switches at >= 200K). The threshold compares the total, cache-inclusive prompt
@@ -374,7 +386,8 @@ export function computeCostFromPricing(
   if (cacheCreationTokens > 0) cost += cacheCreationTokens * (cacheCreationPrice / 1_000_000);
   cost += oneHourCacheWritePremium(rates, tokens, cacheCreationTokens, cacheCreationPrice, options);
 
-  return cost * getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  const codex = getCodexFastCostMultiplier(options.provider, options.model, options.serviceTier);
+  return cost * codex * getClaudeFastCostMultiplier(options);
 }
 
 /**
