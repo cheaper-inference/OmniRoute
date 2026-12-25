@@ -1,1 +1,0 @@
-- A chat request that restarts after a short account cooldown no longer repeats a 429 on the same URL. One rate-limited request with one account now makes 6 provider calls instead of 12, and returns after about 12 s instead of about 22 s.
