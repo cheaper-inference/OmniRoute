@@ -55,6 +55,8 @@ interface EmptyPoolFacts<T extends LadderCandidate> {
   settings: Record<string, unknown>;
   /** Accounts the API key excluded from this route. */
   excludedConnectionIds: Set<string>;
+  /** The only accounts the API key can use; null when it can use any. */
+  keyAccounts: readonly string[] | null;
 }
 
 /** A missing reading usually arrives within seconds of the request that asked for it. */
@@ -147,14 +149,15 @@ const refusal = (kind: EmptyPoolKind, retryAfterMs: number | null = null): Empty
 export function explainEmptyPool<T extends LadderCandidate>(
   facts: EmptyPoolFacts<T>
 ): EmptyPoolReason {
-  const { matchesRoute, connectionsById, settings } = facts;
+  const { matchesRoute, connectionsById, settings, keyAccounts } = facts;
   const quota = quotaRules(facts);
-  const signedOut = [...connectionsById.values()]
-    .filter((connection) => TERMINAL_TEST_STATUSES.has(String(connection.testStatus)))
-    .map((connection) => connection.id);
+  /** Neither a wait nor a setting lets this account serve the key. */
+  const isOut = (id: string) =>
+    keyAccounts?.includes(id) === false ||
+    TERMINAL_TEST_STATUSES.has(String(connectionsById.get(id)?.testStatus));
 
   let pool = facts.candidates.filter((candidate) => !matchesRoute || matchesRoute(candidate));
-  pool = filterExcludedCandidates(pool, new Set(signedOut));
+  pool = filterExcludedCandidates(pool, new Set(pool.flatMap(connectionIdsOf).filter(isOut)));
   pool = quota.planOnly(pool, quota.atBest);
   if (pool.length === 0) return refusal("no_match");
 

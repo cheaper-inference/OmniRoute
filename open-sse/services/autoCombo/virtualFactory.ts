@@ -161,8 +161,8 @@ export interface VirtualAutoComboCandidate {
 export type VirtualAutoCombo = AutoComboConfig & {
   strategy: "auto";
   traceInvocationId?: string;
-  /** Set only when nobody serves the route. */
-  explainEmpty?: () => EmptyPoolReason;
+  /** Set only when nobody serves the route. Takes the only accounts the API key can use, if any. */
+  explainEmpty?: (keyAccounts?: readonly string[] | null) => EmptyPoolReason;
   models: Array<{
     id: string;
     kind: "model";
@@ -1196,7 +1196,7 @@ function whyEmpty(
   if (effectivePool.length > 0 || !facts) return {};
   const tier = spec?.tier;
   return {
-    explainEmpty: () =>
+    explainEmpty: (keyAccounts = null) =>
       explainEmptyPool<VirtualAutoComboCandidate>({
         candidates: spec?.family ? facts.family : facts.regular,
         matchesRoute: allowsUnfilteredAutoPool(spec) ? null : resolveAutoPoolFilter(spec),
@@ -1211,6 +1211,7 @@ function whyEmpty(
         connectionsById: facts.connectionsById,
         settings: facts.settings,
         excludedConnectionIds,
+        keyAccounts,
       }),
   };
 }

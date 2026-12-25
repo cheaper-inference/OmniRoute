@@ -14,8 +14,11 @@ const h = await createComboRoutingHarness("auto-empty-route");
 const { NOAUTH_PROVIDERS } = await import("../../src/shared/constants/providers.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { setExcluded } = await import("../../src/lib/db/autoCandidateOverrides.ts");
+const { createPool } = await import("../../src/lib/db/quotaPools.ts");
 const { getComboTrace } = await import("../../open-sse/services/combo/decisionTrace.ts");
 const { __testing: quota } = await import("../../open-sse/services/autoCombo/freeAccessQuota.ts");
+const { createVirtualAutoCombo, resolveAutoRoutingState } =
+  await import("../../src/sse/handlers/autoRouting.ts");
 const { resolveModelOrError } = await import("../../src/sse/handlers/chatHelpers.ts");
 const chatRoute = await import("../../src/app/api/v1/chat/completions/route.ts");
 const messagesRoute = await import("../../src/app/api/v1/messages/route.ts");
@@ -112,15 +115,29 @@ for (const [label, model, extra] of [
   });
 }
 
-const REFUSALS: Array<{
-  name: string;
-  route?: string;
-  prepare?: () => Promise<unknown>;
+type Refusal = {
   reason: RegExp;
   /** Seconds in `Retry-After`; null when the header must be absent. */
   wait: number | null;
   shouldRetry: string | null;
-}> = [
+};
+
+function assertRefusal(
+  { status, headers, text }: Awaited<ReturnType<typeof chat>>,
+  { reason, wait, shouldRetry }: Refusal
+) {
+  assert.deepEqual(h.calls, [], "no provider may be called");
+  assert.equal(status, 503, text);
+  assert.match(JSON.parse(text).error.message, reason);
+  const retryAfter = headers.get("Retry-After");
+  if (wait === null) assert.equal(retryAfter, null);
+  else assert.ok(Number(retryAfter) > wait - 20 && Number(retryAfter) <= wait, `${retryAfter}`);
+  assert.equal(headers.get("x-should-retry"), shouldRetry);
+}
+
+const REFUSALS: Array<
+  Refusal & { name: string; route?: string; prepare?: () => Promise<unknown> }
+> = [
   {
     name: "a short pause tells the client when to come back",
     prepare: () => h.seedConnection("claude", { rateLimitedUntil: after(30) }),
@@ -170,19 +187,34 @@ const REFUSALS: Array<{
   },
 ];
 
-for (const { name, route = OPUS, prepare, reason, wait, shouldRetry } of REFUSALS) {
+for (const { name, route = OPUS, prepare, ...refusal } of REFUSALS) {
   test(name, async () => {
     await prepare?.();
-    const { status, headers, text } = await chat(route);
-    assert.deepEqual(h.calls, [], "no provider may be called");
-    assert.equal(status, 503, text);
-    assert.match(JSON.parse(text).error.message, reason);
-    const retryAfter = headers.get("Retry-After");
-    if (wait === null) assert.equal(retryAfter, null);
-    else assert.ok(Number(retryAfter) > wait - 20 && Number(retryAfter) <= wait, `${retryAfter}`);
-    assert.equal(headers.get("x-should-retry"), shouldRetry);
+    assertRefusal(await chat(route), refusal);
   });
 }
+
+for (const [who, model, accounts, reason, wait] of [
+  ["limited to other accounts", OPUS, () => [openaiId], /^No connected provider can serve/, null],
+  ["limited to others, by alias", "my-opus", () => [openaiId], /^No connected provider/, null],
+  ["limited to the paused account", OPUS, (paused: string) => [paused], /are paused/, 600],
+  ["with no limit", OPUS, () => undefined, /are paused/, 600],
+] as const) {
+  test(`the reason looks only at the accounts of the key: ${who}`, async () => {
+    await setAlias("my-opus", OPUS);
+    const { id } = await h.seedConnection("claude", { rateLimitedUntil: after(600) });
+    const key = await h.seedApiKey({ allowedConnections: accounts(String(id)) });
+    assertRefusal(await chat(model, {}, key.key), { reason, wait, shouldRetry: "false" });
+  });
+}
+
+test("the accounts of a key limited by quotas are the ones in its quotas", async () => {
+  await h.seedConnection("claude", { rateLimitedUntil: after(600) });
+  const { id } = createPool({ connectionId: openaiId, name: "openai" });
+  const state = await resolveAutoRoutingState(OPUS);
+  const route = await createVirtualAutoCombo(state, null, { allowedQuotas: [id] });
+  assert.equal(route.explainEmpty().kind, "no_match");
+});
 
 test("a streaming Claude Code request gets the refusal in the Anthropic format", async () => {
   const url = "http://localhost/api/v1/messages";

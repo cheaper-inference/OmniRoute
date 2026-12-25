@@ -22,6 +22,7 @@ type PostHandler = (request: Request, context?: unknown) => Promise<Response>;
 
 const after = (seconds: number) => new Date(Date.now() + seconds * 1_000).toISOString();
 
+let openaiId = "";
 let renewals = 0;
 
 /** Anthropic's token and usage endpoints. Every model call stays in `h.calls`. */
@@ -71,10 +72,11 @@ const addPlan = (name: string, accessToken: string, tokenExpiresAt: string) =>
     testStatus: "active",
   });
 
-async function ask(content = "hi") {
+async function ask(content = "hi", authKey?: string) {
   const response = await (chatRoute.POST as PostHandler)(
     h.buildRequest({
       url: "http://localhost/api/v1/chat/completions",
+      authKey,
       body: { model: "auto/subscription", messages: [{ role: "user", content }] },
     })
   );
@@ -87,7 +89,7 @@ test.beforeEach(async () => {
   quota.cache.clear();
   // Keyless providers join these routes on their own; keep the pool to the accounts below.
   await h.settingsDb.updateSettings({ blockedProviders: Object.keys(NOAUTH_PROVIDERS) });
-  await h.seedConnection("openai");
+  openaiId = String((await h.seedConnection("openai")).id);
 });
 
 test.after(() => h.cleanup());
@@ -110,6 +112,17 @@ test("two simultaneous requests renew the token once", async () => {
     [200, 200]
   );
   assert.equal(renewals, 1);
+});
+
+test("a key neither renews nor waits for a plan it cannot use", async () => {
+  await addPlan("other", "old-other", after(-60));
+  serveAnthropic({ name: "other" });
+  const key = await h.seedApiKey({ allowedConnections: [openaiId] });
+  const { status, headers, text } = await ask("hi", key.key);
+  assert.equal(renewals, 0);
+  assert.equal(status, 503, text);
+  assert.match(JSON.parse(text).error.message, /^No connected provider can serve/);
+  assert.equal(headers.get("Retry-After"), null);
 });
 
 test("a token that cannot be renewed refuses the route until the next sign-in", async () => {

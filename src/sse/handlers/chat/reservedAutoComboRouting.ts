@@ -130,7 +130,7 @@ export async function resolveChatCombo(
   const chatlessRejection = await rejectChatlessStoredCombo(storedCombo, modelStr, autoRouting);
   if (chatlessRejection) return chatlessRejection;
 
-  const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo?.id);
+  const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo);
   if (combo instanceof Response) return combo;
   const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
     modelStr,
@@ -165,7 +165,7 @@ export function aliasedAutoRouteResolver(
     if (state.response) return null;
 
     const built = { ...state, ...alias.materialization };
-    const combo = await createVirtualAutoCombo(built, null, apiKeyInfo?.id);
+    const combo = await createVirtualAutoCombo(built, null, apiKeyInfo);
     if (!combo || combo instanceof Response) return null;
     combo.name = alias.name;
     combo.id = alias.name;

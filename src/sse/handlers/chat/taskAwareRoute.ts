@@ -9,7 +9,7 @@ import * as log from "../../utils/logger";
 export async function resolveTaskAwareRoute<B extends object>(
   modelStr: string,
   body: B,
-  apiKeyId?: string
+  key?: Parameters<typeof canServeAutoRoute>[1]
 ): Promise<{ modelStr: string; body: B }> {
   const { model, taskType, wasRouted } = applyTaskAwareRouting(modelStr, body);
   if (!wasRouted) {
@@ -18,7 +18,7 @@ export async function resolveTaskAwareRoute<B extends object>(
     }
     return { modelStr, body };
   }
-  if (model !== modelStr && !(await canServeAutoRoute(model, apiKeyId))) {
+  if (model !== modelStr && !(await canServeAutoRoute(model, key))) {
     log.info(
       "T05",
       `Task-Aware: detected="${taskType}" → nobody serves ${model}, keeping ${modelStr}`

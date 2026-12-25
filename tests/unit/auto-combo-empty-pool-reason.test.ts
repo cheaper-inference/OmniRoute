@@ -63,6 +63,7 @@ function explain(facts: Partial<Facts>) {
     connectionsById: new Map(),
     settings: {},
     excludedConnectionIds: new Set(),
+    keyAccounts: null,
     byPlan: null,
     ...facts,
   });
@@ -175,6 +176,33 @@ const OBSTACLES: Array<[string, () => Partial<Facts>, string, number | null, str
   ],
   ["nothing connected", () => ({}), "no_match", null],
   [
+    "paused account the key cannot use",
+    () => ({
+      candidates: [groq("a")],
+      connectionsById: paused("a", 30 * SECOND),
+      keyAccounts: ["b"],
+    }),
+    "no_match",
+    null,
+  ],
+  [
+    "locked keyless model for a key limited to an account",
+    () => {
+      lockModel("opencode", "noauth", "big-pickle", "rate_limit_exceeded", 10 * MINUTE);
+      const keyless = { provider: "opencode", model: "big-pickle", connectionId: "noauth" };
+      return { candidates: [keyless], keyAccounts: ["b"] };
+    },
+    "no_match",
+    null,
+  ],
+  [
+    "quota never read, of which the key can use one account",
+    () => ({ candidates: [groq("a"), groq("b")], settings: STRICT, keyAccounts: ["b"] }),
+    "quota_unread",
+    5 * SECOND,
+    ["b"],
+  ],
+  [
     "nothing connected in the family",
     () => ({ candidates: [paid("a")], matchesRoute: () => false }),
     "no_match",
@@ -274,10 +302,11 @@ test("a reading that arrived after the pool was built is enough to try again", (
   assert.equal(explain(facts).hasQuota(), false);
 });
 
-test("the first account to return sets the wait", () => {
-  const reason = explain({
+test("the first account the key can use sets the wait", () => {
+  const facts = {
     candidates: [account("groq", GROQ_MODEL, "a", "b")],
     connectionsById: new Map([...paused("a", 10 * MINUTE), ...paused("b", 30 * SECOND)]),
-  });
-  assertWait(reason.retryAfterMs, 30 * SECOND);
+  };
+  assertWait(explain(facts).retryAfterMs, 30 * SECOND);
+  assertWait(explain({ ...facts, keyAccounts: ["a"] }).retryAfterMs, 10 * MINUTE);
 });

@@ -28,6 +28,10 @@ import {
   startAutoEvaluationTrace,
   startComboTrace,
 } from "@omniroute/open-sse/services/combo/decisionTrace.ts";
+import {
+  resolveConnectionRestrictions,
+  resolveScopedConnectionRestrictions,
+} from "../services/connectionRestrictions";
 import * as log from "../utils/logger";
 
 /** How long a request waits for the quota reading that decides whether its route has anyone. */
@@ -189,30 +193,53 @@ export function emptyAutoRouteResponse(
   return response;
 }
 
+/** The API key that asks for a route: what it excludes, and the accounts it can use. */
+type RouteKey = {
+  id?: string;
+  allowedConnections?: string[] | null;
+  allowedQuotas?: string[] | null;
+};
+
+/** Leaves the accounts the key cannot use, by the rules of dispatch, out of the explanation. */
+async function explainForKey(
+  route: VirtualAutoCombo,
+  key?: RouteKey | null
+): Promise<VirtualAutoCombo> {
+  const { explainEmpty } = route;
+  if (!explainEmpty || !key) return route;
+  const { allowedConnections } = await resolveScopedConnectionRestrictions(
+    resolveConnectionRestrictions(key, null, true),
+    key.allowedQuotas
+  );
+  return { ...route, explainEmpty: () => explainEmpty(allowedConnections) };
+}
+
 /**
  * Builds the pool of an `auto` route. When only a missing quota reading leaves a closed route
  * empty, the reading is made and the pool is built once more. Throws when it cannot be built.
  */
 async function buildAutoRoute(
   state: AutoRoutingState,
-  apiKeyId?: string,
+  key?: RouteKey | null,
   traceInvocationId?: string
 ): Promise<VirtualAutoCombo> {
   const { createVirtualAutoCombo: createVirtual } =
     await import("@omniroute/open-sse/services/autoCombo/virtualFactory.ts");
-  const build = () =>
-    createVirtual(
+  const build = async () => {
+    const route = await createVirtual(
       state.variant,
       state.spec,
       // #7819 (Level 2): scope candidate exclusions to this API key + the
       // requested auto channel (e.g. "auto/best-coding"). Omitted for any
-      // caller that doesn't pass apiKeyId — routing stays unfiltered.
-      apiKeyId,
+      // caller that doesn't pass a key — routing stays unfiltered.
+      key?.id,
       state.model,
       traceInvocationId,
       // #16419 opt-in: resolved capabilities also feed the snapshot weights.
       isAutoRequestResolvedCapabilitiesEnabled()
     );
+    return explainForKey(route, key);
+  };
 
   const route = await build();
   const reason = isEmptyClosedRoute(route) ? route.explainEmpty?.() : undefined;
@@ -226,12 +253,12 @@ async function buildAutoRoute(
 }
 
 /** False only when `model` is a built-in `auto` route that this server would refuse. */
-export async function canServeAutoRoute(model: string, apiKeyId?: string): Promise<boolean> {
+export async function canServeAutoRoute(model: string, key?: RouteKey | null): Promise<boolean> {
   const state = await resolveAutoRoutingState(model);
   if (state.response) return false;
   if (!state.isAutoRouting || !state.recognizedBuiltInAuto) return true;
   try {
-    return !isEmptyClosedRoute(await buildAutoRoute(state, apiKeyId));
+    return !isEmptyClosedRoute(await buildAutoRoute(state, key));
   } catch (err) {
     log.warn("AUTO", `Could not check whether ${model} can be served`, { err });
     return true;
@@ -241,7 +268,7 @@ export async function canServeAutoRoute(model: string, apiKeyId?: string): Promi
 export async function createVirtualAutoCombo(
   state: AutoRoutingState,
   combo: any,
-  apiKeyId?: string
+  key?: RouteKey | null
 ): Promise<any | Response> {
   if (!state.isAutoRouting) return combo;
   if (!state.recognizedBuiltInAuto) return combo ?? unknownAutoComboResponse(state.model);
@@ -250,7 +277,7 @@ export async function createVirtualAutoCombo(
     const invocationId = createInvocationId();
     startComboTrace(invocationId, { strategy: "auto", comboName: state.model });
     startAutoEvaluationTrace(invocationId);
-    const virtualCombo = await buildAutoRoute(state, apiKeyId, invocationId);
+    const virtualCombo = await buildAutoRoute(state, key, invocationId);
     virtualCombo.name = state.model;
     virtualCombo.id = state.model;
     virtualCombo.traceInvocationId = invocationId;

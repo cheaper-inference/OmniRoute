@@ -1208,7 +1208,7 @@ async function handleAdmittedChat(
   let resolvedModelStr = modelStr;
   if (getTaskRoutingConfig().enabled) {
     telemetry.startPhase("task-route");
-    const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo?.id);
+    const taskRoute = await resolveTaskAwareRoute(modelStr, body, apiKeyInfo);
     ({ modelStr: resolvedModelStr, body } = taskRoute);
     telemetry.endPhase();
   }
