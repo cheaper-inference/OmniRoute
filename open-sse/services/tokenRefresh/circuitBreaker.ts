@@ -272,6 +272,21 @@ async function waitForRefreshRetry(
   }
 }
 
+/**
+ * A truthy result ends the retry loop, except a 5xx `temporary_refresh_error` from the token endpoint:
+ * that is a failed attempt, so it is retried and counted by the breaker. `refresh_not_ready` carries
+ * status 503 too, but no wait here makes the token due, so it ends the loop.
+ */
+function isFinalRefreshResult(result: unknown): boolean {
+  const r = result as { error?: unknown; code?: unknown; status?: unknown } | null;
+  if (!r) return false;
+  const transient =
+    r.error === "temporary_refresh_error" &&
+    r.code !== "refresh_not_ready" &&
+    Number(r.status) >= 500;
+  return !transient;
+}
+
 function completeRefreshAttempt<T>(result: T, key: string, log: RefreshLogger): T | null {
   if (!isUnrecoverableRefreshError(result)) {
     recordSuccess(key);
@@ -334,7 +349,7 @@ export async function refreshWithRetry(
       throwIfClientAborted(signal);
       const result = await raceClientAbort(withTimeout(refreshFn, REFRESH_TIMEOUT_MS), signal);
       throwIfClientAborted(signal);
-      if (result) return completeRefreshAttempt(result, key, log);
+      if (isFinalRefreshResult(result)) return completeRefreshAttempt(result, key, log);
     } catch (error) {
       if (signal?.aborted) return null;
       log?.warn?.("TOKEN_REFRESH", `Attempt ${attempt + 1}/${maxRetries} failed: ${error.message}`);

@@ -1,0 +1,1 @@
+- **fix(oauth):** a 5xx answer from the ChatGPT token endpoint is retried inside the request and counted by the token refresh circuit breaker. Before, the error answer counted as a good refresh: it was not retried, and it reset the breaker failure count.
