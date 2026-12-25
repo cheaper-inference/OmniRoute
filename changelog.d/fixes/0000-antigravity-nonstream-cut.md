@@ -1,0 +1,1 @@
+- fix(antigravity): a non-stream call no longer returns a cut answer as complete. A broken or failed stream after some text is a 502, and a stream without a finish reason is reported as `length`.
