@@ -59,6 +59,23 @@ const COMMANDS: Record<string, string[]> = {
 const reads = (command: string) => command.endsWith("list");
 const usesCombos = (command: string) => command.startsWith("combo");
 
+/** The ways to choose a server. Each returns what to add to the command line. */
+const TARGETS: Record<string, (url: string) => string[]> = {
+  "--base-url": (url) => ["--base-url", url],
+  "--context": (url) => {
+    useContext(url, "default");
+    return ["--context", "prod"];
+  },
+  "current context": (url) => {
+    useContext(url);
+    return [];
+  },
+  OMNIROUTE_BASE_URL: (url) => {
+    process.env.OMNIROUTE_BASE_URL = url;
+    return [];
+  },
+};
+
 /** The server is up and its routes answer with `status`. */
 const routesAnswer = (status: number) => (path: string) => (path === "/api/health" ? 200 : status);
 
@@ -67,14 +84,8 @@ await off.close();
 
 for (const [command, args] of Object.entries(COMMANDS)) {
   test(`${command}: another server that refuses, fails or is off leaves this machine alone`, async () => {
-    const targets = {
-      "current context": (url: string | null) => useContext(url),
-      OMNIROUTE_BASE_URL: (url: string | null) => {
-        if (url) process.env.OMNIROUTE_BASE_URL = url;
-        else delete process.env.OMNIROUTE_BASE_URL;
-      },
-    };
-    for (const [how, aimAt] of Object.entries(targets)) {
+    for (const [how, aimAt] of Object.entries(TARGETS)) {
+      if (usesCombos(command) && how.startsWith("--")) continue; // They ignore these options.
       for (const status of [403, 404, 500, null]) {
         const message = `${how}, ${status ?? "off"}`;
         await seed();
@@ -82,9 +93,9 @@ for (const [command, args] of Object.entries(COMMANDS)) {
         here.requests.length = there.requests.length = 0;
         there.answer = routesAnswer(status ?? 200);
         const { url } = status ? there : off;
-        aimAt(url);
-        const result = await omniroute(...args);
-        aimAt(null);
+        const result = await omniroute(...args, ...aimAt(url));
+        useContext(null);
+        delete process.env.OMNIROUTE_BASE_URL;
 
         assert.notEqual(result.code, 0, message);
         assert.ok(result.err.includes(url), `${message}: must name ${url}, got: ${result.err}`);
