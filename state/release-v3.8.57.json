@@ -3,93 +3,93 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b27",
+    "batchId": "b28",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b27-8f42a559f836",
-    "candidateSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
-    "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
-    "treeSha": "dd02e31d6479688472cad139e9fc7219a81ff274",
+    "candidateRef": "omni-queue/release-v3.8.57/b28-39ddbdf0870a",
+    "candidateSha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
+    "baseSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+    "treeSha": "3ac3d4fd1aab76652b20bb724fa456357e5f53fa",
     "prs": [
       {
-        "n": 24076,
-        "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
-        "title": "fix(bifrost): use the normal request path when redaction is on",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:45:00Z"
+        "n": 24053,
+        "head": "d5f9bae8816f688ebb758852d9cda6c89b02d955",
+        "title": "chore(docker): refresh the Devin bridge and Codex web browser bases",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:47:24Z"
       },
       {
-        "n": 24077,
-        "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
-        "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:45:12Z"
+        "n": 23832,
+        "head": "8c983b49d4a9cab82ae5061b6df35e658bea00bf",
+        "title": "feat(authz): revalidate OIDC dashboard sessions with the identity provider",
+        "author": "insoln",
+        "labeledAt": "2026-12-25T22:56:13Z"
       },
       {
-        "n": 24082,
-        "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
-        "title": "fix(bifrost): use the normal relay path when redaction is on",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:45:23Z"
+        "n": 24088,
+        "head": "f3ac8f02ef7032fe360f9d9d724738f910fa36a0",
+        "title": "fix(cli): use the key given to setup commands with --api-key",
+        "author": "adityabrabb",
+        "labeledAt": "2026-12-25T22:56:24Z"
       },
       {
-        "n": 23678,
-        "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
-        "title": "fix(dashboard): refresh every quota card countdown on refresh all",
-        "author": "CavoruBot",
-        "labeledAt": "2026-12-25T22:45:35Z"
+        "n": 24127,
+        "head": "01044aa5512ed9a02167c3fe5f15d417bcc58b57",
+        "title": "fix(providers): use the documented Hetzner inference base URL",
+        "author": "sbaerlocher",
+        "labeledAt": "2026-12-25T22:56:32Z"
       },
       {
-        "n": 23916,
-        "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
-        "title": "fix(sse): detect the claude-cli user agent as Claude Code",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:45:48Z"
+        "n": 24073,
+        "head": "19f98553317437e2996d0625a0b9d084c30b9cc1",
+        "title": "docs: fix Markdown lint in integration guides",
+        "author": "fabioKoruja00",
+        "labeledAt": "2026-12-25T22:56:41Z"
       },
       {
-        "n": 24046,
-        "head": "0bfca700d07a769344e99ef97aa6605317cede55",
-        "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+        "n": 24087,
+        "head": "385f83449d89ebe1c4bdda962c115daf159c7d91",
+        "title": "fix(cli): keep VS Code settings when setup-kilo and setup-roo edit them",
+        "author": "adityabrabb",
+        "labeledAt": "2026-12-25T22:56:50Z"
+      },
+      {
+        "n": 24092,
+        "head": "a024bb048c79483836c4b1b41c390dd10fe68432",
+        "title": "fix(usage): count the last day of a date range in omniroute cost --until",
         "author": "pacocartones",
-        "labeledAt": "2026-12-25T22:46:01Z"
+        "labeledAt": "2026-12-25T22:56:58Z"
       },
       {
-        "n": 24047,
-        "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
-        "title": "fix(cli): show omniroute setup in the selected language",
+        "n": 24093,
+        "head": "3f41428a54f2213546a04b54ed723e971efe42b0",
+        "title": "fix(api): answer 400 instead of 500 when a provider or model mapping body is not JSON",
         "author": "pacocartones",
-        "labeledAt": "2026-12-25T22:46:14Z"
+        "labeledAt": "2026-12-25T22:57:08Z"
       },
       {
-        "n": 23940,
-        "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
-        "title": "fix(cli-tools): store the Codex key where Codex reads it",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-25T22:46:25Z"
+        "n": 24094,
+        "head": "228badff07b826e3d6974466a3b202c06e940a06",
+        "title": "test(api): keep an expiring settings cache out of the flag policy test",
+        "author": "drdixit",
+        "labeledAt": "2026-12-25T22:57:18Z"
       },
       {
-        "n": 24037,
-        "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
-        "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T22:46:39Z"
+        "n": 24096,
+        "head": "49248542c8f2afda8cac97ac562a1442fc88d1c9",
+        "title": "fix(sse): record upstream token usage in rerank call logs",
+        "author": "jjxyxsjr",
+        "labeledAt": "2026-12-25T22:57:29Z"
       },
       {
-        "n": 24050,
-        "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
-        "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T22:46:54Z"
-      },
-      {
-        "n": 24042,
-        "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
-        "title": "ci: refresh the Semgrep container digest",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T22:47:09Z"
+        "n": 24064,
+        "head": "1fd31250838bad4ecfdb28ac70837c0be2673886",
+        "title": "fix(cli): show omniroute update in the selected language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:57:39Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T23:13:40.179Z",
+    "stage": "testing",
+    "startedAt": "2026-12-25T23:15:37.780Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
@@ -247,23 +247,94 @@
         "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
         "author": "serenity-X",
         "labeledAt": "2026-12-25T22:20:46Z"
+      },
+      {
+        "n": 24076,
+        "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
+        "title": "fix(bifrost): use the normal request path when redaction is on",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:00Z"
+      },
+      {
+        "n": 24077,
+        "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
+        "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:12Z"
+      },
+      {
+        "n": 24082,
+        "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
+        "title": "fix(bifrost): use the normal relay path when redaction is on",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:23Z"
+      },
+      {
+        "n": 23678,
+        "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
+        "title": "fix(dashboard): refresh every quota card countdown on refresh all",
+        "author": "CavoruBot",
+        "labeledAt": "2026-12-25T22:45:35Z"
+      },
+      {
+        "n": 23916,
+        "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
+        "title": "fix(sse): detect the claude-cli user agent as Claude Code",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:45:48Z"
+      },
+      {
+        "n": 24046,
+        "head": "0bfca700d07a769344e99ef97aa6605317cede55",
+        "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:46:01Z"
+      },
+      {
+        "n": 24047,
+        "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
+        "title": "fix(cli): show omniroute setup in the selected language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T22:46:14Z"
+      },
+      {
+        "n": 23940,
+        "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
+        "title": "fix(cli-tools): store the Codex key where Codex reads it",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:46:25Z"
+      },
+      {
+        "n": 24037,
+        "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
+        "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:46:39Z"
+      },
+      {
+        "n": 24050,
+        "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
+        "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:46:54Z"
+      },
+      {
+        "n": 24042,
+        "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
+        "title": "ci: refresh the Semgrep container digest",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T22:47:09Z"
       }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.57/b27-8f42a559f836",
-      "requestedAt": "2026-12-25T23:42:28.289Z",
-      "afterMs": 1798242121000,
-      "runIds": [
-        51862652540
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Package Artifact"
-      ]
-    },
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "ref": "omni-queue/release-v3.8.57/b27-8f42a559f836",
+      "status": "green",
+      "startedAt": "2026-12-25T23:13:40.179Z",
+      "signatures": []
+    },
     {
       "baseSha": "fdec01a4ef7359b35e23afbedc01001de36ec3e7",
       "ref": "omni-queue/release-v3.8.57/b26-fdec01a4ef73",
@@ -326,13 +397,6 @@
       "status": "green",
       "startedAt": "2026-12-24T23:16:32.695Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-      "ref": "omni-queue/release-v3.8.57/b17-e00ac011a134",
-      "status": "green",
-      "startedAt": "2026-12-24T22:15:51.044Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -341,8 +405,8 @@
   "counters": {
     "batchSeq": 28,
     "ciRuns": 28,
-    "landedPrs": 77,
-    "landedBatches": 26,
+    "landedPrs": 88,
+    "landedBatches": 27,
     "redBatches": 2,
     "bisections": 0,
     "culprits": 0
@@ -2018,337 +2082,50 @@
         "Package Artifact"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51866819514"
-    }
-  ],
-  "updatedAt": "2026-12-25T23:52:33.077Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-25T23:14:47.357Z",
-  "stack": [
+    },
     {
-      "batchId": "b28",
-      "candidateRef": "omni-queue/release-v3.8.57/b28-39ddbdf0870a",
-      "candidateSha": "39ddbdf0870af51b0b9cff5ca09ee16621a8549f",
-      "baseSha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
-      "compareSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "treeSha": "3ac3d4fd1aab76652b20bb724fa456357e5f53fa",
+      "at": "2026-12-25T23:52:34.980Z",
+      "type": "land-blessed",
+      "batchId": "b27",
       "prs": [
-        {
-          "n": 24053,
-          "head": "d5f9bae8816f688ebb758852d9cda6c89b02d955",
-          "title": "chore(docker): refresh the Devin bridge and Codex web browser bases",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:47:24Z"
-        },
-        {
-          "n": 23832,
-          "head": "8c983b49d4a9cab82ae5061b6df35e658bea00bf",
-          "title": "feat(authz): revalidate OIDC dashboard sessions with the identity provider",
-          "author": "insoln",
-          "labeledAt": "2026-12-25T22:56:13Z"
-        },
-        {
-          "n": 24088,
-          "head": "f3ac8f02ef7032fe360f9d9d724738f910fa36a0",
-          "title": "fix(cli): use the key given to setup commands with --api-key",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-25T22:56:24Z"
-        },
-        {
-          "n": 24127,
-          "head": "01044aa5512ed9a02167c3fe5f15d417bcc58b57",
-          "title": "fix(providers): use the documented Hetzner inference base URL",
-          "author": "sbaerlocher",
-          "labeledAt": "2026-12-25T22:56:32Z"
-        },
-        {
-          "n": 24073,
-          "head": "19f98553317437e2996d0625a0b9d084c30b9cc1",
-          "title": "docs: fix Markdown lint in integration guides",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-25T22:56:41Z"
-        },
-        {
-          "n": 24087,
-          "head": "385f83449d89ebe1c4bdda962c115daf159c7d91",
-          "title": "fix(cli): keep VS Code settings when setup-kilo and setup-roo edit them",
-          "author": "adityabrabb",
-          "labeledAt": "2026-12-25T22:56:50Z"
-        },
-        {
-          "n": 24092,
-          "head": "a024bb048c79483836c4b1b41c390dd10fe68432",
-          "title": "fix(usage): count the last day of a date range in omniroute cost --until",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:56:58Z"
-        },
-        {
-          "n": 24093,
-          "head": "3f41428a54f2213546a04b54ed723e971efe42b0",
-          "title": "fix(api): answer 400 instead of 500 when a provider or model mapping body is not JSON",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:57:08Z"
-        },
-        {
-          "n": 24094,
-          "head": "228badff07b826e3d6974466a3b202c06e940a06",
-          "title": "test(api): keep an expiring settings cache out of the flag policy test",
-          "author": "drdixit",
-          "labeledAt": "2026-12-25T22:57:18Z"
-        },
-        {
-          "n": 24096,
-          "head": "49248542c8f2afda8cac97ac562a1442fc88d1c9",
-          "title": "fix(sse): record upstream token usage in rerank call logs",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-25T22:57:29Z"
-        },
-        {
-          "n": 24064,
-          "head": "1fd31250838bad4ecfdb28ac70837c0be2673886",
-          "title": "fix(cli): show omniroute update in the selected language",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:57:39Z"
-        }
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
       ],
-      "chainPrs": [
-        {
-          "n": 24028,
-          "head": "e95ab5bed1d4c0cdb86ba09a4bcff4602b4a4d03",
-          "title": "docs(k8s): add MiniMax Code and volume notes to the Kubernetes guide",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:12:47Z"
-        },
-        {
-          "n": 24029,
-          "head": "5a2c4819dc7ed77fefb5094f45c94e939b37ff90",
-          "title": "fix(ci): remove emptied folders when preparing the ui-kit snapshot",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:13:01Z"
-        },
-        {
-          "n": 24049,
-          "head": "922d2ef02f5ef318576fbddd9d93fa2d0604772a",
-          "title": "fix(providers): stop calling every Gemini Web refusal an expired cookie",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:13:15Z"
-        },
-        {
-          "n": 24075,
-          "head": "a4b0f9628e030fbdb19044adad9ec41d0db88cdf",
-          "title": "docs: correct Gamification MCP tool table",
-          "author": "fabioKoruja00",
-          "labeledAt": "2026-12-25T22:13:27Z"
-        },
-        {
-          "n": 24067,
-          "head": "360a2ae3d19770db010dfa4ac06b64c7971f863b",
-          "title": "chore(dashboard): sync the vendored CI UI Kit to 0.50.0",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:13:42Z"
-        },
-        {
-          "n": 24055,
-          "head": "85164609cb709f8db88887df1eab6b45a59863cd",
-          "title": "fix(sse): keep reasoning-only assistant turns for Moonshot",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:13:57Z"
-        },
-        {
-          "n": 24031,
-          "head": "0ad5d6c53d3229c358254537bc7b4332e784f594",
-          "title": "fix(dashboard): match model search words in any order",
-          "author": "KeakReleaseBot",
-          "labeledAt": "2026-12-25T22:14:12Z"
-        },
-        {
-          "n": 24032,
-          "head": "5e9955e220d33e7f69f5ec88fc11a0c0acd555a2",
-          "title": "perf(api): build the model catalog once when nothing is hidden",
-          "author": "KeakReleaseBot",
-          "labeledAt": "2026-12-25T22:14:25Z"
-        },
-        {
-          "n": 24048,
-          "head": "af70678fd999365bedf3164a431847b8843a65b6",
-          "title": "fix(env): accept 1/yes/on for OMNIROUTE_DISABLE_BACKGROUND_SERVICES at start",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:14:41Z"
-        },
-        {
-          "n": 23333,
-          "head": "cd93af718b104120d8be65a4e9dd3d730fec33af",
-          "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:14:56Z"
-        },
-        {
-          "n": 24054,
-          "head": "afbf52cc4ddae6d60cedecae93db29f307000e89",
-          "title": "fix(stream): report a cut Responses stream as an error to Chat clients",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:15:13Z"
-        },
-        {
-          "n": 24069,
-          "head": "5e152b142a895a2c798a1c3240e4bffc3f78e14e",
-          "title": "fix(sse): send mid-stream provider errors to Antigravity in Google's format",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:18:22Z"
-        },
-        {
-          "n": 23949,
-          "head": "1c93a3168c16e262ecbc25012137c4eaa5920fcd",
-          "title": "fix(sse): keep Command Code session IDs stable per conversation",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-25T22:18:37Z"
-        },
-        {
-          "n": 23971,
-          "head": "9f024163f4181fb43a829a87e370eafbaad2e5ca",
-          "title": "fix(db): keep the live database when an import cannot copy the upload",
-          "author": "abdelrahmanwesamgad",
-          "labeledAt": "2026-12-25T22:18:51Z"
-        },
-        {
-          "n": 23684,
-          "head": "f5a27bf9c9e0fc2f37e7b2304d5c798cf68dc589",
-          "title": "fix(sse): treat a legacy function_call delta as a tool call in stream recovery",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-25T22:19:03Z"
-        },
-        {
-          "n": 23925,
-          "head": "1a570fbe3acdf98596c570bfd9ed3fe4bb593ce7",
-          "title": "fix(i18n): show Norwegian to systems and browsers set to nb or nn",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:19:17Z"
-        },
-        {
-          "n": 24056,
-          "head": "bd10de1802acf9eb417a17f6788de6d628b4c179",
-          "title": "fix(proxy): read an environment proxy written as host:port as an http proxy",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:19:32Z"
-        },
-        {
-          "n": 24057,
-          "head": "5263c246d51a24c60c3f0c815d7b88ba1e417581",
-          "title": "fix(api): apply the key's endpoint categories to the Fish Audio voice routes",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:19:48Z"
-        },
-        {
-          "n": 24059,
-          "head": "1178b91ae4af3b23fc0b8b63bdef4403aead9aee",
-          "title": "fix(sse): keep text after `to=<word>` in non-streaming answers",
-          "author": "abhisheksharma2411",
-          "labeledAt": "2026-12-25T22:20:01Z"
-        },
-        {
-          "n": 24065,
-          "head": "cda3b1e194a8a4383f05026fff9526acde567078",
-          "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:20:17Z"
-        },
-        {
-          "n": 24070,
-          "head": "f18cb4de3aa36e15dd08deba035c2570c2036f1d",
-          "title": "fix(gemini): keep the function call across turns for Gemini-format clients",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:20:32Z"
-        },
-        {
-          "n": 24066,
-          "head": "98c72c238ac885441b35f4805a655c80b2afb680",
-          "title": "fix(sse): a provider that refuses a retry is not asked again after the cooldown",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:20:46Z"
-        },
-        {
-          "n": 24076,
-          "head": "679d70f9fc4ad65bb9b76dd64bddcb3a644e95e3",
-          "title": "fix(bifrost): use the normal request path when redaction is on",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:00Z"
-        },
-        {
-          "n": 24077,
-          "head": "986d073b3137a163ab8c960ee669adcd66f89ab5",
-          "title": "fix(codex): a Codex app-server reply holds only the events of its own thread",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:12Z"
-        },
-        {
-          "n": 24082,
-          "head": "ff215d5fabf70baead16eea89671aaa37a0c4f61",
-          "title": "fix(bifrost): use the normal relay path when redaction is on",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:23Z"
-        },
-        {
-          "n": 23678,
-          "head": "9749c78e56b649876b7937fc06e60eeb3bc0347e",
-          "title": "fix(dashboard): refresh every quota card countdown on refresh all",
-          "author": "CavoruBot",
-          "labeledAt": "2026-12-25T22:45:35Z"
-        },
-        {
-          "n": 23916,
-          "head": "cf7bd62dd86a8aae93e6ed940855c3456f3485b6",
-          "title": "fix(sse): detect the claude-cli user agent as Claude Code",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:45:48Z"
-        },
-        {
-          "n": 24046,
-          "head": "0bfca700d07a769344e99ef97aa6605317cede55",
-          "title": "fix(dashboard): show the setup help of Grok Web, local, search and hosted providers instead of key names",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:46:01Z"
-        },
-        {
-          "n": 24047,
-          "head": "21ac5f232c737bf8469258ffe6b37fcddcca0b5a",
-          "title": "fix(cli): show omniroute setup in the selected language",
-          "author": "pacocartones",
-          "labeledAt": "2026-12-25T22:46:14Z"
-        },
-        {
-          "n": 23940,
-          "head": "f3e590ec74bca01ec8e811b84b6b68ccdf4235e3",
-          "title": "fix(cli-tools): store the Codex key where Codex reads it",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:46:25Z"
-        },
-        {
-          "n": 24037,
-          "head": "2d90ad886f3a45e56f416468583f2baff7f3ab98",
-          "title": "chore(docker): bump Qdrant to v1.20.4 with a stepped upgrade path",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:46:39Z"
-        },
-        {
-          "n": 24050,
-          "head": "a467fafc46063d0398ff27f12c11aac1bfdc69b6",
-          "title": "chore(docker): bump Redis to 8.8.6 and refresh the VNC Chromium base",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:46:54Z"
-        },
-        {
-          "n": 24042,
-          "head": "379fe4b1171677a3f9e63b30b258a89ed1f04e09",
-          "title": "ci: refresh the Semgrep container digest",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:47:09Z"
-        }
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51866819514"
+    },
+    {
+      "at": "2026-12-25T23:52:37.881Z",
+      "type": "landed",
+      "batchId": "b27",
+      "prs": [
+        24076,
+        24077,
+        24082,
+        23678,
+        23916,
+        24046,
+        24047,
+        23940,
+        24037,
+        24050,
+        24042
       ],
-      "startedAt": "2026-12-25T23:15:37.780Z",
-      "status": "green"
+      "sha": "8f42a559f83646f95ab51974f1894821d7f4a22d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51866819514"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T23:52:33.077Z"
-  }
+  "updatedAt": "2026-12-25T23:53:24.948Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-25T23:53:05.472Z"
 }
