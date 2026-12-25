@@ -6,6 +6,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { setImmediate } from "node:timers/promises";
 
 const INHERITED =
   /^(OMNIROUTE_(BASE_URL|CONTEXT|API_KEY|CLI_TOKEN|HTTP_TIMEOUT_MS)|(DASHBOARD_|API_)?PORT|STORAGE_ENCRYPTION_KEY)$/;
@@ -87,6 +88,10 @@ export async function fakeServer(host = "127.0.0.1") {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
+  // The first fetch() of a process loads the network code. On a busy machine that takes most of the
+  // 1.5 s the CLI waits for a server, so it happens here.
+  await (await fetch(`http://127.0.0.1:${port}/`)).text();
+  requests.length = 0;
   const close = () =>
     new Promise((resolve) => {
       server.close(resolve);
@@ -113,7 +118,10 @@ export function useContext(
 type FakeServer = Awaited<ReturnType<typeof fakeServer>>;
 
 /** What a test starts from, also after one that failed halfway: `local` is this machine's server. */
-export function startOver(local: FakeServer, ...others: FakeServer[]) {
+export async function startOver(local: FakeServer, ...others: FakeServer[]) {
+  // Most tests never wait for I/O. What they leave for later, such as the report of their results,
+  // runs here and not in the 1.5 s the CLI waits for a server.
+  await setImmediate();
   inheritNothing();
   useContext(null);
   process.env.PORT = String(local.port);
