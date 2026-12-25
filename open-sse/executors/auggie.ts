@@ -540,6 +540,8 @@ export class AuggieExecutor extends BaseExecutor {
     const responseId = `chatcmpl-auggie-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
 
+    // Set by start() once the CLI runs: cancel() has no access to the child or the stream state.
+    let stopOnCancel = () => {};
     const sseStream = new ReadableStream<Uint8Array>({
       start(controller) {
         const enc = new TextEncoder();
@@ -626,6 +628,14 @@ export class AuggieExecutor extends BaseExecutor {
           return;
         }
 
+        // The consumer cancelled (stall timeout, client gone): stop the CLI and mark the stream
+        // finished, or the stdout handler enqueues on a closed controller and throws.
+        stopOnCancel = () => {
+          finished = true;
+          closed = true;
+          if (!child.killed) child.kill("SIGTERM");
+        };
+
         // Async EPIPE lands as an 'error' event on stdin, not a sync throw (see
         // spawnAuggie) — handle it so a fast-exiting CLI can't crash the stream.
         child.stdin.on("error", () => {});
@@ -676,13 +686,15 @@ export class AuggieExecutor extends BaseExecutor {
           pendingBuffer = "";
         };
 
-        child.stdout?.on("data", (chunk: Buffer) => {
+        // Decode stdout as one stream, so a character split across reads stays whole.
+        child.stdout?.setEncoding("utf8");
+        child.stdout?.on("data", (chunk: string) => {
           if (quotaDetected || finished) return;
           if (bufferFlushed) {
-            emitDelta(chunk.toString("utf8"));
+            emitDelta(chunk);
             return;
           }
-          pendingBuffer += chunk.toString("utf8");
+          pendingBuffer += chunk;
           if (pendingBuffer.length >= QUOTA_DETECTION_BUFFER_BYTES) {
             flushPendingBuffer();
           }
@@ -711,8 +723,7 @@ export class AuggieExecutor extends BaseExecutor {
         });
       },
       cancel() {
-        // Stream cancelled by the consumer — nothing extra to clean up here;
-        // the abort-signal listener above (if provided) handles process kill.
+        stopOnCancel();
       },
     });
 
@@ -764,8 +775,9 @@ export class AuggieExecutor extends BaseExecutor {
         });
       }
 
-      child.stdout?.on("data", (chunk: Buffer) => {
-        stdout += chunk.toString("utf8");
+      child.stdout?.setEncoding("utf8");
+      child.stdout?.on("data", (chunk: string) => {
+        stdout += chunk;
       });
       child.stderr?.on("data", (chunk: Buffer) => {
         stderrTail = (stderrTail + chunk.toString("utf8")).slice(-2000);

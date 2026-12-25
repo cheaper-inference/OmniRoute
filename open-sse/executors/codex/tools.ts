@@ -4,6 +4,7 @@
 import { stripUnsupportedRegexPatterns } from "../../translator/helpers/schemaCoercion.ts";
 import { coerceSchemaValueShapes } from "../../translator/helpers/schemaValueShapes.ts";
 import { readToolStrict, restoreToolStrict } from "../../translator/helpers/toolStrict.ts";
+import { normalizeOpenAIToolSchema } from "../../services/toolSchemaSanitizer.ts";
 
 // Responses-API hosted tool types that OpenAI/Codex executes server-side.
 // These arrive shaped as `{ type, ...params }` with no `function` object and no `name` —
@@ -229,6 +230,9 @@ export function normalizeCodexTools(
       if (!toolType || hasFunctionObject || hasName) {
         return false;
       }
+      if (toolType === "video_read") {
+        return tool.execution === "server" || tool.execution === "client";
+      }
       if (hostedToolTypes.has(toolType)) {
         // #2980: drop the CLI-injected image_generation tool for free-plan
         // accounts, which can't run it server-side (upstream 400 otherwise).
@@ -300,8 +304,12 @@ export function normalizeCodexTools(
     // Strip those before the schema reaches upstream (9router#1556).
     // Bare type names / tuple `items` fail the Responses validator for every
     // account ("'object' is not of type 'object', 'boolean'"), so coerce first.
-    const sanitizedParameters = stripRedundantOneOfConstEnum(
-      stripUnsupportedRegexPatterns(coerceSchemaValueShapes(parameters, CODEX_SCHEMA_VALUE_OPTIONS))
+    const sanitizedParameters = normalizeOpenAIToolSchema(
+      stripRedundantOneOfConstEnum(
+        stripUnsupportedRegexPatterns(
+          coerceSchemaValueShapes(parameters, CODEX_SCHEMA_VALUE_OPTIONS)
+        )
+      )
     );
 
     // Rewrite in-place to Responses format

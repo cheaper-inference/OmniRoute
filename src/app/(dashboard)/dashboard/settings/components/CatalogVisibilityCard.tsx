@@ -11,8 +11,15 @@ type VisibilitySettings = {
   hideNoThinkVariants: boolean;
   exposeCombosOnly: boolean;
   leanCatalog: boolean;
+  catalogProviderInName: boolean;
 };
-const FLAGS = ["hideAutoCombos", "hideNoThinkVariants", "exposeCombosOnly", "leanCatalog"] as const;
+const FLAGS = [
+  "hideAutoCombos",
+  "hideNoThinkVariants",
+  "exposeCombosOnly",
+  "leanCatalog",
+  "catalogProviderInName",
+] as const;
 
 function visibilitySettings(value: Partial<VisibilitySettings>): VisibilitySettings {
   return {
@@ -20,6 +27,7 @@ function visibilitySettings(value: Partial<VisibilitySettings>): VisibilitySetti
     hideNoThinkVariants: value.hideNoThinkVariants === true,
     exposeCombosOnly: value.exposeCombosOnly === true,
     leanCatalog: value.leanCatalog === true,
+    catalogProviderInName: value.catalogProviderInName === true,
   };
 }
 
@@ -80,28 +88,23 @@ export default function CatalogVisibilityCard() {
   return (
     <Card title={t("catalogScopeTitle")} subtitle={t("catalogVisibilityHint")}>
       <div className="space-y-4">
-        {FLAGS.map((key) => (
-          <Toggle
-            key={key}
-            label={
-              key === "exposeCombosOnly"
-                ? t("exposeCombosOnly")
-                : key === "leanCatalog"
-                  ? t("leanCatalog")
-                  : `${common("hide")} ${key === "hideAutoCombos" ? "auto/*" : "no-think/*"}`
-            }
-            description={
-              key === "exposeCombosOnly"
-                ? t("exposeCombosOnlyDesc")
-                : key === "leanCatalog"
-                  ? t("leanCatalogDesc")
-                  : undefined
-            }
-            checked={value?.[key] ?? false}
-            disabled={loading || saving || !value}
-            onChange={(checked) => void save(key, checked)}
-          />
-        ))}
+        {FLAGS.map((key) => {
+          const isHideToggle = key === "hideAutoCombos" || key === "hideNoThinkVariants";
+          return (
+            <Toggle
+              key={key}
+              label={
+                isHideToggle
+                  ? `${common("hide")} ${key === "hideAutoCombos" ? "auto/*" : "no-think/*"}`
+                  : t(key)
+              }
+              description={isHideToggle ? undefined : t(`${key}Desc`)}
+              checked={value?.[key] ?? false}
+              disabled={loading || saving || !value}
+              onChange={(checked) => void save(key, checked)}
+            />
+          );
+        })}
         {error && (
           <p role="alert" className="text-sm text-error">
             {error === "load" ? common("failedToLoad") : t("settingSaveFailed")}

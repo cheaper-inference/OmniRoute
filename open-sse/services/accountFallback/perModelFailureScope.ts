@@ -9,6 +9,12 @@
  */
 import { resolveProviderId } from "../../../src/shared/constants/providers";
 import { hasPerModelQuota } from "../accountFallback.ts";
+import {
+  isAnthropicAccountCreditExhausted,
+  isAnthropicCreditProvider,
+} from "./anthropicAccountCredit.ts";
+import { isFreeQuotaExhausted403 } from "./creditExhaustionSignals.ts";
+import { isChatGPTSubscriptionSharingQuota } from "./chatgptSubscriptionQuota.ts";
 
 // Bounded quantifiers keep this ReDoS-safe.
 const MODEL_NOT_FOUND_404_REGEX =
@@ -120,6 +126,33 @@ export function isExplicitModelCapacityFailure(
   );
 }
 
+/** A free-quota 403 names no account-wide cause, so it stays on the model for every listed provider. */
+function isFreeQuota403Failure(
+  provider: string | null | undefined,
+  status: number | undefined,
+  errorText: unknown
+): boolean {
+  return (
+    typeof status === "number" &&
+    typeof errorText === "string" &&
+    isFreeQuotaExhausted403(status, provider, errorText)
+  );
+}
+
+function isModelScopedStatusFailure(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  status: number | undefined,
+  errorText: unknown
+): boolean {
+  return (
+    isModelNotFound404(status, errorText) ||
+    isAnthropicModelNotFound(provider, model, status, errorText) ||
+    isModelUnsupported401(status, errorText) ||
+    isExplicitModelCapacityFailure(status, errorText, model)
+  );
+}
+
 /**
  * @param status - When 429, only per-model *quota* providers qualify. Omit for
  *   the non-quota question (404/5xx), which also includes Claude.
@@ -129,15 +162,22 @@ export function hasPerModelFailureScope(
   model: string | null | undefined = null,
   connectionPassthroughModels?: boolean,
   status?: number,
-  errorText?: unknown
+  errorText?: unknown,
+  structured?: unknown
 ): boolean {
+  if (isChatGPTSubscriptionSharingQuota(provider, status, errorText, structured)) {
+    return false;
+  }
   if (
-    isModelNotFound404(status, errorText) ||
-    isAnthropicModelNotFound(provider, model, status, errorText) ||
-    isModelUnsupported401(status, errorText) ||
-    isExplicitModelCapacityFailure(status, errorText, model)
-  )
-    return true;
+    status === 400 &&
+    isAnthropicCreditProvider(provider) &&
+    typeof errorText === "string" &&
+    isAnthropicAccountCreditExhausted(errorText)
+  ) {
+    return false;
+  }
+  if (isFreeQuota403Failure(provider, status, errorText)) return true;
+  if (isModelScopedStatusFailure(provider, model, status, errorText)) return true;
   if (status === 429) return hasPerModelQuota(provider, model, connectionPassthroughModels);
   if (hasPerModelQuota(provider, model, connectionPassthroughModels)) return true;
   if (typeof connectionPassthroughModels === "boolean") return connectionPassthroughModels;

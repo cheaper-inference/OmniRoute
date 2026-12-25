@@ -4,7 +4,8 @@
  * Reads the newest successful usage_history rows of ONE connection (latency_ms,
  * ttft_ms and token counts are already persisted per row) and reduces them with
  * summarizeConnectionSpeed(), which shares the request logger's TPS math. The
- * stats are computed at read time and never written into the provider-limits
+ * stats are computed at read time (bulk dashboard reads may reuse derived
+ * stats until the next usage write) and never written into the provider-limits
  * cache; every entry point is fail-open so a usage_history problem can never
  * break the quota response it decorates.
  *
@@ -13,6 +14,7 @@
 
 import { getDbInstance } from "../db/core";
 import { usageStatsRepositories } from "../db/repositories/usageStatsRepositories";
+import { readCachedConnectionSpeed } from "../db/readCache";
 import {
   summarizeConnectionSpeed,
   type ConnectionSpeedRow,
@@ -43,6 +45,12 @@ export function getConnectionSpeedStats(
     tokens_reasoning: sample.tokensReasoning,
   }));
   return summarizeConnectionSpeed(rows);
+}
+
+/** Dashboard polling only; explicit reads and custom row limits remain fresh. */
+export function getCachedConnectionSpeedStats(connectionId: string): ConnectionSpeedStats | null {
+  if (!connectionId) return null;
+  return readCachedConnectionSpeed(connectionId, () => getConnectionSpeedStats(connectionId));
 }
 
 function readSpeedSafely(

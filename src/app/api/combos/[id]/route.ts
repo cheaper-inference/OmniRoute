@@ -27,6 +27,7 @@ import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
@@ -73,12 +74,25 @@ export async function GET(request, { params }) {
       console.warn("Failed to resolve combo connection labels:", error);
     }
 
-    const [annotated] = await withHiddenComboMembers([combo]);
-    return NextResponse.json({ ...(annotated ?? combo), connectionLabels });
+    const [[annotated], [batchOnlyCombo]] = await Promise.all([
+      withHiddenComboMembers([combo]),
+      withBatchOnlyComboMembers([combo]),
+    ]);
+    return NextResponse.json({
+      ...(annotated ?? combo),
+      batchOnlyMembers: batchOnlyCombo.batchOnlyMembers,
+      connectionLabels,
+    });
   } catch (error) {
     console.log("Error fetching combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
   }
+}
+
+/** True while the Chat plan or a capability route still has a target (#22406). */
+function hasAnyComboTarget(combo: Record<string, unknown>): boolean {
+  const steps = comboWithCapabilityRouteSteps(combo).models;
+  return Array.isArray(steps) && steps.length > 0;
 }
 
 // PUT /api/combos/[id] - Update combo
@@ -218,7 +232,11 @@ export async function PUT(request, { params }) {
           : null;
       const updatesChatPlan =
         body.models !== undefined || body.strategy !== undefined || body.config !== undefined;
-      if (storedChat && updatesChatPlan) {
+      // #22406: an empty Chat plan leaves a capability-only combo. Keep the routes this update
+      // sends: merging the stored ones back would revive the tabs it cleared and store an
+      // empty Chat mirror.
+      const clearsChatPlan = Array.isArray(body.models) && body.models.length === 0;
+      if (storedChat && updatesChatPlan && !clearsChatPlan) {
         body.routes = {
           ...currentRoutes,
           ...bodyRoutes,
@@ -276,6 +294,23 @@ export async function PUT(request, { params }) {
       ...body,
       name: comboName,
     };
+    // #22406: a combo with no Chat plan keeps its targets in routes. The schema sees only the
+    // body, so an update that clears them (routes: null or {}) is refused here, where the
+    // stored Chat plan is known.
+    if (
+      (validation.data.models !== undefined || validation.data.routes !== undefined) &&
+      !hasAnyComboTarget(nextComboState)
+    ) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        {
+          firstField: "routes",
+          firstMessage: "an update cannot remove every target from a combo",
+        },
+        request
+      );
+    }
     if (requiresQuotaOnlyComboRefExecute(nextComboState as never)) {
       return comboErrorResponse(
         "COMBO_002",

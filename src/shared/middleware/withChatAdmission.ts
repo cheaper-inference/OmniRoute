@@ -59,7 +59,7 @@ export function withChatAdmission(
     queueMs?: number;
     largeBodyBytes?: number;
     hardMaxBytes?: number;
-    /** Test seam: the heap-pressure probe admitChatStructure consults (defaults to live V8 stats). */
+    /** Test seam: the heap-pressure probe consulted by admitChatRequest and admitChatStructure (defaults to live V8 stats). */
     heapPressureCheck?: () => boolean;
   } = {}
 ): RouteHandler {
@@ -71,6 +71,7 @@ export function withChatAdmission(
       controller: options.controller,
       largeBodyBytes: options.largeBodyBytes,
       hardMaxBytes: options.hardMaxBytes,
+      heapPressureCheck: options.heapPressureCheck,
     });
     if (admission.admit === false) {
       void logAdmissionRejection(admission.response, {

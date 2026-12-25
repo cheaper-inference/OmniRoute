@@ -48,11 +48,14 @@ test("unifically is listed as an aggregator", () => {
   assert.equal(AGGREGATOR_PROVIDER_IDS.has("unifically"), true);
 });
 
-test("unifically advertises no free tier", () => {
+test("unifically documents its signup balance and top-up bonus without a Free badge", () => {
   // New accounts get a one-time starting balance. That is not a recurring free
   // allowance, so no Free badge is claimed.
   assert.equal(APIKEY_PROVIDERS.unifically?.hasFree, false);
-  assert.equal(APIKEY_PROVIDERS.unifically?.freeNote, undefined);
+  assert.equal(
+    APIKEY_PROVIDERS.unifically?.freeNote,
+    "New accounts get $0.50 in starting balance, plus a $5 bonus on a first top-up of $25 or more."
+  );
 });
 
 test("unifically copy says media models are out of scope for this entry", () => {

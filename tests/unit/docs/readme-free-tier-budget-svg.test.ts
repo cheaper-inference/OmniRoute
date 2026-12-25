@@ -93,7 +93,7 @@ test("no font is embedded (every string is outlined) and nothing is external", a
   assert.equal((svg.match(/@font-face/g) || []).length, 0);
   const style = svg.slice(svg.indexOf("<style>"), svg.indexOf("</style>"));
   assert.doesNotMatch(style, /font-family|Switzer/, "nothing here is text: no family to name");
-  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Switzer text is drawn as outlines");
+  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Inter text is drawn as outlines");
   assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org\/2000\/svg)|@import|<script|<foreignObject/);
   assert.match(svg, /^<svg viewBox="0 0 1200 \d+" [^>]*role="img"/);
   assert.ok(Buffer.byteLength(svg) < 200 * 1024, "must stay under the 200 KB studio target");
@@ -192,7 +192,7 @@ const footerBottom = (doc: Document) => {
 };
 const footnoteLines = (doc: Document) =>
   Array.from(doc.querySelectorAll("text")).filter(
-    (node) => node.textContent?.startsWith(noteIntro) || node.textContent?.startsWith(notePrefix)
+    (node) => node.getAttribute("x") === "60" && Number(node.getAttribute("y")) > footerBottom(doc)
   );
 const textStartingWith = (doc: Document, prefix: string) => {
   const node = Array.from(doc.querySelectorAll("text")).find((el) =>
@@ -292,7 +292,7 @@ describe("the signup section follows the facts snapshot", () => {
   });
 
   test("the note splits at the sentence boundary and adds one line to the canvas when needed", () => {
-    const firstLabel = `~${"8".repeat(80)}M`;
+    const firstLabel = `~${"8".repeat(70)}M`;
     const { result, svg } = generateWithCode({
       ...code,
       headlineFirst: higherFirst,
@@ -307,6 +307,35 @@ describe("the signup section follows the facts snapshot", () => {
       noteIntro,
       `${steadyNote}, up to ${firstLabel} in your first month with signup credits.`,
     ]);
+  });
+
+  test("an overlong note sentence wraps at a word boundary", () => {
+    const firstLabel = `~${"8".repeat(80)}M`;
+    const { result, svg } = generateWithCode({
+      ...code,
+      headlineFirst: higherFirst,
+      headlineFirstLabel: firstLabel,
+      publicFreeTierBudget: { ...budget, first: higherFirst, oneTime: credits },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const doc = documentFrom(svg);
+    assert.equal(heightOf(doc), heightOf(withCredits) + 32);
+    assertFootnoteLayout(doc, [
+      noteIntro,
+      `${steadyNote}, up to ${firstLabel} in your first month with`,
+      "signup credits.",
+    ]);
+  });
+
+  test("the generator rejects a single footnote word wider than the footer", () => {
+    const { result } = generateWithCode({
+      ...code,
+      headlineFirst: higherFirst,
+      headlineFirstLabel: `~${"8".repeat(200)}M`,
+      publicFreeTierBudget: { ...budget, first: higherFirst, oneTime: credits },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /a footnote line is \d+ px wide and exceeds the 1080 px available/);
   });
 
   for (const [name, oneTime, first] of [

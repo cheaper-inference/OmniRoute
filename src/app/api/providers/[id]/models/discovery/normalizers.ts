@@ -17,14 +17,19 @@ import {
   getClientVisibleAgyModelName,
   isDiscoverableAgyModelId,
 } from "@omniroute/open-sse/config/agyModels.ts";
-import { normalizeAntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
+import {
+  normalizeAntigravityClientProfile,
+  type AntigravityClientProfile,
+} from "@/shared/constants/antigravityClientProfile";
 import {
   ensureAntigravityProjectAssigned,
   isUsableAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
+import { requiresLiveFreeEvidence } from "@/shared/utils/freeModels";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 
@@ -221,6 +226,22 @@ export function mapAntigravityModelForClient(
   };
 }
 
+function discoverAntigravityProject(
+  accessToken: string,
+  fetchImpl: Parameters<typeof ensureAntigravityProjectAssigned>[1],
+  profile: AntigravityClientProfile,
+  authMethod: unknown
+) {
+  return ensureAntigravityProjectAssigned(
+    accessToken,
+    fetchImpl,
+    profile,
+    undefined,
+    undefined,
+    authMethod
+  );
+}
+
 export async function fetchAntigravityDiscoveryModelsCached(
   accessToken: string,
   connectionId: string,
@@ -237,14 +258,16 @@ export async function fetchAntigravityDiscoveryModelsCached(
   }>;
   failure?: DiscoveryFailure;
 }> {
-  const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
+  const { clientProfile, authMethod } = asRecord(providerSpecificData);
+  const profile = normalizeAntigravityClientProfile(clientProfile);
   const cacheKey = `${provider}:${connectionId}:${accessToken.substring(0, 16)}:${profile}`;
   const inflight = antigravityDiscoveryInflight.get(cacheKey);
   if (inflight) return inflight;
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
+    const cliFetch = createAntigravityCliFetch(profile, { provider });
+    const discovered = await discoverAntigravityProject(accessToken, cliFetch, profile, authMethod);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -268,8 +291,9 @@ export async function fetchAntigravityDiscoveryModelsCached(
           guard: getProviderOutboundGuard(),
           proxyConfig: proxy,
           method: "POST",
-          headers: getAntigravityContentHeaders(profile, accessToken),
+          headers: getAntigravityContentHeaders(profile, accessToken, authMethod),
           body: JSON.stringify({}),
+          ...(profile === "cli" ? { fetchFn: cliFetch } : {}),
         });
 
         if (!response.ok) {
@@ -344,7 +368,8 @@ function pickEffortDeclarations(item: Record<string, unknown>): Record<string, u
   return picked;
 }
 
-// Preserve SiliconFlow live evidence and other providers' paid vetoes through
+// Preserve live free evidence for providers without catalog rows (SiliconFlow, Nous Portal:
+// an unsuffixed free id has nothing else, #19562) and other providers' paid vetoes through
 // discovery. Project only the fields consumed by payloadFreeEvidence.
 function pickPricingEvidence(item: Record<string, unknown>): Record<string, unknown> {
   const picked: Record<string, unknown> = {};
@@ -430,7 +455,7 @@ export function normalizeOpenAiLikeModelsResponse(
       return {
         ...pickEffortDeclarations(item),
         ...(isNousCatalog ? pickNousModelCapabilities(item) : {}),
-        ...(fallbackOwner === "siliconflow" || hasPayloadPaidEvidence(item)
+        ...(requiresLiveFreeEvidence(fallbackOwner) || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),
         id,

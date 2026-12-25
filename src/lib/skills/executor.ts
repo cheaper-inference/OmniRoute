@@ -4,14 +4,57 @@ import {
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
 import { skillRegistry } from "./registry";
-import { SkillExecution, SkillStatus, SkillHandler } from "./types";
+import { type Skill, SkillExecution, SkillStatus, SkillHandler } from "./types";
 import { builtinSkills } from "./builtins";
+import { isMarketplaceTextSkill, marketplaceSkillText } from "./marketplaceTextSkill";
 import { getDbInstance } from "../db/core";
 import { getSettings } from "../db/settings";
 import { randomUUID } from "crypto";
 import { logger } from "../../../open-sse/utils/logger.ts";
 
 const log = logger("SKILLS_EXECUTOR");
+
+// skill_executions keeps history only: cap each stored JSON column, drop old rows, and cap the
+// row count, so a busy tool loop cannot grow the database without bound.
+const SKILL_EXECUTION_MAX_JSON_BYTES = 64 * 1024;
+const SKILL_EXECUTION_MAX_AGE_DAYS = 30;
+const SKILL_EXECUTION_MAX_ROWS = 10_000;
+// Prune on the first insert of a database connection, then on every Nth one, not on every insert.
+// The row cap can overshoot by up to N - 1 rows in between.
+const SKILL_EXECUTION_PRUNE_EVERY = 100;
+const insertsSincePrune = new WeakMap<object, number>();
+
+function toStoredJson(value: unknown): string {
+  // History must never fail the call: a value JSON cannot represent (BigInt, a cycle, a bare
+  // function) is stored as a marker instead of throwing after the handler already ran.
+  let json: string | undefined;
+  try {
+    json = JSON.stringify(value);
+  } catch {
+    json = undefined;
+  }
+  if (json === undefined) return JSON.stringify({ unserializable: true });
+  const bytes = Buffer.byteLength(json);
+  return bytes > SKILL_EXECUTION_MAX_JSON_BYTES
+    ? JSON.stringify({ truncated: true, originalBytes: bytes })
+    : json;
+}
+
+function pruneSkillExecutions(db: ReturnType<typeof getDbInstance>): void {
+  const count = insertsSincePrune.get(db) ?? 0;
+  insertsSincePrune.set(db, (count + 1) % SKILL_EXECUTION_PRUNE_EVERY);
+  if (count !== 0) return;
+  try {
+    const cutoff = new Date(Date.now() - SKILL_EXECUTION_MAX_AGE_DAYS * 86_400_000).toISOString();
+    db.prepare("DELETE FROM skill_executions WHERE created_at < ?").run(cutoff);
+    db.prepare(
+      `DELETE FROM skill_executions WHERE id IN
+         (SELECT id FROM skill_executions ORDER BY created_at DESC LIMIT -1 OFFSET ?)`
+    ).run(SKILL_EXECUTION_MAX_ROWS);
+  } catch (err) {
+    log.warn("skills.executor.prune_failed", { error: toSafeSkillErrorMessage(err) });
+  }
+}
 
 class SkillTimeoutError extends Error {
   constructor() {
@@ -183,11 +226,17 @@ export function projectSkillOutputForBoundary(
   }
 }
 
+function resolveUnregisteredHandler(skill: Skill): SkillHandler {
+  if (isMarketplaceTextSkill(skill)) {
+    return async () => ({ result: marketplaceSkillText(skill.handler) });
+  }
+  throw new Error(`Handler not found: ${skill.handler}`);
+}
+
 class SkillExecutor {
   private static instance: SkillExecutor;
   private handlers: Map<string, SkillHandler> = new Map();
   private timeout: number = 30000;
-  private maxRetries: number = 3;
 
   private constructor() {}
 
@@ -204,10 +253,6 @@ class SkillExecutor {
 
   setTimeout(ms: number): void {
     this.timeout = ms;
-  }
-
-  setMaxRetries(count: number): void {
-    this.maxRetries = count;
   }
 
   async execute(
@@ -246,10 +291,11 @@ class SkillExecutor {
         skill.id,
         context.apiKeyId,
         context.sessionId || null,
-        JSON.stringify(input),
+        toStoredJson(input),
         SkillStatus.RUNNING,
         new Date().toISOString()
       );
+      pruneSkillExecutions(db);
 
       const { output, errorMessage, status } = await this.runHandler(skillName, input, {
         apiKeyId: context.apiKeyId,
@@ -260,7 +306,7 @@ class SkillExecutor {
 
       db.prepare(
         `UPDATE skill_executions SET output = ?, status = ?, error_message = ?, duration_ms = ? WHERE id = ?`
-      ).run(output ? JSON.stringify(output) : null, status, errorMessage, durationMs, executionId);
+      ).run(output ? toStoredJson(output) : null, status, errorMessage, durationMs, executionId);
 
       log.info("skills.executor.complete", {
         skillId: skill.id,
@@ -334,7 +380,7 @@ class SkillExecutor {
       }
     }
     if (!handler) {
-      throw new Error(`Handler not found: ${skill.handler}`);
+      handler = resolveUnregisteredHandler(skill);
     }
 
     let output: Record<string, unknown> | null = null;

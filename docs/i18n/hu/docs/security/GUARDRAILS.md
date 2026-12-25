@@ -63,9 +63,7 @@ Folyamat:
    beállítási kulcsok élveznek elsőbbséget; a régi `visionBridge*` kulcsok egy **egyciklusos tartalékként**
    (visszaállítási ablakként) továbbra is megmaradnak. A média bejárása előtt kihagyja,
    ha az áthidalás le van tiltva.
-4. Az üzemmódválasztó (`modalityBridgeVisionMode`, lásd az alábbi táblázatot) dönti el,
-   hogy átirányítás vagy leírás történjen. Az átirányítás `modifiedPayload` értéket ad vissza,
-   amelyben csak a `model` van lecserélve, valamint a `{ rerouted, fromModel, toModel, imagesKept }` metaadatot.
+4. A módválasztó (`modalityBridgeVisionMode`, lásd az alábbi táblázatot) dönti el az átirányítást a leírással szemben. Az átirányítás visszaadja `modifiedPayload` csak `model` cserélve, valamint a meta `{ rerouted, fromModel, toModel, imagesKept }`. Amikor `auto/vision` kérés visszaáll `auto/vision` re automatikus vagy átirányítási módban, a kiválasztott modell megkapja az eredeti képet. Az útválasztó natív képtámogatást igényel a kiválasztott modellen és minden tartalékon, beleértve az alapértelmezett kapcsolati modellt is. URL távoli kép esetén az útválasztó a harmadik féltől származó Claude-formátumú átviteleket és MiniMax -kódot csak soron belüliként kezeli, és megpróbálhat egy URL-képes tartalékot. Anthropic saját API közvetlenül fogadhatja a URL. Az explicit leírás mód továbbra is a feliratútvonalat használja.
 5. Leírási útvonal: a képek száma a `maxImages` értékre van korlátozva, a feladathoz igazodó prompt összeállítása,
    a leírási gyorsítótár lekérdezése, majd a látásmodell meghívása **párhuzamosan**
    (`Promise.allSettled`) történik, és a képek helyére `[Image N]: <description>` szövegrészek kerülnek.
@@ -158,14 +156,7 @@ nem csupán a „nincs beállítva” állapot alapértelmezett értéke.
 
 #### Leíró gyorsítótár (`modalityBridge/bridgeCache.ts`)
 
-Memóriában tárolt LRU + TTL gyorsítótár a leíró kimenetekhez, amelyet az egész
-folyamat közösen használ. A kulcs =
-`sha256(imageRef + composedPrompt + configuredBridgeModel)`, hossz-előtagos
-keretezéssel (így nincsenek mezőhatárok közötti ütközések). A modellkomponens
-a **konfigurált** hídmodell, nem pedig a ténylegesen válaszoló modell —
-a `callVisionModel` belsőleg tartalékmodellre válthat, és a próbálkozásonkénti
-kulcsképzés széttöredezné a gyorsítótárat. A sikertelen leírások soha nem kerülnek
-gyorsítótárba. Beállítások:
+Memórián belüli LRU + TTL gyorsítótár a kimenetek leírásához, megosztott a folyamat egészében. A látáskulcs kivonatolja a soros képreferenciát, az alappromptot és a konfigurált hídmodellt. Nem tartalmazza a feladat-tudatos promptot vagy a ténylegesen válaszoló modellt, amely visszaesés után eltérhet, így az ügyfél által egy későbbi körben újra elküldött változatlan kép újra felhasználja a leírását. A szolgáltatói előtag nélküli modellnév, amely egy konkrét célállomásra feloldódik, ugyanazt a megosztott gyorsítótárat használja. A sikertelen leírások soha nem kerülnek gyorsítótárba. Beállítások:
 
 | Kulcs                           | Alapérték | Tartomány |
 | ------------------------------- | --------- | --------- |
@@ -611,8 +602,7 @@ eltávolítása nélkül.
   `output[].content[].text` mezőket). Ha bármilyen kitakarás történik, a
   módosított válasz váltja fel az eredetit.
 
-A védelmi réteg soha nem blokkol; csak megjegyzésekkel látja el
-(`meta.detections`, `meta.redacted`) vagy átírja a tartalmat.
+A védőkorlát soha nem blokkolja a kérést; csak annotál (`meta.detections`, `meta.redacted`) vagy átír. Blokkolja a nem adatfolyamos választ, amely ezután `400`-t kap, amikor `PII_RESPONSE_SANITIZATION_MODE=block` egyezést talál, és ha a válasz nem ellenőrizhető. Ebben a módban a szemantikai gyorsítótár válasza átmegy a hívás utáni hookokon, mielőtt újrajátszaná. Ha valamelyik blokkolja vagy módosítja, a kérés a szolgáltatóhoz kerül.
 
 **Visszafordítható tároló (`PII_REVERSIBLE_VAULT_ENABLED`, alapértelmezés szerint `false`).** Amikor a
 `PII_REDACTION_ENABLED` és a `PII_REVERSIBLE_VAULT_ENABLED` is be van kapcsolva (DB-felülírás >
@@ -691,15 +681,7 @@ változók és konstruktorbeállítások vezérlik:
 | Mód               | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                      | `warn`  | Injekciós szabályzat: `block`, `warn` vagy `log`. (A `redact` visszamenőleges kompatibilitás miatt elfogadott, de **nem** távolítja el az injekció szövegét; a kérésben szereplő személyes adatok átírását a `PII_REDACTION_ENABLED` vezérli.) |
 | Blokkolási küszöb | `blockThreshold` opció / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | A blokkoláshoz szükséges minimális súlyosság. Az alapértelmezés szerint a közepes súlyosságú esetek csak megfigyelésre kerülnek.                                                                                                               |
 
-**A módok prioritása** (`getMode`): a hívó `options.mode` értéke →
-`INJECTION_GUARD_MODE` **DB-s funkciójelző-felülbírálása** (Dashboard →
-Settings → Feature Flags) → `INJECTION_GUARD_MODE` környezeti változó →
-`INPUT_SANITIZER_MODE` környezeti változó → `warn`. A Dashboardon megadott
-felülbírálás ezért elsőbbséget élvez a környezeti változókkal szemben, így a
-Feature Flags felülete újraindítás nélkül, futás közben vezérli a védelmi
-réteget. Az adatbázis olvasása hibabiztos: hiba esetén a védelmi réteg a
-környezeti változókon alapuló működésre áll vissza, és ha nincs felülbírálás,
-a működés megegyezik a kizárólag környezeti változókat használó feloldással.
+**Mód elsőbbség** (`resolveInjectionMode`): hívó `options.mode` → `INJECTION_GUARD_MODE`**DB funkciójelző felülbírálása** (Irányítópult → Beállítások → Funkciójelzők) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. A műszerfal felülbírálása ezért nyeri az env vars-okat, így a Feature Flags UI élesben vezérli a futóvédőt (nincs újraindítás). A DB olvasás hibabiztos: ha hibázik, az őr visszaáll az env-alapú viselkedésre, és ha nincs felülírás beállítva, a viselkedés megegyezik az env-only felbontással.
 
 Észlelési források:
 
@@ -719,10 +701,7 @@ az esetet, de engedélyezi a hívást. A megosztott
 számára, akik a regisztráción keresztül történő feldolgozás nélkül szeretnék
 kiértékelni a promptokat.
 
-**Vizsgálati korlát (v3.8.20):** az észlelő csak az egyesített prompt szövegének **első 16 KB-ját** vizsgálja — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bájt) a
-`src/shared/utils/inputSanitizer.ts` fájlban. A `detectInjection()` és az
-`evaluatePromptInjection()` egyaránt `slice(0, MAX_INJECTION_SCAN_BYTES)` műveletet hajt végre a mintaciklus futtatása előtt. A befecskendezési direktívák általában a bemenet elején találhatók, így ez több száz kilobájtos hasznos terhelések esetén korlátozza a regex CPU-/GC-terhelését a felismerés gyengítése nélkül (vö.
-#3932, #4041).
+**Szkennelés kötött (v3.8.20):** a detektor legfeljebb ellenőrzi** 16 KB** az egyesített prompt szövegből — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 karakter) `src/shared/utils/inputSanitizer.ts` ben. A hosszabb szöveg a minta hurok előtti első és utolsó 8 KB -re csökken. Ez CPU/GC regex korlátot korlátozza több száz KB-os adathordozókon (vö. #3932, #4041).
 
 ### Hitelesítőadat-maszkoló (`credentialMasker.ts`)
 
@@ -739,8 +718,7 @@ kiértékelni a promptokat.
   (címkék: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
   `api_key`, `access_token`, `refresh_token`, `auth_token`, tetszőleges előtaggal, például `DB_`). A címke és az elválasztó megmarad, az érték pedig `[REDACTED:secret]` lesz. Az értéknek legalább 12 karakteresnek kell lennie, ezért az olyan próza, mint a
   `password: required`, olvasható marad; a `$` vagy `%` jellel kezdődő érték (változóhivatkozás) érintetlen marad.
-- A védelmi szabály soha nem blokkol; csak átír (`modifiedPayload` /
-  `modifiedResponse`) és metaadatot ad hozzá (`meta.credentialsRedacted`, `meta.count`).
+- A védőkorlát átírja (`modifiedPayload` / `modifiedResponse`) és megjegyzéseket (`meta.credentialsRedacted`, `meta.count`). Csak egy esetben blokkol: a 64 szintnél mélyebben beágyazott rakományt nem lehet ellenőrizni hitelesítő adatok szempontjából, ezért a rendszer elutasítja, nem pedig maszkolás nélkül továbbítja.
 
 Regressziós védelem: `tests/unit/credential-masker-guardrail.test.ts`.
 
@@ -934,7 +912,7 @@ A `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` összegyűjti a jel
 duplikációmentes listáját. Öt csatorna létezik, amelyeket az alábbi sorrendben olvas be, majd egyetlen listába egyesít
 (duplikációk eltávolításakor az első előfordulás marad meg):
 
-1. `apiKeyInfo.disabledGuardrails`
+1. `apiKeyInfo.disabledGuardrails` (olvasd, de ma egyetlen beállítás sem tárolja)
 2. A kérés törzsének legfelső szintű `disabledGuardrails` mezője
 3. A kérés törzsének `metadata.disabledGuardrails` mezője (csak akkor, ha a `metadata` objektum)
 4. Az `x-omniroute-disabled-guardrails` fejléc
@@ -949,6 +927,8 @@ Az értékek lehetnek karakterláncokat tartalmazó tömbök vagy vesszővel elv
 és kisbetűs kebab-case formára normalizálódnak (`pii_masker` → `pii-masker`), az üres elemek pedig törlődnek. Az eredmény a
 `context.disabledGuardrails` mezőn keresztül kerül a registrybe, amely kihagyja az egyező guardraileket
 (`skipped: true` a `results` tömbben).
+
+`block` módban a kezelő választása nyer: `prompt-injection` a 2. csatornáról az 5. csatornára esik, ahol a kérés kitöltheti. Mivel ma már semmi sem tárolja az 1-es csatornát, nincs kivétel API kulcsonként: a szerver, amelynek szüksége van rá `warn` vagy `log` módot használ. Ezekben az üzemmódokban és minden más védőkorlátnál a csatornák a fent leírtak szerint működnek.
 
 A letiltási lista csak a **registryre** van hatással. A promptinjektálás `block` módja kötelező érvényű határ:
 a promptinjektálást védő middleware (`src/middleware/promptInjectionGuard.ts`) a
@@ -971,8 +951,7 @@ Minden, a `src/sse/handlers/chat.ts` és az
 `open-sse/handlers/chatCore.ts` fájlon áthaladó kérés esetén (a
 [Hatókör és korlátok](#coverage-and-limits) alatt felsorolt chat-családba tartozó útvonalakon):
 
-1. A `resolveDisabledGuardrails(...)` létrehozza a kihagyási listát az API-kulcs, a törzs
-   és a fejlécek alapján.
+1. `resolveDisabledGuardrails(...)` a kihagyási listát API kulcsból, törzsből és fejlécekből építi fel ( `prompt-injection` nélkül a törzsből és a fejlécekből `block` módban).
 2. A `guardrailRegistry.runPreCallHooks(body, ctx)` növekvő prioritási sorrendben futtatja a védelmi korlátokat:
    - A letiltott védelmi korlátok `skipped` állapotúként lesznek rögzítve.
    - Az egyes védelmi korlátok `preCall` metódusa a hasznos adatokat a `modifiedPayload` segítségével átírhatja.
@@ -998,7 +977,7 @@ megváltozásakor ezeket a teszteket szándékosan kell frissíteni.
 | Hook / vezérlő                       | Ezen fut                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `runPreCallHooks`                    | A `handleChat` által kezelt kéréseken (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (és `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, valamint a Telegram csevegési proxyján. Továbbá a dashboard tesztvégpontján: `/api/guardrails/test`. A pre-call tiltás HTTP 400-at ad vissza. |
-| `runPostCallHooks`                   | Csak **nem streamelt** csevegési válaszokon (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). A streamelt válaszok soha nem jutnak el hozzá.                                                                                                                                                                                                                                                                                                     |
+| `runPostCallHooks`                   | **Nem adatfolyam** csak csevegési válaszok (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), és szemantikai gyorsítótár bejegyzések, amikor a PII szűrő `block` módban van (`postCallGuardrailContext.ts`). A streamelt válaszok soha nem érik el.                                                                                                                                                                                               |
 | Streamelt PII                        | A `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), amelyet a `streamingPipeline.ts` illeszt a folyamatba, ha a `PII_RESPONSE_SANITIZATION` be van kapcsolva. Ez nem védőkorlát, ezért a letiltási csatornák nincsenek rá hatással.                                                                                                                                                                                                        |
 | Visszafordítható PII-tároló          | Csak a `handleChat` által kezelt kéréseken, ha a `PII_REDACTION_ENABLED` és a `PII_REVERSIBLE_VAULT_ENABLED` be van kapcsolva. A tokeneket a `pii-masker` pre-call hook hozza létre, és a `handleChat` kilépésekor állítja vissza (`src/lib/pii/requestTokenVaultScope.ts`). A `pii-masker` letiltása egy kérésnél azt jelenti, hogy semmi nem jön létre.                                                                                              |
 | Injection-guard middleware (örökölt) | Minden promptot tartalmazó `/v1` útvonalon, a csevegési útvonalakat is beleértve (lásd az [útvonal-lefedettséget](#injection-guard-route-coverage--red-team-phase-8--block-d)). Csak promptinjekciót kezel.                                                                                                                                                                                                                                            |
@@ -1138,7 +1117,7 @@ amely felhasználói promptokat fogad. Figyelembe veszi az `INJECTION_GUARD_MODE
 | Generatív        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn                |
 | Adatok           | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn                |
 
-A szövegkinyerés (`extractMessageContents`) a `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` mezőket fedi le.
+A szövegkivonás (`extractMessageContents`) `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` fájlokat fedi le. Az eszköz eredményei a három kérésformátumban olvashatók: Chat `role: "tool"` üzenetek, Claude `tool_result` blokkok és Válaszelemek (a `*_output` elemek `output` mezője, `mcp_call`, `file_search_call`, `code_interpreter_call`; lásd `src/shared/utils/responsesToolOutput.ts`).
 
 **Red team (éjszakai futtatás, `nightly-llm-security.yml`):** a promptfoo ellenőrzi, hogy minden útvonal blokkolja
 az OWASP-LLM korpuszt `INJECTION_GUARD_MODE=block` módban; a garak teszteket futtat (titkos kulcs nélkül kihagyja).

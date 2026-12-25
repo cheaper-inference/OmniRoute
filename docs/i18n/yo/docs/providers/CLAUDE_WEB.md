@@ -6,155 +6,111 @@
 
 ## `claude-web`
 
-`claude-web` ń fi àwọn ìbéèrè ìjíròrò tó tẹ̀lé ọ̀nà-kíkọ́ OpenAI ránṣẹ́ nípasẹ̀ ìjókòó aṣàwákiri `claude.ai` tí a ti fìdí rẹ̀ múlẹ̀. Olùṣiṣẹ́ náà ń mú kúkì tí a pèsè wá sí ìrísí boṣewa, ń yan àjọ kan tí a ti fìdí ìdánimọ̀ rẹ̀ múlẹ̀, ń pèsè ipò ìjíròrò sílẹ̀, ń yan ọ̀nà ìgbékalẹ̀ tààrà tàbí ti aṣàwákiri, ó sì ń túmọ̀ ìdáhùn SSE láti orísun òkè pẹ̀lú ìmúlò àwọn òfin tó muna. Ìṣètò gbogbo ìlànà náà wà ní
-`open-sse/executors/claude-web.ts:320`.
+`claude-web` firanṣẹ awọn ibeere iwiregbe ọna kika OpenAI nipasẹ igba aṣawakiri `claude.ai` ti o jẹri. Oluṣe adaṣe ṣe deede kuki ti a pese, ṣe ipinnu agbari ti o jẹri, mura ipo ibaraẹnisọrọ, yan taara tabi irinna ẹrọ aṣawakiri, ati tumọ ni muna idahun SSE ti oke. Orchestration wa ni `open-sse/executors/claude-web.ts:320`.
 
-> **Ṣé o ṣẹ̀ṣẹ̀ bẹ̀rẹ̀ sí í lo àwọn olùpèsè Web Cookie?**
+> **Tuntun si awọn olupese kuki wẹẹbu?**
 >
-> Ka **`docs/getting-started/WEB-COOKIE-GUIDE.md`** fún ìlànà ìṣètò gbogbogbò, ìtọ́sọ́nà ìfàṣẹsí, àwọn ààlà, àti yíyanjú ìṣòro kí o tó tẹ̀lé ìtọ́sọ́nà tó jẹ́ pàtó fún olùpèsè yìí.
+> Ka**`docs/getting-started/WEB-COOKIE-GUIDE.md`** fun ilana iṣeto gbogboogbo, itọnisọna ijẹrisi, awọn idiwọn, ati laasigbotitusita ṣaaju ṣiṣe atẹle itọsọna olupese-pato.
 
-### Àkójọ àwọn model
+### Katalogi awoṣe
 
-Ìforúkọsílẹ̀ olùpèsè ń ṣàfihàn àwọn ID model aláìyípadà méje wọ̀nyí gan-an lọ́wọ́lọ́wọ́
-(`open-sse/config/providers/registry/claude/web/index.ts:11`):
+Iforukọsilẹ olupese ṣe afihan deede awoṣe aimi mẹrin wọnyi IDs (`open-sse/config/providers/registry/claude/web/index.ts:17`):
 
-| ID model                    | Orúkọ àfihàn            |
-| --------------------------- | ----------------------- |
-| `claude-fable-5`            | Claude Fable 5 (web)    |
-| `claude-opus-4-8`           | Claude Opus 4.8 (web)   |
-| `claude-sonnet-5`           | Claude Sonnet 5 (web)   |
-| `claude-haiku-4-5-20251001` | Claude Haiku 4.5 (web)  |
-| `claude-opus-4-7`           | Claude Opus 4.7 (web)   |
-| `claude-opus-4-6`           | Claude Opus 4.6 (web)   |
-| `claude-sonnet-4-6`         | Claude Sonnet 4.6 (web) |
+| Awoṣe ID                 | Fi oruko han                  |
+| ------------------------ | ----------------------------- |
+| `claude-sonnet-5-5`      | Claude Sonnet 5.5 (ayelujara) |
+| `claude-haiku-5-5`       | Claude Haiku 5.5 (ayelujara)  |
+| `claude-sonnet-5`        | Claude Sonnet 5 (ayelujara)   |
+| `claude-3-opus-20240229` | Claude Opus 3 (ayelujara)     |
 
-A kò ṣe ìmúṣẹ ìṣàwárí model aláyípadà fún olùpèsè yìí. Àtòkọ òkè ni àkójọ tí àsìkò ìṣiṣẹ́ ń lò.
+Eyikeyi awoṣe ID ni a kọ pẹlu 400 ṣaaju fifiranṣẹ ohunkohun si `claude.ai`.
 
-### Àwọn ẹ̀rí ìwọlé àti ìyanju àjọ
+> **Awoṣe ti fẹyìntì:** `claude-sonnet-4-6` ko tun funni nipasẹ claude.ai picker ọfẹ (a ṣe akojọ rẹ bi ifẹhinti lẹnu iṣẹ ni 2026-12-07 ati yọkuro nipasẹ 2026-12-15), nitorinaa ko si ninu iforukọsilẹ. Awọn ibeere pin si `cw/claude-sonnet-4-6` bayi da 400; lo awoṣe ti a ṣe akojọ dipo (`claude-haiku-5-5` ni aiyipada).
 
-Pèsè bóyá àkọlé Cookie `claude.ai` ní kíkún tàbí iye ìjókòó lásán. Àwọn iye lásán ni a ń mú wá sí ìrísí `sessionKey`; àwọn kúkì mìíràn ni a ń fi sílẹ̀ bí a bá pèsè wọn. Olùṣiṣẹ́ náà gba kúkì nípasẹ̀ `cookie` tàbí `apiKey`, ó sì
-ń ka àwọn iye `deviceId` àti `orgId` àṣàyàn láti inú dátà ìsopọ̀
-(`open-sse/executors/claude-web.ts:72`).
+Awari awoṣe ti o ni agbara ko ṣe imuse fun olupese yii. Atokọ ti o wa loke ni katalogi akoko asiko.
 
-Tí `orgId` kò bá sí, olùṣiṣẹ́ náà máa pe `GET https://claude.ai/api/organizations`, yóò sì lo àjọ àkọ́kọ́ tí ìjókòó Claude Web tí a ti fìdí rẹ̀ múlẹ̀ dá padà
-(`open-sse/executors/claude-web.ts:141`). Yóò dá iṣẹ́ dúró pátápátá tí kò bá rí àjọ tó fẹsẹ̀ múlẹ̀, yóò jabo ìkọ̀ ìfàṣẹsí ìjókòó gẹ́gẹ́ bí 401, yóò sì ṣe ìyàtọ̀ láàárín ìpèníjà Cloudflare àti ìkùnà ìfàṣẹsí.
+> [!WARNING]
+> **Claude Web jẹ ọna fun awọn olumulo claude.ai ọfẹ lati de ọdọ Claude, kii ṣe ọna fun awọn olumulo ti o sanwo.** Iwe akọọlẹ isanwo ti o nlo o ṣee ṣe pupọ lati ni idinamọ patapata fun irufin Awọn ofin Iṣẹ. Fun idi eyi atokọ awoṣe olupese yii ni awọn awoṣe nikan ti akọọlẹ ọfẹ le lo, pẹlu Opus 3, eyiti koodu Claude ko funni.** Awọn olumulo ti o sanwo ni a gba nimọran gidigidi lati lo koodu Claude tabi Anthropic API dipo** , ayafi ti wọn ba nilo Opus 3.
 
-### Àwọn iṣẹ́ ìjíròrò
+### Awọn iwe eri ati ipinnu agbari
 
-Object `claude_web` àṣàyàn tó wà ní ìpele òkè tẹ̀lé òfin tó muna. A kọ àwọn field tí a kò mọ̀. Àwọn field tí ó gbà ni a ṣàlàyé ní `open-sse/executors/claude-web/session.ts:50`:
+Pese boya akọsori kuki `claude.ai` ni kikun tabi iye igba igba igboro. Awọn iye igboro jẹ deede si `sessionKey`; Awọn kuki miiran ti wa ni ipamọ ti o ba pese. Oluṣeto gba kuki naa nipasẹ `cookie` tabi `apiKey` o si ka `deviceId` iyan ati awọn iye `orgId` lati data asopọ (`open-sse/executors/claude-web.ts:72`).
 
-| Field                 | Ìtumọ̀                                                           |
-| --------------------- | --------------------------------------------------------------- |
-| `operation`           | `completion` ní àìrídìmú; lo `retry` láti tún turn kan gbìyànjú |
-| `conversation_id`     | UUID tó ṣe kedere fún ìjíròrò tó ti wà                          |
-| `parent_message_uuid` | UUID tó ṣe kedere fún ìfiránṣẹ́ olùrànlọ́wọ́ tó jẹ́ parent          |
-| `timezone`            | Orúkọ agbègbè àkókò IANA tó fẹsẹ̀ múlẹ̀                           |
-| `locale`              | Locale tó bá ìgbékalẹ̀ mu                                        |
-| `tool_states`         | Array ipò irinṣẹ́ àkọọ́lẹ̀ àṣàyàn, tó ní ààlà 128 entries          |
+Ti `orgId` ko ba si, oluṣe n pe `GET https://claude.ai/api/organizations` o si lo eto akọkọ ti a da pada nipasẹ igba oju opo wẹẹbu Claude ti o jẹri (`open-sse/executors/claude-web.ts:141`). O kuna ni pipade nigbati ko si agbari to wulo ti o pada, awọn ijabọ ti a kọ aṣẹ igba bi 401, ati pe o ṣe iyatọ ipenija Cloudflare lati ikuna ijẹrisi.
 
-Àwọn ìbéèrè tí a pèsè sílẹ̀ ń lo ọ̀kan nínú endpoint orísun òkè méjì
-(`open-sse/executors/claude-web.ts:203`):
+### Awọn iṣẹ ibaraẹnisọrọ
 
-- Turn tuntun tàbí títẹ̀síwájú máa ń fi ránṣẹ́ sí
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
-- Ìtúnṣègbìyànjú máa ń fi ránṣẹ́ sí
-  `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
+Ohun aṣayan `claude_web` oke-ipele jẹ ti o muna. Awọn aaye ti a ko mọ ni a kọ. Awọn aaye ti o gba ni asọye ni `open-sse/executors/claude-web/session.ts:50`:
 
-Turn tuntun máa ń ní `create_conversation_params`. Títẹ̀síwájú tí a ti cache tàbí tí a so pọ̀ ní kedere máa ń ní `parent_message_uuid`, kò sì ní `create_conversation_params`. Ìtúnṣègbìyànjú nílò ipò ìjíròrò àti ti parent-message méjèèjì, kò sì fi prompt kankan ránṣẹ́
-(`open-sse/executors/claude-web/session.ts:254`). Àwọn ìjíròrò tuntun máa ń ṣí UI tí a ti fìdí rẹ̀ múlẹ̀ ní `/new`; àwọn títẹ̀síwájú tí a ti cache tàbí tí a so pọ̀ ní kedere máa ń ṣí ojú ìwé ìjíròrò náà gan-an
-(`open-sse/executors/claude-web/session.ts:324`).
+| Aaye                  | Itumo                                                        |
+| --------------------- | ------------------------------------------------------------ |
+| `operation`           | `completion` nipa aiyipada; lo `retry` fun a tun             |
+| `conversation_id`     | UUID ti o fojuhan fun ibaraẹnisọrọ to wa tẹlẹ                |
+| `parent_message_uuid` | UUID o fojuhan fun ifiranṣẹ oluranlọwọ obi                   |
+| `timezone`            | Wulo orukọ agbegbe-akoko IANA                                |
+| `locale`              | Agbegbe ti o wulo ni igbekale                                |
+| `tool_states`         | Eto akọọlẹ irinṣẹ-ipinle yiyan, ni opin si awọn titẹ sii 128 |
 
-Ipò ìjíròrò jẹ́ cache inú-memory tí a fi scope àkọọ́lẹ̀ SHA-256 àti transcript olùpè ní ìrísí canonical ṣe key. Àwọn entry máa ń parí lẹ́yìn ìṣẹ́jú 30, cache náà sì ní ààlà entries 5,000
-(`open-sse/executors/claude-web/session.ts:12`). A máa ń commit ipò náà lẹ́yìn tí parser stream tó muna bá rí `message_stop` nìkan; ìtúnibẹ̀rẹ̀ process máa ń pa á tì. Tí cache miss bá ṣẹlẹ̀, a máa serialize ìbéèrè olópọ̀-ìfiránṣẹ́ sí prompt ìmúpadàbọ̀sípò kan dípò kí a pa àwọn ìfiránṣẹ́ ìṣáájú rẹ́ ní ìdákẹ́jẹ́.
+Awọn ibeere ti a pese sile lo ọkan ninu awọn aaye ipari oke meji (`open-sse/executors/claude-web.ts:203`):
 
-Locale àti agbègbè àkókò ń lo ìṣáájú yìí: iye `claude_web` ìbéèrè, iye ìsopọ̀, iye àsìkò ìṣiṣẹ́, lẹ́yìn náà `en-US` fún locale tàbí `UTC` fún agbègbè àkókò
-(`open-sse/executors/claude-web/session.ts:218`).
+- Titun tabi atẹle awọn ifiweranṣẹ si `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/completion`.
+- Tun gbiyanju awọn ifiweranṣẹ si `POST https://claude.ai/api/organizations/{orgId}/chat_conversations/{conversationId}/retry_completion`.
 
-### Àwọn irinṣẹ́ àti payload ìbéèrè
+Titan tuntun pẹlu `create_conversation_params`. Ifipamọ tabi atẹle ti o sopọ mọ ni gbangba pẹlu `parent_message_uuid` ati fi `create_conversation_params` silẹ. Tun gbiyanju nilo ibaraẹnisọrọ mejeeji ati ipo ifiranṣẹ obi ko si firanṣẹ ni kiakia (`open-sse/executors/claude-web/session.ts:254`). Awọn ibaraẹnisọrọ titun ṣii UI ti o jẹri ni `/new`; cache tabi awọn atẹle ti o sopọ mọ ni gbangba ṣii oju-iwe ibaraẹnisọrọ gangan (`open-sse/executors/claude-web/session.ts:324`).
 
-Àwọn ìbéèrè tààrà ń yí àwọn irinṣẹ́ function OpenAI tí olùpè pèsè, tí wọ́n sì bá ìgbékalẹ̀ mu, nìkan padà. Kò sí àtòkọ irinṣẹ́ aláìyípadà àìrídìmú tí a dá lásán
-(`open-sse/executors/claude-web/payload.ts:102`).
+Ipinlẹ ibaraẹnisọrọ jẹ kaṣe iranti inu ti a ṣe bọtini nipasẹ aaye akọọlẹ SHA-256 kan ati iwe afọwọkọ olupe canonical. Awọn titẹ sii dopin lẹhin ọgbọn išẹju 30 ati pe kaṣe ti wa ni cache ni awọn titẹ sii 5,000 (`open-sse/executors/claude-web/session.ts:12`). Ipinle jẹ ifaramo nikan lẹhin olutọpa ṣiṣan ti o muna n ṣakiyesi `message_stop`; ilana tun bẹrẹ jabọ rẹ. Lori ipadanu kaṣe kan, ibeere ifiranṣẹ-ọpọlọpọ ti wa ni lẹsẹsẹ sinu ọna imularada kan dipo sisọ awọn ifiranṣẹ iṣaaju silẹ ni ipalọlọ.
 
-Àwọn ìbéèrè aṣàwákiri, ní ìdakejì, máa ń capture ìbéèrè UI tí a ti fìdí rẹ̀ múlẹ̀, wọ́n sì ń pa àwọn irinṣẹ́ àkọọ́lẹ̀ rẹ̀, àwọn ipò irinṣẹ́, àti àwọn style àdáni mọ́. Ìjíròrò, model, reasoning, prompt, àti àwọn field UUID ìfiránṣẹ́ tí a pèsè sílẹ̀ ṣì máa ń kọjá lórí ìbéèrè tí a capture
-(`open-sse/executors/claude-web/browserTransport.ts:175`). A ń fi hash ti àkọọ́lẹ̀, àjọ, kúkì, locale, àti agbègbè àkókò pinnu scope àwọn template aṣàwákiri, wọ́n sì máa ń parí lẹ́yìn ìṣẹ́jú 30
-(`open-sse/executors/claude-web/browserTransport.ts:11`,
-`open-sse/executors/claude-web/browserTransport.ts:158`). Nígbà tí ìbéèrè tààrà kò bá ní irinṣẹ́ olùpè, ó lè tún template tó ní scope yẹn lò; àwọn irinṣẹ́ olùpè tí a sọ ní kedere ni wọ́n ní ìṣáájú
-(`open-sse/executors/claude-web/browserTransport.ts:214`).
+Agbegbe ati agbegbe aago lo ipo iṣaaju yii: ibeere `claude_web` iye, iye asopọ, iye akoko asiko, lẹhinna `en-US` fun agbegbe tabi `UTC` fun agbegbe aago (`open-sse/executors/claude-web/session.ts:218`).
 
-### Ìyan ọ̀nà ìgbékalẹ̀
+### Irinṣẹ ati ìbéèrè payloads
 
-Ọ̀nà àìrídìmú ni `sendClaudeWebDirect()`, èyí tó ń pe `tlsFetchClaude()` pẹ̀lú profile Chrome 146 tí a ti ṣètò àti kúkì tí a pèsè (`open-sse/services/claudeTlsClient.ts:23`). Kò ṣe ìfilọ́lẹ̀ solver tàbí dá kúkì àfidípò kan sílẹ̀.
+Awọn ibeere taara yipada awọn irinṣẹ iṣẹ OpenAI ti o wulo nikan ti a pese nipasẹ olupe. Ko si atokọ ohun elo aiyipada aimi ti a ṣẹda (`open-sse/executors/claude-web/payload.ts:102`).
 
-Ṣètò `WEB_COOKIE_USE_BROWSER` sí `1`, `true`, tàbí `on` láti jẹ́ kí adapter aṣàwákiri tó ní ààlà sí àkọọ́lẹ̀ jẹ́ ọ̀nà ìgbéwọlé àkọ́kọ́. Ṣètò `OMNIROUTE_BROWSER_POOL` sí ọ̀kan lára àwọn iye kan náà láti
-jẹ́ kí ìpèníjà Cloudflare 403 tí a mọ̀ lè yí padà láti ọ̀nà ìgbéwọlé tààrà sí
-adapter aṣàwákiri (`open-sse/executors/claude-web.ts:195`). Àwọn ìkùnà HTTP mìíràn kì í fa
-ìyípadà padà yẹn.
+Awọn ibeere aṣawakiri dipo gba ibeere UI ti o jẹri ati idaduro awọn irinṣẹ akọọlẹ rẹ, awọn ipinlẹ irinṣẹ, ati awọn ara ti ara ẹni. Ibaraẹnisọrọ ti a ti pese sile, awoṣe, ero, tọ, ati ifiranṣẹ awọn aaye UUID ṣi ṣiparọ ibeere ti o gba silẹ (`open-sse/executors/claude-web/browserTransport.ts:175`). Awọn awoṣe aṣawakiri jẹ dopin nipasẹ hash ti akọọlẹ, agbari, kuki, agbegbe, ati agbegbe aago ati pari lẹhin ọgbọn išẹju 30 (`open-sse/executors/claude-web/browserTransport.ts:11`, `open-sse/executors/claude-web/browserTransport.ts:158`). Nigbati ibeere taara ko ni awọn irinṣẹ olupe, o le tun lo awoṣe ti o ni iwọn; Awọn irinṣẹ olupe ti ko boju mu ni iṣaaju (`open-sse/executors/claude-web/browserTransport.ts:214`).
 
-Adapter aṣàwákiri ń pa àwọn cookie mọ́ sínú context Playwright tí a kó jọ kan náà, ó ń lo key
-hashed tó ní ààlà tí a ṣàlàyé lókè, ó sì ń fi ìparí iṣẹ́ ránṣẹ́ láti inú context yẹn
-(`open-sse/executors/claude-web/browserTransport.ts:444`). Kò máa ń gbe cookie tí aṣàwákiri
-ti yanjú jáde sí client TLS tààrà láé. Àwọn ìgbìyànjú aṣàwákiri lẹ́ẹ̀kansi nílò template UI
-tí kò tíì parí tí a so mọ́ context Playwright gangan kan náà
-(`open-sse/executors/claude-web/browserTransport.ts:467`). Kíka ìdáhùn aṣàwákiri ń ṣiṣẹ́ ní
-ìpele-ní-ìpele nínú ojú-ìwé tí a ti jẹ́rìí sí, ó ń bọ̀wọ̀ fún ìfagilé request, ó sì ń fagilé
-body upstream ní kété tí ó bá kọjá 16 MiB
-(`open-sse/executors/claude-web/browserTransport.ts:259`).
+### Aṣayan gbigbe
 
-Executor náà ń dá àfihàn audit tí a ti fi àwọn apá ìkọ̀kọ̀ pamọ́ padà sí logger request tí a
-ń pín: organization, UUID conversation àti message, ọ̀rọ̀ prompt, àwọn ìtumọ̀ tool, cookies,
-àti àwọn device identifiers ni a yọ kúrò (`open-sse/executors/claude-web.ts:237`,
-`open-sse/executors/claude-web.ts:252`). Àwọn exception transport tún ń dá àṣìṣe ìsopọ̀
-gbogbogbò padà dípò message tí a ju jáde.
+Ọna aiyipada ni `sendClaudeWebDirect()`, eyiti o pe `tlsFetchClaude()` pẹlu profaili Chrome 146 ti a tunto ati kuki ti a pese (`open-sse/services/claudeTlsClient.ts:23`). Ko ṣe ifilọlẹ olutọpa tabi ṣe iṣelọpọ kuki aropo.
 
-### Ìhùwàsí SSE
+Ṣeto `WEB_COOKIE_USE_BROWSER` si `1`, `true`, tabi `on` lati jẹ ki ohun ti nmu badọgba ẹrọ aṣawakiri ti o ni iwọn akoto jẹ irinna akọkọ. Ṣeto `OMNIROUTE_BROWSER_POOL` si ọkan ninu awọn iye kanna lati gba ipenija Cloudflare 403 ti a mọ lati ṣubu sẹhin lati gbigbe taara si ohun ti nmu badọgba aṣawakiri (`open-sse/executors/claude-web.ts:195`). Awọn ikuna HTTP miiran ko ṣe okunfa ipadasẹhin yẹn.
 
-`createClaudeWebResponse()` ń bójú tó framing LF tàbí CRLF àti àwọn field `data:` ọlọ̀pọ̀
-ìlà. Ó ń yí àwọn text delta sí `content`, àwọn thinking delta sí `reasoning_content`, àti
-àwọn event metadata tí a mọ̀ sí extension ìdáhùn `claude_web`. Event metadata kọ̀ọ̀kan ni a
-ń ṣe àfihàn rẹ̀ nípasẹ̀ allowlist field tirẹ̀
-(`open-sse/executors/claude-web/stream.ts:37`). Metadata conversation, parent-message,
-assistant-message, àti operation tún wà nínú àwọn header `X-OmniRoute-Claude-Web-*`
-(`open-sse/executors/claude-web/stream.ts:364`).
+Ohun ti nmu badọgba ẹrọ aṣawakiri n tọju awọn kuki sinu ipo Playwright ti o ṣajọpọ kanna, nlo bọtini hashed scoped ti a ṣalaye loke, o si fi ipari ranṣẹ lati ibi-ọrọ yẹn (`open-sse/executors/claude-web/browserTransport.ts:444`). Ko ṣe okeere kuki ti ẹrọ aṣawakiri kan si okeere si alabara TLS taara. Awọn igbiyanju aṣawakiri nilo awoṣe UI ti ko pari ti a so mọ ipo Playwright gangan kanna (`open-sse/executors/claude-web/browserTransport.ts:467`). Idahun aṣawakiri ka ṣiṣe ni afikun ni oju-iwe ti o jẹri, ifagile ibeere ọlá, ati fagile ara ti oke ni kete ti o ba kọja 16 MiB (`open-sse/executors/claude-web/browserTransport.ts:259`).
 
-Parser náà ń dá iṣẹ́ dúró láìláyè tẹ̀síwájú lórí JSON tí kò péye, àwọn event `error` upstream,
-àwọn irú event tí a kò mọ̀, ìṣètò tí kò tọ́, àìbáramu content-block, tàbí EOF ṣáájú
-`message_stop`. Output streaming ń mú chunk ìparí kan àti `[DONE]` kan jáde; output buffered
-ń lo parser kan náà. Parser náà ka `message_stop` sí òpin lẹ́sẹ̀kẹsẹ̀, ó ń fagilé data upstream
-tó ń bọ̀ lẹ́yìn, ó sì ń tan ìfagilé downstream lọ sí reader upstream
-(`open-sse/executors/claude-web/stream.ts:461`,
-`open-sse/executors/claude-web/stream.ts:563`). Àwọn ìlà SSE tí a kò parí àti àwọn event tí
-a kójọ ni a fi ààlà 1 MiB sí (`open-sse/executors/claude-web/stream.ts:17`,
-`open-sse/executors/claude-web/stream.ts:62`).
+Oluṣẹṣẹ naa da ifojusọna iṣatunyẹwo ti a tunṣe pada si olutẹ ibeere ti o pin: agbari, ibaraẹnisọrọ ati ifiranṣẹ UUIDs, ọrọ kiakia, awọn asọye irinṣẹ, awọn kuki, ati awọn idanimọ ẹrọ ni a yọkuro (`open-sse/executors/claude-web.ts:237`, `open-sse/executors/claude-web.ts:252`). Awọn imukuro gbigbe tun pada aṣiṣe asopọ jeneriki kuku ju ifiranṣẹ ti o da silẹ.
 
-### Àwọn fáìlì
+### SSE iwa
 
-| Fáìlì                                                    | Ète                                 |
-| -------------------------------------------------------- | ----------------------------------- |
-| `open-sse/config/providers/registry/claude/web/index.ts` | Registry model provider aimi        |
-| `open-sse/executors/claude-web.ts`                       | Ìṣètò ìṣiṣẹ́ executor                |
-| `open-sse/executors/claude-web/payload.ts`               | Ìyípadà payload àti tool            |
-| `open-sse/executors/claude-web/session.ts`               | Ipò turn àti cache transcript       |
-| `open-sse/executors/claude-web/transport.ts`             | Adapter transport tààrà             |
-| `open-sse/executors/claude-web/browserTransport.ts`      | Adapter aṣàwákiri tó ní ààlà àkọọ́lẹ̀ |
-| `open-sse/executors/claude-web/stream.ts`                | Ìtumọ̀ SSE tó muna                   |
-| `open-sse/services/claudeTlsClient.ts`                   | Transport TLS abinibi               |
-| `open-sse/services/browserPool.ts`                       | Àwọn context Playwright tí a kó jọ  |
+`createClaudeWebResponse()` n kapa LF tabi CRLF férémù ati awọn aaye `data:` multiline. O maapu ọrọ deltas si `content`, ironu deltas si `reasoning_content`, ati awọn iṣẹlẹ metadata ti a mọ si itẹsiwaju esi `claude_web`. Iṣẹlẹ metadata kọọkan jẹ iṣẹ akanṣe nipasẹ atokọ iyọọda aaye tirẹ (`open-sse/executors/claude-web/stream.ts:37`). Ibaraẹnisọrọ naa, ifiranṣẹ obi, ifiranṣẹ oluranlọwọ, ati metadata iṣiṣẹ jẹ tun pada ni awọn akọle `X-OmniRoute-Claude-Web-*` (`open-sse/executors/claude-web/stream.ts:364`).
 
-### Ìdánwò
+Atọka naa kuna ni pipade lori JSON ti ko dara, awọn iṣẹlẹ `error` oke, awọn iru iṣẹlẹ ti a ko mọ, pipaṣẹ aiṣedeede, awọn aiṣedeede idinamọ akoonu, tabi EOF ṣaaju `message_stop`. Ṣiṣanjade ṣiṣan njade jade chunk kan ati `[DONE]` kan; iṣẹjade buffered nlo parser kanna. Atọka naa tọju `message_stop` bi ebute lẹsẹkẹsẹ, fagile titọpa data ti oke, o si ṣe ikede ifagile isale si oluka oke (`open-sse/executors/claude-web/stream.ts:461`, `open-sse/executors/claude-web/stream.ts:563`). Awọn laini SSE ti ko pari ati awọn iṣẹlẹ ti a kojọpọ ti wa ni 1 MiB (`open-sse/executors/claude-web/stream.ts:17`, `open-sse/executors/claude-web/stream.ts:62`).
 
-Ṣi suite Claude Web tó ṣe àbájáde kan náà ní gbogbo ìgbà láìlo àwọn credential gidi:
+### Awọn faili
+
+| Faili                                                    | Idi                                                 |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| `open-sse/config/providers/registry/claude/web/index.ts` | Aimi olupese iforukọsilẹ awoṣe                      |
+| `open-sse/executors/claude-web.ts`                       | Executor orchestration                              |
+| `open-sse/executors/claude-web/payload.ts`               | Isanwo ati iyipada ọpa                              |
+| `open-sse/executors/claude-web/session.ts`               | Tan ipinle ati kaṣe tiransikiripiti                 |
+| `open-sse/executors/claude-web/transport.ts`             | Taara irinna ohun ti nmu badọgba                    |
+| `open-sse/executors/claude-web/browserTransport.ts`      | Ohun ti nmu badọgba ẹrọ aṣawakiri ti o dopin akọọlẹ |
+| `open-sse/executors/claude-web/stream.ts`                | Itumọ SSE ti o muna                                 |
+| `open-sse/services/claudeTlsClient.ts`                   | Native TLS irinna                                   |
+| `open-sse/services/browserPool.ts`                       | Pooled Playwright àrà                               |
+
+### Idanwo
+
+Ṣiṣe suite wẹẹbu Claude ipinnu ipinnu laisi awọn iwe-ẹri gidi:
 
 ```powershell
 node --import tsx/esm --test tests/unit/claude-web-auto-refresh.test.ts tests/unit/claude-web-browser-transport.test.ts tests/unit/claude-web-executor-split.test.ts tests/unit/claude-web-live-alignment.test.ts tests/unit/claude-web-payload-runtime.test.ts tests/unit/claude-web-session.test.ts tests/unit/claude-web-sonnet5-registry-6209.test.ts tests/unit/claude-web-stream.test.ts tests/unit/claude-web-transport.test.ts tests/unit/claude-web.test.ts tests/unit/issue-6662-repro.test.ts
 ```
 
-Àwọn case tó gbára lé Playwright nínú `tests/unit/claude-web-auto-refresh.test.ts` ni a fo
-kọjá ní tààrà. Repository yìí kò tíì ní script live-test Claude Web tó ń lo credential
-lọ́wọ́lọ́wọ́, nítorí náà àwọn case tí a fo kọjá yẹn kì í ṣe ẹ̀rí runtime.
+Awọn ọran ti o gbẹkẹle Playwright ni `tests/unit/claude-web-auto-refresh.test.ts` ti foju han gbangba. Ibi ipamọ yii ko ṣe asọye lọwọlọwọ iwe afọwọkọ ifiwe-idanwo wẹẹbu Claude ti ijẹrisi, nitorinaa awọn ọran ti wọn fo kii ṣe ẹri asiko asiko.
 
-### Ìṣètò
+### Ṣeto
 
-1. Bẹ̀rẹ̀ OmniRoute pẹ̀lú `npm run dev` tàbí installation tí a ti build.
-2. Ṣí Dashboard → Providers → Add Provider.
-3. Yan ẹ̀ka Web Cookie àti Claude Web.
-4. Lẹ Cookie header kíkún tí a daakọ láti request `claude.ai` tí a ti jẹ́rìí sí.
+1. Bẹrẹ OmniRoute pẹlu `npm run dev` tabi fifi sori ẹrọ ti a ṣe.
+2. Ṣii Dashboard → Awọn olupese → Fi Olupese kun.
+3. Yan ẹka Kuki wẹẹbu ati Claude Web.
+4. Lẹẹmọ akọsori Kuki ni kikun ti a daakọ lati inu ibeere `claude.ai` ti o jẹri.

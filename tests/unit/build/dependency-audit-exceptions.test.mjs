@@ -256,3 +256,50 @@ test("osv findings: the removed ids come back in the default sort order", () => 
   assert.deepEqual(removed, [...ids].sort());
   assert.notDeepEqual(removed, ids);
 });
+
+test("the committed exceptions do not set aside a glob advisory in the Electron packaging tree (#22142)", () => {
+  // Shape of electron/package-lock.json: app-builder-lib needs tar 7 and reaches glob 7 through
+  // @electron/asar. GHSA-c6wh-w8c3-cv3g covers only glob 14 since 2026-12-21; if it reaches
+  // glob 7 again, the gate has to report it.
+  const lock = {
+    "": { name: "electron", devDependencies: { "app-builder-lib": "^26.0.0" } },
+    "node_modules/app-builder-lib": {
+      version: "26.18.0",
+      dev: true,
+      dependencies: { "@electron/asar": "3.4.1", tar: "^7.5.7" },
+    },
+    "node_modules/@electron/asar": {
+      version: "3.4.1",
+      dev: true,
+      dependencies: { glob: "^7.1.6" },
+    },
+    "node_modules/glob": { version: "7.2.3", dev: true },
+    "node_modules/tar": { version: "7.5.21", dev: true },
+  };
+  const record = (name, severity, via) => ({
+    name,
+    severity,
+    via,
+    nodes: [`node_modules/${name}`],
+  });
+  const globAdvisory = { ...advisory("GHSA-c6wh-w8c3-cv3g", "moderate"), name: "glob" };
+  const report = {
+    auditReportVersion: 2,
+    vulnerabilities: {
+      tar: record("tar", "high", [advisory("GHSA-9239-v992-p74f")]),
+      glob: record("glob", "moderate", [globAdvisory]),
+      "@electron/asar": record("@electron/asar", "moderate", ["glob"]),
+      "app-builder-lib": record("app-builder-lib", "high", ["@electron/asar", "tar"]),
+    },
+    metadata: {
+      vulnerabilities: { info: 0, low: 0, moderate: 2, high: 2, critical: 0, total: 4 },
+    },
+  };
+  const { exceptions } = loadDependencyExceptions();
+  const { applicable } = resolveApplicableExceptions(exceptions, lock, WITHIN);
+  const { excepted } = applyExceptionsToNpmAudit(report, applicable);
+  assert.deepEqual(
+    excepted.filter((name) => name !== "tar"),
+    []
+  );
+});

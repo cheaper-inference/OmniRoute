@@ -32,11 +32,16 @@ function storeFor(scope: string, id = "call_0") {
   );
 }
 
-function replayToOpenAi(assistant: Record<string, unknown>, scope: string) {
+function replayToOpenAi(
+  assistant: Record<string, unknown>,
+  scope: string,
+  provider = PROVIDER,
+  model = MODEL
+) {
   const translated = translateRequest(
     FORMATS.OPENAI,
     FORMATS.OPENAI,
-    MODEL,
+    model,
     {
       messages: [
         { role: "user", content: "hi" },
@@ -46,7 +51,7 @@ function replayToOpenAi(assistant: Record<string, unknown>, scope: string) {
     },
     false,
     null,
-    PROVIDER,
+    provider,
     null,
     { reasoningCacheScope: scope }
   ) as { messages: Array<Record<string, unknown>> };
@@ -76,7 +81,7 @@ function replayToClaude(scope: string) {
     } as never,
     "glm",
     false,
-    null,
+    MODEL,
     { reasoningCacheScope: scope } as never
   ) as unknown as { messages: Array<{ content: Array<{ type: string; thinking?: string }> }> };
   return prepared.messages[1].content.find((block) => block.type === "thinking")?.thinking;
@@ -161,9 +166,46 @@ test("tool_use blocks reaching the translator follow the same scope", () => {
   assert.equal(replayedThinking(SCOPE_A), SECRET);
 });
 
-test("Claude-shape replay follows the same scope", () => {
+test("the same scoped tool call id keeps separate entries per provider and model", () => {
+  const otherProvider = "kimi-coding-apikey";
+  const otherModel = "kimi-k2.6";
+  const otherReasoning = "reasoning that belongs to the kimi target";
   storeFor(SCOPE_A);
+  reasoningCache.cacheReasoningFromAssistantMessage(
+    { role: "assistant", reasoning_content: otherReasoning, tool_calls: [{ id: "call_0" }] },
+    otherProvider,
+    otherModel,
+    { scope: SCOPE_A, historyMessages: [{ role: "user", content: "hi" }] }
+  );
+  assert.equal(replayToOpenAi(openAiToolCall, SCOPE_A)?.reasoning_content, SECRET);
+  assert.equal(
+    replayToOpenAi(openAiToolCall, SCOPE_A, otherProvider, otherModel)?.reasoning_content,
+    otherReasoning
+  );
+});
+
+test("Claude-shape replay follows the same scope and provider", () => {
+  // The Claude-shaped request is prepared for glm, so store the entry under that provider too.
+  reasoningCache.cacheReasoningFromAssistantMessage(
+    { role: "assistant", reasoning_content: SECRET, tool_calls: [{ id: "call_0" }] },
+    "glm",
+    MODEL,
+    { scope: SCOPE_A, historyMessages: [{ role: "user", content: "hi" }] }
+  );
   assert.notEqual(replayToClaude(SCOPE_B), SECRET);
+  assert.equal(replayToClaude(SCOPE_A), SECRET);
+  // The same scoped id stored by another provider is a separate entry and must not overwrite
+  // the glm entry.
+  reasoningCache.cacheReasoningFromAssistantMessage(
+    {
+      role: "assistant",
+      reasoning_content: "reasoning that belongs to deepseek",
+      tool_calls: [{ id: "call_0" }],
+    },
+    PROVIDER,
+    MODEL,
+    { scope: SCOPE_A, historyMessages: [{ role: "user", content: "hi" }] }
+  );
   assert.equal(replayToClaude(SCOPE_A), SECRET);
 });
 
@@ -177,6 +219,10 @@ test("the request scope always names the API key, with or without a session", ()
 });
 
 test("a caller without a scope keeps the plain tool call id", () => {
+  assert.equal(
+    reasoningCache.buildToolCallCacheKey(null, "call_plain", PROVIDER, MODEL),
+    "call_plain"
+  );
   reasoningCache.cacheReasoning("call_plain", PROVIDER, MODEL, SECRET);
   assert.equal(reasoningCache.lookupReasoning("call_plain"), SECRET);
 });

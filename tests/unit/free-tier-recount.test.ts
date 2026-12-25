@@ -24,11 +24,35 @@ describe("diffFacts", () => {
     );
   });
 
-  it("skips keys missing from both snapshots and reports a number-to-object change once", () => {
-    const audio = { providers: 9, unit: "native", quota: { characters: 1 } };
+  it("skips missing keys and reports the changed audio count without reporting quotas", () => {
+    const audio = { providers: 1, unit: "native", quota: { characters: 1 } };
+    const search = { providers: 4, unit: "requests", quota: 100 };
     assert.deepEqual(
-      diffFacts({ code: { freeAudioProviders: 1 } }, { code: { freeAudioProviders: audio } }),
-      [{ key: "code.freeAudioProviders", before: 1, after: audio }]
+      diffFacts(
+        { code: { freeAudioProviders: audio, freeSearchProviders: search } },
+        {
+          code: {
+            freeAudioProviders: { ...audio, providers: 9, quota: { characters: 2 } },
+            freeSearchProviders: { ...search, quota: 200 },
+          },
+        }
+      ),
+      [{ key: "code.freeAudioProviders.providers", before: 1, after: 9 }]
+    );
+  });
+
+  it("compares legacy numeric counts with nested provider counts", () => {
+    assert.deepEqual(
+      diffFacts(
+        { code: { freeAudioProviders: 1, freeSearchProviders: 4 } },
+        {
+          code: {
+            freeAudioProviders: { providers: 1, unit: "native", quota: { credits: 100 } },
+            freeSearchProviders: { providers: 5, unit: "requests", quota: 200 },
+          },
+        }
+      ),
+      [{ key: "code.freeSearchProviders.providers", before: 4, after: 5 }]
     );
   });
 
@@ -43,9 +67,12 @@ describe("diffFacts", () => {
 
   it("reports keys introduced or removed by a snapshot", () => {
     assert.deepEqual(
-      diffFacts({ code: { freeSearchProviders: 4 } }, { code: { freeFetchProviders: 2 } }),
+      diffFacts(
+        { code: { freeSearchProviders: { providers: 4, unit: "requests", quota: 100 } } },
+        { code: { freeFetchProviders: 2 } }
+      ),
       [
-        { key: "code.freeSearchProviders", before: 4, after: undefined },
+        { key: "code.freeSearchProviders.providers", before: 4, after: undefined },
         { key: "code.freeFetchProviders", before: undefined, after: 2 },
       ]
     );
@@ -122,6 +149,21 @@ describe("findStaleClaims", () => {
     for (const key of RECOUNT_KEYS) {
       assert.ok(RECOUNT_CONTEXT[key] instanceof RegExp, key);
     }
+  });
+
+  it("finds stale search and voice provider counts in their own contexts", () => {
+    const changes = [
+      { key: "code.freeSearchProviders.providers", before: 4, after: 6 },
+      { key: "code.freeAudioProviders.providers", before: 9, after: 10 },
+    ];
+    const path = "README.md";
+    const search = "4 free search providers";
+    const voice = "9 free voice providers";
+    const files = [{ path, content: [search, voice, "4 free voice providers"].join("\n") }];
+    assert.deepEqual(findStaleClaims({ changes, files }), [
+      { path, line: 1, key: "code.freeSearchProviders.providers", text: search },
+      { path, line: 2, key: "code.freeAudioProviders.providers", text: voice },
+    ]);
   });
 });
 

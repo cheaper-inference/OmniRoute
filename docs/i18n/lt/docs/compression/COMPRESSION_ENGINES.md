@@ -48,91 +48,75 @@ OmniRoute niekada nedeleguoja sprendimo: adapteris priskiria modelio vartus prie
 griežčiausios apimties, todėl pagrindinės aplinkos nustatymai gali tik susiaurinti
 leidžiamųjų sąrašą, bet niekada jo neišplėsti už OmniRoute išmatuotų kvitų ribų.
 
-## Variklių registras
+## Variklio registras
 
-Registras yra faile `open-sse/services/compression/engines/registry.ts`. Varikliai įgyvendina bendrą
-sutartį:
+Registras gyvena `open-sse/services/compression/engines/registry.ts`. Varikliai sudaro bendrą sutartį:
 
-- `id`: nekintantis variklio ID, pvz., `caveman` arba `rtk`
-- `apply(text, config)`: senasis vykdymo kelias, naudojamas sudėtinėse konvejerinėse sekose
-- `compress(input, config)`: pagrindinis vykdymo kelias, grąžinantis tekstą ir statistiką
-- `getConfigSchema()`: grąžina JSON schemą primenančią galiojančios konfigūracijos struktūrą
+- `id`: stabilus variklio ID, pvz. `caveman` arba `rtk`
+- `apply(text, config)`: senas vykdymo kelias, naudojamas sukrautuose vamzdynuose
+- `compress(input, config)`: pirminis vykdymo kelias, grąžinantis tekstą + statistika
+- `getConfigSchema()`: grąžina į JSON schemą panašią galiojančios konfigūracijos formą
 - `validateConfig(config)`: grąžina `{ valid, errors[] }`
 
-Registracijai naudojama `registerCompressionEngine(engine)` (arba `registerEngine` sudėtingesniais atvejais),
-kuri prieš priimdama iškviečia `assertValidEngine()` ir `validateConfig(defaultConfig)`.
-Norėdami pašalinti variklį vykdymo metu, naudokite `unregisterCompressionEngine(id)`.
+Registruojantis naudojamas `registerCompressionEngine(engine)` (arba `registerEngine` išplėstiniams atvejams), kuris iškviečia `assertValidEngine()` ir `validateConfig(defaultConfig)` prieš priimant. Naudokite `unregisterCompressionEngine(id)`, kad pašalintumėte variklį veikimo metu.
 
-`strategySelector.ts` užregistruoja integruotuosius variklius prieš vykdant glaudinimą. Tai leidžia peržiūrai,
-vykdymo meto glaudinimui, sudėtiniam režimui, testams ir būsimiems varikliams naudoti tą patį vykdymo kelią.
+`strategySelector.ts` registruoja įmontuotus variklius prieš pradedant suspaudimą. Tai leidžia peržiūrai, vykdymo laiko glaudinimui, sudėtiniam režimui, bandymams ir būsimiems varikliams naudoti tą patį vykdymo kelią.
 
-### MCP aprašų glaudinimas (susiję)
+### MCP aprašymo suspaudimas (susijęs)
 
-Atskiras registras glaudina MCP įrankių aprašų metaduomenis registro lygmeniu — žr.
-`open-sse/mcp-server/descriptionCompressor.ts` ir [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Jis pakartotinai naudoja
-Caveman taisykles, tačiau apdoroja įrankių metaduomenis, o ne užklausų naudingąją apkrovą.
+Atskiras registras suglaudina MCP įrankio aprašo metaduomenis registro lygiu — žr. `open-sse/mcp-server/descriptionCompressor.ts` ir [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Jis pakartotinai naudoja „Caveman“ taisykles, bet naudoja įrankio metaduomenis, o ne prašo naudingų krovinių.
 
-### Papildomi integruotieji varikliai
+### Papildomi įmontuoti varikliai
 
-Be Caveman, RTK ir LLMLingua-2, registre pateikiami keli specializuoti nenuostolingi /
-struktūriniai varikliai (naudojami sudėtinėse konvejerinėse sekose, bandomojoje aplinkoje ir testuose):
+Be „Caveman“, RTK ir LLMLingua-2, registre pateikiami keli specializuoti be nuostolių / struktūriniai varikliai (naudojami vamzdynuose, žaidimų aikštelėje ir bandymuose):
 
-| Variklis      | ID              | Ką jis daro                                                                                                                                                                                                           |
-| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): didelius vientisus teksto blokus pakeičia turinio adresais pagrįstomis nuorodomis, todėl pasikartojantys / dideli blokai siunčiami vieną kartą, o vėliau į juos pateikiamos nuorodos. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): nenuostolingai lenteliniu būdu suglaudina vienalytes JSON masyvų naudingąsias apkrovas į stulpelinę `[N rows]` formą.                                                                         |
-| ionizer       | `ionizer`       | Labai dideliems vienalyčiams blokams atrenka pradžios / vidurio / pabaigos eilučių imtį, o praleistą vidurį išsaugo kaip CCR turinio adresu pagrįstą nuorodą.                                                         |
-| session-dedup | `session-dedup` | Turinio adresais pagrįstas pasikartojimų šalinimas tarp dialogo žingsnių (įkvėptas TokenMizer): pašalina tekstą, kuris jau buvo pateiktas ankstesniuose tos pačios sesijos žingsniuose.                               |
+| Variklis                 | Id               | Ką tai daro                                                                                                                                                                                                                 |
+| ------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                      | `ccr`            | Turinio suspaudimas ir gavimas (H4): pakeičia didelius gretimus teksto blokus į turinį adresuotomis nuorodomis, todėl repeated/large blokai siunčiami vieną kartą, o vėliau nurodomi.                                       |
+| aukštis                  | `headroom`       | SmartCrusher (H3 + N5): vienarūšių JSON masyvo naudingųjų apkrovų lentelinis sutankinimas be nuostolių į stulpelinę `[N rows]` formą.                                                                                       |
+| jonizatorius             | `ionizer`        | Head/middle/tail eilučių mėginių ėmimas labai dideliems vienarūšiams blokams, išsaugant eliduotą vidurį kaip CCR turinį adresuotą nuorodą.                                                                                  |
+| session-dedup            | `session-dedup`  | Su turiniu susijęs kryžminio posūkio dubliavimo panaikinimas (įkvėptas „TokenMizer“): panaikina tekstą, jau matytą ankstesniuose tos pačios sesijos posūkiuose.                                                             |
+| skaitymo gyvavimo ciklas | `read-lifecycle` | Pasirinkimas, numatytasis išjungtas. Sutraukia skaitymo įrankio rezultatą į trumpą stuburo dalį, kai griežtai vėliau Read/Write paliečia tą patį kelią. Praradimas ir semantinis: perrašo pranešimą, jau išsiųstą anksčiau. |
 
-**CCR gavimo protokolo instrukcija (#8033):** kai CCR pirmą kartą užklausoje pakeičia ≥1 bloką,
-variklis pradžioje prideda vieną idempotentišką `system` pranešimą (prasidedantį
-`[CCR protocol]` kontroliniu žymeniu), kuris skambinančiajai šaliai paaiškina žymeklio → įrankio sutartį: ką reiškia
-`[CCR retrieve hash=<24hex> chars=N]` žymeklis, kad maiša turi būti nukopijuota pažodžiui
-(visi 24 šešioliktainiai simboliai — neteisingai nukopijuotos maišos yra tikėtina „blokas nerastas“
-klaidų priežastis) ir kad `[dedup:ref sha=...]` žymeklis reiškia „ieškoti ankstesnėje istorijoje“, o ne „kviesti
-įrankį“. Pastaba įterpiama **tik tada, kai skambinančiosios šalies paskelbtas `tools[]` įrodo, kad ji
-iš tikrųjų gali pasiekti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` faile
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — įprasta
-su OpenAI suderinama skambinančioji šalis, neturinti šio įrankio, niekada negauna instrukcijos iškviesti to,
-ko negali pasiekti. Idempotentiškumas užtikrinamas prieš įterpiant patikrinant, ar pranešimų istorijoje yra kontrolinis žymuo,
-todėl kelių dialogo žingsnių užklausose (kurios pakartotinai perduoda ankstesnius pranešimus) ši
-pastaba nepridedama iš naujo kiekviename žingsnyje.
+**CCR atkūrimo protokolo instrukcija (#8033):** Kai pirmą kartą CCR užklausoje pakeičia ≥ 1 bloką, variklis pateikia vieną idempotentinį `system` pranešimą (pirmaujantis `[CCR protocol]` sentinel), mokydamas skambinantįjį žymeklį → įrankį susitarti: ką reiškia `[CCR retrieve hash=<24hex> chars=N]` žymeklis, kad maiša turi būti nukopijuota pažodžiui (visi 24 hex lock yra klaidingi simboliai) — nerasta“ praleidžia), o `[dedup:ref sha=...]` žymeklis reiškia „pažvelgti atgal į istoriją“, o ne „iškviesti įrankį“. Užrašas suleidžiamas** tik tada, kai skambinančiojo reklamuojamas `tools[]` įrodo, kad jis iš tikrųjų gali pasiekti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — paprastas su OpenAI suderinamas skambintuvas be šio įrankio niekada negauna nurodymo paskambinti tam, ko jis negali pasiekti. Idempotencija užtikrinama nuskaitant sargybinio pranešimų istoriją prieš įvedant, todėl kelių posūkių užklausos (kurios atkuria ankstesnius pranešimus) nededa raštelio vieną kartą per ėjimą.
 
-## Caveman
+### Aktualumas
 
-Caveman režimas skirtas semantiniam įprasto teksto glaudinimui:
+`compressToolResults` žingsnio nustatymas išjungtas pagal numatytuosius nustatymus. Šis nuostolingas pasirinkimas suteikia tik teksto OpenAI pokalbių ir Anthropic įrankio rezultatus mažiausiai 1 000 simbolių, palyginti su paskutiniu naudotojo posūkiu su tekstu. Rezultatai pažymėti kaip klaidos ir išvestis, kuri atrodo kaip šaltinio kodas, nepažeista. Tuščios eilutės, žymėjimo antraštės, eilutinis kodas, atskirti kodų blokai ir eilutės su skaičiais, keliais, URLs, klaidų priešdėliais, krūvos rėmeliais arba `key=value` poromis išlaikomi už simbolių biudžeto ribų.
 
-- išsaugo kodo blokus, URL, JSON, kelius ir struktūrinius duomenis
-- pašalina perteklinį tekstą, abejojimą išreiškiančias frazes, pasikartojantį kontekstą ir išplėstines jungiamąsias formuluotes
-- palaiko kalbai pritaikytus failų taisyklių rinkinius kataloge `open-sse/services/compression/rules/`
-- išlieka pasiekiamas per ankstesnius `standard`, `aggressive` ir `ultra` režimus
+## Urvinis žmogus
 
-Valdymo skydelyje ši funkcija pasiekiama per `Dashboard -> Context & Cache -> Caveman`.
+Urvinio žmogaus režimas orientuotas į normalios prozos semantinį kondensavimą:
 
-Caveman pirminio projekto duomenimis, išvesties žetonų skaičius sumažėja `~75%`, etalonuose vidutiniškai sutaupoma `65%` išvesties, o diapazonas siekia `22-87%`; įvesties glaudinimo priemonė sutaupo `~46%`. Dokumentuodama sudėtines užklausų ir konteksto santaupas, OmniRoute naudoja Caveman įvesties glaudinimo rodiklį; Caveman išvesties režimas išlieka atskira atsakymo elgsenos funkcija.
+- išsaugo aptvertus kodų blokus, URLs, JSON, kelius ir struktūrinius duomenis; neaptvertas kelių eilučių kodas yra apsaugotas tik tada, kai didžioji dalis jo eilučių atrodo kaip kodas (`caveman.ts:241`)
+- pašalina užpildą, apsidraudimą, pasikartojantį kontekstą ir daugžodžias jungiamąsias frazes
+- palaiko kalbos žinią failų taisyklių paketus `open-sse/services/compression/rules/`
+- išlieka pasiekiamas naudojant senus `standard`, `aggressive` ir `ultra` režimus
+
+Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> Caveman`.
+
+Caveman prieš srovę praneša apie `~75%` mažiau išvesties žetonų, `65%` vidutinį išvesties sutaupymą `22-87%` diapazone ir `~46%` įvesties glaudinimo įrankį. OmniRoute naudoja „Caveman“ įvesties numerį, kai dokumentuoja sukauptas prompt/context santaupas; Urvinio žmogaus išvesties režimas išlieka atskira atsako elgesio funkcija.
 
 ## RTK
 
-RTK režimas skirtas komandų ir įrankių išvesčiai:
+RTK režimas sutelktas į komandų ir įrankių išvestį:
 
-- aptinka tokias išvesties klases kaip `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo/Go testai, TypeScript/Vite/Webpack komponavimas, ESLint, npm auditas / diegimai, Docker žurnalai,
-  apvalkalo `find`/`grep`, dėklo pėdsakai ir bendrieji žurnalai
-- taiko 49 JSON filtrus iš `open-sse/services/compression/engines/rtk/filters/`
-- palaiko RTK stiliaus deklaratyvų konvejerį: ANSI šalinimą, keitimą, trumpojo jungimo veikseną sutapus išvesčiai,
-  eilučių šalinimą / išsaugojimą, kiekvienos eilutės trumpinimą, pradžios / pabaigos / maksimalaus eilučių skaičiaus ribojimą ir atsarginę veikseną tuščios išvesties atveju
-- palaiko pasitikėjimu apribotus projekto filtrus faile `.rtk/filters.json` ir visuotinius filtrus faile
-  `DATA_DIR/rtk/filters.json`
-- pašalina ANSI sekas, eigos triukšmą, pasikartojančias eilutes ir nenaudingą standartinį tekstą
-- išsaugo taisytinas triktis, įspėjimus, suvestines, pakeistus failus ir kontekstą iš išvesties pabaigos
-- pasirinktinai gali išsaugoti nuasmenintą neapdorotą išvestį, kad ją būtų galima atkurti ar derinti naudojant autentifikuotus valdymo maršrutus
+- aptinka išvesties klases, tokias kaip `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testai, TypeScript/Vite/Webpack versijos, ESLint, npm audit/installs, Docker žurnalai, apvalkalas `find`/`grep`, dėklo pėdsakai ir bendrieji žurnalai
+- taiko įtaisytuosius JSON filtrus iš `open-sse/services/compression/engines/rtk/filters/` (paleiskite `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` skaičiavimui)
+- palaiko RTK stiliaus deklaratyvųjį konvejerį: ANSI pašalinimas, keitimas, suderinimo išvesties trumpasis jungimas, strip/keep eilutės, eilutės sutrumpinimas, head/tail/max-line sutrumpinimas ir tuščias atsarginis
+- palaiko patikimus projektų filtrus `.rtk/filters.json` ir pasaulinius filtrus `DATA_DIR/rtk/filters.json`
+- pašalinamos ANSI sekos, progreso triukšmas, pasikartojančios eilutės ir nenaudinga generacija
+- išsaugo veiksmingus gedimus, įspėjimus, santraukas, pakeistus failus ir uodegos kontekstą
+- išsaugo vykdymo rezultatų eilutes (`VET_OK`, `exit code 0`, `SUCCESS`, savo `[rtk:...]` žymeklius) per eilutės etapus: anksčiau buvo apsaugota tik `error`/`fail` stiliaus diagnostika, todėl įtraukimo sąrašas, kuris atitiko vieną `warning:` eilutę, ištrynė vienintelį įrodymą, kad vykdymas buvo sėkmingas.
+- paleidžia filtro eilutės trynimo etapus (`includePatterns` / `dropPatterns` / `collapsePatterns`) tik tada, kai komanda patvirtinama (detektoriaus patikimumas `>= 0.5` arba atitiko paties filtro komandų šabloną), nes filtro pasirinkimas taip pat grįžta į turinio reguliariąsias išraiškas ir vienas turinio įvykis yra pasitikėjimo `0.25`: `cat README.md` grįžo kaip dvi eilutės, kurios atitiko `* bullet` filtrą `git-branch`
+- pašalina įrankio rezultatą, kuris sujungia kelis failus viename faile (`--- path ---`, `=== path ===`, `<file path=...>`), todėl viduryje esantys failai išlaiko savo antraštę ir turinį, o ne išnyksta už vieno viso blob head/tail iškirpimo
+- gali pasirinktinai išsaugoti redaguotą neapdorotą recovery/debugging išvestį naudodamas autentiškus valdymo maršrutus
 
-Valdymo skydelyje ši funkcija pasiekiama per `Dashboard -> Context & Cache -> RTK`.
+Prietaisų skydelio paviršius yra `Dashboard -> Context & Cache -> RTK`.
 
-Pasirinktinių filtrų, pasitikėjimo, tikrinimo ir neapdorotos išvesties atkūrimo naudojimo informacija pateikta
-faile [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Eksploatacinė informacija apie tinkintus filtrus, pasitikėjimą, patikrinimą ir neapdorotos išvesties atkūrimą veikia [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK pirminio projekto duomenimis, komandų išvesties glaudinimas sutaupo `60-90%`. README pavyzdyje parodyta, kaip per 30 minučių Claude Code seansą žetonų skaičius sumažėjo nuo `~118,000` iki `~23,900`, taigi sutaupyta `79.7%`.
+RTK prieš srovę praneša apie `60-90%` sutaupymus komandų išvesties glaudinimui. Jo README pavyzdyje parodyta 30 minučių Claude kodo sesija, pereinanti nuo `~118,000` žetonų iki `~23,900` arba `79.7%` išsaugoto.
 
 ## LLMLingua-2 (semantinis genėjimas)
 

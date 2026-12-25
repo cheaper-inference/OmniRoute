@@ -207,40 +207,41 @@ OmniRoute מייחס עלות בדולר ארה״ב לכל בקשה שהושלמ
 
 ## CLI
 
-ממשק שורת הפקודה של OmniRoute מספק פקודות לעלויות, שימוש ותמחור (הרשומות בקובץ
-[`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs)).
+ה- CLI של OmniRoute חושף פקודות עלות, שימוש ותמחור (רשומות ב- [`bin/cli/commands/registry.mjs`](../../bin/cli/commands/registry.mjs) ).
 
 ### `omniroute cost`
 
-דוח עלויות מצטבר מ-`/api/usage/analytics`.
+דוח עלויות מצטבר מ- `/api/usage/analytics`.
 
 ```bash
-omniroute cost                          # 30 הימים האחרונים, מקובצים לפי ספק
-omniroute cost --period 7d              # 7 הימים האחרונים
-omniroute cost --group-by model         # קיבוץ לפי provider | model | combo | api-key | day
+omniroute cost                          # last 30d, grouped by provider
+omniroute cost --period 7d              # last 7 days
+omniroute cost --group-by model         # group by provider | model | combo | api-key | day
 omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
-עמודות: קבוצה, בקשות, אסימוני קלט/פלט, עלות (USD) ואחוז מהסכום הכולל. שורת סיכום כוללת
-מודפסת בסוף (אלא אם משתמשים ב-`--quiet` או ב-`--output json`).
+עמודות: קבוצה, בקשות, אסימונים in/out, עלות (USD) ו-% מהסך הכל. שורת סך כולל מודפסת בסוף (מודחקת עם `--quiet` או `--output json`).
 
 ### `omniroute usage`
 
 ```bash
-omniroute usage analytics --period 30d [--provider <id>]   # סיכום עלויות לפי ספק
+omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
 
-# תקציבים
+# Budgets
 omniroute usage budget list
 omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+הפעל `omniroute usage agy` במחשב שבו אתה נכנס ל- Antigravity CLI. הוא מעביר [את דוח מכסת הילידים](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) מ- `agy usage`. גם `--json` וגם `--output json` מחזירים את תגובת JSON המקורית. הדוח שייך לחשבון המחובר לאותו CLI מקומי. עבור יתרות אשראי שנרכשו, פתח את [חלונית `/credits`](https://antigravity.google/docs/cli/commands/credits/) המקורית. השימוש באשראי הוא הסכמה. הפעל [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) בהגדרות Antigravity CLI לחשבון אישי כשיר להוציא זיכויים לאחר שמכסת התוכנית שלך תיגמר.
 
 ### `omniroute pricing`
 
@@ -253,8 +254,7 @@ omniroute pricing defaults show
 omniroute pricing defaults set [--input <p>] [--output <p>] [--cache-read <p>] [--cache-write <p>]
 ```
 
-> `pricing defaults show` קוראת את `GET /api/pricing/defaults`. כדי לערוך מחירים של מודלים
-> בודדים במקום זאת, השתמשו בדף **תמחור** בלוח הבקרה או ב-`PATCH /api/pricing`.
+> `pricing defaults show` קורא `GET /api/pricing/defaults`. כדי לערוך במקום מחירי דגמים בודדים, השתמש ב-** תמחור** דף לוח המחוונים או `PATCH /api/pricing`.
 
 ---
 

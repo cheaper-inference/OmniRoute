@@ -22,11 +22,8 @@ import {
   MODEL_FAMILIES,
 } from "../../../open-sse/services/autoCombo/modelFamily";
 
-// First-touch DB migrations run once per worker and can exceed vitest's 5s
-// default in a cold thread. auto/glm then materializes a ~50-candidate cartesian
-// pool across connected GLM backends plus always-on no-auth catalogs (auggie,
-// cloudflare-playground, zcode); that step measured ~35s on
-// a loaded runner and blew the previous 20s budget (base-red #15306).
+// Every DB case below starts from an empty DATA_DIR and re-runs all migrations,
+// which exceeds vitest's 5s default on a loaded runner (base-red #15306).
 vi.setConfig({ testTimeout: 90_000 });
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-family-combo-"));
@@ -38,6 +35,10 @@ const providersDb = await import("../../../src/lib/db/providers.ts");
 const builtinCatalog = await import("../../../open-sse/services/autoCombo/builtinCatalog.ts");
 const { registerNoAuthReadiness } =
   await import("../../../open-sse/services/autoCombo/noAuthReadiness.ts");
+// createBuiltinAutoCombo() imports this module on first use. Loading its module graph is
+// the slow part of a cold run, so load it here: otherwise the first case that materializes
+// a combo (auto/glm) pays for it inside its own timeout.
+await import("../../../open-sse/services/autoCombo/virtualFactory.ts");
 
 registerNoAuthReadiness("cloudflare-playground", () => true);
 
@@ -296,6 +297,7 @@ describe("additional auto-routing families (#13214)", () => {
   });
 
   it("materializes Kimi across coding, web and Moonshot without unrelated models", async () => {
+    const connectionIds = new Map<string, string>();
     for (const [provider, defaultModel] of [
       ["kimi-coding", "k3"],
       ["kimi-coding-apikey", "k3"],
@@ -303,38 +305,48 @@ describe("additional auto-routing families (#13214)", () => {
       ["moonshot", "kimi-k2.5"],
       ["openai", "gpt-4o"],
     ]) {
-      await providersDb.createProviderConnection({
+      const connection = await providersDb.createProviderConnection({
         provider,
         defaultModel,
         authType: "apikey",
         name: provider,
         apiKey: "test",
       });
+      connectionIds.set(provider, connection.id);
     }
+    assert.equal(
+      core
+        .getDbInstance()
+        .prepare("SELECT provider FROM provider_connections WHERE id=?")
+        .get(connectionIds.get("moonshot"))?.provider,
+      "moonshot"
+    );
     const combo = await builtinCatalog.createBuiltinAutoCombo("auto/kimi", "kimi");
     assert.equal(combo.id, "auto/kimi");
     assert.equal(combo.strategy, "auto");
-    for (const provider of ["kimi-coding", "kimi-coding-apikey", "kimi-web", "moonshot"]) {
+    for (const provider of ["kimi-coding", "kimi-coding-apikey", "kimi-web", "kimi"]) {
       assert.ok(
         combo.models.some((model) => model.providerId === provider),
         provider
       );
     }
-    for (const [providerId, model] of [
-      ["moonshot", "kimi-k3.1-pro"],
-      ["moonshot", "kimi-k3.1-pro-highspeed"],
-      ["kimi-coding", "k3.1-pro"],
-      ["kimi-coding", "k3.1-pro-highspeed"],
-      ["kimi-coding-apikey", "k3.1-pro"],
-      ["kimi-coding-apikey", "k3.1-pro-highspeed"],
+    for (const [providerId, expectedModel] of [
+      ["kimi", "kimi/kimi-k3.1-pro"],
+      ["kimi", "kimi/kimi-k3.1-pro-highspeed"],
+      ["kimi-coding", "kimi-coding/k3.1-pro"],
+      ["kimi-coding", "kimi-coding/k3.1-pro-highspeed"],
+      ["kimi-coding-apikey", "kimi-coding-apikey/k3.1-pro"],
+      ["kimi-coding-apikey", "kimi-coding-apikey/k3.1-pro-highspeed"],
     ]) {
       assert.ok(
         combo.models.some(
-          (candidate) =>
-            candidate.providerId === providerId && candidate.model === `${providerId}/${model}`
+          (candidate) => candidate.providerId === providerId && candidate.model === expectedModel
         ),
-        `${providerId}/${model}`
+        `${providerId}: ${expectedModel}`
       );
+    }
+    for (const candidate of combo.models.filter((model) => model.providerId === "kimi")) {
+      assert.deepEqual(candidate.allowedConnectionIds, [connectionIds.get("moonshot")]);
     }
     assert.ok(combo.models.every((model) => model.providerId !== "openai"));
   });

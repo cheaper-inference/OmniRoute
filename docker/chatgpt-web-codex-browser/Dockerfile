@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright:v1.62.0-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-resolute
 
 USER root
 RUN mkdir -p /browser-profile /cdp-token && chown -R pwuser:pwuser /browser-profile /cdp-token

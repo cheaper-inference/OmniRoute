@@ -265,7 +265,7 @@ curl -X POST http://localhost:20128/api/services/cliproxy/update \
 
 Get CLIProxyAPI status
 
-Returns live supervisor state and DB metadata (no apiKeyMasked — CLIProxyAPI does not use an injected API key). **LOCAL_ONLY** — loopback only.
+Returns live supervisor state and DB metadata (no apiKeyMasked — CLIProxyAPI does not use an injected API key).
 
 ```bash
 curl http://localhost:20128/api/services/cliproxy/status \

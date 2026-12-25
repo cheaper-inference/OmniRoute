@@ -1,6 +1,6 @@
 # @omniroute/opencode-plugin-v2
 
-OpenCode v2 plugin (`define({ id, setup })`, Promise API) that publishes the live OmniRoute catalog — models from `/v1/models`, combos from `/api/combos` (least-common-denominator join), enrichment (names + pricing), and usable-provider filtering — into the v2 `catalog.transform`, with `key` + `env` auth via `integration.transform`.
+OpenCode v2 plugin (`define({ id, setup })`, Promise API) that publishes the live OmniRoute catalog — models from `/v1/models`, combos from `/api/combos` (least-common-denominator join), enrichment (names + pricing), and usable-provider filtering — through the host's `provider.transform` publication and `model.transform` filtering contract, with `key` + `env` auth via `integration.transform`.
 
 Companion to `@omniroute/opencode-plugin` (OpenCode v1, same repo). The two packages are independent: this one carries its own catalog-mapping logic and the v1 plugin is left untouched.
 
@@ -53,6 +53,15 @@ exactly that probe, so pointing OpenCode at a local checkout works:
 Prerequisites when targeting a folder: run `npm run build` first (the root
 `server.js` re-exports `./dist/index.js`), and keep the folder's root
 `server.js` — `dist/` alone is not resolvable by the host.
+
+## Plugin logs
+
+The OpenCode 2.x Promise plugin context does not expose a host log sink. This
+plugin writes diagnostics to stderr, not to OpenCode's own log file. If you run
+OpenCode as a service, capture stderr in your service logs to keep plugin
+warnings. For local CLI troubleshooting, `opencode --standalone --print-logs
+models` shows server-side plugin warnings. Set `logLevel` or `startupDebug` to
+see more detail.
 
 ## Credentials
 

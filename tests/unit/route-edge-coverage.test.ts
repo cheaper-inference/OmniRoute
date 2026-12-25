@@ -434,12 +434,13 @@ test("settings proxy route resolves combo and key registry assignments with lega
   assert.equal(legacyKeyBody.proxy.host, "legacy-key.local");
   assert.equal(registryComboGet.status, 200);
   assert.equal(registryComboBody.proxy.host, "registry-combo.local");
-  assert.equal(registryComboBody.proxy.username, "combo-user");
-  assert.equal(registryComboBody.proxy.password, "combo-secret");
+  // Credentials read as "***", as in GET /api/settings/proxies.
+  assert.equal(registryComboBody.proxy.username, "***");
+  assert.equal(registryComboBody.proxy.password, "***");
   assert.equal(registryKeyGet.status, 200);
   assert.equal(registryKeyBody.proxy.host, "registry-account.local");
-  assert.equal(registryKeyBody.proxy.username, "account-user");
-  assert.equal(registryKeyBody.proxy.password, "account-secret");
+  assert.equal(registryKeyBody.proxy.username, "***");
+  assert.equal(registryKeyBody.proxy.password, "***");
 });
 
 test("settings proxy route prefers proxy registry assignments and enforces socks5 feature gating", async () => {
@@ -485,7 +486,7 @@ test("settings proxy route prefers proxy registry assignments and enforces socks
 
   assert.equal(registryBacked.status, 200);
   assert.equal(registryBackedBody.proxy.host, "registry.local");
-  assert.equal(registryBackedBody.proxy.password, "secret");
+  assert.equal(registryBackedBody.proxy.password, "***");
   assert.equal(disabledSocks.status, 400);
   assert.match(disabledSocksBody.error.message, /SOCKS5 proxy is disabled/i);
   assert.equal(enabledSocks.status, 200);

@@ -2,6 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { SqliteAdapter } from "../db/adapters/types";
 import { parseStoredPayload } from "./parseStoredPayload";
+import {
+  parseOutboundRequestShape,
+  resolveInsideBase,
+  verifyArtifactChecksum,
+} from "./callLogArtifacts";
 
 /** Read-only surface shared by the dashboard and isolated export process. */
 export interface CallLogReadDb {
@@ -14,6 +19,8 @@ export interface CallLogDetailEntry {
   status: number;
   detailState: string;
   artifactRelPath: string | null;
+  /** Checksum stored with the row (call_logs.artifact_sha256); null = nothing to verify. */
+  artifactSha256?: string | null;
   error: unknown;
   hasPipelineDetails: boolean;
 }
@@ -107,8 +114,19 @@ async function readArtifactPayload(
     pipelinePayloads: null,
   };
   if (!relPath || !baseDir) return unchanged;
+  const absPath = resolveInsideBase(baseDir, relPath);
   try {
-    const payload = JSON.parse(await io.readFile(path.join(baseDir, relPath))) as DetailPayload;
+    // A stored path that leaves the log directory is a missing artifact, never a read.
+    if (!absPath)
+      throw Object.assign(new Error("artifact path is outside the log directory"), {
+        code: "ENOENT",
+      });
+    const content = await io.readFile(absPath);
+    // A file that changed since it was written is unreadable, even when it still parses.
+    if (!verifyArtifactChecksum(content, entry.artifactSha256)) {
+      throw Object.assign(new Error("artifact checksum mismatch"), { code: "ECHECKSUM" });
+    }
+    const payload = JSON.parse(content) as DetailPayload;
     if (!payload) return unchanged;
     return {
       payload,
@@ -161,6 +179,30 @@ function detailBodyFields(payload: DetailPayload | null, inline: boolean, entryE
   };
 }
 
+/** Format only a validated artifact diagnostic. */
+export function appendOutboundRequestShape(error: unknown, value: unknown): unknown {
+  if (typeof error !== "string" || !error) return error;
+  const shape = parseOutboundRequestShape(value);
+  if (!shape) return error;
+  const shapes: Array<[string, number | boolean | undefined]> = [
+    ["messages", shape.messages],
+    ["input items", shape.inputItems],
+    ["contents", shape.contents],
+    ["tools", shape.tools],
+    ["output token limit", shape.outputLimit],
+    ["stream options", shape.streamOptions],
+    ["reasoning options", shape.reasoningOptions],
+  ];
+  const facts = shapes.flatMap(([label, value]) => {
+    if (typeof value === "number") return [`${label}=${value}`];
+    return value === true ? [`${label}=present`] : [];
+  });
+  return facts.length
+    ? `${error}
+Outbound request shape: ${facts.join(", ")}`
+    : error;
+}
+
 /**
  * Pure detail resolution: artifact → legacy-inline → legacy-disk → none.
  * Never updates SQLite. The dashboard owns missing/corrupt bookkeeping via onArtifactState;
@@ -172,6 +214,7 @@ export async function resolveCallLogDetail<T extends CallLogDetailEntry>(
   baseDir: string | null,
   options: {
     io?: DetailFileIo;
+    includeOutboundRequestShape?: boolean;
     onArtifactState?: (relativePath: string, state: ArtifactState) => void;
   } = {}
 ) {
@@ -186,11 +229,15 @@ export async function resolveCallLogDetail<T extends CallLogDetailEntry>(
   const payload = artifact.payload ?? inlinePayload ?? (await legacyDisk(entry, baseDir, io));
   const pipelinePayloads = artifact.pipelinePayloads || legacyPipeline(db, entry.id);
   const hasPipelineDetails = artifactReady ? Boolean(payload?.pipeline) : Boolean(pipelinePayloads);
+  const detail = detailBodyFields(payload, inline, entry.error);
+  if (options.includeOutboundRequestShape && entry.status === 422) {
+    detail.error = appendOutboundRequestShape(detail.error, artifact.payload?.outboundRequestShape);
+  }
   return {
     ...entry,
     detailState: artifact.detailState,
     artifactRelPath: artifact.artifactRelPath,
-    ...detailBodyFields(payload, inline, entry.error),
+    ...detail,
     pipelinePayloads,
     hasPipelineDetails: hasPipelineDetails || entry.hasPipelineDetails,
     active: false,

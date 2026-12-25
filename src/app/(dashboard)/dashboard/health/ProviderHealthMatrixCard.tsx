@@ -285,28 +285,35 @@ export default function ProviderHealthMatrixCard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMatrix = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        range,
-        includeHealthy: onlyIssues ? "false" : "true",
-      });
-      if (providerFilter.trim()) params.set("provider", providerFilter.trim());
-      const response = await fetch(`/api/providers/health-matrix?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const next = (await response.json()) as HealthMatrixResponse;
-      setData(next);
-      setExpanded((current) => current || next.providers[0]?.provider || null);
-      setError(null);
-    } catch (fetchError) {
-      setError(fetchError instanceof Error ? fetchError.message : "Failed to load matrix");
-    } finally {
-      setLoading(false);
-    }
-  }, [onlyIssues, providerFilter, range]);
+  const fetchMatrix = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({
+          range,
+          includeHealthy: onlyIssues ? "false" : "true",
+        });
+        if (providerFilter.trim()) params.set("provider", providerFilter.trim());
+        const response = await fetch(`/api/providers/health-matrix?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const next = (await response.json()) as HealthMatrixResponse;
+        if (signal?.aborted) return;
+        setData(next);
+        setExpanded((current) => current || next.providers[0]?.provider || null);
+        setError(null);
+      } catch (fetchError) {
+        if (signal?.aborted) return;
+        setError(fetchError instanceof Error ? fetchError.message : "Failed to load matrix");
+      } finally {
+        // An aborted read established nothing; the next completed read clears loading.
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [onlyIssues, providerFilter, range]
+  );
 
   useEffect(() => {
     // Skips ticks while the tab is hidden and catches up on return.
@@ -377,7 +384,7 @@ export default function ProviderHealthMatrixCard() {
           >
             {healthText(t, "onlyIssues", "Only issues")}
           </Button>
-          <Button variant="secondary" onClick={fetchMatrix} disabled={loading}>
+          <Button variant="secondary" onClick={() => void fetchMatrix()} disabled={loading}>
             {healthText(t, "refresh", "Refresh")}
           </Button>
         </div>
