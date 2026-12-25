@@ -22,7 +22,7 @@ import type { RejectedRequestUsageInput } from "./rejectedRequestUsage";
 export interface ChatRejectionScope {
   body?: { model?: string } | null;
   modelStr?: string | null;
-  clientRawRequest?: { endpoint?: string | null } | null;
+  clientRawRequest?: { endpoint?: string | null; body?: unknown } | null;
   apiKeyInfo?: { id?: string | null; name?: string | null } | null;
   runtimeOptions?: {
     comboStepId?: string | null;
@@ -41,6 +41,11 @@ export interface QuotaParkedSkip {
   lastStatus: number | null;
   provider: string;
   model: string;
+}
+
+export interface NoCredentialsSkip extends QuotaParkedSkip {
+  /** Synthesized Response returned by handleNoCredentials (cloned, never consumed). */
+  response?: Response | null;
 }
 
 /** Attribution fields shared by every pre-dispatch rejection recorded from chat.ts. */
@@ -138,5 +143,63 @@ export async function recordQuotaParkedSkip(
       ...chatRejectionAttribution(scope),
     },
     "quota-parked skip"
+  );
+}
+
+async function extractRejectionErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.clone().json()) as {
+      error?: { message?: unknown } | string;
+      message?: unknown;
+    } | null;
+    if (body && typeof body === "object") {
+      if (typeof body.error === "object" && body.error && typeof body.error.message === "string") {
+        const msg = body.error.message.trim();
+        if (msg) return msg;
+      }
+      if (typeof body.error === "string" && body.error.trim()) return body.error.trim();
+      if (typeof body.message === "string" && body.message.trim()) return body.message.trim();
+    }
+  } catch {
+    // Non-JSON or unreadable body — keep fallback.
+  }
+  return fallback;
+}
+
+/**
+ * #14360, #24129: record synthesized pre-dispatch refusals returned by
+ * `handleNoCredentials` on single-model traffic — both quota-parked skips
+ * (429/503) and synthesized 401s (`provider_not_configured` / `allExpired`)
+ * when no upstream connection was attempted. Combo targets and post-attempt
+ * upstream errors are skipped (the combo-exhausted path or handleChatCore
+ * already owns their log row).
+ */
+export async function recordNoCredentialsRejection(
+  skip: NoCredentialsSkip,
+  scope: ChatRejectionScope,
+  hadAttempt = false
+): Promise<void> {
+  if (scope.isCombo) return;
+  if (quotaParkedSkipStatus(skip.credentials, skip.lastStatus) !== null) {
+    await recordQuotaParkedSkip(skip, scope);
+    return;
+  }
+  if (hadAttempt || (skip.lastError && skip.lastStatus)) return;
+  if (skip.response?.status !== HTTP_STATUS.UNAUTHORIZED) return;
+
+  const errorMsg = await extractRejectionErrorMessage(
+    skip.response,
+    `No active credentials for provider: ${skip.provider}.`
+  );
+  await recordSafely(
+    {
+      status: HTTP_STATUS.UNAUTHORIZED,
+      model: skip.model,
+      provider: skip.provider,
+      error: errorMsg,
+      requestBody: scope.clientRawRequest?.body ?? null,
+      ...chatRejectionAttribution(scope),
+    },
+    "no-credentials rejection"
   );
 }
