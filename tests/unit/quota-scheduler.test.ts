@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -27,6 +27,11 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
+/** Usage is counted per clock minute, so the writes and the reads of a case must share the same instant. */
+function freezeClock(t: TestContext) {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+}
+
 const CONN = "test-conn-quota";
 const MODEL = "test-model";
 
@@ -37,7 +42,8 @@ test("canAffordRequest: fails open when no budget configured", () => {
   assert.equal(decision.reason, "unconfigured");
 });
 
-test("canAffordRequest: skips exhausted budget", () => {
+test("canAffordRequest: skips exhausted budget", (t) => {
+  freezeClock(t);
   clearProviderQuota(CONN);
   recordProviderQuotaUsage(CONN, MODEL, 10_000, { tokenLimit: 10_000, windowMs: 60_000 });
   const decision = canAffordRequest(CONN, MODEL, {
@@ -47,7 +53,8 @@ test("canAffordRequest: skips exhausted budget", () => {
   assert.equal(decision.reason, "exhausted");
 });
 
-test("canAffordRequest: blocks when cost exceeds remaining", () => {
+test("canAffordRequest: blocks when cost exceeds remaining", (t) => {
+  freezeClock(t);
   clearProviderQuota(CONN);
   recordProviderQuotaUsage(CONN, MODEL, 9_000, { tokenLimit: 10_000, windowMs: 60_000 });
   const decision = canAffordRequest(CONN, MODEL, {
@@ -58,7 +65,8 @@ test("canAffordRequest: blocks when cost exceeds remaining", () => {
   assert.equal(decision.reason, "insufficient_budget");
 });
 
-test("canAffordRequest: allows within budget", () => {
+test("canAffordRequest: allows within budget", (t) => {
+  freezeClock(t);
   clearProviderQuota(CONN);
   recordProviderQuotaUsage(CONN, MODEL, 1_000, { tokenLimit: 10_000, windowMs: 60_000 });
   const decision = canAffordRequest(CONN, MODEL, { messages: [{ role: "user", content: "hi" }] });
@@ -66,7 +74,8 @@ test("canAffordRequest: allows within budget", () => {
   assert.ok((decision.tokensRemaining ?? 0) > 0);
 });
 
-test("recordProviderQuotaUsage: seeds a row and accumulates", () => {
+test("recordProviderQuotaUsage: seeds a row and accumulates", (t) => {
+  freezeClock(t);
   clearProviderQuota(CONN);
   recordProviderQuotaUsage(CONN, MODEL, 100, { tokenLimit: 1_000, windowMs: 60_000 });
   recordProviderQuotaUsage(CONN, MODEL, 150, { tokenLimit: 1_000, windowMs: 60_000 });

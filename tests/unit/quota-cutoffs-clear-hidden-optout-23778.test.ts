@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,7 +10,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-quota-opt
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 process.env.APP_LOG_TO_FILE = "false";
-process.env.JWT_SECRET = "synthetic-jwt-secret-23778";
+process.env.JWT_SECRET = randomBytes(32).toString("hex");
 process.env.STORAGE_ENCRYPTION_KEY = "synthetic-storage-key-23778";
 
 const core = await import("../../src/lib/db/core.ts");
