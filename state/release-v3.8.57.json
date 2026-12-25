@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.57",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b19",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.57/b19-e24846c25264",
+    "candidateSha": "e24846c2526439d8403e8655215561f50d6232c6",
+    "baseSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
+    "treeSha": "8d97cef971d411254f624142a4a32f97bc786985",
+    "prs": [
+      {
+        "n": 24041,
+        "head": "42a54b59e3ea08f6d86183a4ce8df9a78e6e04d5",
+        "title": "fix(translator): join the text parts of a non-stream Gemini answer",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T00:15:59Z"
+      },
+      {
+        "n": 24051,
+        "head": "19bdcae8106d2721311f5a59c59fdb5e58c755e7",
+        "title": "fix(sse): keep safeguard_results when buffering Claude streams to JSON",
+        "author": "b3nw",
+        "labeledAt": "2026-12-25T00:16:17Z"
+      },
+      {
+        "n": 24020,
+        "head": "4123c4091b4de8ec440f5bb58b37df7bb74abc5a",
+        "title": "fix(dashboard): show real labels and hints in the connection form instead of key names",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:16:37Z"
+      },
+      {
+        "n": 24021,
+        "head": "e201ab3dc92326eb9878d4878020d12a5d30410f",
+        "title": "fix(settings): replace the key names shown in the CLIProxyAPI section with real messages",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:16:58Z"
+      },
+      {
+        "n": 24022,
+        "head": "f25cf79262cfa21284abfb33e0332a9f25c7bcce",
+        "title": "fix(dashboard): show real text on the token, weekly quota and model badges of provider pages",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:17:18Z"
+      },
+      {
+        "n": 24023,
+        "head": "1aa645101d0717a9c830660d4ef0b12be5a1d926",
+        "title": "fix(usage): show the Antigravity quota card in the dashboard language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:17:36Z"
+      },
+      {
+        "n": 24024,
+        "head": "e216d05b52165fa15124c68c2facbe5847fc1681",
+        "title": "fix(settings): translate the models.dev sync messages",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:17:58Z"
+      },
+      {
+        "n": 24025,
+        "head": "411987fd745d4fc41e1b3c421b0d480921c09027",
+        "title": "fix(dashboard): show the token check and settings sync times in the dashboard language",
+        "author": "pacocartones",
+        "labeledAt": "2026-12-25T00:18:16Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-25T00:19:52.945Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
@@ -79,8 +148,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 18,
-    "ciRuns": 18,
+    "batchSeq": 19,
+    "ciRuns": 19,
     "landedPrs": 39,
     "landedBatches": 18,
     "redBatches": 1,
@@ -1081,8 +1150,38 @@
       ],
       "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
+    },
+    {
+      "at": "2026-12-25T00:19:56.778Z",
+      "type": "batch-started",
+      "batchId": "b19",
+      "prs": [
+        24041,
+        24051,
+        24020,
+        24021,
+        24022,
+        24023,
+        24024,
+        24025
+      ],
+      "sha": "e24846c2526439d8403e8655215561f50d6232c6",
+      "detail": "8 PR(s) on ef178ebfd8d2; window 8",
+      "labeledAt": {
+        "24020": "2026-12-25T00:16:37Z",
+        "24021": "2026-12-25T00:16:58Z",
+        "24022": "2026-12-25T00:17:18Z",
+        "24023": "2026-12-25T00:17:36Z",
+        "24024": "2026-12-25T00:17:58Z",
+        "24025": "2026-12-25T00:18:16Z",
+        "24041": "2026-12-25T00:15:59Z",
+        "24051": "2026-12-25T00:16:17Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51692575038"
     }
   ],
-  "updatedAt": "2026-12-24T23:45:05.814Z",
+  "updatedAt": "2026-12-25T00:19:58.401Z",
   "batchWindow": 8
 }
