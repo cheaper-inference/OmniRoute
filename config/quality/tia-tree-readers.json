@@ -36,6 +36,16 @@
       ],
       "why": "The test checks the CLI entrypoint and walks the package.json files entries to inspect published .mjs and .cjs scripts and their local imports."
     },
+    "tests/unit/build/reset-password-standalone-command.test.ts": {
+      "reads": [
+        "Dockerfile",
+        "bin/reset-password.mjs",
+        "bin/cli/*.mjs",
+        "src/lib/buildPhase.ts",
+        "src/lib/db/adapters/*.ts"
+      ],
+      "why": "The test bundles bin/reset-password.mjs with the assembler, runs the result, and reads the packages the Dockerfile copies."
+    },
     "tests/unit/hard-session-lease-bypass-inventory.test.ts": {
       "reads": ["{src,open-sse,bin}/**/*.{cjs,js,mjs,ts,tsx}"],
       "why": "sourceFiles() walks src/, open-sse/, and bin/ to inventory call sites."
