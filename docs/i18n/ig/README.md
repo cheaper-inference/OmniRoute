@@ -868,8 +868,8 @@ Achịkọtara ya na 2026-12-23.
 | nbudata npm, ụbọchị 30 gara aga          |   249,000+ | `omniroute`, ụbọchị 30 tupu ụbọchị nchịkọta                                                                |
 | pulls Docker, onyonyo abụọ               | 2,688,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, kemgbe Febụwarị 2026                             |
 | Nbudata akụ niile nke mwepụta GitHub     |   775,000+ | Ndị nrụnye tinyere ihe ngosi mmelite, ebe nchekwa koodu, SBOM na ngwugwu nhọrọ                             |
-| Ndị otu Discord                          |      2,572 | Ndị otu sava Discord nke ọrụ ahụ                                                                           |
-| Ndị otu Telegram                         |      2,410 | Ndị otu group Telegram nke ọrụ ahụ                                                                         |
+| Ndị otu Discord                          |      2,578 | Ndị otu sava Discord nke ọrụ ahụ                                                                           |
+| Ndị otu Telegram                         |      2,414 | Ndị otu group Telegram nke ọrụ ahụ                                                                         |
 | Ndị na-eso WhatsApp                      |        379 | Ndị na-eso channel WhatsApp nke ọrụ ahụ                                                                    |
 | nbudata npm kemgbe mbipụta mbụ           | 1,450,000+ | `omniroute`, 14 Febụwarị – 15 Nọvemba 2026                                                                 |
 | pulls Docker, onyonyo akụkọ ihe mere eme |  2,167,893 | `diegosouzapw/omniroute`, Febụwarị – 29 Nọvemba 2026                                                       |
@@ -1423,12 +1423,12 @@ Aha na nkọwa ndị kere ya bụ nke ha. Ụfọdụ na-ekwe nkwa karịa ihe O
 
 | <img width="2000" height="0" alt=""> Platform |     Vidio | Nlele ndị amaara |
 | --------------------------------------------- | --------: | ---------------: |
-| YouTube                                       |     2,528 |       17,527,377 |
-| Instagram                                     |       675 |       18,210,203 |
-| TikTok                                        |       825 |       13,668,846 |
-| **Mkpokọta**                                  | **4,028** |   **49,406,426** |
+| YouTube                                       |     2,547 |       17,527,377 |
+| Instagram                                     |       680 |       18,210,203 |
+| TikTok                                        |       838 |       13,668,846 |
+| **Mkpokọta**                                  | **4,065** |   **49,406,426** |
 
-Ọnọdụ e sere na 2026-12-23: **vidio pụrụ iche 4,028** (YouTube 2,528 · TikTok 825 · Instagram 675), **nlele ndị amaara 49,406,426**, **ọwa na profaịlụ 2,481**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
+Ọnọdụ e sere na 2026-12-23: **vidio pụrụ iche 4,065** (YouTube 2,547 · TikTok 838 · Instagram 680), **nlele ndị amaara 49,406,426**, **ọwa na profaịlụ 2,505**. A na-ejikọta ndị megharịrị site na URL bụ isi, na-edobe ọnụọgụ kachasị elu; a naghị agụ vidio ndị na-enweghị ọnụọgụ nlele ka ọ dị ugbu a. Oge nchịkọta na-adị iche site n’otu platform gaa na nke ọzọ.
 
 ### Ọ bụrụ na ị mere vidio
 

@@ -32,9 +32,17 @@ const MAX_PROMPT_BYTES = 4 * 1024 * 1024;
  * refused while ~1k works, so keep well inside it. Agentic clients routinely send a 66k-char
  * system prompt plus 19k of tool schemas, so the flattening step MUST budget, not just flatten.
  */
-const MAX_PROMPT_CHARS = 24_000;
+const DEFAULT_MAX_PROMPT_CHARS = 24_000;
+const MIN_MAX_PROMPT_CHARS = 4_000;
+const MAX_CONFIGURABLE_PROMPT_CHARS = 200_000;
 const SYSTEM_PROMPT_BUDGET_CHARS = 4_000;
 const TOOL_SYSTEM_PROMPT_BUDGET_CHARS = 1_600;
+const MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS = 12_000;
+// Share of the limit the tool list is sure of when the messages to protect need more than the rest.
+const TOOL_PROMPT_BUDGET_RATIO = 0.45;
+// How far the tool list goes down to leave room for the protected messages. An original request
+// also keeps this much before the earlier steps of the turn take space.
+const MIN_SHARE_CHARS = 4_000;
 const FIRST_PARTY_COOKIE_HOSTS = ["chatgpt.com", "openai.com"] as const;
 const DEFAULT_CHATGPT_WEB_TURN_TIMEOUT_MS = 180_000;
 // Measured live: an ordinary text turn on a Free Luna account takes 49-86s, so a
@@ -76,6 +84,25 @@ export interface PreparedChatGptWebBrowserRequest {
 function positiveTimeout(value: unknown, fallback: number): number {
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) && parsed >= MIN_TURN_TIMEOUT_MS ? Math.floor(parsed) : fallback;
+}
+
+/**
+ * Maximum flattened prompt size sent to ChatGPT Web. Defaults to 24,000 chars so
+ * Free accounts stay safely below ChatGPT's composer rejection threshold, while
+ * operators on paid tiers can raise it via CHATGPT_WEB_MAX_PROMPT_CHARS.
+ * Out-of-range values (outside 4,000..200,000) fall back to 24,000.
+ */
+export function resolveChatGptWebMaxPromptChars(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.CHATGPT_WEB_MAX_PROMPT_CHARS;
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (
+    Number.isFinite(parsed) &&
+    parsed >= MIN_MAX_PROMPT_CHARS &&
+    parsed <= MAX_CONFIGURABLE_PROMPT_CHARS
+  ) {
+    return Math.floor(parsed);
+  }
+  return DEFAULT_MAX_PROMPT_CHARS;
 }
 
 /**
@@ -252,13 +279,14 @@ function toolChoiceInstruction(value: unknown): string {
   if (value === "required" || value === "any") {
     return "A client tool is required for this turn. Emit exactly one valid <tool> block before any final answer.";
   }
-  if (isRecord(value) && value.type === "function") {
-    const fn = isRecord(value.function) ? value.function : value;
-    if (typeof fn.name === "string" && fn.name) {
-      return `This turn must invoke the client tool named ${JSON.stringify(fn.name)}.`;
-    }
-  }
-  return "";
+  const name = requiredToolName(value);
+  return name ? `This turn must invoke the client tool named ${JSON.stringify(name)}.` : "";
+}
+
+function requiredToolName(toolChoice: unknown): string | undefined {
+  if (!isRecord(toolChoice) || toolChoice.type !== "function") return undefined;
+  const fn = isRecord(toolChoice.function) ? toolChoice.function : toolChoice;
+  return typeof fn.name === "string" && fn.name ? fn.name : undefined;
 }
 
 function hasExplicitClientToolIntent(messages: Array<{ role: string; text: string }>): boolean {
@@ -280,6 +308,193 @@ function clampText(text: string, budget: number): string {
   return `${text.slice(0, head)}\n…[trimmed ${text.length - head - tail} chars]…\n${text.slice(-tail)}`;
 }
 
+const COMPACTION_NOTE_RESERVE_CHARS = 180;
+const ORIGINAL_REQUEST_LABEL = "[Original request]\n";
+// Of the space still free, what the next group of protected messages is sure of, then the one after.
+const NEXT_GROUP_SHARES = [0.3, 0.13];
+// A shorter piece of a protected message says nothing: the message is left out instead.
+const MIN_PIECE_CHARS = 60;
+// A longer tool call (a file being written, for instance) counts as history, not as protected.
+const SHORT_TOOL_CALL_CHARS = 1_000;
+
+function renderTranscriptMessage({ role, text }: { role: string; text: string }): string {
+  return `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
+}
+
+function summarizeOmittedRoles(
+  messages: Array<{ role: string; text: string }>,
+  included: Set<number>
+): string {
+  const counts = new Map<string, number>();
+  for (let index = 0; index < messages.length; index += 1) {
+    if (included.has(index)) continue;
+    const role = messages[index].role;
+    counts.set(role, (counts.get(role) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([role, count]) => `${count} ${role}`)
+    .join(", ");
+}
+
+/**
+ * The user texts around the person's latest request. Clients send hook output and other context as
+ * user messages too, before or after the request, so the whole row of user messages counts. A row
+ * right after a tool result holds reminders, not the request. Without another one, the last row.
+ */
+function latestRequestTexts(
+  messages: Array<{ role: string; text: string }>,
+  userTexts: number[]
+): number[] {
+  const rowStart: number[] = [];
+  messages.forEach(({ role }, index) => {
+    const continues = role === "user" && messages[index - 1]?.role === "user";
+    rowStart[index] = continues ? rowStart[index - 1] : index;
+  });
+  const requests = userTexts.filter((index) => messages[rowStart[index] - 1]?.role !== "tool");
+  const latest = requests.at(-1) ?? userTexts.at(-1) ?? -1;
+  const row = userTexts.filter((index) => rowStart[index] === rowStart[latest]);
+  // Of a long row, the first text and the three newest.
+  return row.length > 4 ? [row[0], ...row.slice(-3)] : row;
+}
+
+/** The latest request with its row. In a row over half the limit, the longest text gives way. */
+function firstProtected(
+  messages: Array<{ role: string; text: string }>,
+  row: number[],
+  promptBudget: number
+): number[] {
+  if (row.length < 2 || protectedChars(messages, row) <= promptBudget / 2) return row;
+  const size = (index: number) => messages[index].text.length;
+  const longest = row.reduce((best, index) => (size(index) > size(best) ? index : best));
+  return row.filter((index) => index !== longest);
+}
+
+/** Where the step in progress starts: after the last reply, or at it when it is a short tool call. */
+function currentStepStart(messages: Array<{ role: string; text: string }>): number {
+  const last = messages.length - 1;
+  const reply = messages.map(({ role }) => role).lastIndexOf("assistant");
+  if (reply < 0 || reply === last) return last;
+  const shortCall =
+    messages[reply + 1].role === "tool" && messages[reply].text.length <= SHORT_TOOL_CALL_CHARS;
+  return shortCall ? reply : reply + 1;
+}
+
+/**
+ * Messages every compaction protects, in three groups, most protected first: the person's latest
+ * request; the newest user texts after it and the step in progress (tool results, the images and
+ * reminders that come with them); the original request.
+ */
+function protectedGroups(
+  messages: Array<{ role: string; text: string }>,
+  promptBudget: number
+): number[][] {
+  const userTexts = messages.flatMap(({ role, text }, index) =>
+    role === "user" && text.trim() ? [index] : []
+  );
+  const row = latestRequestTexts(messages, userTexts);
+  const lastOfRow = row.at(-1) ?? -1;
+  const step = messages
+    .map((_, index) => index)
+    .slice(currentStepStart(messages))
+    .filter((index) => index > lastOfRow || messages[index].role !== "user");
+  const seen = new Set([-1]);
+  return [
+    firstProtected(messages, row, promptBudget),
+    // A request typed over a tool result looks like a reminder, so the six newest texts stay.
+    [...row, ...userTexts.filter((index) => index > lastOfRow).slice(-6), ...step],
+    [originalRequestIndex(messages)],
+  ].map((group) => group.filter((index) => !seen.has(index) && Boolean(seen.add(index))));
+}
+
+function originalRequestIndex(messages: Array<{ role: string; text: string }>): number {
+  return messages.findIndex(({ role }) => role === "user");
+}
+
+/** The original request is labelled, unless it is also the last message. */
+function protectedLabel(messages: Array<{ role: string; text: string }>, index: number): string {
+  const labelled = index === originalRequestIndex(messages) && index !== messages.length - 1;
+  return labelled ? ORIGINAL_REQUEST_LABEL : "";
+}
+
+/** Size of whole protected messages, with their labels and separators. */
+function protectedChars(messages: Array<{ role: string; text: string }>, group: number[]): number {
+  return group.reduce(
+    (sum, index) =>
+      sum +
+      renderTranscriptMessage(messages[index]).length +
+      protectedLabel(messages, index).length +
+      2,
+    0
+  );
+}
+
+/** Splits `budget` evenly; what a short message does not need goes to the longer ones. */
+function fairCaps(sizes: number[], budget: number): number[] {
+  const caps: number[] = [];
+  let left = budget;
+  let pending = sizes.length;
+  const shortestFirst = sizes.map((_, index) => index).sort((a, b) => sizes[a] - sizes[b]);
+  for (const index of shortestFirst) {
+    caps[index] = Math.min(sizes[index], Math.floor(left / pending));
+    left -= caps[index];
+    pending -= 1;
+  }
+  return caps;
+}
+
+/** One request on its own is sent as it is, without a role label or a compaction note. */
+function isLoneRequest(messages: Array<{ role: string; text: string }>): boolean {
+  return messages.length === 1 && ["user", "tool"].includes(messages[0].role);
+}
+
+/**
+ * Space that keeps the protected messages and the earlier steps of this turn whole, or the whole
+ * conversation when that is smaller. With `shares`, only the first group (the latest request and
+ * its row) is counted whole and the other protected messages up to their share.
+ */
+function transcriptNeed(
+  messages: Array<{ role: string; text: string }>,
+  promptBudget: number,
+  shares?: number[]
+): number {
+  if (isLoneRequest(messages)) return messages[0].text.length;
+  const fullChars = messages.map(renderTranscriptMessage).join("\n\n").length;
+  const groups = protectedGroups(messages, promptBudget);
+  if (!shares) {
+    // The earlier steps of this turn come before a longer tool list.
+    const known = new Set(groups.flat());
+    const turn = messages.map((_, index) => index).slice((groups[0][0] ?? -1) + 1);
+    groups.push(turn.filter((index) => !known.has(index)));
+  }
+  const needed = groups.reduce((sum, group, position) => {
+    const max = shares && position > 0 ? Math.floor(promptBudget * shares[position - 1]) : Infinity;
+    return sum + Math.min(protectedChars(messages, group), max);
+  }, COMPACTION_NOTE_RESERVE_CHARS);
+  const least = Math.min(MIN_SHARE_CHARS, Math.floor(promptBudget / 2));
+  return Math.min(fullChars, Math.max(needed, least));
+}
+
+function insertCompactionNote(
+  messages: Array<{ role: string; text: string }>,
+  blocks: Array<{ index: number; text: string }>,
+  included: Set<number>,
+  pinnedIndex: number,
+  pinnedSeparately: boolean,
+  pinnedWhole: boolean
+): void {
+  const dropped = messages.length - included.size;
+  if (dropped <= 0) return;
+  const roles = summarizeOmittedRoles(messages, included);
+  const insertAt = pinnedSeparately
+    ? blocks.findIndex((entry) => entry.index === pinnedIndex) + 1
+    : 0;
+  const preservedNote = pinnedWhole ? " The original request above is preserved." : "";
+  blocks.splice(insertAt, 0, {
+    index: -1,
+    text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}).${preservedNote}]`,
+  });
+}
+
 /**
  * Keep the most recent turns intact and summarise older ones. Conversation history is not
  * replayed verbatim because ChatGPT Web has no per-request token budget we can raise — the
@@ -287,49 +502,72 @@ function clampText(text: string, budget: number): string {
  */
 function compactTranscript(
   messages: Array<{ role: string; text: string }>,
-  budget: number
+  budget: number,
+  promptBudget: number
 ): { transcript: string; compacted: boolean } {
-  const render = ({ role, text }: { role: string; text: string }): string =>
-    `${role[0].toUpperCase()}${role.slice(1)}:\n${text}`;
-
-  const plain = messages.map(render).join("\n\n");
+  const plain = messages.map(renderTranscriptMessage).join("\n\n");
   // Fast path: nothing to compact, so leave the transcript byte-identical to the original
   // flattening (callers and tests rely on that exact shape).
   if (plain.length <= budget) return { transcript: plain, compacted: false };
 
-  // Compaction: always pin the ORIGINAL user request. Dropping it made the model answer
-  // "the task from the omitted earlier messages isn't visible here" instead of acting.
-  const pinnedIndex = messages.findIndex(({ role }) => role === "user");
   const included = new Set<number>();
   const blocks: Array<{ index: number; text: string }> = [];
-  let used = 0;
-  if (pinnedIndex !== -1) {
-    const pinned = render(messages[pinnedIndex]);
-    blocks.push({ index: pinnedIndex, text: `[Original request]\n${pinned}` });
-    included.add(pinnedIndex);
-    used += pinned.length;
-  }
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (included.has(index)) continue;
-    const block = render(messages[index]);
-    if (used + block.length > budget) break;
-    blocks.push({ index, text: block });
+  let left = budget - COMPACTION_NOTE_RESERVE_CHARS;
+  const add = (index: number, text: string) => {
+    blocks.push({ index, text });
     included.add(index);
-    used += block.length;
-  }
-  blocks.sort((a, b) => a.index - b.index);
-  const dropped = messages.length - included.size;
-  if (dropped > 0) {
-    const roles = messages
-      .filter((_, index) => !included.has(index))
-      .map(({ role }) => role)
-      .join(", ");
-    blocks.splice(pinnedIndex === -1 ? 0 : 1, 0, {
-      index: -1,
-      text: `[Earlier conversation compacted: ${dropped} message(s) omitted (${roles}). The original request above is preserved.]`,
+    left -= text.length + 2;
+  };
+
+  const groups = protectedGroups(messages, promptBudget);
+  /** What the groups after `position` are sure of. */
+  const keptAfter = (position: number) =>
+    groups.slice(position + 1).reduce((sum, group, distance) => {
+      const share = Math.floor(left * NEXT_GROUP_SHARES[distance]);
+      return sum + Math.min(protectedChars(messages, group), share);
+    }, 0);
+  const pinnedIndex = originalRequestIndex(messages);
+  let pinnedWhole = false;
+  const protect = (position: number) => {
+    const group = groups[position];
+    const sizes = group.map((index) => protectedChars(messages, [index]));
+    const caps = fairCaps(sizes, left - keptAfter(position));
+    group.forEach((index, entry) => {
+      const whole = caps[entry] === sizes[entry];
+      if (index === pinnedIndex) pinnedWhole = whole;
+      if (!whole && caps[entry] < MIN_PIECE_CHARS) return;
+      const label = protectedLabel(messages, index);
+      const raw = renderTranscriptMessage(messages[index]);
+      add(index, `${label}${clampText(raw, caps[entry] - label.length - 2)}`);
     });
-  }
-  return { transcript: blocks.map(({ text }) => text).join("\n\n"), compacted: dropped > 0 };
+  };
+  /** Adds the messages from `from` on that fit whole, newest first, leaving `kept` free. */
+  const addWhole = (from: number, kept: number) => {
+    for (let index = messages.length - 1; index >= from; index -= 1) {
+      const block = renderTranscriptMessage(messages[index]);
+      if (!included.has(index) && block.length + 2 <= left - kept) add(index, block);
+    }
+  };
+
+  protect(0);
+  protect(1);
+  // The earlier steps of this turn matter more than the end of a long original request.
+  const originalKept = Math.min(protectedChars(messages, groups[2]), MIN_SHARE_CHARS);
+  addWhole((groups[0][0] ?? -1) + 1, Math.max(keptAfter(1), originalKept));
+  protect(2);
+  addWhole(0, 0);
+
+  blocks.sort((a, b) => a.index - b.index);
+  const pinnedSeparately = included.has(pinnedIndex) && pinnedIndex !== messages.length - 1;
+  insertCompactionNote(
+    messages,
+    blocks,
+    included,
+    pinnedIndex,
+    pinnedSeparately,
+    pinnedSeparately && pinnedWhole
+  );
+  return { transcript: blocks.map(({ text }) => text).join("\n\n"), compacted: true };
 }
 
 /** Flattens one OpenAI chat message (text, assistant tool requests, tool results) to prompt text. */
@@ -362,19 +600,118 @@ function normalizePromptMessage(value: unknown): { role: string; text: string } 
   return { role: value.role, text: [toolResult || text, toolCalls].filter(Boolean).join("\n") };
 }
 
-function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; compacted: boolean } {
+/**
+ * The tool list with the longest descriptions that fit. Past the last limit it has no descriptions,
+ * and definitions are left out whole only when it still does not fit.
+ */
+function fitToolPrompt(
+  tools: unknown[],
+  budget: number,
+  requiredTool: string | undefined,
+  descriptionLimits: number[]
+): string {
+  for (const descriptionMaxChars of descriptionLimits) {
+    const prompt = serializeToolsToPrompt(tools, { descriptionMaxChars });
+    if (prompt.length <= budget) return prompt;
+  }
+  return serializeToolsToPrompt(tools, {
+    descriptionMaxChars: 0,
+    maxChars: budget,
+    requiredTool,
+  });
+}
+
+/**
+ * Splits `available` between the conversation and the tool list. The protected messages and the
+ * earlier steps of this turn come first, then the tool list, then the rest of the history. When the
+ * first two do not fit together, the list is sure of at most TOOL_PROMPT_BUDGET_RATIO of the limit.
+ * It goes down to MIN_SHARE_CHARS to make room for the whole latest request and for the share of
+ * the other protected messages.
+ */
+function fitConversationAndTools(
+  messages: Array<{ role: string; text: string }>,
+  tools: unknown[],
+  available: number,
+  promptBudget: number,
+  requiredTool: string | undefined
+): { transcript: string; toolPrompt: string; compacted: boolean } {
+  const alone = isLoneRequest(messages);
+  const need = transcriptNeed(messages, promptBudget);
+  const full = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  // The blank line between the two is there only when there is a list.
+  const room = full ? available - 2 : available;
+  const besideLatest = room - transcriptNeed(messages, promptBudget, NEXT_GROUP_SHARES);
+  const ratio = Math.floor(promptBudget * TOOL_PROMPT_BUDGET_RATIO);
+  const share = Math.max(room - need, Math.min(ratio, Math.max(besideLatest, MIN_SHARE_CHARS)));
+  // A list over its ratio starts with short descriptions, so that long ones do not take the place
+  // of older messages. It gets them back below when there is space left.
+  const planned =
+    full.length <= Math.min(room - need, ratio)
+      ? full
+      : fitToolPrompt(tools, share, requiredTool, [60]);
+  const transcriptBudget = room - planned.length;
+  const { transcript, compacted } = alone
+    ? {
+        transcript: clampText(messages[0].text, transcriptBudget),
+        compacted: need > transcriptBudget,
+      }
+    : compactTranscript(messages, transcriptBudget, promptBudget);
+  // Whole messages rarely fill their space to the end: the tool list takes what they left.
+  const toolPrompt =
+    planned === full
+      ? full
+      : fitToolPrompt(tools, room - transcript.length, requiredTool, [360, 60]);
+  return { transcript, toolPrompt, compacted: compacted || toolPrompt !== full };
+}
+
+/**
+ * System/developer text is advisory, so it is capped before anything is measured: budgeting
+ * against its original size would trim tool definitions that still fit.
+ */
+function trimSystemMessages(
+  messages: Array<{ role: string; text: string }>,
+  tools: unknown[],
+  maxPromptChars: number
+): { messages: Array<{ role: string; text: string }>; trimmed: boolean } {
+  const scale = Math.max(1, maxPromptChars / DEFAULT_MAX_PROMPT_CHARS);
+  const baseSystemBudget =
+    tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
+  const systemPromptBudget = Math.min(
+    MAX_SCALED_SYSTEM_PROMPT_BUDGET_CHARS,
+    Math.floor(baseSystemBudget * scale)
+  );
+  const normalized = messages.map(({ role, text }) =>
+    role === "system" || role === "developer"
+      ? { role, text: clampText(text, systemPromptBudget) }
+      : { role, text }
+  );
+  return {
+    messages: normalized,
+    trimmed: normalized.some(({ text }, i) => text !== messages[i].text),
+  };
+}
+
+/** Size of the non-empty blocks once appended to the prompt, blank lines included. */
+function blockChars(blocks: string[]): number {
+  return blocks.filter(Boolean).reduce((sum, block) => sum + block.length + 2, 0);
+}
+
+/** `reserveChars` is the space the caller needs for text it appends to the finished prompt. */
+function buildPrompt(
+  body: JsonRecord,
+  tools: unknown[],
+  maxPromptChars: number,
+  reserveChars: number
+): { prompt: string; compacted: boolean } {
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     throw new Error("ChatGPT Web clean-room adapter requires messages");
   }
-  const messages = body.messages.map(normalizePromptMessage);
-
-  // Budget each section: the tool contract and the checkpoint are protocol-critical and stay
-  // intact; the system prompt and the transcript absorb the trimming.
-  // OpenCode resends verbose descriptions for every client tool on each continuation. The
-  // ChatGPT Web composer has no native tool registry, so keep the names and exact parameter
-  // schemas but trim prose-only descriptions to avoid making follow-up turns stall on a large
-  // flattened prompt.
-  const toolPrompt = serializeToolsToPrompt(tools, { descriptionMaxChars: 360 });
+  const promptBudget = maxPromptChars - reserveChars;
+  const { messages, trimmed } = trimSystemMessages(
+    body.messages.map(normalizePromptMessage),
+    tools,
+    promptBudget
+  );
   // The keyword heuristic only forces the FIRST tool call for the latest user request.
   // Once that request already has a tool result, forcing another <tool> block contradicts
   // the continuation checkpoint ("…or give the final answer") and pushes the model into a
@@ -393,53 +730,37 @@ function buildPrompt(body: JsonRecord, tools: unknown[]): { prompt: string; comp
     hasExplicitClientToolIntent(messages)
       ? "The user's request explicitly requires workspace action. This turn MUST emit exactly one valid <tool> block for the next required client tool call before any prose. Do not claim that an action was completed; emit the tool call now."
       : "");
-  const userMessages = messages.filter(({ role }) => role === "user" || role === "tool");
-  const singleUserOnly = userMessages.length === 1 && messages.length === 1;
-  let transcript: string;
-  let compacted = false;
-  if (singleUserOnly) {
-    transcript = userMessages[0].text;
-    // A lone message is not compacted, so the clamp below would silently cut its middle.
-    if (transcript.length > MAX_PROMPT_CHARS) {
-      throw new Error(
-        `ChatGPT Web clean-room adapter prompt is too large (${transcript.length} chars, limit ${MAX_PROMPT_CHARS})`
-      );
-    }
-  } else {
-    const fixed = [toolPrompt, continuationCheckpoint, forcedToolInstruction]
-      .filter(Boolean)
-      .join("\n\n");
-    // System/developer instructions are advisory context; compress them hard when the request
-    // is large instead of dropping the protocol contract or failing the turn.
-    const transcriptBudget = Math.max(
-      4_000,
-      MAX_PROMPT_CHARS - fixed.length - SYSTEM_PROMPT_BUDGET_CHARS
+  // A lone message is not compacted: refuse one that cannot fit instead of cutting most of it.
+  // The reserve is left out: a message accepted on the first attempt must not fail the retry.
+  if (isLoneRequest(messages) && messages[0].text.length > maxPromptChars) {
+    throw new Error(
+      `ChatGPT Web clean-room adapter prompt is too large (${messages[0].text.length} chars, limit ${maxPromptChars})`
     );
-    const systemPromptBudget =
-      tools.length > 0 ? TOOL_SYSTEM_PROMPT_BUDGET_CHARS : SYSTEM_PROMPT_BUDGET_CHARS;
-    const normalized = messages.map(({ role, text }) =>
-      role === "system" || role === "developer"
-        ? { role, text: clampText(text, systemPromptBudget) }
-        : { role, text }
-    );
-    const result = compactTranscript(normalized, transcriptBudget);
-    transcript = result.transcript;
-    compacted = result.compacted || normalized.some(({ text }, i) => text !== messages[i].text);
   }
+  // What is left for the conversation and the tool list.
+  const available = promptBudget - blockChars([continuationCheckpoint, forcedToolInstruction]);
+  const { transcript, toolPrompt, compacted } = fitConversationAndTools(
+    messages,
+    tools,
+    available,
+    promptBudget,
+    requiredToolName(body.tool_choice)
+  );
   const promptWithTools = [transcript, toolPrompt, continuationCheckpoint, forcedToolInstruction]
     .filter(Boolean)
     .join("\n\n");
-  return finalizePrompt(promptWithTools, compacted);
+  return finalizePrompt(promptWithTools, compacted || trimmed, promptBudget);
 }
 
 function finalizePrompt(
   promptWithTools: string,
-  compacted: boolean
+  compacted: boolean,
+  maxPromptChars: number
 ): { prompt: string; compacted: boolean } {
   if (!promptWithTools.trim())
     throw new Error("ChatGPT Web clean-room adapter requires non-empty text");
-  if (promptWithTools.length > MAX_PROMPT_CHARS) {
-    return { prompt: clampText(promptWithTools, MAX_PROMPT_CHARS), compacted: true };
+  if (promptWithTools.length > maxPromptChars) {
+    return { prompt: clampText(promptWithTools, maxPromptChars), compacted: true };
   }
   if (new TextEncoder().encode(promptWithTools).byteLength > MAX_PROMPT_BYTES) {
     throw new Error("ChatGPT Web clean-room adapter prompt is too large");
@@ -524,11 +845,13 @@ function resolveSelection(model: string, body: JsonRecord): ChatGptWebUiSelectio
 
 export function prepareChatGptWebBrowserRequest(
   model: string,
-  body: unknown
+  body: unknown,
+  env: NodeJS.ProcessEnv = process.env
 ): PreparedChatGptWebBrowserRequest {
   if (!isRecord(body)) throw new Error("ChatGPT Web clean-room adapter requires an object body");
   const tools = requestedToolsForTurn(body);
-  const { prompt, compacted } = buildPrompt(body, tools);
+  const maxPromptChars = resolveChatGptWebMaxPromptChars(env);
+  const { prompt, compacted } = buildPrompt(body, tools, maxPromptChars, 0);
   const attachments = extractChatGptWebAttachmentSources(
     body.messages as Array<{ role?: string; content?: unknown }>
   );
@@ -538,7 +861,7 @@ export function prepareChatGptWebBrowserRequest(
     selection: resolveSelection(model, body),
     attachments,
     tools,
-    timeoutMs: resolveChatGptWebTurnTimeoutMs(tools),
+    timeoutMs: resolveChatGptWebTurnTimeoutMs(tools, env),
   };
 }
 
@@ -989,10 +1312,16 @@ export async function executeChatGptWebCleanRoom(
           !input.signal?.aborted &&
           shouldRetryWithToolReminder(result, prepared.tools, originalMessages)
         ) {
-          // Re-issue once, telling the model that describing work is not doing it.
-          const withReminder = prepared.prompt + TOOL_REMINDER_PROMPT;
-          correctedPrompt = clampText(withReminder, MAX_PROMPT_CHARS);
-          compacted ||= correctedPrompt !== withReminder;
+          // Re-issue once, telling the model that describing work is not doing it. Rebuild with room
+          // for the reminder: clamping afterwards cuts the tool contract or the latest message.
+          const retry = buildPrompt(
+            input.body as JsonRecord,
+            prepared.tools,
+            resolveChatGptWebMaxPromptChars(),
+            TOOL_REMINDER_PROMPT.length
+          );
+          correctedPrompt = retry.prompt + TOOL_REMINDER_PROMPT;
+          compacted ||= retry.compacted;
           continue;
         }
         return buildSuccessfulTurnResponse(input, result, prepared.tools, compacted, deps);

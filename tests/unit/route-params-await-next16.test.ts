@@ -108,6 +108,23 @@ test("PATCH /api/tools/agent-bridge/agents/[id] saves the flag on that agent", a
   );
 });
 
+test("PATCH /api/tools/agent-bridge/agents/[id] refuses an agent that does not exist", async () => {
+  const before = getAllAgentBridgeStates();
+  const res = await agentRoute.PATCH(
+    new Request("http://localhost/", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ setup_completed: true }),
+    }),
+    { params: Promise.resolve({ id: "not-a-real-agent" }) }
+  );
+
+  assert.equal(res.status, 404);
+  const body = (await res.json()) as { error: { message: string } };
+  assert.equal(body.error.message, "Agent not found: not-a-real-agent");
+  assert.deepEqual(getAllAgentBridgeStates(), before);
+});
+
 test("GET /api/tools/agent-bridge/agents/[id]/detect probes the requested agent", async () => {
   // "trae" has no filesystem probe, so the answer is the same on every machine.
   const res = await detectRoute.GET(new Request("http://localhost/"), {
