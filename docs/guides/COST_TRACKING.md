@@ -293,6 +293,11 @@ omniroute cost --since 2026-06-01 --until 2026-06-13
 omniroute cost --api-key <key> --limit 50
 ```
 
+`--since` and `--until` take a date or a UTC timestamp such as `2026-06-13T12:00:00Z`. A date alone
+in `--until` includes that whole day, in UTC: `--until 2026-06-13` runs through the end of June 13.
+The `endDate` parameter of `/api/usage/analytics` and `/api/usage/requests-by-provider-date` works
+the same way.
+
 Columns: group, requests, tokens in/out, cost (USD), and % of total. A grand total line
 is printed at the end (suppressed with `--quiet` or `--output json`).
 

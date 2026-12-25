@@ -225,7 +225,7 @@
     "description": "Show cost report with breakdown by provider, model, combo, or API key",
     "period": "Time range: 1d|7d|30d|90d|ytd|all (default: 30d)",
     "since": "Start date (ISO format, e.g. 2026-01-01) — overrides --period",
-    "until": "End date (ISO format)",
+    "until": "End date (ISO format); a date alone, e.g. 2026-01-31, includes that whole day in UTC",
     "group_by": "Group results by: provider|model|api-key|combo|day (default: provider)",
     "api_key_filter": "Filter by a specific API key",
     "limit": "Maximum number of rows to show (default: 100)"
@@ -553,7 +553,7 @@
     "description": "Access compliance and MCP audit logs",
     "source": "Log source: all|compliance|mcp (default: all)",
     "since": "Return entries since this timestamp (ISO 8601)",
-    "until": "Return entries until this timestamp (ISO 8601)",
+    "until": "Return entries until this timestamp (ISO 8601); a date alone includes that whole day in UTC",
     "tail": {
       "description": "Show recent audit log entries",
       "follow": "Continuously tail new entries (2s poll)",
