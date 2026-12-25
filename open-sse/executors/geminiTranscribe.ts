@@ -60,6 +60,18 @@ function readTranscript(data: GeminiTranscribeResponse): string {
     .join(" ");
 }
 
+/** A refused or cut-off candidate must not read as silence or as a full transcript. */
+function transcriptResponse(data: GeminiTranscribeResponse): Response {
+  const finishReason = data.candidates?.[0]?.finishReason;
+  if (finishReason === "MAX_TOKENS") {
+    return audioErrorResponse(502, "Gemini returned an incomplete transcript");
+  }
+  if (data.promptFeedback?.blockReason || REFUSED_FINISH_REASONS.has(finishReason ?? "")) {
+    return audioErrorResponse(422, "Gemini refused to transcribe this audio");
+  }
+  return Response.json({ text: readTranscript(data) }, { headers: { ...CORS_HEADERS } });
+}
+
 export async function handleGeminiTranscription(
   credentials: GeminiTranscribeCredentials,
   options: {
@@ -114,19 +126,7 @@ export async function handleGeminiTranscription(
     );
     if (!response.ok) return upstreamErrorResponse(response, await response.text());
 
-    const data = (await response.json()) as GeminiTranscribeResponse;
-    if (data.promptFeedback?.blockReason) {
-      return audioErrorResponse(422, "Gemini refused to transcribe this audio");
-    }
-    // A refused or cut-off candidate must not read as silence or as a full transcript.
-    const finishReason = data.candidates?.[0]?.finishReason;
-    if (finishReason === "MAX_TOKENS") {
-      return audioErrorResponse(502, "Gemini returned an incomplete transcript");
-    }
-    if (finishReason && REFUSED_FINISH_REASONS.has(finishReason)) {
-      return audioErrorResponse(422, "Gemini refused to transcribe this audio");
-    }
-    return Response.json({ text: readTranscript(data) }, { headers: { ...CORS_HEADERS } });
+    return transcriptResponse((await response.json()) as GeminiTranscribeResponse);
   } catch {
     return options.signal?.aborted
       ? audioErrorResponse(499, "Client closed the request before transcription finished")
