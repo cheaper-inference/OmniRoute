@@ -1418,11 +1418,11 @@ export function createSSEStream(options: StreamOptions = {}) {
   const decoder = new TextDecoder();
   // Framing validation applies to every Claude-wire upstream: a forged or
   // malformed frame must never become a success terminal, whichever client
-  // format is being served. A missing message_stop at EOF is not an error here:
-  // the disconnect-aware handler closes open blocks and synthesizes an honest
-  // `max_tokens` terminal (upstream contract), so a cut stream can never look
-  // like a clean `end_turn`. Claude-format clients still get message_stop held
-  // until a clean EOF so a stop-then-error stream never publishes success.
+  // format is being served. A missing message_stop at EOF is judged elsewhere:
+  // for a Claude client the disconnect-aware handler closes open blocks and writes
+  // an honest `max_tokens` terminal; for a Chat or Responses client the translator
+  // reports a turn without a stop reason as an error. Claude-format clients get
+  // message_stop held until a clean EOF so a stop-then-error never publishes success.
   const guardClaude = providerWireFormat === FORMATS.CLAUDE;
   const holdClaudeStop = guardClaude && clientExpectsClaudeStream;
   let lastTextEndedWithCr = false;

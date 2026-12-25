@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 import { createStreamController, pipeWithDisconnect } from "../../open-sse/utils/streamHandler.ts";
 import { translateResponse } from "../../open-sse/translator/index.ts";
+import { transformOpenAISSEToGeminiSSE } from "../../open-sse/translator/response/openai-to-gemini-sse.ts";
 import { FORMATS } from "../../open-sse/translator/formats.ts";
 
 // A Claude upstream can close the connection before `message_stop`. A Chat client must be told how
@@ -181,4 +182,41 @@ test("Chat client, Claude upstream: the end of the stream keeps an earlier upstr
   const state = { upstreamError };
   assert.deepEqual(translateResponse(FORMATS.CLAUDE, FORMATS.OPENAI, null, state), []);
   assert.equal(state.upstreamError, upstreamError);
+});
+
+/** What the /v1beta route sends: it converts the Chat stream. */
+async function readGemini(wire: string) {
+  const { output } = await run(wire, wire.length);
+  const chatStream = new Response(output, { headers: { "content-type": "text/event-stream" } });
+  const text = await transformOpenAISSEToGeminiSSE(chatStream, "synthetic").text();
+  return [...text.matchAll(/^data: (.+)$/gm)].map((match) => JSON.parse(match[1]) as GeminiChunk);
+}
+type GeminiChunk = {
+  error?: { code?: number; status?: string; message?: string };
+  candidates?: {
+    content?: { parts?: { functionCall?: { name?: string; args?: unknown } }[] };
+    finishReason?: string;
+  }[];
+};
+
+test("/v1beta client, Claude upstream: a cut answer ends in one Google-format error", async () => {
+  const chunks = await readGemini(start + text);
+  const errors = chunks.flatMap((chunk) => (chunk.error ? [chunk.error] : []));
+  assert.equal(errors.length, 1, JSON.stringify(chunks));
+  assert.equal(errors[0].code, 502);
+  assert.equal(errors[0].message, "Upstream stream ended without a terminal marker");
+  assert.equal(typeof errors[0].status, "string");
+  assert.ok(chunks.at(-1)?.error, "the error is the last thing the client reads");
+});
+
+test("/v1beta client, Claude upstream: a finished tool call without message_stop arrives", async () => {
+  const chunks = await readGemini(start + tool('{"path":"/a"}') + end("tool_use"));
+  const calls = chunks.flatMap((chunk) =>
+    (chunk.candidates?.[0]?.content?.parts ?? []).flatMap((part) => part.functionCall ?? [])
+  );
+  assert.deepEqual(
+    calls.map(({ name, args }) => ({ name, args })),
+    [{ name: "read", args: { path: "/a" } }]
+  );
+  assert.ok(!chunks.some((chunk) => chunk.error), JSON.stringify(chunks));
 });
