@@ -9,6 +9,7 @@ process.env.DATA_DIR = directory;
 process.env.AUDIO_REMOTE_PROVIDER_NODES = "true";
 const core = await import("../../src/lib/db/core.ts");
 const { createApiKey, updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
+const { createCombo } = await import("../../src/lib/db/combos.ts");
 const { createProviderConnection, createProviderNode } =
   await import("../../src/lib/db/providers.ts");
 const { deleteProviderConnections } = await import("../../src/lib/db/providers/deletion.ts");
@@ -104,6 +105,22 @@ test("a provider the API key blocks is skipped", async (t) => {
   const { id, key } = await createApiKey("no openrouter", "fixture-machine");
   await updateApiKeyPermissions(id, { blockedModels: ["openrouter/*"] });
   assert.deepEqual(await transcribe(t, "openai/gpt-transcribe", key), {
+    status: 200,
+    hosts: [HOSTS.cheaperinference],
+  });
+});
+
+test("a combo named on the API key does not let a stand-in provider past its blocks", async (t) => {
+  await connect(t, "openrouter");
+  await connect(t, "cheaperinference");
+  await createCombo({
+    name: "voice",
+    strategy: "priority",
+    models: [{ provider: "openai", model: "whisper-1" }],
+  });
+  const { id, key } = await createApiKey("voice without openrouter", "fixture-machine");
+  await updateApiKeyPermissions(id, { allowedCombos: ["voice"], blockedModels: ["openrouter/*"] });
+  assert.deepEqual(await transcribe(t, "voice", key), {
     status: 200,
     hosts: [HOSTS.cheaperinference],
   });

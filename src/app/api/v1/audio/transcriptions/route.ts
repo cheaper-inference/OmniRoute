@@ -22,7 +22,7 @@ import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getCombinedModelAliases } from "@/sse/services/model";
 import { resolveModel } from "@omniroute/open-sse/services/wildcardRouter.ts";
 import { resolveModelAliasFromMap } from "@omniroute/open-sse/services/model.ts";
-import { isModelAllowedForKey } from "@/lib/db/apiKeys";
+import { isModelAllowedForKey, isModelBlockedByPatterns } from "@/lib/db/apiKeys";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { isCredentialDiagnosticSentinel } from "@/sse/services/credentialSentinel";
 import {
@@ -339,6 +339,19 @@ async function resolveTranscriptionAlias(modelStr: string): Promise<string> {
   return exact ? `${exact.provider}/${exact.model}` : resolveModel(modelStr, {}, wildcardAliases);
 }
 
+/**
+ * A combo named on the API key lets its own targets past `blockedModels`, not a provider
+ * that stands in for one of them.
+ */
+function createStandInGate(
+  apiKeyInfo: { blockedModels?: string[] | null } | null | undefined,
+  isTargetAllowed: ((model: string) => Promise<boolean>) | undefined
+) {
+  if (!isTargetAllowed) return undefined;
+  return async (model: string) =>
+    !(await isModelBlockedByPatterns(apiKeyInfo?.blockedModels, model)) && isTargetAllowed(model);
+}
+
 async function transcribeWithAlias(
   formData: FormData,
   modelStr: string,
@@ -424,6 +437,7 @@ export async function POST(request) {
         } catch {}
 
         const isTargetAllowed = createComboTargetKeyGate(policy, modelStr);
+        const isStandInAllowed = createStandInGate(policy.apiKeyInfo, isTargetAllowed);
         return handleComboChat({
           endpointCapability: "audio-transcriptions",
           body: { model: modelStr } as any,
@@ -437,7 +451,7 @@ export async function POST(request) {
               apiKeyName,
               allowedConnections,
               request.signal ?? null,
-              isTargetAllowed
+              isStandInAllowed
             ),
           isModelAvailable: isTargetAllowed,
           log,
