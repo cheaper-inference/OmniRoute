@@ -106,19 +106,101 @@ test("Cloudflare Qwen3.8-27B still sends low for none", async (t) => {
   assert.equal(sent.reasoning_effort, "low");
 });
 
-test("Hetzner keeps high for its Qwen3.6 model", async (t) => {
-  const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen3.6-35B-A3B-FP8", {
-    reasoning_effort: "high",
+// Hetzner answers 400 to a level Qwen4 35B does not list, so every other level has to be mapped.
+for (const [requested, expected] of [
+  ["none", "none"],
+  ["minimal", "low"],
+  ["low", "low"],
+  ["medium", "high"],
+  ["high", "high"],
+  ["xhigh", "xhigh"],
+  ["max", "xhigh"],
+]) {
+  test(`Hetzner Qwen4 35B sends ${expected} for ${requested}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "Qwen/Qwen4-35B-A3B", {
+      reasoning_effort: requested,
+    });
+    assert.equal(sent.reasoning_effort, expected);
   });
-  assert.equal(sent.reasoning_effort, "high");
-});
+}
 
-test("Hetzner advertises the Qwen3.8-27B's vision, limits and native reasoning levels", () => {
-  const entry = getProviderModels("hetzner").find(({ id }) => id === MODEL);
-  assert.ok(entry);
-  assert.equal(entry.supportsVision, true);
-  assert.equal(entry.contextLength, 262144);
-  assert.equal(entry.maxOutputTokens, 262144);
-  assert.equal(entry.supportsReasoning, true);
-  assert.deepEqual(entry.supportedThinkingEfforts, ["none", "low", "medium", "xhigh"]);
+for (const effort of ["none", "minimal", "low", "medium", "high", "xhigh", "max"]) {
+  test(`Hetzner Bienenelfe 1 keeps ${effort}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "Aleph-Alpha/Bienenelfe-1", {
+      reasoning_effort: effort,
+    });
+    assert.equal(sent.reasoning_effort, effort);
+  });
+}
+
+for (const [requested, expected] of [
+  ["none", "low"],
+  ["medium", "high"],
+  ["xhigh", "max"],
+]) {
+  test(`Hetzner GLM 5.3 Flash sends ${expected} for ${requested}`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", "zai-org/GLM-5.3-Flash", {
+      reasoning_effort: requested,
+    });
+    assert.equal(sent.reasoning_effort, expected);
+  });
+}
+
+for (const model of ["Qwen/Qwen4-35B-A3B", "Aleph-Alpha/Bienenelfe-1"]) {
+  test(`Hetzner ${model} never turns auto into no reasoning`, async (t) => {
+    const sent = await captureOutbound(t, "hetzner", model, { reasoning_effort: "auto" });
+    assert.notEqual(sent.reasoning_effort, "none");
+    assert.notEqual(sent.reasoning_effort, "auto");
+  });
+}
+
+// https://docs.hetzner.com/ai/inference-api/models/models-and-licences/ (names, reasoning levels)
+// https://docs.hetzner.com/ai/inference-api/api-usage/limits/ (context window, output tokens)
+// https://docs.hetzner.com/ai/inference-api/api-usage/compatibility/ (image and video input)
+test("Hetzner lists the chat models of its current documentation", () => {
+  const catalog = getProviderModels("hetzner").map((model) => ({
+    id: model.id,
+    contextLength: model.contextLength,
+    maxOutputTokens: model.maxOutputTokens,
+    vision: model.supportsVision,
+    video: model.supportsVideo === true,
+    reasoning: model.supportsReasoning,
+    efforts: model.supportedThinkingEfforts,
+    prefixOnly: model.requiresProviderPrefix,
+  }));
+  const shared = { maxOutputTokens: 65536, reasoning: true, prefixOnly: true };
+  assert.deepEqual(catalog, [
+    {
+      ...shared,
+      id: "zai-org/GLM-5.3",
+      contextLength: 1048576,
+      vision: false,
+      video: false,
+      efforts: ["low", "high", "max"],
+    },
+    {
+      ...shared,
+      id: "zai-org/GLM-5.3-Flash",
+      contextLength: 1048576,
+      vision: true,
+      video: false,
+      efforts: ["low", "high", "max"],
+    },
+    {
+      ...shared,
+      id: "Qwen/Qwen4-35B-A3B",
+      contextLength: 1048576,
+      vision: true,
+      video: true,
+      efforts: ["none", "low", "high", "xhigh"],
+    },
+    {
+      ...shared,
+      id: "Aleph-Alpha/Bienenelfe-1",
+      contextLength: 262144,
+      vision: false,
+      video: false,
+      efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+    },
+  ]);
 });
