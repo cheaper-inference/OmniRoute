@@ -2377,6 +2377,8 @@ async function prepareCatalogBuild(
         providerId: providerKey,
         canonicalProviderId,
       });
+      if (isForeignProviderNodePrefix(bareModelId, providerKey, providerNodeIdByPrefix, nodePrefix))
+        continue;
 
       if (
         isModelHiddenBulk(providerKey, modelId, canonicalProviderId) ||

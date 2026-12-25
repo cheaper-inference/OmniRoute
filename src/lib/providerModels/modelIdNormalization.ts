@@ -1,4 +1,9 @@
 import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  isProviderNodePrefixReserved,
+  selectCompatibleNodeForPrefix,
+  type CompatibleNodeLike,
+} from "@/lib/providerNodePrefixes";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
 import {
   collapseProviderPrefix,
@@ -114,14 +119,30 @@ export async function filterForeignProviderNodePrefixModels<T extends { id: stri
   models: readonly T[]
 ): Promise<T[]> {
   const providerNodeIdByPrefix: Record<string, string> = {};
+  const providerIdToPrefix: Record<string, string> = {};
   let ownPrefix: string | null = null;
   try {
     const nodes = await getCachedProviderNodes();
     for (const node of nodes) {
       const prefix = resolveProviderNodePrefix(node);
       if (!prefix || !node?.id) continue;
-      providerNodeIdByPrefix[prefix] = String(node.id);
+      providerIdToPrefix[String(node.id)] = prefix;
       if (String(node.id) === providerId) ownPrefix = prefix;
+    }
+    const compatibleNodes: CompatibleNodeLike[] = nodes.flatMap((node) => {
+      if (!node || typeof node.id !== "string" || typeof node.type !== "string") return [];
+      return [
+        {
+          id: node.id,
+          type: node.type,
+          prefix: typeof node.prefix === "string" ? node.prefix : null,
+        },
+      ];
+    });
+    for (const prefix of new Set(Object.values(providerIdToPrefix))) {
+      if (isProviderNodePrefixReserved(prefix)) continue;
+      const winner = selectCompatibleNodeForPrefix(compatibleNodes, prefix);
+      if (winner?.id) providerNodeIdByPrefix[prefix] = String(winner.id);
     }
   } catch {
     // Fail-open on DB/node lookup errors; keep every discovered model.

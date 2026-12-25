@@ -57,3 +57,22 @@ test("#24104 a node's own prefixed rows are not foreign, and its own alias still
   );
   assert.equal(collapseProviderPrefix("ver/ver/qwen-3-32b", ["ver"]), "qwen-3-32b");
 });
+
+test("#24104 inherited object keys are not configured node prefixes", () => {
+  for (const id of ["constructor/model", "toString/model", "__proto__/model"]) {
+    assert.equal(isForeignProviderNodePrefix(id, "ollama-cloud", {}, "ollamacloud"), false, id);
+  }
+});
+
+test("#24104 a node prefix colliding with an upstream namespace does not hide it", () => {
+  const collidingPrefixes = { ...nodePrefixes, "hf.co": "node-hf" };
+  assert.equal(
+    isForeignProviderNodePrefix(
+      "hf.co/unsloth/gpt-oss-20b",
+      "ollama-cloud",
+      collidingPrefixes,
+      "ollamacloud"
+    ),
+    false
+  );
+});
