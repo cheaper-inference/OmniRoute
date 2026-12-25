@@ -122,8 +122,10 @@ there the model answers the whole request.
 When a call fails, the bridge tries the models listed for that provider, then the
 other listed provider if it is connected, and stops there: three calls per image at
 most. While everything a listed provider offers keeps failing, later images go to
-any other connected provider, but never to one that has no connection of its own. A
-listed model that fails gets its place back five minutes later.
+any other connected provider. A provider that needs no account, such as a local CLI,
+gets an image only if the operator connected it or if no listed provider is
+connected. A connection whose key was refused does not count as connected. A listed
+model that fails gets its place back five minutes later.
 
 #### API-key scope (`visionBridgeKeyScope.ts`)
 
