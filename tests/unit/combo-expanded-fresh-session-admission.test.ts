@@ -1254,3 +1254,40 @@ test("a pinned OAuth session is not spread to a peer account", async () => {
   assert.deepEqual(second, [b.token], "the pinned account is not spread away");
   releaseForeign();
 });
+
+test("multi-target Jev tries the healthy sibling of a previously pinned step before another model", async () => {
+  await settingsDb.updateSettings({ sessionAffinityTtlMs: 0 });
+  const a = await seedAccount("jev-preview-a", 1, null);
+  const b = await seedAccount("jev-preview-b", 2, null);
+  const combo = "jev-preview-sibling";
+  const model = "gpt-4.1-mini";
+  await combosDb.createCombo({
+    name: combo,
+    strategy: "jev",
+    models: [`openai/${model}`, "openai/gpt-4.1"],
+    config: { connectionAwareExpansion: false, maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0 },
+  });
+  const attempts: Array<{ token: string; model: string }> = [];
+  let failA = false;
+  globalThis.fetch = async (_input, init) => {
+    const token = new Headers(init?.headers).get("authorization")?.replace(/^Bearer /, "") ?? "";
+    const requestedModel = JSON.parse(String(init?.body ?? "{}")).model;
+    attempts.push({ token, model: requestedModel });
+    if (failA && token === a.token) {
+      return Response.json({ error: { message: "upstream unavailable" } }, { status: 500 });
+    }
+    return buildOpenAIResponse("OK", requestedModel);
+  };
+  const content = "synthetic Jev continuation";
+  const first = await chat(combo, "jev-preview-session", {}, content);
+  assert.equal(first.status, 200, await first.text());
+  assert.deepEqual(attempts, [{ token: a.token, model }]);
+  attempts.length = 0;
+  failA = true;
+  const next = await chat(combo, "jev-preview-session", {}, content);
+  assert.equal(next.status, 200, await next.text());
+  assert.deepEqual(attempts, [
+    { token: a.token, model },
+    { token: b.token, model },
+  ]);
+});

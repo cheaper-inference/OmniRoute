@@ -81,6 +81,8 @@ type BuildAutoCandidates = (
 
 export interface ResolveAutoStrategyDeps {
   orderedTargets: ResolvedComboTarget[];
+  /** Token owned by the outer dispatch, before target resolution starts. */
+  candidateToken?: number;
   body: Record<string, unknown>;
   combo: ComboLike;
   settings: Record<string, unknown> | null | undefined;
@@ -591,7 +593,7 @@ export async function resolveAutoStrategyOrder(
   );
   // G2: Register candidates so chatCore can mark quotaSoftPenalty via setCandidateQuotaSoftPenalty.
   // The token names this execution's bucket: only this request can release it.
-  const candidateToken = nextExecutionCandidateToken();
+  const candidateToken = deps.candidateToken ?? nextExecutionCandidateToken();
   _registerExecutionCandidates(routableCandidates, candidateToken);
   if (routableCandidates.length > 0) {
     let selectedProvider: string | null = null;

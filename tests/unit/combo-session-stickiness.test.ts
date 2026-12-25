@@ -774,3 +774,47 @@ test("a delayed health check cannot clear a newer sticky account", async () => {
   await pending;
   assert.equal(peekStickyBinding(initial.messageHash)?.connectionId, "conn-B");
 });
+
+for (const health of [{ testStatus: "active" }, { testStatus: "banned" }]) {
+  for (const viaOtherAccount of [false, true]) {
+    test(`a stale ${health.testStatus} result cannot change a newer same-account binding (round trip=${viaOtherAccount})`, async () => {
+      const messages = [{ role: "user", content: "concurrent same-account binding" }];
+      const targets = [makeTarget("conn-B"), makeTarget("conn-A")];
+      const initial = await applySessionStickiness(targets, messages, "same-account");
+      assert.ok(initial.messageHash);
+      const key = initial.messageHash;
+      recordStickyBinding(
+        key,
+        "conn-A",
+        "same-account",
+        targets[1].modelStr,
+        targets[1].executionKey
+      );
+
+      let entered!: () => void;
+      let finish!: (value: StickyConnectionHealth) => void;
+      const checking = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      __setStickinessConnectionFetcherForTests(async () => {
+        entered();
+        return new Promise<StickyConnectionHealth>((resolve) => {
+          finish = resolve;
+        });
+      });
+      const pending = applySessionStickiness(targets, messages, "same-account");
+      await checking;
+      if (viaOtherAccount) recordStickyBinding(key, "conn-B", "same-account", targets[0].modelStr);
+      recordStickyBinding(key, "conn-A", "same-account", "openai/new-model", "new-step");
+      finish(health);
+      const result = await pending;
+      assert.equal(result.stuck, false);
+      assert.deepEqual(result.targets, targets);
+      assert.deepEqual(peekStickyBinding(key), {
+        connectionId: "conn-A",
+        modelStr: "openai/new-model",
+        stepKey: "new-step",
+      });
+    });
+  }
+}

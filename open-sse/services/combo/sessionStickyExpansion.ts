@@ -28,7 +28,8 @@ export function stickyExpansionProvider(
 export interface StickyExpansionOptions {
   connectionId: string;
   modelStr: string | null;
-  /** API-key scoped allow-list that overrides the target's own list (jev passes it). */
+  stepKey?: string | null;
+  /** API-key scoped allow-list, intersected with the target's own list. */
   allowedConnectionIds?: string[] | null;
   log?: Pick<ComboLogger, "warn"> | null;
   /** Pool lookup seam for callers that already hold the connections. */
@@ -47,22 +48,25 @@ async function defaultFetchPool(provider: string, log: StickyExpansionOptions["l
 }
 
 /**
- * Rewrite the provider-level target that owns `connectionId` into a concrete connection
- * target. Other targets keep their shape. Returns null when no target can carry the pin, so
+ * Expand the pinned account and preserve the same step's remaining permitted account pool.
+ * Other targets keep their shape. Returns null when no target can carry the pin, so
  * callers can distinguish "not expandable" from "expanded, pin still missing".
  */
 export async function expandStickyConnectionTargets(
   targets: ResolvedComboTarget[],
   options: StickyExpansionOptions
 ): Promise<ResolvedComboTarget[] | null> {
-  const { connectionId, modelStr, allowedConnectionIds, log } = options;
+  const { connectionId, modelStr, stepKey, allowedConnectionIds, log } = options;
   const fetchPool = options.fetchPool ?? ((provider: string) => defaultFetchPool(provider, log));
   const providerPools = new Map<string, Array<Record<string, unknown>>>();
   let found = false;
   const expanded: ResolvedComboTarget[] = [];
 
   for (const target of targets) {
-    const provider = stickyExpansionProvider(target, connectionId, modelStr);
+    const provider =
+      !stepKey || target.executionKey === stepKey
+        ? stickyExpansionProvider(target, connectionId, modelStr)
+        : null;
     if (!provider) {
       expanded.push(target);
       continue;
@@ -72,7 +76,14 @@ export async function expandStickyConnectionTargets(
       pool = await fetchPool(provider);
       providerPools.set(provider, pool);
     }
-    const connection = pool.find((candidate) => String(candidate.id) === connectionId);
+    const permitted = pool.filter((candidate) => {
+      const id = String(candidate.id);
+      return (
+        (!allowedConnectionIds?.length || allowedConnectionIds.includes(id)) &&
+        (!target.allowedConnectionIds || target.allowedConnectionIds.includes(id))
+      );
+    });
+    const connection = permitted.find((candidate) => String(candidate.id) === connectionId);
     if (!connection) {
       expanded.push(target);
       continue;
@@ -83,8 +94,14 @@ export async function expandStickyConnectionTargets(
       connectionId,
       authType: typeof connection.authType === "string" ? connection.authType : null,
       executionKey: `${target.executionKey}@${connectionId}`,
-      allowedConnectionIds: allowedConnectionIds ?? target.allowedConnectionIds,
+      allowedConnectionIds: target.allowedConnectionIds ?? allowedConnectionIds,
     });
+    const fallbackIds = permitted
+      .map((candidate) => String(candidate.id))
+      .filter((id) => id !== connectionId);
+    if (fallbackIds.length) {
+      expanded.push({ ...target, allowedConnectionIds: fallbackIds });
+    }
   }
 
   return found ? expanded : null;

@@ -148,6 +148,7 @@ import {
   setCandidateQuotaSoftPenalty,
   _registerExecutionCandidates,
   _unregisterExecutionCandidates,
+  nextExecutionCandidateToken,
   scoreAutoTargets,
   expandAutoComboCandidatePool,
   deriveSpeedTelemetry,
@@ -1161,32 +1162,32 @@ async function handleComboChatInner({
   const maxSetRetries = activeNativeTurnPin ? 0 : (config.maxSetRetries ?? 0);
   const setRetryDelayMs = resolveDelayMs(config.setRetryDelayMs, 2000);
 
-  const targetResolution = await resolveComboTargetPipeline({
-    body,
-    combo,
-    strategy,
-    config,
-    settings,
-    allCombos,
-    relayOptions,
-    signal,
-    nativeTurnPin: activeNativeTurnPin,
-    deferContextOverflowWhenCompressible,
-    sourceFormat,
-    apiKeyAllowedConnections,
-    log,
-    resilienceSettings,
-    isModelAvailable,
-    handleSingleModelWithTimeout,
-    buildAutoCandidates,
-    hiddenModelsByProvider,
-    traceInvocationId,
-  });
-  if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
-  // Candidate registration belongs to this execution, including pre-dispatch exits.
-  const _candidateToken =
-    "candidateToken" in targetResolution ? targetResolution.candidateToken : undefined;
+  // Own the registration before resolution can create any candidate references.
+  const _candidateToken = strategy === "auto" ? nextExecutionCandidateToken(true) : undefined;
   try {
+    const targetResolution = await resolveComboTargetPipeline({
+      candidateToken: _candidateToken,
+      body,
+      combo,
+      strategy,
+      config,
+      settings,
+      allCombos,
+      relayOptions,
+      signal,
+      nativeTurnPin: activeNativeTurnPin,
+      deferContextOverflowWhenCompressible,
+      sourceFormat,
+      apiKeyAllowedConnections,
+      log,
+      resilienceSettings,
+      isModelAvailable,
+      handleSingleModelWithTimeout,
+      buildAutoCandidates,
+      hiddenModelsByProvider,
+      traceInvocationId,
+    });
+    if ("earlyResponse" in targetResolution) return targetResolution.earlyResponse;
     const {
       stickyWeightedLimit,
       getWeightedStepKeyForTarget,

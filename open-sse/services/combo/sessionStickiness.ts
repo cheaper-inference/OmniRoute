@@ -63,6 +63,8 @@ const MAX_ENTRIES = 20_000;
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface StickyEntry {
+  /** Unique per successful binding write, including writes to the same account. */
+  revision: number;
   connectionId: string;
   modelStr?: string;
   createdAt: number;
@@ -228,6 +230,7 @@ async function isStickyConnectionQuotaExhausted(connectionId: string): Promise<b
 
 /** messageHash → sticky entry */
 const stickyMap = new Map<string, StickyEntry>();
+let nextBindingRevision = 0;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -374,6 +377,7 @@ export function recordStickyBinding(
 ): void {
   const existing = stickyMap.get(messageHash);
   if (existing) {
+    existing.revision = ++nextBindingRevision;
     existing.connectionId = connectionId;
     existing.modelStr = modelStr;
     existing.lastUsedAt = Date.now();
@@ -382,6 +386,7 @@ export function recordStickyBinding(
   } else {
     evict();
     stickyMap.set(messageHash, {
+      revision: ++nextBindingRevision,
       connectionId,
       ...(modelStr ? { modelStr } : {}),
       createdAt: Date.now(),
@@ -759,14 +764,13 @@ export async function applySessionStickiness(
     const { targets: workingTargets, index: stickyIdx, preferenceOnly } = located;
     const stickyTarget = workingTargets[stickyIdx];
     const checkedConnectionId = pin.connectionId;
-    if (await isPinnedAccountUnusable(checkedConnectionId, stickyTarget.provider)) {
-      // Only a real failure releases a live pin: a terminal account, an exhausted quota window or a
-      // cooldown still in force. Utilisation is not a failure. The health check awaited, so another
-      // turn may have rebound the conversation meanwhile — only delete the binding we checked.
-      const stillBound = stickyMap.get(messageHash);
-      if (!stillBound || stillBound.connectionId === checkedConnectionId) {
-        clearStickyBinding(messageHash);
-      }
+    const checkedRevision = existing.revision;
+    const unusable = await isPinnedAccountUnusable(checkedConnectionId, stickyTarget.provider);
+    // A successful concurrent turn may write the same account or return to it after another
+    // account. Neither outcome of an earlier health check owns that newer binding.
+    if (stickyMap.get(messageHash)?.revision !== checkedRevision) return keep(messageHash);
+    if (unusable) {
+      clearStickyBinding(messageHash);
       return keep(messageHash);
     }
 

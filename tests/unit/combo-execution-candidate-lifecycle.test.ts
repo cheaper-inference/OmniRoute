@@ -72,3 +72,52 @@ test("an auto combo that answers with an early response releases its bucket too"
     "an early response must not strand the execution's candidates"
   );
 });
+
+test("a resolution error after registration releases only the failed execution", async () => {
+  await seedConnection("openai", { apiKey: "synthetic-resolution-a" });
+  await seedConnection("claude", { apiKey: "synthetic-resolution-b" });
+  const { handleComboChat } = await import("../../open-sse/services/combo.ts");
+  const {
+    nextExecutionCandidateToken,
+    _registerExecutionCandidates,
+    _unregisterExecutionCandidates,
+  } = await import("../../open-sse/services/combo/autoStrategy.ts");
+  const otherToken = nextExecutionCandidateToken(true);
+  _registerExecutionCandidates([{ executionKey: "unrelated", stepId: "other" }], otherToken);
+  const baseline = __executionCandidateRefsForTests();
+  let entered = false;
+  try {
+    await assert.rejects(
+      handleComboChat({
+        body: body("candidate-resolution"),
+        combo: {
+          name: "candidate-resolution",
+          strategy: "auto",
+          config: { maxRetries: 0, retryDelayMs: 0 },
+          models: ["openai/gpt-4o-mini", "claude/claude-sonnet-4-6"],
+        },
+        settings: null,
+        allCombos: null,
+        isModelAvailable: async () => true,
+        log: {
+          info: (_tag, message) => {
+            if (message.startsWith("Auto selection:")) {
+              assert.ok(__executionCandidateRefsForTests() > baseline);
+              entered = true;
+              throw new Error("synthetic resolution failure");
+            }
+          },
+          warn: () => {},
+          error: () => {},
+          debug: () => {},
+        },
+        handleSingleModel: async () => assert.fail("resolution must fail before dispatch"),
+      }),
+      /synthetic resolution failure/
+    );
+    assert.equal(entered, true, "the injected failure must follow nonempty registration");
+    assert.equal(__executionCandidateRefsForTests(), baseline);
+  } finally {
+    _unregisterExecutionCandidates([otherToken]);
+  }
+});

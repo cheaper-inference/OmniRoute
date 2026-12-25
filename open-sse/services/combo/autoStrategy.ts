@@ -122,29 +122,44 @@ type StepSets = Map<string, Set<CandidateRef>>;
  * per (key, step) let one request overwrite the other. Each request owns its bucket and removes
  * exactly that bucket when it finishes, so:
  * - a live request's candidates stay reachable until it is done, whatever order requests finish in;
- * - a request that never reaches its cleanup call leaks one bucket, bounded by the TTL sweep;
- * - retention is bounded by in-flight executions, not by request count.
+ * - dispatch owns its token before resolution and releases it in finally, even if resolution throws;
+ * - unowned registrations have a timer-based orphan fallback. A running dispatch never expires.
  */
 const _activeExecutionCandidates = new Map<string, Map<number, StepSets>>();
-const _candidateTokenTouchedAt = new Map<number, number>();
+const _unownedCandidateTokens = new Map<
+  number,
+  { createdAt: number; timer: ReturnType<typeof setTimeout> }
+>();
 const EXECUTION_CANDIDATES_TTL_MS = 10 * 60 * 1000;
 let _nextCandidateToken = 1;
 
-/** A fresh invocation token. One per combo execution; the caller owns its cleanup. */
-export function nextExecutionCandidateToken(): number {
+/** A fresh invocation token. Dispatch owns its token until its finally runs. */
+export function nextExecutionCandidateToken(owned = false): number {
   const token = _nextCandidateToken++;
-  _candidateTokenTouchedAt.set(token, Date.now());
+  if (!owned) {
+    const timer = setTimeout(
+      () => removeExecutionCandidateToken(token),
+      EXECUTION_CANDIDATES_TTL_MS
+    );
+    timer.unref();
+    _unownedCandidateTokens.set(token, { createdAt: Date.now(), timer });
+  }
   return token;
 }
 
+function removeExecutionCandidateToken(token: number): void {
+  const unowned = _unownedCandidateTokens.get(token);
+  if (unowned) clearTimeout(unowned.timer);
+  _unownedCandidateTokens.delete(token);
+  for (const [key, buckets] of _activeExecutionCandidates) {
+    buckets.delete(token);
+    if (buckets.size === 0) _activeExecutionCandidates.delete(key);
+  }
+}
+
 function expireExecutionCandidates(nowMs: number = Date.now()): void {
-  for (const [token, touchedAt] of _candidateTokenTouchedAt) {
-    if (nowMs - touchedAt <= EXECUTION_CANDIDATES_TTL_MS) continue;
-    _candidateTokenTouchedAt.delete(token);
-    for (const [key, buckets] of _activeExecutionCandidates) {
-      buckets.delete(token);
-      if (buckets.size === 0) _activeExecutionCandidates.delete(key);
-    }
+  for (const [token, { createdAt }] of _unownedCandidateTokens) {
+    if (nowMs - createdAt > EXECUTION_CANDIDATES_TTL_MS) removeExecutionCandidateToken(token);
   }
 }
 
@@ -156,7 +171,8 @@ export function __expireExecutionCandidatesForTests(nowMs: number): void {
 /** Test-only: drop every registration. */
 export function __clearExecutionCandidatesForTests(): void {
   _activeExecutionCandidates.clear();
-  _candidateTokenTouchedAt.clear();
+  for (const { timer } of _unownedCandidateTokens.values()) clearTimeout(timer);
+  _unownedCandidateTokens.clear();
 }
 
 /** Test-only: how many candidate references the registry retains right now. */
@@ -189,18 +205,6 @@ export function setCandidateQuotaSoftPenalty(
   if (!comboExecutionKey || !comboStepId) return;
   const buckets = _activeExecutionCandidates.get(comboExecutionKey);
   if (!buckets) return;
-  // Only the youngest bucket can belong to the request that is reporting this penalty; renewing an
-  // older one would keep an abandoned execution alive for as long as traffic continues.
-  let youngest: number | null = null;
-  let youngestAt = -Infinity;
-  for (const token of buckets.keys()) {
-    const at = _candidateTokenTouchedAt.get(token) ?? 0;
-    if (at > youngestAt) {
-      youngestAt = at;
-      youngest = token;
-    }
-  }
-  if (youngest !== null) _candidateTokenTouchedAt.set(youngest, Date.now());
   // Every in-flight request on this step gets the same penalty: they are the same combo step.
   for (const byStep of buckets.values()) {
     for (const candidate of byStep.get(comboStepId) ?? []) {
@@ -219,9 +223,7 @@ export function _registerExecutionCandidates(
   candidates: Array<{ executionKey: string; stepId: string; quotaSoftPenalty?: boolean }>,
   token: number
 ): void {
-  const now = Date.now();
-  expireExecutionCandidates(now);
-  _candidateTokenTouchedAt.set(token, now);
+  expireExecutionCandidates();
   for (const candidate of candidates) {
     if (!candidate.executionKey) continue;
     let buckets = _activeExecutionCandidates.get(candidate.executionKey);
@@ -251,11 +253,7 @@ export function _registerExecutionCandidates(
 export function _unregisterExecutionCandidates(tokens: Array<number | undefined>): void {
   for (const token of tokens) {
     if (typeof token !== "number") continue;
-    _candidateTokenTouchedAt.delete(token);
-    for (const [key, buckets] of _activeExecutionCandidates) {
-      buckets.delete(token);
-      if (buckets.size === 0) _activeExecutionCandidates.delete(key);
-    }
+    removeExecutionCandidateToken(token);
   }
   expireExecutionCandidates();
 }

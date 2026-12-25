@@ -115,6 +115,7 @@ import type { ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import type { NativeTurnPin } from "./nativeCodexTurnPin.ts";
 
 export interface ResolveComboTargetPipelineDeps {
+  candidateToken?: number;
   body: Record<string, unknown>;
   combo: ComboLike;
   strategy: string;
@@ -512,6 +513,7 @@ async function orderByStrategy(
   const { strategy, body, combo, settings, config, log } = deps;
   if (getStrategyTraits(strategy).ordering === "auto") {
     const autoResult = await resolveAutoStrategyOrder({
+      candidateToken: deps.candidateToken,
       orderedTargets: initialOrderedTargets,
       sourceFormat: deps.sourceFormat,
       body,

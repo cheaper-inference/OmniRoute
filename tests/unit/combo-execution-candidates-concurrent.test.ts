@@ -97,3 +97,23 @@ test("an execution that never cleans up expires on the TTL", () => {
   setCandidateQuotaSoftPenalty("combo-key", "step-2", true);
   assert.equal(orphan.quotaSoftPenalty, undefined, "an expired execution is a no-op");
 });
+
+test("a live dispatch remains registered during a concurrent sweep; an orphan expires without traffic", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const live = candidate();
+  const owned = nextExecutionCandidateToken(true);
+  _registerExecutionCandidates([live], owned);
+  const orphan = candidate();
+  register([orphan]);
+
+  // No subsequent registration or cleanup is needed to remove an unowned bucket.
+  t.mock.timers.tick(11 * 60 * 1000);
+  assert.equal(__executionCandidateRefsForTests(), 1);
+  const other = register([candidate()]);
+  __expireExecutionCandidatesForTests(Date.now() + 11 * 60 * 1000);
+  setCandidateQuotaSoftPenalty("combo-key", "step-1", true);
+  assert.equal(live.quotaSoftPenalty, true);
+  assert.equal(orphan.quotaSoftPenalty, undefined);
+  _unregisterExecutionCandidates([owned, other]);
+  assert.equal(__executionCandidateRefsForTests(), 0);
+});

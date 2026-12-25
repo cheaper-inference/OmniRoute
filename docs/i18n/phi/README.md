@@ -868,8 +868,8 @@ Nakolekta noong 2026-12-23.
 | Mga pag-download sa npm, nakaraang 30 araw          |   249,000+ | `omniroute`, ang 30 araw bago ang petsa ng pangongolekta                                                      |
 | Mga Docker pull, parehong image                     | 2,688,000+ | `diegosouzapw/omniroute` at `cheaperinference/omniroute`, mula Pebrero 2026                                   |
 | Lahat ng pag-download ng asset ng release sa GitHub |   775,000+ | Mga installer kasama ang mga manifest ng update, source archive, SBOM at opsyonal na pack                     |
-| Mga miyembro sa Discord                             |      2,572 | Mga miyembro ng Discord server ng proyekto                                                                    |
-| Mga miyembro sa Telegram                            |      2,410 | Mga miyembro ng Telegram group ng proyekto                                                                    |
+| Mga miyembro sa Discord                             |      2,578 | Mga miyembro ng Discord server ng proyekto                                                                    |
+| Mga miyembro sa Telegram                            |      2,414 | Mga miyembro ng Telegram group ng proyekto                                                                    |
 | Mga follower sa WhatsApp                            |        379 | Mga follower ng WhatsApp channel ng proyekto                                                                  |
 | Mga pag-download sa npm mula sa unang pag-publish   | 1,450,000+ | `omniroute`, 14 Pebrero – 15 Nobyembre 2026                                                                   |
 | Mga Docker pull, makasaysayang image                |  2,167,893 | `diegosouzapw/omniroute`, Pebrero – 29 Nobyembre 2026                                                         |
@@ -1428,12 +1428,12 @@ Ang mga pamagat at caption ng tagalikha ay sa kanila. May ilan na nangangako ng 
 
 | <img width="2000" height="0" alt=""> Platform | Mga video | Mga kilalang view |
 | --------------------------------------------- | --------: | ----------------: |
-| YouTube                                       |     2,528 |        17,527,377 |
-| Instagram                                     |       675 |        18,210,203 |
-| TikTok                                        |       825 |        13,668,846 |
-| **Kabuuan**                                   | **4,028** |    **49,406,426** |
+| YouTube                                       |     2,547 |        17,527,377 |
+| Instagram                                     |       680 |        18,210,203 |
+| TikTok                                        |       838 |        13,668,846 |
+| **Kabuuan**                                   | **4,065** |    **49,406,426** |
 
-Snapshot noong 2026-12-23: **4,028 natatanging video** (YouTube 2,528 · TikTok 825 · Instagram 675), **49,406,426 kilalang view**, **2,481 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
+Snapshot noong 2026-12-23: **4,065 natatanging video** (YouTube 2,547 · TikTok 838 · Instagram 680), **49,406,426 kilalang view**, **2,505 channel at profile**. Pinagsasama ang mga duplicate batay sa canonical URL, at pinapanatili ang pinakamataas na bilang; hindi isinasama ang mga video na wala pang bilang ng view. Nagkakaiba ang oras ng pagkolekta ayon sa platform.
 
 ### Kung gumawa ka ng video
 

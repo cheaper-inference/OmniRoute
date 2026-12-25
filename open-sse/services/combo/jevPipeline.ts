@@ -20,6 +20,7 @@ import {
   normalizeStickinessMessages,
   peekSessionStickinessBinding,
   resolveDisableSessionStickiness,
+  stepKeyOf,
   type ApplyStickinessResult,
 } from "./sessionStickiness.ts";
 import { extractPromptForJevState, orderJevComboTargets } from "./jevOrdering.ts";
@@ -365,6 +366,7 @@ async function expandForPinnedAccount(
   return expandStickyConnectionTargets(targets, {
     connectionId: binding.connectionId,
     modelStr: binding.modelStr,
+    stepKey: binding.stepKey,
     allowedConnectionIds: deps.apiKeyAllowedConnections,
     log: deps.log,
   });
@@ -408,7 +410,16 @@ async function previewJevSessionStickiness(
     ...stickyPreview,
     messageHash: stickyPreview.messageHash ?? binding.messageHash,
   };
-  return { targets: sticky.stuck ? stickyPreview.targets : targets, sticky };
+  if (!sticky.stuck) return { targets, sticky };
+  const [head, ...tail] = stickyPreview.targets;
+  const step = stepKeyOf(head.executionKey, head.connectionId);
+  // Preview may have manufactured a concrete pin from a provider-level step. Try
+  // its remaining account pool before moving on to unrelated Jev steps.
+  const sameStep = (target: ResolvedComboTarget) =>
+    target.modelStr === head.modelStr &&
+    stepKeyOf(target.executionKey, target.connectionId) === step;
+  const ordered = [head, ...tail.filter(sameStep), ...tail.filter((target) => !sameStep(target))];
+  return { targets: ordered, sticky: { ...sticky, targets: ordered } };
 }
 
 function isNativeJevTargetPinned(
