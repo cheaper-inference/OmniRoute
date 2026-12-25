@@ -163,6 +163,22 @@ test("the error of a request says why nobody answered", async () => {
   await assert.rejects(request, { message: "fetch failed: ECONNREFUSED" });
 });
 
+test("a request without an answer in time exits with 124, and one that its caller stops does not", async () => {
+  const server = http.createServer(() => {});
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const request = { baseUrl: `http://127.0.0.1:${port}`, retry: false };
+    await assert.rejects(apiFetch("/", { ...request, timeout: 100 }), { exitCode: 124 });
+    await assert.rejects(apiFetch("/", { ...request, signal: AbortSignal.abort() }), {
+      exitCode: 1,
+    });
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test("a key or a password that a request cannot carry does not make a server look on", async () => {
   assert.equal(await isServerRunning({ baseUrl: "http://me:s3nh4@localhost:2" }), false);
   process.env.OMNIROUTE_API_KEY = "sk-one\nsk-two";

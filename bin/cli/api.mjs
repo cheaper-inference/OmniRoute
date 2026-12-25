@@ -294,12 +294,18 @@ async function readResponseBody(res) {
   }
 }
 
+/** Its code tells a timeout from a request that the caller stopped, which has the same name. */
+function timeoutReason() {
+  const error = new Error("This operation was aborted");
+  return Object.assign(error, { name: "AbortError", code: "ETIMEDOUT" });
+}
+
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), timeoutMs);
+  const t = setTimeout(() => ac.abort(timeoutReason()), timeoutMs);
   const merged = { ...init, signal: signal ? AbortSignal.any([signal, ac.signal]) : ac.signal };
   return fetch(url, merged).finally(() => clearTimeout(t));
 }
@@ -381,8 +387,7 @@ function extractErrorMessage(payload, status) {
 
 function normalizeNetworkError(err) {
   if (err instanceof ApiError) return err;
-  // Checked first: an AbortError has a `code` of its own, the number 20.
-  const code = err?.name === "AbortError" ? "ETIMEDOUT" : err?.code;
+  const code = err?.code;
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
   // fetch() only says "fetch failed". The reason is in the cause, which has one error for each
   // address of a name such as localhost.
