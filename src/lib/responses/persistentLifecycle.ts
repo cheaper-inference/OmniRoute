@@ -20,6 +20,7 @@ import {
 import { isNoLog } from "@/lib/compliance/noLog";
 import { getApiKeyMetadata } from "@/lib/db/apiKeys";
 import { getProviderConnectionById } from "@/lib/db/providers";
+import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
 import {
   getPersistentResponseByIdForOwner,
   recordPersistentResponse,
@@ -285,7 +286,7 @@ export async function recordCreatedPersistentResponse(params: {
   });
 }
 
-async function resolveBoundConnectionCredentials(connectionId: string | null) {
+async function resolveBoundConnectionCredentials(connectionId: string | null, provider: string) {
   if (!connectionId) {
     return {
       ok: false as const,
@@ -294,6 +295,30 @@ async function resolveBoundConnectionCredentials(connectionId: string | null) {
         "Original connection metadata for this response is unavailable.",
         "connection_unavailable"
       ),
+    };
+  }
+  if (connectionId.startsWith("env:")) {
+    const envCredentials = buildInferenceEnvCredentials(provider, {
+      forcedConnectionId: connectionId,
+    });
+    const envToken = typeof envCredentials?.apiKey === "string" ? envCredentials.apiKey.trim() : "";
+    if (!envCredentials || envCredentials.connectionId !== connectionId || !envToken) {
+      return {
+        ok: false as const,
+        response: jsonError(
+          503,
+          "Original environment connection is unavailable; never falling back to a different account.",
+          "connection_unavailable"
+        ),
+      };
+    }
+    return {
+      ok: true as const,
+      connection: {
+        provider: envCredentials.provider,
+        providerSpecificData: {} as Record<string, unknown>,
+      },
+      token: envToken,
     };
   }
   const connection = await getProviderConnectionById(connectionId);
@@ -340,7 +365,10 @@ async function callBoundUpstreamResponsesApi(params: {
   method: "GET" | "POST";
   options?: { fetchFn?: FetchLike; timeoutMs?: number };
 }): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: Response }> {
-  const bound = await resolveBoundConnectionCredentials(params.record.connectionId);
+  const bound = await resolveBoundConnectionCredentials(
+    params.record.connectionId,
+    params.record.provider
+  );
   if (bound.ok === false) return bound;
 
   const url = buildPublicUpstreamResponsesUrl(

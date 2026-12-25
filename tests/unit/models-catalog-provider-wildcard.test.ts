@@ -235,6 +235,9 @@ test("nested and mixed wildcards retain concrete-member metadata and first-targe
       temperature: true,
       thinking: true,
       supportsThinking: true,
+      supportsPersistent: false,
+      persistentUnavailableReason:
+        "No target in this combo supports Persistent mode (requires GPT-6.3 Astra via an eligible OpenAI Responses or codex-app-server transport).",
       effort_tiers: ["low", "high"],
     },
     pricing: { prompt: "0.000001", completion: "0.000002", input: 1, output: 2 },

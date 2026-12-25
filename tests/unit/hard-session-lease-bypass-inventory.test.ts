@@ -466,6 +466,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #23016: the opt-in revokedCredentialFailover guard lists the provider's connections only
     // to find the revoked account's workspace siblings and add them to the selection exclusions.
     // It never picks a connection or dispatches: selection still runs through chat.ts (class C).
+    // #23846: the Persistent prefilter reads the provider's active connections only to verify
+    // transport eligibility before combo dispatch; it never selects credentials or dispatches
+    // itself, so this is a read-only state check (class C).
+    "src/sse/handlers/chat/persistent.ts": 1,
     "src/sse/handlers/chat/revokedCredentialFailover.ts": 1,
     "src/sse/handlers/chatHelpers.ts": 1,
     // #22515: right before an explicit-pin probe turns a recovered connection back on,

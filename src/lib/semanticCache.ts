@@ -403,7 +403,9 @@ export function getCachedResponse(signature: string) {
 
 /** BL-011: an unreplayable completion is never served, so finding one is a miss, not a saving. */
 function countsAsEmptyMiss(response: unknown): boolean {
-  if (!isUnreplayableChatCompletion(response)) return false;
+  if (!isUnreplayableChatCompletion(response) && !isUnfinishedBackgroundResponse(response)) {
+    return false;
+  }
   incrementMetric("misses");
   return true;
 }
@@ -846,6 +848,12 @@ export function isUnreplayableChatCompletion(response: unknown): boolean {
   if (isEmptyChatCompletion(response)) return true;
   const r = asJsonObject(response);
   return !!r && Array.isArray(r.choices) && r.choices.some(lostItsToolCall);
+}
+
+/** A background Responses snapshot still queued/in progress is not a reusable final answer. */
+export function isUnfinishedBackgroundResponse(response: unknown): boolean {
+  const r = asJsonObject(response);
+  return !!r && r.object === "response" && (r.status === "queued" || r.status === "in_progress");
 }
 
 /** Push the non-empty `text` of every object part in a content array. */

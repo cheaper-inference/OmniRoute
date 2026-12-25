@@ -153,6 +153,20 @@ import { resolveResilienceSettings } from "@/lib/resilience/settings";
 import { resolvePreferredConnectionUpstreamStartTimeoutMs } from "../services/preferredConnectionFailover";
 import { evaluateComboTargetPreflight } from "./chat/comboTargetKeyPolicy.ts";
 import {
+  isPersistentTurn,
+  prefilterPersistentCombos,
+  rejectUnsupportedPersistentTarget,
+} from "./chat/persistent.ts";
+import {
+  cachedQuotaRecoveryOption,
+  comboTargetSelectionAllowances,
+  comboTargetSelectionOptions,
+  logBreakerStateChange,
+  trafficTypeOf,
+  type ComboAvailabilityTarget,
+  type ComboTargetSelectionFlags,
+} from "./chat/requestOptions.ts";
+import {
   agentGuardFusionJudgeRefusal,
   agentGuardRefusal,
   settleAgentGuardCombo,
@@ -445,60 +459,6 @@ function hasAgentGuardLiveTestExemption(options: {
   agentGuardTrustedLiveTest?: boolean;
 }): boolean {
   return options.forceLiveComboTest === true || options.agentGuardTrustedLiveTest === true;
-}
-
-/** The credential-selection flags a combo target may carry. */
-type ComboTargetSelectionFlags = {
-  allowRateLimitedConnection?: boolean;
-  allowModelLockedConnection?: boolean;
-};
-
-/** The combo target fields the availability check reads. */
-type ComboAvailabilityTarget = {
-  allowRateLimitedConnection?: boolean;
-  ignoreCachedQuotaExhaustion?: boolean;
-  connectionId?: string | null;
-  expandedConnection?: boolean;
-  pinnedSessionAdmission?: boolean;
-  stickyConnection?: boolean;
-  allowedConnectionIds?: string[] | null;
-  executionKey?: string | null;
-  providerId?: string | null;
-  trafficType?: "production" | "shadow";
-};
-
-/**
- * Credential-selection allowances a combo target may carry: a transiently
- * rate-limited provider, and the last target's same-model retry past the model
- * lock its own first failure created.
- */
-function comboTargetSelectionAllowances(target: ComboTargetSelectionFlags) {
-  return {
-    ...(target.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
-    ...(target.allowModelLockedConnection ? { allowModelLockedConnections: true } : {}),
-  };
-}
-
-/** A combo target's traffic type: shadow targets meet the agent guard without recording state. */
-function trafficTypeOf(target: { trafficType?: "production" | "shadow" } | undefined) {
-  return target?.trafficType;
-}
-
-/** A combo target's selection flags as the booleans handleSingleModelChat takes. */
-function comboTargetSelectionOptions(target?: ComboTargetSelectionFlags) {
-  return {
-    allowRateLimitedConnection: target?.allowRateLimitedConnection === true,
-    allowModelLockedConnection: target?.allowModelLockedConnection === true,
-  };
-}
-
-/** The combo's bounded cached-quota recovery flag as a credential-selection option. */
-function cachedQuotaRecoveryOption(target?: { ignoreCachedQuotaExhaustion?: boolean }) {
-  return target?.ignoreCachedQuotaExhaustion ? { ignoreCachedQuotaExhaustion: true } : {};
-}
-
-function logBreakerStateChange(name: string, from: string, to: string): void {
-  log.info("CIRCUIT", `${name}: ${from} → ${to}`);
 }
 
 export { shouldTripProviderBreakerForResult } from "./chatPredicates";
@@ -1271,15 +1231,31 @@ async function handleAdmittedChat(
   let { combo } = comboRouting;
   if (combo) {
     const { comboPolicyName, isVirtualAutoCombo } = comboRouting;
+    const storedComboForPromotion = combo;
     if (reasoningDecision) {
       const filtered = filterReasoningCombo(combo, reasoningDecision);
       if (filtered instanceof Response) return filtered;
       combo = filtered;
     }
-    const [settings, allCombos] = await Promise.all([
+    const [settings, loadedAllCombos] = await Promise.all([
       getCachedSettings().catch(() => ({})),
       getCombosCachedForChat(),
     ]);
+    let allCombos = loadedAllCombos;
+    const persistentFiltered = await prefilterPersistentCombos({
+      body: body as Record<string, unknown>,
+      combo,
+      allCombos,
+      apiKey,
+      apiKeyInfo,
+      requestedModelStr: comboPolicyName,
+      displayModelStr: comboPolicyName || modelStr,
+      isVirtualAutoCombo,
+      isModelAllowedForKey,
+    });
+    if (persistentFiltered.response) return persistentFiltered.response;
+    combo = persistentFiltered.combo;
+    allCombos = persistentFiltered.allCombos;
     if (managedLease && isManagedComboUnsupported(combo, settings, allCombos))
       return managedComboRejection();
     // A configured fusion judge the agent guard refuses fails before the panel fans out.
@@ -1407,6 +1383,7 @@ async function handleAdmittedChat(
           ...availabilityForTarget(modelString),
           connectionRestrictionSources: restrictions.sources,
           requireToolCalling: requiresQoderHttpTransport(body),
+          requirePersistentTransport: isPersistentTurn(body),
           sessionKey: sessionAffinityKey,
           affinityReadOnly: true,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
@@ -1549,7 +1526,7 @@ async function handleAdmittedChat(
           // Auto-promote the winning combo model to position #1 (opt-in flag).
           if (res?.ok)
             await promoteSuccessfulComboModel(
-              combo,
+              storedComboForPromotion,
               m,
               settings as Record<string, unknown>,
               comboPromoteDeps
@@ -1581,6 +1558,7 @@ async function handleAdmittedChat(
     // shed did not exhaust anything: the fallback would only be shed again, with retries.
     // A capacity refusal without an actual foreground dispatch must not escape the pool.
     if (
+      !isPersistentTurn(body) &&
       !response.ok &&
       [502, 503].includes(response.status) &&
       (!pinnedSessionAdmissionBlocked ||
@@ -2147,6 +2125,8 @@ async function handleSingleModelChat(
   const budgetRejection = rejectIfMeteredBudgetExceeded(apiKeyInfo?.id, provider, modelStr);
   if (budgetRejection) return budgetRejection;
   const bypassProviderQuotaPolicy = hasProviderQuotaBypassScope(apiKeyInfo?.scopes);
+  const persistentRejection = rejectUnsupportedPersistentTarget(body, provider, modelStr, model);
+  if (persistentRejection) return persistentRejection;
   const forcedConnectionId =
     typeof runtimeOptions.forcedConnectionId === "string"
       ? runtimeOptions.forcedConnectionId.trim()
@@ -2401,6 +2381,7 @@ async function handleSingleModelChat(
             ...astraCallerOptions(provider, model, clientRawRequest),
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
+            requirePersistentTransport: isPersistentTurn(body),
             sessionKey: museOwner ? null : occupancySessionKey,
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,
@@ -3410,7 +3391,10 @@ async function handleSingleModelChat(
       // would report an out-of-credit account as working. Same rule provider failover
       // applies to a live test (providerFailover.ts isPinned).
       const emergencyHopAllowed =
-        !runtimeOptions.providerFailoverPending && !comboName && !runtimeOptions.automatedProbe;
+        !isPersistentTurn(body) &&
+        !runtimeOptions.providerFailoverPending &&
+        !comboName &&
+        !runtimeOptions.automatedProbe;
       if (!runtimeOptions.emergencyFallbackTried && emergencyHopAllowed) {
         const fallbackDecision = await resolveEmergencyFallbackDecision(
           Number(result.status || 0),

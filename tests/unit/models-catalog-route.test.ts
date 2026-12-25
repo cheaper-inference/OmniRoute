@@ -470,7 +470,11 @@ test("v1 models catalog keeps unknown combo targets visible without guessed meta
   assert.equal("max_output_tokens" in combo, false);
   assert.equal("input_modalities" in combo, false);
   assert.equal("output_modalities" in combo, false);
-  assert.equal("capabilities" in combo, false);
+  assert.deepEqual(Object.keys(combo.capabilities || {}).sort(), [
+    "persistentUnavailableReason",
+    "supportsPersistent",
+  ]);
+  assert.equal(combo.capabilities.supportsPersistent, false);
 });
 
 test("v1 models catalog aggregates nested combos and keeps hidden child combos unlisted", async () => {
@@ -592,7 +596,11 @@ test("v1 models catalog does not final-enrich combo names as real models", async
   assert.ok(combo);
   assert.equal(combo.owned_by, "combo");
   assert.equal("max_output_tokens" in combo, false);
-  assert.equal("capabilities" in combo, false);
+  assert.deepEqual(Object.keys(combo.capabilities || {}).sort(), [
+    "persistentUnavailableReason",
+    "supportsPersistent",
+  ]);
+  assert.equal(combo.capabilities.supportsPersistent, false);
 });
 
 test("v1 models catalog exposes claude alias and provider-prefixed built-in models with vision metadata", async () => {

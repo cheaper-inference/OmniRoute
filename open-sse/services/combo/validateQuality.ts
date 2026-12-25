@@ -637,7 +637,8 @@ export async function validateResponseQuality(
   responseValidation?: ResponseValidationConfig | null,
   signal?: AbortSignal | null,
   trustedEmptyTurn: boolean | (() => boolean) = false,
-  preContentTransportRecovery = false
+  preContentTransportRecovery = false,
+  allowInProgressBackground = false
 ): Promise<ResponseQualityResult> {
   const permitsEmptyTurn = () =>
     typeof trustedEmptyTurn === "function" ? trustedEmptyTurn() : trustedEmptyTurn;
@@ -1301,12 +1302,25 @@ export async function validateResponseQuality(
 
   const choices = json?.choices;
   if (isResponsesJson(json)) {
+    const status = typeof json.status === "string" ? json.status : "";
+    // Background Responses snapshots are handed back immediately as
+    // in_progress/queued with empty output; the response id is the payload the
+    // client uses to retrieve, steer or cancel the turn.
+    if (allowInProgressBackground && (status === "in_progress" || status === "queued")) {
+      return {
+        valid: true,
+        clonedResponse: new Response(text, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: response.headers,
+        }),
+      };
+    }
     if (
       !responsesApiOutputHasContent(json.output) &&
       !(isDeliberateEmptyResponsesTerminal(json) && permitsEmptyTurn())
     )
       return { valid: false, reason: "empty_choices" };
-    const status = typeof json.status === "string" ? json.status : "";
     // Same terminal set as detectMalformedNonStream (diagnostics.ts). A combo
     // whose members are a reasoning model returns status:"incomplete" on a
     // small max_output_tokens; rejecting that here fails every target over

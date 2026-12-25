@@ -19,6 +19,8 @@ import {
   qoderSupportsCallerTools,
 } from "@omniroute/open-sse/services/qoderCapabilities";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
+import { connectionSupportsPersistentTransport } from "@omniroute/open-sse/services/persistentCapability.ts";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { randomUUID } from "crypto";
 import { getProviderSearchPool } from "@omniroute/open-sse/services/providerConnectionPool.ts";
 import { getActiveAntigravityVerificationCooldown } from "@omniroute/open-sse/services/antigravityVerification.ts";
@@ -1262,6 +1264,27 @@ function filterQoderCredentialCapabilities(
   return connections;
 }
 
+function filterPersistentCredentialCapabilities(
+  provider: string,
+  connections: ProviderConnectionView[],
+  options: CredentialSelectionOptions,
+  requestedModel: string | null | undefined
+): ProviderConnectionView[] {
+  if (!options.requirePersistentTransport) return connections;
+  const model = requestedModel || "";
+  const supportedThinkingEfforts =
+    model.length > 0
+      ? getResolvedModelCapabilities({ provider, model }).supportedThinkingEfforts
+      : null;
+  const eligible = connections.filter((conn) =>
+    connectionSupportsPersistentTransport(provider, conn, model, supportedThinkingEfforts)
+  );
+  // Keep the original pool only when no connection can serve the transport so
+  // the executor returns its explicit persistent_unsupported_transport error
+  // (and normal credential diagnostics stay unchanged).
+  return eligible.length > 0 ? eligible : connections;
+}
+
 /** cost-optimized pick: the lowest priority value (lower = cheaper/preferred), on a copy. */
 function pickLowestPriority<T extends { priority?: number | null }>(connections: T[]) {
   return [...connections].sort((a, b) => (a.priority || 999) - (b.priority || 999))[0];
@@ -1601,6 +1624,12 @@ export async function getProviderCredentials(
     // The provider's whole active pool, before a request-specific capability filter narrows it.
     const providerPool = options.serviceKind ? activeInventoryConnections : connections;
     connections = filterQoderCredentialCapabilities(resolvedId, connections, options);
+    connections = filterPersistentCredentialCapabilities(
+      resolvedId,
+      connections,
+      options,
+      requestedModel
+    );
     if (requestedModel && options.modelAvailability?.shouldFilter()) {
       const availability = await options.modelAvailability.filterConnections({
         connections,
@@ -1663,6 +1692,12 @@ export async function getProviderCredentials(
       }
       allConnections = filterConnectionsForServiceKind(allConnections, options.serviceKind);
       allConnections = filterQoderCredentialCapabilities(resolvedId, allConnections, options);
+      allConnections = filterPersistentCredentialCapabilities(
+        resolvedId,
+        allConnections,
+        options,
+        requestedModel
+      );
       // An ineligible Codex plan cannot make a paid-only model appear rate-limited.
       allConnections = filterCodexPlanEligible(provider, allConnections, requestedModel);
       log.debug("AUTH", `${provider} | all connections (incl inactive): ${allConnections.length}`);

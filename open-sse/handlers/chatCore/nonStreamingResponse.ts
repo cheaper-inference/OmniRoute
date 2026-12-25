@@ -12,6 +12,7 @@ import {
 } from "../../utils/droppedRequestFields.ts";
 import { isUnpricedMeteredCost, meteredBudgetCost } from "@/lib/usage/meteredBudgetPolicy";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { parsePersistentModeIntent } from "../../executors/codex/persistentMode.ts";
 import { readCpaAuthIndex, toFailureUsageAggregate } from "./failureUsage.ts";
 import { recordNonStreamingKeyUsage } from "./nonStreamingUsageStats.ts";
 import {
@@ -411,7 +412,9 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       // account rotation must too, or a pinned 429 is silently answered by another account.
       allowAccountRotation:
         !managedLease && comboStrategy !== "context-relay" && !forcedConnectionId,
-      allowModelFallback: true,
+      allowModelFallback: !parsePersistentModeIntent(
+        (body as Record<string, unknown> | null | undefined) ?? {}
+      ).active,
       hasApiKeyMetadata: Boolean(apiKeyInfo),
       executeProviderRequest: (modelToCall, allowDedup, policy, rejection) =>
         executeProviderRequest(modelToCall, allowDedup, policy, rejection),
@@ -1079,7 +1082,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     const malformedTranslatedReason = detectMalformedNonStream(
       translatedResponse,
       provider,
-      hasTrustedEmptyTurn(providerResponse)
+      hasTrustedEmptyTurn(providerResponse),
+      (body as Record<string, unknown> | null | undefined)?.background === true
     );
     if (malformedTranslatedReason) {
       const malformedDiagnostic = buildMalformedResponseDiagnostic(

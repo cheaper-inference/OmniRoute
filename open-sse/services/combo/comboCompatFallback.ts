@@ -1,5 +1,9 @@
 import { readAttemptFailure } from "./attemptFailure.ts";
 import { isLocalProcessPressureResponse } from "./comboPredicates.ts";
+import {
+  deriveRequestCompatibilityRequirements,
+  isPersistentIncompatibleTarget,
+} from "./comboStructure.ts";
 import type {
   ComboLogger,
   HandleSingleModel,
@@ -42,6 +46,15 @@ export interface CompatFallbackContext {
   ) => void;
 }
 
+function excludePersistentIncompatibleTargets(
+  rejectedTargets: ResolvedComboTarget[],
+  body: Record<string, unknown>
+): ResolvedComboTarget[] {
+  const requirements = deriveRequestCompatibilityRequirements(body);
+  if (!requirements.requiresPersistent) return rejectedTargets;
+  return rejectedTargets.filter((target) => !isPersistentIncompatibleTarget(target, requirements));
+}
+
 /**
  * Attempt each compatibility-rejected target in order, returning the first successful
  * upstream `Response`. Targets that are unavailable, in cooldown, or return a non-ok
@@ -54,6 +67,7 @@ export async function attemptCompatRejectedFallback(
   body: Record<string, unknown>,
   ctx: CompatFallbackContext
 ): Promise<Response | null> {
+  rejectedTargets = excludePersistentIncompatibleTargets(rejectedTargets, body);
   if (rejectedTargets.length === 0) return null;
 
   for (let i = 0; i < rejectedTargets.length; i++) {

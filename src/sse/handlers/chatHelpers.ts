@@ -543,9 +543,9 @@ function recordServedPersistentMetadata(
   if (!meta.activeCapture) return;
   const rec = creds as
     { connectionId?: string | null; providerSpecificData?: unknown } | null | undefined;
-  const isAppServerTransport = isCodexAppServerRequired(
-    rec as Parameters<typeof isCodexAppServerRequired>[0]
-  );
+  const isAppServerTransport =
+    provider === "codex-app-server" ||
+    isCodexAppServerRequired(rec as Parameters<typeof isCodexAppServerRequired>[0]);
   recordPersistentDispatchMetadata({
     provider,
     connectionId: rec?.connectionId ?? null,

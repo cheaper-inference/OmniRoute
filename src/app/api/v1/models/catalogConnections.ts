@@ -3,7 +3,9 @@ import { getCachedRawProviderConnections } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getConnectionExcludedModels } from "@/domain/connectionModelRules";
 import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
+import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { connectionRelaysTextOnly } from "./catalogTextOnlyTransport";
+import { persistentTransportForConnection } from "@omniroute/open-sse/services/persistentCapability.ts";
 
 export async function loadCatalogConnections(
   providerIdToAlias: Record<string, string>,
@@ -33,6 +35,13 @@ export async function loadCatalogConnections(
           excludedModels: getConnectionExcludedModels(connection.providerSpecificData),
           baseUrl: (connection.providerSpecificData as { baseUrl?: unknown } | undefined)?.baseUrl,
         },
+        persistentTransport: isTerminalConnectionStatus(connection)
+          ? null
+          : persistentTransportForConnection({
+              id,
+              provider,
+              providerSpecificData: connection.providerSpecificData,
+            }),
         qoderImageEligible:
           includeModels &&
           (qoderProviderKeys.has(provider) || qoderProviderKeys.has(alias)) &&

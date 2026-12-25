@@ -204,6 +204,46 @@ function seedThroughJsonStore(body: Json, response: Json): void {
   });
 }
 
+test("unfinished background Responses snapshots are miss-on-read and not cached", () => {
+  const body = {
+    model: "gpt-6.3-astra",
+    input: "background work",
+    background: true,
+    temperature: 0,
+  };
+  const snapshot = {
+    id: "resp_bg_unfinished",
+    object: "response",
+    status: "in_progress",
+    output: [],
+  };
+  const stored: unknown[] = [];
+  storeSemanticCacheResponse(
+    {
+      enabled: true,
+      body,
+      headers: undefined,
+      translatedResponse: snapshot,
+      model: "gpt-6.3-astra",
+      provider: "openai",
+    },
+    {
+      isCacheableForWrite: () => true,
+      isSmallEnoughForSemanticCache: () => true,
+      generateSignature: () => "sig-bl011-unfinished",
+      setCachedResponse: (_sig: unknown, _model: string, response: unknown) =>
+        stored.push(response),
+    } as unknown as Parameters<typeof storeSemanticCacheResponse>[1]
+  );
+  assert.equal(stored.length, 0);
+  const helper = semanticCache as unknown as {
+    isUnfinishedBackgroundResponse: (response: unknown) => boolean;
+  };
+  assert.equal(helper.isUnfinishedBackgroundResponse(snapshot), true);
+  assert.equal(helper.isUnfinishedBackgroundResponse({ ...snapshot, status: "queued" }), true);
+  assert.equal(helper.isUnfinishedBackgroundResponse({ ...snapshot, status: "completed" }), false);
+});
+
 test("an empty entry already in the cache is not served, in JSON or in SSE", async () => {
   const body = {
     model: "gpt-4o",

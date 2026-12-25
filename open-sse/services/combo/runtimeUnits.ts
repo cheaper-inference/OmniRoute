@@ -450,7 +450,8 @@ export async function executeRuntimeUnitCombo(args: {
           args.signal,
           unit.kind === "model" &&
             (await isTrustedEmptyTurn(unit.provider, response, unit.connectionId)),
-          preContentTransportRecovery
+          preContentTransportRecovery,
+          (args.body as Record<string, unknown> | null | undefined)?.background === true
         );
         releaseQualityClone(unitClone, response, quality);
         if (preContentTransportRecovery && args.signal?.aborted) {
