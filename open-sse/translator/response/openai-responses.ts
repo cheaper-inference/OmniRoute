@@ -799,19 +799,25 @@ function canonicalizeEmittedToolName(state, name) {
 // CLIENT's own tools[] (state.clientTools keeps the original Responses shape): an entry
 // whose type matches TOOL_SEARCH_TOOL_TYPES is what the request side downgraded, and the
 // downgrade preserves the name, so the same wire name maps back.
+// The wire name a client-declared tool_search tool maps to once downgraded to a plain
+// Chat function, or null when the entry is not a tool_search tool.
+function clientToolSearchName(toolValue: unknown): string | null {
+  const tool =
+    toolValue && typeof toolValue === "object" ? (toolValue as Record<string, unknown>) : null;
+  if (!tool) return null;
+  const toolType = typeof tool.type === "string" ? tool.type : "";
+  if (!TOOL_SEARCH_TOOL_TYPES.test(toolType)) return null;
+  return typeof tool.name === "string" && tool.name.trim() ? tool.name.trim() : "tool_search";
+}
+
 function clientToolSearchNames(state): ReadonlySet<string> | null {
   if (state.toolSearchToolNameSet === undefined) {
     const names = new Set<string>();
     const tools = state.clientTools;
     if (Array.isArray(tools)) {
       for (const toolValue of tools) {
-        const tool =
-          toolValue && typeof toolValue === "object" ? (toolValue as Record<string, unknown>) : null;
-        if (!tool) continue;
-        const toolType = typeof tool.type === "string" ? tool.type : "";
-        if (!TOOL_SEARCH_TOOL_TYPES.test(toolType)) continue;
-        const name = typeof tool.name === "string" && tool.name.trim() ? tool.name.trim() : "tool_search";
-        names.add(name);
+        const name = clientToolSearchName(toolValue);
+        if (name) names.add(name);
       }
     }
     state.toolSearchToolNameSet = names.size > 0 ? names : null;
@@ -1106,6 +1112,41 @@ function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, arg
   });
 }
 
+// Native client-executed tool_search_call close (#24121): object arguments on the item, and
+// none of the function_call_arguments.* events a plain function_call would get — the same
+// event sequence the vendored codex-chatgpt-web bridge emits for tool_search.
+function emitToolSearchCallDone(state, emit, callId, outputIndex, selection, args): object {
+  const funcItem = {
+    ...buildResponsesToolCallItem({
+      callId,
+      toolName: selection.name,
+      custom: false,
+      toolSearch: true,
+    }),
+    arguments: toolSearchArgsObject(args),
+    status: "completed",
+  };
+
+  emit("response.output_item.done", {
+    type: "response.output_item.done",
+    output_index: outputIndex,
+    item: funcItem,
+  });
+  return funcItem;
+}
+
+// The model produced JSON {"input":"..."} against the normalized custom-tool schema.
+// Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
+function unwrapCustomToolInput(args: string): string {
+  try {
+    const parsed = JSON.parse(args);
+    if (parsed && typeof parsed.input === "string") return parsed.input;
+  } catch {
+    // Not JSON — fall back to the raw buffered arguments.
+  }
+  return args;
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -1121,35 +1162,9 @@ function closeToolCall(state, emit, idx) {
 
     let funcItem;
     if (isClientToolSearchCall(state, selection.name)) {
-      // Native client-executed item (#24121): object arguments on the item, and none of
-      // the function_call_arguments.* events a plain function_call would get — the same
-      // event sequence the vendored codex-chatgpt-web bridge emits for tool_search.
-      funcItem = {
-        ...buildResponsesToolCallItem({
-          callId,
-          toolName: selection.name,
-          custom: false,
-          toolSearch: true,
-        }),
-        arguments: toolSearchArgsObject(args),
-        status: "completed",
-      };
-
-      emit("response.output_item.done", {
-        type: "response.output_item.done",
-        output_index: normalizedIndex,
-        item: funcItem,
-      });
+      funcItem = emitToolSearchCallDone(state, emit, callId, normalizedIndex, selection, args);
     } else if (isCustomTool) {
-      // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
-      // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
-      let rawInput = args;
-      try {
-        const parsed = JSON.parse(args);
-        if (parsed && typeof parsed.input === "string") rawInput = parsed.input;
-      } catch {
-        // Not JSON — fall back to the raw buffered arguments.
-      }
+      const rawInput = unwrapCustomToolInput(args);
 
       emit("response.custom_tool_call_input.delta", {
         type: "response.custom_tool_call_input.delta",

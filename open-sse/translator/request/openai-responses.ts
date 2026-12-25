@@ -1384,11 +1384,9 @@ export function openaiResponsesToOpenAIRequest(
  * model calls them by name instead of re-issuing tool_search forever. Mirrors the vendored
  * codex-chatgpt-web replay (responses/parser.ts), which is the proven wording for Codex.
  */
-function toolSearchResultContent(item: JsonRecord, flatToolNames: ReadonlySet<string>): string {
-  const status = toString(item.status);
-  const failed = !!status && status !== "completed" && status !== "success";
-  const specs = Array.isArray(item.tools) ? item.tools : [];
-  const wireNames: string[] = [];
+// Collects the Chat wire names a tools[] spec list refers to, flattening namespace specs the
+// same way the tools conversion flattens them. Plain specs keep their own name.
+function collectSpecWireNames(specs: unknown[], flatToolNames: ReadonlySet<string>, wireNames: string[]): void {
   for (const specValue of specs) {
     const spec = toRecord(specValue);
     const name = toString(spec.name);
@@ -1402,6 +1400,14 @@ function toolSearchResultContent(item: JsonRecord, flatToolNames: ReadonlySet<st
       wireNames.push(name);
     }
   }
+}
+
+function toolSearchResultContent(item: JsonRecord, flatToolNames: ReadonlySet<string>): string {
+  const status = toString(item.status);
+  const failed = !!status && status !== "completed" && status !== "success";
+  const specs = Array.isArray(item.tools) ? item.tools : [];
+  const wireNames: string[] = [];
+  collectSpecWireNames(specs, flatToolNames, wireNames);
   if (failed && wireNames.length === 0) return `Tool search failed (status: ${status}).`;
   if (wireNames.length > 0) {
     return `Tool search loaded these tools — they are now in your available tools. Call one by its EXACT name: ${wireNames.join(", ")}.`;
