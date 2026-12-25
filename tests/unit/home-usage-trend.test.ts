@@ -101,7 +101,7 @@ test("previousWindow: fixed ranges follow calendar days across a daylight saving
     assert.ok(window);
     const currentStart = new Date(now);
     currentStart.setDate(currentStart.getDate() - 1);
-    assert.equal(window.endDate, currentStart.toISOString());
+    assert.equal(window.endDate, new Date(currentStart.getTime() - 1).toISOString());
   } finally {
     if (original === undefined) delete process.env.TZ;
     else process.env.TZ = original;
