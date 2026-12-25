@@ -117,9 +117,11 @@ quota, renewing the account's expired sign-in if it has to. It waits up to 2.5 s
 checks the route again before it is refused.
 
 A route closed only by a setting or by the key, with no filter of its own, also waits for a locked
-model to come back. The limits are those of the
-[combo cooldown wait](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry): 90 seconds
-by default. A paused account is not waited for: the refusal is immediate and carries the time left.
+model to come back, up to 90 seconds by default, but only for the locks a
+[combo waits for](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry). The lock left by a
+429 from a provider without per-model limits in OmniRoute (OpenAI or Mistral, for example) is not
+one of them. For such a lock, and for a paused account, the refusal is immediate and carries the
+time left.
 
 The message gives the reason without naming accounts. The reason looks only at the accounts the
 key can use:
@@ -139,7 +141,7 @@ streaming request that waited may already have its connection open: it receives 
 as an error event, without these headers.
 
 A model alias of an `auto` route gets the same refusal, the same wait for the quota and the same
-excluded accounts.
+excluded accounts. It may be refused at once where the route itself would wait for a locked model.
 
 A step of a stored combo is not refused: when its route is empty the next step answers, and if no
 step can, the global fallback model still may. A plain `auto` step waits for the quota first; an
