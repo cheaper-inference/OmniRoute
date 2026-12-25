@@ -20,9 +20,8 @@ const PARAMETER_OPEN = "<parameter=";
 const PARAMETER_CLOSE = "</parameter>";
 const MAX_NAME_LENGTH = 256;
 const TAG_NAME = /^[^\s<>"'=]+$/;
-/** The tags that matter inside a value: a quoted call up to its first parameter, and its parts. */
-const VALUE_TAGS =
-  /<tool_call>\s*<function=[^\s<>"'=]{1,256}>\s*<parameter=[^\s<>"'=]{1,256}>|<parameter=[^\s<>"'=]{1,256}>|<\/parameter>|<\/tool_call>/g;
+/** The tags that decide where a value ends, see followTag. */
+const VALUE_TAGS = /<\/?tool_call>|<parameter=[^\s<>"'=]{1,256}>|<\/parameter>/g;
 
 export type FunctionTagScan =
   /** The body is not a `<function=…>` body at all. */
@@ -48,8 +47,8 @@ type OpenValue = {
   start: number;
   /** Where to look for the next tag. */
   pos: number;
-  /** The calls quoted in the value that are open, see closesValue. */
-  nested: boolean[];
+  /** The blocks quoted in the value that are open, see followTag. */
+  quoted: boolean[];
 };
 
 function skipWhitespace(text: string, from: number): number {
@@ -84,42 +83,43 @@ function unwrapValue(value: string): string {
 }
 
 /**
- * Follow one tag through the calls that a value quotes. Each entry of `nested` is an open call
- * and tells whether one of its parameters is open; inside a parameter other tags are content.
+ * Follow one tag of a value. A value may quote whole `<tool_call>` blocks, also inside each
+ * other. Each entry of `quoted` is an open block and tells whether a parameter is open in it.
  *
- * @returns True when the tag closes the value itself.
+ * A `</tool_call>` while a parameter is open, in the value itself or in a quoted block, means
+ * that a call ended without closing its parameter. Reading on would run the outer call with the
+ * text that follows as its value, as soon as that text mentions the closing tags.
  */
-function closesValue(tag: string, nested: boolean[]): boolean {
-  const innermost = nested.length - 1;
-  const isInParameter = innermost === -1 || nested[innermost];
-  if (tag.startsWith(TOOL_CALL_OPEN)) {
-    nested.push(true);
-  } else if (tag === PARAMETER_CLOSE) {
-    // A nested call without an open parameter was never closed: the tag belongs further out.
-    if (!isInParameter) nested.pop();
-    if (nested.length === 0) return true;
-    nested[nested.length - 1] = false;
-  } else if (!isInParameter) {
-    if (tag === TOOL_CALL_CLOSE) nested.pop();
-    else nested[innermost] = true;
+function followTag(tag: string, quoted: boolean[]): "content" | "close" | "malformed" {
+  const innermost = quoted.length - 1;
+  if (tag === TOOL_CALL_OPEN) {
+    quoted.push(false);
+  } else if (tag === TOOL_CALL_CLOSE) {
+    // Also when nothing is quoted: then the open parameter is the one of the value.
+    if (quoted.pop() !== false) return "malformed";
+  } else if (innermost === -1) {
+    if (tag === PARAMETER_CLOSE) return "close";
+  } else {
+    quoted[innermost] = tag !== PARAMETER_CLOSE;
   }
-  return false;
+  return "content";
 }
 
 /**
- * Find the `</parameter>` that closes a value. A value may quote whole calls, also inside each
- * other, and the `</parameter>` inside such a call is not the end of the value.
+ * Find the `</parameter>` that closes a value.
  *
  * @param value - The open value; remembers where the search stopped.
- * @returns The position of the closing tag, or -1 when it has not arrived.
+ * @returns The position of the closing tag, or why there is none.
  */
-function findParameterClose(text: string, value: OpenValue): number {
+function findParameterClose(text: string, value: OpenValue): number | "incomplete" | "malformed" {
   VALUE_TAGS.lastIndex = value.pos;
   for (let tag = VALUE_TAGS.exec(text); tag; tag = VALUE_TAGS.exec(text)) {
     value.pos = VALUE_TAGS.lastIndex;
-    if (closesValue(tag[0], value.nested)) return tag.index;
+    const role = followTag(tag[0], value.quoted);
+    if (role === "close") return tag.index;
+    if (role === "malformed") return role;
   }
-  return -1;
+  return "incomplete";
 }
 
 /** Read the parameters from `call.pos` on. "done" means that another tag has to follow. */
@@ -133,10 +133,10 @@ function readParameters(
       if (matchLiteral(text, call.pos, PARAMETER_OPEN) !== "full") return "done";
       const param = readTagName(text, call.pos + PARAMETER_OPEN.length);
       if (param.kind !== "name") return param.kind;
-      call.value = { param: param.name, start: param.end, pos: param.end, nested: [] };
+      call.value = { param: param.name, start: param.end, pos: param.end, quoted: [] };
     }
     const close = findParameterClose(text, call.value);
-    if (close === -1) return "incomplete";
+    if (typeof close !== "number") return close;
     call.args[call.value.param] = unwrapValue(text.slice(call.value.start, close));
     call.pos = close + PARAMETER_CLOSE.length;
     call.value = undefined;
