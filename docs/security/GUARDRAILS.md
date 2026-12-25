@@ -765,10 +765,10 @@ Runs on **both** stages.
 The guardrail never blocks a request; it only annotates (`meta.detections`,
 `meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
 `400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
-response cannot be checked. A streaming response ends with an error at the match: the
-text before it may already have been sent, the match is not. In that mode a response from the
-semantic cache goes through the post-call hooks before it is replayed. If one of them
-blocks or changes it, the request goes to the provider.
+response cannot be checked. A streaming response ends with an error at a match in its
+text: what comes before the match may already have been sent, the match is not. In that mode
+a response from the semantic cache goes through the post-call hooks before it is replayed. If
+one of them blocks or changes it, the request goes to the provider.
 
 **Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
 `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
