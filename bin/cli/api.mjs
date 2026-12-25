@@ -71,6 +71,24 @@ export function isLoopbackUrl(value) {
   }
 }
 
+/** The ports this machine's server listens on, resolved the way `omniroute serve` does. */
+export function localServerPorts() {
+  const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
+  return [PORT || "20128", DASHBOARD_PORT, API_PORT].filter(Boolean);
+}
+
+/**
+ * True when the command targets the server of this machine. Only then may it continue on this
+ * machine's database. A loopback address on any other port can be a tunnel to another server, so
+ * it is not local. An unknown context throws, like getBaseUrl().
+ */
+export function isLocalServer(opts = {}) {
+  const baseUrl = getBaseUrl(opts);
+  if (!isLoopbackUrl(baseUrl)) return false;
+  const { port, protocol } = new URL(baseUrl);
+  return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
+}
+
 export async function buildHeaders(opts) {
   const headers = new Headers(opts.headers || {});
   if (!headers.has("accept")) headers.set("accept", "application/json");
