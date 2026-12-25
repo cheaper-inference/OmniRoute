@@ -1069,7 +1069,14 @@ export function handleNoCredentials(
       `[${provider}] ${count} connection(s) exist but are excluded by ` +
       `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
-    return errorResponse(HTTP_STATUS.FORBIDDEN, message);
+    // The refusal is decided here, before any upstream call — tagging the body
+    // with this public code lets the combo executor classify it request-scoped
+    // (REQUEST_SCOPED_UPSTREAM_ERROR_CODES, the quota_share_blocked #17132
+    // channel). A bare 403 feeds the global model lockout (403 is in
+    // modelLockoutSettings.errorCodes), so one request from a
+    // connection-restricted key parks the (provider, connection, model) lane
+    // for every OTHER key until the cooldown expires.
+    return errorResponse(HTTP_STATUS.FORBIDDEN, message, { code: "blocked_by_key_policy" });
   }
   if (!excludeConnectionId) {
     // Ported from upstream decolua/9router#336 (Ibrahim Ryan): surface as 404
