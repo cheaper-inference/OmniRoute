@@ -8,6 +8,7 @@ import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { PROVIDER_MODELS } from "@omniroute/open-sse/config/providerModels";
 import { getRegisteredProviderEffortBaseModelId } from "@omniroute/open-sse/utils/registeredEffortVariants.ts";
 import {
+  hasStoredConnection,
   hasUsableCredentialsForModel,
   getUsableConnectionsForModel,
   isBlockedNoAuthProvider,
@@ -31,6 +32,8 @@ export interface VisionModelCandidate {
   preferred: boolean;
   /** A preferred model whose recent calls mostly failed. */
   failing: boolean;
+  /** False for a provider that needs no account and that the operator never connected. */
+  connected: boolean;
 }
 
 export interface LatencyRecord {
@@ -346,6 +349,7 @@ async function getVisionCapableModels(
 ): Promise<VisionModelCandidate[]> {
   const checkCreds = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
   const isBlockedNoAuth = deps.isBlockedNoAuthProvider ?? isBlockedNoAuthProvider;
+  let describerConnected = false;
   const candidatesByProvider = await Promise.all(
     Object.entries(PROVIDER_MODELS).map(async ([providerAlias, models]) => {
       if (!Array.isArray(models)) return [];
@@ -372,10 +376,16 @@ async function getVisionCapableModels(
       ).filter((model): model is (typeof visionModels)[number] => model !== null);
       if (credentialedModels.length === 0) return [];
 
+      const catalog = await readActiveCatalog(providerAlias, deps);
+      const availableModels = credentialedModels.filter(
+        createCatalogModelPredicate(providerAlias, catalog)
+      );
+
       // An API key or account without any preferred describer keeps the models it has.
       const describers =
-        purpose === "describe" ? pickPreferredDescribers(providerAlias, credentialedModels) : [];
+        purpose === "describe" ? pickPreferredDescribers(providerAlias, availableModels) : [];
       const preferred = describers.length > 0;
+      describerConnected ||= preferred;
 
       // (#12111) A healthy provider connection does not mean every model on
       // it is servable: chatCore.ts locks one specific model for 120s on a
@@ -384,19 +394,16 @@ async function getVisionCapableModels(
       // connection for this provider.
       const usableModels = (
         await Promise.all(
-          (preferred ? describers : credentialedModels).map(async (model) =>
+          (preferred ? describers : availableModels).map(async (model) =>
             (await isModelUsableGivenLockouts(providerAlias, model.id, deps)) ? model : null
           )
         )
-      ).filter((model): model is (typeof credentialedModels)[number] => model !== null);
+      ).filter((model): model is (typeof availableModels)[number] => model !== null);
       if (usableModels.length === 0) return [];
 
-      const catalog = await readActiveCatalog(providerAlias, deps);
-      const modelExistsInCatalog = createCatalogModelPredicate(providerAlias, catalog);
+      const connected = purpose !== "describe" || (await hasStoredConnection(providerAlias));
 
-      const candidates = usableModels.map((model): VisionModelCandidate | null => {
-        if (!modelExistsInCatalog(model)) return null;
-
+      return usableModels.map((model): VisionModelCandidate => {
         const fullModelId = `${providerAlias}/${model.id}`;
 
         let priority = 100;
@@ -424,16 +431,16 @@ async function getVisionCapableModels(
           successRate: calculateSuccessRate(fullModelId),
           preferred,
           failing,
+          connected,
         };
       });
-
-      return candidates.filter(
-        (candidate): candidate is VisionModelCandidate => candidate !== null
-      );
     })
   );
 
-  return candidatesByProvider.flat();
+  // With a preferred describer's provider connected, the image stays with the providers the
+  // operator set up, also while that provider cannot take the call.
+  const candidates = candidatesByProvider.flat();
+  return describerConnected ? candidates.filter((candidate) => candidate.connected) : candidates;
 }
 
 /**

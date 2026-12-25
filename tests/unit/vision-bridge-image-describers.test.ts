@@ -33,6 +33,7 @@ const { getPricingForModel } = await import("../../src/shared/constants/pricing.
 const { PROVIDER_MODELS } = await import("../../open-sse/config/providerModels.ts");
 const { resolveProviderId } = await import("../../src/shared/constants/providers.ts");
 const { isNoAuthProviderKey } = await import("../../src/shared/utils/noAuthProviders.ts");
+const { lockModel } = await import("../../open-sse/services/accountFallback.ts");
 
 const LUNA = "openai/gpt-6-luna";
 const OTHER_LUNA = "openai/gpt-5.6-luna";
@@ -171,6 +172,40 @@ test("a provider that needs no account never gets the image of a connected provi
   for (let image = 0; image < 3; image++) {
     assert.deepEqual((await describeWith(LUNA, () => true)).called, [LUNA, OTHER_LUNA]);
   }
+});
+
+test("nor when the account has no access to the cheap models", async () => {
+  // A 404 from the provider locks the model on that connection for two minutes.
+  await seedConnections("openai");
+  const [{ id }] = await providersDb.getProviderConnections({ provider: "openai" });
+  for (const model of [LUNA, OTHER_LUNA]) {
+    lockModel("openai", String(id), model.slice("openai/".length), "not_found", 120_000);
+  }
+  assert.deepEqual(await describeWith(LUNA), { called: [], description: null });
+});
+
+test("a provider that needs no account counts once the operator connects it", async () => {
+  await seedConnections("openai", "minimax-code");
+  const openaiIsDown = (model: string) => model.startsWith("openai/");
+  assert.equal((await describeWith(LUNA, openaiIsDown)).description, null);
+  const next = await describeWith(LUNA, openaiIsDown);
+  assert.deepEqual(next.called.slice(0, 2), [LUNA, OTHER_LUNA]);
+  assert.match(String(next.called[2]), /^mmcode\//);
+  assert.equal(next.description, "a green square");
+});
+
+test("an account whose model list has none of the cheap ones keeps its other models", async () => {
+  const deps = {
+    ...connected("anthropic"),
+    getActiveSyncedCatalog: async (provider: string) => ({
+      authoritative: provider === "anthropic",
+      models: [{ id: "claude-sonnet-5-6" }],
+    }),
+  };
+  assert.equal(
+    await getBestVisionModel({ purpose: "describe" }, deps),
+    "anthropic/claude-sonnet-5-6"
+  );
 });
 
 test("an OpenAI key in the environment still falls back to the connected provider", async () => {

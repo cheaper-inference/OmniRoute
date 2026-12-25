@@ -1,8 +1,6 @@
 /**
  * Which models describe an image, or a video frame, when nobody chose one by hand.
  */
-import { resolveProviderId } from "@/shared/constants/providers";
-import { isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 
 /**
  * Cheapest first. The registry lists each provider's flagship first, and a short caption does not
@@ -51,9 +49,6 @@ export function describersAfter<T extends Describer>(
   }
 
   // Everything this provider offers keeps failing, so the account itself is the problem. Any other
-  // connected provider may answer, but not one the operator never set up.
-  return candidates.filter((c) => {
-    const provider = providerOf(c.fullName);
-    return !isNoAuthProviderKey(provider, resolveProviderId(provider));
-  });
+  // connected provider may answer.
+  return candidates;
 }
