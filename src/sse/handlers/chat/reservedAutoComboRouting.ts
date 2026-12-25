@@ -172,6 +172,8 @@ export function aliasedAutoRouteResolver(
     const rejection = rejectResolvedCombo(request, apiKeyInfo, combo, {
       modelStr,
       policyModel: alias.name,
+      // #6458: an alias that keeps its own name is refused whenever nobody can serve it, even
+      // where the route itself would expand.
       isEmpty: isEmptyClosedRoute(combo) || (alias.name === modelStr && !combo.models?.length),
       body,
       correlationId,

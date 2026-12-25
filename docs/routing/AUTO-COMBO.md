@@ -131,9 +131,10 @@ client not to repeat the request, because the wait is unknown or longer than 60 
 streaming request that waited may already have its connection open: it receives the same reason
 as an error event, without these headers.
 
-A model alias of an `auto` route follows the same rules. A step of a stored combo does not: it
-neither waits for the quota nor reads the key's excluded accounts, and when its route is empty the
-next step answers. If no step can, the global fallback model still may.
+A model alias of an `auto` route gets the same refusal, the same wait for the quota and the same
+excluded accounts. A step of a stored combo does not: it neither waits for the quota nor reads the
+key's excluded accounts, and when its route is empty the next step answers. If no step can, the
+global fallback model still may.
 
 ### Per-key candidate control (#7819, Level 1+2)
 
