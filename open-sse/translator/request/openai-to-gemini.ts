@@ -1026,7 +1026,7 @@ export function openaiToCloudCodeGeminiRequest(
 
   // Standard Gemini requests retain the historical all-OFF defaults, but Cloud Code
   // must receive safety policy only when the caller explicitly supplied it.
-  if (!("safetySettings" in body || "_omnirouteSafetySettings" in body)) {
+  if (!("safetySettings" in body || body._omnirouteSafetySettings)) {
     delete request.safetySettings;
   }
 
