@@ -203,6 +203,8 @@ export async function handleRoundRobinCombo({
   relayOptions,
   perTargetAdmission = null,
   heldAttempt = {},
+  skippedModels,
+  failedPinnedResult = null,
   scheduleTime = Date.now(),
 }: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
   const config = settings
@@ -256,6 +258,13 @@ export async function handleRoundRobinCombo({
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
+  if (skippedModels?.length) {
+    const skipped = new Set(skippedModels);
+    orderedTargets = orderedTargets.filter((target) => !skipped.has(target.modelStr));
+    if (orderedTargets.length === 0 && failedPinnedResult) {
+      return failedPinnedResult;
+    }
+  }
   // Connection-aware expansion is opt-in. RR runs outside
   // resolveComboTargetPipeline, so it wires the same stage here. Rotation
   // granularity becomes model x connection: rrStartIndex takes mod over the
@@ -1600,6 +1609,9 @@ export async function handleRoundRobinCombo({
 
   if (!lastStatus) {
     finalizeTrace();
+    if (failedPinnedResult) {
+      return failedPinnedResult;
+    }
     // Every branch of the builder applies once nothing was dispatched and no status arrived.
     return roundRobinExhaustedResponse(filteredTargets, recordedAttempts, lastStatus) as Response;
   }

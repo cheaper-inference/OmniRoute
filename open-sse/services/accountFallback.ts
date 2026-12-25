@@ -484,6 +484,7 @@ export const CONTEXT_OVERFLOW_PATTERNS = [
   /\bmax.*token/i,
   /\btoken limit/i,
   /\brequest too large\b/i,
+  /\bprefill[_\s-]?memory[_\s-]?(?:exceeded|guard|limit)\b/i,
 ];
 
 /** Rate-limit TPM/RPM wording must never be treated as context overflow. */

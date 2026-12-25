@@ -152,6 +152,8 @@ export type ComboNestingContext = {
   visitedComboNames: string[];
   rootComboName: string;
   attemptBudget: { count: number; limit: number };
+  /** Models that already failed a pinned fast-path attempt in this request. */
+  skippedModels?: string[];
 };
 
 export type HiddenModelsByProvider = ReadonlyMap<string, ReadonlySet<string>>;
@@ -211,6 +213,10 @@ export type HandleComboChatOptions = {
 export type HandleRoundRobinOptions = HandleComboChatOptions & {
   /** The attempt round-robin moved on from; the caller resolves it against the final answer. */
   heldAttempt?: { heldTruncatedResponse?: Response | null };
+  /** Models to skip in round-robin fallthrough (e.g. a pinned target that just failed with 400). */
+  skippedModels?: string[];
+  /** Preserved response from a failed pinned model if no other target is executable/available. */
+  failedPinnedResult?: Response | null;
 };
 
 export type HistoricalLatencyStatsEntry = {

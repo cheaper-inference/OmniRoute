@@ -140,6 +140,10 @@ export interface ResolveComboTargetPipelineDeps {
   hiddenModelsByProvider?: HiddenModelsByProvider;
   /** #15276: decision-trace id so jev can record holds before the attempt loop. */
   traceInvocationId?: string | null;
+  /** Models that already failed a pinned fast-path attempt in this request. */
+  skippedModels?: readonly string[] | null;
+  /** Preserved response from a failed pinned model if no other target remains. */
+  failedPinnedResult?: Response | null;
 }
 
 export interface ResolvedComboTargetPipeline {
@@ -971,6 +975,22 @@ function transferInflightReservation(
   return quotaShareRelease;
 }
 
+function excludeSkippedTargets(
+  targets: ResolvedComboTarget[],
+  skippedModels?: readonly string[] | null
+): ResolvedComboTarget[] {
+  if (!skippedModels?.length) return targets;
+  const skipped = new Set(skippedModels);
+  return targets.filter((target) => !skipped.has(target.modelStr));
+}
+
+function resolveEmptyExpansionResponse(
+  exclusions: PreDispatchExclusion[],
+  failedPinnedResult?: Response | null
+): Response | null {
+  return buildAllTargetsCoolingDownResponse(exclusions) ?? failedPinnedResult ?? null;
+}
+
 export async function resolveComboTargetPipeline(
   deps: ResolveComboTargetPipelineDeps
 ): Promise<ResolveComboTargetPipelineResult> {
@@ -1000,6 +1020,7 @@ export async function resolveComboTargetPipeline(
       );
 
   orderedTargets = await applyRequestTagRouting(orderedTargets, body, log);
+  orderedTargets = excludeSkippedTargets(orderedTargets, deps.skippedModels);
 
   // Connection-aware expansion for group-B strategies is opt-in. Runs
   // BEFORE orderByStrategy so every downstream consumer (strategy ordering,
@@ -1020,7 +1041,7 @@ export async function resolveComboTargetPipeline(
   // Classify at the expansion boundary: later filters may empty a surviving
   // pool for unrelated reasons and must retain their own error contracts.
   if (orderedTargets.length === 0) {
-    const coolingDown = buildAllTargetsCoolingDownResponse(expansionExclusions);
+    const coolingDown = resolveEmptyExpansionResponse(expansionExclusions, deps.failedPinnedResult);
     if (coolingDown) return { earlyResponse: coolingDown };
   }
 
