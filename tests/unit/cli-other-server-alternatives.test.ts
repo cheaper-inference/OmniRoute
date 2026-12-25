@@ -14,6 +14,11 @@ import { NextRequest } from "next/server";
 const serverDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-other-server-"));
 process.env.DATA_DIR = serverDir;
 process.env.API_KEY_SECRET = "fixture-other-server";
+
+// The internet: an upstream provider that accepts every key. Some imports below already call it.
+const internet = async () => Response.json({ data: [] });
+const { fetch: realFetch } = globalThis;
+globalThis.fetch = internet;
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createAccessToken } = await import("../../src/lib/db/accessTokens.ts");
 const { getProviderConnections } = await import("../../src/lib/db/providers.ts");
@@ -27,12 +32,11 @@ const connectionTest = await import("../../src/app/api/providers/[id]/test/route
 const expiration = await import("../../src/app/api/providers/expiration/route.ts");
 
 // From here on DATA_DIR is this machine's. The server above keeps its own.
+globalThis.fetch = realFetch;
 const { dataDir, omniroute, useContext } = await import("./_helpers/cliSandbox.ts");
 const { fetch } = globalThis;
-globalThis.fetch = async (input, init) =>
-  String(input).startsWith("http://elsewhere.test:")
-    ? fetch(input, init)
-    : Response.json({ data: [] }); // An upstream provider that accepts every key.
+globalThis.fetch = (input, init) =>
+  String(input).startsWith("http://elsewhere.test:") ? fetch(input, init) : internet();
 
 type Handler = (request: Request, context: { params: Promise<{ id: string }> }) => Response;
 

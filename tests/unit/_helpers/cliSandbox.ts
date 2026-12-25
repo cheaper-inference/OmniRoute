@@ -95,6 +95,9 @@ export async function fakeServer(host = "127.0.0.1") {
   return Object.assign(state, { port, url: `http://${host}:${port}`, requests, close });
 }
 
+/** A server that is off. No program uses port 2, and on most systems only root can open it. */
+export const off = { port: 2, url: "http://elsewhere.test:2" };
+
 /** Saves `url` as the context "prod" and makes `currentContext` the current one. Null removes both. */
 export function useContext(
   url: string | null,

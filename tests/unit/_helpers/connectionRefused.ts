@@ -6,3 +6,7 @@ export function connectionRefused() {
   });
   return Object.assign(new TypeError("fetch failed"), { cause });
 }
+
+// The tests that use it are about this machine's server, so they must not inherit another one.
+delete process.env.OMNIROUTE_BASE_URL;
+delete process.env.OMNIROUTE_CONTEXT;

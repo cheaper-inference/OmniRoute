@@ -14,6 +14,7 @@ import {
   createProgram,
   dataDir,
   fakeServer,
+  off,
   omniroute,
   startOver,
   useContext,
@@ -27,8 +28,6 @@ const { writePidFile } = await import("../../bin/cli/utils/pid.mjs");
 
 const here = await fakeServer();
 const there = await fakeServer("elsewhere.test");
-const off = await fakeServer("elsewhere.test");
-await off.close();
 
 test.beforeEach(() => startOver(here, there));
 test.after(async () => {
@@ -175,6 +174,34 @@ test("the command suggested for the other server goes to the same one", async ()
     suggestion(await omniroute(...removeKey)),
     "omniroute providers remove <connection>"
   );
+
+  const names = { produção: "produção", "my server": '"my server"', a$b: "<context>" };
+  const contexts = Object.fromEntries(Object.keys(names).map((n) => [n, { baseUrl: there.url }]));
+  fs.writeFileSync(path.join(dataDir, "config.json"), JSON.stringify({ version: 1, contexts }));
+  for (const [name, shown] of Object.entries(names)) {
+    assert.equal(
+      suggestion(await attempt("setup", "--context", name)),
+      `omniroute providers add <provider> --context ${shown}`
+    );
+  }
+});
+
+test("an option without its value, as an empty variable leaves it, is refused", async () => {
+  assert.equal((await attempt("setup", "--context", "")).acted, false);
+  assert.equal((await attempt("uninstall", "--context", "--yes")).acted, false);
+  for (const typed of [
+    ["--context"],
+    ["--context", "--force"],
+    ["--context="],
+    ["--base-url", " "],
+    ["--force", "--base-url"],
+  ]) {
+    const { code, err } = await capture(() =>
+      runResetEncryptedColumns(["reset-encrypted-columns", ...typed])
+    );
+    assert.equal(code, 2, typed.join(" "));
+    assert.match(err, /need a value/);
+  }
 });
 
 test("the hints leave out the password of a URL", async () => {

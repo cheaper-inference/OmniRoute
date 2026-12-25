@@ -5,7 +5,14 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import test from "node:test";
-import { dataDir, fakeServer, omniroute, startOver, useContext } from "./_helpers/cliSandbox.ts";
+import {
+  dataDir,
+  fakeServer,
+  off,
+  omniroute,
+  startOver,
+  useContext,
+} from "./_helpers/cliSandbox.ts";
 
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { createCombo, deleteComboByName, getCombos } = await import("../../src/lib/db/combos.ts");
@@ -79,9 +86,6 @@ const TARGETS: Record<string, (url: string) => string[]> = {
 
 /** The server is up and its routes answer with `status`. */
 const routesAnswer = (status: number) => (path: string) => (path === "/api/health" ? 200 : status);
-
-const off = await fakeServer("elsewhere.test");
-await off.close();
 
 for (const [command, args] of Object.entries(COMMANDS)) {
   test(`${command}: another server that refuses, fails or is off leaves this machine alone`, async () => {
@@ -215,13 +219,40 @@ test("combo switch and combo delete: say which server refused the change", async
 });
 
 test("no message shows the password that a server's URL can carry", async () => {
-  const withPassword = there.url.replace("://", "://me:s3nh4@");
-  for (const provider of ["openai", "openai-compatible-x"]) {
-    const { err } = await omniroute("keys", "add", provider, "sk-x", "--base-url", withPassword);
-    assert.match(err, new RegExp(there.url));
-    assert.doesNotMatch(err, /s3nh4/);
+  const host = there.url.slice("http://".length);
+  const urls = ["s3nh4", "s3 nh4", "s3/nh4", "s3@nh4", "s3\nnh4"].map(
+    (p) => `http://me:${p}@${host}`
+  );
+  const broken = ["http:/me:s3nh4", "me:s3nh4", "me:s3://nh4"].map((start) => `${start}@${host}`);
+  for (const url of [...urls, ...broken]) {
+    process.env.OMNIROUTE_BASE_URL = url;
+    for (const provider of ["openai", "openai-compatible-x"]) {
+      const { err } = await omniroute("keys", "add", provider, "sk-x");
+      assert.ok(err.includes(host), err);
+      assert.doesNotMatch(err, /s3|nh4/);
+    }
   }
 });
+
+for (const [name, shown] of [
+  ["OMNIROUTE_API_KEY", /API key/],
+  ["OMNIROUTE_CLI_TOKEN", /OMNIROUTE_CLI_TOKEN/],
+] as const) {
+  test(`${name} that a request cannot carry stops the command and is not shown`, async () => {
+    process.env[name] = "sk-one\nsk-two";
+    for (const command of ["keys list", "combo list"]) {
+      await seed();
+      const { code, all } = await omniroute(...COMMANDS[command]);
+      assert.equal(code, 1, all);
+      assert.match(all, shown);
+      assert.doesNotMatch(all, /sk-one|sk-two/);
+
+      process.env.PORT = String(off.port);
+      assert.equal((await omniroute(...COMMANDS[command])).code, 0, "it is not used while off");
+      process.env.PORT = String(here.port);
+    }
+  });
+}
 
 test("askServer: another server that fails never means 'continue on this machine'", async () => {
   const ask = (baseUrl: string) => askServer("/some/route", { optionalRoute: true }, { baseUrl });

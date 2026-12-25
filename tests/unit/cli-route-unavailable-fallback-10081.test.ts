@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 // #10081 — CLI commands swallowed a non-2xx into a benign-looking outcome:
 //   * `keys add` aborted on any 4xx, so a missing route (404) stranded the user
@@ -30,7 +31,7 @@ test("isRouteUnavailableStatus separates 'route missing' from real client errors
 });
 
 test("keys add falls through to the local DB only for route-unavailable statuses", async () => {
-  const { fakeServer, omniroute } = await import("./_helpers/cliSandbox.ts");
+  const { dataDir, fakeServer, omniroute } = await import("./_helpers/cliSandbox.ts");
   const server = await fakeServer();
   process.env.PORT = String(server.port);
   try {
@@ -41,6 +42,7 @@ test("keys add falls through to the local DB only for route-unavailable statuses
     }
   } finally {
     await server.close();
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 

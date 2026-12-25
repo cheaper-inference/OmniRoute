@@ -130,9 +130,19 @@ environment, `keys add`, `keys list`, `keys remove` and `providers rotate` stop 
 on your machine and say so.
 
 `keys add`, `keys list`, `keys remove`, `providers rotate` and the `combo` commands turn to your
-machine's database only when the target is your machine's own server, and that server is off or does
-not have the route they need. Your machine's own server means a loopback address on `PORT` (default
-`20128`), `DASHBOARD_PORT` or `API_PORT`: any other loopback port may be a tunnel to a remote server.
+machine's database only when the target is your machine's own server and that server is off. The
+three `keys` commands also do it when that server does not have the route they need. Your machine's
+own server means a loopback address on `PORT` (default `20128`), `DASHBOARD_PORT` or `API_PORT`.
+Any other loopback port may be a tunnel to a remote server, so it counts as one. A tunnel on one of
+your machine's own ports cannot be told apart: close it before you run these commands.
+
+If you change `PORT` after saving a context, the `default` context keeps the old port and counts as
+a remote server too. Save a context with the new port and switch to it:
+
+```bash
+omniroute contexts add local --url http://localhost:3000
+omniroute contexts use local
+```
 
 ---
 
@@ -401,8 +411,8 @@ opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY firs
 ## Managing contexts (switch between servers)
 
 A **context** is a saved server (baseUrl + credential + scope). `omniroute connect`
-creates one and makes it active; from then on every command targets it. Manage and
-switch between them with `omniroute contexts`:
+creates one and makes it active; from then on commands target it. Manage and switch
+between them with `omniroute contexts`:
 
 ```bash
 omniroute contexts list            # all contexts; the active one is marked ●
@@ -415,10 +425,11 @@ omniroute contexts current         # the active server, auth status, scope
   | default | http://localhost:20128    | ✗     |       |
 ```
 
-**Switch servers** — every subsequent command follows the active context:
+**Switch servers** — commands follow the active context, except the
+[ones that stay on your machine](#commands-that-stay-on-your-machine):
 
 ```bash
-omniroute contexts use vps         # → all commands now hit the remote VPS
+omniroute contexts use vps         # → commands now go to the remote VPS
 omniroute tokens list              #   (runs against the VPS)
 
 omniroute contexts use default     # → back to localhost

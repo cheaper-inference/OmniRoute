@@ -41,11 +41,22 @@ export function refusesOtherServer(command, opts, alternative, target = opts) {
   return true;
 }
 
-/** The options that chose the server. Without them, the suggested command could act on this machine. */
+/**
+ * The options that chose the server. Without them, the suggested command could act on this machine.
+ * A context name with a character that a shell can change, such as $, is left for the user to type.
+ */
 function serverOptions({ baseUrl, context }) {
   const url = baseUrl ? ` --base-url ${serverAddress({ baseUrl })}` : "";
-  return context ? `${url} --context ${context}` : url;
+  if (!context) return url;
+  const name = /^[\p{L}\p{N}_.: -]+$/u.test(context) ? context : "<context>";
+  return `${url} --context ${name.includes(" ") ? `"${name}"` : name}`;
 }
+
+/**
+ * True for an option typed without its value, which is what an empty variable leaves in a script.
+ * The option that comes next in the line, such as --force, can end up as the value.
+ */
+const lacksValue = (value) => value === true || /^\s*(-|$)/.test(value ?? "not typed");
 
 /**
  * The same limit, for a command that always acts here: only a server typed by the user is refused.
@@ -53,6 +64,10 @@ function serverOptions({ baseUrl, context }) {
  * could start their own server or recover the password with a remote context on.
  */
 function refusesTypedServer(command, typed, alternative) {
+  if (lacksValue(typed.baseUrl) || lacksValue(typed.context)) {
+    console.error(t("localOnly.needsValue"));
+    return true;
+  }
   const isTyped = Boolean(typed.baseUrl || typed.context);
   try {
     if (isTyped) {
@@ -64,7 +79,7 @@ function refusesTypedServer(command, typed, alternative) {
       console.error(t("localOnly.actsHere", { command, server: serverAddress() }));
     }
   } catch (err) {
-    // The context does not exist.
+    // The target cannot be read.
     console.error(err.message);
     return isTyped;
   }

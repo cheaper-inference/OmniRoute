@@ -427,7 +427,7 @@ function loopbackTarget({ baseUrl, context }) {
     const target = serverAddress({ baseUrl, context });
     return isLoopbackUrl(target) ? target : null;
   } catch {
-    return null; // The context does not exist.
+    return null; // The target cannot be read.
   }
 }
 

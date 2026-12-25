@@ -77,7 +77,7 @@ function parsePort(value, fallback) {
   return port > 0 && port <= 65535 ? String(port) : fallback;
 }
 
-/** The ports this machine's server listens on, resolved the way `omniroute serve` does. */
+/** The ports this machine's server can be on, from the same variables as `omniroute serve`. */
 export function localServerPorts() {
   const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
   const port = parsePort(PORT, "20128");
@@ -89,14 +89,15 @@ export function localServerUrl() {
   try {
     if (isLocalServer()) return serverAddress();
   } catch {
-    // An unknown context does not change where this machine's server is.
+    // A target that cannot be read does not change where this machine's server is.
   }
   return `http://localhost:${localServerPorts()[0]}`;
 }
 
-/** Takes out the credentials that a URL in the text can carry. */
+/** Takes out the credentials that a URL in the text can carry. A password can have any character. */
 function withoutCredentials(text) {
-  return text.replace(/(^|\/\/)[^/\s]*@/g, "$1");
+  const [scheme] = /^.*?https?:\/\//i.exec(text) ?? [""];
+  return scheme + text.slice(Math.max(scheme.length, text.lastIndexOf("@") + 1));
 }
 
 /** The target's address, for messages. */
@@ -107,22 +108,31 @@ export function serverAddress(opts = {}) {
 /**
  * False only when nothing accepts the connection: a server that fails, takes too long or breaks the
  * connection is on. Even an old Windows, which takes about 2 seconds, refuses before the timeout.
+ * It sends no key, because a key that a request cannot carry says nothing about the server.
  */
 export async function isServerRunning(opts = {}) {
+  // The origin leaves out a password, which fetch() does not accept in a URL.
+  const { origin } = new URL(getBaseUrl(opts));
+  const signal = AbortSignal.timeout(3000);
   try {
-    await apiFetch("/api/health", { ...opts, retry: false, timeout: 3000 });
+    await fetch(`${origin}/api/health`, { signal, redirect: "manual" });
     return true;
   } catch ({ code, cause }) {
-    // In Bun only the code tells it. fetch() never calls a "bad port", such as 6000.
-    const refused = cause?.syscall === "connect" || code === "ConnectionRefused";
-    return !refused && cause?.message !== "bad port";
+    // A name such as localhost has one error for each of its addresses. ECONNRESET comes from a
+    // program that accepted the connection and broke it.
+    const errors = cause?.errors ?? [cause];
+    const refused = errors.every((e) => e?.syscall === "connect" && e.code !== "ECONNRESET");
+    // Bun gives no cause, only a code. In older versions it was ConnectionRefused.
+    const refusedInBun = code === "ECONNREFUSED" || code === "ConnectionRefused";
+    // fetch() never calls a "bad port", such as 6000.
+    return !refused && !refusedInBun && cause?.message !== "bad port";
   }
 }
 
 /**
  * True when the command targets the server of this machine. Only then may it continue on this
  * machine's database. A loopback address on any other port can be a tunnel to another server, so
- * it is not local. An unknown context throws, like getBaseUrl().
+ * it is not local.
  */
 export function isLocalServer(opts = {}) {
   const baseUrl = getBaseUrl(opts);
@@ -170,7 +180,7 @@ export async function buildHeaders(opts) {
   }
   if (!auth) auth = opts.apiKey || ambientKey || null;
   if (auth && !headers.has("authorization")) {
-    headers.set("authorization", `Bearer ${auth}`);
+    setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
   // Inject the machine-derived credential only for an explicit local loopback
   // destination. Remote contexts and absolute remote URLs use scoped access
@@ -180,13 +190,22 @@ export async function buildHeaders(opts) {
   } else {
     const cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
     if (cliToken && !headers.has(CLI_TOKEN_HEADER)) {
-      headers.set(CLI_TOKEN_HEADER, cliToken);
+      setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
     }
   }
   if (opts.idempotencyKey && !headers.has("idempotency-key")) {
     headers.set("idempotency-key", opts.idempotencyKey);
   }
   return headers;
+}
+
+/** The error of Headers.set() shows the value, so a credential needs one of its own. */
+function setCredential(headers, header, value, name) {
+  try {
+    headers.set(header, value);
+  } catch {
+    throw new Error(`${name} has a line break or another character that cannot be sent`);
+  }
 }
 
 function serializeBody(body, headers) {
@@ -256,8 +275,8 @@ export function statusToExitCode(status) {
 }
 
 export class ApiError extends Error {
-  constructor(message, { status, code, exitCode, cause } = {}) {
-    super(message, cause && { cause });
+  constructor(message, { status, code, exitCode } = {}) {
+    super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
@@ -369,7 +388,7 @@ function normalizeNetworkError(err) {
   // address of a name such as localhost.
   const cause = err?.cause?.errors?.at(-1) ?? err?.cause;
   const message = [err?.message || "network error", cause?.message].filter(Boolean).join(": ");
-  return new ApiError(withoutCredentials(message), { code, exitCode, cause });
+  return new ApiError(withoutCredentials(message), { code, exitCode });
 }
 
 export async function isServerUp(opts = {}) {

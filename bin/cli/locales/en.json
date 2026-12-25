@@ -21,7 +21,8 @@
     "useThere": "  For that server, run: omniroute {alternative}",
     "runOnThatMachine": "  For that server, run it on that machine.",
     "runHere": "  For this machine, use: --base-url {url}",
-    "actsHere": "omniroute {command} acts on this machine, not on {server}."
+    "actsHere": "omniroute {command} acts on this machine, not on {server}.",
+    "needsValue": "--base-url and --context need a value. Nothing was changed."
   },
   "setup": {
     "title": "OmniRoute Setup",
