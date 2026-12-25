@@ -30,7 +30,7 @@ const PROVIDER_TEST_CONFIGS = {
     baseUrl: "https://api.anthropic.com/v1",
     model: "claude-3-5-haiku-latest",
   },
-  google: {
+  gemini: {
     format: "google",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     model: "gemini-1.5-flash",

@@ -16,7 +16,7 @@ const DEFAULT_ROOT_DIR = join(CLI_DIR, "..", "..");
 export const COMMON_PROVIDERS = [
   { id: "openai", name: "OpenAI" },
   { id: "anthropic", name: "Anthropic" },
-  { id: "google", name: "Google AI" },
+  { id: "gemini", name: "Google AI" },
   { id: "openrouter", name: "OpenRouter" },
   { id: "groq", name: "Groq" },
   { id: "mistral", name: "Mistral" },
