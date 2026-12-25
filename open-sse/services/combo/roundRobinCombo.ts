@@ -65,6 +65,7 @@ import {
   redactConnectionLabel,
   resolveComboTerminalStatus,
   resolveComboTerminalCode,
+  restoreCreditsRateLimit,
   type ComboErrorEntry,
 } from "./comboErrorAggregation.ts";
 import { isProviderInCooldown, recordProviderCooldown } from "../providerCooldownTracker.ts";
@@ -1606,11 +1607,12 @@ export async function handleRoundRobinCombo({
 
   // #10501: same terminal-status policy as handleComboChat — see
   // comboErrorAggregation.ts::resolveComboTerminalStatus.
-  const status = resolveComboTerminalStatus(rrOutcomes, lastStatus);
+  const outcomes = restoreCreditsRateLimit(rrOutcomes, false);
+  const status = resolveComboTerminalStatus(outcomes, lastStatus);
   // #10314: same structured per-target aggregation as handleComboChat — list each
   // distinct reason separately (redacted), fall back to lastError when no outcome.
   const msg =
-    formatComboOutcomes(rrOutcomes) || lastError || "All round-robin combo models unavailable";
+    formatComboOutcomes(outcomes) || lastError || "All round-robin combo models unavailable";
 
   if (earliestRetryAfter && isRetryAfterEligibleStatus(status)) {
     const retryHuman = formatRetryAfter(toRetryAfterDisplayValue(earliestRetryAfter));
@@ -1622,6 +1624,6 @@ export async function handleRoundRobinCombo({
   log.warn("COMBO-RR", `All models failed | ${msg}`);
   finalizeTrace();
   return errorResponse(status, msg, {
-    code: resolveComboTerminalCode(rrOutcomes, status),
+    code: resolveComboTerminalCode(outcomes, status),
   });
 }

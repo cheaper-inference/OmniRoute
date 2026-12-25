@@ -73,7 +73,10 @@ import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
 import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
-import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
+import {
+  resolveSkippedConnectionCooldownTerminal,
+  settleCreditsRefusal,
+} from "./skippedConnectionCooldown.ts";
 
 /** A second in-flight copy of a body larger than this sits in the TLS send buffer. */
 const HEDGE_MAX_BODY_BYTES = 256 * 1024;
@@ -973,6 +976,7 @@ export async function dispatchWithCooldownRetry(opts: {
       // classes (e.g. a quality failure + a sibling's 401) normalizes to a
       // 5xx-class status reflecting an infra/provider problem, not a client
       // error. See comboErrorAggregation.ts::resolveComboTerminalStatus.
+      settleCreditsRefusal(state);
       const terminal = resolveSkippedConnectionCooldownTerminal(
         resolveComboTerminalStatus(state.comboErrors, state.lastStatus),
         state

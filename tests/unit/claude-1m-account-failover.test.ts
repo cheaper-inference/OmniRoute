@@ -86,6 +86,13 @@ function stubLongConversation(with1m: string[], sizeLimit1m = false): string[] {
     if (!url.includes("/v1/messages")) return Response.json({});
     const headers = new Headers(init?.headers);
     const account = headers.get("authorization")?.replace(/^Bearer test-/, "") ?? "";
+    if (account === "busy") {
+      calls.push("busy");
+      return Response.json(
+        { type: "error", error: { type: "rate_limit_error", message: "Rate limited" } },
+        { status: 429, headers: { "retry-after": "120", "x-should-retry": "false" } }
+      );
+    }
     const asks1m = (headers.get("anthropic-beta") ?? "").split(",").includes(CONTEXT_1M);
     calls.push(`${account}:${asks1m ? "1m" : "200k"}`);
     if (!asks1m || sizeLimit1m) return refusal(400, "invalid_request_error", TOO_LONG);
@@ -110,10 +117,15 @@ async function seedAccount(name: string, providerSpecificData: Record<string, un
 }
 
 /** `undefined` in place of a connection id leaves the step free to use any account. */
-async function createCombo(name: string, model: string, connectionIds: Array<string | undefined>) {
+async function createCombo(
+  name: string,
+  model: string,
+  connectionIds: Array<string | undefined>,
+  strategy = "priority"
+) {
   await combosDb.createCombo({
     name,
-    strategy: "priority",
+    strategy,
     models: connectionIds.map((connectionId) => ({
       kind: "model",
       providerId: "claude",
@@ -277,14 +289,65 @@ for (const inCombo of [false, true]) {
   });
 }
 
+for (const bound of ["the step", "cache affinity"]) {
+  test(`no credits and the other account cooling down, account bound by ${bound}: 429 with the time to wait`, async () => {
+    const pro = await seedAccount("pro", ALLOWS_EXTRA);
+    const max = await seedAccount("max", ALLOWS_EXTRA);
+    await coolDown(max);
+    // One asks for the window from the client, the other with the suffix.
+    const byStep = bound === "the step";
+    const combo = byStep
+      ? await createCombo("bound-cooling", SONNET, [pro, max])
+      : await createCombo("bound-cooling", `${SONNET}[1m]`, [undefined]);
+    const calls = stubLongConversation(["max"]);
+
+    const { status, body, retryAfter } = await ask(combo, { client1m: byStep });
+    assert.equal(status, 429, body);
+    assert.ok(Number(retryAfter) > 500 && Number(retryAfter) <= 600, String(retryAfter));
+    assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+    assert.deepEqual(calls, ["pro:1m", "pro:200k"]);
+    await assertHealthy(pro);
+  });
+}
+
+for (const strategy of ["priority", "round-robin"]) {
+  test(`no credits and the other account rate limited in the same request, ${strategy}: 429`, async () => {
+    const pro = await seedAccount("pro", ALLOWS_EXTRA);
+    const busy = await seedAccount("busy", ALLOWS_EXTRA);
+    const combo = await createCombo("busy-peer", `${SONNET}[1m]`, [pro, busy], strategy);
+    const calls = stubLongConversation([]);
+
+    const { status, body, retryAfter } = await ask(combo);
+    assert.equal(status, 429, body);
+    // Round-robin does not read the time from a plain 429.
+    if (strategy === "priority") assert.ok(Number(retryAfter) > 0, String(retryAfter));
+    assert.ok(!body.includes("prompt is too long"), "Claude Code compacts on that text");
+    assert.deepEqual([...calls].sort(), ["busy", "pro:1m", "pro:200k"]);
+  });
+}
+
+test("a plain size refusal stays a 400 with another step cooling down", async () => {
+  const cooling = await seedAccount("a", ALLOWS_EXTRA);
+  await coolDown(cooling);
+  const combo = await createCombo("plain", SONNET, [cooling, await seedAccount("b", ALLOWS_EXTRA)]);
+  const calls = stubLongConversation(["a"]);
+
+  const { status, body } = await ask(combo);
+  assert.equal(status, 400, body);
+  assert.ok(body.includes(TOO_LONG), body);
+  assert.deepEqual(calls, ["b:200k"]);
+});
+
 test("extra usage blocked and the other account cooling down: the 400 stays, with its reason", async () => {
   const first = await seedAccount("a");
   await coolDown(await seedAccount("b"));
   const combo = await createUnboundCombo("blocked-cooling");
   const calls = stubLongConversation(["a", "b"]);
 
-  const { status, body } = await ask(combo);
+  const { status, body, retryAfter } = await ask(combo);
   assert.equal(status, 400, body);
+  assert.equal(retryAfter, null);
+  assert.ok(!body.includes("reset after"), body);
   assert.ok(body.includes(TOO_LONG), body);
   assert.match(body, BLOCKED);
   assert.deepEqual(calls, ["a:200k"]);

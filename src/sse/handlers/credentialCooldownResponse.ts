@@ -1,5 +1,8 @@
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { isMissingCreditsLimit } from "@omniroute/open-sse/executors/base/longContextAccountLimit.ts";
+import {
+  isAccountContextLimit,
+  isMissingCreditsLimit,
+} from "@omniroute/open-sse/executors/base/longContextAccountLimit.ts";
 import {
   errorResponse,
   modelCooldownResponse,
@@ -69,6 +72,10 @@ export function credentialCooldownResponse(
     });
   }
   const { status, errorMsg } = cooldownStatusAndMessage(credentials, lastError, lastStatus);
+  // The size refusal of an account that blocks extra usage: no time to wait would change it.
+  if (status === HTTP_STATUS.BAD_REQUEST && isAccountContextLimit(errorMsg)) {
+    return errorResponse(status, `[${provider}/${model}] ${errorMsg}`);
+  }
   const cooldownModel =
     typeof credentials.cooldownModel === "string" && credentials.cooldownModel.trim().length > 0
       ? credentials.cooldownModel.trim()

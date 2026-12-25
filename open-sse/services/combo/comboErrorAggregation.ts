@@ -17,6 +17,10 @@
  * strings (ops/PII leak).
  */
 
+import {
+  CREDITS_RATE_LIMIT,
+  isMissingCreditsLimit,
+} from "../../executors/base/longContextAccountLimit.ts";
 import { isOpencodeFreeTierRefusalForProvider } from "../../executors/opencodeGeoBlock.ts";
 
 export type ComboOutcomeKind =
@@ -201,6 +205,27 @@ export function resolveComboTerminalStatus(
   }
 
   return entries.some((e) => e.kind === "timeout") ? 504 : 502;
+}
+
+/**
+ * A Claude account without credits for the 1M window ends in a size refusal, although upstream
+ * answered it with a 429. When every other target is only waiting (rate limited here, or skipped
+ * before dispatch), it counts as that 429 again, so the client waits instead of compacting. Any
+ * other failure in the mix leaves the entries as they are.
+ */
+export function restoreCreditsRateLimit(
+  entries: ComboErrorEntry[],
+  peerCoolingDown: boolean
+): ComboErrorEntry[] {
+  const others = entries.filter((e) => !isMissingCreditsLimit(e.error));
+  const peerWaiting = peerCoolingDown || others.length > 0;
+  if (others.length === entries.length || !peerWaiting) return entries;
+  if (others.some((e) => e.kind !== "rate_limit")) return entries;
+  return entries.map((e) =>
+    others.includes(e)
+      ? e
+      : { model: e.model, status: 429, error: CREDITS_RATE_LIMIT, kind: "rate_limit" }
+  );
 }
 
 /** Preserve the terminal target's code only when it represents the aggregate verdict. */

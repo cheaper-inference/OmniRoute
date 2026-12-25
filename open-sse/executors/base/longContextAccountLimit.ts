@@ -19,6 +19,9 @@ export function creditsReason(model: string): string {
   return /claude-(?:opus|sonnet)-4-6(?!\d)/i.test(model) ? REASON_CREDITS : REASON_CREDITS_NATIVE;
 }
 
+/** The same limit told as the 429 it was, without the size text that makes a client compact. */
+export const CREDITS_RATE_LIMIT = `${NEEDS_CREDITS} the 1M context window`;
+
 /** The account has no usage credits for the 1M window, which upstream answers with a 429. */
 export function isMissingCreditsLimit(errorText: unknown): boolean {
   return String(errorText ?? "").includes(NEEDS_CREDITS);
