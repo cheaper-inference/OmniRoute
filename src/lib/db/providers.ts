@@ -1334,7 +1334,7 @@ export async function updateProviderConnection(
     if (key && !matchesApiKeyFailureFence(key, decryptConnectionFields(existingCamel))) return null;
     opts?.validateProbeState?.(existingCamel);
     if (storedRefreshTokenDiffers(id, existingCamel, opts)) return null;
-    const kept = withoutRefusalReset(data, existingCamel, opts?.keepRefusal);
+    const kept = withoutRefusalReset(data, existingCamel, opts);
     const updateData = applyApiKeyMerge(kept, existingCamel, opts?.mergeApiKey);
     const merged = buildMergedConnectionUpdate(updateData, existingCamel, opts);
     const existingRecord = toRecord(existing);

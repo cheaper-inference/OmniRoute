@@ -23,10 +23,10 @@ const HEALTH_FIELDS = [
 export function withoutRefusalReset(
   data: ConnectionFields,
   stored: ConnectionFields,
-  keepRefusal: boolean | undefined
+  opts: { keepRefusal?: boolean } | undefined
 ): ConnectionFields {
   if (
-    !keepRefusal ||
+    !opts?.keepRefusal ||
     data.testStatus !== "active" ||
     !isKimiCoding(stored.provider) ||
     !REFUSED_STATUSES.has(stored.testStatus)
