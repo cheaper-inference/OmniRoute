@@ -759,6 +759,16 @@ test("dataforseo refuses a country that is not two letters before calling", asyn
   assert.match(JSON.stringify(data), /two-letter country code/);
 });
 
+test("dataforseo names a lower-case country, as the built-in search tool sends it", async (t) => {
+  await connect("dataforseo-search");
+  const fetchMock = t.mock.method(globalThis, "fetch", async (_url: string, _init: RequestInit) =>
+    Response.json(dataforseoAnswer({ status_code: 20000, result: [] }))
+  );
+  await executeWebSearch({ query: t.name, provider: "dataforseo-search", country: "br" });
+  const [task] = JSON.parse(String(fetchMock.mock.calls[0].arguments[1].body));
+  assert.equal(task.location_name, "Brazil");
+});
+
 test("a key check answered with a page that is not JSON fails with a fixed message", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("<html>sk-live-SECRET</html>"));
   for (const id of ["serpbase-search", "dataforseo-search"]) {

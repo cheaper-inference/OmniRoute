@@ -73,7 +73,7 @@ const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 function searchLocation(country?: string) {
   if (!country) return UNITED_STATES;
   if (!/^[a-z]{2}$/i.test(country)) throw new Error("DataForSEO needs a two-letter country code");
-  return { location_name: countryNames.of(country) };
+  return { location_name: countryNames.of(country.toUpperCase()) };
 }
 
 /** https://docs.dataforseo.com/v3/serp/google/organic/live/advanced/ */
