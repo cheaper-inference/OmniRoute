@@ -49,13 +49,14 @@ const googleText = (text: string) =>
 const GOOGLE_TEXT = googleText("partial");
 
 /** Runs the whole path to the client: the disconnect-aware pipe writes an error of its own. */
-async function run(options: Record<string, unknown>, parts: string[]) {
+async function run(options: Record<string, unknown>, parts: Array<string | Error>) {
   const failures: Failure[] = [];
   const pending = [...parts];
   const source = new ReadableStream<Uint8Array>({
     pull(controller) {
       const part = pending.shift();
       if (part === undefined) controller.close();
+      else if (part instanceof Error) controller.error(part);
       else controller.enqueue(new TextEncoder().encode(part));
     },
   });
@@ -85,7 +86,7 @@ async function run(options: Record<string, unknown>, parts: string[]) {
 
 const translated = (upstream: string, parts: string[], client: string = FORMATS.ANTIGRAVITY) =>
   run({ mode: "translate", targetFormat: upstream, sourceFormat: client }, parts);
-const sameFormat = (client: string, parts: string[]) =>
+const sameFormat = (client: string, parts: Array<string | Error>) =>
   run({ mode: "passthrough", sourceFormat: client, clientResponseFormat: client }, parts);
 
 /** The client gets exactly one error, as its last payload, and one failure is recorded. */
@@ -173,6 +174,17 @@ test("a same-format Antigravity stream keeps the Google error envelope", async (
     assertGoogleError(result, error);
     assert.doesNotMatch(result.text, /INTERNAL_DIAGNOSTIC/);
   }
+});
+
+test("an empty error object does not hide the failure that comes after it", async () => {
+  const candidates = [{ content: { role: "model", parts: [{ text: "partial" }] } }];
+  const result = await sameFormat(FORMATS.ANTIGRAVITY, [
+    data({ response: { candidates }, error: {} }),
+    new Error("socket hang up"),
+  ]);
+  assert.match(result.text, /partial/);
+  const last = JSON.parse(result.payloads.at(-1) ?? "null");
+  assert.deepEqual([last.error?.code, last.error?.status], [502, "UNAVAILABLE"], result.text);
 });
 
 test("a bare error in a same-format Antigravity stream becomes the Google error", async () => {

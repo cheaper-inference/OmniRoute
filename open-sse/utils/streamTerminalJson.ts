@@ -1,6 +1,6 @@
 import type { ResponsesStreamContext } from "./responsesSequence.ts";
 
-type Scope = "root" | "choices" | "choice" | "response" | "other";
+type Scope = "root" | "error" | "choices" | "choice" | "response" | "other";
 type Phase = "keyOrEnd" | "key" | "colon" | "valueOrEnd" | "value" | "commaOrEnd";
 type Frame = {
   kind: "object" | "array";
@@ -47,7 +47,7 @@ type ObserverState = {
 export type TerminalJsonResult = {
   valid: boolean;
   type: string | undefined;
-  /** The root object has an `error` object. */
+  /** The root object has an `error` object that is not empty. */
   rootError: boolean;
   finishedChoice: boolean;
   responsesContext?: ResponsesStreamContext;
@@ -136,8 +136,8 @@ function childOfRoot(s: ObserverState, parent: Frame, char: string): Scope {
       s.capture = { kind: "type" };
       return "other";
     case "error":
-      s.rootError = char === "{";
-      return "other";
+      s.rootError = false;
+      return char === "{" ? "error" : "other";
     case "choices":
       s.finishedChoice = false;
       return char === "[" ? "choices" : "other";
@@ -178,6 +178,10 @@ function scopeForChild(s: ObserverState, parent: Frame, char: string): Scope {
   switch (parent.scope) {
     case "root":
       return childOfRoot(s, parent, char);
+    case "error":
+      // Its first field: an empty error object is not a failure, so the stream goes on.
+      s.rootError = true;
+      return "other";
     case "response":
       childOfResponse(s, parent);
       return "other";

@@ -46,6 +46,7 @@ test("a root error object ends the stream for an Antigravity client only", () =>
   assert.equal(ends("antigravity", { error }), true);
   for (const value of [
     { response: { error } },
+    { error: {} },
     { error: null },
     { error: "text" },
     { response: {} },
