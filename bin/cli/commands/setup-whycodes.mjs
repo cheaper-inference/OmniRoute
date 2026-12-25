@@ -13,11 +13,13 @@
  * never includes the API key value.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, createPrompt } from "../io.mjs";
+import { writePrivateFileAtomic } from "../private-file.mjs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 const PROVIDER_ID = "omniroute";
@@ -191,8 +193,7 @@ export async function runSetupWhyCodesCommand(opts = {}) {
     console.log("\n" + printed);
     printInfo(`[dry-run] → ${configPath}`);
   } else {
-    mkdirSync(dirname(configPath), { recursive: true });
-    writeFileSync(configPath, out, { encoding: "utf8", mode: 0o600 });
+    writePrivateFileAtomic(configPath, out);
     printSuccess(`Wrote ${configPath}`);
   }
 
@@ -221,8 +222,8 @@ export function registerSetupWhyCodes(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupWhyCodesCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupWhyCodesCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }

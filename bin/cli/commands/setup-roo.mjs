@@ -11,11 +11,13 @@
  * must support native OpenAI tool-calling (OmniRoute does).
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError } from "../io.mjs";
+import { writePrivateFileAtomic } from "../private-file.mjs";
 import { contextCredentialFor, resolveActiveContext } from "../contexts.mjs";
+import { withApiKeyFlag } from "../utils/apiKeyFlag.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 
 function ensureV1(url) {
@@ -164,8 +166,7 @@ export async function runSetupRooCommand(opts = {}) {
       `\n── [dry-run] ${vscodePath} ── ${vscodeExists ? "(would set roo-cline.autoImportSettingsPath)" : "(skipped — file absent)"}`
     );
   } else {
-    mkdirSync(join(importPath, ".."), { recursive: true });
-    writeFileSync(importPath, JSON.stringify(importDoc, null, 2) + "\n", "utf8");
+    writePrivateFileAtomic(importPath, JSON.stringify(importDoc, null, 2) + "\n");
     printSuccess(`Wrote ${importPath}`);
     if (vscodeExists) {
       const merged = buildRooVscodeAutoImport(readJson(vscodePath), importPath);
@@ -206,8 +207,8 @@ export function registerSetupRoo(program) {
       "--allow-container-write",
       "Write even when the target is inside a container and not mounted from the host"
     )
-    .action(async (opts) => {
-      const code = await runSetupRooCommand(opts);
+    .action(async (opts, cmd) => {
+      const code = await runSetupRooCommand(withApiKeyFlag(opts, cmd));
       if (code !== 0) process.exit(code);
     });
 }
