@@ -112,8 +112,8 @@ test("a release with no binaries fails a job instead of passing unnoticed", () =
 
 test("the tag push leaves the npm publish to the release event", () => {
   // The release event starts npm-publish.yml, the only workflow npm trusts for these packages.
-  // The tag push called it a second time: that run repeated the whole validation, got a 404
-  // from npm and ended red on v3.8.55 and v3.8.56.
+  // The tag push called it a second time: that run got a 404 from npm and ended red on
+  // v3.8.55 and v3.8.56.
   const workflow = readWorkflow();
   assert.match(
     extractJobBlock(workflow, "publish-npm"),
