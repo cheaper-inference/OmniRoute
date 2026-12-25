@@ -305,6 +305,28 @@ test("CodexAppServerExecutor: streaming turn emits initialize â†’ thread/start â
   assert.deepEqual(turnParams.input, [{ type: "text", text: "hello there", text_elements: [] }]);
 });
 
+test("CodexAppServerExecutor: the system prompt reaches thread/start as developerInstructions", async () => {
+  const { sent } = await runStreamingTurn({
+    instructions: "Answer in French.",
+    input: "hello there",
+  });
+  const threadStart = sent.find((f) => f.method === "thread/start");
+  const params = threadStart!.params as Record<string, unknown>;
+  assert.equal(params.developerInstructions, "Answer in French.");
+
+  // The user text stays in turn/start, and the instructions are not repeated there.
+  const turnStart = sent.find((f) => f.method === "turn/start");
+  assert.deepEqual((turnStart!.params as Record<string, unknown>).input, [
+    { type: "text", text: "hello there", text_elements: [] },
+  ]);
+});
+
+test("CodexAppServerExecutor: a request without instructions sends no developerInstructions", async () => {
+  const { sent } = await runStreamingTurn({ input: "hello there" });
+  const threadStart = sent.find((f) => f.method === "thread/start");
+  assert.equal("developerInstructions" in (threadStart!.params as object), false);
+});
+
 test("CodexAppServerExecutor: turn/start forwards input_image parts as image inputs (#21963)", async () => {
   const dataUri = "data:image/png;base64,iVBORw0KGgo=";
   const { sent } = await runStreamingTurn({

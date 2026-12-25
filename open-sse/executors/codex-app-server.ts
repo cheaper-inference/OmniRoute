@@ -287,6 +287,12 @@ function extractReplayItems(body: unknown): unknown[] | null {
   });
 }
 
+/** The Responses `instructions` text (a Chat system prompt arrives here), or undefined. */
+function extractInstructions(body: unknown): string | undefined {
+  const instructions = asRecord(body)?.instructions;
+  return typeof instructions === "string" && instructions.trim() ? instructions : undefined;
+}
+
 function appServerThreadId(result: { thread?: { id?: unknown }; threadId?: unknown }): string {
   // Codex returns thread.id; retain the legacy top-level threadId fallback.
   if (result && typeof result.thread?.id === "string") return result.thread.id;
@@ -482,6 +488,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
           hasTools,
           isPersistent,
           dynamicTools: toolMaps.specs,
+          instructions: extractInstructions(input.body),
           state,
         });
         if (!threadId) return null;
@@ -666,9 +673,11 @@ async function initializeAndStartThread(params: {
   hasTools: boolean;
   isPersistent: boolean;
   dynamicTools: ReturnType<typeof buildAppServerToolMaps>["specs"];
+  instructions?: string;
   state: AppServerTurnRuntime;
 }): Promise<string | null> {
-  const { client, config, policy, hasTools, isPersistent, dynamicTools, state } = params;
+  const { client, config, policy, hasTools, isPersistent, dynamicTools, instructions, state } =
+    params;
   client.threadId = "";
   await client.connect(config.url, config.token);
   if (state.terminated) return null;
@@ -687,6 +696,7 @@ async function initializeAndStartThread(params: {
     approvalPolicy: policy.approvalPolicy,
     sandbox: policy.sandbox,
     ...(hasTools ? { dynamicTools } : {}),
+    ...(instructions ? { developerInstructions: instructions } : {}),
   })) as { thread?: { id?: unknown }; threadId?: unknown };
   if (state.terminated) return null;
   const threadId = appServerThreadId(threadResult);
