@@ -49,8 +49,8 @@ async function confirm(q) {
   });
 }
 
-function registerTaskCommands(parent, agent) {
-  const task = parent.command("task").description(t("cloud.task.description"));
+function registerTaskCommands(agentCmd, agent) {
+  const task = agentCmd.command("task").description(t("cloud.task.description"));
 
   task
     .command("create")
@@ -181,7 +181,7 @@ function registerTaskCommands(parent, agent) {
       process.stdout.write("Message sent\n");
     });
 
-  parent
+  agentCmd
     .command("sources <taskId>")
     .description(t("cloud.sources.description"))
     .action(async (taskId, opts, cmd) => {
