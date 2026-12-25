@@ -44,7 +44,7 @@ If the install stops or the command does not run:
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
-The `-v` option keeps your data in a Docker volume. Without it, you lose the data when you recreate the container. With `127.0.0.1`, only this computer can open OmniRoute.
+The `-v` option keeps your data in a Docker volume. Without it, you lose the data when you recreate the container. With `127.0.0.1`, only this computer can open it directly. To use another device, see [On a phone](#on-a-phone).
 
 `:latest` is the highest **published** stable SemVer. It does **not** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` for GitOps. See [Image Tags / Release Channels](../guides/DOCKER_GUIDE.md#release-channels).
 
@@ -86,13 +86,13 @@ OmniRoute starts at `http://localhost:20128`. The dashboard opens automatically.
 
 The desktop app starts the server when you open it. With Docker or from source, the server is already running, so open `http://localhost:20128` in your browser.
 
-With Docker, the setup wizard asks for a one-time **Bootstrap token** after you choose a password. Show the container log and copy the token from the end of the `[BOOTSTRAP]` line:
+With Docker, the setup wizard asks for a one-time **Bootstrap token** after you choose a password. Show the container log and copy the token from the end of the last `[BOOTSTRAP]` line. The token changes when the container restarts, so older lines no longer work:
 
 ```bash
 docker logs omniroute
 ```
 
-On macOS and Linux, `docker logs omniroute | grep BOOTSTRAP` shows only that line.
+On macOS and Linux, `docker logs omniroute | grep BOOTSTRAP` shows only those lines.
 
 ---
 
