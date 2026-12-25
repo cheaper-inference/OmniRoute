@@ -511,7 +511,7 @@ export function redactPayload(payload: unknown): unknown {
 
 function sanitizePayloadPIIWalk(payload: unknown): unknown {
   if (typeof payload === "string") {
-    return sanitizePII(payload, false, PII_STORED).text;
+    return sanitizePII(payload, PII_STORED).text;
   }
   if (!payload || typeof payload !== "object") {
     return payload;
@@ -546,7 +546,7 @@ async function sanitizePayloadPIIWalkNodeAsync(
       state.charBudget = 0;
       await yieldToEventLoop();
     }
-    return (await sanitizePIIAsync(node, false, PII_STORED)).text;
+    return (await sanitizePIIAsync(node, PII_STORED)).text;
   }
   if (!node || typeof node !== "object") {
     return node;

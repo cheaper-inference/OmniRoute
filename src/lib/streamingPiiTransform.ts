@@ -185,7 +185,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
       return text;
     }
     if (isSnapshot) {
-      return sanitizePII(text, false, RECORD_STATS).text;
+      return sanitizePII(text, RECORD_STATS).text;
     }
     const buffers = getBuffers(index);
     const previousLength = buffers[field].length;

@@ -154,7 +154,6 @@ export interface SanitizeResult {
     severity: string;
   }>;
   redacted: boolean;
-  endMatchIndex?: number;
 }
 
 const EMAIL_ADJACENT_SEPARATORS = new Set([".", "_", "%", "+", "-"]);
@@ -193,9 +192,8 @@ interface PatternScanContext {
   text: string;
   cleanText: string;
   cleanToOrig: number[];
-  isStreaming: boolean;
   /** Where in `cleanText` the search for matches starts. */
-  from?: number;
+  from: number;
 }
 
 function yieldPiiEventLoop(): Promise<void> {
@@ -298,7 +296,7 @@ function scanEmailMatches(
 function collectPatternMatches(
   pattern: PIIPattern,
   cleanText: string,
-  from = 0
+  from: number
 ): Array<{ index: number; text: string }> {
   if (pattern.name === "email") {
     return scanEmailMatches(cleanText, pattern.regex);
@@ -323,13 +321,11 @@ function collectPatternMatches(
 function scanPatternMatches(
   pattern: PIIPattern,
   ctx: PatternScanContext,
-  ranges: RedactRange[],
-  endMatchIndex: number | undefined
-): number | undefined {
+  ranges: RedactRange[]
+): void {
   if (pattern.name === "email" && !ctx.text.includes("@")) {
-    return endMatchIndex;
+    return;
   }
-  let nextEndMatchIndex = endMatchIndex;
   for (const match of collectPatternMatches(pattern, ctx.cleanText, ctx.from)) {
     const cleanStart = match.index;
     const cleanEnd = cleanStart + match.text.length;
@@ -340,23 +336,13 @@ function scanPatternMatches(
       continue;
     }
 
-    if (ctx.isStreaming && cleanEnd === ctx.cleanText.length) {
-      // Prevent premature redaction of variable-length PII touching the end of the streaming buffer.
-      // Clamp maximum match length to 100 to prevent infinite buffer accumulation (OOM).
-      const matchLength = cleanEnd - cleanStart;
-      if (matchLength < 100 && (nextEndMatchIndex === undefined || start < nextEndMatchIndex)) {
-        nextEndMatchIndex = start;
-      }
-    } else {
-      ranges.push({
-        start,
-        end,
-        replacement: pattern.replacement,
-        pattern: pattern.name,
-      });
-    }
+    ranges.push({
+      start,
+      end,
+      replacement: pattern.replacement,
+      pattern: pattern.name,
+    });
   }
-  return nextEndMatchIndex;
 }
 
 function buildPiiDetections(
@@ -436,8 +422,7 @@ function finalizeSanitizedResult(
   ranges: RedactRange[],
   activePatterns: PIIPattern[],
   mode: PiiMode,
-  options: SanitizePiiOptions,
-  endMatchIndex: number | undefined
+  options: SanitizePiiOptions
 ): SanitizeResult {
   const detections = buildPiiDetections(ranges, activePatterns);
   handlePiiModeSideEffects(detections, mode, options);
@@ -446,34 +431,37 @@ function finalizeSanitizedResult(
     text: mode === "redact" ? sanitized : text,
     detections,
     redacted: mode === "redact" && detections.length > 0,
-    endMatchIndex,
   };
+}
+
+/** Every range to mask that starts at `from` or later. */
+function findPiiRanges(text: string, from: number, patterns: PIIPattern[]): RedactRange[] {
+  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
+  const ctx: PatternScanContext = {
+    text,
+    cleanText,
+    cleanToOrig,
+    // A match that starts earlier would hide the ones that start here.
+    from: cleanToOrig.findIndex((index) => index >= from),
+  };
+  const ranges: RedactRange[] = [];
+  for (const pattern of patterns) scanPatternMatches(pattern, ctx, ranges);
+  // Emails are read from the start of the text: where one ends decides where the next begins.
+  return ranges.filter(({ start }) => start >= from);
 }
 
 /**
  * Scan and optionally redact PII from LLM response text.
  */
-export function sanitizePII(
-  text: string,
-  isStreaming = false,
-  options: SanitizePiiOptions = {}
-): SanitizeResult {
+export function sanitizePII(text: string, options: SanitizePiiOptions = {}): SanitizeResult {
   if (!isEnabled() || !text || typeof text !== "string") {
     return { text, detections: [], redacted: false };
   }
 
   const mode = getModeFor(options);
   const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
-  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
-  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
-  const ranges: RedactRange[] = [];
-  let endMatchIndex: number | undefined = undefined;
-
-  for (const pattern of activePatterns) {
-    endMatchIndex = scanPatternMatches(pattern, ctx, ranges, endMatchIndex);
-  }
-
-  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
+  const ranges = findPiiRanges(text, 0, activePatterns);
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options);
 }
 
 /**
@@ -483,50 +471,31 @@ export function sanitizePII(
  */
 export async function sanitizePIIAsync(
   text: string,
-  isStreaming = false,
   options: SanitizePiiOptions = {}
 ): Promise<SanitizeResult> {
   if (!isEnabled() || !text || typeof text !== "string") {
     return { text, detections: [], redacted: false };
   }
   if (text.length <= PII_ASYNC_CHUNK_SIZE) {
-    return sanitizePII(text, isStreaming, options);
+    return sanitizePII(text, options);
   }
 
   const mode = getModeFor(options);
   const activePatterns = resolveActivePatterns(options.rules ?? getPiiRuleConfig());
   const { cleanText, cleanToOrig } = await buildCleanTextMapAsync(text);
-  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, isStreaming };
+  const ctx: PatternScanContext = { text, cleanText, cleanToOrig, from: 0 };
   const ranges: RedactRange[] = [];
-  let endMatchIndex: number | undefined = undefined;
 
   for (let i = 0; i < activePatterns.length; i++) {
     if (i > 0) await yieldPiiEventLoop();
-    endMatchIndex = scanPatternMatches(activePatterns[i], ctx, ranges, endMatchIndex);
+    scanPatternMatches(activePatterns[i], ctx, ranges);
   }
 
-  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options, endMatchIndex);
+  return finalizeSanitizedResult(text, ranges, activePatterns, mode, options);
 }
 
 /** Longest value a stream holds back. Past it, the value is masked up to there. */
 const MAX_HELD_PII_VALUE = 8192;
-
-/** Every range to mask that starts at `from` or later. */
-function findPiiRanges(text: string, from: number, patterns: PIIPattern[]): RedactRange[] {
-  const { cleanText, cleanToOrig } = buildCleanTextMap(text);
-  const ctx: PatternScanContext = {
-    text,
-    cleanText,
-    cleanToOrig,
-    isStreaming: false,
-    // A match that starts earlier would hide the ones that start here.
-    from: cleanToOrig.findIndex((index) => index >= from),
-  };
-  const ranges: RedactRange[] = [];
-  for (const pattern of patterns) scanPatternMatches(pattern, ctx, ranges, undefined);
-  // Emails are read from the start of the text: where one ends decides where the next begins.
-  return ranges.filter(({ start }) => start >= from);
-}
 
 /** Where the text that can go out ends: `keep` characters before the end, never inside a value. */
 function findStreamCut(text: string, from: number, keep: number, ranges: RedactRange[]): number {
@@ -568,16 +537,6 @@ export function sanitizePiiStreamText(
   };
 }
 
-/**
- * Sanitize a streaming chunk (text content only).
- */
-export function sanitizePIIChunk(chunk: string, isStopSignal = false): string {
-  if (!isEnabled()) return chunk;
-  // If it's a stop signal, we are flushing the final chunk, so we shouldn't treat it as a partial streaming buffer (force redaction)
-  const { text } = sanitizePII(chunk, !isStopSignal);
-  return text;
-}
-
 // Where a response puts the input of a tool call, as an object or as JSON text. The model names
 // every field in it.
 const TOOL_INPUT_KEYS = new Set(["input", "args", "arguments"]);
@@ -613,7 +572,7 @@ function checkToolText(text: string, level: number): void {
     level === 0 && isJsonContainer(text)
       ? text.replace(JSON_STRING_OR_NUMBER, (token) => (token.startsWith('"') ? token : "0"))
       : text;
-  sanitizePII(written, false, { recordStats: true });
+  sanitizePII(written, { recordStats: true });
   if (level <= MAX_JSON_TEXT_LEVELS && written.includes("\\")) {
     checkToolText(decodeJsonEscapes(written), level + 1);
   }
@@ -646,7 +605,7 @@ export function sanitizePIIResponse(response: any): any {
       }
       if (!obj) return obj;
       if (typeof obj === "string") {
-        return sanitizePII(obj, false, { recordStats: true }).text;
+        return sanitizePII(obj, { recordStats: true }).text;
       }
       if (typeof obj === "object") {
         if (visited.has(obj)) {
@@ -693,7 +652,7 @@ export function sanitizePIIResponse(response: any): any {
     // Fail secure — try raw string sanitization instead of failing open
     try {
       const serialized = JSON.stringify(response);
-      const { text: sanitized } = sanitizePII(serialized, false, { recordStats: true });
+      const { text: sanitized } = sanitizePII(serialized, { recordStats: true });
       return JSON.parse(sanitized);
     } catch (fallbackErr) {
       // Suppress err.message — never surface upstream error detail to the client
