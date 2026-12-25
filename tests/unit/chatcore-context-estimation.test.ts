@@ -276,18 +276,27 @@ test("#20431: a Chat target leaves out the input items the Responses translation
   const big = "A".repeat(40_000);
   const ask = { type: "message", role: "user", content: "make it blue" };
   const tools = [{ type: "function", name: "lookup", parameters: { type: "object" } }];
+  // #24121: tool_search_call/tool_search_result are no longer on the dropped list — they
+  // translate into a real assistant tool call + tool message, so the gate counts them.
+  const toolSearchCall = {
+    type: "tool_search_call",
+    id: "tsc_1",
+    call_id: "ts_1",
+    arguments: { query: big },
+  };
+  const toolSearchResult = {
+    type: "tool_search_result",
+    id: "tsr_1",
+    call_id: "ts_1",
+    tools: [{ type: "function", name: "found", description: big }],
+  };
   const body = {
     input: [
       ask,
       { type: "image_generation_call", id: "ig_1", status: "completed", result: big },
       { type: "web_search_call", id: "ws_1", action: { type: "search", query: big } },
-      { type: "tool_search_call", id: "tsc_1", call_id: "ts_1", arguments: { query: big } },
-      {
-        type: "tool_search_result",
-        id: "tsr_1",
-        call_id: "ts_1",
-        tools: [{ type: "function", name: "found", description: big }],
-      },
+      toolSearchCall,
+      toolSearchResult,
       { type: "configuration_update", reasoning: { effort: "high" }, note: big },
       {
         type: "agent_message",
@@ -298,10 +307,11 @@ test("#20431: a Chat target leaves out the input items the Responses translation
     ],
   };
 
-  // The additional_tools item adds its tools to the Chat tool list; the rest sends nothing.
+  // The additional_tools item adds its tools to the Chat tool list; the dropped types send
+  // nothing; the tool_search pair counts (it is translated, not dropped).
   assert.equal(
     estimateFinalInputTokenBreakdown(body, "openai").messages,
-    estimateTokens([ask, tools])
+    estimateTokens([ask, tools, toolSearchCall, toolSearchResult])
   );
   // A Responses target receives every item as is.
   assert.equal(

@@ -2,9 +2,24 @@ export function buildResponsesToolCallItem(options: {
   callId: string;
   toolName: string;
   custom: boolean;
+  toolSearch?: boolean;
   namespace?: string | null;
 }) {
-  const { callId, toolName, custom, namespace } = options;
+  const { callId, toolName, custom, toolSearch, namespace } = options;
+  if (toolSearch) {
+    // A Chat-downgraded `tool_search` call goes back to the Responses client as Codex's
+    // native client-executed item (#24121): object arguments (never a JSON string), no
+    // `name`, and no `response.function_call_arguments.*` events around it — Codex's
+    // ToolSearchHandler rejects a plain function_call payload outright.
+    return {
+      id: `tsc_${callId}`,
+      type: "tool_search_call",
+      arguments: {},
+      call_id: callId,
+      execution: "client",
+      status: "in_progress",
+    };
+  }
   const item: {
     id: string;
     type: string;

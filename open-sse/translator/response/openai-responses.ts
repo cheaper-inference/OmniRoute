@@ -53,6 +53,7 @@ import {
   toolNameSideChannelNames,
 } from "./openai-responses/declaredToolName.ts";
 import { logger } from "../../utils/logger.ts";
+import { TOOL_SEARCH_TOOL_TYPES } from "../request/openai-responses/helpers.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
 import {
@@ -791,12 +792,58 @@ function canonicalizeEmittedToolName(state, name) {
   return result.name;
 }
 
+// #24121: the request translator downgrades a Responses `tool_search` tool onto a plain
+// Chat function (it has no native Chat type), so the model calls it as `function`. Back on
+// the Responses wire that plain function_call is wrong — Codex's ToolSearchHandler only
+// accepts its native client-executed `tool_search_call` item. Detection keys on the
+// CLIENT's own tools[] (state.clientTools keeps the original Responses shape): an entry
+// whose type matches TOOL_SEARCH_TOOL_TYPES is what the request side downgraded, and the
+// downgrade preserves the name, so the same wire name maps back.
+function clientToolSearchNames(state): ReadonlySet<string> | null {
+  if (state.toolSearchToolNameSet === undefined) {
+    const names = new Set<string>();
+    const tools = state.clientTools;
+    if (Array.isArray(tools)) {
+      for (const toolValue of tools) {
+        const tool =
+          toolValue && typeof toolValue === "object" ? (toolValue as Record<string, unknown>) : null;
+        if (!tool) continue;
+        const toolType = typeof tool.type === "string" ? tool.type : "";
+        if (!TOOL_SEARCH_TOOL_TYPES.test(toolType)) continue;
+        const name = typeof tool.name === "string" && tool.name.trim() ? tool.name.trim() : "tool_search";
+        names.add(name);
+      }
+    }
+    state.toolSearchToolNameSet = names.size > 0 ? names : null;
+  }
+  return state.toolSearchToolNameSet;
+}
+
+function isClientToolSearchCall(state, name): boolean {
+  const names = clientToolSearchNames(state);
+  return !!names && typeof name === "string" && names.has(name);
+}
+
+// tool_search_call carries its arguments as a JSON object (bridge reference: parseArgsObj) —
+// a malformed buffer degrades to {} exactly like the vendored codex-chatgpt-web bridge.
+function toolSearchArgsObject(rawArgs: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(rawArgs);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 // A shimmed call buffers its arguments and emits them once, already repaired, when it
 // closes; its raw deltas are withheld so the client never sees the malformed text.
 function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
   if (!delta) return;
   const selection = translatorToolCallLifecycle(state).get(tcIdx);
   const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  // A native tool_search_call's arguments are the object carried on the item itself;
+  // string deltas around it would be a shape Codex rejects.
+  if (isClientToolSearchCall(state, name)) return;
   const toolSchema = selection
     ? findToolCallSchemaFor(selection, state.toolSchemas)
     : findToolCallSchema(name, state.toolSchemas);
@@ -813,6 +860,8 @@ function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
 // client never received, so the delta stream and the completed item carry the same text.
 function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
   if (selection.custom) return rawArgs;
+  // A native tool_search_call releases no string delta: its object arguments ride the item.
+  if (isClientToolSearchCall(state, selection.name)) return rawArgs;
   const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
   // The Responses path applies the schema repair only: registered Claude Code shims
   // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
@@ -836,6 +885,7 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   const selection = translatorToolCallLifecycle(state).select(idx, nameForSelection, terminal);
   if (!selection) return;
   const callId = state.funcCallIds[idx];
+  const toolSearch = isClientToolSearchCall(state, selection.name);
   emit("response.output_item.added", {
     type: "response.output_item.added",
     output_index: outputIndex,
@@ -843,12 +893,13 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
       callId,
       toolName: selection.name,
       custom: selection.custom,
+      toolSearch,
       namespace: selection.namespace,
     }),
   });
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
-  if (bufferedArgs && !selection.custom) {
+  if (bufferedArgs && !selection.custom && !toolSearch) {
     appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
@@ -1069,7 +1120,27 @@ function closeToolCall(state, emit, idx) {
     const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
     let funcItem;
-    if (isCustomTool) {
+    if (isClientToolSearchCall(state, selection.name)) {
+      // Native client-executed item (#24121): object arguments on the item, and none of
+      // the function_call_arguments.* events a plain function_call would get — the same
+      // event sequence the vendored codex-chatgpt-web bridge emits for tool_search.
+      funcItem = {
+        ...buildResponsesToolCallItem({
+          callId,
+          toolName: selection.name,
+          custom: false,
+          toolSearch: true,
+        }),
+        arguments: toolSearchArgsObject(args),
+        status: "completed",
+      };
+
+      emit("response.output_item.done", {
+        type: "response.output_item.done",
+        output_index: normalizedIndex,
+        item: funcItem,
+      });
+    } else if (isCustomTool) {
       // The model produced JSON {"input":"..."} against the normalized custom-tool schema.
       // Unwrap it back to the raw patch string the Codex runtime expects. (#1007)
       let rawInput = args;
@@ -1137,7 +1208,16 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
+    // The summary feeds stream.ts's completion log (finish_reason "tool_calls"); a
+    // tool_search_call item carries no `name`, so the canonical wire name rides along.
+    recordToolCallSummary(
+      state,
+      normalizedIndex,
+      callId,
+      isCustomTool,
+      funcItem.name ? funcItem : { name: selection.name },
+      args
+    );
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
