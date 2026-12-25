@@ -1,0 +1,1 @@
+- **fix(usage):** `omniroute cost --until <day>` counts the requests of that day. The range used to stop where the day began, so the report missed its last day, and a report of one day was empty ([#24092](https://github.com/cheaper-inference/OmniRoute/pull/24092))
