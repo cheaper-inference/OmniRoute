@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Steg 1: Öppna denna URL i din webbläsare",
     "copy": "Kopiera",
     "step2PasteCallback": "Steg 2: Klistra in återuppringningsadressen eller auktoriseringskoden här",
-    "step2Hint": "Efter auktorisering, klistra in den fullständiga återuppringningsadressen. För Claude Code och Cline kan du även klistra in autentiseringskoden direkt, t.ex. <code>kod#tillstånd</code>.",
+    "step2Hint": "Efter auktorisering, klistra in den fullständiga återuppringningsadressen. För Claude Code och Cline kan du även klistra in autentiseringskoden direkt, t.ex. <code>code#state</code>.",
     "connect": "Anslut",
     "cancel": "Avbryt",
     "success": "Anslutningen lyckades!",

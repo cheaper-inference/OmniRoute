@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Stap 1: Open deze URL in uw browser",
     "copy": "Kopieer",
     "step2PasteCallback": "Stap 2: Plak hier de terugbel-URL of autorisatiecode",
-    "step2Hint": "Plak na autorisatie de volledige callback-URL. Voor Claude Code en Cline kunt u de authenticatiecode ook rechtstreeks plakken, b.v. <code>code#staat</code>.",
+    "step2Hint": "Plak na autorisatie de volledige callback-URL. Voor Claude Code en Cline kunt u de authenticatiecode ook rechtstreeks plakken, b.v. <code>code#state</code>.",
     "connect": "Verbinden",
     "cancel": "Annuleer",
     "success": "Verbinding succesvol!",

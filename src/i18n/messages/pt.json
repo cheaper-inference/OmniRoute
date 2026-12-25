@@ -10995,7 +10995,7 @@
       }
     },
     "enableTitle": "Ativar o motor",
-    "enableDescription": "Executa por último na pilha depois que os mecanismos de texto limpam o pedido, usando o fio do fornecedor nativo; os pedidos de bate-papo/respostas do OpenAI são compactados após a tradução para que sua forma seja preservada. Ele também é executado de forma independente através <code>do</code> modo omniglyph. Esta é uma visualização e permanece desativada por padrão até que a validação de ponta a ponta seja concluída.",
+    "enableDescription": "Executa por último na pilha depois que os mecanismos de texto limpam o pedido, usando o fio do fornecedor nativo; os pedidos de bate-papo/respostas do OpenAI são compactados após a tradução para que sua forma seja preservada. Ele também é executado de forma independente através do modo <code>omniglyph</code>. Esta é uma visualização e permanece desativada por padrão até que a validação de ponta a ponta seja concluída.",
     "profileTitle": "Perfil de compressão",
     "profileDescription": "O perfil é um teto, não um piso: um perfil mais rigoroso não pode ser reaberto por uma substituição por etapa. Medido nesta base de código: com código seguro ou balanceado, uma sessão que ainda não acumulou histórico não comprime nada, porque ambos aumentam o limite mínimo de caracteres e mantêm o prompt do sistema, os esquemas de ferramentas e os resultados da ferramenta nativos.",
     "profiles": {
@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Etapa 1: abra este URL em seu navegador",
     "copy": "Copiar",
     "step2PasteCallback": "Etapa 2: cole o URL de retorno de chamada ou o código de autorização aqui",
-    "step2Hint": "Após a autorização, cole o URL de retorno de chamada completo. Para Claude Code e Cline, Tu também pode colar o código de autenticação diretamente, por exemplo. <code>código#estado</code>.",
+    "step2Hint": "Após a autorização, cole o URL de retorno de chamada completo. Para Claude Code e Cline, Tu também pode colar o código de autenticação diretamente, por exemplo. <code>code#state</code>.",
     "connect": "Conectar",
     "cancel": "Cancelar",
     "success": "Ligação bem-sucedida!",

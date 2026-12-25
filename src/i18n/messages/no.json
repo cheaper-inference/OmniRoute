@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Trinn 1: Åpne denne URL-en i nettleseren din",
     "copy": "Kopier",
     "step2PasteCallback": "Trinn 2: Lim inn tilbakeringings-URL eller autorisasjonskode her",
-    "step2Hint": "Etter autorisasjon limer du inn hele tilbakeringings-URLen. For Claude Code og Cline kan du også lime inn autentiseringskoden direkte, f.eks. <code>kode#state</code>.",
+    "step2Hint": "Etter autorisasjon limer du inn hele tilbakeringings-URLen. For Claude Code og Cline kan du også lime inn autentiseringskoden direkte, f.eks. <code>code#state</code>.",
     "connect": "Koble til",
     "cancel": "Avbryt",
     "success": "Tilkoblingen var vellykket!",

@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Paso 1: abre esta URL en tu navegador",
     "copy": "Copiar",
     "step2PasteCallback": "Paso 2: pegue aquí la URL de devolución de llamada o el código de autorización",
-    "step2Hint": "Después de la autorización, pegue la URL de devolución de llamada completa. Para Claude Code y Cline, también puede pegar el código de autenticación directamente, p. <code>código#estado</code>.",
+    "step2Hint": "Después de la autorización, pegue la URL de devolución de llamada completa. Para Claude Code y Cline, también puede pegar el código de autenticación directamente, p. <code>code#state</code>.",
     "connect": "Conectar",
     "cancel": "Cancelar",
     "success": "¡Conexión exitosa!",

@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Langkah 1: Buka URL ini di browser Anda",
     "copy": "Salin",
     "step2PasteCallback": "Langkah 2: Tempelkan URL panggilan balik atau kode otorisasi di sini",
-    "step2Hint": "Setelah otorisasi, tempelkan URL panggilan balik lengkap. Untuk Kode Claude dan Cline, Anda juga dapat menempelkan kode autentikasi secara langsung, mis. <code>kode#negara</code>.",
+    "step2Hint": "Setelah otorisasi, tempelkan URL panggilan balik lengkap. Untuk Kode Claude dan Cline, Anda juga dapat menempelkan kode autentikasi secara langsung, mis. <code>code#state</code>.",
     "connect": "Hubungkan",
     "cancel": "Batalkan",
     "success": "Koneksi berhasil!",

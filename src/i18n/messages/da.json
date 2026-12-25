@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Trin 1: Åbn denne URL i din browser",
     "copy": "Kopiér",
     "step2PasteCallback": "Trin 2: Indsæt tilbagekalds-URL eller autorisationskode her",
-    "step2Hint": "Efter godkendelse skal du indsætte den fulde tilbagekalds-URL. For Claude Code og Cline kan du også indsætte autentificeringskoden direkte, f.eks. <code>kode#stat</code>.",
+    "step2Hint": "Efter godkendelse skal du indsætte den fulde tilbagekalds-URL. For Claude Code og Cline kan du også indsætte autentificeringskoden direkte, f.eks. <code>code#state</code>.",
     "connect": "Forbind",
     "cancel": "Annuller",
     "success": "Forbindelsen lykkedes!",

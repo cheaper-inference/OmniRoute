@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "Pasul 1: deschideți această adresă URL în browser",
     "copy": "Copiere",
     "step2PasteCallback": "Pasul 2: inserați aici adresa URL de apel invers sau codul de autorizare",
-    "step2Hint": "După autorizare, inserați adresa URL completă de apel invers. Pentru Claude Code și Cline, puteți, de asemenea, să lipiți direct codul de autentificare, de ex. <code>cod#state</code>.",
+    "step2Hint": "După autorizare, inserați adresa URL completă de apel invers. Pentru Claude Code și Cline, puteți, de asemenea, să lipiți direct codul de autentificare, de ex. <code>code#state</code>.",
     "connect": "Conectați-vă",
     "cancel": "Anulează",
     "success": "Conexiune reușită!",

@@ -13143,7 +13143,7 @@
     "step1OpenUrl": "1. Adım: Bu URL'yi tarayıcınızda açın",
     "copy": "Kopyala",
     "step2PasteCallback": "2. Adım: Geri arama URL'sini veya yetkilendirme kodunu buraya yapıştırın",
-    "step2Hint": "Yetkilendirmeden sonra geri arama URL'sinin tamamını yapıştırın. Claude Code ve Cline için kimlik doğrulama kodunu doğrudan da yapıştırabilirsiniz; <code>kod#durum</code>.",
+    "step2Hint": "Yetkilendirmeden sonra geri arama URL'sinin tamamını yapıştırın. Claude Code ve Cline için kimlik doğrulama kodunu doğrudan da yapıştırabilirsiniz; <code>code#state</code>.",
     "connect": "Bağlan",
     "cancel": "İptal",
     "success": "Bağlantı başarılı!",
