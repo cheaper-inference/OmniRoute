@@ -12,7 +12,8 @@ import * as log from "../../utils/logger";
 
 /**
  * @returns the retry settings for the rest of this request: after `x-should-retry: false`
- *   no cooldown restart. Which account is tried next is not decided here.
+ *   no cooldown restart, and `refused` stops the re-send through another pool member. Which
+ *   account is tried next is not decided here.
  */
 export function noteFailedAnswer(
   settings: CooldownAwareRetrySettings,
@@ -24,5 +25,5 @@ export function noteFailedAnswer(
   const declined = upstreamDeclinesRetry({ headers: upstreamHeaders });
   if (declined && settings.enabled)
     log.info("COOLDOWN_RETRY", "x-should-retry: false from upstream, request will not restart");
-  return disableCooldownAwareRetry(settings, declined);
+  return declined ? { ...disableCooldownAwareRetry(settings, true), refused: true } : settings;
 }

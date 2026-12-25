@@ -3386,7 +3386,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
+        aborted: requestSignal?.aborted === true || singleUpstreamAttempt || retrySettings.refused,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),
