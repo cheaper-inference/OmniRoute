@@ -1,3 +1,5 @@
+import { constants } from "node:fs";
+import { access, stat } from "node:fs/promises";
 import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -135,6 +137,42 @@ async function getDetectorLookupEnv(): Promise<NodeJS.ProcessEnv> {
   return getLookupEnv();
 }
 
+async function detectBinaryPosix(
+  binary: string,
+  env: NodeJS.ProcessEnv
+): Promise<{ installed: boolean; version?: string }> {
+  try {
+    // SIGKILL, because a tool that handles SIGTERM (Gemini CLI) would outlive the timeout.
+    const { stdout } = await execFileImpl(binary, ["--version"], {
+      timeout: 5000,
+      killSignal: "SIGKILL",
+      env,
+    });
+    return { installed: true, version: stdout.trim().replace(/^v/, "") };
+  } catch {
+    try {
+      // Try `which` as fallback (routed through execFileImpl so it stays mockable)
+      const { stdout } = await execFileImpl("which", [binary], { timeout: 5000, env });
+      return { installed: Boolean(stdout.trim()) };
+    } catch {
+      return { installed: false };
+    }
+  }
+}
+
+async function isBinaryPresent(binary: string, env: NodeJS.ProcessEnv): Promise<boolean> {
+  // A path set by hand (CLI_*_BIN) may be relative, and must be a file that can run.
+  if (process.platform !== "win32" && binary.includes("/")) {
+    try {
+      await access(binary, constants.X_OK);
+      return (await stat(binary)).isFile();
+    } catch {
+      return false;
+    }
+  }
+  return (await locateCommandImpl(binary, env)).installed;
+}
+
 interface DetectOptions {
   /** Run each tool with `--version`. `false` only looks it up on PATH. */
   version?: boolean;
@@ -150,36 +188,15 @@ async function detectBinary(
 
   for (const binary of binaries) {
     if (!withVersion) {
-      if ((await locateCommandImpl(binary, env)).installed) return { installed: true };
+      if (await isBinaryPresent(binary, env)) return { installed: true };
       continue;
     }
 
-    if (process.platform === "win32") {
-      const result = await detectBinaryWindows(binary, env);
-      if (result.installed) return result;
-      continue;
-    }
-
-    try {
-      // SIGKILL, because a tool that handles SIGTERM (Gemini CLI) would outlive the timeout.
-      const { stdout } = await execFileImpl(binary, ["--version"], {
-        timeout: 5000,
-        killSignal: "SIGKILL",
-        env,
-      });
-      const version = stdout.trim().replace(/^v/, "");
-      return { installed: true, version };
-    } catch {
-      try {
-        // Try `which` as fallback (routed through execFileImpl so it stays mockable)
-        const { stdout } = await execFileImpl("which", [binary], { timeout: 5000, env });
-        if (stdout.trim()) {
-          return { installed: true };
-        }
-      } catch {
-        // Try the next declared command candidate.
-      }
-    }
+    const result =
+      process.platform === "win32"
+        ? await detectBinaryWindows(binary, env)
+        : await detectBinaryPosix(binary, env);
+    if (result.installed) return result;
   }
 
   return { installed: false };

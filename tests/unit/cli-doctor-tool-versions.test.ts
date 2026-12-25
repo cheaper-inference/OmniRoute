@@ -38,6 +38,22 @@ test("doctor finds an installed tool without running it", posixOnly, async () =>
   assert.equal(fs.existsSync(started), false, "the tool was started");
 });
 
+test("doctor accepts a CLI_*_BIN path only when that file can run", posixOnly, async (t) => {
+  t.after(() => delete process.env.CLI_GEMINI_BIN);
+  const notExecutable = path.join(tmp, "not-executable");
+  fs.writeFileSync(notExecutable, "#!/bin/sh\n", { mode: 0o644 });
+
+  for (const [binary, installed] of [
+    [path.relative(process.cwd(), path.join(tmp, "gemini")), true],
+    [tmp, false],
+    [notExecutable, false],
+  ] as const) {
+    process.env.CLI_GEMINI_BIN = binary;
+    const tool = await detectTool("gemini", { version: false });
+    assert.equal(tool?.installed, installed, binary);
+  }
+});
+
 test(
   "a tool that ignores SIGTERM cannot hold a version check past its limit",
   posixOnly,
