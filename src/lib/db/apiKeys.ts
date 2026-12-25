@@ -693,11 +693,14 @@ export async function pickApiKeyForInternalUse(
 
     // 3. Most recently used (proxy for "the user actually wants this one
     //    working right now").
-    const byRecency = [...keys].filter(isUsable).sort((a, b) => {
-      const aT = typeof a.lastUsedAt === "number" ? a.lastUsedAt : 0;
-      const bT = typeof b.lastUsedAt === "number" ? b.lastUsedAt : 0;
-      return bT - aT;
-    });
+    //    `lastUsedAt` is the ISO string that markApiKeyUsed writes. A number bound to the TEXT
+    //    column comes back as "<ms>.0", so read an epoch text first and then a date string.
+    const usedAtMs = (k: (typeof keys)[number]) => {
+      const epoch = Number(k.lastUsedAt);
+      const ms = Number.isFinite(epoch) ? epoch : Date.parse(String(k.lastUsedAt));
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const byRecency = [...keys].filter(isUsable).sort((a, b) => usedAtMs(b) - usedAtMs(a));
     if (byRecency[0]?.key) return byRecency[0].key;
 
     // 4. Legacy fallback: first active key. Keeps the function working
