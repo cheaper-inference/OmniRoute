@@ -1513,6 +1513,10 @@ export class BaseExecutor {
             };
 
             mergeCcHeaders(headers, ccHeaders);
+            // The merge replaced the beta list, dropping what a `[1m]` suffix asked for.
+            if (shouldForwardExtendedContext) {
+              appendAnthropicBetaHeader(headers, CONTEXT_1M_BETA_HEADER);
+            }
             if (usesCcWireImage(this.provider) && usesClaudeCodeProtocol) {
               delete headers["Authorization"];
               // Keep the rotated key buildHeaders set (selectedKeyId names it); a second

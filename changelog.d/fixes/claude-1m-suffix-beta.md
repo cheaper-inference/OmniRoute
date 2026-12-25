@@ -1,0 +1,1 @@
+- **fix(claude):** a `[1m]` suffix on a Claude model, for example on a combo step, now keeps its 1M context request when the client sends its own `anthropic-beta` list without it.
