@@ -112,7 +112,7 @@ function pickSource(data, groupBy) {
     case "apiKey":
       return data.byApiKey ?? data.apiKeys ?? [];
     case "day":
-      return data.byDay ?? data.daily ?? data.trend ?? [];
+      return data.dailyTrend ?? data.byDay ?? data.daily ?? data.trend ?? [];
     default:
       return data.byProvider ?? data.providers ?? [];
   }
