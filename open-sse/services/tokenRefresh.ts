@@ -70,6 +70,7 @@ import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
 import { refreshCursorToken } from "./tokenRefresh/providers/cursor.ts";
 import { refreshOpenferenceToken } from "./tokenRefresh/providers/openference.ts";
 import { refreshKiroToken } from "./tokenRefresh/providers/kiro.ts";
+import { refreshGrokBuildToken } from "./tokenRefresh/providers/grokCli.ts";
 import { qwenworkOrigin, refreshQwenworkToken } from "./qwenwork.ts";
 import { refreshQoderToken } from "./tokenRefresh/providers/qoder.ts";
 import { refreshGitHubToken } from "./tokenRefresh/providers/github.ts";
@@ -517,6 +518,14 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
 
     case "kimi-coding":
       return await refreshKimiCodingToken(
+        credentials.refreshToken,
+        credentials.providerSpecificData,
+        log,
+        proxyConfig
+      );
+
+    case "grok-cli":
+      return await refreshGrokBuildToken(
         credentials.refreshToken,
         credentials.providerSpecificData,
         log,
