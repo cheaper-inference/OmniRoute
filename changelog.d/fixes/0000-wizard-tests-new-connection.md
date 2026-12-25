@@ -1,0 +1,1 @@
+- **fix(dashboard):** the last step of the setup wizard now tests the provider you just added, not the first one in the list
