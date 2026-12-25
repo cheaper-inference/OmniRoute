@@ -1,6 +1,6 @@
 /**
- * A `[1m]` suffix resolved by OmniRoute (a combo step, a client that types it) asks for
- * `context-1m-2025-08-07`. On the Claude Code wire path the executor rebuilds `anthropic-beta`,
+ * A `[1m]` suffix on a combo step asks for `context-1m-2025-08-07`. (On a model typed by the client,
+ * or behind an alias, the suffix is removed before the executor and does not get here.) On the Claude Code wire path the executor rebuilds `anthropic-beta`,
  * so the suffix has to survive that rebuild even when the client sent its own list without it.
  */
 import assert from "node:assert/strict";
@@ -10,6 +10,8 @@ import { DefaultExecutor } from "../../open-sse/executors/default.ts";
 import { CONTEXT_1M_BETA_HEADER } from "../../open-sse/services/claudeCodeCompatible.ts";
 
 const CLIENT_BETA = "claude-code-20250219,interleaved-thinking-2025-05-14";
+const SONNET = "claude-sonnet-4-6";
+const OPUS = "claude-opus-4-6";
 const TOOLS = [{ name: "Read", description: "Read", input_schema: { type: "object" } }];
 
 interface Sent {
@@ -19,7 +21,13 @@ interface Sent {
   clientBeta?: string;
   provider?: string;
   credentials?: Record<string, unknown>;
+  log?: { info: (tag: string, line: string) => void };
 }
+
+const subscription = (providerSpecificData: Record<string, unknown> = {}) => ({
+  accessToken: "sk-ant-oat-test",
+  providerSpecificData,
+});
 
 /** Runs one request with fetch mocked and counts the 1M beta in what went upstream. */
 async function count1mBeta(t: TestContext, sent: Sent): Promise<number> {
@@ -36,13 +44,14 @@ async function count1mBeta(t: TestContext, sent: Sent): Promise<number> {
       ...(sent.tools ? { tools: TOOLS } : {}),
     },
     stream: false,
-    credentials: sent.credentials ?? { accessToken: "sk-ant-oat-test" },
+    credentials: sent.credentials ?? subscription({ blockExtraUsage: false }),
     clientHeaders: {
       "user-agent": "claude-cli/2.1.337 (external, cli)",
       "x-app": "cli",
       "anthropic-beta": sent.clientBeta ?? CLIENT_BETA,
     },
     extendedContext: sent.suffix,
+    log: sent.log,
   });
   // The first OAuth request of a process also looks the account up: count the messages calls only.
   const calls = fetchMock.mock.calls.map((call) => call.arguments);
@@ -53,12 +62,13 @@ async function count1mBeta(t: TestContext, sent: Sent): Promise<number> {
   return betas.filter((beta) => beta === CONTEXT_1M_BETA_HEADER).length;
 }
 
-for (const model of ["claude-opus-4-6", "claude-sonnet-4-6"]) {
+for (const model of [OPUS, SONNET]) {
   test(`${model}[1m] keeps the 1M beta when the client did not send it`, async (t) => {
     assert.equal(await count1mBeta(t, { model, suffix: true }), 1);
   });
 
-  test(`${model} without the suffix does not gain the 1M beta`, async (t) => {
+  // With tools, Opus gets the beta from selectBetaFlags(), suffix or not.
+  test(`${model} without the suffix or tools does not gain the 1M beta`, async (t) => {
     assert.equal(await count1mBeta(t, { model, suffix: false }), 0);
   });
 
@@ -94,3 +104,44 @@ for (const context1m of [true, false]) {
     assert.equal(await count1mBeta(t, sent), context1m ? 1 : 0);
   });
 }
+
+const PRO = { organizationType: "claude_pro" };
+const MAX = { organizationType: "claude_max" };
+// [case, model, what the connection stores, 1M betas sent]. Extra usage is blocked by default.
+const BLOCK_CASES: Array<[string, string, Record<string, unknown>, number]> = [
+  ["Sonnet on Max", SONNET, MAX, 0],
+  ["Sonnet on an unknown plan", SONNET, {}, 0],
+  ["Sonnet on Max with extra usage allowed", SONNET, { ...MAX, blockExtraUsage: false }, 1],
+  ["Opus on Pro", OPUS, PRO, 0],
+  ["Opus on Pro, plan read from the login", OPUS, { plan: "pro" }, 0],
+  ["Opus on Pro with extra usage allowed", OPUS, { ...PRO, blockExtraUsage: false }, 1],
+  ["Opus on Max", OPUS, MAX, 1],
+  ["Opus on an account that moved from Pro to Max", OPUS, { ...MAX, plan: "pro" }, 1],
+  ["Opus on an unknown plan", OPUS, {}, 1],
+  ["Opus 4.7, 1M included, on Pro", "claude-opus-4-7", PRO, 1],
+];
+
+for (const [name, model, stored, expected] of BLOCK_CASES) {
+  test(`[1m] and "Block extra Claude usage": ${name} sends ${expected}`, async (t) => {
+    const credentials = subscription(stored);
+    assert.equal(await count1mBeta(t, { model, suffix: true, credentials }), expected);
+  });
+}
+
+test("the block leaves API keys and a beta the client sent alone", async (t) => {
+  const apiKey = { apiKey: "sk-ant-api-test", providerSpecificData: {} };
+  assert.equal(await count1mBeta(t, { model: SONNET, suffix: true, credentials: apiKey }), 1);
+  t.mock.restoreAll();
+  const clientBeta = `${CLIENT_BETA},${CONTEXT_1M_BETA_HEADER}`;
+  const credentials = subscription();
+  assert.equal(await count1mBeta(t, { model: SONNET, suffix: true, clientBeta, credentials }), 1);
+});
+
+test("the log says why the suffix was ignored and which option changes it", async (t) => {
+  const lines: string[] = [];
+  const log = { info: (_tag: string, line: string) => lines.push(line) };
+  await count1mBeta(t, { model: SONNET, suffix: true, credentials: subscription(), log });
+  const about1m = lines.filter((line) => line.includes("[1m]"));
+  assert.equal(about1m.length, 1);
+  assert.match(about1m[0], /usage credits.*"Block extra Claude usage" on/);
+});

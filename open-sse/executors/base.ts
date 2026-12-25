@@ -986,6 +986,8 @@ export class BaseExecutor {
       provider: this.provider,
       connectionId: credentials?.connectionId,
       model,
+      credentials,
+      extendedContext,
       log,
     });
     const droppedHistory = new Set<string>(); // historyRecovery: images, web search; once each
@@ -1040,7 +1042,10 @@ export class BaseExecutor {
         ? getClaudeCodeCompatibleRequestDefaults(requestCredentials?.providerSpecificData)
         : {};
       const shouldForwardExtendedContext =
-        extendedContext && modelSupportsContext1mBeta(model) && !usesClaudeCodeProtocol;
+        extendedContext &&
+        modelSupportsContext1mBeta(model) &&
+        !usesClaudeCodeProtocol &&
+        !longContextCredits.blocked;
       const shouldForwardCcCompatibleContext1m =
         usesClaudeCodeProtocol &&
         ccRequestDefaults.context1m === true &&

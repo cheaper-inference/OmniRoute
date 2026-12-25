@@ -175,7 +175,19 @@ test("the 1M window is asked for again after an hour", async (t) => {
   assert.deepEqual((await send(t, "one-hour", [ok])).asked1m, [true]);
 });
 
-test("the added reason does not change how a size refusal is classified", async (t) => {
+test("an older wording of the credits refusal is recognized too", async (t) => {
+  const older = refusal(429, "Extra usage is required for long context requests.");
+  const { success, asked1m } = await send(t, "older-wording", [older, ok]);
+  assert.deepEqual([success, asked1m], [true, [true, false]]);
+});
+
+test("a model whose window is 1M anyway is not told that it is off", async (t) => {
+  const { seen } = await send(t, "native-1m", [noCredits, tooLong], { model: "claude-opus-4-7" });
+  assert.match(seen, /needs usage credits/);
+  assert.doesNotMatch(seen, /window is off/);
+});
+
+test("the added reason does not change the account fallback decision for a size refusal", async (t) => {
   const { seen } = await send(t, "classified", [noCredits, tooLong]);
   const message = JSON.parse(seen).error.message;
   assert.match(message, WHY);

@@ -85,6 +85,7 @@ import {
 import { applyNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { resolveCcDiscoveryAliasStrip } from "@/lib/ccDiscoveryAliasResolve";
 import { handleComboChat, shouldSkipConnDisable } from "@omniroute/open-sse/services/combo.ts";
+import { isAccountContextLimit400 } from "@omniroute/open-sse/services/combo/comboPredicates.ts";
 import "./chat/syncedModelsReader";
 import type { ComboLike, SingleModelTarget } from "@omniroute/open-sse/services/combo/types.ts";
 import { mergeAbortSignals } from "@omniroute/open-sse/executors/base.ts";
@@ -3593,9 +3594,8 @@ async function handleSingleModelChat(
       }
 
       // 8. Fallback to next account
-      // A3 guard: if 401 and connection has extra keys, skip connection-level disable
-      // (key-level failure already recorded in chatCore.ts via T07)
-      // Check extra keys directly from credentials for reliability across restarts
+      // A3 guard: a 401 on a connection with extra keys skips the connection-level disable
+      // (chatCore.ts recorded the key, T07). Read them from credentials: reliable across restarts.
       const hasExtraKeys =
         ((credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? []).length >
           0 || connectionHasExtraKeys(credentials.connectionId);
@@ -3616,7 +3616,7 @@ async function handleSingleModelChat(
           : null;
 
       const { shouldFallback, cooldownMs } = skipConnectionDisable
-        ? { shouldFallback: false, cooldownMs: 0 }
+        ? { shouldFallback: isAccountContextLimit400(result.status, errorStr), cooldownMs: 0 }
         : await runWithResponseFences(result.response, () =>
             markAccountUnavailable(
               servedConnectionId,

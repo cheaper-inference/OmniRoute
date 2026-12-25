@@ -103,6 +103,11 @@ function betaKey(headers: Record<string, string>): string | undefined {
   return Object.keys(headers).find((key) => key.toLowerCase() === "anthropic-beta");
 }
 
+export function hasBeta(headers: Record<string, string>, beta: string): boolean {
+  const key = betaKey(headers);
+  return key !== undefined && headers[key].split(",").some((t) => t.trim().toLowerCase() === beta);
+}
+
 export function dropBetas(headers: Record<string, string>, drop: Set<string>): string[] {
   const key = betaKey(headers);
   if (!key) return [];

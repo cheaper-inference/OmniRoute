@@ -38,6 +38,7 @@ import { isRequestScoped400 } from "../accountFallback/requestScoped400.ts";
 import { isAssistantPrefillUnsupported400 } from "../assistantPrefillError.ts";
 import { isCodexChatgptUnsupportedModelText } from "../codexChatgptModelRejections.ts";
 import { isResourceNotFoundResponse } from "../errorClassifier.ts";
+import { isAccountContextLimit } from "../../executors/base/longContextAccountLimit.ts";
 import { isOpencodeFreeTierRefusal } from "../../executors/opencodeGeoBlock.ts";
 import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.ts";
 import { getTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
@@ -1084,6 +1085,11 @@ export function isContextOverflow400(errorText: string | null | undefined): bool
     /your input exceeds/i.test(text) ||
     isContextOverflowText(text)
   );
+}
+
+/** Another account of the same model can still serve it: move on, without marking this one. */
+export function isAccountContextLimit400(status: number | undefined, errorText: unknown): boolean {
+  return status === 400 && isAccountContextLimit(errorText);
 }
 
 export function isContextOverflowFailure(

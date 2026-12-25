@@ -9,17 +9,23 @@
  * one model and ask for credits on another.
  *
  * Whoever asked for 1M may then send more than the standard window holds. The upstream refuses that
- * by size, so the reason the window is smaller is added to its message.
+ * by size, so the reason the window is smaller is added to its message. Routing reads that reason
+ * and tries the next account (longContextAccountLimit.ts).
  */
 import { HTTP_STATUS } from "../../config/constants.ts";
 import { readErrorBodyText } from "../../utils/error.ts";
 import { lruMap } from "../../utils/lruMap.ts";
-import { CONTEXT_1M, dropBetas } from "./betaRejectionRecovery.ts";
+import { retainHttpResponse } from "../../utils/providerHttpAttempts.ts";
+import { CONTEXT_1M, dropBetas, hasBeta } from "./betaRejectionRecovery.ts";
+import {
+  creditsReason,
+  REASON_BLOCKED,
+  suffixSpendsBlockedUsage,
+} from "./longContextAccountLimit.ts";
 
-const CREDITS_REQUIRED = /\busage credits are required for long context requests\b/i;
+const CREDITS_REQUIRED =
+  /\b(?:usage credits are|extra usage is) required for long context requests\b/i;
 const OVERFLOW = /\bprompt is too long\b|\bcontext (?:limit|window|length)\b/i;
-const WHY_SMALLER =
-  "The 1M context window is off for this request: this Claude account needs usage credits to use it with this model.";
 const REMEMBER_MS = 60 * 60 * 1000;
 const BETAS = new Set([CONTEXT_1M]);
 
@@ -29,6 +35,9 @@ interface RecoveryTarget {
   provider: string;
   connectionId?: string | null;
   model: string;
+  credentials?: Parameters<typeof suffixSpendsBlockedUsage>[2];
+  /** The model was asked for with a `[1m]` suffix. */
+  extendedContext?: boolean;
   log?: { info?: (tag: string, message: string) => void } | null;
 }
 
@@ -42,7 +51,7 @@ interface Attempt {
 }
 
 /** Adds the reason to a size refusal, after its own text: Claude Code compacts on that text. */
-async function explainOverflow(response: Response): Promise<Response> {
+async function explainOverflow(response: Response, reason: string): Promise<Response> {
   if (response.status !== HTTP_STATUS.BAD_REQUEST) return response;
   const text = await readErrorBodyText(response.clone()).catch(() => "");
   let body: { error?: { message?: unknown } } | null;
@@ -58,23 +67,39 @@ async function explainOverflow(response: Response): Promise<Response> {
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
-  return new Response(
-    JSON.stringify({ ...body, error: { ...body.error, message: `${message}. ${WHY_SMALLER}` } }),
+  const explained = new Response(
+    JSON.stringify({ ...body, error: { ...body.error, message: `${message}. ${reason}` } }),
     { status: response.status, statusText: response.statusText, headers }
   );
+  retainHttpResponse(response, explained);
+  return explained;
 }
 
 /** One per client request, so its own retries never send the refused beta again. */
 export function createLongContextCreditsRecovery(target: RecoveryTarget) {
-  const { provider, connectionId, model, log } = target;
+  const { provider, connectionId, model, credentials, extendedContext, log } = target;
+  const blocked = !!extendedContext && suffixSpendsBlockedUsage(provider, model, credentials);
   const key = connectionId ? `${provider}::${connectionId}::${model}` : null;
   let refused = key !== null && (refusedUntil.get(key) ?? 0) > Date.now();
-  let withheld = false;
+  /** Why this request went out without the beta it asked for, when it did. */
+  let withheld: string | null = null;
+  let blockLogged = false;
 
   return {
+    /** The account blocks extra usage and the `[1m]` suffix would spend it: do not add the beta. */
+    blocked,
+
     /** Leave the beta out when it is known to be refused. Mutates `headers`. */
     prepare(headers: Record<string, string>): void {
-      withheld = refused && dropBetas(headers, BETAS).length > 0;
+      withheld = refused && dropBetas(headers, BETAS).length > 0 ? creditsReason(model) : null;
+      if (withheld || !blocked || hasBeta(headers, CONTEXT_1M)) return;
+      withheld = REASON_BLOCKED;
+      if (blockLogged) return;
+      blockLogged = true;
+      log?.info?.(
+        "ANTHROPIC_BETA",
+        `[1m] ignored for ${provider}/${model}: it spends usage credits and this connection has "Block extra Claude usage" on`
+      );
     },
 
     async recover({ response, url, headers, fetchOptions, fetchFn }: Attempt): Promise<Response> {
@@ -83,7 +108,7 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
         const text = await readErrorBodyText(response.clone()).catch(() => "");
         if (CREDITS_REQUIRED.test(text) && dropBetas(headers, BETAS).length > 0) {
           refused = true;
-          withheld = true;
+          withheld = creditsReason(model);
           if (key) refusedUntil.set(key, Date.now() + REMEMBER_MS);
           log?.info?.(
             "ANTHROPIC_BETA",
@@ -93,7 +118,7 @@ export function createLongContextCreditsRecovery(target: RecoveryTarget) {
           answer = await fetchFn(url, { ...fetchOptions, headers });
         }
       }
-      return withheld ? explainOverflow(answer) : answer;
+      return withheld ? explainOverflow(answer, withheld) : answer;
     },
   };
 }

@@ -4,7 +4,11 @@
  *
  * @internal — not part of the public combo.ts barrel.
  */
-import { isContextOverflowFailure, isInputBoundRequestFailure } from "./comboPredicates.ts";
+import {
+  isAccountContextLimit400,
+  isContextOverflowFailure,
+  isInputBoundRequestFailure,
+} from "./comboPredicates.ts";
 import { getModelContextOverrideValue } from "./contextOverrideGate.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { getSourcedTokenLimit } from "../contextManager.ts";
@@ -357,6 +361,8 @@ export function shouldAbortOnInputBoundFailure(opts: {
   // remaining — instead of routing around the provider's policy is opt-in via
   // CONTENT_POLICY_REFUSAL_COMBO_STOP_ENABLED; off keeps the release routing.
   if (isContentPolicyRefusal(structured) && isContentPolicyRefusalComboStopEnabled()) return true;
+  // The account's own limit: the next target can be another account of the same model.
+  if (isAccountContextLimit400(opts.status, opts.errorText)) return false;
   if (opts.remainderIsHomogeneous) {
     return opts.status === 400
       ? isContextOverflowFailure(opts.errorText, structured)
