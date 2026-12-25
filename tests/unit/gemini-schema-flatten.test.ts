@@ -120,3 +120,30 @@ test("root tool parameters keep the Antigravity `reason` placeholder (guard)", (
   const params = out.tools![0].functionDeclarations![0].parameters!;
   assert.equal(params.properties?.reason?.type, "string", JSON.stringify(params));
 });
+
+test("nested anyOf/oneOf unions flatten recursively instead of being erased to {}", () => {
+  const nestedAnyOf = cleanSchema({
+    anyOf: [
+      { anyOf: [{ type: "object", properties: { a: { type: "string" } } }, { type: "null" }] },
+      { type: "null" },
+    ],
+  });
+  assert.equal(nestedAnyOf.type, "object", JSON.stringify(nestedAnyOf));
+  assert.equal(nestedAnyOf.properties?.a?.type, "string", JSON.stringify(nestedAnyOf));
+
+  const mixedNested = cleanSchema({
+    oneOf: [
+      { type: "string" },
+      { anyOf: [{ type: "object", properties: { id: { type: "integer" } } }, { type: "null" }] },
+    ],
+  });
+  assert.equal(mixedNested.type, "object", JSON.stringify(mixedNested));
+  assert.equal(mixedNested.properties?.id?.type, "integer", JSON.stringify(mixedNested));
+});
+
+test("untyped empty properties schema receives both type:object and placeholder property", () => {
+  const out = cleanSchema({ properties: {} });
+  assert.equal(out.type, "object", JSON.stringify(out));
+  assert.equal(out.properties?.reason?.type, "string", JSON.stringify(out));
+  assert.deepEqual(out.required, ["reason"]);
+});

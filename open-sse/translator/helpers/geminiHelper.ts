@@ -905,24 +905,27 @@ function flattenAnyOfOneOf(obj: unknown): void {
   }
 
   const record = obj as JsonRecord;
-  if (record.anyOf && Array.isArray(record.anyOf) && record.anyOf.length > 0) {
-    const nonNullSchemas = record.anyOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.anyOf;
-      mergeBranchIntoRecord(record, selected);
+  // Flatten nested unions bottom-up so selectBest sees concrete types and
+  // merging a branch never leaves an unflattened inner anyOf/oneOf behind.
+  for (let pass = 0; pass < 16; pass++) {
+    let changed = false;
+    for (const key of ["anyOf", "oneOf"] as const) {
+      const branches = record[key];
+      if (Array.isArray(branches) && branches.length > 0) {
+        for (const branch of branches) {
+          flattenAnyOfOneOf(branch);
+        }
+        const nonNullSchemas = branches.filter((s) => s && toRecord(s).type !== "null");
+        if (nonNullSchemas.length > 0) {
+          const bestIdx = selectBest(nonNullSchemas);
+          const selected = nonNullSchemas[bestIdx];
+          delete record[key];
+          mergeBranchIntoRecord(record, selected);
+          changed = true;
+        }
+      }
     }
-  }
-
-  if (record.oneOf && Array.isArray(record.oneOf) && record.oneOf.length > 0) {
-    const nonNullSchemas = record.oneOf.filter((s) => s && toRecord(s).type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete record.oneOf;
-      mergeBranchIntoRecord(record, selected);
-    }
+    if (!changed) break;
   }
 
   forEachSubschema(record, flattenAnyOfOneOf);
@@ -1221,7 +1224,34 @@ export function cleanJSONSchemaForAntigravity(
 
   cleanupRequired(cleaned);
 
-  // Phase 6: Add placeholder for empty object schemas. It stays on the request:
+  // Phase 6: Recursive type:"object" / type:"array" injection for untyped nodes (#9268).
+  // Run before placeholder injection so an untyped `{ properties: {} }` receives
+  // `type: "object"` first and then gets a required placeholder property instead of
+  // shipping an invalid empty OBJECT schema to Gemini.
+  function injectObjectType(obj: unknown): void {
+    if (!obj || typeof obj !== "object") return;
+
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        injectObjectType(item);
+      }
+      return;
+    }
+
+    const record = obj as JsonRecord;
+    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
+      record.type = "object";
+    } else if (!record.type && record.items !== undefined) {
+      // Gemini rejects `items` on an untyped node (9router #5000).
+      record.type = "array";
+    }
+
+    forEachSubschema(record, injectObjectType);
+  }
+
+  injectObjectType(cleaned);
+
+  // Phase 7: Add placeholder for empty object schemas. It stays on the request:
   // Gemini rejects an OBJECT with empty `properties` ("should be non-empty for OBJECT
   // type") and Claude on Antigravity (VALIDATED mode) needs one required property.
   // The model fills it, so geminiPlaceholderArgs.ts drops it from the tool-call args.
@@ -1247,34 +1277,6 @@ export function cleanJSONSchemaForAntigravity(
   }
 
   addPlaceholders(cleaned);
-
-  // Phase 7: Recursive type:"object" injection for nested schemas (#9268).
-  // Gemini/Vertex requires every node with properties/required to have an explicit
-  // `type: "object"`. Some clients (e.g. Composio-exported tools) emit nested
-  // schemas with `properties` but no `type`, causing a Gemini 400. Follow the
-  // `removeUnsupportedKeywords()`/`addPlaceholders()` visitor pattern.
-  function injectObjectType(obj: unknown): void {
-    if (!obj || typeof obj !== "object") return;
-
-    if (Array.isArray(obj)) {
-      for (const item of obj) {
-        injectObjectType(item);
-      }
-      return;
-    }
-
-    const record = obj as JsonRecord;
-    if (!record.type && (record.properties !== undefined || record.required !== undefined)) {
-      record.type = "object";
-    } else if (!record.type && record.items !== undefined) {
-      // Gemini rejects `items` on an untyped node (9router #5000).
-      record.type = "array";
-    }
-
-    forEachSubschema(record, injectObjectType);
-  }
-
-  injectObjectType(cleaned);
 
   // Phase 8: Ensure array types have an items schema (#10578).
   // Gemini strictly requires array parameters to define their `items` schema.
