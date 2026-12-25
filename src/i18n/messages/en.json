@@ -6548,7 +6548,7 @@
     "addProvider": "Add your first provider",
     "getStarted": "Get Started",
     "skip": "Skip",
-    "skipWizard": "Skip wizard entirely",
+    "skipWizard": "Skip wizard entirely (with no password set, login is turned off)",
     "skipPassword": "Skip password setup",
     "skipAndContinue": "Skip & Continue",
     "passwordLabel": "Password",

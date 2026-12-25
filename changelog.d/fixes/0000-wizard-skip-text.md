@@ -1,0 +1,1 @@
+- **Onboarding:** the "Skip wizard entirely" button now says that login is turned off when no password is set. What the button does is unchanged.
