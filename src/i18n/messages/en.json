@@ -8407,6 +8407,8 @@
     "modelsDevEnabled": "Enable models.dev Sync",
     "modelsDevEnabledDesc": "Fetch model pricing, capabilities, and specs from the open-source models.dev database",
     "modelsDevInterval": "Sync Interval",
+    "modelsDevSyncResult": "Synced {models, number} pricing entries, {capabilities, number} capabilities",
+    "modelsDevNetworkError": "Network error",
     "syncNow": "Sync Now",
     "syncing": "Syncing...",
     "lastSync": "Last sync",
