@@ -8,7 +8,14 @@
 
 import { join } from "node:path";
 import os from "node:os";
-import { applyEdits, modify, parse, printParseErrorCode, stripComments } from "jsonc-parser";
+import {
+  applyEdits,
+  modify,
+  parse,
+  parseTree,
+  printParseErrorCode,
+  stripComments,
+} from "jsonc-parser";
 
 const FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2 } };
 
@@ -25,13 +32,31 @@ export function resolveVscodeSettingsPath({
   return join(configDir, "Code", "User", "settings.json");
 }
 
+/** Set one top-level key, or remove it when `value` is undefined. */
+function setKey(text, key, value) {
+  // Of a key that is set twice the last one counts, but modify() edits the first.
+  const { children } = parseTree(text, [], { allowTrailingComma: true });
+  const copies = children.filter(({ children: [name] }) => name.value === key).length;
+  let edited = text;
+  for (let extra = copies - 1; extra > 0; extra--) {
+    edited = applyEdits(edited, modify(edited, [key], undefined, FORMAT));
+  }
+  return applyEdits(edited, modify(edited, [key], value, FORMAT));
+}
+
 /**
  * Set top-level `entries` in the settings text and return the new text, leaving
- * every other setting and comment as it was. Throws when the text is not a JSON
- * object, so the caller never replaces a file it could not read.
+ * every other setting and comment as it was. An entry that is undefined is
+ * removed. Throws when the text is not a JSON object, so the caller never
+ * replaces a file it could not read.
  */
 export function mergeVscodeSettings(text, entries) {
-  let merged = stripComments(text).trim() ? text : `${text}{}\n`;
+  const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
+  let merged = text.slice(bom.length);
+  if (!stripComments(merged).trim()) {
+    // On its own line, or a comment without a line break would swallow it.
+    merged += merged && !merged.endsWith("\n") ? "\n{}\n" : "{}\n";
+  }
   const errors = [];
   const settings = parse(merged, errors, { allowTrailingComma: true });
   if (errors.length > 0 || !settings || typeof settings !== "object" || Array.isArray(settings)) {
@@ -39,7 +64,7 @@ export function mergeVscodeSettings(text, entries) {
     throw new Error(`VS Code settings.json is not a valid JSON object (${detail})`);
   }
   for (const [key, value] of Object.entries(entries)) {
-    merged = applyEdits(merged, modify(merged, [key], value, FORMAT));
+    merged = setKey(merged, key, value);
   }
-  return merged;
+  return bom + merged;
 }

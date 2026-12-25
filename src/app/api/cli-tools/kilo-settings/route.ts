@@ -15,6 +15,10 @@ import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { writeOwnerOnlyFile } from "@/lib/cli-helper/writeOwnerOnlyFile";
 import {
+  mergeVscodeSettings,
+  resolveVscodeSettingsPath,
+} from "../../../../../bin/cli/utils/vscodeSettings.mjs";
+import {
   configClobberRefusalResponse,
   parseJsoncObject,
   readExistingConfig,
@@ -277,22 +281,23 @@ export async function DELETE(request: Request) {
 
     await writeOwnerOnlyFile(AUTH_PATH, JSON.stringify(auth, null, 2));
 
-    // Older versions also copied the key into the VS Code user settings.json; remove it there.
-    try {
-      const vscodeSettingsPath = path.join(
-        os.homedir(),
-        ".config",
-        "Code",
-        "User",
-        "settings.json"
-      );
-      const raw = await fs.readFile(vscodeSettingsPath, "utf-8");
-      const vscodeSettings = JSON.parse(raw);
-      delete vscodeSettings["kilocode.customProvider"];
-      delete vscodeSettings["kilocode.defaultModel"];
-      await fs.writeFile(vscodeSettingsPath, JSON.stringify(vscodeSettings, null, 2));
-    } catch {
-      /* ignore */
+    // `omniroute setup-kilo` also puts the key into the VS Code user settings.json; remove it there.
+    // Older versions did too, in ~/.config on every platform.
+    const vscodeSettingsPaths = new Set([
+      resolveVscodeSettingsPath(),
+      path.join(os.homedir(), ".config", "Code", "User", "settings.json"),
+    ]);
+    for (const vscodeSettingsPath of vscodeSettingsPaths) {
+      try {
+        const raw = await fs.readFile(vscodeSettingsPath, "utf-8");
+        const cleaned = mergeVscodeSettings(raw, {
+          "kilocode.customProvider": undefined,
+          "kilocode.defaultModel": undefined,
+        });
+        if (cleaned !== raw) await fs.writeFile(vscodeSettingsPath, cleaned);
+      } catch {
+        /* missing, or not a file that setup-kilo would have written to */
+      }
     }
 
     // Clear last-configured timestamp

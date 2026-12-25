@@ -87,6 +87,19 @@ for (const { name, run, ownFile, key } of COMMANDS) {
 test("mergeVscodeSettings starts from an empty object when the file has no content", () => {
   assert.deepEqual(parse(mergeVscodeSettings("", { "a.b": 1 })), { "a.b": 1 });
   assert.deepEqual(parse(mergeVscodeSettings("// nothing yet\n", { "a.b": 1 })), { "a.b": 1 });
+  assert.deepEqual(parse(mergeVscodeSettings("// nothing yet", { "a.b": 1 })), { "a.b": 1 });
+});
+
+test("mergeVscodeSettings keeps a byte order mark", () => {
+  const merged = mergeVscodeSettings('\uFEFF{ "a.b": 1 }', { "c.d": 2 });
+  assert.equal(merged[0], "\uFEFF");
+  assert.deepEqual(parse(merged.slice(1)), { "a.b": 1, "c.d": 2 });
+});
+
+test("mergeVscodeSettings replaces every copy of a key that is set twice", () => {
+  const twice = '{ "a.b": 1, "c.d": 2, "a.b": 3 }';
+  assert.deepEqual(parse(mergeVscodeSettings(twice, { "a.b": 4 })), { "a.b": 4, "c.d": 2 });
+  assert.deepEqual(parse(mergeVscodeSettings(twice, { "a.b": undefined })), { "c.d": 2 });
 });
 
 test("mergeVscodeSettings refuses a top level that is not an object", () => {
