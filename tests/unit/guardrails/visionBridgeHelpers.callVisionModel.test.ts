@@ -341,10 +341,11 @@ function openAiWithoutGpt4oMini(calls: string[]): typeof fetch {
 
 test("the default vision model still describes images once gpt-4o-mini is gone", async () => {
   const calls: string[] = [];
-  const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
-    ...getVisionBridgeConfig(),
-    fetchImpl: openAiWithoutGpt4oMini(calls),
-  });
+  const result = await callVisionModel(
+    "data:image/png;base64,iVBORw0KGgo",
+    { ...getVisionBridgeConfig(), fetchImpl: openAiWithoutGpt4oMini(calls) },
+    "sk-test"
+  );
 
   assert.equal(result, "a red dot");
   assert.deepEqual(calls, ["gpt-6-luna"]);
@@ -352,10 +353,14 @@ test("the default vision model still describes images once gpt-4o-mini is gone",
 
 test("a saved gpt-4o-mini falls back to the default vision model", async () => {
   const calls: string[] = [];
-  const result = await callVisionModel("data:image/png;base64,iVBORw0KGgo", {
-    ...getVisionBridgeConfig({ visionBridgeModel: "openai/gpt-4o-mini" }),
-    fetchImpl: openAiWithoutGpt4oMini(calls),
-  });
+  const result = await callVisionModel(
+    "data:image/png;base64,iVBORw0KGgo",
+    {
+      ...getVisionBridgeConfig({ visionBridgeModel: "openai/gpt-4o-mini" }),
+      fetchImpl: openAiWithoutGpt4oMini(calls),
+    },
+    "sk-test"
+  );
 
   assert.equal(result, "a red dot");
   assert.deepEqual(calls, ["gpt-4o-mini", "gpt-6-luna"]);
