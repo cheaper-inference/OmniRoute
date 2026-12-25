@@ -95,6 +95,7 @@ import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
 import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { generatePixelRouter } from "./mediaGeneration/pixelrouter.ts";
 import { handleWavespeedImageGeneration } from "./imageGeneration/providers/wavespeed.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
@@ -752,6 +753,49 @@ export async function handleImageGeneration({
       log,
       signal,
     });
+  }
+
+  if (providerConfig.format === "pixelrouter-image") {
+    const startTime = Date.now();
+    const result = await generatePixelRouter({ type: "image", model, body, credentials, signal });
+    const record = { provider, model, startTime };
+    if ("error" in result) {
+      return {
+        ...saveImageErrorResult({
+          ...record,
+          status: result.status,
+          error: result.error,
+          metadataError: result.error,
+          retryable: false,
+        }),
+        ...(result.stopFallback && { stopFallback: true }),
+      };
+    }
+    // Keep the original deadline through base64 delivery. Downloads never get the API key.
+    try {
+      const images = await normalizeProviderImagePayload(
+        { url: result.url },
+        body,
+        log,
+        "url",
+        result.deliverySignal
+      );
+      result.deliverySignal.throwIfAborted();
+      if (images.length) {
+        return {
+          ...saveImageSuccessResult({ ...record, metadataOnly: true, images }),
+          costUsd: result.costUsd,
+        };
+      }
+    } catch {
+      // The receipt already confirms a completed job, even when delivery fails.
+    }
+    const status = signal?.aborted ? 499 : result.deliverySignal.aborted ? 504 : 502;
+    const error = "Pixel Router image unavailable. Check activity before retrying.";
+    return {
+      ...saveImageErrorResult({ ...record, status, error, metadataError: error, retryable: false }),
+      stopFallback: true,
+    };
   }
 
   if (providerConfig.format === "wavespeed-image") {
@@ -2615,7 +2659,13 @@ function shouldIncludeStabilityMask(model) {
   ]).has(model);
 }
 
-export async function normalizeProviderImagePayload(payload, body, log, defaultFormat) {
+export async function normalizeProviderImagePayload(
+  payload,
+  body,
+  log,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const candidates = [];
 
   const pushCandidate = (value) => {
@@ -2641,7 +2691,7 @@ export async function normalizeProviderImagePayload(payload, body, log, defaultF
 
   const normalized = [];
   for (const candidate of candidates) {
-    const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat);
+    const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat, signal);
     if (item) normalized.push(item);
   }
 
@@ -2655,7 +2705,12 @@ export async function normalizeProviderImagePayload(payload, body, log, defaultF
   return normalized;
 }
 
-async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
+async function normalizeProviderImageCandidate(
+  candidate,
+  body,
+  defaultFormat,
+  signal?: AbortSignal
+) {
   const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
   let url = null;
   let b64 = null;
@@ -2677,7 +2732,7 @@ async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
   }
 
   if (wantsBase64 && !b64 && url) {
-    b64 = (await resolveImageSource(url)).base64;
+    b64 = (await resolveImageSource(url, signal)).base64;
   }
 
   if (url && !wantsBase64) {

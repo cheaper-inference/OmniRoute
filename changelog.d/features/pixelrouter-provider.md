@@ -1,0 +1,1 @@
+- **feat(providers):** add optional Pixel Router image and video generation with Auto model selection, per-output USD caps and sandbox samples.

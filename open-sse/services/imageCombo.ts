@@ -65,6 +65,7 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
+  stopFallback?: boolean;
   submissionState?: "ambiguous" | "definitive-failure";
 }
 
@@ -117,7 +118,8 @@ export interface RunImageComboTargetsOptions<T extends ImageComboTarget> {
  *    (fall through to the next target) rather than terminating the request;
  *  - a 400/401/403 from an actual dispatch attempt advances only when a later
  *    target uses a distinct provider/account; otherwise it is terminal;
- *  - any other dispatch failure (429/5xx) is non-terminal (try the next target);
+ *  - stopFallback marks a potentially billed job and ends dispatch regardless of HTTP status;
+ *  - other dispatch failures (429/5xx) allow trying the next target;
  *  - the first success wins.
  *
  * The only generation-vs-edit differences are injected via `resolveProvider`,
@@ -196,6 +198,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     // the attempt. A genuinely different provider/account may still succeed;
     // retrying the same unpinned account would only duplicate the failure.
     if (
+      result.stopFallback ||
       (result.submissionState === "ambiguous" && (opts.requestedImageCount ?? 1) > 1) ||
       isTerminalMediaFailure({
         status,

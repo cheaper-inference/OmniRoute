@@ -1908,6 +1908,14 @@
       "sourceUrl": "https://docs.lunaroute.com/api/",
       "checkedAt": "2026-12-16",
       "checkedExcerpt": "POST /v1/chat/completions — OpenAI Chat Completions"
+    },
+    {
+      "providerId": "pixelrouter",
+      "addedOn": "2026-12-18",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://pixelrouter.ai/docs.md",
+      "checkedAt": "2026-12-19",
+      "checkedExcerpt": "Use https://pixelrouter.ai as the API origin. Send `Authorization: Bearer <key>` and `Content-Type: application/json` for JSON bodies."
     }
   ],
   "contributorPending": [

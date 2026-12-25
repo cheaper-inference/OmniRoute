@@ -146,6 +146,7 @@ export async function executeVideoCombo(
   let lastError: { status: number; error: string } | null = null;
   let terminalError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
+  let stopFallback = false;
 
   let resolveFirstSuccess: (() => void) | null = null;
   const firstSuccess = new Promise<void>((resolve) => {
@@ -303,6 +304,11 @@ export async function executeVideoCombo(
           : "Video generation failed";
       const failure = { status, error: `[${targetProvider}] ${error}` };
       lastError = failure;
+      if ("stopFallback" in result && result.stopFallback === true) {
+        terminalError = failure;
+        stopFallback = true;
+        return;
+      }
 
       // Terminal failures (400 bad model, 401 missing key, 403 banned) are the
       // most actionable signal when every target fails — keep one aside so it
@@ -339,19 +345,22 @@ export async function executeVideoCombo(
     strategy,
     targets: videoTargets,
   });
-  if (strategy === "priority") {
+  // Racing a paid Pixel Router job with a sibling would submit both before either
+  // can report a receipt. Keep these combos sequential, even for priority order.
+  const hasPixelRouter = orderedTargets.some(({ resolved }) => resolved.provider === "pixelrouter");
+  if (strategy === "priority" && !hasPixelRouter) {
     const tasks = orderedTargets.map(({ modelStr, resolved }) => runTarget(modelStr, resolved));
     await Promise.race([firstSuccess, Promise.allSettled(tasks)]);
   } else {
     for (const { modelStr, resolved } of orderedTargets) {
       await runTarget(modelStr, resolved);
-      if (selectedResult) break;
+      if (selectedResult || stopFallback) break;
     }
   }
 
   if (selectedResult) {
     return successfulMediaGenerationResponse({
-      result: { data: selectedResult.data },
+      result: { data: selectedResult.data, costUsd: selectedResult.costUsd },
       billingMode: "video",
       provider: selectedProvider,
       model: selectedModel,

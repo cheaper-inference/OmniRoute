@@ -768,6 +768,21 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["512x512", "768x768", "1024x1024", "1024x1536", "1536x1024"],
   },
 
+  // Distinct Auto ids keep image and video entries separate in the combined catalog.
+  pixelrouter: {
+    id: "pixelrouter",
+    baseUrl: "https://pixelrouter.ai/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "pixelrouter-image",
+    models: [
+      { id: "auto-image", name: "Auto Image (Pixel Router)" },
+      { id: "bytedance/seedream-5-5", name: "Seedream 5.5 (Pixel Router)" },
+      { id: "google/nano-banana-3", name: "Nano Banana 3 (Pixel Router)" },
+    ],
+    supportedSizes: ["1024x1024", "1792x1024", "1024x1792"],
+  },
+
   // WaveSpeedAI async prediction API: the model id is the submit path (POST /api/v3/<model id>),
   // results are polled from /api/v3/predictions/<id>/result. Any model id of the account can be
   // addressed as wavespeed/<model id>; the entries below are the catalog defaults.

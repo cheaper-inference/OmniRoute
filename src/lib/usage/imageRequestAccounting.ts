@@ -49,7 +49,12 @@ function connectionIdOf(credentials: unknown): string | null {
   return typeof connectionId === "string" && connectionId.trim() ? connectionId.trim() : null;
 }
 
-function upstreamUsageOf(result: unknown): Record<string, unknown> | null {
+function upstreamUsageOf(provider: string, result: unknown): Record<string, unknown> | null {
+  // Pixel Router verifies the final receipt in the handler. Keep its USD charge
+  // (including zero for sandbox) internal and let media pricing validate the scalar.
+  if (provider === "pixelrouter") {
+    return { cost_usd: (result as { costUsd?: unknown }).costUsd };
+  }
   // Codex dedicated Images keeps usage in the existing public data envelope.
   // Read it without mutating that envelope or exposing internal handler fields.
   const imageResult = result as { usage?: unknown; data?: { usage?: unknown } } | null;
@@ -100,7 +105,6 @@ export async function runImageRequestWithAccounting<T>(
   // Rosebud records native subscription credits in its own ledger.
   if (accounting.provider === "rosebud") return result;
 
-  const usage = upstreamUsageOf(result);
   if ((result as { success?: unknown } | null)?.success === true) {
     const localModel = toProviderLocalModel(accounting.provider, accounting.model);
     const payload = (result as { data?: unknown }).data;
@@ -108,7 +112,7 @@ export async function runImageRequestWithAccounting<T>(
       ...(await priceMediaRequest({
         provider: accounting.provider,
         model: localModel,
-        usage,
+        usage: upstreamUsageOf(accounting.provider, result),
         unit: "image",
         quantity: deliveredImageCount(payload),
       })),

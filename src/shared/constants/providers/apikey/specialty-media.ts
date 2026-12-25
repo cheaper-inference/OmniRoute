@@ -409,6 +409,20 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     apiHint:
       "deAPI serves images, video, text-to-speech, transcription and embeddings through its OpenAI-compatible gateway at https://oai.deapi.ai/v1 (no chat/completions). Model ids are deAPI's native ids (Flux1schnell, Ltx2_3_22B_Dist_INT8, Kokoro, WhisperLargeV3, Bge_M3_FP16, ...) — there are no dall-e-3 / tts-1 / whisper-1 aliases.",
   },
+  pixelrouter: {
+    id: "pixelrouter",
+    serviceKinds: [],
+    alias: "pixelrouter",
+    name: "Pixel Router",
+    icon: "image",
+    color: "#FF632E",
+    textIcon: "PR",
+    website: "https://pixelrouter.ai",
+    authHint:
+      "Use a Pixel Router key from pixelrouter.ai/dashboard. Sandbox keys return saved samples using simulated funds. Live keys spend prepaid funds.",
+    apiHint:
+      "Choose pixelrouter/auto-image or pixelrouter/auto-video for automatic routing. To select a model, use its full ID, for example pixelrouter/bytedance/seedream-5-5 or pixelrouter/alibaba/wan-3-0-video.",
+  },
   wavespeed: {
     id: "wavespeed",
     serviceKinds: [],

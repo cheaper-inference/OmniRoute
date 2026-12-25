@@ -204,6 +204,76 @@ test("direct /v1/images/generations moves the key's USD spend and the limit then
   assert.equal(hits.length, 1, "the blocked call never reaches the upstream");
 });
 
+for (const route of ["direct", "provider-scoped", "combo", "sandbox"]) {
+  test(`Pixel Router ${route} image accounts the verified charge once against the calling key`, async () => {
+    const sandbox = route === "sandbox";
+    const model = "bytedance/seedream-5-5";
+    const target = `pixelrouter/${model}`;
+    const connection = await providersDb.createProviderConnection({
+      provider: "pixelrouter",
+      authType: "apikey",
+      name: "pixelrouter-image",
+      apiKey: sandbox ? "pr_test_" + "b".repeat(48) : "pr_live_" + "a".repeat(64),
+      isActive: true,
+      testStatus: "active",
+    });
+    const key = await createLimitedKey(0.03);
+    if (route === "combo") {
+      await combosDb.createCombo({ name: "router-images", strategy: "priority", models: [target] });
+    }
+    if (route === "provider-scoped" || sandbox) {
+      await updatePricing({ pixelrouter: { [model]: { output_cost_per_image: 0.09 } } });
+    }
+    const quote = { sandbox, type: "image", model, cost_usd: 0.05 };
+    let submits = 0;
+    globalThis.fetch = async (url) => {
+      if (String(url).endsWith("/quotes")) return Response.json(quote);
+      if (String(url).endsWith("/balance"))
+        return Response.json({ sandbox, frozen: false, available_usd: 1 });
+      assert.equal(String(url), "https://pixelrouter.ai/v1/generations");
+      submits++;
+      return Response.json({
+        ...quote,
+        id: (sandbox ? "gen_" : "live_") + "332ffb64-8caf-43c4-88bf-1d16dd8b410a",
+        status: "completed",
+        output: "https://pixelrouter.ai/media/lake.png",
+        cost_usd: 0.04,
+      });
+    };
+    const call = () => {
+      const request = generationRequest(key.key, route === "combo" ? "router-images" : target);
+      return route === "provider-scoped"
+        ? providerImageRoute.POST(request, { params: Promise.resolve({ provider: "pixelrouter" }) })
+        : imageRoute.POST(request);
+    };
+    const response = await call();
+    assert.equal(response.status, 200);
+    assert.deepEqual(Object.keys(await response.json()).sort(), ["created", "data"]);
+    const expected = sandbox ? 0 : 0.04;
+    if (route !== "provider-scoped") {
+      assert.equal(response.headers.get("X-OmniRoute-Cost-Status"), "known");
+      assert.equal(response.headers.get("X-OmniRoute-Response-Cost"), expected.toFixed(10));
+    }
+    const rows = core
+      .getDbInstance()
+      .prepare(
+        "SELECT api_key_id, connection_id, provider_cost_usd, calculated_cost_usd FROM usage_history"
+      )
+      .all();
+    assert.deepEqual(rows, [
+      {
+        api_key_id: key.id,
+        connection_id: connection.id,
+        provider_cost_usd: expected,
+        calculated_cost_usd: null,
+      },
+    ]);
+    assert.equal((await spendOf(key.key)).weeklySpentUsd, expected);
+    if (!sandbox) assert.equal((await call()).status, 429);
+    assert.equal(submits, 1);
+  });
+}
+
 test("image combo generation records usage and call_logs against the key and the selected connection", async () => {
   await updatePricing({ openai: { "gpt-image-2": IMAGE_PRICE } });
   const connection = await seedConnection("openai");
