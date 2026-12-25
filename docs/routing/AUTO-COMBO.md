@@ -105,8 +105,9 @@ closed when:
 
 - it filters by model family (`auto/glm`), by capability (`auto/vision`) or by the
   `free`/`pro` tier (`auto/coding:free`), or it is `auto/subscription`;
-- an operator setting decides who may serve: `hidePaidModels`, `freeAccessPolicy: "strict"`, a
-  model visibility list, or `excludeTosAvoid` when it skips a connected account;
+- an operator setting decides who may serve: `freeAccessPolicy: "strict"` always does, and
+  `hidePaidModels`, a model visibility list and `excludeTosAvoid` do when they skip a model of a
+  connected account, paused or not;
 - the API key excludes an account on that channel (see the next section).
 
 Any other empty route still expands to the active connections.
@@ -115,7 +116,13 @@ When only a missing quota reading leaves a closed route empty, the request first
 quota, renewing the account's expired sign-in if it has to. It waits up to 2.5 seconds, then
 checks the route again before it is refused.
 
-The message gives the reason without naming accounts:
+A route closed only by a setting or by the key, with no filter of its own, also waits for a locked
+model to come back. The limits are those of the
+[combo cooldown wait](../architecture/RESILIENCE_GUIDE.md#combo-cooldown-aware-retry): 90 seconds
+by default. A paused account is not waited for: the refusal is immediate and carries the time left.
+
+The message gives the reason without naming accounts. The reason looks only at the accounts the
+key can use:
 
 | Reason                                                        | What helps                                                                                              |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -132,9 +139,12 @@ streaming request that waited may already have its connection open: it receives 
 as an error event, without these headers.
 
 A model alias of an `auto` route gets the same refusal, the same wait for the quota and the same
-excluded accounts. A step of a stored combo does not: it neither waits for the quota nor reads the
-key's excluded accounts, and when its route is empty the next step answers. If no step can, the
-global fallback model still may.
+excluded accounts.
+
+A step of a stored combo is not refused: when its route is empty the next step answers, and if no
+step can, the global fallback model still may. A plain `auto` step waits for the quota first; an
+`auto/…` step does not. The key's excluded accounts are not read for the steps of a stored combo,
+for a global fallback model set to `auto`, or for an alias used while auto routing is switched off.
 
 ### Per-key candidate control (#7819, Level 1+2)
 
