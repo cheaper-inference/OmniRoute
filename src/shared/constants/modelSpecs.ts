@@ -969,6 +969,15 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
   },
+  // Not a suffix of `glm-5.3-flash`, so it needs its own entry to keep the flash limits.
+  "glm-5.3-flashx": {
+    maxOutputTokens: 131072,
+    contextWindow: 1000000,
+    thinkingBudgetCap: 38912,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+  },
   "glm-5.3": {
     maxOutputTokens: 131072,
     contextWindow: 1000000,
@@ -1244,10 +1253,18 @@ export function getCanonicalModelSpecId(
   const aliasHit = index.aliasCi.get(lower);
   if (aliasHit) return aliasHit;
 
+  // `claude-sonnet-5.5` is the same model as `claude-sonnet-5-5`.
+  const dashed = lower.replace(/(claude-[a-z]+-\d)\.(\d)/, "$1-$2");
+  const dashedHit = index.exactCi.get(dashed);
+  if (dashedHit) return dashedHit;
+
   // Prefix matching (case-insensitive) — same insertion-order iteration as before,
-  // first match wins.
+  // first match wins. The prefix must end at a name boundary (`glm-5.4` is not `glm-5`), and a
+  // mini or nano variant is a smaller model, not a suffix of the base one.
   for (const [lowerKey, canonical] of index.prefixCandidates) {
-    if (lower.startsWith(lowerKey)) return canonical;
+    if (!dashed.startsWith(lowerKey)) continue;
+    const rest = dashed.slice(lowerKey.length);
+    if (/^($|[@:([]|\.0(?!\d)|-(?!(?:mini|nano)\b))/.test(rest)) return canonical;
   }
 
   return null;

@@ -1,0 +1,1 @@
+- **fix(models):** a newer version or a mini/nano variant (for example `glm-5.4` or `gpt-5.4-mini`) no longer takes the context window and limits of an older model by name prefix.
