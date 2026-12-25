@@ -33,8 +33,12 @@ function isMistralHostedEndpoint(endpoint: unknown): boolean {
 function usesForeignEndpoint(modelsUrl: unknown): boolean {
   if (typeof modelsUrl !== "string") return false;
   const trimmed = modelsUrl.trim();
-  // A relative value rides on the base URL, which the caller already checked.
-  if (trimmed === "" || !/^https?:\/\//i.test(trimmed)) return false;
+  if (trimmed === "") return false;
+  // The probe treats anything that begins with "http" as an absolute URL and
+  // joins everything else onto the base URL, so this must use the same test --
+  // a scheme written as `https:/host` is absolute there even though it is not
+  // spelled the usual way.
+  if (!trimmed.startsWith("http")) return false;
   return !isMistralHostedEndpoint(trimmed);
 }
 
