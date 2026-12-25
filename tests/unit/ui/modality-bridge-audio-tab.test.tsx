@@ -118,6 +118,17 @@ describe("ModalityBridgeAudioTab", () => {
     return el;
   }
 
+  it("puts every switch at the end of its row, like the other settings pages", async () => {
+    const el = await render();
+    const rows = [...el.querySelectorAll("label[data-slot=switch]")];
+    expect(rows).toHaveLength(1);
+    for (const row of rows) {
+      expect(row.getAttribute("data-side")).toBe("right");
+      // `side` alone leaves the switch beside the text: the row has to span the card.
+      expect(row.classList.contains("w-full")).toBe(true);
+    }
+  });
+
   it("shows only transcription models and exposes selectable Auto", async () => {
     const el = await render();
     expect(fetchMock).toHaveBeenCalledWith("/api/models/catalog", {

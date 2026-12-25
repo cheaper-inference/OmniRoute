@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import net from "node:net";
+import { INFO_REPLY, startFakeRedis } from "../../../_helpers/fakeRedisServer.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-warmup-concurrency-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -31,29 +31,10 @@ test.after(() => {
  * A Redis that behaves. Counts accepted connections so a test can tell one
  * probe from two.
  */
-function startCountingRedis(): Promise<{
-  port: number;
-  connections: () => number;
-  close: () => void;
-}> {
-  return new Promise((resolve) => {
-    let n = 0;
-    const server = net.createServer((socket) => {
-      n += 1;
-      socket.on("error", () => {});
-      socket.on("data", (buf) => {
-        if (buf.toString().toLowerCase().includes("info")) {
-          const body = "redis_version:7.0.0\r\n";
-          socket.write(`$${body.length}\r\n${body}\r\n`);
-          return;
-        }
-        socket.write("+PONG\r\n");
-      });
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      resolve({ port, connections: () => n, close: () => server.close() });
-    });
+function startCountingRedis() {
+  return startFakeRedis(([cmd]) => {
+    if (cmd === "info") return INFO_REPLY;
+    return cmd === "ping" ? "+PONG\r\n" : "+OK\r\n";
   });
 }
 
@@ -71,6 +52,12 @@ test("concurrent callers share one probe instead of each opening a Redis client"
     const [a, b] = await Promise.all([getCircuitBreakerStore(), getCircuitBreakerStore()]);
 
     assert.strictEqual(a, b, "both callers should get the same store instance");
+    // A refused probe would also hand both callers one (SQLite) instance, so check
+    // the probe actually succeeded against the fake.
+    assert.ok(
+      a.constructor.name.includes("Redis"),
+      `expected a Redis-backed store, got ${a.constructor.name}`
+    );
     assert.equal(
       redis.connections(),
       1,

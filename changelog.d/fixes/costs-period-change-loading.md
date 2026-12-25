@@ -1,0 +1,1 @@
+- **fix(dashboard):** after the period or the key filter changes, Costs shows its loading state instead of the previous figures under the new label, and CSV and JSON export wait for the new figures. A failed read now shows the error with a Retry button, and the period control stays on the page.
