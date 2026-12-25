@@ -75,15 +75,6 @@ const WAVE: MediaWaveExpectation[] = [
     keyless: false,
   },
   {
-    id: "serply-search",
-    alias: "serply-search",
-    collection: "SEARCH_PROVIDERS",
-    endpoints: { webSearch: { url: "https://api.serply.io/v1/search/", authHeader: "x-api-key" } },
-    hasFree: true,
-    quota: { amount: 0, unit: "queries", period: "month" },
-    keyless: false,
-  },
-  {
     id: "fastcrw",
     alias: "fastcrw",
     collection: "SEARCH_PROVIDERS",
@@ -530,30 +521,6 @@ test("the serpbase key check reads the balance and rejects a 200 body that repor
   assert.equal(await check({ status: 1020 }), true);
 });
 
-test("serply caps the page at ten and starts at the offset", async (t) => {
-  const { status, data, url, init, headers } = await search(
-    t,
-    "serply-search",
-    () =>
-      Response.json({
-        results: [{ title: "First", link: "https://example.com/1", description: "One" }],
-      }),
-    { offset: 7, max_results: 40, country: "br" }
-  );
-  assert.equal(status, 200, JSON.stringify(data));
-  assert.deepEqual(found(data), [["First", "https://example.com/1", "One"]]);
-  assert.equal(data.usage.search_cost_usd, 0.002);
-  assert.equal(url.origin + url.pathname, "https://api.serply.io/v1/search/");
-  assert.deepEqual(Object.fromEntries(url.searchParams), {
-    q: t.name,
-    num: "10",
-    start: "7",
-    gl: "br",
-  });
-  assert.equal(init.redirect, "error");
-  assert.equal(headers.get("X-Api-Key"), keyFor("serply-search"));
-});
-
 test("fastcrw sends the domain filters and checks them again on the answer", async (t) => {
   const { status, data, url, init, headers } = await search(
     t,
@@ -821,8 +788,10 @@ test("dataforseo bills the cost its answer reports", async (t) => {
 });
 
 test("a cost in the answer of another provider changes nothing", async (t) => {
-  const { data } = await search(t, "serply-search", () => Response.json({ results: [], cost: 5 }));
-  assert.deepEqual(data.usage, { queries_used: 1, search_cost_usd: 0.002 });
+  const { data } = await search(t, "serpsearch-search", () =>
+    Response.json({ results: [], cost: 5 })
+  );
+  assert.deepEqual(data.usage, { queries_used: 1, search_cost_usd: 0.0005 });
 });
 
 test("the dataforseo key check reads the account data", async (t) => {

@@ -1962,19 +1962,6 @@
       }
     },
     {
-      "providerId": "serply-search",
-      "addedOn": "2026-12-24",
-      "discoveredVia": "provider-page",
-      "sourceUrl": "https://serply.io/pricing",
-      "checkedAt": "2026-12-24",
-      "checkedExcerpt": "Every new account starts here. No card required - 2,500 successful requests across any of the Serply APIs, to use in your first 30 days.",
-      "tos": {
-        "verdict": "ambiguous",
-        "url": "https://serply.io/terms",
-        "checkedAt": "2026-12-24"
-      }
-    },
-    {
       "providerId": "fastcrw",
       "addedOn": "2026-12-24",
       "discoveredVia": "provider-page",
@@ -12651,38 +12638,6 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://serpbase.dev/docs/google_web_search",
-          "checkedAt": "2026-12-24"
-        }
-      ],
-      "historicalGaps": []
-    },
-    "serply-search": {
-      "evidence": [
-        {
-          "fact": {
-            "scope": "provider",
-            "field": "terms"
-          },
-          "source": "official-doc",
-          "sourceUrl": "https://serply.io/terms",
-          "checkedAt": "2026-12-24"
-        },
-        {
-          "fact": {
-            "scope": "provider",
-            "field": "baseUrl"
-          },
-          "source": "official-doc",
-          "sourceUrl": "https://serply.io/docs/resources/google-search",
-          "checkedAt": "2026-12-24"
-        },
-        {
-          "fact": {
-            "scope": "provider",
-            "field": "authType"
-          },
-          "source": "official-doc",
-          "sourceUrl": "https://serply.io/docs/resources/google-search",
           "checkedAt": "2026-12-24"
         }
       ],

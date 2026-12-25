@@ -362,10 +362,6 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
     url: "https://api.serpbase.dev/account/credits",
     init: { method: "GET", headers: { Accept: "application/json", "X-API-Key": apiKey } },
   }),
-  "serply-search": (apiKey) => ({
-    url: "https://api.serply.io/v1/search/?q=test&num=1",
-    init: { method: "GET", headers: { Accept: "application/json", "X-Api-Key": apiKey } },
-  }),
   fastcrw: (apiKey) => ({
     url: "https://api.fastcrw.com/v1/search",
     init: {

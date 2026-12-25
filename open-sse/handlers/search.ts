@@ -47,7 +47,6 @@ import * as serpsearchSearch from "./search/serpsearchSearch.ts";
 import * as outcrawlSearch from "./search/outcrawlSearch.ts";
 import * as wikipediaSearch from "./search/wikipediaSearch.ts";
 import * as serpbaseSearch from "./search/serpbaseSearch.ts";
-import * as serplySearch from "./search/serplySearch.ts";
 import * as fastcrwSearch from "./search/fastcrwSearch.ts";
 import * as apiserpentSearch from "./search/apiserpentSearch.ts";
 import * as dataforseoSearch from "./search/dataforseoSearch.ts";
@@ -825,7 +824,6 @@ const requestBuilders: Record<string, SearchRequestBuilder> = {
   outcrawl: outcrawlSearch.buildOutcrawlSearchRequest,
   "wikipedia-search": wikipediaSearch.buildWikipediaSearchRequest,
   "serpbase-search": serpbaseSearch.buildSerpbaseSearchRequest,
-  "serply-search": serplySearch.buildSerplySearchRequest,
   fastcrw: fastcrwSearch.buildFastcrwSearchRequest,
   "apiserpent-search": apiserpentSearch.buildApiserpentSearchRequest,
   "dataforseo-search": dataforseoSearch.buildDataforseoSearchRequest,
@@ -1489,7 +1487,6 @@ const responseNormalizers: Record<string, SearchResponseNormalizer> = {
   outcrawl: withDomainFilter(outcrawlSearch.normalizeOutcrawlSearchResponse),
   "wikipedia-search": withDomainFilter(wikipediaSearch.normalizeWikipediaSearchResponse),
   "serpbase-search": withDomainFilter(serpbaseSearch.normalizeSerpbaseSearchResponse),
-  "serply-search": withDomainFilter(serplySearch.normalizeSerplySearchResponse),
   fastcrw: withDomainFilter(fastcrwSearch.normalizeFastcrwSearchResponse),
   "apiserpent-search": withDomainFilter(apiserpentSearch.normalizeApiserpentSearchResponse),
   "dataforseo-search": withDomainFilter(dataforseoSearch.normalizeDataforseoSearchResponse),
