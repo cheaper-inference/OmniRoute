@@ -1236,7 +1236,7 @@ function summarizeLifecycle(
   if (k.scopes.includes("manage")) {
     badges.push({
       id: "scope-manage",
-      label: "manage",
+      label: t("filterTypeManage"),
       tone: "error",
       icon: "admin_panel_settings",
     });
@@ -1252,7 +1252,7 @@ function summarizeLifecycle(
   if (k.isBanned) {
     badges.push({
       id: "banned",
-      label: "BANNED",
+      label: t("filterStatusBanned"),
       tone: "error",
       icon: "gavel",
     });
