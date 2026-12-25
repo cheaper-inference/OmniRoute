@@ -1,0 +1,1 @@
+- **fix(retention):** the start-up pass now respects the clean-up switch. With `retention.autoCleanupEnabled` set to `false`, a restart no longer deletes old usage history, call logs, proxy logs, request details and audit entries. The row-count limits still apply. ([#24071](https://github.com/cheaper-inference/OmniRoute/pull/24071))
