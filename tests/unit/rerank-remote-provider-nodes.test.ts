@@ -22,7 +22,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const { isLoopbackNodeHost } = await import("../../src/shared/network/loopbackNodeHost.ts");
 const { isEligibleProviderNodeHost, isRemoteNodeHostAllowedByPolicy } =
   await import("../../src/shared/network/providerNodeHost.ts");
-const { RERANK_REMOTE_NODES_FLAG, selectRerankProviderNodes } =
+const { RERANK_REMOTE_NODES_FLAG, selectRerankProviderNodes, buildDynamicRerankProvider } =
   await import("../../src/app/api/v1/_shared/rerankProviderNodes.ts");
 const { isLoopbackNodeHost: audioLoopback } =
   await import("../../open-sse/config/audioRegistry.ts");
@@ -137,6 +137,42 @@ test.describe("remote node policy", () => {
     assert.equal(isEligibleProviderNodeHost(LAN_NODE.baseUrl, { allowRemote: false }), false);
     assert.equal(isEligibleProviderNodeHost(LAN_NODE.baseUrl, { allowRemote: true }), true);
     assert.equal(isEligibleProviderNodeHost(METADATA_NODE.baseUrl, { allowRemote: true }), false);
+  });
+});
+
+test.describe("buildDynamicRerankProvider URL spelling", () => {
+  const node = (baseUrl: string) => ({
+    id: "openai-compatible-rerank-spell",
+    prefix: "spell",
+    baseUrl,
+    apiType: "rerank",
+  });
+
+  test("explicit …/reranks (DashScope-compatible gateway spelling) is kept verbatim", () => {
+    const p = buildDynamicRerankProvider(node("https://gw.example.com/v1/reranks"));
+    assert.equal(p.baseUrl, "https://gw.example.com/v1/reranks");
+    assert.equal(p.id, "spell");
+  });
+
+  test("explicit …/rerank is kept verbatim (no double /v1/rerank)", () => {
+    const p = buildDynamicRerankProvider(node("https://api.example.com/v1/rerank"));
+    assert.equal(p.baseUrl, "https://api.example.com/v1/rerank");
+  });
+
+  test("trailing slash before an explicit endpoint is stripped, endpoint kept", () => {
+    const p = buildDynamicRerankProvider(node("https://gw.example.com/v1/reranks/"));
+    assert.equal(p.baseUrl, "https://gw.example.com/v1/reranks");
+  });
+
+  test("plain base still appends /v1/rerank (previous behavior)", () => {
+    assert.equal(
+      buildDynamicRerankProvider(node("http://127.0.0.1:8000/v1")).baseUrl,
+      "http://127.0.0.1:8000/v1/rerank"
+    );
+    assert.equal(
+      buildDynamicRerankProvider(node("http://10.10.50.19:8888")).baseUrl,
+      "http://10.10.50.19:8888/v1/rerank"
+    );
   });
 });
 

@@ -42,13 +42,28 @@ export interface DynamicRerankProvider {
  * Build a dynamic rerank provider from a provider_node. OpenAI-compatible backends
  * (oMLX, vLLM, Infinity, TEI behind a gateway, …) expose `/v1/rerank` under the same base
  * URL as chat/embeddings.
+ *
+ * A baseUrl that already points at a rerank endpoint (…/rerank or a provider's own
+ * spelling such as DashScope-compatible gateways' …/reranks) is used as-is — appending
+ * /v1/rerank there would produce a doubled path (…/v1/reranks/v1/rerank) that 404s.
  */
 export function buildDynamicRerankProvider(node: RerankProviderNodeRow): DynamicRerankProvider {
   if (!node.prefix || !node.baseUrl || !node.id) {
     throw new Error("Invalid provider_node: missing id, prefix or baseUrl");
   }
+  const stripped = node.baseUrl.replace(/\/+$/, "");
+  // Explicit rerank endpoint wins verbatim; anything else gets /v1/rerank appended.
+  if (/\/reranks?$/.test(stripped)) {
+    return {
+      id: node.prefix,
+      baseUrl: stripped,
+      authType: "apikey",
+      authHeader: "bearer",
+      providerId: node.id,
+    };
+  }
   // Strip trailing /v1 if present — we'll add /rerank
-  let base = node.baseUrl.replace(/\/+$/, "");
+  let base = stripped;
   if (base.endsWith("/v1")) base = base.slice(0, -3);
   return {
     id: node.prefix,
