@@ -2,6 +2,8 @@ import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
 } from "../utils/providerHttpAttempts.ts";
+import type { CredentialSnapshotCarrier } from "../utils/credentialProtectionTypes.ts";
+import { scanClientSnapshot } from "./chatCore/clientSnapshotScan.ts";
 import { finalizeTranslatedRequest } from "./chatCore/translatedRequestFinalize.ts";
 import { isPassiveCodex, adoptPassiveCodex } from "../services/tokenRefresh/passiveCodex.ts";
 import { isAntigravityRequestRefusal } from "../services/antigravity429Guard.ts";
@@ -1159,12 +1161,32 @@ async function handleChatCoreInner({
   // Use credentials.connectionId as a fallback so that requests without an
   // explicit session-level connectionId still register in the pendingRequests map.
   const pendingConnId = connectionId || credentials?.connectionId || null;
+  // The snapshot hook is optional: direct core callers (model validation, the responses
+  // handler) omit it, and the baseline kept the client body for them. One scan feeds both the
+  // pending preview and the detailed log; if it fails, the copy is dropped rather than failing
+  // the request or falling back to the raw body.
+  const envelope = clientRawRequest as CredentialSnapshotCarrier | null | undefined;
+  const snapshotHook = envelope?.credentialProtection?.scanSnapshot;
+  const scannedClientSnapshot =
+    envelope && snapshotHook ? await scanClientSnapshot(snapshotHook, envelope, log) : undefined;
+  // One encoding for "the copy is gone": a failed hook (null) or a failed envelope redaction.
+  // Only a missing hook falls back to the live body.
+  const snapshotDropped =
+    scannedClientSnapshot === null || envelope?.credentialProtectionLogState === "failed";
+  const clientPreviewBody = snapshotHook
+    ? snapshotDropped
+      ? null
+      : (scannedClientSnapshot?.body ?? body)
+    : undefined;
   const pendingRequestId =
     trackPendingRequest(model, provider, pendingConnId, true, {
       clientEndpoint: clientRawRequest?.endpoint || "/v1/chat/completions",
       clientRequest: upstreamOnlyBody
         ? upstreamOnlyPendingPayload()
-        : redactPendingBody(clientRawRequest?.body ?? body, videoBridgeObserved),
+        : redactPendingBody(
+            clientPreviewBody === undefined ? (clientRawRequest?.body ?? body) : clientPreviewBody,
+            videoBridgeObserved
+          ),
       providerRequest: initialPendingBody(body, effectiveModel, videoBridgeObserved, upstreamOnlyBody),
       stage: "registered",
       correlationId,
@@ -1533,8 +1555,22 @@ async function handleChatCoreInner({
     comboName: typeof comboName === "string" ? comboName : null,
   });
   // 0. Log client raw request (before format conversion) — redacts video transcript
-  // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts.
-  logClientRawRequestRedacted(reqLogger, clientRawRequest, videoBridgeObserved);
+  // cues in the logged copy only; see videoBridgeSnapshotRedaction.ts. The scan already ran once
+  // for the pending preview and is skipped entirely when this sink is disabled.
+  const loggedClientSnapshot =
+    detailedLoggingEnabled && !videoBridgeObserved
+      ? snapshotHook
+        ? snapshotDropped
+          ? null
+          : (scannedClientSnapshot ?? null)
+        : clientRawRequest
+      : null;
+  // Every envelope builder sets endpoint; the carrier type keeps it optional for tests.
+  logClientRawRequestRedacted(
+    reqLogger,
+    loggedClientSnapshot as unknown as Parameters<typeof logClientRawRequestRedacted>[1],
+    videoBridgeObserved
+  );
   const reasoningRouteDecision =
     body && typeof body === "object"
       ? (body as Record<string, unknown>)._omnirouteReasoningRouteTrace

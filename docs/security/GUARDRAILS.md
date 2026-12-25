@@ -16,8 +16,18 @@ upstream responses (`postCall`).
 The system is **fail-open**: if a guardrail throws while executing, the registry
 records the error and continues with the next guardrail rather than failing the
 request. Blocking is an explicit decision (`block: true`), never an accident.
-The one exception is an aborted request: when the caller's `signal` is aborted,
-a throwing guardrail rejects the hook run instead of being skipped.
+Two exceptions. An aborted request rejects the hook run instead of being
+skipped. And when the credential-protection policy is on, the request-body scan
+fails closed: a payload it cannot scan (too deep, too wide, too many spans,
+over its time or memory budget) is answered with a content-free
+`503 credential_redaction_failed`, and the `credential-masker` guardrail cannot
+be disabled through `x-omniroute-disabled-guardrails`, an API-key attribute or a
+setting while that policy is on. If reading the saved policy fails, the policy
+resolves to disabled (opt-in default). Alongside the label names above, the
+shared label list also matches `private_key`, `credential`, `cookie`,
+`session_key`, `signing_key` and `encryption_key` (underscore or hyphen). A
+structured field explicitly named as a credential (for example `api_key` or
+`password`) has its string value redacted without a minimum length.
 
 The hooks do **not** run on every route or every response. Read
 [Coverage and limits](#coverage-and-limits) before relying on a guardrail as a
@@ -951,9 +961,11 @@ to the upstream provider or back to the client.
   `password: required` stays readable; a value that starts with `$` or `%` (a
   variable reference) is left alone.
 - The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
-  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
-  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
-  forwarded unmasked.
+  (`meta.credentialsRedacted`, `meta.count`). A payload nested deeper than 64 levels cannot be
+  checked by this guardrail, so it is refused rather than forwarded unmasked. With the
+  credential-protection policy on, the request-body scanner adds its own fail-closed limits
+  (depth, width, span count, time and memory budgets) and surfaces them as the fixed
+  `503 credential_redaction_failed` described above.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
 

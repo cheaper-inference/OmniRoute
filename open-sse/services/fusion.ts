@@ -23,6 +23,8 @@ import { extractTextContent } from "../translator/helpers/geminiHelper.ts";
 import { runFusionPanelCall } from "../utils/fusionPanelContext.ts";
 import type { PerTargetAdmissionHook } from "./admission/types.ts";
 import type { ComboLogger, HandleSingleModel, ResolvedComboTarget } from "./combo/types.ts";
+import { isCredentialProtectionFailure } from "../utils/credentialProtectionTypes.ts";
+import { throwAfterDiscardingResponse } from "../utils/discardResponse.ts";
 
 // Fusion tuning. Overridable per-combo via combo.config.fusionTuning.
 export const FUSION_DEFAULTS = {
@@ -165,7 +167,7 @@ type Sentinel = { __timeout?: true; __error?: unknown };
 
 // Resolve a Response (or sentinel) within ms; the loser keeps running but is ignored.
 function withTimeout(promise: Promise<Response>, ms: number): Promise<Response | Sentinel> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const t = setTimeout(() => resolve({ __timeout: true }), ms);
     Promise.resolve(promise)
       .then((v) => {
@@ -174,6 +176,10 @@ function withTimeout(promise: Promise<Response>, ms: number): Promise<Response |
       })
       .catch((e) => {
         clearTimeout(t);
+        if (isCredentialProtectionFailure(e)) {
+          reject(e);
+          return;
+        }
         resolve({ __error: e });
       });
   });
@@ -187,12 +193,14 @@ function withTimeout(promise: Promise<Response>, ms: number): Promise<Response |
  *
  * Returns a sparse array aligned to `calls` (undefined = not yet / dropped).
  */
+type PanelResults = Array<Response | Sentinel | undefined> & { fatalError?: unknown };
+
 export function collectPanel(
   calls: Array<Promise<Response | Sentinel>>,
   cfg: { minPanel: number; stragglerGraceMs: number; panelHardTimeoutMs: number }
-): Promise<Array<Response | Sentinel | undefined>> {
-  return new Promise((resolve) => {
-    const out: Array<Response | Sentinel | undefined> = new Array(calls.length);
+): Promise<PanelResults> {
+  return new Promise((resolve, reject) => {
+    const out: PanelResults = new Array(calls.length);
     let settled = 0;
     let ok = 0;
     let finished = false;
@@ -212,8 +220,19 @@ export function collectPanel(
         })
         .catch((e) => {
           out[i] = { __error: e };
+          if (isCredentialProtectionFailure(e)) {
+            // A straggler that fails closed after quorum must still veto the fused answer.
+            out.fatalError = e;
+            if (!finished) {
+              finished = true;
+              clearTimeout(hardTimer);
+              if (graceTimer) clearTimeout(graceTimer);
+              reject(e);
+            }
+          }
         })
         .finally(() => {
+          if (finished) return;
           settled++;
           const slot = out[i] as Response | undefined;
           if (slot && (slot as Response).ok) ok++;
@@ -414,6 +433,7 @@ export async function handleFusionChat({
       continue;
     }
     if (sentinel.__error) {
+      if (isCredentialProtectionFailure(sentinel.__error)) throw sentinel.__error;
       log.warn("FUSION", `Panel ${model} threw`, {
         error: sanitizeErrorMessage(sentinel.__error as Error),
       });
@@ -468,7 +488,9 @@ export async function handleFusionChat({
     // answer directly with the lone survivor (issue #6454).
     if (!hasExplicitJudge) {
       log.info("FUSION", `Only ${answers[0].model} succeeded — answering directly (no fusion)`);
-      return dispatchFusionModel(handleSingleModel, body, answers[0].target);
+      const direct = await dispatchFusionModel(handleSingleModel, body, answers[0].target);
+      if (settled.fatalError) throwAfterDiscardingResponse(direct, settled.fatalError);
+      return direct;
     }
     // An explicit judgeModel IS configured: honor it even with a single
     // surviving panel answer, rather than silently substituting the panel
@@ -498,5 +520,7 @@ export async function handleFusionChat({
   // 4. Judge analyzes + writes one final answer (streams to client if requested).
   const judgeBody = appendUserTurn(body, buildJudgePrompt(answers));
   log.info("FUSION", `Judging ${answers.length} answers with ${effectiveJudge}`);
-  return dispatchFusionModel(handleSingleModel, judgeBody, effectiveJudgeTarget);
+  const judged = await dispatchFusionModel(handleSingleModel, judgeBody, effectiveJudgeTarget);
+  if (settled.fatalError) throwAfterDiscardingResponse(judged, settled.fatalError);
+  return judged;
 }

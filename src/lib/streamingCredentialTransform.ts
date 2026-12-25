@@ -1,3 +1,4 @@
+import { getCredentialPolicy } from "./guardrails/credentialProtectionScope";
 import {
   createSseTextTransform,
   classifyField,
@@ -89,6 +90,13 @@ function resolveMaxDeferredBytes(options?: CredentialTransformOptions): number {
  * in the disabled list.
  */
 export function isCredentialTransformEnabled(gate: CredentialGate): boolean {
+  // Inside a request the scope is the only reader: it already resolved the env/settings
+  // precedence, so a mid-request settings fault cannot flip this lane in the privacy-wrong
+  // direction. Outside a scope fall back to the historical gate. Downstream, masking also
+  // disables the semantic-cache write and the Gemini replay key, which is the trade the operator
+  // accepted by enabling the policy.
+  const scoped = getCredentialPolicy();
+  if (scoped) return scoped.enabled;
   return (
     gate.credentialRedactionEnabled === true &&
     !gate.credentialDisabledGuardrails.includes("credential-masker")

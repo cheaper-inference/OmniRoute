@@ -8,6 +8,7 @@
  */
 
 import { type StageName, renderPrompt } from "./prompts";
+import { isCredentialProtectionFailure } from "@omniroute/open-sse/utils/credentialProtectionTypes.ts";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -212,6 +213,7 @@ async function executeStage(
       outputTokens: result.outputTokens,
     };
   } catch (err) {
+    if (isCredentialProtectionFailure(err)) throw err;
     return {
       stage: stage.name,
       text: "",

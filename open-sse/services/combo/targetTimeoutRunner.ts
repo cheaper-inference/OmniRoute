@@ -10,6 +10,7 @@
  * See _tasks/superpowers/plans/2026-07-03-blocoJ-combo-hotpath-decomposition.md (Task 1).
  */
 import { buildErrorBody, errorResponse, sanitizeErrorMessage } from "../../utils/error.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 import { DECLARED_FIRST_OUTPUT_WAIT_CAP_MS } from "../comboConfig.ts";
 import { requestMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
 import { parseModel } from "../model.ts";
@@ -412,9 +413,11 @@ export function buildTargetTimeoutRunner(deps: {
           `Reasoning holdback is not applied to ${modelStr}: it needs the per-model timeout to bound the hold and that timeout is disabled — reasoning streams to the client as it arrives`
         );
       }
-      return handleSingleModel(b, modelStr, target).catch((err) =>
-        errorResponse(502, err?.message ?? "Upstream model error")
-      );
+      return handleSingleModel(b, modelStr, target).catch((err) => {
+        // A protection failure is not an upstream fault: let it reach the handler's fixed 503.
+        if (isCredentialProtectionFailure(err)) throw err;
+        return errorResponse(502, err?.message ?? "Upstream model error");
+      });
     }
 
     const startedAt = Date.now();
@@ -463,6 +466,7 @@ export function buildTargetTimeoutRunner(deps: {
     try {
       dispatched = await Promise.race([
         handleSingleModel(b, modelStr, targetWithSignal).catch((err) => {
+          if (isCredentialProtectionFailure(err)) throw err;
           if (budget.isExpired()) {
             // Inner call rejected because we aborted it. The synthetic 504 from timeoutPromise
             // already won the race; resolve cleanly without leaking err.message.
@@ -472,7 +476,8 @@ export function buildTargetTimeoutRunner(deps: {
         }),
         timeoutPromise,
       ]).catch((raceErr) => {
-        // Defensive: should never fire — both race branches always resolve.
+        // A protection failure keeps its fixed, content-free envelope; never wrap it in 502 text.
+        if (isCredentialProtectionFailure(raceErr)) throw raceErr;
         const detail = raceErr instanceof Error ? raceErr.message : String(raceErr);
         log.error?.(
           "COMBO",

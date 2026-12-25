@@ -17,6 +17,10 @@ import {
 } from "../services/freshSessionAdmission";
 import * as chatAdmission from "./chatAdmission.ts";
 import { buildClientRawRequest, resolveDispatchClientRawRequest } from "./chat/clientRawRequest.ts";
+import { expandAndRescanCredentialBody, noteChatRequestId } from "./chat/credentialProtection.ts";
+import { isCredentialProtectionFailure, protectHandoff } from "./chat/credentialProtection.ts";
+import { protectInitialCredentialBody, protectRestoredInput } from "./chat/credentialProtection.ts";
+import { installClientSnapshotHook, protectChatDispatch } from "./chat/credentialProtection.ts";
 import type { ComboStalledConnections } from "./chat/comboStalledConnections.ts";
 import {
   createRevokedCredentialFailoverGuard,
@@ -94,10 +98,8 @@ import {
   isVerifiedNativeCodexRequest,
   projectCodexRequestTraceMetadata,
 } from "@omniroute/open-sse/config/codexIdentity.ts";
-import { runWithTurnExecutionOwnership } from "@omniroute/open-sse/handlers/chatCore/turnExecutionContext.ts";
 import { resolveComboCompressionOptions } from "./chat/comboCompressionOptions.ts";
 import { resolveComboConfig } from "@omniroute/open-sse/services/comboConfig.ts";
-import { injectHandoffIntoBody } from "@omniroute/open-sse/services/contextHandoff.ts";
 import { runWithTransientBackendRetry } from "@omniroute/open-sse/services/transientBackendRetry.ts";
 import { isClaudeEmptyStreamPreflightEnabled } from "@omniroute/open-sse/services/streamRecovery.ts";
 import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
@@ -167,7 +169,6 @@ import {
 } from "@/lib/providers/requestDefaults";
 import { guardrailRegistry, resolveDisabledGuardrails } from "@/lib/guardrails";
 import { getActiveRequestTokenVault } from "@/lib/pii/tokenVault";
-import { runWithRequestTokenVault } from "@/lib/pii/requestTokenVaultScope";
 import {
   resolveModelOrError,
   comboTargetCredentialProviderId,
@@ -436,7 +437,7 @@ const comboPromoteDeps = { updateCombo, info: log.info, warn: log.warn };
 // 100k-token /v1/messages body survived forced GC through `onStateChange` (JON-562). The
 // callbacks the breaker stores therefore never close over request state.
 function breakerCountsAsFailure(error: unknown): boolean {
-  return !isLocalStreamLifecycleError(error);
+  return !isLocalStreamLifecycleError(error) && !isCredentialProtectionFailure(error);
 }
 
 /** The trusted live combo test's agent guard exemption, also when a safety-net redirect carries it. */
@@ -540,6 +541,7 @@ async function handleAdmittedChat(
 ) {
   // Pipeline: Start request telemetry
   const reqId = correlationId || generateRequestId();
+  noteChatRequestId(reqId);
   const telemetry = new RequestTelemetry(reqId);
 
   let body;
@@ -558,6 +560,8 @@ async function handleAdmittedChat(
       correlationId: reqId,
     });
   }
+
+  body = await protectInitialCredentialBody(body, signal);
 
   if ((body = rejectPayload(body, request, reqId)) instanceof Response) return body;
   // Only the server's policy resolver may attach execution directives or route traces.
@@ -666,8 +670,7 @@ async function handleAdmittedChat(
     );
   }
 
-  // Opt-in prompt templates (OMNIROUTE_PROMPT_TEMPLATES=1): expand `template://slug` messages.
-  const templated = expandChatPromptTemplates(body);
+  const templated = await expandAndRescanCredentialBody(body, signal, expandChatPromptTemplates);
   if (templated instanceof Response) return templated;
   body = templated;
 
@@ -1003,7 +1006,11 @@ async function handleAdmittedChat(
     const deltaInput = Array.isArray((body as { input?: unknown }).input)
       ? (body as { input: unknown[] }).input
       : [];
-    body = { ...body, input: withStoredHistory(deltaInput, stored) };
+    body = await protectRestoredInput(
+      body as Record<string, unknown>,
+      withStoredHistory(deltaInput, stored),
+      signal
+    );
     delete (body as { previous_response_id?: unknown }).previous_response_id;
     // resume flag for the attempt store in handleChatCore (inherited downstream via body).
     (body as { _omniroutePreviousResponseResumed?: boolean })._omniroutePreviousResponseResumed =
@@ -1042,6 +1049,7 @@ async function handleAdmittedChat(
       body as { input: unknown[] }
     ).input;
   }
+  await installClientSnapshotHook(clientRawRequest, body, signal);
 
   // Guardrail pre-call pipeline — prompt injection, PII masking, and future custom rules.
   telemetry.startPhase("validate");
@@ -1638,6 +1646,7 @@ async function handleAdmittedChat(
           `Global fallback ${fallbackModel} also failed (${fallbackResponse.status})`
         );
       } catch (err: any) {
+        if (isCredentialProtectionFailure(err)) throw err;
         log.warn("GLOBAL_FALLBACK", `Global fallback error: ${err?.message || "unknown"}`);
       }
     }
@@ -1766,16 +1775,9 @@ async function handleAdmittedChat(
   );
 }
 
-// One turn-execution ownership scope per client request (#18716): every account retry, rotation
-// and combo leg of this request re-enters chatCore under it and reuses the turn slot the request
-// already holds instead of 409ing itself. A scope per dispatch would not span those attempts.
-// The reversible PII vault is scoped the same way: one vault per client request, restored once
-// on the response that leaves here (a no-op unless both PII vault flags are on).
+// One turn scope and PII vault span every retry (#18716).
 const handleChatWithAdmission = chatAdmission.withChatAdmission(
-  (...args: Parameters<typeof handleChatImplementation>) =>
-    runWithRequestTokenVault(() =>
-      runWithTurnExecutionOwnership(() => handleChatImplementation(...args))
-    )
+  protectChatDispatch(handleChatImplementation)
 );
 
 export async function handleChat(...args: Parameters<typeof handleChatWithAdmission>) {
@@ -2236,7 +2238,7 @@ async function handleSingleModelChat(
       runtimeOptions.emergencyFallbackTried === true ||
       runtimeOptions.providerFailoverPending === true
   );
-  const requestSignal = clientRawRequest?.signal ?? request?.signal ?? null;
+  const reqSignal = clientRawRequest?.signal ?? request?.signal ?? null;
   // Cumulative cap across all waits for this request (#7360 follow-up) — mirrors
   // combo.ts's comboCooldownBudgetLeftMs. Declared outside requestAttemptLoop so
   // it persists (and only decreases) across `continue requestAttemptLoop` retries.
@@ -2500,7 +2502,7 @@ async function handleSingleModelChat(
 
             const completed = await waitForCooldownAwareRetry(
               retryDecision.waitMs,
-              requestSignal,
+              reqSignal,
               retryDecision.retryAfter
             );
             if (!completed) {
@@ -2723,9 +2725,9 @@ async function handleSingleModelChat(
       ) {
         const handoff = getHandoff(handoffSessionId, comboName);
         if (handoff && handoff.fromAccount !== credentials.connectionId) {
-          // Inject only after a real account switch. The combo loop itself cannot
-          // reliably detect this because account selection happens inside auth.
-          requestBody = injectHandoffIntoBody(requestBody, handoff, undefined, sourceFormat);
+          requestBody = await protectHandoff(requestBody, handoff, sourceFormat, reqSignal).catch(
+            (error: unknown) => (releaseAttempt(), Promise.reject(error))
+          );
           injectedHandoff = handoff;
           log.info(
             "CONTEXT_RELAY",
@@ -2827,7 +2829,7 @@ async function handleSingleModelChat(
           ? { ...preferredFailoverSettings, enabled: false }
           : preferredFailoverSettings
       );
-      const transportRejection = await authorizeRequiredApiKeyStream(requestSignal, releaseAttempt);
+      const transportRejection = await authorizeRequiredApiKeyStream(reqSignal, releaseAttempt);
       if (transportRejection) return transportRejection;
       const checkVisionUrls =
         runtimeOptions.requireNativeVision ||
@@ -3047,7 +3049,7 @@ async function handleSingleModelChat(
         if (
           preferredDeadline.mayRotateOnRequestTimeout &&
           !(preferredFailoverUsed || singleUpstreamAttempt) &&
-          requestSignal?.aborted !== true
+          reqSignal?.aborted !== true
         ) {
           preferredFailoverUsed = true;
           noteAccountFallback("pre_response_timeout", credentials.connectionId);
@@ -3070,7 +3072,7 @@ async function handleSingleModelChat(
           museOwner,
           result,
           `${provider}/${model}`,
-          requestSignal?.aborted === true || singleUpstreamAttempt
+          reqSignal?.aborted === true || singleUpstreamAttempt
         );
         if (museDelayMs !== null) {
           await new Promise((resolve) => setTimeout(resolve, museDelayMs));
@@ -3169,7 +3171,7 @@ async function handleSingleModelChat(
           result.errorCode,
           streamReadinessTimeoutRetries,
           isCombo,
-          requestSignal?.aborted === true
+          reqSignal?.aborted === true
         ) &&
         !noInRequestFallback
       ) {
@@ -3199,7 +3201,7 @@ async function handleSingleModelChat(
           !noInRequestFallback &&
           // #16438 (flag-gated): never spend a retry on a client that already left, and
           // let the combo own empty_content recovery so the two layers never stack.
-          !(emptyTurnRecovery && requestSignal?.aborted) &&
+          !(emptyTurnRecovery && reqSignal?.aborted) &&
           !(isCombo && result.errorCode === "empty_content")
         ) {
           streamEarlyEofRetries += 1;
@@ -3386,7 +3388,7 @@ async function handleSingleModelChat(
         appliedProxy: appliedProxySink.proxy,
         quotaText: String(result.rawMessage ?? result.error ?? ""),
         attempt: egressRetries,
-        aborted: requestSignal?.aborted === true || singleUpstreamAttempt,
+        aborted: reqSignal?.aborted === true || singleUpstreamAttempt,
         triedKeys: egressTriedKeys,
         resolveNext: () =>
           safeResolveProxy(credentials.connectionId, apiKeyInfo?.id, provider, comboName),
@@ -3581,7 +3583,7 @@ async function handleSingleModelChat(
           "RETRY",
           `${provider}/${model} retryable pre-output ${result.status} — retrying same account once after ${waitMs}ms`
         );
-        const completed = await waitForCooldownAwareRetry(waitMs, requestSignal);
+        const completed = await waitForCooldownAwareRetry(waitMs, reqSignal);
         if (!completed) {
           releaseOAuthSession();
           return errorResponse(499, "Request aborted");

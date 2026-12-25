@@ -33,6 +33,7 @@ import {
 import { costKey, resolvePoolCosts } from "../combo/candidateCost.ts";
 import type { ComboLogger, HandleSingleModel } from "../combo/types.ts";
 import { parseModel } from "../model.ts";
+import { isCredentialProtectionFailure } from "../../utils/credentialProtectionTypes.ts";
 
 export const CHAOS_DEFAULTS = {
   /** Absolute cap on wall time for the whole panel. */
@@ -109,7 +110,7 @@ function withTimeout<T>(
   onTimeout?: () => void
 ): Promise<T> {
   if (!Number.isFinite(ms) || ms <= 0) return p;
-  return new Promise<T>((resolve) => {
+  return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       onTimeout?.();
       resolve(fallback);
@@ -119,8 +120,12 @@ function withTimeout<T>(
         clearTimeout(timer);
         resolve(v);
       },
-      () => {
+      (err: unknown) => {
         clearTimeout(timer);
+        if (isCredentialProtectionFailure(err)) {
+          reject(err);
+          return;
+        }
         resolve(fallback);
       }
     );
@@ -205,6 +210,7 @@ function dispatchOnePanelModel(opts: {
         await onResult?.(part);
         return part;
       } catch (err) {
+        if (isCredentialProtectionFailure(err)) throw err;
         const msg = err instanceof Error ? err.message : String(err);
         log?.warn?.(`CHAOS panel ${index} (${model}) failed:`, msg);
         const part: ChaosPart = { model, index, ok: false, text: "", error: msg };
@@ -573,7 +579,30 @@ export async function handleChaosChat(opts: {
         });
       });
 
-      const allParts = await Promise.all(modelPromises);
+      let allParts: ChaosPart[];
+      try {
+        allParts = await Promise.all(modelPromises);
+      } catch (err) {
+        if (!isCredentialProtectionFailure(err)) throw err;
+        // SSE headers are already committed at 200, so emit a content-free error frame and stop.
+        for (const ac of abortControllers) {
+          if (!ac.signal.aborted) ac.abort();
+        }
+        await safeEnqueue(
+          `data: ${JSON.stringify({
+            error: {
+              message: "Credential protection could not complete",
+              type: "credential_redaction_failed",
+              code: "credential_redaction_failed",
+            },
+          })}\n\n`
+        );
+        await safeEnqueue(SSE_DONE);
+        await enqueueChain;
+        closed = true;
+        controller.close();
+        return;
+      }
       const successes = allParts.filter((p) => p.ok);
 
       // Clean up all abort controllers to release references.
