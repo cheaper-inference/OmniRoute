@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b23",
+    "batchId": "b24",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b23-0bceb380b5f8",
-    "candidateSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
-    "baseSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-    "treeSha": "8a991d9f050029ac916cf56f546a0e1ce349d764",
+    "candidateRef": "omni-queue/release-v3.8.57/b24-7a72a81dceec",
+    "candidateSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
+    "baseSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+    "treeSha": "8157ba9c0715e96e56f664edbe649dac75734dc4",
     "prs": [
+      {
+        "n": 23333,
+        "head": "cd93af718b104120d8be65a4e9dd3d730fec33af",
+        "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-25T22:14:56Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-25T22:15:35.797Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
+    "chainPrs": [
       {
         "n": 24028,
         "head": "e95ab5bed1d4c0cdb86ba09a4bcff4602b4a4d03",
@@ -73,14 +87,16 @@
         "author": "serenity-X",
         "labeledAt": "2026-12-25T22:14:41Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-25T22:15:31.452Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "ref": "omni-queue/release-v3.8.57/b23-0bceb380b5f8",
+      "status": "green",
+      "startedAt": "2026-12-25T22:15:31.452Z",
+      "signatures": []
+    },
     {
       "baseSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
       "ref": "omni-queue/release-v3.8.57/b22-e46bd2c57b82",
@@ -143,23 +159,16 @@
       "status": "green",
       "startedAt": "2026-12-24T20:23:05.589Z",
       "signatures": []
-    },
-    {
-      "baseSha": "087002f37f5edf0a84eef261e2973ace728c3aca",
-      "ref": "omni-queue/release-v3.8.57/b13-087002f37f5e",
-      "status": "green",
-      "startedAt": "2026-12-24T20:14:27.198Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 24,
-    "ciRuns": 24,
-    "landedPrs": 55,
-    "landedBatches": 22,
+    "batchSeq": 25,
+    "ciRuns": 25,
+    "landedPrs": 64,
+    "landedBatches": 23,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -1472,25 +1481,160 @@
       ],
       "sha": "0bceb380b5f8a8f598484818980d58dab1f332db",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51858958505"
+    },
+    {
+      "at": "2026-12-25T22:42:07.695Z",
+      "type": "land-blessed",
+      "batchId": "b23",
+      "prs": [
+        24028,
+        24029,
+        24049,
+        24075,
+        24067,
+        24055,
+        24031,
+        24032,
+        24048
+      ],
+      "sha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51858958505"
+    },
+    {
+      "at": "2026-12-25T22:42:11.134Z",
+      "type": "landed",
+      "batchId": "b23",
+      "prs": [
+        24028,
+        24029,
+        24049,
+        24075,
+        24067,
+        24055,
+        24031,
+        24032,
+        24048
+      ],
+      "sha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51858958505"
+    },
+    {
+      "at": "2026-12-25T22:43:29.045Z",
+      "type": "batch-started",
+      "batchId": "b25",
+      "prs": [
+        24054,
+        24069,
+        23949,
+        23971,
+        23684,
+        23925,
+        24056,
+        24057,
+        24059,
+        24065
+      ],
+      "sha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "detail": "10 PR(s) on 7a72a81dceec; window 10; stacked on b24, compared with e46bd2c57b82",
+      "labeledAt": {
+        "23684": "2026-12-25T22:19:03Z",
+        "23925": "2026-12-25T22:19:17Z",
+        "23949": "2026-12-25T22:18:37Z",
+        "23971": "2026-12-25T22:18:51Z",
+        "24054": "2026-12-25T22:15:13Z",
+        "24056": "2026-12-25T22:19:32Z",
+        "24057": "2026-12-25T22:19:48Z",
+        "24059": "2026-12-25T22:20:01Z",
+        "24065": "2026-12-25T22:20:17Z",
+        "24069": "2026-12-25T22:18:22Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51858958505"
     }
   ],
-  "updatedAt": "2026-12-25T22:42:05.454Z",
-  "batchWindow": 9,
+  "updatedAt": "2026-12-25T22:43:30.428Z",
+  "batchWindow": 10,
+  "lastFullReadAt": "2026-12-25T22:42:34.568Z",
   "stack": [
     {
-      "batchId": "b24",
-      "candidateRef": "omni-queue/release-v3.8.57/b24-7a72a81dceec",
-      "candidateSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
-      "baseSha": "0bceb380b5f8a8f598484818980d58dab1f332db",
+      "batchId": "b25",
+      "candidateRef": "omni-queue/release-v3.8.57/b25-b30777c66e49",
+      "candidateSha": "b30777c66e49adb7e47e457d24be9c9031cf1dc9",
+      "baseSha": "7a72a81dceec8a1c094c294b1522a680ab9579c6",
       "compareSha": "e46bd2c57b82f51453ffe31d9a48d13c32a608d1",
-      "treeSha": "8157ba9c0715e96e56f664edbe649dac75734dc4",
+      "treeSha": "b8c9b90d37d02098e19edc116e10994ba8f9762d",
       "prs": [
         {
-          "n": 23333,
-          "head": "cd93af718b104120d8be65a4e9dd3d730fec33af",
-          "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
+          "n": 24054,
+          "head": "afbf52cc4ddae6d60cedecae93db29f307000e89",
+          "title": "fix(stream): report a cut Responses stream as an error to Chat clients",
           "author": "serenity-X",
-          "labeledAt": "2026-12-25T22:14:56Z"
+          "labeledAt": "2026-12-25T22:15:13Z"
+        },
+        {
+          "n": 24069,
+          "head": "5e152b142a895a2c798a1c3240e4bffc3f78e14e",
+          "title": "fix(sse): send mid-stream provider errors to Antigravity in Google's format",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T22:18:22Z"
+        },
+        {
+          "n": 23949,
+          "head": "1c93a3168c16e262ecbc25012137c4eaa5920fcd",
+          "title": "fix(sse): keep Command Code session IDs stable per conversation",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-25T22:18:37Z"
+        },
+        {
+          "n": 23971,
+          "head": "9f024163f4181fb43a829a87e370eafbaad2e5ca",
+          "title": "fix(db): keep the live database when an import cannot copy the upload",
+          "author": "abdelrahmanwesamgad",
+          "labeledAt": "2026-12-25T22:18:51Z"
+        },
+        {
+          "n": 23684,
+          "head": "f5a27bf9c9e0fc2f37e7b2304d5c798cf68dc589",
+          "title": "fix(sse): treat a legacy function_call delta as a tool call in stream recovery",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-25T22:19:03Z"
+        },
+        {
+          "n": 23925,
+          "head": "1a570fbe3acdf98596c570bfd9ed3fe4bb593ce7",
+          "title": "fix(i18n): show Norwegian to systems and browsers set to nb or nn",
+          "author": "pacocartones",
+          "labeledAt": "2026-12-25T22:19:17Z"
+        },
+        {
+          "n": 24056,
+          "head": "bd10de1802acf9eb417a17f6788de6d628b4c179",
+          "title": "fix(proxy): read an environment proxy written as host:port as an http proxy",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:19:32Z"
+        },
+        {
+          "n": 24057,
+          "head": "5263c246d51a24c60c3f0c815d7b88ba1e417581",
+          "title": "fix(api): apply the key's endpoint categories to the Fish Audio voice routes",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:19:48Z"
+        },
+        {
+          "n": 24059,
+          "head": "1178b91ae4af3b23fc0b8b63bdef4403aead9aee",
+          "title": "fix(sse): keep text after `to=<word>` in non-streaming answers",
+          "author": "abhisheksharma2411",
+          "labeledAt": "2026-12-25T22:20:01Z"
+        },
+        {
+          "n": 24065,
+          "head": "cda3b1e194a8a4383f05026fff9526acde567078",
+          "title": "fix(gemini): keep the client's safetySettings on /v1beta requests",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:20:17Z"
         }
       ],
       "chainPrs": [
@@ -1556,14 +1700,17 @@
           "title": "fix(env): accept 1/yes/on for OMNIROUTE_DISABLE_BACKGROUND_SERVICES at start",
           "author": "serenity-X",
           "labeledAt": "2026-12-25T22:14:41Z"
+        },
+        {
+          "n": 23333,
+          "head": "cd93af718b104120d8be65a4e9dd3d730fec33af",
+          "title": "fix(sse): fail a cut passthrough stream and bill a final usage frame sent without a blank line",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-25T22:14:56Z"
         }
       ],
-      "startedAt": "2026-12-25T22:15:35.797Z",
+      "startedAt": "2026-12-25T22:43:23.619Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-25T22:42:05.454Z"
-  }
+  ]
 }
