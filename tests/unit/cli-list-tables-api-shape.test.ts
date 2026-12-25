@@ -320,7 +320,7 @@ async function check<Body>(
   };
   const table = await run("table", args);
   // A table row is one line, so a line break in a value shows as a space.
-  const oneLine = expected(table.body).map((row) => row.map((cell) => cell.replace("\n", " ")));
+  const oneLine = expected(table.body).map((row) => row.map((cell) => cell.replaceAll("\n", " ")));
   assert.deepEqual(tableCells(table.out), oneLine);
 
   const csv = await run("csv", args);
