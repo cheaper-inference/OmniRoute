@@ -1,0 +1,1 @@
+- `/v1/responses` requests to AI Horde now send message content as a plain string, as that provider needs. Before, they arrived as arrays of parts.
