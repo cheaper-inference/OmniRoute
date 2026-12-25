@@ -13,6 +13,7 @@ import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import { CardSkeleton } from "@/shared/components/Loading";
 import Modal from "@/shared/components/Modal";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
 import SegmentedControl, {
   SegmentedPanel,
   SegmentedTabs,
@@ -20,8 +21,10 @@ import SegmentedControl, {
 import { cn } from "@/shared/utils/cn";
 import Toggle from "@/shared/components/Toggle";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { isPublicDisplayBaseUrl, useDisplayBaseUrl } from "@/shared/hooks";
 import { extractApiErrorMessage } from "@/shared/http/apiErrorMessage";
+import type { SearchProviderCatalogItem } from "@/shared/schemas/searchTools";
 import { useTranslations } from "next-intl";
 import A2ADashboardPage from "./components/A2ADashboard";
 import McpDashboardPage from "./components/MCPDashboard";
@@ -146,6 +149,14 @@ const DEFAULT_TUNNEL_VISIBILITY: EndpointTunnelVisibility = {
   showNgrokTunnel: true,
 };
 
+/**
+ * The catalog lists every web search and page-fetch provider, set up or not. `/v1/search` only
+ * serves the search ones that have a connection or answer without one.
+ */
+function servesWebSearch({ kind, keyless, status }: SearchProviderCatalogItem) {
+  return kind === "search" && (keyless || status !== "missing");
+}
+
 function runEndpointBackgroundTask(taskName: string, task: () => Promise<unknown>) {
   void task().catch((error) => {
     console.log("Error running endpoint background task:", taskName, error);
@@ -156,6 +167,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const [resolvedMachineId, setResolvedMachineId] = useState(machineId || "");
   const t = useTranslations("endpoint");
   const tc = useTranslations("common");
+  const storeEdition = useStoreEdition();
   const [loading, setLoading] = useState(true);
 
   // Endpoints / models state
@@ -176,7 +188,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   const [cloudConfigured, setCloudConfigured] = useState(Boolean(BUILD_TIME_CLOUD_URL));
   const [_mcpStatus, setMcpStatus] = useState<any>(null);
   const [_a2aStatus, setA2aStatus] = useState<any>(null);
-  const [searchProviders, setSearchProviders] = useState<any[]>([]);
+  const [searchProviders, setSearchProviders] = useState<SearchProviderCatalogItem[]>([]);
   const [cloudflaredStatus, setCloudflaredStatus] = useState<CloudflaredTunnelStatus | null>(null);
   const [cloudflaredBusy, setCloudflaredBusy] = useState(false);
   const [cloudflaredNotice, setCloudflaredNotice] = useState<TunnelNotice | null>(null);
@@ -228,7 +240,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       const res = await fetch("/api/search/providers");
       if (res.ok) {
         const data = await res.json();
-        setSearchProviders(data.providers || []);
+        setSearchProviders((data.providers || []).filter(servesWebSearch));
       }
     } catch {
       // Search endpoint may not be available
@@ -393,8 +405,12 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
   }, [allModels]);
 
   const totalEndpointModelCount = useMemo(
-    () => Object.values(endpointData).reduce((acc, models) => acc + models.length, 0),
-    [endpointData]
+    () =>
+      Object.values(endpointData).reduce(
+        (acc, models) => acc + models.length,
+        searchProviders.length
+      ),
+    [endpointData, searchProviders]
   );
 
   const availableEndpointCount = useMemo(() => {
@@ -1231,6 +1247,8 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
         ? translateOrFallback("tailscaleEnable", "Enable Funnel")
         : translateOrFallback("tailscaleLoginAndEnable", "Login & Enable")
       : translateOrFallback("tailscaleInstallAndEnable", "Install & Enable");
+  const tailscaleInstallBlocked =
+    storeEdition && !tailscaleStatus?.installed && !tailscaleStatus?.running;
   const tailscaleUrlNotice = translateOrFallback(
     "tailscaleUrlNotice",
     "Uses your Tailscale .ts.net address. Login and Funnel approval may be required on first use."
@@ -1523,22 +1541,25 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                   >
                     {cloudflaredPhaseMeta[cloudflaredPhase].label}
                   </Badge>
-                  {cloudflaredStatus?.supported !== false && (
-                    <Button
-                      size="sm"
-                      variant={cloudflaredStatus?.running ? "outline" : "primary"}
-                      icon={cloudflaredStatus?.running ? "cloud_off" : "cloud_upload"}
-                      loading={cloudflaredBusy}
-                      onClick={() => {
-                        void handleCloudflaredAction(
-                          cloudflaredStatus?.running ? "disable" : "enable"
-                        );
-                      }}
-                      className="shrink-0"
-                    >
-                      {cloudflaredActionLabel}
-                    </Button>
-                  )}
+                  {cloudflaredStatus?.supported !== false &&
+                    (storeEdition ? (
+                      <StoreEditionNotice />
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={cloudflaredStatus?.running ? "outline" : "primary"}
+                        icon={cloudflaredStatus?.running ? "cloud_off" : "cloud_upload"}
+                        loading={cloudflaredBusy}
+                        onClick={() => {
+                          void handleCloudflaredAction(
+                            cloudflaredStatus?.running ? "disable" : "enable"
+                          );
+                        }}
+                        className="shrink-0"
+                      >
+                        {cloudflaredActionLabel}
+                      </Button>
+                    ))}
                 </div>
                 {cloudflaredNotice && (
                   <Alert
@@ -1637,27 +1658,30 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                   >
                     {tailscalePhaseMeta[tailscalePhase].label}
                   </Badge>
-                  {tailscaleStatus?.supported !== false && (
-                    <Button
-                      size="sm"
-                      variant={tailscaleStatus?.running ? "outline" : "primary"}
-                      icon={tailscaleStatus?.running ? "vpn_key_off" : "vpn_lock"}
-                      loading={tailscaleBusy}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (tailscaleStatus?.running) {
-                          void handleTailscaleDisable();
-                        } else if (tailscaleStatus?.installed) {
-                          void handleTailscaleEnable();
-                        } else {
-                          setShowTailscaleInstallModal(true);
-                        }
-                      }}
-                      className="shrink-0"
-                    >
-                      {tailscaleActionLabel}
-                    </Button>
-                  )}
+                  {tailscaleStatus?.supported !== false &&
+                    (tailscaleInstallBlocked ? (
+                      <StoreEditionNotice />
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={tailscaleStatus?.running ? "outline" : "primary"}
+                        icon={tailscaleStatus?.running ? "vpn_key_off" : "vpn_lock"}
+                        loading={tailscaleBusy}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (tailscaleStatus?.running) {
+                            void handleTailscaleDisable();
+                          } else if (tailscaleStatus?.installed) {
+                            void handleTailscaleEnable();
+                          } else {
+                            setShowTailscaleInstallModal(true);
+                          }
+                        }}
+                        className="shrink-0"
+                      >
+                        {tailscaleActionLabel}
+                      </Button>
+                    ))}
                   <Icon
                     name="expand_more"
                     size={18}
@@ -1962,7 +1986,8 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                 iconBg="bg-chart-3/10"
                 title={t("messagesApi")}
                 path="/v1/messages"
-                models={null}
+                models={endpointData.chat}
+                modelsLoading={modelsLoading}
                 badge="Anthropic"
                 copy={copy}
                 copied={copied}
@@ -2337,7 +2362,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
       </Modal>
 
       <Modal
-        isOpen={showTailscaleInstallModal}
+        isOpen={!storeEdition && showTailscaleInstallModal}
         title={translateOrFallback("tailscaleInstallTitle", "Install Tailscale")}
         onClose={() => !tailscaleInstallBusy && setShowTailscaleInstallModal(false)}
       >

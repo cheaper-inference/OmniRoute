@@ -1,4 +1,11 @@
-import { getAutoRoutableEmulatedNoAuthProviders } from "./emulatedNoAuthAllowlist";
+import {
+  canonicalAutoComboProviderId,
+  hasNativeAutoComboInventory,
+} from "../../config/providerRegistry.ts";
+import {
+  BROWSER_BACKED_NOAUTH_PROVIDER_IDS,
+  getAutoRoutableEmulatedNoAuthProviders,
+} from "./emulatedNoAuthAllowlist";
 import { AutoComboConfig } from "./engine";
 import { MODE_PACKS } from "./modePacks";
 import { DEFAULT_WEIGHTS, reliabilityFactor, ScoringWeights } from "./scoring";
@@ -6,7 +13,7 @@ import { getCachedProviderConnections } from "@/lib/db/readCache";
 import { getSettings } from "@/lib/db/settings";
 import { getProviderRegistry } from "./providerRegistryAccessor";
 import type { ConnectionFields } from "@/lib/db/encryption";
-import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
+import { NOAUTH_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
 import { isMicrosoftDesignerWebRetiredProviderId } from "@/shared/constants/designerWebRetirement";
 import { isRuntimeRetiredProviderId } from "@/shared/constants/providerRetirement";
 import { isCommonChatGptWebRetiredProviderId } from "@/shared/constants/chatgptWebRetirement";
@@ -20,29 +27,28 @@ import {
   getResolvedModelCapabilities,
   type ModelCapabilityResolutionSnapshot,
 } from "@/lib/modelCapabilities";
-import {
-  buildAutoCandidateFilter,
-  tierToWeightVariant,
-  type AutoCategory,
-  type AutoTier,
-} from "./suffixComposition";
+import { tierToWeightVariant, type AutoCategory, type AutoTier } from "./suffixComposition";
 import { classifyTier } from "../tierResolver";
 import { getQualityScore } from "../routing/quality.ts";
 import { readBreakerStates, snapshotHealthFactor, type BreakerState } from "./snapshotBreaker.ts";
 import { resolveVirtualCost } from "../providerCostData";
 import type { AutoVariant } from "./autoPrefix";
-import { buildFamilyCandidateFilter, type ModelFamily } from "./modelFamily";
+import type { ModelFamily } from "./modelFamily";
 import { getHiddenModelsByProvider } from "@/models";
 import {
+  getNativeAutoComboCandidates,
   admitSyncedModelsByConnection,
   getActiveConnectionAdmissionRefs,
-  getCustomModels,
-  getSyncedAvailableModelsByConnection,
+  readAutoComboModelCatalog,
 } from "@/lib/db/models";
 import { filterPaidOnlyCandidatesWithDiagnosis } from "./paidModelFilter";
 import { filterLockoutCandidates, warnPoolDrop } from "./modelLockoutFilter";
 import { filterModelExposureCandidates } from "./modelExposureFilter";
-import { failClosedAutoConfig } from "./failClosedPool";
+import {
+  allowsUnfilteredAutoPool,
+  failClosedAutoConfig,
+  resolveAutoPoolFilter,
+} from "./failClosedPool";
 import {
   filterSubscriptionOnlyCandidates,
   orderPoolByRung,
@@ -61,6 +67,7 @@ import { resolveProviderAlias } from "../model.ts";
 import { filterExcludedCandidates } from "./candidateOverrides";
 import { getExcludedConnectionIds } from "@/lib/db/autoCandidateOverrides";
 import { isNoAuthProviderReadyForAutoRouting } from "./noAuthReadiness";
+import { getModelEndpointDecision } from "../modelEndpointPolicy.ts";
 import {
   filterResilienceBlockedCandidates,
   buildConnectionResilienceMap,
@@ -355,7 +362,7 @@ function hasUsableConnectionCredential(conn: VirtualFactoryConn): boolean {
 const SYNTHETIC_NOAUTH_CONNECTION_ID = RESILIENCE_NOAUTH_CONNECTION_ID;
 
 // No-auth providers must opt into prompt-emulated tool calling before entering
-// reliability-curated auto/* pools. Local CLI providers additionally need a
+// reliability-curated auto/* pools. Runtime-dependent providers additionally need a
 // successful readiness probe before they are admitted; direct provider/model
 // routing remains unaffected. Family pools bypass only the allowlist: the
 // readiness probe applies to every pool, because a provider that cannot run on
@@ -365,9 +372,10 @@ function isChatAutoComboNoAuthProvider(
   bypassAllowlist: boolean
 ): boolean {
   if (providerDef.noAuth !== true) return false;
-  if (!bypassAllowlist && !getAutoRoutableEmulatedNoAuthProviders().has(providerDef.id))
-    return false;
-  if (!isNoAuthProviderReadyForAutoRouting(providerDef.id)) return false;
+  const providerId = providerDef.id;
+  if (!providerId) return false;
+  if (!bypassAllowlist && !getAutoRoutableEmulatedNoAuthProviders().has(providerId)) return false;
+  if (!isNoAuthProviderReadyForAutoRouting(providerId)) return false;
   if (!Array.isArray(providerDef.serviceKinds) || providerDef.serviceKinds.length === 0)
     return true;
   return providerDef.serviceKinds.includes("llm");
@@ -559,6 +567,23 @@ export function isDeclaredNonChatModel(model: {
   return endpoints.length > 0 && !endpoints.some((e) => CHAT_CAPABLE_ENDPOINTS.has(e));
 }
 
+/**
+ * KEA-10934: the provider's own endpoint policy (OpenAI image/video/embedding ids,
+ * OpenRouter Batch-only `:batch` variants) keeps a model out of chat pools even when
+ * its stored row carries the synthetic `["chat"]` default or no endpoint metadata.
+ * /v1/models applies the same rule (catalogModelPolicy.ts).
+ */
+export function isProviderPolicyNonChatModel(
+  providerId: string,
+  model: { id: string; supportedEndpoints?: unknown }
+): boolean {
+  const endpoints = Array.isArray(model.supportedEndpoints)
+    ? model.supportedEndpoints.filter((e): e is string => typeof e === "string")
+    : undefined;
+  const decision = getModelEndpointDecision(providerId, model.id, endpoints);
+  return decision.reason === "provider-policy" && !decision.chatSelectable;
+}
+
 export async function prepareVirtualAutoComboInputs(
   options: {
     includeResolvedCapabilities?: boolean;
@@ -603,15 +628,24 @@ export async function prepareVirtualAutoComboInputs(
     }
   }
 
-  const validConnections = runtimeConnections.filter(hasUsableConnectionCredential);
+  const validConnections = runtimeConnections.filter((conn) => {
+    if (!hasUsableConnectionCredential(conn)) return false;
+    const providerId = resolveProviderId(conn.provider);
+    return (
+      !BROWSER_BACKED_NOAUTH_PROVIDER_IDS.has(providerId) ||
+      isNoAuthProviderReadyForAutoRouting(providerId)
+    );
+  });
 
   const candidatePool: VirtualAutoComboCandidate[] = [];
   const registry = getProviderRegistry();
   const connectionsByProvider = new Map<string, VirtualFactoryConn[]>();
   for (const conn of validConnections) {
-    const providerConnections = connectionsByProvider.get(conn.provider) ?? [];
+    if (registry[resolveProviderId(conn.provider)]?.manualRoutingOnly) continue;
+    const providerKey = canonicalAutoComboProviderId(conn.provider);
+    const providerConnections = connectionsByProvider.get(providerKey) ?? [];
     providerConnections.push(conn);
-    connectionsByProvider.set(conn.provider, providerConnections);
+    connectionsByProvider.set(providerKey, providerConnections);
   }
 
   // Build one logical candidate per provider/model and keep account fallback as an
@@ -622,6 +656,34 @@ export async function prepareVirtualAutoComboInputs(
   const candidateBuildYield = createCooperativeYieldBudget();
   for (const [providerId, providerConnections] of connectionsByProvider) {
     const providerInfo = registry[providerId];
+    if (hasNativeAutoComboInventory(providerId)) {
+      try {
+        const models = (providerInfo?.models ?? []).flatMap((model) =>
+          typeof model?.id === "string" && model.id.trim()
+            ? [{ ...model, id: model.id.trim() }]
+            : []
+        );
+        for (const candidate of await getNativeAutoComboCandidates(
+          providerId,
+          providerConnections,
+          models,
+          () => candidateBuildYield.yieldIfDue()
+        )) {
+          await candidateBuildYield.yieldIfDue();
+          candidatePool.push({
+            provider: providerId,
+            connectionId: null,
+            allowedConnectionIds: candidate.allowedConnectionIds,
+            model: candidate.modelId,
+            modelStr: providerId + "/" + candidate.modelId,
+            costPer1MTokens: resolveVirtualCost(providerId, candidate.modelId),
+          });
+        }
+      } catch {
+        // An unreadable native inventory does not widen that group or suppress other providers.
+      }
+      continue;
+    }
     const registryModelIds = Array.isArray(providerInfo?.models)
       ? providerInfo.models
           .map((model) => (typeof model?.id === "string" ? model.id.trim() : ""))
@@ -640,11 +702,8 @@ export async function prepareVirtualAutoComboInputs(
     // synced a subset (e.g. OpenRouter with importFreeModelsOnly).
     // A free-only connection contributes only its free rows; a provider whose
     // free-only connections list no free model has nothing to expand.
-    const [storedByConnection, admissionRefs, rawCustomModels] = await Promise.all([
-      getSyncedAvailableModelsByConnection(providerId),
-      getActiveConnectionAdmissionRefs(providerId),
-      getCustomModels(providerId),
-    ]);
+    const { storedByConnection, rawCustomModels } = readAutoComboModelCatalog(providerId);
+    const admissionRefs = await getActiveConnectionAdmissionRefs(providerId);
     const admitted = admitSyncedModelsByConnection(providerId, storedByConnection, admissionRefs);
     const syncedByConnection = admitted.byConnection;
     // The `customModels` key_value blob is operator-writable and is stored as raw
@@ -671,13 +730,20 @@ export async function prepareVirtualAutoComboInputs(
       for (const m of models) {
         if (!m.id || hiddenModels?.has(m.id)) continue;
         userVisibleIds.add(m.id);
-        if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+        if (isDeclaredNonChatModel(m) || isProviderPolicyNonChatModel(providerId, m)) {
+          nonChatIds.add(m.id);
+        }
       }
     }
     for (const m of customModels) {
       if (!m.id || hiddenModels?.has(m.id)) continue;
       userVisibleIds.add(m.id);
-      if (isDeclaredNonChatModel(m)) nonChatIds.add(m.id);
+      if (
+        isDeclaredNonChatModel(m) ||
+        isProviderPolicyNonChatModel(providerId, { ...m, id: m.id })
+      ) {
+        nonChatIds.add(m.id);
+      }
     }
     // Decided before dropping non-chat ids: an image-only sync must not fall back to
     // the provider's static catalog.
@@ -689,7 +755,9 @@ export async function prepareVirtualAutoComboInputs(
     for (const modelId of modelIds) {
       await candidateBuildYield.yieldIfDue();
       if (hiddenModels?.has(modelId)) continue;
-      if (nonChatIds.has(modelId)) continue;
+      if (nonChatIds.has(modelId) || isProviderPolicyNonChatModel(providerId, { id: modelId })) {
+        continue;
+      }
 
       const allowedConnectionIds = providerConnections
         .filter((conn) => {
@@ -919,7 +987,8 @@ export function computeSnapshotWeights(
 
     // reliability (#12792): the same failure-rate factor as scoring.ts; absent reads as
     // fully reliable. The snapshot path was the only one still ignoring it.
-    if (weights.reliability > 0) score += weights.reliability * reliabilityFactor(c);
+    const reliability = weights.reliability ?? 0;
+    if (reliability > 0) score += reliability * reliabilityFactor(c);
 
     // health: build-time breaker state (OPEN 0, CLOSED 1, else neutral 0.5); quota stays neutral
     score += weights.health * snapshotHealthFactor(breakerByProvider, c.provider);
@@ -975,13 +1044,6 @@ async function applyCandidateOverrides(
   candidatePool.push(...overrideFilteredPool);
 }
 
-/** Opt-in legacy behavior (category/tier only): keep the full pool when the overlay matches nothing. */
-function isFullPoolFallbackEnabled(spec: AutoComboSpec | undefined): boolean {
-  if (spec?.family) return false;
-  const flag = process.env.OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL;
-  return flag === "true" || flag === "1";
-}
-
 /**
  * #4235 Phase B: narrow the pool by the `auto/<category>:<tier>` overlay
  * (vision/reasoning capability, free/premium model tier).
@@ -1002,11 +1064,7 @@ function narrowPoolByCategoryTier(
   spec: AutoComboSpec | undefined,
   traceInvocationId?: string
 ): VirtualAutoComboCandidate[] {
-  const candidateFilter = spec?.family
-    ? buildFamilyCandidateFilter(spec.family)
-    : spec
-      ? buildAutoCandidateFilter(spec.category, spec.tier)
-      : null;
+  const candidateFilter = resolveAutoPoolFilter(spec);
   if (!candidateFilter) return candidatePool;
 
   const narrowed = candidatePool.filter((candidate) => candidateFilter(candidate));
@@ -1022,7 +1080,7 @@ function narrowPoolByCategoryTier(
   const label = spec?.family
     ? `auto/${spec.family}`
     : `auto/${spec?.category ?? ""}${spec?.tier ? `:${spec.tier}` : ""}`;
-  if (isFullPoolFallbackEnabled(spec)) {
+  if (allowsUnfilteredAutoPool(spec)) {
     // Opt-in legacy behavior (category/tier only): warn loudly, then keep the full pool.
     log.warn(
       "AUTO",

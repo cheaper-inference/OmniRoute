@@ -4,18 +4,11 @@
 
 ---
 
-> **Version:** v3.8.51
-> **Senest opdateret:** 2026-06-28
-> **Målgruppe:** Ingeniører, der bidrager til OmniRoute eller bygger integrationer oven på det.
+> **Version:** v3.8.51** Målgruppe:** Ingeniører, der bidrager til OmniRoute eller bygger integrationer oven på det.
 >
-> For arkitekturdiagrammer på højt niveau og begrundelserne bag hvert undersystem kan du læse
-> [ARCHITECTURE.md](./ARCHITECTURE.md). For dybdegående beskrivelser af individuelle undersystemer
-> (Auto Combo, MCP-server, A2A-server, Skills, Memory, Cloud Agents, Resilience,
-> Compression osv.) henvises til deres dedikerede filer i denne `docs/`-mappe.
+> For arkitekturdiagrammer på højt niveau og ræsonnementet bag hvert delsystem, læs [ARCHITECTURE.md](./ARCHITECTURE.md). For dyb dyk på individuelle undersystemer (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, etc.) se deres dedikerede filer i denne `docs/` mappe.
 
-Denne fil beskriver **hvad der findes i repositoriet i dag**, så en ny ingeniør
-kan navigere i træet, forstå lagdelingen ved kørsel og vide, hvor kode skal tilføjes
-uden at opfinde nye moduler.
+Denne fil beskriver** hvad der findes i depotet i dag** så en ny ingeniør kan navigere i træet, forstå runtime lagdelingen og vide, hvor kode skal tilføjes uden at opfinde nye moduler.
 
 ---
 
@@ -252,7 +245,7 @@ Route → CORS preflight → Zod body validation → optional auth
       → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` er compat-overfladen i Gemini-stil (en tynd indpakning, der oversættes til den samme `open-sse/handlers/` rørledning).
+`v1beta/` er den kompatible overflade i Gemini-stil (en tynd indpakning, der oversættes til den samme `open-sse/handlers/` rørledning).
 
 ### 3.2 `src/lib/` — Kernebiblioteker
 
@@ -279,7 +272,7 @@ Importer altid data, synkronisering, OAuth, færdigheder, hukommelse osv. gennem
 | `jobs/`           | Baggrundsjob (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `memory/`         | Vedvarende hukommelse: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `oauth/`          | OAuth/import -udbydermoduler (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder` `trae`, `xai-oauth`, `zed-hosted`, plus `zed`, `services/` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                             |
+| `oauth/`          | OAuth/import -udbydermoduler (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted` `zed` plus `services/`, `utils/` og `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                          |
 | `plugins/`        | Plugin loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `providerModels/` | Administreret model livscyklus: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -289,7 +282,7 @@ Importer altid data, synkronisering, OAuth, færdigheder, hukommelse osv. gennem
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generisk børne-processupervisor med operationslås, ringbuffer, sundhedstjek), `bootstrap.ts` (proces-niveau registrering og auto-start), `registry.ts` (værktøj → supervisor map), `apiKey.ts` (AES-256-GCM nøglelager), `modelSync.ts` (periodisk model synkronisering), `ringBuffer.ts` (5 MB cirkulær log buffer), `healthCheck.ts` (HTTP proj, `types.ts`(WebSocket ) `embedWsProxy.ts` ), `installers/{ninerouter,cliproxy}.ts`. Se `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                                |
 | `agentSkills/`    | Agent Skills katalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → skriver `skills/{id}/SKILL.md`), `openapiParser.ts` (udtrækker REST endepunkter fra OpenAPI spec), `cliRegistryParser.ts` (udtrækker CLI underkommandoer fra bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema(AgentSkill, zq, SkillCoverage, zq, `types.ts` SkillMarkdown, GeneratorReport). Forbruges af REST ruter (`/api/agent-skills/*`), MCP værktøjer (`omniroute_agent_skills_*`) og A2A færdigheden `list-capabilities`. Se [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Færdighedsramme: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `skills/`         | Færdighedsramme: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `spend/`          | `batchWriter.ts` (skrive-behind buffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `system/`         | Hjælpere på systemniveau                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -343,7 +336,7 @@ De levende politikoverflader er `src/shared/utils/apiKeyPolicy.ts` og `src/sse/h
 | `lockoutPolicy.ts`                         | Model lockout beslutninger                      |
 | `tagRouter.ts`                             | Tag-baseret routing                             |
 | `comboResolver.ts`                         | Reserveret kombinationsudvalgskontrakt          |
-| `connectionModelRules.ts`                  | Per-forbindelse modelfiltre                     |
+| `connectionModelRules.ts`                  | Per-tilslutning model filtre                    |
 | `modelAvailability.ts`                     | Kontrol af modeltilgængelighed                  |
 | `degradation.ts`                           | Overgange i forringet tilstand                  |
 | `providerExpiration.ts`                    | Udløbet account/key -detektion                  |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Bemærk: udbydere, der ikke er angivet her, betjenes af `default.ts` ved hjælp af den generiske OpenAI-kompatible eksekvering. Det fulde udbyderkatalog (394 udbydere) findes i `src/shared/constants/providers.ts`.
+> Bemærk: udbydere, der ikke er angivet her, betjenes af `default.ts` ved hjælp af den generiske OpenAI-kompatible eksekvering. Det fulde udbyderkatalog (541 udbydere) findes i `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -459,7 +452,7 @@ Højdepunkter (fuld liste under `open-sse/services/`):
 | Caching                | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
 | Routing af intelligens | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
 | Modelhåndtering        | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Kompression            | `compression/` — fuld kompressionsmotor ledninger                                                                                                                                                                                                        |
+| Kompression            | `compression/` — ledninger til fuld kompressionsmotor                                                                                                                                                                                                    |
 | Token + session        | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
 | Tier / manifest        | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / netværk           | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
@@ -468,9 +461,9 @@ Højdepunkter (fuld liste under `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikke værktøjer** kablet i `server.ts` (45 kanoniske i `schemas/tools.ts` + hukommelse, færdigheder, GitHub-færdigheder, pool, gamification, plugin, Notion, Obsidian, lokalkorpus og komprimeringsmoduler — union tælles af `countUniqueMcpTools`).
+- **Værktøjer** wired in `server.ts`: det kanoniske sæt i `schemas/tools.ts` plus modulerne hukommelse, færdigheder, agent-færdigheder, GitHub-færdigheder, pool, gamification, plugin, Notion, Obsidian, local-corpus, kompression og Rosebud. `countUniqueMcpTools` tæller hvert værktøjsnavn én gang.
 - **3 transporter** : stdio, HTTP Streamable, SSE.
-- **33 omfang** håndhævet ved runtime — base list i `src/shared/constants/mcpScopes.ts`, fuld sæt er foreningen af omfanget erklæret af hvert værktøjsmodul.
+- **Omfang** håndhæves under kørsel: basislisten er i `src/shared/constants/mcpScopes.ts`, og det fulde sæt er foreningen af omfanget erklæret af hvert værktøjsmodul.
 - Revisionstabel: `mcp_tool_audit` (befolket af `audit.ts`).
 - Filer: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus test under `__tests__/`.
 - Se [MCP-SERVER.md](../frameworks/MCP-SERVER.md) for det fulde værktøjskatalog.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Streamingprimitiver og udbyderhjælpere: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, zq , `urlSanitize.ts` `requestLogger.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Streamingprimitiver og udbyderhjælpere: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, zq , `urlSanitize.ts`, `usageTracking.ts` `progressTracker.ts` `requestLogger.ts` `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -568,33 +561,12 @@ Almindelige kommandoer:
 
 Organiseret i 6 undermapper efter formål.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` samt skrivebeskyttede hjælpeværktøjer til overvågning af PR'er:
-  `ci-discriminate.sh` (sorterer signaturerne for mislykkede kontroller i en PR som egne / nedarvede /
-  ukendte i forhold til en reference-PR eller problemet med røde kontroller i basisgrenen) og `audit-worktree.sh`
-  (ændrede filer, beskyttede områder, fjernede assertions, antal undertrykkelser, tilbageværende
-  midlertidige tsconfigs, PR-hoved mod lokal HEAD — før en workers PR accepteres).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus de skrivebeskyttede PR børnepasningshjælpere `ci-discriminate.sh` (sorterer en PR-signatur i sin egen /-check-signatur mislykkedes i sin egen /-check-signatur PR eller det grundlæggende røde problem) og `audit-worktree.sh` (beskidte filer, beskyttede overflader, fjernede påstande, undertrykkelsestal, resterende tmp tsconfigs, PR head vs lokale HEAD — før en arbejders PR accepteres).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` markerer versioner, der udtrykkeligt tilskrives OmniRoute (3.6.x og tidligere). Checken ignorerer datoer.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

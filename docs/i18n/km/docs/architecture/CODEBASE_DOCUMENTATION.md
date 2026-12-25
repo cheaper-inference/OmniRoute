@@ -4,18 +4,11 @@
 
 ---
 
-> **កំណែ៖** v3.8.51
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ៖** 2026-06-28
-> **អ្នកអានគោលដៅ៖** វិស្វករដែលរួមចំណែកដល់ OmniRoute ឬបង្កើតការរួមបញ្ចូលនៅលើវា។
+> **កំណែ៖** v3.8.51** ទស្សនិកជន៖** វិស្វករដែលរួមចំណែកដល់ OmniRoute ឬការរួមបញ្ចូលអគារនៅលើកំពូលរបស់វា។
 >
-> សម្រាប់ដ្យាក្រាមស្ថាបត្យកម្មកម្រិតខ្ពស់ និងហេតុផលនៅពីក្រោយប្រព័ន្ធរងនីមួយៗ សូមអាន
-> [ARCHITECTURE.md](./ARCHITECTURE.md)។ សម្រាប់ការសិក្សាស៊ីជម្រៅលើប្រព័ន្ធរងនីមួយៗ
-> (Auto Combo, ម៉ាស៊ីនមេ MCP, ម៉ាស៊ីនមេ A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression ជាដើម) សូមមើលឯកសារដែលផ្តោតជាក់លាក់លើប្រធានបទទាំងនោះនៅក្នុងថត `docs/` នេះ។
+> សម្រាប់ដ្យាក្រាមស្ថាបត្យកម្មកម្រិតខ្ពស់ និងហេតុផលនៅពីក្រោយប្រព័ន្ធរងនីមួយៗ សូមអាន [ARCHITECTURE.md](./ARCHITECTURE.md) ។ សម្រាប់ការជ្រមុជទឹកជ្រៅនៅលើប្រព័ន្ធរងនីមួយៗ (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, etc.) សូមមើលឯកសារដែលខិតខំប្រឹងប្រែងរបស់ពួកគេនៅក្នុងថត `docs/` នេះ។
 
-ឯកសារនេះពិពណ៌នាអំពី **អ្វីដែលមាននៅក្នុងឃ្លាំងកូដនាពេលបច្ចុប្បន្ន** ដើម្បីឱ្យវិស្វករថ្មី
-អាចស្វែងយល់ពីរចនាសម្ព័ន្ធថត យល់ពីការរៀបចំជាស្រទាប់នៅពេលដំណើរការ និងដឹងពីកន្លែងដែលត្រូវបន្ថែមកូដ
-ដោយមិនចាំបាច់បង្កើតម៉ូឌុលថ្មី។
+ឯកសារនេះពិពណ៌នា** អ្វីដែលមាននៅក្នុងឃ្លាំងថ្ងៃនេះ** ដើម្បីឱ្យវិស្វករថ្មីអាចរុករកមែកធាង ស្វែងយល់ពីការដាក់ស្រទាប់ពេលដំណើរការ និងដឹងពីកន្លែងដែលត្រូវបន្ថែមកូដដោយមិនចាំបាច់បង្កើតម៉ូឌុលថ្មី។
 
 ---
 
@@ -211,7 +204,7 @@ src/app/api/services/
 
 ផ្ទាំងគ្រប់គ្រងដែលត្រូវគ្នា UI: `src/app/(dashboard)/dashboard/providers/services/` — two-tab page (CLIProxyAPI + 9Router)។ ប្រូកស៊ីបញ្ច្រាសសម្រាប់ 9Router ដែលបានបង្កប់ UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
-មុជទឹកជ្រៅ : `docs/frameworks/EMBEDDED-SERVICES.md`
+មុជទឹកជ្រៅ: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 #### 3.1.3 `src/app/api/v1/` — សាធារណៈដែល API ជាមួយ OpenAI
 
@@ -289,12 +282,12 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. See `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                             |
 | `agentSkills/`    | កាតាឡុកជំនាញភ្នាក់ងារ + ៖ `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → សរសេរ `skills/{id}/SKILL.md`), `openapiParser.ts` (ដកស្រង់ចំណុចចុង REST ពី OpenAPI spec), `cliRegistryParser.ts` (ដកពាក្យបញ្ជារង CLI ពី bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchemaListQuerySchema, GenerateBodySchema, SkillCoverage)AgentSkillSkillMarkdown, GeneratorReport) `types.ts` ប្រើប្រាស់ដោយ REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`) និង A2A skill `list-capabilities`។ សូមមើល [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) ។ |
-| `skills/`         | ក្របខ័ណ្ឌជំនាញ៖ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, បូក `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `skills/`         | ក្របខ័ណ្ឌជំនាញ៖ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `spend/`          | `batchWriter.ts` (សរសេរ-នៅពីក្រោយសតិបណ្ដោះអាសន្ន)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (សមកាលកម្មពពក)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `system/`         | អ្នកជំនួយកម្រិតប្រព័ន្ធ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `translator/`     | កាវអ្នកបកប្រែកម្រិតកំពូល (ប្រតិភូទៅ `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `usage/`          | គណនីប្រើប្រាស់៖ `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `usage/`          | គណនេយ្យប្រើប្រាស់៖ `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `versionManager/` | ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិនូវកំណែ + manifest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ws/`             | ស្ពាន WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `zed-oauth/`      | កម្មវិធីនិពន្ធ Zed លំហូរ OAuth                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -338,13 +331,13 @@ Route → CORS preflight → Zod body validation → optional auth
 | ឯកសារ                                      | គោលបំណង                                        |
 | ------------------------------------------ | ---------------------------------------------- |
 | `policyEngine.ts`                          | កិច្ចសន្យាវាយតម្លៃគោលនយោបាយដែលបានបម្រុងទុក     |
-| `fallbackPolicy.ts`                        | មែកធាងការសម្រេចចិត្តថយក្រោយ                    |
+| `fallbackPolicy.ts`                        | ដើមឈើការសម្រេចចិត្តធ្លាក់ចុះ                   |
 | `costRules.ts`                             | ច្បាប់នៃការគណនាថ្លៃដើម                         |
 | `lockoutPolicy.ts`                         | ការសម្រេចចិត្តចាក់សោម៉ូដែល                     |
 | `tagRouter.ts`                             | ការកំណត់ផ្លូវដែលមានមូលដ្ឋានលើស្លាក             |
 | `comboResolver.ts`                         | កិច្ចសន្យាជ្រើសរើសបន្សំដែលបានបម្រុងទុក         |
 | `connectionModelRules.ts`                  | តម្រងគំរូតាមការតភ្ជាប់                         |
-| `modelAvailability.ts`                     | ពិនិត្យមើលភាពអាចរកបាននៃម៉ូដែល                  |
+| `modelAvailability.ts`                     | ការត្រួតពិនិត្យភាពអាចរកបាននៃម៉ូដែល             |
 | `degradation.ts`                           | ការផ្លាស់ប្តូររបៀបខូច                          |
 | `providerExpiration.ts`                    | ការរកឃើញ account/key ផុតកំណត់                  |
 | `quotaCache.ts`                            | ការសម្រេចចិត្តក្នុងឃ្លាំងសម្ងាត់               |
@@ -386,7 +379,7 @@ server/
 
 ## 4. `open-sse/` — កន្លែងធ្វើការរបស់ម៉ាស៊ីនស្ទ្រីម
 
-ញែកកន្លែងធ្វើការ npm ចេញជា `@omniroute/open-sse`។ ជាម្ចាស់ដំណើរការសំណើ ប្រតិបត្តិករ អ្នកបកប្រែ សេវាកម្ម ប្លែង និងម៉ាស៊ីនមេ MCP ។
+ញែកកន្លែងធ្វើការ npm ចេញជា `@omniroute/open-sse`។ ជាម្ចាស់ដំណើរការសំណើ អ្នកប្រតិបត្តិ អ្នកបកប្រែ សេវាកម្ម ប្លែង និងម៉ាស៊ីនមេ MCP ។
 
 ```
 open-sse/
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -426,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-ម៉ូឌុលប្រតិបត្តិកម្រិតកំពូលចំនួន 170 (`*.ts` ដក `base.ts`, `index.ts` និងការធ្វើតេស្ត — វិធានការ `npm run check:docs-counts` រាប់) ។ រាល់ថ្នាក់ប្រតិបត្តិករពង្រីក `BaseExecutor` (`base.ts`) ដោយផ្ទាល់ ឬតាមរយៈ `DefaultExecutor` ឬប្រតិបត្តិករផ្សេងទៀត; ម៉ូឌុលដែលនៅសេសសល់គឺជាអ្នកជំនួយពីអ្នកផ្តល់សេវា (គ្រោងការណ៍ឧបករណ៍, អាដាប់ទ័រ fetch/TTS, ឧបករណ៍ដោះស្រាយ quirk) ។ អ្នកប្រតិបត្តិរួមមានៈ
+170 ម៉ូឌុលប្រតិបត្តិកម្រិតកំពូល (`*.ts` ដក `base.ts`, `index.ts` និងការធ្វើតេស្ត — វិធានការ `npm run check:docs-counts` រាប់) ។ រាល់ថ្នាក់ប្រតិបត្តិករពង្រីក `BaseExecutor` (`base.ts`) ដោយផ្ទាល់ ឬតាមរយៈ `DefaultExecutor` ឬប្រតិបត្តិករផ្សេងទៀត; ម៉ូឌុលដែលនៅសេសសល់គឺជាអ្នកជំនួយពីអ្នកផ្តល់សេវា (គ្រោងការណ៍ឧបករណ៍, អាដាប់ទ័រ fetch/TTS, ឧបករណ៍ដោះស្រាយ quirk) ។ អ្នកប្រតិបត្តិរួមមានៈ
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `claudeIdentity.ts` () និងចែករំលែក `devin-desktop` `index.ts`
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `claudeIdentity.ts` (ជំនួយ `devin-desktop` `index.ts` ) ។
 
-> ចំណាំ៖ អ្នកផ្តល់សេវាដែលមិនបានរាយបញ្ជីនៅទីនេះត្រូវបានបម្រើដោយ `default.ts` ដោយប្រើកម្មវិធីប្រតិបត្តិដែលត្រូវគ្នានឹង OpenAI ទូទៅ។ កាតាឡុកអ្នកផ្តល់សេវាពេញលេញ (អ្នកផ្តល់សេវា 394) រស់នៅក្នុង `src/shared/constants/providers.ts`។
+> ចំណាំ៖ អ្នកផ្តល់សេវាដែលមិនបានរាយបញ្ជីនៅទីនេះត្រូវបានបម្រើដោយ `default.ts` ដោយប្រើកម្មវិធីប្រតិបត្តិដែលត្រូវគ្នានឹង OpenAI ទូទៅ។ កាតាឡុកអ្នកផ្តល់សេវាពេញលេញ (អ្នកផ្តល់សេវា 541) រស់នៅក្នុង `src/shared/constants/providers.ts`។
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **ឧបករណ៍ពិសេសចំនួន 110** មានខ្សែនៅក្នុង `server.ts` (45 canonical នៅក្នុងអង្គចងចាំ `schemas/tools.ts` +, ជំនាញ, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus and compression modules — union រាប់ដោយ `countUniqueMcpTools`)។
+- **ឧបករណ៍** មានខ្សែនៅក្នុង `server.ts`: សំណុំ Canonical ក្នុង `schemas/tools.ts` បូកនឹងអង្គចងចាំ ជំនាញ ជំនាញភ្នាក់ងារ ជំនាញ GitHub អាងហែលទឹក ល្បែងផ្គុំរូប កម្មវិធីជំនួយ NotionObsidian មូលដ្ឋានសាកសព ការបង្ហាប់ និងម៉ូឌុល Rosebud ។ `countUniqueMcpTools` រាប់ឈ្មោះឧបករណ៍នីមួយៗម្តង។
 - **3 ការដឹកជញ្ជូន** ៖ stdio, HTTP Streamable, SSE។
-- **33 វិសាលភាព** បង្ខំឱ្យដំណើរការបញ្ជីមូលដ្ឋាន — ក្នុង `src/shared/constants/mcpScopes.ts` សំណុំពេញលេញគឺជាសហជីពនៃវិសាលភាពដែលបានប្រកាសដោយម៉ូឌុលឧបករណ៍នីមួយៗ។
+- **វិសាលភាព** អនុវត្តនៅពេលដំណើរការ៖ បញ្ជីមូលដ្ឋានគឺនៅក្នុង `src/shared/constants/mcpScopes.ts` ហើយសំណុំពេញលេញគឺជាសហជីពនៃវិសាលភាពដែលបានប្រកាសដោយម៉ូឌុលឧបករណ៍នីមួយៗ។
 - តារាងសវនកម្ម៖ `mcp_tool_audit` (បញ្ចូលដោយ `audit.ts`)។
 - ឯកសារ៖ `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, បូកនឹងការធ្វើតេស្តក្រោម `__tests__/`។
 - សូមមើល [MCP-SERVER.md](../frameworks/MCP-SERVER.md) សម្រាប់កាតាឡុកឧបករណ៍ពេញលេញ។
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-ការស្ទ្រីមបុព្វបទ និងអ្នកផ្តល់ជំនួយ៖ `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `usageTracking.ts` `progressTracker.ts` `error.ts` `cors.ts` `logger.ts` `requestLogger.ts`, `sleep.ts` `ollamaTransform.ts`
+ការស្ទ្រីមបឋមនិងអ្នកផ្តល់ជំនួយ៖ `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts` `ollamaTransform.ts` `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `logger.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts` `requestLogger.ts` `progressTracker.ts`, `error.ts`, `sleep.ts` `cors.ts`
 
 ---
 
@@ -566,35 +559,14 @@ Command ដែលប្រើជាទូទៅ៖
 
 ## 8. `scripts/`
 
-ត្រូវបានរៀបចំជា 6 ថតរងតាមគោលបំណង។
+រៀបចំជា 6 ថតរងតាមគោលបំណង។
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`។
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` ព្រមទាំងឧបករណ៍ជំនួយសម្រាប់តាមដាន PR ដែលអាចអានបានតែប៉ុណ្ណោះ
-  `ci-discriminate.sh` (បែងចែកហត្ថលេខានៃការត្រួតពិនិត្យដែលបរាជ័យរបស់ PR ទៅជា របស់ខ្លួន / ទទួលមរតក /
-  មិនស្គាល់ ដោយប្រៀបធៀបនឹង PR យោង ឬបញ្ហា base-red) និង `audit-worktree.sh`
-  (ឯកសារដែលបានកែប្រែមិនទាន់រក្សាទុក, ផ្នែកដែលបានការពារ, assert ដែលបានលុប, ចំនួនការទប់ស្កាត់, tsconfig បណ្ដោះអាសន្ន
-  ដែលនៅសេសសល់, ក្បាល PR ធៀបនឹង HEAD មូលដ្ឋាន — មុនពេល PR របស់ worker ត្រូវបានទទួលយក)។
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`។
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`។
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`។
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`។
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, បូកនឹងអ្នកជំនួយការមើលកូន PR បានតែអាន `ci-discriminate.sh` (តម្រៀប a PR's សញ្ញាប្រឆាំងនឹងការបរាជ័យ / PR ដែលមិនស្គាល់ បញ្ហាមូលដ្ឋាន-ក្រហម) និង `audit-worktree.sh` (ឯកសារកខ្វក់ ផ្ទៃដែលត្រូវបានការពារ ការអះអាងដែលបានដកចេញ ការទប់ស្កាត់ចំនួនសំណល់ tmp tsconfigs ក្បាល PR ទល់នឹង HEAD — មូលដ្ឋាន មុនពេល PR របស់កម្មករត្រូវបានទទួលយក)។
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`។ កំណែទង់ `check-deprecated-versions.mjs` ត្រូវបានកំណត់គុណលក្ខណៈយ៉ាងច្បាស់ទៅនឹង OmniRoute (3.6.x និងមុននេះ)។ មូលប្បទានប័ត្រមិនអើពើកាលបរិច្ឆេទ។
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

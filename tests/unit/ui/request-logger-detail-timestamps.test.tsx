@@ -110,6 +110,29 @@ afterEach(async () => {
 });
 
 describe("request detail timestamp semantics", () => {
+  it("shows the serving account and the failed sibling's masked account and failure time", async () => {
+    const failed = {
+      ...baseLog,
+      id: "first-attempt",
+      account: "first-account@private.example",
+      status: 403,
+      timestamp: iso(2_000),
+      duration: 2_000,
+    };
+    const served = {
+      ...baseLog,
+      account: "backup-account@private.example",
+      timestamp: iso(4_000),
+      duration: 1_000,
+    };
+    await renderDetail(served, [served, failed]);
+    const [failedRow, servingRow] = relatedButtons();
+    expect(failedRow.textContent).toMatch(/fir\*+@\*+ple/);
+    expect(failedRow.textContent).toContain(`Failed at ${timeLabel(2_000)}`);
+    expect(servingRow.textContent).toMatch(/bac\*+@\*+ple/);
+    expect(container.textContent).not.toContain("@private.example");
+  });
+
   it("shows active start without a completed end", async () => {
     await renderDetail({ ...baseLog, active: true });
     expect(metadata("Started At")).toBe(dateLabel(0));
@@ -279,4 +302,21 @@ describe("request detail timestamp semantics", () => {
       expect(container.textContent).not.toContain("Invalid Date");
     }
   );
+});
+
+it("the Logs drawer renders the optional 422 outbound structure from management detail", async () => {
+  const log = { ...baseLog, status: 422, error: "[422]: fixture rejection" };
+  const shape = "Outbound request shape: messages=2, tools=3, output token limit=present";
+  fixtures.persisted.mockImplementation(async (_id, includeShape) => ({
+    ...log,
+    error: includeShape
+      ? `${log.error}
+${shape}`
+      : log.error,
+  }));
+  const detail = await fetchDetail();
+  expect(fixtures.persisted).toHaveBeenCalledWith("preview", true);
+  await renderDetail(log, [log], detail);
+  expect(container.textContent).toContain(log.error);
+  expect(container.textContent).toContain(shape);
 });

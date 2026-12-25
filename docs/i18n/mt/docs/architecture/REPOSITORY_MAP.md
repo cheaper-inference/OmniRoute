@@ -4,9 +4,9 @@
 
 ---
 
-> **Dak li jgħix fejn: kull direttorju tal-ogħla livell traċċat u fajl tal-għeruq, bi skop ta 'linja waħda.** Aġġornata l-aħħar: 2026-11-13 (OmniRoute v3.8.54)
+> **Dak li jgħix fejn: kull direttorju tal-ogħla livell traċċat u fajl tal-għeruq, bi skop ta 'linja waħda.**
 >
-> Uża din il-mappa biex issib triqtek madwar il-codebase, imbagħad segwi l-links għad-dokumenti ddedikati. L-għadd tal-fajls tkejjel `git ls-files` fid-data ta' hawn fuq. Huma jinbidlu ma 'kważi kull rilaxx, għalhekk ittrattahom bħala ordnijiet ta' kobor.
+> Uża din il-mappa biex issib triqtek madwar il-codebase, imbagħad segwi l-links għad-dokumenti ddedikati. L-għadd tal-fajls jiġu minn `git ls-files` u jinbidlu ma’ kważi kull rilaxx. Ittrattahom bħala ordnijiet ta 'kobor.
 
 ## Siġra tal-ogħla livell
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Konfini tal-iżbalji u fallbacks                                                                                                                                                                                             |
 
 API rotot isegwu `Route → CORS → Zod validation → optional auth → policy → handler`; ara [ARCHITECTURE.md](ARCHITECTURE.md) u [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+L-iskrins tar-radar huma viżibbli awtomatikament. Is-sinkronizzazzjoni tal-għalf tibda wara l-kunsens mill-iskrin tar-Radar jew Free Tiers. Ara [l-attivazzjoni tar-radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### libreriji tas-server `src/lib/` —
 
@@ -454,22 +456,23 @@ Punti ta' dħul użati ta' spiss:
 | Iskript                                                             | Għan                                                                                           |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` runner                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js standalone build)                                                     |
+| `build/build-next-isolated.mjs`                                     | Jibni Next.js wara l-kontroll tad-dipendenza nattiva `npm run build` u `npm run build:fast`    |
+| `build/colocate-standalone.mjs`                                     | Jgħaqqad ħaddiema waħedhom wara li Next.js jirnexxi fiz- `npm run build`                       |
 | `build/prepublish.ts`                                               | `npm run build:cli`: jarma l-npm `dist/`                                                       |
 | `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                         |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                   |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (jiġġenera PROVIDER_REFERENCE.md)                             |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (jiġġenera `src/app/docs/lib/openapi.generated.ts`)                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (jiġġenera `src/app/docs/lib/openapi.generated.ts`)                       |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (doks mirja)                                                                |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                      |
 | `release/aggregate-changelog.mjs`                                   | Itwi frammenti `changelog.d/` fi `CHANGELOG.md`                                                |
 | `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (dok accuracy gate)                                            |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (imblokka l-mogħdijiet `_*` ta' l-għerq issorveljati)        |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (imblokka l-mogħdijiet ta' l-għeruq `_*` tracked)            |
 | `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (ratchet metriku kontra `config/quality/`)                           |
 | `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                             |
 | `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                         |
 | `dev/new-worktree.sh`                                               | Johloq worktree ta' żvilupp iżolat — ara [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Jissinkronizza `packages/ui-kit/src` ma' impenn upstream ippinjat                              |
+| `dev/sync-ui-kit.sh`                                                | Jissinkronizza `packages/ui-kit/src` ma' kommit upstream ippinjat                              |
 
 Inventarju tal-bieb u policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 
@@ -488,9 +491,8 @@ Inventarju tal-bieb u policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Soppressjoni ESLint iffriżata applikata minn `npm run lint`                                                                               |
 | `quality/gate-manifest.json`             | Manifest tal-bieb iċċekkjat minn `scripts/quality/gate-manifest.mjs`                                                                      |
 | `quality/vitest-exclusions.json`         | Inventarju ta' kwarantina ghaz `vitest.quarantine.config.ts`                                                                              |
-| `quality/skill-templates/`               | Mudelli SKILL.md kanoniċi kkontrollati minn `scripts/quality/check-skill-contract.mjs`                                                    |
 | `quality/release-acceptance.schema.json` | Rilaxx-aċċettazzjoni evidenza schema — ara [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                   |
-| `release/`                               | Rikonċiljazzjoni tal-bidliet fil-log u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
+| `release/`                               | Rikonċiljazzjoni tal-log tal-bidliet u l-manifest indiġenu wreq-js, inventarju tal-liċenzja u avviżi                                      |
 
 ## `changelog.d/` — frammenti changelog
 

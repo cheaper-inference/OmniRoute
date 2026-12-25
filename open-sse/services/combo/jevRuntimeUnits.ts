@@ -27,10 +27,14 @@ export type JevRuntimeUnitResult = {
 };
 
 type JevRuntimeUnitArgs = {
+  occupancySessionKey?: string | null;
   units: ResolvedComboUnit[];
   body: Record<string, unknown>;
   comboName: string;
   config: Record<string, unknown>;
+  instructions?: unknown;
+  settings?: Record<string, unknown> | null;
+  sourceFormat?: string | null;
   /** Resolved by the caller (combo setup) so this module needs no import edge into src/. */
   resilienceSettings: JevResilienceSettings;
   allCombos: ComboCollectionLike;
@@ -97,7 +101,8 @@ function unitAffinityIdentity(unit: ResolvedComboUnit): string {
 /** Moves the unit with the best prompt-cache affinity (ties: lowest identity) to the front. */
 function promoteCacheAffinityWinner(
   units: ResolvedComboUnit[],
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  occupancySessionKey?: string | null
 ): ResolvedComboUnit[] {
   const affinityScores = calculatePromptCacheAffinityScores(
     units.map((unit) => ({
@@ -105,7 +110,8 @@ function promoteCacheAffinityWinner(
       connectionId: unit.kind === "model" ? unit.connectionId : null,
       authType: unit.kind === "model" ? unit.authType : null,
     })),
-    body
+    body,
+    occupancySessionKey
   );
   const winner = units.reduce((best, unit) => {
     const identity = unitAffinityIdentity(unit);
@@ -167,6 +173,8 @@ export async function orderJevRuntimeUnits(
   const modelPartition = await partitionJevTargetsForAsk(modelUnits, {
     body: args.body,
     config: args.config,
+    settings: args.settings,
+    sourceFormat: args.sourceFormat,
     resilienceSettings: args.resilienceSettings,
     log: args.log,
     comboName: args.comboName,
@@ -193,7 +201,8 @@ export async function orderJevRuntimeUnits(
   const pin = peekSessionStickinessBinding(normalizeStickinessMessages(args.body), args.comboName);
   const hasPromptCachePin =
     pin.modelStr === null && resolvePromptCacheAffinityKey(args.body) !== null;
-  if (hasPromptCachePin) eligibleUnits = promoteCacheAffinityWinner(eligibleUnits, args.body);
+  if (hasPromptCachePin)
+    eligibleUnits = promoteCacheAffinityWinner(eligibleUnits, args.body, args.occupancySessionKey);
   const pinnedIndex = findPinnedUnitIndex(eligibleUnits, pin);
   const sessionPinned = pinnedIndex >= 0 || hasPromptCachePin;
   const choiceTargets = eligibleUnits.map((unit) => ({
@@ -206,6 +215,7 @@ export async function orderJevRuntimeUnits(
     sessionPinned,
     ask: createJevAsk({
       apiKeyAllowedConnections: args.apiKeyAllowedConnections,
+      instructions: args.instructions,
       log: args.log,
       signal: args.signal,
     }),

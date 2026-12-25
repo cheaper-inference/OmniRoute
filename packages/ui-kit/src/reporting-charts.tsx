@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, DefaultTooltipContent, Line, LineChart as RechartsLineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, DefaultTooltipContent, Line, LineChart as RechartsLineChart, ResponsiveContainer, Text, Tooltip, XAxis, YAxis } from "recharts";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { chartTheme } from "./chart-theme";
 import { cn } from "./lib/utils";
@@ -83,6 +83,56 @@ const plotSpan = (ratio: number, end: number = plotEnd) => `(100% - ${plotStart 
 const plotX = (ratio: number, end: number = plotEnd) => `calc(${plotStart}px + ${plotSpan(ratio, end)})`;
 const keyboardTooltipWidth = 220;
 
+/** Average advance of an axis label character, in em: an estimate, so that no label is measured. */
+const labelCharWidth = .6;
+const labelWidth = (label: string) => label.length * chartTheme.xAxis.tick.fontSize * labelCharWidth;
+
+export interface ChartXAxisOptions {
+  /** Pixels from the first point's band to the left edge of the chart. Defaults to the left margin and the Y axis of `chartTheme`. */
+  start?: number;
+  /** Pixels from the last point's band to the right edge of the chart: the right margin, and a second Y axis on that side. Defaults to `chartTheme.margin.right`. */
+  end?: number;
+}
+
+interface CategoryTickProps {
+  // recharts 3 types these as number | string; recharts 2 as number.
+  x?: number | string;
+  width?: number | string;
+  index?: number;
+  visibleTicksCount?: number;
+  payload?: { value?: unknown; offset?: number };
+  tickFormatter?: (value: unknown, index: number) => unknown;
+  textAnchor?: string;
+  [prop: string]: unknown;
+}
+
+/**
+ * `chartTheme.xAxis` for a category axis, with labels that are never measured. `preserveStartEnd` spaces the
+ * labels by measuring each one, and each measurement recalculates the style of the whole document. Here
+ * the axis keeps every tick and the tick draws the first label, the last one, and every step-th one between
+ * them, the step coming from the axis width and an estimate of the longest of `labels`. A first or last
+ * label that would cross the edge of the chart is anchored at that edge, as `preserveStartEnd` places it.
+ * Pass the labels the axis shows, after any `tickFormatter`.
+ */
+export function chartXAxis(labels: readonly string[], { start = chartTheme.margin.left + chartTheme.yAxis.width, end = chartTheme.margin.right }: ChartXAxisOptions = {}) {
+  const widest = labels.reduce((max, label) => Math.max(max, labelWidth(label)), 0);
+  const tick = ({ x: rawX = 0, width: rawWidth = 0, index = 0, visibleTicksCount = 1, payload, tickFormatter, textAnchor, ...props }: CategoryTickProps) => {
+    const x = Number(rawX), width = Number(rawWidth);
+    const last = visibleTicksCount - 1;
+    const offset = payload?.offset ?? 0;
+    const step = last > 0 ? Math.ceil((widest + chartTheme.xAxis.minTickGap) / ((width - 2 * offset) / last)) : 1;
+    // Never closer to the last label than the step, which keeps the last label.
+    if (index !== 0 && index !== last && (index % step !== 0 || last - index < step)) return <g />;
+    const label = String((typeof tickFormatter === "function" ? tickFormatter(payload?.value, index) : payload?.value) ?? "");
+    // From the point to the edge of its band; a lone point sits in the middle of the axis.
+    const band = last > 0 ? offset : width / 2;
+    const half = labelWidth(label) / 2;
+    const [anchorX, anchor] = index === last && half > end + band ? [x + end + band, "end"] : index === 0 && half > start + band ? [x - start - band, "start"] : [x, textAnchor];
+    return <Text {...(props as ComponentProps<typeof Text>)} {...chartTheme.xAxis.tick} x={anchorX} textAnchor={anchor as ComponentProps<typeof Text>["textAnchor"]} className="recharts-cartesian-axis-tick-value">{label}</Text>;
+  };
+  return { ...chartTheme.xAxis, interval: 0, tick };
+}
+
 interface ChartPointZonesProps {
   points: readonly StackedBarDatum[];
   /** Width kept free at the right of the plot: the chart margin, or the line series' axis. */
@@ -156,13 +206,14 @@ export function StackedBarChart({
   if (describedId !== null && keyboardIndex < 0) setDescribedId(null);
   const focused = keyboardIndex < 0 ? undefined : safeData[keyboardIndex];
   const end = line ? lineAxisMargin.right + chartTheme.yAxis.width : plotEnd;
+  const xAxis = useMemo(() => chartXAxis(data.map(datum => datum.label), { end }), [data, end]);
   return <figure {...props} className={cn("ci-stacked-chart", className)} aria-label={ariaLabel}>
     {(!data.length || !series.length) && emptyLabel != null ? <EmptyState compact title={emptyLabel} /> : <>
       <div className="ci-stacked-chart__plot" style={{ height }}>
         <ResponsiveContainer width="100%" height={height}>
           <Plot data={safeData} margin={line ? lineAxisMargin : chartTheme.margin} stackOffset="sign" accessibilityLayer={false}>
             {showGrid && <CartesianGrid {...chartTheme.grid} />}
-            <XAxis dataKey="label" {...chartTheme.xAxis} />
+            <XAxis dataKey="label" {...xAxis} />
             <YAxis {...chartTheme.yAxis} tickCount={yTickCount} allowDecimals={allowDecimals} tickFormatter={valueFormatter} />
             {line && <YAxis yAxisId={lineAxisId} orientation="right" {...chartTheme.yAxis} tickCount={yTickCount} tickFormatter={line.yTickFormatter ?? line.format} />}
             <Tooltip active={focused ? false : undefined} filterNull={false} cursor={false} wrapperStyle={pointerTooltipStyle}
@@ -324,6 +375,7 @@ export function LineChart({
 }: LineChartProps) {
   const styled = series.map((item, index) => ({ ...item, color: item.color ?? chartSeries(index).color, shape: item.shape ?? chartSeries(index).shape }));
   const safeData = useMemo(() => data.map(datum => ({ ...datum, values: Object.fromEntries(series.map(item => [item.key, measured(datum.values[item.key]) ? datum.values[item.key]! : null])) })), [data, series]);
+  const xAxis = useMemo(() => chartXAxis(data.map(datum => datum.label)), [data]);
   const [low, high] = yDomain ?? [];
   const domain = measured(low) && measured(high) && low < high ? [low, high] : undefined;
   const reading = (value: number | null) => value === null ? unavailableLabel : valueFormatter(value);
@@ -334,7 +386,7 @@ export function LineChart({
         <ResponsiveContainer width="100%" height={height}>
           <RechartsLineChart data={safeData} margin={chartTheme.margin} accessibilityLayer={false}>
             {showGrid && <CartesianGrid {...chartTheme.grid} />}
-            <XAxis dataKey="label" scale="point" {...chartTheme.xAxis} />
+            <XAxis dataKey="label" scale="point" {...xAxis} />
             <YAxis {...chartTheme.yAxis} {...(domain && { domain })} tickCount={yTickCount} allowDecimals={allowDecimals} tickFormatter={yTickFormatter} />
             {styled.map(item => <Line key={item.key} {...chartTheme.line} dataKey={datum => datum.values[item.key]} name={item.label} stroke={item.color} dot={seriesMarkers(safeData, item, { showPoints, connectNulls })} activeDot={false} connectNulls={connectNulls} />)}
           </RechartsLineChart>
@@ -383,6 +435,7 @@ export function StackedAreaChart({
 }: StackedAreaChartProps) {
   const styled = series.map((item, index) => ({ ...item, color: item.color ?? chartSeries(index).color }));
   const safeData = useMemo(() => data.map(datum => ({ ...datum, values: Object.fromEntries(series.map(item => [item.key, measured(datum.values[item.key]) ? datum.values[item.key]! : null])) })), [data, series]);
+  const xAxis = useMemo(() => chartXAxis(data.map(datum => datum.label)), [data]);
   const reading = (value: number | null | undefined) => measured(value) ? valueFormatter(value) : unavailableLabel;
   const total = (datum: ChartValues) => {
     const values = series.map(item => datum.values[item.key]);
@@ -395,7 +448,7 @@ export function StackedAreaChart({
         <ResponsiveContainer width="100%" height={height}>
           <AreaChart data={safeData} margin={chartTheme.margin} accessibilityLayer={false}>
             {showGrid && <CartesianGrid {...chartTheme.grid} />}
-            <XAxis dataKey="label" scale="point" {...chartTheme.xAxis} />
+            <XAxis dataKey="label" scale="point" {...xAxis} />
             <YAxis {...chartTheme.yAxis} tickCount={yTickCount} allowDecimals={allowDecimals} tickFormatter={yTickFormatter} />
             {styled.map(item => <Area key={item.key} {...chartTheme.line} dataKey={datum => datum.values[item.key]} name={item.label} stackId="stack" stroke={item.color} fill={item.color} fillOpacity={.3} dot={seriesMarkers(safeData, { ...item, shape: "dot" })} activeDot={false} connectNulls={false} />)}
           </AreaChart>

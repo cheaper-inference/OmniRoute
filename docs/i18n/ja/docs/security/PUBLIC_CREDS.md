@@ -4,28 +4,24 @@
 
 ---
 
-> **信頼できる唯一の情報源:** `open-sse/utils/publicCreds.ts`
-> **テスト:** `tests/unit/publicCreds.test.ts`
-> **最終更新:** 2026-08-07 — v3.8.50
-> **対象読者:** 公開 CLI に公開 OAuth client_id / client_secret / Firebase Web API キーを同梱するプロバイダーを統合するエンジニア。
-> **ステータス:** アップストリームの識別子を埋め込むすべての新規コードで**必須**。
+> **真実の情報源:** `open-sse/utils/publicCreds.ts`**テスト:** `tests/unit/publicCreds.test.ts`**観客：**パブリックOAuth client_id / client_secret / Firebase Web APIキーをパブリックCLIsで配布するプロバイダーを統合するエンジニア。**状態：\****MANDATORY**上流の識別子を埋め込むすべての新しいコードが対象です。
 
-## これが存在する理由
+## なぜこれが存在するのか
 
-- [ネイティブアプリ向け OAuth 2.0（PKCE）](https://developers.google.com/identity/protocols/oauth2/native-app) — インストール型アプリの OAuth client_id / client_secret は公開情報であり、実際のセキュリティは PKCE によって提供されます。
-- [Firebase API キー](https://firebase.google.com/docs/projects/api-keys) — Web クライアント識別子は設計上、公開情報です。
+- [ネイティブ アプリの場合はOAuth 2.0 (PKCE)、](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuthインストールされたアプリの client_id / client_secret は公開されます。 PKCE実際のセキュリティを提供します。
+- [Firebase APIキー](https://firebase.google.com/docs/projects/api-keys)— Web クライアント識別子は設計により公開されています。
 
-OmniRoute では、`.env` を設定しないユーザーでも、すぐに動作する OAuth フローを利用できるよう、これらの値を埋め込む必要があります。フォールバックが埋め込まれていない場合、「クローンして実行するだけ」の手順に従うすべてのユーザーに対して、Gemini / Antigravity プロバイダーが動作しなくなります。
+`.env`を設定していないユーザーでもすぐに機能するOAuthフローを取得できるように、OmniRouteこれらの値を埋め込む必要があります。フォールバックが組み込まれていない場合、 Gemini / Antigravityプロバイダーは、「クローンを作成して実行するだけ」のパスをたどるユーザーに対して動作を停止します。
 
-しかし、`AIzaSy…`、`GOCSPX-…`、`…apps.googleusercontent.com` のようなリテラル値は、**GitHub Secret Scanning**、**Semgrep**、および類似のパターンスキャナーによって検出されます。その結果、リリースのたびに誤検知が大量に発生し、プッシュ保護によって正当なコミットがブロックされ、運用担当者がアラートフィードを信頼しなくなります。
+ただし、 `AIzaSy…`、 `GOCSPX-…`、 `…apps.googleusercontent.com`のようなリテラル値は、次のように照合されます。**GitHubシークレットスキャン**、**セムグレップ**、および同様のパターンスキャナー。すべてのリリースは誤検知のノイズの多いストリームとなり、プッシュ保護により正当なコミットがブロックされ、オペレーターはアラート フィードを信頼しなくなります。
 
-`open-sse/utils/publicCreds.ts` ヘルパーは、次の方法で両方の制約を同時に解決します。
+`open-sse/utils/publicCreds.ts`ヘルパーは両方の制約を一度に解決します。
 
-- 公開識別子を**XOR でマスクしたバイト列**として埋め込みます（ソース内にスキャナーが検出するパターンを残しません）。
-- 実行時に `decodePublicCred` / `resolvePublicCred` を介してデコードします。
-- 既知のプレフィックス（`AIza`、`GOCSPX-`、`<digits>-<32hex>.apps.googleusercontent.com`、`Iv1.<hex>`）にすでに一致する生の値を検出し、そのまま渡します。これにより、既存の `.env` で生の値を使用しているユーザーは、**移行作業なし**で引き続き利用できます。
+- パブリック識別子を**XOR マスクされたバイト シーケンス**(ソースにスキャナ パターンがありません)。
+- `decodePublicCred` / `resolvePublicCred`を介して実行時にデコードします。
+- 既知のプレフィックス (`AIza`、 `GOCSPX-`、 `<digits>-<32hex>.apps.googleusercontent.com`、 `Iv1.<hex>`) にすでに続く生の値を検出し、それらを変更せずに通過させるため、既存の`.env`に生の値を持つユーザーはそのまま作業を続けることができます。**ゼロ移行**。
 
-これは**難読化であり、暗号化ではありません。** ソースを読めば誰でも値を復元できますが、その値は設計上公開されているため問題ありません。唯一の目的は、スキャナーの正規表現への一致を避けることです。
+これは**暗号化ではなく難読化です。**ソースを読む人は誰でも値—を回復できますが、値は設計上公開されているため問題ありません。唯一の目標は、スキャナーの正規表現の一致を回避することです。
 
 ## 必須パターン
 

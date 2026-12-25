@@ -4,18 +4,11 @@
 
 ---
 
-> **Версія:** v3.8.51
-> **Останнє оновлення:** 2026-06-28
-> **Аудиторія:** Інженери, які роблять внесок в OmniRoute або створюють інтеграції на його основі.
+> **Версія:** v3.8.51** аудиторія:** Інженери, які вносять свій внесок у OmniRoute або будують інтеграцію на його основі.
 >
-> Високорівневі архітектурні діаграми та обґрунтування кожної підсистеми наведено у
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Докладний опис окремих підсистем
-> (Auto Combo, сервер MCP, сервер A2A, навички, пам’ять, хмарні агенти, відмовостійкість,
-> стиснення тощо) наведено у відповідних файлах у цьому каталозі `docs/`.
+> Для діаграм архітектури високого рівня та міркувань, що стоять за кожною підсистемою, прочитайте [ARCHITECTURE.md](./ARCHITECTURE.md). Для детального вивчення окремих підсистем (Auto Combo, сервер MCP, сервер A2A, навички, пам’ять, хмарні агенти, стійкість, стиснення тощо) перегляньте їх спеціальні файли в цьому каталозі `docs/`.
 
-У цьому файлі описано **те, що наразі існує в репозиторії**, щоб новий інженер
-міг орієнтуватися в дереві, розуміти рівні середовища виконання та знати, куди додавати код,
-не створюючи нових модулів.
+Цей файл описує** що існує в сховищі сьогодні** щоб новий інженер міг орієнтуватися в дереві, розуміти шари виконання та знати, куди додати код, не винаходячи нових модулів.
 
 ---
 
@@ -252,7 +245,7 @@ Route → CORS preflight → Zod body validation → optional auth
       → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` — це поверхня суміщення у стилі Gemini (тонка обгортка, яка перетворюється на той самий конвеєр `open-sse/handlers/` ).
+`v1beta/` — це поверхня Compat у стилі Gemini (тонка обгортка, яка перетворюється на той самий конвеєр `open-sse/handlers/` ).
 
 ### 3.2 `src/lib/` — Основні бібліотеки
 
@@ -289,11 +282,11 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `services/`       | Інфраструктура вбудованих служб: `ServiceSupervisor.ts` (загальний диспетчер дочірніх процесів із блокуванням операцій, кільцевим буфером, перевіркою працездатності), `bootstrap.ts` (реєстрація на рівні процесу та автоматичний запуск), `registry.ts` (інструментальна карта супервізора → ), `apiKey.ts` (сховище ключів AES-256-GCM ), `modelSync.ts` (періодична синхронізація моделі), `ringBuffer.ts` (5 MB циклічний буфер журналу), `healthCheck.ts` (зонд працездатності HTTP ), `types.ts`, `embedWsProxy.ts` (проксі WebSocket ), `installers/{ninerouter,cliproxy}.ts`. Дивіться `docs/frameworks/EMBEDDED-SERVICES.md`                                                                    |
 | `agentSkills/`    | Генератор + каталогу Agent Skills: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → записує `skills/{id}/SKILL.md`), `openapiParser.ts` (витягує кінцеві точки REST зі специфікації OpenAPI ), `cliRegistryParser.ts` (витягує підкоманди CLI із bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Споживається маршрутами REST (`/api/agent-skills/*`), інструментами MCP (`omniroute_agent_skills_*`) і навиком A2A `list-capabilities`. Дивіться [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Структура навичок: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, плюс `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `skills/`         | Структура навичок: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `spend/`          | `batchWriter.ts` (буфер із записом)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (хмарна синхронізація)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `system/`         | Помічники системного рівня                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `translator/`     | Клей перекладача верхнього рівня (делегати в `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `translator/`     | Перекладач верхнього рівня (делегати в `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `usage/`          | Облік використання: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `versionManager/` | Автоматичне оновлення маніфесту версії +                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ws/`             | WebSocket міст                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -331,7 +324,7 @@ Singleton база даних SQLite (`getDbInstance()` у `core.ts`, WAL жур
 
 ### 3.3 `src/domain/` — Рівень домену
 
-Доменні послуги та контракти на оцінку. Деякі модулі викликаються шляхом живого запиту; інші залишаються самостійними контрактами. Не думайте, що весь цей каталог вільний від I/O або що зміна кожного модуля впливає на робочу маршрутизацію.
+Послуги домену та контракти на оцінку. Деякі модулі викликаються шляхом живого запиту; інші залишаються самостійними контрактами. Не думайте, що весь цей каталог вільний від I/O або що зміна кожного модуля впливає на робочу маршрутизацію.
 
 Поверхнями активної політики є `src/shared/utils/apiKeyPolicy.ts` та `src/sse/handlers/chat/resolvedModelPolicy.ts`. Обробка живого комбо та цільова роздільна здатність використовують `open-sse/services/combo.ts`. Перевірені контракти `policyEngine.ts` і `comboResolver.ts` разом із `src/lib/container.ts` не є проводкою перевіреного шляху запиту чату. Зберігайте їх окремо від цих активних поверхонь, плануючи зміну маршруту.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -426,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 модулів виконавців верхнього рівня (`*.ts` мінус `base.ts`, `index.ts` і тести — кількість вимірів `npm run check:docs-counts` ). Кожен клас виконавця розширює `BaseExecutor` (`base.ts`) безпосередньо або через `DefaultExecutor` або інший виконавець; решта модулів є допоміжними для кожного постачальника (схеми інструментів, адаптери fetch/TTS, обробники особливостей). До виконавців належать:
+170 модулів-виконавців верхнього рівня (`*.ts` мінус `base.ts`, `index.ts` і тести — кількість вимірювань `npm run check:docs-counts` ). Кожен клас виконавця розширює `BaseExecutor` (`base.ts`) безпосередньо або через `DefaultExecutor` або інший виконавець; решта модулів є допоміжними для кожного постачальника (схеми інструментів, адаптери fetch/TTS, обробники особливостей). До виконавців належать:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, а також `claudeIdentity.ts` (помічник спільної ідентифікації) та `index.ts` (реєстр).
 
-> Примітка: постачальники, яких тут немає в списку, обслуговуються `default.ts` за допомогою загального OpenAI-сумісного виконавця. Повний каталог постачальників (394 постачальники) знаходиться в `src/shared/constants/providers.ts`.
+> Примітка: постачальники, яких тут немає в списку, обслуговуються `default.ts` за допомогою загального OpenAI-сумісного виконавця. Повний каталог постачальників (541 постачальник) знаходиться в `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Hub-and-spoke переклад (OpenAI — центр).
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 унікальних інструментів** підключено до `server.ts` (45 канонічних пам’яті `schemas/tools.ts` +, навичок, навичок GitHub, пулу, гейміфікації, плагіна, Notion, Obsidian, локального корпусу та модулів стиснення — union, підрахованих `countUniqueMcpTools`).
+- **Інструменти** wired in `server.ts`: канонічний набір у `schemas/tools.ts` плюс пам’ять, навички, навички агента, навички GitHub, пул, гейміфікація, плагін, Notion, Obsidian, локальний корпус, стиснення та модулі Rosebud. `countUniqueMcpTools` підраховує кожну назву інструменту один раз.
 - **3 транспорти** : stdio, HTTP Streamable, SSE.
-- **33 приціли** застосований під час виконання базового списку — в `src/shared/constants/mcpScopes.ts`, повний набір є об’єднанням областей, оголошених кожним модулем інструменту.
+- **Області застосування** застосовується під час виконання: базовий список знаходиться в `src/shared/constants/mcpScopes.ts`, а повний набір є об’єднанням областей, оголошених кожним модулем інструменту.
 - Таблиця аудиту: `mcp_tool_audit` (заповнюється `audit.ts`).
 - Файли: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, а також тести під `__tests__/`.
 - Перегляньте повний каталог інструментів [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Організовано в 6 підпапок за призначенням.
+Організовано в 6 вкладених папок за призначенням.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, а також допоміжні засоби лише для читання для нагляду за PR:
-  `ci-discriminate.sh` (сортує сигнатури невдалих перевірок PR на власні / успадковані /
-  невідомі шляхом порівняння з еталонним PR або задачею щодо помилок у базовій гілці) і `audit-worktree.sh`
-  (змінені файли, захищені компоненти, видалені твердження, кількість придушень, залишкові
-  тимчасові tsconfig-файли, голова PR порівняно з локальним HEAD — перед прийняттям PR виконавця).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, а також помічники няні PR лише для читання `ci-discriminate.sh` (сортує підписи PR, що не перевіряються, на власні/успадковані/невідомі за посиланням PR або базово-червона проблема) і `audit-worktree.sh` (брудні файли, захищені поверхні, видалені твердження, підрахунки придушення, залишкові tmp tsconfigs, PR голова проти локального HEAD — перед тим, як робочий PR буде прийнятий).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` позначає версії, явно віднесені до OmniRoute (3.6.x і раніше). Чек ігнорує дати.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

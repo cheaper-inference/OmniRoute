@@ -4,9 +4,9 @@
 
 ---
 
-> **Tõe allikas:** `electron/` tööruum** Viimati värskendatud:** 28.06.2026 — v3.8.40
+> **Tõe allikas:** `electron/` tööruum
 
-OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 41** +** elektronehitaja 26.10** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemse salve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
+OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 45** +** elektronehitaja 26.18** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemisalve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
 
 ## Arhitektuur
 
@@ -35,11 +35,11 @@ OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux),
 
 | pakett             | Versioon                                                             |
 | ------------------ | -------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                            |
-| `electron-builder` | `^26.15.3`                                                           |
-| `electron-updater` | `^6.8.9`                                                             |
-| `better-sqlite3`   | juur `^13.0.2` (Node-API eelehitab — ilma Electron ümberehitamiseta) |
-| Rakenduse versioon | `3.8.0`                                                              |
+| `electron`         | `^45.8.2`                                                            |
+| `electron-builder` | `^26.18.0`                                                           |
+| `electron-updater` | `^6.8.11`                                                            |
+| `better-sqlite3`   | juur `^13.0.3` (Node-API eelehitab — ilma Electron ümberehitamiseta) |
+| Rakenduse versioon | `3.8.56`                                                             |
 | Rakenduse ID       | `online.omniroute.desktop`                                           |
 | Toote nimi         | `OmniRoute`                                                          |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Nii `main.js` kui ka `preload.js` on**CommonJS `.js` failid** , mitte TypeScript. Renderdajapoolsed tüübid on `electron/types.d.ts`.
+Nii `main.js` kui `preload.js` on**CommonJS `.js` failid** , mitte TypeScript. Renderdajapoolsed tüübid on `electron/types.d.ts`.
 
 ## IPC sild (`preload.js`)
 
@@ -149,6 +149,16 @@ Tähtsündmused:
 - `before-quit` ootab graatsilist SIGTERM (WAL kontrollpunkt) kuni 5 sekundit, seejärel saadab SIGKILL.
 - Salves olev pordi vahetaja (`20128`, `3000`, `8080`) peatab ja taaskäivitab serveri ning laadib seejärel BrowserWindow uuesti.
 
+### Järgmine vaba port (lubamine)
+
+Vaikimisi küsib sisseehitatud server porti `20128` ja peatub seal. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (taaskäivitamise nõutav funktsioonilipp, vaikimisi välja lülitatud) paneb hõivatud `20128` rakenduse proovima ükshaaval `20129` kuni `20133` ja kasutama esimest, mida see suudab siduda.
+
+- **Kus lippu loetakse.** Electron põhiprotsess on CommonJS ja see käivitab serveri enne andmebaasi või armatuurlaua olemasolu, seega loeb see lipu oma keskkonnast: protsessikeskkond, `<DATA_DIR>/.env` või `<DATA_DIR>/server.env`. Põhiprotsess ei loe armatuurlaua lipu tühistamist; määrake keskkonnamuutuja ja taaskäivitage rakendus. Pakendatud rakendusel puudub Zod-sõltuvus, seega kontrollitakse lipu väärtust ja IPC -sündmusi käsitsi `electron/lib/localServerStartup.js` (range tüüp, pordivahemik, piiratud kood, sobiv tunnus).
+- **Loeb ainult kinnitatud sidumine.** Serveri ümbris (`server-ws.mjs`) teatab kestale `listening` või kuulamisveast privaatse IPC kanali kaudu, mis on märgistatud katsepõhise märgiga, et kest läbib keskkonda (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Kest liigub järgmisse porti alles pärast aktiivse lapse teatatud `EADDRINUSE` ja selle lapse väljumist. Teine programm, mis vastab `20128` -le `200`, ei luba kunagi midagi: aken URL, salv, `port-changed`, `server-status`, `get-app-info` ja serveri `PORT`/`OMNIROUTE_PORT` järgivad porti, mille aktiivne laps kinnitas (ja läbis tervisekontrolli).
+- **Ulatus.** Kohalik graafiline režiim ainult vaikepordiga. Eksplitsiitne `PORT` või `OMNIROUTE_PORT`, jagatud `API_PORT`/`DASHBOARD_PORT`, kaugserver, arendajarežiim ja peata režiim hoiavad ühe pordiga käivitamist. Taaskäivitub ja salve pordi vahetaja kasutab kinnitatud porti ega otsi enam kunagi. Juhusliku pordi varuvaru ei ole.
+- **Kui iga sadam on hõivatud** (või sidumine ebaõnnestub mõnel muul põhjusel, näiteks `EACCES`) kuvab rakendus veakasti ja sulgeb akna avamise asemel.
+- **Pärandpaketid.** Kimp, mille `server-ws.mjs` ei teata oma sidumisest (vanemad järgud või tühi `server.js`), ei saa porti kinnitada, seega jääb otsing välja ja käivitus on pärand.
+
 ## Nullkonfiguratsiooniga salajane alglaadimine
 
 Esmakordsel käivitamisel genereeritakse põhiprotsess automaatselt ja puuduvad saladused:
@@ -198,7 +208,7 @@ Seadista `session.defaultSession.webRequest.onHeadersReceived` kaudu. Märkimisv
 
 ## Automaatne värskendus
 
-Kasutab `electron-updater` koos GitHub pakkujaga (`diegosouzapw/OmniRoute`).
+Kasutab `electron-updater` koos GitHub pakkujaga (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC kaudu renderdajale edastatud sündmused: `checking`, `available`, `not-available`, `downloading` (koos `percent`), `downloaded`, `error`
@@ -211,6 +221,12 @@ Kasutab `electron-updater` koos GitHub pakkujaga (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → lavastab uuesti `.next/electron-standalone` -ks ja kirjutab ümber `server.js` + `required-server-files.json` sees olevad absoluutsed teed, nii et kogum on ümberpaigutav.
 3. `electron-builder` paketid `main.js`, `preload.js`, `node_modules` ja `extraResources: { ../.next/electron-standalone → app }`.
 
+### Installige, kui elutsükli skriptid on keelatud
+
+Käivitage `npm ci --ignore-scripts` `electron/`. Töölaua lukustusfailil pole kinnitatud installikonkse. Väljalaske töövoog kasutab sama skriptivaba juurinstalli nii jagatud eraldiseisva kui ka jooksja kohta käiva varu jaoks, seejärel hüdreerib platvormi valikulisi elemente enne pakkimist.
+
+`prepare:bundle` nõuab etapiviisilist `better-sqlite3` paketti ja hosti jaoks Node-API eelehitust. Ristpakendamiseks määrake `ELECTRON_TARGET_PLATFORM` ja `ELECTRON_TARGET_ARCHS`, et need vastaksid installija eesmärkidele. Linux väljalase kasutab `linux` ja `x64,arm64` mõlema glibc eelehituse kontrollimiseks.
+
 ### Ehitage sihtmärke
 
 | OS      | Sihtmärgid                                     |
@@ -220,6 +236,44 @@ Kasutab `electron-updater` koos GitHub pakkujaga (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)                   |
 
 NSIS sätted: `oneClick: false`, võimaldab kasutajal valida installikataloogi, loob töölaua ja Start-menüü otseteed.
+
+### Microsoft Store'i väljaanne
+
+Ehitage x64 MSIX Windows. Pärast rakenduse broneerimist partnerkeskuses kopeerige rakenduse identiteedi üksikasjadest paketi identiteedi nimi, väljaandja eristav nimi ja väljaandja kuvatav nimi. Kui juur- ja Electron sõltuvused on installitud, käivitage need käsud PowerShell repo juurtest.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build etapil eraldiseisva paketi ja kirjutab `.msix` `.build/electron-store/`. Kauplus allkirjastab esitatud paki, kui allkirjastamissertifikaati ei esitatud. Pärast rakenduse ikooni muutmist `node scripts/build/generate-appx-tiles.mjs`-ga taasgenereerige paanipildid.
+
+Poepaketid lubavad selle väljaande automaatselt. Poepiirangute kasutamiseks tavalises töölauajärgus määrake enne käivitamist Electron põhiprotsessikeskkonnas `OMNIROUTE_STORE_EDITION=1` või `true`. Põhiprotsess määrab väljaande oma manustatud serveri jaoks. Kasutage selle lipu jaoks `.env` või `server.env` ainult siis, kui server töötab iseseisvalt.
+
+Store'i väljaanne keelab töölaua automaatse käivituse, MITM ja liikluse pealtkuulamise juhtnupud, hallatava pilvepõletiku tunneli (binaarne allalaadimine ja käivitamine) ja Tailscale -installeri. ngrok ja juba installitud Tailscale -klient jäävad kättesaadavaks. See blokeerib kõik päringud manustatud teenusekäsitlejatele `/api/services` all, jätab manustatud teenuse automaatse käivituse vahele ja märgib nende salvestatud mudelid kättesaamatuks. Samuti blokeerib see mutatsioonid `/api/local` (kohalike teenuste käivitajad), `/api/vnc-session` ja `/api/system/version` all.
+
+Store'i väljaanne blokeerib pistikprogrammide turupaiga installimised `POST /api/plugins/marketplace/install` kaudu ja blokeerib CLIProxyAPI värskenduste otsingu saidil `/api/version-manager/check-update` iga halduspoliitikaga käsitletava HTTP meetodi jaoks, sealhulgas `GET`. Installitud pistikprogrammid ja pistikprogrammid kohalikest kaustadest jäävad kättesaadavaks. Kohalikud olekulugemised pilvflaredi ja AgentBridge jaoks jäävad kättesaadavaks. Sisseehitatud oskused `eval_code` ja `execute_command` lükkavad taotlused tagasi enne liivakasti konteineri käivitamist.
+
+Kui juhtelement on keelatud, kuvatakse armatuurlaual teade "Pole saadaval Microsoft Store'i väljaandes". selle asemel, et lasta toimingul ebaõnnestuda. Märguanne kuvatakse Antigravity MITM kaardil, Cloudflare tunneli ja Tailscale installitoimingutel, Agent Bridge'i, liiklusinspektori ja manustatud teenuste lehtedel ning oskuste liivakastis.
+
+Microsoft pood pakub rakenduste värskendusi. Armatuurlaud jätab väljalaskeotsingud vahele ning peidab oma värskendusbänneri ja allalaadimislingi. [Microsoft poe eeskirjad](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Armatuurlaud peidab ka avalehel olevad partnerkaardid (Kimi, Cheaper Inference ja OmniCopilot) ning Combos lehel eelseadistatud Kimi Coding.
+
+Poe väljaandes nõuavad Claude Code, GitHub Copilot CLI ja Codex CLI automaatsed versiooniotsingud vastava teenusepakkuja jaoks aktiivset ühendust. OpenRouter pakkuja statistikat värskendatakse nõudmisel ja käivitusmudelite kataloogi soojendus jätab reaalajas AI Horde värskenduse vahele. Armatuurlaud ja dokumentatsiooni keelevalijad kasutavad pakitud lippe ja npm globaalse prefiksi tuvastamine keelab npm-i värskendusteatise.
+
+#### Faili .msix ehitamine
+
+Kui töövoog on hoidla vaikeharus, avage** Toimingud → Ehitage Microsoft Salvesta MSIX → Käitage töövoogu** . Kopeerige väärtused oma rakendusest** Tootehaldus → Toote identiteet** leht partnerkeskuses.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Kui jooksmine õnnestub, laadige `omniroute-store-msix` alla aadressilt** Artefaktid** . See sisaldab allkirjastamata x64 `.msix` ja seda säilitatakse kolm päeva.
 
 ## Suitsutestimise pakitud komplekt
 
@@ -273,7 +327,7 @@ Artefaktid maanduvad `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Väljalasked avaldatakse GitHub Releases (`diegosouzapw/OmniRoute`), kus `electron-updater` kontrollib ka uusi versioone.
+Väljalasked avaldatakse GitHub Releases (`cheaper-inference/OmniRoute`), kus `electron-updater` kontrollib ka uusi versioone.
 
 ## Veaotsing
 

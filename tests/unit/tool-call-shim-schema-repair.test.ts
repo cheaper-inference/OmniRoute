@@ -49,8 +49,12 @@ test("decodes when the schema allows array or null", () => {
   assert.deepEqual(run({ maybeList: "[1,2]" }), { maybeList: [1, 2] });
 });
 
-test("keeps the text when the string does not parse to the declared type", () => {
-  for (const args of [{ tags: "not json" }, { tags: '{"a":1}' }, { meta: "[1]" }, { tags: "" }]) {
+test("coerces a plain-text array argument and keeps non-array-shaped text", () => {
+  assert.deepEqual(run({ tags: "not json" }), { tags: ["not json"] });
+  assert.deepEqual(run({ tags: "a, b" }), { tags: ["a", "b"] });
+  assert.deepEqual(run({ tags: "['a','b']" }), { tags: ["a", "b"] });
+  assert.deepEqual(run({ tags: "" }), {});
+  for (const args of [{ tags: '{"a":1}' }, { meta: "[1]" }]) {
     const raw = JSON.stringify(args);
     assert.equal(repairToolArguments(raw, schema), raw, raw);
   }
@@ -96,13 +100,15 @@ test("a registered shim still runs after the schema repair", () => {
   assert.deepEqual(out.functionalChanges, []);
 });
 
-test("hasToolCallShim: a schema with array/object parameters opts a tool in", () => {
+test("hasToolCallShim: any declared parameter opts a tool in", () => {
   assert.equal(hasToolCallShim("create_task"), false);
   assert.equal(hasToolCallShim("create_task", schema), true);
   assert.equal(
     hasToolCallShim("create_task", { properties: { title: { type: "string" } } }),
-    false
+    true,
+    "a string-only schema can still carry leaked wrapper tags"
   );
+  assert.equal(hasToolCallShim("create_task", { type: "object", properties: {} }), false);
 });
 
 test("applyToolCallShimToBuffer: a zero-argument call without a registered shim emits {}", () => {

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+A hook eredménye egy fix hatótávolságú patch. `stream` mindig megtartja azt az értéket, amellyel a kérést elfogadták, így a hook nem tudja átkapcsolni a hívást a streaming és a nem adatfolyam között. A `model` megváltoztató horog ismét ellenőrzi a API kulcs modellszabályait: a kulcs által használt modell kerül alkalmazásra, és egy olyan modell, amelyet a kulcs nem használhat, blokkolja a kérést a 403 `plugin_block` címkével (a `plugin_body_patch_denied` naplósor rögzíti). API kulcs nélküli kérések vagy a modellszabály nélküli kulcsok nincsenek korlátozva. Az üzenetek és a mintavételi mezők továbbra is módosíthatók.
+
 ### `addMetadata(metadata): PluginResult`
 
 Csatolja metaadatokat a kéréskörnyezethez.
@@ -143,25 +145,35 @@ Vagy egyszerű logikai értékekként (az alapértelmezett prioritás 100):
 
 ## Engedélyrendszer
 
-A bővítmények azok** nem homokozó** . Minden aktív beépülő modul különálló, közönséges Node.js gyermekfolyamatként fut (`loadPlugin()` `src/lib/plugins/loader.ts`-ben) ugyanazon operációs rendszer-felhasználó alatt, mint OmniRoute, VM kontextus és Node.js engedélyjelzők nélkül. A beépülő modul használhatja `node:fs`, `node:child_process`, `fetch` és minden más Node.js API: képes olvasni és írni bármilyen fájlt, amit a OmniRoute felhasználó tud (beleértve az adatkönyvtárat is), programokat futtathat és elérheti a hálózatot.
+Alapértelmezés szerint a bővítmények** nem homokozó** . Minden aktív beépülő modul különálló, közönséges Node.js gyermekfolyamatként fut (`loadPlugin()` `src/lib/plugins/loader.ts`-ben) ugyanazon operációs rendszer-felhasználó alatt, mint OmniRoute, VM kontextus és Node.js engedélyjelzők nélkül. A beépülő modul használhatja `node:fs`, `node:child_process`, `fetch` és minden más Node.js API: képes olvasni és írni bármilyen fájlt, amit a OmniRoute felhasználó tud (beleértve az adatkönyvtárat is), programokat futtathat és elérheti a hálózatot.
 
-A jegyzék `requires.permissions` elfogadja `network`, `file-read`, `file-write`, `env` és `exec`, de ma már csak `env` van hatása futásidőben:
+A jegyzék `requires.permissions` elfogadja `network`, `file-read`, `file-write`, `env` és `exec`. Az alapértelmezett beállításokkal csak `env` van hatással futás közben.
 
-| Engedély                                     | Hatás ma                                                                                                                                                                                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `env`                                        | A beépülő modul `PORT`, `HOSTNAME`, `TZ` és `TMPDIR` fájlokat is megkapja . Enélkül csak `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` és `PLUGIN_NAME` fogadja (plusz `SystemRoot` és `windir` a Windows-n). |
-| `network`, `file-read`, `file-write`, `exec` | Egyik sem. Ezek csak nyilatkozatok: semmi sincs blokkolva, ha hiányoznak.                                                                                                                                                            |
+### Engedélyezési modell (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-A beépülő modul telepítése olyan, mint bármely más program telepítése a gazdagépen. Csak olyan bővítményeket telepítsen, amelyek forrásában megbízik.
+A `PLUGIN_PERMISSION_MODEL_ENABLED` funkciójelző ( `security` kategória,** alapértelmezés szerint kikapcsolva** ) minden egyes beépülő modult elindít a [Node.js engedélymodelljével](https://nodejs.org/api/permissions.html) (`--permission`, minden támogatott Node.js sor elfogadja: 22.22 +, 24 és 26). A zászlókat a jegyzékből `buildPermissionModelArgs()` a `src/lib/plugins/permissionModel.ts` ban építi fel. A jelző beolvasásra kerül egy plugin aktiválásakor, tehát a módosítás után aktivált bővítményekre vonatkozik; deaktiváljon és aktiváljon egy futó bővítményt az alkalmazáshoz.
+
+A beépülő modul adatkönyvtára `plugin-data/<plugin-name>` a beépülő modul gyökere mellett (alapértelmezés szerint `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Ha a zászló be van kapcsolva, az elérési útja `PLUGIN_DATA_DIR` néven kerül átadásra a bővítménynek.
+
+| Engedély     | Megjelölés kikapcsolva (alapértelmezett)                                                                                                                                                                                             | Zászló fel                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (egyik sem)  | A OmniRoute felhasználó teljes jogosultsága.                                                                                                                                                                                         | A fájl csak a plugin könyvtárában olvasható. Nincs fájlírás, nincsenek gyermekfolyamatok, nincsenek munkaszálak, nincsenek natív kiegészítők, nincsenek WASI.                                                                                                       |
+| `env`        | A beépülő modul `PORT`, `HOSTNAME`, `TZ` és `TMPDIR` fájlokat is megkapja . Enélkül csak `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` és `PLUGIN_NAME` fogadja (plusz `SystemRoot` és `windir` a Windows-n). | Ugyanúgy, mint lekapcsolt zászló esetén.                                                                                                                                                                                                                            |
+| `file-read`  | Nincs (csak nyilatkozat).                                                                                                                                                                                                            | A plugin adatkönyvtára is olvashatóvá válik (ha hiányzik, akkor létrejön).                                                                                                                                                                                          |
+| `file-write` | Nincs (csak nyilatkozat).                                                                                                                                                                                                            | A bővítmény adatkönyvtára olvashatóvá és írhatóvá válik (`--allow-fs-write`). Semmi más nem írható.                                                                                                                                                                 |
+| `exec`       | Nincs (csak nyilatkozat).                                                                                                                                                                                                            | A gyermekfolyamatok megengedettek (`--allow-child-process`). Node.js `NODE_OPTIONS` keresztül továbbítja az engedélyjelzőket a gyermek Node.js folyamatoknak, de minden más program korlátozás nélkül fut, így `exec` hatékonyan felemeli a fájlrendszer korlátait. |
+| `network`    | Nincs (csak nyilatkozat).                                                                                                                                                                                                            | Egyik sem. A Node.js engedélymodell nem korlátozza a kimenő hálózati hozzáférést, így `network` deklaráció marad, és soha nem érvényesül.                                                                                                                           |
+
+A jelző bekapcsolása megszakítja azokat a beépülő modulokat, amelyek a saját könyvtárukon kívüli fájlokat olvasnak be (például egy szülő `node_modules` feloldott modult), bárhová írnak, kivéve az adatkönyvtárukat, vagy `exec` deklarálása nélkül indítanak el folyamatokat. Még a jelzővel együtt is megtartja a hálózati hozzáférést, és OmniRoute felhasználóként fut, ezért csak azokat a beépülő modulokat telepítse, amelyek forrásában megbízik.
 
 ## Konfigurációs séma
 
-A konfigurálható beállításokat a `configSchema` objektumban adhatja meg:
+Konfigurálható beállítások megadása `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Külső API-kulcs" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -173,7 +185,11 @@ Mezőtípusok: `string`, `number`, `boolean`, `select`
 
 Mezőbeállítások: `default`, `min`, `max`, `enum`, `description`
 
-A konfigurációs értékek az adatbázisban maradandóan tárolódnak, és az irányítópult konfigurációs oldalán érhetők el.
+A konfigurációs értékek megmaradnak az adatbázisban, és elérhetők az irányítópult konfigurációs oldalán.
+
+A lemezre telepített beépülő modul minden hook-on megkapja a saját konfigurációját `ctx.config` néven: a `configSchema` alapértékeit felülírják a mentett, híváskor beolvasott értékek. `onResponse` `(ctx, response)`, a `onError` `(ctx, error)` nevezzük, a `error` `{ name, message }` ra redukáljuk; mindkét érték `ctx.response` és `ctx.error` néven is elérhető.
+
+Amit `onRequest` ír `ctx.metadata`-re, akár visszaadott, akár nem, az ugyanazon ügyfélkérelem `onResponse` és `onError` számára látható, beleértve `onRequest` kihagyó feladatátvételi kísérletet is. Az adatfolyam-befejezési esemény nem hordoz metaadatokat: korrelálja `requestId` el.
 
 ## Beépített események
 

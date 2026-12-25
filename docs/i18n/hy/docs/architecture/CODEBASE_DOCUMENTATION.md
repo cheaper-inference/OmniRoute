@@ -4,18 +4,11 @@
 
 ---
 
-> **Տարբերակ՝** v3.8.51
-> **Վերջին թարմացումը՝** 2026-06-28
-> **Լսարան՝** ինժեներներ, որոնք ներդրում են կատարում OmniRoute-ում կամ դրա հիման վրա ինտեգրումներ են կառուցում։
+> **Տարբերակ:** v3.8.51** Հանդիսատես.** Ինժեներներ, որոնք նպաստում են OmniRoute կամ դրա վերևում ինտեգրում են ստեղծում:
 >
-> Բարձր մակարդակի ճարտարապետական գծապատկերների և յուրաքանչյուր ենթահամակարգի հիմքում ընկած հիմնավորումների համար կարդացեք
-> [ARCHITECTURE.md](./ARCHITECTURE.md)։ Առանձին ենթահամակարգերի մանրամասն նկարագրությունների համար
-> (Auto Combo, MCP սերվեր, A2A սերվեր, Skills, Memory, Cloud Agents, Resilience,
-> Compression և այլն) տե՛ս այս `docs/` գրացուցակում դրանց նվիրված ֆայլերը։
+> Բարձր մակարդակի ճարտարապետության դիագրամների և յուրաքանչյուր ենթահամակարգի հիմքում ընկած պատճառաբանության համար կարդացեք [ARCHITECTURE.md](./ARCHITECTURE.md) ։ Առանձին ենթահամակարգերում խորը սուզումների համար (Auto Combo, MCP սերվեր, A2A սերվեր, Skills, Memory, Cloud Agents, Resilience, Compression և այլն) տեսեք դրանց նվիրված ֆայլերը այս `docs/` գրացուցակում:
 
-Այս ֆայլը նկարագրում է **այն, ինչ այսօր առկա է շտեմարանում**, որպեսզի նոր ինժեները
-կարողանա կողմնորոշվել ծառում, հասկանալ կատարման ժամանակի շերտավորումը և իմանալ՝ որտեղ ավելացնել կոդը՝
-առանց նոր մոդուլներ հորինելու։
+Այս ֆայլը նկարագրում է** ինչ կա այսօր պահոցում** որպեսզի նոր ինժեները կարողանա նավարկել ծառի վրա, հասկանալ գործարկման ժամանակի շերտավորումը և իմանալ, թե որտեղ ավելացնել կոդ՝ առանց նոր մոդուլներ հորինելու:
 
 ---
 
@@ -279,7 +272,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `jobs/`           | Նախնական աշխատանքներ (`autoUpdate.ts`,…)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `memory/`         | Մշտական հիշողություն՝ `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `oauth/`          | OAuth/import `github` `claude` `cline` `gitlab-duo` `devin-desktop` `ghe-copilot` `antigravity` `agy` `codex` `codebuddy-cn` `grok-cli-oauth` `cursor` `grok-cli` `kilocode` `kimi-coding` `kiro` `openference` `qoder` `trae` `xai-oauth` `zed-hosted` `zed` `services/` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                                                                     |
+| `oauth/`          | OAuth/import `github` `claude` `cline` `gitlab-duo` `devin-desktop` `cursor` `antigravity` `agy` `codex` `codebuddy-cn` `ghe-copilot` `grok-cli-oauth` `grok-cli` `kilocode` `kimi-coding` `kiro` `openference` `qoder` `trae` `xai-oauth` `zed-hosted` `zed` `services/` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                                                                     |
 | `plugins/`        | Plugin loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `providerModels/` | Կառավարվող մոդելի կյանքի ցիկլը՝ `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `services/`       | Ներկառուցված ծառայությունների շրջանակ՝ `ServiceSupervisor.ts` (ընդհանուր մանկական գործընթացի վերահսկիչ՝ գործողության կողպեքով, օղակի բուֆեր, առողջության ստուգիչ), `bootstrap.ts` (գործընթացի մակարդակի գրանցում և ավտոմատ մեկնարկ), `registry.ts` (գործիք → վերահսկողի քարտեզ) `healthCheck.ts` `apiKey.ts` (AES-256-GCM բանալիների պահեստ), `modelSync.ts` (պարբերական մոդելի `installers/{ninerouter,cliproxy}.ts`), `ringBuffer.ts` (5 MB շրջանաձև տեղեկամատյան), (HTTP վստահված WebSocket ), `types.ts` `embedWsProxy.ts` Տես `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                   |
 | `agentSkills/`    | Agent Skills կատալոգ + գեներատոր՝ `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → գրում է `skills/{id}/SKILL.md`), `openapiParser.ts` (հանում է REST վերջնակետերը OpenAPI spec-ից), `cliRegistryParser.ts` (հանում է CLI ենթահրամանները bin/cli-registry ից), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, GenerateBodySchema, ListQuerySchema,AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport) `types.ts` Սպառվում է REST երթուղիներով (`/api/agent-skills/*`), MCP գործիքներով (`omniroute_agent_skills_*`) և A2A հմտության `list-capabilities`: Տես [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Հմտությունների շրջանակ՝ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, գումարած `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `skills/`         | Հմտությունների շրջանակ՝ `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (գրելու հետևի բուֆեր)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `system/`         | Համակարգի մակարդակի օգնականներ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -426,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 վերին մակարդակի կատարող մոդուլ (`*.ts` մինուս `base.ts`, `index.ts` և թեստեր — `npm run check:docs-counts` ի հաշվառումը): Յուրաքանչյուր կատարողի դաս ընդլայնում է `BaseExecutor` (`base.ts`) ուղղակիորեն կամ `DefaultExecutor` կամ մեկ այլ կատարողի միջոցով; մնացած մոդուլները յուրաքանչյուր մատակարարի օգնականներ են (գործիքների սխեմաներ, fetch/TTS ադապտերներ, տարօրինակ մշակիչներ): Կատարողները ներառում են.
+170 վերին մակարդակի կատարող մոդուլներ (`*.ts` մինուս `base.ts`, `index.ts` և թեստեր — `npm run check:docs-counts` ի հաշվարկը): Յուրաքանչյուր կատարողի դաս ընդլայնում է `BaseExecutor` (`base.ts`) ուղղակիորեն կամ `DefaultExecutor` կամ մեկ այլ կատարողի միջոցով; մնացած մոդուլները յուրաքանչյուր մատակարարի օգնականներ են (գործիքների սխեմաներ, fetch/TTS ադապտերներ, տարօրինակ մշակիչներ): Կատարողները ներառում են.
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `devin-desktop` `vertex` `claudeIdentity.ts` պլյուս (ընդհանուր) օգնական `index.ts`
 
-> Նշում․ այստեղ չնշված մատակարարները սպասարկվում են `default.ts` կողմից՝ օգտագործելով ընդհանուր OpenAI-ի հետ համատեղելի կատարողը: Պրովայդերների ամբողջական կատալոգը (394 մատակարար) ապրում է `src/shared/constants/providers.ts` ում:
+> Նշում․ այստեղ չնշված մատակարարները սպասարկվում են `default.ts` կողմից՝ օգտագործելով ընդհանուր OpenAI-ի հետ համատեղելի կատարողը: Պրովայդերների ամբողջական կատալոգը (541 մատակարար) ապրում է `src/shared/constants/providers.ts` ում:
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Hub-and-spoke թարգմանություն (OpenAI հանգույցն է):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 եզակի գործիքներ** լարված `server.ts` ում (45 կանոնական `schemas/tools.ts` + հիշողության մեջ, հմտություններ, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, local-corpus և compression մոդուլներ — միավորում, հաշվված `countUniqueMcpTools` ով):
+- **Գործիքներ** լարված `server.ts` ում. `schemas/tools.ts` կանոնական հավաքածուն գումարած հիշողությունը, հմտությունները, գործակալի հմտությունները, GitHub-հմտությունները, լողավազանը, խաղային համակարգը, plugin, Notion, Obsidian, տեղական կորպուսը, սեղմման և Rosebud մոդուլները: `countUniqueMcpTools` հաշվում է յուրաքանչյուր գործիքի անունը մեկ անգամ:
 - **3 տրանսպորտ** : stdio, HTTP Streamable, SSE.
-- **33 շրջանակ** ուժի մեջ է մտել գործարկման ժամանակ — բազային ցուցակում `src/shared/constants/mcpScopes.ts` ում, ամբողջական հավաքածուն յուրաքանչյուր գործիքի մոդուլի կողմից հայտարարված շրջանակների միավորումն է:
+- **Շրջանակներ** կիրառվել է գործարկման ժամանակ. բազային ցուցակը `src/shared/constants/mcpScopes.ts` ով է, և ամբողջական փաթեթը յուրաքանչյուր գործիքի մոդուլի կողմից հայտարարված շրջանակների միավորումն է:
 - Աուդիտի աղյուսակ. `mcp_tool_audit` (բնակեցված `audit.ts`):
 - Ֆայլեր՝ `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, գումարած թեստեր `__tests__/`.
 - Տես [MCP-SERVER.md](../frameworks/MCP-SERVER.md) գործիքների ամբողջական կատալոգի համար:
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Պրիմիտիվների հոսքի և մատակարարի օգնականներ՝ `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, zq `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Պրիմիտիվների հոսքի և մատակարարի օգնականներ՝ `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, zq `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Ըստ նշանակության կազմակերպված է 6 ենթապանակների մեջ։
+Կազմակերպված է 6 ենթաթղթապանակներով՝ ըստ նպատակի:
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`։
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, ինչպես նաև PR-ների վերահսկման՝ միայն կարդալու համար նախատեսված օժանդակ գործիքները՝
-  `ci-discriminate.sh` (PR-ի ձախողված ստուգումների ստորագրությունները դասակարգում է որպես սեփական / ժառանգված /
-  անհայտ՝ համեմատելով հղումային PR-ի կամ բազային ճյուղի չանցնող ստուգումների խնդրի հետ) և `audit-worktree.sh`
-  (փոփոխված ֆայլեր, պաշտպանված հատվածներ, հեռացված assert-ներ, ճնշումների քանակներ, մնացորդային
-  ժամանակավոր tsconfig-ներ, PR-ի head-ն ընդդեմ տեղային HEAD-ի՝ նախքան աշխատողի PR-ն ընդունելը)։
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`։
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`։
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`։
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`։
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, գումարած միայն կարդալու համար PR դայակի օգնականները `ci-discriminate.sh` (տեսակավորում է PR ի անհայտ տեղեկանքը անսարքության մեջ // PR բազային-կարմիր խնդիրը) և `audit-worktree.sh` (կեղտոտ ֆայլեր, պաշտպանված մակերեսներ, հեռացված պնդումներ, ճնշումների քանակ, մնացորդներ tmp tsconfigs, PR head ընդդեմ տեղական HEAD — նախքան աշխատողի PR ընդունումը):
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` նշում է OmniRoute ին բացահայտ վերագրվող տարբերակները (3.6.x և ավելի վաղ): Չեկը անտեսում է ամսաթվերը:
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

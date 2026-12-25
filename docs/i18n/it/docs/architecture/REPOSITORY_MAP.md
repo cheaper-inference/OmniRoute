@@ -4,9 +4,9 @@
 
 ---
 
-> **Cosa vive dove: ogni directory di livello superiore e file root monitorati, con uno scopo di una riga.** Ultimo aggiornamento: 2026-11-13 (OmniRoute v3.8.54)
+> **Cosa vive dove: ogni directory di livello superiore e file root monitorati, con uno scopo di una riga.**
 >
-> Utilizza questa mappa per orientarti nel codebase, quindi segui i collegamenti ai documenti dedicati. I conteggi dei file sono stati misurati con `git ls-files` nella data sopra indicata. Cambiano con quasi ogni versione, quindi trattali come ordini di grandezza.
+> Utilizza questa mappa per orientarti nel codebase, quindi segui i collegamenti ai documenti dedicati. I conteggi dei file provengono da `git ls-files` e cambiano con quasi ogni versione. Trattateli come ordini di grandezza.
 
 ## Albero di primo livello
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Confini degli errori e fallback                                                                                                                                                                    |
 
 i percorsi API seguono `Route → CORS → Zod validation → optional auth → policy → handler`; vedere [ARCHITECTURE.md](ARCHITECTURE.md) e [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Le schermate Radar sono visibili per impostazione predefinita. La sincronizzazione dei feed inizia dopo il consenso dalla schermata Radar o Livelli gratuiti. Vedere [Attivazione del radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### Librerie server `src/lib/` —
 
@@ -454,12 +456,13 @@ Punti di ingresso utilizzati frequentemente:
 | Copione                                                             | Scopo                                                                                                       |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | corridore `npm run dev` / `npm start`                                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (costruzione autonoma Next.js )                                                             |
+| `build/build-next-isolated.mjs`                                     | Compila Next.js dopo il controllo delle dipendenze native in `npm run build` e `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Raggruppa i lavoratori autonomi dopo che Next.js ha successo in `npm run build`                             |
 | `build/prepublish.ts`                                               | `npm run build:cli`: assembla il npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | gancio npm `postinstall`                                                                                    |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (rigenera PROVIDER_REFERENCE.md)                                           |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genera `src/app/docs/lib/openapi.generated.ts`)                                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genera `src/app/docs/lib/openapi.generated.ts`)                                       |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (mirror dei documenti)                                                                   |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                   |
 | `release/aggregate-changelog.mjs`                                   | Piega i frammenti `changelog.d/` in `CHANGELOG.md`                                                          |
@@ -482,13 +485,12 @@ Inventario e politiche dei cancelli: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `cli-tools-manifest.json`                | Manifesto degli strumenti CLI integrabili (`bin/cli/cli-manifest.mjs`)                                                                                   |
 | `alibaba-free-tier-allowlist.json`       | Alibaba lista consentita del modello di livello gratuito                                                                                                 |
 | `ci/toolchain.json`                      | versioni della toolchain CI                                                                                                                              |
-| `quality/quality-baseline.json`          | Linea di base del cricchetto multimetrico (copertura, avvertenze, duplicazione, …)                                                                       |
+| `quality/quality-baseline.json`          | Linea di base del cricchetto multimetrico (copertura, avvertenze, duplicazione,...)                                                                      |
 | `quality/*-baseline.json`                | Linee di base congelate per porte individuali (complessità, duplicazione, dimensione del file, sezioni di controllo del tipo, rilevamento dei test, ...) |
-| `quality/*-allowlist.json`               | Liste consentite di gate (dipendenze, licenze, attribuzione AI, test sui fratelli dimenticati, ...)                                                      |
+| `quality/*-allowlist.json`               | Liste consentite gate (dipendenze, licenze, attribuzione AI, test sui fratelli dimenticati, ...)                                                         |
 | `quality/eslint-suppressions.json`       | Soppressione ESLint congelata applicata da `npm run lint`                                                                                                |
 | `quality/gate-manifest.json`             | Manifesto del gate controllato da `scripts/quality/gate-manifest.mjs`                                                                                    |
 | `quality/vitest-exclusions.json`         | Inventario di quarantena per `vitest.quarantine.config.ts`                                                                                               |
-| `quality/skill-templates/`               | Modelli SKILL.md canonici controllati da `scripts/quality/check-skill-contract.mjs`                                                                      |
 | `quality/release-acceptance.schema.json` | Schema di prova di rilascio-accettazione — vedere [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                           |
 | `release/`                               | Riconciliazioni del log delle modifiche e manifest nativo wreq-js, inventario delle licenze e avvisi                                                     |
 

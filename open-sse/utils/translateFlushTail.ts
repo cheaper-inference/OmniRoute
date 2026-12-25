@@ -12,6 +12,7 @@ import { mergeUsageEvidence } from "./usageEvidence.ts";
  * normalizer clears `buffer` when it produces the tail).
  */
 import { parseSSELine } from "./streamHelpers.ts";
+import { markUpstreamDone, type DoneMarkerState } from "./streamTerminalHelpers.ts";
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
 import {
   extractUsage,
@@ -29,7 +30,7 @@ export type TranslateFlushTailContext = {
   openaiResponsesFormat: string;
   body: unknown;
   usageBasis?: RequestUsageBasis;
-  state: { usage?: unknown } & JsonRecord;
+  state: { usage?: unknown } & DoneMarkerState & JsonRecord;
   sessionId: string | null;
   now: () => number;
   getLastToolCallChunkTime: () => number | null;
@@ -40,8 +41,21 @@ export type TranslateFlushTailContext = {
   isDuplicateSequence: (value: unknown) => boolean;
   shouldDropCommentary: (parsed: JsonRecord) => boolean;
   pushProviderPayload: (payload: unknown) => void;
+  /**
+   * Fold the held delta into the call-log snapshot. The transform loop does this before
+   * translation; a held tail line reaches the translator only here, so without this the
+   * final delta reached the client but not the call log (#21339).
+   */
+  accumulateContent: (parsed: unknown) => void;
   emitFailureAndAbort: (controller: unknown, parsed: unknown) => boolean;
   translateAndEmit: (controller: unknown, parsed: unknown) => void;
+  /**
+   * Optional `event:`-line hooks (see ./sseEventName.ts). A held tail can carry the
+   * `event:` line of an upstream that names its frames only there (CLOVA v3);
+   * without them the final frame reached the translator unnamed.
+   */
+  consumeLine?: (line: string) => boolean;
+  tagPayload?: (line: string, parsed: unknown) => void;
 };
 
 function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
@@ -91,14 +105,17 @@ function drainOneTailLine(
   context: TranslateFlushTailContext
 ): boolean {
   const trimmed = line.trim();
+  if (context.consumeLine?.(trimmed)) return false;
   if (!trimmed) return false;
   const parsed = parseSSELine(trimmed);
+  context.tagPayload?.(trimmed, parsed);
   if (!parsed) return false;
   if (context.emitFailureAndAbort(controller, parsed)) return true;
   if (isSkippedTailLine(parsed, context)) return false;
   context.pushProviderPayload(parsed);
   sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat, context.usageBasis);
   trackTailToolTiming(parsed as JsonRecord, context);
+  context.accumulateContent(parsed);
   mergeUsage(context.state, extractUsage(parsed));
   context.translateAndEmit(controller, parsed);
   return false;
@@ -115,7 +132,7 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
-  return record.done === true;
+  return record.done === true && markUpstreamDone(record, context.state);
 }
 
 function trackTailToolTiming(record: JsonRecord, context: TranslateFlushTailContext): void {

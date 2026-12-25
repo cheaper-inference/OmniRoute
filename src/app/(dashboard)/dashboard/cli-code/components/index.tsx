@@ -10,4 +10,6 @@ export { default as CopilotToolCard } from "./CopilotToolCard";
 export { default as CustomCliCard } from "./CustomCliCard";
 export { default as HermesAgentToolCard } from "./HermesAgentToolCard";
 export { default as GrokBuildToolCard } from "./GrokBuildToolCard";
+export { default as MistralVibeToolCard } from "./MistralVibeToolCard";
+export { default as OmpToolCard } from "./OmpToolCard";
 export { default as PiToolCard } from "./PiToolCard";

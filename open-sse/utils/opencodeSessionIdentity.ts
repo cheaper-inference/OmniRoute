@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /** Explicit conversation identity, before the existing fingerprint fallback. */
 const HEADER_NAMES = [
   "x-opencode-session",
@@ -29,7 +31,13 @@ function record(value: unknown): Record<string, unknown> | undefined {
 function identity(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 256 || /[\u0000-\u001f\u007f]/.test(value))
     return undefined;
-  return value.trim() || undefined;
+  const id = value.trim();
+  // Node's Headers rejects any code point above U+00FF, which would fail the whole request
+  // at header build. Hash such an id: one conversation keeps one stable, header-safe value.
+  if (/[^\u0000-\u00ff]/.test(id)) {
+    return `sid_${createHash("sha256").update(id, "utf16le").digest("hex").slice(0, 32)}`;
+  }
+  return id || undefined;
 }
 
 function bodyIdentity(value: unknown): string | undefined {
@@ -75,6 +83,24 @@ export function preserveOpencodeSessionIdentity(
   if (request?.provider !== "opencode-go") return;
   const sessionId = resolveOpencodeSessionIdentity(headers, request.body);
   if (sessionId) headers["x-opencode-session"] = sessionId;
+}
+
+/** The xAI executors read the conversation key from the translated Responses body, which has no `metadata`. */
+const GROK_CONVERSATION_PROVIDERS = new Set(["xai", "xai-oauth", "grok-cli"]);
+
+/**
+ * Carry a client session id from the original body (`metadata.session_id`, `metadata.user_id`)
+ * into the executor client headers for the Grok executors. The Chat to Responses translation
+ * drops `metadata`, so without this the executors fall back to the conversation fingerprint and
+ * two requests of one client session get different keys.
+ */
+export function preserveGrokSessionIdentity(
+  headers: Record<string, string>,
+  request?: { provider?: string; body?: unknown }
+): void {
+  if (!request?.provider || !GROK_CONVERSATION_PROVIDERS.has(request.provider)) return;
+  const sessionId = resolveOpencodeSessionIdentity(headers, request.body);
+  if (sessionId) headers["x-session-id"] = sessionId;
 }
 
 export interface OpencodeSessionBody {

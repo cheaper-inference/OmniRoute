@@ -10,6 +10,7 @@ import Collapsible from "@/shared/components/Collapsible";
 import { Card, Button, Select, Badge } from "@/shared/components";
 import Input from "@/shared/components/Input";
 import { getExampleTemplates, FORMAT_META, FORMAT_OPTIONS } from "../../exampleTemplates";
+import { exampleBodyForModel } from "../../exampleBody";
 import { useProviderOptions } from "../../hooks/useProviderOptions";
 import { useAvailableModels } from "../../hooks/useAvailableModels";
 import type { AdvancedAccordionProps } from "../../types";
@@ -127,7 +128,7 @@ function TestBenchContent() {
       }
 
       // Override model in template body with user-selected model
-      const bodyWithModel: Record<string, unknown> = { ...body, model };
+      const bodyWithModel = exampleBodyForModel(body, model);
       // For Gemini format that uses 'contents' instead of 'messages'
       if ((body as Record<string, unknown>).contents) bodyWithModel.model = model;
 
@@ -159,7 +160,7 @@ function TestBenchContent() {
       const sendRes = await fetch("/api/translator/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, body: translateData.result }),
+        body: JSON.stringify({ provider, body: translateData.result, sourceFormat }),
       });
 
       const latency = Date.now() - start;

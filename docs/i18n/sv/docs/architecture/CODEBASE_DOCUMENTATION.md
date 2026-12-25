@@ -4,18 +4,11 @@
 
 ---
 
-> **Version:** v3.8.51
-> **Senast uppdaterad:** 2026-06-28
-> **Målgrupp:** Ingenjörer som bidrar till OmniRoute eller bygger integrationer ovanpå det.
+> **Version:** v3.8.51** Publik:** Ingenjörer som bidrar till OmniRoute eller bygger integrationer ovanpå det.
 >
-> För övergripande arkitekturdiagram och resonemanget bakom varje delsystem, läs
-> [ARCHITECTURE.md](./ARCHITECTURE.md). För djupdykningar i enskilda delsystem
-> (Auto Combo, MCP-server, A2A-server, Skills, Memory, Cloud Agents, Resilience,
-> Compression osv.) finns deras dedikerade filer i denna `docs/`-katalog.
+> För arkitekturdiagram på hög nivå och resonemanget bakom varje delsystem, läs [ARCHITECTURE.md](./ARCHITECTURE.md). För djupdykning på individuella delsystem (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression, etc.) se deras dedikerade filer i denna `docs/` katalog.
 
-Den här filen beskriver **vad som finns i kodförrådet i dag**, så att en ny ingenjör
-kan navigera i trädet, förstå lagren under körning och veta var kod ska läggas till
-utan att skapa nya moduler.
+Denna fil beskriver** vad som finns i förvaret idag** så att en ny ingenjör kan navigera i trädet, förstå körtidsskiktet och veta var man kan lägga till kod utan att uppfinna nya moduler.
 
 ---
 
@@ -256,7 +249,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — kärnbibliotek
 
-Importera alltid data, synkronisering, OAuth, skicklighet, minne, etc. genom dessa moduler. Tabellen grupperar de faktiska katalogerna och anmärkningsvärda toppnivåfiler.
+Importera alltid data, synkronisering, OAuth, skicklighet, minne etc. genom dessa moduler. Tabellen grupperar de faktiska katalogerna och anmärkningsvärda toppnivåfiler.
 
 | Modul             | Ändamål                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -279,7 +272,7 @@ Importera alltid data, synkronisering, OAuth, skicklighet, minne, etc. genom des
 | `jobs/`           | Bakgrundsjobb (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `memory/`         | Beständigt minne: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `oauth/`          | OAuth/import provider modules (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, plus `services/`, `utils/`, and `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                         |
+| `oauth/`          | OAuth/import -leverantörsmoduler (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae` `xai-oauth`, `zed-hosted`, `zed`, plus `services/`, `utils/` och `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                        |
 | `plugins/`        | Plugin loader (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `providerModels/` | Hanterad modelllivscykel: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -289,7 +282,7 @@ Importera alltid data, synkronisering, OAuth, skicklighet, minne, etc. genom des
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `services/`       | Ramverk för inbyggda tjänster: `ServiceSupervisor.ts` (generisk barnprocessövervakare med operationslås, ringbuffert, hälsokontroll), `bootstrap.ts` (registrering på processnivå och autostart), `registry.ts` (verktyg → supervisor map), `apiKey.ts` (AES-256-GCM nyckellager), `modelSync.ts` (periodisk modellsynkronisering), `ringBuffer.ts` (5 MB cirkulär loggbuffert), `healthCheck.ts` (HTTP ), `types.ts`,WebSocket proxy), `embedWsProxy.ts` `installers/{ninerouter,cliproxy}.ts` Se `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                               |
 | `agentSkills/`    | Agent Skills katalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → skriver `skills/{id}/SKILL.md`), `openapiParser.ts` (extraherar REST ändpunkter från OpenAPI spec), `cliRegistryParser.ts` (extraherar CLI underkommandon från bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, GenerateBodySchema, ListQuerySchema(AgentSkill, zq, SkillCoverage, zq, `types.ts` SkillMarkdown, GeneratorReport). Konsumeras av REST rutter (`/api/agent-skills/*`), MCP verktyg (`omniroute_agent_skills_*`) och A2A -färdigheten `list-capabilities`. Se [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Färdighetsramverk: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `skills/`         | Färdighetsramverk: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `spend/`          | `batchWriter.ts` (skriv-bakom buffert)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `sync/`           | `bundle.ts`, `tokens.ts` (molnsynkronisering)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `system/`         | Hjälpare på systemnivå                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -337,7 +330,7 @@ Livepolicyytorna är `src/shared/utils/apiKeyPolicy.ts` och `src/sse/handlers/ch
 
 | Fil                                        | Ändamål                                         |
 | ------------------------------------------ | ----------------------------------------------- |
-| `policyEngine.ts`                          | Reservat avtal om policyutvärdering             |
+| `policyEngine.ts`                          | Reserverat avtal om policyutvärdering           |
 | `fallbackPolicy.ts`                        | Reservbeslutsträd                               |
 | `costRules.ts`                             | Regler för kostnadsberäkning                    |
 | `lockoutPolicy.ts`                         | Modell lockout beslut                           |
@@ -401,28 +394,28 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Hanterare               | Ändamål                                                                       |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `chatCore.ts`           | Huvudchattpipeline (cache, hastighetsgräns, combo routing, executor dispatch) |
-| `responsesHandler.ts`   | OpenAI Svar API ingångspunkt                                                  |
-| `embeddings.ts`         | Inbäddningar                                                                  |
-| `imageGeneration.ts`    | Bildgenerering                                                                |
-| `audioSpeech.ts`        | Text-till-tal                                                                 |
-| `audioTranscription.ts` | Tal till text                                                                 |
-| `videoGeneration.ts`    | Videogenerering                                                               |
-| `musicGeneration.ts`    | Musikgeneration                                                               |
-| `rerank.ts`             | Omplacering                                                                   |
-| `moderations.ts`        | Måtta                                                                         |
-| `search.ts`             | Webbsökning                                                                   |
-| `sseParser.ts`          | SSE händelseparser                                                            |
-| `usageExtractor.ts`     | Dra ut antalet token från uppströmsströmmar                                   |
-| `responseSanitizer.ts`  | Strip provider-specifikt brus                                                 |
-| `responseTranslator.ts` | Limma mellan leverantörens svar och översättarskiktet                         |
+| Hanterare               | Ändamål                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `chatCore.ts`           | Huvudchattpipeline (cache, hastighetsgräns, combo routing, exekutörsutskick) |
+| `responsesHandler.ts`   | OpenAI Svar API ingångspunkt                                                 |
+| `embeddings.ts`         | Inbäddningar                                                                 |
+| `imageGeneration.ts`    | Bildgenerering                                                               |
+| `audioSpeech.ts`        | Text-till-tal                                                                |
+| `audioTranscription.ts` | Tal till text                                                                |
+| `videoGeneration.ts`    | Videogenerering                                                              |
+| `musicGeneration.ts`    | Musikgeneration                                                              |
+| `rerank.ts`             | Omplacering                                                                  |
+| `moderations.ts`        | Måtta                                                                        |
+| `search.ts`             | Webbsökning                                                                  |
+| `sseParser.ts`          | SSE händelseparser                                                           |
+| `usageExtractor.ts`     | Dra ut antalet token från uppströmsströmmar                                  |
+| `responseSanitizer.ts`  | Strip provider-specifikt brus                                                |
+| `responseTranslator.ts` | Limma mellan leverantörens svar och översättarskiktet                        |
 
 ### 4.2 `open-sse/executors/`
 
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, `claudeIdentity.ts` och `index.ts` hjälp (registret).
 
-> Obs: leverantörer som inte är listade här betjänas av `default.ts` med den generiska OpenAI-kompatibla executorn. Den fullständiga leverantörskatalogen (394 leverantörer) finns i `src/shared/constants/providers.ts`.
+> Obs: leverantörer som inte är listade här betjänas av `default.ts` med den generiska OpenAI-kompatibla executorn. Den fullständiga leverantörskatalogen (541 leverantörer) finns i `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Höjdpunkter (fullständig lista under `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unika verktyg** ansluten i `server.ts` (45 kanoniska i `schemas/tools.ts` + -minne, färdigheter, GitHub-färdigheter, pool, gamification, plugin, Notion, Obsidian, lokalkorpus och komprimeringsmoduler — union räknas av `countUniqueMcpTools`).
+- **Verktyg** wired in `server.ts`: den kanoniska uppsättningen i `schemas/tools.ts` plus modulerna minne, färdigheter, agent-färdigheter, GitHub-färdigheter, pool, gamification, plugin, Notion, Obsidian, local-corpus, komprimering och Rosebud. `countUniqueMcpTools` räknar varje verktygsnamn en gång.
 - **3 transporter** : stdio, HTTP Streamable, SSE.
-- **33 omfattningar** tillämpas vid körning — baslista i `src/shared/constants/mcpScopes.ts`, full uppsättning är föreningen av scopes som deklareras av varje verktygsmodul.
+- **Omfattningar** tillämpas vid körning: baslistan är i `src/shared/constants/mcpScopes.ts`, och hela uppsättningen är föreningen av scopes som deklareras av varje verktygsmodul.
 - Granskningstabell: `mcp_tool_audit` (fylls med `audit.ts`).
 - Filer: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus tester under `__tests__/`.
 - Se [MCP-SERVER.md](../frameworks/MCP-SERVER.md) för hela verktygskatalogen.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Strömmande primitiver och leverantörshjälpare: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `awsSigV4.ts`, `networkProxy.ts`, `cursorAgentProtobuf.ts`, `cacheControlPolicy.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts` q, `thinkTagParser.ts` q, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Strömmande primitiver och leverantörshjälpare: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `awsSigV4.ts`, `networkProxy.ts`, `cursorVersionDetector.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts` `urlSanitize.ts`, z q, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Vanliga kommandon:
 
 ## 8. `scripts/`
 
-Organiserat i 6 undermappar efter syfte.
+Organiserad i 6 undermappar efter syfte.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, samt de skrivskyddade hjälpskripten för övervakning av PR:er:
-  `ci-discriminate.sh` (sorterar signaturerna för en PR:s misslyckade kontroller i egna/ärvda/
-  okända genom jämförelse med en referens-PR eller ärendet för fel i basgrenen) och `audit-worktree.sh`
-  (ändrade filer, skyddade ytor, borttagna asserts, antal undertryckningar, kvarlämnade
-  tillfälliga tsconfig-filer, PR-huvud jämfört med lokal HEAD — innan en arbetares PR godkänns).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus de skrivskyddade PR barnvaktshjälparna `ci-discriminate.sh` (sorterar en PR-signatur mot en okänd incheckning i sin egen referens / hennes referens PR eller det grundläggande röda problemet) och `audit-worktree.sh` (smutsiga filer, skyddade ytor, borttagna påståenden, undertryckningsräkningar, överblivna tmp tsconfigs, PR head kontra lokal HEAD — innan en arbetares PR accepteras).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Checken ignorerar datum.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

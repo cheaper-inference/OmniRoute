@@ -33,8 +33,8 @@ Varsayılanlara sahip bir Eklenti nesnesi oluşturan fabrika işlevi.
 
 **Parametreler:**
 
-- `name` (string, gerekli) — Kebab durumunda eklenti adı
-- `priority` (sayı, isteğe bağlı, varsayılan: 100) — Önce alt çalıştırma
+- `name` (string, gerekli) — kebab durumunda eklenti adı
+- `priority` (sayı, isteğe bağlı, varsayılan: 100) — Önce alt çalışır
 - `enabled` (boolean, isteğe bağlı, varsayılan: doğru) — Başlatma etkin mi?
 - `onRequest` (işlev, isteğe bağlı) — Sohbet işleyicisinden önce çalışır
 - `onResponse` (işlev, isteğe bağlı) — Sohbet işleyicisinden sonra çalışır
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Kanca sonucu, sabit kapsamı olan bir yamadır. `stream` her zaman isteğin kabul edildiği değeri korur, dolayısıyla bir kanca bir çağrıyı akışlı ve akışsız arasında değiştiremez. `model` değiştiren bir kanca, API anahtarının model kurallarına göre tekrar kontrol edilir: anahtarın kullanabileceği bir model uygulanır ve anahtarın kullanamayacağı bir model, 403 `plugin_block` etiketli isteği engeller ( `plugin_body_patch_denied` günlük satırı bunu kaydeder). API anahtarı olmayan bir istek veya model kuralı olmayan bir anahtar kısıtlanmaz. Mesajlar ve örnekleme alanları hâlâ değiştirilebilir.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -143,20 +145,30 @@ Ya da basit boolean değerleri olarak yapılandırılabilir (varsayılan önceli
 
 ## İzin Sistemi
 
-Eklentiler** korumalı alana alınmamış** . Her etkin eklenti, OmniRoute ile aynı işletim sistemi kullanıcısı altında, VM bağlamı ve Node.js izin işaretleri olmadan, ayrı, sıradan bir Node.js alt süreci ( `src/lib/plugins/loader.ts` `loadPlugin()` ) olarak çalışır. Eklenti kodu `node:fs`, `node:child_process`, `fetch` ve diğer tüm Node.js API kullanabilir: OmniRoute kullanıcısının (veri dizini dahil) yapabileceği herhangi bir dosyayı okuyabilir ve yazabilir, programları çalıştırabilir ve ağa erişebilir.
+Varsayılan olarak eklentiler** korumalı alana alınmamış** . Her etkin eklenti, OmniRoute ile aynı işletim sistemi kullanıcısı altında, VM bağlamı ve Node.js izin işaretleri olmadan, ayrı, sıradan bir Node.js alt süreci ( `src/lib/plugins/loader.ts` `loadPlugin()` ) olarak çalışır. Eklenti kodu `node:fs`, `node:child_process`, `fetch` ve diğer tüm Node.js API kullanabilir: OmniRoute kullanıcısının (veri dizini dahil) yapabileceği herhangi bir dosyayı okuyabilir ve yazabilir, programları çalıştırabilir ve ağa erişebilir.
 
-Bildirinin `requires.permissions` `network`, `file-read`, `file-write`, `env` ve `exec` kabul eder, ancak bugün yalnızca `env` çalışma zamanında etkisi vardır:
+Manifest'in `requires.permissions` `network`, `file-read`, `file-write`, `env` ve `exec` kabul eder. Varsayılan ayarlarla yalnızca `env` çalışma zamanında etkisi vardır.
 
-| İzin                                         | Bugünün etkisi                                                                                                                                                                                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Eklenti işlemi aynı zamanda `PORT`, `HOSTNAME`, `TZ` ve `TMPDIR` de alır. Bu olmadan yalnızca `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ve `PLUGIN_NAME` (artı Windows `SystemRoot` ve `windir` ) alır. |
-| `network`, `file-read`, `file-write`, `exec` | Hiçbiri. Bunlar yalnızca bildirimdir: eksik olduklarında hiçbir şey engellenmez.                                                                                                                                                   |
+### Etkinleştirme izni modeli (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Bir eklenti yüklemek, ana bilgisayara başka herhangi bir program yüklemek gibidir. Yalnızca kaynağına güvendiğiniz eklentileri yükleyin.
+`PLUGIN_PERMISSION_MODEL_ENABLED` özellik bayrağı ( `security` kategorisi,** varsayılan olarak kapalı** ) her eklenti sürecini [Node.js izin modeliyle](https://nodejs.org/api/permissions.html) başlatır (`--permission`, desteklenen her Node.js satırı tarafından kabul edilir: 22.22 +, 24 ve 26). Bayraklar, `src/lib/plugins/permissionModel.ts` içindeki `buildPermissionModelArgs()` tarafından manifestten oluşturulmuştur. Bayrak, bir eklenti etkinleştirildiğinde okunur, dolayısıyla değişiklikten sonra etkinleştirilen eklentiler için geçerlidir; Uygulamak için çalışan bir eklentiyi devre dışı bırakın ve etkinleştirin.
+
+Eklenti veri dizini, eklenti kökünün yanındaki `plugin-data/<plugin-name>` (varsayılan olarak `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Bayrak açıkken yolu eklentiye `PLUGIN_DATA_DIR` olarak aktarılır.
+
+| İzin         | Bayrak kapalı (varsayılan)                                                                                                                                                                                                         | İşaretle                                                                                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (hiçbiri)    | OmniRoute kullanıcısının tam ayrıcalıkları.                                                                                                                                                                                        | Dosya yalnızca eklenti dizininin içinde okunur. Dosya yazma yok, alt süreç yok, çalışan iş parçacığı yok, yerel eklenti yok, WASI yok.                                                                                                                                 |
+| `env`        | Eklenti işlemi aynı zamanda `PORT`, `HOSTNAME`, `TZ` ve `TMPDIR` de alır. Bu olmadan yalnızca `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ve `PLUGIN_NAME` (artı Windows `SystemRoot` ve `windir` ) alır. | Bayrağın kapalı olmasıyla aynı.                                                                                                                                                                                                                                        |
+| `file-read`  | Yok (yalnızca beyan).                                                                                                                                                                                                              | Eklenti veri dizini de okunabilir hale gelir (eksikse oluşturulur).                                                                                                                                                                                                    |
+| `file-write` | Yok (yalnızca beyan).                                                                                                                                                                                                              | Eklenti veri dizini okunabilir ve yazılabilir hale gelir (`--allow-fs-write`). Başka hiçbir şey yazılamaz.                                                                                                                                                             |
+| `exec`       | Yok (yalnızca beyan).                                                                                                                                                                                                              | Alt işlemlere izin verilir (`--allow-child-process`). Node.js izin işaretlerini `NODE_OPTIONS` aracılığıyla alt Node.js işlemlerine iletir, ancak diğer programlar kısıtlama olmadan çalışır, bu nedenle `exec` dosya sistemi sınırlarını etkili bir şekilde kaldırır. |
+| `network`    | Yok (yalnızca beyan).                                                                                                                                                                                                              | Hiçbiri. Node.js izin modeli giden ağ erişimini kısıtlamaz, dolayısıyla `network` bir bildirim olarak kalır ve hiçbir zaman uygulanmaz.                                                                                                                                |
+
+Kendi dizinleri dışındaki dosyaları okuyan (örneğin `node_modules` üst öğesinden çözümlenen bir modül), kendi veri dizinleri dışında herhangi bir yere yazan veya `exec` bildiriminde bulunmadan süreçleri oluşturan eklentileri devre dışı bırakma bayrağını açmak. Eklenti üzerindeki işaret olsa bile ağ erişimini korur ve OmniRoute kullanıcısı olarak çalışır, bu nedenle yalnızca kaynağına güvendiğiniz eklentileri yükleyin.
 
 ## Yapılandırma Şeması
 
-Yapılandırılabilir ayarları `configSchema` içinde tanımlayın:
+`configSchema` yapılandırılabilir ayarları tanımlayın:
 
 ```json
 {
@@ -173,7 +185,11 @@ Alan türleri: `string`, `number`, `boolean`, `select`
 
 Alan seçenekleri: `default`, `min`, `max`, `enum`, `description`
 
-Yapılandırma değerleri veritabanında kalıcı olarak saklanır ve kontrol panelindeki yapılandırma sayfası üzerinden erişilebilir.
+Yapılandırma değerleri veritabanında kalıcıdır ve kontrol paneli yapılandırma sayfasından erişilebilir.
+
+Diske yüklenen bir eklenti, her kancada `ctx.config` olarak kendi yapılandırmasını alır: `configSchema` varsayılanları, çağrı sırasında okunan kayıtlı değerler tarafından geçersiz kılınır. `onResponse` `(ctx, response)` olarak ve `onError`, `(ctx, error)` olarak adlandırılır; `error` `{ name, message }` indirgenir; her iki değer de `ctx.response` ve `ctx.error` olarak mevcuttur.
+
+`onRequest` `ctx.metadata` yazdığı, geri dönsün veya dönmesin, `onRequest` atlayan bir yük devretme girişimi de dahil olmak üzere aynı istemci isteğinin `onResponse` ve `onError` tarafından görülebilir. Akış tamamlama olayı hiçbir meta veri taşımaz: bunu `requestId` ile ilişkilendirin.
 
 ## Yerleşik Olaylar
 

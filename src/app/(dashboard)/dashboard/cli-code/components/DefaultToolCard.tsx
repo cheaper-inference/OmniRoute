@@ -20,6 +20,14 @@ import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 import Badge from "@/shared/components/Badge";
 import Notice from "@/shared/components/Notice";
 
+const DIRECT_SETTINGS_TOOLS = ["jcode", "qwen", "whycodes"];
+
+/** The installed CLI version the runtime check or the batch status already read (`--version` text), or null. */
+function detectedCliVersion(runtimeStatus, batchStatus): string | null {
+  const version = runtimeStatus?.version ?? batchStatus?.detection?.version;
+  return typeof version === "string" ? version : null;
+}
+
 export default function DefaultToolCard({
   toolId,
   tool,
@@ -60,6 +68,9 @@ export default function DefaultToolCard({
   );
   const isMultiModelTool = tool.modelSelectionMode === "multiple";
   const usesOpenCodePreview = tool.previewConfigMode === "opencode";
+  const opencodeVersion = usesOpenCodePreview
+    ? detectedCliVersion(runtimeStatus, batchStatus)
+    : null;
   const usesQwenCodePreview = tool.previewConfigMode === "qwen";
   const selectedKeyObj = apiKeys?.find((k) => k.id === selectedApiKeyId);
 
@@ -245,6 +256,7 @@ export default function DefaultToolCard({
         model: getSelectedModels()[0],
         modelLabels: getSelectedModelLabelMap(),
         catalog,
+        opencodeVersion,
       }),
       null,
       2
@@ -252,6 +264,7 @@ export default function DefaultToolCard({
   }, [
     baseUrlWithV1,
     catalog,
+    opencodeVersion,
     getSelectedModels,
     getSelectedModelLabelMap,
     replaceVars,
@@ -291,12 +304,9 @@ export default function DefaultToolCard({
       // (#523) Prefer keyId lookup so the backend writes the real key to disk.
       const selectedKeyId = selectedApiKeyId?.trim() || null;
 
-      const saveEndpoint =
-        toolId === "qwen"
-          ? "/api/cli-tools/qwen-settings"
-          : toolId === "whycodes"
-            ? "/api/cli-tools/whycodes-settings"
-            : `/api/cli-tools/guide-settings/${toolId}`;
+      const saveEndpoint = DIRECT_SETTINGS_TOOLS.includes(toolId)
+        ? `/api/cli-tools/${toolId}-settings`
+        : `/api/cli-tools/guide-settings/${toolId}`;
       const res = await fetch(saveEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -307,7 +317,7 @@ export default function DefaultToolCard({
           model: modelValue,
           models: isMultiModelTool ? getSelectedModels() : undefined,
           modelLabels: getSelectedModelLabelMap(),
-          ...(usesOpenCodePreview ? { catalog } : {}),
+          ...(usesOpenCodePreview ? { catalog, opencodeVersion } : {}),
         }),
       });
       const data = await res.json();
@@ -331,7 +341,7 @@ export default function DefaultToolCard({
   };
 
   // Check if this tool supports direct config file write
-  const supportsDirectSave = ["continue", "opencode", "qwen", "whycodes"].includes(toolId);
+  const supportsDirectSave = ["continue", "opencode", ...DIRECT_SETTINGS_TOOLS].includes(toolId);
 
   const renderApiKeySelector = () => {
     return (

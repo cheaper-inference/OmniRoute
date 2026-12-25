@@ -34,11 +34,16 @@ async function withEmptyAliasDb(fn: () => Promise<void>) {
 
 test("resolveModelAliasWithSeedFallback: falls back to DEFAULT_MODEL_ALIAS_SEED for unmapped models", async () => {
   await withEmptyAliasDb(async () => {
-    const opus = await resolveModelAliasWithSeedFallback("claude-opus-4-6-thinking");
-    assert.equal(opus, "agy/claude-opus-4-6-thinking");
+    const flashLite = await resolveModelAliasWithSeedFallback("gemini-3.1-flash-lite-preview");
+    assert.equal(flashLite, "gemini/gemini-3.1-flash-lite");
 
-    const flash = await resolveModelAliasWithSeedFallback("gemini-3.6-flash-low");
-    assert.equal(flash, "agy/gemini-3.6-flash-low");
+    // A retired seed entry is no longer a fallback target.
+    const retired = await resolveModelAliasWithSeedFallback("claude-opus-4-6-thinking");
+    assert.equal(retired, "claude-opus-4-6-thinking");
+
+    // Retired seed entry: no longer falls back to a model the provider dropped.
+    const retiredFlash = await resolveModelAliasWithSeedFallback("gemini-3.6-flash-low");
+    assert.equal(retiredFlash, "gemini-3.6-flash-low");
 
     const unknown = await resolveModelAliasWithSeedFallback("unknown-custom-model-999");
     assert.equal(unknown, "unknown-custom-model-999");
@@ -49,11 +54,11 @@ test("resolveModelAliasWithSeedFallback: falls back to DEFAULT_MODEL_ALIAS_SEED 
 // NOT in the database alias table (empty modelAliases namespace = fresh
 // install / wiped aliases) but IS in the static seed. Before the fix the
 // alias resolved to itself → upstream rejects with 401 "no such model"; after
-// the fix it maps to the seed target (agy/...), which routes to a real model.
+// the fix it maps to the seed target (gemini/...), which routes to a real model.
 test("resolveModelAliasWithSeedFallback: unmapped-but-seeded alias resolves (401 regression)", async () => {
   await withEmptyAliasDb(async () => {
-    const resolved = await resolveModelAliasWithSeedFallback("claude-opus-4-6-thinking");
-    assert.equal(resolved, "agy/claude-opus-4-6-thinking");
+    const resolved = await resolveModelAliasWithSeedFallback("gemini-3.1-flash-lite-preview");
+    assert.equal(resolved, "gemini/gemini-3.1-flash-lite");
   });
 });
 

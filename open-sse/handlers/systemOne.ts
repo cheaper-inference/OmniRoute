@@ -3,7 +3,7 @@
  *
  * POST /v1/systemone forwards one typed-decision request — a `state` plus a
  * map of `questions` (`noul` / `choice` / `score`) — to the backend selected by
- * resolveSystemOneTarget. Both backends share the same request/response wire
+ * the decisions route. Native and custom System One runtimes share a wire
  * shape, so the proxy is a model-rewriting passthrough: answers, calibrated
  * probabilities and usage (input/output tokens, cost) flow through untouched.
  * Decisions models are NOT chat models —
@@ -14,6 +14,7 @@
  * handleJinaFoundationProxy (POST /v1/classify).
  */
 
+import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { CORS_HEADERS } from "../utils/cors.ts";
 import { errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
@@ -26,6 +27,13 @@ import {
   unwrapCloudflareDecision,
 } from "./systemOneCloudflare.ts";
 import { buildOllamaSystemOneBody, validateOllamaSystemOneBody } from "./systemOneOllama.ts";
+import {
+  buildGeminiDecisionRequest,
+  extractGeminiBlockReason,
+  GEMINI_DECISIONS_TIMEOUT_MS,
+  normalizeGeminiDecisionResponse,
+} from "./systemOneGemini.ts";
+import { assertDispatchUrlAllowed, dispatchGuarded } from "../executors/dispatchPin.ts";
 
 export interface SystemOneCredentials {
   apiKey?: string | null;
@@ -49,7 +57,17 @@ export interface SystemOneProxyOptions {
   credentials: SystemOneCredentials | null;
   /** Client-requested model id (for logs when upstream reports none). */
   requestedModel?: string | null;
+  signal?: AbortSignal;
   fetchImpl?: typeof fetch;
+  /** Optional upstream request timeout ceiling in ms (used by Gemini Decisions and tests). */
+  timeoutMs?: number;
+  recordUsage?: (usage: {
+    provider: string;
+    model: string;
+    connectionId?: string | null;
+    startTime: number;
+    tokens: { input_tokens?: number; output_tokens?: number; cost_usd?: number };
+  }) => Promise<void>;
 }
 
 interface SystemOneUpstreamResponse {
@@ -62,6 +80,10 @@ interface SystemOneUpstreamResponse {
   };
   error?: { message?: string } | string;
   message?: string;
+}
+
+function usesOpenRouterRouting(target: SystemOneTarget): boolean {
+  return target.backend === "openrouter" || target.backend === "openrouter-eu";
 }
 
 function parseUpstreamBody(text: string): SystemOneUpstreamResponse | null {
@@ -94,6 +116,15 @@ function buildSuccessResponse(
 
 /** Shortest run of a secret's characters that is treated as that secret. */
 const SECRET_FRAGMENT_LEN = 8;
+
+function shouldRedactConnectionSecrets(target: SystemOneTarget): boolean {
+  return (
+    target.backend === "cloudflare" ||
+    target.backend === "custom" ||
+    target.backend === "gemini" ||
+    target.backend === "openrouter-eu"
+  );
+}
 
 /**
  * Strip this connection's own secrets (token, Cloudflare account id) from text
@@ -138,8 +169,7 @@ function redactConnectionSecrets(text: string, credentials: SystemOneCredentials
  * later sanitizer pass cannot turn an escaped secret back into plain text.
  */
 function safeErrorText(text: string, options: SystemOneProxyOptions): string {
-  // TypeSafe/OpenRouter keep #17994's behaviour; the Cloudflare URL carries the account id.
-  if (options.target.backend !== "cloudflare") return text;
+  if (!shouldRedactConnectionSecrets(options.target)) return text;
   // Before and after: the sanitizer both truncates and decodes escapes.
   const pre = redactConnectionSecrets(text, options.credentials);
   return redactConnectionSecrets(sanitizeErrorMessage(pre), options.credentials);
@@ -235,46 +265,188 @@ function buildDecisionRequest(
     );
   }
   if (target.backend === "ollama-local") return buildOllamaDecisionRequest(options);
+  if (target.backend === "gemini") return buildGeminiDecisionRequest(target.upstreamModel, body);
+  // A connection-configured URL (a custom node, the alibaba DashScope host) passes the
+  // dispatch URL guard before anything is sent.
+  const configuredUrl = target.backend === "custom" || target.backend === "alibaba";
+  const url = configuredUrl ? resolveConfiguredDecisionUrl(target) : target.upstreamUrl;
+  if (!url && configuredUrl) {
+    return { status: 400, message: "Invalid or blocked System One base URL" };
+  }
   return {
-    url: target.upstreamUrl,
+    url,
     body: { model: target.upstreamModel, state: body.state, questions: body.questions },
   };
+}
+
+function resolveConfiguredDecisionUrl(target: SystemOneTarget): string {
+  try {
+    assertDispatchUrlAllowed(target.provider, target.upstreamUrl);
+    const url = new URL(target.upstreamUrl);
+    url.search = "";
+    url.hash = "";
+    const path = url.pathname.replace(/\/+$/, "");
+    url.pathname = path.endsWith("/systemone") ? path : `${path.replace(/\/v1$/, "")}/v1/systemone`;
+    return url.toString();
+  } catch {
+    return "";
+  }
 }
 
 function postDecision(
   options: SystemOneProxyOptions,
   request: DecisionRequest,
-  token: string | null | undefined
+  token: string | null | undefined,
+  signal?: AbortSignal
 ): Promise<Response> {
-  const fetchImpl: typeof fetch = options.fetchImpl ?? fetch;
-  return fetchImpl(request.url, {
+  const authHeader: Record<string, string> = !token
+    ? {}
+    : options.target.backend === "gemini"
+      ? { "x-goog-api-key": token }
+      : { Authorization: `Bearer ${token}` };
+  const init: RequestInit = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
       // A local Ollama needs no key; send one only when the connection has it.
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeader,
     },
     body: JSON.stringify(request.body),
+    ...(signal ? { signal } : {}),
+  };
+  const { target, fetchImpl } = options;
+  if (target.backend === "gemini") {
+    // Fixed Google host: redirects are never expected and must not forward x-goog-api-key.
+    init.redirect = "error";
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
+  if (
+    target.backend !== "custom" &&
+    target.backend !== "alibaba" &&
+    target.backend !== "openrouter-eu"
+  ) {
+    return (fetchImpl ?? fetch)(request.url, init);
+  }
+
+  // Never forward the decision body or key outside the configured or regional endpoint.
+  init.redirect = "error";
+  if (target.backend === "openrouter-eu" && options.signal) {
+    init.signal = signal ? AbortSignal.any([signal, options.signal]) : options.signal;
+  }
+  if (fetchImpl) return fetchImpl(request.url, init);
+  return dispatchGuarded(target.provider, request.url, init, {
+    providerSpecificData: { baseUrl: target.upstreamUrl },
   });
 }
 
+function decisionRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isValidRegionalAnswer(question: unknown, value: unknown): boolean {
+  const expected = decisionRecord(question)?.type;
+  const answer = decisionRecord(value);
+  if (!answer || answer.type !== expected) return false;
+  switch (answer.type) {
+    case "choice":
+      return typeof answer.choice === "string" && answer.choice.length > 0;
+    case "noul":
+      return isFiniteNumber(answer.noul) && answer.noul >= 0 && answer.noul <= 1;
+    case "score":
+      return isFiniteNumber(answer.score);
+    default:
+      return false;
+  }
+}
+
+function hasUsableRegionalAnswers(questions: unknown, parsed: SystemOneUpstreamResponse | null) {
+  const requested = Object.entries(decisionRecord(questions) ?? {});
+  const answers = decisionRecord(parsed?.answers);
+  if (!answers || parsed?.error || requested.length === 0) return false;
+  return requested.every(
+    ([name, question]) =>
+      Object.hasOwn(answers, name) && isValidRegionalAnswer(question, answers[name])
+  );
+}
+
 /**
- * Cloudflare wraps the native body in `{ success, result }`. Unwrap it so every
- * backend returns the same `{ model, answers, usage }`; a 200 without a usable
- * result (`success: false`, job not completed) is reported as a 502.
+ * Cloudflare wraps the native body in `{ success, result }`, and Google Gemini
+ * Decisions returns `{ answers, usage | usageMetadata }` without `model`.
+ * Normalize both so every backend returns `{ model, answers, usage }`; a 200
+ * without usable answers is reported as a 502.
  */
+function normalizeGeminiBackendBody(
+  target: SystemOneTarget,
+  status: number,
+  parsed: SystemOneUpstreamResponse | null,
+  credentials: SystemOneCredentials | null,
+  expectedQuestionKeys?: readonly string[]
+): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (status < 200 || status >= 300) return { status, parsed };
+  const blockReason = extractGeminiBlockReason(parsed);
+  if (blockReason) {
+    return {
+      status: 422,
+      parsed: { message: `Gemini Decisions blocked the request (${blockReason})` },
+    };
+  }
+  const normalized = normalizeGeminiDecisionResponse(
+    parsed,
+    target.upstreamModel,
+    expectedQuestionKeys
+  );
+  if (normalized) {
+    return {
+      status,
+      parsed: {
+        ...normalized,
+        answers: redactStrings(normalized.answers, credentials),
+      },
+    };
+  }
+  return { status: 502, parsed: { message: "Gemini Decisions returned no usable answers" } };
+}
+
 function normalizeBackendBody(
   target: SystemOneTarget,
   status: number,
   parsed: SystemOneUpstreamResponse | null,
-  credentials: SystemOneCredentials | null
+  options: SystemOneProxyOptions,
+  expectedQuestionKeys?: readonly string[]
 ): { status: number; parsed: SystemOneUpstreamResponse | null } {
+  if (target.backend === "gemini") {
+    return normalizeGeminiBackendBody(
+      target,
+      status,
+      parsed,
+      options.credentials,
+      expectedQuestionKeys
+    );
+  }
+  if (
+    target.backend === "openrouter-eu" &&
+    status >= 200 &&
+    status < 300 &&
+    !hasUsableRegionalAnswers(options.body.questions, parsed)
+  ) {
+    return {
+      status: 502,
+      parsed: { message: "Regional provider returned no valid decision result" },
+    };
+  }
   if (target.backend !== "cloudflare") return { status, parsed };
   const message = cloudflareErrorMessage(parsed);
   if (status < 200 || status >= 300) return { status, parsed: message ? { message } : parsed };
   const native = unwrapCloudflareDecision(parsed);
-  if (native) return { status, parsed: projectCloudflareResult(native, target, credentials) };
+  if (native)
+    return { status, parsed: projectCloudflareResult(native, target, options.credentials) };
   return { status: 502, parsed: { message: message || "Cloudflare returned no decision result" } };
 }
 
@@ -317,7 +489,7 @@ interface DecisionOutcome {
   status: number;
   ok: boolean;
   parsed: SystemOneUpstreamResponse | null;
-  /** Raw upstream text (connection secrets already removed for Cloudflare errors). */
+  /** Upstream text, with connection secrets removed from errors for protected backends. */
   text: string;
   usage: SystemOneUpstreamResponse["usage"];
   answeredModel: string;
@@ -327,26 +499,28 @@ interface DecisionOutcome {
 /** Read, normalize and sanitize an upstream decisions response. */
 async function readDecisionResponse(
   options: SystemOneProxyOptions,
-  res: Response
+  res: Response,
+  expectedQuestionKeys?: readonly string[]
 ): Promise<DecisionOutcome> {
   const raw = await res.text();
-  const isCloudflare = options.target.backend === "cloudflare";
+  const redact = shouldRedactConnectionSecrets(options.target);
   // Redact before parseUpstreamBody truncates a non-JSON error body: a secret
   // cut off at the cap would no longer match exactly. Only the connection's
   // own secrets here; the shared sanitizer runs on the extracted message, so
   // the JSON envelope stays parseable.
-  const text = res.ok || !isCloudflare ? raw : redactConnectionSecrets(raw, options.credentials);
+  const text = res.ok || !redact ? raw : redactConnectionSecrets(raw, options.credentials);
   const normalized = normalizeBackendBody(
     options.target,
     res.status,
     parseUpstreamBody(text),
-    options.credentials
+    options,
+    expectedQuestionKeys
   );
   const { parsed } = normalized;
   const ok = normalized.status >= 200 && normalized.status < 300;
-  // A failed Cloudflare call never reports an upstream-supplied model name.
+  // A failed call with secret redaction enabled never reports an upstream-supplied model name.
   const answeredModel =
-    ok || !isCloudflare
+    ok || !redact
       ? resolveAnsweredModel(parsed, options)
       : options.requestedModel || options.target.provider;
   const rawError = upstreamErrorMessage(parsed);
@@ -361,10 +535,74 @@ async function readDecisionResponse(
   };
 }
 
+async function recordDecisionUsage(
+  options: SystemOneProxyOptions,
+  model: string,
+  usage: SystemOneUpstreamResponse["usage"],
+  startTime: number
+): Promise<void> {
+  await options.recordUsage?.({
+    provider: options.target.provider,
+    model,
+    connectionId: options.credentials?.connectionId,
+    startTime,
+    tokens: {
+      input_tokens: usage?.input_tokens,
+      output_tokens: usage?.output_tokens,
+      cost_usd: usage?.cost,
+    },
+  });
+}
+
+function resolveSystemOneToken(options: SystemOneProxyOptions): string | null {
+  // Gemini Decisions uses stored API-key connections (`x-goog-api-key`) only.
+  if (options.target.backend === "gemini") {
+    const key = options.credentials?.apiKey;
+    return typeof key === "string" && key.trim() ? key.trim() : null;
+  }
+  return options.credentials?.apiKey || options.credentials?.accessToken || null;
+}
+
+function resolveSystemOneTimeoutSignal(options: SystemOneProxyOptions): AbortSignal | undefined {
+  if (
+    typeof options.timeoutMs === "number" &&
+    Number.isFinite(options.timeoutMs) &&
+    options.timeoutMs > 0
+  ) {
+    return AbortSignal.timeout(options.timeoutMs);
+  }
+  return options.target.backend === "gemini"
+    ? AbortSignal.timeout(GEMINI_DECISIONS_TIMEOUT_MS)
+    : undefined;
+}
+
+function handleSystemOneTransportError(
+  err: unknown,
+  options: SystemOneProxyOptions,
+  signal: AbortSignal | undefined,
+  startTime: number
+): Response {
+  if (signal?.aborted) {
+    const timeoutMsg = "System One request timed out";
+    logDecisionCall(options, {
+      status: 504,
+      ok: false,
+      model: options.requestedModel || options.target.upstreamModel,
+      usage: undefined,
+      error: timeoutMsg,
+      startTime,
+    });
+    return errorResponse(504, timeoutMsg);
+  }
+  const raw = err instanceof Error ? err.message : String(err);
+  const message = safeErrorText(raw, options);
+  return errorResponse(500, `System One request failed: ${message}`);
+}
+
 export async function handleSystemOneProxy(options: SystemOneProxyOptions): Promise<Response> {
   const startTime = Date.now();
   const provider = options.target.provider;
-  const token = options.credentials?.apiKey || options.credentials?.accessToken;
+  const token = resolveSystemOneToken(options);
 
   if (!token && options.target.backend !== "ollama-local") {
     return errorResponse(401, `No active credentials for provider: ${provider}`);
@@ -373,10 +611,26 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
   const request = buildDecisionRequest(options);
   if (!("url" in request)) return errorResponse(request.status, request.message);
 
+  const signal = resolveSystemOneTimeoutSignal(options);
+  const expectedQuestionKeys =
+    options.target.backend === "gemini" &&
+    request.body.questions &&
+    typeof request.body.questions === "object"
+      ? Object.keys(request.body.questions as Record<string, unknown>)
+      : undefined;
+
   try {
-    const res = await postDecision(options, request, token);
+    if (usesOpenRouterRouting(options.target)) {
+      const routing = await applyOpenRouterRouting(
+        { ...request.body, provider: options.body.provider },
+        "completion"
+      );
+      if ("error" in routing) return errorResponse(routing.status, routing.error);
+      request.body = routing.body;
+    }
+    const res = await postDecision(options, request, token, signal);
     const { status, ok, parsed, text, usage, answeredModel, upstreamError } =
-      await readDecisionResponse(options, res);
+      await readDecisionResponse(options, res, expectedQuestionKeys);
 
     logDecisionCall(options, {
       status,
@@ -391,6 +645,7 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       return errorResponse(status, upstreamError || `Provider returned HTTP ${status}`);
     }
 
+    await recordDecisionUsage(options, answeredModel, usage, startTime);
     return buildSuccessResponse(parsed, {
       provider,
       model: answeredModel,
@@ -398,8 +653,6 @@ export async function handleSystemOneProxy(options: SystemOneProxyOptions): Prom
       startTime,
     });
   } catch (err) {
-    const raw = err instanceof Error ? err.message : String(err);
-    const message = safeErrorText(raw, options);
-    return errorResponse(500, `System One request failed: ${message}`);
+    return handleSystemOneTransportError(err, options, signal, startTime);
   }
 }

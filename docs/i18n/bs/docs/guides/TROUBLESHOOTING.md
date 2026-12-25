@@ -33,43 +33,45 @@ Uobičajeni problemi i rješenja za OmniRoute.
 
 ---
 
-## Detaljno rješavanje problema
+## Detailed Troubleshooting
 
 ---
 
-### Ograničavanje brzine kod besplatnih pružalaca (429 / 400 / 401)
+### Ograničenje stope za besplatne provajdere (429 / 400 / 401)
 
-**Simptom**: Kada koristite `model: "auto"` sa besplatnim pružaocima bez autentifikacije (auggie itd.), povremeno dobijate `HTTP 429`, `400` ili `401` umjesto odgovora. Zahtjevi uspiju kada se isti upit ponovi nekoliko trenutaka kasnije, ali automatizacija (cron poslovi, agenti, skripte) se prekida pri prvom neuspjehu.
+**Simptom** : Kada koristite `model: "auto"` sa free/no-auth provajderima (auggie, itd.), povremeno dobijate `HTTP 429`, `400` ili `401` umjesto odgovora. Zahtjevi su uspješni kada se isti prompt ponovo pokuša nekoliko trenutaka kasnije, ali automatizacija (cron poslovi, agenti, skripte) se prekida pri prvom neuspjehu.
 
-**Osnovni uzrok**: Tri nezavisna načina otkaza se međusobno pojačavaju:
+**Osnovni uzrok** : Tri nezavisna načina kvara se spajaju:
 
-1. **Ograničenje brzine pružaoca (`429`)**: Besplatni nivoi mogu nametati kvotu po vremenskom prozoru. Nalet paralelnih poziva je iscrpi, pa se sljedeći zahtjev odbija dok se prozor ne resetuje.
-2. **Neispravan model u passthroughu (`400`/`401`)**: `auto/*` skupovi mogu sadržavati passthrough modele koji su registrovani u katalogu, ali nemaju važeće akreditive (→ `401`). Automatski usmjerivač pokuša koristiti jedan od njih, ne uspije i proslijedi grešku prije nego što se aktivira rezervni mehanizam.
-3. **Pojačavanje konkurentnosti (`429` pod opterećenjem)**: Kada više agent/cron sesija istovremeno pristupi `auto`, zbirna brzina zahtjeva premašuje ono što besplatni pružaoci mogu podnijeti, pa se legitimni pozivi označavaju kao zloupotreba.
+1. **Ograničenje stope provajdera (`429`)** : Besplatni nivoi mogu nametnuti kvotu po prozoru. Rafal paralelnih poziva ga iscrpljuje, tako da se sljedeći zahtjev odbija dok se prozor ne resetuje.
+2. **Pokvareni model u prolazu (`400`/`401`)** : `auto/*` skupovi mogu uključivati prolazne modele koji su registrirani u katalogu, ali nemaju žive vjerodajnice (→ `401`). Automatski usmjerivač pokušava jedan, ne uspijeva, a greška se širi prije nego što se aktivira rezervni.
+3. **Konkurentno pojačanje (`429` pod opterećenjem)** : When multiple agent/cron sessions hit `auto` at once, the aggregate request rate exceeds what free providers tolerate, so legitimate calls get flagged as abusive.
 
-**Provjereno rješenje (prijavljeno u zajednici, 2026-08-10)**: Podesite tri varijable okruženja tako da rotacija, konkurentnost i rezervni mehanizam apsorbuju promjene na besplatnom nivou umjesto da se prekidaju:
+**Provjerena ispravka (prijavljeno od zajednice, 2026-08-10)** : podesiti tri varijable okruženja tako da rotacija, konkurentnost i rezervni dio apsorbiraju odljev slobodnog nivoa umjesto da umiru na njemu:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # pređi na drugi model/pružaoca kod 400/401 (preskače neispravne passthrough modele)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # eksplicitna gornja granica za istovremene zahtjeve velike težine (po zadanim postavkama nije postavljena: nema ograničenja broja zahtjeva, pogledajte napomenu u nastavku)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # produži ograničeno čekanje iznad zadane vrijednosti RATE_LIMIT_MAX_WAIT_MS za spore uzvodne servise
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Postavite ih u okruženju procesa OmniRoute (demona, npr. putem plist datoteke LaunchAgent-a ili `systemctl edit`), zatim ponovo pokrenite OmniRoute. Zastavica rotacije je najefikasnija pojedinačna mjera: pretvara težak neuspjeh u transparentni ponovni pokušaj prema zdravom pružaocu u skupu.
+Postavite ih u OmniRoute procesno okruženje (demon, npr. preko LaunchAgent plist ili `systemctl edit`), a zatim ponovo pokrenite OmniRoute. The rotation flag is the single highest-leverage lever: it converts a hard failure into a transparent retry against a healthy provider in the pool.
 
-**Napomena**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ograničava koliko se zahtjeva velike težine — s dugim kontekstom — može istovremeno izvršavati; ograničenje predstavlja ulaznu kapiju, a ne ograničivač brzine pružaoca. **#503-fanout ažuriranje:** ova varijabla se više ne postavlja po zadanim postavkama (sada se primjenjuje samo kada je eksplicitno podešena, kao iznad) — ulaz velikih zahtjeva sada se umjesto toga kontroliše automatski izvedenim budžetom bajtova (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) koji se sam prilagođava stvarnoj granici memorije računara, tako da bi nova instalacija trebala imati znatno manje odbijanja `503 chat_admission_busy` bez ikakvog postavljanja ove varijable; njeno eksplicitno postavljanje ovdje i dalje radi tačno kako je dokumentovano. Eksplicitna premošćavanja budžeta bajtova ograničena su na 8 MiB–2 GiB. `413 body_exceeds_budget` nije privremen: povećajte taj budžet bajtova, smanjite `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ili sačuvano ograničenje tijela zahtjeva, odnosno povećajte memorijsku granicu procesa. Odbacivanje `inflight_bytes_budget` predstavlja privremenu konkurenciju i i dalje se može ponoviti. Ograničavanjem brzine po pružaocu (`open-sse/services/rateLimitManager.ts`) zasebno upravljaju `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` i `RATE_LIMIT_AUTO_ENABLE` — pogledajte `.env.example`.
+**Napomena** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ograničava koliko se — zahtjeva teškog — dugog konteksta izvodi odjednom; granica je ulazna kapija, a ne ograničavač stope provajdera.**#503-fanout ažuriranje:** this var is no longer set by default (it now binds only when explicitly configured, as above) — heavyweight admission is instead gated by an auto-derived byte budget (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) that scales itself from the host's real memory ceiling, so a fresh deployment should see far fewer `503 chat_admission_busy` rejects without setting this var at all; eksplicitno postavljanje ovdje i dalje funkcionira točno onako kako je dokumentirano. Eksplicitni bajt-budžet nadjačava klamp na 8 MiB–2 GiB. `413 body_exceeds_budget` nije prolazan: povećajte taj budžet bajtova, smanjite `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` ili ograničenje tijela spremljenog zahtjeva ili povećajte gornju granicu memorije procesa. `inflight_bytes_budget` shed je privremena svađa i može se ponoviti. Ograničenje brzine po provajderu (`open-sse/services/rateLimitManager.ts`) je posebno regulisano `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` i `RATE_LIMIT_AUTO_ENABLE` — vidi `.env.example`.
 
-**Napomena o nadogradnji: sačuvano ograničenje tijela zahtjeva sada se primjenjuje i na chat.** Ograničenje sačuvano ranije u odjeljku Settings > Advanced > Request Body Limit (`maxBodySizeMb`) sada se primjenjuje i na `/v1/chat/completions` i `/v1/responses`. Prije ove promjene te dvije rute su prihvatale do 50 MB bez obzira na sačuvanu vrijednost, pa instalacija s nižim sačuvanim ograničenjem počinje odbijati chat tijela veća od njega. Instalacija na kojoj ograničenje nikada nije sačuvano zadržava zadanu vrijednost od 50 MB.
+**Napomena za nadogradnju: ograničenje tijela sačuvanog zahtjeva sada se primjenjuje i na chat.** Ograničenje sačuvano ranije pod Postavkama > Napredno > ograničenje tijela zahtjeva (`maxBodySizeMb`) sada se također primjenjuje na `/v1/chat/completions` i `/v1/responses`. Before this change those two routes accepted up to 50 MB whatever was saved, so an install with a lower saved limit starts rejecting chat bodies above it. Instalacija koja nikada nije sačuvala ograničenje zadržava zadanih 50 MB.
 
-Odbijanje je HTTP `413`, pri čemu je `error.code` postavljen na `PAYLOAD_TOO_LARGE`, a `error.type` na `payload_too_large`. Poruka navodi važeće ograničenje: `Request body too large. Maximum allowed: 10 MB` kada je navedeni `Content-Length` veći od njega, ili `Request body too large for chat completions (max 10 MB).` kada su stvarno pročitani bajtovi veći. Ovo nije isto što i `413 body_exceeds_budget` iznad, koje potiče od memorijskog budžeta i ne mijenja se ovom postavkom.
+Odbijanje je HTTP `413` sa `error.code` postavljenim na `PAYLOAD_TOO_LARGE` i `error.type` na `payload_too_large`. Poruka imenuje ograničenje koje je na snazi: `Request body too large. Maximum allowed: 10 MB` kada je deklarirani `Content-Length` preko njega, ili `Request body too large for chat completions (max 10 MB).` kada su bajtovi stvarno pročitani. Ovo nije isto kao `413 body_exceeds_budget` iznad, koji dolazi iz memorijskog budžeta i ne mijenja se ovom postavkom.
 
-Da biste povećali ograničenje, sačuvajte veću vrijednost na `/dashboard/settings/advanced` ili pošaljite `PATCH /api/settings` sa `{"maxBodySizeMb": 50}`. Prihvataju se vrijednosti od 1 do 500 MB, primjenjuju se bez ponovnog pokretanja, a vrijednost 50 vraća prethodno chat ograničenje. Dva druga ograničenja i dalje mogu zaustaviti veće tijelo: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kada je postavljen, takođe ograničava sačuvanu vrijednost, a Kubernetes ingress anotacija `proxy-body-size` (`50m` u isporučenim manifestima) mora se zasebno povećati za sve iznad 50 MB.
+Da podignete ograničenje, sačuvajte višu vrijednost na `/dashboard/settings/advanced` ili pošaljite `PATCH /api/settings` sa `{"maxBodySizeMb": 50}`. Vrijednosti od 1 do 500 MB su prihvaćene, primjenjuje se bez ponovnog pokretanja, a 50 vraća prethodno ograničenje za ćaskanje. Two other limits can still stop a larger body: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, when set, also caps a saved limit, and the Kubernetes ingress annotation `proxy-body-size` (`50m` in the shipped manifests) has to be raised separately for anything above 50 MB.
 
-**Kako provjeriti da li je uspjelo**: pokrenite svog agenta/cron dva puta u kratkom vremenskom razmaku i potvrdite da su oba poziva uspješna. Prije popravke, drugo pokretanje obično izazove `429`/`401`. Nakon popravke, neuspjesi (ako ih ima) ponavljaju se transparentno i poziv se dovršava. Možete pokrenuti i `curl /monitoring/health` te pratiti polje `rateLimitedUntil` na vezama pružalaca i `circuitBreakers.providerBreakers[].state` za pogođene pružaoce — stanje je jedno od `CLOSED`, `DEGRADED`, `OPEN` ili `HALF_OPEN` (pogledajte `src/shared/utils/circuitBreaker.ts`), a pružalac koji nastavlja neuspješno raditi prelazi iz `CLOSED → DEGRADED → OPEN` prije nego što prozor za resetovanje propusti probni zahtjev (`HALF_OPEN`).
+**Ograničenja tijela zahtjeva broje stvarno pročitane bajtove.** Tijelo poslano bez `Content-Length` (u komadima) sada je odbijeno sa `413` nakon što prođe ograničenje rute, na `/v1/embeddings`, `/v1/messages/count_tokens` i `/v1beta/models/*`.
 
-**Ako i dalje vidite 429**: aktivni nalog tog pružaoca zaista je iscrpio svoju _kvotu_ (ne samo ograničenje brzine). Dodajte drugi nalog za istog pružaoca na kontrolnoj tabli OmniRoute → Providers → Accounts ili uključite drugog besplatnog pružaoca (npr. `routeway`, `auggie`). Rotacija pomaže samo kod privremenih problema s brzinom/400/401; potpuno iscrpljena kvota zahtijeva drugi akreditiv ili drugog pružaoca.
+**Kako provjeriti da li radi** : pokrenite vaš agent/cron dvaput brzo zaredom i potvrdite da su oba uspjela. Prije popravka, drugo pokretanje obično izbacuje `429`/`401`. Nakon popravka, greške (ako ih ima) se ponovo pokušavaju transparentno i poziv se završava. You can also `curl /monitoring/health` and watch the `rateLimitedUntil` field on the provider connections and the `circuitBreakers.providerBreakers[].state` for the affected providers — the state is one of `CLOSED`, `DEGRADED`, `OPEN`, or `HALF_OPEN` (see `src/shared/utils/circuitBreaker.ts`), and a provider that keeps failing will flip `CLOSED → DEGRADED → OPEN` before the reset window lets a probe through (`HALF_OPEN`).
 
-**Ako vidite 403 kod vizijskih modela (`auto/vision`, `bazaarlink/*`)**: povezani nalog nema plaćeni plan koji uključuje viziju ili API ključ nema dovoljne dozvole. Provjerite na kontrolnoj tabli pružaoca da opseg ključa uključuje viziju/multimodalne mogućnosti ili povežite nalog s plaćenim nivoom i zadržite ga kao odredište za viziju.
+**Ako i dalje vidite 429** : aktivni nalog za tog provajdera je zaista iscrpio svoju _kvotu_ (ne samo stopu). Dodajte drugi nalog za istog provajdera u OmniRoute kontrolnu tablu → Providers → Accounts, ili pomešajte drugog besplatnog provajdera (npr. `routeway`, `auggie`). Rotacija pomaže samo kod prolaznog rate/400/401; teško iscrpljivanje kvote zahteva drugi akreditiv ili drugog provajdera.
+
+**If you see 403 on vision models (`auto/vision`, `bazaarlink/*`)** : povezanom nalogu nedostaje plaćeni plan koji uključuje viziju ili API ključ nema dovoljne dozvole. Provjerite na kontrolnoj tabli dobavljača da opseg ključa uključuje vision/multimodal ili povežite račun plaćenog nivoa i zadržite ga kao cilj vizije.
 
 ---
 
@@ -100,48 +102,43 @@ Upozorenja dolaze iz zastarjelih raspona peer zavisnosti u paketima trećih stra
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Kada se pokreće `npm install -g omniroute`, novije verzije npm-a (v11 + i v12 +) blokiraju skripte životnog ciklusa paketa prema zadanim postavkama i prikazuju upozorenje o instalacijskim skriptama:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Može li se ovo upozorenje zanemariti?
-
-**Djelomično, ali se ne preporučuje pokretanje bez skripti.** OmniRoute uključuje graciozne rezerve: ako se izvorna `better-sqlite3` veza ne mogu učitati iz samostalnog paketa, aplikacija se vraća preko alternativnih drajvera kao što su `node:sqlite` ili `sql.js` (pogledajte [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) ). Server će se i dalje pokrenuti, ali pokretanje na WASM rezervnim opcijama kao što je `sql.js` onemogućuje SQLite WAL (Write-Ahead Logging) mod i povećava troškove memorije i sinhronizacije diska.
-
-### Koje su skripte zapravo potrebne?
-
-Nisu sve blokirane skripte neophodne za pokretanje OmniRoute:
-
-- **Osnovno (`omniroute`, `better-sqlite3`):** OmniRoute se pokreće iz Next.js samostalnog paketa aplikacija (`dist/`). Tokom instalacije, npm preuzima ili kompajlira domaći SQLite drajver specifičan za host u `node_modules/better-sqlite3/` najvišeg nivoa. OmniRoute `postinstall` skripta (`scripts/build/postinstall.mjs`) zatim provjerava i kopira ove binarne datoteke specifične za host u `dist/node_modules/` tako da im samostalni server može pristupiti. Ako je `omniroute`-ova postinstalacijska skripta blokirana, ovaj korak kopiranja se preskače.
-- **Optional/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** To su pomoćnici za izgradnju, alati za praćenje ili sistemski uslužni programi za privjesak ključeva. Njihovo dopuštanje sprečava upozorenja o izgradnji, ali nisu potrebna za funkcionalnost jezgre usmjeravanja.
-- **Isključeno (`onnxruntime-node`):** Opciona ovisnost za lokalne AI ugradnje i is** ne** potrebno za pokretanje OmniRoute a. Njegova postinstall skripta preuzima ~ 300MB CUDA imovine sa NuGet; nemojte ga uključivati u listu dopuštenja osim ako izričito ne namjeravate koristiti lokalno ONNX ubrzanje na podržanom hardveru.
-
-### Preporučena popravka
-
-Da biste omogućili potrebne skripte za instalaciju tokom globalne instalacije i utišali upozorenja, proslijedite `--allow-scripts` za OmniRoute i njegove izvorne zavisnosti:
+Novije verzije npm-a mogu upozoriti na blokirane zakačice zavisnosti. Instalirajte s omogućenim opcijama platforme i blokiranim kukicama životnog ciklusa.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Alternativno, da ovo trajno konfigurirate za sve globalne instalacije na vašem korisničkom računu:
+`better-sqlite3.serverReady` u dijagnostičkom izlazu prijavljuje može li poslužitelj učitati `better-sqlite3` iz npm instalacije, otvoriti `:memory:` i dovršiti upit. Objavljeni paket rješava ovisnosti od potrošača `node_modules`. Odgovarajuće wreq povezivanje dolazi kao platforma opciono.
+
+### Postojeći vjerodajnici u sistemskom privjesku ključeva
+
+Ako već koristite privjesak ključeva za CLI vjerodajnice, pripremite instalirano `keytar@7.9.0` povezivanje prije korištenja ovih konteksta:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Provjerite svoju instalaciju
-
-Nakon instalacije, pokrenite ugrađeni dijagnostički alat kako biste osigurali da su izvorni vezivanja i okruženje za izvršavanje zdravi:
+Ova eksplicitna operacija kompatibilnosti može dohvatiti keytar-ov prebuild iz GitHub izvan npm-ove provjere integriteta paketa. Ako predizgradnja nije dostupna, keytar hook može koristiti lokalni lanac alata. Na npm 12, umjesto toga, možete se odlučiti samo za recenziranu verziju tokom globalne instalacije.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Opciono ONNX CPU runtime
+
+ONNX paket uključuje njegove CPU binarne datoteke. Na starijim npm izdanjima sa omogućenim životnim ciklusima, Linux x64 ONNX kuka može pokušati preuzeti CUDA sa NuGet. npm može ispustiti taj opcijski lanac zavisnosti ako zakačivanje ne uspije. Ponovo instalirajte sa `--ignore-scripts --include=optional` da biste koristili upakovano CPU runtime. Ako trebate testirati s aktivnim naslijeđenim životnim ciklusima, postavite varijablu okruženja `ONNXRUNTIME_NODE_INSTALL=skip` prije pokretanja npm-a.
+
+ONNX Runtime 1.30.0 ima CPU veze za Linux glibc i Windows na x64 i arm64, i macOS na arm64. Intel macOS, Linux musl i Android/Termux su izvan tog CPU binarnog skupa. LLMLingua kompresija se ne otvara ako njegovo opciono vrijeme izvođenja nije dostupno. Osnovni server i wreq mogu raditi nezavisno.
+
+### Iz izvora naplate
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Checkout blokira zakačice životnog ciklusa prema zadanim postavkama. `setup:dev` priprema recenzirane dev alate, potvrđuje izvorne zavisnosti, sinhronizuje `.env` sa `.env.example` i instalira Git kuke.
 
 ---
 
@@ -185,167 +182,107 @@ ne uključuje.
 
 ---
 
-## Lažno pozitivni rezultati antivirusa
+## Lažni pozitivni antivirusni programi
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG stavlja `README.md` u karantin uz `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantin `README.md` sa `MD:HttpRequest-inf[Susp]`
 
-**Ovo je lažno pozitivan rezultat. Ništa nije zaraženo i nije potrebno ništa poduzimati.**
+**Ovo je lažno pozitivno. Ništa nije zaraženo i nije potrebna nikakva akcija.**
 
-Avast i AVG koriste heuristiku koja označava obične tekstualne/Markdown datoteke koje sadrže mnogo
-linkova nalik HTTP zahtjevima. OmniRouteov `README.md` isporučuje se unutar npm paketa (naveden je
-u `package.json` → `files`), pa se prilikom globalne instalacije nalazi na `node_modules/omniroute/README.md`
-— a sadrži oko 15 primjera `http://localhost:20128/...` (MCP HTTP/SSE krajnje tačke, A2A
-`.well-known` URL i `curl` isječke). Ta gustoća linkova dovoljna je da aktivira heuristiku.
+Avast i AVG pokreću heuristiku koja označava plain-text/Markdown datoteke koje sadrže mnogo veza koje izgledaju kao HTTP zahtjevi. OmniRoute-ov `README.md` se isporučuje unutar npm paketa (naveden je u `package.json` → `files`), tako da slijeće na `node_modules/omniroute/README.md` na globalnoj instalaciji — i sadrži ~ 15 `http://localhost:20128/...` primjera (krajnje tačke MCP HTTP/SSE, A2A `.well-known` URL i `curl` snippets). Ta gustina veze je dovoljna da otkači heuristiku.
 
-Ako je ovo počelo tek nedavno: vrsta datoteke se nije promijenila. README je dobio proširenu
-tabelu krajnjih tačaka (dodani su MCP HTTP + SSE + A2A) i više `curl` primjera, čime je
-prešao prag.
+Ako je ovo počelo tek nedavno: datoteka se nije promijenila u naturi. README je povećao svoju tabelu krajnjih tačaka (dodan je MCP HTTP + SSE + A2A ) i više `curl` primjera, što ga je gurnulo preko praga.
 
-Datoteka je neaktivna dokumentacija bez ikakvog izvršnog sadržaja. Možete je bezbjedno vratiti
-iz karantina.
+Datoteka je inertna dokumentacija bez izvršnog sadržaja. Možete ga sigurno vratiti iz karantina.
 
-**Šta učiniti:**
+**šta učiniti:**
 
-1. **Zaustavite obavještenja** — izuzmite instalacijski direktorij u svom antivirusnom programu
-   (Avast: Postavke → Izuzeci), dodajući putanju do globalnog `node_modules` direktorija i/ili
-   OmniRoute direktorija s podacima (`~/.omniroute/`).
-2. **Prijavite lažno pozitivan rezultat** — <https://www.avast.com/false-positive-file-form.php>,
-   prilažući `README.md` iz karantina. Ovo je rješenje koje pomaže svima jer je problem u tome što
-   heuristika proizvođača pretjerano reaguje na tekstualnu datoteku.
+1. **Zaustavite obavještenja** — izuzima instalacijski direktorij u vašem antivirusu (Avast: Postavke → izuzeci), dodajući vašu globalnu `node_modules` putanju and/or OmniRoute data dir (`~/.omniroute/`).
+2. **Prijavite lažno pozitivan** — <https://www.avast.com/false-positive-file-form.php>, prilaganje `README.md` u karantinu. Ovo je popravka koja pomaže svima, budući da je to heuristička reakcija dobavljača na tekstualnu datoteku.
 
-**Zašto ovo ne „popravljamo“ s naše strane:** svi primjeri koriste `http://localhost`, a
-localhost ne može koristiti `https` bez poteškoća sa samopotpisanim certifikatima. Izobličavanje dokumentacije
-radi izbjegavanja heuristike jednog proizvođača naštetilo bi svakom čitaocu samo da bi se udovoljilo grešci skenera.
+**Zašto ovo ne "popravimo" sa naše strane:** svi primjeri su `http://localhost`, a localhost ne može biti `https` bez samopotpisanog certifikata. Pokvariti dokumente kako bi se izbjegla heuristika jednog dobavljača naškodilo bi svakom čitaocu da zadovolji grešku skenera.
 
-### Kaspersky označava desktop aplikaciju kao `PDM:Trojan.Win32.Generic`
+### Kaspersky označava aplikaciju za desktop kao `PDM:Trojan.Win32.Generic`
 
-**Ovo je lažno pozitivan rezultat heuristike ponašanja. Ništa nije zaraženo.** Kasperskyjev
-prefiks `PDM:` znači da procjena dolazi iz njegovog modula Proactive Defense Module (System Watcher),
-koji procjenjuje šta instalacijski program _radi_, umjesto da ga upoređuje s poznatim zlonamjernim softverom. Kada
-se aktivira, Kaspersky „poništava“ cijelu instalaciju — brišući datoteke koje je već
-zapisao — pa aplikacija na kraju bude neispravna ili nedostaje.
+**Ovo je lažno pozitivan rezultat heuristike ponašanja. Ništa nije zaraženo.** Kasperskyjev `PDM:` prefiks znači da presuda dolazi od njegovog modula proaktivne odbrane (System Watcher), koji prosuđuje šta instalater _radi_ umjesto da ga uporedi s poznatim zlonamjernim softverom. Kada se pokrene, Kaspersky "povlači" cijelu instalaciju — brišući datoteke koje je već napisao — tako da aplikacija na kraju bude pokvarena ili nedostaje.
 
-Datoteke koje označava standardni su dijelovi deklarisanih zavisnosti otvorenog koda uključenih uz
-desktop aplikaciju, na primjer:
+Datoteke koje označava su dio deklariranih ovisnosti otvorenog koda u paketu s desktop aplikacijom, na primjer:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` i
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), biblioteka za automatizaciju
-  preglednika koja se koristi za prijavu kod pružatelja usluga unutar aplikacije i razgovor zasnovan na pregledniku.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — fiksirana nativna `wreq-js` veza koja se koristi za HTTP s otiskom preglednika kod pružatelja usluga
-  koji koriste web kolačiće (`<arch>` je `x64` ili `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` i `workerProcessEntry.js` — [Playwright](https://playwright.dev), biblioteka za automatizaciju pretraživača koja se koristi za prijavu provajdera u aplikaciji i ćaskanje podržano pretraživačem.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — zakačeno `wreq-js` izvorno povezivanje koje se koristi za HTTP sa otiskom prstiju pretraživača na dobavljačima web kolačića (`<arch>` je `x64` ili `arm64`).
 
-**Zašto se aktivira:** instalacijski program za Windows **još nije potpisan kodnim certifikatom**, pa nepotpisani NSIS
-instalacijski program nema nikakvu reputaciju, a heuristika ponašanja radi s maksimalnom agresivnošću. U kombinaciji
-s uključenim nativnim DLL-om i stotinama `.js` datoteka zapisanih u
-`%LOCALAPPDATA%\Programs\OmniRoute` (uključujući direktorije paketa sa sufiksom kontrolnog sažetka iz
-samostalne Next.js verzije), to je dovoljno da aktivira heuristiku. Potpisivanje koda je planirano;
-dok se ne uvede, ovo se može ponavljati s novim izdanjima.
+**Zašto pali:** Windows instalater je** još nije potpisan kodom** , tako da nepotpisani NSIS instalater ima nultu reputaciju i heuristika ponašanja radi sa maksimalnom agresivnošću. U kombinaciji sa priloženim izvornim DLL i stotinama `.js` datoteka napisanih pod `%LOCALAPPDATA%\Programs\OmniRoute` (uključujući direktorije paketa sa sufiksom s hash-om iz samostalne verzije Next.js ), to je dovoljno da se ometa heuristika. Planirano je potpisivanje koda; dok ne stigne, nova izdanja mogu ovo ponoviti.
 
-**Šta učiniti:**
+**šta učiniti:**
 
-1. **Prvo provjerite preuzetu datoteku** (time se isključuje mogućnost izmijenjene datoteke). Svako izdanje objavljuje
-   `latest.yml`, čije polje `sha512` (base64) obuhvata instalacijski program
-   `OmniRoute.Setup.<version>.exe`. U PowerShellu, iz direktorija koji sadrži instalacijski program:
+1. **Prvo potvrdite preuzimanje** (isključuje neovlašteni fajl). Svako izdanje objavljuje `latest.yml`, čije `sha512` polje (base64) pokriva `OmniRoute.Setup.<version>.exe` instalater. U PowerShell, iz fascikle koja sadrži instalater:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Izlaz se mora podudarati s `latest.yml` → `sha512`. Ako se ne podudara, izbrišite datoteku i
-   ponovo je preuzmite isključivo sa [stranice GitHub izdanja](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Vratite + izuzmite** — vratite poništene stavke iz karantina i dodajte izuzetak
-   za `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Postavke → Prijetnje i izuzeci),
-   a zatim ponovo instalirajte.
-3. **Prijavite lažno pozitivan rezultat** — <https://opentip.kaspersky.com/>. FP prijave
-   koje pošalju korisnici zaista ubrzavaju dodavanje na listu dozvoljenih stavki.
+   Izlaz mora odgovarati `latest.yml` → `sha512`. Ako nije, izbrišite datoteku i ponovo je preuzmite samo sa [stranice GitHub izdanja](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Vrati + exclude** — vrati vraćene stavke iz karantina i dodaj isključenje za `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → postavke → Pretnje i izuzeci), a zatim ponovo instaliraj.
+3. **Prijavite lažno pozitivan** — <https://opentip.kaspersky.com/>. FP izvještaji koje su podnijeli korisnici istinski ubrzavaju popis dozvoljenih.
 
 ---
 
-## Kompatibilnost s Node.js
+## Node.js kompatibilnost
 
 <a name="nodejs-compatibility"></a>
 
-### Stranica za prijavu se ruši ili prikazuje grešku "Module self-registration"
+### Stranica za prijavu ruši ili prikazuje grešku "Samoregistracija modula".
 
-**Uzrok:** Koristite verziju Node.js koja nije unutar OmniRouteovog odobrenog sigurnog raspona izvršnog okruženja. Najčešći slučaj je korištenje starije dopunske verzije Node 22 ili 24 koja je ispod minimalne zakrpljene sigurnosne verzije koju OmniRoute zahtijeva.
+**Uzrok:** Pokrećete verziju Node.js izvan OmniRoute-ovog odobrenog sigurnog praga vremena izvođenja. Najčešći slučaj je pokretanje starijeg nivoa zakrpe čvora 22 ili 24 koji pada ispod zakrpljenog sigurnosnog praga koji zahtijeva OmniRoute.
 
 **Simptomi:**
 
-- Stranica za prijavu prikazuje prazan ekran ili serversku grešku
-- Konzola prikazuje `Error: Module did not self-register` ili slične greške nativnog povezivanja
-- Stranica za prijavu prikazuje **narandžasti baner upozorenja** s vašom verzijom Nodea ako izvršno okruženje nije unutar podržane sigurnosne politike
+- Stranica za prijavu prikazuje prazan ekran ili grešku servera
+- Konzola prikazuje `Error: Module did not self-register` ili slične izvorne greške povezivanja
+- Stranica za prijavu prikazuje an** narandžasti baner upozorenja** sa vašom verzijom čvora ako je vrijeme izvođenja izvan podržane sigurne politike
 
-**Rješenje:**
+**Popravi:**
 
 1. Instalirajte podržano izdanje Node.js LTS (preporučeno: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Provjerite svoju verziju: `node --version` treba prikazati `v24.0.0` ili noviju verziju iz linije 24.x LTS
+2. Provjerite svoju verziju: `node --version` bi trebao prikazati `v24.0.0` ili noviju na liniji 24.x LTS
 3. Ponovo instalirajte OmniRoute: `npm install -g omniroute`
-4. Ponovo pokrenite: `omniroute`
+4. Ponovno pokretanje: `omniroute`
 
-> **Podržane sigurne verzije:** `>=22.22.2 <23` ili `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) i Node.js 26 u potpunosti su podržani.
+> **Podržane sigurne verzije:** `>=22.22.2 <23` ili `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) i Node.js 26 su u potpunosti podržani.
 
-### npm v11+: `better-sqlite3` nije instaliran (Cannot find module)
+### npm v11 +: `better-sqlite3` nije instaliran (ne mogu pronaći modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Uzrok:** npm v11 (isporučen uz Node.js 24+) prema zadanim postavkama blokira instalacijske skripte za opcionalne
-zavisnosti. Budući da je `better-sqlite3` naveden u `optionalDependencies`
-i zahtijeva nativno kompajliranje (`node-gyp rebuild`), npm ga prešutno preskače.
+Opcijski paket može nedostajati ako instalacija izostavi opcionalne ovisnosti. Upotrebljiva prebuild dolazi u `better-sqlite3` paketu za podržanu platformu i arhitekturu.
 
-**Simptomi:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server se ruši pri pokretanju uz poruku `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` prikazuje "No such file or directory"
-- `npm ls better-sqlite3` prikazuje `(empty)`
+Ako je očekivani paket instaliran i njegov izvorni upit ne uspije, zaustavite poslužitelj i pokrenite `omniroute runtime repair`. Ovo pokreće pregledani izvorni build unutar instaliranog SQLite paketa i provjerava rezultirajuće povezivanje. Izvornoj gradnji je potreban pristup za pisanje u taj paket, C ++ alatni lanac i Node.js zaglavlja. Na Termux-u, instalirajte lokalne alate za izradu (`pkg install python clang make`) prije nego što zatražite popravku.
 
-**Rješenje:**
+OmniRoute se može vratiti na druge dostupne SQLite drajvere. Pogledajte [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) za rezervni redoslijed.
 
-1. Odobrite instalacijske skripte i ponovo instalirajte:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Ili ručno instalirajte unaprijed kompajliranu verziju:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Provjerite radi li: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice nije važeća mach-o datoteka"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Uzrok:** Nakon globalne instalacije pomoću `npm install -g omniroute`, nativna binarna datoteka `better-sqlite3` unutar paketa možda je kompajlirana za arhitekturu ili Node.js ABI koji se razlikuje od onoga koji se lokalno izvršava. To je uobičajeno na macOS-u (i na Apple Silicon i na Intel platformama) kada unaprijed kompajlirana binarna datoteka ne odgovara vašem okruženju.
-
-**Simptomi:**
-
-- Server odmah prestaje raditi pri pokretanju uz grešku `dlopen`
-- Greška sadrži `slice is not valid mach-o file`
-- Potpuni primjer:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Rješenje — ponovo kompajlirajte za svoje lokalno okruženje (nije potrebno instalirati stariju verziju Node.js):**
+Vezivanje iz različite CPU arhitekture može propasti sa `slice is not valid mach-o file`. Koristite istu Node.js arhitekturu za instalaciju i posluživanje. Na Apple Siliconu provjerite `process.arch` prije ponovne instalacije.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Napomena:** Ovim se nativno povezivanje ponovo kompajlira za vašu lokalnu verziju Node.js i CPU arhitekturu, čime se rješava nepodudaranje binarnih datoteka. Zvanično podržani raspon izvršnog okruženja je **`>=22.22.2 <23` ili `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` u `src/shared/utils/nodeRuntimeSupport.ts`, usklađen s poljem `engines` u `package.json`). Node.js 24.x LTS (Krypton) i Node.js 26 u potpunosti su podržani uz `better-sqlite3` v12.x.
+Ako je očekivani SQLite paket prisutan, a vezivanje i dalje ne ispunjava upit, instalirajte Xcode alate komandne linije i pokrenite `omniroute runtime repair`.
 
 ---
 
@@ -868,10 +805,10 @@ Više simptoma:
 
 ---
 
-## Još uvijek ne radi?
+## Still Stuck?
 
-- **GitHub problemi**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arhitektura**: Interne detalje pogledajte u [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API referenca**: Sve krajnje tačke pogledajte u [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Nadzorna ploča zdravlja sistema**: Provjerite **Nadzorna ploča → Zdravlje** za status sistema u stvarnom vremenu
-- **Prevodilac**: Koristite **Nadzorna ploča → Prevodilac** za otklanjanje poteškoća s formatom
+- **GitHub Issues** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arhitektura** : Pogledajte [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) za interne detalje
+- **API Reference** : Pogledajte [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) za sve krajnje tačke
+- **Health Dashboard** : Provjerite** Kontrolna tabla → Health** za status sistema u realnom vremenu
+- **Prevodilac** : Koristite** Kontrolna tabla → Translator** za otklanjanje grešaka u formatu

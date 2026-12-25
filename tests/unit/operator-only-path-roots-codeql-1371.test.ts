@@ -46,7 +46,7 @@ const webdavRoute = await import("../../src/app/api/settings/obsidian/webdav/rou
 const LOCAL_CORPUS_URL = "http://localhost:20128/api/settings/local-corpus";
 const WEBDAV_URL = "http://localhost:20128/api/settings/obsidian/webdav";
 const DENIED_ROOT_MESSAGE =
-  "This directory cannot be used as a root: choose a dedicated folder, not the filesystem root, the home directory itself or a system directory";
+  "This directory cannot be used as a root: choose a dedicated folder, not the filesystem root, the home directory or a folder above it, a hidden or per-user system folder, or a system directory";
 
 const ORDINARY_VAULT = path.join(FAKE_HOME, "Documents", "vault");
 fs.mkdirSync(ORDINARY_VAULT, { recursive: true });
@@ -232,5 +232,99 @@ test("isDeniedRootDirectory: system directories and their children, root and hom
   }
   for (const allowed of [ORDINARY_VAULT, path.join(FAKE_HOME, "Documents"), TEST_DATA_DIR]) {
     assert.equal(isDeniedRootDirectory(allowed), false, allowed);
+  }
+});
+
+// ─── private folders inside the home directory ─────────────────────────────────────────
+// The WebDAV vault is read/write for anyone holding its Basic credentials, and the local
+// corpus is readable through the MCP search tools. A root in ~/.ssh or in an autostart
+// folder turns either one into access to the account itself.
+
+const PRIVATE_HOME_FOLDERS = [".ssh", ".config/autostart", ".aws", "Documents/vault/.obsidian"];
+for (const folder of PRIVATE_HOME_FOLDERS) {
+  fs.mkdirSync(path.join(FAKE_HOME, folder), { recursive: true });
+}
+
+for (const folder of PRIVATE_HOME_FOLDERS) {
+  test(`WebDAV vault refuses ~/${folder} with a fixed 400`, async () => {
+    const response = await post(
+      webdavRoute.POST,
+      await sessionRequest(WEBDAV_URL, { vaultPath: path.join(FAKE_HOME, folder) })
+    );
+    assert.equal(response.status, 400);
+    assert.equal(await errorText(response), DENIED_ROOT_MESSAGE);
+    assert.equal(obsidianDb.getWebdavEnabled(), false, "WebDAV must stay disabled");
+    assert.equal(obsidianDb.getObsidianVaultPath(), null, "vault path must not be stored");
+  });
+
+  test(`local corpus refuses ~/${folder} with a fixed 400`, async () => {
+    const response = await post(
+      localCorpusRoute.POST,
+      await sessionRequest(LOCAL_CORPUS_URL, { rootPath: path.join(FAKE_HOME, folder) })
+    );
+    assert.equal(response.status, 400);
+    assert.equal(await errorText(response), DENIED_ROOT_MESSAGE);
+    assert.equal(localCorpusDb.getLocalCorpusRoot(), null, "root must not be stored");
+  });
+}
+
+test("a symlink in an ordinary folder that resolves to ~/.ssh is refused on both routes", async () => {
+  const link = path.join(FAKE_HOME, "Documents", "keys-link");
+  try {
+    fs.symlinkSync(path.join(FAKE_HOME, ".ssh"), link, "dir");
+  } catch {
+    return; // platform without symlink permission — nothing to assert
+  }
+  try {
+    const corpus = await post(
+      localCorpusRoute.POST,
+      await sessionRequest(LOCAL_CORPUS_URL, { rootPath: link })
+    );
+    assert.equal(corpus.status, 400);
+    assert.equal(await errorText(corpus), DENIED_ROOT_MESSAGE);
+
+    const vault = await post(
+      webdavRoute.POST,
+      await sessionRequest(WEBDAV_URL, { vaultPath: link })
+    );
+    assert.equal(vault.status, 400);
+    assert.equal(await errorText(vault), DENIED_ROOT_MESSAGE);
+    assert.equal(obsidianDb.getObsidianVaultPath(), null, "vault path must not be stored");
+  } finally {
+    fs.rmSync(link, { force: true });
+  }
+});
+
+test("isDeniedRootDirectory: a directory that contains the home directory", async () => {
+  const { isDeniedRootDirectory } = await import("../../src/lib/deniedRootDirectories.ts");
+  assert.equal(isDeniedRootDirectory(path.dirname(FAKE_HOME)), true);
+  assert.equal(isDeniedRootDirectory(path.dirname(fs.realpathSync(FAKE_HOME))), true);
+});
+
+test("isDeniedRootDirectory: ordinary folders in the home directory stay allowed", async () => {
+  const { isDeniedRootDirectory } = await import("../../src/lib/deniedRootDirectories.ts");
+  for (const allowed of ["Documents", "Documents/vault", "Obsidian/work notes", "vault.backup"]) {
+    fs.mkdirSync(path.join(FAKE_HOME, allowed), { recursive: true });
+    assert.equal(isDeniedRootDirectory(path.join(FAKE_HOME, allowed)), false, allowed);
+  }
+});
+
+test("isDeniedRootDirectory: macOS ~/Library is refused except its document folders", async () => {
+  const { isDeniedRootDirectory } = await import("../../src/lib/deniedRootDirectories.ts");
+  const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+  Object.defineProperty(process, "platform", { ...platform, value: "darwin" });
+  try {
+    for (const denied of ["Library", "Library/LaunchAgents", "Library/Application Support/x"]) {
+      assert.equal(isDeniedRootDirectory(path.join(FAKE_HOME, denied)), true, denied);
+    }
+    for (const allowed of [
+      "Library/Mobile Documents/iCloud~md~obsidian/Documents/vault",
+      "Library/CloudStorage/Dropbox/vault",
+    ]) {
+      fs.mkdirSync(path.join(FAKE_HOME, allowed), { recursive: true });
+      assert.equal(isDeniedRootDirectory(path.join(FAKE_HOME, allowed)), false, allowed);
+    }
+  } finally {
+    Object.defineProperty(process, "platform", platform);
   }
 });

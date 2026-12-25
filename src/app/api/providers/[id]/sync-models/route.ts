@@ -1,3 +1,5 @@
+import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
+import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -16,6 +18,7 @@ import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
 import { saveCallLog } from "@/lib/usage/callLogs";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import {
   buildModelSyncInternalHeaders,
   fetchModelSyncInternal,
@@ -26,6 +29,7 @@ import {
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
+import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -425,6 +429,20 @@ async function fetchProviderModelsForSync(
   });
 }
 
+// Discovery itself can write a connection catalog, and managed imports also write
+// provider-wide custom models and aliases. Order both phases against scheduled syncs.
+async function acquireProviderSync(provider: string): Promise<() => void> {
+  const queue = getProcessStore("providerModelSync.queue", () => new Map<string, Promise<void>>());
+  const previous = queue.get(provider);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  queue.set(provider, promise);
+  await previous;
+  return () => {
+    if (queue.get(provider) === promise) queue.delete(provider);
+    resolve();
+  };
+}
+
 /**
  * POST /api/providers/[id]/sync-models
  *
@@ -452,6 +470,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const quiet = requestUrl.searchParams.get("quiet") === "1";
   let logProvider = "unknown";
   let channelLabel: string | null = null;
+  let releaseSync: (() => void) | undefined;
 
   try {
     if (!isModelSyncInternalRequest(request)) {
@@ -464,8 +483,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (connection.provider === "rosebud") {
+      const denied = await requireRosebudSyncAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      const catalog = await discoverRosebud(id);
+      const images = catalog.models.filter((model) => model.type === "image");
+      return NextResponse.json({
+        ok: true,
+        provider: "rosebud",
+        syncedModels: images.length,
+        availableModelsCount: catalog.models.length,
+        importedModels: images,
+      });
+    }
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
+    releaseSync = await acquireProviderSync(logProvider);
 
     // Volcano Ark plan providers: discover models live from the console API
     // (cookie+csrf captured at bind time). The chat API has no /models
@@ -582,7 +617,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     );
     const payloadError = getErrorMessageFromPayload(modelsData);
 
-    if (!modelsRes.ok || parseError) {
+    if (modelsRes.ok === false || parseError) {
       const responseStatus = modelsRes.ok ? 502 : modelsRes.status;
       const logError = payloadError || parseError || `HTTP ${modelsRes.status}`;
       const responseError = payloadError || parseError || "Failed to fetch models";
@@ -624,7 +659,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const modelCause = toNonEmptyString(modelsData.error);
     const discoveryFailure = asRecord(modelsData.discoveryFailure);
     const hasDiscoveryFailure = Object.keys(discoveryFailure).length > 0;
-    if (isDegradedDiscovery(modelsData)) {
+    if (isDegradedDiscovery(modelsData, logProvider)) {
       const responseError =
         modelCause || modelWarning || "Remote model discovery failed; catalog fallback not synced";
       await saveTimedCallLog({
@@ -658,7 +693,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       );
     }
 
-    const allFetchedModels = modelsData.models || [];
+    const allFetchedModels = Array.isArray(modelsData.models)
+      ? modelsData.models
+          .map((model) => {
+            const record = asRecord(model);
+            const id =
+              toNonEmptyString(record.id) ||
+              toNonEmptyString(record.name) ||
+              toNonEmptyString(record.model);
+            return { ...record, id };
+          })
+          .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
+      : [];
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -683,6 +729,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         fetchedModels,
         mode,
         previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        baseUrl: asRecord(connection.providerSpecificData).baseUrl,
       })
     );
 
@@ -858,6 +905,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // synced list and the imported custom rows.
     const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
     const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
+    const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
 
     return NextResponse.json({
       ok: true,
@@ -866,7 +914,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       source: modelSource,
       ...(modelsData.intentional === true ? { intentional: true } : {}),
       ...(modelWarning ? { warning: modelWarning } : {}),
-      addedModelIds: modelIdsMissingFrom(catalogBefore, catalogAfter),
+      addedModelIds,
+      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
       removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,
@@ -915,6 +964,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 500 }
     );
   } finally {
+    releaseSync?.();
     timings.finish();
   }
 }

@@ -4,18 +4,11 @@
 
 ---
 
-> **Versi:** v3.8.51
-> **Terakhir diperbarui:** 2026-06-28
-> **Audiens:** Engineer yang berkontribusi pada OmniRoute atau membangun integrasi di atasnya.
+> **Versi:** v3.8.51** Hadirin:** Insinyur berkontribusi pada OmniRoute atau membangun integrasi di atasnya.
 >
-> Untuk diagram arsitektur tingkat tinggi dan alasan di balik setiap subsistem, baca
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Untuk pembahasan mendalam mengenai masing-masing subsistem
-> (Auto Combo, server MCP, server A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression, dll.), lihat file khususnya di direktori `docs/` ini.
+> Untuk diagram arsitektur tingkat tinggi dan alasan di balik setiap subsistem, baca [ARCHITECTURE.md](./ARCHITECTURE.md). Untuk mendalami masing-masing subsistem (Kombo Otomatis, server MCP, server A2A, Keterampilan, Memori, Agen Cloud, Ketahanan, Kompresi, dll.) lihat file khusus mereka di direktori `docs/` ini.
 
-File ini menjelaskan **apa yang saat ini tersedia di repositori** sehingga engineer baru
-dapat menavigasi struktur direktori, memahami lapisan runtime, dan mengetahui tempat untuk menambahkan kode
-tanpa membuat modul baru.
+File ini menjelaskan** apa yang ada di repositori saat ini** sehingga teknisi baru dapat menavigasi pohonnya, memahami lapisan runtime, dan mengetahui di mana harus menambahkan kode tanpa membuat modul baru.
 
 ---
 
@@ -287,9 +280,9 @@ Selalu impor data, sinkronisasi, OAuth, keterampilan, memori, dll melalui modul 
 | `resilience/`     | pengaturan `settings.ts` — untuk pemutus sirkuit, cooldown, lockout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `runtime/`        | Deteksi fitur runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `services/`       | Kerangka layanan yang tertanam: `ServiceSupervisor.ts` (pengawas proses anak generik dengan kunci operasi, buffer cincin, pemeriksa kondisi), `bootstrap.ts` (pendaftaran tingkat proses dan mulai otomatis), `registry.ts` (peta pengawas alat → ), `apiKey.ts` (penyimpanan kunci AES-256-GCM ), `modelSync.ts` (sinkronisasi model berkala), `ringBuffer.ts` (buffer log melingkar 5 MB ), `healthCheck.ts` ( pemeriksaan kesehatan HTTP ), `types.ts`, `embedWsProxy.ts` ( proksi WebSocket ), `installers/{ninerouter,cliproxy}.ts`. Lihat `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                   |
+| `services/`       | Kerangka kerja layanan yang tertanam: `ServiceSupervisor.ts` (pengawas proses anak umum dengan kunci operasi, buffer cincin, pemeriksa kesehatan), `bootstrap.ts` (pendaftaran tingkat proses dan mulai otomatis), `registry.ts` (peta pengawas alat → ), `apiKey.ts` ( penyimpanan kunci AES-256-GCM ), `modelSync.ts` (sinkronisasi model berkala), `ringBuffer.ts` (buffer log melingkar 5 MB ), `healthCheck.ts` ( pemeriksaan kesehatan HTTP ), `types.ts`, `embedWsProxy.ts` ( proksi WebSocket ), `installers/{ninerouter,cliproxy}.ts`. Lihat `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                             |
 | `agentSkills/`    | Generator + katalog Keterampilan Agen: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → menulis `skills/{id}/SKILL.md`), `openapiParser.ts` (mengekstrak titik akhir REST dari OpenAPI spec), `cliRegistryParser.ts` (mengekstrak subperintah CLI dari bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Dikonsumsi oleh rute REST (`/api/agent-skills/*`), alat MCP (`omniroute_agent_skills_*`), dan keterampilan A2A `list-capabilities`. Lihat [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Kerangka keterampilan: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `skills/`         | Kerangka keterampilan: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `spend/`          | `batchWriter.ts` (buffer tulis di belakang)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Sinkronisasi Cloud)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `system/`         | Pembantu tingkat sistem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -375,7 +368,7 @@ server/
 
 Bagi menjadi subdirektori terfokus:
 
-- `constants/` — `providers.ts` (katalog penyedia yang divalidasi Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (daftar penolakan), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
+- `constants/` — `providers.ts` (Katalog penyedia yang divalidasi Zod), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (daftar penolakan), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`, `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
 - `validation/` — `schemas.ts` ( skema ~ 80 Zod ), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — kontrak API publik dikirim ke npm.
 - `types/` — berbagi tipe TS.
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (pembantu identitas bersama) dan `index.ts` (registrasi).
 
-> Catatan: penyedia yang tidak tercantum di sini dilayani oleh `default.ts` menggunakan pelaksana generik yang kompatibel dengan OpenAI. Katalog penyedia lengkap (394 penyedia) ada di `src/shared/constants/providers.ts`.
+> Catatan: penyedia yang tidak tercantum di sini dilayani oleh `default.ts` menggunakan pelaksana generik yang kompatibel dengan OpenAI. Katalog penyedia lengkap (541 penyedia) ada di `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Sorotan (daftar lengkap di bawah `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 alat unik** berkabel dalam `server.ts` (45 kanonik dalam memori `schemas/tools.ts` +, keterampilan, keterampilan GitHub, kumpulan, gamifikasi, plugin, Notion, Obsidian, korpus lokal, dan modul kompresi — union dihitung berdasarkan `countUniqueMcpTools`).
+- **Peralatan** dihubungkan dalam `server.ts`: kumpulan kanonik dalam `schemas/tools.ts` ditambah modul memori, keterampilan, keterampilan agen, keterampilan GitHub, kumpulan, gamifikasi, plugin, Notion, Obsidian, korpus lokal, kompresi, dan Rosebud. `countUniqueMcpTools` menghitung setiap nama alat satu kali.
 - **3 transportasi** : stdio, HTTP Streaming, SSE.
-- **33 cakupan** diberlakukan saat runtime daftar dasar — di `src/shared/constants/mcpScopes.ts`, set lengkap adalah gabungan cakupan yang dideklarasikan oleh setiap modul alat.
+- **Lingkup** diberlakukan saat runtime: daftar dasarnya ada di `src/shared/constants/mcpScopes.ts`, dan set lengkapnya adalah gabungan cakupan yang dideklarasikan oleh setiap modul alat.
 - Tabel audit: `mcp_tool_audit` (diisi oleh `audit.ts`).
 - File: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, ditambah pengujian di bawah `__tests__/`.
 - Lihat [MCP-SERVER.md](../frameworks/MCP-SERVER.md) untuk katalog alat lengkap.
@@ -566,35 +559,14 @@ Perintah umum:
 
 ## 8. `scripts/`
 
-Diorganisasikan ke dalam 6 subfolder berdasarkan tujuan.
+Disusun menjadi 6 subfolder berdasarkan tujuan.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, ditambah helper pemantauan PR hanya-baca
-  `ci-discriminate.sh` (mengelompokkan signature pemeriksaan yang gagal dari suatu PR menjadi milik sendiri / diwarisi /
-  tidak diketahui dengan membandingkannya terhadap PR referensi atau issue base-red) dan `audit-worktree.sh`
-  (file yang kotor, area yang dilindungi, assert yang dihapus, jumlah suppression, sisa
-  tsconfig sementara, head PR dibandingkan dengan HEAD lokal — sebelum PR milik worker diterima).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, ditambah PR babysitting helpers yang hanya bisa dibaca `ci-discriminate.sh` (mengurutkan tanda tangan pemeriksaan gagal PR menjadi milik sendiri / warisan / tidak dikenal terhadap referensi PR atau masalah dasar-merah) dan `audit-worktree.sh` (file kotor, permukaan terlindungi, pernyataan yang dihapus, jumlah penekanan, sisa tmp tsconfigs, PR head vs HEAD — lokal sebelum PR pekerja diterima).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` menandai versi yang secara eksplisit dikaitkan dengan OmniRoute (3.6.x dan sebelumnya). Cek tersebut mengabaikan tanggal.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

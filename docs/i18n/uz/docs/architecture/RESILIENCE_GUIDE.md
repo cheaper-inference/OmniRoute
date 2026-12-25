@@ -12,56 +12,53 @@ OmniRoute uchta alohida, lekin bir-biriga bog'liq bo'lgan moslashuvchanlik mexan
 
 > **Moslashuvchanlikni almashtirish uchun Env-vs-boshqaruv paneli ustunligi.** Qo'shilishga chidamlilik muhitdan — `QUOTA_PREFLIGHT_CUTOFF_ENABLED`, `PROVIDER_COOLDOWN_ENABLED`, `STREAM_RECOVERY_ENABLED`, `STREAM_RECOVERY_MIDSTREAM_ENABLED`, `STREAM_THROUGHPUT_WATCHDOG_ENABLED` — o'zgartiriladi faqat _default_ (`DEFAULT_RESILIENCE_SETTINGS`, `src/lib/resilience/settings.ts`) bilan ta'minlaydi. Mantiqiy qiymat `resilienceSettings` da saqlanib qoldi (Dashboard →** Sozlamalar → Resilience** / `PATCH /api/resilience`, `key_value` da saqlanadi) env qiymatini yutadi: normallashtirish (`toBoolean`, `src/lib/resilience/settings/normalize.ts`) mavjud bo'lganda saqlangan mantiqiy qiymatni saqlaydi. Boshqaruv paneli allaqachon saqlangan `false` bo'lgan joylashtirishda bunday env var ni `true` ga o'rnatish, shuning uchun hech narsani o'zgartirmaydi — almashtirish tugmachasini aylantiradi** Sozlamalar → Resilience** (yoki saqlangan maydonni tozalang) o'rniga.
 
-## 1. Provayder avtomatik uzgichi (Circuit Breaker)
+## 1. Provayderning elektron to'xtatuvchisi
 
-**Qamrov:** butun provayder (masalan, `glm`, `openai`, `anthropic`).
+**Qo'llash doirasi:** butun provayder (masalan, `glm`, `openai`, `anthropic`).
 
-**Maqsad:** yuqori oqim/xizmat darajasida takroran ishlamayotgan provayderga trafik yuborishni to'xtatish.
+**Maqsad:** upstream/service darajasida qayta-qayta muvaffaqiyatsizlikka uchragan provayderga trafik yuborishni to'xtating.
 
 **Amalga oshirish:**
 
-- Asosiy klass: `src/shared/utils/circuitBreaker.ts`
-- Ulanish: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Holat API'si: `GET /api/monitoring/health`
-- Qayta tiklash API'si: `POST /api/resilience/reset`
-- O'ramlar (wrapper): `open-sse/services/accountFallback.ts`
+- Asosiy sinf: `src/shared/utils/circuitBreaker.ts`
+- Elektr simlari: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Status API: `GET /api/monitoring/health`
+- API ni tiklash: `POST /api/resilience/reset`
+- O'ramlar: `open-sse/services/accountFallback.ts`
 - DB jadvali: `domain_circuit_breakers`
 
-**Holatlar:**
+**Davlatlar:**
 
-- `CLOSED` — oddiy trafik ruxsat etiladi
-- `DEGRADED` — trafik hali ham ruxsat etiladi, lekin provayderda ko'paygan xatoliklar kuzatilmoqda; yetarli miqdordagi muvaffaqiyatli so'rovlar, amal qiladigan ulanish testi yoki oxirgi xatolik turi uchun eng uzun `OPEN` ushlab turish muddatidan keyin (uning `cooldownByKind` qiymati, aks holda `resetTimeout`, × `maxBackoffMultiplier`, kamida bitta cooldown) yangi xatolik yuz bermasa, `CLOSED` holatiga qaytadi
-- `OPEN` — provayder vaqtincha bloklangan; combo marshrutlash uni o'tkazib yuboradi
-- `HALF_OPEN` — qayta tiklanish vaqti o'tgan; sinov (probe) so'roviga ruxsat beriladi
+- `CLOSED` — normal trafik ruxsat etilgan
+- `DEGRADED` — trafigi hali ham ruxsat etilgan, ammo provayderning yuqori nosozliklari kuzatilmoqda; yetarlicha muvaffaqiyatlar, yaroqli ulanish sinovi yoki oxirgi nosozlik turi (uning `cooldownByKind` qiymati, aks holda `resetTimeout`, × `maxBackoffMultiplier`, kamida bitta sovutish vaqti) uchun eng uzoq `OPEN` ushlab turishdan keyin yangi nosozliksiz `CLOSED` ga qaytadi
+- `OPEN` — provayderi vaqtincha bloklangan; birlashgan marshrutlash uni o'tkazib yuboradi
+- `HALF_OPEN` — reset vaqti tugadi; tekshirish soʻroviga ruxsat berilgan
 
-**Sozlanadigan standart qiymatlar (`open-sse/config/constants.ts`, Boshqaruv paneli → Sozlamalar → Chidamlilik sahifasida ko'rsatiladi):**
+**Sozlanishi mumkin bo'lgan birlamchi parametrlar (`open-sse/config/constants.ts`, asboblar panelida → sozlamalari → chidamliligida ko'rsatilgan):**
 
-| Sinf    | DEGRADED bo'ladi | Ochiladi   | Qayta tiklanish vaqti |
-| ------- | ---------------- | ---------- | --------------------- |
-| OAuth   | 5 xatolik        | 8 xatolik  | 60s                   |
-| API-key | 7 xatolik        | 12 xatolik | 30s                   |
-| Local   | hosilaviy        | 2 xatolik  | 15s                   |
+| Sinf       | Buzilgan                | Ochiladi                 | Vaqt tugashini tiklash |
+| ---------- | ----------------------- | ------------------------ | ---------------------- |
+| OAuth      | 5 ta muvaffaqiyatsizlik | 8 ta muvaffaqiyatsizlik  | 60-lar                 |
+| API kaliti | 7 ta muvaffaqiyatsizlik | 12 ta muvaffaqiyatsizlik | 30s                    |
 
-`degradationThreshold` provayder qachon `DEGRADED` holatiga kirishini boshqaradi; `failureThreshold` esa qachon ochilishi va o'tkazib yuborilishini belgilaydi. Mahalliy (Local) provayder profillari hozircha Chidamlilik sozlamalari sahifasida ko'rsatilmaydi.
+`degradationThreshold` provayder `DEGRADED` kirganda nazorat qiladi; `failureThreshold` ochilganda va o'tkazib yuborilganda boshqaradi. `PROVIDER_PROFILES.local` (2 nosozlik / 15s) `open-sse/config/constants.ts` da aniqlanadi, lekin** hali simli emas** : `getProviderCategory()` faqat `oauth` yoki `apikey` qaytaradi, shuning uchun mahalliy provayderlar OAuth yoki API kalit profilidan foydalanadilar.
 
-**Uzgich kodlari:** faqat provayder darajasidagi statuslar `[408, 500, 502, 503, 504]`. Hisob (account) darajasidagi xatoliklar uchun ishga TUSHMASLIGI kerak (ko'pchilik 401/403/429 xatoliklari cooldown yoki lockout mexanizmlariga tegishli).
+**Sayohat kodlari:** faqat provayder darajasidagi holatlar `[408, 500, 502, 503, 504]`. Hisob darajasidagi xatolar uchun NOT safarini bajaring (aksariyat 401/403/429 — sovutish yoki blokirovkaga tegishli).
 
-**Dangasa tiklanish (lazy recovery):** `OPEN` muddati tugagach, `getStatus()`, `canExecute()`, `getRetryAfterMs()` holatni `HALF_OPEN` ga yangilaydi. Xuddi shu o'qishlar (va keyingi xatolik) eskirgan `DEGRADED` holatini `CLOSED` ga qaytaradi. Orqa fon taymeri kerak emas.
+**Dangasa tiklanish:** `OPEN` muddati tugagach, `getStatus()`, `canExecute()`, `getRetryAfterMs()` holatini `HALF_OPEN` ga yangilang. Xuddi shu o'qiydi (va keyingi muvaffaqiyatsizlik) eskirgan `DEGRADED` `CLOSED` ga qaytaradi. Fon taymeriga ehtiyoj yo'q.
 
 ---
 
-### Ixtiyoriy (opt-in) global Provayder Cooldown'i (oyna cheklovi)
+### Ro‘yxatdan o‘tish global provayderni kutish (oyna eshigi)
 
-To'rtinchi, **ixtiyoriy** qavat (`PROVIDER_COOLDOWN_ENABLED`, sukut bo'yicha **o'chiq**) ishlamayotgan provayderlar haqida so'rovlararo xotirani `open-sse/services/providerCooldownTracker.ts` faylida saqlaydi; combo maqsadlarini aniqlash shu xotiraga murojaat qiladi, shunda ketma-ket combo so'rovlar hozirgina ishlamay qolgan provayderni qayta-qayta tekshirib o'tirmaydi. Provayder darajasidagi yozuvlar `PROVIDER_PROFILES` oyna chekloviga bo'ysunadi:
+To'rtinchisi,** ro'yxatdan o'tish** qatlam (`PROVIDER_COOLDOWN_ENABLED`, standart** o'chirilgan** ) `open-sse/services/providerCooldownTracker.ts` dagi muvaffaqiyatsiz provayderlarning oʻzaro soʻrov xotirasini saqlaydi, birlashgan maqsadli oʻlchamlari boʻyicha maslahatlanadi, shuning uchun ketma-ket kombinatsiyalangan soʻrovlar endigina muvaffaqiyatsiz boʻlgan provayderni qayta yurishni toʻxtatadi. Provayder darajasidagi yozuvlar `PROVIDER_PROFILES` oyna eshigini hurmat qiladi:
 
-| Profil  | ishga tushadi (`providerFailureThreshold`) | ichida (`providerFailureWindowMs`) | soviydi (`providerCooldownMs`) |
-| ------- | -----------------------------------------: | ---------------------------------: | -----------------------------: |
-| OAuth   |                                       `10` |                            `15min` |                         `5min` |
-| API key |                                       `15` |                            `30min` |                        `10min` |
+| Profil     | keyin sayohatlar (`providerFailureThreshold`) | ichida (`providerFailureWindowMs`) | uchun soviydi (`providerCooldownMs`) |
+| ---------- | --------------------------------------------: | ---------------------------------: | -----------------------------------: |
+| OAuth      |                                          `10` |                            `15min` |                               `5min` |
+| API kaliti |                                          `15` |                            `30min` |                              `10min` |
 
-Chegaradan past bo'lsa, provayder sovuyapti deb hisoblan**maydi**; muvaffaqiyatli so'rov oynani tozalaydi. Ulanish darajasidagi yozuvlar (`provider:connectionId`) buning o'rniga eksponensial `minRetryCooldownMs → maxRetryCooldownMs` backoff'ini saqlaydi. Qayta belgilashlar (override):
-`OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`.
-Regressiyadan himoya qiluvchi test: `tests/unit/provider-cooldown-window-gate.test.ts`.
+Provayder chegaradan pastda** emas** sovutish hisobga olinadi; muvaffaqiyat oynani tozalaydi. Ulanish darajasidagi yozuvlar (`provider:connectionId`) o'rniga eksponensial `minRetryCooldownMs → maxRetryCooldownMs` orqaga qaytishini saqlaydi. Bekor qilish: `OMNIROUTE_PROVIDER_BREAKER_{OAUTH,API_KEY}_{FAILURE_THRESHOLD,FAILURE_WINDOW_MS,COOLDOWN_MS}`. Regressiya himoyasi: `tests/unit/provider-cooldown-window-gate.test.ts`.
 
 ## 2. Ulanishni sovutish
 
@@ -90,15 +87,23 @@ Regressiyadan himoya qiluvchi test: `tests/unit/provider-cooldown-window-gate.te
 - API-kalit 429: yuqori oqim `Retry-After`/ reset headers/parseable reset matnini afzal ko'radi
 - Orqaga qaytish: `baseCooldownMs * 2 ** failureIndex`
 
-**Har bir provayder uchun qayta urinish kechikishi.** Provayder tafsilotlari sahifasida a bor** Qayta urinish kechikish** tanlang (Avtomatik, 15 soniyadan 1 soatgacha). `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` orqali) saqlaydi. Tezlik chegarasi xatosi yuqori oqimga qayta urinib ko‘rish haqida maslahat bermasa, bu qiymat provayder uchun miqyosdagi orqaga qaytish o‘rnini bosadi va `backoffLevel` 0 (`open-sse/services/rotationConfig.ts::overrideFor`) ga qaytaradi. Tezlik bilan cheklangan xatolik uchun ustunlik, birinchi navbatda eng yuqori: yuqori oqimdagi qayta urinish bo‘yicha maslahat, so‘ngra har bir ulanish uchun `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, keyin har bir provayder uchun qayta urinish kechikishi, keyin env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, so‘ngra masshtabli qaytarilish. Maydonni avtomatik olib tashlaydi. Bu faqat tarif chegarasi sababiga ta'sir qiladi, hech qachon terminal holatlariga ta'sir qilmaydi.
+**Har bir provayder uchun qayta urinish kechikishi.** Provayder tafsilotlari sahifasida a bor** Qayta urinish kechikishi** tanlang (Avtomatik, 15 soniyadan 1 soatgacha). `resilienceSettings.providerQuotaOverrides[<providerId>].rateLimitCooldownSeconds` (1–21600, `PATCH /api/resilience` orqali) saqlaydi. Tezlik chegarasi xatosi yuqori oqimga qayta urinib ko‘rish haqida maslahat bermasa, bu qiymat provayder uchun miqyosdagi orqaga qaytish o‘rnini bosadi va `backoffLevel` 0 (`open-sse/services/rotationConfig.ts::overrideFor`) ga qaytaradi. Tezlik bilan cheklangan xatolik uchun ustunlik, birinchi navbatda eng yuqori: yuqori oqimdagi qayta urinish bo‘yicha maslahat, so‘ngra har bir ulanish uchun `providerSpecificData.rotationOverrides.rateLimitResetSeconds`, keyin har bir provayder uchun qayta urinish kechikishi, keyin env `OMNIROUTE_ROTATION_RATE_LIMIT_RESET_SECONDS`, so‘ngra masshtabli qaytarilish. Maydonni avtomatik olib tashlaydi. Bu faqat tarif chegarasi sababiga ta'sir qiladi, hech qachon terminal holatlariga ta'sir qilmaydi.
+
+**Har bir provayder uchun ichki `Retry-After` shipi.** Ixtiyoriy `resilienceSettings.providerQuotaOverrides[<providerId>].retryAfterHeaderMaxSeconds` (integer, 1–2592000, `PATCH /api/resilience`, sukut boʻyicha boʻsh) yuqori oqim `Retry-After` sarlavhasidan keladigan NEW ichki kutishni chegaralaydi: connection/model ning sovish vaqti `checkFallbackError()`, oqim va oqimsiz xato yoʻllari tomonidan oʻqiladigan ichki kutish Codex `internalRetryAfterMs` va sovutish tugmasidan foydalanish), `retryAfterHeaderMaxMs` (`open-sse/services/upstreamRetryAfter.ts`) sifatida samarali profilga aylanadi. Qoidalar:
+
+- Faqat sozlama saqlanganidan keyin yaratilgan kutishlar cheklanadi; allaqachon saqlangan sovutish muddati asl vaqtida tugaydi.
+- Shift o'rnatilganda `Retry-After` qat'iy o'qiladi: ijobiy butun soniyalar yoki kelajakdagi HTTP sanasi. `60junk`, `-1`, `0`, `1.5` va muddati oʻtgan sanalar oʻchirib tashlanadi va haqiqiy `X-RateLimit-Reset` asl muddati bilan amal qiladi (u hech qachon cheklanmaydi).
+- Aniq qoidalarni sovutish, kunlik (TPD), haftalik va seans kvotalari yo'llari, body/`RetryInfo` ko'rsatmalari va sintetik shlyuzni qayta tiklash o'z muddatlarini saqlaydi.
+- Mijozlarga qaytarib yuborilgan `Retry-After` bu sozlama bilan cheklanmaydi, oqim va oqimsiz xatoliklarda ham qiymatsiz: u faqat `CLIENT_RETRY_AFTER_MAX_SECONDS` ga rioya qilgan holda yuqoriga yuborilgandek qoladi.
+- Hech qanday qiymatga ega bo'lmagan provayder avvalgi xatti-harakatini aniq saqlaydi. Xususiyatlar bayrog'i yo'q.
 
 **Momaqaldiroqqa qarshi qorovul:** Sovutish muddatini haddan tashqari uzaytirish yoki `backoffLevel` ikki baravar oshirishdan bir vaqtda nosozliklarni oldini oladi.
 
-**429-sonli parallellik chegarasi orqaga qaytish zinapoyasiga chiqmaydi.** Tanasi parallellik chegarasi haqida xabar bergan `429` (“juda ko‘p bir vaqtda so‘rovlar”, “parallellik chegarasi”, “parallel so‘rov chegarasi”, GLM `并发数过高`) hisob sog‘lom, lekin band ekanligini bildiradi. `checkFallbackError()` `concurrency_limited` sababini qaytaradi: hozir keyingi ulanishga o‘tish, uni sobit `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) yoki yuqori oqimga qayta urinib ko‘rish uchun sovitish, `backoffLevel` o‘zgarmagan holda saqlash va `skipProviderBreaker` o‘rnatish. Aniq kvota tanasi hali ham g'alaba qozonadi, shuning uchun kvota tartibiga mos keladigan organ kvota hukmi bo'lib qoladi. Aniqlash: `src/shared/utils/classify429.ts` ichida `looksLikeConcurrencyLimit()` ; hukm: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (to'xtatuvchining `FailureKind`) o'zgarmagan va hali ham bu jismlar uchun `rate_limit` o'qiydi.
+**429-sonli parallellik chegarasi orqaga qaytish zinapoyasiga chiqmaydi.** Tanasi parallellik chegarasi haqida xabar bergan `429` (“juda ko‘p bir vaqtda so‘rovlar”, “parallellik chegarasi”, “parallel so‘rov chegarasi”, GLM `并发数过高`) hisob sog‘lom, lekin band ekanligini bildiradi. `checkFallbackError()` `concurrency_limited` sababini qaytaradi: hozir keyingi ulanishga o‘tish, uni sobit `CONCURRENCY_LIMIT_COOLDOWN_MS` (1s) yoki yuqori oqimga qayta urinib ko‘rish uchun sovitish, `backoffLevel` o‘zgarmagan holda saqlash va `skipProviderBreaker` o‘rnatish. Aniq kvota tanasi hali ham g'alaba qozonadi, shuning uchun kvota tartibiga mos keladigan organ kvota hukmi bo'lib qoladi. Aniqlash: `looksLikeConcurrencyLimit()` in `src/shared/utils/classify429.ts`; hukm: `open-sse/services/accountFallback/concurrencyLimit429.ts`. `classify429()` (to'xtatuvchining `FailureKind`) o'zgarmagan va hali ham bu jismlar uchun `rate_limit` o'qiydi.
 
 **Stream kontenti stendlari hisobni sovutmaydi.** Kontent-stall kuzatuvchisi (`open-sse/utils/streamHandler.ts`) o‘z vaqtida model chiqishini jo‘natmagan oqimdan voz kechsa, `markAccountUnavailable()` ulanishdagi xatolikni qayd qiladi, lekin sovutish vaqti o‘rnatmaydi: to‘xtash joyi o‘sha so‘rovga tegishli bo‘lib, ko‘pincha hali chiqmagan holda uzoq fikrlash davri. Operatorlar `resilienceSettings.streamStallCooldown.enabled` (standart `false`) bilan qayta kirishlari mumkin.
 
-**`p2c` hisobini tanlash uchun kechikish signali.** Har bir jo'natilgan urinish o'zining birinchi baytgacha bo'lgan vaqtini va har bir ulanish (va har bir ulanish + modeli) natijasini xotiradagi siljish oynasida qayd etadi: 15 daqiqa ichida oxirgi 20 ta namuna (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` dan `src/sse/handlers/chatHelpers.ts` da yozib olingan). `resilienceSettings.p2cLatency.weight` `0` yuqori bo'lsa (diapazon 0-20, standart `0` = o'chirilgan), `src/sse/services/auth.ts` `compareP2CConnections()` juftlikning har bir nomzodiga `weight` ballgacha qo'shadi. Buning yarmi kechikishdan tezroq nomzodga nisbati (ikki baravar sekin to'liq yarmini oladi) va yarmi aylanish xatosi darajasidan kelib chiqadi. Ushbu atama faqat ikkala nomzodda kamida 3 ta namunaga ega bo'lgan taqdirdagina qo'llaniladi, shuning uchun yangi hisoblar jazolanmaydi va uning chegarasi kvota bloklangan va kvota tugagan jazolardan past bo'ladi. U o'ziga xos sxemani qo'shmaydi: muvaffaqiyatsiz hisoblar hali ham sovutish, blokirovka va to'xtatuvchi qatlamlar tomonidan boshqariladi. Uni `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` bilan o'rnating.
+**`p2c` hisobini tanlash uchun kechikish signali.** Har bir jo'natilgan urinish o'zining birinchi baytgacha bo'lgan vaqtini va har bir ulanish (va har bir ulanish + modeli) natijasini xotiradagi siljish oynasida qayd qiladi: 15 daqiqa ichida so'nggi 20 ta namuna (`open-sse/services/connectionLatencyTracker.ts`, `safeLogEvents()` dan `src/sse/handlers/chatHelpers.ts` da yozib olingan). `resilienceSettings.p2cLatency.weight` `0` yuqori bo'lsa (diapazon 0-20, standart `0` = o'chirilgan), `src/sse/services/auth.ts` `compareP2CConnections()` juftlikning har bir nomzodiga `weight` ballgacha qo'shadi. Buning yarmi kechikishdan tezroq nomzodga nisbati (ikki baravar sekin to'liq yarmini oladi) va yarmi aylanish xatosi darajasidan kelib chiqadi. Ushbu atama faqat ikkala nomzodda kamida 3 ta namunaga ega bo'lgan taqdirdagina qo'llaniladi, shuning uchun yangi hisoblar jazolanmaydi va uning chegarasi kvota bloklangan va kvota tugagan jazolardan past bo'ladi. Bu qoida shuni anglatadiki, sekin hisob hech qachon sinab ko'rilmaganiga qarshi g'alaba qozonishda davom etadi, shuning uchun sinab ko'rilmagan hisob hech qachon o'zining birinchi namunalarini olmaydi. `p2cLatency.oneSidedFloorMs` (diapazon 0-600000, standart `0` = o'chirilgan) bir tomonlama taqqoslashni tanlaydi: faqat bitta nomzod 3 ta namunaga ega bo'lsa, uning o'rtacha TTFB poldan yuqori bo'lsa, polga nisbatan o'lchangan (ikki marta pol to'liq yarmini oladi) va xatolik darajasining yarmi bo'lsa, kechikish jazosini oladi. Sinov qilinmagan nomzod hech qachon jazolanmaydi. U o'ziga xos sxemani qo'shmaydi: muvaffaqiyatsiz hisoblar hali ham sovutish, blokirovka va to'xtatuvchi qatlamlar tomonidan boshqariladi. Bir tomonlama qavatni qo'shish uchun uni `PATCH /api/resilience` `{ "p2cLatency": { "weight": 10 } }` yoki `{ "p2cLatency": { "weight": 10, "oneSidedFloorMs": 20000 } }` bilan o'rnating.
 
 **Fikrlash ramkalari kontent-to'xtash byudjetini qayta ishga tushiradi.** Fikrlash modeli o'zining birinchi ko'rinadigan tokenidan oldin bir necha daqiqa o'ylab ko'rishi mumkin: Claude fikrlash matni bo'sh bo'lishi mumkin bo'lgan `thinking_delta` freymlarni uzatadi va API javoblari birin-ketin fikrlash elementini uzatadi. `isReasoningProgressFrame()` (`open-sse/utils/streamReadiness.ts`) bu kadrlarni taniydi va qo‘riqchi navbatni bekor qilish o‘rniga har birida o‘z byudjetini qayta ishga tushiradi. Ular hali ham namunaviy chiqish emas, shuning uchun faqat fikrlash bilan tugaydigan burilish hali ham bo'sh deb xabar qilinadi va fikrlashni to'xtatuvchi va faqat yurak urishlarini yuboradigan burilish hali ham kuzatuvchini qo'zg'atadi.
 
@@ -114,6 +119,16 @@ Hisob ma'lumotlari o'zgarmaguncha yoki operator ularni qayta tiklamaguncha ular 
 
 **Dangasa tiklanish:** `rateLimitedUntil` o'tganda, ulanish yana yaroqli bo'ladi. Muvaffaqiyatli foydalanishda `clearAccountError()` barcha xato maydonlarini tozalaydi.
 
+### Har bir ulanish uchun sovutishdan voz kechish (`disableCooling`, #2997)
+
+`providerSpecificData.disableCooling === true` har bir vaqtinchalik nosozlik orqali ulanishni yo'naltirish mumkin bo'ladi. Xato hali ham qayd etilgan (`lastError`, `errorCode`), lekin:
+
+- doimiy sovutish hech qachon yopishmaydi: `src/lib/db/providers.ts` dagi `buildMergedConnectionUpdate()` kelajak `rateLimitedUntil`, vaqtinchalik `testStatus` (`unavailable` / `rate_limited`) va `backoffLevel` orqali `stripTransientCoolingForOptOut()` (`src/lib/db/providers/coolingOptOut.ts`) ni tushiradi, qaysi yozuvchi ularni yaratgan bo'lsa; `setConnectionRateLimitUntil()` hech qanday ishlamaydi;
+- bayroqni yoqish allaqachon saqlanib qolgan narsalarni tozalaydi va `clearCoolingForOptedOutConnections()` ishga tushganda bunday qatorlarni tozalaydi;
+- model blokirovkalari (`lockModel`, `lockExactModel`, `recordModelLockoutFailure`, `isModelLocked`), Codex bola (codex/spark) sovutish vaqti, ulanish ko‘lami bo‘yicha avtomatik o‘chirgich, har bir ulanish uchun birlashtirilgan sovutish vaqti kuzatuvchisi, hisob semafor bloki va tezlik chegarasi boshqaruvchisining yuqori oqim pauzalari hammasi o‘qiladi `isConnectionCoolingDisabled()` (`src/lib/db/providers/rateLimit.ts`).
+
+Terminal holatlari (`banned`, `expired`, `credits_exhausted`, `deactivated`) hali ham ulanishni o'chiradi va Claude "qo'shimcha foydalanishni blokirovka qilish" saqlovchini (`lastErrorSource: "extra_usage"`) ham sovutishdan ko'ra operator siyosati hisoblanadi. Provayder miqyosidagi mexanizmlar (provayderning o'chirgichi, provayderning sovutish oynasi) ta'sir qilmaydi.
+
 ### Claude OAuth foydalanish devori: past ustuvor yo‘lak + seans chegarasini tiklash
 
 **Qo'llash doirasi:** bitta Claude obuna (OAuth) ulanishi. Ikkala xususiyat ham** har bir ulanish uchun ro'yxatdan o'tish** (Ulanish → Claude bo‘limi → `lowPriorityMode` / `autoLimitReset` in `providerSpecificData`, ikkalasi ham sukut bo‘yicha o‘chirilgan) va Claude Codening `/low-priority` va `/limit-reset` buyruqlarini aks ettiring ( Claude Code 2.1.263 dan olingan simli shartnoma).
@@ -125,11 +140,11 @@ Hisob ma'lumotlari o'zgarmaguncha yoki operator ularni qayta tiklamaguncha ular 
 - Ijrochi kancasi (sarlavha kiritish + bir xil hisobni qayta urinish): `open-sse/executors/base.ts::execute()`
 - Ro'yxatdan o'tishda qat'iylik: `src/lib/providers/requestDefaults.ts::normalizeProviderSpecificData()`
 
-**Trigger:** 5 soatlik foydalanish devori — a `429`, uning sarlavhalari `anthropic-ratelimit-unified-status: rejected` o'z ichiga oladi va agar hisob mos bo'lsa, `anthropic-ratelimit-unified-slow-offer: treatment`. O'sha birinchi devordan oldin hech narsa yuborilmaydi 429; birlashtirilgan sarlavhalarsiz portlash 429 oddiy sovutish yo'lidan o'tadi.
+**Trigger:** 5 soatlik foydalanish devori — a `429`, uning sarlavhalari `anthropic-ratelimit-unified-status: rejected` o'z ichiga oladi va agar hisob mos bo'lsa, `anthropic-ratelimit-unified-slow-offer: treatment`. O'sha birinchi devordan oldin hech narsa yuborilmaydi 429; a portlash 429 birlashtirilgan sarlavhalarsiz normal sovutish yo'lidan o'tadi.
 
 **Pastki ustuvor yo'lak** (`lowPriorityMode`):
 
-- Devorda 429 ijrochi taklifni qabul qiladi va darhol qayta urinib ko'radi** bir xil** `anthropic-usage-limit: slow` bilan hisob; qator e'lon qilingan `anthropic-ratelimit-unified-reset` (+ 60s grace)gacha faol qoladi va bu oynadagi har bir so'rov sarlavhani olib yuradi. Qabul qilingan 429 hech qachon `handleChatCore` etib bormaydi, shuning uchun ulanish** emas** sovutish rejimiga qo'ying va aylanmaydi.
+- Devorda 429 ijrochi taklifni qabul qiladi va darhol qayta urinib ko'radi** bir xil** `anthropic-usage-limit: slow` bilan hisob; qator e'lon qilingan `anthropic-ratelimit-unified-reset` (+ 60s grace)gacha faol qoladi va bu oynadagi har bir so'rov sarlavhani olib yuradi. Kesilgan 429 hech qachon `handleChatCore` etib bormaydi, shuning uchun ulanish** emas** sovutish rejimiga qo'ying va aylanmaydi.
 - keyingi javoblarda `anthropic-ratelimit-unified-slow-status` : `active` / `not_needed` chiziqni ushlab turing; `slot_busy` (429) yoki `529` serverning `anthropic-ratelimit-unified-slow-retry-after` kuting (standart 20s, qisqich 5–600s, ± 30% jitter) va `anthropic-ratelimit-unified-slow-max-wait` bilan chegaralangan (standart 20 daqiqa, qisqich 1 min–6 soat) — yo‘lak tugashi va sovishini kuting. Kutish, qo'shimcha ravishda, so'rovning o'zining yuqoriga yo'nalishda ishga tushish vaqti (`resolveFetchStartTimeout`, sukut bo'yicha 10 min) minus 5 s chegarasi bilan chegaralanadi: bu cheklovsiz 20 daqiqalik sukut bo'yicha maksimal kutish so'rovdan oshib ketadi va kutish kutishning o'rtalarida to'xtatiladi, + esa cooloff o'rniga `max_wait` o'rniga `TimeoutError` grace.
 - `weekly_limit` / `budget_exhausted` / `off` / `ineligible`, 5 soatlik oynani ag'darish yoki `ineligible` + `anthropic-ratelimit-unified-overage-in-use: true` (bu har qanday holatda `extra_usage` sifatida tugaydi, chunki to'langan ortiqcha to'lov endi devorni qoplaydi) chiziqni tugatadi; keyin javob normal sovutish yo'liga oqib o'tadi. `budget_exhausted` e'lon qilingan byudjetni tiklashgacha eslab qoladi (≤ 8 kun).
 - Devor tekshiruvi ijrochining 400 ta intra-urinishlaridan (kontekstni tahrirlash, thinking/effort qisqichlari, parametrlarni avtomatik o'rganish) so'ng amalga oshiriladi, shuning uchun 429-sonli devor sovutish yo'liga etib borish o'rniga, faqat shu qayta urinishlardan birida yuzalarni ushlab turadi.
@@ -138,7 +153,7 @@ Hisob ma'lumotlari o'zgarmaguncha yoki operator ularni qayta tiklamaguncha ular 
 **Seans chegarasini tiklash** (`autoLimitReset`, ikkalasi ham yoqilgan bo'lsa, chiziqdan oldin harakat qildi):
 
 - `GET https://api.anthropic.com/api/oauth/usage?at_wall=1&skip_spend=1` → `juniper_tide` bloki; qachon `arm: "reset"` va `available: true`, `POST https://api.anthropic.com/api/organizations/{orgUUID}/reset_rate_limits` bilan `{ "program": "juniper_tide" }` (tashkilot UUID dan `providerSpecificData.organizationUUID`, bootstrap fallback).
-- `result: reset|not_limited` → so'rov to'liq tezlikda qayta urinib ko'riladi (sekin sarlavha yo'q). `already_used` / `not_offered` memoise `next_available_at` (standart bir hafta); har qanday nosozlik 15 daqiqada to'xtaydi. Qayta o'rnatish haftada bir marta amalga oshiriladi va hali ham haftalik chegaraga kiradi.
+- `result: reset|not_limited` → so'rov to'liq tezlikda qayta urinib ko'riladi (sekin sarlavha yo'q). `already_used` / `not_offered` memoise `next_available_at` (standart bir hafta); har qanday nosozlik 15 daqiqada to'xtaydi. Qayta tiklash haftada bir marta amalga oshiriladi va hali ham haftalik cheklovga kiradi.
 
 Regressiya himoyachilari: `tests/unit/claude-low-priority-mode.test.ts`, `tests/unit/claude-limit-reset.test.ts`, `tests/unit/claude-low-priority-executor.test.ts`.
 
@@ -164,7 +179,7 @@ Regressiya himoyachilari: `tests/unit/claude-low-priority-mode.test.ts`, `tests/
 
 **Qaror qabul qilish tartibi** (birinchi muvaffaqiyatsiz qoida - bu qayd etilgan sabab):
 
-1. Funksiya o‘chirilgan, kredit turi o‘chirilgan yoki hisob ko‘rib chiqilmagan (`accountScope` `all` / `selected` va har bir hisob uchun `connections` xaritasi).
+1. Funksiya oʻchirilgan, kredit turi oʻchirilgan yoki hisob koʻrsatilmagan (`accountScope` `all` / `selected` va har bir hisob uchun `connections` xaritasi).
 2. Ixtiyoriy UTC jadvalidan tashqari (`startHourUtc` > `endHourUtc` yarim tunni kesib o'tadi).
 3. Oxirgi 24 soatdagi bosh harflar: `maxPerAccountPerDay` (1), `maxPerDay` (3) va `minSpacingMinutes` (30) har qanday ikkita xarid o‘rtasida.
 4. Trigger: devor bilan o'ralgan `session` yoki `weekly` oynasi ( `getQuotaWindowStatus().reachedThreshold` emas, `isAccountQuotaExhausted()` dan o'qing, u faqat har bir sarflangan oynada hisob haqida xabar beradi) yoki kamida `expiringCreditMinUsedPercent` (50) ishlatgan hisobdagi kredit muddati `expiringCreditHours` (24) ichida tugaydi.
@@ -191,6 +206,7 @@ Regressiya himoyachilari: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/
 
 - TTL o'lchamlari: `src/sse/services/sessionAffinityPin.ts::resolveSessionAffinityTtlMs()`
 - Pin selection/creation: `src/sse/services/sessionAffinityPin.ts::selectSessionAffinityConnection()`
+- Yangi pinlar: `fill-first`, `priority` va `cost-optimized` yangi seansni birinchi mos hisob qaydnomasiga ustuvor tartibda bog‘lab qo‘ying (bir vaqtning o‘zida hisoblarni o‘tkazib yuborish), shuning uchun pastroq ustuvorliklar faqat o‘zgarish bo‘yicha qoladi. Boshqa hisob strategiyalari uni eng kam foydalanilgan hisob qaydnomasiga (`startsNewSessionsOnLru()`) qo'yadi.
 - Sarlavhani chiqarish (umumiy, har qanday provayder): `src/sse/services/auth.ts::extractSessionAffinityKey()`
 - Doimiy pin jadvali: `sessionAccountAffinity` (`src/lib/db/sessionAccountAffinity.ts`)
 - Sozlama: `sessionAffinityTtlMs` (global TTL ms, `0` o'chiradi) — `src/lib/db/settings.ts`. Oldin sozlangan har qanday Codex TTL yangi standart sifatida olib yuruvchi `124_generic_session_affinity_ttl.sql` migratsiyasi orqali faqat Kodeks `codexSessionAffinityTtlMs` nomidan qayta nomlandi.
@@ -199,13 +215,25 @@ Regressiya himoyachilari: `tests/unit/banked-reset-policy.test.ts`, `tests/unit/
 
 Uchta seansga yaqinlik sarlavhalari hech qachon yuqoriga yo'naltirilmaydi — ijrochilari mijoz sarlavhalarini o'tkazish o'rniga noldan o'zlarining yuqori oqim sarlavhalarini yaratadilar, shuning uchun bu faqat ichki korrelyatsiya identifikatori bo'lib qoladi.
 
+### Bekor qilingan hisob ma'lumotlari (`revokedCredentialFailover`) dan keyin uzilish
+
+**Qo'llash doirasi:** bitta mijoz so'rovi (kombo so'rovning har bir maqsadi uni baham ko'radi). Ro'yxatdan o'tish; absent yoki `any-account` sukut bo'yicha o'zgarmaslikni saqlaydi.
+
+**Maqsad:** hisob bekor qilish klassi 401 (`token_invalidated`, `token_revoked`, rad etilgan yangilash tokeni, o‘chirilgan hisob) bilan javob berganda, standart router keyingi hisobda so‘rovni takrorlaydi. Yuqori oqimdagi bitta ish joyini (masalan, bir nechta ChatGPT Business/Team o‘rindiqlarini) baham ko‘radigan OAuth o‘rindiqlar uchun, bu xuddi shu ish maydonidagi birodar o‘rindig‘idagi bekor qilingan o‘rindiqda boshlangan suhbatni takrorlaydi. 401-ni ochishni afzal ko'rgan operatorlar ushbu muvaffaqiyatsizlikni cheklashlari yoki o'chirishlari mumkin.
+
+- Sozlama: `revokedCredentialFailover: { mode, providers }` — `mode` `any-account` (standart), `other-workspace` (bir xil `providerSpecificData.workspaceId` bilan hisoblarni o‘tkazib yuborish, Codex qiymati `chatgpt-account-id` sifatida yuboriladi) yoki `none` (provayderning boshqa hisobi yo‘q; mijoz 401 ni oladi). `providers` har bir provayder identifikatori uchun `mode` bekor qiladi. Sxema: `src/shared/validation/settingsSchemas.ts`; o'lchamlari: `src/shared/constants/revokedCredentialFailover.ts::resolveRevokedCredentialFailoverMode()`.
+- Amalga oshirish: `src/sse/handlers/chat/revokedCredentialFailover.ts` (klassifikator va soʻrov doirasi himoyasi), `src/sse/handlers/chat.ts` ichida `handleSingleModelChat` ga ulangan. Qo'riqchi bloklarining kombinatsiyalangan maqsadiga mahalliy ravishda `revoked_credential_failover_blocked`, so'rov doirasi kodi bilan javob beriladi, shuning uchun u hech qachon terilmagan hisob sovib qolmaydi.
+- Faqat so'rov bo'yicha o'zgarish o'zgaradi. Bekor qilingan hisob avvalgidek `markAccountUnavailable` va yangilash yo'li bilan belgilanadi va keyingi so'rov odatdagi tarzda yo'naltiriladi. Ish maydoni identifikatori bo'lmagan hisoblar hech qachon ulashish sifatida ko'rilmaydi; Bu juda ruxsat etilganda `none` foydalaning.
+
+Regressiya himoyachisi: `tests/unit/revoked-credential-failover.test.ts`.
+
 ### Eksklyuziv boshqariladigan seans ulanishi ijarasi
 
 **Qo'llash doirasi:** bitta faol boshqariladigan HTTP client/session bitta mos OmniRoute ulanishiga ega.
 
 **Maqsad:** so'rovlar bo'ylab qattiq marshrutlash panjarasiga muhtoj bo'lgan mijozlar uchun mustahkam eksklyuziv ulanish egaligini ta'minlash. Bu yumshoq uzluksizlik afzalligi boʻlgan seans yaqinligidan farq qiladi: eksklyuziv ijara SQLite hayot sikli holatini saqlab qoladi, global faol egasi va faol ulanish yagonaligini taʼminlaydi va provayder joʻnatilishidan oldin eskirgan avlodni rad etadi.
 
-Xususiyat har bir API kalitiga kirish. Boshqariladigan kalitda `lease:exclusive` doirasi va aniq bo‘sh bo‘lmagan `allowedConnections` ro‘yxati bo‘lishi kerak. Har qanday HTTP mijozi hayot aylanishining yakuniy nuqtasidan foydalanishi mumkin; mijoz nomi, foydalanuvchi-agent, provayder, OAuth usuli yoki modeli talab qilinmaydi. Lizing modelga emas, balki ulanishga ega, shuning uchun modelni o'zgartirish majburiylikni saqlab qoladi va ulanish odatda mos bo'lib qoladi. Oddiy model, kvota, sog'liq, sovutish muddati va ruxsat etilgan ro'yxat qoidalari ishonchli bo'lib qoladi va bir xil avlodni boshqa bepul ulanishga o'tkazishi mumkin.
+Xususiyat har bir API kalitiga kirish. Boshqariladigan kalitda `lease:exclusive` doirasi va aniq bo‘sh bo‘lmagan `allowedConnections` ro‘yxati bo‘lishi kerak. Har qanday HTTP mijozi hayot aylanishining yakuniy nuqtasidan foydalanishi mumkin; mijoz nomi, foydalanuvchi-agent, provayder, OAuth usuli yoki modeli talab qilinmaydi. Ijara modelga emas, balki ulanishga ega, shuning uchun model o‘zgarishi bog‘lanishni saqlab qoladi va ulanish odatda mos bo‘lib qoladi. Oddiy model, kvota, sog'liq, sovutish muddati va ruxsat etilgan ro'yxat qoidalari ishonchli bo'lib qoladi va bir xil avlodni boshqa bepul ulanishga o'tkazishi mumkin.
 
 Hayotiy tsikl `acquire`, `renew` va `release` JSON amallari bilan `POST /api/v1/session-leases`. Boshqariladigan xulosa so'rovlari noaniq `X-OmniRoute-Lease-Owner` qiymatini va aniq `X-OmniRoute-Lease-Generation` taqdim etadi. Egasi `vlo_` dan keyin 43 ta base64url belgilaridan foydalanadi; faqat uning SHA-256 xeshi saqlanadi. Har bir oxirgi jo'natish panjarasi, shuningdek, autentifikatsiya qilingan API kaliti ID va faol ulanish ID bilan bog'lanadi. Ijara boshqaruvi sarlavhalari jurnallardan, saqlangan soʻrov suratlari va yuqoridagi ijrochi sarlavhalaridan olib tashlanadi.
 
@@ -215,7 +243,7 @@ Tegishli mexanizmlar alohida bo'lib qoladi:
 
 - OAuth sessiyasi bandligi OAuth hisoblari uchun jarayon-lokal yumshoq taqsimotdir.
 - Hisob semaforlari soʻrovlar bilan muvofiqlik ruxsatlarini beradi va soʻrov tugashi bilan tugaydi.
-- Eksklyuziv boshqariladigan seans lizinglari avlod to'sig'i bilan mustahkam umrbod egalikdir.
+- Eksklyuziv boshqariladigan seans lizinglari avlod panjarasi bilan mustahkam umrbod egalikdir.
 
 ---
 
@@ -266,32 +294,47 @@ Xuddi shu sahifadagi **Xatolarni sovitish qoidalari** kartasi operator xatolari 
 - `GET /api/resilience/cooldowns[?provider=]` — holat, qolgan sovitish muddati, backoff darajasi, so‘nggi xato turi va model bloklanishlari ko‘rsatilgan ulanishlar (maxfiy ma’lumotlarsiz)
 - `POST /api/resilience/cooldowns` — tana `{connectionIds: string[]}` yoki `{all: true, provider?}`; `{cleared, unchanged, skippedTerminal, lockoutsCleared}`ni qaytaradi
 
-### Bloklanish sozlamalari UI + muvaffaqiyatga asoslangan kamayish orqali tiklanish (v3.8.23)
+### Qulflash sozlamalari UI + muvaffaqiyat-parchalanishni tiklash (v3.8.23)
 
-Model bloklanishi doim yoqilgan, kodga qattiq kiritilgan xatti-harakatdan o‘z sozlamalar kartasiga va o‘zini tiklaydigan qayta tiklanish yo‘liga ega, to‘liq sozlanadigan, ixtiyoriy funksiyaga aylandi.
+Model blokirovkasi har doim yoqilgan qattiq kodlangan xatti-harakatdan o'zining sozlamalar kartasi va o'z-o'zini tiklash yo'li bilan to'liq sozlanishi, ulanish xususiyatiga o'tdi.
 
-**Sozlamalar kartasi:** Sozlamalar → Model bloklanishi
-(`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`).
-Bu yuqoridagi faqat o‘qish uchun mo‘ljallangan `ModelCooldownsCard`dan **farq qiladi** (u faqat faol bloklanishlarni
-_ro‘yxatlaydi_) — yangi karta _parametrlarni sozlaydi_. Standart qiymatlar `DEFAULT_MODEL_LOCKOUT_SETTINGS`
-(`src/lib/resilience/modelLockoutSettings.ts`) ichida saqlanadi:
+**Sozlamalar kartasi:** Sozlamalar → Model Lockout (`src/app/(dashboard)/dashboard/settings/components/ModelLockoutCard.tsx`). Bu** alohida** yuqoridagi faqat o'qish uchun `ModelCooldownsCard` dan (faqat faol blokirovkalarni _ro'yxatlaydi) — yangi karta _parametrlarni _configures_. Standartlar `DEFAULT_MODEL_LOCKOUT_SETTINGS` (`src/lib/resilience/modelLockoutSettings.ts`) da yashaydi:
 
-| Sozlama                 | Standart qiymat                  | Ma’nosi                                                                      |
-| ----------------------- | -------------------------------- | ---------------------------------------------------------------------------- |
-| `enabled`               | `false`                          | Asosiy almashtirgich — model bloklanishi **standart bo‘yicha o‘chiq**.       |
-| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Model doirasidagi xato sifatida hisoblanadigan yuqori oqim holatlari.        |
-| `baseCooldownMs`        | `120_000` (120 s)                | Birinchi xato uchun boshlang‘ich bloklanish davomiyligi.                     |
-| `maxCooldownMs`         | `1_800_000` (30 min)             | Oshirilgan sovitish muddatining yuqori chegarasi.                            |
-| `maxBackoffSteps`       | `10`                             | Eksponensial backoff oshirish bosqichlarining maksimal soni.                 |
-| `useExponentialBackoff` | `true`                           | Takroriy xatolar sovitish muddatini eksponensial ravishda oshirishi kerakmi. |
+| Sozlama                 | Standart                         | Ma'nosi                                                                          |
+| ----------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
+| `enabled`               | `false`                          | Master toggle — modeli blokirovkasi hisoblanadi** sukut bo'yicha o'chirilgan** . |
+| `errorCodes`            | `[403, 404, 429, 502, 503, 504]` | Model doirasidagi nosozlik deb hisoblanadigan yuqori oqim holatlari.             |
+| `baseCooldownMs`        | `120_000` (120 s)                | Birinchi nosozlik uchun dastlabki blokirovka muddati.                            |
+| `maxCooldownMs`         | `1_800_000` (30 daqiqa)          | Kuchli sovutish vaqtiga chek qo'ying.                                            |
+| `maxBackoffSteps`       | `10`                             | Maksimal eksponensial-backoff eskalatsiyasi bosqichlari.                         |
+| `useExponentialBackoff` | `true`                           | Takroriy nosozliklar sovutishni eksponent tarzda oshiradimi.                     |
 
-Sozlamalar odatiy sozlamalar ombori orqali saqlanadi va resilience sozlamalari sxemasi orqali tekshiriladi; karta `baseCooldownMs`/`maxCooldownMs` qiymatlarini (`maxCooldownMs ≥ baseCooldownMs` sharti bilan) hamda `maxBackoffSteps`ni chegaralaydi.
+Sozlamalar oddiy sozlamalar doʻkoni orqali saqlanib qoladi va chidamlilik sozlamalari sxemasi orqali tasdiqlanadi; karta `baseCooldownMs`/`maxCooldownMs` ( `maxCooldownMs ≥ baseCooldownMs` bilan) va `maxBackoffSteps` ni mahkamlaydi.
 
-**Muvaffaqiyatga asoslangan kamayish orqali tiklanish:** tiklanish **faqat taymer tugashiga** bog‘liq emas. Sog‘lom javob modelning xatolar hisobini kamaytiradi, shuning uchun tiklangan model muddat oynasi davomida oshirishni to‘xtatadi (va bloklanishni olib tashlaydi). Muvaffaqiyatli combo nishonida `open-sse/services/combo.ts` `decayModelFailureCount()`ni
-(`open-sse/services/accountFallback.ts`) chaqiradi; bu saqlangan
-`failureCount`ni ikkiga bo‘ladi (`Math.floor(failureCount / 2)`); u `0`ga yetganda bloklanish yozuvi butunlay o‘chiriladi. Buning qarama-qarshi tomoni bo‘lgan `recordModelLockoutFailure()` oshirish oynasi ichidagi xatolarda hisobni oshiradi (va sovitish muddatini oshiradi). Ushbu muvaffaqiyatga asoslangan kamayish oddiy taymer tugashiga qo‘shimcha hisoblanadi — har ikkala yo‘l ham modelni qayta yoqishi mumkin.
+**Muvaffaqiyat-parchalanishni tiklash:** tiklanish hisoblanadi** emas** faqat taymerning amal qilish muddati. Sog'lom javob modelning nosozliklar hisobini orqaga qaytaradi, shuning uchun o'rta oynani tiklagan model taymerdan oldin kuchayishni to'xtatadi (va tozalaydi). Muvaffaqiyatli kombinatsiyalangan maqsadda `open-sse/services/combo.ts` `decayModelFailureCount()` (`open-sse/services/accountFallback.ts`) ni chaqiradi** yarmi** saqlangan `failureCount` (`Math.floor(failureCount / 2)`); `0` ga yetganda, blokirovka yozuvi butunlay o'chiriladi. Qarshi `recordModelLockoutFailure()` eskalatsiya oynasidagi nosozliklar sonini oshiradi (va sovishini oshiradi). Bu muvaffaqiyat-emirilish oddiy taymer muddati — qo'shimcha ravishda har ikkala yo'l ham modelni qayta yoqishi mumkin.
 
-**Holat:** bloklashlar **xotirada** saqlanadi (har bir jarayon uchun `ModelLockoutEntry` obyektlaridan iborat, `provider:connectionId:model` kaliti bo‘yicha `Map`lar, aniq qamrovli bloklashlar esa `provider:connectionId:exact:model` bo‘yicha), ma’lumotlar bazasiga saqlanmaydi — qayta ishga tushirilganda ular yo‘qoladi. _Sozlamalar_ saqlanadi; faol bloklash _holati_ esa vaqtinchalik.
+### Kross-key modelini kutish muddati (qo‘shilish, sukut bo‘yicha o‘chirilgan)
+
+**Qo'llash doirasi:** provayder + modeli, ushbu provayderning har bir connection/key bo'ylab.
+
+**Maqsad:** yuqori oqimdagi bitta vaqtinchalik uzilishni kalit hovuzining hajmiga ko'paytirishni to'xtating. Agar provayderning bir nechta alohida kalitlari bir xil modelga vaqtinchalik server xatosi bilan javob bersa, qolgan tugmalar bo'ylab aylanish bir xil nosozlik bo'yicha har bir urinishni yoqib yuboradi. Qo'riqchi ishga tushgandan so'ng, u qisqa muddatga ALL tugmachalarida modelni sovutadi, shuning uchun marshrut darhol birodar modeliga yoki nishonga o'tadi; bir xil provayderdagi boshqa modellar mos bo'lib qoladi.
+
+**Amalga oshirish:** `open-sse/services/accountFallback/crossKeyModelCooldown.ts` (state/pruning/config), `src/sse/services/auth.ts` da `markAccountUnavailable()` dan yozib olingan, `open-sse/services/accountFallback.ts` da `isModelLocked()` / `getModelLockoutInfo()` / `scanTransientModelLock()` bilan maslahatlashgan va `clearModelLock()`, `decayModelFailureCount()` (sog'lom javob) va `clearAllModelLockouts()` bilan tozalangan. `scanTransientModelLock()` va Combo sovutish yordamchisi `cross_key_model_cooldown` sababini qisqa kombinatsiyani qayta urinish kutishlari uchun vaqtinchalik deb tasniflaydi.
+
+**Invariantlar:**
+
+- Agar `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_ENABLED=true` (standart `false`) bo'lmasa o'chiriladi.
+- Safarlar faqat >= `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_THRESHOLD` dan keyin (standart `2`)** alohida** `connectionId` s bir xil `(provider, model)` `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_WINDOW_MS` ichida kvalifikatsiya maqomiga ega emas (standart `120000`).
+- Bitta kalit qayta-qayta ishlamay qolsa, u hech qachon o'chmaydi; sovutish vaqti o'tganda nosozlik oynasi tiklanadi.
+- `429` hech qachon sanalmaydi, hatto sanab o'tilgan bo'lsa ham; faqat vaqtinchalik 5xx kodlari qabul qilinadi (standart `502,503,504`).
+- Sovutish muddati `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_MS` (standart `45000`); Yaroqlilik muddati dangasa va eskirgan failures/entries o'qish va yozishda kesiladi, chegaralangan xaritaga ega, shuning uchun holat xotiradan oqib chiqmaydi.
+- Ixtiyoriy provayder filtri: `OMNIROUTE_CROSS_KEY_MODEL_COOLDOWN_PROVIDERS` (vergul bilan ajratilgan kanonik identifikatorlar, = barcha provayderlar o‘rnatilmagan).
+
+Regressiya himoyachisi: `tests/unit/cross-key-model-cooldown.test.ts`.
+
+**Davlat:** lokavtlar o'tkaziladi** xotirada** ( `provider:connectionId:model` tomonidan kalitlangan `ModelLockoutEntry` ning har bir protsess `Map` s, `provider:connectionId:exact:model` tomonidan aniq qamrov bloklari), DB — uchun davom etmaydi, ular qayta ishga tushirilganda yo'qoladi. _sozlamalar_ davom ettiriladi; faol blokirovka _state_ vaqtinchalik.
+
+---
 
 ## 4. Kvota-ulashishning parallelligini nazorat qilish (v3.8.36)
 
@@ -488,8 +531,7 @@ fallback engine uni kvota hodisasi o‘rniga `AUTH_ERROR` sifatida tasniflaydi.
 
 **Amalga oshirish:**
 
-- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — har bir provider uchun qoidalar ro‘yxati (`{id, fromStatuses, toStatus, textMarkers,
-excludeMarkers, defaultRetryAfterMs}`), `applyStatusRestatement()` orqali moslashtiriladi.
+- Registry + matcher: `open-sse/config/upstreamStatusRestatement.ts` — har bir provayder uchun qoidalar ro‘yxati (`{id, fromStatuses, toStatus, textMarkers, excludeMarkers, defaultRetryAfterMs}`), `applyStatusRestatement()` orqali mos keladi.
 - Chaqiruv nuqtasi: `open-sse/handlers/chatCore.ts` dagi `providerFailure:` bloki
   (taxminan 3654-qator), `parseUpstreamError()` upstream javobini xato HTTP holati bilan (`!providerResponse.ok`) tahlil qilganidan so‘ng darhol va har qanday tasniflash ishga tushishidan oldin joylashgan; shu sababli barcha quyi oqim iste’molchilari tuzatilgan holatni ko‘radi. `200` SSE oqimiga joylashtirilgan xatolar alohida, keyinroq amalga oshiriladigan oqim tahlili yo‘lidan o‘tadi va bugun ushbu hook qamroviga kirmaydi — bu ma’lum cheklov bo‘lib, agentrouter’ning xato holati bilan yuzaga chiqadigan noto‘g‘ri statusi uchun hozircha talab etilmaydi.
 - Qayta urinishga yaroqlilik: `429` `RETRY_AFTER_ELIGIBLE_STATUSES`
@@ -509,15 +551,8 @@ Qayta belgilangan kvota xatolari (`额度不足`) production muhitida provider q
 `checkFallbackError` mos kelgan qoidaning scope qiymatini `fallbackResult.ruleScope` sifatida taqdim etadi; `isAgentrouterConnectionQuotaScope()`
 (`src/sse/services/auth.ts`) — `ruleScope` qiymatini ulanish bo‘yicha, o‘zini o‘zi tiklaydigan signal sifatida qo‘llash haqiqatan xavfsiz ekanini tasdiqlovchi umumiy himoya tekshiruvi (scope `"connection"`, reason `quota_exhausted`, hech qachon `permanent` emas, hech qachon `creditsExhausted` emas — bu kelajakdagi qoidada scope `"connection"` doimiy account holati bilan juftlanishidan himoya qiladi). Undan ikki iste’molchi foydalanadi:
 
-- **Saqlash** (`markAccountUnavailable()`, `src/sse/services/auth.ts`):
-  passthrough-provider **har bir model uchun** bloklash tarmog‘iga tushish o‘rniga (agentrouter’da `passthroughModels: true` → `hasPerModelQuota()` `true` qaytaradi), **vaqtinchalik ulanish sovish davri**ni qo‘llaydi —
-  `testStatus: "unavailable"` + `rateLimitedUntil`, hech qachon terminal holat emas
-  (`credits_exhausted`/`banned`/`expired`) — shuning uchun ulanish sovish davri tugagach, hisob ma’lumotlarini qo‘lda tiklashni talab qilmasdan o‘z-o‘zidan tiklanadi.
-  `disableCooling: true` bo‘lgan ulanishlar uchun o‘tkazib yuboriladi (#2997): bu istisno per-model bloklashga o‘tadi (hujjatlashtirilgan murosa — tarmoq ustidagi kod izohiga qarang).
-- **Bir xil so‘rovdagi combo marshrutlash** (`applyComboTargetExhaustion()`,
-  `open-sse/services/combo/targetExhaustion.ts`): xuddi shu himoya ulanishni xotiradagi `exhaustedConnections` to‘plamiga `${provider}:${connectionId}` kaliti bilan belgilaydi. Bu faqat o‘z target obyektida aynan shu `connectionId` ko‘rsatilgan, qolgan SAME-REQUEST targetni o‘tkazib yuboradi (`getExhaustedTargetSkipReason()`,
-  `open-sse/services/combo/comboPredicates.ts`, `exhaustedConnections` qidiruvidan oldingi `if (provider &&
-connectionId)`) — oddiy model-ro‘yxat combo’sida qo‘shni targetlarda o‘ziga biriktirilgan `connectionId` bo‘lmaydi va ulanish har bir dispatch uchun javobdagi `X-OmniRoute-Selected-Connection-Id` headeridan yechiladi, shuning uchun bu kalit mosligi hech qachon yuz bermaydi. Bunday keng tarqalgan holatda qolgan qadamning hozirgina tugatilgan hisobni qayta ishlatishiga qarshi haqiqiy himoya bu Set emas — yuqoridagi saqlash qatlami (`rateLimitedUntil` endi kelajakdagi vaqtga o‘rnatilgan) hamda shu himoyaning xato uchun `transientRateLimitedProviders`ni bostirishi ( `targetExhaustion.ts` dagi `isAgentrouterConnectionQuotaScope` tarmog‘iga berilgan kod izohidagi “Two-stage design” bo‘limiga qarang): Set belgilanmagan holda qolsa, `combo.ts` dagi `allowRateLimitedConnection` majburiy ruxsati (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) provayderning qolgan qadamlariga ishga tushmaydi, shuning uchun credential tanlashdagi `rateLimitedUntil` filtri (`src/sse/services/auth.ts:1238`) odatdagidek hisobga olinadi va qolgan qadam boshqa, hali ham yaroqli agentrouter ulanishini tanlaydi yoki mavjud credentiallar bo‘lmagani sababli muvaffaqiyatsiz tugaydi — u bu tarmoq hozirgina sovitgan ulanishga majburan qaytmaydi.
+- **Qat'iylik** (`markAccountUnavailable()`, `src/sse/services/auth.ts`): passthrough-provayderga tushish o'rniga** har bir model uchun** blokirovka filiali (agent `passthroughModels: true` → `hasPerModelQuota()` `true` qaytaradi), u amal qiladi** vaqtinchalik ulanishni sovutish** — `testStatus: "unavailable"` + `rateLimitedUntil`, hech qachon terminal holati (`credits_exhausted`/`banned`/`expired`) — bo‘lmaydi, shuning uchun hisob ma’lumotlarini qo‘lda tiklashni talab qilish o‘rniga sovutish vaqti tugashi bilan ulanish o‘z-o‘zidan tiklanadi. `disableCooling: true` (#2997) bilan ulanishlar uchun oʻtkazib yuborilgan: bu oʻchirish har bir modeldagi blokirovkani ham oʻtkazib yuboradi, shuning uchun ulanish yoʻnalishli boʻlib qoladi (quyidagi “Har bir ulanish uchun sovutishdan voz kechish”ga qarang).
+- **Xuddi shu so'rov kombinatsiyalangan marshrutlash** (`applyComboTargetExhaustion()`, `open-sse/services/combo/targetExhaustion.ts`): bir xil qo'riqchi xotiradagi `exhaustedConnections` to'plamiga ulanishni belgilaydi, kalitli `${provider}:${connectionId}`. Bu faqat _o'zi o'zining maqsadli ob'ektida (`getExhaustedTargetSkipReason()`, `open-sse/services/combo/comboPredicates.ts`, `if (provider && connectionId)` `exhaustedConnections` qidiruvidan oldin) `connectionId` o'zi olib yuradigan qolgan SAME-REQUEST maqsadini o'tkazib yuboradi, — oddiy model ro'yxati kombinatsiyasi, bu erda birodarli nishonlar hech qanday mahkamlangan `connectionId` o'z-o'zidan hal qilmaydi va faqat bitta javobni hal qiladi. `X-OmniRoute-Selected-Connection-Id`, hech qachon o'sha asosiy o'yinga tegmaydi. Bunday keng tarqalgan holatda, hozirgina tugatilgan hisobni qayta ishlatishdan qolgan oyoqqa qarshi haqiqiy himoya NOT this Set — bu yuqoridagi qat'iylik qatlami (ulanishning `rateLimitedUntil` hozir kelajakda) bilan birlashtirilgan `transientRateLimitedProviders` nosozlik uchun (qarang: "Ikki bosqichli dizayn" va o'rnatilgan `isAgentrouterConnectionQuotaScope` `targetExhaustion.ts` kod izohi): `combo.ts` ning `allowRateLimitedConnection` force-allow (`open-sse/services/combo.ts:1005-1013`, `:2734-2738`) provayderning qolgan oyoqlari uchun NOT ishga tushadi, shuning uchun hisobga olish maʼlumotlarini tanlashning `rateLimitedUntil` filtri (`src/sse/services/auth.ts:1238`) odatdagidek bajariladi va qolgan oyogʻi yo boshqa, hali ham mos boʻlgan agent-router ulanishini tanlaydi yoki bu yoʻl bilan bogʻliq boʻlmagan — ishlamay qoladi. soviydi.
 
 ### Ikki bosqichli dizayn: statusni qayta ifodalash, keyin tasniflash
 
@@ -552,61 +587,20 @@ errors” bo‘limidan ko‘ring.
 
 `chatCore.ts`, `classifyError` yoki combo uchun hech qanday o‘zgarish kerak emas.
 
-#### Chiqish bucketlariga bo‘lingan bloklash (#10880)
+#### Chiqib ketish chelakli qulf (#10880)
 
-`EGRESS_BUCKETED_LOCK_PROVIDERS` dagi provayderlar (opencode oilasi) IP-bucketlangan upstream sifatida ko‘riladi (opencode bepul tarifi akkaunt bo‘yicha emas, IP bo‘yicha bucketlanadi — #9611 ga qarang): 429 statusi `quota_exhausted` **yoki** `rate_limit_exceeded` sifatida tasniflanganda, rotatsiya ularni sinab ko‘rishidan oldin oxirgi ma’lum chiqish IP manzili ishlamay qolgan ulanish IP manziliga mos keladigan allowlistdagi oilaga mansub barcha ulanishlar kutish holatiga o‘tkaziladi
-— bu N-1 ta muvaffaqiyatsiz bo‘lishi aniq upstream chaqiruvlarining oldini oladi (#10460/#10525 bilan bir xil ko‘rinish). `rate_limit_exceeded` ataylab kiritilgan: `markAccountUnavailable` yo‘lida opencode’ga xos qoidalar hech qachon mos kelmaydi (`checkFallbackError` ga header/body uzatilmaydi, opencode `FULL_TEXT_RULE_PROVIDERS` ro‘yxatida yo‘q), shuning uchun tanasida obuna kvotasi matni ("monthly usage limit reached") bo‘lgan 429 `status_429` qoidasiga yetib borishdan oldin kvota matniga asoslangan fallback (`buildSubscriptionQuotaFallback`, `accountFallback.ts`; 1 soatlik kutish) orqali `quota_exhausted` sifatida tasniflanadi — kvota matni bo‘lmagan 429 (oddiy rate limiting) esa `status_429` qoidasi orqali `rate_limit_exceeded` sifatida tasniflanadi va IP oilasini baribir kutish holatiga o‘tkazadi. Allowlistdagi provayder uchun IP-bucketlangan rate limit tugagan kvota bilan bir xil signal hisoblanadi. Haqiqiy cheklovlar:
+Providers in `EGRESS_BUCKETED_LOCK_PROVIDERS` (opencode family) are treated as IP-bucketed upstream (the opencode free tier is IP-bucketed, not account-bucketed — see #9611): a status-429 classified `quota_exhausted` **or** `rate_limit_exceeded` cools down every allowlisted-family connection whose last known egress IP matches the failing connection's, before the rotation can try them — avoiding N-1 guaranteed-failed upstream calls (same shape as #10460/#10525). `rate_limit_exceeded` ataylab kiritilgan: `markAccountUnavailable` yo‘lida ochiq kodga xos qoidalar hech qachon mos kelmaydi ( `checkFallbackError` ga headers/body topshirilmaydi, opencode `FULL_TEXT_RULE_PROVIDERS` da emas), shuning uchun tanasi obuna kvotasi matnini ("oylik foydalanish chegarasiga yetdi") olib boradigan 429 `quota_exhausted` orqaga quothgz (`buildSubscriptionQuotaFallback`) bo‘yicha tasniflanadi; `accountFallback.ts` qoidasi — ga yetguncha 1 soat sovutish) kvotasiz matnsiz 429 ( `status_429` tezlikni cheklash) `status_429` qoidasi orqali `rate_limit_exceeded` sifatida tasniflanadi va hali ham IP oilasini sovutadi. Ruxsat berilgan provayder uchun IP-paqirli tarif chegarasi tugagan kvota bilan bir xil signaldir. Aniq cheklovlar:
 
-- **Eng yaxshi harakat**: lock ulanishning oxirgi ma’lum `egress_ip` qiymatini
-  `proxy_logs` dan (24 soatlik oyna, sinxron, keshsiz) aniqlaydi. Sovuq kesh
-  (egress IP hech qachon tekshirilmagan) yoki qator mavjud bo‘lmasa → xato bergan
-  ulanish baribir branch orqali sovitiladi (bugungidek qayd etiladi), faqat
-  qo‘shni ulanishlarning hech biri lock qilinmaydi.
-- **Hech qachon terminal holatga o‘tmaydi**: sovitish yangilanadigan kvota oynasi
-  (`testStatus: "unavailable"`) hisoblanadi; doimiy holat hech qachon IP
-  darajasidagi signal asosida hosil qilinmaydi. `disableCooling` ulanishlari
-  branch’ni butunlay o‘tkazib yuboradi.
-- **Ruxsat berilgan oila uchun lock granulyarligi o‘zgaradi**: bu faqat qo‘shni
-  ulanishlarni optimallashtirish emas, balki qamrov o‘zgarishidir. opencode
-  `passthroughModels` provider’i bo‘lgani sababli, bu branch’dan oldin 429 har bir
-  MODEL uchun lockout hosil qilardi; endi esa u ulanishni sovitadi — hatto
-  qo‘shni ulanishlari umuman mavjud bo‘lmagan yagona ulanishni ishga tushirgan
-  operator uchun ham. Bu opencode qoidasidagi jadval allaqachon to‘g‘ri deb
-  e’lon qilgan granulyarlikdir (`scope: "connection"`,
-  `providerErrorRules.ts`); bunga qadar u hech qachon amal qilinmagan, chunki
-  opencode `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ichida yo‘q. Branch xato bergan
-  ulanishning sovitish holati va `backoffLevel` qiymatini connection-scoped
-  agentrouter branch’iga taqlid qilgan holda o‘zi yozadi va qaytadi — har bir
-  model uchun block hamda quyidagi umumiy yo‘lga hech qachon yetib borilmaydi.
-- **Combo ham qamrab olingan**: agentrouter branch’iga o‘xshab, qamrov combo
-  chaqiruvchisi 429 uchun qo‘llaydigan
-  `persistUnavailableState`/`isCombo` pasaytirishini ataylab e’tiborsiz qoldiradi.
-  Har bir model uchun lockout bu qamrovning kuchsizroq shakli emas, balki noto‘g‘ri
-  birlikdir: u tugagan IP haqida hech narsa demaydi, shuning uchun combo
-  rotatsiyasi har bir qo‘shni ulanish uchun albatta muvaffaqiyatsiz bo‘ladigan
-  bittadan chaqiruvni bajarishda davom etadi.
-- **Qo‘shni ulanishlar xavfsizligi**: allaqachon terminal holatda
-  (banned/credits_exhausted) bo‘lgan yoki allaqachon uzoqroq sovitish davrida
-  turgan qo‘shni ulanishning holati hech qachon ustiga yozilmaydi.
-- **Faqat ruxsat berilganlar ro‘yxati**: `EGRESS_BUCKETED_LOCK_PROVIDERS` ni
-  kengaytirish owner’ning aniq qaroridir; umumiy ulash mavjud emas
-  (pattern #10334/#10419). Qo‘shni ulanishlar so‘rovi o‘sha ruxsat berilganlar
-  ro‘yxatini SQL literal sifatida takrorlash o‘rniga unga bog‘lanadi, shuning
-  uchun uni kengaytirish bir qatorli o‘zgarish bo‘lib qoladi.
-- **Egress IP rotatsiyasi, har ikki yo‘nalishda**: qidiruv oynasi (24 soat)
-  egress-IP keshining TTL qiymatidan (5 daqiqa) ancha keng, shuning uchun
-  “oxirgi ma’lum IP” joriy holat emas, balki tarixdir. Agar ulanish proxy’si
-  oyna ichida rotatsiyalangan bo‘lsa, lock haqiqatan ham umumiy bo‘lgan IP’ni
-  **o‘tkazib yuborishi** mumkin (qayd etilgan IP yangi va hali tugamagan IP
-  bo‘ladi) — va aksincha, tugagan IP’dan keyin rotatsiyalangan qo‘shni ulanishni
-  **sovitishi** ham mumkin. Ikkinchi holat ushbu qo‘shni ulanishga bitta
-  sovitish oynasi xarajat qiladi; ikkalasi ham tarixga asoslangan qidiruvning
-  qabul qilingan eng yaxshi-harakat cheklovlaridir.
-- **Xarajat**: `proxy_logs` bo‘yicha ikkita chegaralangan skan (oyna
-  `idx_pl_timestamp` orqali filtrlanadi), faqat 429 chastotasida. Yangi indeks
-  yo‘q (migration 134 YAGNI). O‘rtacha hajmdagi, real trafikdan olingan DB
-  nusxasida o‘lchangan; yuqori o‘tkazuvchanlikka ega instansiya xuddi shu oynada
-  mutanosib ravishda ko‘proq qatorni saqlaydi.
+- **Eng yaxshi harakat** : blokirovka `proxy_logs` dan ulanishning oxirgi ma'lum `egress_ip` hal qiladi (24 soatlik oyna, sinxron, keshsiz). Sovuq kesh (chiqish IP hech qachon tekshirilmagan) yoki hech qanday qator → ishlamay qolgan ulanish hali ham filial tomonidan sovutiladi (bugungidek qayd etilgan), faqat birodar bloklanmagan.
+- **Hech qachon terminal** : sovutish vaqti - bu yangilanadigan kvota oynasi (`testStatus: "unavailable"`); doimiy holat hech qachon IP-darajali signaldan kelib chiqmaydi. `disableCooling` ulanishlari filialni butunlay o'tkazib yuboradi.
+- **Ruxsat berilgan oila uchun granularity oʻzgarishlarini bloklash** : bu nafaqat birodarni optimallashtirish emas, balki ko'lamni o'zgartirish. opencode - `passthroughModels` provayderi, shuning uchun bu filialdan oldin 429 har bir MODEL blokirovkasini ishlab chiqargan; u endi — ulanishni sovutishni ishlab chiqaradi, shu jumladan, birodarlari bo'lmagan bitta ulanishni boshqaradigan operator uchun. Bu ochiq kodli qoidalar jadvali allaqachon to'g'ri deb e'lon qilgan granularlik (`scope: "connection"`, `providerErrorRules.ts`), hozirgacha hech qachon hurmat qilinmagan, chunki opencode `HONORS_RULE_LOCK_SCOPE_PROVIDERS` ichida emas. Filial ishlamay qolgan ulanishning sovishini + `backoffLevel` o‘zi yozadi, ulanish doirasi bo‘lgan agentrouter filialini aks ettiradi va har bir model blokini — qaytaradi va quyidagi umumiy yo‘lga hech qachon erishilmaydi.
+- **Kombo kiritilgan** : agentrouter filiali kabi, qamrov atayin `persistUnavailableState`/`isCombo` pasaytirishni e'tiborsiz qoldiradi, birlashgan qo'ng'iroq qiluvchi 429 ga qo'llaniladi. Har bir modeldagi blokirovka bu doiraning zaifroq shakli emas, bu noto'g'ri birlik: u charchagan IP haqida hech narsa aytmaydi, shuning uchun combo aylanish bir qo'ng'iroqni yoqish kafolatlangan.
+- **Qarindoshlar xavfsizligi** : aka-uka allaqachon terminal (banned/credits_exhausted) yoki allaqachon uzoqroq sovutish rejimida bo'lgan birodar hech qachon qayta yozilmaydi.
+- **Eksklyuziv ruxsat etilgan ro'yxat** : `EGRESS_BUCKETED_LOCK_PROVIDERS` kengaytirish - aniq egalik qarori; umumiy simlar yo'q (naqsh #10334/#10419). Qardosh so'rovi uni SQL harfi sifatida takrorlash o'rniga o'sha ruxsat etilgan ro'yxatni bog'laydi, shuning uchun uni kengaytirish bir qatorli o'zgarish bo'lib qoladi.
+- **Egress IP aylanish, har ikki yo'nalishda** : qidirish oynasi (24 soat) chiqish-IP kesh TTL (5 min) dan ancha kengroq, shuning uchun "so'nggi ma'lum bo'lgan IP" joriy holat emas, balki tarixdir. Agar ulanishning proksi-serveri oyna ichida aylantirilsa, qulflanishi mumkin** sog'indim** chinakam umumiy IP (yozilgan IP yangi, tugatilmagan) — va simmetrik tarzda bo'lishi mumkin** keyin aylanib ketgan birodarni sovutib qo'ying** charchagan IP dan. Ikkinchi holat o'sha aka-uka uchun bitta sovutish oynasiga tushadi; ikkalasi ham tarixga asoslangan qidiruv uchun qabul qilingan eng yaxshi harakat chegaralari hisoblanadi.
+- **Narxi** : ikkita cheklangan `proxy_logs` skanerlash ( `idx_pl_timestamp` orqali oyna filtrlangan), faqat 429 chastotada. Yangi indeks yo'q (migratsiya 134 YAGNI). O'rtacha o'lchamdagi real trafik DB nusxasi bo'yicha o'lchanadi; yuqori o'tkazuvchanlik namunasi bir xil oynada mutanosib ravishda ko'proq satrlarni ushlab turadi.
+
+---
 
 ## Boshqa chidamlilik xususiyatlari
 
@@ -614,7 +608,25 @@ errors” bo‘limidan ko‘ring.
 - **Qayta tiklashdan xabardor marshrutizatsiya** (v3.8.0) — ulanishlarni kvotani tiklash vaqti bo'yicha birinchi o'ringa qo'yadi.
 - **Fon rejimining buzilishi** — Javoblari API `background: true` ogohlantirish bilan sinxronlash uchun buzilgan.
 - **Dinamik asboblar chegarasini aniqlash** Asboblar soni chegaralanganda — provayderlarni o'chirib qo'yadi.
-- **Favqulodda tiklanish** `OMNIROUTE_EMERGENCY_FALLBACK` tomonidan boshqariladigan — ; operatorlar uni Feature Flags sahifasidan qayta ishga tushirmasdan bekor qilishi mumkin.
+- **Favqulodda tiklanish** `OMNIROUTE_EMERGENCY_FALLBACK` tomonidan boshqariladigan — ; operatorlar uni Feature Flags sahifasidan qayta ishga tushirmasdan bekor qilishi mumkin. Kombo maqsadlar va avtomatlashtirilgan zondlar (boshqaruv paneli hisobi testi, birlashgan jonli test, baholashlar) hech qachon uni qabul qilmaydi, shuning uchun test sinovdan o'tgan hisob qaydnomasining o'z xatosi haqida xabar beradi.
+
+---
+
+## Qachonki OmniRoute o'zi erishib bo'lmaydigan bo'lsa
+
+Provayderning elektron to'xtatuvchisi, ulanishni sovutish va modelni blokirovka qilish shlyuz ichida ishlaydi. Agar mijoz shlyuzga kira olmasa, u ulanish xatosini oladi. OmniRoute bu muvaffaqiyatsizlikni to'xtata olmaydi. Mijoz qayta urinib ko'rishni va qanday xabarni ko'rsatishni hal qiladi.
+
+OmniRoute tezda ishlamay qoladi va mijoz tomonidan avtomatik ravishda qaytarilmaydi. Shlyuz ishlamay qolganda so'rovlarni to'g'ridan-to'g'ri provayderga yuborish byudjetlar, asosiy siyosatlar, himoya to'siqlari va so'rovlar jurnallarini o'tkazib yuboradi va foydalanuvchining provayder hisobini ogohlantirmasdan to'laydi. OmniRoute holda mijozdan foydalanish uchun uni aniq almashtiring:
+
+- `omniroute config disconnect claude` (yoki `codex`) mijozni o'z provayderiga qaytaradi. U to'xtatilgan shlyuz bilan ishlaydi: u faqat mijozning konfiguratsiya faylini tahrirlaydi va `<DATA_DIR>/backups/<tool>/` da zaxira nusxalarini qayta ishlatadi.
+- `omniroute config reconnect claude` (yoki `codex`) mijozni ulangan paytda saqlangan sozlamalar bilan OmniRoute ga qaytaradi.
+
+- `GET /api/health` autentifikatsiyasiz jonlilikni tekshiradi.
+- `GET /api/health/ping` tayyorlikni tekshiradi, shu jumladan ma'lumotlar bazasi javob beradimi.
+- `GET /api/monitoring/health` autentifikatsiya qilingan qo'ng'iroq qiluvchilarga sog'lig'i haqida chuqurroq ma'lumot beradi.
+- mijozni ishga tushirishdan oldin `omniroute launch <tool>` probe `/api/monitoring/health`. Mahalliy shlyuzni avtomatik ravishda ishga tushirishi mumkin. `--no-start` bilan, erishib bo'lmaydigan shlyuz natijasida `GatewayUnreachable` va chiqish kodi `69`.
+
+Mijozni OmniRoute dan uzish uchun [Mijoz konfiguratsiyasini qaytarishga](../guides/UNINSTALL.md#revert-client-configuration) rioya qiling.
 
 ---
 
@@ -629,70 +641,71 @@ errors” bo‘limidan ko‘ring.
 
 ---
 
-## Runtime holati — agent uchun tezkor ma'lumotnoma
+## Tasdiqlangan model mavjud emas
 
-> Agent qo'llanmasi 40k kontekst byudjetidan oshmasligi uchun `AGENTS.md` → "Resilience
-> Runtime State" bo'limidan (PR #12743) so'zma-so'z ko'chirildi. Bu yuqoridagi bo'limlarning
-> ixcham, agentga mo'ljallangan ko'rinishi; raqamlangan bo'limlar to'liq ma'lumotnoma bo'lib qoladi.
+`MODEL_AVAILABILITY_EVIDENCE_ENABLED` sukut bo'yicha o'chirilgan va uni qayta ishga tushirmasdan yoqish mumkin. Bu doimiy, bir kalitli OpenAI ulanishlari va tekshiriladigan yuqoridagi chat-to‘ldirishlari yoki Responses so‘nggi nuqtasi bilan mos keladigan ulanishlar uchun amal qiladi. Aniq HTTP 404 yuqori oqimga yuborilgan aniq modelni aniqlashi kerak. 24 soat ichida ikkita mustaqil so'rov ushbu ulanish, qayta ko'rib chiqish, so'nggi nuqta va model uchun yo'qligini tasdiqlaydi. Tasdiqlash ikkinchi kuzatuvdan keyin 30 kundan keyin tugaydi. Xuddi shu miqyos uchun qabul qilingan muvaffaqiyatli javob uni tozalaydi va hisob ma'lumotlari yoki so'nggi nuqta o'zgarishlari yangilangan ulanishga yangi tahrirni beradi. Problar hali ham modelni tekshirishi mumkin va ularning nosozliklari tasdiqlashga yordam bermaydi.
 
-OmniRoute da bir-biri bilan bog'liq, lekin alohida uchta vaqtinchalik xato mexanizmi mavjud. Marshrutlash xatti-harakatida nosozlikni qidirganda ularning qamrovini alohida saqlang. Bir qarashda tushunish uchun [3 qatlamli chidamlilik diagrammasi](../diagrams/exported/resilience-3layers.svg) ga qarang (manba: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd)).
+Marshrutlash tasdiqlangan maqsadlarni o'tkazib yuboradi va boshqa ulanish yoki kombinatsiyalangan maqsadni tanlashi mumkin. Tasdiqlangan yo'qligi sababli hech qanday maqsad mos qolmasa, to'g'ridan-to'g'ri chat `404 model_not_found` qaytaradi. Muddati hech qachon mijozga qaragan `Retry-After` ta'minlamaydi. Katalogning ko'rinishi va oddiy sovutish vaqti alohida boshqariladi.
 
-### Provayder Circuit Breaker
+## Ish vaqti holati — agenti tezkor ma'lumotnomasi
 
-**Qamrov**: butun provayder, masalan `glm`, `openai`, `anthropic`.
+> `AGENTS.md` → "Resilience Runtime State" (PR #12743) dan so'zma-so'z ko'chirildi, shuning uchun agent qo'llanmasi 40 ming kontekst byudjeti ostida qoladi. Bu yuqoridagi bo'limlarning siqilgan, agentga qaragan ko'rinishi; raqamlangan bo'limlar to'liq ma'lumotnoma bo'lib qoladi.
 
-**Maqsad**: upstream/xizmat darajasida qayta-qayta xato berayotgan provayderga trafik yuborishni to'xtatish, shunda bitta nosog'lom provayder har bir so'rovni sekinlashtirmaydi.
+OmniRoute uchta o'zaro bog'liq, ammo aniq vaqtinchalik nosozlik mexanizmiga ega. Marshrutlash xatti-harakatlarini tuzatishda ularning doirasini alohida saqlang. Bir qarashda xarita uchun [3 qatlamli chidamlilik diagrammasiga](../diagrams/exported/resilience-3layers.svg) (manba: [diagrams/resilience-3layers.mmd](../diagrams/resilience-3layers.mmd) ) qarang.
 
-**Amalga oshirish**:
+### Provayder o'chirgich
 
-- Asosiy klass: `src/shared/utils/circuitBreaker.ts`
-- Chat gate/ijro ulanishi: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
-- Runtime holati API si: `src/app/api/monitoring/health/route.ts`
-- Umumiy wrapperlar: `open-sse/services/accountFallback.ts`
-- Doimiy saqlanadigan holat jadvali: `domain_circuit_breakers`
+**Qo'llash doirasi** : butun provayder, masalan `glm`, `openai`, `anthropic`.
 
-**Holatlar** (4 ta — `src/shared/utils/circuitBreaker.ts`):
+**Maqsad** : upstream/service darajasida qayta-qayta muvaffaqiyatsizlikka uchragan provayderga trafik yuborishni to'xtating, shuning uchun bitta nosog'lom provayder har bir so'rovni sekinlashtirmaydi.
 
-- `CLOSED`: normal trafik ruxsat etiladi.
-- `DEGRADED`: erta ogohlantirish zonasi — xatolar degradatsiya chegarasidan oshdi, lekin hali uzgich chegarasidan oshmadi; trafik davom etadi, dashboardlar ogohlantirishni ko'rsatadi. Yaroqli ulanish testi yoki yangi xatosiz sokin oyna uni `CLOSED` holatiga qaytaradi (oyna `docs/architecture/RESILIENCE_GUIDE.md` da keltirilgan).
-- `OPEN`: provayder vaqtincha bloklangan; chaqiruvchilar provider-circuit-open javobini oladi yoki combo marshrutlash boshqa targetga o'tadi.
-- `HALF_OPEN`: reset timeout muddati o'tgan; sinov so'roviga ruxsat beriladi. Muvaffaqiyat uzgichni yopadi, xato uni qayta ochadi.
+**Amalga oshirish** :
 
-**Standart qiymatlar** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `src/lib/resilience/settings.ts` dagi `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` orqali ishlatiladi → `src/sse/handlers/chatHelpers.ts` dagi `getCircuitBreaker(provider, …)`). Butun provayder uzgichi `circuitBreakerThreshold` / `circuitBreakerReset` asosida ishlaydi:
+- Asosiy sinf: `src/shared/utils/circuitBreaker.ts`
+- Chat gate/execution simlari: `src/sse/handlers/chatHelpers.ts`, `src/sse/handlers/chat.ts`
+- Ish vaqti holati API: `src/app/api/monitoring/health/route.ts`
+- Umumiy o'ramlar: `open-sse/services/accountFallback.ts`
+- Doimiy holat jadvali: `domain_circuit_breakers`
 
-| Profil     | degradatsiya | ochilish (`circuitBreakerThreshold`) | tiklash (`circuitBreakerReset`) |
-| ---------- | -----------: | -----------------------------------: | ------------------------------: |
-| OAuth      |          `5` |                                  `8` |                           `60s` |
-| API kaliti |          `7` |                                 `12` |                           `30s` |
-| Lokal      |     (hosila) |                                  `2` |                           `15s` |
+**Shtatlar** (4 — `src/shared/utils/circuitBreaker.ts`):
 
-`PROVIDER_PROFILES` shuningdek `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 daq) va `providerCooldownMs` (5/10/1 daq) ni ham belgilaydi: bular **ixtiyoriy global Provider Cooldown ning oyna darvozasi**ni ta'minlaydi (`PROVIDER_COOLDOWN_ENABLED`, standart holda o'chiq) — `open-sse/services/providerCooldownTracker.ts` dagi provayder darajasidagi yozuv faqat `providerFailureWindowMs` ichida `providerFailureThreshold` ta xatodan keyin sovush deb hisoblanadi va keyin `providerCooldownMs` davomida sovuydi. Ular faol uzgichning chegaralari EMAS — ularni uzgich xatti-harakatini kutib sozlamang. Har bir standart qiymatni `OMNIROUTE_PROVIDER_BREAKER_*` va `OMNIROUTE_CIRCUIT_BREAKER_*` muhit o'zgaruvchilari orqali bekor qilish mumkin; runtime uchun aniq ma'lumotnoma jadvali `docs/architecture/RESILIENCE_GUIDE.md` da joylashgan.
+- `CLOSED`: oddiy trafikka ruxsat beriladi.
+- `DEGRADED`: erta ogohlantirish diapazonining — nosozliklari buzilish chegarasini kesib o'tdi, lekin hali to'xtatuvchi chegarani emas; trafik hali ham oqadi, asboblar panelida ogohlantirish ko'rsatiladi. Yaroqli ulanish sinovi yoki yangi nosozliksiz jim oyna uni `CLOSED` ga qaytaradi (`docs/architecture/RESILIENCE_GUIDE.md` oynasi mavjud).
+- `OPEN`: provayder vaqtincha bloklangan; qo'ng'iroq qiluvchilar provayder-ochiq javob oladi yoki birlashtirilgan marshrutlash boshqa maqsadga o'tadi.
+- `HALF_OPEN`: qayta o'rnatish vaqti tugadi; tekshirish so'roviga ruxsat bering. Muvaffaqiyat to'xtatuvchini yopadi, muvaffaqiyatsizlik yana ochadi.
 
-Faqat provayder darajasidagi xato holatlari provayder uzgichini ishga tushirishi kerak:
+**Standartlar** (`open-sse/config/constants.ts` → `PROVIDER_PROFILES`, `DEFAULT_RESILIENCE_SETTINGS.providerBreaker` orqali `src/lib/resilience/settings.ts` → `getCircuitBreaker(provider, …)` da `src/sse/handlers/chatHelpers.ts` iste'mol qilinadi). Butun provayder to'xtatuvchisi `circuitBreakerThreshold` / `circuitBreakerReset` da ishlaydi:
+
+| Profil     | da yomonlashadi | (`circuitBreakerThreshold`) da ochiladi | qayta o'rnatish (`circuitBreakerReset`) |
+| ---------- | --------------: | --------------------------------------: | --------------------------------------: |
+| OAuth      |             `5` |                                     `8` |                                   `60s` |
+| API kaliti |             `7` |                                    `12` |                                   `30s` |
+
+`local` profili (`2` muvaffaqiyatsizliklari / `15s`) `PROVIDER_PROFILES` da ham mavjud, lekin u to'xtatuvchiga ulanmagan: `buildProviderProfile()` (`open-sse/services/accountFallback.ts`) faqat `oauth` yoki `apikey` qabul qiladi va `getProviderCategory()` (`open-sse/config/providerRegistry.ts`) ikkitadan birini qaytaradi (ro'yxatdan o'tmagan provayderlar `apikey` oladi).
+
+`PROVIDER_PROFILES` shuningdek `providerFailureThreshold` (10/15/2), `providerFailureWindowMs` (15/30/5 min ) va `providerCooldownMs` (5/10/1 min ) — OAuth/API key/local ham belgilaydi, bu yerda mahalliy qiymatlar yuqoridagi sababga ko‘ra inert bo‘ladi: bu quvvat** global provayderni kutish vaqtining oyna eshigi** (`PROVIDER_COOLDOWN_ENABLED`, sukut bo'yicha o'chirilgan) — `open-sse/services/providerCooldownTracker.ts` -dagi provayder darajasidagi yozuv faqat `providerFailureWindowMs` ichidagi `providerFailureThreshold` nosozliklaridan keyin sovutish deb hisoblanadi va keyin `providerCooldownMs` uchun soviydi. Ular NOT jonli to'xtatuvchining chegaralari — ularni to'xtatuvchining xatti-harakatiga moslashtirmaydi. Har bir standart `OMNIROUTE_PROVIDER_BREAKER_*` va `OMNIROUTE_CIRCUIT_BREAKER_*` env varslari orqali bekor qilinadi; ish vaqtining aniq mos yozuvlar jadvali `docs/architecture/RESILIENCE_GUIDE.md` da yashaydi.
+
+Faqat provayder darajasidagi nosozlik holatlari provayder to'xtatuvchisini o'chirib qo'yishi mumkin:
 
 ```ts
 (408, 500, 502, 503, 504);
 ```
 
-Ko'pchilik `401`, `403` yoki `429` holatlari kabi oddiy akkaunt/kalit/model xatolari uchun butun provayder uzgichini ishga tushirmang. Ular odatda connection cooldown yoki model lockout ga tegishli. Umumiy API-kalit provayderining `403` holati terminal provayder/akkaunt xatosi deb tasniflanmagan taqdirda tiklanadigan bo'lishi kerak.
+Aksariyat `401`, `403` yoki `429` holatlari kabi oddiy account/key/model xatolari uchun butun provayderni oʻchirgichni oʻchirmang. Ular odatda ulanishni sovutish yoki model blokirovkasiga tegishli. Umumiy API-kalit provayderi `403` agar u terminal provider/account xatosi sifatida tasniflanmasa, qayta tiklanishi kerak.
 
-Breaker fon taymeridan emas, balki dangasa (lazy) tiklashdan foydalanadi. `OPEN` muddati
-tugaganda, `getStatus()`, `canExecute()` va `getRetryAfterMs()` kabi o'qishlar holatni
-`HALF_OPEN` ga yangilaydi, shuning uchun dashboardlar va combo nomzod yaratuvchilar muddati
-o'tgan provayderni abadiy chetda qoldirmaydi.
+To'xtatuvchi fon taymerini emas, balki dangasa tiklashdan foydalanadi. `OPEN` muddati tugagach, `getStatus()`, `canExecute()` va `getRetryAfterMs()` kabi oʻqishlar holatni `HALF_OPEN` ga yangilaydi, shuning uchun asboblar paneli va kombinatsiyalangan nomzod quruvchilar muddati oʻtgan provayderni abadiy chiqarib tashlamaydilar.
 
-### Ulanish cooldowni
+### Ulanishni sovutish
 
-**Qamrov**: bitta provayder ulanishi/akkaunti/kaliti.
+**Qo'llash doirasi** : bitta provayder connection/account/key.
 
-**Maqsad**: bir provayderning boshqa ulanishlari so'rovlarga xizmat ko'rsatishda davom
-etishi uchun, bitta nosoz kalit/akkauntni vaqtincha o'tkazib yuborish.
+**Maqsad** : bir xil provayder uchun boshqa ulanishlarga soʻrovlarga xizmat koʻrsatishda davom etishiga ruxsat berib, bitta yomon key/account vaqtincha oʻtkazib yuboring.
 
-**Amalga oshirish**:
+**Amalga oshirish** :
 
-- Yozish/yangilash yo'li: `src/sse/services/auth.ts::markAccountUnavailable()`
-- Akkauntni tanlash/filtrlash: `src/sse/services/auth.ts::getProviderCredentials...`
-- Cooldown hisoblash: `open-sse/services/accountFallback.ts::checkFallbackError()`
+- Write/update yo'li: `src/sse/services/auth.ts::markAccountUnavailable()`
+- Hisob selection/filtering: `src/sse/services/auth.ts::getProviderCredentials...`
+- Sovutish muddatini hisoblash: `open-sse/services/accountFallback.ts::checkFallbackError()`
 - Sozlamalar: `src/lib/resilience/settings.ts`
 
 Provayder ulanishlaridagi muhim maydonlar:
@@ -706,69 +719,50 @@ errorCode;
 backoffLevel;
 ```
 
-Akkaunt tanlash paytida ulanish quyidagi holatda o'tkazib yuboriladi:
+Hisobni tanlashda ulanish quyidagi hollarda o'tkazib yuboriladi:
 
 ```ts
 new Date(rateLimitedUntil).getTime() > Date.now();
 ```
 
-Cooldownlar ham dangasa ishlaydi: `rateLimitedUntil` o'tmishda qolganda, ulanish yana
-tanlashga mos bo'ladi. Muvaffaqiyatli foydalanilganda, `clearAccountError()` `testStatus`,
-`rateLimitedUntil`, xato maydonlari va `backoffLevel` qiymatlarini tozalaydi.
+Sovutish vaqti ham dangasa: `rateLimitedUntil` o'tmishda bo'lsa, ulanish yana mos bo'ladi. Muvaffaqiyatli foydalanishda `clearAccountError()` `testStatus`, `rateLimitedUntil`, xato maydonlari va `backoffLevel` ni tozalaydi.
 
-Standart ulanish cooldown xatti-harakati:
+Birlamchi ulanishni sovutish harakati:
 
-- OAuth asosiy cooldowni: `5s`.
-- API-kalit asosiy cooldowni: `3s`.
-- API-kalit uchun `429` javobida upstream qayta urinish ko'rsatmalariga (`Retry-After`,
-  reset sarlavhalari yoki tahlil qilinadigan reset matni) mavjud bo'lganda ustunlik
-  berish kerak.
-- Takrorlanuvchi tiklanadigan xatolar eksponensial backoffdan foydalanadi:
+- OAuth bazasini sovutish: `5s`.
+- API-kalit bazasini sovutish: `3s`.
+- API-kalit `429` mavjud bo'lganda yuqori oqimga oid maslahatlarni (`Retry-After`, sarlavhalarni tiklash yoki qayta o'rnatish matni) afzal ko'rishi kerak.
+- Qayta tiklanadigan nosozliklar eksponensial orqaga qaytishdan foydalanadi:
 
 ```ts
 baseCooldownMs * 2 ** failureIndex;
 ```
 
-Thundering-herdga qarshi himoya bir xil ulanishda bir vaqtda yuzaga keladigan xatolarning
-cooldownni qayta-qayta uzaytirishi yoki `backoffLevel`ni ikki marta oshirib yuborishining
-oldini oladi.
+Momaqaldiroqqa qarshi qo'riqchi bir xil ulanishda bir vaqtning o'zida sodir bo'ladigan nosozliklarni qayta-qayta sovutish yoki ikki marta `backoffLevel` oshirishni oldini oladi.
 
-Yakuniy holatlar cooldown emas. `banned`, `expired` (u faqat `EXPIRED_RETRY_MAX` orqali
-N ta cheklangan qayta urinishdan keyin yakuniy holatga aylanadi) va `credits_exhausted`
-ma'lumotlar/sozlamalar o'zgartirilguncha yoki operator ularni qayta o'rnatguncha mavjud
-bo'lmasligi uchun mo'ljallangan. Yakuniy holatlarning ustiga vaqtinchalik cooldown
-holatini yozmang.
+Terminal holatlar sovutish davri emas. `banned`, `expired` (faqat `EXPIRED_RETRY_MAX` orqali N chegaralangan qayta urinishdan so‘ng terminalga aylanadi) va `credits_exhausted` credentials/settings o‘zgarmaguncha yoki operator ularni qayta tiklamaguncha mavjud bo‘lmay qolishi mo‘ljallangan. Vaqtinchalik sovutish holatiga ega terminal holatlarini qayta yozmang.
 
-### Model bloklanishi
+### Modelni blokirovka qilish
 
-**Qamrov**: provayder + ulanish + model.
+**Qo'llash doirasi** : provayder + ulanishi + modeli.
 
-**Maqsad**: ushbu ulanish uchun faqat bitta model mavjud bo'lmasa yoki kvota bilan
-cheklangan bo'lsa, butun ulanishni o'chirib qo'ymaslik.
+**Maqsad** : faqat bitta model mavjud bo'lmasa yoki u ulanish uchun kvotalar cheklangan bo'lsa, butun ulanishni o'chirib qo'ymang.
 
 Misollar:
 
-- Har bir model bo'yicha kvota qo'llab, `429` qaytaradigan provayderlar.
-- Bitta topilmayotgan model uchun `404` qaytaradigan mahalliy provayderlar.
-- Tanlangan Grok rejimlari kabi provayderga xos rejim/model ruxsat xatolari.
+- Har bir model uchun kvota provayderlari `429` qaytarmoqda.
+- Mahalliy provayderlar bitta etishmayotgan model uchun `404` qaytarmoqda.
+- Tanlangan Grok rejimlari kabi provayderga xos mode/model ruxsati xatosi.
 
-Model bloklanishi `open-sse/services/accountFallback.ts` da joylashgan bo'lib, bir xil
-ulanishga boshqa modellarga xizmat ko'rsatishda davom etish imkonini beradi.
+Model blokirovkasi `open-sse/services/accountFallback.ts` ishlaydi va bir xil ulanish boshqa modellarga xizmat ko'rsatishda davom etish imkonini beradi.
 
-### Nosozliklarni tuzatish bo'yicha ko'rsatmalar
+### Nosozliklarni tuzatish bo'yicha qo'llanma
 
-- Agar provayderning barcha kalitlari o'tkazib yuborilsa, provayder breaker holatini va
-  har bir ulanishning `rateLimitedUntil`/`testStatus` qiymatlarini tekshiring.
-- Agar provayder qayta o'rnatish oynasidan keyin ham doimiy ravishda chiqarib
-  yuborilgandek ko'rinsa, kod `getStatus()`/`canExecute()` dan foydalanish o'rniga xom
-  `state`ni o'qiyotganligini tekshiring.
-- Agar bitta provayder kaliti ishlamasa, lekin boshqalari ishlashi kerak bo'lsa, provayder
-  breakeri o'rniga ulanish cooldownini afzal ko'ring.
-- Agar faqat bitta model ishlamasa, ulanish cooldowni o'rniga model bloklanishini afzal
-  ko'ring.
-- Agar holat o'z-o'zidan tiklanishi kerak bo'lsa, unda kelajakdagi vaqt belgisi/qayta
-  o'rnatish taymauti hamda muddati o'tgan holatni yangilaydigan o'qish yo'li bo'lishi
-  kerak. Doimiy holatlar qo'lda ma'lumot yoki konfiguratsiya o'zgarishlarini talab qiladi.
+- Agar provayder uchun barcha kalitlar o'tkazib yuborilgan bo'lsa, ikkala provayderning o'chiruvchi holatini va har bir ulanishning `rateLimitedUntil`/`testStatus` ni tekshiring.
+- Qayta tiklash oynasidan keyin provayder butunlay chiqarib tashlangan bo'lsa, kod `getStatus()`/`canExecute()` dan foydalanish o'rniga raw `state` o'qiyotganligini tekshiring.
+- Agar bitta provayder kaliti ishlamay qolsa, lekin boshqalar ishlashi kerak bo'lsa, provayderni to'xtatuvchidan ko'ra ulanishning sovishini afzal qiling.
+- Agar faqat bitta model muvaffaqiyatsiz bo'lsa, ulanishni sovutishdan ko'ra modelni blokirovka qilishni afzal ko'ring.
+- Agar davlat o'zini o'zi tiklashi kerak bo'lsa, u kelajakda timestamp/reset vaqti va muddati o'tgan holatni yangilaydigan o'qish yo'liga ega bo'lishi kerak. Doimiy holatlar qo'lda hisob ma'lumotlarini yoki konfiguratsiyani o'zgartirishni talab qiladi.
 
 ---
 

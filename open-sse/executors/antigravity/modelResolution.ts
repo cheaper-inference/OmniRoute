@@ -4,24 +4,44 @@ import {
 } from "../../../src/lib/db/models.ts";
 import { resolveAntigravityModelId } from "../../config/antigravityModelAliases.ts";
 
-const ACCOUNT_FLASH_TIERS = new Set([
-  "gemini-3.7-flash-high",
-  "gemini-3.7-flash-medium",
-  "gemini-3.7-flash-low",
+function flashTierIds(family: string): string[] {
+  return ["high", "medium", "low"].map((tier) => `${family}-${tier}`);
+}
+
+/**
+ * Flash ids whose wire id depends on the selected account, mapped to their family's shared
+ * `-tiered` id. Google provisions Flash per account: some accounts list the tier ids, others
+ * only `-tiered` (#16237, #21958). The tier stays in thinkingConfig, which the translator
+ * derives from the requested id, so sending `-tiered` keeps the requested tier.
+ */
+const ACCOUNT_RESOLVED_FLASH_IDS: ReadonlyMap<string, string> = new Map([
+  ...flashTierIds("gemini-3.7-flash").map((id) => [id, "gemini-3.7-flash-tiered"] as const),
+  ...[...flashTierIds("gemini-3.8-flash"), "gemini-3.8-flash", "gemini-3.8-flash-tiered"].map(
+    (id) => [id, "gemini-3.8-flash-tiered"] as const
+  ),
 ]);
 
-async function resolveAccountModel(model: string, connectionId?: string): Promise<string | null> {
-  if (!connectionId || !ACCOUNT_FLASH_TIERS.has(model)) return null;
+/** Fresh discovered model IDs for one active Antigravity connection, or an empty set. */
+export async function getFreshAccountModelIds(connectionId?: string): Promise<ReadonlySet<string>> {
+  if (!connectionId) return new Set();
   try {
-    const models = await getFreshAntigravityModelsForConnection(connectionId);
-    if (models.some((entry) => entry.id === model)) return model;
-    if (models.some((entry) => entry.id === "gemini-3.7-flash-tiered")) {
-      return "gemini-3.7-flash-tiered";
-    }
+    return new Set(
+      (await getFreshAntigravityModelsForConnection(connectionId)).map((entry) => entry.id)
+    );
   } catch {
-    // An unavailable DB must retain the existing MITM/static fallback.
+    // An unavailable DB must retain the existing static-catalog fallback.
+    return new Set();
   }
-  return null;
+}
+
+/** First id the account lists, in order: the requested id, its static alias, then `-tiered`. */
+async function resolveAccountModel(model: string, connectionId?: string): Promise<string | null> {
+  const tieredId = ACCOUNT_RESOLVED_FLASH_IDS.get(model);
+  if (!connectionId || !tieredId) return null;
+  const listed = await getFreshAccountModelIds(connectionId);
+  if (listed.size === 0) return null;
+  const candidates = [model, resolveAntigravityModelId(model), tieredId];
+  return candidates.find((id) => listed.has(id)) ?? null;
 }
 
 /**

@@ -4,18 +4,11 @@
 
 ---
 
-> **Versija:** v3.8.51
-> **Paskutinį kartą atnaujinta:** 2026-06-28
-> **Auditorija:** inžinieriai, prisidedantys prie „OmniRoute“ kūrimo arba kuriantys jo pagrindu veikiančias integracijas.
+> **Versija:** v3.8.51** Auditorija:** Inžinieriai, prisidedantys prie OmniRoute arba kuriantys integracijas.
 >
-> Aukšto lygio architektūros diagramas ir kiekvieno posistemio pagrindimą rasite
-> faile [ARCHITECTURE.md](./ARCHITECTURE.md). Išsamią informaciją apie atskirus posistemius
-> („Auto Combo“, MCP serverį, A2A serverį, įgūdžius, atmintį, debesijos agentus, atsparumą,
-> glaudinimą ir kt.) rasite jiems skirtuose šio `docs/` katalogo failuose.
+> Norėdami sužinoti aukšto lygio architektūros diagramas ir kiekvieno posistemio motyvus, skaitykite [ARCHITECTURE.md](./ARCHITECTURE.md). Norėdami giliai pasinerti į atskirus posistemius (Auto Combo, MCP serveris, A2A serveris, įgūdžiai, atmintis, debesų agentai, atsparumas, glaudinimas ir kt.), žiūrėkite jiems skirtus failus šiame `docs/` kataloge.
 
-Šiame faile aprašoma, **kas šiuo metu yra saugykloje**, kad naujas inžinierius
-galėtų orientuotis jos struktūroje, suprasti vykdymo aplinkos sluoksnius ir žinotų, kur pridėti kodą,
-nekuriant naujų modulių.
+Šiame faile aprašoma** kas šiandien yra saugykloje** kad naujas inžinierius galėtų naršyti medyje, suprasti vykdymo laiko sluoksniavimą ir žinoti, kur pridėti kodą, neišradęs naujų modulių.
 
 ---
 
@@ -289,7 +282,7 @@ Visada importuokite duomenis, sinchronizavimą, OAuth, įgūdžius, atmintį ir 
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `services/`       | Įterptųjų paslaugų sistema: `ServiceSupervisor.ts` (bendras vaikų proceso prižiūrėtojas su operacijos užraktu, skambėjimo buferiu, būklės tikrintuvu), `bootstrap.ts` (proceso lygio registracija ir automatinis paleidimas), `registry.ts` (įrankio → prižiūrėtojo žemėlapis), `apiKey.ts` (AES-256-GCM raktų saugykla), `modelSync.ts` (periodinis modelio sinchronizavimas), `ringBuffer.ts` cirkuliarinis `healthCheck.ts` (5 MB zondas), `types.ts` WebSocket `embedWsProxy.ts` (HTTP proxy), `installers/{ninerouter,cliproxy}.ts`. Žiūrėkite `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                            |
 | `agentSkills/`    | Agent Skills katalogo + generatorius: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → rašo `skills/{id}/SKILL.md`), `openapiParser.ts` (ištraukia REST galinius taškus iš OpenAPI spec), `cliRegistryParser.ts` (ištraukia CLI subkomandas iš bin/cli-registry), `schemas.ts` SkillCoverageSchemaZod: AgentSkillSchema, ListQuerySchema), GenerateBodySchema( `types.ts`,AgentSkillSkillMarkdownSkillCoverageGeneratorReport). Naudoja REST maršrutai (`/api/agent-skills/*`), MCP įrankiai (`omniroute_agent_skills_*`) ir A2A įgūdžiai `list-capabilities`. Žiūrėkite [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Įgūdžių sistema: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plius `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Įgūdžių sistema: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `spend/`          | `batchWriter.ts` (rašymo buferis)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `system/`         | Sistemos lygio pagalbininkai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -315,13 +308,13 @@ Aukščiausio lygio failai `src/lib/`:
 
 #### 3.2.1 `src/lib/db/`
 
-Singleton SQLite duomenų bazė (`getDbInstance()` in `core.ts`, WAL journaling).** Niekada nerašykite neapdorotų SQL maršrutuose ar tvarkytuvėse** — eiti per šiuos modulius.
+Singleton SQLite duomenų bazė (`getDbInstance()` in `core.ts`, WAL journaling).** Niekada nerašykite neapdoroto SQL maršrutuose ar tvarkytuvėse** — eiti per šiuos modulius.
 
 ![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
 > Šaltinis: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domeno moduliai (kiekvienam priklauso viena ar kelios lentelės): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts` `files.ts` `encryption.ts` `evals.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
+Domeno moduliai (kiekvienam turi po vieną ar daugiau lentelių): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts` `readCache.ts` `encryption.ts`, `evals.ts` `healthCheck.ts` `files.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts` `stateReset.ts` `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
 
 `migrations/` turi 168 versijų `.sql` failus (idempotentus, transakcinius) ir paleidžiant jį vykdo `migrationRunner.ts`.
 
@@ -331,7 +324,7 @@ Perkėlimų metu sukurtos lentelės (iš viso 123):
 
 ### 3.3 `src/domain/` — domeno sluoksnis
 
-Domeno paslaugų ir vertinimo sutartys. Kai kurie moduliai iškviečiami tiesioginio užklausos keliu; kitos lieka atskiromis sutartimis. Nemanykite, kad visame kataloge nėra I/O arba kad kiekvieno modulio pakeitimas turi įtakos gamybos maršrutui.
+Domeno paslaugų ir vertinimo sutartys. Kai kurie moduliai iškviečiami tiesioginio užklausos keliu; kitos lieka atskiromis sutartimis. Nemanykite, kad visame kataloge nėra I/O arba kad kiekvieno modulio keitimas turi įtakos gamybos maršrutui.
 
 Tiesioginės politikos paviršiai yra `src/shared/utils/apiKeyPolicy.ts` ir `src/sse/handlers/chat/resolvedModelPolicy.ts`. Tiesioginis kombinuotas valdymas ir tikslinė skiriamoji geba naudoja `open-sse/services/combo.ts`. Išbandytos `policyEngine.ts` ir `comboResolver.ts` sutartys kartu su `src/lib/container.ts` nėra tikrinamo pokalbio užklausos kelio laidai. Planuodami maršruto keitimą laikykite juos atskirai nuo aktyvių paviršių.
 
@@ -343,7 +336,7 @@ Tiesioginės politikos paviršiai yra `src/shared/utils/apiKeyPolicy.ts` ir `src
 | `lockoutPolicy.ts`                         | Modeliniai blokavimo sprendimai                      |
 | `tagRouter.ts`                             | Žymėmis pagrįstas maršrutas                          |
 | `comboResolver.ts`                         | Rezervuota kombinuoto atrankos sutartis              |
-| `connectionModelRules.ts`                  | Vieno jungties modelio filtrai                       |
+| `connectionModelRules.ts`                  | Prijungimo modelio filtrai                           |
 | `modelAvailability.ts`                     | Modelio prieinamumo patikrinimas                     |
 | `degradation.ts`                           | Suprastinto režimo perėjimai                         |
 | `providerExpiration.ts`                    | Pasibaigęs account/key aptikimas                     |
@@ -375,7 +368,7 @@ server/
 
 Padalinti į sufokusuotus pakatalogius:
 
-- `constants/` — `providers.ts` (Zod patvirtintas teikėjų katalogas), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (neišsamęs), `mcpScopes.ts`, `errorCodes.ts`, `batchEndpoints.ts` `publicApiRoutes.ts`, `batch.ts`, `config.ts` `sidebarVisibility.ts` `bodySize.ts` `colors.ts` `appConfig.ts` `visionBridgeDefaults.ts`
+- `constants/` — `providers.ts` (Zod patvirtintas teikėjų katalogas), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (neišsamęs), `mcpScopes.ts`, `errorCodes.ts`, `batch.ts` `publicApiRoutes.ts`, `config.ts`, `batchEndpoints.ts` `sidebarVisibility.ts` `bodySize.ts`, `colors.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
 - `validation/` — `schemas.ts` (~ 80 Zod schemos), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — viešosios API sutartys išsiųstos npm.
 - `types/` — bendrinami TS tipai.
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, plius `devin-desktop`(bendras tapatybės pagalbininkas) ir `claudeIdentity.ts` (registras) `index.ts`
 
-> Pastaba: čia neišvardytus teikėjus aptarnauja `default.ts`, naudodamas bendrąjį su OpenAI suderinamą vykdytoją. Visas teikėjų katalogas (394 teikėjai) yra `src/shared/constants/providers.ts`.
+> Pastaba: čia neišvardytus teikėjus aptarnauja `default.ts`, naudodamas bendrąjį su OpenAI suderinamą vykdytoją. Visas teikėjų katalogas (541 teikėjas) yra `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Svarbiausi dalykai (visas sąrašas po `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikalių įrankių** laidinis `server.ts` (45 kanoniniai `schemas/tools.ts` + atmintis, įgūdžiai, GitHub įgūdžiai, telkinys, žaidimai, papildinys, Notion, Obsidian, vietinio korpuso ir glaudinimo moduliai — sąjunga, skaičiuojama pagal `countUniqueMcpTools`).
+- **Įrankiai** laidinis `server.ts`: kanoninis rinkinys `schemas/tools.ts` plius atmintis, įgūdžiai, agento įgūdžiai, GitHub įgūdžiai, baseinas, žaidimų naudojimas, papildinys, Notion, Obsidian, vietinis korpusas, glaudinimas ir Rosebud moduliai. `countUniqueMcpTools` kiekvieną įrankio pavadinimą skaičiuoja vieną kartą.
 - **3 pervežimai** : stdio, HTTP srautinis, SSE.
-- **33 taikikliai** vykdomas — baziniame sąraše `src/shared/constants/mcpScopes.ts`, visas rinkinys yra kiekvieno įrankio modulio deklaruojamų apimčių sąjunga.
+- **Taikymo sritis** vykdoma vykdymo metu: pagrindinis sąrašas yra `src/shared/constants/mcpScopes.ts`, o visas rinkinys yra kiekvieno įrankio modulio deklaruojamų apimčių sąjunga.
 - Audito lentelė: `mcp_tool_audit` (užpildyta `audit.ts`).
 - Failai: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plius testai pagal `__tests__/`.
 - Visą įrankių katalogą rasite [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Srautinio perdavimo pradmenys ir teikėjų pagalbinės priemonės: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts` `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Srautinio perdavimo pradmenys ir teikėjų pagalbinės priemonės: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -566,35 +559,14 @@ Dažniausiai naudojamos komandos:
 
 ## 8. `scripts/`
 
-Pagal paskirtį suskirstytas į 6 poaplankius.
+Suskirstytas į 6 poaplankius pagal paskirtį.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, taip pat tik skaitymui skirti PR priežiūros pagalbiniai scenarijai:
-  `ci-discriminate.sh` (suskirsto nesėkmingų PR patikrų požymius į nuosavus / paveldėtus /
-  nežinomus, palygindamas su etaloniniu PR arba bazinės šakos klaidos užduotimi) ir `audit-worktree.sh`
-  (nešvarūs failai, apsaugotos sritys, pašalinti patvirtinimai, slopinimų skaičius, likę
-  laikinieji tsconfig failai, PR viršūnė ir vietinė HEAD — prieš priimant vykdytojo PR).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plius tik skaitomos PR `ci-discriminate.sh` pagalbininkai nepavyko patikrinti parašų į nuosavus / paveldėtus / nežinomus, palyginti su nuoroda PR arba bazinės raudonos spalvos problema) ir `audit-worktree.sh` (nešvarūs failai, apsaugoti paviršiai PR pašalinti tvirtinimai, blokavimo skaičiai, likusios tmp tsconfigs, PR head prieš vietinį HEAD — prieš priimant darbuotojo PR ).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` pažymi versijas, aiškiai priskirtas OmniRoute (3.6.x ir senesnėms). Čekis nepaiso datų.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

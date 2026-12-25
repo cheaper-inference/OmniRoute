@@ -4,773 +4,585 @@
 
 ---
 
-> **Nguồn chuẩn:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Cập nhật lần cuối:** 2026-09-01 — v3.8.51
-> **Phạm vi bằng chứng về dịch vụ được lưu trữ:** các quy tắc phía máy chủ được mô tả tại đây đã được xác minh vào
-> 2026-09-01 đối với máy chủ Radar riêng tư có chủ đích tại bản sửa đổi chính xác
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Phần triển khai đó không được phân phối trong
-> kho lưu trữ OSS này; khả năng cung cấp của dịch vụ được lưu trữ vẫn là một trạng thái vận hành riêng biệt.
+> **Nguồn của sự thật:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Ranh giới bằng chứng dịch vụ lưu trữ:** các quy tắc phía máy chủ được mô tả ở đây đã được xác minh vào ngày 18 tháng 12 năm 2026 dựa trên máy chủ Radar cố ý riêng tư ở bản sửa đổi chính xác `main@13c768c1649439566a4979a67dc0b388df09d224`. Việc triển khai đó không được phân phối trong kho lưu trữ OSS này; tính khả dụng được lưu trữ trên máy chủ vẫn ở trạng thái hoạt động riêng biệt.
+>
+> **Trang công khai:** [radar.omniroute.online](https://radar.omniroute.online/) hiển thị danh mục trực tiếp bằng tiếng Anh, với bảng đầy đủ tại [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Trang tiếng Bồ Đào Nha là [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar là một **tiện ích bổ sung tùy chọn** phủ một danh mục mô hình miễn phí được tuyển chọn mới,
-có chữ ký lên trên đường cơ sở của bản phát hành (`FREE_MODEL_BUDGETS` trong
-`open-sse/config/freeModelCatalog.data.ts`). Tiện ích này tồn tại vì bối cảnh gói miễn phí thay đổi
-nhanh hơn nhịp độ phát hành — các nhà cung cấp bổ sung, thu hẹp hoặc ngừng hạn ngạch miễn phí giữa
-các bản phát hành, còn danh mục cơ sở chỉ có thể được làm mới khi một phiên bản mới được phát hành.
+Ra-đa là một** tiện ích bổ sung tùy chọn** phủ một danh mục mô hình miễn phí mới được sắp xếp, đã ký lên trên đường cơ sở phát hành (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Nó tồn tại vì bối cảnh bậc miễn phí di chuyển nhanh hơn so với các nhà cung cấp — nhịp phát hành thêm, thu hẹp hoặc ngừng hạn ngạch miễn phí giữa các bản phát hành và danh mục cơ sở chỉ có thể được làm mới khi có phiên bản mới xuất xưởng.
 
-**Không có nội dung nào đang miễn phí hôm nay ngừng miễn phí vì nguồn cấp dữ liệu từ xa.** Radar không bao giờ
-đặt mục cơ sở sau tường phí; nó chỉ làm mới các trường giới hạn/trạng thái tại thời điểm đọc và có thể
-bổ sung theo lớp các mô hình miễn phí mới được phát hiện giữa các bản phát hành. Người vận hành vẫn có thể ẩn
-một mô hình cục bộ và có thể khôi phục mô hình đó từ cùng bảng điều khiển. Bản thân danh mục cơ sở
-không bao giờ bị sửa đổi trên đĩa — xem
-[Quy tắc hợp nhất lớp phủ tại thời điểm đọc](#read-time-overlay-merge-rules) bên dưới.
+Danh mục phát hành có sẵn mà không có ngôi sao GitHub. Radar làm mới các giới hạn và trạng thái tại thời điểm đọc, đồng thời có thể thêm các mô hình mới được phát hiện giữa các lần phát hành. Người vận hành có thể ẩn và khôi phục mô hình cục bộ. Xem [Quy tắc hợp nhất lớp phủ thời gian đọc](#read-time-overlay-merge-rules).
 
 ---
 
-## Trạng thái cung cấp trong v3.8.51
+## Trạng thái phân phối
 
-Trạng thái sau đây phân biệt những gì bản phát hành OSS này triển khai với các luồng công việc Radar
-về sau. Đây là trạng thái ở cấp độ mã nguồn, không phải lời hứa rằng một môi trường triển khai được lưu trữ cụ thể
-hoặc một tích hợp bên ngoài hiện đang khả dụng.
-
-| Khu vực                            | Trạng thái trong bản phát hành này                                                                                                                                                                                                                                                     |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Máy khách danh mục có chữ ký       | Được triển khai phía sau `RADAR_ENABLED`, với cơ chế đồng ý riêng biệt, xác minh Ed25519, cài đặt/bộ nhớ đệm cục bộ được mã hóa, các tùy chỉnh hiển thị/kích hoạt bền vững, dấu xóa có thể đảo ngược, bộ lập lịch và bảng điều khiển.                                                  |
-| Kích hoạt cộng tác viên            | Bảng điều khiển liên kết đến luồng xác nhận GitHub do máy chủ lưu trữ và chấp nhận khóa `omr_…` hiện có. Điều kiện của cộng tác viên do dịch vụ riêng tư xác định; máy khách OSS không chứa token GitHub hoặc logic cấp phát.                                                          |
-| Kích hoạt bằng khóa người ủng hộ   | Đã triển khai. Khóa thô được xác thực, mã hóa khi lưu trữ, che bớt khi đọc và chỉ được gửi bởi quá trình đồng bộ phía máy chủ. Việc thay đổi hoặc xóa khóa sẽ vô hiệu hóa cả bốn bộ nhớ đệm nguồn cấp phụ thuộc vào quyền lợi.                                                         |
-| Liên kết giới thiệu                | Được triển khai dưới dạng nguồn cấp có chữ ký riêng biệt, được làm mới hàng giờ. Các liên kết cố định được cung cấp ngay cho cấp cộng đồng; các chiến dịch có giới hạn vẫn là dữ liệu cấp trực tiếp.                                                                                   |
-| Ưu đãi dành cho người ủng hộ       | Được triển khai dưới dạng nguồn cấp trực tiếp riêng biệt có chữ ký và trang bảng điều khiển. Máy khách xác thực lại lược đồ quyền lợi đóng, bảo toàn bộ nhớ đệm hợp lệ gần nhất, lọc các mục hết hạn và gắn nhãn rõ ràng cho ưu đãi đối tác.                                           |
-| Thông tin và ghi nhận người ủng hộ | Được triển khai dưới dạng nguồn cấp nghiêm ngặt, có chữ ký và chỉ hoạt động trực tiếp, với ELO do Radar sở hữu, thông tin thực tế về độ mới/xu hướng của danh mục, huy hiệu người ủng hộ cục bộ đã xác minh, trang bảng điều khiển và các lệnh trạng thái/đồng bộ CLI chỉ chạy cục bộ. |
-| Thanh toán và email giao dịch      | Chưa được triển khai trong máy khách OSS. Việc mua hàng, quyên góp, xem xét biên nhận, khôi phục và gửi thư thuộc về dịch vụ riêng tư; khả năng cung cấp dịch vụ lưu trữ vẫn phụ thuộc vào việc triển khai có giám sát và cấu hình nhà cung cấp của dịch vụ đó.                        |
-| Luồng công việc tác tử nghiên cứu  | Không thuộc bản phát hành máy khách này. Nội dung nguồn cấp được tuyển chọn vẫn là dữ liệu phía máy chủ; không có tác tử nghiên cứu tự động nào chạy trong một bản cài đặt OmniRoute.                                                                                                  |
+| Khu vực             | Hành vi của máy khách                                                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Danh mục đã ký      | `RADAR_ENABLED` bật Radar. Việc chọn tham gia sẽ bắt đầu quá trình tải xuống ở phía máy chủ với xác minh Ed25519, bộ nhớ đệm cục bộ và tính năng ghi đè mô hình khi đọc. |
+| Liên kết giới thiệu | Một nguồn cấp dữ liệu được ký riêng cung cấp các liên kết cố định và chiến dịch theo lịch làm mới riêng.                                                                 |
+| Khuyến mãi          | Một nguồn cấp dữ liệu đã ký cung cấp trang Khuyến mãi. Các thẻ hiển thị số tiền, điều kiện, ngày tháng và trạng thái xác minh.                                           |
+| Intel               | Một nguồn cấp dữ liệu đã ký riêng cung cấp thứ hạng, độ mới của danh mục và biến động danh mục. Trang Radar liên kết đến Intel khi có bộ nhớ đệm.                        |
+| CLI                 | Các lệnh `omniroute radar status` và `omniroute radar sync` sử dụng API cục bộ.                                                                                          |
 
 ---
 
 ## Trình đọc thông báo công khai
 
-Trình đọc thông báo dùng chung tách biệt với cờ tính năng Radar. Trang chủ dashboard và
-trình xem Changelog lấy tệp `news.json` công khai của kho lưu trữ thông qua một yêu cầu `GET` thuần túy tới
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Chúng không gửi bất kỳ cài đặt Radar, prompt, cấu hình
-nhà cung cấp, bản ghi sử dụng hay trạng thái bỏ qua cục bộ nào.
+Trình đọc thông báo chung tách biệt với cờ tính năng Radar. Trang chủ của dashboard và trình xem
+Changelog lấy `news.json` công khai của repository thông qua một yêu cầu `GET` đơn giản đến
+`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Chúng không gửi cài đặt Radar, lời nhắc, cấu
+hình nhà cung cấp, bản ghi sử dụng hoặc trạng thái loại bỏ cục bộ nào.
 
-`news.json` sử dụng schema v2 đóng được triển khai bởi `parseNewsPayload()`:
+`news.json` sử dụng schema v2 khép kín được triển khai bởi `parseNewsPayload()`:
 
-- `schemaVersion: 2` và tập hợp `items[]` có giới hạn;
-- các giá trị `id` thông báo ổn định, duy nhất;
-- các trường `active` và `publishedAt` theo ISO được khai báo rõ ràng;
-- nội dung tiếng Anh bắt buộc cùng nội dung bản địa hóa tùy chọn;
-- các liên kết HTTPS tùy chọn không yêu cầu thông tin xác thực và biểu tượng thuộc danh sách cho phép;
-- lựa chọn mục đang hoạt động mới nhất trước, dự phòng ngôn ngữ về tiếng Anh và bỏ qua cục bộ theo từng ID.
+- `schemaVersion: 2` và một bộ sưu tập `items[]` có giới hạn;
+- các giá trị `id` thông báo ổn định và duy nhất;
+- các trường `active` và `publishedAt` theo định dạng ISO rõ ràng;
+- nội dung tiếng Anh bắt buộc với nội dung bản địa hóa tùy chọn;
+- các liên kết HTTPS không yêu cầu thông tin xác thực tùy chọn và biểu tượng nằm trong danh sách cho phép;
+- lựa chọn thông báo đang hoạt động mới nhất trước, dự phòng locale về tiếng Anh và loại bỏ cục bộ theo từng ID.
 
-Trình phân tích cú pháp tạm thời chấp nhận định dạng số ít trước đây `{ active, title, message, ... }` để
-các fork cũ có thể chuyển đổi mà không làm hỏng chế độ xem Changelog. Các feed không hợp lệ sẽ không có tác dụng. Mục
-khởi chạy Radar được phát hành với `active: false`; việc đổi thành `true` là một hành động phát hành riêng biệt
-sau khi hợp nhất và triển khai, đồng thời không thay đổi `RADAR_ENABLED` hoặc lựa chọn đồng bộ feed độc lập.
+Bộ phân tích tạm thời chấp nhận dạng đơn trước đây `{ active, title, message, ... }` để các fork cũ
+có thể di chuyển mà không làm hỏng chế độ xem Changelog. Các feed không hợp lệ sẽ không có hiệu lực.
+Mục nhập phát hành Radar được cung cấp với `active: false`; việc đổi thành `true` là một hành động
+phát hành riêng sau khi hợp nhất và triển khai, đồng thời không thay đổi `RADAR_ENABLED` hay tùy chọn
+đồng bộ feed độc lập.
+
+### Mức độ nghiêm trọng và thời hạn (v3, tùy chọn)
+
+Khi bật cờ tính năng `ANNOUNCEMENT_SEVERITY_ENABLED` (mặc định tắt), trình đọc cũng hiểu dạng biểu
+diễn v3 của cùng kênh này, được phát hành tại `public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` trong `src/shared/utils/releaseNotes.ts`). Khi cờ này tắt, dashboard chỉ đọc
+`news.json`, chính xác như trên, và không bao giờ yêu cầu tệp v3.
+
+`parseSeverityNewsPayload()` xác thực schema v3 khép kín:
+
+- `schemaVersion: 3`, các trường mục giống v2, cùng với `severity` bắt buộc là `info`, `warning`
+  hoặc `critical` và `expiresAt` tùy chọn (ngày-giờ ISO, sau `publishedAt`);
+- một mục `critical` phải có `expiresAt`; không có hộp thoại chặn, mục critical là một biểu ngữ được
+  làm nổi bật và có thể loại bỏ;
+- các giới hạn giống v2: ID duy nhất, liên kết HTTPS không yêu cầu thông tin xác thực, biểu tượng
+  nằm trong danh sách cho phép và nội dung tiếng Anh bắt buộc.
+
+Quy tắc đọc (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- yêu cầu v3 là một `GET` không yêu cầu thông tin xác thực với giới hạn kích thước tính theo byte
+  (64 KiB) và giới hạn thời gian (5 s);
+- feed v3 hợp lệ có quyền quyết định, kể cả khi rỗng, vì vậy một thông báo rút lại được công bố trong
+  v3 sẽ không làm mục v2 xuất hiện trở lại; tệp v3 không khả dụng, quá lớn hoặc không hợp lệ sẽ dự
+  phòng về `news.json`;
+- v2 và dạng đơn trước đây giữ nguyên hành vi và được đọc là `info`;
+- một mục hiển thị khi `publishedAt <= now < expiresAt`; dashboard đánh giá lại vào thời điểm xuất
+  bản hoặc hết hạn tiếp theo (`nextNewsTransitionMs()`), vì vậy một thông báo có giới hạn thời gian
+  sẽ rời khỏi trang đang mở mà không cần tải lại hoặc tạo yêu cầu mới;
+- Trang chủ hiển thị một thông báo, được xếp hạng theo mức độ nghiêm trọng rồi đến ngày, bỏ qua các ID
+  đã bị loại bỏ (việc loại bỏ vẫn theo từng ID); tab tin tức Changelog giữ thứ tự thời gian và nêu
+  mức độ nghiêm trọng của từng mục.
+
+Tệp v3 phải giữ nguyên các ID và trạng thái kích hoạt như `news.json` (các mục Radar vẫn là
+`active: false`); `tests/unit/news-feed-contract.test.ts` cố định điều này.
 
 ---
 
-## Cờ: `RADAR_ENABLED` (mặc định tắt)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar được kiểm soát xuyên suốt bởi cờ tính năng `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, danh mục `policies`,
-`defaultValue: "false"`).
+## Cờ: `RADAR_ENABLED` (màn hình được bật theo mặc định; đồng bộ hóa cần chọn tham gia)
 
-**Khi cờ bị tắt, bề mặt tính năng không tồn tại:**
+Cờ tính năng `RADAR_ENABLED` hiển thị các màn hình Radar theo mặc định
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, danh mục `policies`,
+`defaultValue: "true"`). Việc tải xuống nguồn cấp dữ liệu cần có sự đồng ý riêng.
 
-- Tất cả endpoint `/api/radar/*`, bao gồm việc đọc và ghi trạng thái mô hình cục bộ,
-  trả về `404` trước khi truy cập bất kỳ mô-đun Radar nào.
-- Các màn hình dashboard (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) hiển thị
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) trả về đường cơ sở không bị thay đổi —
-  cùng số lượng mục, cùng giá trị, mọi mục đều được gắn `origin: "baseline"` — và không bao giờ
-  đọc bộ nhớ đệm feed.
-- Không có lệnh gọi mạng Radar nào được thực hiện; mỗi mô-đun đồng bộ trả về `{ status: "disabled" }`
-  trước khi truy cập `fetch`.
+**Khi cờ được tắt rõ ràng:**
 
-Đây là một cổng siêu tập hợp nghiêm ngặt: bật cờ chỉ mở khóa các _màn hình_, không
-hơn. Việc này không tải dữ liệu lên, không bắt đầu đồng bộ nền và không thay đổi
-định tuyến hay lựa chọn mô hình — hãy xem lựa chọn tham gia riêng biệt bên dưới.
+- Các thao tác đọc và ghi API Radar trả về `404` trước bước xác thực, bao gồm
+  các endpoint trạng thái mô hình cục bộ.
+- Các trang danh mục Radar, combo, ưu đãi và Intel hiển thị `notFound()`.
+  Thiết lập có hướng dẫn sẽ hiển thị thông báo cờ đã bị tắt khi cố tải một nhà cung cấp.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) trả về baseline chưa bị thay đổi —
+  cùng số lượng mục, cùng các giá trị, mọi mục đều được gắn thẻ `origin: "baseline"` —
+  và không bao giờ đọc bộ nhớ đệm nguồn cấp dữ liệu.
+- Mỗi mô-đun đồng bộ hóa trả về `{ status: "disabled" }` trước khi liên hệ với dịch vụ nguồn cấp dữ liệu.
 
 ---
 
-## Đồng bộ dữ liệu là một lựa chọn tham gia RIÊNG BIỆT — cam kết về quyền riêng tư
+## Đồng bộ dữ liệu là tùy chọn riêng — cam kết về quyền riêng tư
 
-Việc bật `RADAR_ENABLED` chỉ mở khóa giao diện người dùng. Đồng bộ feed yêu cầu lựa chọn tham gia thứ hai,
-độc lập, được lưu trong `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migration `136_radar_cache_settings.sql`). `syncRadar()` kiểm tra cả cờ _và_ lựa chọn
-tham gia trước khi thực hiện bất kỳ lệnh gọi mạng nào:
+Tùy chọn tham gia đồng bộ được lưu trong `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+bản di chuyển `136_radar_cache_settings.sql`). `syncRadar()` kiểm tra cờ và sự đồng thuận trước khi liên hệ với dịch vụ nguồn cấp dữ liệu:
 
 ```
-Cờ tắt               → { status: "disabled" }   — không có lệnh gọi mạng
-Không chọn tham gia  → { status: "opt_out" }    — không có lệnh gọi mạng
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Khi cả hai đều được bật, luồng đồng bộ là:
+Trước khi tham gia, bộ lập lịch vẫn ở trạng thái không hoạt động, danh mục cung cấp phiên bản cơ sở của bản phát hành, còn các trình đọc nguồn cấp dữ liệu không cung cấp dữ liệu và siêu dữ liệu đã lưu trong bộ nhớ đệm.
 
-1. `GET <feed base URL>/v1/catalog/latest` với `x-omniroute-radar-schema: 2` và header
-   `Authorization: Bearer <supporter key>` tùy chọn (xem bên dưới). Khi không có header schema, máy chủ mặc định
-   sử dụng cấu phần chuyển tiếp v1 được ký riêng, nhờ đó các máy khách cũ đã cài đặt vẫn tiếp tục
-   nhận được bản cập nhật.
-2. Đây là luồng ứng dụng chỉ tải xuống, nhưng vẫn là một yêu cầu HTTPS. Cơ sở hạ tầng
-   được lưu trữ nhận siêu dữ liệu kết nối thông thường, chẳng hạn như địa chỉ IP nguồn. Khi supporter
-   key được cấu hình, quá trình đồng bộ cũng gửi key đó trong header Bearer để dịch vụ có thể xác định
-   quyền lợi. Tại đúng bản sửa đổi máy chủ riêng được xác định trong ranh giới bằng chứng ở trên,
-   việc thống kê yêu cầu feed sử dụng hash của key, dữ liệu sử dụng tổng hợp và HMAC rút gọn xoay vòng hằng ngày
-   của IP để phục vụ việc xem xét lạm dụng thủ công; các bảng đó không lưu key hay IP ở dạng thô.
-   Nhật ký truy cập cơ sở hạ tầng và hộp thư đi phân phối được mã hóa là các ranh giới vận hành
-   riêng biệt.
-3. OmniRoute không bao giờ gửi prompt, phản hồi, cuộc trò chuyện, thông tin xác thực của nhà cung cấp, lưu lượng mô hình,
-   thời gian hoạt động, độ trễ hoặc cấu hình nhà cung cấp cục bộ tới dịch vụ Radar.
-4. Phản hồi được xác minh, kiểm tra tính hợp lệ và lưu vào bộ nhớ đệm cục bộ (xem
-   [Mô hình bảo mật](#security-model)). Radar có đúng bốn đường dẫn mạng phía máy chủ:
-   `syncRadar()` cho danh mục, `syncRadarReferrals()` cho giới thiệu và
-   `syncRadarOffers()` / `syncRadarIntel()` cho ưu đãi và Intel chỉ dành cho người ủng hộ.
+Khi cờ và tùy chọn tham gia đều được bật, quá trình đồng bộ phía máy chủ sẽ tải các nguồn cấp dữ liệu Radar đã xuất bản qua HTTPS. Yêu cầu danh mục sử dụng `x-omniroute-radar-schema: 2`. Các bên tự lưu trữ có thể xuất bản một hiện vật v1 được ký riêng cho các máy khách không cung cấp tiêu đề schema.
 
-**Supporter key** là một Bearer token tùy chọn (`radar_settings.supporter_key`)
-cho phép dịch vụ feed quyết định cấp nào sẽ được cung cấp (xem
-[Các cấp](#tiers-community-and-live)). Key này:
+Dịch vụ nguồn cấp dữ liệu nhìn thấy địa chỉ IP nguồn. Nếu bạn cho phép [Mở khóa bằng sao](#star-unlock), OmniRoute chỉ gửi GitHub token đến Radar để xác minh lượt đánh dấu sao. Dịch vụ này gửi pass đã lưu, trong đó có GitHub user ID và login của bạn, cùng mỗi lần đồng bộ danh mục, chương trình khuyến mãi, ưu đãi hoặc Intel. Các yêu cầu health và referrals không kèm pass.
 
-- Được lưu trữ **ở trạng thái nghỉ dưới dạng mã hóa** bằng cùng các helper AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) được dùng cho thông tin xác thực của nhà cung cấp.
-- Được đặt thông qua `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) và
-  **không bao giờ được trả lại nguyên dạng** — phản hồi trả về dạng đã che (`omr_****abcd`).
-- Việc thay đổi hoặc xóa key sẽ vô hiệu hóa nguyên tử các bộ nhớ đệm danh mục, giới thiệu, ưu đãi và Intel. Lần
-  đồng bộ/đọc tiếp theo sẽ xác định quyền lợi mới ở phía máy chủ; việc lưu key tự nó không
-  tạo yêu cầu mạng hoặc sử dụng key kích hoạt dùng một lần.
-- Được gửi tới dịch vụ feed dưới dạng Bearer token trong yêu cầu GET đồng bộ — không có thông tin nào khác về
-  key rời khỏi máy khách.
+Radar sync không bao giờ gửi prompt, phản hồi, cuộc trò chuyện, thông tin xác thực của nhà cung cấp, lưu lượng mô hình, thời gian hoạt động, độ trễ hoặc cấu hình nhà cung cấp cục bộ. OmniRoute xác minh từng phản hồi nguồn cấp dữ liệu trước khi lưu payload của phản hồi vào bộ nhớ đệm. Xem [Mô hình bảo mật](#security-model).
+
+Bộ lập lịch kiểm tra danh mục, ưu đãi cũ và Intel khoảng một lần mỗi ngày. Đối với các nguồn cấp dữ liệu này, một phiên bản khớp có thể gia hạn `fetchedAt` mà không thay thế payload đã lưu trong bộ nhớ đệm. Referrals và promotions có thời hạn mới là sáu giờ. Referrals cũng có thể được làm mới khi đọc. Việc tắt đồng bộ sẽ xóa các bộ nhớ đệm nguồn cấp dữ liệu đã ký, star pass và GitHub token. Các tùy chỉnh mô hình cục bộ được giữ nguyên.
 
 ---
 
-## Quy tắc truy cập và an toàn được hiển thị trước khi chọn tham gia
+## Quy tắc truy cập và an toàn được hiển thị trước khi bật tùy chọn
 
-Bảng điều khiển chưa kích hoạt hiển thị các quy tắc này từ
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **trước** một trong hai thao tác kích hoạt.
-Thang truy cập chuẩn là:
-
-| Cấp độ                       | Điều kiện đủ                                                                                   | Quyền truy cập                                          | Quy tắc lặp lại/hết hạn                                                     |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Cộng đồng                    | Bất kỳ ai; không cần khóa                                                                      | Toàn bộ danh mục bị trì hoãn khoảng 30 ngày             | Luôn khả dụng; không cấp phát                                               |
-| Gắn sao + theo dõi           | GitHub OAuth xác minh cả việc gắn sao cho kho lưu trữ và theo dõi chủ sở hữu                   | Một lần đọc danh mục trực tiếp, sau đó về Cộng đồng     | Một lần cấp phát cho mỗi lượt đăng nhập; không bao giờ cấp lại              |
-| Cộng tác viên Top 10         | Vị trí 1–10 trong bảng xếp hạng tuần hoàn chỉnh gần nhất                                       | 365 ngày trực tiếp                                      | Yêu cầu nhận khi cần; việc rời bảng xếp hạng không rút ngắn thời hạn đã cấp |
-| Cộng tác viên Top 100        | Vị trí 11–100 trong bảng xếp hạng đó                                                           | 90 ngày trực tiếp                                       | Áp dụng cùng quy tắc yêu cầu nhận theo nhu cầu/đảm bảo tính lũy đẳng        |
-| Gói mua của người ủng hộ     | Mua một lần cho thời hạn 6 tháng, 1 năm hoặc trọn đời                                          | Danh mục trực tiếp, ưu đãi trực tiếp có chữ ký và Intel | Không tự động gia hạn                                                       |
-| Khoản quyên góp/cấp thủ công | Khoản quyên góp được chủ sở hữu xét duyệt hoặc do chủ sở hữu cấp trong số ngày cụ thể/trọn đời | Cùng quyền truy cập trực tiếp trong thời hạn được cấp   | Việc cấp được kiểm tra và đảm bảo tính lũy đẳng                             |
-
-Các PR đã hợp nhất, commit và số dòng thay đổi **chỉ là dữ liệu đầu vào cho bảng xếp hạng**. Một lượt đăng nhập ngoài Top 100 sẽ
-không nhận được quyền dành cho cộng tác viên, bất kể số lượng PR. Các gói mua có thời hạn, khoản quyên góp, thời hạn dành cho cộng tác viên và
-quyền cấp thủ công được cộng dồn từ ngày hết hạn hiện tại; quyền trọn đời được ưu tiên cao nhất. Thay đổi thứ hạng không bao giờ
-thu hồi hoặc rút ngắn hồi tố thời gian đã được cấp.
-
-Giấy phép được lưu trữ trên máy chủ dành cho cá nhân và quy tắc hiển thị cho người dùng là mỗi lần chỉ được có một bản cài đặt đang hoạt động. Bản phát hành này
-**không** tuyên bố có khóa phần cứng: quá trình đồng bộ OSS không lấy dấu vân tay phần cứng hoặc duy trì
-hợp đồng thuê thiết bị bằng mật mã. Ở bản sửa đổi máy chủ riêng đã được xác minh nêu trên, biện pháp thực thi đã triển khai
-là xác thực quyền truy cập cùng với tín hiệu yêu cầu xem xét thủ công khi cùng một khóa trực tiếp được ghi nhận từ địa chỉ IP riêng biệt thứ tư
-trong vòng 24 giờ. Tín hiệu đó không bao giờ tự động chặn hoặc thu hồi khóa. Quá trình khôi phục
-thu hồi và thay thế khóa bị mất trong khi giữ nguyên ngày hết hạn hiện có; quá trình này không khởi động lại
-thời hạn đã mua hoặc được cấp.
-
-Các ưu đãi trực tiếp được tuyển chọn thủ công và có thể thay đổi hoặc hết hạn. Màn hình chọn tham gia cũng nêu rõ
-ranh giới quyền riêng tư chính xác: siêu dữ liệu danh mục/giới thiệu có chữ ký được tải xuống; khóa hợp lệ còn mở khóa
-các ưu đãi có chữ ký và Intel; khóa Bearer và siêu dữ liệu kết nối thông thường được gửi đến dịch vụ lưu trữ;
-các prompt, phản hồi, cuộc hội thoại, thông tin xác thực của nhà cung cấp, lưu lượng mô hình, thời gian hoạt động, độ trễ và cấu hình
-nhà cung cấp cục bộ thì không.
+Bảng điều khiển không hoạt động hiển thị các quy tắc truy cập đồng bộ hóa và quyền riêng tư trước nút bật tùy chọn. Xem [Mở khóa bằng sao](#star-unlock) để biết các quy tắc truy cập của máy chủ nguồn cấp dữ liệu.  
+Các chương trình khuyến mãi có ngày kết thúc sẽ hết hạn vào thời điểm được ghi trong nguồn cấp dữ liệu.
 
 ---
 
-## Nhận khóa người ủng hộ
+## Kích hoạt từ đầu đến cuối và thiết lập có hướng dẫn
 
-Màn hình kích hoạt (`/dashboard/radar`) liên kết đến hai quy trình để **nhận** khóa
-người ủng hộ. Bản thân kho lưu trữ OSS không bao giờ phát hành khóa, không bao giờ chạy mã thanh toán và
-**không bao giờ nêu giá** — giá được quyết định và hiển thị hoàn toàn trên các
-trang đích, không phải trong kho lưu trữ này (quyết định đặc tả D14).
+1. Mở `/dashboard/radar` và chọn **Giữ cho danh mục luôn được cập nhật**, hoặc chấp nhận
+   các bản cập nhật trực tiếp trên `/dashboard/free-tiers`. Cả hai thao tác đều lưu sự đồng ý bằng
+   `POST /api/radar/settings` và `{ optIn: true }`.
+2. Chờ trang đồng bộ danh mục hoặc chọn **Đồng bộ ngay**, sau đó xác nhận phiên bản và thời gian tìm nạp được hiển thị. Một
+   `GET /api/radar/status` đã xác thực sẽ hiển thị trạng thái chọn tham gia
+   và trạng thái bộ nhớ đệm cho từng nguồn cấp dữ liệu. `POST /api/radar/sync-all` có thể làm mới tất cả nguồn cấp dữ liệu.
+3. Mở `/dashboard/radar/setup?provider=<provider>` và làm theo hướng dẫn thiết lập của nhà cung cấp. Lưu kết nối của bạn thông qua trang tổng quan Nhà cung cấp, quay lại Radar và chọn **Kiểm tra kết nối**.
+4. Mở `/dashboard/radar/combos` sau khi các kết nối nhà cung cấp tương thích đã hoạt động.
+   Xem xét nhóm được đề xuất và tạo một tổ hợp.
+5. Tải lại Radar và trang thiết lập để xác nhận sự đồng ý, danh mục được lưu trong bộ nhớ đệm và kết nối nhà cung cấp vẫn được duy trì.
 
-- **"Tôi là người đóng góp"** — mở `RADAR_CONTRIBUTOR_CLAIM_URL` (mặc định
-  `https://radar.omniroute.online/auth/github`), một quy trình yêu cầu quyền lợi qua GitHub OAuth được lưu trữ trên
-  máy chủ Radar riêng tư. Quy trình này kiểm tra bảng xếp hạng hoàn chỉnh mới nhất theo tuần: Top 10 nhận được 365 ngày
-  và các vị trí 11–100 nhận được 90 ngày. Ngoài Top 100, số lượng PR không bao giờ cấp quyền truy cập; thay vào đó,
-  quy trình sẽ kiểm tra cấp độ dùng một lần riêng biệt dựa trên việc đánh dấu sao + theo dõi.
-- **"Ủng hộ dự án"** — mở `RADAR_SUPPORTER_PLANS_URL` (mặc định
-  `https://radar.omniroute.online/planos`), trang được lưu trữ dành cho các tùy chọn thanh toán một lần gồm 6 tháng, 1 năm và
-  trọn đời. Trang OSS vẫn không hiển thị bất kỳ giá trị tiền tệ nào.
+## Liên kết bảng quản trị riêng tư
 
-Cả hai URL đều được phân giải phía máy chủ (`src/lib/radar/links.ts`, cùng mẫu ghi đè bằng biến môi trường
-như `RADAR_FEED_URL`) và được chuyển tiếp đến bảng điều khiển thông qua phản hồi
-`GET /api/radar/settings` hiện có (`contributorClaimUrl`, `supporterPlansUrl`) — thành phần
-máy khách không bao giờ tự đọc `process.env`.
+`RADAR_ADMIN_URL` tùy chọn thêm **Quản trị Radar ↗** ngay sau mục Radar hướng đến người dùng
+trong phần thanh bên Chi phí. Giá trị này cố ý không có mặc định: khi biến này chưa được thiết lập
+hoặc không hợp lệ, thanh bên tĩnh, bảng lệnh và màn hình tùy chỉnh thanh bên sẽ không chứa mục
+quản trị hay URL riêng tư.
 
-| Biến                          | Mục đích                                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Ghi đè URL yêu cầu quyền lợi dành cho người đóng góp (mặc định `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Ghi đè URL các gói dành cho người ủng hộ (mặc định `https://radar.omniroute.online/planos`).                  |
+Giá trị được phân giải ở phía máy chủ và chỉ được chuyển tiếp thông qua phản hồi
+`GET /api/settings` được xác thực bằng quyền quản lý đến một phiên dashboard đã xác thực, hoặc đến
+chủ sở hữu vòng lặp cục bộ đáng tin cậy trong quá trình khởi tạo cục bộ không cần đăng nhập. Xác thực
+CLI, dịch vụ nội bộ và khóa API có phạm vi quản lý không nhận được giá trị này. Trình duyệt xác thực
+lại phản hồi trước khi tạo liên kết bên ngoài, liên kết này được mở với `noopener noreferrer`.
 
-### Khôi phục khóa người ủng hộ bị mất
-
-Điểm truy cập khôi phục của dịch vụ được lưu trữ là `https://radar.omniroute.online/recover`; liên kết này cũng
-có trên trang các gói. Việc khôi phục vẫn diễn ra hoàn toàn bên ngoài máy khách OSS vì bản cài đặt cục bộ
-không bao giờ nhận được e-mail của người mua/người đóng góp và không thể tái tạo khóa thô từ
-các cài đặt đã mã hóa.
-
-1. Gửi e-mail được liên kết với khóa. Dịch vụ trả về cùng một trang xác nhận tiếp nhận bất kể
-   có giấy phép có thể khôi phục hay không, vì vậy biểu mẫu không làm lộ danh sách tài khoản.
-2. Nếu đủ điều kiện, tiến trình giao nhận sẽ gửi một liên kết dùng một lần có thời hạn ngắn. Khi mở, liên kết này lập tức chuyển
-   token vào cookie `HttpOnly`/`Secure` tạm thời đã mã hóa và chuyển hướng đến URL
-   `/recover` sạch; trang không chứa token, e-mail, khóa cũ hay khóa thay thế.
-3. Xác nhận việc thu hồi. Dịch vụ riêng tư sẽ thu hồi khóa trước đó, tạo khóa thay thế với
-   cùng gói/ngày hết hạn và xếp khóa đó vào hàng đợi gửi e-mail trong một giao dịch. Khóa thay thế không bao giờ
-   được trả về trình duyệt.
-4. Dán khóa thay thế vào `/dashboard/radar`. Khóa cũ lúc này phải hạ xuống `community`;
-   khóa thay thế phải tạo ra một lần đồng bộ `live` đã xác minh. Việc mở lại cùng liên kết khôi phục phải thất bại với
-   phản hồi chung chung cho biết liên kết không hợp lệ/đã hết hạn.
-
-Tuyến khôi phục được lưu trữ và tiến trình thư có thể hiện diện trong mã nhưng vẫn không khả dụng trong một
-bản triển khai cụ thể. Không được coi quy trình là sẵn sàng cho môi trường sản xuất cho đến khi máy chủ đã được triển khai, nhà cung cấp
-dịch vụ gửi thư đã được cấu hình với người nhận được kiểm soát và toàn bộ liên kết dùng một lần đã được kiểm thử.
-
-Khi khách truy cập đã có khóa (`omr_` + 40 ký tự hex), màn hình kích hoạt
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) cung cấp ô nhập để dán khóa làm phương thức
-chính: việc dán khóa và gửi sẽ thực hiện `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) trong một lần gọi — dán khóa vừa thiết lập khóa vừa đăng ký tham gia,
-qua đó mở khóa màn hình. Định dạng (`omr_` + 40 ký tự hex) trước tiên được kiểm tra phía máy khách
-bằng hàm trợ giúp dùng chung `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-như một tiện ích UX; trong mọi trường hợp, schema Zod của máy chủ vẫn là bước kiểm tra có thẩm quyền. Sau khi
-khóa được thiết lập, màn hình kích hoạt sẽ hiển thị dạng đã che (`supporterKeyMasked` từ
-`GET /api/radar/settings`) thay vì ô nhập trống, cùng với nút điều khiển "thay đổi khóa" để
-dán khóa mới — khóa thô không bao giờ được hiển thị lại. Hai nút yêu cầu quyền lợi/các gói ở trên
-vẫn là cách để _nhận_ khóa ngay từ đầu; ô nhập này là nơi người vận hành
-đã có khóa kích hoạt khóa đó.
-
-### Kích hoạt đầu cuối và thiết lập có hướng dẫn
-
-Dịch vụ feed riêng tư và máy khách OSS này có một ranh giới được chủ ý giới hạn chặt chẽ: dịch vụ
-phát hành và xác thực khóa người ủng hộ, trong khi bản cài đặt OmniRoute cục bộ mã hóa khóa,
-đồng bộ các tạo tác đã ký ở phía máy chủ và hướng dẫn thiết lập nhà cung cấp. Thứ tự xác thực có hỗ trợ là:
-
-1. Lấy khóa mới được cấp hoặc đã khôi phục từ quy trình xác nhận dành cho người đóng góp, plans/checkout, quy trình
-   khôi phục, hoặc từ một đơn vị vận hành máy chủ riêng được ủy quyền. Không dán khóa thô vào nhật ký,
-   ảnh chụp màn hình, bình luận trong issue hoặc đối số dòng lệnh.
-2. Bật cờ tính năng `RADAR_ENABLED` trên bản cài đặt OmniRoute cục bộ. Thao tác này hiển thị giao diện người dùng
-   nhưng vẫn không hoạt động trên mạng cho đến khi tùy chọn đồng ý riêng biệt được lưu.
-3. Mở `/dashboard/radar`, dán khóa và kích hoạt. Trình duyệt gửi một yêu cầu cục bộ
-   `POST /api/radar/settings` với `{ optIn: true, supporterKey }`; khóa được mã hóa cục bộ và
-   phản hồi chỉ chứa `omr_****<last4>`.
-4. Để màn hình kích hoạt chạy quá trình đồng bộ danh mục, hoặc chọn **Đồng bộ ngay**. Xác nhận rằng trang
-   hiển thị `live`, phiên bản nguồn cấp dữ liệu và thời gian tìm nạp. Để chẩn đoán cục bộ có xác thực,
-   `GET /api/radar/status` báo cáo trạng thái đồng ý/sự hiện diện của khóa và bốn trạng thái bộ nhớ đệm mà không trả về
-   khóa. `POST /api/radar/sync-all` có thể làm mới rõ ràng danh mục, lượt giới thiệu, ưu đãi và Intel.
-5. Mở `/dashboard/radar/setup?provider=<provider>`. Truy cập URL thông tin xác thực do nhà cung cấp quản lý,
-   chọn **Thêm khóa API**, lưu thông qua biểu mẫu thực tế của nhà cung cấp, quay lại hướng dẫn và chạy
-   **Kiểm tra kết nối**. Hướng dẫn sử dụng các tuyến `/api/providers` và
-   `/api/providers/<connection-id>/test` thông thường; hướng dẫn không tạo thông tin xác thực Radar song song.
-6. Mở `/dashboard/radar/combos` sau khi ít nhất hai kết nối nhà cung cấp tương thích đang hoạt động.
-   Xem xét nhóm được đề xuất và tạo combo thông qua API combo hiện có. Ưu đãi và
-   Intel vẫn là các bộ nhớ đệm đã ký chỉ dành cho dữ liệu trực tiếp, riêng biệt và có thể được kiểm tra trên các trang Radar chuyên biệt tương ứng.
-7. Tải lại `/dashboard/radar` và trang thiết lập. Trạng thái đồng ý, trạng thái khóa đã che, bộ nhớ đệm đã xác minh, kết nối
-   nhà cung cấp đã lưu và thao tác kiểm tra phải được duy trì sau khi tải lại. Chỉ thu thập bằng chứng sau khi
-   khóa thô và thông tin xác thực của nhà cung cấp không còn hiển thị.
-
-Việc lưu khóa tự nó không chứng minh quyền truy cập trực tiếp. Bằng chứng là sự kết hợp giữa kết quả
-`GET /v1/license/check` của dịch vụ riêng, tầng `live` do danh mục OSS cung cấp, bộ nhớ đệm đã ký
-được xác minh và quy trình kết nối/kiểm tra nhà cung cấp thực tế. Khóa không hợp lệ, hết hạn hoặc bị thu hồi sẽ
-hạ cấp danh mục về `community` một cách an toàn; trường hợp này không được báo cáo là xác thực khóa trực tiếp thành công.
-
-### Liên kết bảng quản trị riêng
-
-`RADAR_ADMIN_URL` tùy chọn thêm **Quản trị Radar ↗** ngay sau mục Radar dành cho người dùng
-trong phần Chi phí của thanh bên. Biến này được chủ ý không đặt giá trị mặc định: khi biến
-không được đặt hoặc không hợp lệ, thanh bên tĩnh, bảng lệnh và màn hình tùy chỉnh thanh bên sẽ không chứa
-mục quản trị hoặc URL riêng nào.
-
-Giá trị được phân giải ở phía máy chủ và chỉ được chuyển tiếp qua phản hồi
-`GET /api/settings` có xác thực quản lý đến một phiên bảng điều khiển đã xác thực, hoặc đến chủ sở hữu
-loopback đáng tin cậy trong quá trình khởi tạo cục bộ không cần đăng nhập. Xác thực bằng khóa API thuộc CLI, dịch vụ nội bộ
-và phạm vi quản lý không nhận được giá trị này. Trình duyệt xác thực lại phản hồi trước khi tạo
-liên kết bên ngoài, liên kết này được mở với `noopener noreferrer`.
-
-Sử dụng URL HTTPS của tunnel/tailnet không chứa thông tin xác thực. HTTP thuần túy chỉ được chấp nhận cho chuyển tiếp SSH qua loopback,
-chẳng hạn như `http://127.0.0.1:9351`; các scheme khác, thông tin xác thực được nhúng, URL không đúng định dạng và
-đích HTTP từ xa đều bị từ chối theo cơ chế đóng an toàn và khiến điều hướng không hoạt động.
+Sử dụng URL tunnel/tailnet HTTPS không yêu cầu thông tin xác thực. HTTP thuần chỉ được chấp nhận cho
+một chuyển tiếp SSH vòng lặp cục bộ như `http://127.0.0.1:9351`; các scheme khác, thông tin xác thực
+được nhúng, URL không đúng định dạng và đích HTTP từ xa sẽ bị vô hiệu hóa an toàn, khiến thao tác
+điều hướng không có hiệu lực.
 
 ---
 
 ## Mô hình bảo mật
 
-### Chữ ký Ed25519 trên chính xác các byte
+### Chữ ký Ed25519 trên byte chính xác
 
-Payload của feed được ký bằng Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) xác minh chữ ký trên **chính xác các byte phản hồi**
-nhận được qua đường truyền — payload không bao giờ được tuần tự hóa lại trước khi xác minh, vì vậy
-việc mã hóa lại theo từng byte không thể âm thầm làm mất hiệu lực hoặc bỏ qua bước kiểm tra chữ ký.
-Nếu xác minh thất bại (`invalid_signature`), quá trình đồng bộ sẽ bị hủy trước khi payload
-được phân tích cú pháp hoặc lưu vào bộ nhớ đệm.
+Tải trọng nguồn cấp dữ liệu được ký với Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) xác minh chữ ký trên** byte phản hồi chính xác** nhận được qua dây — tải trọng không bao giờ được tuần tự hóa lại trước khi xác minh, do đó, việc mã hóa lại từng byte không thể âm thầm vô hiệu hóa hoặc bỏ qua việc kiểm tra chữ ký. Lỗi xác minh (`invalid_signature`) hủy bỏ đồng bộ hóa trước khi tải trọng được phân tích cú pháp hoặc lưu vào bộ đệm.
 
-### Khóa công khai được ghim + luân chuyển
+### Xoay + khóa công khai được ghim
 
-Khóa công khai dùng để xác minh được ghim trong `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), dưới dạng một mảng để có thể thêm khóa mới vào đầu trước khi
-luân chuyển, trong khi các feed cũ trong bộ nhớ đệm được ký bằng khóa trước đó vẫn hợp lệ cho đến khi
-được đồng bộ lại.
+Khóa công khai xác minh được ghim vào `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Khóa ký ngày hôm nay sẽ xuất hiện trước và khóa dự trữ ngoại tuyến đã được ghim sau khóa đó, do đó, việc xoay vòng không chờ bản phát hành ứng dụng khách. Nguồn cấp dữ liệu sẽ xác minh khi nào bất kỳ khóa được ghim nào chấp nhận chữ ký của nó. Khi xoay, khóa ký mới sẽ di chuyển lên phía trước và khóa ký cũ vẫn giữ nguyên cho đến khi mọi nguồn cấp dữ liệu được lưu trong bộ nhớ đệm đều được ký lại. `RADAR_FEED_PUBKEY` thay thế toàn bộ mảng, do đó, một ngã ba không kế thừa khóa dự trữ.
 
-### Ghi đè bằng biến môi trường, thân thiện với các bản fork
+### Ghi đè env thân thiện với fork
 
-Hai biến môi trường cho phép các bản fork và bên tự lưu trữ trỏ máy khách đến feed riêng thay vì
-dịch vụ OmniRoute mặc định — xem
-[Cách tự lưu trữ feed](#how-to-self-host-a-feed) bên dưới:
+Hai vars env cho phép các nhánh và người tự lưu trữ hướng khách hàng đến nguồn cấp dữ liệu của riêng họ thay vì dịch vụ OmniRoute mặc định — hãy xem [Cách tự lưu trữ nguồn cấp dữ liệu](#how-to-self-host-a-feed) bên dưới:
 
-| Biến                | Mục đích                                                                                                              |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Ghi đè URL cơ sở của feed (mặc định `https://radar.omniroute.online`).                                                |
-| `RADAR_FEED_PUBKEY` | Ghi đè khóa công khai được ghim (SPKI DER mã hóa base64 hoặc PEM), thay thế mảng tích hợp sẵn bằng khóa duy nhất này. |
+| Var                 | Mục đích                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ghi đè cơ sở nguồn cấp dữ liệu URL ( `https://radar.omniroute.online` mặc định).                  |
+| `RADAR_FEED_PUBKEY` | Ghi đè khóa chung được ghim (base64-DER SPKI hoặc PEM), thay thế mảng tích hợp bằng khóa đơn này. |
 
-### Ngưỡng phiên bản tối thiểu
+### Phiên bản sàn
 
-`syncRadar()` từ chối feed đã tải xuống nếu `version` của feed không mới hơn một cách nghiêm ngặt so với
-phiên bản hiện đang được lưu trong bộ nhớ đệm (so sánh `compareVersions()` theo định dạng phân tách bằng dấu chấm `YYYY.MM.DD.n`) —
-`{ status: "stale" }`. Điều này ngăn một điểm cuối feed bị xâm phạm hoặc cấu hình sai
-hạ cấp máy khách xuống một payload cũ hơn, được ký bằng chữ ký khác.
+`syncRadar()` so sánh `version` đã ký của danh mục đã tải xuống với phiên bản được lưu trong bộ nhớ đệm. `compareVersions()` đọc `YYYY.MM.DD.n` một thành phần số tại một thời điểm. Phiên bản cao hơn sẽ thay thế bộ đệm. Phiên bản cũ hơn hoặc tương đương trả về `{ status: "stale" }` và tải trọng được lưu trong bộ nhớ đệm vẫn giữ nguyên. Điều đó giúp điểm cuối của nguồn cấp dữ liệu bị xâm phạm hoặc bị định cấu hình sai không thể đưa máy khách quay lại tải trọng cũ hơn. Một phiên bản tương đương được cung cấp cùng cấp vẫn được gia hạn `fetchedAt`.
 
-### Hai ngày tháng và lý do giữ lại cả hai
+Hai trường hợp tương thích thay thế bộ nhớ đệm tại hoặc dưới sàn:
 
-Một feed trong bộ nhớ đệm mang hai ngày tháng riêng biệt, và mục đích của việc
-giữ lại cả hai chính là để tránh nhầm lẫn giữa chúng:
+- Một danh mục được dùng dưới dạng `community` sẽ thay thế danh mục `live` được lưu trong bộ nhớ đệm, ngay cả khi phiên bản của nó cũ hơn.
+- Danh mục lược đồ v2 thay thế danh mục lược đồ v1 được lưu trong bộ nhớ đệm bằng cùng một phiên bản và cấp được cung cấp.
 
-| Trường        | Nguồn gốc                   | Cho biết                                 |
-| ------------- | --------------------------- | ---------------------------------------- |
-| `generatedAt` | phần thân feed đã ký        | **dữ liệu** đã cũ đến mức nào            |
-| `fetchedAt`   | đồng hồ của bản cài đặt này | bản cài đặt này đã **tải xuống** khi nào |
+### Hai ngày tháng và tại sao cả hai đều được giữ lại
 
-Một feed được tải xuống cách đây vài phút vẫn có thể chứa các số liệu cũ hàng tuần, vì vậy chỉ riêng `fetchedAt` không thể
-cho người vận hành biết lớp phủ có mới hơn dữ liệu cơ sở mà nó nằm trên hay không. Cả hai đều
-được lưu trong `radar_feed_cache`, được trả về bởi `getRadarCatalog().meta`, và được báo cáo
-riêng biệt bởi `GET /api/radar/status`. Một hàng được lưu vào bộ nhớ đệm trước khi cột `generated_at`
-tồn tại (migration 163) sẽ được đọc lại dưới dạng `null` — giá trị chưa biết vẫn là chưa biết thay vì
-mượn thời điểm tải xuống. `radar_referrals_cache` đã lưu `generated_at` riêng kể từ
-migration 142.
+Nguồn cấp dữ liệu được lưu trong bộ nhớ đệm chứa hai ngày riêng biệt và việc gây nhầm lẫn giữa chúng là mục đích của việc giữ cả hai:
 
-Ngưỡng phiên bản tối thiểu ở trên so sánh `version`, không phải một trong hai ngày tháng.
+| Cánh đồng     | đến từ                           | Câu trả lời                                            |
+| ------------- | -------------------------------- | ------------------------------------------------------ |
+| `generatedAt` | nội dung nguồn cấp dữ liệu đã ký | bao nhiêu tuổi** dữ liệu** là                          |
+| `fetchedAt`   | đồng hồ của cài đặt này          | thời điểm lần cài đặt này xác nhận bộ nhớ đệm lần cuối |
 
-Vẫn còn hai khoảng trống, và cả hai đều là chủ ý: bảng điều khiển vẫn chỉ hiển thị `Last fetched`, vì vậy việc đọc
-ngày tạo bản dựng tại đó cần một nhãn mới (cùng 41 mục bản địa hóa tương ứng); còn các bộ nhớ đệm offers và intel
-hoàn toàn không lưu ngày tạo bản dựng, dù schema feed của chúng có chứa ngày này — do đó `GET
-/api/radar/status` bỏ qua trường này đối với hai loại đó thay vì báo cáo một giá trị `null`
-có thể được hiểu là "chưa biết".
+Nguồn cấp dữ liệu được tìm nạp vài phút trước có thể mang số liệu cách đây vài tuần, vì vậy chỉ riêng `fetchedAt` không thể cho người vận hành biết liệu lớp phủ có mới hơn đường cơ sở mà nó nằm trên đó hay không. Cả hai đều được duy trì trong `radar_feed_cache`, được trả về bởi `getRadarCatalog().meta` và được báo cáo riêng bởi `GET /api/radar/status`. Một hàng được lưu trong bộ nhớ đệm trước khi cột `generated_at` tồn tại (di chuyển 163) sẽ đọc lại dưới dạng `null` — không xác định vẫn không xác định thay vì mượn thời gian tìm nạp. `radar_referrals_cache` đã giữ `generated_at` của riêng mình kể từ khi di chuyển 142.
 
-### Xác thực schema
+Tầng phiên bản trên so sánh `version`, không phải ngày nào.
 
-Các byte đã tải xuống được phân tích cú pháp và xác thực theo `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, một schema Zod) **sau khi** xác minh chữ ký. Nếu
-schema không khớp, hệ thống trả về `{ status: "invalid_schema" }` và bộ nhớ đệm
-không bị thay đổi. Payload trong bộ nhớ đệm được chủ động xác thực lại mỗi lần đọc
-(`getRadarCatalog()`) — một hàng bộ nhớ đệm bị hỏng hoặc được chỉnh sửa thủ công sẽ dùng dữ liệu
-cơ sở dự phòng thay vì được cung cấp.
+Bảng điều khiển hiển thị `Last fetched`. Các ưu đãi và bộ nhớ đệm Intel chỉ lưu trữ `fetchedAt`, vì vậy các mục nhập của chúng trong `GET /api/radar/status` bỏ qua `generatedAt`.
+
+### Xác thực lược đồ
+
+Các byte đã tải xuống được phân tích cú pháp và xác thực dựa trên `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, một lược đồ Zod )** sau đó** xác thực chữ ký. Lược đồ không khớp sẽ trả về `{ status: "invalid_schema" }` và bộ nhớ đệm không bị ảnh hưởng. Tải trọng được lưu trong bộ nhớ đệm sẽ được xác thực lại một cách phòng thủ sau mỗi lần đọc (`getRadarCatalog()`) — một hàng bộ nhớ đệm bị hỏng hoặc được chỉnh sửa bằng tay sẽ quay trở lại đường cơ sở thay vì được cung cấp.
 
 ### Giới hạn kích thước phản hồi (10 MB)
 
-`syncRadar()` áp dụng **giới hạn cứng 10 MB** đối với phần thân phản hồi của feed — feed đã ký
-là một tài liệu JSON có quy mô KB, vì vậy bất kỳ dữ liệu nào vượt quá mức này đều cho thấy một
-`RADAR_FEED_URL` bị cấu hình sai hoặc có tính thù địch (hoặc một nguồn thượng nguồn đang cung cấp dữ liệu rác), chứ không phải một danh mục hợp lệ.
-Việc thực thi gồm hai lớp:
+`syncRadar()` thực thi một** nắp cứng 10 MB** trên nội dung phản hồi nguồn cấp dữ liệu — nguồn cấp dữ liệu đã ký là tài liệu JSON quy mô KB, vì vậy mọi thứ vượt quá điểm này đều chỉ ra `RADAR_FEED_URL` bị định cấu hình sai hoặc thù địch (hoặc rác phân phát ngược dòng), không phải là danh mục hợp pháp. Việc thực thi có hai lớp:
 
-1. Kiểm tra sơ bộ `Content-Length` sẽ bỏ qua hoàn toàn việc đọc phần thân khi
-   header đã khai báo một giá trị vượt quá giới hạn.
-2. Kiểm tra tổng lũy kế trong khi đọc phần thân sẽ áp dụng giới hạn ngay cả khi
-   `Content-Length` không có hoặc khai báo thấp hơn kích thước thực — không bao giờ
-   chỉ tin tưởng riêng header này. Việc nối các khối dữ liệu đã tích lũy sẽ bảo toàn chính xác
-   các byte cần thiết cho bước kiểm tra chữ ký Ed25519 sau đó.
+1. Kiểm tra trước chuyến bay `Content-Length` bỏ qua việc đọc toàn bộ nội dung khi tiêu đề đã khai báo giá trị vượt quá giới hạn.
+2. Kiểm tra tổng số lần chạy trong khi đọc nội dung sẽ thực thi giới hạn ngay cả khi `Content-Length` vắng mặt hoặc đánh giá thấp — kích thước thực, tiêu đề không bao giờ được tin cậy. Việc ghép các khối tích lũy sẽ bảo toàn số byte chính xác cần thiết cho việc kiểm tra chữ ký Ed25519 sau đó.
 
-Việc vượt quá giới hạn sẽ trả về `{ status: "too_large" }` và giữ nguyên bộ nhớ đệm,
-tuân theo cùng một nguyên tắc không phá hủy như mọi lỗi đồng bộ khác
-(`invalid_signature`, `invalid_schema`, `stale`).
+Vượt quá giới hạn sẽ trả về `{ status: "too_large" }` và giữ nguyên bộ đệm, theo cùng một kiểu không phá hủy như mọi lỗi đồng bộ hóa khác (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Các cấp: `community` và `live`
+## Hợp đồng lưu trữ và nguồn cấp dữ liệu
 
-Lược đồ feed chứa trường `tier: "community" | "live"`, được dịch vụ feed quyết định
-**ở phía máy chủ** dựa trên yêu cầu (sự hiện diện và tính hợp lệ của khóa người ủng hộ)
-— client không bao giờ tự quyết định cấp của mình.
+Máy chủ Radar chính thức là một trang web tĩnh. Nó xuất bản các tệp JSON đã ký và không đưa ra quyết định theo yêu cầu về nội dung của chúng. OmniRoute xác minh chữ ký Ed25519 trên các byte phản hồi chính xác trước khi phân tích cú pháp hoặc lưu trữ nguồn cấp dữ liệu vào bộ nhớ đệm. Xem [Mô hình bảo mật](#security-model).
 
-- **`community`** — danh mục miễn phí chậm hơn khoảng 30 ngày so với dữ liệu mới nhất.
-  Đây là cấp mà yêu cầu không được xác thực hoặc có khóa không hợp lệ sẽ nhận được.
-- **`live`** — danh mục mới nhất, được cung cấp cho các yêu cầu mang khóa người ủng hộ
-  hợp lệ.
+Máy chủ nguồn cấp dữ liệu trả lời các yêu cầu này. Chỉ cần có danh mục.
 
-**Khóa người ủng hộ không hợp lệ hoặc đã hết hạn sẽ hạ xuống `community` — trường hợp này
-không bao giờ là lỗi.** Luồng đồng bộ chỉ phân biệt các lỗi chữ ký/lược đồ/phiên bản (tất cả
-đều có thể khôi phục, tất cả đều không gây ảnh hưởng nghiêm trọng đến trạng thái được lưu
-trong bộ nhớ đệm) với kết quả thành công `{ status:
-"updated", version, tier }`. Không có đường dẫn lỗi riêng theo cấp mà client cần
-xử lý.
+| Lời yêu cầu                 | OmniRoute đọc gì                                                  |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Danh mục mô hình miễn phí đã ký.                                  |
+| `GET /v1/referrals/latest`  | Nguồn cấp dữ liệu liên kết giới thiệu đã ký.                      |
+| `GET /v1/promotions/latest` | Nguồn cấp dữ liệu khuyến mãi đã ký.                               |
+| `GET /v1/offers/latest`     | Di sản đã ký cung cấp nguồn cấp dữ liệu.                          |
+| `GET /v1/intel/latest`      | Nguồn cấp dữ liệu Intel đã ký.                                    |
+| `GET /health`               | Trạng thái cổng sao trong `starGate`. Phản hồi này không được ký. |
 
-### Cấp được cung cấp đến từ header phản hồi, không phải phần thân đã ký
+Hợp đồng sử dụng ba tiêu đề.
 
-Trường `tier` trong **phần thân** feed đã ký luôn là `"live"` — dịch vụ feed phân phối
-**hai artifact đã ký cho mỗi phiên bản**: live bao gồm các chiến dịch hiện tại còn community
-thì loại bỏ chúng. Mỗi artifact được ký trên chính xác các byte của nó. Phần thân vẫn không
-được dùng làm quyết định về quyền truy cập; cấp thực sự được chọn cho một yêu cầu được truyền
-trong **header phản hồi `x-omniroute-feed-tier`**, do phía máy chủ quyết định dựa trên khóa
-`Authorization` của yêu cầu.
+| tiêu đề                      | Phương hướng     | Hợp đồng                                                                                   |
+| ---------------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Phản ứng         | Chữ ký Base64 Ed25519 của byte nội dung chính xác trên mỗi nguồn cấp dữ liệu đã ký.        |
+| `x-omniroute-feed-tier`      | Phản ứng         | Nhãn tương thích Xem [Bậc](#tiers-community-and-live).                                     |
+| `x-omniroute-radar-schema`   | Yêu cầu danh mục | OmniRoute gửi `2`. Máy chủ chính thức phục vụ cùng một tệp lược đồ v2 có hoặc không có nó. |
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) là nơi duy nhất
-phân giải cấp mà client nên tin cậy:
+### Phiên bản và nhịp độ xuất bản
 
-1. Phân tích `x-omniroute-feed-tier` bằng `RadarTierSchema` (Zod) — header bị thiếu hoặc
-   giá trị không chính xác là `"community"` hay `"live"` sẽ được xem là **không
-   tồn tại** (không bao giờ được đưa nguyên trạng vào bộ nhớ đệm/UI như một giá trị đáng tin cậy;
-   điều này cũng bao quát các máy chủ feed cũ có từ trước khi header này xuất hiện).
-2. Chỉ dùng trường `tier` của phần thân đã ký (luôn là `"live"`) làm phương án dự phòng khi bước 1
-   không cho kết quả.
-3. Cấp đã phân giải là giá trị được lưu vào bộ nhớ đệm và trả về dưới dạng `{ status: "updated",
-version, tier }` — đây là giá trị mà bảng điều khiển hiển thị, không bao giờ là trường thô
-   trong phần thân.
+Nhà xuất bản chính thức lấy danh mục `version` từ phút xuất bản UTC. Định dạng là `YYYY.MM.DD.n`, trong đó `n` là 100 cộng với số phút đã trôi qua kể từ nửa đêm UTC. Một phút sau sẽ mang lại phiên bản cao hơn, vì vậy mỗi ấn phẩm đều vượt qua [sàn phiên bản](#version-floor) ngay cả khi dữ liệu danh mục không thay đổi. Máy chủ chính thức xuất bản ít nhất một lần một ngày.
+
+Sau khi chọn tham gia, OmniRoute sẽ kiểm tra tuổi của bộ nhớ đệm mỗi giờ. Nó tải xuống danh mục, các ưu đãi cũ và Intel lại sau 24 giờ. Giới thiệu và khuyến mãi có thời hạn sáu giờ.
+
+### Các trường danh mục phụ gia
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` và `priceReference` là những phần bổ sung tùy chọn cho danh mục. Nếu một trong số chúng không được xác thực, khách hàng sẽ coi nó như vắng mặt và vẫn chấp nhận nguồn cấp dữ liệu. `priceReference` là một đối tượng có hai số dương `yearlyUsd` và `lifetimeUsd` và ngày `checkedAt` ở định dạng `YYYY-MM-DD`.
+
+### Hàng có cổng
+
+Nhà xuất bản chính thức cung cấp một hàng danh mục liệt kê `gates` a `budget.kind` của `rate_only`, không có phân bổ hàng tháng. Khi đã biết hạn ngạch kiểm soát, hàng sẽ mang nó riêng biệt trong `gatedTokensPerMonth`, với `gatedPoolId` tùy chọn. OmniRoute chỉ sử dụng số tiền đó khi hàng có cổng khác `new-accounts-only`.
+
+---
+
+## Các bậc: `community` và `live`
+
+Máy chủ tĩnh xuất bản một tệp đã ký cho mỗi nguồn cấp dữ liệu. Mọi khách hàng có thể tìm nạp nguồn cấp dữ liệu đều nhận được cùng một nội dung. Cấp này là nhãn tương thích. Máy chủ gửi `community` kèm theo danh mục và giới thiệu, đồng thời `live` kèm theo các chương trình khuyến mãi, ưu đãi kế thừa và Intel. Lược đồ danh mục vẫn chấp nhận cả hai giá trị.
+
+Khi thực thi theo dấu sao đang hoạt động, yêu cầu đối với nguồn cấp dữ liệu có gắn dấu sao cần có thẻ hợp lệ. Nếu dịch vụ từ chối yêu cầu do thiếu thẻ hợp lệ, đồng bộ hóa có thể trả về `star_required` và giữ lại bộ đệm hiện có.
+
+### Cách OmniRoute đọc tầng được phục vụ
+
+Cấp được phục vụ đến từ tiêu đề phản hồi `x-omniroute-feed-tier`. Trên máy chủ chính thức, nội dung danh mục đã ký cho biết `live` và tiêu đề cho biết `community`. OmniRoute tin tưởng vào tiêu đề.
+
+Đối với danh mục và giới thiệu, `parseServedTierHeader()` chấp nhận `community` hoặc `live`. Nếu tiêu đề bị thiếu hoặc không hợp lệ, trình đọc danh mục sẽ sử dụng trường `tier` của phần nội dung đã ký và trình đọc giới thiệu sẽ sử dụng `community`. OmniRoute lưu trữ giá trị đã phân giải và hiển thị nó trong trang tổng quan.
+
+Quảng cáo yêu cầu `live` trong tiêu đề và trả về `wrong_tier` cho bất kỳ giá trị nào khác. Ưu đãi kế thừa và Intel không đọc tiêu đề. Họ lưu trữ `live` sau khi họ chấp nhận nguồn cấp dữ liệu đã ký.
+
+---
+
+## Mở khóa ngôi sao
+
+`GET /health` của nguồn cấp dữ liệu báo cáo `starGate` với `mode` (`off` hoặc `enforce`) và `enforceAfter` (dấu thời gian hoặc `null`). Quyền truy cập chỉ thay đổi khi máy chủ nguồn cấp dữ liệu đặt `mode` thành `enforce` và đã đạt đến bất kỳ dấu thời gian `enforceAfter`. Khi `enforceAfter` được đặt thành `null`, quá trình thực thi sẽ bắt đầu ngay lập tức.
+
+Sau khi quá trình thực thi bắt đầu, các bản cập nhật danh mục trực tiếp, chương trình khuyến mãi, ưu đãi và Intel yêu cầu một ngôi sao trên [kho lưu trữ OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Các trang công khai, tổng số danh mục và phương pháp, giới thiệu và trạng thái nguồn cấp dữ liệu được mở mà không có dấu sao. Danh mục phát hành cũng có sẵn. Định tuyến, `/v1/models` và `auto` sử dụng danh mục phát hành.
+
+### Ủy quyền và xác minh
+
+1. Lựa chọn** Mở khóa bằng GitHub** trên bảng điều khiển Radar hoặc Bậc miễn phí khi thẻ mở khóa xuất hiện. Trong một thiết bị đầu cuối, chạy `omniroute radar star`.
+2. Nhập mã hiển thị tại [github.com/login/device](https://github.com/login/device) và ủy quyền cho thiết bị. Luồng thiết bị GitHub không yêu cầu phạm vi OAuth.
+3. OmniRoute gửi mã thông báo đến máy chủ nguồn cấp dữ liệu Radar. Radar kiểm tra ngôi sao của bạn và trả lại thẻ đã ký. Trang tổng quan sẽ thử đồng bộ hóa lại khi quá trình kiểm tra thành công và đồng bộ hóa được bật. Nếu Radar không thể tìm thấy ngôi sao, hãy gắn dấu sao cho kho lưu trữ và chọn** Kiểm tra lại** hoặc sử dụng `--recheck` để sử dụng lại mã thông báo đã lưu trữ.
+
+OmniRoute gọi `POST https://github.com/login/device/code` để yêu cầu mã và `POST https://github.com/login/oauth/access_token` để thăm dò mã thông báo. Radar xử lý việc kiểm tra sao kho lưu trữ trên máy chủ nguồn cấp dữ liệu của nó. Trong quá trình đồng bộ hóa, OmniRoute cố gắng gia hạn thẻ gần hết hạn hoặc sau khi nguồn cấp dữ liệu báo cáo thẻ đã hết hạn.
+
+### Lưu trữ và loại bỏ
+
+OmniRoute lưu trữ mật khẩu, mã thông báo GitHub, thông tin đăng nhập và hết hạn trong bảng SQLite `radar_settings` cục bộ. Nó mã hóa thẻ và mã thông báo ở trạng thái lưu trữ khi `STORAGE_ENCRYPTION_KEY` được định cấu hình. Nếu không có khóa đó, nó sẽ lưu chúng dưới dạng bản rõ. Máy chủ nguồn cấp dữ liệu không lưu giữ mã thông báo hoặc thẻ.
+
+Để xóa ủy quyền, hãy chạy `omniroute radar star --forget` hoặc gửi `DELETE /api/radar/star` đã xác thực đến trang tổng quan. Cả hai đều xóa thẻ và mã thông báo được lưu trữ, cùng với thông tin đăng nhập và hết hạn của thẻ. Tắt đồng bộ hóa Radar cũng sẽ xóa chúng.
+
+### tùy chọn CLI
+
+| Lựa chọn    | Hành vi                                                        |
+| ----------- | -------------------------------------------------------------- |
+| `--status`  | Hiển thị trạng thái mở khóa hiện tại.                          |
+| `--forget`  | Xóa ủy quyền địa phương.                                       |
+| `--recheck` | Xác minh lại ngôi sao bằng mã thông báo được lưu trữ.          |
+| `--json`    | Viết kết quả dưới dạng JSON. Gửi lời nhắc thiết bị tới stderr. |
+
+Sử dụng một trong `--status`, `--forget` hoặc `--recheck` cho mỗi lệnh gọi. `--json` có thể được kết hợp với bất kỳ trong số chúng.
+
+### Các tuyến bảng điều khiển cục bộ
+
+Các tuyến này yêu cầu xác thực và cờ `RADAR_ENABLED` được bật.
+
+| Phương pháp | Tuyến đường               | Hành vi                                             |
+| ----------- | ------------------------- | --------------------------------------------------- |
+| `POST`      | `/api/radar/star/start`   | Bắt đầu ủy quyền thiết bị và trả lại mã người dùng. |
+| `POST`      | `/api/radar/star/poll`    | Thăm dò ý kiến ủy quyền và xác minh ngôi sao.       |
+| `POST`      | `/api/radar/star/recheck` | Xác minh ngôi sao bằng mã thông báo đã lưu.         |
+| `DELETE`    | `/api/radar/star`         | Xóa ủy quyền đã lưu.                                |
 
 ---
 
 ## Quy tắc hợp nhất lớp phủ tại thời điểm đọc
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) hợp nhất feed được lưu trong bộ nhớ đệm **lên trên**
-đường cơ sở tĩnh tại **thời điểm đọc**, bên trong `getRadarCatalog()`. Mảng đường cơ sở
-(`FREE_MODEL_BUDGETS`) không bao giờ bị thay đổi — một `MergedEntry[]` mới được tính toán trong mỗi
-lần gọi.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) hợp nhất feed đã lưu trong bộ nhớ đệm **lên trên**
+baseline tĩnh **tại thời điểm đọc**, bên trong `getRadarCatalog()`. Mảng baseline
+(`FREE_MODEL_BUDGETS`) không bao giờ bị thay đổi — một `MergedEntry[]` được tính mới trong mỗi lần gọi.
 
 Bốn quy tắc, theo thứ tự ưu tiên:
 
-1. **Feed không bao giờ ghi đè một tùy chỉnh cục bộ.** Theo từng trường: nếu người vận hành đã
-   tùy chỉnh một trường trên mục (`localOverrides` map, với khóa `provider:modelId`),
-   giá trị của feed cho trường cụ thể đó sẽ bị bỏ qua — giá trị của người vận hành được ưu tiên.
-2. **`enabled: false` vô hiệu hóa mục và ghi lại nguồn gốc.** Một mục feed tắt
-   một mục sẽ đặt `enabled: false` và `disabledBy: "radar"` trên kết quả đã hợp nhất,
-   để UI có thể giải thích _tại sao_ một mục chuyển từ khả dụng sang bị vô hiệu hóa.
-3. **Mục do người dùng thêm nhưng không có trong feed vẫn được giữ nguyên.** Các mục
-   chỉ tồn tại trong đường cơ sở (hoặc được thêm cục bộ) và không có mục feed tương ứng
-   sẽ được chuyển tiếp mà không thay đổi.
-4. **Mục đã bị đánh dấu xóa không bao giờ được khôi phục.** Nếu người vận hành đã xóa rõ ràng một
-   mục (`tombstones` set), việc feed thêm lại `provider:modelId` đó trong một
-   phiên bản sau sẽ không khôi phục mục này.
+1. **Feed không bao giờ ghi đè lên một override cục bộ.** Theo từng trường: nếu operator đã
+   tùy chỉnh một trường trên một entry (`localOverrides` map, được lập khóa theo `provider:modelId`),
+   giá trị feed cho trường cụ thể đó sẽ bị bỏ qua — giá trị của operator được ưu tiên.
+2. **`enabled: false` vô hiệu hóa entry, kèm thông tin nguồn gốc.** Một entry trong feed tắt
+   một entry sẽ đặt `enabled: false` và `disabledBy: "radar"` trên kết quả đã hợp nhất,
+   để UI có thể giải thích _vì sao_ một entry chuyển từ khả dụng sang bị vô hiệu hóa.
+3. **Một entry do người dùng thêm nhưng không có trong feed vẫn được giữ nguyên.** Các entry
+   chỉ tồn tại trong baseline (hoặc được thêm cục bộ) và không có entry tương ứng trong feed
+   sẽ được truyền qua mà không thay đổi.
+4. **Một entry đã bị tombstone không bao giờ được khôi phục.** Nếu operator đã xóa rõ ràng
+   một entry (tập `tombstones`), việc feed thêm lại `provider:modelId` đó trong một phiên bản
+   sau sẽ không đưa entry trở lại.
 
-Các trường có thể chỉnh sửa và tombstone được lưu bền vững trong
+Các trường có thể chỉnh sửa và tombstone được lưu trong
 `radar_local_model_state` (migration `153_radar_local_model_state.sql`). Bộ điều hợp DB công khai
-(`src/lib/db/radar.ts`) chuyển đổi các hàng này thành `localOverrides` map và
-`tombstones` set được `applyFeed()` sử dụng; `getRadarCatalog()` trong môi trường production tải trạng thái đó
-sau khi vượt qua các bước kiểm tra cờ, bộ nhớ đệm và lược đồ. Chỉ `displayName` và `enabled` là
-người vận hành có thể chỉnh sửa. Danh tính provider/model, nguồn gốc feed, hạn ngạch, khả năng, ToS
-và dữ liệu thiết lập không thể được ghi qua bề mặt này.
+(`src/lib/db/radar.ts`) chuyển các hàng đó thành map `localOverrides` và tập `tombstones` được
+`applyFeed()` sử dụng; `getRadarCatalog()` trong production tải trạng thái đó sau khi các bước
+kiểm tra flag, bộ nhớ đệm và schema đã vượt qua. Chỉ `displayName` và `enabled` có thể được
+operator chỉnh sửa. Danh tính provider/model, nguồn gốc feed, hạn mức, capabilities, ToS
+và dữ liệu thiết lập không thể được ghi thông qua bề mặt này.
 
-Bảng điều khiển cung cấp bốn thao tác cục bộ:
+Dashboard cung cấp bốn hành động cục bộ:
 
-- **Chỉnh sửa** thay đổi tên hiển thị cục bộ và trạng thái bật.
+- **Chỉnh sửa** thay đổi tên hiển thị cục bộ và trạng thái enabled.
 - **Đặt lại các thay đổi cục bộ** xóa cả hai trường có thể chỉnh sửa mà không thay đổi tombstone.
-- **Ẩn** tạo một tombstone để các bản cập nhật feed sau này không thể tạo lại hàng.
-- **Khôi phục** xóa tombstone; mọi tùy chỉnh được lưu riêng vẫn tiếp tục có hiệu lực.
+- **Ẩn** tạo một tombstone, vì vậy các bản cập nhật feed sau đó không thể tạo lại hàng này.
+- **Khôi phục** xóa tombstone; mọi override được lưu riêng vẫn tiếp tục có hiệu lực.
 
-Giá trị `enabled: false` từ feed vẫn là ngoại lệ an toàn: nó được ưu tiên hơn giá trị cục bộ
-`enabled: true` đã cũ, giữ cho mục đã hợp nhất ở trạng thái vô hiệu hóa và ghi lại
-`disabledBy: "radar"`.
+Feed có `enabled: false` vẫn là ngoại lệ an toàn: giá trị này được ưu tiên hơn
+`enabled: true` cục bộ đã lỗi thời, giữ entry đã hợp nhất ở trạng thái bị vô hiệu hóa và
+ghi lại `disabledBy: "radar"`.
 
-Các bản phát hành danh mục sử dụng `schemaVersion: 2`. `contextWindow` và từng trường `tools`, `vision` và
-`thinking` độc lập có kiểu `number | null` / `boolean | null`: `null` nghĩa là không xác định, trong khi
-`false` nghĩa là một nguồn chính thức của provider đã được D16 xác nhận nêu rõ rằng khả năng đó không tồn tại.
-Các cờ model-spec/registry nội bộ của OmniRoute không bao giờ được trực tiếp nâng thành dữ kiện của feed. Client
-vẫn chấp nhận các snapshot v1; vì builder cũ dùng `false` làm giá trị giữ chỗ cho sự vắng mặt, `false` trong v1 được
-chuẩn hóa thành không xác định, còn `true` trong v1 vẫn là dữ kiện. Các phiên bản lược đồ không xác định sẽ bị từ chối
-theo nguyên tắc đóng an toàn và bộ nhớ đệm hợp lệ gần nhất vẫn khả dụng. Mọi model v2 có context/khả năng không phải null
-đều phải có `metadataEvidenceUrls[]` HTTPS không yêu cầu thông tin xác thực; nếu không, quá trình xác thực lược đồ sẽ thất bại
-và bộ nhớ đệm không được thay thế. Bảng danh mục hiển thị cả ba trạng thái dưới dạng `✓`, `✕` và `?`.
+Các bản công bố catalog sử dụng `schemaVersion: 2`. `contextWindow` và từng trường trong số
+`tools`, `vision` và `thinking` độc lập có kiểu `number | null` / `boolean | null`: `null` có
+nghĩa là chưa biết, còn `false` có nghĩa là một nguồn provider chính thức được D16 xác nhận
+đã nêu rõ capability không tồn tại. Các flag registry/model-spec nội bộ của OmniRoute không bao
+giờ được trực tiếp nâng thành dữ kiện của feed. Client vẫn chấp nhận snapshot v1; vì builder cũ
+sử dụng `false` làm giá trị giữ chỗ cho trạng thái không có, `false` của v1 được chuẩn hóa thành
+chưa biết, trong khi `true` của v1 vẫn là dữ kiện thực tế. Các phiên bản schema không xác định
+sẽ fail closed và bộ nhớ đệm hợp lệ gần nhất vẫn khả dụng. Mọi model v2 có context/capability
+khác null phải chứa `metadataEvidenceUrls[]` HTTPS không yêu cầu thông tin xác thực; nếu không,
+việc xác thực schema sẽ thất bại và bộ nhớ đệm sẽ không được thay thế. Bảng catalog hiển thị cả
+ba trạng thái lần lượt là `✓`, `✕` và `?`.
 
-### Các combo được hướng dẫn và quyền truy cập MCP
+### Các combo có hướng dẫn và quyền truy cập MCP
 
-Các giá trị `familyId` đã được xác nhận vẫn tồn tại sau lớp phủ tại thời điểm đọc và được dùng cho module thuần
-`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Một family chỉ được đề xuất
-khi ít nhất hai provider riêng biệt có kết nối đang hoạt động và cung cấp chính xác model ID được tuyển chọn.
-Các model bị vô hiệu hóa, provider không hoạt động, model ID bị thiếu, family chỉ có một thành viên và các
-kết quả khớp alias/prefix mơ hồ đều bị từ chối theo nguyên tắc đóng an toàn. Các đề xuất sử dụng chiến lược
-`priority` hiện có, sắp xếp ngân sách hằng tháng định kỳ lớn nhất lên trước; UI chỉ tạo chúng thông qua `POST /api/combos`.
+Các giá trị `familyId` đã xác nhận được giữ nguyên qua lớp phủ tại thời điểm đọc và điều khiển
+module thuần `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Một family chỉ
+được đề xuất khi có ít nhất hai provider khác nhau đang có kết nối hoạt động và cung cấp đúng
+model ID đã được tuyển chọn. Model bị vô hiệu hóa, provider không hoạt động, model ID bị thiếu,
+family chỉ có một thành viên và các kết quả khớp alias/prefix không rõ ràng đều fail closed.
+Các đề xuất sử dụng chiến lược `priority` hiện có, sắp xếp theo ngân sách hàng tháng định kỳ
+lớn nhất trước; UI chỉ tạo chúng thông qua `POST /api/combos`.
 
-Giao diện người dùng có hướng dẫn nằm tại `/dashboard/radar/combos`. Giao diện này chỉ đọc các endpoint cục bộ
-`GET /api/radar/catalog` và `GET /api/combos/builder/options`. Giao diện không bao giờ kích hoạt đồng bộ Radar,
-đọc thông tin xác thực của nhà cung cấp hoặc ghi trực tiếp vào cơ sở dữ liệu combo.
+UI có hướng dẫn nằm tại `/dashboard/radar/combos`. UI này chỉ đọc các endpoint cục bộ
+`GET /api/radar/catalog` và `GET /api/combos/builder/options`. UI không bao giờ kích hoạt đồng
+bộ Radar, đọc thông tin xác thực của provider hoặc ghi trực tiếp vào cơ sở dữ liệu combo.
 
-Các máy khách MCP có thể đọc cùng một phép chiếu cục bộ bằng `omniroute_radar_catalog` (`read:radar`). Các bộ lọc
-`provider`, `familyId` và `enabledOnly` tùy chọn được đánh giá sau một lần đọc cục bộ từ
-`GET /api/radar/catalog`. Đầu ra khép kín của công cụ bao gồm siêu dữ liệu danh mục cùng với nhà cung cấp/mô hình,
-tên hiển thị, `familyId`, hạn ngạch, các khả năng, trạng thái kích hoạt, nguồn gốc và `disabledBy`; URL thiết lập,
-các bước, kết nối, địa chỉ email, khóa và dữ liệu giới thiệu không bao giờ được trả về. Công cụ này
-chỉ đọc và không bao giờ gọi `/api/radar/sync`.
+Client MCP có thể đọc cùng projection cục bộ bằng `omniroute_radar_catalog` (`read:radar`). Các
+bộ lọc tùy chọn `provider`, `familyId` và `enabledOnly` được đánh giá sau một lần đọc cục bộ
+`GET /api/radar/catalog`. Kết quả đóng của nó bao gồm metadata catalog cùng provider/model,
+tên hiển thị, `familyId`, hạn mức, capabilities, trạng thái enabled, origin và `disabledBy`;
+URL thiết lập, các bước, kết nối, địa chỉ e-mail, key và dữ liệu giới thiệu không bao giờ được
+trả về. Công cụ này chỉ đọc và không bao giờ gọi `/api/radar/sync`.
+Khi feed được lưu trong bộ nhớ đệm cũ hơn catalog đã cài đặt, `meta.olderThanRelease` là `true`
+và công cụ trả về các model từ catalog đã cài đặt với các override cục bộ và tombstone đã được
+áp dụng.
 
-### Dấu chỉ nguồn gốc
+### Dấu hiệu nguồn gốc
 
-Mỗi mục đã hợp nhất đều có một trường `origin` mà giao diện người dùng hiển thị dưới dạng huy hiệu:
+Mỗi entry đã hợp nhất đều có trường `origin` được UI hiển thị dưới dạng badge:
 
-- `"baseline"` — không thay đổi so với danh mục bản phát hành tĩnh.
-- `"radar"` — một hoặc nhiều trường đã được làm mới bởi nguồn cấp dữ liệu.
-- `"local"` — người vận hành có ít nhất một ghi đè cục bộ trên mục này (các ghi đè cục bộ
-  luôn được ưu tiên hơn nguồn cấp dữ liệu theo quy tắc 1, bất kể nguồn cấp dữ liệu nói gì).
+- `"baseline"` — không thay đổi so với catalog release tĩnh.
+- `"radar"` — một hoặc nhiều trường đã được feed làm mới.
+- `"local"` — operator có ít nhất một override cục bộ trên entry này (các override cục bộ luôn
+  được ưu tiên hơn feed theo quy tắc 1, bất kể feed chỉ định gì).
 
----
+## Bề mặt cục bộ — không bao giờ là proxy nguồn cấp dữ liệu
 
-## Các bề mặt cục bộ — tuyệt đối không làm proxy cho feed
+Các họ tuyến đường Radar địa phương bên dưới quay lại UI dưới `src/app/api/radar/`:
 
-Các nhóm route Radar cục bộ dưới đây hỗ trợ UI trong `src/app/api/radar/`:
+| Tuyến đường                           | Phương pháp | Mục đích                                                                                                                             |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/radar/catalog`                  | GET         | Trả về danh mục đã hợp nhất (`getRadarCatalog()`) từ bộ đệm cục bộ.                                                                  |
+| `/api/radar/sync`                     | POST        | Kích hoạt phía máy chủ `syncRadar()` ; trả về trạng thái kết quả.                                                                    |
+| `/api/radar/settings`                 | GET         | Trả về `{ optIn }`.                                                                                                                  |
+| `/api/radar/settings`                 | POST        | Đặt tùy chọn tham gia từ `{ optIn: boolean }`.                                                                                       |
+| `/api/radar/referrals`                | GET         | Trả về `{ fixed, campaigns, tier }` từ bộ đệm cục bộ — xem [các liên kết Giới thiệu](#referral-links-free-credits) bên dưới.         |
+| `/api/radar/promotions`               | GET         | Trả về `{ promotions, meta }` từ bộ đệm quảng cáo cục bộ.                                                                            |
+| `/api/radar/promotions/sync`          | POST        | Chạy phía máy chủ `syncRadarPromotions()` khi được chọn tham gia.                                                                    |
+| `/api/radar/promotions/{id}/feedback` | POST        | Gửi một phiếu bầu `works` hoặc `ended` ẩn danh khi chọn tham gia đồng bộ hóa Radar.                                                  |
+| `/api/radar/offers`                   | GET         | Trả về các mục hoạt động từ bộ đệm cung cấp kế thừa.                                                                                 |
+| `/api/radar/offers/sync`              | POST        | Chạy phía máy chủ `syncRadarOffers()` khi được chọn tham gia.                                                                        |
+| `/api/radar/intel`                    | GET         | Trả về Intel cục bộ đã được xác minh và siêu dữ liệu bộ đệm của nó.                                                                  |
+| `/api/radar/intel/sync`               | POST        | Kích hoạt phía máy chủ `syncRadarIntel()` khi được chọn tham gia.                                                                    |
+| `/api/radar/status`                   | GET         | Trả về trạng thái settings/cache cục bộ chỉ đọc cho danh mục, giới thiệu, ưu đãi và Intel mà không có bí mật.                        |
+| `/api/radar/sync-all`                 | POST        | Chạy đồng bộ hóa phía máy chủ cho danh mục, giới thiệu, ưu đãi cũ, khuyến mãi và Intel. Trả về trạng thái cho mỗi nguồn cấp dữ liệu. |
+| `/api/radar/local-model-state`        | GET         | Danh sách các phần ghi đè và bia mộ được duy trì cho các điều khiển edit/restore.                                                    |
+| `/api/radar/local-model-state`        | PATCH       | Đặt hoặc xóa các trường ghi đè `displayName`/`enabled` đã được xác thực.                                                             |
+| `/api/radar/local-model-state`        | PUT         | Tạo hoặc xóa bia mộ bằng `{ provider, modelId, tombstoned }`.                                                                        |
+| `/api/radar/local-model-state`        | DELETE      | Xóa các trường ghi đè có thể chỉnh sửa trong khi vẫn giữ nguyên bất kỳ bia mộ nào.                                                   |
 
-| Route                          | Phương thức | Mục đích                                                                                                                              |
-| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET         | Trả về catalog đã hợp nhất (`getRadarCatalog()`) từ cache cục bộ.                                                                     |
-| `/api/radar/sync`              | POST        | Kích hoạt `syncRadar()` ở phía máy chủ; trả về trạng thái kết quả.                                                                    |
-| `/api/radar/settings`          | GET         | Trả về `{ optIn, hasSupporterKey, supporterKeyMasked }` — tuyệt đối không trả về khóa thô.                                            |
-| `/api/radar/settings`          | POST        | Thiết lập trạng thái tham gia và/hoặc khóa người ủng hộ (đã mã hóa).                                                                  |
-| `/api/radar/referrals`         | GET         | Trả về `{ fixed, campaigns, tier }` từ cache cục bộ — xem [Liên kết giới thiệu](#referral-links-free-credits) bên dưới.               |
-| `/api/radar/offers`            | GET         | Trả về các ưu đãi đang hoạt động từ cache trực tiếp cục bộ đã xác minh; tuyệt đối không trả về khóa người ủng hộ.                     |
-| `/api/radar/offers/sync`       | POST        | Kích hoạt pipeline `syncRadarOffers()` chỉ dùng khóa trực tiếp ở phía máy chủ.                                                        |
-| `/api/radar/intel`             | GET         | Trả về Intel trực tiếp cục bộ đã xác minh cùng một giá trị boolean nhận diện người ủng hộ; tuyệt đối không trả về danh tính hay khóa. |
-| `/api/radar/intel/sync`        | POST        | Kích hoạt pipeline `syncRadarIntel()` chỉ dùng khóa trực tiếp ở phía máy chủ.                                                         |
-| `/api/radar/status`            | GET         | Trả về trạng thái chỉ đọc của cài đặt/cache cục bộ cho catalog, giới thiệu, ưu đãi và Intel mà không chứa thông tin bí mật.           |
-| `/api/radar/sync-all`          | POST        | Chạy cả bốn mô-đun đồng bộ phía máy chủ và trả về trạng thái riêng cho từng feed.                                                     |
-| `/api/radar/local-model-state` | GET         | Liệt kê các giá trị ghi đè và tombstone đã lưu để phục vụ các điều khiển chỉnh sửa/khôi phục.                                         |
-| `/api/radar/local-model-state` | PATCH       | Thiết lập hoặc xóa các trường ghi đè `displayName`/`enabled` đã được xác thực.                                                        |
-| `/api/radar/local-model-state` | PUT         | Tạo hoặc xóa tombstone bằng `{ provider, modelId, tombstoned }`.                                                                      |
-| `/api/radar/local-model-state` | DELETE      | Xóa các trường ghi đè có thể chỉnh sửa trong khi vẫn giữ nguyên mọi tombstone.                                                        |
+Trình duyệt giao tiếp với máy chủ OmniRoute cục bộ. Tải xuống nguồn cấp dữ liệu chạy phía máy chủ trong `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` và `intelSync.ts`.
 
-**Quy tắc bắt buộc: các route này tuyệt đối không làm proxy cho dịch vụ feed.** Trình duyệt chỉ giao tiếp
-với máy chủ OmniRoute cục bộ. Bốn mô-đun có tương tác với dịch vụ Radar là
-`src/lib/radar/sync.ts` (catalog), `src/lib/radar/referralsSync.ts` (giới thiệu), và
-`src/lib/radar/offersSync.ts` (ưu đãi) cùng với `src/lib/radar/intelSync.ts` (Intel); tất cả đều chạy
-ở phía máy chủ, tuyệt đối không chạy ở phía máy khách. Điều này đảm bảo
-URL feed và mọi khóa người ủng hộ hoàn toàn không xuất hiện trong lưu lượng mạng phía máy khách.
-
-Tất cả endpoint Radar đều trả về `404` khi `RADAR_ENABLED` bị tắt (xem
-[Cờ](#flag-radar_enabled-default-off) ở trên), đồng thời chuyển các phản hồi lỗi qua
-`buildErrorBody()`/`sanitizeErrorMessage()` theo quy tắc làm sạch lỗi áp dụng cho toàn bộ repo
-(`docs/security/ERROR_SANITIZATION.md`).
+Tất cả các điểm cuối Radar đều trả về `404` khi `RADAR_ENABLED` tắt (xem [Cờ](#flag-radar_enabled-default-off) ở trên) và định tuyến các phản hồi lỗi thông qua `buildErrorBody()`/`sanitizeErrorMessage()` theo quy tắc dọn dẹp lỗi trên toàn kho lưu trữ (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Xác thực
 
-Tất cả endpoint Radar đều yêu cầu xác thực thông qua `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — cookie phiên dashboard hoặc API key có phạm vi quản lý,
-cùng một cổng bảo vệ phần còn lại của `/api/settings/*`. Kiểm tra `404` khi cờ bị tắt
-luôn chạy **trước** bước kiểm tra xác thực, vì vậy một bản cài đặt có `RADAR_ENABLED`
-bị tắt vẫn giữ nguyên từng byte (không hiện lời nhắc xác thực chỉ để biết rằng bề mặt này không tồn tại);
-sau khi cờ được bật, yêu cầu chưa xác thực sẽ nhận `401` trước mọi thao tác đọc hoặc
-ghi DB. `GET /api/radar/settings` tuyệt đối không trả về khóa người ủng hộ thô bất kể
-trạng thái xác thực — chỉ trả về dạng đã che và một giá trị boolean `hasSupporterKey`.
+Tất cả các điểm cuối của Radar đều yêu cầu xác thực thông qua `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — cookie phiên bảng điều khiển hoặc khóa API trong phạm vi quản lý, cùng một cổng bảo vệ phần còn lại của `/api/settings/*`. Kiểm tra `404` tắt cờ luôn chạy** trước** kiểm tra xác thực, do đó, cài đặt tắt `RADAR_ENABLED` vẫn giữ nguyên byte (không có lời nhắc xác thực chỉ để tìm hiểu bề mặt không tồn tại); khi cờ được bật, yêu cầu không được xác thực sẽ nhận được `401` trước khi DB đọc hoặc ghi.
+
+`GET /api/free-tier/summary` phục vụ danh mục cấp miễn phí được trang tổng quan sử dụng. Lớp phủ Radar hiện tại có sẵn cho mọi người gọi. Danh mục phát hành đóng vai trò dự phòng khi lớp phủ hiện tại không có sẵn. Tổng số hiện có và `perModel` tôn vinh `?excludeTosAvoid=1`. Việc sử dụng phiên bản và các mã thông báo còn lại chỉ khả dụng khi xác thực.
+
+- `source` cung cấp `kind` (`release` hoặc `radar`), `version`, `generatedAt` và `servedAt` của danh mục trong UTC. Đối với một bản phát hành, `version` là `null` và `generatedAt` là ngày tuyển chọn danh mục phát hành.
+- `realTokens` đếm các mã thông báo định kỳ đủ điều kiện với mỗi hạn ngạch được chia sẻ được tính một lần, ngoại trừ các mục nhập ToS-`avoid`. `socialGatedTokens` báo cáo tổng số riêng biệt đằng sau các cổng xã hội. Cả hai đều sử dụng danh mục được cung cấp và áp dụng quy tắc tiêu đề công khai bất kể bộ lọc truy vấn.
+- `rowSum` chứa phương thức `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens` và `retiredShare`. Nó bổ sung hạn ngạch định kỳ theo từng hàng, bao gồm cả các ưu đãi đã kết thúc đủ điều kiện. `rowSumSource` xác định tính toán nạp hoặc phát hành. Phương thức cấp dữ liệu bị thiếu hoặc không được hỗ trợ sẽ sử dụng phép tính phát hành. Khách hàng chỉ nên hiển thị tổng hàng bên cạnh `realTokens` khi `rowSumSource` khớp với `source.kind`.
+- `priceReference` là `{ yearlyUsd, lifetimeUsd, checkedAt }` khi nguồn cấp dữ liệu Radar được cung cấp bao gồm tham chiếu hợp lệ. Ngược lại thì đó là `null`. `checkedAt` sử dụng `YYYY-MM-DD`.
+- Mỗi hàng `perModel` bao gồm `inRelease` dành cho tư cách thành viên trong danh mục mô hình miễn phí được vận chuyển và `routable` dành cho tư cách thành viên của nhà cung cấp trong cơ quan đăng ký địa phương.
+- `activePromotions` báo cáo `{ tokens, count, nextExpiry, asOf }` từ bộ đệm quảng cáo cục bộ. Đó là `null` khi Radar bị tắt hoặc bộ nhớ đệm không khả dụng. Các quy tắc đủ điều kiện được liệt kê trong [Khuyến mãi](#promotions).
+
+### Cách gửi khách hàng tiềm năng khuyến mãi
+
+Sử dụng [biểu mẫu khách hàng tiềm năng về quảng cáo Radar trên GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) để cho chúng tôi biết về ưu đãi của nhà cung cấp. Nhập tên nhà cung cấp, liên kết ưu đãi trên trang web của chính họ và ưu đãi bao gồm những gì. Nếu nhà cung cấp không có trang ưu đãi, hãy liên kết đến trang chủ của họ và giải thích chi tiết nơi bạn thấy ưu đãi.
+
+Thêm ngày kết thúc nếu bạn biết, nơi bạn nhìn thấy ưu đãi và liên kết nguồn riêng nếu có. Hoàn thành cả hai xác nhận. Hộp kiểm phần thưởng là tùy chọn. Các trường liên kết giới thiệu và điều khoản chương trình giới thiệu đều là tùy chọn và công khai.
+
+Một người kiểm tra từng khách hàng tiềm năng trước khi bất kỳ ưu đãi nào được công bố.
+
+### Cung cấp chính sách câu lạc bộ
+
+1. Một bài đăng là một sự dẫn dắt, không phải bằng chứng. Chúng tôi kiểm tra mọi ưu đãi trước khi nó được đưa vào danh sách. Nếu chúng tôi tìm thấy nó trên trang web riêng của nhà cung cấp, nó sẽ nhận được huy hiệu "Đã xác minh" và ngày chúng tôi đã kiểm tra. Nếu chúng tôi không thể tìm thấy nó ở đó, nó vẫn có thể nằm trong danh sách, được đánh dấu là chưa được xác minh.
+2. Những gì nhận được: tín dụng đăng ký, tín dụng định kỳ, khuyến mãi có giới hạn thời gian, mô hình miễn phí trong thời gian giới hạn, tiền thưởng từ chương trình giới thiệu chính thức của nhà cung cấp và các giao dịch mà chúng tôi đã tự thương lượng.
+3. Những gì không bao giờ có được: mã của bên thứ ba, khóa chia sẻ, liên kết rút gọn, liên kết bên ngoài miền của nhà cung cấp, thủ thuật đa tài khoản, lỗ hổng thanh toán, ưu đãi "kết nối ví của bạn" và bất kỳ thứ gì cần phần mềm của bên thứ ba. Chỉ cung cấp thực sự. Không có thủ thuật.
+4. Một số liên kết là liên kết giới thiệu. Hầu hết là của chúng tôi. Nếu bạn đề xuất một ưu đãi mà chúng tôi chấp thuận và gửi liên kết giới thiệu của riêng bạn kèm theo ưu đãi đó, chúng tôi sẽ hiển thị liên kết của bạn về ưu đãi đó trong 7 ngày, miễn là điều khoản của chương trình cho phép đăng công khai. Sau đó, ưu đãi sẽ quay trở lại liên kết của chúng tôi hoặc trang chính thức. Mỗi liên kết giới thiệu đều có dòng chữ "Liên kết giới thiệu" bên cạnh nút, với liên kết chính thức bên cạnh. Chúng tôi chỉ liệt kê các chương trình giới thiệu có điều khoản cho phép đăng công khai.
+5. Khuyến mãi không thay đổi số lượng mã thông báo miễn phí của chúng tôi. Khi chương trình khuyến mãi đang diễn ra, nó sẽ hiển thị dưới dạng nhãn bổ sung bên trên số chính thức và sẽ biến mất khi chương trình khuyến mãi kết thúc. Chỉ các chương trình khuyến mãi mà nhà cung cấp nêu bằng mã thông báo mới được tính vào phần bổ sung đó. Tín dụng đô la vẫn bằng đô la.
+6. Bot chỉ tìm thấy phiếu mua hàng. Một người phê duyệt từng cái một. Bot chỉ gỡ bỏ ưu đãi khi ưu đãi đó hết hạn hoặc khi trang chúng tôi đã kiểm tra không hoạt động hai lần liên tiếp.
+7. Theo mặc định, chúng tôi không giữ tên, địa chỉ hoặc văn bản của bất kỳ ai đã gửi khách hàng tiềm năng. Muốn có phần thưởng? Đánh dấu vào ô trong biểu mẫu khách hàng tiềm năng, thêm liên kết giới thiệu của bạn hoặc cả hai. Người đầu tiên gửi ưu đãi hợp lệ sẽ nhận được phần thưởng sau khi ưu đãi được đưa ra. Liên kết giới thiệu bạn gửi sẽ duy trì ưu đãi trong 7 ngày (xem điểm 4) và bất kỳ khoản tiền nào mà chương trình trả cho những người đăng ký thông qua nó sẽ thuộc về bạn. Cả hai trường giới thiệu đều được công khai, giống như phần còn lại của vấn đề.
+8. Bất kỳ ai cũng có thể đánh dấu một ưu đãi là "Đang thực hiện" hoặc "Đã kết thúc". Số lượng xuất hiện trên thẻ và được đặt lại khi ưu đãi thay đổi hoặc thành viên trong nhóm phê duyệt lại. Ba phiếu bầu "Đã kết thúc" trở lên, nhiều hơn "Tác phẩm", chuyển phiếu mua hàng lên trước séc của chúng tôi và thêm ghi chú "Chúng tôi đang kiểm tra". Phiếu bầu không bao giờ hạ thấp lời đề nghị. Chúng tôi không lưu trữ những người đã bỏ phiếu. Một cuộc bỏ phiếu chỉ giữ lại một ID được xáo trộn và giới hạn chống lạm dụng giữ một dạng địa chỉ IP được xáo trộn của bạn trong 10 phút.
 
 ---
 
-## Ưu đãi dành cho người ủng hộ
+## Khuyến mãi
 
-Các ưu đãi sử dụng artifact có chữ ký riêng, `GET /v1/offers/latest`, và không bao giờ dùng chung bộ nhớ đệm danh mục hoặc lượt giới thiệu. Điểm cuối máy chủ yêu cầu khóa Bearer hợp lệ đang hoạt động dành cho người ủng hộ; không có phương án dự phòng cho cộng đồng. Do đó, `syncRadarOffers()` dừng trước khi thực hiện yêu cầu mạng nếu cờ tính năng bị tắt, nhà vận hành chưa đồng ý tham gia hoặc chưa cấu hình khóa dành cho người ủng hộ.
+Mở** Khuyến mãi** trong Radar để xem các ưu đãi từ nguồn cấp dữ liệu `GET /v1/promotions/latest` đã ký. Trang bảng điều khiển là `/dashboard/radar/offers`. Nó ẩn các mục ở thời điểm kết thúc và hiển thị ngày bắt đầu và ngày kết thúc khi nguồn cấp dữ liệu cung cấp chúng.
 
-Sau một yêu cầu GET thành công, máy khách xác minh chữ ký Ed25519 trên chính xác các byte phản hồi, xác thực `RadarOffersFeedSchema`, yêu cầu cả phần nội dung đã ký và header `x-omniroute-feed-tier` đều phải là `live`, thực thi yêu cầu phiên bản dạng phân tách bằng dấu chấm phải mới hơn một cách nghiêm ngặt, và chỉ khi đó mới thay thế nguyên tử `radar_offers_cache` (migration `144_radar_offers_cache.sql`). Giới hạn 10 MB cho header cộng với luồng dữ liệu, giống như giới hạn dùng cho các nguồn cấp dữ liệu khác, cũng được áp dụng. Mọi lỗi về chữ ký, schema, tầng, phát lại, kích thước, HTTP và mạng đều giữ nguyên bộ nhớ đệm đã xác minh gần nhất.
+Mỗi thẻ liệt kê các điều kiện, bao gồm các cổng như thẻ bắt buộc hoặc số điện thoại. Ưu đãi chỉ có sẵn bên trong công cụ của nhà cung cấp mang theo** Chỉ bên trong công cụ** huy hiệu. Thẻ hiển thị** Đã xác minh trên trang của nhà cung cấp** hoặc** Chưa được xác minh** dựa trên `verified`. Ngày kiểm tra xuất hiện riêng sau** Đã kiểm tra trên trang của nhà cung cấp trên** hoặc** Đã bật kiểm tra thủ công** , tùy thuộc vào phương pháp kiểm tra. Các khoản tín dụng ghi bằng đô la được hiển thị bằng đô la. Khi thẻ có link giới thiệu,** Liên kết giới thiệu** xuất hiện bên cạnh** Đăng ký** . các** Trang chính thức (không giới thiệu)** liên kết nằm bên cạnh nó.
 
-Cấu trúc ưu đãi đóng hỗ trợ ba loại lợi ích có thể so sánh: tỷ lệ phần trăm tính theo điểm cơ bản, tín dụng tính theo đơn vị tiền tệ nhỏ nhất hoặc số ngày dùng thử. Ưu đãi của đối tác phải bao gồm giá trị cơ sở công khai cùng loại và lợi ích của ưu đãi phải lớn hơn một cách nghiêm ngặt; ưu đãi chính thức không có giá trị cơ sở của đối tác. URL phải sử dụng HTTPS và không được chứa thông tin xác thực. `getRadarOffers()` tái xác thực có tính phòng vệ đối với payload đã lưu trong bộ nhớ đệm và lọc các mục đã hết hạn trong mỗi lần đọc cục bộ; `/dashboard/radar/offers` lọc lại thời hạn trước khi kết xuất, sử dụng văn bản tiếng Bồ Đào Nha khi có và dùng tiếng Anh làm phương án dự phòng, đồng thời gắn nhãn rõ ràng cho các ưu đãi của đối tác.
+Trình duyệt đọc `GET /api/radar/promotions` để tải bộ đệm cục bộ. Nó có thể yêu cầu làm mới thông qua `POST /api/radar/promotions/sync`. `syncRadarPromotions()` tải xuống nguồn cấp dữ liệu sau khi chọn tham gia và xác minh chữ ký trước khi phân tích cú pháp và lưu trọng tải vào bộ nhớ đệm. Bộ lập lịch hàng giờ sẽ làm mới bộ đệm quảng cáo sau khi nó được lưu trữ ít nhất sáu giờ. Phiên bản nguồn cấp dữ liệu bằng nhau sẽ cập nhật thời gian tìm nạp. Việc làm mới không thành công khiến bộ đệm có sẵn.
 
-Trình duyệt chỉ gọi các route cục bộ: trình duyệt đọc ảnh chụp nhanh cài đặt đã che, yêu cầu `POST /api/radar/offers/sync` làm mới phía máy chủ, sau đó đọc `GET /api/radar/offers`. Khi không có khóa, trình duyệt hiển thị các liên kết dành cho người đóng góp/ủng hộ hiện có thay vì cố gắng thực hiện yêu cầu đến nguồn cấp dữ liệu. Các liên kết ưu đãi bên ngoài mở trong tab mới với `noopener noreferrer`. Không có công cụ MCP `radar_offers` nào được cung cấp trong bản phát hành này.
+`GET /api/free-tier/summary` tính riêng các chương trình khuyến mãi đang hoạt động trong `activePromotions`. Một ưu đãi đủ điều kiện nếu nó đã bắt đầu, có ngày kết thúc trong tương lai, cung cấp mã thông báo API và không có cổng. Tổng số tiền chấp nhận số lượng mã thông báo hàng ngày, hàng tháng và một lần. Số tiền hàng ngày sử dụng trong 30 ngày. Đối với mỗi nhà cung cấp, tổng số tiền là số tiền đủ điều kiện lớn nhất. Cả hai trạng thái xác minh đều có thể đủ điều kiện. Số liệu định kỳ, `rowSum` và `socialGatedTokens` được tính từ danh mục cấp miễn phí.
+
+Các ưu đãi sử dụng tạo phẩm có chữ ký của riêng họ, `GET /v1/offers/latest` và bộ đệm riêng. `syncRadarOffers()` tải xuống nguồn cấp dữ liệu khi cờ tính năng được bật và nhà điều hành đã chọn tham gia. Sau khi bị cắt, nguồn cấp dữ liệu cũng yêu cầu thẻ Radar hợp lệ.
 
 ---
 
 ## Radar Intel, huy hiệu người ủng hộ và CLI
 
-Intel là một artifact có chữ ký tại `GET /v1/intel/latest`. `RadarIntelFeedSchema` đóng chỉ chấp nhận các bảng xếp hạng ELO thuộc sở hữu của Radar, do bộ phận tuyển chọn riêng tư tạo ra từ các phép so sánh đã xác nhận, cùng các mức chênh lệch thực tế về tuổi/số lượng danh mục được suy ra từ các ảnh chụp nhanh danh mục có chữ ký. Phương pháp được cố định với điểm xếp hạng ban đầu là 1000 và K=32. Bảng xếp hạng trống là hợp lệ khi chưa có phép so sánh nào được xác nhận; máy khách không bao giờ tự tổng hợp bảng xếp hạng.
+Intel là một tạo phẩm có chữ ký tại `GET /v1/intel/latest`. `RadarIntelFeedSchema` đã đóng chỉ chấp nhận bảng xếp hạng ELO do Radar sở hữu do người quản lý tư nhân lấy từ các so sánh đã được xác nhận và các đồng bằng age/count trong danh mục thực tế có nguồn gốc từ ảnh chụp nhanh danh mục đã ký. Phương pháp được cố định ở mức xếp hạng ban đầu là 1000 và K = 32. Xếp hạng trống là hợp lệ khi không có so sánh nào được xác nhận; khách hàng không bao giờ tổng hợp một.
 
-`syncRadarIntel()` áp dụng cùng cơ chế Bearer phía máy chủ, thời gian chờ 30 giây, giới hạn luồng dữ liệu 10 MiB, xác minh Ed25519 trên chính xác các byte, schema nghiêm ngặt, yêu cầu nội dung/header là `live`, mức sàn phiên bản và cơ chế giữ nguyên bộ nhớ đệm hợp lệ gần nhất như đối với các ưu đãi. Sau khi ảnh chụp nhanh trực tiếp đã xác minh được lưu trữ, máy khách tạo `radar:<sha256(supporter key)>`, chỉ lưu danh tính một chiều đó và phát sự kiện ghi nhận chuyên biệt `radar_supporter`. Huy hiệu `radar-supporter` có tính lũy đẳng và trao 0 XP; huy hiệu này không bao giờ cập nhật bảng xếp hạng hoặc tái sử dụng `token_share`. `/dashboard/radar/intel` chỉ kết xuất huy hiệu từ metadata bộ nhớ đệm cục bộ đã xác minh.
+`syncRadarIntel()` tải xuống nguồn cấp dữ liệu sau khi chọn tham gia và xác minh byte phản hồi chính xác bằng Ed25519 trước khi xác thực lược đồ. Sau khi bị cắt, nguồn cấp dữ liệu cũng yêu cầu thẻ Radar hợp lệ. Phiên bản mới hơn sẽ thay thế ảnh chụp nhanh cục bộ và phiên bản tương đương chỉ cập nhật thời gian tìm nạp của nó. `404` ngược dòng trả về `{ status: "unpublished" }` và xóa bộ đệm Intel. Các lỗi HTTP khác bảo toàn bộ đệm. Trang Radar chính hiển thị liên kết Intel khi trạng thái cục bộ báo cáo bộ đệm có sẵn. Mở `/dashboard/radar/intel` trực tiếp hiển thị trạng thái trống khi không có ảnh chụp nhanh.
 
-CLI cung cấp `omniroute radar status` và `omniroute radar sync`. Cả hai chỉ giao tiếp với API OmniRoute cục bộ. `status` thực hiện yêu cầu chỉ đọc `GET /api/radar/status`; `sync` gửi một yêu cầu `POST /api/radar/sync-all` và in kết quả cho từng nguồn cấp dữ liệu. Không lệnh nào đọc, chấp nhận hoặc in khóa dành cho người ủng hộ, và cũng không lệnh nào liên hệ trực tiếp với dịch vụ Radar.
+Huy hiệu `radar-supporter` công nhận những người ủng hộ Radar sớm. Các giải thưởng hiện tại vẫn được ghi lại. Đồng bộ hóa radar không còn cấp huy hiệu nữa.
+
+CLI hiển thị `omniroute radar status` và `omniroute radar sync`. Cả hai đều giao tiếp với OmniRoute API cục bộ. `status` đọc `GET /api/radar/status`. `sync` gửi một `POST /api/radar/sync-all` và in kết quả cho mỗi nguồn cấp dữ liệu.
 
 ---
 
 ## Liên kết giới thiệu (tín dụng miễn phí)
 
-Các liên kết giới thiệu được cung cấp từ một nguồn cấp dữ liệu **độc lập, luôn được cập nhật** —
-`GET /v1/referrals/latest` — tách biệt với nguồn cấp dữ liệu danh mục. Đây là chủ ý: nguồn cấp dữ liệu
-danh mục ở bậc community là một bản chụp có thể cũ tới 30 ngày, vì vậy một
-liên kết giới thiệu được trích xuất từ đó trước đây có thể chậm hơn danh sách liên kết thực tế của máy chủ
-một khoảng thời gian tương ứng (một liên kết giới thiệu mới được thêm có thể mất tới một tháng mới đến được
-người dùng miễn phí/community). Nguồn cấp dữ liệu giới thiệu loại bỏ độ trễ đó bằng cách đồng bộ theo
-nhịp riêng, ngắn hơn nhiều.
+Radar đồng bộ các liên kết giới thiệu từ nguồn cấp dữ liệu `GET /v1/referrals/latest` độc lập theo lịch trình riêng của nó. Nguồn cấp dữ liệu được mở mà không có ngôi sao GitHub.
 
 ```ts
-// Nội dung phản hồi của GET /v1/referrals/latest (được ký bằng Ed25519, dùng cùng khóa được ghim như
-// nguồn cấp dữ liệu danh mục):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — mang tính tất định: max(updatedAt) trên tất cả liên kết
-                                  // giới thiệu, vì vậy hai yêu cầu giống hệt nhau sẽ tạo ra chính xác
-                                  // cùng số byte/chữ ký đã ký
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // hiện diện trong MỌI bậc, bao gồm không xác thực/community
-    campaigns: RadarReferral[],  // chỉ được điền đối với khóa Bearer đang hoạt động hợp lệ (supporter);
-                                  // các yêu cầu không xác thực/khóa hết hạn nhận được []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Không giống nguồn cấp dữ liệu danh mục, phần nội dung này hoàn toàn không có trường `tier` — máy chủ quyết định
-nội dung cần đưa vào cho từng yêu cầu dựa trên khóa `Authorization`, vì vậy header phản hồi
-`x-omniroute-feed-tier` là nguồn DUY NHẤT xác định bậc được cung cấp
-(`referralsSync.ts::syncRadarReferrals`); header bị thiếu/không được nhận diện sẽ hạ xuống
-`"community"`, giả định có ít đặc quyền nhất. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) xác thực toàn bộ nội dung, tái sử dụng cùng
-`RadarReferralSchema` cho từng liên kết giới thiệu được xuất từ `feedSchema.ts`, nhờ đó cả hai nguồn cấp dữ liệu
-đều xác thực từng liên kết giới thiệu theo cùng một cách. Mọi `RadarReferral.url` phải dùng `https://` — một
-URL `http://` sẽ không vượt qua được quá trình xác thực schema.
+Cơ thể không mang trường `tier`. Tiêu đề phản hồi `x-omniroute-feed-tier` là nguồn cho tầng được phục vụ (`referralsSync.ts::syncRadarReferrals`); tiêu đề absent/unrecognized giảm xuống `"community"`, giả định có ít đặc quyền nhất. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) xác nhận toàn bộ nội dung. Cả hai danh sách đều sử dụng `RadarReferralWithDisclosureSchema`, mở rộng `RadarReferralSchema` với các trường `officialUrl`, `userBenefit`, `projectBenefit` và `termsUrl` tùy chọn. Trình phân tích cú pháp bỏ qua trường tùy chọn không đúng định dạng và giữ phần còn lại của mục nhập. Mỗi URL giới thiệu phải sử dụng HTTPS.
 
-Trường `referrals` CŨ được nhúng trong danh mục trên `RadarFeedSchema` (`feedSchema.ts`) được
-giữ lại để tương thích ngược với các nguồn cấp dữ liệu danh mục đã được lưu vào bộ nhớ đệm, nhưng `getRadarReferrals()`
-không còn đọc trường đó — xem [Bộ truy cập](#accessor) bên dưới.
+Trường OLD được nhúng trong danh mục `referrals` trên `RadarFeedSchema` (`feedSchema.ts`) được giữ để tương thích ngược với các nguồn cấp dữ liệu danh mục đã được lưu vào bộ nhớ đệm, nhưng `getRadarReferrals()` không còn đọc nó nữa — hãy xem [Accessor](#accessor) bên dưới.
 
 ### Đồng bộ hóa
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) là module DUY NHẤT
-truy cập mạng cho các liên kết giới thiệu, phản ánh chính xác hợp đồng của `syncRadar()`: cờ bị tắt
-→ `disabled`; không đồng ý tham gia → `opt_out`; tải xuống `${RADAR_FEED_URL}/v1/referrals/latest`
-(cùng các giá trị ghi đè fork `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` như danh mục), xác minh
-chữ ký Ed25519 trên chính xác các byte phản hồi (`verifyFeedBytes`), xác thực bằng
-`RadarReferralsFeedSchema`, rồi lưu vào bảng `radar_referrals_cache`
-(migration `142_radar_referrals_cache.sql`) — một bảng hoàn toàn tách biệt với
-`radar_feed_cache` của danh mục. Giới hạn phản hồi 10 MB và ngưỡng dưới `generatedAt` sẽ từ chối
-nguồn cấp dữ liệu đến nếu cũ hơn nguồn đã lưu trong bộ nhớ đệm, nhằm bảo vệ khỏi việc phát lại một
-tạo phẩm đã ký cũ hơn. Dấu thời gian bằng nhau được chấp nhận: máy chủ chủ ý cung cấp cho các biến thể
-liên kết giới thiệu community và live cùng một `generatedAt` tất định, nhờ đó nội dung đã ký
-và bậc được cung cấp có thể thay đổi sau khi khóa supporter thay đổi mà không cần tập hợp liên kết cơ sở
-thay đổi. Không bao giờ ném ngoại lệ — luôn trả về một đối tượng trạng thái; lỗi không bao giờ chứa stack trace
-trong `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) xử lý các yêu cầu mạng để giới thiệu. Nó trả về `disabled` khi cờ tắt và `opt_out` khi tắt đồng bộ hóa. Nó tải xuống `${RADAR_FEED_URL}/v1/referrals/latest` bằng cách sử dụng cùng một phần ghi đè ngã ba `RADAR_FEED_URL` và `RADAR_FEED_PUBKEY` như danh mục. Nguồn cấp dữ liệu giới thiệu vẫn mở mà không có thẻ Radar. Máy khách xác minh chữ ký Ed25519 qua các byte phản hồi chính xác (`verifyFeedBytes`), xác thực nguồn cấp dữ liệu dựa trên `RadarReferralsFeedSchema` và lưu nó vào bộ nhớ đệm trong bảng `radar_referrals_cache` (di chuyển `142_radar_referrals_cache.sql`), tách biệt với `radar_feed_cache`. Giới hạn phản hồi 10 MB và tầng `generatedAt` từ chối nguồn cấp dữ liệu đến cũ hơn nguồn cấp dữ liệu được lưu trong bộ nhớ đệm, bảo vệ khỏi việc phát lại một tạo phẩm cũ đã được ký kết. Dấu thời gian bằng nhau được chấp nhận: máy chủ chính thức xuất bản một tệp giới thiệu cho mỗi ấn phẩm, được phân phát cùng với cấp `community` và được đóng dấu `generatedAt` của ấn bản đó, do đó, việc tìm nạp lại ấn phẩm đó sẽ trả về cùng một dấu thời gian. Không bao giờ ném — luôn trả về một đối tượng trạng thái; lỗi không bao giờ mang theo dấu vết ngăn xếp trong `reason`.
 
-Hai trình kích hoạt giữ cho bộ nhớ đệm liên kết giới thiệu luôn sẵn sàng, cả hai đều độc lập với
-nhịp 24 giờ của chính danh mục:
+Hai trình kích hoạt giữ cho bộ đệm giới thiệu luôn ấm, cả hai đều độc lập với nhịp 24 giờ của chính danh mục:
 
-- **Đồng bộ khi đọc** — bản thân `GET /api/radar/referrals` gọi `syncRadarReferrals()`
-  trực tiếp bất cứ khi nào bộ nhớ đệm bị thiếu hoặc cũ hơn `REFERRALS_STALE_MS` (1 giờ,
-  `shouldSyncReferralsOnRead()`), trước khi cung cấp phản hồi. Đây là cơ chế giúp các liên kết cố định
-  "luôn được cập nhật" ngay trong lần tải dashboard tiếp theo, mà không phải chờ bất kỳ
-  bộ hẹn giờ nền nào.
-- **Đồng bộ phụ của scheduler** — `radarSchedulerTick()` (`scheduler.ts`) đánh giá độc lập
-  độ cũ của các liên kết giới thiệu trong cùng nhịp hàng giờ được dùng cho danh mục, gọi
-  `syncRadarReferrals()` khi đến hạn. Cơ chế này chạy bất kể danh mục có
-  đến hạn trong nhịp đó hay không và không bao giờ ảnh hưởng đến hình dạng của `RadarTickResult` (chỉ là
-  tác dụng phụ theo kiểu nỗ lực tối đa, lỗi sẽ bị bỏ qua).
+- **Đồng bộ hóa khi đọc** — sau khi chọn tham gia, `GET /api/radar/referrals` gọi `syncRadarReferrals()` nội tuyến bất cứ khi nào bộ đệm bị thiếu hoặc ít nhất là `REFERRALS_STALE_MS` cũ (6h, `shouldSyncReferralsOnRead()`), trước khi cung cấp phản hồi. Đây là điều làm cho các liên kết cố định "luôn cập nhật" cho lần tải trang tổng quan tiếp theo mà không phải chờ đợi trên bất kỳ bộ đếm thời gian nền nào.
+- **Đồng bộ hóa bên cạnh bộ lập lịch** — `radarSchedulerTick()` (`scheduler.ts`) đánh giá độc lập mức độ ổn định của các lượt giới thiệu trên cùng một dấu tích hàng giờ được sử dụng cho danh mục, gọi `syncRadarReferrals()` khi đến hạn. Điều này chạy bất kể danh mục có phải do đánh dấu đó hay không và không bao giờ ảnh hưởng đến hình dạng của `RadarTickResult`(chỉ tác dụng phụ nỗ lực tốt nhất, bị nuốt do lỗi).
 
-### Bộ truy cập
+### Người truy cập
 
-`src/lib/radar/index.ts` xuất hai bộ truy cập chỉ đọc, cả hai đều không bao giờ ném ngoại lệ (cùng
-hợp đồng phòng vệ như `getRadarCatalog()` — cờ bị tắt, không có bộ nhớ đệm hoặc payload được lưu
-trong bộ nhớ đệm bị hỏng đều trả về cấu trúc rỗng thay vì lỗi):
+`src/lib/radar/index.ts` xuất hai bộ truy cập chỉ đọc. Chúng trả về kết quả trống khi cờ tắt, đồng bộ hóa không có sự đồng ý hoặc bộ đệm bị thiếu hoặc không hợp lệ.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  đọc từ `radar_referrals_cache` (thông qua `getRadarReferralsCache()`) và xác thực
-  bằng `RadarReferralsFeedSchema` — **không phải** bộ nhớ đệm danh mục.
-- `getDefaultReferralFor(provider)` → liên kết giới thiệu `fixed` có `isDefault: true` cho
-  provider đó, hoặc `null`. Chỉ xem xét `fixed` — một campaign không bao giờ được dùng làm
-  liên kết "mặc định" của provider.
+- `getRadarReferrals()` đọc các liên kết và chiến dịch cố định từ `radar_referrals_cache` và xác thực chúng bằng `RadarReferralsFeedSchema`. `filterLiveCampaigns()` giữ các chiến dịch không có ngày kết thúc và những chiến dịch có `validUntil` trong tương lai. Chiến dịch sẽ không còn phản hồi vào thời điểm kết thúc.
+- `getDefaultReferralFor(provider)` → giới thiệu `fixed` với `isDefault: true` cho nhà cung cấp đó hoặc `null`. Chỉ xem `fixed` — một chiến dịch không bao giờ được sử dụng làm liên kết "mặc định" của nhà cung cấp.
 
-Quy tắc thực tế xác định "liên kết giới thiệu nào là mặc định cho một provider" nằm trong
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), một hàm thuần túy nhỏ **không
-import DB** — có thể import an toàn vào một component `"use client"`. `getRadarReferrals`/
-`getDefaultReferralFor` (trong `index.ts`) kéo theo `@/lib/db/radar` và do đó chỉ dành cho
-phía máy chủ; dashboard provider import trực tiếp `referrals.ts` thay vì
-`index.ts` (xem bên dưới) để tránh đóng gói `better-sqlite3` vào trình duyệt.
+Quy tắc thực tế "giới thiệu nào là mặc định cho nhà cung cấp" tồn tại trong `findDefaultReferral()` (`src/lib/radar/referrals.ts`), một hàm thuần túy nhỏ với** không nhập DB** — việc nhập vào thành phần `"use client"` là an toàn. `getRadarReferrals`/ `getDefaultReferralFor` (trong `index.ts`) kéo `@/lib/db/radar` vào và do đó chỉ ở máy chủ; bảng điều khiển của nhà cung cấp nhập trực tiếp `referrals.ts` thay vì `index.ts` (xem bên dưới) để tránh gộp `better-sqlite3` vào trình duyệt.
 
 ### `GET /api/radar/referrals`
 
-Tuân theo chính xác thứ tự kiểm tra như mọi route Radar khác: `RADAR_ENABLED` tắt →
-`404` (được kiểm tra đầu tiên, giữ nguyên từng byte theo quán tính); chưa xác thực → `401`; nếu không thì
-kích hoạt đồng bộ khi đọc (xem ở trên) khi dữ liệu cũ, sau đó trả về `200` với
-`{ fixed, campaigns, tier }` — `tier` được lấy trực tiếp từ hàng bộ nhớ đệm (có thể vừa được làm mới)
-và chỉ mang tính cung cấp thông tin (điều khiển nội dung upsell mềm của UI bên dưới). Không bao giờ
-proxy trực tiếp máy chủ feed — mã nguồn của chính route không chứa lời gọi `fetch(`;
-mạng chỉ được truy cập bên trong `syncRadarReferrals()`, theo cùng nguyên tắc chỉ dùng
-bộ nhớ đệm cục bộ như `/api/radar/catalog`.
+Tuân theo thứ tự cổng chính xác giống như mọi tuyến Radar khác: `RADAR_ENABLED` off → `404` (được kiểm tra trước, quán tính giống hệt byte); → `401` không được xác thực; mặt khác sẽ kích hoạt đồng bộ hóa khi đọc (xem ở trên) khi cũ, sau đó `200` với `{ fixed, campaigns, tier }` — `tier` xuất phát trực tiếp từ hàng bộ đệm (có thể vừa được làm mới) và hoàn toàn mang tính thông tin. Không bao giờ ủy quyền trực tiếp cho máy chủ nguồn cấp dữ liệu — nguồn riêng của tuyến đường không chứa lệnh gọi `fetch(` ; mạng chỉ xảy ra bên trong `syncRadarReferrals()`, nguyên tắc chỉ có bộ đệm cục bộ giống như `/api/radar/catalog`.
 
-### UI Dashboard — tab "Tín dụng miễn phí" trên `/dashboard/radar`
+### Bảng điều khiển UI — Tab "Tín dụng miễn phí" trên `/dashboard/radar`
 
-Tái sử dụng trang Radar hiện có (`src/app/(dashboard)/dashboard/radar/page.tsx`) dưới dạng
-tab thứ hai thay vì route mới — giảm phạm vi routing/i18n cho một tính năng chỉ là biến thể
-của dữ liệu mà trang đã tìm nạp. Sau khi chọn tham gia, thanh tab cung cấp
-**Danh mục** (bảng hiện có) và **Tín dụng miễn phí**:
+Sử dụng lại trang Radar hiện có (`src/app/(dashboard)/dashboard/radar/page.tsx`) làm tab thứ hai thay vì một tuyến đường mới — ít bề mặt routing/i18n cho một tính năng là một biến thể trên dữ liệu mà trang đã tìm nạp. Sau khi chọn tham gia, thanh tab sẽ cung cấp** Danh mục** (bảng hiện có) và** Tín dụng miễn phí** :
 
-- Các liên kết cố định được nhóm theo nhà cung cấp, mỗi liên kết hiển thị `requiredAction` (khi có)
-  và một nút `target="_blank" rel="noopener noreferrer"` dẫn đến URL giới thiệu.
-- Các chiến dịch hiển thị tương tự, cộng thêm `validUntil` khi có.
-- Khi `campaigns` trống **và** tier được phục vụ là `community`, UI hiển thị một
-  ghi chú upsell ngắn ("các chiến dịch có thời hạn là quyền lợi bổ sung dành cho người ủng hộ") — điều này **không bao giờ**
-  ẩn hoặc hạn chế danh sách liên kết cố định, vốn luôn được điền đầy đủ cho mọi tier. Nội dung
-  upsell chỉ là thông điệp nhẹ nhàng, không bao giờ là rào cản.
+- Thẻ có `requiredAction` bắt đầu bằng `Referral link · Prefer no referral?` hiển thị** Liên kết giới thiệu** bên cạnh** Đăng ký** , với** Trang chính thức (không giới thiệu)** bên cạnh nó. Liên kết chính thức là chính khi `userBenefit` vắng mặt hoặc `null`. Các điều khoản của chương trình có liên kết riêng nếu có.
+- Các thẻ có hành động bắt đầu bằng `No referral ·` chỉ hiển thị liên kết chính thức. Thẻ kế thừa hiển thị các hướng dẫn hiện có và** Yêu cầu tín dụng** liên kết.
+- Chiến dịch hiển thị ngày kết thúc khi có mặt. Liên kết mở trong tab mới với `noopener noreferrer`.
 
-### Liên kết giới thiệu trên tên nhà cung cấp (dashboard nhà cung cấp)
+### Tiêu đề nhà cung cấp
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-đã liên kết tên nhà cung cấp với `providerInfo.website` khi có, với một
-tiền lệ về liên kết kiếm tiền: ghi chú liên kết đối tác Kimi (Moonshot AI)
-(khóa i18n `providers.kimiPartnerLinkNote`). D28 tái sử dụng chính xác mẫu ghi chú kín đáo
-đó cho các liên kết giới thiệu mặc định của Radar thay vì tạo khóa mới.
+Tên nhà cung cấp liên kết đến trang web chính thức. Khi có giới thiệu, `ReferralDisclosure` hiển thị** Liên kết giới thiệu** bên cạnh** Đăng ký** . Trang chính thức là hành động chính. Các điều khoản của chương trình có liên kết riêng nếu có.
 
-Ghép nối lỏng theo chủ đích:
+`ProviderDetailPageClient` đọc danh sách cố định từ `GET /api/radar/referrals`. Một mục Radar cung cấp các liên kết tiêu đề khi loại của nó là `fixo`, `isDefault` là đúng, `referralDisclosureOf(requiredAction)` trả về `"referral"` và `officialUrl` hiện diện. URL chính thức và giới thiệu của nó được ưu tiên hơn các liên kết danh mục.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  là một hàm **thuần túy** — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — không phụ thuộc vào `@/lib/radar` hoặc `@/lib/db/*`. Toàn bộ
-  `providerPageUtils.ts` không chứa các import đó (được xác nhận bởi
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (một component `"use client"`) là nơi duy nhất được phép
-  tìm nạp dữ liệu Radar — thông qua `fetch("/api/radar/referrals")`, cùng mẫu route cục bộ
-  mà chính trang dashboard Radar sử dụng — và tính toán liên kết giới thiệu mặc định
-  phía client bằng `findDefaultReferral()` từ `src/lib/radar/referrals.ts` không phụ thuộc DB.
-- Khi `RADAR_ENABLED` tắt, yêu cầu fetch trả về 404, `referralUrl` vẫn là `null`, và
-  `resolveProviderHeaderLink()` trả về `website` tĩnh trong danh mục mà không thay đổi — trang
-  nhà cung cấp giữ nguyên từng byte như trước khi tính năng này tồn tại. Kết quả tương tự khi
-  chưa có bộ nhớ đệm hoặc không có liên kết giới thiệu mặc định cho nhà cung cấp cụ thể đó.
-- Khi có liên kết giới thiệu mặc định phù hợp, `ProviderPageHeader` nhận `isReferralLink`
-  và hiển thị cùng ghi chú/chú giải kín đáo như liên kết đối tác Kimi (tái sử dụng khóa
-  `providers.kimiPartnerLinkNote`) — không bao giờ có cách trình bày trực quan mới, riêng biệt.
+Nếu không có mục nhập Radar nào đủ điều kiện, `resolveProviderHeaderLinks()` sẽ sử dụng danh mục `website` và `referral` tùy chọn. Điều này bao gồm Radar bị vô hiệu hóa, đồng bộ hóa mà không có sự đồng ý, bộ đệm trống và nhà cung cấp không có giới thiệu mặc định. Các liên kết tài trợ kế thừa sử dụng danh mục URL.
+
+`ProviderSchema` xác thực trường `referral` tùy chọn trên hằng số nhà cung cấp:
+
+- `url` là HTTPS giới thiệu URL.
+- `userBenefitKey` là khóa trong tin nhắn UI tiếng Anh hoặc `null`.
+- `termsUrl` là HTTPS URL bắt buộc đối với các điều khoản của chương trình.
 
 ---
 
-## Cách tự lưu trữ feed
+## Cách tự lưu trữ nguồn cấp dữ liệu
 
-Một bản fork hoặc bên tự lưu trữ muốn có toàn quyền kiểm soát catalog có thể chạy dịch vụ feed
-riêng mà không cần sửa đổi mã máy khách:
+Một nhánh hoặc người tự lưu trữ muốn có toàn quyền kiểm soát danh mục có thể xuất bản nguồn cấp dữ liệu của riêng họ mà không cần chạm vào mã máy khách. Bất kỳ máy chủ tĩnh nào đặt tiêu đề phản hồi cho mỗi đường dẫn đều có thể phục vụ nó.
 
-1. Cung cấp endpoint `GET /v1/catalog/latest` trả về phần thân JSON đáp ứng
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — gồm các trường cấp cao nhất `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` và `totals`. Hỗ trợ `x-omniroute-radar-schema: 2`; một máy chủ tương thích trong giai đoạn chuyển đổi
-   nên mặc định chuyển các yêu cầu không có header này sang một artifact v1 được ký riêng.
-2. Ký chính xác các byte phản hồi bằng một cặp khóa Ed25519 và trả về chữ ký base64
-   trong header phản hồi `x-omniroute-feed-signature`.
-3. Đặt `RADAR_FEED_URL` thành URL cơ sở mới và `RADAR_FEED_PUBKEY` thành khóa công khai
-   tương ứng (SPKI dạng base64-DER hoặc PEM) — xem
-   [tài liệu tham chiếu biến môi trường](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Bật `RADAR_ENABLED` và đồng ý tham gia qua `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Xây dựng một danh mục JSON thỏa mãn `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) với `schemaVersion: 2`. Cung cấp cho mỗi ảnh chụp nhanh mới một `version` cao hơn ảnh chụp nhanh trước đó. Xem [Phiên bản sàn](#version-floor).
+2. Ký các byte tệp chính xác bằng cặp khóa Ed25519. Phục vụ tệp tại `GET /v1/catalog/latest` với chữ ký base64 trong tiêu đề phản hồi `x-omniroute-feed-signature`. Xuất bản tệp và chữ ký của nó cùng nhau, vì OmniRoute từ chối phần nội dung không khớp với chữ ký của nó. Đặt `x-omniroute-feed-tier` thành `community`. Nếu không có tiêu đề đó, OmniRoute sẽ sử dụng trường `tier` của nội dung đã ký. OmniRoute gửi `x-omniroute-radar-schema: 2` cùng với yêu cầu danh mục và máy chủ tĩnh có thể bỏ qua nó.
+3. Đặt `RADAR_FEED_URL` thành cơ sở mới URL và `RADAR_FEED_PUBKEY` thành khóa chung phù hợp (base64-DER SPKI hoặc PEM) — xem [tham chiếu env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Khi màn hình Radar được bật, hãy chọn tham gia qua `POST /api/radar/settings` (`{ optIn: true }`).
 
-Không cần thay đổi mã nào khác — `verifyFeedBytes()` tự động nhận cấu hình ghi đè
-(`getFeedPublicKeys()` trong `src/lib/radar/pinnedKeys.ts`), đồng thời việc so sánh
-phiên bản, xác thực schema và các quy tắc hợp nhất được áp dụng giống hệt cho một feed
-tự lưu trữ.
+Không cần thay đổi mã nào khác — `verifyFeedBytes()` tự động chọn ghi đè (`getFeedPublicKeys()` trong `src/lib/radar/pinnedKeys.ts`) và so sánh phiên bản, xác thực lược đồ và quy tắc hợp nhất áp dụng giống hệt cho nguồn cấp dữ liệu tự lưu trữ.
 
-Các liên kết giới thiệu (xem [Liên kết giới thiệu (tín dụng miễn phí)](#referral-links-free-credits)
-ở trên) là một artifact riêng biệt, không bắt buộc: một bản fork chỉ cung cấp `/v1/catalog/latest`
-vẫn hoạt động đầy đủ — `syncRadarReferrals()` chuyển xuống `{ status: "error" }` khi nhận `404`
-từ `/v1/referrals/latest` và cache chỉ đơn giản là vẫn trống, vì vậy
-`GET /api/radar/referrals` tiếp tục trả về `{ fixed: [], campaigns: [], tier: null }`
-thay vì khiến phần còn lại của trang gặp lỗi. Để cung cấp thêm các liên kết giới thiệu, hãy phục vụ
-`GET /v1/referrals/latest` đáp ứng `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) và ký bằng cùng cặp khóa Ed25519 như
-feed catalog.
+Các liên kết giới thiệu (xem [Liên kết giới thiệu (tín dụng miễn phí)](#referral-links-free-credits) ở trên) là một tạo phẩm riêng biệt, tùy chọn: một nhánh chỉ phục vụ `/v1/catalog/latest` vẫn hoạt động hoàn toàn — `syncRadarReferrals()` chuyển thành `{ status: "error" }` trên `404` từ `/v1/referrals/latest` và bộ đệm chỉ trống, vì vậy `GET /api/radar/referrals` tiếp tục trả về `{ fixed: [], campaigns: [], tier: null }` thay vì làm hỏng phần còn lại của trang. Để cung cấp các liên kết giới thiệu, hãy cung cấp `GET /v1/referrals/latest` thỏa mãn `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) và ký tên bằng cặp khóa Ed25519 giống như nguồn cấp dữ liệu danh mục.
 
-Các ưu đãi dành cho người ủng hộ là một artifact không bắt buộc khác. Để cung cấp chúng, hãy triển khai
-`GET /v1/offers/latest` với `RadarOffersFeedSchema` đóng
-(`src/lib/radar/offersFeedSchema.ts`), yêu cầu quyền lợi trực tiếp, trả về
-`x-omniroute-feed-tier: live` và ký chính xác các byte bằng cùng khóa đó. Một bản fork bỏ qua
-endpoint này vẫn giữ nguyên hành vi của catalog/referrals; việc làm mới ưu đãi sẽ thất bại mà không
-gây mất dữ liệu và cache ưu đãi cục bộ đã được xác minh gần nhất vẫn khả dụng.
+Chương trình khuyến mãi sử dụng tạo phẩm `GET /v1/promotions/latest` tùy chọn. Phục vụ hình dạng được `parseRadarPromotionsFeed()` chấp nhận trong `src/lib/radar/promotionsSchema.ts`. Đặt tiêu đề phản hồi `x-omniroute-feed-tier` thành `live` và ký các byte chính xác bằng cùng một khóa.
 
-Intel cũng không bắt buộc theo cách tương tự. Bên tự lưu trữ có thể cung cấp `GET /v1/intel/latest` bằng
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), yêu cầu quyền lợi trực tiếp, trả về
-`x-omniroute-feed-tier: live` và ký chính xác các byte bằng khóa Ed25519 dùng chung. Việc bỏ qua
-endpoint này không làm thay đổi catalog, referrals và offers; quá trình làm mới Intel sẽ giữ lại mọi
-snapshot cục bộ đã được xác minh gần nhất.
+Intel là tùy chọn theo cách tương tự. Người tự lưu trữ có thể phục vụ `GET /v1/intel/latest` bằng cách sử dụng `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) và ký các byte chính xác bằng khóa Ed25519 được chia sẻ. Một `404` từ điểm cuối này sẽ xóa bộ đệm Intel cục bộ.
 
 ---
 

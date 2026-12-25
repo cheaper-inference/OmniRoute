@@ -37,39 +37,41 @@ OmniRoute'i levinud probleemid ja nende lahendused.
 
 ---
 
-### Tasuta pakkujate päringupiirangud (429 / 400 / 401)
+### Tasuta pakkujate hinnapiirang (429 / 400 / 401)
 
-**Sümptom**: Kui kasutate `model: "auto"` tasuta autentimiseta pakkujatega (auggie jne), saate vastuste asemel aeg-ajalt `HTTP 429`, `400` või `401`. Sama viiba uuesti esitamisel õnnestuvad päringud mõni hetk hiljem, kuid automatiseerimine (cron-tööd, agendid, skriptid) katkeb esimese tõrke korral.
+**Sümptom** : `model: "auto"` kasutamisel koos free/no-auth pakkujatega (auggie jne), saate vastuste asemel vaheldumisi `HTTP 429`, `400` või `401`. Päringud õnnestuvad mõne hetke pärast sama viipa uuesti proovimisel, kuid automatiseerimine (cronitööd, agendid, skriptid) katkeb esimesel ebaõnnestumisel.
 
-**Algpõhjus**: Kattuvad kolm sõltumatut tõrkerežiimi:
+**Algpõhjus** : kuhjuvad kolm sõltumatut rikkerežiimi:
 
-1. **Pakkuja päringupiirang (`429`)**: Tasuta paketid võivad jõustada aknapõhise kvoodi. Mitme paralleelse päringu hoog ammendab selle, mistõttu järgmine päring lükatakse tagasi, kuni aken lähtestatakse.
-2. **Katkine mudel passthrough-režiimis (`400`/`401`)**: `auto/*` kogumid võivad sisaldada passthrough-mudeleid, mis on kataloogis registreeritud, kuid millel puuduvad toimivad mandaadid (→ `401`). Automaatne marsruutija proovib üht neist, ebaõnnestub ja viga levib enne varuvariandi kasutuselevõttu.
-3. **Samaaegsuse võimendus (`429` koormuse all)**: Kui mitu agendi-/cron-seanssi kasutavad korraga `auto`-režiimi, ületab koondpäringute sagedus selle, mida tasuta pakkujad taluvad, mistõttu märgitakse õiguspärased päringud kuritarvitavateks.
+1. **Pakkuja hinnapiirang (`429`)** : tasuta tasemed võivad jõustada aknapõhise kvoodi. Paralleelkõnede sari ammendab selle, nii et järgmine taotlus lükatakse tagasi, kuni aken lähtestatakse.
+2. **Katkine mudel läbipääsus (`400`/`401`)** : `auto/*` -kogumid võivad sisaldada läbipääsumudeleid, mis on kataloogis registreeritud, kuid millel puuduvad reaalajas mandaadid (→ `401`). Automaatne ruuter proovib seda teha, ebaõnnestub ja viga levib enne tagasilöögi käivitamist.
+3. **Samaaegsuse võimendus (`429` koormuse all)** : kui mitu agent/cron seanssi tabab `auto` korraga, ületab taotluste koondmäär tasuta pakkujate lubatud määra, seega märgitakse seaduslikud kõned kuritahtlikuks.
 
-**Kinnitatud parandus (kogukonna teatatud, 2026-08-10)**: häälestage kolm keskkonnamuutujat nii, et roteerimine, samaaegsus ja varuvariant neelaksid tasuta paketi kõikumised selle asemel, et nende tõttu töö katkeks:
+**Kinnitatud parandus (kogukonna poolt teatatud, 2026-08-10)** : häälestage kolme keskkonnamuutujat nii, et pöörlemine, samaaegsus ja tagasiminek neelavad vaba astme segamise, selle asemel, et see ära sureks:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # liigu 400/401 korral teise mudeli/pakkuja juurde (jätab katkised passthrough-mudelid vahele)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # selgesõnaline raskete päringute lubamise ülempiir (vaikimisi määramata: päringute arvule piirang puudub, vt allolevat märkust)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # pikenda piiratud ooteaega aeglaste ülesvooluteenuste puhul üle RATE_LIMIT_MAX_WAIT_MS-i vaikeväärtuse
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Määrake need OmniRoute'i protsessi keskkonnas (deemonis, näiteks LaunchAgenti plist-i või `systemctl edit` kaudu) ja taaskäivitage OmniRoute. Roteerimise lipp on kõige suurema mõjuga üksikseade: see muudab raske tõrke läbipaistvaks uueks katseks kogumis oleva toimiva pakkujaga.
+Määrake need OmniRoute protsessikeskkonnas (deemon, nt LaunchAgent plisti või `systemctl edit` kaudu), seejärel taaskäivitage OmniRoute. Pöörlemislipp on ainus kõrgeima võimendusega hoob: see muudab raske tõrke läbipaistvaks korduskatseks basseinis oleva terve teenusepakkuja vastu.
 
-**Märkus**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` piirab korraga käitatavate raskete — pika kontekstiga — päringute arvu; see piir on lubamisvärav, mitte pakkuja päringupiiraja. **#503-fanout update:** seda muutujat ei määrata enam vaikimisi (see rakendub nüüd ainult selgesõnalisel seadistamisel, nagu eespool) — raskete päringute lubamist juhib selle asemel automaatselt tuletatud baitide eelarve (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), mis kohandub hosti tegeliku mälulae põhjal, nii et uus paigaldus peaks nägema palju vähem `503 chat_admission_busy` tagasilükkamisi ka ilma selle muutuja määramiseta; selle selgesõnaline määramine siin töötab endiselt täpselt dokumenteeritud viisil. Baitide eelarve selgesõnalised ülemtused piiratakse vahemikku 8 MiB–2 GiB. `413 body_exceeds_budget` ei ole ajutine: suurendage seda baitide eelarvet, vähendage `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`-i või salvestatud päringu keha piirangut või suurendage protsessi mälulage. `inflight_bytes_budget`-i tõttu toimuv koormuse vähendamine on ajutine konkurentsiolukord ja jääb uuesti proovitavaks. Pakkujapõhist päringupiirangut (`open-sse/services/rateLimitManager.ts`) juhivad eraldi `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ja `RATE_LIMIT_AUTO_ENABLE` — vt `.env.example`.
+**Märkus** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps mitu raskekaalu — pika kontekstiga — päringut korraga käitatakse; piirang on sissepääsuvärav, mitte pakkuja määra piiraja.**#503-fanout värskendus:** see vari ei ole enam vaikimisi määratud (see seostub nüüd ainult siis, kui see on selgesõnaliselt seadistatud, nagu ülalpool) — raskekaalu lubamist piirab selle asemel automaatselt tuletatud baitide eelarve (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), mis skaleerib end hosti tegelikust mälu ülemmäärast, nii et värske juurutamine peaks ilma seda muutujat üldse määramata nägema palju vähem `503 chat_admission_busy` tagasilükkamisi; selle siin selgesõnaline määramine töötab ikka täpselt nii, nagu dokumenteeritud. Selgesõnaline bait-eelarve alistab klambri väärtusele 8 MiB–2 GiB. `413 body_exceeds_budget` ei ole mööduv: suurendage seda baidieelarvet, vähendage `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` või salvestatud päringu keha limiiti või suurendage protsessimälu ülemmäära. `inflight_bytes_budget` shed on ajutine vaidlus ja seda saab uuesti proovida. Pakkujapõhise tariifipiirangut (`open-sse/services/rateLimitManager.ts`) reguleerivad eraldi `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ja `RATE_LIMIT_AUTO_ENABLE` — vt `.env.example`.
 
-**Uuendamise märkus: salvestatud päringu keha piirang rakendub nüüd ka vestlusele.** Varem jaotises Settings > Advanced > Request Body Limit (`maxBodySizeMb`) salvestatud piirang rakendub nüüd ka marsruutidele `/v1/chat/completions` ja `/v1/responses`. Enne seda muudatust lubasid need kaks marsruuti salvestatud väärtusest olenemata kuni 50 MB, seega hakkab väiksema salvestatud piiranguga paigaldus sellest suuremaid vestluse kehasid tagasi lükkama. Paigaldus, mille puhul piirangut kunagi ei salvestatud, säilitab vaikeväärtuse 50 MB.
+**Täiendusmärkus: salvestatud taotluse sisu limiit kehtib nüüd ka vestlusele.** Varem jaotises Seaded > Advanced > Request Body Limit (`maxBodySizeMb`) salvestatud limiit kehtib nüüd ka `/v1/chat/completions` ja `/v1/responses` puhul. Enne seda muudatust aktsepteerisid need kaks marsruuti kuni 50 MB, olenemata sellest, mis oli salvestatud, nii et madalama salvestatud limiidiga installimine hakkab sellest kõrgemal vestluses tagasi lükkama. Installimine, mis pole kunagi piirangut salvestanud, säilitab vaikeväärtuse 50 MB.
 
-Tagasilükkamine on HTTP `413`, mille `error.code` on `PAYLOAD_TOO_LARGE` ja `error.type` on `payload_too_large`. Sõnum näitab kehtivat piirangut: `Request body too large. Maximum allowed: 10 MB`, kui deklareeritud `Content-Length` ületab selle, või `Request body too large for chat completions (max 10 MB).`, kui tegelikult loetud baidid ületavad selle. See ei ole sama mis eespool kirjeldatud `413 body_exceeds_budget`, mis tuleneb mälueelarvest ja mida see seadistus ei muuda.
+Tagasilükkamine on HTTP `413` mille `error.code` väärtuseks on seatud `PAYLOAD_TOO_LARGE` ja `error.type` väärtuseks `payload_too_large`. Sõnum nimetab kehtiva piirangu: `Request body too large. Maximum allowed: 10 MB` kui deklareeritud `Content-Length` on sellest üle, või `Request body too large for chat completions (max 10 MB).` kui tegelikult loetud baidid on. See ei ole sama, mis ülaltoodud `413 body_exceeds_budget`, mis tuleneb mälueelarvest ja mida see säte ei muuda.
 
-Piirangu suurendamiseks salvestage suurem väärtus aadressil `/dashboard/settings/advanced` või saatke `PATCH /api/settings` koos väärtusega `{"maxBodySizeMb": 50}`. Lubatud on väärtused vahemikus 1 kuni 500 MB, muudatus rakendub ilma taaskäivituseta ja väärtus 50 taastab varasema vestluse piirangu. Suurema keha võivad endiselt peatada kaks muud piirangut: kui `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` on määratud, piirab ka see salvestatud väärtust, ning Kubernetesesse sisenemise annotatsiooni `proxy-body-size` (`50m` tarnitud manifestides) tuleb üle 50 MB suuruste kehade jaoks eraldi suurendada.
+Limiidi tõstmiseks salvestage `/dashboard/settings/advanced` suurem väärtus või saatke `PATCH /api/settings` koos `{"maxBodySizeMb": 50}`. Väärtused vahemikus 1 kuni 500 MB on aktsepteeritud, see kehtib ilma taaskäivitamiseta ja 50 taastab eelmise vestluse limiidi. Kaks muud piirangut võivad siiski peatada suuremat keha: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kui see on määratud, piirab ka salvestatud piirangut ja Kubernetese sisenemismärkust `proxy-body-size` (saadetud manifestides `50m` ) tuleb eraldi tõsta kõige üle 50 MB puhul.
 
-**Kuidas kontrollida, et see toimis**: käivitage agent/cron kaks korda kiiresti järjest ja kontrollige, et mõlemad käivitused õnnestuvad. Enne parandust tekitas teine käivitamine tavaliselt `429`/`401`. Pärast parandust proovitakse tõrgete korral läbipaistvalt uuesti ja päring lõpetatakse edukalt. Võite ka kasutada `curl /monitoring/health` ning jälgida mõjutatud pakkujate ühendustel välja `rateLimitedUntil` ja välja `circuitBreakers.providerBreakers[].state` — olek on üks järgmistest: `CLOSED`, `DEGRADED`, `OPEN` või `HALF_OPEN` (vt `src/shared/utils/circuitBreaker.ts`); pakkuja, kelle päringud jätkuvalt ebaõnnestuvad, liigub enne seda, kui lähtestamisaken lubab sondi läbi (`HALF_OPEN`), olekute jadas `CLOSED → DEGRADED → OPEN`.
+**Päringu kehapiirangud loevad tegelikult loetud baite.** Ilma `Content-Length` (tükkideta) saadetud keha keeldutakse nüüd `413` -ga, kui see ületab marsruudipiirangu, `/v1/embeddings`, `/v1/messages/count_tokens` ja `/v1beta/models/*` korral.
 
-**Kui näete endiselt 429**: selle pakkuja aktiivne konto on oma _kvoodi_ (mitte ainult kiiruse) tegelikult ammendanud. Lisage OmniRoute'i juhtpaneeli jaotises Providers → Accounts sama pakkuja jaoks teine konto või kaasake mõni muu tasuta pakkuja (nt `routeway`, `auggie`). Roteerimine aitab ainult ajutiste kiiruse-/400-/401-tõrgete korral; kvoodi täielik ammendumine nõuab teist mandaati või teist pakkujat.
+**Kuidas kontrollida, et see toimis** : käivitage agent/cron kaks korda järjest ja kinnitage, et mõlemad õnnestuvad. Enne parandamist viskab teine käitamine tavaliselt `429`/`401`. Pärast parandamist proovitakse tõrkeid (kui neid on) uuesti läbipaistvalt ja kõne lõpetatakse. Saate ka `curl /monitoring/health` ja vaadata teenusepakkuja ühenduste `rateLimitedUntil` välja ja mõjutatud pakkujate `circuitBreakers.providerBreakers[].state` — on `CLOSED`, `DEGRADED`, `OPEN` või `HALF_OPEN` (vt `src/shared/utils/circuitBreaker.ts`) ja teenusepakkuja, kes pidevalt ebaõnnestub, pöörab `CLOSED → DEGRADED → OPEN` enne, kui lähtestamisaken laseb läbi sondi (`HALF_OPEN`).
 
-**Kui näete nägemismudelitega (`auto/vision`, `bazaarlink/*`) koodi 403**: ühendatud kontol puudub nägemist sisaldav tasuline pakett või API-võtmel pole piisavaid õigusi. Kontrollige pakkuja juhtpaneelilt, et võtme ulatus hõlmaks nägemis-/multimodaalset funktsionaalsust, või ühendage tasulise paketi konto ja jätke see nägemise sihtmärgiks.
+**Kui näete ikka 429** : selle teenusepakkuja aktiivne konto on oma _kvoodi_ (mitte ainult määra) tõesti ammendanud. Lisage OmniRoute armatuurlauale sama teenusepakkuja teine konto → Providers → Accounts või segage sisse mõni muu tasuta pakkuja (nt `routeway`, `auggie`). Pööramine aitab ainult mööduva rate/400/401 korral; kõva kvoodi ammendumine nõuab teist mandaati või teist teenusepakkujat.
+
+**Kui näete nägemismudelitel 403 (`auto/vision`, `bazaarlink/*`)** : ühendatud kontol puudub visiooni sisaldav tasuline plaan või API -klahvil pole piisavalt õigusi. Kontrollige teenusepakkuja armatuurlaual, et võtme ulatus hõlmab vision/multimodal, või ühendage tasulise taseme konto ja hoidke seda nägemise sihtmärgina.
 
 ---
 
@@ -96,52 +98,47 @@ Hoiatused tulenevad kolmanda osapoole pakettide aegunud partner-sõltuvuste vahe
 
 ---
 
-## npm-i installiskriptide blokeerimise hoiatus (globaalne installimine)
+## npm install-scripts Blokeeritud hoiatus (ülemaailmne installimine)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Käsu `npm install -g omniroute` käivitamisel blokeerivad uuemad npm-i versioonid (v11+ ja v12+) vaikimisi paketi elutsükli skriptid ning kuvavad installiskriptide hoiatuse:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Kas seda hoiatust võib eirata?
-
-**Osaliselt, kuid ilma skriptideta käivitamine pole soovitatav.** OmniRoute sisaldab sujuvaid varulahendusi: kui natiivseid `better-sqlite3` sidemeid ei õnnestu eraldiseisvast komplektist laadida, kasutab rakendus alternatiivseid draivereid, nagu `node:sqlite` või `sql.js` (vt [SQLite'i käituskeskkonna valimine](../ops/SQLITE_RUNTIME.md)). Server käivitub endiselt, kuid WASM-varulahenduste, nagu `sql.js`, kasutamine keelab SQLite'i WAL-režiimi (Write-Ahead Logging ehk ette kirjutamisega logimine) ning suurendab mälu- ja kettasünkroonimise koormust.
-
-### Millised skriptid on tegelikult vajalikud?
-
-Kõik blokeeritud skriptid pole OmniRoute'i käitamiseks hädavajalikud:
-
-- **Hädavajalikud (`omniroute`, `better-sqlite3`):** OmniRoute töötab Next.js-i eraldiseisva rakenduse komplektist (`dist/`). Installimise ajal laadib npm alla või kompileerib hostipõhise natiivse SQLite'i draiveri ülemise taseme kataloogis `node_modules/better-sqlite3/`. Seejärel kontrollib OmniRoute'i `postinstall`-skript (`scripts/build/postinstall.mjs`) neid hostipõhiseid binaarfaile ja kopeerib need kataloogi `dist/node_modules/`, et eraldiseisev server neile juurde pääseks. Kui `omniroute`-i postinstall-skript on blokeeritud, jäetakse see kopeerimisetapp vahele.
-- **Valikulised/transitiivsed (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Need on koostamise abitööriistad, failimuudatuste jälgimise tööriistad või süsteemi võtmehoidla utiliidid. Nende lubamine väldib koostamishoiatusi, kuid OmniRoute'i põhifunktsioonide jaoks pole need vajalikud.
-- **Välistatud (`onnxruntime-node`):** See on valikuline sõltuvus kohalike tehisintellekti vektoresituste jaoks ega ole OmniRoute'i käitamiseks **vajalik**. Selle postinstall-skript laadib NuGetist alla ligikaudu 300 MB CUDA ressursse; ärge lisage seda lubatud skriptide loendisse, kui te ei kavatse toetatud riistvaral sõnaselgelt kohalikku ONNX-kiirendust kasutada.
-
-### Soovitatav lahendus
-
-Nõutavate installiskriptide lubamiseks globaalse installimise ajal ja hoiatuste vaigistamiseks edastage OmniRoute'i ning selle natiivsete sõltuvuste jaoks `--allow-scripts`:
+Uuemad npm-versioonid võivad hoiatada blokeeritud sõltuvuskonksude eest. Paigaldage nii, et platvormi lisavarustus on lubatud ja elutsükli konksud on blokeeritud.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Teise võimalusena saate selle oma kasutajakonto kõigi globaalsete installimiste jaoks püsivalt seadistada:
+Diagnostikaväljundis olev `better-sqlite3.serverReady` teatab, kas server saab npm-i installist laadida `better-sqlite3`, avada `:memory:` ja täita päringu. Avaldatud pakett lahendab sõltuvused tarbija `node_modules`. Sobiv wreq-köide saabub valikulise platvormina.
+
+### Olemasolevad mandaadid süsteemi võtmehoidjas
+
+Kui kasutate juba võtmehoidjat CLI mandaatide jaoks, valmistage installitud `keytar@7.9.0` sidumine enne nende kontekstide kasutamist ette.
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Kontrollige installimist
-
-Pärast installimist käivitage sisseehitatud diagnostikatööriist, et veenduda natiivsete sidemete ja käituskeskkonna korrasolekus:
+See selgesõnaline ühilduvusoperatsioon võib hankida GitHub väljaspool npm-i paketi terviklikkuse kontrolli Keytari eelehituse. Kui eelehitus pole saadaval, saab võtmehoidja konks kasutada kohalikku tööriistaahelat. Teenuses npm 12 saate globaalse installimise ajal valida ainult ülevaadatud versiooni.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Valikuline ONNX CPU käitusaeg
+
+ONNX pakett sisaldab selle CPU kahendfaile. Vanemate npm-väljaannete puhul, mille elutsüklid on lubatud, võib Linux x64 ONNX konks proovida CUDA allalaadimist saidilt NuGet. npm võib selle valikulise sõltuvusahela katkestada, kui konks ebaõnnestub. Pakendatud CPU käitusaja kasutamiseks installige uuesti `--ignore-scripts --include=optional`. Kui teil on vaja testida aktiivsete pärandelutsüklitega, määrake enne npm käivitamist keskkonnamuutuja `ONNXRUNTIME_NODE_INSTALL=skip`.
+
+ONNX Runtime 1.30.0-l on CPU -sidemed Linux glibc ja Windows jaoks x64 ja arm64 ning macOS jaoks arm64 jaoks. Inteli macOS, Linux musl ja Android/Termux on väljaspool seda CPU binaarkomplekti. LLMLingua tihendus ebaõnnestub, kui selle valikuline käitusaeg pole saadaval. Tuumserver ja wreq võivad töötada iseseisvalt.
+
+### Allikakassast
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Kassa blokeerib vaikimisi elutsükli konksud. `setup:dev` valmistab ette ülevaadatud arendustööriistad, kinnitab loomulikud sõltuvused, sünkroonib `.env` -d `.env.example` ja installib Giti konksud.
 
 ---
 
@@ -185,169 +182,107 @@ ei sisalda.
 
 ---
 
-## Viirusetõrje valepositiivsed tuvastused
+## Viirusetõrje Valepositiivsed
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG paigutab faili `README.md` karantiini tuvastusega `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantiini `README.md` koos `MD:HttpRequest-inf[Susp]`
 
-**See on valepositiivne tuvastus. Miski pole nakatunud ja midagi pole vaja teha.**
+**See on valepositiivne. Miski pole nakatunud ja midagi pole vaja teha.**
 
-Avast ja AVG kasutavad heuristikat, mis märgistab lihtteksti-/Markdown-faile, mis sisaldavad
-palju HTTP-päringutena näivaid linke. OmniRoute'i `README.md` kuulub npm-paketti (see on
-loetletud failis `package.json` → `files`), seega paigutatakse see globaalse installimise
-korral asukohta `node_modules/omniroute/README.md` — ning see sisaldab umbes 15 näidet kujul
-`http://localhost:20128/...` (MCP HTTP/SSE lõpp-punktid, A2A `.well-known` URL ja `curl`-i
-näited). Selline linkide tihedus on heuristika käivitamiseks piisav.
+Avast ja AVG käitavad heuristikat, mis märgistab plain-text/Markdown -failid, mis sisaldavad palju HTTP-päringu välimusega linke. OmniRoute `README.md` tarnitakse npm-paketi sees (see on loetletud jaotises `package.json` → `files`), nii et see maandub globaalse installi — juures `node_modules/omniroute/README.md` ja sisaldab ~ 15 `http://localhost:20128/...` näidet ( MCP HTTP/SSE lõpp-punktid, A2A `.well-known` URL ja `curl` ). Sellest lingi tihedusest piisab heuristika väljalülitamiseks.
 
-Kui see algas alles hiljuti, ei ole faili olemus muutunud. README lõpp-punktide tabelit
-laiendati (lisati MCP HTTP + SSE + A2A) ja lisati rohkem `curl`-i näiteid, mistõttu ületas
-see lävendi.
+Kui see algas alles hiljuti: fail ei muutunud mitterahaliselt. README suurendas lõpp-punktide tabelit (lisati MCP HTTP + SSE + A2A ) ja rohkem `curl` näiteid, mis lükkas selle lävest üle.
 
-Fail on passiivne dokumentatsioon ega sisalda käivitatavat sisu. Võite selle turvaliselt
-karantiinist taastada.
+Fail on inertne dokumentatsioon, millel pole käivitatavat sisu. Saate selle karantiinist ohutult taastada.
 
 **Mida teha:**
 
-1. **Peatage teavitused** — lisage installikaust viirusetõrje välistuste hulka
-   (Avast: Settings → Exceptions), lisades oma globaalse `node_modules`-i tee ja/või
-   OmniRoute'i andmekausta (`~/.omniroute/`).
-2. **Teatage valepositiivsest tuvastusest** — <https://www.avast.com/false-positive-file-form.php>,
-   lisades karantiini paigutatud faili `README.md`. See lahendus aitab kõiki, sest probleemi
-   põhjustab tootja heuristika ülereageerimine tekstifailile.
+1. **Peatage märguanded** — välistage oma viirusetõrje installikataloog (Avast: Settings → Exceptions), lisades oma globaalse `node_modules` tee and/or OmniRoute andmekataloogi (`~/.omniroute/`).
+2. **Teatage valepositiivsest tulemusest** — <https://www.avast.com/false-positive-file-form.php>, karantiinis oleva `README.md` kinnitamine. See on parandus, mis aitab kõiki, kuna see on müüja heuristiline ülereageerimine tekstifailile.
 
-**Miks me seda omalt poolt ei „paranda”:** kõik näited kasutavad aadressi `http://localhost`
-ja localhost ei saa kasutada `https`-i ilma iseallkirjastatud sertifikaatidest tulenevate
-ebamugavusteta. Dokumentatsiooni moonutamine ühe tootja heuristikast möödahiilimiseks
-kahjustaks kõigi lugejate kasutuskogemust pelgalt skanneri vea tõttu.
+**Miks me seda enda poolel ei "paranda":** Kõik näited on `http://localhost` ja localhost ei saa olla `https` ilma iseallkirjastatud sertifikaadi hõõrdumiseta. Dokumentide moonutamine ühe müüja heuristikast kõrvalehoidmiseks kahjustaks iga lugeja skanneri viga.
 
-### Kaspersky märgistab töölauarakenduse tuvastusega `PDM:Trojan.Win32.Generic`
+### Kaspersky märgib töölauarakenduse kui `PDM:Trojan.Win32.Generic`
 
-**See on käitumusliku heuristika valepositiivne tuvastus. Miski pole nakatunud.** Kaspersky
-prefiks `PDM:` tähendab, et otsus pärineb selle moodulist Proactive Defense Module (System
-Watcher), mis hindab seda, mida installer _teeb_, selle asemel et võrrelda seda teadaoleva
-pahavaraga. Käivitumisel „pöörab Kaspersky tagasi” kogu installi — kustutades juba kirjutatud
-failid —, mistõttu rakendus jääb katkiseks või kaob.
+**See on käitumusliku heuristika valepositiivne tulemus. Midagi pole nakatunud.** Kaspersky `PDM:` eesliide tähendab, et otsus pärineb selle proaktiivsest kaitsemoodulist (System Watcher), mis hindab installija _tegemist_, mitte ei võrdle seda teadaoleva pahavaraga. Kui see käivitub, "kerib" Kaspersky kogu installi — tagasi, kustutades failid, mille ta oli juba — kirjutanud, nii et rakendus läheb katki või puudub.
 
-Märgistatud failid on töölauarakendusse kaasatud deklareeritud avatud lähtekoodiga sõltuvuste
-standardsed osad, näiteks:
+Selle märgistatud failid on deklareeritud avatud lähtekoodiga sõltuvuste varuosad, mis on komplekteeritud töölauarakendusega, näiteks:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ja
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), brauseri automatiseerimise
-  teek, mida kasutatakse rakendusesiseseks teenusepakkujasse sisselogimiseks ja brauseripõhiseks vestluseks.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — fikseeritud versiooniga `wreq-js`-i omakomponent, mida kasutatakse brauseri sõrmejäljega
-  HTTP jaoks veebiküpsiseid kasutavate teenusepakkujate puhul (`<arch>` on `x64` või `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ja `workerProcessEntry.js` — [Playwright](https://playwright.dev), brauseri automatiseerimise teek, mida kasutatakse rakendusesisese teenusepakkuja sisselogimiseks ja brauseri toega vestluseks.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — kinnitatud `wreq-js` natiivne sidumine, mida kasutatakse veebiküpsiste pakkujate brauseri sõrmejäljega HTTP jaoks (`<arch>` on `x64` või `arm64`).
 
-**Miks see käivitub:** Windowsi installer **ei ole veel koodiallkirjastatud**, seega pole
-allkirjastamata NSIS-i installeril mingit mainet ja käitumuslikud heuristikad töötavad
-maksimaalse agressiivsusega. Koos kaasatud omaplatvormi DLL-i ja sadade `.js`-failidega, mis
-kirjutatakse kausta `%LOCALAPPDATA%\Programs\OmniRoute` (sealhulgas Next.js-i autonoomse
-järgu räsisufiksiga paketikaustad), piisab sellest heuristika käivitamiseks. Koodi
-allkirjastamine on kavandatud; kuni see teoks saab, võib probleem uute väljalasetega korduda.
+**Miks see süttib:** Windows paigaldaja on** pole veel koodiga allkirjastatud** , nii et allkirjastamata NSIS installijal on null maine ja käitumuslik heuristika töötab maksimaalse agressiivsusega. Kombineerituna komplekteeritud natiivse DLL ja sadade `%LOCALAPPDATA%\Programs\OmniRoute` all kirjutatud `.js` failidega (sealhulgas Next.js -i eraldiseisva järgu räsiliitega paketikataloogid) piisab heuristika käivitamiseks. Plaanis on koodi allkirjastamine; kuni selle maandumiseni võivad uued väljalasked seda korrata.
 
 **Mida teha:**
 
-1. **Kontrollige esmalt allalaaditud faili** (see välistab faili muutmise). Iga väljalaskega
-   avaldatakse `latest.yml`, mille väli `sha512` (base64) hõlmab installerit
-   `OmniRoute.Setup.<version>.exe`. Käivitage PowerShellis installeri kaustas:
+1. **Esmalt kinnitage oma allalaadimine** (välistab rikutud faili). Iga väljalase avaldab `latest.yml`, mille `sha512` väli (base64) katab `OmniRoute.Setup.<version>.exe` installeri. PowerShell s installiprogrammi sisaldavast kaustast:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Väljund peab ühtima väärtusega `latest.yml` → `sha512`. Kui see ei ühti, kustutage fail ja
-   laadige see uuesti alla ainult [GitHubi väljalasete lehelt](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Taastage + välistage** — taastage tagasi pööratud üksused karantiinist ja lisage välistus
-   kaustale `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   seejärel installige rakendus uuesti.
-3. **Teatage valepositiivsest tuvastusest** — <https://opentip.kaspersky.com/>. Kasutajate
-   esitatud valepositiivsete tuvastuste teated kiirendavad tõepoolest lubatud failide loendisse lisamist.
+   Väljund peab ühtima `latest.yml` → `sha512`. Kui ei, kustutage fail ja laadige see uuesti alla ainult [GitHub väljaannete lehelt](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Taasta + välistamine** — taastab karantiini tagasipööratud üksused ja lisage `%LOCALAPPDATA%\Programs\OmniRoute` -le välistamine (Kaspersky → Settings → Threats and Exclusions), seejärel installige uuesti.
+3. **Teatage valepositiivsest tulemusest** — <https://opentip.kaspersky.com/>. Kasutajate esitatud FP -aruanded kiirendavad tõeliselt lubade loendisse lisamist.
 
 ---
 
-## Node.js-i ühilduvus
+## Node.js ühilduvus
 
 <a name="nodejs-compatibility"></a>
 
-### Sisselogimisleht jookseb kokku või kuvab vea „Module self-registration”
+### Sisselogimisleht jookseb kokku või kuvatakse tõrge "Mooduli eneseregistreerimine".
 
-**Põhjus:** Kasutate Node.js-i versiooni, mis jääb väljapoole OmniRoute'i heakskiidetud turvalise käituskeskkonna versioonivahemikku. Kõige sagedamini kasutatakse Node 22 või 24 vanemat paigaversiooni, mis jääb allapoole OmniRoute'i nõutavat turvaparandustega miinimumversiooni.
+**Põhjus:** Kasutate Node.js versiooni väljaspool OmniRoute heakskiidetud turvalist käitusaja põrandat. Kõige tavalisem juhtum on vanema sõlme 22 või 24 paiga tase, mis jääb allapoole paigatud turvapõrandat, OmniRoute nõuab.
 
 **Sümptomid:**
 
-- Sisselogimisleht kuvab tühja ekraani või serveritõrke
-- Konsoolis kuvatakse `Error: Module did not self-register` või sarnaseid omaseose vigu
-- Kui käituskeskkond ei vasta toetatud turbepoliitikale, kuvatakse sisselogimislehel teie Node'i versiooniga **oranž hoiatusriba**
+- Sisselogimislehel on tühi ekraan või serveri viga
+- Konsool näitab `Error: Module did not self-register` või sarnaseid natiivseid sidumisvigu
+- Sisselogimislehel kuvatakse an** oranž hoiatusbänner** oma Node'i versiooniga, kui käitusaeg on väljaspool toetatud turvapoliitikat
 
-**Lahendus:**
+**Paranda:**
 
-1. Installige toetatud Node.js-i LTS-versioon (soovituslik: Node.js 24.x):
+1. Installige toetatud Node.js LTS väljalase (soovitatav: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Kontrollige oma versiooni: `node --version` peaks 24.x LTS-haru puhul kuvama `v24.0.0` või uuema versiooni
-3. Installige OmniRoute uuesti: `npm install -g omniroute`
-4. Taaskäivitage: `omniroute`
+2. Kontrollige oma versiooni: `node --version` peaks 24.x LTS real näitama `v24.0.0` või uuemat
+3. Installige uuesti OmniRoute: `npm install -g omniroute`
+4. Taaskäivitamine: `omniroute`
 
-> **Toetatud turvalised versioonid:** `>=22.22.2 <23` või `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ja Node.js 26 on täielikult toetatud.
+> **Toetatud turvalised versioonid:** `>=22.22.2 <23` või `>=24.0.0 <27`. Node.js 24.x LTS (Krüpton) ja Node.js 26 on täielikult toetatud.
 
-### npm v11+: `better-sqlite3` pole installitud (moodulit ei leitud)
+### npm v11 +: `better-sqlite3` pole installitud (moodulit ei leitud)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Põhjus:** npm v11 (kaasas Node.js 24+ versioonidega) blokeerib vaikimisi valikuliste
-sõltuvuste installiskriptid. Kuna `better-sqlite3` on loetletud jaotises `optionalDependencies`
-ja nõuab omakompileerimist (`node-gyp rebuild`), jätab npm selle ilma teavituseta vahele.
+Valikuline pakett võib puududa, kui installimisel jäeti valikulised sõltuvused välja. Toetatud platvormi ja arhitektuuri jaoks on `better-sqlite3` paketis kasutatav eelversioon.
 
-**Sümptomid:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Server jookseb käivitamisel kokku veaga `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` kuvab „No such file or directory”
-- `npm ls better-sqlite3` kuvab `(empty)`
+Kui oodatud pakett on installitud ja selle päring nurjub, peatage server ja käivitage `omniroute runtime repair`. See käivitab installitud SQLite paketi sees ülevaadatud lähtekoodi ja kontrollib sellest tulenevat sidumist. Lähteversioon vajab sellele paketile kirjutamisõigust, C ++ tööriistaahelat ja Node.js päiseid. Enne remondi taotlemist installige Termuxisse kohalikud ehitustööriistad (`pkg install python clang make`).
 
-**Lahendus:**
+OmniRoute võib taanduda teistele saadaolevatele SQLite draiveritele. Varukorralduse kohta vaadake [jaotist SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md).
 
-1. Kinnitage installiskriptid ja installige uuesti:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Või installige eelkompileeritud pakett käsitsi:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Kontrollige toimivust: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / „slice is not valid mach-o file”
+### macOS: `dlopen` / "slice ei ole kehtiv mach-o fail"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Põhjus:** Pärast globaalset installimist käsuga `npm install -g omniroute` võib pakendis sisalduv `better-sqlite3` omabinaarfail olla kompileeritud kohaliku käituskeskkonna omast erineva arhitektuuri või Node.js-i ABI jaoks. Seda esineb macOS-is (nii Apple Siliconi kui ka Inteli puhul) sageli siis, kui eelkompileeritud binaarfail ei ühildu teie keskkonnaga.
-
-**Sümptomid:**
-
-- Serveri käivitamine nurjub kohe veaga `dlopen`
-- Veateade sisaldab teksti `slice is not valid mach-o file`
-- Täielik näide:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Lahendus — kompileerige oma kohaliku keskkonna jaoks uuesti (Node.js-i varasemale versioonile üleminek pole vajalik):**
+Erinevast CPU arhitektuurist pärit sidumine võib `slice is not valid mach-o file`-ga ebaõnnestuda. Kasutage installimiseks ja teenindamiseks sama Node.js arhitektuuri. Apple Siliconis kontrollige enne uuesti installimist `process.arch`.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Märkus:** See kompileerib omaseose uuesti teie kohaliku Node.js-i versiooni ja protsessoriarhitektuuri jaoks, kõrvaldades binaarfailide ühildumatuse. Ametlikult toetatud käituskeskkonna versioonivahemik on **`>=22.22.2 <23` või `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` failis `src/shared/utils/nodeRuntimeSupport.ts`, kooskõlas faili `package.json` väljaga `engines`). Node.js 24.x LTS (Krypton) ja Node.js 26 on koos `better-sqlite3` v12.x-iga täielikult toetatud.
+Kui oodatud SQLite pakett on olemas ja sidumine ikka ebaõnnestub, installige Xcode Command Line Tools ja käivitage `omniroute runtime repair`.
 
 ---
 
@@ -870,10 +805,10 @@ Veel sümptomeid:
 
 ---
 
-## Kas probleem püsib?
+## Ikka ummikus?
 
-- **GitHubi probleemid**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arhitektuur**: sisemise ülesehituse üksikasju vaadake failist [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API viitedokumentatsioon**: kõigi lõpp-punktide kohta vaadake faili [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Süsteemi seisundi töölaud**: reaalajas süsteemi oleku vaatamiseks avage **Dashboard → Health**
-- **Tõlkija**: vorminguprobleemide silumiseks kasutage valikut **Dashboard → Translator**
+- **GitHub probleemid** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arhitektuur** : Sisemiste üksikasjade kohta vaadake [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
+- **API viide** : vaadake [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) kõigi lõpp-punktide kohta
+- **Tervise armatuurlaud** : Kontrollige** Armatuurlaud → Health** reaalajas süsteemi oleku jaoks
+- **Tõlkija** : Kasutage** Armatuurlaua → tõlkija** vorminguprobleemide silumiseks

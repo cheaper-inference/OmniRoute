@@ -15,7 +15,7 @@ test("unorouter is registered as an API-key gateway provider", () => {
   assert.equal(entry.id, "unorouter");
   assert.equal(entry.alias, "unorouter");
   assert.equal(entry.name, "UnoRouter");
-  assert.equal(entry.website, "https://unorouter.ai");
+  assert.equal(entry.website, "https://unorouter.com");
   assert.equal(entry.passthroughModels, true);
 });
 

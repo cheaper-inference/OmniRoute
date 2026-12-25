@@ -18,3 +18,9 @@ export function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
     timer = setTimeout(finish, ms);
   });
 }
+
+/** Wait between attempts, stopping the retry loop if the request is cancelled. */
+export async function waitForRetry(ms: number, signal?: AbortSignal | null): Promise<void> {
+  await sleep(ms, signal);
+  signal?.throwIfAborted();
+}

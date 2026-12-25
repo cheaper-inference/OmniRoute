@@ -4,805 +4,546 @@
 
 ---
 
-> **Patiesais avots:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Pēdējoreiz atjaunināts:** 2026-09-01 — v3.8.51
-> **Mitinātā pakalpojuma pierādījumu robeža:** šeit aprakstītie servera puses noteikumi tika pārbaudīti
-> 2026-09-01 pret apzināti privāto Radar serveri precīzā revīzijā
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Šī implementācija netiek izplatīta
-> šajā OSS repozitorijā; mitinātā pakalpojuma pieejamība joprojām ir atsevišķs darbības stāvoklis.
+> **Patiesības avots:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Mitinātā pakalpojuma pierādījumu robeža:** Šeit aprakstītie servera puses noteikumi tika pārbaudīti 2026.12.18., salīdzinot ar apzināti privātu radara serveri precīzā redakcijā `main@13c768c1649439566a4979a67dc0b388df09d224`. Šī ieviešana nav izplatīta šajā OSS repozitorijā; mitinātā pieejamība joprojām ir atsevišķs darbības stāvoklis.
+>
+> **Publiskā lapa:** [radar.omniroute.online](https://radar.omniroute.online/) rāda tiešsaistes katalogu angļu valodā ar pilnu tabulu vietnē [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugāļu lapa ir [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar ir **neobligāts papildinājums**, kas virs laidiena bāzes kataloga (`FREE_MODEL_BUDGETS` failā
-`open-sse/config/freeModelCatalog.data.ts`) uzslāņo parakstītu, nesen atjauninātu bezmaksas modeļu
-katalogu. Tas pastāv tāpēc, ka bezmaksas līmeņa piedāvājums mainās ātrāk par laidienu izdošanas
-tempu — pakalpojumu sniedzēji starp laidieniem pievieno, samazina vai pārtrauc bezmaksas kvotas,
-bet bāzes katalogu var atjaunināt tikai tad, kad tiek izdota jauna versija.
+Radars ir an** izvēles papildinājums** kas pārklāj parakstītu, tikko atlasītu bezmaksas modeļu katalogu virs izlaiduma bāzes līnijas (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Tā pastāv, jo brīvā līmeņa ainava mainās ātrāk, nekā laidienu — nodrošinātāji pievieno, samazina vai pārtrauc bezmaksas kvotas starp laidieniem, un bāzes katalogu var atsvaidzināt tikai tad, kad tiek piegādāta jauna versija.
 
-**Nekas, kas šodien ir bezmaksas, attālās plūsmas dēļ nepārstāj būt bezmaksas.** Radar nekad
-nepadara bāzes ierakstu par maksas ierakstu; tas tikai lasīšanas laikā atjaunina ierobežojumu/statusa
-laukus un starp laidieniem var pievienot jaunatklātus bezmaksas modeļus. Operators joprojām var
-lokāli paslēpt modeli un to atjaunot tajā pašā informācijas panelī. Pats bāzes katalogs diskā
-nekad netiek mainīts — skatiet tālāk sadaļu
-[Lasīšanas laika pārklājuma sapludināšanas noteikumi](#read-time-overlay-merge-rules).
+Izlaidumu katalogs ir pieejams bez GitHub zvaigznes. Radars atsvaidzina ierobežojumus un statusu lasīšanas laikā un var pievienot jaunatklātus modeļus starp laidieniem. Operatori var paslēpt un atjaunot modeļus lokāli. Skatiet [lasīšanas laika pārklājuma sapludināšanas noteikumus](#read-time-overlay-merge-rules).
 
 ---
 
-## Piegādes statuss versijā v3.8.51
+## Piegādes statuss
 
-Tālāk norādītais statuss nošķir šajā OSS laidienā implementēto no vēlākām Radar
-darba plūsmām. Tas ir koda līmeņa statuss, nevis solījums, ka konkrēta mitinātā izvietošana
-vai ārēja integrācija pašlaik ir pieejama.
-
-| Joma                                   | Statuss šajā laidienā                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Parakstītā kataloga klients            | Implementēts aiz `RADAR_ENABLED`, ar atsevišķu piekrišanu, Ed25519 verifikāciju, lokāli šifrētiem iestatījumiem/kešatmiņu, pastāvīgām attēlošanas/iespējošanas ignorēšanas vērtībām, atgriezeniskiem dzēšanas marķieriem, plānotāju un informācijas paneli.               |
-| Līdzautoru aktivizācija                | Informācijas panelis novirza uz serverī mitināto GitHub pieprasīšanas plūsmu un pieņem esošu `omr_…` atslēgu. Līdzautora atbilstību nosaka privātais pakalpojums; OSS klients nesatur GitHub pilnvaru vai izsniegšanas loģiku.                                            |
-| Atbalstītāja atslēgas aktivizācija     | Implementēta. Neapstrādātā atslēga tiek validēta, šifrēta glabāšanas laikā, maskēta lasīšanas laikā un nosūtīta tikai servera puses sinhronizācijas laikā. Atslēgas mainīšana vai notīrīšana padara nederīgas visas četras piekļuves tiesību jutīgās plūsmu kešatmiņas.   |
-| Novirzīšanas saites                    | Implementētas kā atsevišķi parakstīta, ik stundu atjaunināta plūsma. Fiksētās saites kopienas līmenim ir pieejamas nekavējoties; ierobežotās kampaņas joprojām ir tiešsaistes līmeņa dati.                                                                                |
-| Piedāvājumi atbalstītājiem             | Implementēti kā atsevišķa parakstīta, tikai tiešsaistē pieejama plūsma un informācijas paneļa lapa. Klients atkārtoti validē slēgto priekšrocību shēmu, saglabā pēdējo derīgo kešatmiņu, filtrē ierakstus ar beigušos termiņu un skaidri marķē partneru piedāvājumus.     |
-| Informācija un atbalstītāju atpazīšana | Implementēta kā stingri parakstīta, tikai tiešsaistē pieejama plūsma ar Radar pārvaldītu ELO, faktiskajiem kataloga aktualitātes/tendenču datiem, verificētu lokālo atbalstītāja emblēmu, informācijas paneļa lapu un tikai lokālām CLI statusa/sinhronizācijas komandām. |
-| Maksājumi un transakciju e-pasts       | OSS klientā nav implementēti. Pirkumi, ziedojumi, kvīšu pārskatīšana, atkopšana un pasta piegāde pieder privātajam pakalpojumam; mitinātā pakalpojuma pieejamība joprojām ir atkarīga no tā uzraudzītās izvietošanas un pakalpojumu sniedzēja konfigurācijas.             |
-| Izpētes aģenta darba plūsma            | Nav daļa no šī klienta laidiena. Pārvaldīto plūsmu saturs paliek servera puses dati; nevienā OmniRoute instalācijā nedarbojas autonoms izpētes aģents.                                                                                                                    |
+| Joma                | Klienta darbība                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parakstīts katalogs | `RADAR_ENABLED` padara Radar pieejamu. Piekrišana sāk servera puses lejupielādes ar Ed25519 verifikāciju, lokālo kešatmiņu un modeļu aizstāšanu lasīšanas laikā. |
+| Ieteikumu saites    | Atsevišķi parakstīta plūsma nodrošina fiksētas saites un kampaņas ar savu atjaunināšanas grafiku.                                                                |
+| Akcijas             | Parakstīta plūsma nodrošina Akciju lapu. Kartītēs tiek rādīta summa, nosacījumi, datumi un verifikācijas statuss.                                                |
+| Intel               | Atsevišķa parakstīta plūsma nodrošina reitingus, kataloga aktualitāti un kataloga izmaiņas. Radar lapa novirza uz Intel, ja ir pieejama kešatmiņa.               |
+| CLI                 | Komandas `omniroute radar status` un `omniroute radar sync` izmanto lokālo API.                                                                                  |
 
 ---
 
 ## Publisko paziņojumu lasītājs
 
-Vispārīgais paziņojumu lasītājs ir nodalīts no Radar funkcijas karoga. Informācijas paneļa sākumlapa un
-izmaiņu žurnāla skatītājs iegūst repozitorija publisko `news.json`, izmantojot parastu `GET` pieprasījumu uz
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Tie nesūta Radar iestatījumus, uzvednes, pakalpojumu sniedzēja
-konfigurāciju, lietojuma ierakstus vai lokālo noraidīšanas stāvokli.
+Vispārīgais paziņojumu lasītājs ir nošķirts no Radar funkcionalitātes karoga. Informācijas paneļa sākumlapa un
+izmaiņu žurnāla skatītājs izgūst repozitorija publisko `news.json`, izmantojot vienkāršu
+`GET` pieprasījumu uz `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Tie nenosūta Radar iestatījumu, uzvedni, pakalpojumu sniedzēja konfigurāciju, lietojuma ierakstu vai lokālo noraidīšanas stāvokli.
 
-`news.json` izmanto slēgto v2 shēmu, kas ieviesta ar `parseNewsPayload()`:
+`news.json` izmanto slēgto v2 shēmu, ko ievieš `parseNewsPayload()`:
 
 - `schemaVersion: 2` un ierobežota `items[]` kolekcija;
-- stabilas, unikālas paziņojumu `id` vērtības;
-- skaidri norādīti `active` un ISO `publishedAt` lauki;
+- stabili, unikāli paziņojumu `id` identifikatori;
+- skaidri norādīti `active` un ISO formāta `publishedAt` lauki;
 - obligāts teksts angļu valodā ar neobligātu lokalizētu tekstu;
-- neobligātas HTTPS saites bez akreditācijas datiem un atļauto ikonu sarakstā iekļauta ikona;
-- jaunākā aktīvā ieraksta izvēle, atkāpšanās uz angļu valodu, ja lokalizācija nav pieejama, un lokāla noraidīšana katram ID.
+- neobligātas HTTPS saites bez akreditācijas datiem un ikona no atļauto ikonu saraksta;
+- jaunākā aktīvā paziņojuma izvēle vispirms, lokalizācijas atkāpšanās uz angļu valodu un katra ID lokāla noraidīšana.
 
-Parsētājs īslaicīgi pieņem iepriekšējo vienskaitļa formu `{ active, title, message, ... }`, lai
-vecāki atzarojumi varētu migrēt bez bojāta izmaiņu žurnāla skata. Nederīgas plūsmas ir neaktīvas. Radar palaišanas
-ieraksts tiek piegādāts ar `active: false`; tā maiņa uz `true` ir atsevišķa laidiena darbība pēc sapludināšanas un izvietošanas,
-un tā nemaina `RADAR_ENABLED` vai neatkarīgo plūsmas sinhronizācijas piekrišanu.
+Analizētājs īslaicīgi pieņem arī agrāko vienskaitļa `{ active, title, message, ... }` formu, lai vecākas atzarotās versijas varētu migrēt, neradot bojātu izmaiņu žurnāla skatu. Nederīgas plūsmas neietekmē lietojumprogrammu. Radar palaišanas ieraksts tiek piegādāts ar `active: false`; tā mainīšana uz `true` ir atsevišķa darbība pēc sapludināšanas un izvietošanas, un tā nemaina `RADAR_ENABLED` vai neatkarīgo plūsmas sinhronizācijas izvēles iestatījumu.
+
+### Svarīgums un derīguma termiņš (v3, pēc izvēles)
+
+Ja funkcionalitātes karogs `ANNOUNCEMENT_SEVERITY_ENABLED` ir ieslēgts (pēc noklusējuma izslēgts), lasītājs saprot arī tā paša kanāla v3 formātu, kas publicēts vietnē `public/announcements/v3.json` (`NEWS_V3_JSON_URL` failā `src/shared/utils/releaseNotes.ts`). Ja karogs ir izslēgts, informācijas panelis lasa tikai `news.json`, tieši kā iepriekš, un nekad nepieprasa v3 failu.
+
+`parseSeverityNewsPayload()` validē slēgto v3 shēmu:
+
+- `schemaVersion: 3`, tie paši vienuma lauki kā v2, kā arī obligāts `severity` ar vērtību `info`, `warning` vai `critical` un neobligāts `expiresAt` (ISO datuma un laika vērtība pēc `publishedAt`);
+- `critical` ierakstam jābūt norādītam `expiresAt`; bloķējoša modāla loga nav — kritisks ieraksts ir izcelts, noraidāms reklāmkarogs;
+- tie paši ierobežojumi kā v2: unikāli ID, HTTPS saites bez akreditācijas datiem, ikona no atļauto ikonu saraksta, obligāts teksts angļu valodā.
+
+Lasīšanas noteikumi (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- v3 pieprasījums ir `GET` pieprasījums bez akreditācijas datiem ar baitu ierobežojumu (64 KiB) un laika ierobežojumu (5 s);
+- derīga v3 plūsma ir noteicoša, tostarp tukša plūsma, tāpēc v3 publicēta atsaukšana neparāda v2 ierakstu atkārtoti; nepieejams, pārāk liels vai nederīgs v3 fails izmanto `news.json`;
+- v2 un agrākā vienskaitļa forma saglabā savu darbību un tiek lasītas kā `info`;
+- ieraksts ir redzams, kamēr `publishedAt <= now < expiresAt`; informācijas panelis pārvērtē stāvokli nākamajā publicēšanas vai derīguma termiņa beigu brīdī (`nextNewsTransitionMs()`), tāpēc paziņojums ar ierobežotu derīguma termiņu atstāj atvērtu lapu bez pārlādes vai jauna pieprasījuma;
+- sākumlapa rāda vienu paziņojumu, sakārtojot tos pēc svarīguma un pēc tam pēc datuma, un izlaižot noraidītos ID (noraidīšana paliek piesaistīta ID); izmaiņu žurnāla ziņu cilne saglabā hronoloģisko secību un norāda katra ieraksta svarīguma līmeni.
+
+V3 failam jāsaglabā tie paši ID un aktivizācijas stāvoklis kā `news.json` (Radar ieraksti paliek `active: false`); to pārbauda `tests/unit/news-feed-contract.test.ts`.
 
 ---
 
-## Karogs: `RADAR_ENABLED` (pēc noklusējuma izslēgts)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar darbību visā sistēmā ierobežo funkcijas karogs `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategorija `policies`,
-`defaultValue: "false"`).
+## Karodziņš: `RADAR_ENABLED` (ekrāni pēc noklusējuma ieslēgti; sinhronizācija pēc izvēles)
 
-**Kad karogs ir izslēgts, šī saskarne nepastāv:**
+Funkcijas karodziņš `RADAR_ENABLED` pēc noklusējuma rāda Radar ekrānus
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, kategorija `policies`,
+`defaultValue: "true"`). Plūsmas lejupielādēm nepieciešama atsevišķa piekrišana.
 
-- Visi `/api/radar/*` galapunkti, tostarp lokālā modeļa stāvokļa lasīšana un rakstīšana,
-  atgriež `404`, pirms tiek skarts jebkurš Radar modulis.
-- Informācijas paneļa ekrāni (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) izpilda
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) atgriež nemainītu bāzes katalogu —
-  tādu pašu ierakstu skaitu, tās pašas vērtības, katram ierakstam pievienojot `origin: "baseline"` — un nekad
+**Ja karodziņš ir tieši izslēgts:**
+
+- Radar API lasīšanas un rakstīšanas pieprasījumi pirms autentifikācijas atgriež `404`, tostarp
+  vietējā modeļa stāvokļa galapunkti.
+- Radar kataloga, kombināciju, piedāvājumu un Intel lapas renderē `notFound()`.
+  Vadītā iestatīšana parāda ziņojumu par karodziņa atspējošanu, kad mēģina ielādēt pakalpojumu sniedzēju.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) atgriež nemainītu bāzes versiju —
+  tādu pašu ierakstu skaitu, tādas pašas vērtības, un katram ierakstam pievieno tagu `origin: "baseline"` — un nekad
   nelasa plūsmas kešatmiņu.
-- Neviens Radar tīkla izsaukums nekad netiek veikts; katrs sinhronizācijas modulis atgriež `{ status: "disabled" }`,
-  pirms tiek skarts `fetch`.
-
-Šis ir stingrs virskopas ierobežojums: karoga ieslēgšana atbloķē tikai _ekrānus_ un neko
-vairāk. Tā neaugšupielādē datus, nesāk fona sinhronizāciju un nemaina
-maršrutēšanu vai modeļa izvēli — skatiet tālāk aprakstīto atsevišķo piekrišanu.
+- Katrs sinhronizācijas modulis pirms sazināšanās ar plūsmas pakalpojumu atgriež `{ status: "disabled" }`.
 
 ---
 
-## Datu sinhronizācijai nepieciešama ATSEVIŠĶA piekrišana — privātuma solījums
+## Datu sinhronizācija ir ATSEVIŠĶI aktivizējama — privātuma solījums
 
-`RADAR_ENABLED` ieslēgšana tikai atbloķē lietotāja saskarni. Plūsmas sinhronizēšanai nepieciešama otra,
-neatkarīga piekrišana, kas tiek glabāta `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migrācija `136_radar_cache_settings.sql`). `syncRadar()` pirms jebkāda tīkla izsaukuma pārbauda gan karogu, _gan_
-piekrišanu:
+Sinhronizācijas aktivizēšana tiek glabāta `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migrācija `136_radar_cache_settings.sql`). `syncRadar()` pirms sazināšanās ar plūsmu pakalpojumu pārbauda karodziņu un piekrišanu:
 
 ```
-Karogs izslēgts   → { status: "disabled" }   — tīkla izsaukums netiek veikts
-Piekrišana nav dota → { status: "opt_out" }    — tīkla izsaukums netiek veikts
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Kad abi ir ieslēgti, sinhronizācijas process ir šāds:
+Pirms aktivizēšanas plānotājs paliek neaktīvs, katalogs apkalpo laidiena bāzes versiju, bet plūsmu lasītāji neizsniedz kešotos datus un metadatus.
 
-1. `GET <plūsmas bāzes URL>/v1/catalog/latest` ar `x-omniroute-radar-schema: 2` un neobligātu
-   `Authorization: Bearer <atbalstītāja atslēga>` galveni (skatiet tālāk). Ja shēmas galvenes nav, serveri pēc noklusējuma
-   izmanto atsevišķi parakstīto v1 pārejas artefaktu, lai vecāki instalētie klienti turpinātu
-   saņemt atjauninājumus.
-2. Šī ir tikai lejupielādei paredzēta lietojumprogrammas datu plūsma, tomēr tas joprojām ir HTTPS pieprasījums. Mitinātā
-   infrastruktūra saņem parastus savienojuma metadatus, piemēram, avota IP adresi. Ja ir konfigurēta atbalstītāja
-   atslēga, sinhronizācija nosūta arī šo atslēgu Bearer galvenē, lai pakalpojums varētu noteikt
-   tiesības. Precīzajā privātā servera revīzijā, kas norādīta iepriekš aprakstītajā pierādījumu tvēruma robežā,
-   plūsmas pieprasījumu uzskaitei izmanto atslēgu jaucējvērtības, apkopotu lietojumu un ik dienu rotētu saīsinātu IP adreses HMAC
-   manuālai ļaunprātīgas izmantošanas pārbaudei; šajās tabulās ne atslēga, ne IP adrese netiek glabāta neapstrādātā formā.
-   Infrastruktūras piekļuves žurnāli un šifrētā piegādes izsūtne ir atsevišķas darbības
-   robežas.
-3. OmniRoute nekad nesūta Radar pakalpojumam uzvednes, atbildes, sarunas, pakalpojumu sniedzēju akreditācijas datus, modeļu datplūsmu,
-   darbspējas laiku, latentumu vai lokālo pakalpojumu sniedzēja konfigurāciju.
-4. Atbilde tiek verificēta, validēta un lokāli saglabāta kešatmiņā (skatiet
-   [Drošības modelis](#security-model)). Radar ir tieši četri servera puses tīkla ceļi:
-   `syncRadar()` katalogam, `syncRadarReferrals()` ieteikumiem un
-   `syncRadarOffers()` / `syncRadarIntel()` tikai atbalstītājiem paredzētiem piedāvājumiem un Intel.
+Kad karodziņš un aktivizēšana ir ieslēgti, servera puses sinhronizācija, izmantojot HTTPS, lejupielādē publicētās Radar plūsmas. Kataloga pieprasījumā tiek izmantots `x-omniroute-radar-schema: 2`. Paši mitinātāji var publicēt atsevišķi parakstītu v1 artefaktu klientiem, kuri neiekļauj shēmas galveni.
 
-**Atbalstītāja atslēga** ir neobligāts Bearer marķieris (`radar_settings.supporter_key`),
-kas ļauj plūsmas pakalpojumam izlemt, kuru līmeni nodrošināt (skatiet
-[Līmeņi](#tiers-community-and-live)). Tā tiek:
+Plūsmu pakalpojums redz avota IP adresi. Ja autorizējat [Zvaigznes atbloķēšanu](#star-unlock), OmniRoute nosūta GitHub pilnvaru Radar tikai zvaigznes pārbaudei. Ar katru kataloga, akciju, piedāvājumu vai Intel sinhronizāciju tas nosūta saglabāto caurlaidi, kurā ir jūsu GitHub lietotāja ID un pieteikšanās vārds. Veselības pārbaudes un ieteikumu pieprasījumi caurlaidi nesatur.
 
-- Glabāta **šifrētā veidā miera stāvoklī**, izmantojot tos pašus AES-256-GCM `encrypt()`/`decrypt()`
-  palīgrīkus (`src/lib/db/encryption.ts`), kas tiek izmantoti pakalpojumu sniedzēju akreditācijas datiem.
-- Iestatīta, izmantojot `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`), un
-  **nekad netiek atgriezta pilnā veidā** — atbilde satur maskētu formu (`omr_****abcd`).
-- Mainot vai notīrot atslēgu, atomāri tiek padarītas nederīgas kataloga, ieteikumu, piedāvājumu un Intel kešatmiņas. Nākamā
-  sinhronizācija/lasīšana servera pusē nosaka jaunās tiesības; atslēgas saglabāšana pati par sevi neveic
-  tīkla pieprasījumu un nepatērē vienreizlietojamu aktivizācijas atslēgu.
-- Nosūtīta plūsmas pakalpojumam kā Bearer marķieris sinhronizācijas GET pieprasījumā — nekāda cita informācija par
-  atslēgu nekad nepamet klientu.
+Radar sinhronizācija nekad nenosūta uzvednes, atbildes, sarunas, pakalpojumu sniedzēju akreditācijas datus, modeļu datplūsmu, darbspējas laiku, latentumu vai vietējā pakalpojumu sniedzēja konfigurāciju. OmniRoute pirms kešošanas pārbauda katru plūsmas atbildi. Skatiet [drošības modeli](#security-model).
+
+Plānotājs aptuveni reizi dienā pārbauda katalogu, mantotos piedāvājumus un Intel. Šīm plūsmām atbilstoša versija var atjaunot `fetchedAt`, neaizstājot kešoto lietderīgo slodzi. Ieteikumiem un akcijām ir sešu stundu aktualitātes logi. Ieteikumi var tikt atjaunināti arī nolasīšanas laikā. Izslēdzot sinhronizāciju, tiek notīrīti parakstītie plūsmu keši, zvaigznes caurlaide un GitHub pilnvara. Vietējā modeļa aizstājējkonfigurācija tiek saglabāta.
 
 ---
 
 ## Piekļuves un drošības noteikumi, kas tiek parādīti pirms piekrišanas
 
-Neaktīvajā informācijas panelī šie noteikumi tiek atveidoti no
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **pirms** jebkuras aktivizēšanas darbības.
-Kanoniskā piekļuves skala ir šāda:
-
-| Līmenis                      | Atbilstības kritēriji                                                                              | Piekļuve                                                     | Atkārtošanas/termiņa beigu noteikums                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Kopiena                      | Ikviens; atslēga nav nepieciešama                                                                  | Pilns katalogs ar aptuveni 30 dienu aizkavi                  | Vienmēr pieejams; atslēga netiek izsniegta                                         |
-| Zvaigzne + sekošana          | GitHub OAuth pārbauda gan zvaigzni repozitorijam, gan sekošanu tā īpašniekam                       | Viena aktuālā kataloga nolasīšana, pēc tam Kopiena           | Viena izsniegšana katrā pieteikšanās reizē; netiek izsniegta atkārtoti             |
-| Dalībnieku Top 10            | 1.–10. vieta jaunākajā pilnīgajā nedēļas reitingā                                                  | 365 dienas aktuālās piekļuves                                | Tiek piešķirta pēc pieprasījuma; izkrišana no reitinga nesaīsina piešķirto periodu |
-| Dalībnieku Top 100           | 11.–100. vieta šajā reitingā                                                                       | 90 dienas aktuālās piekļuves                                 | Tas pats pēc pieprasījuma izpildāmais/idempotentais piešķiršanas noteikums         |
-| Atbalstītāja pirkums         | Vienreizējs pirkums uz 6 mēnešiem, 1 gadu vai visu mūžu                                            | Aktuālais katalogs, parakstīti aktuālie piedāvājumi un Intel | Nav automātiskas atjaunošanas                                                      |
-| Ziedojums/manuāls piešķīrums | Īpašnieka pārskatīts ziedojums vai īpašnieka piešķīrums uz skaidri noteiktu dienu skaitu/visu mūžu | Tādas pašas aktuālās tiesības piešķirtajā periodā            | Auditēts, idempotents piešķīrums                                                   |
-
-Apvienotie PR, komiti un mainītās rindas ir **tikai reitinga ievaddati**. Pieteikšanās ārpus Top 100
-nepiešķir dalībnieka tiesības neatkarīgi no PR skaita. Ierobežota termiņa pirkumi, ziedojumi, dalībnieka periodi un
-manuālie piešķīrumi tiek pieskaitīti pašreizējam derīguma termiņam; mūža piekļuvei ir priekšroka. Reitinga izmaiņas nekad
-ar atpakaļejošu spēku neatsauc un nesaīsina jau piešķirto laiku.
-
-Mitinātā licence ir personiska, un lietotājiem paredzētais noteikums atļauj vienlaikus izmantot vienu aktīvu instalāciju. Šajā
-laidienā **netiek** apgalvots, ka pastāv aparatūras bloķēšana: OSS sinhronizācija neveido aparatūras digitālnospiedumu un neuztur
-kriptogrāfisku ierīces nomu. Iepriekš norādītajā verificētajā privātā servera revīzijā ieviestā kontrole
-ietver tiesību validāciju un manuālas pārskatīšanas signālu, ja viena un tā pati aktuālā atslēga 24 stundu laikā tiek konstatēta no ceturtās
-atšķirīgās IP adreses. Šis signāls nekad automātiski nebloķē un neatsauc atslēgu. Atkopšanas laikā
-pazaudētā atslēga tiek atsaukta un aizstāta, saglabājot esošo derīguma termiņu; iegādātais vai piešķirtais
-periods netiek sākts no jauna.
-
-Aktuālie piedāvājumi tiek atlasīti manuāli un var mainīties vai zaudēt spēku. Piekrišanas ekrānā ir arī precīzi norādīta
-privātuma robeža: tiek lejupielādēti parakstīti kataloga/novirzīšanas metadati; derīga atslēga papildus atbloķē
-parakstītus piedāvājumus un Intel; Bearer atslēga un parastie savienojuma metadati sasniedz mitināto pakalpojumu;
-uzvednes, atbildes, sarunas, pakalpojumu sniedzēju akreditācijas dati, modeļu datplūsma, darbspējas laiks, latentums un lokālā
-pakalpojumu sniedzēju konfigurācija to nesasniedz.
+Neaktīvais informācijas panelis pirms piekrišanas
+pogas parāda sinhronizācijas piekļuves un konfidencialitātes noteikumus.
+Skatiet [Zvaigznes atbloķēšana](#star-unlock), lai uzzinātu par plūsmas servera piekļuves noteikumiem.
+Akcijas ar beigu datumu zaudē spēku plūsmā norādītajā laikā.
 
 ---
 
-## Atbalstītāja atslēgas iegūšana
+## Aktivizēšana no sākuma līdz beigām un vadīta iestatīšana
 
-Aktivizācijas ekrānā (`/dashboard/radar`) ir saites uz divām plūsmām atbalstītāja atslēgas **iegūšanai**. Pats OSS repozitorijs nekad neizsniedz atslēgas, neizpilda maksājumu kodu un **nekad nenorāda cenu** — cenas tiek noteiktas un pilnībā attēlotas galamērķa lapās, nevis šajā repozitorijā (specifikācijas lēmums D14).
+1. Atveriet `/dashboard/radar` un atlasiet **Keep the catalog updated** vai pieņemiet
+   reāllaika atjauninājumus vietnē `/dashboard/free-tiers`. Abas darbības saglabā piekrišanu, izmantojot
+   `POST /api/radar/settings` un `{ optIn: true }`.
+2. Ļaujiet lapai sinhronizēt katalogu vai atlasiet **Sync now**, pēc tam apstipriniet
+   parādīto versiju un iegūšanas laiku. Autentificēts `GET /api/radar/status` parāda piekrišanu
+   un kešatmiņas stāvokli katrai plūsmai. `POST /api/radar/sync-all` var atsvaidzināt visas plūsmas.
+3. Atveriet `/dashboard/radar/setup?provider=<provider>` un izpildiet pakalpojumu sniedzēja iestatīšanas
+   norādījumus. Saglabājiet savienojumu Providers informācijas panelī, atgriezieties Radar sadaļā un atlasiet
+   **Test connection**.
+4. Atveriet `/dashboard/radar/combos`, kad ir aktīvi saderīgi pakalpojumu sniedzēju savienojumi.
+   Pārskatiet ieteikto saimi un izveidojiet kombināciju.
+5. Atkārtoti ielādējiet Radar un iestatīšanas lapu, lai apstiprinātu, ka piekrišana,
+   kešotais katalogs un pakalpojumu sniedzēja savienojums ir saglabāti.
 
-- **"Esmu līdzautors"** — atver `RADAR_CONTRIBUTOR_CLAIM_URL` (pēc noklusējuma
-  `https://radar.omniroute.online/auth/github`), GitHub OAuth pieprasījuma plūsmu, kas tiek mitināta
-  privātajā Radar serverī. Tā pārbauda jaunāko pilnībā pabeigto nedēļas reitingu: pirmās 10 vietas saņem 365 dienas,
-  bet 11.–100. vieta saņem 90 dienas. Ārpus pirmā simtnieka PR skaits nekad nepiešķir piekļuvi; tā vietā plūsma
-  pārbauda atsevišķo vienreiz izmantojamo zvaigznes + sekošanas līmeni.
-- **"Atbalstīt projektu"** — atver `RADAR_SUPPORTER_PLANS_URL` (pēc noklusējuma
-  `https://radar.omniroute.online/planos`), mitināto lapu ar vienreizējas iegādes iespējām uz 6 mēnešiem, 1 gadu un
-  visu mūžu. OSS lapā joprojām netiek attēlota nekāda naudas summa.
+## Privāta administratora paneļa saite
 
-Abi URL tiek noteikti servera pusē (`src/lib/radar/links.ts`, izmantojot tādu pašu vides mainīgā pārrakstīšanas
-modeli kā `RADAR_FEED_URL`) un pārsūtīti uz informācijas paneli ar esošo
-`GET /api/radar/settings` atbildi (`contributorClaimUrl`, `supporterPlansUrl`) — klienta
-komponents pats nekad nelasa `process.env`.
+`RADAR_ADMIN_URL` pēc izvēles pievieno **Radar Admin ↗** uzreiz aiz lietotājam redzamā
+Radar vienuma Izmaksu sānjoslas sadaļā. Tam apzināti nav noklusējuma vērtības: ja mainīgais nav
+iestatīts vai ir nederīgs, statiskā sānjosla, komandu palete un sānjoslas pielāgošanas ekrāns
+nesatur ne administratora vienumu, ne privāto URL.
 
-| Mainīgais                     | Mērķis                                                                                                |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Pārraksta līdzautora pieprasījuma URL (pēc noklusējuma `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Pārraksta atbalstītāja plānu URL (pēc noklusējuma `https://radar.omniroute.online/planos`).           |
+Vērtība tiek atrisināta servera pusē un ar pārvaldības autentifikāciju aizsargātās
+`GET /api/settings` atbildes ietvaros tiek nodota tikai autentificētai informācijas paneļa
+sesijai vai uzticamam cilpas interfeisa īpašniekam vietējās sāknēšanas bez pieteikšanās laikā.
+CLI, iekšējā pakalpojuma un manage tvēruma API atslēgas autentifikācija to nesaņem. Pārlūkprogramma
+pirms ārējās saites izveides vēlreiz pārbauda atbildi; saite tiek atvērta ar
+`noopener noreferrer`.
 
-### Nozaudētas atbalstītāja atslēgas atgūšana
-
-Mitinātā pakalpojuma atgūšanas sākumpunkts ir `https://radar.omniroute.online/recover`; saite uz to ir pieejama arī
-plānu lapā. Atgūšana pilnībā notiek ārpus OSS klienta, jo lokālā instalācija nekad nesaņem pircēja/līdzautora e-pasta adresi un nevar rekonstruēt neapstrādāto atslēgu no
-šifrētajiem iestatījumiem.
-
-1. Iesniedziet ar atslēgu saistīto e-pasta adresi. Pakalpojums atgriež to pašu apstiprinājuma lapu neatkarīgi no tā,
-   vai atgūstama licence pastāv, tādēļ forma neatklāj kontu esamību.
-2. Ja lietotājs ir tiesīgs veikt atgūšanu, piegādes darbinis nosūta īslaicīgu, vienreiz izmantojamu saiti. Tās atvēršana nekavējoties pārvieto
-   marķieri uz pārejošu, šifrētu `HttpOnly`/`Secure` sīkfailu un novirza uz tīro
-   `/recover` URL; lapā nav marķiera, e-pasta adreses, vecās atslēgas vai aizstājējatslēgas.
-3. Apstipriniet atsaukšanu. Privātais pakalpojums atsauc iepriekšējo atslēgu, izveido aizstājēju ar
-   to pašu plānu/derīguma termiņu un vienā transakcijā ievieto to nosūtīšanas rindā e-pastam. Aizstājējatslēga nekad
-   netiek atgriezta pārlūkprogrammai.
-4. Ielīmējiet aizstājējatslēgu laukā `/dashboard/radar`. Vecajai atslēgai tagad jāatgriežas `community` līmenī;
-   aizstājējatslēgai jānodrošina verificēta `live` sinhronizācija. Atkārtoti atverot to pašu atgūšanas saiti, darbībai jābeidzas ar
-   vispārīgu nederīgas/beigušās saites atbildi.
-
-Mitinātais atgūšanas maršruts un pasta darbinis var būt iekļauti kodā, bet konkrētā
-izvietojumā joprojām nebūt pieejami. Neuzskatiet plūsmu par gatavu produkcijai, kamēr serveris nav izvietots, piegādes
-pakalpojuma sniedzējs nav konfigurēts ar kontrolētu saņēmēju un nav pārbaudīta pilnā vienreiz izmantojamās saites plūsma.
-
-Kad apmeklētājam ir atslēga (`omr_` + 40 heksadecimālas rakstzīmes), aktivizācijas ekrānā
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) atslēgas ielīmēšanas ievades lauks ir galvenais
-ceļš: ielīmējot atslēgu un iesniedzot formu, vienā izsaukumā tiek nosūtīts `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) — atslēgas ielīmēšana to gan iestata, gan iespējo dalību,
-atbloķējot ekrānu. Formāts (`omr_` + 40 heksadecimālas rakstzīmes) vispirms tiek pārbaudīts klienta pusē,
-izmantojot kopīgoto `isValidSupporterKeyFormat()` palīgfunkciju (`src/lib/radar/supporterKey.ts`),
-lai uzlabotu lietotāja pieredzi; servera Zod shēma jebkurā gadījumā ir autoritatīvā pārbaude. Kad
-atslēga ir iestatīta, aktivizācijas ekrānā tukša ievades lauka vietā tiek parādīta maskētā forma (`supporterKeyMasked` no
-`GET /api/radar/settings`) ar vadīklu "mainīt atslēgu", lai
-ielīmētu jaunu — neapstrādātā atslēga nekad netiek atkārtoti parādīta. Abas iepriekš minētās pieprasīšanas/plānu pogas
-joprojām ir paredzētas atslēgas sākotnējai _iegūšanai_; šajā ievades laukā operators,
-kuram tā jau ir, to aktivizē.
-
-### Pilna aktivizācija un vadīta iestatīšana
-
-Privātajam plūsmas pakalpojumam un šim OSS klientam ir apzināti šauri nodalīta atbildība: pakalpojums
-izsniedz un validē atbalstītāja atslēgu, savukārt lokālā OmniRoute instalācija šifrē atslēgu,
-sinhronizē parakstītos artefaktus servera pusē un vada pakalpojumu sniedzēja iestatīšanu. Vadītās validācijas secība ir:
-
-1. Iegūstiet no jauna izsniegtu vai atgūtu atslēgu, izmantojot līdzdalībnieka pieprasījumu, plānu/noformēšanas procesu, atkopšanas
-   procesu vai pilnvarotu privātā servera operatoru. Neievietojiet neapstrādāto atslēgu žurnālos,
-   ekrānuzņēmumos, problēmu komentāros vai komandrindas argumentos.
-2. Iespējojiet `RADAR_ENABLED` funkcionalitātes karogu lokālajā OmniRoute instalācijā. Tas padara lietotāja saskarni
-   pieejamu, taču tīkla darbības netiek veiktas, kamēr nav saglabāta atsevišķā piekrišana.
-3. Atveriet `/dashboard/radar`, ielīmējiet atslēgu un aktivizējiet. Pārlūks nosūta vienu lokālu
-   `POST /api/radar/settings` pieprasījumu ar `{ optIn: true, supporterKey }`; atslēga tiek šifrēta lokāli, un
-   atbildē ir tikai `omr_****<last4>`.
-4. Ļaujiet aktivizēšanas ekrānam pabeigt kataloga sinhronizāciju vai atlasiet **Sinhronizēt tagad**. Pārliecinieties, ka lapā
-   tiek rādīts `live`, plūsmas versija un izgūšanas laiks. Autentificētai lokālai diagnostikai
-   `GET /api/radar/status` ziņo par piekrišanas/atslēgas esamību un četriem kešatmiņas stāvokļiem, neatgriežot
-   atslēgu. `POST /api/radar/sync-all` var tieši atsvaidzināt katalogu, novirzījumus, piedāvājumus un Intel.
-5. Atveriet `/dashboard/radar/setup?provider=<provider>`. Atveriet pakalpojumu sniedzēja pārvaldīto akreditācijas datu URL,
-   atlasiet **Pievienot API atslēgu**, saglabājiet to īstajā pakalpojumu sniedzēja veidlapā, atgriezieties ceļvedī un palaidiet
-   **Pārbaudīt savienojumu**. Ceļvedis izmanto parastos `/api/providers` un
-   `/api/providers/<connection-id>/test` maršrutus; tas neveido atsevišķus Radar akreditācijas datus.
-6. Atveriet `/dashboard/radar/combos`, kad ir aktīvi vismaz divi saderīgi pakalpojumu sniedzēju savienojumi.
-   Pārskatiet ieteikto saimi un izveidojiet kombināciju, izmantojot esošo kombināciju API. Piedāvājumi un
-   Intel joprojām ir atsevišķas, tikai `live` režīmā pieejamas parakstītas kešatmiņas, un tās var pārbaudīt tām paredzētajās Radar lapās.
-7. Atkārtoti ielādējiet `/dashboard/radar` un iestatīšanas lapu. Piekrišanai, maskētās atslēgas stāvoklim, verificētajai kešatmiņai, saglabātajam
-   pakalpojumu sniedzēja savienojumam un pārbaudes darbībai jāsaglabājas pēc atkārtotas ielādes. Fiksējiet pierādījumus tikai tad, kad
-   neapstrādātā atslēga un pakalpojumu sniedzēja akreditācijas dati vairs nav redzami.
-
-Atslēgas saglabāšana pati par sevi nav pierādījums aktīvām `live` piekļuves tiesībām. Pierādījumu veido privātā
-pakalpojuma `GET /v1/license/check` rezultāta, OSS kataloga nodrošinātā `live` līmeņa, verificētas parakstītas
-kešatmiņas un īstā pakalpojumu sniedzēja savienojuma/pārbaudes procesa kopums. Nederīgas, beigušās vai atsauktas atslēgas gadījumā
-katalogs droši pāriet uz `community` līmeni; to nedrīkst norādīt kā veiksmīgu `live` atslēgas validāciju.
-
-### Privātā administratora paneļa saite
-
-`RADAR_ADMIN_URL` pēc izvēles pievieno **Radar administrēšana ↗** uzreiz aiz lietotājiem paredzētā
-Radar vienuma sānjoslas sadaļā Izmaksas. Tai apzināti nav noklusējuma vērtības: ja mainīgais
-nav iestatīts vai nav derīgs, statiskajā sānjoslā, komandu paletē un sānjoslas pielāgošanas ekrānā nav
-administratora vienuma un privāta URL.
-
-Vērtība tiek noteikta servera pusē un ar pārvaldības autentifikāciju aizsargātajā
-`GET /api/settings` atbildē nosūtīta tikai autentificētai informācijas paneļa sesijai vai uzticamajam
-atgriezeniskās cilpas īpašniekam lokālās sākotnējās ielādes laikā bez pieteikšanās. CLI, iekšējā pakalpojuma un `manage` tvēruma API atslēgas
-autentifikācija to nesaņem. Pirms ārējās saites izveidošanas pārlūks vēlreiz validē atbildi, un
-saite tiek atvērta ar `noopener noreferrer`.
-
-Izmantojiet HTTPS tuneļa/tailnet URL bez akreditācijas datiem. Vienkāršs HTTP tiek pieņemts tikai atgriezeniskās cilpas SSH
-pāradresācijai, piemēram, `http://127.0.0.1:9351`; citas shēmas, iegulti akreditācijas dati, nepareizi veidoti URL un
-attāli HTTP galamērķi tiek droši noraidīti, un navigācija paliek neaktīva.
+Izmantojiet HTTPS tuneļa/tailnet URL, kam nav nepieciešami akreditācijas dati. Vienkāršs HTTP ir
+pieņemams tikai cilpas interfeisa SSH pārsūtīšanai, piemēram, `http://127.0.0.1:9351`; citas
+shēmas, iegultie akreditācijas dati, nederīgi URL un attālināti HTTP galamērķi tiek noraidīti,
+un navigācija paliek neaktīva.
 
 ---
 
 ## Drošības modelis
 
-### Ed25519 paraksts precīziem baitiem
+### Ed25519 paraksts virs precīziem baitiem
 
-Plūsmas lietderīgā slodze ir parakstīta ar Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) pārbauda parakstu **precīzi tiem atbildes baitiem**,
-kas saņemti pa tīklu — lietderīgā slodze pirms pārbaudes nekad netiek atkārtoti serializēta, tāpēc
-atkārtota kodēšana baitu pa baitam nevar nemanāmi padarīt paraksta pārbaudi nederīgu vai to apiet.
-Pārbaudes kļūme (`invalid_signature`) pārtrauc sinhronizāciju, pirms lietderīgā slodze vispār tiek
-parsēta vai saglabāta kešatmiņā.
+Barības slodze ir parakstīta ar Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) pārbauda parakstu virs** precīzi atbildes baiti** saņemot pa vadu — lietderīgā slodze nekad netiek atkārtoti serializēta pirms verifikācijas, tāpēc atkārtota kodēšana pa baitiem nevar klusi padarīt nederīgu vai apiet paraksta pārbaudi. Pārbaudes kļūme (`invalid_signature`) pārtrauc sinhronizāciju, pirms lietderīgā slodze tiek parsēta vai saglabāta kešatmiņā.
 
-### Piesaistīta publiskā atslēga un tās rotācija
+### Piesprausta publiskās atslēgas + rotācija
 
-Pārbaudes publiskā atslēga ir piesaistīta failā `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`); tas ir masīvs, lai pirms rotācijas varētu sākumā pievienot jaunu
-atslēgu, kamēr vecās kešatmiņā saglabātās plūsmas, kas parakstītas ar iepriekšējo atslēgu, paliktu
-derīgas līdz atkārtotai sinhronizācijai.
+Pārbaudošās publiskās atslēgas ir piespraustas `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Atslēga, kas parakstās šodien, ir pirmā, un bezsaistes rezerves atslēga jau ir piesprausta pēc tās, tāpēc rotācija negaida klienta atbrīvošanu. Plūsma pārbauda, kad jebkura piesprausta atslēga pieņem savu parakstu. Veicot rotāciju, jaunā parakstīšanas atslēga tiek pārvietota uz priekšu, un vecā paliek, līdz katra kešatmiņā saglabātā plūsma tiek atkārtoti parakstīta. `RADAR_FEED_PUBKEY` aizstāj visu masīvu, tāpēc dakša nemanto rezerves atslēgu.
 
-### Atzariem piemērotas vides mainīgo pārrakstīšanas iespējas
+### Dakšai draudzīgs env ignorē
 
-Divi vides mainīgie ļauj atzariem un pašmitinātājiem noklusējuma OmniRoute pakalpojuma vietā
-novirzīt klientu uz savu plūsmu — skatiet tālāk
-[Kā pašmitināt plūsmu](#how-to-self-host-a-feed):
+Divi env vari ļauj dakšām un pašmitinātājiem norādīt klientam uz savu plūsmu, nevis noklusējuma OmniRoute pakalpojumu — Skatiet tālāk esošo [sadaļu Kā patstāvīgi mitināt plūsmu](#how-to-self-host-a-feed) :
 
-| Mainīgais           | Nolūks                                                                                                           |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Pārraksta plūsmas bāzes URL (noklusējums: `https://radar.omniroute.online`).                                     |
-| `RADAR_FEED_PUBKEY` | Pārraksta piesaistīto publisko atslēgu (base64-DER SPKI vai PEM), aizstājot iebūvēto masīvu ar šo vienu atslēgu. |
+| Var                 | Mērķis                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ignorē padeves bāzi URL (noklusējuma `https://radar.omniroute.online`).                                       |
+| `RADAR_FEED_PUBKEY` | Ignorē piesprausto publisko atslēgu (base64-DER SPKI vai PEM), aizstājot iebūvēto masīvu ar šo vienu atslēgu. |
 
-### Minimālā versija
+### Versija stāvs
 
-`syncRadar()` noraida lejupielādētu plūsmu, kuras `version` nav stingri jaunāka par
-pašlaik kešatmiņā saglabāto versiju (`compareVersions()`, punktēts `YYYY.MM.DD.n` salīdzinājums) —
-`{ status: "stale" }`. Tas neļauj kompromitētam vai nepareizi konfigurētam plūsmas galapunktam
-atgriezt klientu uz vecāku, citādi parakstītu lietderīgo slodzi.
+`syncRadar()` salīdzina lejupielādētā kataloga parakstīto `version` ar kešatmiņā saglabāto versiju. `compareVersions()` nolasa `YYYY.MM.DD.n` vienu ciparu komponentu vienlaikus. Augstāka versija aizstāj kešatmiņu. Vecāka vai līdzvērtīga versija atgriež `{ status: "stale" }`, un kešatmiņā saglabātā lietderīgā slodze paliek. Tas neļauj kompromitētam vai nepareizi konfigurētam plūsmas galapunktam novirzīt klientu atpakaļ uz vecāku lietderīgo slodzi. Vienlīdzīga versija, kas tiek pasniegta ar to pašu līmeni, joprojām atjauno `fetchedAt`.
 
-### Divi datumi un kāpēc tiek saglabāti abi
+Divi saderības gadījumi aizstāj kešatmiņu stāvā vai zem tās:
 
-Kešatmiņā saglabātai plūsmai ir divi atšķirīgi datumi, un to sajaukšanas iespēja ir tieši tas
-iemesls, kāpēc tiek saglabāti abi:
+- Katalogs, kas tiek izmantots kā `community` aizstāj kešatmiņā saglabāto `live` katalogu, pat ja tā versija ir vecāka.
+- Shēmas v2 katalogs aizstāj kešatmiņā saglabāto shēmas v1 katalogu ar to pašu versiju un apkalpoto līmeni.
 
-| Lauks         | Izcelsme                    | Uz ko tas atbild                         |
-| ------------- | --------------------------- | ---------------------------------------- |
-| `generatedAt` | parakstītais plūsmas saturs | cik veci ir **dati**                     |
-| `fetchedAt`   | šīs instalācijas pulkstenis | kad šī instalācija tos **lejupielādēja** |
+### Divi datumi un kāpēc abi tiek saglabāti
 
-Pirms dažām minūtēm ielādēta plūsma var saturēt vairākas nedēļas vecus rādītājus, tāpēc
-`fetchedAt` vien nevar operatoram pateikt, vai pārklājums ir jaunāks par pamatdatiem, uz kuriem
-tas balstās. Abi tiek saglabāti `radar_feed_cache`, atgriezti laukā
-`getRadarCatalog().meta` un atsevišķi uzrādīti ar `GET /api/radar/status`. Rinda, kas
-kešatmiņā saglabāta pirms kolonnas `generated_at` ieviešanas (migrācija 163), tiek nolasīta
-kā `null` — nezināms paliek nezināms, nevis aizņemas lejupielādes laiku.
-`radar_referrals_cache` savu `generated_at` ir saglabājusi kopš migrācijas 142.
+Kešatmiņā saglabātajai plūsmai ir divi atšķirīgi datumi, un to sajaukšana ir abu datu saglabāšanas jēga:
 
-Iepriekš aprakstītā minimālās versijas pārbaude salīdzina `version`, nevis kādu no datumiem.
+| Lauks         | Nāk no                           | Atbildes                                               |
+| ------------- | -------------------------------- | ------------------------------------------------------ |
+| `generatedAt` | parakstītais barības pamatteksts | cik vecs** datus** ir                                  |
+| `fetchedAt`   | šis instalēšanas pulkstenis      | kad šī instalēšana pēdējo reizi apstiprināja kešatmiņu |
 
-Joprojām pastāv divi apzināti atstāti trūkumi: informācijas panelī joprojām tiek rādīts tikai
-`Last fetched`, tāpēc būvējuma datuma attēlošanai tajā nepieciešama jauna etiķete (un tās
-41 lokalizācijas ieraksts); turklāt piedāvājumu un izlūkdatu kešatmiņas vispār nesaglabā
-būvējuma datumu, lai gan to plūsmu shēmas tādu satur — tādēļ `GET
-/api/radar/status` šiem abiem šo lauku izlaiž, nevis uzrāda `null`, kas būtu lasāms kā
-„nezināms”.
+Plūsmā, kas iegūta pirms dažām minūtēm, var būt nedēļām veci skaitļi, tāpēc `fetchedAt` viens pats nevar pateikt operatoram, vai pārklājums ir svaigāks par bāzes līniju, uz kuras tas atrodas. Abi ir saglabāti `radar_feed_cache`, atgriezti `getRadarCatalog().meta`, un atsevišķi ziņo `GET /api/radar/status`. Rinda, kas saglabāta kešatmiņā pirms kolonnas `generated_at` pastāvēšanas (migrācija 163), tiek nolasīta atpakaļ, jo `null` — unknown paliek nezināms, nevis aizņemas ielādes laiku. `radar_referrals_cache` ir saglabājis savu `generated_at` kopš migrācijas 142.
+
+Augšējā versijā ir salīdzināts `version`, nevis kāds no datumiem.
+
+Informācijas panelī ir redzams `Last fetched`. Piedāvājumos un Intel kešatmiņās tiek glabāti tikai `fetchedAt`, tāpēc to ieraksti `GET /api/radar/status` izlaiž `generatedAt`.
 
 ### Shēmas validācija
 
-Lejupielādētie baiti tiek parsēti un validēti atbilstoši `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod shēma) **pēc** paraksta pārbaudes. Shēmas neatbilstības
-gadījumā tiek atgriezts `{ status: "invalid_schema" }`, un kešatmiņa paliek neskarta.
-Kešatmiņā saglabātā lietderīgā slodze piesardzības nolūkos tiek atkārtoti validēta katrā
-nolasīšanas reizē (`getRadarCatalog()`) — bojāta vai manuāli rediģēta kešatmiņas rinda
-tiek aizstāta ar pamatdatiem, nevis atgriezta klientam.
+Lejupielādētie baiti tiek parsēti un pārbaudīti pret `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod shēma)** pēc** paraksta pārbaude. Shēmas neatbilstība atgriež `{ status: "invalid_schema" }`, un kešatmiņa tiek atstāta neskarta. Kešatmiņā saglabātā lietderīgā slodze tiek atkārtoti aizsardzības veidā pārbaudīta katrā lasīšanas reizē (`getRadarCatalog()`) — bojāta vai manuāli rediģēta kešatmiņas rinda atgriežas sākotnējā līmenī, nevis tiek apkalpota.
 
-### Atbildes izmēra ierobežojums (10 MB)
+### Atbildes lieluma ierobežojums (10 MB)
 
-`syncRadar()` nosaka plūsmas atbildes ķermenim **stingru 10 MB ierobežojumu** — parakstītā
-plūsma ir KB mēroga JSON dokuments, tāpēc viss, kas pārsniedz šo apjomu, norāda uz nepareizi
-konfigurētu vai naidīgu `RADAR_FEED_URL` (vai augšupēju avotu, kas atgriež nederīgus datus),
-nevis uz derīgu katalogu. Ierobežojums tiek piemērots divos līmeņos:
+`syncRadar()` ievieš a** 10 MB cietais vāciņš** plūsmas atbildes pamattekstā — parakstītā plūsma ir KB mēroga JSON dokuments, tāpēc viss, kas pārsniedz šo, norāda uz nepareizi konfigurētu vai naidīgu `RADAR_FEED_URL` (vai uz augšup straumi apkalpojošu atkritumu), nevis uz likumīgu katalogu. Izpilde ir divslāņu:
 
-1. Sākotnējā `Content-Length` pārbaude pilnībā izlaiž ķermeņa nolasīšanu, ja
-   galvene jau norāda vērtību, kas pārsniedz ierobežojumu.
-2. Ķermeņa nolasīšanas laikā veiktā kopējā apjoma uzskaite nodrošina ierobežojuma ievērošanu
-   arī tad, ja `Content-Length` nav norādīts vai uzrāda mazāku vērtību par faktisko izmēru —
-   galvenei nekad neuzticas vienai pašai. Uzkrāto fragmentu konkatenēšana saglabā precīzos
-   baitus, kas pēc tam nepieciešami Ed25519 paraksta pārbaudei.
+1. `Content-Length` pirmslidojuma pārbaude pilnībā izlaiž pamatteksta nolasīšanu, ja galvenē jau ir norādīta vērtība virs ierobežojuma.
+2. Kopējā pārbaude, nolasot pamattekstu, ievieš vāciņu pat tad, ja `Content-Length` nav vai tas ir par zemu novērtēts reālais — izmērs, jo galvenei nekad nevar uzticēties. Savienojot uzkrātos gabalus, tiek saglabāti precīzi baiti, kas nepieciešami Ed25519 paraksta pārbaudei pēc tam.
 
-Ierobežojuma pārsniegšanas gadījumā tiek atgriezts `{ status: "too_large" }`, un kešatmiņa
-paliek neskarta, ievērojot to pašu nedestruktīvo principu kā visu pārējo sinhronizācijas
-kļūmju gadījumā (`invalid_signature`, `invalid_schema`, `stale`).
+Pārsniedzot ierobežojumu, tiek atgriezta vērtība `{ status: "too_large" }` un kešatmiņa paliek neskarta, ievērojot to pašu nesagraujošo modeli kā jebkura cita sinhronizācijas kļūme (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Hostinga un barošanas līgums
+
+Oficiālais radara resursdators ir statiska vietne. Tas publicē parakstītus JSON failus un nepieņem lēmumus par to saturu pēc pieprasījuma. OmniRoute pārbauda Ed25519 parakstu, izmantojot precīzus atbildes baitus, pirms tas parsē vai kešatmiņā ievieto plūsmu. Skatiet [Drošības modelis](#security-model).
+
+Plūsmas saimnieks atbild uz šiem pieprasījumiem. Nepieciešams tikai katalogs.
+
+| Pieprasīt                   | Ko OmniRoute lasa                                             |
+| --------------------------- | ------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Parakstīts bezmaksas modeļu katalogs.                         |
+| `GET /v1/referrals/latest`  | Parakstīto novirzīšanas saišu plūsma.                         |
+| `GET /v1/promotions/latest` | Parakstītā akciju plūsma.                                     |
+| `GET /v1/offers/latest`     | Parakstītais mantojums piedāvā plūsmu.                        |
+| `GET /v1/intel/latest`      | Parakstītā Intel plūsma.                                      |
+| `GET /health`               | Zvaigžņu vārtu statuss `starGate`. Šī atbilde nav parakstīta. |
+
+Līgumā tiek izmantotas trīs galvenes.
+
+| Virsraksts                   | Virziens              | Līgums                                                                                       |
+| ---------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Atbilde               | Base64 Ed25519 paraksts precīziem pamatbaitiem katrā parakstītajā plūsmā.                    |
+| `x-omniroute-feed-tier`      | Atbilde               | Saderības etiķete. Skatiet [līmeņus](#tiers-community-and-live).                             |
+| `x-omniroute-radar-schema`   | Kataloga pieprasījums | OmniRoute sūta `2`. Oficiālais saimniekdators apkalpo to pašu shēmas v2 failu ar vai bez tā. |
+
+### Versijas un publikāciju kadence
+
+Oficiālais izdevējs katalogu `version` iegūst no UTC publicēšanas minūtes. Formāts ir `YYYY.MM.DD.n`, kur `n` ir 100 plus minūtes, kas pagājušas kopš pusnakts UTC. Vēlākā minūte nodrošina augstāku versiju, tāpēc katra publikācija iztur [versiju zemāko līmeni](#version-floor) pat tad, ja kataloga dati nav mainījušies. Oficiālais saimnieks publicē vismaz reizi dienā.
+
+Pēc pieteikšanās OmniRoute ik stundu pārbauda savu kešatmiņu vecumu. Pēc 24 stundām tas atkal lejupielādē katalogu, mantotos piedāvājumus un Intel. Ieteikumiem un akcijām ir sešu stundu periods.
+
+### Piedevu kataloga lauki
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` un `priceReference` ir neobligāti kataloga papildinājumi. Ja kādu no tiem validācija neizdodas, klients uzskata, ka tas nav pieejams un joprojām pieņem plūsmu. `priceReference` ir objekts ar diviem pozitīviem skaitļiem, `yearlyUsd` un `lifetimeUsd`, un `checkedAt` datumu `YYYY-MM-DD` formātā.
+
+### Rindas ar vārtiem
+
+Oficiālais izdevējs piedāvā kataloga rindu, kurā ir norādīts `gates` un `budget.kind` no `rate_only`, kam nav ikmēneša piešķīruma. Ja ir zināma ierobežotā kvota, rindā tā tiek rādīta atsevišķi `gatedTokensPerMonth` ar neobligātu `gatedPoolId`. OmniRoute izmanto šo summu tikai tad, ja rindā ir vārti, kas nav `new-accounts-only`.
 
 ---
 
 ## Līmeņi: `community` un `live`
 
-Plūsmas shēma ietver lauku `tier: "community" | "live"`, ko **servera pusē**
-nosaka plūsmas pakalpojums, pamatojoties uz pieprasījumu (atbalstītāja atslēgas esamību un derīgumu)
-— klients nekad pats nenosaka savu līmeni.
+Statiskais resursdators katrā plūsmā publicē vienu parakstītu failu. Katrs klients, kas var ienest plūsmu, saņem to pašu saturu. Līmenis ir saderības etiķete. Saimnieks nosūta `community` ar katalogu un ieteikumiem un `live` ar akcijām, mantotajiem piedāvājumiem un Intel. Kataloga shēma joprojām pieņem abas vērtības.
 
-- **`community`** — bezmaksas katalogs, kas no jaunākajiem datiem atpaliek aptuveni par 30 dienām.
-  To saņem neautentificēts pieprasījums vai pieprasījums ar nederīgu atslēgu.
-- **`live`** — jaunākais katalogs, kas tiek nodrošināts pieprasījumiem ar derīgu atbalstītāja
-  atslēgu.
+Ja zvaigznīšu izpilde ir aktīva, pieprasījumam zvaigžņotai plūsmai ir nepieciešama derīga caurlaide. Ja pakalpojums noraida pieprasījumu derīgas caurlaides trūkuma dēļ, sinhronizācija var atgriezt `star_required` un saglabāt esošo kešatmiņu.
 
-**Nederīgas atbalstītāja atslēgas vai atslēgas ar beigušos derīguma termiņu gadījumā līmenis tiek pazemināts uz `community` — tā nekad nav
-kļūda.** Sinhronizācijas ceļš no sekmīga `{ status:
-"updated", version, tier }` nošķir tikai paraksta/shēmas/versijas kļūmes (visas
-atkopjamas un neviena nav kritiska kešatmiņas stāvoklim). Klientam nav jāapstrādā
-atsevišķs konkrētam līmenim paredzēts kļūdas ceļš.
+### Kā OmniRoute nolasa apkalpoto līmeni
 
-### Nodrošinātais līmenis tiek iegūts no atbildes galvenes, nevis parakstītā pamatteksta
+Pasniegtais līmenis nāk no `x-omniroute-feed-tier` atbildes galvenes. Oficiālajā resursdatorā parakstītajā kataloga pamattekstā ir rakstīts `live`, bet galvenē - `community`. OmniRoute uzticas galvenei.
 
-Parakstītās plūsmas **pamatteksta** lauks `tier` vienmēr ir `"live"` — plūsmas pakalpojums katrai
-versijai piegādā **divus parakstītus artefaktus**: live ietver pašreizējās kampaņas, bet community
-tās neietver. Katrs artefakts ir parakstīts, izmantojot tieši tā baitus. Pamatteksts joprojām
-netiek izmantots piekļuves tiesību noteikšanai; pieprasījumam faktiski atlasītais līmenis tiek norādīts
-**`x-omniroute-feed-tier` atbildes galvenē**, un to servera pusē nosaka pēc pieprasījuma
-`Authorization` atslēgas.
+Katalogam un ieteikumiem `parseServedTierHeader()` pieņem `community` vai `live`. Ja galvenes trūkst vai tā nav derīga, kataloga lasītājs izmanto parakstīto pamatteksta lauku `tier` un novirzīšanas lasītājs izmanto `community`. OmniRoute kešatmiņā saglabā atrisināto vērtību un parāda to informācijas panelī.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) ir vienīgā vieta,
-kurā tiek noteikts līmenis, kam klientam jāuzticas:
-
-1. Parsēt `x-omniroute-feed-tier` ar `RadarTierSchema` (Zod) — trūkstoša galvene vai
-   vērtība, kas nav precīzi `"community"` vai `"live"`, tiek uzskatīta par **neesošu**
-   (tā nekad netiek nemainītā veidā uzskatīta par uzticamu un ievietota kešatmiņā/UI; tas attiecas arī uz vecākiem plūsmas
-   serveriem, kas izveidoti pirms šīs galvenes).
-2. Izmantot parakstītā pamatteksta lauku `tier` (vienmēr `"live"`) kā atkāpšanās variantu tikai tad, ja 1. darbībā
-   nekas netiek iegūts.
-3. Atrisinātais līmenis tiek saglabāts kešatmiņā un atgriezts kā `{ status: "updated",
-version, tier }` — informācijas panelī tiek rādīta šī vērtība, nevis neapstrādātais pamatteksta
-   lauks.
+Reklāmas galvenē ir jāievada `live` un jāatgriež `wrong_tier` jebkurai citai vērtībai. Mantotie piedāvājumi un Intel nelasa galveni. Viņi saglabā `live` tiklīdz viņi pieņem parakstīto plūsmu.
 
 ---
 
-## Pārklājuma sapludināšanas noteikumi lasīšanas laikā
+## Atbloķēšana ar zvaigznīti
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) funkcijā `getRadarCatalog()` **lasīšanas laikā**
-sapludina kešatmiņā saglabāto plūsmu **pāri** statiskajai bāzes versijai. Bāzes masīvs
-(`FREE_MODEL_BUDGETS`) nekad netiek mainīts — katrā izsaukumā no jauna tiek aprēķināts
+Plūsmas `GET /health` ziņo `starGate` ar `mode` (`off` vai `enforce`) un `enforceAfter` (laikspiedols vai `null`). Piekļuve mainās tikai tad, ja plūsmas serveris iestata `mode` uz `enforce` un ir sasniegts jebkurš `enforceAfter` laikspiedols. Ja `enforceAfter` ir iestatīts uz `null`, izpilde sākas nekavējoties.
+
+Kad tiek sākta ieviešana, tiešraides kataloga atjauninājumiem, akcijām, piedāvājumiem un Intel ir nepieciešama zvaigznīte [OmniRoute GitHub krātuvē](https://github.com/cheaper-inference/OmniRoute). Publiskās lapas, katalogu kopsummas un metodika, ieteikumi un plūsmas veselība ir atvērtas bez zvaigznītes. Paliek pieejams arī izlaidumu katalogs. Maršrutēšana, `/v1/models` un `auto` izmanto izlaiduma katalogu.
+
+### Autorizēt un pārbaudīt
+
+1. Izvēlieties** Atbloķējiet ar GitHub** Radar vai Free Tiers informācijas panelī, kad tiek parādīta atbloķēšanas karte. Terminālī palaidiet `omniroute radar star`.
+2. Ievadiet parādīto kodu vietnē [github.com/login/device](https://github.com/login/device) un autorizējiet ierīci. GitHub ierīču plūsma nepieprasa OAuth tvērumus.
+3. OmniRoute nosūta marķieri uz radara plūsmas serveri. Radars pārbauda jūsu zvaigzni un atdod parakstītu caurlaidi. Informācijas panelis mēģina atkārtoti sinhronizēt, kad pārbaude ir veiksmīga un sinhronizācija ir iespējota. Ja radars nevar atrast zvaigzni, atzīmējiet repozitoriju ar zvaigznīti un atlasiet** Pārbaudiet vēlreiz** vai izmantojiet `--recheck`, lai atkārtoti izmantotu saglabāto marķieri.
+
+OmniRoute izsauc `POST https://github.com/login/device/code`, lai pieprasītu kodu, un `POST https://github.com/login/oauth/access_token` lai veiktu marķiera aptauju. Radars veic repozitorija zvaigznītes pārbaudi savā plūsmas serverī. Sinhronizācijas laikā OmniRoute mēģina atjaunot caurlaidi, kas tuvojas derīguma termiņa beigām vai pēc plūsmas ziņojumiem, kad tās derīguma termiņš ir beidzies.
+
+### Uzglabāšana un izņemšana
+
+OmniRoute saglabā atļauju, GitHub pilnvaru, pieteikšanos un caurlaides derīguma termiņu vietējā SQLite `radar_settings` tabulā. Tas šifrē caurlaidi un marķieri miera stāvoklī, kad `STORAGE_ENCRYPTION_KEY` ir konfigurēts. Bez šīs atslēgas tas saglabā tos kā vienkāršu tekstu. Plūsmas serveris neuztur marķieri vai caurlaidi.
+
+Lai noņemtu autorizāciju, palaidiet `omniroute radar star --forget` vai nosūtiet autentificētu `DELETE /api/radar/star` uz informācijas paneli. Abi notīra saglabāto caurlaidi un pilnvaru, kā arī pieteikšanos un kartes derīguma termiņu. Izslēdzot radara sinhronizāciju, tiek notīrīti arī tie.
+
+### CLI opcijas
+
+| Opcija      | Uzvedība                                                          |
+| ----------- | ----------------------------------------------------------------- |
+| `--status`  | Rādīt pašreizējo atbloķēšanas statusu.                            |
+| `--forget`  | Notīriet vietējo autorizāciju.                                    |
+| `--recheck` | Vēlreiz pārbaudiet zvaigznīti, izmantojot saglabāto pilnvaru.     |
+| `--json`    | Ierakstiet rezultātu kā JSON. Nosūtiet ierīces uzvedni uz stderr. |
+
+Vienai izsaukšanai izmantojiet vienu no `--status`, `--forget` vai `--recheck`. `--json` var kombinēt ar jebkuru no tiem.
+
+### Vietējie informācijas paneļa maršruti
+
+Šiem maršrutiem ir nepieciešama autentifikācija un iespējots `RADAR_ENABLED` karogs.
+
+| Metode   | Maršruts                  | Uzvedība                                                  |
+| -------- | ------------------------- | --------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Sāciet ierīces autorizāciju un atgrieziet lietotāja kodu. |
+| `POST`   | `/api/radar/star/poll`    | Aptaujājiet autorizāciju un pārbaudiet zvaigznīti.        |
+| `POST`   | `/api/radar/star/recheck` | Pārbaudiet zvaigznīti, izmantojot saglabāto marķieri.     |
+| `DELETE` | `/api/radar/star`         | Notīriet saglabāto autorizāciju.                          |
+
+---
+
+## Lasīšanas laikā veiktās pārklājuma sapludināšanas kārtulas
+
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) sapludina kešoto plūsmu **virs**
+statiskā bāzes kataloga **lasīšanas laikā**, funkcijā `getRadarCatalog()`. Bāzes masīvs
+(`FREE_MODEL_BUDGETS`) nekad netiek modificēts — katrā izsaukumā no jauna tiek aprēķināts
 `MergedEntry[]`.
 
-Četri noteikumi prioritātes secībā:
+Četras kārtulas prioritātes secībā:
 
-1. **Plūsma nekad nepārraksta lokālu pielāgojumu.** Katram laukam atsevišķi: ja operators ir
-   pielāgojis ieraksta lauku (`localOverrides` kartē, kuras atslēga ir `provider:modelId`),
-   plūsmas vērtība šim konkrētajam laukam tiek izlaista — priekšroka ir operatora vērtībai.
-2. **`enabled: false` atspējo ierakstu, saglabājot izcelsmes informāciju.** Plūsmas ieraksts, kas
-   izslēdz ierakstu, sapludinātajā rezultātā iestata `enabled: false` un `disabledBy: "radar"`,
-   lai UI varētu izskaidrot, _kāpēc_ ieraksts no pieejama kļuva par atspējotu.
-3. **Lietotāja pievienots ieraksts, kura nav plūsmā, paliek neskarts.** Ieraksti, kas
-   pastāv tikai bāzes versijā (vai tika pievienoti lokāli) un kuriem nav atbilstoša plūsmas
-   ieraksta, tiek nodoti tālāk bez izmaiņām.
-4. **Ar kapakmens marķieri atzīmēts ieraksts nekad netiek atjaunots.** Ja operators ir tieši izdzēsis
-   ierakstu (`tombstones` kopā), plūsmai atkārtoti pievienojot šo `provider:modelId` vēlākā
-   versijā, tas netiek atjaunots.
+1. **Plūsma nekad nepārraksta lokālu pārrakstījumu.** Pa laukiem: ja operators ir pielāgojis ieraksta lauku (`localOverrides` kartē, kuras atslēga ir `provider:modelId`), plūsmas vērtība šim konkrētajam laukam tiek ignorēta — noteicošā ir operatora vērtība.
+2. **`enabled: false` atspējo ierakstu, norādot izcelsmi.** Plūsmas ieraksts, kas atspējo ierakstu, sapludinātajā rezultātā iestata `enabled: false` un `disabledBy: "radar"`, lai lietotāja saskarne varētu izskaidrot, _kāpēc_ ieraksts no pieejama kļuva par atspējotu.
+3. **Lietotāja pievienots ieraksts, kas nav plūsmā, tiek saglabāts nemainīts.** Ieraksti, kas pastāv tikai bāzes katalogā (vai tika pievienoti lokāli) un kuriem nav atbilstoša ieraksta plūsmā, tiek nodoti tālāk bez izmaiņām.
+4. **Dzēsts ieraksts nekad netiek atjaunots.** Ja operators ierakstu ir tieši dzēsis (`tombstones` kopa), plūsma, kas vēlākā versijā atkārtoti pievieno šo `provider:modelId`, to neatjauno.
 
-Rediģējamie lauki un kapakmens marķieri tiek pastāvīgi glabāti
+Rediģējamie lauki un dzēšanas marķieri tiek saglabāti
 `radar_local_model_state` (migrācija `153_radar_local_model_state.sql`). Publiskais DB
-adapteris (`src/lib/db/radar.ts`) pārvērš šīs rindas `localOverrides` kartē un
-`tombstones` kopā, ko izmanto `applyFeed()`; produkcijas `getRadarCatalog()` ielādē šo stāvokli
-pēc tam, kad ir izturētas karodziņa, kešatmiņas un shēmas pārbaudes. Operators var rediģēt tikai `displayName` un `enabled`.
-Nodrošinātāja/modeļa identitāti, plūsmas izcelsmi, kvotu, iespējas, pakalpojumu sniegšanas noteikumus
-un iestatīšanas datus nevar mainīt, izmantojot šo saskarni.
+adapteris (`src/lib/db/radar.ts`) šīs rindas pārveido par `localOverrides` karti un
+`tombstones` kopu, ko izmanto `applyFeed()`; produkcijas `getRadarCatalog()` ielādē šo stāvokli
+pēc tam, kad ir sekmīgi izpildīti karoga, kešatmiņas un shēmas vārtejas nosacījumi. Operators var rediģēt tikai `displayName` un `enabled`. Nodrošinātāja/ modeļa identitāti, plūsmas izcelsmi, kvotu, iespējas, pakalpojuma lietošanas noteikumus un iestatīšanas datus, izmantojot šo saskarni, ierakstīt nevar.
 
-Informācijas panelī ir pieejamas četras lokālas darbības:
+Informācijas panelis nodrošina četras lokālas darbības:
 
-- **Rediģēt** maina lokālo parādāmo nosaukumu un iespējotības stāvokli.
-- **Atiestatīt lokālās izmaiņas** notīra abus rediģējamos laukus, nemainot kapakmens marķieri.
-- **Paslēpt** izveido kapakmens marķieri, lai vēlākie plūsmas atjauninājumi nevarētu no jauna izveidot šo rindu.
-- **Atjaunot** noņem kapakmens marķieri; jebkurš atsevišķi saglabāts pielāgojums paliek spēkā.
+- **Edit** maina lokālo parādāmo nosaukumu un iespējošanas stāvokli.
+- **Reset local changes** notīra abus rediģējamos laukus, nemainot dzēšanas marķieri.
+- **Hide** izveido dzēšanas marķieri, tāpēc vēlākie plūsmas atjauninājumi nevar no jauna izveidot rindu.
+- **Restore** noņem dzēšanas marķieri; jebkurš atsevišķi saglabātais pārrakstījums paliek spēkā.
 
-Plūsmas `enabled: false` joprojām ir drošības izņēmums: tam ir priekšroka pār novecojušu lokālo
-`enabled: true`, tas saglabā sapludināto ierakstu atspējotu un reģistrē `disabledBy: "radar"`.
+Plūsmas `enabled: false` joprojām ir drošības izņēmums: tas prevalē pār novecojušu lokālo
+`enabled: true`, saglabā sapludināto ierakstu atspējotu un reģistrē `disabledBy: "radar"`.
 
-Kataloga publikācijas izmanto `schemaVersion: 2`. `contextWindow` un katrs no `tools`, `vision` un
-`thinking` ir neatkarīgi `number | null` / `boolean | null`: `null` nozīmē, ka vērtība nav zināma, savukārt
-`false` nozīmē, ka D16 apstiprināts oficiāls nodrošinātāja avots nepārprotami norāda uz iespējas neesamību.
-Iekšējie OmniRoute reģistra/modeļa specifikācijas karodziņi nekad netiek tieši paaugstināti līdz plūsmas faktiem. Klients
-joprojām pieņem v1 momentuzņēmumus; tā kā vecais būvētājs izmantoja `false` kā neesamības vietturi, v1 `false` tiek
-normalizēts kā nezināms, bet v1 `true` joprojām tiek uzskatīts par faktu. Nezināmas shēmas versijas tiek droši noraidītas, un
-pēdējā derīgā kešatmiņa joprojām ir pieejama. Katram v2 modelim ar konteksta/iespējas vērtību, kas nav nulles vērtība, jāietver
-bez akreditācijas datiem pieejams HTTPS `metadataEvidenceUrls[]`; pretējā gadījumā shēmas validācija neizdodas un kešatmiņa
-netiek aizstāta. Kataloga tabulā visi trīs stāvokļi tiek attēloti kā `✓`, `✕` un `?`.
+Kataloga publikācijās tiek izmantots `schemaVersion: 2`. `contextWindow` un katrs no `tools`, `vision` un
+`thinking` neatkarīgi var būt `number | null` / `boolean | null`: `null` nozīmē nezināms, savukārt
+`false` nozīmē, ka D16 apstiprināts oficiāls nodrošinātāja avots skaidri norāda, ka iespēja nepastāv.
+Iekšējā OmniRoute reģistra/modeļa specifikācijas karodziņi nekad netiek tieši paaugstināti par plūsmas faktiem. Klients joprojām pieņem v1 momentuzņēmumus; tā kā vecais veidotājs izmantoja `false` kā neesamības vietturi, v1 `false` tiek normalizēts uz nezināmu, savukārt v1 `true` paliek faktisks. Nezināmas shēmas versijas tiek droši noraidītas, un pēdējais derīgais kešs paliek pieejams. Katram v2 modelim ar vērtību, kas nav null, laukā context/capability ir jābūt ar akreditācijas datiem nesaistītam HTTPS `metadataEvidenceUrls[]`; pretējā gadījumā shēmas validācija neizdodas un kešs netiek aizstāts. Kataloga tabulā visi trīs stāvokļi tiek attēloti kā `✓`, `✕` un `?`.
 
 ### Vadītās kombinācijas un MCP piekļuve
 
-Apstiprinātās `familyId` vērtības saglabājas lasīšanas laika pārklājumā un vada tīro
-`buildRadarComboSuggestions()` moduli (`src/lib/radar/comboSuggestions.ts`). Saime tiek ieteikta
-tikai tad, ja vismaz diviem atšķirīgiem nodrošinātājiem ir aktīvi savienojumi un tie piedāvā precīzi norādīto atlasītā modeļa
-ID. Atspējoti modeļi, neaktīvi nodrošinātāji, trūkstoši modeļu ID, saimes ar vienu elementu un neviennozīmīgas
-aizstājvārdu/prefiksu atbilstības tiek droši noraidītas. Ieteikumi izmanto esošo `priority` stratēģiju, vispirms kārtojot
-lielāko periodisko mēneša budžetu; UI tos izveido tikai ar `POST /api/combos`.
+Apstiprinātās `familyId` vērtības tiek saglabātas lasīšanas laikā veiktajā pārklājuma
+sapludināšanā un darbina tīro moduli `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Ģimene tiek ieteikta tikai tad, ja vismaz diviem atšķirīgiem nodrošinātājiem ir aktīvi savienojumi un tie piedāvā precīzu atlasīto modeļa ID. Atspējoti modeļi, neaktīvi nodrošinātāji, trūkstoši modeļu ID, ģimenes ar vienu dalībnieku un neviennozīmīgas aizstājvārdu/priedēkļu atbilstības tiek droši noraidītas. Ieteikumos tiek izmantota esošā `priority` stratēģija, vispirms kārtojot lielāko periodisko mēneša budžetu; lietotāja saskarne tos izveido tikai ar `POST /api/combos`.
 
-Vadāmā lietotāja saskarne atrodas ceļā `/dashboard/radar/combos`. Tā nolasa tikai lokālos
-galapunktus `GET /api/radar/catalog` un `GET /api/combos/builder/options`. Tā nekad neaktivizē Radar sinhronizāciju,
-nenolasa pakalpojumu sniedzēja akreditācijas datus un neraksta tieši kombināciju datubāzē.
+Vadītā lietotāja saskarne atrodas `/dashboard/radar/combos`. Tā nolasa tikai lokālos
+`GET /api/radar/catalog` un `GET /api/combos/builder/options` galapunktus. Tā nekad neaktivizē Radar sinhronizāciju, nelasa nodrošinātāju akreditācijas datus un neraksta tieši kombināciju datubāzē.
 
-MCP klienti var nolasīt to pašu lokālo projekciju ar `omniroute_radar_catalog` (`read:radar`). Neobligātie
-filtri `provider`, `familyId` un `enabledOnly` tiek piemēroti pēc vienas lokālas
-`GET /api/radar/catalog` nolasīšanas. Tā slēgtā izvade ietver kataloga metadatus, kā arī pakalpojumu sniedzēju/modeli,
-attēlojamo nosaukumu, `familyId`, kvotu, iespējas, iespējoto stāvokli, izcelsmi un `disabledBy`; iestatīšanas URL,
-darbības, savienojumi, e-pasta adreses, atslēgas un ieteikumu dati nekad netiek atgriezti. Šis rīks ir
-tikai lasāms un nekad neizsauc `/api/radar/sync`.
+MCP klienti var nolasīt to pašu lokālo projekciju, izmantojot `omniroute_radar_catalog` (`read:radar`). Neobligātie `provider`, `familyId` un `enabledOnly` filtri tiek izvērtēti pēc viena lokāla
+`GET /api/radar/catalog` nolasīšanas. Tā slēgtajā izvadē tiek iekļauti kataloga metadati, kā arī nodrošinātājs/modelis, parādāmais nosaukums, `familyId`, kvota, iespējas, iespējošanas stāvoklis, izcelsme un `disabledBy`; iestatīšanas URL, darbības, savienojumi, e-pasta adreses, atslēgas un ieteikumu dati nekad netiek atgriezti. Šis rīks ir tikai lasāms un nekad neizsauc `/api/radar/sync`.
+Ja kešotā plūsma ir vecāka par instalēto katalogu, `meta.olderThanRelease` ir `true`, un
+rīks atgriež modeļus no instalētā kataloga, piemērojot lokālos pārrakstījumus un dzēšanas marķierus.
 
 ### Izcelsmes marķieri
 
-Katram apvienotajam ierakstam ir lauks `origin`, kuru lietotāja saskarne attēlo kā emblēmu:
+Katram sapludinātajam ierakstam ir `origin` lauks, ko lietotāja saskarne attēlo kā emblēmu:
 
-- `"baseline"` — nav mainīts, salīdzinot ar statisko laidiena katalogu.
-- `"radar"` — vienu vai vairākus laukus ir atsvaidzinājusi plūsma.
-- `"local"` — operators šim ierakstam ir definējis vismaz vienu lokālu pārrakstījumu (lokālie
-  pārrakstījumi vienmēr prevalē pār plūsmu saskaņā ar 1. noteikumu neatkarīgi no plūsmas sniegtās informācijas).
+- `"baseline"` — nemainīts no statiskā laidiena kataloga.
+- `"radar"` — viens vai vairāki lauki tika atjaunināti no plūsmas.
+- `"local"` — operatoram šim ierakstam ir vismaz viens lokāls pārrakstījums (lokālie
+  pārrakstījumi vienmēr prevalē pār plūsmu saskaņā ar 1. kārtulu neatkarīgi no tā, ko plūsma norāda).
 
 ---
 
-## Lokālās saskarnes — nekad nav plūsmas starpniekserveris
+## Vietējās virsmas — nekad nav padeves starpniekserveris
 
-Tālāk norādītās lokālās Radar maršrutu saimes nodrošina lietotāja saskarnes darbību zem `src/app/api/radar/`:
+Vietējo radaru maršrutu ģimenes zem UI atgriežas zem `src/app/api/radar/`:
 
-| Maršruts                       | Metode | Mērķis                                                                                                                                 |
-| ------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Atgriež apvienoto katalogu (`getRadarCatalog()`) no lokālās kešatmiņas.                                                                |
-| `/api/radar/sync`              | POST   | Aktivizē `syncRadar()` servera pusē; atgriež iegūto statusu.                                                                           |
-| `/api/radar/settings`          | GET    | Atgriež `{ optIn, hasSupporterKey, supporterKeyMasked }` — nekad neatgriež neapstrādāto atslēgu.                                       |
-| `/api/radar/settings`          | POST   | Iestata piekrišanu un/vai (šifrēto) atbalstītāja atslēgu.                                                                              |
-| `/api/radar/referrals`         | GET    | Atgriež `{ fixed, campaigns, tier }` no lokālās kešatmiņas — skatiet tālāk sadaļu [Novirzīšanas saites](#referral-links-free-credits). |
-| `/api/radar/offers`            | GET    | Atgriež aktīvos piedāvājumus no verificētās lokālās aktuālo datu kešatmiņas; nekad neatgriež atbalstītāja atslēgu.                     |
-| `/api/radar/offers/sync`       | POST   | Aktivizē servera puses, tikai aktuālajai atslēgai paredzēto `syncRadarOffers()` konveijeru.                                            |
-| `/api/radar/intel`             | GET    | Atgriež verificētus lokālos aktuālos Intel datus un atbalstītāja atpazīšanas Būla vērtību; nekad neatgriež identitāti vai atslēgu.     |
-| `/api/radar/intel/sync`        | POST   | Aktivizē servera puses, tikai aktuālajai atslēgai paredzēto `syncRadarIntel()` konveijeru.                                             |
-| `/api/radar/status`            | GET    | Atgriež tikai lasāmu lokālo iestatījumu/kešatmiņas statusu katalogam, novirzījumiem, piedāvājumiem un Intel bez noslēpumiem.           |
-| `/api/radar/sync-all`          | POST   | Palaiž visus četrus servera puses sinhronizācijas moduļus un atgriež atsevišķu statusu katrai plūsmai.                                 |
-| `/api/radar/local-model-state` | GET    | Uzskaita saglabātos pārrakstījumus un dzēšanas marķierus rediģēšanas/atjaunošanas vadīklām.                                            |
-| `/api/radar/local-model-state` | PATCH  | Iestata vai notīra validētos `displayName`/`enabled` pārrakstīšanas laukus.                                                            |
-| `/api/radar/local-model-state` | PUT    | Izveido vai noņem dzēšanas marķieri ar `{ provider, modelId, tombstoned }`.                                                            |
-| `/api/radar/local-model-state` | DELETE | Notīra rediģējamos pārrakstīšanas laukus, saglabājot visus dzēšanas marķierus.                                                         |
+| Maršruts                              | Metode | Mērķis                                                                                                                                     |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/radar/catalog`                  | GET    | Atgriež sapludināto katalogu (`getRadarCatalog()`) no vietējās kešatmiņas.                                                                 |
+| `/api/radar/sync`                     | POST   | Aktivizē `syncRadar()` servera pusi; atgriež iegūto statusu.                                                                               |
+| `/api/radar/settings`                 | GET    | Atgriež `{ optIn }`.                                                                                                                       |
+| `/api/radar/settings`                 | POST   | Iestata pieteikšanos no `{ optIn: boolean }`.                                                                                              |
+| `/api/radar/referrals`                | GET    | Atgriež `{ fixed, campaigns, tier }` no vietējās kešatmiņas — skatiet tālāk [norādītās novirzīšanas saites](#referral-links-free-credits). |
+| `/api/radar/promotions`               | GET    | Atgriež `{ promotions, meta }` no vietējās reklāmu kešatmiņas.                                                                             |
+| `/api/radar/promotions/sync`          | POST   | Kad ir izvēlēts, darbojas `syncRadarPromotions()` servera pusē.                                                                            |
+| `/api/radar/promotions/{id}/feedback` | POST   | Iesniedz anonīmu `works` vai `ended` balsojumu, ja ir izvēlēta radara sinhronizācija.                                                      |
+| `/api/radar/offers`                   | GET    | Atgriež aktīvos ierakstus no mantotās piedāvājumu kešatmiņas.                                                                              |
+| `/api/radar/offers/sync`              | POST   | Kad ir izvēlēts, darbojas `syncRadarOffers()` servera pusē.                                                                                |
+| `/api/radar/intel`                    | GET    | Atgriež verificētu vietējo Intel un tā kešatmiņas metadatus.                                                                               |
+| `/api/radar/intel/sync`               | POST   | Aktivizē `syncRadarIntel()` servera pusi, ja ir izvēlēts.                                                                                  |
+| `/api/radar/status`                   | GET    | Atgriež tikai lasāmu lokālo settings/cache statusu katalogam, ieteikumiem, piedāvājumiem un Intel bez noslēpumiem.                         |
+| `/api/radar/sync-all`                 | POST   | Palaiž servera puses sinhronizāciju katalogiem, ieteikumiem, mantotajiem piedāvājumiem, akcijām un Intel. Atgriež katras plūsmas statusu.  |
+| `/api/radar/local-model-state`        | GET    | Saraksti saglabājās ignorēšanas un kapa pieminekļi edit/restore vadīklām.                                                                  |
+| `/api/radar/local-model-state`        | PATCH  | Iestata vai notīra apstiprinātos `displayName`/`enabled` ignorēšanas laukus.                                                               |
+| `/api/radar/local-model-state`        | PUT    | Izveido vai noņem kapa pieminekli ar `{ provider, modelId, tombstoned }`.                                                                  |
+| `/api/radar/local-model-state`        | DELETE | Notīra rediģējamos ignorēšanas laukus, vienlaikus saglabājot visus kapakmeņus.                                                             |
 
-**Stingrs noteikums: šie maršruti nekad nedarbojas kā plūsmas pakalpojuma starpniekserveris.** Pārlūkprogramma sazinās tikai
-ar lokālo OmniRoute serveri. Četri moduļi, kas sazinās ar Radar pakalpojumu, ir
-`src/lib/radar/sync.ts` (katalogs), `src/lib/radar/referralsSync.ts` (novirzījumi) un
-`src/lib/radar/offersSync.ts` (piedāvājumi), kā arī `src/lib/radar/intelSync.ts` (Intel); tie visi darbojas
-servera pusē, nekad klienta pusē. Tādējādi
-plūsmas URL un jebkura atbalstītāja atslēga pilnībā tiek paslēpta no klientam redzamās tīkla datplūsmas.
+Pārlūkprogramma sazinās ar vietējo OmniRoute serveri. Plūsmas lejupielādes tiek veiktas servera pusē `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` un `intelSync.ts`.
 
-Visi Radar galapunkti atgriež `404`, kad `RADAR_ENABLED` ir izslēgts (skatiet
-iepriekš sadaļu [Karodziņš](#flag-radar_enabled-default-off)), un maršrutu kļūdu atbildes tiek apstrādātas, izmantojot
-`buildErrorBody()`/`sanitizeErrorMessage()` saskaņā ar visa repozitorija kļūdu sanitizācijas noteikumu
-(`docs/security/ERROR_SANITIZATION.md`).
+Visi radara galapunkti atgriež `404` kad `RADAR_ENABLED` ir izslēgts (skatiet [karogu](#flag-radar_enabled-default-off) iepriekš), un novirza kļūdu atbildes caur `buildErrorBody()`/`sanitizeErrorMessage()` saskaņā ar repo mēroga kļūdu sanitizācijas noteikumu (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Autentifikācija
 
-Visiem Radar galapunktiem ir nepieciešama autentifikācija, izmantojot `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — vadības paneļa sesijas sīkdatni vai pārvaldības tvērumam paredzētu
-API atslēgu; tā ir tā pati piekļuves pārbaude, kas aizsargā pārējo `/api/settings/*`. Izslēgta karodziņa
-`404` pārbaude vienmēr tiek veikta **pirms** autentifikācijas pārbaudes, tāpēc instalācija, kurā `RADAR_ENABLED`
-ir izslēgts, saglabājas identiska baitu līmenī (netiek parādīts autentifikācijas pieprasījums tikai tādēļ, lai uzzinātu, ka saskarne nepastāv);
-kad karodziņš ir ieslēgts, neautentificēts pieprasījums saņem `401` pirms jebkādas DB lasīšanas vai
-rakstīšanas. `GET /api/radar/settings` nekad neatgriež neapstrādāto atbalstītāja atslēgu neatkarīgi no
-autentifikācijas stāvokļa — tikai maskēto formu un `hasSupporterKey` Būla vērtību.
+Visiem radara galapunktiem ir nepieciešama autentifikācija, izmantojot `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — informācijas paneļa sesijas sīkfailu vai pārvaldības tvēruma API atslēgu — tos pašus vārtus, kas aizsargā pārējo `/api/settings/*`. Karoga izslēgšanas `404` pārbaude vienmēr darbojas** pirms tam** autentifikācijas pārbaude, tāpēc instalēšana ar izslēgtu `RADAR_ENABLED` paliek baitiem identiska (nav autentifikācijas uzvednes, lai uzzinātu, ka virsma neeksistē); kad karodziņš ir ieslēgts, neautentificēts pieprasījums saņem `401` pirms DB lasīšanas vai rakstīšanas.
+
+`GET /api/free-tier/summary` apkalpo informācijas panelī izmantoto bezmaksas līmeņa katalogu. Katram zvanītājam ir pieejams pašreizējais radara pārklājums. Izlaidumu katalogs kalpo kā rezerves variants, ja pašreizējais pārklājums nav pieejams. Esošās kopsummas un `perModel` goda `?excludeTosAvoid=1`. Gadījuma lietojums un atlikušie marķieri ir pieejami tikai ar autentifikāciju.
+
+- `source` dod kataloga `kind` (`release` vai `radar`), `version`, `generatedAt` un `servedAt` UTC. Laidienam `version` ir `null` un `generatedAt` ir izlaiduma kataloga izdošanas datums.
+- `realTokens` uzskaita piemērotos atkārtotos marķierus, katrai koplietotajai kvotai skaitot vienu reizi, izņemot ToS-`avoid` ierakstus. `socialGatedTokens` ziņo par atsevišķu kopējo aiz sociālajiem vārtiem. Abi izmanto apkalpoto katalogu un piemēro publisko virsrakstu noteikumus neatkarīgi no vaicājuma filtra.
+- `rowSum` satur `row-sum-v1` metodi `liveTokens`, `retiredTokens`, `totalTokens` un `retiredShare`. Tas pievieno atkārtotas kvotas rindas pēc rindas, tostarp piemērotos beigušos piedāvājumus. `rowSumSource` identificē plūsmas vai izlaiduma aprēķinu. Trūkstoša vai neatbalstīta plūsmas metode izmanto izlaišanas aprēķinu. Klientiem ir jāparāda rindas summa kopā ar `realTokens` tikai tad, ja `rowSumSource` atbilst `source.kind`.
+- `priceReference` ir `{ yearlyUsd, lifetimeUsd, checkedAt }`, ja rādītajā radara plūsmā ir iekļauta derīga atsauce. Citādi ir `null`. `checkedAt` izmanto `YYYY-MM-DD`.
+- Katra `perModel` rinda ietver `inRelease` dalībai piegādātajā bezmaksas modeļu katalogā un `routable` pakalpojumu sniedzēja dalībai vietējā reģistrā.
+- `activePromotions` ziņo `{ tokens, count, nextExpiry, asOf }` no vietējās reklāmu kešatmiņas. Tas ir `null`, ja radars ir atspējots vai kešatmiņa nav pieejama. Atbilstības noteikumi ir norādīti sadaļā [Paaugstinājumi](#promotions).
+
+### Kā nosūtīt reklāmas potenciālo pirkumu
+
+Izmantojiet [GitHub radara reklāmas potenciālā pirkuma veidlapu](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml), lai pastāstītu mums par pakalpojumu sniedzēja piedāvājumu. Ievadiet pakalpojumu sniedzēja nosaukumu, piedāvājuma saiti savā vietnē un piedāvājumā ietverto informāciju. Ja pakalpojumu sniedzējam nav piedāvājuma lapas, izveidojiet saiti uz tā sākumlapu un paskaidrojiet, kur jūs redzējāt piedāvājumu.
+
+Pievienojiet beigu datumu, ja to zināt, kur redzējāt piedāvājumu un atsevišķu avota saiti, ja tāda ir. Pabeidziet abus apstiprinājumus. Atlīdzības izvēles rūtiņa nav obligāta. Ieteikuma saites un novirzīšanas programmas nosacījumu lauki ir gan neobligāti, gan publiski.
+
+Persona pārbauda katru potenciālo pirkumu pirms piedāvājuma publicēšanas.
+
+### Piedāvā kluba politiku
+
+1. Amats ir norāde, nevis pierādījums. Mēs pārbaudām katru piedāvājumu, pirms tas tiek iekļauts sarakstā. Ja mēs to atrodam paša pakalpojumu sniedzēja vietnē, tas saņem emblēmu “Verificēts” un pārbaudes datumu. Ja mēs to nevaram atrast, tas joprojām var tikt iekļauts sarakstā, atzīmēts kā nepārbaudīts.
+2. Kas tiek iekļauts: reģistrēšanās kredīti, periodiski kredīti, akcijas ar ierobežotu laiku, modeļi, kas ierobežotu laiku ir pieejami bez maksas, bonusi no pakalpojumu sniedzēja oficiālās novirzīšanas programmas un piedāvājumi, par kuriem vienojāmies paši.
+3. Kas nekad nenokļūst: trešo pušu kodi, koplietotās atslēgas, saīsinātas saites, saites ārpus pakalpojumu sniedzēja domēna, vairāku kontu triki, norēķinu nepilnības, piedāvājumi “pievienot savu maku” un viss, kam nepieciešama trešās puses programmatūra. Tikai reāli piedāvājumi. Nekādu triku.
+4. Dažas saites ir novirzīšanas saites. Lielākā daļa ir mūsējie. Ja iesakāt piedāvājumu, kuru mēs apstiprinām, un kopā ar to nosūtāt savu ieteikuma saiti, mēs rādām jūsu saiti uz šo piedāvājumu 7 dienas, ja vien programmas nosacījumi pieļauj publisku publicēšanu. Pēc tam piedāvājums atgriežas mūsu saitē vai oficiālajā lapā. Katrai novirzīšanas saitei blakus pogai ir rakstīts “Novirzīšanas saite”, bet blakus tai ir oficiālā saite. Mēs uzskaitām tikai tās novirzīšanas programmas, kuru noteikumi pieļauj publisku publicēšanu.
+5. Akcijas nemaina mūsu bezmaksas marķiera numurus. Kamēr akcija ir aktīva, tā tiek rādīta kā papildu zīme virs oficiālā numura un pazūd, kad akcija beidzas. Šajā papildus tiek ņemtas vērā tikai tās akcijas, kuras pakalpojumu sniedzējs norāda marķieros. Dolāru kredīti paliek dolāros.
+6. Boti atrod tikai piedāvājumus. Cilvēks apstiprina katru, pa vienam. Robots piedāvājums tiek atcelts tikai tad, kad beidzas tā derīguma termiņš vai kad mūsu pārbaudītā lapa tiek pārtraukta divas reizes pēc kārtas.
+7. Pēc noklusējuma mēs nesaglabājam potenciālā pirkuma sūtītāja vārdu, turieni vai tekstu. Vai vēlaties saņemt atlīdzību? Atzīmējiet izvēles rūtiņu potenciālā pirkuma veidlapā, pievienojiet savu novirzīšanas saiti vai abus. Pirmā persona, kas nosūtīs piedāvājumu, kas izrādās derīgs, saņem atlīdzību, tiklīdz piedāvājums būs pieejams tiešsaistē. Jūsu nosūtītā ieteikuma saite paliek piedāvājumā 7 dienas (skatiet 4. punktu), un viss, ko programma maksā par reģistrēšanos, tiek saņemta. Abi novirzīšanas lauki ir publiski, tāpat kā pārējais jautājums.
+8. Ikviens var atzīmēt piedāvājumu "Strādā" vai "Beigts". Skaitļi tiek parādīti kartītē un tiek atiestatīti, kad piedāvājums mainās vai komandas dalībnieks to vēlreiz apstiprina. Trīs vai vairāk balsojumu “Beigās”, kas ir vairāk nekā “Darbi”, pārvietojiet piedāvājumu uz mūsu čeku priekšpusi un pievienojiet piezīmi “Mēs pārbaudām”. Balsis nekad nenoņem piedāvājumu. Mēs neuzglabājam, kurš balsoja. Balsojums saglabā tikai kodētu ID, un ļaunprātīgas izmantošanas novēršanas ierobežojums 10 minūtes saglabā jūsu IP adreses kodēto formu.
 
 ---
 
-## Atbalstītāju piedāvājumi
+## Akcijas
 
-Piedāvājumi izmanto atsevišķu parakstītu artefaktu `GET /v1/offers/latest` un nekad nekoplieto kataloga vai
-ieteikumu kešatmiņu. Servera galapunktam ir nepieciešama derīga aktīva atbalstītāja Bearer atslēga; kopienas
-atkāpšanās mehānisma nav. Tādēļ `syncRadarOffers()` apstājas pirms tīkla pieprasījuma, ja funkcijas karodziņš ir
-izslēgts, operators nav piekritis vai nav konfigurēta atbalstītāja atslēga.
+Atvērt** Akcijas** Radarā, lai skatītu piedāvājumus no parakstītās `GET /v1/promotions/latest` plūsmas. Informācijas paneļa lapa ir `/dashboard/radar/offers`. Tas paslēpj ierakstus to beigu laikā un parāda sākuma un beigu datumus, kad plūsma tos nodrošina.
 
-Pēc veiksmīga GET pieprasījuma klients pārbauda Ed25519 parakstu precīzi tām atbildes baitu vērtībām,
-validē `RadarOffersFeedSchema`, pieprasa, lai gan parakstītajā pamattekstā, gan
-`x-omniroute-feed-tier` galvenē būtu norādīts `live`, pieprasa strikti jaunāku punktētu versiju un tikai pēc tam
-atomāri aizstāj `radar_offers_cache` (migrācija `144_radar_offers_cache.sql`). Ir spēkā tas pats 10 MB
-galvenes un straumes kopējais ierobežojums, ko izmanto citām plūsmām. Paraksta, shēmas, līmeņa, atkārtošanas, izmēra, HTTP
-un tīkla kļūmju gadījumā tiek saglabāta pēdējā verificētā kešatmiņa.
+Katrā kartē ir norādīti nosacījumi, tostarp vārti, piemēram, nepieciešamā karte vai tālruņa numurs. Piedāvājumiem, kas pieejami tikai pakalpojumu sniedzēja rīkā, ir** Tikai instrumenta iekšpusē** nozīmīte. Kartes parāda** Pārbaudīts pakalpojumu sniedzēja lapā** vai** Nav pārbaudīts** pamatojoties uz `verified`. Pārbaudes datums tiek parādīts atsevišķi pēc** Pārbaudīts pakalpojumu sniedzēja lapā** vai** Pārbaudīts manuāli ieslēgts** , atkarībā no pārbaudes metodes. Kredīti, kas norādīti dolāros, tiek parādīti dolāros. Ja kartei ir novirzīšanas saite,** Ieteikuma saite** parādās blakus** Pierakstīties** . The** Oficiālā lapa (bez nosūtīšanas)** saite atrodas blakus tai.
 
-Slēgtā piedāvājuma struktūra atbalsta trīs salīdzināmus ieguvumu veidus: procentuālo vērtību bāzes punktos, kredītu
-valūtas mazākajās vienībās vai izmēģinājuma dienas. Partnera piedāvājumā ir jāiekļauj tāda paša veida publiskais bāzes piedāvājums, un
-tā ieguvumam jābūt strikti lielākam; oficiālajiem piedāvājumiem partnera bāzes piedāvājuma nav. Vietrāžiem URL jāizmanto
-HTTPS, un tajos nedrīkst būt akreditācijas datu. `getRadarOffers()` aizsardzības nolūkos atkārtoti validē kešatmiņā saglabāto datu kopu un filtrē
-ierakstus ar beigušos derīguma termiņu katrā lokālajā nolasīšanas reizē; `/dashboard/radar/offers` pirms atveidošanas vēlreiz filtrē ierakstus pēc derīguma termiņa,
-izmanto tekstu portugāļu valodā, ja tas ir pieejams, ar atkāpšanos uz angļu valodu, un skaidri marķē partneru piedāvājumus.
+Pārlūkprogramma nolasa `GET /api/radar/promotions`, lai ielādētu vietējo kešatmiņu. Tas var pieprasīt atsvaidzināšanu, izmantojot `POST /api/radar/promotions/sync`. `syncRadarPromotions()` lejupielādē plūsmu pēc pieteikšanās un pārbauda parakstu pirms lietderīgās slodzes parsēšanas un saglabāšanas kešatmiņā. Stundu plānotājs atsvaidzina reklāmu kešatmiņu, kad tā ir vismaz sešas stundas veca. Vienlīdzīga plūsmas versija atjaunina ielādes laiku. Ja atsvaidzināšana neizdevās, kešatmiņa ir pieejama.
 
-Pārlūkprogramma izsauc tikai lokālos maršrutus: tā nolasa maskēto iestatījumu momentuzņēmumu, pieprasa
-`POST /api/radar/offers/sync`, lai veiktu servera puses atsvaidzināšanu, un pēc tam nolasa `GET /api/radar/offers`. Ja
-atslēgas nav, tā rāda esošās atbalstītāju/atbalsta saites, nevis mēģina veikt plūsmas pieprasījumu. Ārējās
-piedāvājumu saites tiek atvērtas jaunā cilnē ar `noopener noreferrer`. Šajā laidienā netiek piedāvāts
-`radar_offers` MCP rīks.
+`GET /api/free-tier/summary` aktīvās reklāmas uzskaita atsevišķi `activePromotions`. Piedāvājums ir kvalificēts, ja tas ir sācies, tam ir nākotnes beigu datums, tiek nodrošināti API marķieri un tam nav vārtu. Summā tiek pieņemtas dienas, mēneša un vienreizējas marķiera summas. Dienas devas lieto 30 dienas. Katram pakalpojumu sniedzējam tiek ņemta lielākā atbilstošā summa. Var kvalificēties abi verifikācijas stāvokļi. Atkārtotais skaitlis `rowSum` un `socialGatedTokens` tiek aprēķināti no brīvā līmeņa kataloga.
+
+Piedāvājumos tiek izmantots savs parakstīts artefakts `GET /v1/offers/latest` un atsevišķa kešatmiņa. `syncRadarOffers()` lejupielādē plūsmu, kad funkcijas karodziņš ir iespējots un operators ir to izvēlējies. Pēc pārtraukšanas plūsmai ir nepieciešama arī derīga radara caurlaide.
 
 ---
 
-## Radar Intel, atbalstītāja emblēma un CLI
+## Radars Intel, atbalstītāja emblēma un CLI
 
-Intel ir parakstīts artefakts, kas pieejams vietnē `GET /v1/intel/latest`. Slēgtā shēma `RadarIntelFeedSchema` pieņem
-tikai Radar piederošus ELO reitingus, kurus privātais kurators ieguvis no apstiprinātiem salīdzinājumiem, un faktiskās
-kataloga vecuma/skaita izmaiņas, kas iegūtas no parakstītiem kataloga momentuzņēmumiem. Metodoloģija ir fiksēta: sākotnējais
-reitings ir 1000 un K=32. Ja nav apstiprināts neviens salīdzinājums, tukšs reitings ir derīgs; klients
-nekad pats tādu neģenerē.
+Intel ir `GET /v1/intel/latest` parakstīts artefakts. Slēgtā `RadarIntelFeedSchema` pieņem tikai Radar īpašumā esošo ELO klasifikāciju, ko ieguvis privātais kurators no apstiprinātiem salīdzinājumiem, un faktu kataloga age/count deltas, kas iegūtas no parakstītiem kataloga momentuzņēmumiem. Metodoloģija ir fiksēta pie sākotnējā reitinga 1000 un K = 32. Tukšs rangs ir spēkā, ja nav apstiprināts salīdzinājums; klients nekad to nesintezē.
 
-`syncRadarIntel()` izmanto tādu pašu servera puses Bearer autentifikāciju, 30 sekunžu taimautu, 10 MiB straumētu datu ierobežojumu,
-precīzo baitu Ed25519 verifikāciju, stingru shēmu, `live` prasību pamattekstam/galvenei, minimālās versijas prasību un
-pēdējās derīgās kešatmiņas saglabāšanu kā piedāvājumiem. Kad verificēts aktīvais momentuzņēmums ir saglabāts, klients
-atvasina `radar:<sha256(supporter key)>`, saglabā tikai šo vienvirziena identitāti un ģenerē īpašo
-`radar_supporter` atzinības notikumu. Tā `radar-supporter` emblēma ir idempotenta un piešķir nulle XP;
-tā nekad neatjaunina līderu tabulas un atkārtoti neizmanto `token_share`. `/dashboard/radar/intel` atveido emblēmu
-tikai no verificētas lokālās kešatmiņas metadatiem.
+`syncRadarIntel()` lejupielādē plūsmu pēc pieteikšanās un pirms shēmas validācijas pārbauda precīzus atbildes baitus, izmantojot Ed25519. Pēc nogriešanas padevei ir nepieciešama arī derīga radara caurlaide. Jaunāka versija aizstāj vietējo momentuzņēmumu, un līdzvērtīga versija atjaunina tikai tā ielādes laiku. Augšējais `404` atgriež `{ status: "unpublished" }` un notīra Intel kešatmiņu. Citas HTTP kļūdas saglabā kešatmiņu. Galvenajā radara lapā tiek rādīta Intel saite, kad vietējais statuss ziņo par pieejamu kešatmiņu. Atverot `/dashboard/radar/intel` tiek tieši parādīts tukšais stāvoklis, kad nav pieejams momentuzņēmums.
 
-CLI nodrošina komandas `omniroute radar status` un `omniroute radar sync`. Abas sazinās tikai ar
-lokālo OmniRoute API. `status` veic tikai lasāmu `GET /api/radar/status`; `sync` nosūta vienu
-`POST /api/radar/sync-all` un izdrukā rezultātu katrai plūsmai. Neviena no komandām nelasa, nepieņem un neizdrukā
-atbalstītāja atslēgu, un neviena tieši nesazinās ar Radar pakalpojumu.
+`radar-supporter` emblēma atpazīst agrīnos radara atbalstītājus. Esošās balvas paliek reģistrētas. Radara sinhronizācija vairs neizdod emblēmu.
+
+CLI atklāj `omniroute radar status` un `omniroute radar sync`. Abi sazinās ar vietējo OmniRoute API. `status` nolasa `GET /api/radar/status`. `sync` nosūta vienu `POST /api/radar/sync-all` un izdrukā katras plūsmas rezultātu.
 
 ---
 
-## Ieteikumu saites (bezmaksas kredīti)
+## Ieteikuma saites (bezmaksas kredīti)
 
-Ieteikumu saites tiek nodrošinātas no **atsevišķas, vienmēr aktuālas** plūsmas —
-`GET /v1/referrals/latest` — atsevišķi no kataloga plūsmas. Tas ir darīts apzināti:
-kopienas līmeņa kataloga plūsma ir momentuzņēmums, kas var būt līdz 30 dienām vecs,
-tāpēc no tās iegūta ieteikuma saite iepriekš atpalika no servera faktiskā saišu
-saraksta par tikpat ilgu laiku (jauns ieteikums bezmaksas/kopienas lietotāju varēja
-sasniegt tikai pēc mēneša). Ieteikumu plūsma novērš šo aizkavi, sinhronizējoties
-atsevišķi un daudz biežāk.
+Radars sinhronizē novirzīšanas saites no atsevišķas `GET /v1/referrals/latest` plūsmas pēc sava grafika. Padeve ir atvērta bez GitHub zvaigznes.
 
 ```ts
-// GET /v1/referrals/latest atbildes ķermenis (parakstīts ar Ed25519, tā pati
-// piesaistītā atslēga kā kataloga plūsmai):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministisks: max(updatedAt) starp ieteikumu
-                                  // saitēm, tāpēc divi identiski pieprasījumi rada precīzi
-                                  // vienādus parakstītos baitus/parakstu
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // pieejams KATRĀ līmenī, tostarp bez autentifikācijas/kopienas līmenī
-    campaigns: RadarReferral[],  // aizpildīts tikai derīgai aktīvai (atbalstītāja) Bearer
-                                  // atslēgai; pieprasījumi bez autentifikācijas/ar atslēgu, kam beidzies derīgums, saņem []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Atšķirībā no kataloga plūsmas šajā ķermenī vispār nav lauka `tier` — serveris katram
-pieprasījumam nosaka, ko iekļaut, pamatojoties uz `Authorization` atslēgu, tāpēc
-atbildes galvene `x-omniroute-feed-tier` ir VIENĪGAIS nodrošinātā līmeņa avots
-(`referralsSync.ts::syncRadarReferrals`); neesoša vai neatpazīta galvene tiek pazemināta
-uz `"community"`, kas ir pieņēmums ar vismazākajām privilēģijām.
-`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) validē visu
-ķermeni, atkārtoti izmantojot to pašu katra ieteikuma shēmu `RadarReferralSchema`,
-kas eksportēta no `feedSchema.ts`, lai abas plūsmas validētu atsevišķus ieteikumus
-identiski. Katram `RadarReferral.url` ir jābūt `https://` — `http://` URL neiztur
-shēmas validāciju.
+Ķermenis nenes `tier` lauku. `x-omniroute-feed-tier` atbildes galvene ir apkalpotā līmeņa (`referralsSync.ts::syncRadarReferrals`) avots; absent/unrecognized galvene degradējas līdz `"community"`, kas ir vismazāk priviliģēts pieņēmums. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) apstiprina visu ķermeni. Abos sarakstos tiek izmantots `RadarReferralWithDisclosureSchema`, kas paplašina `RadarReferralSchema` ar izvēles laukiem `officialUrl`, `userBenefit`, `projectBenefit` un `termsUrl`. Parsētājs ignorē nepareizi veidotu izvēles lauku un saglabā pārējo ierakstu. Katram novirzījumam URL ir jāizmanto HTTPS.
 
-VECĀ kataloga shēmā `RadarFeedSchema` (`feedSchema.ts`) iegultais lauks `referrals`
-ir saglabāts atpakaļsaderībai ar jau kešotām kataloga plūsmām, taču
-`getRadarReferrals()` to vairs nelasa — skatiet sadaļu [Piekļuves funkcija](#accessor)
-tālāk.
+OLD katalogā iegultais `referrals` lauks `RadarFeedSchema` (`feedSchema.ts`) tiek saglabāts, lai veiktu atpakaļsaderību ar jau kešatmiņā saglabātajām kataloga plūsmām, taču `getRadarReferrals()` to vairs nelasa — skatiet tālāk esošo [sadaļu Piekļuve](#accessor).
 
-### Sinhronizācija
+### Sinhronizēt
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) ir VIENĪGAIS modulis, kas
-ieteikumu vajadzībām izmanto tīklu, precīzi atdarinot `syncRadar()` līgumu: izslēgts
-karogs → `disabled`; atteikšanās iestatīta uz false → `opt_out`; lejupielādē
-`${RADAR_FEED_URL}/v1/referrals/latest` (tie paši `RADAR_FEED_URL`/
-`RADAR_FEED_PUBKEY` atzarojumu pārrakstījumi kā katalogam), verificē Ed25519 parakstu
-precīziem atbildes baitiem (`verifyFeedBytes`), validē pret
-`RadarReferralsFeedSchema` un kešo tabulā `radar_referrals_cache` (migrācija
-`142_radar_referrals_cache.sql`) — tabulā, kas ir pilnībā nodalīta no kataloga
-`radar_feed_cache`. 10 MB atbildes ierobežojums un `generatedAt` apakšējā robeža
-noraida ienākošu plūsmu, kas ir vecāka par kešoto, tādējādi aizsargājot pret vecāka
-parakstīta artefakta atkārtotu atskaņošanu. Vienāds laikspiedols tiek pieņemts:
-serveris apzināti piešķir kopienas un aktīvajiem ieteikumu variantiem vienādu,
-deterministisku `generatedAt`, lai pēc atbalstītāja atslēgas maiņas parakstītā
-lietderīgā slodze un nodrošinātais līmenis varētu mainīties, nemainoties pamatā
-esošajai saišu kopai. Nekad neizmet izņēmumu — vienmēr atgriež statusa objektu;
-kļūdu laukā `reason` nekad nav steka izsekojuma.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) apstrādā tīkla pieprasījumus attiecībā uz novirzīšanu. Tas atgriež `disabled`, kad karodziņš ir izslēgts, un `opt_out` kad sinhronizācija ir izslēgta. Tā lejupielādē `${RADAR_FEED_URL}/v1/referrals/latest` izmantojot tos pašus `RADAR_FEED_URL` un `RADAR_FEED_PUBKEY` fork ignores kā katalogs. Ieteikumu plūsma paliek atvērta bez radara caurlaides. Klients pārbauda Ed25519 parakstu, izmantojot precīzus atbildes baitus (`verifyFeedBytes`), pārbauda plūsmu pret `RadarReferralsFeedSchema` un kešatmiņā ievieto to tabulā `radar_referrals_cache` (migrācija `142_radar_referrals_cache.sql`), atsevišķi no `radar_feed_cache`. 10 MB atbildes ierobežojums un `generatedAt` grīda noraida ienākošo plūsmu, kas ir vecāka par kešatmiņā saglabāto, tādējādi pasargājot no vecāka parakstīta artefakta atkārtošanas. Tiek pieņemts vienāds laikspiedols: oficiālais resursdators publicē vienu novirzīšanas failu katrā publikācijā, tiek apkalpots ar `community` līmeni un apzīmogots ar šīs publikācijas `generatedAt`, tāpēc, atkārtoti ienesot vienu un to pašu publikāciju, tiek atgriezts tas pats laikspiedols. Nekad nemet — vienmēr atgriež statusa objektu; `reason` kļūdām nekad nav steka izsekošanas.
 
-Divi trigeri uztur ieteikumu kešu gatavu lietošanai, un abi ir neatkarīgi no paša
-kataloga 24 stundu intervāla:
+Divi aktivizētāji uztur atsauces kešatmiņu siltu, abi neatkarīgi no paša kataloga 24 stundu ritma:
 
-- **Sinhronizācija lasīšanas laikā** — pats `GET /api/radar/referrals` izsauc
-  `syncRadarReferrals()` iekļautā veidā ikreiz, kad keša nav vai tas ir vecāks par
-  `REFERRALS_STALE_MS` (1h, `shouldSyncReferralsOnRead()`), pirms atbildes
-  nodrošināšanas. Tas padara fiksētās saites „vienmēr aktuālas” jau nākamajā
-  informācijas paneļa ielādē, negaidot nevienu fona taimeri.
-- **Plānotāja papildu sinhronizācija** — `radarSchedulerTick()` (`scheduler.ts`)
-  neatkarīgi novērtē ieteikumu novecojušumu tajā pašā ikstundas ciklā, ko izmanto
-  katalogam, un vajadzības gadījumā izsauc `syncRadarReferrals()`. Tas darbojas
-  neatkarīgi no tā, vai šajā ciklā bija jāatjaunina pats katalogs, un nekad neietekmē
-  `RadarTickResult` formu (tikai labāko centienu blakusefekts, kļūdas tiek ignorētas).
+- **Sinhronizācija lasīšanas laikā** — pēc izvēles `GET /api/radar/referrals` izsauc `syncRadarReferrals()` inline ikreiz, kad trūkst kešatmiņas vai vismaz `REFERRALS_STALE_MS` veca (6h, `shouldSyncReferralsOnRead()`), pirms atbildes sniegšanas. Tas padara fiksētās saites "vienmēr aktuālas" nākamajai informācijas paneļa ielādei, negaidot fona taimeri.
+- **Plānotāja sānu sinhronizācija** — `radarSchedulerTick()` (`scheduler.ts`) neatkarīgi novērtē novirzīšanas novecošanos tajā pašā stundā, kad tiek izmantots katalogs, izsaucot `syncRadarReferrals()` kad tas ir nepieciešams. Tas darbojas neatkarīgi no tā, vai pats katalogs ir saistīts ar šo atzīmi, un tas nekad neietekmē `RadarTickResult` formu (tikai labākās piepūles blakusefekts, tiek norīts kļūdas gadījumā).
 
-### Piekļuves funkcija
+### Piederums
 
-`src/lib/radar/index.ts` eksportē divas tikai lasāmas piekļuves funkcijas, un neviena
-no tām neizmet izņēmumus (tas pats aizsardzības līgums kā `getRadarCatalog()` —
-izslēgts karogs, neesošs kešs vai bojāta kešotā lietderīgā slodze kļūdas vietā vienmēr
-atgriež tukšu struktūru):
+`src/lib/radar/index.ts` eksportē divus tikai lasāmus piederumus. Tie atgriež tukšus rezultātus, ja karodziņš ir izslēgts, sinhronizācijai nav piekrišanas vai trūkst kešatmiņas vai tā nav derīga.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  lasa no `radar_referrals_cache` (izmantojot `getRadarReferralsCache()`) un validē
-  ar `RadarReferralsFeedSchema` — **nevis** kataloga kešu.
-- `getDefaultReferralFor(provider)` → `fixed` ieteikums ar `isDefault: true`
-  attiecīgajam pakalpojumu sniedzējam vai `null`. Pārbauda tikai `fixed` — kampaņa
-  nekad netiek izmantota kā pakalpojumu sniedzēja „noklusējuma” saite.
+- `getRadarReferrals()` nolasa fiksētās saites un kampaņas no `radar_referrals_cache` un apstiprina tās ar `RadarReferralsFeedSchema`. `filterLiveCampaigns()` saglabā kampaņas bez beigu datuma un tās, kuru `validUntil` ir nākotnē. Kampaņa tiek pārtraukta tās beigu laikā.
+- `getDefaultReferralFor(provider)` → `fixed` novirzīšana ar `isDefault: true` šim pakalpojumu sniedzējam vai `null`. Skatoties tikai uz `fixed` — kampaņa nekad netiek izmantota kā pakalpojumu sniedzēja "noklusējuma" saite.
 
-Faktiskais noteikums, kas nosaka, „kurš ieteikums ir pakalpojumu sniedzēja
-noklusējuma ieteikums”, atrodas `findDefaultReferral()`
-(`src/lib/radar/referrals.ts`) — nelielā tīrā funkcijā **bez DB importa** — to var
-droši importēt `"use client"` komponentā. `getRadarReferrals`/
-`getDefaultReferralFor` (failā `index.ts`) importē `@/lib/db/radar`, tāpēc paliek
-tikai serverī; pakalpojumu sniedzēju informācijas panelis importē `referrals.ts`
-tieši, nevis `index.ts` (skatiet tālāk), lai pārlūkprogrammas komplektā neiekļautu
-`better-sqlite3`.
+Faktiskā kārtula “kura novirzīšana ir nodrošinātāja noklusējuma kārtula” ir ietverta `findDefaultReferral()` (`src/lib/radar/referrals.ts`), mazā tīrā funkcijā ar** nav DB importa** — to var droši importēt `"use client"` komponentā. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) ievelciet `@/lib/db/radar` un tāpēc paliksiet tikai serverī; pakalpojumu sniedzēju informācijas panelis importē `referrals.ts` tieši `index.ts` vietā (skatiet tālāk), lai izvairītos no `better-sqlite3` komplektēšanas pārlūkprogrammā.
 
 ### `GET /api/radar/referrals`
 
-Ievēro tieši tādu pašu pārbaudes secību kā visi pārējie Radar maršruti: `RADAR_ENABLED` izslēgts →
-`404` (tiek pārbaudīts vispirms, saglabājot baitu līmenī identisku nemainību); neautentificēts → `401`; pretējā gadījumā,
-ja dati ir novecojuši, aktivizē sinhronizāciju lasīšanas laikā (skatiet iepriekš), pēc tam atgriež `200` ar
-`{ fixed, campaigns, tier }` — `tier` tiek iegūts tieši no (iespējams, tikko atsvaidzinātās)
-kešatmiņas rindas un ir tikai informatīvs (nosaka tālāk aprakstīto UI neuzbāzīgā papildiespēju piedāvājuma tekstu). Nekad
-tieši nestarpnieko plūsmas servera pieprasījumus — paša maršruta avota kodā nav neviena `fetch(` izsaukuma;
-tīkla saziņa notiek tikai funkcijā `syncRadarReferrals()`, ievērojot to pašu principu, ka tiek izmantota
-tikai lokālā kešatmiņa, kā maršrutā `/api/radar/catalog`.
+Ievēro tieši tādu pašu vārtu secību kā visi citi radara maršruti: `RADAR_ENABLED` off → `404` (pārbauda vispirms, baitiem identiska inerce); neautentificēts → `401`; pretējā gadījumā aktivizē sinhronizāciju lasīšanas laikā (skatiet iepriekš), kad tas ir novecojis, tad `200` ar `{ fixed, campaigns, tier }` — `tier` nāk tieši no (iespējams, tikko atsvaidzinātas) kešatmiņas rindas, un tam ir tikai informatīvs raksturs. Nekad nepiesaista plūsmas serveri tieši — paša maršruta avots nesatur `fetch(` izsaukumu; tīkls vienmēr notiek tikai `syncRadarReferrals()` iekšienē, tas pats vietējās kešatmiņas princips kā `/api/radar/catalog`.
 
-### Informācijas paneļa UI — cilne "Bezmaksas kredīti" lapā `/dashboard/radar`
+### Informācijas panelis UI — `/dashboard/radar` cilne "Bezmaksas kredīti".
 
-Atkārtoti izmanto esošo Radar lapu (`src/app/(dashboard)/dashboard/radar/page.tsx`) kā
-otro cilni, nevis jaunu maršrutu — tā funkcijai, kas ir jau lapā iegūto datu
-variācija, ir mazāka maršrutēšanas/i18n virsma. Pēc izvēles piedalīties ciļņu joslā ir pieejamas
-**Katalogs** (esošā tabula) un **Bezmaksas kredīti**:
+Atkārtoti izmanto esošo radara lapu (`src/app/(dashboard)/dashboard/radar/page.tsx`) kā otro cilni, nevis jauna maršruta — mazāk routing/i18n virsmu funkcijai, kas ir lapas jau ienesto datu variants. Kad esat izvēlējies, ciļņu josla piedāvā** Katalogs** (esošā tabula) un** Bezmaksas kredīti** :
 
-- Fiksētās saites ir grupētas pēc pakalpojumu sniedzēja, un katrai no tām tiek rādīts `requiredAction` (ja tāds ir)
-  un poga ar `target="_blank" rel="noopener noreferrer"`, kas ved uz novirzījuma URL.
-- Kampaņām tiek rādīta tā pati informācija, kā arī `validUntil`, ja tas ir norādīts.
-- Ja `campaigns` ir tukšs **un** nodrošinātais līmenis ir `community`, UI parāda
-  īsu papildiespēju piedāvājuma piezīmi ("ierobežota laika kampaņas ir atbalstītājiem paredzēta papildiespēja") — tā **nekad**
-  neslēpj un neierobežo fiksēto saišu sarakstu, kas visos līmeņos paliek pilnībā aizpildīts.
-  Papildiespēju piedāvājums ir tikai neuzbāzīgs paziņojums, nevis ierobežojums.
+- Parādās kartes, kuru `requiredAction` sākas ar `Referral link · Prefer no referral?`** Ieteikuma saite** blakus** Pierakstīties** , ar** Oficiālā lapa (bez nosūtīšanas)** tai līdzās. Oficiālā saite ir primārā, ja `userBenefit` nav vai `null`. Programmas noteikumiem ir sava saite, ja tie ir pieejami.
+- Kartes, kuru darbība sākas ar `No referral ·` parāda tikai oficiālo saiti. Mantotās kartītes parāda esošās instrukcijas un a** Pieprasīt kredītus** saite.
+- Kampaņās tiek rādīts beigu datums, ja tāds ir. Saites tiek atvērtas jaunā cilnē ar `noopener noreferrer`.
 
-### Novirzījuma saite pakalpojumu sniedzēja nosaukumā (pakalpojumu sniedzēju informācijas panelis)
+### Nodrošinātāja galvene
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-jau sasaistīja pakalpojumu sniedzēja nosaukumu ar `providerInfo.website`, ja tas bija pieejams, un tajā
-jau bija viens monetizētas saites precedents: Kimi (Moonshot AI) partnera saites piezīme
-(`providers.kimiPartnerLinkNote` i18n atslēga). D28 Radar noklusējuma novirzījumiem atkārtoti izmanto tieši šo pašu neuzkrītošās piezīmes
-modeli, nevis ievieš jaunu atslēgu.
+Pakalpojumu sniedzēja nosaukums norāda uz oficiālo vietni. Kad ir pieejams nosūtījums, tiek parādīts `ReferralDisclosure`** Ieteikuma saite** blakus** Pierakstīties** . Oficiālā lapa ir galvenā darbība. Programmas noteikumiem ir sava saite, ja tie ir pieejami.
 
-Apzināti vāja sasaiste:
+`ProviderDetailPageClient` nolasa fiksēto sarakstu no `GET /api/radar/referrals`. Radara ieraksts nodrošina galvenes saites, ja tā veids ir `fixo`, `isDefault` ir patiess, `referralDisclosureOf(requiredAction)` atgriež `"referral"` un ir `officialUrl`. Tā oficiālajam URL un nosūtījumam ir prioritāte pār kataloga saitēm.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  ir **tīra** funkcija — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — bez atkarības no `@/lib/radar` vai `@/lib/db/*`. `providerPageUtils.ts` kopumā
-  joprojām neietver šos importus (to pārbauda
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (`"use client"` komponents) ir vienīgā vieta, kurai ir atļauts
-  iegūt Radar datus — izmantojot `fetch("/api/radar/referrals")`, to pašu lokālā maršruta
-  modeli, ko izmanto pati Radar informācijas paneļa lapa — un tas klienta pusē aprēķina noklusējuma novirzījumu,
-  izmantojot `findDefaultReferral()` no datubāzes neatkarīgajā `src/lib/radar/referrals.ts`.
-- Ja `RADAR_ENABLED` ir izslēgts, pieprasījums saņem 404, `referralUrl` paliek `null`, un
-  `resolveProviderHeaderLink()` atgriež statisko kataloga `website` bez izmaiņām — pakalpojumu sniedzēja
-  lapa baitu līmenī ir identiska tai, kāda tā bija pirms šīs funkcijas ieviešanas. Tāds pats rezultāts ir tad, ja
-  kešatmiņas vēl nav vai konkrētajam pakalpojumu sniedzējam nav noklusējuma novirzījuma.
-- Ja noklusējuma novirzījums ir piemērojams, `ProviderPageHeader` saņem `isReferralLink`
-  un parāda tādu pašu neuzkrītošu piezīmi/rīka padomu kā Kimi partnera saitei (atkārtoti izmantojot
-  `providers.kimiPartnerLinkNote` atslēgu) — nekad neizmantojot jaunu, atšķirīgu vizuālo noformējumu.
+Ja neviens radara ieraksts neatbilst prasībām, `resolveProviderHeaderLinks()` izmanto katalogu `website` un izvēles `referral`. Tas attiecas uz atspējotu radaru, sinhronizāciju bez piekrišanas, tukšu kešatmiņu un pakalpojumu sniedzēju bez noklusējuma novirzīšanas. Mantotās sponsoru saites izmanto katalogu URL.
+
+`ProviderSchema` apstiprina neobligāto `referral` lauku nodrošinātāja konstantēs:
+
+- `url` ir HTTPS novirzīšanas URL.
+- `userBenefitKey` ir atslēga angļu valodas UI ziņojumos vai `null`.
+- `termsUrl` ir programmas noteikumiem nepieciešamais HTTPS URL.
 
 ---
 
-## Kā pašmitināt plūsmu
+## Kā patstāvīgi mitināt plūsmu
 
-Atzarojums vai pašmitinātājs, kas vēlas pilnībā kontrolēt katalogu, var darbināt savu plūsmas
-pakalpojumu, nemainot klienta kodu:
+Dakša vai pašmitinātājs, kas vēlas pilnībā kontrolēt katalogu, var publicēt savu plūsmu, nepieskaroties klienta kodam. Jebkurš statisks saimniekdators, kas katram ceļam iestata atbildes galvenes, var to apkalpot.
 
-1. Nodrošiniet `GET /v1/catalog/latest` galapunktu, kas atgriež JSON pamattekstu, kurš atbilst
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — augšējā līmeņa `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` un `totals`. Ievērojiet `x-omniroute-radar-schema: 2`; ar pārejas periodu saderīgam serverim
-   pieprasījumiem bez šīs galvenes pēc noklusējuma jāatgriež atsevišķi parakstīts v1 artefakts.
-2. Parakstiet precīzos atbildes baitus ar Ed25519 atslēgu pāri un atgrieziet base64
-   parakstu atbildes galvenē `x-omniroute-feed-signature`.
-3. Iestatiet `RADAR_FEED_URL` uz jauno bāzes URL un `RADAR_FEED_PUBKEY` uz atbilstošo
-   publisko atslēgu (base64-DER SPKI vai PEM) — skatiet
-   [vides mainīgo atsauci](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Iespējojiet `RADAR_ENABLED` un piesakieties, izmantojot `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Izveidojiet JSON katalogu, kas apmierina `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) ar `schemaVersion: 2`. Piešķiriet katram jaunam momentuzņēmumam lielāku `version` nekā iepriekšējam. Skatiet [sadaļu Versijas stāvs](#version-floor).
+2. Parakstiet precīzus faila baitus ar atslēgu pāri Ed25519. Apkalpojiet failu `GET /v1/catalog/latest` ar base64 parakstu `x-omniroute-feed-signature` atbildes galvenē. Publicējiet failu un tā parakstu kopā, jo OmniRoute noraida pamattekstu, kas neatbilst tā parakstam. Iestatiet arī `x-omniroute-feed-tier` uz `community`. Bez šīs galvenes OmniRoute izmanto parakstītā pamatteksta `tier` lauku. OmniRoute nosūta `x-omniroute-radar-schema: 2` kopā ar kataloga pieprasījumu, un statisks saimniekdators var to ignorēt.
+3. Iestatiet `RADAR_FEED_URL` uz jauno bāzi URL un `RADAR_FEED_PUBKEY` uz atbilstošo publisko atslēgu (base64-DER SPKI vai PEM) — skatiet [env var atsauci](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Kad ir iespējoti radara ekrāni, izvēlieties, izmantojot `POST /api/radar/settings` (`{ optIn: true }`).
 
-Citas koda izmaiņas nav nepieciešamas — `verifyFeedBytes()` automātiski izmanto
-pārrakstīto vērtību (`getFeedPublicKeys()` failā `src/lib/radar/pinnedKeys.ts`), un versiju
-salīdzināšana, shēmas validācija un sapludināšanas kārtulas pašmitinātai
-plūsmai tiek piemērotas identiski.
+Citas koda izmaiņas nav nepieciešamas — `verifyFeedBytes()` automātiski uztver ignorēšanu (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), un versiju salīdzināšana, shēmas validācija un sapludināšanas kārtulas identiski attiecas uz pašmitinātu plūsmu.
 
-Novirzīšanas saites (skatiet iepriekš sadaļu [Novirzīšanas saites (bezmaksas kredīti)](#referral-links-free-credits))
-ir atsevišķs, neobligāts artefakts: atzarojums, kas nodrošina tikai `/v1/catalog/latest`,
-joprojām darbojas pilnvērtīgi — saņemot `404` no `/v1/referrals/latest`,
-`syncRadarReferrals()` atgriež `{ status: "error" }`, un kešatmiņa vienkārši paliek tukša, tādēļ
-`GET /api/radar/referrals` turpina atgriezt `{ fixed: [], campaigns: [], tier: null }`,
-neizraisot pārējās lapas darbības kļūmi. Lai piedāvātu arī novirzīšanas saites, nodrošiniet
-`GET /v1/referrals/latest`, kas atbilst `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), un parakstiet to ar to pašu Ed25519 atslēgu pāri, ko
-izmanto kataloga plūsmai.
+Ieteikuma saites (skatiet iepriekš [norādītās novirzīšanas saites (bezmaksas kredīti)](#referral-links-free-credits) ) ir atsevišķs, neobligāts artefakts: dakša, kas apkalpo tikai `/v1/catalog/latest`, joprojām darbojas pilnībā — `syncRadarReferrals()` degradējas uz `{ status: "error" }` uz `404` no `/v1/referrals/latest`, un kešatmiņa vienkārši paliek tukša, tāpēc `GET /api/radar/referrals` turpina atdot pārējo `{ fixed: [], campaigns: [], tier: null }` nevis lapu. Lai piedāvātu arī novirzīšanas saites, iesniedziet `GET /v1/referrals/latest` atbilstošo `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) un parakstiet to ar to pašu Ed25519 atslēgu pāri kā kataloga plūsmā.
 
-Atbalstītāju piedāvājumi ir vēl viens neobligāts artefakts. Lai tos nodrošinātu, ieviesiet
-`GET /v1/offers/latest` ar slēgto `RadarOffersFeedSchema`
-(`src/lib/radar/offersFeedSchema.ts`), pieprasiet aktīvas piekļuves tiesības, atgrieziet
-`x-omniroute-feed-tier: live` un parakstiet precīzos baitus ar to pašu atslēgu. Atzarojumā, kurā šī
-galapunkta nav, kataloga un novirzīšanas saišu darbība nemainās; piedāvājumu atsvaidzināšana beidzas
-bez datu zaudēšanas, un pēdējā verificētā lokālā piedāvājumu kešatmiņa joprojām ir pieejama.
+Reklāmās tiek izmantots izvēles `GET /v1/promotions/latest` artefakts. Pasniedziet `parseRadarPromotionsFeed()` pieņemto formu `src/lib/radar/promotionsSchema.ts`. Iestatiet `x-omniroute-feed-tier` atbildes galveni uz `live` un parakstiet precīzus baitus ar to pašu atslēgu.
 
-Intel tādā pašā veidā ir neobligāts. Pašmitinātājs var nodrošināt `GET /v1/intel/latest`, izmantojot
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), pieprasīt aktīvas piekļuves tiesības, atgriezt
-`x-omniroute-feed-tier: live` un parakstīt precīzos baitus ar kopīgoto Ed25519 atslēgu. Galapunkta
-nenodrošināšana neietekmē katalogu, novirzīšanas saites un piedāvājumus; Intel atsvaidzināšana saglabā
-pēdējo verificēto lokālo momentuzņēmumu, ja tāds ir.
+Intel nav obligāts tādā pašā veidā. Patstāvīgais mitinātājs var apkalpot `GET /v1/intel/latest` izmantojot `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), un parakstīt precīzus baitus ar koplietoto atslēgu Ed25519. `404` no šī galapunkta notīra vietējo Intel kešatmiņu.
 
 ---
 

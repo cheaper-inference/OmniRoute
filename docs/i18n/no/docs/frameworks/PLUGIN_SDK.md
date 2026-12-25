@@ -25,7 +25,7 @@ export default definePlugin({
 });
 ```
 
-## API Referanse
+## API referanse
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
@@ -61,6 +61,8 @@ onRequest: (ctx) => {
   return modifyBody({ ...ctx.body, temperature: 0.7 });
 };
 ```
+
+Et krokresultat er en lapp med et fast omfang. `stream` beholder alltid verdien forespørselen ble innrømmet med, så en hook kan ikke bytte en samtale mellom streaming og ikke-streaming. En krok som endrer `model` kontrolleres igjen mot API nøkkelens modellregler: en modell nøkkelen kan bruke brukes, og en modell nøkkelen ikke kan bruke blokkerer forespørselen med merket 403 `plugin_block` (logglinjen `plugin_body_patch_denied` registrerer den). En forespørsel uten API nøkkel, eller en nøkkel uten modellregel, er ikke begrenset. Meldinger og prøvefelt kan fortsatt endres.
 
 ### `addMetadata(metadata): PluginResult`
 
@@ -143,16 +145,26 @@ Eller som enkle boolske verdier (standardprioritet 100):
 
 ## Tillatelsessystem
 
-Plugins er** ikke sandkasse** . Hvert aktive plugin kjører som en separat, vanlig Node.js underordnet prosess (`loadPlugin()` in `src/lib/plugins/loader.ts`) under samme operativsystembruker som OmniRoute, uten VM kontekst og ingen Node.js tillatelsesflagg. Plugin-kode kan bruke `node:fs`, `node:child_process`, `fetch` og annenhver Node.js API: den kan lese og skrive hvilken som helst fil OmniRoute brukeren kan (inkludert datakatalogen), kjøre programmer og nå nettverket.
+Som standard er plugins** ikke sandkasse** . Hvert aktive plugin kjører som en separat, vanlig Node.js underordnet prosess (`loadPlugin()` in `src/lib/plugins/loader.ts`) under samme operativsystembruker som OmniRoute, uten VM kontekst og ingen Node.js tillatelsesflagg. Plugin-kode kan bruke `node:fs`, `node:child_process`, `fetch` og annenhver Node.js API: den kan lese og skrive hvilken som helst fil OmniRoute brukeren kan (inkludert datakatalogen), kjøre programmer og nå nettverket.
 
-Manifestets `requires.permissions` aksepterer `network`, `file-read`, `file-write`, `env` og `exec`, men i dag har bare `env` en effekt ved kjøretid:
+Manifestets `requires.permissions` aksepterer `network`, `file-read`, `file-write`, `env` og `exec`. Med standardinnstillingene har bare `env` en effekt under kjøring.
 
-| Tillatelse                                   | Effekt i dag                                                                                                                                                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `env`                                        | Plugin-prosessen mottar også `PORT`, `HOSTNAME`, `TZ` og `TMPDIR`. Uten den mottar den bare `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` og `PLUGIN_NAME` (pluss `SystemRoot` og `windir` på Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Ingen. De er kun erklæringer: ingenting er blokkert når de mangler.                                                                                                                                                            |
+### Modell for registreringstillatelse (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Å installere en plugin er som å installere et hvilket som helst annet program på verten. Installer bare plugins hvis kilde du stoler på.
+`PLUGIN_PERMISSION_MODEL_ENABLED` -funksjonsflagget (kategori `security`,** av som standard** ) starter hver plugin-prosess med [Node.js tillatelsesmodellen](https://nodejs.org/api/permissions.html) (`--permission`, akseptert av hver støttede Node.js linje: 22.22 +, 24 og 26). Flaggene er bygget fra manifestet av `buildPermissionModelArgs()` i `src/lib/plugins/permissionModel.ts`. Flagget leses når en plugin aktiveres, så den gjelder for plugins aktivert etter endringen; deaktiver og aktiver en kjørende plugin for å bruke den.
+
+Programtilleggets datakatalog er `plugin-data/<plugin-name>` ved siden av plugin-roten (`~/.omniroute/plugin-data/<plugin-name>` som standard, `getPluginDataDir()`). Med flagget på, sendes banen til plugin som `PLUGIN_DATA_DIR`.
+
+| Tillatelse   | Flagg av (standard)                                                                                                                                                                                                            | Flagg på                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ingen)      | Fulle rettigheter for OmniRoute brukeren.                                                                                                                                                                                      | Filen leses bare i plugin-katalogen. Ingen filskriving, ingen underordnede prosesser, ingen arbeidertråder, ingen native addons, ingen WASI.                                                                                                                          |
+| `env`        | Plugin-prosessen mottar også `PORT`, `HOSTNAME`, `TZ` og `TMPDIR`. Uten den mottar den bare `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` og `PLUGIN_NAME` (pluss `SystemRoot` og `windir` på Windows). | Samme som med flagget av.                                                                                                                                                                                                                                             |
+| `file-read`  | Ingen (kun erklæring).                                                                                                                                                                                                         | Programtilleggets datakatalog blir også lesbar (den opprettes hvis den mangler).                                                                                                                                                                                      |
+| `file-write` | Ingen (kun erklæring).                                                                                                                                                                                                         | Programtilleggets datakatalog blir lesbar og skrivbar (`--allow-fs-write`). Ingenting annet er skrivbart.                                                                                                                                                             |
+| `exec`       | Ingen (kun erklæring).                                                                                                                                                                                                         | Underordnede prosesser er tillatt (`--allow-child-process`). Node.js sender tillatelsesflaggene videre til underordnede Node.js -prosesser gjennom `NODE_OPTIONS`, men ethvert annet program kjører uten begrensninger, så `exec` løfter effektivt filsystemgrensene. |
+| `network`    | Ingen (kun erklæring).                                                                                                                                                                                                         | Ingen. Node.js -tillatelsesmodellen begrenser ikke utgående nettverkstilgang, så `network` forblir en erklæring og blir aldri håndhevet.                                                                                                                              |
+
+Å slå på flagget bryter plugins som leser filer utenfor deres egen katalog (for eksempel en modul løst fra en overordnet `node_modules`), skriver hvor som helst unntatt datakatalogen deres, eller starter prosesser uten å deklarere `exec`. Selv med flagget på plugin beholder nettverkstilgang og kjører som OmniRoute bruker, så installer kun plugins hvis kilde du stoler på.
 
 ## Konfigurasjonsskjema
 
@@ -173,7 +185,11 @@ Felttyper: `string`, `number`, `boolean`, `select`
 
 Feltalternativer: `default`, `min`, `max`, `enum`, `description`
 
-Konfigurasjonsverdier lagres i databasen og er tilgjengelige via konfigurasjonssiden i kontrollpanelet.
+Konfigurasjonsverdier opprettholdes i databasen og er tilgjengelige via dashbordkonfigurasjonssiden.
+
+En disk-installert plugin mottar sin egen konfigurasjon som `ctx.config` på hver hook: `configSchema` -standardene overstyrt av de lagrede verdiene, lest ved samtaletidspunkt. `onResponse` kalles som `(ctx, response)` og `onError` som `(ctx, error)`, med `error` redusert til `{ name, message }`; begge verdiene er også tilgjengelige som `ctx.response` og `ctx.error`.
+
+Det `onRequest` skriver til `ctx.metadata`, returnert eller ikke, er synlig for `onResponse` og `onError` for samme klientforespørsel, inkludert et failover-forsøk som hopper over `onRequest`. Stream-completion-hendelsen har ingen metadata: korreler den med `requestId`.
 
 ## Innebygde hendelser
 

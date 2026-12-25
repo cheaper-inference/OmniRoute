@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { StackedBarDatum } from "@omniroute/ui-kit/reporting-charts";
 import Card from "../Card";
 import { CHART_SERIES, getSeriesColor } from "./chartColors";
@@ -36,7 +36,7 @@ function useChartLabels() {
 // ── DailyTrendChart (kit StackedBarChart with the cost as a line) ──────────
 
 interface DailyTrendRow {
-  date: string;
+  date: string | null;
   promptTokens?: number | null;
   completionTokens?: number | null;
   cost?: number | null;
@@ -44,15 +44,18 @@ interface DailyTrendRow {
 
 export function DailyTrendChart({ dailyTrend }: { dailyTrend?: DailyTrendRow[] | null }) {
   const t = useTranslations("analytics");
+  const locale = useLocale();
   const labels = useChartLabels();
   const data = useMemo<StackedBarDatum[]>(
     () =>
-      (dailyTrend || []).map((d) => ({
-        id: d.date,
-        label: d.date.slice(5),
-        tooltipLabel: d.date,
-        values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
-      })),
+      (dailyTrend || [])
+        .filter((d) => typeof d.date === "string" && d.date.length > 0)
+        .map((d) => ({
+          id: d.date,
+          label: d.date.slice(5),
+          tooltipLabel: d.date,
+          values: { input: d.promptTokens, output: d.completionTokens, cost: d.cost || 0 },
+        })),
     [dailyTrend]
   );
   const hasCost = useMemo(() => data.some((d) => Number(d.values.cost) > 0), [data]);
@@ -84,8 +87,13 @@ export function DailyTrendChart({ dailyTrend }: { dailyTrend?: DailyTrendRow[] |
                 key: "cost",
                 label: t("chartCost"),
                 color: CHART_SERIES.cost,
-                valueFormatter: fmtCost,
-                yTickFormatter: (value) => `$${value.toFixed(2)}`,
+                valueFormatter: (value) => fmtCost(value, locale),
+                yTickFormatter: (value) =>
+                  fmtCost(value, locale, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                    useGrouping: false,
+                  }),
               }
             : undefined
         }

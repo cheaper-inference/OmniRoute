@@ -23,10 +23,13 @@ export async function POST(request: Request) {
       resetCount++;
     }
 
-    // Also clear in-memory model lockouts (per-model quota cooldowns)
+    // Also clear in-memory model lockouts (per-model quota cooldowns), then replace the
+    // stored snapshot so a restart cannot restore the lockouts that were just cleared.
     const { clearAllModelLockouts } =
       await import("@omniroute/open-sse/services/accountFallback.ts");
+    const { saveModelLockoutSnapshotToDb } = await import("@/sse/services/modelLockoutPersistence");
     clearAllModelLockouts();
+    saveModelLockoutSnapshotToDb();
 
     return NextResponse.json({
       ok: true,

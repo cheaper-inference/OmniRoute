@@ -11,26 +11,31 @@
  * open-sse → src import edge.
  */
 
+import { getRegistryModelThinkingEfforts } from "../../config/providerRegistry.ts";
+import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
 import { shouldUseMidConversationSystem } from "../../executors/claudeIdentity.ts";
 import { detachClaudeCodeRewriteTargets } from "../../executors/claudeOauthBodyIsolation.ts";
+import { rejectsThinkingDisabled } from "../../services/claudeAdaptiveThinking.ts";
 import { ensureCacheControlOnLastUserMessage } from "../../services/claudeCodeConstraints.ts";
-import {
-  acceptsInlineToolAdditions,
-  hoistDeferredToolsForTarget,
-} from "../../translator/helpers/claudeDeferredTools.ts";
+import { hoistDeferredToolsForTarget } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
+  dropClearThinkingEdits,
+  dropIncompatibleClaudeThinking,
   ensurePassthroughCacheBreakpoints,
   splitMisplacedToolResults,
   type ClaudeRequestBody,
 } from "../../translator/helpers/claudeHelper.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import type { ConnectionCacheOverride } from "../../utils/cacheControlPolicy.ts";
+import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
+import { isForcedToolChoice } from "../../utils/toolChoice.ts";
 import { sanitizeAnthropicPassthroughHistory } from "./anthropicPassthroughHistory.ts";
 import { normalizeAdvisorToolModels } from "./claudeAdvisorTool.ts";
 import {
   extractSystemRoleMessages,
   hoistLeadingTextSystemMessages,
+  liftSystemRoleMessages,
   relocateDirectiveOnlyMessages,
 } from "./claudeSystemRole.ts";
 import type { ClaudeMessage } from "./claudeMessageTypes.ts";
@@ -41,8 +46,9 @@ const BILLING_LINE = /^x-anthropic-billing-header:[^\n]*(?:\r?\n)?/i;
 
 // Claude Code's billing line rotates every turn. A non-Claude target cannot use it, and it breaks
 // that target's prompt-cache prefix. Replace the system value; never mutate the client's array.
-// shortcut: Anthropic-shape means provider claude/anthropic/anthropic-compatible-* or a "claude"
-// model name; a custom host that proxies real Claude under another name keeps losing the line.
+// shortcut: the line stays for provider claude/anthropic or a "claude" model name, so an
+// anthropic-compatible-* target keeps it only for a Claude model; a custom host that proxies
+// real Claude under another name keeps losing the line.
 function dropBillingLine(body: Record<string, unknown>): void {
   const { system } = body;
   if (typeof system === "string") {
@@ -57,6 +63,62 @@ function dropBillingLine(body: Record<string, unknown>): void {
       return rest ? [{ ...block, text: rest }] : [];
     });
   }
+}
+
+function isReasoningOff(effort: unknown): boolean {
+  return typeof effort === "string" && /^(?:none|off)$/i.test(effort.trim());
+}
+
+/**
+ * Whether the model can still reason after an effort opt-out, so that dropping the effort would
+ * leave it at its default, which is higher than "low": it always reasons, the client sent active
+ * thinking, or the executor will remove the disabled object (Claude OAuth beside a forced tool).
+ * In the last two cases "low" goes only to a model that declares it: Sonnet 4.5 has no levels.
+ */
+function needsLowestEffort(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): boolean {
+  if (rejectsThinkingDisabled(model)) return true;
+  const losesDisabledThinking = provider === "claude" && isForcedToolChoice(body.tool_choice);
+  if (!losesDisabledThinking && !hasActiveClaudeThinking(body)) return false;
+  return getRegistryModelThinkingEfforts(provider, model)?.includes("low") === true;
+}
+
+/**
+ * Messages has no "none"/"off" effort level: left in the body, the executor's effort clamp raises
+ * it to the model's lowest level ("low"). Send the opt-out as disabled thinking instead, and keep
+ * "low" only where the model can still reason. A top-level `effort: "off"` decides only when the
+ * body has none of the fields the executor reads. `effort: "none"` does not arrive here as such:
+ * the route has copied it to `reasoning_effort`, where it wins over `reasoningEffort` and
+ * `output_config.effort`. The body is a shallow copy shared across combo legs, so nested objects
+ * are replaced, never written into.
+ */
+function sendEffortOptOutAsDisabledThinking(
+  body: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
+  if (!isReasoningOff(readBodyReasoningEffort(body) ?? body.effort)) return;
+  delete body.reasoning_effort;
+  delete body.reasoningEffort;
+  delete body.reasoning;
+  delete body.effort;
+  const outputConfig = body.output_config as Record<string, unknown> | null | undefined;
+  if (needsLowestEffort(body, provider, model)) {
+    body.output_config = { ...outputConfig, effort: "low" };
+  } else if (isReasoningOff(outputConfig?.effort)) {
+    const { effort: _optOut, ...rest } = outputConfig;
+    if (Object.keys(rest).length > 0) body.output_config = rest;
+    else delete body.output_config;
+  }
+  if (rejectsThinkingDisabled(model)) return;
+  // The client's own thinking object wins over an effort field, as on the Chat route.
+  if (body.thinking && typeof body.thinking === "object") return;
+  body.thinking = { type: "disabled" };
+  // Anthropic answers 400 to clear_thinking edits while thinking is off.
+  dropClearThinkingEdits(body as ClaudeRequestBody);
 }
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
@@ -79,18 +141,41 @@ type ClaudePassthroughBodyInput = {
 };
 
 /**
- * Anthropic-native upstreams only: third-party Claude-shape providers have their own (or no)
- * caching semantics. A connection's cache override is the operator's opt-out.
+ * Anthropic-native upstreams only (OAuth `claude`, API-key `anthropic`, `anthropic-compatible-*`):
+ * third-party Claude-shape providers have their own (or no) caching semantics. A connection's
+ * cache override is the operator's opt-out.
  */
 function acceptsInjectedCacheBreakpoints(
   provider: string,
   connectionCacheOverride: ConnectionCacheOverride | null | undefined
 ): boolean {
-  if (provider !== "claude" && !provider.startsWith("anthropic-compatible-")) return false;
+  if (
+    provider !== "claude" &&
+    provider !== "anthropic" &&
+    !provider.startsWith("anthropic-compatible-")
+  ) {
+    return false;
+  }
   return (
     connectionCacheOverride?.supportsPromptCaching !== false &&
     connectionCacheOverride?.cacheControlPassthrough !== "strip"
   );
+}
+
+/** Apply documented API system-turn ordering without changing the existing OAuth policy. */
+function normalizeSemanticSystemRoles(
+  payload: Record<string, unknown>,
+  provider: string,
+  model: string
+): void {
+  if (provider === "anthropic") {
+    liftSystemRoleMessages(payload, { provider, sourceFormat: FORMATS.CLAUDE, model });
+  } else if (provider === "claude" && shouldUseMidConversationSystem(payload, model)) {
+    hoistLeadingTextSystemMessages(payload);
+    relocateDirectiveOnlyMessages(payload);
+  } else {
+    extractSystemRoleMessages(payload);
+  }
 }
 
 export function buildClaudePassthroughBody({
@@ -120,12 +205,12 @@ export function buildClaudePassthroughBody({
   // A combo replays the caller's body on its next step, and the rewrites below (system-role
   // hoisting re-anchors cache_control onto a preceding block) write into blocks: copy them first.
   detachClaudeCodeRewriteTargets(translatedBody);
-
-  if (!acceptsInlineToolAdditions(provider) && !/claude/i.test(effectiveModel)) {
-    dropBillingLine(translatedBody);
-  }
+  dropIncompatibleClaudeThinking(translatedBody, provider, effectiveModel);
 
   const isFirstPartyAnthropic = provider === "claude" || provider === "anthropic";
+  if (!isFirstPartyAnthropic && !/claude/i.test(effectiveModel)) {
+    dropBillingLine(translatedBody);
+  }
   // Sanitize historical thinking-block signatures for first-party Anthropic (OAuth + API key).
   // Only Anthropic's first-party API validates these signatures (token-bound); third-party
   // Claude-shape providers do not. See redactPassthroughThinkingSignatures + issue #2454.
@@ -137,6 +222,7 @@ export function buildClaudePassthroughBody({
     // Manual `enabled` thinking needs a thinking block on the final tool_use turn; with none
     // left (unsigned ones were dropped) turn thinking off instead of injecting a placeholder.
     disableManualThinkingWithoutFinalBlock(translatedBody as ClaudeRequestBody);
+    sendEffortOptOutAsDisabledThinking(translatedBody, provider, effectiveModel);
 
     stripClaudeRejectedTopLevelFields(translatedBody, clientHeaders);
   }
@@ -147,22 +233,10 @@ export function buildClaudePassthroughBody({
 
   // Legacy models reject role:"system" messages. Supported models accept
   // them behind a beta, and hoisting them breaks the prompt cache prefix.
-  // Only the native `claude` dispatch sends that beta (selectBetaFlags); the
-  // `anthropic` API-key dispatch does not, so it always hoists.
+  // The native OAuth policy remains unchanged. The regular API has a separate
+  // documented, model-and-shape-scoped policy for plain text system turns.
   if (isClaudeCodeSemanticPassthrough) {
-    if (provider !== "claude" || !shouldUseMidConversationSystem(translatedBody, effectiveModel)) {
-      extractSystemRoleMessages(translatedBody);
-    } else {
-      // The mid-conversation-system path keeps system-role messages inside
-      // messages[], but a directive-only message (content: [] +
-      // output_config) at messages[0] is rejected by Anthropic. Move it past
-      // the first real turn; Anthropic accepts the form at any other position.
-      // A text-bearing system message at messages[0] (e.g. the Output Styles
-      // injection) is rejected there too: hoist the leading run into the
-      // top-level `system` parameter first.
-      hoistLeadingTextSystemMessages(translatedBody);
-      relocateDirectiveOnlyMessages(translatedBody);
-    }
+    normalizeSemanticSystemRoles(translatedBody, provider, effectiveModel);
     if (Array.isArray(translatedBody.messages)) {
       translatedBody.messages = splitMisplacedToolResults(
         translatedBody.messages as ClaudeMessage[]

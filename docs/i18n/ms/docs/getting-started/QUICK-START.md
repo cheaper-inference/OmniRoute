@@ -24,12 +24,12 @@ npm install -g omniroute
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ialah SemVer stabil **yang telah diterbitkan** dengan versi tertinggi. Ia **tidak** menjejaki `main` git. Sematkan `cheaperinference/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Imej / Saluran Keluaran](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` paling tinggi** diterbitkan** SemVer yang stabil. Ia berlaku** bukan** jejak git `main`. Sematkan `cheaperinference/omniroute:X.Y.Z` untuk GitOps. Lihat [Teg Imej / Saluran Keluaran](../guides/DOCKER_GUIDE.md#release-channels).
 
 ### Pilihan C: Daripada Sumber
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,19 +67,19 @@ Anda sepatutnya melihat senarai model yang telah disambungkan.
 
 ---
 
-## Langkah 5: Halakan IDE atau CLI Anda ke OmniRoute
+## Langkah 5: Halakan IDE atau CLI anda kepada OmniRoute
 
 Dalam alat IDE atau CLI anda, tetapkan:
 
 ```
-URL Asas: http://localhost:20128/v1
-Kunci API: [salin daripada Papan Pemuka → Titik Akhir]
-Model:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Itu sahaja! IDE anda kini menggunakan OmniRoute dengan pemilihan penyedia secara automatik.
+Itu sahaja! IDE anda kini menggunakan OmniRoute dengan pemilihan pembekal automatik.
 
-### Contoh IDE: VSCode/Continue.dev
+### IDE Contoh: VSCode/Continue.dev
 
 1. Dalam VSCode, pasang sambungan [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Kemas kini `~/.continue/config.yaml` anda untuk menambah baris berikut:
@@ -92,39 +92,38 @@ Itu sahaja! IDE anda kini menggunakan OmniRoute dengan pemilihan penyedia secara
     apiKey: <YOUR_KEY>
 ```
 
-3. Dalam anak tetingkap sembang Continue.dev, pilih `OmniRoute - Auto` dan anda akan membuat permintaan kepada OmniRoute.
-4. (Pilihan) Latihan untuk pembaca — minta IDE anda mengemas kini `config.yaml` dengan semua konfigurasi prabina yang lain 😊
+3. Dalam anak tetingkap sembang Continue.dev, pilih `OmniRoute - Auto` dan anda akan membuat permintaan untuk OmniRoute.
+4. (Pilihan) Latihan untuk pembaca - minta IDE anda mengemas kini `config.yaml` dengan semua konfigurasi prabina lain 😊
 
-### Contoh CLI: Codex CLI
+### CLI Contoh: Codex CLI
 
-1. Dalam sistem pengendalian anda, tetapkan pemboleh ubah persekitaran secara kekal.
-   Untuk macOS/Linux (tambahkan pada `~/.bashrc` atau `~/.zshrc` anda):
+1. Dalam sistem pengendalian anda, tetapkan pembolehubah persekitaran secara berterusan. Untuk macOS/Linux (tambah pada `~/.bashrc` atau `~/.zshrc` anda):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Untuk Windows (Command Prompt):
+Untuk Windows (Prompt Perintah):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sekarang mari lancarkan Codex, tetapi dikonfigurasikan untuk OmniRoute. Jalankan:
+2. Sekarang mari kita lancarkan Codex, tetapi dikonfigurasikan untuk OmniRoute. Jalankan:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Anda boleh melakukannya secara manual melalui `codex` dan parameter baris perintah untuk menentukan titik akhir dan kunci API, tetapi dengan perintah di atas, OmniRoute menguruskan segala-galanya untuk anda.
+Anda boleh melakukan ini secara manual melalui `codex` dan parameter baris perintah untuk menentukan titik akhir dan kunci api, tetapi dengan arahan di atas, OmniRoute menguruskan segala-galanya untuk anda.
 
-Pelancaran satu perintah yang sama boleh digunakan untuk CLI lain melalui pelancar generik — `omniroute run <target>` menyokong `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` dan `gemini` (lihat [Penyepaduan CLI](../guides/CLI-INTEGRATIONS.md)).
+Pelancaran satu arahan yang sama berfungsi untuk CLIs lain melalui pelancar generik — `omniroute run <target>` menyokong `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` dan `gemini` (lihat [CLI Integrasi](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI kini sepatutnya menghantar permintaan kepada OmniRoute.
+3. CLI sepatutnya menghantar permintaan kepada OmniRoute sekarang.
 
-### Sahkan alat anda menghalakan permintaan ke OmniRoute
+### Sahkan alat anda menghala ke OmniRoute
 
-Anda boleh melihat butiran permintaan dengan mengklik [Pemantauan/Log](http://localhost:20128/dashboard/logs) dari bar sisi kiri. Klik selanjutnya untuk melihat lebih banyak butiran. Sebagai maklumat tambahan, anda boleh melihat maklumat yang dihantar daripada persekitaran alat kegemaran anda. Ini berguna dari sudut pembelajaran dan penyahpepijatan.
+Anda boleh melihat butiran permintaan dengan mengklik [Monitoring/Logs](http://localhost:20128/dashboard/logs) dari bar sisi kiri. Mengklik melalui menunjukkan kepada anda butiran lanjut. Sebagai nota sampingan, anda boleh melihat maklumat yang dihantar daripada abah kegemaran anda. Ini berguna dari perspektif pendidikan dan penyahpepijatan.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute secara automatik melangkau penyedia yang gagal dan mencuba penyedia se
 
 ## Perlukan Bantuan?
 
-- **[Penyelesaian Masalah](../guides/TROUBLESHOOTING.md)** — Isu lazim dan cara membaikinya
+- **[Menyelesaikan masalah](../guides/TROUBLESHOOTING.md)** — Isu dan pembetulan biasa
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Sokongan komuniti
-- **[Isu GitHub](https://github.com/diegosouzapw/OmniRoute/issues)** — Laporkan pepijat
+- **[GitHub Isu](https://github.com/cheaper-inference/OmniRoute/issues)** — Laporkan pepijat

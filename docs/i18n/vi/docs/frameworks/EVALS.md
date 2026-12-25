@@ -4,18 +4,17 @@
 
 ---
 
-> **Nguồn tham chiếu chính xác:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute cung cấp một framework đánh giá tổng quát mà bạn có thể sử dụng để đo kiểm các cấu hình định tuyến, từng nhà cung cấp/mô hình riêng lẻ hoặc các bộ kiểm thử "golden set" đi kèm. Hãy sử dụng framework này để xác minh các thay đổi về định tuyến, kiểm định nhà cung cấp mới và thiết lập cổng kiểm soát cho các bản phát hành trước khi đưa chúng vào lưu lượng production.
+OmniRoute cung cấp một khung đánh giá chung mà bạn có thể sử dụng để đánh giá các cấu hình định tuyến, providers/models đơn lẻ hoặc các bộ "bộ vàng" đi kèm. Sử dụng nó để xác minh các thay đổi định tuyến, xác thực các nhà cung cấp mới và phát hành cổng trước khi quảng bá chúng lên lưu lượng sản xuất.
 
-Framework này được triển khai dưới dạng:
+Khung này được thực hiện như sau:
 
-- Một trình chạy thuần túy (`src/lib/evals/evalRunner.ts`) đăng ký các bộ kiểm thử tích hợp sẵn trong bộ nhớ, đánh giá đầu ra theo các tiêu chí kỳ vọng và tổng hợp bảng điểm.
-- Một lớp lưu trữ (`src/lib/db/evals.ts`) dành cho các bộ kiểm thử tùy chỉnh (do người dùng định nghĩa) và lịch sử các lần chạy trong SQLite.
-- Một lớp điều phối (`src/lib/evals/runtime.ts`) thực thi từng trường hợp bằng cách gửi các lệnh gọi thực tế đến `POST /v1/chat/completions`, ghi nhận độ trễ và đầu ra, đồng thời lưu trữ lần chạy.
-- Các endpoint REST trong `/api/evals/*` (chỉ dành cho người dùng đã xác thực quyền quản lý).
-- Một giao diện dashboard tại `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Một trình chạy thuần túy (`src/lib/evals/evalRunner.ts`) đăng ký các bộ tích hợp sẵn trong bộ nhớ, đánh giá kết quả đầu ra theo tiêu chí dự kiến và tổng hợp các thẻ điểm.
+- Lớp lưu giữ lâu dài (`src/lib/db/evals.ts`) dành cho các bộ tùy chỉnh (do người dùng xác định) và các lần chạy lịch sử trong SQLite.
+- Một lớp điều phối (`src/lib/evals/runtime.ts`) thực thi từng trường hợp bằng cách gửi các lệnh gọi thực đến `POST /v1/chat/completions`, nắm bắt độ trễ và kết quả đầu ra, đồng thời duy trì quá trình chạy.
+- điểm cuối REST trong `/api/evals/*` (chỉ quản lý-auth).
+- Bề mặt bảng điều khiển tại `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Khái niệm
 

@@ -4,28 +4,24 @@
 
 ---
 
-> **Sumber rujukan utama:** `open-sse/utils/publicCreds.ts`
-> **Ujian:** `tests/unit/publicCreds.test.ts`
-> **Kemas kini terakhir:** 2026-08-07 — v3.8.50
-> **Khalayak:** Jurutera yang mengintegrasikan penyedia yang menyertakan OAuth client_id / client_secret / Firebase Web API keys awam dalam CLI awam mereka.
-> **Status:** **WAJIB** untuk semua kod baharu yang membenamkan pengecam huluan.
+> **Sumber kebenaran:** `open-sse/utils/publicCreds.ts`** Ujian:** `tests/unit/publicCreds.test.ts`** Khalayak:** Jurutera menyepadukan penyedia yang menghantar API OAuth client_id / client_secret / Firebase Web awam dalam CLIs awam mereka.** Status:****MANDATORY** untuk semua kod baharu yang membenamkan pengecam huluan.
 
 ## Mengapa ini wujud
 
-- [OAuth 2.0 untuk aplikasi natif (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret untuk aplikasi yang dipasang adalah awam; PKCE menyediakan keselamatan sebenar.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Pengecam klien Web adalah awam mengikut reka bentuk.
+- [OAuth 2.0 untuk apl asli (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret untuk apl yang dipasang adalah awam; PKCE menyediakan keselamatan sebenar.
+- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Web klien pengecam adalah awam mengikut reka bentuk.
 
-OmniRoute mesti membenamkan nilai-nilai ini supaya pengguna yang tidak mengkonfigurasi `.env` masih mendapat aliran OAuth yang berfungsi serta-merta. Tanpa sandaran terbina dalam, penyedia Gemini / Antigravity tidak lagi berfungsi untuk mana-mana pengguna yang mengikuti laluan "hanya klon dan jalankan".
+OmniRoute mesti membenamkan nilai ini supaya pengguna yang tidak mengkonfigurasi `.env` masih mendapat aliran OAuth yang berfungsi keluar dari kotak. Tanpa sandaran terbenam, pembekal Gemini / Antigravity berhenti berfungsi untuk mana-mana pengguna yang mengikuti laluan "hanya mengklon dan jalankan".
 
-Walau bagaimanapun, nilai literal seperti `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` dipadankan oleh **GitHub Secret Scanning**, **Semgrep**, dan pengimbas corak yang serupa. Setiap keluaran menghasilkan aliran positif palsu yang mengganggu, perlindungan push menyekat komit yang sah, dan pengendali tidak lagi mempercayai suapan amaran.
+Walau bagaimanapun, nilai literal seperti `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` dipadankan dengan**GitHub Pengimbasan Rahsia** ,** Semgrep** , dan pengimbas corak yang serupa. Setiap keluaran menjadi aliran bising positif palsu, menolak perlindungan menyekat komitmen yang sah, dan pengendali berhenti mempercayai suapan amaran.
 
-Pembantu `open-sse/utils/publicCreds.ts` menyelesaikan kedua-dua kekangan serentak:
+Pembantu `open-sse/utils/publicCreds.ts` menyelesaikan kedua-dua kekangan sekaligus:
 
-- Membenamkan pengecam awam sebagai **jujukan bait bertopeng XOR** (tiada corak pengimbas dalam sumber).
-- Menyahkod semasa masa jalan melalui `decodePublicCred` / `resolvePublicCred`.
-- Mengesan nilai mentah yang sudah mengikuti awalan terkenal (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) dan meneruskannya tanpa perubahan, supaya pengguna dengan nilai mentah dalam `.env` sedia ada mereka terus dapat menggunakannya dengan **sifar migrasi**.
+- Benamkan pengecam awam sebagai a** Urutan bait bertopeng XOR** (tiada corak pengimbas dalam sumber).
+- Menyahkod pada masa jalan melalui `decodePublicCred` / `resolvePublicCred`.
+- Mengesan nilai mentah yang sudah mengikut awalan terkenal (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) dan meneruskannya melalui tidak berubah, jadi pengguna dengan nilai mentah dalam `.env` sedia ada mereka terus bekerja dengan** sifar migrasi** .
 
-Ini ialah **pengaburan, bukan penyulitan.** Sesiapa yang membaca sumber boleh mendapatkan semula nilainya — dan itu tidak mengapa kerana nilai tersebut sememangnya awam mengikut reka bentuk. Satu-satunya matlamat adalah untuk mengelakkan padanan regex pengimbas.
+Ini adalah** kekeliruan, bukan penyulitan.** Sesiapa yang membaca sumber boleh mendapatkan semula nilai — yang baik kerana nilainya adalah umum mengikut reka bentuk. Satu-satunya matlamat adalah untuk mengelakkan padanan regex pengimbas.
 
 ## Corak wajib
 

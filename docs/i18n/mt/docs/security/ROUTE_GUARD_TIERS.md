@@ -6,238 +6,175 @@
 
 ## Ħarsa ġenerali
 
-Ir-rotot kollha tal-API tal-ġestjoni ta’ OmniRoute huma kklassifikati f’wieħed minn tliet livelli ta’
-protezzjoni. Il-klassifikazzjoni hija statika, definita f’`src/server/authz/routeGuard.ts`,
-u tiġi evalwata qabel ma titħaddem kwalunkwe fergħa oħra tal-awtentikazzjoni.
+Ir-rotot kollha OmniRoute management API huma kklassifikati f'wieħed mit-tliet livelli ta' protezzjoni. Il-klassifikazzjoni hija statika, definita `src/server/authz/routeGuard.ts`, u evalwata qabel ma tibda kwalunkwe fergħa ta' awtorizzazzjoni oħra.
 
-## Livelli
+Fl-edizzjoni Microsoft Store, il-politika tal-ġestjoni tapplika `LOCAL_ONLY` l-ewwel, imbagħad tirritorna `403 STORE_EDITION_DISABLED` għal rotot ristretti. Jibblokka kull metodu fil-handlers tas-servizz inkorporati taħt `/api/services`, inklużi l-istatus u l-qari tal-mudell, u fit-tfittxija tal-aġġornament CLIProxyAPI taħt `/api/version-manager/check-update`. Jimblokka wkoll mutazzjonijiet taħt `/api/local` (lanċjar tas-servizz lokali), `/api/vnc-session`, `/api/system/version` (aġġornamenti tad-dashboard), u `/api/plugins/marketplace/install`, flimkien ma MITM ristrett , spezzjoni tat-traffiku, binarju tal-mina, u operazzjonijiet tal-maniġer tal-verżjoni. Il-pipeline tal-awtorizzazzjoni jwieġeb CORS preflights direttament. Il-ħiliet integrati `eval_code` u `execute_command` jinfurzaw ir-restrizzjoni tal-edizzjoni qabel ma jinvokaw ir-runner tal-kaxxa tar-ramel.
 
-### Livell 1 — LOCAL_ONLY
+## Saffi
 
-**Infurzat minn:** `isLocalOnlyPath(path)` → verifika tal-host loopback
-**Eċċezzjoni:** Ebda waħda awtomatikament. Hemm eċċezzjoni dejqa għall-mogħdijiet f’
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` meta t-talba ġġorr ċavetta API valida
-bl-ambitu `manage` (ara [Eċċezzjoni għall-ambitu manage](#manage-scope-carve-out)).
+### Tier 1 — LOCAL_ONLY
 
-Dawn ir-rotot iniedu proċessi sekondarji jew jeżegwixxu kodiċi waqt ir-runtime. Jekk jiġu esposti għal
-traffiku mhux loopback, dan jippermetti lil attakkant li jkun kiseb JWT validu (pereżempju,
-permezz ta’ tunnel Cloudflared/Ngrok) iqajjem it-tnedija ta’ proċessi — klassi magħrufa ta’ CVE
-([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+**Infurzat minn:** `isLocalOnlyPath(path)` → loopback host check** Bypass:** Xejn b'mod awtomatiku. Carve-out dejjaq għal mogħdijiet `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` meta t-talba ġġorr ċavetta API valida bl-ambitu `manage` (ara [Manage-scope carve-out](#manage-scope-carve-out) ).
 
-**X’inhu GHSA-fhh6-4qxv-rpqj (il-klassi ta’ attakk):** server tal-ġestjoni/aġenti
-jesponi endpoint li jniedi subprocess (`npm install`, `node`, browser,
-proxy, `git`, `tar`, …). Jekk dak l-endpoint ikun aċċessibbli minn barra l-host — minħabba li
-l-operatur poġġa lil OmniRoute wara tunnel nginx/Cloudflare/Tailscale u JWT tnixxef, jew
-l-awtentikazzjoni ġiet ikkonfigurata ħażin — l-attakkant ibiddel “sejħa API” f’“eżegwixxi
-kmand fuq il-host” (eżekuzzjoni remota ta’ kodiċi). OmniRoute jipprevjeni dan billi jinforza
-**verifika tal-host loopback mingħajr eċċezzjoni, qabel kwalunkwe verifika tal-awtentikazzjoni**,
-fuq kull rotta li tista’ tniedi proċess: token li tnixxef permezz ta’ tunnel xorta ma jistax jaċċessa
-t-tnedija tal-proċess.
+Dawn ir-rotot ibid proċessi tfal jew jeżegwixxu kodiċi runtime. L-esponiment tagħhom għal traffiku mhux loopback jippermetti lil attakkant li kiseb JWT valida (eż., permezz ta' mina Cloudflared/Ngrok ) biex iqajjem proċess ta' spawning — klassi CVE magħrufa ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Is-sett sħiħ ta’ LOCAL_ONLY.** Is-sors awtorevoli huwa
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` f’
-`src/server/authz/routeGuard.ts`; it-tabella hawn taħt tirrifletti l-istat attwali. Il-gate
-`check-route-guard-membership` jelenka kull `route.ts` taħt il-prefissi li jistgħu jniedu proċessi
-u jwaqqaf is-CI jekk xi waħda minnhom ma tkunx ikklassifikata bħala local-only.
+**X'inhi GHSA-fhh6-4qxv-rpqj (il-klassi tal-attakk):** server management/agent jesponi endpoint li jniedi sottoproċess (`npm install`, `node`, browser, proxy, `git`, `tar`, …). Jekk dak il-punt ta' tmiem ikun jista' jintlaħaq minn — barra mill-host minħabba li l-operatur poġġa OmniRoute wara mina nginx/Cloudflare/Tailscale u JWT nixxew, jew awth kien ikkonfigurat ħażin — l-attakkant ibiddel "sejħa API" fi "run kmand fuq il-host" (eżekuzzjoni remota tal-kodiċi). OmniRoute jagħlaq dan billi jinforza a** loopback host check bla kundizzjoni, qabel kwalunkwe awth check** , fuq kull rotta spawn-kapaċi: token leaked fuq mina għadu ma jistax jilħaq il-spawn.
 
-| Prefix / pattern                                                                                         | Għaliex huwa lokali biss                                                                                               |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | Server MCP — jibda bridges stdio + handlers SSE                                                                        |
-| `/api/cli-tools/runtime/`                                                                                | Runtime tal-għodod CLI — jeżegwixxi kodiċi arbitrarju tal-plugin                                                       |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Kittieba tas-settings għal kull għodda li jistgħu jaċċessaw il-binarji/konfigurazzjoni tal-għodda fuq il-host          |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | L-istess `getCliRuntimeStatus()` spawn bħas-sitt aħwa ta’ hawn fuq (GHSA-35fw-cv32-2373)                               |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | Probes tal-inventarju CLI — jibdew `command -v` / `--version` għal kull għodda (GHSA-35fw-cv32-2373)                   |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Kontroll tal-proxy MITM ta’ Antigravity (jibda/jindika proxy tas-sistema)                                              |
-| `/api/modality-bridge/video/`                                                                            | Probe tar-runtime tal-Video Bridge b’loopback strettament fdat u bridge intern għall-estrazzjoni                       |
-| `/api/services/`                                                                                         | Servizzi inkorporati (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                              |
-| `/dashboard/providers/services/`                                                                         | Reverse proxy għall-UI tas-servizzi inkorporati                                                                        |
-| `/api/tunnels/cloudflared`                                                                               | Jinstalla/jibda l-binarju cloudflared                                                                                  |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Jinstalla/jikkontrolla tailscaled fuq il-host                                                                          |
-| `/api/copilot/`                                                                                          | Driver LLM mingħajr awtentikazzjoni — CLI biss b’mod awtomatiku                                                        |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — jibda server MITM + jagħmel modifiki fid-DNS                                                             |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — listener http-proxy + proxy tas-sistema                                                            |
-| `/api/settings/mitm`                                                                                     | Jippermetti l-interċettazzjoni MITM (stat tal-proxy fil-livell tas-sistema)                                            |
-| `/api/issue-agent/`                                                                                      | Aġent tal-issues — jibda għodod lokali kontra r-repo                                                                   |
-| `/api/plugins/`, `/api/plugins`                                                                          | Plugins — jitgħabbew/jiġu eżegwiti permezz ta’ `worker_threads` + `child_process`                                      |
-| `/api/middleware/`                                                                                       | Middleware tal-utent — jgħabbi/jeżegwixxi kodiċi tal-operatur fil-proċess                                              |
-| `/api/system/version`                                                                                    | Aġġornament awtomatiku (POST biss; GET/HEAD/OPTIONS eżentati) — jibda `git checkout` + `npm install`                   |
-| `/api/db-backups/exportAll`                                                                              | Jibda `tar` għall-arkivju tal-esportazzjoni                                                                            |
-| `/api/local/`                                                                                            | Launchers lokali bi klikk waħda (Redis illum) — jibdew podman/docker                                                   |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Ċiklu tal-ħajja tal-proxy Headroom — jibda CLI python / jibgħat sinjali lill-PID                                       |
-| `/api/jobs`, `/api/jobs/`                                                                                | Kontroll tar-runner tal-jobs — jeżegwixxi xogħol skedat fuq il-host                                                    |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` qabel jimporta l-kredenzjali                                                           |
-| `/api/oauth/kiro/auto-import`                                                                            | Jaqra l-fajls tal-kredenzjali tal-Kiro CLI mill-host                                                                   |
-| `/api/skills/collect/`                                                                                   | Ġbir tal-ħiliet — jiskopri/jinstalla għodod lokali                                                                     |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Reġistrazzjoni tal-handler tal-ħiliet + eżekuzzjoni — jilħqu l-ħolqien tal-kontejner sandbox (GHSA-jx89)               |
-| `/api/discovery/`                                                                                        | Probes għall-iskoperta tan-netwerk lokali/provider                                                                     |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Joħloq browser headful + sessjoni VNC għal login interattiv                                                            |
-| `/api/acp/agents`                                                                                        | ACP — jiskopri u joħloq binarji lokali tal-aġenti CLI                                                                  |
-| `/api/resilience/connections`                                                                            | JSON tar-reżiljenza għal kull kont (cooldown, breaker, lockout). L-HTML tad-dashboard mhuwiex limitat għal dak lokali. |
-| `/api/providers/cursor/agent-availability`                                                               | Kontroll biex jiġi nnotifikat l-installazzjoni tad-dashboard — joħloq `cursor-agent status --format json`              |
-| `/api/providers/{id}/login` (regex)                                                                      | Jniedi Chromium ta’ Playwright headful għal login bil-cookies tal-web                                                  |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Fluss manwali headful + auto-login tat-telefon/SMS ibbażat fuq sessjoni (joħloq Playwright)                            |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Tiġdid manwali tas-sessjoni ta’ Cursor — jinnotifika `cursor-agent`                                                    |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Jiddijanjostika l-installazzjoni lokali ta’ Codex CLI (joħloq il-binarju)                                              |
+**Is-sett LOCAL_ONLY shih.** Is-sors awtorevoli huwa `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` `src/server/authz/routeGuard.ts`; it-tabella hawn taħt tirrifletti l-istat attwali. Il-bieb `check-route-guard-membership` jelenka kull `route.ts` taħt il-prefissi li jistgħu jbiddlu u jonqos CI jekk hemm ma jkunx ikklassifikat lokali biss.
 
-**Rispons meta jkun hemm ksur:** `403 LOCAL_ONLY`
+| Prefiss / mudell                                                                                         | Għaliex huwa lokali biss                                                                            |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP server — spawns stdio bridges + SSE handlers                                                    |
+| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — tesegwixxi kodiċi arbitrarju tal-plugin                                          |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Kittieba tas-settings għal kull għodda li jistgħu jmissu għodda binaries/config fuq il-host         |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | L-istess `getCliRuntimeStatus()` spawn bħas-sitt aħwa hawn fuq (GHSA-35fw-cv32-2373)                |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | sondi tal-inventarju CLI — spawn `command -v` / `--version` għal kull għodda (GHSA-35fw-cv32-2373)  |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Kontroll tal-prokura Antigravity MITM (prokura tas-sistema spawns/points )                          |
+| `/api/modality-bridge/video/`                                                                            | Sonda ta 'runtime ta' Video Bridge stretta ta 'loopback affidabbli u pont ta' estrazzjoni intern    |
+| `/api/services/`                                                                                         | Servizzi integrati (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn             |
+| `/dashboard/providers/services/`                                                                         | Reverse proxy għal embedded-service UIs                                                             |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns the cloudflared binary                                                              |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled fuq l-host                                                             |
+| `/api/copilot/`                                                                                          | Sewwieq LLM mhux awtentikat — CLI biss b'mod awtomatiku                                             |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — MITM server + DNS edits                                                               |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy listener + system proxy                                              |
+| `/api/settings/mitm`                                                                                     | Jippermetti l-interċettazzjoni MITM (stat ta' prokura fil-livell tas-sistema)                       |
+| `/api/issue-agent/`                                                                                      | L-aġent tal-ħruġ — iqajjem għodda lokali kontra r-repo                                              |
+| `/api/plugins/`, `/api/plugins`                                                                          | Plugins — load/execute permezz `worker_threads` + `child_process`                                   |
+| `/api/middleware/`                                                                                       | Utent middleware — loads/executes kodiċi tal-operatur fil-proċess                                   |
+| `/api/system/version`                                                                                    | Aġġornament awtomatiku (POST biss; GET/HEAD/OPTIONS eżenti) — spawns `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | Spawns `tar` għall-arkivju tal-esportazzjoni                                                        |
+| `/api/local/`                                                                                            | 1-click lokali launchers (Redis illum) — spawns podman/docker                                       |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Iċ-ċiklu tal-ħajja tal-prokura tal-kamra tar-ras — ibid python CLI / sinjali PID                    |
+| `/api/jobs`, `/api/jobs/`                                                                                | Job runner control — jesegwixxi xogħol skedat min-naħa tal-host                                     |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` qabel jimporta kreds                                                |
+| `/api/oauth/kiro/auto-import`                                                                            | Jaqra fajls tal-kredenzjali Kiro CLI mill-host                                                      |
+| `/api/oauth/cliproxy-import`                                                                             | Jaqra CLIProxyAPI auth files mill-host u jimportahom bħala konnessjonijiet                          |
+| `/api/skills/collect/`                                                                                   | Ġbir tal-ħiliet — detects/installs għodda lokali                                                    |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Skill handler reġistrazzjoni + eżekuzzjoni — jilħqu l-sandbox container spawn (GHSA-jx89)           |
+| `/api/discovery/`                                                                                        | Local network/provider discovery probes                                                             |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Tbid sessjoni ta' VNC + -browser headful għal logins interattivi                                    |
+| `/api/acp/agents`                                                                                        | ACP — jiskopri u jbid binarji ta' aġenti CLI lokali                                                 |
+| `/api/resilience/connections`                                                                            | Reżiljenza għal kull kont JSON (cooldown, breaker, lockout). Id-dashboard HTML mhuwiex lokali biss. |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — spawns `cursor-agent status --format json`                          |
+| `/api/providers/{id}/login` (regex)                                                                      | Tniedi Playwright Chromium għall-login tal-web-cookie                                               |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Il-login awtomatiku phone/SMS bbażat fuq is-sessjoni + tal-fluss headful manwali (jbid Playwright)  |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Tiġdid manwali Cursor sessjoni — nudges `cursor-agent`                                              |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Tiddijanjostika l-installazzjoni Codex CLI lokali (ibid il-binarju)                                 |
 
-#### Eċċezzjoni għall-ambitu tal-immaniġġjar
+**Tweġiba għal ksur:** `403 LOCAL_ONLY`
 
-Sottosett ta’ paths LOCAL_ONLY JISTA’ jkun aċċessibbli wkoll minn indirizz mhux loopback jekk u biss jekk it-talba tinkludi `Authorization: Bearer <api-key>` li l-metadejta tiegħu tinkludi l-ambitu `manage` (jew `admin`). L-eċċezzjoni hija kkontrollata b’mod espliċitu għal kull path permezz ta’ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, sabiex id-default għal kwalunkwe path LOCAL_ONLY ġdid jibqa’ loopback strett. Talbiet mhux awtentikati u talbiet biċ-ċwievet li m’għandhomx l-ambitu manage xorta jiġu rrifjutati b’`403 LOCAL_ONLY`.
+#### Immaniġġja l-iskop carve-out
 
-Illum l-uniku prefix li jista’ jevita l-kontroll huwa `/api/mcp/`. `/api/cli-tools/runtime/` u `/api/services/` ġew esklużi intenzjonalment għax jistgħu joħolqu subprocesses arbitrarji (`npm install`, `node`), li huwa eżattament il-klassi ta’ CVE li t-tier LOCAL_ONLY jeżisti biex jipprevjeni.
+Subsett ta' mogħdijiet LOCAL_ONLY MAY jiġi aċċessat ukoll minn non-loopback jekk u biss jekk it-talba ġġorr `Authorization: Bearer <api-key>` li l-metadejta tagħha tinkludi l-ambitu `manage` (jew `admin`). Il-carve-out huwa gated espliċitament għal kull mogħdija permezz ta' `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` u għalhekk il-default għal kwalunkwe mogħdija LOCAL_ONLY ġdida tibqa' stretta-loopback. Talbiet mhux awtentikati u talbiet b'ċwievet li ma jimmaniġġjawx għadhom miċħuda `403 LOCAL_ONLY`.
 
-**#7895 — ambitu ristrett ta’ `mcp:connect`:** L-eċċezzjoni ta’ `/api/mcp/` TAĊĊETTA WKOLL ċavetta Bearer li għandha l-ambitu ristrett `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), iċċekkjat permezz ta’ `hasMcpConnectOrManageScope()` f’`src/server/authz/policies/management.ts`.
-Dan japplika BISS għal `/api/mcp/` — `mcp:connect` ma jagħti l-ebda permess fuq ebda route oħra tal-immaniġġjar (inkluż kull prefix ieħor li jevita LOCAL_ONLY, jekk xi darba jiżdied), u ġie eskluż intenzjonalment minn
-`MANAGEMENT_API_KEY_SCOPES`. Ċavetta li għandha `manage`/`admin` xorta tgħaddi mill-eċċezzjoni eżatt kif qabel; `mcp:connect` hija alternattiva ta’ privileġġ aktar baxx għal dawk li jċemplu MCP mill-bogħod u li m’għandhomx bżonn aċċess wiesa’ għall-immaniġġjar.
+Il-prefissi default li jistgħu jiġu evitati huma `/api/mcp/` u `/api/resilience/connections`. It-tieni huwa JSON li jinqara biss li ma jbid xejn; huwa fuq il-lista sabiex Resilience > Connections jitgħabbew fuq dashboard remot (istanza ġestita, mina, reverse proxy) għal sessjoni dashboard awtentikata jew ċavetta `manage`, filwaqt li sejjieħ remot anonimu xorta jikseb `403 LOCAL_ONLY` — ukoll meta `requireLogin=false`. Installazzjoni li maħżuna l-lista tagħha żżomm dik il-lista. `/api/cli-tools/runtime/` u `/api/services/` huma esklużi intenzjonalment minħabba li jistgħu jbiddlu sottoproċessi arbitrarji (`npm install`, `node`), li hija l-klassi CVE eżatta li l-livell LOCAL_ONLY jeżisti biex jipprevjeni.
 
-| Talba                                                 | Path                       | Riżultat                      |
-| ----------------------------------------------------- | -------------------------- | ----------------------------- |
-| Mhux loopback, mingħajr Bearer                        | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Mhux loopback, Bearer bl-ambitu `manage`              | `/api/mcp/*`               | Permess                       |
-| Mhux loopback, Bearer bl-ambitu `mcp:connect`         | `/api/mcp/*`               | Permess                       |
-| Mhux loopback, Bearer mingħajr `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                |
-| Mhux loopback, Bearer bl-ambitu `mcp:connect`         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Mhux loopback, Bearer bl-ambitu `manage`              | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                |
-| Loopback, kwalunkwe Bearer jew mingħajru              | kwalunkwe LOCAL_ONLY       | Permess (il-kontroll jgħaddi) |
+#### Eżenzjonijiet tal-metodu ta' qari
 
-#### Gwida għall-operaturi u awditjar
+Ftit mogħdijiet LOCAL_ONLY huma eżentati għal `GET`/`HEAD`/`OPTIONS` biss, b'mogħdija eżatta (`LOCAL_ONLY_API_GET_EXEMPTIONS`): il-qari ma jwettaq l-ebda spawn, il-metodi tal-kitba jagħmlu. `GET /api/skills/executions` huwa wieħed minnhom — huwa jelenka ringieli ta 'eżekuzzjoni maħżuna (żewġ qari SQLite ) sabiex Skills > Executions tagħbijiet fuq dashboard remot, filwaqt li `POST /api/skills/executions`, li jmexxi skill u jilħaq il-kontenitur sandbox spawn, jibqa' loopback-biss. Qari eżenti jaqa' fil-livell MANAGEMENT.
 
-Jekk tħaddem OmniRoute wara reverse proxy jew tunnel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), il-kontroll tal-loopback xorta jipproteġi r-routes li jistgħu joħolqu proċessi msemmija hawn fuq — talba li l-indirizz tal-klijent tagħha mhuwiex loopback tiġi rrifjutata b’`403 LOCAL_ONLY` **qabel ma tibda l-awtentikazzjoni**, għalhekk JWT li jkun inkixef ma jistax jilħaq proċess li joħloq xi ħaġa. Jibqgħu żewġ responsabbiltajiet għall-operatur:
+**#7895 — `mcp:connect` ambitu dejjaq:** l `/api/mcp/` carve-out ALSO jaċċetta ċavetta Bearer li żżomm l-ambitu dejjaq `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), iċċekkjat permezz `hasMcpConnectOrManageScope()` fi `src/server/authz/policies/management.ts`. Dan huwa skoped għar-rotot tat-trasport MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` in the policy) — kull rotta `/api/mcp/*` oħra, `/api/mcp/restart` inklużi, jeħtieġ `manage`/`admin`. `mcp:connect` ma jagħti xejn fuq xi rotta ta' ġestjoni oħra (inkluż kull prefiss ieħor ta' bypass LOCAL_ONLY, jekk xi darba jiġi miżjud), u huwa eskluż deliberatament minn `MANAGEMENT_API_KEY_SCOPES`. Ċavetta li żżomm `manage`/`admin` għadha tgħaddi l-carve-out eżattament bħal qabel; `mcp:connect` hija alternattiva ta' privileġġ aktar baxx għal dawk li jċemplu biss MCP remoti li m'għandhomx bżonn aċċess wiesa' ta' ġestjoni.
 
-- **Tissolvix 403 billi tiffalsifika l-IP tal-klijent bħala loopback.** L-issettjar ta’
-  `X-Forwarded-For: 127.0.0.1`, jew proxy li jikteb mill-ġdid l-indirizz tas-sors għal
-  loopback, jerġa’ jiftaħ eżattament il-klassi RCE li jagħlaq dan il-livell. Esponi d-
-  dashboard/API permezz tal-proxy — qatt ir-rotot li jistgħu joħolqu proċessi.
-- **Żomm il-bypass tal-manage-scope minimu.** `/api/mcp/` biss jista’ jintuża bħala bypass, u
-  dan biss b’ċavetta API bl-iskop `manage`. `SPAWN_CAPABLE_PREFIXES` qatt ma jista’ jiżdied mal-lista
-  tal-bypass — l-iskema zod tirrifjutahom u
-  `isLocalOnlyBypassableByManageScope` tiċħadhom waqt ir-runtime (difiża f’fond multiplu),
-  li huwa dak li d-dashboard tfisser b’“ma jistgħux isiru bypassable”. L-istess lista ta’
-  ċaħda fiha wkoll xi rotot `LOCAL_ONLY` li ma joħolqux proċessi iżda li lanqas qatt m’għandhom
-  ikunu aċċessibbli mill-bogħod — `/api/oauth/kiro/auto-import` (jaqra fajls ta’
-  kredenzjali Kiro lokali għall-host), `/api/discovery/` u `/api/issue-agent/`. Il-loader
-  tal-istat runtime ineħħi wkoll entrati bħal dawn minn ringiela ta’ settings maħżuna, u
-  l-importazzjoni JSON legata (`/api/settings/import-json`) qatt ma tikteb iċ-ċwievet tal-bypass.
-  Kull entrata ta’ `LOCAL_ONLY_API_PREFIXES` trid tkun jew fil-lista ta’ ċaħda jew tkun
-  riveduta bħala eliġibbli għall-bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Ir-rotot li jistgħu joħolqu proċessi
-  b’segmenti dinamiċi u rotot b’mogħdijiet statiċi taħt `/api/providers/` (pereżempju `/login`,
-  `/refresh-cursor`) huma koperti mill-kumpann ibbażat fuq regex
+| Talba                                                 | Mogħdija                             | Riżultat                |
+| ----------------------------------------------------- | ------------------------------------ | ----------------------- |
+| Mhux loopback, l-ebda Bearer                          | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Mhux loopback, Bearer b'ambitu `manage`               | `/api/mcp/*`                         | Ħalli                   |
+| Mhux loopback, Bearer b'ambitu `mcp:connect`          | `/api/mcp/{stream,sse,status,tools}` | Ħalli                   |
+| Mhux loopback, Bearer b'ambitu `mcp:connect`          | `/api/mcp/*` oħra (eż. `restart`)    | 403 LOCAL_ONLY          |
+| Mhux loopback, Bearer mingħajr `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY          |
+| Mhux loopback, Bearer b'ambitu `mcp:connect`          | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Mhux loopback, Bearer b'ambitu `manage`               | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY          |
+| Loopback, any/no Bearer                               | kull LOCAL_ONLY                      | Ħalli (passes tal-bieb) |
+
+#### Gwida għall-operatur u verifika
+
+Jekk tmexxi OmniRoute wara reverse proxy jew mina (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), il-kontroll loopback xorta jipproteġi r-rotot kapaċi spawn hawn fuq — talba li l-indirizz tal-klijent tagħha mhux loopback tiġi miċħuda `403 LOCAL_ONLY`** qabel l-awth runs** , sabiex JWT leaked ma jistax jilħaq spawn. Jibqgħu żewġ responsabbiltajiet tal-operatur:
+
+- **M'għandekx "tiffissa" 403 billi tifforma l-klijent IP bħala loopback.** L-issettjar ta `X-Forwarded-For: 127.0.0.1`, jew proxy li jikteb mill-ġdid l-indirizz tas-sors għal loopback, jerġa' jiftaħ eżattament il-klassi RCE ta' dan il-livell jagħlaq. Esponi l- dashboard/API permezz tal-prokura — qatt ir-rotot kapaċi spawn.
+- **Żomm il-bypass tal-manage-scope minimu.** B’mod awtomatiku jistgħu jinqabżu biss `/api/mcp/` u l-
+  `/api/resilience/connections` li jinqara biss, u dan biss permezz ta’ API key bl-iskop
+  `manage` jew sessjoni awtentikata tad-dashboard. Is-`SPAWN_CAPABLE_PREFIXES` qatt ma jistgħu jiġu
+  miżjuda mal-lista tal-bypass — l-iskema zod tirrifjutahom u
+  `isLocalOnlyBypassableByManageScope` tiċħadhom waqt ir-runtime (defence-in-depth),
+  u dan huwa dak li d-dashboard ifisser bi "cannot be made bypassable". L-istess
+  deny-list tinkludi wkoll ftit rotot LOCAL_ONLY li ma jagħmlux spawn iżda qatt ma għandhom ikunu
+  aċċessibbli mill-bogħod — `/api/oauth/kiro/auto-import` (jaqra fajls tal-kredenzjali ta’ Kiro
+  lokali għall-host), `/api/oauth/cliproxy-import` (jaqra d-direttorju tal-awtentikazzjoni ta’ CLIProxyAPI fuq il-host), `/api/discovery/` u `/api/issue-agent/`. Il-runtime snapshot loader ineħħi
+  wkoll dawn l-entrati minn ringiela ta’ settings maħżuna, u l-importazzjoni JSON legata
+  (`/api/settings/import-json`) qatt ma tikteb iċ-ċwievet tal-bypass.
+  Kull entrata ta’ `LOCAL_ONLY_API_PREFIXES` trid tkun jew fid-deny-list jew
+  riveduta bħala eliġibbli għall-bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Ir-rotot
+  li jistgħu jagħmlu spawn b’segment dinamiku u b’path statiku taħt `/api/providers/` (eż. `/login`,
+  `/refresh-cursor`) huma koperti mill-kumpann regex ibbażat fuq
   `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` f’
   `src/shared/constants/spawnCapablePrefixes.ts`, mhux mill-array ċatt
   `SPAWN_CAPABLE_PREFIXES` — l-array ċatt ikollu jkopri l-prefiss kollu `/api/providers/`
-  biex jaqbadhom, u b’hekk iwessa’ żżejjed siġra ta’ rotot li d-dashboards remoti jużaw
-  b’mod leġittimu għall-operazzjonijiet CRUD tal-provider.
+  biex jaqbadhom, u dan iwessa’ żżejjed siġra ta’ rotot li d-dashboards remoti jużaw
+  leġittimament għall-operazzjonijiet CRUD tal-provider.
 
-**Verifika tal-aċċess** — biex tivverifika li xejn minn barra l-host ma qed jilħaq dawn ir-rotot:
+**Aċċess għall-verifika** — biex tivverifika xejn barra mill-host mhu qed jilħaq dawn ir-rotot:
 
-- Iftaħ l-**Inventarju tal-Awtorizzazzjoni** fuq `/dashboard/settings/security`: dan jirrendi l-
-  lista attwali tal-prefissi `LOCAL_ONLY`, liema prefissi jistgħu jintużaw bħala bypass, u s-sett
-  ta’ rotot li jistgħu joħolqu proċessi fil-ħin tal-kompilazzjoni (“ma jistgħux isiru bypassable”).
-- Fittex fir-reverse-proxy / access logs tiegħek il-prefissi ta’ hawn fuq flimkien ma’ indirizz
-  tal-klijent li mhux loopback. Kull aċċess bħal dan li rritorna `200` minflok
-  `403 LOCAL_ONLY` ifisser li l-proxy qed jaħbi l-indirizz reali tal-klijent — irranġa l-proxy.
-- `403 LOCAL_ONLY` fil-logs ta’ OmniRoute għal waħda minn dawn il-mogħdijiet ifisser li l-gwardja
-  qed taħdem kif maħsub, mhux żball li għandu jiġi mrażżan.
+- Iftaħ il-** Inventarju ta' Awtorizzazzjoni** fuq `/dashboard/settings/security`: tirrendi l-lista tal-prefissi LOCAL_ONLY ħaj, liema prefissi jistgħu jiġu evitati, u s-sett ta' spawn-time fil-ħin tal-kompilazzjoni ("ma jistax isir bypassable").
+- Grep tiegħek reverse-proxy / logs ta 'aċċess għall-prefissi hawn fuq paired ma' indirizz tal-klijent mhux loopback. Kwalunkwe hit bħal dan li rritorna `200` minflok `403 LOCAL_ONLY` ifisser li l-prokura qed taħbi l-klijent reali IP — tiffissa l-prokura.
+- A `403 LOCAL_ONLY` fir-zkuk ta ' OmniRoute għal waħda minn dawn il-mogħdijiet hija l-gwardja li taħdem kif maħsub, mhux żball li jrażżan.
 
-#### Rotot aċċessibbli mill-bogħod b’gate ta’ sonda fil-call site
+#### Rotot li jistgħu jintlaħqu mill-bogħod b'bieb tas-sonda tas-sit tas-sejħa
 
-Xi rotot iridu jibqgħu aċċessibbli minn dashboard remot iżda jwettqu sonda fuq il-host
-(`which <binary>`, `<binary> --version`, `tailscale status --json`) għal min iċempel lokalment.
-Dawn mhumiex `LOCAL_ONLY` għal `GET`; minflok, il-handler jaqra l-verdet lokali tal-peer fdat
-permezz ta’ `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) u jwettaq is-sonda biss
-għal min iċempel `loopback` / `lan`. Min iċempel `remote` jirċievi l-istess forma ta’ tweġiba
-mibnija minn sorsi li ma joħolqux proċessi (stat persistenti, settings, kontrolli tal-fajlsistema),
-bil-bandiera `probed: false`.
+Xi rotot għandhom jibqgħu aċċessibbli minn dashboard remot iżda jħaddmu sonda min-naħa tal-host (`which <binary>`, `<binary> --version`, `tailscale status --json`) għal min iċempel lokali. Mhumiex LOCAL_ONLY għal `GET`; minflok il-handler jaqra l-verdett tal-pari fdati `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) u jmexxi s-sonda biss għal min iċempel `loopback` / `lan`. Min iċempel `remote` jieħu l-istess forma ta' rispons mibnija minn sorsi li ma jbiddlux (stat persistenti, settings, kontrolli fs), immarkat `probed: false`.
 
-| Rotta                                                              | Sonda ma titwettaqx għal min iċempel remot                                  |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `POST /api/providers/{id}/test`, `/api/providers/test-batch`       | Sonda tal-runtime CLI (`allowLocalRuntimeProbe`) u ħolqien fallback tal-CLI |
-| `GET /api/headroom/status`                                         | Is-sondi `which headroom` u python `--version`                              |
-| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check`   | `which tailscale`, `tailscale status/funnel --json`, `which brew`           |
-| `GET /api/tunnels/cloudflared` (eżenti minn `LOCAL_ONLY` għal GET) | Tfittxija ta’ `which cloudflared` fil-PATH                                  |
+| Rotta                                                            | Probe maqbuża għal min iċempel mill-bogħod                                  |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) u CLI-fallback spawn           |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI catalog discovery; min iċempel mill-bogħod jieħu 403            |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generation; min iċempel mill-bogħod jieħu 403 qabel kull xogħol |
+| `GET /api/headroom/status`                                       | `which headroom` u s-sondi python `--version`                               |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`           |
+| `GET /api/tunnels/cloudflared` (GET-eżenti minn LOCAL_ONLY)      | `which cloudflared` PATH lookup                                             |
 
-Rotta ġdida ta’ qari li tagħmel sonda fuq il-host għandha ssegwi l-istess mudell, jew tiġi kklassifikata
-bħala `LOCAL_ONLY` direttament.
+Rotta ġdida tal-qari li sonda l-host issegwi l-istess mudell, jew hija kklassifikata LOCAL_ONLY għal kollox.
 
-### Livell 2 — ALWAYS_PROTECTED
+### Tier 2 — ALWAYS_PROTECTED
 
-**Infurzat minn:** `isAlwaysProtectedPath(path)` → taqbeż il-bypass `requireLogin=false`
-**Bypass:** L-ebda wieħed meta `requireLogin=false`; JWT dejjem meħtieġ
+**Infurzat minn:** `isAlwaysProtectedPath(path)` → skip `requireLogin=false` bypass** Bypass:** Xejn meta `requireLogin=false`; JWT dejjem mehtiega
 
-Dawn ir-rotot huma distruttivi jew irriversibbli. Jekk dawn jitħallew f’installazzjoni
-“mingħajr password”, dan ikun ifisser li kull min jinsab fuq l-istess LAN jista’ jħassar
-id-database jew iwaqqaf il-proċess tas-server.
+Dawn ir-rotot huma distruttivi jew irriversibbli. Li tippermettilhom f'installazzjoni "mingħajr password" ikun ifisser li kull min ikun fuq l-istess LAN jista' jimsaħ id-database jew joqtol il-proċess tas-server.
 
-| Path                                      | Raġuni                                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------------------------ |
-| `/api/shutdown`                           | Itemm il-proċess tas-server                                                          |
-| `/api/settings/database`                  | Esportazzjoni, importazzjoni u tħassir tad-database                                  |
-| `/api/db-backups`                         | Aċċess għall-arkivju sħiħ tal-backup tad-database                                    |
-| `/api/settings/export-json`               | Jesporta l-blob sħiħ tas-settings (inklużi s-sigrieti)                               |
-| `/api/settings/import-json`               | Jissostitwixxi l-blob sħiħ tas-settings                                              |
-| `/api/providers/health-autopilot/actions` | Jeżegwixxi azzjonijiet ta’ rimedju awtomatiku                                        |
-| `/api/settings/obsidian`                  | Joħloq kredenzjali WebDAV li jistgħu jerġgħu jintużaw għal kwalunkwe għerq tal-vault |
-| `/api/relay/tokens`                       | Joħloq, jelenka, jeditja u jirrevoka tokens tar-relay                                |
-| `/api/agent-skills/generate`              | Jikteb u jneħħi folders tal-ħiliet fuq il-host                                       |
-| `/api/skills/marketplace/install`         | Jinstalla ħila globali għal kull ċavetta                                             |
-| `/api/skills/skillssh/install`            | Jinstalla ħila globali għal kull ċavetta                                             |
-| `/api/cli-tools/apply`                    | Jikteb mill-ġdid il-konfigurazzjoni CLI tal-host tal-operatur                        |
-| `/api/cli-tools/guide-settings`           | Jikteb fajls tal-konfigurazzjoni CLI ggwidati mill-gwida                             |
-| `/api/cli-tools/hermes-agent-settings`    | Jikteb il-konfigurazzjoni tal-aġent Hermes                                           |
-| `/api/cli-tools/backups`                  | Jirrestawra u jħassar backups tal-konfigurazzjoni CLI                                |
-| `/api/log-export`                         | Jibgħat ir-reġistri tas-sejħiet lejn destinazzjoni kkonfigurata                      |
-| `/api/restart`                            | Jibda mill-ġdid il-proċess tas-server                                                |
+| Mogħdija                                  | Raġuni                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| `/api/shutdown`                           | Jittemm il-proċess tas-server                                                  |
+| `/api/settings/database`                  | Database esportazzjoni, importazzjoni, u imsaħ                                 |
+| `/api/db-backups`                         | Aċċess sħiħ għall-arkivju tal-backup tad-database                              |
+| `/api/settings/export-json`               | Tesporta l-blob tas-settings sħiħ (inkl. sigrieti)                             |
+| `/api/settings/import-json`               | Jissostitwixxi l-blob tas-settings sħaħ                                        |
+| `/api/providers/health-autopilot/actions` | Tesegwixxi azzjonijiet ta' rimedju tal-awtopilota                              |
+| `/api/settings/obsidian`                  | Mints li jistgħu jerġgħu jintużaw WebDAV creds għal kull għerq tal-kaxxa-forti |
+| `/api/relay/tokens`                       | Zekka, jelenka, teditja u tirrevoka tokens tar-relay                           |
+| `/api/agent-skills/generate`              | Jikteb u prun folders ħiliet fuq il-host                                       |
+| `/api/skills/marketplace/install`         | Jinstalla ħila globali għal kull ċavetta                                       |
+| `/api/skills/skillssh/install`            | Jinstalla ħila globali għal kull ċavetta                                       |
+| `/api/cli-tools/apply`                    | Jikteb mill-ġdid il-konfigurazzjoni CLI host tal-operatur                      |
+| `/api/cli-tools/guide-settings`           | Jikteb fajls tal-konfigurazzjoni CLI mmexxija mill-gwida                       |
+| `/api/cli-tools/hermes-agent-settings`    | Jikteb il-konfigurazzjoni tal-aġent Hermes                                     |
+| `/api/cli-tools/backups`                  | Jirrestawra u jħassar CLI config backups                                       |
+| `/api/log-export`                         | Tibgħat reġistru tas-sejħiet lejn destinazzjoni kkonfigurata                   |
+| `/api/restart`                            | Jibda mill-ġdid il-proċess tas-server                                          |
 
-**Rispons fil-każ ta’ ksur:** `401 Authentication required`
+**Tweġiba għal ksur:** `401 Authentication required`
 
-`/api/settings/obsidian` ikopri l-element `/webdav` tiegħu: `POST` jipponta s-servizz tal-fajls WebDAV —
-moqdi mis-saff personalizzat ta’ Node qabel Next.js, barra minn dan il-pipeline — lejn għerq magħżul
-minn min jagħmel is-sejħa u jirritorna l-kredenzjali Basic maħluqa friska, `DELETE` jibdilhom, u l-`POST`
-tal-element ġenitur jaħżen it-token tal-API REST ta’ Obsidian. GHSA-62vw ħeba biss l-iżvelar tal-password
-ta’ `GET`; il-ħruġ tal-kredenzjali kien għadu fuq il-livell fail-open (GHSA-7pq4-8pvv-rx7r).
-`enableObsidianVaultSync()` jirrifjuta wkoll vault li huwa, jinsab ġewwa, jew fih id-direttorju tad-data.
+`/api/settings/obsidian` jkopri t-tifel `/webdav` tiegħu: `POST` jindika s-servizz tal-fajl WebDAV — moqdi mis-saff Node tad-dwana qabel Next.js, barra dan il-pipeline — f'għerq magħżul minn min iċempel u jrepeti kredenzjali Bażiċi li għadhom kif ġew maħduma, `DELETE` idawwarhom, u l-ġenitur `POST` jaħżen API - Obsidian REST. GHSA-62vw biss masked il-password `GET` jiżvelaw; il-ħruġ kien għadu fuq il-livell fail-open (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` barra minn hekk jirrifjuta kaxxa-forti jiġifieri, joqgħod ġewwa, jew fih id-direttorju tad-dejta.
 
-#### L-esportazzjonijiet u r-restawr tal-kredenzjali huma riservati għall-operaturi
+#### L-esportazzjonijiet u r-restawr tal-kredenzjali huma biss għall-operatur
 
-Il-livell ta’ hawn fuq jiddeċiedi biss jekk hijiex meħtieġa _xi_ kredenzjali. Ir-rotot li jniżżlu
-kredenzjali maħżuna jżidu verifika oħra fil-handler: `GET /api/settings/export-json` (konnessjonijiet
-tal-provider dekriptati u ċwievet API mhux ipproċessati), `GET /api/db-backups/export` (il-fajl SQLite) u
-`GET /api/db-backups/exportAll` (l-arkivju sħiħ) isejħu `requireOperatorCredential()`
-(`src/lib/api/operatorCredential.ts`). Dan jaċċetta sessjoni tad-dashboard, is-suġġett CLI lokali,
-jew istanza bil-login diżattivat, u jirrispondi `403` għal ċwievet API ta’ kwalunkwe skop (inklużi
-`manage` u `admin`) u għal tokens ta’ aċċess `oma_`. Il-kontropartijiet distruttivi jżommu l-istess
-konfini: `POST /api/db-backups/import` (fajl `.sqlite` imtella’, inkluż `dryRun=true`), `POST /api/db-backups`
-(jirrestawra backup maħżun skont l-id) u `POST /api/settings/import-json` (restawr JSON legat)
-jissostitwixxu d-database attiva jew is-sett kollu ta’ settings/konnessjonijiet/ċwievet API, għalhekk
-kredenzjali tal-magna lanqas ma jistgħu jattivawhom. Il-qerda tal-punti ta’ restawr iżżomm l-istess
-konfini: `DELETE /api/db-backups` (tindif — iżomm l-aħħar N / ineħħi dawk eqdem minn D jum) u
-`PATCH /api/db-backups` (settings taż-żamma), għaliex iż-żamma persistita hija eżattament dak li
-`cleanupDbBackups()` japplika wara kull backup awtomatiku (`src/lib/db/backup.ts`), u għalhekk
-kredenzjali tal-magna li setgħu jsalvaw `keepLatest: 1` kienu jneħħu kollox fl-istampa li jmiss.
-L-elenkar u l-ħolqien tal-backups (`GET`/`PUT /api/db-backups`) jibqgħu jużaw awtentikazzjoni
-ordinarja għall-ġestjoni. Il-ħruġ tat-tokens tas-sinkronizzazzjoni (`POST /api/sync/tokens`) juża
-l-istess helper, flimkien mat-token intern tas-servizz trusted tal-loopback.
+Il-livell ta' hawn fuq jiddeċiedi biss jekk _xi_ kredenzjali hijiex meħtieġa. Ir-rotot li jniżżlu kredenzjali maħżuna jżidu t-tieni kontroll fil-handler: `GET /api/settings/export-json` (konnessjonijiet tal-fornitur decrypted u ċwievet API mhux maħduma), `GET /api/db-backups/export` (il-fajl SQLite ) u `GET /api/db-backups/exportAll` (l-arkivju sħiħ) sejħa `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Jaċċetta sessjoni tad-dashboard, is-suġġett CLI lokali, jew istanza bil-login diżattivat, u jwieġeb `403` għal ċwievet API ta 'kwalunkwe skop (inklużi `manage` u `admin`) u tokens ta' aċċess `oma_`. Il-kontropartijiet distruttivi jżommu l-istess limitu: `POST /api/db-backups/import` (uploaded `.sqlite`, `dryRun=true` inkluż), `POST /api/db-backups` (restawr ta 'backup maħżun b'id) u `POST /api/settings/import-json` (legacy JSON restore) jissostitwixxu d-database ħaj jew is-sett kollu settings/connections/API-key, għalhekk kredenzjali tal-magna ma tistax tiskattahom lanqas. Il-qerda tal-punti tar-restawr għandha l-istess limitu: `DELETE /api/db-backups` (tindif — żomm l-aħħar N / qatra eqdem minn D jiem) u `PATCH /api/db-backups` (settings ta 'żamma), minħabba li ż-żamma persistenti hija eżattament dak li `cleanupDbBackups()` japplika wara kull backup awtomatiku (`src/lib/db/backup.ts`), għalhekk kredenzjali ta' magna li tista 'tiffranka `keepLatest: 1` tkun pruna kollox fuq il-li jmiss. L-elenkar u l-ħolqien ta' backups (`GET`/`PUT /api/db-backups`) iżommu l-awtentikazzjoni tal-ġestjoni ordinarja. Il-ħruġ tat-token tas-sinkronizzazzjoni (`POST /api/sync/tokens`) juża l-istess helper, flimkien mat-token tas-servizz intern tal-loopback fdat.
 
-### Il-bootstrap ta’ installazzjoni friska huwa biss għall-loopback — skont il-peer reali, mhux `Host`
+### Il-bootstrap ta' installazzjoni friska huwa — ta' loopback biss minn peer reali, mhux `Host`
 
-Meta ma jkun hemm l-ebda password tal-ġestjoni kkonfigurata (u lanqas `INITIAL_PASSWORD`), `isAuthRequired()` f’
-`src/shared/utils/apiAuth.ts` iżomm il-bootstrap anonimu miftuħ **biss għal peers tal-loopback**.
-Il-loopback jiġi determinat mis-sinjali tal-peer trusted, fl-ordni: il-peer TCP reali ttimbrat bit-token
-(`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, dak li tara l-politika), il-verdet tal-pipeline stess ta’
-`AUTHZ_HEADER_PEER_LOCALITY` (dak li jaraw il-handlers tar-rotot, trusted biss waqt li jkun issettjat
-`OMNIROUTE_PEER_STAMP_TOKEN`), jew peer reali tas-socket għal min jagħmel sejħiet diretti. `Host` /
-`nextUrl.hostname` qatt ma jiġu kkonsultati, u l-kitba tal-ewwel password
-(`POST /api/settings/require-login`) hija taħt l-istess restrizzjoni minflok tkun miftuħa għal kull
-peer tan-network (GHSA-7pq4-8pvv-rx7r). `managementPolicy` tgħaddi b’mod espliċitu l-verdet tagħha ta’
-`peerContext` ’l isfel, għalhekk l-headers tat-talba ORIĠINALI (qabel ma jitneħħew) qatt ma jiddeċieduha.
+Bl-ebda password ta' ġestjoni kkonfigurata (u l-ebda `INITIAL_PASSWORD`), `isAuthRequired()` `src/shared/utils/apiAuth.ts` iżomm il-bootstrap anonimu miftuħ** biss għal peers loopback** . Loopback jiġi deċiż mis-sinjali tal-pari fdati, fl-ordni: il-peer TCP reali stampat bit-token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, dak li tara l-politika), il-verdett `AUTHZ_HEADER_PEER_LOCALITY` tal-pipeline stess (dak li jaraw ir-rotot handlers, fdat biss waqt li jkun issettjat `OMNIROUTE_PEER_STAMP_TOKEN` ), jew socket peer reali għal min iċempel dirett. `Host` / `nextUrl.hostname` qatt ma jiġu kkonsultati, u l-kitba tal-ewwel password (`POST /api/settings/require-login`) hija taħt l-istess restrizzjoni aktar milli miftuħa għal kull peer tan-netwerk (GHSA-7pq4-8pvv-rx7r). `managementPolicy` jgħaddi l-verdett `peerContext` tiegħu b'mod espliċitu, għalhekk l-intestaturi tat-talba ORIGINAL (pre-strip) qatt ma jiddeċieduha.
 
-### Livell 3 — ĠESTJONI (default)
+### Livell 3 — MANAGEMENT (default)
 
-Ir-rotot l-oħra kollha tal-ġestjoni. L-awtentikazzjoni hija meħtieġa sakemm ma jkunx ikkonfigurat
-`requireLogin=false`. It-tokens CLI jistgħu jawtentikaw dawn ir-rotot (loopback + HMAC validu).
+Ir-rotot l-oħra kollha ta' ġestjoni. Awth meħtieġa sakemm `requireLogin=false` ma jkunx ikkonfigurat. It-tokens CLI jistgħu jawtentikaw dawn ir-rotot (loopback + valid HMAC).
 
 ## Ordni tal-evalwazzjoni
 
@@ -262,33 +199,32 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-Il-fergħa tal-manage-scope tal-Pass 1 hija l-unika mogħdija awtentikata li tista'
-tissodisfa rotta LOCAL_ONLY; il-mod ta' falliment tal-auth-backend jirritorna 503
-(mhux 403) sabiex DB skaduta ma twassalx b'mod sieket għal "deny".
+Il-fergħa tal-manage-scope tal-Pass 1 hija l-unika mogħdija awtentikata li tista’ tissodisfa rotta
+LOCAL_ONLY; il-modalità ta’ falliment tal-auth-backend tirritorna 503 (mhux 403) sabiex DB
+skaduta ma titnaqqasx b’mod sieket għal “deny”.
 
-## Żieda ta' rotta ġdida kapaċi tniedi proċessi
+## Żieda ta’ rotta ġdida li tista’ tniedi proċessi
 
-1. Żid il-prefiss tal-mogħdija ma' `LOCAL_ONLY_API_PREFIXES` f'
+1. Żid il-prefiss tal-mogħdija ma’ `LOCAL_ONLY_API_PREFIXES` f’
    `src/server/authz/routeGuard.ts`
-2. Żid test f'`tests/unit/authz/routeGuard.test.ts` li jivverifika li
+2. Żid test f’`tests/unit/authz/routeGuard.test.ts` li jasserixxi li
    `isLocalOnlyPath()` jirritorna true għall-prefiss il-ġdid
-3. **Qatt taqbeż dan il-pass** — ara r-Regola Stretta #15 f'`CLAUDE.md`
-4. Iddeċiedi: din ir-rotta għandha tkun ukoll f'
+3. **Qatt taqbeż dan il-pass** — ara Hard Rule #15 f’`CLAUDE.md`
+4. Iddeċiedi: din ir-rotta tappartjeni WKOLL għal
    `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
-   It-tweġiba awtomatika hija **le**. Agħżel dan biss meta r-rotta tkun sikura
-   biex tiġi esposta lil detentur ta' manage-scope (jiġifieri MA tniedix kodiċi
-   arbitrarju kkontrollat mill-utent).
+   It-tweġiba awtomatika hija **le**. Agħżel dan biss meta r-rotta tkun sigura biex tiġi esposta
+   lil detentur ta’ manage-scope (jiġifieri MA tniedix kodiċi kkontrollat b’mod arbitrarju mill-utent).
 
-## Żieda ta' mogħdija li tista' taqbeż ir-restrizzjoni tal-manage-scope
+## Żieda ta’ mogħdija li tista’ tevita l-manage-scope
 
-1. Ikkonferma li r-rotta ma tesegwixxix kodiċi jew kmandi pprovduti mill-utent. Jekk
-   tagħmel dan, waqqaf — din l-eċċezzjoni mhijiex l-għodda t-tajba.
-2. Żid il-prefiss ma' `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` f'
+1. Ikkonferma li r-rotta ma tesegwixxix kodiċi jew kmandi pprovduti mill-utent. Jekk tagħmel dan,
+   waqqaf — din l-eċċezzjoni mhijiex l-għodda t-tajba.
+2. Waħħal il-prefiss ma’ `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` f’
    `src/server/authz/routeGuard.ts`
-3. Żid kopertura f'`tests/unit/authz/management-policy.test.ts` għall-erba'
-   forom kollha tat-talba: mingħajr Bearer (403), Bearer ta' manage (allow),
-   Bearer mhux ta' manage (403), u r-rigressjoni għal kull prefiss li tiżgura li
-   `/api/cli-tools/runtime/*` jibqa' strettament loopback anki b'Bearer ta' manage.
+3. Żid il-kopertura f’`tests/unit/authz/management-policy.test.ts` għall-erba’ forom kollha ta’
+   talbiet: mingħajr Bearer (403), Bearer ta’ manage (allow), Bearer li mhuwiex ta’ manage
+   (403), u r-rigressjoni għal kull prefiss li tiżgura li `/api/cli-tools/runtime/*` jibqa’
+   strict-loopback anki b’Bearer ta’ manage.
 
 ## Fajls
 
@@ -299,40 +235,37 @@ tissodisfa rotta LOCAL_ONLY; il-mod ta' falliment tal-auth-backend jirritorna 50
 | `tests/unit/authz/routeGuard.test.ts`        | Testijiet unitarji għall-helpers tal-livelli |
 | `tests/unit/authz/management-policy.test.ts` | Testijiet unitarji għal evaluate()           |
 
-## Dokumentazzjoni tal-Livelli tas-Sigurtà f'OpenAPI
+## Dokumenting Tiers tas-Sigurtà fiż OpenAPI
 
-Meta żżid rotta ġdida ma' `docs/openapi.yaml`, applika l-estensjoni korrispondenti
-tal-vendor jekk ir-rotta tkun ikklassifikata minn `routeGuard.ts`:
+Meta żżid rotta ġdida għal `docs/openapi.yaml`, applika l-estensjoni tal-bejjiegħ korrispondenti jekk ir-rotta tkun ikklassifikata minn `routeGuard.ts`:
 
-| Klassifikazzjoni ta' routeGuard.ts         | Annotazzjoni YAML                  | Infurzar                                             |
-| ------------------------------------------ | ---------------------------------- | ---------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`            | Imblukkata minn non-loopback mingħajr eċċezzjoni     |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`         | Awtentikazzjoni meħtieġa anki b'`requireLogin=false` |
-| Rotta interna ta' amministrazzjoni/debug   | `x-internal: true`                 | Moħbija minn /dashboard/api-endpoints awtomatikament |
-| Xejn (pubblika / awtentikazzjoni standard) | (mhi meħtieġa l-ebda annotazzjoni) | Aċċess standard ikkontrollat minn `requireLogin`     |
+| routeGuard.ts klassifikazzjoni           | YAML annotation                  | Infurzar                                                                    |
+| ---------------------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                | `x-loopback-only: true`          | Il-livell tal-lokalità japplika sakemm ma jkunx eżentat                     |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`          | xejn dwar l-operazzjoni eżentata | Metodi sikuri (GET/HEAD/OPTIONS) jibqgħu aċċessibbli fuq dawk il-mogħdijiet |
+| `ALWAYS_PROTECTED_API_PATHS`             | `x-always-protected: true`       | Awth meħtieġa anke ma `requireLogin=false`                                  |
+| Rotta interna admin/debug                | `x-internal: true`               | Moħbi minn /dashboard/api-endpoints awtomatikament                          |
+| Xejn (awtorizzazzjoni pubblika/standard) | (l-ebda annotazzjoni meħtieġa)   | Standard `requireLogin` -controlled access                                  |
 
 ### Validazzjoni
 
 Żewġ skripts jinfurzaw il-konsistenza bejn l-annotazzjonijiet YAML u `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — ifalli jekk il-kopertura tkun < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — ifalli jekk l-annotazzjonijiet
-  `x-loopback-only` jew `x-always-protected` ikunu differenti mill-kostanti fil-ħin tal-kompilazzjoni
+- `scripts/check/check-openapi-coverage.mjs` — ifalli jekk kopertura < 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — ifalli jekk l-annotazzjonijiet `x-loopback-only` jew `x-always-protected` jiddiverġu mill-kostanti tal-ħin tal-kompilazzjoni
 
-Iż-żewġ skripts jitħaddmu fil-hook ta' pre-commit u fis-CI.
+Iż-żewġ skripts jimxu fil-pre-commit hook u CI.
 
-### Regola tal-Pożittivi Foloz
+### Regola Pożittiva Falza
 
-Jekk `x-always-protected` jew `x-loopback-only` jiġi annotat fuq rotta li MHIX f'
-il-kostanti ta' `routeGuard.ts`, l-iskript tal-kopertura jfalli. It-tiswija dejjem
-hija li l-YAML jiġi allinjat ma' dak li `routeGuard.ts` jinforza fil-fatt — mhux li
-jiżdiedu rotot ma' `routeGuard.ts` mingħajr ma tiġi implimentata wkoll il-loġika ta'
-infurzar.
+Mogħdija elenkata `LOCAL_ONLY_API_GET_EXEMPTIONS` m'għandhiex iġorr `x-loopback-only` fuq l-operazzjonijiet tal-metodu sikur tagħha: ir-runtime iżommhom aċċessibbli apposta (dashboard moqdi mill-mina jeżaminahom), għalhekk l-annotazzjoni tkun talba żejda. Il-kontrollur jinforza din id-direzzjoni wkoll.
+
+Jekk `x-always-protected` jew `x-loopback-only` jiġu annotati fuq rotta li hija NOT fil-kostanti `routeGuard.ts`, l-iskript tal-kopertura jfalli. It-tiswija hija dejjem li tallinja z- YAML ma' dak li `routeGuard.ts` fil-fatt jinforza — biex ma żżidx rotot ma' `routeGuard.ts` mingħajr ma tiġi implimentata wkoll il-loġika tal-infurzar.
 
 ---
 
 ## Ara wkoll
 
-- `docs/security/CLI_TOKEN.md` — token tal-magna tal-CLI
+- `docs/security/CLI_TOKEN.md` — token CLI tal-machine ID
 - `docs/architecture/AUTHZ_GUIDE.md` — pipeline sħiħa tal-awtorizzazzjoni
 - `docs/frameworks/MCP-SERVER.md` — trasporti u ambiti tas-server MCP

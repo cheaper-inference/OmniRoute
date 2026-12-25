@@ -4,9 +4,9 @@
 
 ---
 
-> **የእውነት ምንጭ፡-** `electron/` የስራ ቦታ** መጨረሻ የዘመነው፡-** 2026-06-28 — v3.8.40
+> **የእውነት ምንጭ፡-** `electron/` የስራ ቦታ
 
-OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ (Windows / macOS / Linux) ይልካል።**Electron 41** +** ኤሌክትሮን-ገንቢ 26.10** . የዴስክቶፕ መተግበሪያ የ Next.js ራሱን የቻለ አገልጋይ በልጅነት ሂደት ያፈልቃል፣ `BrowserWindow` ይጠቁማል እና የስርዓት መሣቢያ፣ ራስ-አፕዴተር፣ IPC ድልድይ እና ዜሮ-ውቅር ሚስጥራዊ ማስነሻን ይጨምራል።
+OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ (Windows / macOS / Linux) ይልካል።**Electron 45** +** ኤሌክትሮን-ገንቢ 26.18** . የዴስክቶፕ መተግበሪያ የ Next.js ራሱን የቻለ አገልጋይ በልጅነት ሂደት ያፈልቃል፣ `BrowserWindow` ይጠቁማል እና የሲስተም ትሪ፣ ራስ-አፕዴተር፣ IPC ድልድይ እና ዜሮ-ውቅር ሚስጥራዊ ማስነሻን ይጨምራል።
 
 ## አርክቴክቸር
 
@@ -31,15 +31,15 @@ OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ 
 
 ## ስሪቶች
 
-ከ `electron/package.json` የተረጋገጠ፡-
+ከ `electron/package.json` የተረጋገጠው፡-
 
 | ጥቅል                | ሥሪት                                                       |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| የመተግበሪያ ስሪት        | `3.8.0`                                                   |
+| `electron`         | `^45.8.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| የመተግበሪያ ስሪት        | `3.8.56`                                                  |
 | የመተግበሪያ መታወቂያ      | `online.omniroute.desktop`                                |
 | የምርት ስም            | `OmniRoute`                                               |
 
@@ -132,7 +132,7 @@ const VALID_CHANNELS = {
 
 ## የአገልጋይ የህይወት ዑደት
 
-ቤተኛ-ሞዱል ABI ከስርዓት መስቀለኛ መንገድ ጋር አለመጣጣም ለማስቀረት `main.js` የ Next.js ራሱን የቻለ ቅርቅብ በ Electron Node Runtime ያፈልቃል
+`main.js` ቤተኛ-ሞዱል ABI ከስርዓት መስቀለኛ መንገድ ጋር አለመመጣጠን ለማስቀረት የ Next.js ራሱን የቻለ ቅርቅብ በ Electron Node Runtime ያፈልቃል
 
 ```js
 spawn(process.execPath, [serverScript], {
@@ -148,6 +148,16 @@ spawn(process.execPath, [serverScript], {
 - `stdio: "pipe"` stdout/stderr ይይዛል; ዝግጁ ሀረጎች (`Ready` / `listening`) `server-status: running` በ IPC ላይ ያስወጣሉ።
 - `before-quit` ለጸጋ SIGTERM (WAL ፍተሻ ነጥብ) እስከ 5 ሰከንድ ድረስ ይጠብቃል ከዚያም SIGKILL ይልካል።
 - ወደብ መቀየሪያ በትሪ (`20128`, `3000`, `8080`) ቆሞ አገልጋዩን እንደገና ያስጀምረዋል ከዚያም BrowserWindow እንደገና ይጭናል.
+
+### ቀጣይ ነፃ ወደብ (መርጦ መግባት)
+
+በነባሪነት የተከተተው አገልጋይ ወደብ `20128` ጠይቆ እዚያ ይቆማል። በ `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (ዳግም ማስጀመር የሚያስፈልገው የባህሪ ባንዲራ፣ ነባሪ ጠፍቷል)፣ ስራ የበዛበት `20128` መተግበሪያውን `20129` ወደ `20133`, አንድ በአንድ እንዲሞክር እና ሊያስር የሚችለውን የመጀመሪያውን እንዲጠቀም ያደርገዋል።
+
+- **ባንዲራ የሚነበብበት።** Electron ዋና ሂደት CommonJS ነው እና አገልጋዩን የሚጀምረው ማንኛውም ዳታቤዝ ወይም ዳሽቦርድ ከመኖሩ በፊት ነው፣ ስለዚህ ባንዲራውን ከአካባቢው ያነባል፡ የሂደቱ አካባቢ፣ `<DATA_DIR>/.env` ወይም `<DATA_DIR>/server.env`። የሰንደቅ ዓላማ ዳሽቦርድ መሻር በዋናው ሂደት አይነበብም; የአካባቢን ተለዋዋጭ ያዘጋጁ እና መተግበሪያውን እንደገና ያስጀምሩ። የታሸገው መተግበሪያ የዞድ ጥገኝነት የለውም፣ ስለዚህ የባንዲራ እሴት እና የ IPC ክስተቶች በ `electron/lib/localServerStartup.js` (ጥብቅ አይነት፣ የወደብ ክልል፣ የታሰረ ኮድ፣ ተዛማጅ ማስመሰያ) በእጅ የተረጋገጡ ናቸው።
+- **የተረጋገጠ ማሰሪያ ብቻ ነው የሚቆጠረው።** የአገልጋይ መጠቅለያው (`server-ws.mjs`) `listening` ወይም የአድማጭ ስህተቱን ለቅርፊቱ በግል IPC ቻናል ላይ ሪፖርት ያደርጋል፣ በእያንዳንዱ ሙከራ ዛጎሉ በአካባቢው የሚያልፍ (`OMNIROUTE_EMBEDDED_BIND_TOKEN`) የሚል መለያ ተሰጥቷል። ዛጎሉ ወደ ቀጣዩ ወደብ የሚንቀሳቀሰው በነቃ ልጅ እና የልጁ መውጣት ከዘገበው `EADDRINUSE` በኋላ ነው። በ `20128` ላይ `200` የሚመልስ ሌላ ፕሮግራም ምንም ነገር አይፈቅድም: መስኮቱ URL, tray, `port-changed`, `server-status`, `get-app-info` እና የአገልጋዩ `PORT`/`OMNIROUTE_PORT` ሁሉም ንቁ ልጅ የተረጋገጠውን ወደብ ይከተላሉ (እና የጤና ምርመራውን አልፏል)።
+- **ወሰን** የአካባቢያዊ ግራፊክ ሁነታ ከነባሪ ወደብ ብቻ። ግልጽ `PORT` ወይም `OMNIROUTE_PORT`፣ የተከፈለ `API_PORT`/`DASHBOARD_PORT`፣ የርቀት አገልጋይ፣ የዴቭ ሁነታ እና ጭንቅላት የሌለው ሁነታ ነጠላ ወደብ ማስጀመርን ያስቀምጣሉ። እንደገና ይጀምራል እና የትሪ ወደብ መቀየሪያው የተረጋገጠውን ወደብ መጠቀሙን ይቀጥላል እና እንደገና አይፈልግም። የዘፈቀደ ወደብ መውደቅ የለም።
+- **ሁሉም ወደብ ስራ ሲበዛ** (ወይም ማሰሪያው እንደ `EACCES` በሌላ ምክንያት አልተሳካም) መተግበሪያው የስህተት ሳጥን ያሳያል እና መስኮት ከመክፈት ይልቅ ያቆማል።
+- **የቆዩ ቅርቅቦች።** ዝቃ `server-ws.mjs` የማይዘግብ ጥቅል (የቆየ ግንባታዎች ወይም ባዶ `server.js`) ወደብ ማረጋገጥ አይችልም፣ ስለዚህ ፍለጋው እንደጠፋ ይቆያል እና አጀማመሩም ቅርስ ነው።
 
 ## ዜሮ-ውቅር ሚስጥራዊ ማስነሻ
 
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## ራስ-አዘምን
 
-`electron-updater` ከ GitHub አቅራቢው (`diegosouzapw/OmniRoute`) ጋር ይጠቀማል።
+`electron-updater` ከ GitHub አቅራቢው (`cheaper-inference/OmniRoute`) ጋር ይጠቀማል።
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - ክንውኖች በ `update-status` IPC `checking`፣ `available`፣ `not-available`፣ `downloading` (ከ `percent` ጋር)፣ `downloaded`፣ `error`
@@ -211,7 +221,13 @@ spawn(process.execPath, [serverScript], {
 2. `prepare-electron-standalone.mjs` → እንደገና ወደ `.next/electron-standalone` ደረጃ በመቀየር `server.js` + `required-server-files.json` ውስጥ ፍፁም ዱካዎችን ይፅፋል ስለዚህ ጥቅሉ ወደ ሌላ ቦታ ሊዛወር ይችላል።
 3. `electron-builder` ፓኬጆች `main.js`, `preload.js`, `node_modules` እና `extraResources: { ../.next/electron-standalone → app }`.
 
-### ግቦችን ይገንቡ
+### በህይወት ኡደት ስክሪፕቶች መጫን ተሰናክሏል።
+
+`npm ci --ignore-scripts` በ `electron/` አሂድ። የዴስክቶፕ መቆለፊያ ፋይል የተፈቀደ የመጫኛ መንጠቆዎች የሉትም። የሚለቀቀው የስራ ፍሰቱ ለተጋራው ለብቻው እና ለእያንዳንዱ ሯጭ ውድቀት ተመሳሳይ ስክሪፕት-ነጻ ስር መጫንን ይጠቀማል፣ከዚያም ከመታሸጉ በፊት የመድረክ አማራጮችን ያጠጣል።
+
+`prepare:bundle` ደረጃውን የጠበቀ `better-sqlite3` ጥቅል እና ለአስተናጋጁ መስቀለኛ-ኤፒአይ ቅድመ ግንባታ ይፈልጋል። ለመሻገር፣ ከጫኚው ኢላማዎች ጋር እንዲመሳሰል `ELECTRON_TARGET_PLATFORM` እና `ELECTRON_TARGET_ARCHS` ያዘጋጁ። የ Linux ልቀት ሁለቱንም የglibc ቅድመ ግንባታዎችን ለማረጋገጥ `linux` እና `x64,arm64` ይጠቀማል።
+
+### ኢላማዎችን ይገንቡ
 
 | OS      | ዒላማዎች                                |
 | ------- | ------------------------------------ |
@@ -220,6 +236,44 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)         |
 
 NSIS settings: `oneClick: false`, ተጠቃሚው የመጫኛ ማውጫውን እንዲመርጥ ያስችለዋል, የዴስክቶፕ እና የጀምር-ሜኑ አቋራጮችን ይፈጥራል.
+
+### Microsoft የማከማቻ እትም
+
+x64 MSIX በ Windows ላይ ይገንቡ። መተግበሪያውን በአጋር ማእከል ውስጥ ካስያዙት በኋላ የጥቅል መታወቂያ ስሙን፣ የአታሚውን ልዩ ስም እና የአሳታሚ ማሳያ ስሙን ከመተግበሪያው የማንነት ዝርዝሮች ይቅዱ። የ root እና Electron ጥገኞች ተጭነዋል፣ እነዚህን ትዕዛዞች ከ repo root በ PowerShell ያሂዱ።
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+ማከማቻው ራሱን የቻለ ጥቅል ይገነባል እና `.msix` ወደ `.build/electron-store/` ይጽፋል። ማከማቻው ምንም የፊርማ ሰርተፍኬት ሳይቀርብ ሲቀር ይፈርማል። የመተግበሪያ አዶውን በ `node scripts/build/generate-appx-tiles.mjs` ከቀየሩ በኋላ የሰድር ምስሎችን ያድሱ።
+
+የማከማቻ ጥቅሎች ይህን እትም በራስ-ሰር ያንቁት። በመደበኛ የዴስክቶፕ ግንባታ ውስጥ የመደብር ገደቦችን ለመጠቀም፣ ከመጀመሩ በፊት `OMNIROUTE_STORE_EDITION=1` ወይም `true` በ Electron ዋና የሂደት አካባቢ ያዘጋጁ። ዋናው ሂደት እትሙን ለተከተተው አገልጋይ ያዘጋጃል። ለዚህ ባንዲራ `.env` ወይም `server.env` ይጠቀሙ አገልጋዩን በራሱ ሲሰራ ብቻ ነው።
+
+የመደብር እትም የዴስክቶፕ አውቶስታርትን፣ MITM እና የትራፊክ መጥለፍ ቁጥጥሮችን፣ የሚተዳደረውን የCloudflared ዋሻ (ሁለትዮሽ ማውረድ እና ማስጀመር) እና Tailscale ጫኝን ያሰናክላል። ngrok እና አስቀድሞ የተጫነ Tailscale ደንበኛ እንዳለ ይቆያሉ። በ `/api/services` ስር ላሉ አገልግሎት ተቆጣጣሪዎች የሚቀርቡትን ሁሉንም ጥያቄዎች ያግዳል፣ የተከተተ አገልግሎት በራስ ማስጀመርን ያልፋል፣ እና የተከማቹ ሞዴሎቻቸው እንደማይገኙ ምልክት ያደርጋል። እንዲሁም በ `/api/local` (አካባቢያዊ አገልግሎት አስጀማሪዎች)፣ `/api/vnc-session` እና `/api/system/version` ስር ሚውቴሽንን ያግዳል።
+
+የመደብር እትም የፕለጊን የገበያ ቦታ ጭነቶችን በ `POST /api/plugins/marketplace/install` ያግዳል እና `GET` ጨምሮ በአስተዳደር ፖሊሲ ለሚስተናገደው እያንዳንዱ HTTP ዘዴ `/api/version-manager/check-update` ላይ ያለውን CLIProxyAPI ዝመና ፍለጋን ያግዳል። ከአካባቢያዊ አቃፊዎች የተጫኑ ተሰኪዎች እና ተሰኪዎች ይገኛሉ። የአካባቢ ሁኔታ ለCloudflared ይነበባል እና AgentBridge እንዳለ ይቆያል። አብሮገነብ ችሎታዎች `eval_code` እና `execute_command` የአሸዋ ሳጥን መያዣ ከመጀመራቸው በፊት ጥያቄዎችን አይቀበሉም።
+
+መቆጣጠሪያው በተሰናከለበት ዳሽቦርዱ "በ Microsoft መደብር እትም ላይ አይገኝም።" ድርጊቱ እንዳይሳካ ከመፍቀድ ይልቅ. ማስታወቂያው በ Antigravity MITM ካርድ፣ በ Cloudflare ዋሻ እና Tailscale የመጫኛ ድርጊቶች፣ በኤጀንት ድልድይ፣ በትራፊክ ኢንስፔክተር እና በተካተቱ አገልግሎቶች ገፆች እና በክህሎት ማጠሪያ ላይ ይታያል።
+
+የ Microsoft መደብር የመተግበሪያ ዝመናዎችን ያቀርባል። ዳሽቦርዱ ፍለጋዎችን በመዝለል የዝማኔ ባነር እና የማውረድ አገናኙን ይደብቃል። [Microsoft የማከማቻ ፖሊሲዎች](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+ዳሽቦርዱ የአጋር ካርዶችን በመነሻ ገጹ ላይ ይደብቃል (Kimi, ርካሽ ግምት እና OmniCopilot) እና በ Combos ገጽ ላይ Kimi ኮድ ቅድመ ዝግጅትን ይደብቃል.
+
+በመደብር እትም ውስጥ፣ ለ Claude ኮድ፣ GitHub Copilot CLI እና Codex CLI አውቶማቲክ ስሪት ፍለጋ ለተጓዳኙ አቅራቢ ንቁ ግንኙነት ያስፈልጋቸዋል። የ OpenRouter አቅራቢ ስታቲስቲክስ በፍላጎት ያድሳል፣ እና የጅምር ሞዴል-ካታሎግ ማሞቂያ የቀጥታ AI Horde እድሳትን ይዘላል። የዳሽቦርድ እና የሰነድ ቋንቋ መራጮች የታሸጉ ባንዲራዎችን ይጠቀማሉ፣ እና npm ግሎባል-ቅድመ-ቅጥያ ማግኘት የnpm ዝማኔ አሳዋቂን ያሰናክላል።
+
+#### የ.msix መገንባት
+
+አንዴ የስራ ሂደቱ በማከማቻው ነባሪ ቅርንጫፍ ላይ ከሆነ ይክፈቱት።** ድርጊቶች → ግንባታ Microsoft መደብር MSIX → የስራ ፍሰት አሂድ** . እሴቶቹን ከመተግበሪያዎ ይቅዱ** የምርት አስተዳደር → የምርት ማንነት** ገጽ በአጋር ማእከል ውስጥ።
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+ሩጫው ከተሳካ በኋላ `omniroute-store-msix` ን ያውርዱ** ቅርሶች** . ያልተፈረመ x64 `.msix` ይይዛል እና ለሶስት ቀናት ይቆያል።
 
 ## የጭስ ሙከራ የታሸገ ግንባታ
 
@@ -273,7 +327,7 @@ AppImage መፈረም ከተፈረመ — አዘጋጅ `LINUX_GPG_KEY` አማራ
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-ልቀቶች ወደ GitHub Releases (`diegosouzapw/OmniRoute`) ታትመዋል፣ ይህ ደግሞ `electron-updater` አዳዲስ ስሪቶችን የሚፈትሽበት ነው።
+ልቀቶች ወደ GitHub Releases (`cheaper-inference/OmniRoute`) ታትመዋል፣ ይህ ደግሞ `electron-updater` አዳዲስ ስሪቶችን የሚፈትሽበት ነው።
 
 ## መላ መፈለግ
 

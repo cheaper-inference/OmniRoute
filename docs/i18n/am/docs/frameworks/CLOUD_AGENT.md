@@ -4,22 +4,15 @@
 
 ---
 
-> **የእውነት ምንጭ፦** `src/lib/cloudAgent/` እና `src/app/api/v1/agents/tasks/`
-> **ለመጨረሻ ጊዜ የዘመነው፦** 2026-06-28 — v3.8.40 (የfrontmatter ማደስ፤ cursor-cloudን ጨምሮ 4 ወኪሎች)
+> **የእውነት ምንጭ፡-** `src/lib/cloudAgent/` እና `src/app/api/v1/agents/tasks/`
 
-OmniRoute በሶስተኛ ወገን ደመና የሚስተናገዱ የኮድ ሥራ ወኪሎችን (Codex Cloud፣ Cursor፣
-Devin፣ Jules) እንደ ረጅም ጊዜ የሚከናወኑ ተግባራት ያቀናጃል። ደንበኞች ከአቅራቢ-ተኮር
-APIዎች ጋር ሳይገናኙ ጥያቄ + የማከማቻ URL እንዲያስገቡ እና ውጤቶችን እንዲቀበሉ፣
-እያንዳንዱ ወኪል በወጥ በይነገጽ ይጠቀለላል።
+OmniRoute የሶስተኛ ወገን ደመና የሚስተናገዱ የኮድ ኤጀንቶችን (Codex Cloud, Cursor, Devin, Jules) እንደ ረጅም ጊዜ የሚሰሩ ስራዎችን ያዘጋጃል። ደንበኛዎች ፈጣን + repo URL እንዲያቀርቡ እና ከአቅራቢ-ተኮር APIs ጋር ሳይገናኙ ውጤቶችን እንዲቀበሉ እያንዳንዱ ወኪል አንድ ወጥ የሆነ በይነገጽ በስተጀርባ ተጠቅልሏል።
 
-የCloud Agent ተግባር መደበኛ የውይይት ማጠናቀቂያ **አይደለም**። ከደቂቃዎች እስከ
-ሰዓታት ሊወስድ የሚችል፣ Pull Requestን እንደ ውጤት ሊያመነጭ የሚችል እና
-የክትትል መልዕክቶችን እንዲሁም (በአንዳንድ አቅራቢዎች) የዕቅድ ማጽደቂያ መግቢያዎችን
-የሚደግፍ ዘላቂ፣ ባለብዙ-ደረጃ የሥራ አሃድ ነው።
+የክላውድ ወኪል ተግባር ነው።** አይደለም** መደበኛ ውይይት ማጠናቀቅ. ከደቂቃዎች እስከ ሰአታት ሊወስድ የሚችል፣ የፑል ጥያቄን እንደ አርቲፊኬቱ ሊያዘጋጅ የሚችል፣ እና ተከታይ መልእክቶችን የሚደግፍ እና (በአንዳንድ አቅራቢዎች) የማጽደቂያ በሮችን የሚደግፍ ዘላቂ፣ ባለብዙ ደረጃ የስራ ክፍል ነው።
 
-![የCloud Agent ተግባር የሕይወት ዑደት](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> ምንጭ፦ [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> ምንጭ [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## የሚደገፉ ወኪሎች
 

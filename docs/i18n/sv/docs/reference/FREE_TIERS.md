@@ -4,10 +4,9 @@
 
 ---
 
-> **För användare**: Letar du efter en enkel guide? Se [guiden om kostnadsfria nivåer](../getting-started/FREE-TIERS-GUIDE.md) för stegvisa instruktioner om hur du får kostnadsfri AI.
+> **För användare** : Letar du efter en enkel guide? Se [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) för steg-för-steg-instruktioner om hur du skaffar gratis AI.
 
-> **Senast undersökt:** 2026-06-17 — webbresearch per leverantör (officiell dokumentation + nyheter från de senaste 7 dagarna, en genomgång med 50 agenter och kontradiktorisk verifiering) där varje kvot för kostnadsfria nivåer och alla tjänstevillkor uppdaterades. **Partiell förnyad granskning 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — se den daterade anmärkningen nedan).
-> **Sanningskälla (katalog):** `open-sse/config/freeModelCatalog.ts` (budgetar per MODELL, deduplicerade per pool). Siffrorna för tokenbudgetar nedan kommer från aktuell webbresearch och är en **uppskattning** — se [Metod och förbehåll](#methodology--caveats).
+> **Senast granskad:** 2026-11-23. Varje rad med en kvot, varje pensionerat erbjudande och varje kortlucka öppnades igen mot leverantörens egen sida den dagen (`config/quality/free-catalog-evidence.json`). Tidigare genomgångar: 2026-06-17 undersökningen per leverantör och 2026-09-02 partiell omrevision.** Sanningens källa (katalog):** `open-sse/config/freeModelCatalog.ts` (per-MODEL budgetar, pool-deduped). Token-budgetsiffrorna nedan kommer från live webbforskning och är en** approximation** — se [Metodik & varningar](#methodology--caveats).
 
 ## TL;DR — hur mycket fri slutledning aggregerar OmniRoute egentligen?
 
@@ -17,20 +16,21 @@ Dessa siffror beskriver separata tredjepartskonton och kvalificeringsvillkor i h
 
 | Metrisk                                        | Poletter / månad   | Menande                                                                                                                                                                                                                                                                       |
 | ---------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumenterat återkommande bidrag (fast)**    | **~ 1,62B**        | Free-tier** pooler** (per modellkatalog), varje delad pool räknas** en gång** . Livekällan bakom `/api/free-tier/summary` och instrumentpanelens Free-Tier Budget-sida.** Använd detta nummer.**                                                                              |
-| **+ första månaden med registreringskrediter** | **~ 2.22B**        | Stadiga + -krediter för engångsregistrering (Z.AI 20M, DeepSeek 5M, …), deduperade per konto.** Endast första månaden** — återkommer inte.                                                                                                                                    |
+| **Dokumenterat återkommande bidrag (fast)**    | **~ 135M**         | Free-tier** pooler** (per modellkatalog), varje delad pool räknas** en gång** . Livekällan bakom `/api/free-tier/summary` och instrumentpanelens Free-Tier Budget-sida.** Använd detta nummer.**                                                                              |
+| **+ första månaden med registreringskrediter** | **~ 266M**         | Stadiga + -krediter för engångsregistrering, dedupederade per konto.** Endast första månaden** — återkommer inte.** Idag är det lika med den stabila siffran:** ingen registreringskredit i katalogen har ett offentligt tokenbelopp, så ingen läggs till.                    |
 | **+ permanent gratis, inget publicerat lock**  | _ej kvantifierbar_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — verklig återkommande åtkomst, rate/concurrency-limited,** ingen symbolisk lock att räkna** . Listade, aldrig summerade (om vi räknar dem till `RPM×24/7` är inflationen vi förkastar). |
 | **+ boost för insättningsupplåsning**          | **+~ 24M**         | En engångsföreteelse** 10 USD** OpenRouter top-up höjer sin gratispool från 50 → 1000 req/day. Rapporteras separat så att det aldrig blåser upp det konstanta siffran.                                                                                                        |
-| **+ bakom en regional identitetskontroll**     | **+~ 6M**          | `modelscope` (Alibaba Molnbindande + fastlandet-Kina verifiering av riktiga namn). Verklig återkommande kvot, exponerad som `gatedRecurringTokens` / `gatedProviders` och på instrumentpanelen. Aldrig summerat i rubriken: +~ 6M bakom regional identitetsverifiering.       |
-| Teoretiskt tak (alla prisgränser, 24/7)        | ~ 10B              | Summan av varje leverantörsprisgräns extrapolerad till non-stop användning.** Inte en garanti** — rubrik inte detta.                                                                                                                                                          |
+| **+ bakom en regional identitetskontroll**     | **+~ 12M**         | `modelscope` (Alibaba Molnbindande + fastlandet-Kina verifiering av riktiga namn). Verklig återkommande kvot, exponerad som `gatedRecurringTokens` / `gatedProviders` och på instrumentpanelen. Aldrig summerat i rubriken: +~ 12M bakom regional identitetsverifiering.      |
 
-**Ärlig rubrik:** _OmniRoute-aggregat**~ 1.62B dokumenterade gratis tokens per månad** (upp till ~ 2,22B under din första månad med registreringskrediter) över 34 fria pooler — plus en lång svans av permanent-fria, no-cap-leverantörer — och RTK + Caveman-komprimering (15–95 % token-besparingar) sträcker sig längre._
+**Ärlig rubrik:** _OmniRoute-kataloger**~ 135M gratis tokens** en månad som du faktiskt kan använda, från 34 pooler med en publicerad kvot, plus en lång svans av permanent-fria, no-cap-leverantörer. RTK + Caveman-kompression (15–95 % token-besparing) sträcker ut det ytterligare._
 
-> **Varför detta sjönk från tidigare ~ 1.94B.** Uppdateringen 2026-06-17 är en ärlighetskorrigering, inte en förlust: `gemini` är nu pool-deduped (uppblåstes genom att räkna varje Flash-variant separat, 462M → 60M), `cloudflare-ai` korrigerad till sin verkliga 10k-Neurons/day (122M → 30M), `doubao` omklassificeras som en kreditering, - (inte omklassificerad med en kredit), - nivåer borttagna (`chutes`/`phind`/`kluster` upphörde). Delvis uppvägd av `llm7` (rätt 5M/day → 150M) och nya gratisleverantörer (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+> _Historiska anteckningar. Figurerna nedan beskriver katalogen vid tidpunkten; de är inte dagens siffror._
 >
-> **Ytterligare korrigerad till ~ 1.37B i v3.8.42:** `longcat` omklassificerades från ett återkommande 150M/mo -bidrag till en engångskredit på 10 miljoner efter att den kostnadsfria förhandsvisningen avslutats. Samma ärlighetsregel — ingen leverantör avbröts av misstag.
+> **Varför detta minskade från tidigare 1,94 miljarder.** Uppdateringen 2026-06-17 är en ärlighetskorrigering, inte en förlust: `gemini` är nu pool-deduped (uppblåstes genom att räkna varje Flash-variant separat, 462M → 60M), `cloudflare-ai` korrigerad till sin verkliga 10k-Neurons/day (122M → 30M), `doubao` retime-signup och one-down-reclassified som en kredit nivåer borttagna (`chutes`/`phind`/`kluster` har avvecklats). Delvis uppvägd av `llm7` (rätt 5M/day → 150M) och nya gratisleverantörer (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Uppdaterad 2026-08-26 efter att Felo Web har gått i pension:** Felo Web exkluderas medan dess GPL-härledda provenance/licensing förblir på HOLD; källan rapporterade 38 poolnycklar vid tillfället. Antalet pooler är live och CI-gated (`check:docs-counts` misslyckas med byggandet om siffrorna ovan avviker från `computeFreeModelTotals()`).
+> **Ytterligare korrigerad till 1,37 miljarder i v3.8.42:** `longcat` omklassificerades från ett återkommande 150M/mo -bidrag till en engångskredit på 10 miljoner efter att den kostnadsfria förhandsvisningen avslutats. Samma ärlighetsregel — ingen leverantör avbröts av misstag.
+>
+> **Uppdaterad 2026-08-26 efter att Felo Web har gått i pension:** Felo Web exkluderas medan dess GPL-härledda provenance/licensing förblir på HOLD; källan rapporterade 38 poolnycklar vid tillfället.
 >
 > **Reviderad 2026-09-02 mot leverantörernas egna sidor** (källor: `// evidence:` kommentarerna bredvid varje omreviderad post i `open-sse/config/freeModelCatalog.data.ts`): `gemini` och `ollama-cloud` publicerar inte längre en symbolisk figur (Google tog bort gratisbordet per modell 2025-12-23; Ollama gratisplan är "krediter för nybörjaranvändning") och listas nu som** utan tak** , aldrig summerad (− 80M); `groq` är fem** per modell** 200K-TPD-kapslar (6M vardera, + 15M) med tre pensionerade IDs tappade; `nara` är en 7M/day hink (+ 60M, 210M). `mistral` 1B är endast synlig i kontokonsolen — se _Bevisklasser_ under Metodik.
 >
@@ -38,26 +38,115 @@ Dessa siffror beskriver separata tredjepartskonton och kvalificeringsvillkor i h
 >
 > **Rättad 2026-09-03 (#11773):** `cerebras` omklassificerades från ett återkommande 30M/mo bidrag (gammal 1M tokens/day -testversion utan kort) till en engångskredit på 5 USD som kräver en betalningsmetod. Samma ärlighetsregel som LongCat.
 >
-> **Plus xKiro (2026-09-03):** den nya `xkiro-free` poolen (150M/mo) lägger till en 35:e återkommande poolnyckel. Felo Web förblir utesluten medan dess GPL-härledda provenance/licensing förblir på HOLD. Nu rapporterar källan** 34 återkommande poolnycklar** och**~ 1.62B stadig** — det levande, CI-gated numret (`check:docs-counts` misslyckas med byggandet om detta driver från `computeFreeModelTotals()`).
+> **Plus xKiro (2026-09-03):** den nya `xkiro-free` poolen (150M/mo) lägger till en 35:e återkommande poolnyckel. Felo Web förblir utesluten medan dess GPL-härledda provenance/licensing förblir på HOLD. Vid den tidpunkten rapporterade källan 34 poolnycklar och 1,62 miljarder tokens i månaden (stabilt).
 
-Störst** dokumenterat** bidragsgivare: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (fem kepsar per modell), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` är exkluderat — dess 10M LongCat-2.0-bidrag är en engångskredit, KYC-styrd registreringskredit, inte en återkommande månadsbudget.)
+Störst** dokumenterat** bidragsgivare till den verkliga siffran idag: `groq` 24M (4 kepsar per modell), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` räknas inte längre: dess listade gratismodeller har tagits bort från katalogen. `longcat` räknas inte längre heller: dess LongCat-2.0-erbjudande är markerat som avslutat.
 
-> ⚠️ Det teoretiska taket (~ 10B) är uppblåst av leverantörer med enbart räntegränser med** ingen publicerad token cap** (`tencent`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`) vars siffror skulle vara `RPM/TPM × 24/7 × 30d` — ett teoretiskt maximum som inget enskilt konto kommer att upprätthålla. Det är de** utesluten** från det försvarbara numret (visas på raden "permanent free, no cap" istället). Detta är samma inflation som gör konkurrenternas mångmiljardpåståenden opålitliga.
+## Rättelse, november 2026
+
+Fram till denna release sa den här sidan och README 1,62 miljarder gratis tokens per månad. Det var fel. Fyra pooler hade 93 % av det, och alla fyra hade bytt hos leverantören medan vår katalog förblev oförändrad. Den verkliga siffran idag är ~ 135M gratis tokens i månaden. Tabellen ställer vad som ändrats hos varje leverantör bredvid vad vi fick fel.
+
+| Vad ändrades hos leverantören (datum, källa)                                                                                    | Vad vi har fel (vad, sedan när)                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Mistral: det fria läget inkluderar inte längre API åtkomst (docs.mistral.ai, läst 2026-11-18)                                   | Vi fortsatte att räkna 1 miljard tokens i månaden från en konsolläsning av 2026-09-02 och kontrollerade det aldrig igen |
+| Nara: gratisplanen listar inga modeller (leverantörens `router.bynara.id/api/plans`, läs 2026-11-18)                            | Vi räknade 210 miljoner tokens i månaden                                                                                |
+| xKiro: 500 000 tokens per dag per konto (xkiro.com, läst 2026-11-18)                                                            | 30 modell IDs som inte längre finns stannade i katalogen                                                                |
+| LLM7: gränssidan är borta och ingen officiell sida publicerar en gratis kvot (2026-11-23)                                       | Vi räknade 150 miljoner tokens i månaden utan daterade bevis                                                            |
+| Groq: en modell i gratispoolen togs bort (2026-09-14)                                                                           | Poolen behöll sin gamla storlek                                                                                         |
+| AgentRouter: leverantören listar en daglig incheckningskredit på $25 och $50 mer för inbjudningsregistreringar (läs 2026-11-23) | Vi listade en registreringskredit på 200 $                                                                              |
+| Predibase: produkten tog slut                                                                                                   | Vi räknade fortfarande dess registreringskredit under den första månaden                                                |
+| (ingen)                                                                                                                         | 16 leverantörer behöll flaggan för gratiserbjudanden efter att deras erbjudande upphörde                                |
+| (ingen)                                                                                                                         | README lovade en ny granskning varannan vecka. Den sista innan detta var 2026-09-02                                     |
+| (ingen)                                                                                                                         | Dokumentkontrollen tillät en drift på 0,05B och kunde inte läsa siffror i miljoner                                      |
+
+Att summera en kvot per rad blåser upp alla kataloger, inklusive vår. README markerar den radsummade figuren med en asterisk och förklarar båda figurerna i dess fotnot.
+
+## Vad som räknas
+
+En rad räknas mot de fria siffrorna när allt detta gäller:
+
+- Kvoten återkommer och publiceras på leverantörens egen sida, med daterade bevis bredvid raden i katalogen.
+- Ett konto per leverantör. Inget som behöver en betalning, ett kort, en deposition eller en identitetskontroll (KYC). En kvot som behöver ett telefonnummer, Telegram eller Discord för att registrera sig, listas isär, som "med social registrering", aldrig i den verkliga siffran.
+- Ingen leverantör har flaggat `tos: "avoid"`, och endast leverantörens officiella API.
+- Engångsregistreringskrediter räknas endast i siffran för första månaden, och endast när inget kort efterfrågas. En engångsinsättning som höjer en kvot är en separat boost. Kampanjer räknas aldrig i den verkliga siffran.
+- Sök-, röst- och medialeverantörer håller sig utanför räkningarna efter åtkomsttyp och utanför varje tokensiffra. De får sina egna räkningar, i sina egna enheter (resultat, karaktärer, bilder), på den här sidan när en omräkning lägger till dem; de läggs aldrig till varandra eller förvandlas till tokens.
+
+Vad varje offentlig räkning betyder:
+
+- **Leverantörer med fri tillgång** (78 idag: 75 med en API nyckel, 1 utan nyckel, 2 via ett verktygskonto): leverantörer med minst en katalograd som ger fri tillgång, beroende på hur du når den.
+- **Katalograder med fri tillgång** (214 idag): en rad per leverantör och modell.
+- **Pooler med en publicerad kvot** (12 idag): de delade kvoterna bakom den verkliga siffran, var och en räknad en gång.
+- **Distinkta gratis modeller** (185 idag): raderna grupperade efter modell ID.
+- **Flaggat med ett gratiserbjudande** (140 + idag): varje leverantör vars registerpost innehåller `hasFree`, inklusive sök-, röst- och medialeverantörer, testversioner och registreringskrediter.
+
+Varje räkning katalogiseras, inte testas per samtal: det står vad katalogen listar, inte att varje rutt svarar just nu.
+
+## Hur vi räknar
+
+Tre siffror kommer från samma katalog, granskad 2026-11-23:
+
+- **Den verkliga siffran, ~ 135M gratis tokens i månaden.** Varje delad kvot räknas en gång, så fem modeller bakom en dagpenning är en dagpenning. Detta är vad ett konto hos varje leverantör faktiskt kan använda. Registreringskrediter tillför ingenting till det idag.
+- **Den stora figuren, ~ 11.8B summerad rad för rad** , avslutade erbjudanden ingår. Det är så andra kataloger räknas. Nästan allt är historia: 94,2 % från erbjudanden som inte längre finns. README markerar denna siffra med en asterisk. Dess fotnot ger etiketten radsumma, den verkliga siffran och en länk till detta avsnitt.
+- **Livekatalogen, ~ 680M summerad per liverad** : samma rad-för-rad summa utan de avslutade erbjudandena.
+
+Rad-för-rad-metoden (`row-sum-v1`) följer fyra regler:
+
+1. Varje listad rad läggs till som den är, utan att raderna som delar en pool slås samman.
+2. Endast kvoter publicerade i tokens läggs till. En kvot som publiceras i förfrågningar, poäng eller neuroner räknas som noll (`FREE_QUOTA_UNIT` in `open-sse/config/freeModelCatalog.ts`).
+3. Registreringskrediter, insättningsförstärkningar och rader avstängda (`enabled: false`) utelämnas.
+4. Den stora siffran lägger till huvudboken för avslutade erbjudanden (`open-sse/config/freeModelCatalog.retired.data.ts`) vid den sista kvoten för varje rad som anges. Endast rader har avbrutits sedan `RETIRED_LEDGER_SINCE` gick in i den, och varje rad försvinner 12 månader efter att den slutade.
+
+Om sättet att räkna rad för rad slutar vara vanligt, eller underhållaren bestämmer sig för det, lämnar den stora figuren varje sida och bara den riktiga figuren stannar.
+
+## Borttagen / ingen gratis nivå
+
+Leverantörer vars gratiserbjudande upphörde eller inte kunde bekräftas. De stannar kvar i registret med `hasFree: false` (eller är pensionerade från den fria katalogen) och räknas aldrig in i någon ledig siffra. Det här är inte listan över leverantörer som tagits bort från OmniRoute på begäran (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Leverantör               | Sedan      | Varför                                                                                    | Källa                                               |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `logfare`                | 2026-12-17 | Företaget stängdes (webbplatsen och API mörk); leverantören helt borttagen                | logfare.ai                                          |
+| `mistral`                | 2026-11-23 | Det fria läget inkluderar inte längre API åtkomst                                         | docs.mistral.ai (användningsgränser)                |
+| `nara`                   | 2026-11-23 | Den kostnadsfria planen visar inga modeller                                               | `router.bynara.id/api/plans`                        |
+| `llm7`                   | 2026-11-23 | Ingen officiell sida publicerar en gratis kvot                                            | leverantörens webbplats                             |
+| `navy`                   | 2026-11-23 | Ingen gratis kvot kunde bekräftas på de officiella sidorna                                | api.navy                                            |
+| `bluesminds`             | 2026-11-23 | Användningen kräver kredit köpt från leverantören                                         | `api.bluesminds.com/api/status`                     |
+| `arcee-ai`               | 2026-11-23 | Endast betald prissättning                                                                | docs.arcee.ai (prissättning)                        |
+| `huggingface`            | 2026-11-23 | Gratis konton måste köpa krediter eller uppgradera till PRO                               | huggingface.co (Inferensleverantörers prissättning) |
+| `huggingchat`            | 2026-11-23 | Kramar Face inferens behöver köpta krediter eller PRO                                     | huggingface.co (Inferensleverantörers prissättning) |
+| `ainative`               | 2026-11-23 | Hobbyistplanen betalas efter en 3-dagars provperiod                                       | leverantörens prissida                              |
+| `stepfun`                | 2026-11-23 | Endast prissättning per användning                                                        | leverantörens prissida                              |
+| `predibase`              | 2026-11-23 | Produkten har utgått                                                                      | predibase.com                                       |
+| `poolside`               | 2026-10-31 | Direkt slutledning stängs av                                                              | plattform.poolside.ai                               |
+| `amazon-q`               | 2026-05-15 | Inga nya Free Tier-registreringar                                                         | leverantörssida                                     |
+| `chat-oripe`             | 2026-11-23 | API -värden svarar HTTP 530                                                               | API värd                                            |
+| `naga-ai`                | 2026-11-23 | Duplikat av Naga.ac-leverantören                                                          | api.naga.ac                                         |
+| `dxnt`                   | 2026-11-23 | Registreringsbonusen finns, men ingen modell accepterar den                               | dxnt.com                                            |
+| `ollama-cloud`           | 2026-11-09 | Molnmodeller betalas per token eller täcks av betalda planer                              | ollama.com (#19334)                                 |
+| `chutes`                 | 2026-03    | Gratis nivå avslutades                                                                    | leverantörssida                                     |
+| `phind`                  | 2026-01    | Företaget lades ner                                                                       | leverantörssida                                     |
+| `kluster`                | 2026-06-09 | Solnedgång (flyttad till MITO)                                                            | leverantörssida                                     |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo gratis återkallad; Nemotron-kampanjen avslutades 2026-06 (återverifierad 2026-06-18) | leverantörssida                                     |
+| `aimlapi`                | 2026-06-18 | Gratis nivå pausad                                                                        | leverantörssida                                     |
+| `yi`                     | 2026-06-18 | Yi-Light pensionerad, pay-as-you-go                                                       | leverantörssida                                     |
+| `featherless-ai`         | 2026-06    | Ingen aktuell gratisnivå                                                                  | leverantörssida                                     |
+| `chipotle`               | 2026-09-15 | Chattwidgeten bakom den svarar 404 på varje rutt (#13131, #4037)                          | amelia.chipotle.com                                 |
+
+`iflytek` / `sparkdesk` stannar listade med en ToS-varning: Spark Lite är gratis, men ToS begränsar proxy- och reläanvändning.
 
 ---
 
-## 2026-06-17-uppdatering — vad som ändrats sedan 2026-06-05
+## 2026-06-17 uppdatera — vad som har förändrats sedan 2026-06-05
 
-En webbforskningsgenomgång med 50 agenter (officiell dokumentation + nyheter från de senaste 7 dagarna, kontradiktoriskt verifierad) har uppdaterat hela katalogen. Höjdpunkter:
+Ett 50-agenters webbforskningspass (officiella docs + last-7-days news, kontradiktoriskt verifierat) uppdaterade hela katalogen. Höjdpunkter:
 
-- **Borttaget / ingen gratisnivå (2026):** `chutes` (gratisnivån upphörde 2026-03), `phind` (bolaget lades ner 2026-01), `kluster` (avvecklad 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (MiMo-gratisåtkomsten återkallad 2026-05-24, Nemotron-kampanjen avslutad 2026-06 — återverifierat 2026-06-18), `aimlapi` (gratisnivån pausad — återverifierat 2026-06-18), `yi` (Yi-Light utgått, betala per användning — återverifierat 2026-06-18), `featherless-ai` (ingen aktuell gratisnivå), `chipotle` (Chipotles "Pepper AI" — den reverse-engineerade Amelia-chattwidgeten på `amelia.chipotle.com` som providern pratade med svarar nu 404 på alla rutter, inklusive roten; avvecklad/flyttad backend, bekräftat 2026-09-15 — helt borttagen ur katalogen, #13131/#4037). `iflytek` / `sparkdesk` finns kvar listade men har en varningsnotering om användarvillkor (Spark Lite är gratis; användarvillkoren begränsar proxy-/reläanvändning).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` stängdes ner 2026-06-01 och `2.5 Pro` lämnade gratisnivån (2026-04); gratisnivån är nu **endast Flash-familjen** (2.5/3/3.1/3.5 Flash + Gemma). Katalogen **slår nu samman** Flash-familjen (var tidigare uppblåst eftersom varje variant räknades separat: 462M → 60M).
-- **Korrigerade siffror:** `cloudflare-ai` 122M → **30M** (faktiska 10k Neurons/dag), `doubao` omklassificerad som en engångskredit vid registrering (inte återkommande), `llm7` 4M → **150M** (dokumenterade 5M tokens/dag), `together` "-Free"-ändpunkterna nedlagda → även registreringskrediten på $25 borttagen (kräver ett minimiköp på $5, ingen gratis provperiod), `longcat` Preview avslutad + Flash-modeller utgångna → endast **LongCat-2.0**, omklassificerad som en engångskredit på **10M** tokens vid registrering (KYC krävs, inte återkommande).
-- **Poolsides direkta inferens avslutas (verifierat 2026-10-20):** den [officiella plattformen](https://platform.poolside.ai/) tillkännager nedstängning den **2026-10-31** och hänvisar användarna till att ladda ner modellerna från Hugging Face för egen hosting. Den direkta providern `poolside` är märkt med denna varning. Den handkurerade gratiskatalogen har inga direkta Poolside-poster; dess poster med Poolside-namn tillhör `kilo-gateway`. Detta tillkännagivande fastställer inte tillgängligheten för modeller som serveras av Kilo, Cline, NVIDIA eller andra gateways, så dessa listningar avvecklas inte på den grunden.
-- **Nya gratisproviders upptäckta:** ⭐ **Kilo Code** (`kilo-gateway` — roterande "Auto Free"-uppsättning: NVIDIA Nemotron 3-familjen, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 10 roterande gratis kodningsmodeller, uppdaterat 2026-10-20), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash permanent gratis + 20M registreringsbonus) samt `arcee-ai` Trinity Large Preview.
-- **Nya ärliga nivåer** (se Metodik): en _permanent-gratis-men-utan-tak_-kategori (verklig återkommande åtkomst, inget token-tak att räkna) och en _insättningsupplåsnings-boost_ (OpenRouter $10 → +24M/mån), båda redovisade **separat** så att de aldrig blåser upp rubriksiffran.
+- **Borttagen / ingen gratis nivå:** flyttas till [en egen avdelning](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` stängde av 2026-06-01 och `2.5 Pro` lämnade den fria nivån (2026-04); gratis nivå är nu** Endast Flash-familj** (2.5/3/3.1/3.5 Flash + Gemma). Katalogen nu** pooler** Flash-familjen (uppblåstes genom att räkna varje variant separat: 462M → 60M).
+- **Rättade siffror:** `cloudflare-ai` 122M →** 30 M** (real 10k-Neurons/day), `doubao` omklassificerad som en engångsregistreringskredit (ej återkommande), `llm7` 4M →** 150 miljoner** (dokumenterad 5M tokens/day), `together` "-Free" slutpunkter avbröts → $25 registreringskredit togs också bort (kräver $5 minsta köp, ingen gratis provperiod), `longcat` Förhandsvisning avslutad + Flash-modeller pensionerade →**LongCat-2,0** endast, omklassificeras som en engångsföreteelse** 10M**-token registreringskredit (KYC-gated, inte återkommande).
+- **Direkt slutledning vid poolen (verifierad 2026-10-20):** den [officiella plattformen](https://platform.poolside.ai/) meddelar avstängning på** 2026-10-31** och uppmanar användare att ladda ner sina modeller från Hugging Face för egen värd. Den direkta `poolside` leverantören bär denna varning. Den handkurerade gratiskatalogen har inga direkta poster vid poolen; dess Poolside-namngivna poster tillhör `kilo-gateway`. Det här tillkännagivandet fastställer inte tillgängligheten för modeller som serveras av Kilo, Cline, NVIDIA eller andra gateways, så dessa listor tas inte bort på grundval av detta.
+- **Nya gratisleverantörer upptäckt:** ⭐** Kilokod** (`kilo-gateway` — roterande "Auto Free" set: NVIDIA Nemotron 3 family, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 roterande gratiskodningsmodeller, uppdaterad 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash permanent gratis + 20M registreringsbonus), och `arcee-ai` Trinity Large Preview.
+- **Nya ärliga nivåer** (se Metod): en _permanently-free-but-uncapped_-kategori (riktig återkommande åtkomst, ingen token cap att räkna) och en _insättnings-upplåsningsboost_ (OpenRouter $10 → +24M/mo), båda dök upp** separat** så de blåser aldrig upp rubriken.
 
-> Den detaljerade tabellen per provider längre ner är **ögonblicksbilden från 2026-06-05**; ändringarna ovan åsidosätter den. Den levande, kanoniska källan är katalogen per modell `open-sse/config/freeModelCatalog.ts`.
+> Den detaljerade tabellen per leverantör längre ner är** 2026-06-05 ögonblicksbild** ; deltan ovan ersätter den. Den levande, kanoniska källan är katalogen per modell `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
@@ -112,8 +201,8 @@ avsiktligt.
 
 ## Metodik & varningar
 
-- Siffror är** uppskattningar** från varje leverantörs dokumenterade free-tier-gränser från och med** 2026-06-17** , samlat in av webbforskning. Gratis nivåer ändras hela tiden — återverifiera innan du förlitar dig på en figur.
-- **Vad en post faktiskt garanterar.** Ingen post har ett konfidensvärde per rad, och API tjänar ingen — behandla varje siffra ovan som en uppskattning av samma, ouppgivna kvalitet. Två fakta skiljer sig åt, eftersom de är sammanställda för hand snarare än antagna: 44 bidrag har ett oberoende dokumenterat hårt stopp (39 av dem är xKiro raderna, som alla delar en dagpenning), och 22 bidrag har en omedelbar utbildning. `hardStopGuaranteed` ställs bara in när leverantörens egna villkor säger att överskridandet av den kostnadsfria ersättningen avvisar begäran snarare än att tyst börja fakturera dig, med källan i en kommentar bredvid posten; den är aldrig standardinställd på `true`, och en post som ingen har verifierat förblir inställd. Så en saknad hårdstoppsflagga betyder "inte etablerad", inte "känd för att fakturera dig".**STRICT -läge** (opt-in `freeAccessPolicy=strict` routing guard) litar bara på poster som bär flaggan; varannan gratis nivå exkluderas som `no-hard-stop` (se `open-sse/services/autoCombo/strictZeroCostFilter.ts`). När vakten filtrerar en pool rapporterar den operatörssynliga loggen både antalet uteslutningar och dess `no-hard-stop` andel.
+- Siffror är** uppskattningar** från varje leverantörs dokumenterade free-tier-gränser, senast incheckad** 2026-11-23** för varje rad med en kvot. Gratis nivåer ändras hela tiden — återverifiera innan du förlitar dig på en figur.
+- **Vad en post faktiskt garanterar.** Ingen post har ett konfidensvärde per rad, och API tjänar ingen — behandla varje siffra ovan som en uppskattning av samma, ouppgivna kvalitet. Två fakta är olika, eftersom de är sammanställda för hand snarare än antagna: 89 bidrag har ett oberoende dokumenterat hårt stopp (39 av dem är xKiro raderna, som alla delar en dagpenning), och 67 bidrag har en omedelbar utbildning. `hardStopGuaranteed` ställs bara in när leverantörens egna villkor säger att överskridandet av den kostnadsfria ersättningen avvisar begäran snarare än att tyst börja fakturera dig, med källan i en kommentar bredvid posten; den är aldrig standardinställd på `true`, och en post som ingen har verifierat förblir inställd. Så en saknad hårdstoppsflagga betyder "inte etablerad", inte "känd för att fakturera dig".**STRICT -läge** (opt-in `freeAccessPolicy=strict` routing guard) litar bara på poster som bär flaggan; varannan gratis nivå exkluderas som `no-hard-stop` (se `open-sse/services/autoCombo/strictZeroCostFilter.ts`). När vakten filtrerar en pool rapporterar den operatörssynliga loggen både antalet uteslutningar och dess `no-hard-stop` andel.
 - `estMonthlyFreeTokens` = endast återkommande månatliga tokens.** Engångsregistreringskrediter återkommer inte** och räknas som 0. Avbrutna nivåer är också 0.
 - Daglig token cap → `monthly = daily × 30`. Endast RPD dokumenterad → `RPD × ~800 output tokens × 30`. Endast RPM/TPM (inget dagligt tak) →** utan tak** (se nedan).
 - **Fri tillgång, men ingen publicerad token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): dessa är rate/concurrency-limited. Vi klassificerar dem `recurring-uncapped` och** summera dem aldrig** — multiplicera `RPM × 24/7 × 30d` skulle producera ett fantasitak (inflationen vi förkastar). NVIDIAAPI är endast provanvändning; se dess ToS varning nedan.
@@ -123,15 +212,15 @@ avsiktligt.
 
 ---
 
-## Varför vår siffra är lägre än andra aggregatorers
+## Varför vårt antal är mindre än andra aggregators
 
-De flesta siffror för ”kostnadsfria token per månad” inom detta område är summor av etiketter per modell. Vår är avsiktligt inte det:
+De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etiketter per modell. Vårt är inte, med avsikt:
 
-- **Varje delad pott räknas en gång.** Mistrals kostnadsfria abonnemang ger en tilldelning på 1 miljard per månad och organisation; att ange den under fem modeller gör den inte till 5 miljarder. Summerad per modell skulle vår egen katalog visa **~7.4B** (omräknat 2026-09-03; denna siffra kontrolleras inte av CI — mät den på nytt varje gång katalogen ändras) — rubriken anger **~1.47B** eftersom det är vad ett konto hos varje leverantör faktiskt kan förbruka.
-- **Dagliga tak räknas om, men inte hastighetsgränser.** Ett dokumenterat tak för token per dag blir `× 30`; ett dokumenterat tak för förfrågningar per dag blir `RPD × ~800 tokens × 30`; en leverantör som endast publicerar förfrågningar per minut får **ingen** månadssiffra och anges som _utan tak_, aldrig som en del av summan. Att multiplicera en hastighetsgräns med drift dygnet runt är den uppblåsning vi vägrar göra.
-- **Kvoter bakom en regional identitetskontroll visas separat** (`+~6M behind regional identity verification`), eftersom de flesta läsare inte kan använda dem.
-- **Registreringskrediter gäller endast den första månaden** och redovisas som en andra siffra, aldrig inbakade i den återkommande siffran.
-- **Siffran upprätthålls av CI.** `npm run check:docs-counts` räknar om totalsummorna från katalogen och gör att bygget misslyckas när den här filen, README-filen eller budgetkortet avviker från dem.
+- **Varje delad pool räknas en gång.** Fem modeller bakom ett bidrag är ett bidrag, inte fem. Läsningen rad för rad av samma katalog, och varför vi trycker den, finns på [How we count](#how-we-count).
+- **Dagliga tak konverteras, priser inte.** En dokumenterad tokens/day cap blir `× 30`; en dokumenterad requests/day cap blir `RPD × ~800 tokens × 30`; en leverantör som bara publicerar förfrågningar per minut har** inga** månadssiffra och anges som _uncapped_, aldrig summerad. Att multiplicera en räntegräns med 24/7 är den inflation vi vägrar.
+- **Kvoter bakom en regional identitetskontroll visas isär** (+~ 12M bakom regional identitetsverifiering), eftersom de flesta läsare inte kan använda dem.
+- **Registreringskrediter är endast första månaden** och rapporteras som en andra siffra, aldrig blandas in i det stadiga siffran.
+- **Vad läkarkontrollen gör.** `npm run check:docs-counts` (release-läge) beräknar om den verkliga siffran, den första månadssiffran och de två rad-för-rad-summorna från katalogen och misslyckas när README, denna sida eller Free Tiers Guide skriver ut ett annat värde eller skriver ut den stora figuren utan dess etikett och den riktiga. Budgetkortet dras om från samma fakta vid release.
 
 ---
 
@@ -240,74 +329,98 @@ De flesta siffror för ”kostnadsfria token per månad” inom detta område ä
 
 ---
 
-## Frinivå per leverantör (Bytez/Nous kontrollerad 2026-10-15; reviderade rader 2026-09-02; andra 2026-06-17)
+## Gratisnivå per leverantör (katalog granskad 2026-12-16)
 
-> Återskapad från katalogen per modell (`open-sse/config/freeModelCatalog.ts`), pooldeduped. Sorterat efter återkommande stadiga tokens/mo. `uncapped*` = permanent gratis men ingen publicerad token cap (rate/concurrency-limited) — verklig åtkomst,** inte** summeras i rubriken. `—` = endast kredit / nyckellös / ej token-kvantifierbar.
+> Genereras från katalogen per modell (`open-sse/config/freeModelCatalog.data.ts`) av den härledda uppdateringen. För att ändra en rad, ändra katalogen; redigeringar här skrivs över. Rader med en offentlig månatlig tokensumma kommer först, högsta totala först. Sedan kommer obegränsade erbjudanden med högsta första månadskredit, återkommande erbjudanden utan offentlig månadssumma från leverantören ID, återkommande krediterbjudanden från leverantören ID, registreringskrediter med högsta första månadskredit och nyckellösa erbjudanden från leverantören ID. Lika belopp beställs av leverantören ID, med saknade krediter sist. `uncapped*` betyder återkommande fri tillgång utan ett publicerat tokentak och bidrar inte med några månatliga tokens till den offentliga summan. `not counted` betyder att ett återkommande erbjudande inte har någon positiv offentlig månatlig kvot i katalogen. `not counted` följt av (`avoid`) markerar återkommande kvoter som uteslutits av deras ToS -dom. `behind a … check` betyder att varje ledig post för leverantören är gated, med den första tillämpliga grinden som visas. `—` betyder att katalogen inte har något offentligt tokenbelopp för den cellen. Leverantörer vars erbjudande upphörde är i [Removed/No free tier](#removed--no-free-tier).
 
-| Leverantör       | Gratis typ          | Stadig tokens/mo | Första månadens kredit | ToS          | Modeller |
-| ---------------- | ------------------- | ---------------- | ---------------------- | ------------ | -------- |
-| `mistral`        | återkommande        | ~ 1.00B          | —                      | försiktighet | 5        |
-| `nara`           | återkommande        | ~ 210M           | —                      | försiktighet | 8        |
-| `llm7`           | återkommande        | ~ 150M           | —                      | försiktighet | 4        |
-| `xkiro`          | återkommande        | ~ 150M           | —                      | försiktighet | 39       |
-| `longcat`        | en gång             | —                | 10M                    | försiktighet | 1        |
-| `cerebras`       | en gång             | —                | $5 kredit              | försiktighet | 2        |
-| `cloudflare-ai`  | återkommande        | ~ 30M            | —                      | försiktighet | 9        |
-| `groq`           | återkommande        | ~ 30M            | —                      | försiktighet | 5        |
-| `api-airforce`   | återkommande        | ~ 24M            | —                      | försiktighet | 7        |
-| `bluesminds`     | återkommande        | ~ 7M             | —                      | tvetydig     | 22       |
-| `sambanova`      | återkommande        | ~ 6M             | —                      | försiktighet | 5        |
-| `arcee-ai`       | återkommande        | ~ 5M             | —                      | försiktighet | 1        |
-| `bazaarlink`     | återkommande        | ~ 4M             | —                      | försiktighet | 32       |
-| `openrouter`     | återkommande        | ~ 1M             | —                      | försiktighet | 1        |
-| `cohere`         | återkommande        | ~ 800K           | —                      | försiktighet | 6        |
-| `huggingchat`    | återkommande        | ~ 500K           | —                      | försiktighet | 4        |
-| `morph`          | återkommande        | ~ 400K           | —                      | ok           | 2        |
-| `huggingface`    | återkommande        | ~ 200K           | —                      | försiktighet | 6        |
-| `kiro`           | återkommande        | ~ 25K            | —                      | undvika      | 12       |
-| `glm-cn`         | utan tak            | utan tak\*       | ~ 20M                  | ok           | 4        |
-| `baidu`          | utan tak            | utan tak\*       | —                      | försiktighet | 1        |
-| `gemini`         | utan tak            | utan tak\*       | —                      | försiktighet | 4        |
-| `kilo-gateway`   | utan tak            | utan tak\*       | —                      | försiktighet | 7        |
-| `opencode-zen`   | utan tak            | utan tak\*       | —                      | försiktighet | 10       |
-| `tencent`        | utan tak            | utan tak\*       | —                      | försiktighet | 1        |
-| `vertex`         | registreringskredit | —                | ~ 300M                 | försiktighet | 10       |
-| `agentrouter`    | registreringskredit | —                | ~ 200M                 | försiktighet | 4        |
-| `predibase`      | registreringskredit | —                | ~ 25M                  | försiktighet | 1        |
-| `doubao`         | registreringskredit | —                | ~ 15M                  | tvetydig     | 1        |
-| `ai21`           | registreringskredit | —                | ~ 10M                  | undvika      | 2        |
-| `deepseek`       | registreringskredit | —                | ~ 5M                   | ok           | 2        |
-| `hyperbolic`     | registreringskredit | —                | ~ 5M                   | ok           | 8        |
-| `nscale`         | registreringskredit | —                | ~ 5M                   | försiktighet | 6        |
-| `bytez`          | kredit (rec.)       | —                | okänd                  | tvetydig     | 1        |
-| `deepinfra`      | registreringskredit | —                | ~ 1M                   | försiktighet | 22       |
-| `fireworks`      | registreringskredit | —                | ~ 1M                   | undvika      | 10       |
-| `nebius`         | registreringskredit | —                | ~ 1M                   | försiktighet | 1        |
-| `qoder`          | registreringskredit | —                | ~ 1M                   | försiktighet | 14       |
-| `scaleway`       | registreringskredit | —                | ~ 1M                   | ok           | 6        |
-| `novita`         | registreringskredit | —                | ~ 500K                 | försiktighet | 1        |
-| `agy`            | nyckellös           | —                | —                      | undvika      | 16       |
-| `baichuan`       | nyckellös           | —                | —                      | tvetydig     | 1        |
-| `blackbox`       | nyckellös           | —                | —                      | undvika      | 6        |
-| `coze`           | nyckellös           | —                | —                      | undvika      | 1        |
-| `duckduckgo-web` | nyckellös           | —                | —                      | undvika      | 6        |
-| `freemodel-dev`  | nyckellös           | —                | —                      | okänd        | 4        |
-| `friendliai`     | nyckellös           | —                | —                      | undvika      | 2        |
-| `iflytek`        | nyckellös           | —                | —                      | undvika      | 1        |
-| `inference-net`  | nyckellös           | —                | —                      | försiktighet | 3        |
-| `liquid`         | nyckellös           | —                | —                      | okänd        | 1        |
-| `monsterapi`     | nyckellös           | —                | —                      | tvetydig     | 1        |
-| `muse-spark-web` | nyckellös           | —                | —                      | undvika      | 3        |
-| `nlpcloud`       | nyckellös           | —                | —                      | undvika      | 1        |
-| `nvidia`         | utan tak            | utan tak\*       | —                      | försiktighet | 3        |
-| `pollinations`   | nyckellös           | —                | —                      | försiktighet | 31       |
-| `publicai`       | nyckellös           | —                | —                      | försiktighet | 3        |
-| `reka`           | nyckellös           | —                | —                      | försiktighet | 2        |
-| `sensenova`      | nyckellös           | —                | —                      | försiktighet | 1        |
-| `sparkdesk`      | nyckellös           | —                | —                      | försiktighet | 1        |
-| `stepfun`        | nyckellös           | —                | —                      | ok           | 1        |
-| `t3-web`         | nyckellös           | —                | —                      | undvika      | 23       |
-| `uncloseai`      | nyckellös           | —                | —                      | försiktighet | 3        |
+| Leverantör       | Gratis typ          | Riktig tokens/mo                     | Första månadens kredit | ToS          | Modeller |
+| ---------------- | ------------------- | ------------------------------------ | ---------------------- | ------------ | -------- |
+| `groq`           | återkommande        | ~ 24M (4 kepsar per modell)          | —                      | försiktighet | 4        |
+| `cloudflare-ai`  | återkommande        | ~ 23M                                | —                      | försiktighet | 6        |
+| `dreamprompting` | återkommande        | ~ 15M                                | —                      | försiktighet | 1        |
+| `xkiro`          | återkommande        | ~ 15M                                | —                      | försiktighet | 38       |
+| `plugsky`        | återkommande        | ~ 7,5 miljoner                       | —                      | försiktighet | 2        |
+| `zylo-api`       | återkommande        | ~ 6M                                 | —                      | försiktighet | 10       |
+| `requesty`       | återkommande        | ~ 4,8M                               | —                      | försiktighet | 5        |
+| `routeway`       | återkommande        | ~ 4,8M                               | —                      | försiktighet | 7        |
+| `gitlawb`        | återkommande        | ~ 3,6M                               | —                      | ok           | 1        |
+| `onomeo`         | återkommande        | ~ 3,5 miljoner                       | —                      | försiktighet | 6        |
+| `jamaibase`      | återkommande        | ~ 3M                                 | —                      | tvetydig     | 1        |
+| `meldport`       | återkommande        | ~ 3M                                 | —                      | försiktighet | 6        |
+| `dgrid`          | återkommande        | ~ 2,4M                               | —                      | försiktighet | 1        |
+| `naga-ac`        | återkommande        | ~ 2,4M                               | —                      | försiktighet | 13       |
+| `bee-heossi`     | återkommande        | ~ 2M                                 | —                      | försiktighet | 1        |
+| `lucidity`       | återkommande        | ~ 1,9M                               | —                      | försiktighet | 8        |
+| `synap`          | återkommande        | ~ 1,5 miljoner                       | —                      | försiktighet | 1        |
+| `bazaarlink`     | återkommande        | ~ 1,4M                               | —                      | försiktighet | 1        |
+| `hanzo`          | återkommande        | ~ 1,2M                               | —                      | försiktighet | 1        |
+| `inferbase`      | återkommande        | ~ 1,2M                               | —                      | försiktighet | 1        |
+| `kenari`         | återkommande        | ~ 1,2M                               | —                      | försiktighet | 15       |
+| `kiosapi`        | återkommande        | ~ 1,2M                               | —                      | försiktighet | 3        |
+| `meganova-ai`    | återkommande        | ~ 1,2M                               | —                      | försiktighet | 8        |
+| `openrouter`     | återkommande        | ~ 1,2M                               | —                      | försiktighet | 10       |
+| `septor`         | återkommande        | ~ 1,2M                               | —                      | försiktighet | 47       |
+| `cohere`         | återkommande        | ~ 800K                               | —                      | försiktighet | 6        |
+| `free-ai`        | återkommande        | ~ 800K                               | —                      | ok           | 10       |
+| `sambanova`      | återkommande        | ~ 480K                               | —                      | försiktighet | 2        |
+| `morph`          | återkommande        | ~ 160K                               | —                      | ok           | 2        |
+| `rewind`         | återkommande        | ~ 150K                               | —                      | försiktighet | 1        |
+| `miapi`          | återkommande        | ~ 80K                                | —                      | försiktighet | 1        |
+| `agy`            | utan tak            | utan tak\*                           | —                      | undvika      | 4        |
+| `aihubmix`       | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `anyapi`         | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
+| `bigmodel`       | utan tak            | bakom en telefonkontroll             | —                      | försiktighet | 6        |
+| `empiriolabs`    | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
+| `gemini`         | utan tak            | utan tak\*                           | —                      | försiktighet | 7        |
+| `gizmo`          | utan tak            | bakom en regionkontroll              | —                      | försiktighet | 6        |
+| `iflytek`        | utan tak            | utan tak\*                           | —                      | undvika      | 1        |
+| `infron`         | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `kilo-gateway`   | utan tak            | utan tak\*                           | —                      | försiktighet | 4        |
+| `kilocode`       | utan tak            | utan tak\*                           | —                      | försiktighet | 12       |
+| `llm-kiwi`       | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `merkium`        | utan tak            | utan tak\*                           | —                      | ok           | 7        |
+| `mixlayer`       | utan tak            | utan tak\*                           | —                      | ok           | 1        |
+| `nlpcloud`       | utan tak            | utan tak\*                           | —                      | undvika      | 1        |
+| `nvidia`         | utan tak            | utan tak\*                           | —                      | försiktighet | 7        |
+| `opper`          | utan tak            | utan tak\*                           | —                      | ok           | 4        |
+| `sealion`        | utan tak            | utan tak\*                           | —                      | ok           | 5        |
+| `siliconflow-cn` | utan tak            | bakom en KYC check                   | —                      | försiktighet | 2        |
+| `sparkdesk`      | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `tokenharbor`    | utan tak            | utan tak\*                           | —                      | försiktighet | 2        |
+| `typhoon`        | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `zai`            | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
+| `zro`            | utan tak            | utan tak\*                           | —                      | ok           | 1        |
+| `aion`           | återkommande        | bakom en kortcheck                   | —                      | ok           | 6        |
+| `gigachat`       | återkommande        | bakom en telefonkontroll             | —                      | försiktighet | 2        |
+| `gonka-broker`   | återkommande        | bakom en telefonkontroll             | —                      | ok           | 3        |
+| `kiro`           | återkommande        | inte räknas (`avoid`)                | —                      | undvika      | 7        |
+| `modelscope`     | återkommande        | bakom en regional identitetskontroll | —                      | försiktighet | 2        |
+| `nabh-cloud`     | återkommande        | inte räknas                          | —                      | försiktighet | 1        |
+| `nara`           | återkommande        | bakom en Telegram check              | —                      | försiktighet | 1        |
+| `navy`           | återkommande        | bakom en Discord check               | —                      | försiktighet | 5        |
+| `t3-web`         | återkommande        | inte räknas (`avoid`)                | —                      | undvika      | 23       |
+| `bytez`          | kredit (rec.)       | —                                    | —                      | tvetydig     | 1        |
+| `dahl`           | registreringskredit | —                                    | 100 miljoner           | försiktighet | 3        |
+| `regolo`         | registreringskredit | —                                    | 30 M                   | ok           | 1        |
+| `gonkarouter`    | registreringskredit | —                                    | 1M                     | försiktighet | 3        |
+| `agentrouter`    | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `ai21`           | registreringskredit | —                                    | —                      | undvika      | 2        |
+| `alibaba`        | registreringskredit | —                                    | —                      | försiktighet | 2        |
+| `alibaba-cn`     | registreringskredit | —                                    | —                      | försiktighet | 3        |
+| `byteplus`       | registreringskredit | —                                    | —                      | försiktighet | 14       |
+| `cerebras`       | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `crazyrouter`    | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `doubao`         | registreringskredit | —                                    | —                      | tvetydig     | 3        |
+| `freemodel-dev`  | registreringskredit | —                                    | —                      | okänd        | 4        |
+| `monsterapi`     | registreringskredit | —                                    | —                      | tvetydig     | 1        |
+| `publicai`       | registreringskredit | —                                    | —                      | försiktighet | 2        |
+| `qoder`          | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `scaleway`       | registreringskredit | —                                    | —                      | ok           | 3        |
+| `sensenova`      | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `vertex`         | registreringskredit | —                                    | —                      | försiktighet | 5        |
+| `aihorde`        | nyckellös           | —                                    | —                      | ok           | 2        |
+| `duckduckgo-web` | nyckellös           | —                                    | —                      | undvika      | 6        |
+| `muse-spark-web` | nyckellös           | —                                    | —                      | undvika      | 3        |
 
 ---
 
@@ -341,7 +454,7 @@ De flesta siffror för ”kostnadsfria token per månad” inom detta område ä
 - **`exa-search`** — katalogen skickar freeNote "(ingen)" men Exa har en dokumenterad återkommande gratisnivå på 1 000 requests/month. Detta är ett betydande gap — den fria nivån finns och är permanent.
 - **`featherless-ai`** — Vårt levererade freeNote säger "Free tier available" men det finns ingen allmän gratis tier. Den enda gratis tillgången är genom ett invitation/application-based Builder Series-program, som inte är en standard gratis...
 - **`firecrawl`** — Vår katalog skickade freeNote "(ingen)", vilket innebär att det inte finns någon gratis nivå. I verkligheten har Firecrawl en dokumenterad återkommande gratisplan med 1 000 credits/month — katalogposten är felaktig.
-- **`freemodel-dev`** — Vårt levererade freeNote är "(ingen)" — detta var troligen en platshållare som betyder att leverantören ännu inte var katalogiserad. I själva verket har leverantören ett krediterbjudande på $300 engångsprov. Detta är dock bl.a.
+- **`freemodel-dev`** — Vårt levererade freeNote är "(ingen)" — detta var troligen en platshållare som betyder att leverantören ännu inte var katalogiserad. I verkligheten har leverantören ett krediterbjudande på $300 engångsprov. Detta är dock bl.a.
 - **`friendliai`** — Den levererade freeNote ("Free tier for serverless inference") är delvis korrekt men missvisande. Det finns fri tillgång via Tier 0 och gratisdesignade modeller, men prisgränserna är odefinierade och ...
 - **`gemini`** — Den levererade freeNote säger "1 500 req/day för Gemini 2.5 Flash" — detta var korrekt före december 2025. Google sänkte fria nivågränser med 50-80 % i december 2025, vilket minskade Gemini 2.5 Flash från 1 500 R...
 - **`gitlawb`** — Den levererade freeNote "Free tier available" är faktiskt inaktuell. Den ursprungliga gratis MiMo åtkomsten togs bort i maj 2026; det enda återstående "gratis" alternativet är en tillfällig kampanjmodell (Nemotron 3 U...
@@ -355,6 +468,7 @@ De flesta siffror för ”kostnadsfria token per månad” inom detta område ä
 - **`jina-reader`** — Vårt levererade freeNote var "(ingen)", vilket är felaktigt. Jina Reader har haft en offentligt dokumenterad gratis nivå sedan lanseringen: nyckelfri åtkomst på 20 RPM plus ett 10 miljoner engångs-tokenbeviljande med en gratis API nyckel. …
 - **`kiro`** — katalogen skickade freeNote "(ingen)" — men Kiro har en dokumenterad, evig gratisnivå på 50 credits/month. Gratisnivån har funnits sedan Kiro offentliga lansering (prissättning formaliserad ~ oktober 2025). Detta är en …
 - **`llm7`** — Prisgränserna har ökat från den levererade freeNote (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Anspråket "ingen registrering krävs" är nu föråldrat — en gratis token från token.llm7.io krävs nu (tho...
+- **`logfare`** — Logfare stängdes den 17 december 2026: dess hemsida säger "Logfare har stängts av" och att "den 17 december 2026 blev platsen och API n mörk" och `GET /v1/models` returnerar nu en enda `logfare/shut-down` gravstensmodell. Leverantören har varit** helt borttagen** från katalogen (registret, API-nyckelinmatning, upptäcktsuppsättning och frimodellkatalog); dess prefix förblir i `RUNTIME_RETIRED_PROVIDER_IDS` som en gravsten så inaktuella stift stängs inte istället för att falla tillbaka till en kombination med suffix eller till en ersättningsnod — som matchar prejudikatet för borttagning av döda tjänster (`phind`). Detta är inte en operatörsnedtagning, så det finns ingen `REMOVED_PROVIDERS.md` post.
 - **`longcat`** — Den offentliga preview/beta upphörde och Flash-modellerna togs i pension; bara GA `LongCat-2.0` finns kvar. Den fria nivån är en** engångsbidrag på 10 miljoner token** upplåst efter kontoregistrering +**KYC verifiering** — det gör det** inte** återställ dagligen eller månadsvis. Utöver bidraget är det pay-as-you-go.
 - **`mistral`** — Den levererade freeNote ("Free Experiment tier: rate-limited access to all models") är riktad korrekt men underskattad. Den nuvarande verkligheten lägger till specifika dokumenterade gränser: 2 RPM, 500K TPM, 1B tokens/...
 - **`monsterapi`** — Den levererade freeNote säger "Gratis krediter för decentraliserad GPU inferens" vilket är delvis korrekt — det finns engångsprovkrediter vid registrering. Den återkommande gratisnivån har dock 0 credits/month…
@@ -362,7 +476,7 @@ De flesta siffror för ”kostnadsfria token per månad” inom detta område ä
 - **`muse-spark-web`** — Den levererade freeNote ("Gratis med inloggning — Meta AI plattform med Llama -modeller") är i stort sett korrekt när det gäller inloggningskrav och Llama modellåtkomst. Ingen åtdragning av den fria nivån upptäcktes; det r…
 - **`nlpcloud`** — Den levererade freeNote säger "Trial credits for new accounts", vilket innebär en engångstest. I verkligheten är NLP Clouds gratisnivå en återkommande månatlig gratisplan (10 000 requests/month), inte testkredit...
 - **`nomic`** — Vårt levererade freeNote säger "Free Nomic Embed API" utan kvalifikationer, vilket innebär pågående fri tillgång. Verkligheten är en engångskredit på 1 miljoner token endast — efter att tokenbudgeten är förbrukad, betalda subventioner...
-- **`nous-research`** — Omkontrollerad 2026-10-15: [Nous Portal Free-planen](https://portal.nousresearch.com/) erbjuder gratis modeller med $0 månatliga krediter, men etablerar inte fri åtkomst för Hermes-4-405B eller Hermes-4-70B. Båda overifierade posterna exkluderas från den levererade gratiskatalogen. Detta slår inte fast att Nous inte har några gratis modeller.
+- **`nous-research`** — Omkontrollerad 2026-10-15: [Nous Portal Free-planen](https://portal.nousresearch.com/) erbjuder gratis modeller med $0 månatliga krediter, men etablerar inte fri åtkomst för Hermes-4-405B eller Hermes-4-70B. Båda overifierade posterna exkluderas från den levererade gratiskatalogen. Detta slår inte fast att Nous inte har några gratis modeller. Eftersom #19562 läser gratisimporten Nous livemodelllista på samma sätt som SiliconFlow:s (#17028): en modell vars live-id slutar på `:free` importeras som gratis, och en explicit betald flagga eller ett positivt pris i samma ingång veto mot den. Hermes-4 är gratis endast om Nous egen modelllista markerar det så.
 - **`nvidia`** — De två aktiva fria katalogändpunkterna (Gemma 4 31B och Nemotron 3.5 Super VL) klassificeras som `recurring-uncapped`: [NVIDIAFAQ](https://docs.api.nvidia.com/nim/docs/product) ger utvecklarprogrammets medlemmar gratis API åtkomst för prototypframställning, och deras modellsidor annonserar gratis endpoints. Ett konto och API nyckel krävs. [Meddelandet om kataloghastighetsbegränsning](https://build.nvidia.com/search) publicerar upp till 40 RPM och 10 000 requests/day, med förbehåll för modell- och trafikbegränsning; den publicerar ingen numerisk token-tillåtelse. Noll token/credit belopp betyder okvantifierad åtkomst, inte obegränsad genomströmning eller en faktureringsgaranti. Restriktioner för provanvändning kvarstår (`tos: caution`); testvillkoren kan tillåta krediter. Den pensionerade `openai/gpt-oss-120b` legacy-raden hanteras separat i [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) och exkluderas från de två aktiva modellerna ovan.
 - **`ollama-cloud`** — Reviderad 2026-11-09 (#19334): Ollama avslutade sin gratisnivå och överförde alla molnmodeller till pay-as-you-go per token (https://ollama.com/pricing). Borttagen från den fria katalogen.
 - **`openrouter`** — RPD skärptes från 200 till 50 för nollkreditkonton (RPM oförändrad vid 20). Kataloganteckningen var korrekt på RPM men överskattade RPD med 4x för baslinjen utan krediter.** Runtime tracking (#6842)** : detta är inte längre bara en statisk notering — `open-sse/services/openrouterQuotaFetcher.ts` omröstningar `/api/v1/key` + `/api/v1/credits` för per nyckel kredit cap/remaining/reset och daily/weekly/monthly USD spend, och `open-sse/services/openrouterFreeWindow.ts` spårar lokalt `:free` -model 50-eller-1000-per-dag + 20 RPM fönster som beskrivs ovan (korrigerade från `X-RateLimit-*` 429-svarshuvuden), →.
@@ -372,12 +486,12 @@ De flesta siffror för ”kostnadsfria token per månad” inom detta område ä
 - **`publicai`** — Den levererade freeNote ("Free community inference tier") är i stort sett korrekt men underskattar specificiteten: hastighetsgränsen på 20 RPM är nu dokumenterad. Ingen större åtstramning hittades; tjänsten är fortfarande fri...
 - **`puter`** —** Helt borttagen** från katalogen (register, executor, frimodellkatalog och API-nyckel) på begäran av Puters ägare (Nariman Jelveh) — se prejudikatet för borttagning av döda tjänster ovan (`phind`).
 - **`qoder`** — Vår katalog skickar freeNote "(ingen)", men Qoder har en gratis nivå: en Community Edition med obegränsade slutföranden av grundmodeller (daglig gräns, ospecificerad gräns) plus en engångs 14-day/300-credit Pr...
-- **`sambanova`** — Vår skickade lapp beskrev endast engångskrediten på $5 (30 dagars giltighet). Den nuvarande verkligheten inkluderar en permanent återkommande gratis nivå med dokumenterade hastighetsgränser (20 RPM, 20 RPD, 200k TPD) som pers...
+- **`sambanova`** — Vårt skickade brev beskrev endast engångskrediten på $5 (30 dagars giltighet). Den nuvarande verkligheten inkluderar en permanent återkommande gratis nivå med dokumenterade hastighetsgränser (20 RPM, 20 RPD, 200k TPD) som pers...
 - **`sensenova`** — Vårt levererade freeNote säger "Gratis SenseTime -modeller" vilket är vagt men riktrikt korrekt — fri tillgång existerar. Verkligheten är dock mer nyanserad: fri tillgång är en tidsbegränsad offentlig beta (Token...
 - **`serper-search`** — Den levererade freeNote säger "(ingen)" vilket är delvis korrekt. — det finns ingen återkommande gratis plan — men Serper erbjuder 2 500 engångsprovkrediter vid registrering. Kataloganteckningen skulle kunna vara mer exakt...
-- **`siliconflow`** — Uppdaterad 2026-10-18 (#17028): registreringskrediten är en engångstest, inte en återkommande kostnadsfri plan. Tio fakturerbara flaggskepps-ID har tagits bort från den statiska gratiskatalogen. Vissa modeller kan fortfarande vara märkta som lediga av SiliconFlow live per-modell-katalog; import- och gratismärket kräver det beviset (med alla positiva priser som veto mot det). Ingen statisk obegränsad gratiskvot görs anspråk på.
+- **`siliconflow`** — Uppdaterad 2026-10-18 (#17028): registreringskrediten är en engångstest, inte en återkommande gratisplan. Tio fakturerbara flaggskepps-ID har tagits bort från den statiska gratiskatalogen. Vissa modeller kan fortfarande vara märkta som lediga av SiliconFlow live per-modell-katalog; import- och gratismärket kräver det beviset (med alla positiva priser som veto mot det). Ingen statisk obegränsad gratiskvot görs anspråk på.
 - **`sparkdesk`** — matchar delvis — den levererade freeNote "Gratis iFlytek Spark-modeller" är korrekt genom att Spark Lite är permanent gratis, men underskattar begränsningen (2 QPS per app ID) och överskattar omfattningen (endast S...
-- **`stepfun`** — De levererade freeNote "Gratis Step-2 modellerna" är inaktuella. Step-2 LLM fri tillgång erbjuds inte längre; plattformen har övergått till steg 3.x-modeller på betald per token-basis utan gratis LLM nivå. Endast…
+- **`stepfun`** — Den levererade freeNote "Gratis Step-2 modellerna" är inaktuell. Step-2 LLM fri tillgång erbjuds inte längre; plattformen har övergått till steg 3.x-modeller på betald per token-basis utan gratis LLM nivå. Endast…
 - **`t3-web`** — Den levererade freeNote är i stort sett korrekt (begränsad modellåtkomst, Pro låser upp 50 + -modeller för $8/month), men missar två viktiga uppdateringar: (1) gratisnivån återställs nu dagligen istället för månadsvis (ändrat runt...
 - **`tavily-search`** — Catalog skickar freeNote "(ingen)" vilket innebär att det inte finns någon gratis nivå, men Tavily erbjuder faktiskt en dokumenterad återkommande gratis nivå på 1 000 credits/month utan att kreditkort krävs. Detta är en betydande diskretion...
 - **`tencent`** — Matchar i stort sett — den levererade freeNote ("Gratis Hunyuan Lite-modeller") är korrekt. Hunyuan-lite har varit permanent gratis sedan maj 2024 och förblir så från 2026. Kataloganteckningen undersäljer detaljerna...

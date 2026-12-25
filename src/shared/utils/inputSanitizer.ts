@@ -11,8 +11,10 @@ import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import { resolveBlockThreshold, shouldBlockDetections } from "@/shared/utils/injectionSeverity";
 import { PII_REQUEST_TYPE_ALIASES } from "@/shared/constants/piiTypes";
+import { collectResponsesToolOutput } from "@/shared/utils/responsesToolOutput";
 import type { CompiledPiiRule } from "@/shared/utils/piiCustomPatterns";
 import { buildGdprPopiaRules, precedingContext } from "@/shared/utils/piiPatterns";
+import { buildSharedPiiRule, type SharedPiiPatternName } from "@/shared/utils/piiCommonPatterns";
 
 // ─── Prompt Injection Patterns ───────────────────────────────────────
 
@@ -118,6 +120,12 @@ const SCAN_GAP = "\n[GAP]\n";
 
 // ─── PII Patterns ────────────────────────────────────────────────────
 
+/** A pattern the response sanitizer shares (piiCommonPatterns.ts), in the request rule shape. */
+function sharedRequestRule(name: SharedPiiPatternName) {
+  const rule = buildSharedPiiRule(name);
+  return { name: rule.name, pattern: rule.regex, replacement: rule.replacement };
+}
+
 /** @type {Array<{name: string, pattern: RegExp, replacement: string, validate?: (match: string, context: string) => boolean}>} */
 const PII_PATTERNS = [
   {
@@ -163,6 +171,7 @@ const PII_PATTERNS = [
     replacement: rule.replacement,
     validate: rule.validate,
   })),
+  sharedRequestRule("phone_us"),
   {
     name: "phone_br",
     pattern: /\b\(?\d{2}\)?\s?\d{4,5}-?\d{4}\b/g,
@@ -173,6 +182,10 @@ const PII_PATTERNS = [
     pattern: /\b\d{3}-\d{2}-\d{4}\b/g,
     replacement: "[SSN_REDACTED]",
   },
+  sharedRequestRule("ip_address"),
+  sharedRequestRule("ipv6_address"),
+  sharedRequestRule("aws_key"),
+  sharedRequestRule("api_key_generic"),
 ];
 
 // ─── Configuration ────────────────────────────────────────────────────
@@ -181,7 +194,7 @@ const PII_PATTERNS = [
  * Get sanitizer configuration. Dashboard-set DB overrides win over the env vars
  * so the Feature Flags UI actually controls these flags (DB > ENV > default,
  * matching resolveFeatureFlag and the INJECTION_GUARD_MODE reader in
- * promptInjection.ts). DB-only reads here preserve the env fallback chain and
+ * guardrails/injectionMode.ts). DB-only reads here preserve the env fallback chain and
  * defaults when no override is stored; an unavailable flag store falls back to
  * the env-based behavior.
  * @returns {{ enabled: boolean, mode: string, piiRedaction: boolean }}
@@ -257,21 +270,27 @@ function collectPartText(part, contents) {
 function extractMessageContents(body) {
   const contents: string[] = [];
 
-  const messageSource = body.messages !== undefined ? body.messages : body.input;
-  const messages = Array.isArray(messageSource)
-    ? messageSource
-    : messageSource === undefined || messageSource === null
-      ? []
-      : [messageSource];
-  for (const msg of messages) {
-    if (typeof msg === "string") {
-      contents.push(msg);
-    } else if (msg && typeof msg.content === "string") {
-      contents.push(msg.content);
-    } else if (msg && Array.isArray(msg.content)) {
-      for (const part of msg.content) {
-        collectPartText(part, contents);
+  // Scan `messages` and `input` both: a body can carry the two, and the Responses
+  // translator builds the upstream prompt from `input` even when `messages` is set.
+  // A string `input` is covered here too, so it is not pushed a second time below.
+  for (const source of [body.messages, body.input]) {
+    const messages = Array.isArray(source)
+      ? source
+      : source === undefined || source === null
+        ? []
+        : [source];
+    for (const msg of messages) {
+      if (typeof msg === "string") {
+        contents.push(msg);
+      } else if (msg && typeof msg.content === "string") {
+        contents.push(msg.content);
+      } else if (msg && Array.isArray(msg.content)) {
+        for (const part of msg.content) {
+          collectPartText(part, contents);
+        }
       }
+      // A Responses tool result carries its payload on the item, not on `content`.
+      collectResponsesToolOutput(msg, contents);
     }
   }
 
@@ -284,7 +303,6 @@ function extractMessageContents(body) {
     }
   }
 
-  if (typeof body.input === "string") contents.push(body.input);
   if (typeof body.prompt === "string") contents.push(body.prompt);
   else if (Array.isArray(body.prompt))
     for (const p of body.prompt) {

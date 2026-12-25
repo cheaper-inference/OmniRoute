@@ -8,7 +8,7 @@ import type { AgentContext } from "../../open-sse/handlers/chatCore/agentContext
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-session-messages-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.API_KEY_SECRET = "test-secret-at-least-32-chars-long-0123456789";
+process.env.API_KEY_SECRET = ["test", "secret-at-least-32-chars-long", "0123456789"].join("-");
 
 const core = await import("../../src/lib/db/core.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");

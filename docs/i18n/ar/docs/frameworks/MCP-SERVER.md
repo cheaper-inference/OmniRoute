@@ -4,9 +4,9 @@
 
 ---
 
-> خادم Model Context Protocol يضم 110 أدوات تغطي عمليات التوجيه، وذاكرة التخزين المؤقت، والضغط، والذاكرة، والمهارات، والوكيل، والمجموعة، وRadar، ومصادر السياق.
+> خادم Model Context Protocol يضم 129 أدوات تغطي عمليات التوجيه، وذاكرة التخزين المؤقت، والضغط، والذاكرة، والمهارات، والوكيل، والمجموعة، وRadar، ومصادر السياق.
 >
-> مصدر الحقيقة: يحسب `open-sse/mcp-server/server.ts` **110 أدوات فريدة** باستخدام `countUniqueMcpTools()`: عددها 45 تعريفًا أساسيًا (بما في ذلك أدوات دورة حياة CCR الست، وثلاثية agent-skills، و`omniroute_radar_catalog`، و`omniroute_x_search`)، بالإضافة إلى الذاكرة (3)، والمهارات (4)، ومهارات GitHub ‏(3)، والمجموعة (6)، والتلعيب (8)، والإضافات (8)، وNotion ‏(6)، وObsidian ‏(22)، والمحتوى المحلي (3)، وأداتَي ضغط متاحتين فقط في RTK.
+> مصدر الحقيقة: `open-sse/mcp-server/server.ts` يحسب أسماء الأدوات المميزة باستخدام `countUniqueMcpTools()`. فهو يجمع التعريفات الأساسية في `schemas/tools.ts` مع الذاكرة، والمهارات، ومهارات الوكيل، ومهارات GitHub ، وتجمع، واللعب، والمكونات الإضافية، Notion، و Obsidian، والمدونة المحلية، والضغط، ووحدات Rosebud. يتم احتساب الأداة المحددة في أكثر من وحدة مرة واحدة. بالنسبة للرقم الحالي، قم بتشغيل `npm run facts -- --key=code.mcpTools` من مصدر الخروج.
 
 ## تثبيت
 
@@ -37,27 +37,31 @@ omniroute mcp restart                                 # resets active sse/stream
 
 `mcp enable`/`mcp disable` PATCH نفس `mcpEnabled` (واختياريًا `mcpTransport`) يتم تبديل إعداد لوحة القيادة عبر `/api/settings`. يستدعي `mcp restart` `POST /api/mcp/restart`: فهو يمزق جلسات `sse`/`streamable-http` النشطة بحيث تتم إعادة تهيئة الطلب التالي بشكل نظيف، ويعيد `409` إذا تم تعطيل MCP ، و `501` لنقل `stdio` (يمتلك عملاء stdio العملية الفرعية الخاصة بهم — ولا يوجد مؤشر قيد التشغيل لإعادة التشغيل).
 
-## النواقل
+## وسائل النقل
 
-يوفر خادم MCP ثلاثة نواقل، تدعمها جميعًا آلية الإنشاء `createMcpServer()` نفسها:
+يعرض خادم MCP ثلاث عمليات نقل، جميعها مدعومة من نفس مصنع `createMcpServer()` :
 
-| الناقل            | الموقع                                      | حالات الاستخدام                                               |
-| :---------------- | :------------------------------------------ | :------------------------------------------------------------ |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | عمليات التكامل مع بيئات IDE ‏(Claude Desktop وCursor وغيرهما) |
-| `sse`             | `POST/GET /api/mcp/sse` عبر `httpTransport` | عملاء المتصفح/الوكلاء الذين يحتاجون إلى تدفق أحداث            |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | عملاء HTTP متعددو الجلسات (ترويسة `mcp-session-id`)           |
+| ينقل              | أين                                         | متى تستخدم                                        |
+| :---------------- | :------------------------------------------ | :------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`             | تكاملات IDE (Claude Desktop، Cursor، إلخ.)        |
+| `sse`             | `POST/GET /api/mcp/sse` عبر `httpTransport` | عملاء Browser/agent الذين يحتاجون إلى دفق الأحداث |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | عملاء HTTP متعددي الجلسات (رأس `mcp-session-id` ) |
 
-يُحدَّد ناقل HTTP النشط (`sse` أو `streamable-http`) بواسطة إعداد `mcpTransport`. ويؤدي التبديل بين النواقل إلى إغلاق الجلسات الموجودة على الناقل الآخر.
+يتم تحديد نقل HTTP النشط (`sse` أو `streamable-http`) بواسطة إعداد `mcpTransport`. يؤدي تبديل وسائل النقل إلى إغلاق جلسات العمل الموجودة على وسيلة النقل الأخرى.
 
-### الوصول عن بُعد (تجاوز بنطاق manage)
+### الوصول عن بعد (إدارة تجاوز النطاق)
 
-يقع `/api/mcp/*` ضمن مستوى LOCAL_ONLY ‏(`src/server/authz/routeGuard.ts`) — وافتراضيًا، لا يمكن الوصول إليه إلا من مضيفي الاسترجاع المحلي (`localhost` و`127.0.0.1` و`::1`). منذ v3.8.2، يمكن للعملاء من خارج الاسترجاع المحلي الاتصال إذا قدّموا `Authorization: Bearer <api-key>` وكان المفتاح يحمل نطاق `manage`. وهذه هي الطريقة الوحيدة للوصول إلى خادم MCP البعيد عبر نفق أو وكيل عكسي أو اسم مضيف عام.
+تتطلب [أصول Rosebud وأدوات اللعبة](../providers/ROSEBUD.md) بيانات اعتماد إدارية ومتصلًا محليًا أو LAN. تنطبق أيضًا قيود اتصال مفتاح API.
+
+`/api/mcp/*` موجود في طبقة LOCAL_ONLY (`src/server/authz/routeGuard.ts`). يتعرف حارس المسار على الاسترجاع وأقران الشبكة المحلية الخاصة الموثوق بهم. يمكن للعملاء الآخرين الوصول إلى وسائل النقل عندما يتم تمكين تجاوز `/api/mcp/` الذي تم تكوينه ويقدمون `Authorization: Bearer <api-key>` مع `mcp:connect` أو `manage` أو `admin`. يمكن أيضًا أن تلبي جلسة لوحة المعلومات المصادق عليها هذا التجاوز.
+
+بالنسبة لعميل MCP البعيد فقط، امنح `mcp:connect` بالإضافة إلى نطاقات الأدوات التي يحتاجها؛ على سبيل المثال، يسمح `mcp:connect` و `read:health` بالاتصال والاتصال `omniroute_get_health`. نطاق الاتصال وحده لا يسمح بعمليات الأداة. تعد عمليات فحص نطاق الأداة إلزامية لمفاتيح HTTP/SSE التي لا تحتوي على `manage` أو `admin`، بغض النظر عن `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# لمنح نطاق manage: افتح صفحة مفاتيح API في لوحة المعلومات وفعّل
-# "الوصول الإداري" للمفتاح، أو أرسل POST يتضمن scopes:["manage"] عند الإنشاء.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# ثم اتصل من عميل MCP بعيد:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -67,17 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-يُرجع المفتاح الذي لا يحمل نطاق manage (أو الطلب الذي لا يتضمن Bearer) الخطأ `403 LOCAL_ONLY`. أما البادئة الشقيقة `/api/cli-tools/runtime/*`، فلا يمكن تجاوز قيودها عمدًا — راجع [مستويات حارس المسارات — استثناء نطاق manage](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+العميل الخارجي الذي لا يمكنه تلبية التجاوز الممكّن يقوم بإرجاع `403 LOCAL_ONLY`. يؤدي تعطيل `localOnlyManageScopeBypassEnabled` أو إزالة البادئة `/api/mcp/` إلى تعطيل الوصول إلى المسار الخارجي حتى بالنسبة لمفتاح الإدارة. البادئة الشقيقة `/api/cli-tools/runtime/*` لا يمكن تجاوزها عمدًا — راجع [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-### التحقق من Origin
+### التحقق من صحة المنشأ
 
-بعد المصادقة، يُتحقَّق من ترويسة `Origin` في كل طلب إلى `/api/mcp/*` — وسائل النقل ومسارات الإدارة مثل `status`, `tools`, `audit`, `restart` — أيًّا كان المستدعي (مفتاح API، أو رمز CLI، أو جلسة لوحة التحكم، أو loopback مجهول مع تعطيل تسجيل الدخول). هذه هي الحماية من DNS rebinding التي تشترطها مواصفة MCP Streamable HTTP.
+بعد المصادقة، يتم التحقق من صحة رأس `Origin` الخاص بكل طلب لـ `/api/mcp/*` — لعمليات النقل ومسارات الإدارة مثل `status` و `tools` و `audit` و `restart` — ، مهما كان المتصل (مفتاح API أو رمز CLI أو جلسة لوحة المعلومات أو استرجاع مجهول مع تعطيل تسجيل الدخول). هذه هي حماية إعادة ربط DNS التي تتطلبها مواصفات MCP Streamable HTTP.
 
-- **لا توجد ترويسة `Origin`** ← مسموح. لا يرسلها CLI الخاص بـ OmniRoute ولا الـ SDK ولا عملاء IDE.
-- **`Origin` المسموح** ← `localhost` / `127.0.0.1` / `[::1]` على أي منفذ، أو الـ origin العام لـ OmniRoute نفسه: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`، أو الـ origin الذي يمرّره وكيل عكسي موثوق (`OMNIROUTE_TRUST_PROXY`، فقط عند عدم ضبط base URL)، أو مضيف IP من نوع loopback/LAN يُوصَل إليه مباشرة. ترويسة `Host` وحدها لا تجعل أي origin موثوقًا أبدًا.
-- **أي `Origin` آخر، بما في ذلك `null`** ← `403` مع جسم خطأ JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. تظل جلسة لوحة التحكم التي تقدّم رمز CSRF صالحًا مقبولة، كما في عمليات الكتابة الأخرى من لوحة التحكم.
+- **لا يوجد رأس `Origin`** →. لا يقوم عملاء OmniRoute CLI و SDK و IDE بإرسال واحدة.
+- **مسموح `Origin`** → `localhost` أو `127.0.0.1` أو `[::1]` على أي منفذ، أو الأصل العام لـ OmniRoute: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`، أو الأصل المُعاد توجيهه للوكيل العكسي الموثوق به (`OMNIROUTE_TRUST_PROXY`، فقط عند عدم تعيين URL الأساسي)، أو مضيف loopback/LAN IP المباشر. رأس `Host` وحده لا يجعل الأصل موثوقًا به أبدًا.
+- **أي `Origin` أخرى، بما في ذلك `null`** → `403` مع نص خطأ JSON-RPC: `id: null`، `error.code: -32000`، `error.data.code: "INVALID_ORIGIN"`. لا تزال جلسة لوحة المعلومات التي تقدم رمز CSRF صالحًا مقبولة، كما هو الحال بالنسبة لعمليات كتابة لوحة المعلومات الأخرى.
 
-يحتاج عميل MCP يعمل في المتصفح خلف وكيل عكسي إلى `OMNIROUTE_PUBLIC_BASE_URL`؛ ولا توجد قائمة سماح لأي origins أخرى. لا يُتحقَّق من Origin في طلب CORS التمهيدي (`OPTIONS`)؛ بل في الطلب الذي يليه.
+يحتاج عميل المتصفح MCP الذي يتم تقديمه خلف وكيل عكسي `OMNIROUTE_PUBLIC_BASE_URL`؛ لا توجد قائمة مسموح بها للأصول الأخرى. لم يتم التحقق من أصل الاختبار المبدئي CORS (`OPTIONS`) ؛ الطلب التالي هو.
 
 ## إعداد بيئة التطوير المتكاملة
 
@@ -90,35 +94,35 @@ curl -i \
 | الأداة                          | النطاقات              | الوصف                                                                                                                                 |
 | :------------------------------ | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
 | `omniroute_get_health`          | `read:health`         | مدة التشغيل والذاكرة وقواطع الدوائر وحدود المعدل وإحصاءات ذاكرة التخزين المؤقت                                                        |
-| `omniroute_list_combos`         | `read:combos`         | جميع التركيبات المُعدّة مع الاستراتيجيات (مقاييس اختيارية)                                                                            |
+| `omniroute_list_combos`         | `read:combos`         | جميع التركيبات المُعدّة مع الاستراتيجيات (مقاييس اختيارية)                                                                              |
 | `omniroute_get_combo_metrics`   | `read:combos`         | مقاييس الأداء لتركيبة محددة                                                                                                           |
 | `omniroute_switch_combo`        | `write:combos`        | تفعيل تركيبة أو إلغاء تفعيلها                                                                                                         |
-| `omniroute_create_combo`        | `write:combos`        | إنشاء تركيبة مُتحقق من صحتها عبر واجهة API الحالية للتركيبات                                                                          |
+| `omniroute_create_combo`        | `write:combos`        | إنشاء تركيبة مُتحقق من صحتها عبر واجهة API الحالية للتركيبات                                                                           |
 | `omniroute_check_quota`         | `read:quota`          | الحصة المستخدمة/الإجمالية، والنسبة المتبقية، ووقت إعادة التعيين، وحالة الرمز المميز                                                   |
 | `omniroute_route_request`       | `execute:completions` | إرسال طلب إكمال محادثة عبر توجيه OmniRoute                                                                                            |
 | `omniroute_cost_report`         | `read:usage`          | تقرير التكلفة حسب الفترة (الجلسة/اليوم/الأسبوع/الشهر)                                                                                 |
 | `omniroute_list_models_catalog` | `read:models`         | كتالوج النماذج الكامل، بما في ذلك الإمكانات والحالة والأسعار                                                                          |
-| `omniroute_radar_catalog`       | `read:radar`          | كتالوج Radar محلي موقّع؛ مع عوامل تصفية اختيارية حسب المزوّد/العائلة                                                                  |
-| `omniroute_tool_search`         | `read:tools`          | اكتشاف الأدوات من كتالوج MCP المسجّل                                                                                                  |
-| `omniroute_web_search`          | `execute:search`      | البحث في الويب عبر مزوّدي البحث المُعدّين. لا يشمل X/Twitter.                                                                         |
+| `omniroute_radar_catalog`       | `read:radar`          | كتالوج Radar محلي موقّع؛ مع عوامل تصفية اختيارية حسب المزوّد/العائلة                                                                    |
+| `omniroute_tool_search`         | `read:tools`          | اكتشاف الأدوات من كتالوج MCP المسجّل                                                                                                   |
+| `omniroute_web_search`          | `execute:search`      | البحث في الويب عبر مزوّدي البحث المُعدّين. لا يشمل X/Twitter.                                                                            |
 | `omniroute_x_search`            | `execute:search`      | البحث في X عبر xAI/SuperGrok، أو اختيار `xquik-search` للحصول على نتائج واجهة Xquik API. يتطلب بيانات اعتماد للواجهة الخلفية المحددة. |
-| `omniroute_web_fetch`           | `execute:search`      | جلب محتوى الويب عبر مزوّدي الجلب المُعدّين                                                                                            |
+| `omniroute_web_fetch`           | `execute:search`      | جلب محتوى الويب عبر مزوّدي الجلب المُعدّين                                                                                               |
 
 ## الأدوات المتقدمة (11) — المرحلة 2
 
-| الأداة                             | النطاقات                             | الوصف                                                                                                 |
-| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | محاكاة تجريبية للتوجيه باستخدام شجرة احتياطية                                                         |
-| `omniroute_set_budget_guard`       | `write:budget`                       | ميزانية للجلسة مع إجراء خفض الجودة أو الحظر أو التنبيه                                                |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | تحديث استراتيجية المجموعة في وقت التشغيل (أولوية/موزونة/تلقائية/إلخ.)                                 |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | تطبيق إعداد مسبق للمرونة: `aggressive` / `balanced` / `conservative`                                  |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | اختبار مباشر لكل مزوّد في مجموعة باستخدام استدعاء فعلي للخدمة الخارجية                                |
-| `omniroute_get_provider_metrics`   | `read:health`                        | مقاييس لكل مزوّد، تشمل زمن الاستجابة p50/p95/p99 وحالة قاطع الدائرة                                   |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | التوصية بمجموعة حسب نوع المهمة مع قيود الميزانية وزمن الاستجابة                                       |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | شرح سبب توجيه طلب إلى مزوّد معين (عوامل التقييم + البدائل الاحتياطية)                                 |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | لقطة كاملة للجلسة: التكلفة، والرموز، وأبرز النماذج/المزوّدين، والأخطاء، وحارس الميزانية               |
+| الأداة                             | النطاقات                             | الوصف                                                                                              |
+| :--------------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | محاكاة تجريبية للتوجيه باستخدام شجرة احتياطية                                                      |
+| `omniroute_set_budget_guard`       | `write:budget`                       | ميزانية للجلسة مع إجراء خفض الجودة أو الحظر أو التنبيه                                             |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | تحديث استراتيجية المجموعة في وقت التشغيل (أولوية/موزونة/تلقائية/إلخ.)                              |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | تطبيق إعداد مسبق للمرونة: `aggressive` / `balanced` / `conservative`                               |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | اختبار مباشر لكل مزوّد في مجموعة باستخدام استدعاء فعلي للخدمة الخارجية                              |
+| `omniroute_get_provider_metrics`   | `read:health`                        | مقاييس لكل مزوّد، تشمل زمن الاستجابة p50/p95/p99 وحالة قاطع الدائرة                                 |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | التوصية بمجموعة حسب نوع المهمة مع قيود الميزانية وزمن الاستجابة                                    |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | شرح سبب توجيه طلب إلى مزوّد معين (عوامل التقييم + البدائل الاحتياطية)                               |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | لقطة كاملة للجلسة: التكلفة، والرموز، وأبرز النماذج/المزوّدين، والأخطاء، وحارس الميزانية             |
 | `omniroute_db_health_check`        | `read:health`, `write:resilience`    | تشخيص انحراف قاعدة البيانات (وإصلاحه تلقائيًا اختياريًا)، مثل مراجع المجموعات المعطّلة/الصفوف اليتيمة |
-| `omniroute_sync_pricing`           | `pricing:write`                      | مزامنة بيانات التسعير من مصادر خارجية (LiteLLM)؛ يدعم `dryRun`                                        |
+| `omniroute_sync_pricing`           | `pricing:write`                      | مزامنة بيانات التسعير من مصادر خارجية (LiteLLM)؛ يدعم `dryRun`                                     |
 
 ## أدوات التخزين المؤقت (2)
 
@@ -139,7 +143,7 @@ curl -i \
 | `omniroute_ccr_store`               | `write:compression` | قم بتخزين المحتوى المعزول للمتصل في مخزن CCR المحدود بالذاكرة وإرجاع علامة بالإضافة إلى مرجع `ccr://`                         |
 | `omniroute_ccr_retrieve`            | `read:compression`  | استرجع محتوى CCR بالكامل أو باستخدام أوضاع الرأس والذيل والخطوط وgrep والإحصائيات                                             |
 | `omniroute_ccr_inspect`             | `read:compression`  | فحص بيانات تعريف CCR المملوكة للمتصل دون إرجاع المحتوى                                                                        |
-| `omniroute_ccr_list`                | `read:compression`  | قم بإدراج البيانات الوصفية المرقّمة لكتل CCR المملوكة للمتصل                                                                  |
+| `omniroute_ccr_list`                | `read:compression`  | قم بإدراج البيانات الوصفية المرقّمة لكتل CCR المملوكة للمتصل                                                                   |
 | `omniroute_ccr_delete`              | `write:compression` | حذف كتلة CCR المملوكة للمتصل                                                                                                  |
 | `omniroute_ccr_stats`               | `read:compression`  | قم بالإبلاغ عن استخدام الذاكرة على مستوى المتصل، وعدادات دورة الحياة، وحدود المتجر                                            |
 | `omniroute_rtk_discover`            | `read:compression`  | اكتشف الضوضاء المتكررة في عينات مخرجات RTK التي تم الاشتراك فيها                                                              |
@@ -166,11 +170,11 @@ curl -i \
 
 ## أدوات 1Proxy (3)
 
-| الأداة                      | النطاقات       | الوصف                                                                                    |
-| :-------------------------- | :------------- | :--------------------------------------------------------------------------------------- |
-| `omniroute_oneproxy_fetch`  | `read:proxies` | جلب وكلاء مجانيين من سوق 1proxy (مرشحات البروتوكول/البلد/الجودة/الحد)                    |
+| الأداة                      | النطاقات       | الوصف                                                                                   |
+| :-------------------------- | :------------- | :-------------------------------------------------------------------------------------- |
+| `omniroute_oneproxy_fetch`  | `read:proxies` | جلب وكلاء مجانيين من سوق 1proxy (مرشحات البروتوكول/البلد/الجودة/الحد)                   |
 | `omniroute_oneproxy_rotate` | `read:proxies` | الحصول على الوكيل المتاح التالي وفقًا للاستراتيجية (`random` / `quality` / `sequential`) |
-| `omniroute_oneproxy_stats`  | `read:proxies` | إحصاءات المجموعة وحالة المزامنة والتوزيع حسب البروتوكول والبلد                           |
+| `omniroute_oneproxy_stats`  | `read:proxies` | إحصاءات المجموعة وحالة المزامنة والتوزيع حسب البروتوكول والبلد                          |
 
 ## أدوات الذاكرة (3)
 
@@ -186,12 +190,12 @@ curl -i \
 
 مُعرَّفة في `open-sse/mcp-server/tools/skillTools.ts`. ومدعومة بواسطة `src/lib/skills/registry` + `src/lib/skills/executor`.
 
-| الأداة                        | النطاقات         | الوصف                                                                          |
-| :---------------------------- | :--------------- | :----------------------------------------------------------------------------- |
+| الأداة                        | النطاقات         | الوصف                                                                         |
+| :---------------------------- | :--------------- | :---------------------------------------------------------------------------- |
 | `omniroute_skills_list`       | `read:skills`    | سرد المهارات المسجّلة مع تصفية اختيارية حسب مفتاح API أو الاسم أو حالة التفعيل |
 | `omniroute_skills_enable`     | `write:skills`   | تفعيل مهارة محددة أو تعطيلها حسب المعرّف                                       |
-| `omniroute_skills_execute`    | `execute:skills` | تنفيذ مهارة باستخدام المدخلات المقدمة وإرجاع سجل التنفيذ                       |
-| `omniroute_skills_executions` | `read:skills`    | سرد سجل عمليات تنفيذ المهارات الأخيرة                                          |
+| `omniroute_skills_execute`    | `execute:skills` | تنفيذ مهارة باستخدام المدخلات المقدمة وإرجاع سجل التنفيذ                      |
+| `omniroute_skills_executions` | `read:skills`    | سرد سجل عمليات تنفيذ المهارات الأخيرة                                         |
 
 ## مصدر سياق Notion (6)
 
@@ -215,29 +219,27 @@ curl -X DELETE http://localhost:20128/api/settings/notion
 | الأداة                       | النطاقات       | الوصف                                                                 |
 | :--------------------------- | :------------- | :-------------------------------------------------------------------- |
 | `notion_search`              | `read:notion`  | البحث النصي الكامل عبر جميع الصفحات وقواعد البيانات                   |
-| `notion_get_page`            | `read:notion`  | الحصول على صفحة حسب المعرّف مع خصائصها                                |
+| `notion_get_page`            | `read:notion`  | الحصول على صفحة حسب المعرّف مع خصائصها                                 |
 | `notion_list_block_children` | `read:notion`  | سرد الكتل الفرعية لصفحة أو كتلة                                       |
 | `notion_query_database`      | `read:notion`  | الاستعلام عن قاعدة بيانات باستخدام المرشحات والترتيبات وتقسيم الصفحات |
-| `notion_get_database`        | `read:notion`  | الحصول على مخطط قاعدة البيانات حسب المعرّف                            |
+| `notion_get_database`        | `read:notion`  | الحصول على مخطط قاعدة البيانات حسب المعرّف                             |
 | `notion_append_blocks`       | `write:notion` | إلحاق كتل فرعية بكتلة أصلية (بحد أقصى 100 لكل طلب)                    |
 
 ## أدوات كتالوج مهارات الوكلاء (3)
 
 مُعرَّفة في `open-sse/mcp-server/tools/agentSkillTools.ts`. ومدعومة بواسطة `src/lib/agentSkills/catalog`. تتيح هذه الأدوات لعملاء MCP والوكلاء الخارجيين الوصول إلى كتالوج توثيق مهارات الوكلاء الذي يضم 45 إدخالًا. النطاق: `read:catalog`.
 
-| الأداة                            | النطاقات       | الوصف                                                                                                                                                                     |
-| :-------------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| الأداة                            | النطاقات       | الوصف                                                                                                                                                                    |
+| :-------------------------------- | :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `omniroute_agent_skills_list`     | `read:catalog` | تسرد جميع مهارات الوكلاء البالغ عددها 45 مع مرشحات اختيارية لـ `category` ‏(api\|cli) و`area`؛ وتُرجع البيانات الوصفية + التغطية                                          |
-| `omniroute_agent_skills_get`      | `read:catalog` | تجلب البيانات الوصفية الكاملة + محتوى SKILL.md لمهارة واحدة باستخدام `id` القياسي                                                                                         |
+| `omniroute_agent_skills_get`      | `read:catalog` | تجلب البيانات الوصفية الكاملة + محتوى SKILL.md لمهارة واحدة باستخدام `id` القياسي                                                                                        |
 | `omniroute_agent_skills_coverage` | `read:catalog` | إحصاءات التغطية: عدد مهارات API البالغ عددها 23، ومهارات CLI البالغ عددها 21، ومهارة الإعداد الواحدة التي لديها ملفات SKILL.md في نظام الملفات مقارنةً بإجماليات الكتالوج |
 
 راجع [AGENT-SKILLS.md](./AGENT-SKILLS.md) للاطلاع على الكتالوج الكامل وكيفية استخدام الوكلاء الخارجيين له.
 
 ## أطر العمل ذات الصلة (v3.8.0)
 
-إن مخزون أدوات MCP أعلاه (110 أدوات فريدة، محسوبة بواسطة `countUniqueMcpTools()`) مخصّص عمدًا
-لعمليات التوجيه/التخزين المؤقت/الضغط/الذاكرة/المهارات/الوكيل/مصدر السياق في وقت التشغيل. يُشحن إطارا عمل
-متجاوران إلى جانب خادم MCP في v3.8.0، وقد جرى توثيقهما بصورة منفصلة:
+تم تحديد نطاق مخزون أدوات MCP أعلاه (الذي تم حسابه بواسطة `countUniqueMcpTools()`) عمدًا لعمليات routing/cache/compression/memory/skills/proxy/context-source في وقت التشغيل. يتم شحن إطارين متجاورين إلى جانب خادم MCP في الإصدار 3.8.0 ويتم توثيقهما بشكل منفصل:
 
 ### الوكلاء السحابيون
 
@@ -271,10 +273,10 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 | :--------------------- | :-------------------- | :--------------------------------------------------------------------------------------------------- | :------------------- |
 | `/api/mcp/status`      | `GET`                 | حالة الخادم: نبضات البقاء، وحالة نقل HTTP، وملخص نشاط التدقيق                                        | الإدارة (جلسة/مسؤول) |
 | `/api/mcp/tools`       | `GET`                 | كتالوج الأدوات (الاسم، والوصف، والنطاقات، والمرحلة، ونقاط النهاية المصدرية)                          | الإدارة              |
-| `/api/mcp/sse`         | `GET` / `POST`        | نقطة نهاية نقل SSE (مقيّدة بواسطة `mcpEnabled` + ‏`mcpTransport === "sse"`)                          | مفتاح API + النطاقات |
+| `/api/mcp/sse`         | `GET` / `POST`        | نقطة نهاية نقل SSE (مقيّدة بواسطة `mcpEnabled` + ‏`mcpTransport === "sse"`)                           | مفتاح API + النطاقات |
 | `/api/mcp/stream`      | `POST`/`GET`/`DELETE` | نقل HTTP قابل للتدفق (يستخدم ترويسة `mcp-session-id`؛ وينهي `DELETE` الجلسة)                         | مفتاح API + النطاقات |
 | `/api/mcp/audit`       | `GET`                 | إدخالات سجل التدقيق من `mcp_tool_audit` (المرشحات: `limit`، `offset`، `tool`، `success`، `apiKeyId`) | الإدارة              |
-| `/api/mcp/audit/stats` | `GET`                 | إحصاءات تدقيق مجمّعة (`totalCalls`، `successRate`، `avgDurationMs`، أكثر الأدوات استخدامًا)          | الإدارة              |
+| `/api/mcp/audit/stats` | `GET`                 | إحصاءات تدقيق مجمّعة (`totalCalls`، `successRate`، `avgDurationMs`، أكثر الأدوات استخدامًا)            | الإدارة              |
 
 ملفات المصدر: `src/app/api/mcp/{status,tools,sse,stream,audit,audit/stats}/route.ts`.
 
@@ -288,7 +290,7 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 ### ثلاثة مساحات أسماء النطاق
 
-`manage` على مفتاح API ، `read:compression` على أداة MCP ، و `read` على رمز وصول `oma_live_…` هي ثلاث منح مختلفة. المتصلون الذين يرسلون رمز وصول `read` إلى مسار إدارة متحور يحصلون على HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` هذه المرتبة هي `scopeSatisfies`. لا يستشير جدول MCP ، ولا يستشيره مطابق MCP.
+`manage` على مفتاح API ، `read:compression` على أداة MCP ، و `read` على رمز وصول `oma_live_…` هي ثلاث منح مختلفة. المتصلون الذين يرسلون رمز وصول `read` إلى مسار إدارة متحور يحصلون على HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` وهذه المرتبة هي `scopeSatisfies`. لا يستشير جدول MCP ، ولا يستشيره مطابق MCP.
 
 | مساحة الاسم       | بيانات الاعتماد                                                            | فاحص                 | تمريرة تسمح                                       |
 | :---------------- | :------------------------------------------------------------------------- | :------------------- | :------------------------------------------------ |
@@ -307,7 +309,7 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 **سلاسل مضافة.** كل واحد هو اختبار دقيق للعضوية، وكل واحد يبقى خارج `MANAGEMENT_API_KEY_SCOPES`.
 
-| نِطَاق                         | تمريرة تسمح                                                                                                                                                       |
+| نِطَاق                           | تمريرة تسمح                                                                                                                                                       |
 | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mcp:connect`                  | اقتطاع `/api/mcp/` LOCAL_ONLY فقط (`hasMcpConnectOrManageScope`) بدون استرجاع. لا يزال المفتاح الذي يحتوي على `manage` أو `admin` يمر بهذا الاقتطاع.              |
 | `self:usage`                   | `GET /api/v1/me/status` لهذا المفتاح (`src/app/api/v1/me/status/route.ts`). يضيف `POST /api/keys` هذا النطاق عند الإنشاء (`normalizeSelfServiceScopesForCreate`). |
@@ -316,7 +318,7 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 #### مطابقة
 
-الكتالوج هو الجدول الموجود ضمن [نطاقات أداة MCP](#mcp-tool-scopes). لا تعامل `MCP_SCOPE_LIST` في `src/shared/constants/mcpScopes.ts` على أنه هذا الكتالوج: فهو المجموعة الفرعية الأصلية المكتوبة. تعلن الأدوات اللاحقة عن نطاقات أخرى بجانبه (`read:notion` و `read:skills` و `read:local-corpus` وبقية الجدول).
+الكتالوج هو الجدول الموجود ضمن [نطاقات أداة MCP](#mcp-tool-scopes). لا تعامل `MCP_SCOPE_LIST` في `src/shared/constants/mcpScopes.ts` على أنه هذا الكتالوج: فهو المجموعة الفرعية الأصلية المكتوبة. تعلن الأدوات اللاحقة عن نطاقات أخرى بجانبه (`read:notion`، `read:skills`، `read:local-corpus`، وبقية الجدول).
 
 `evaluateToolScopes` في `open-sse/mcp-server/scopeEnforcement.ts` يسمح بإجراء مكالمة عندما يتطابق كل نطاق مطلوب مع بعض النطاق الممنوح:
 
@@ -326,7 +328,7 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 المفتاح الذي نطاقاته `["manage"]` يفشل `scopeMatches` لـ `read:compression`. يفشل نفس الاستدعاء لـ `admin` `mcp:connect` و `read` و `write` عندما تكون هذه هي السلاسل الوحيدة الممنوحة. لا يوجد تسلسل هرمي بين نطاقات أداة MCP خارج نطاق `*` اللاحق.
 
-يتم إيقاف التنفيذ ما لم يكن `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (الافتراضي `false`). أثناء إيقاف تشغيله، يسمح `evaluateToolScopes` بالاتصال ويتخطى الكتالوج. أثناء تشغيله، يستخدم HTTP `api_keys.scopes` الخاص بمفتاح Bearer كـ `authInfo` (راجع [ربط نطاق HTTP لكل مفتاح](#per-key-http-scope-binding-7895) ). عندما لا يتم حل أي نطاقات رئيسية، تنتقل المجموعة الممنوحة إلى MCP `_meta` (يتم تكريمها فقط للمتصلين HTTP/SSE ، داخل سياق HTTP auth؛ يتم تجاهل `_meta` الخاص بمتصل stdio لأن العميل يتحكم فيه ولا يحمل هوية لكل متصل)، ثم `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` يتيح التنفيذ عالميًا (الافتراضي `false`). يكون التنفيذ إلزاميًا أيضًا عندما يحل HTTP/SSE نطاقات المفتاح من `authInfo` ويفتقر المفتاح إلى `manage` أو `admin`، بما في ذلك الطلبات المقدمة عبر الاسترجاع. في التدفقات المتبقية، تتحكم العلامة العامة في ما إذا كان `evaluateToolScopes` سيتحقق من الكتالوج أم لا. يقوم HTTP/SSE بربط `api_keys.scopes` الخاص بمفتاح Bearer بـ `authInfo` بشكل مستقل عن تلك العلامة (راجع [ربط نطاق HTTP لكل مفتاح](#per-key-http-scope-binding-7895) ). عندما لا يتم حل أي نطاقات رئيسية، تنتقل المجموعة الممنوحة إلى MCP `_meta` (يتم تكريمها فقط للمتصلين HTTP/SSE ، داخل سياق HTTP auth؛ يتم تجاهل `_meta` الخاص بمتصل stdio لأن العميل يتحكم فيه ولا يحمل هوية لكل متصل)، ثم `OMNIROUTE_MCP_SCOPES`.
 
 #### نطاقات رمز الوصول
 
@@ -348,7 +350,7 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 يتم تنفيذ النطاق بشكل مركزي في `open-sse/mcp-server/scopeEnforcement.ts`. تتطلب كل أداة نطاقات محددة:
 
-| نِطَاق                | أدوات                                                                                                                                                                         |
+| نِطَاق                  | أدوات                                                                                                                                                                         |
 | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                             |
 | `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                     |
@@ -386,33 +388,33 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 نطاقات أحرف البدل مدعومة: `read:*` يمنح جميع نطاقات القراءة، و `*` يمنح الوصول الكامل.
 
-### `mcp:connect` — قدرة المسار الضيق (#7895)
+### قدرة المسار الضيق `mcp:connect` — (#7895)
 
-يتطلب الوصول إلى نقل HTTP/SSE MCP (`/api/mcp/*`) من عدم الاسترجاع اقتطاع `/api/mcp/` LOCAL_ONLY (راجع `docs/security/ROUTE_GUARD_TIERS.md`). تاريخيًا، لا يقبل هذا الاقتطاع سوى مفتاح `manage`/`admin` -scope API — واسع جدًا بالنسبة للمتصل الذي يحتاج فقط إلى التحدث MCP. يقوم `src/shared/constants/managementScopes.ts` الآن بتصدير `MCP_CONNECT_SCOPE = "mcp:connect"`: نطاق إضافي ضيق (نفس سابقة `SELF_USAGE_SCOPE`) يسمح ONLY بتجاوز `/api/mcp/` في `src/server/authz/policies/management.ts` — ولا يمنح أي وصول آخر إلى مسار الإدارة ويتم الاحتفاظ به عمدًا OUT من `MANAGEMENT_API_KEY_SCOPES`. لا يزال المفتاح الذي يحمل `manage`/`admin` يمرر عملية الاقتطاع دون تغيير؛ `mcp:connect` هو بديل ذو امتيازات أقل للمتصلين عن بعد عبر MCP فقط، ويتم التحقق منه عبر `hasMcpConnectOrManageScope()`.
+يتطلب الوصول إلى نقل HTTP/SSE MCP (`/api/mcp/*`) من الاسترجاع الخارجي أو LAN الموثوق به اقتطاع `/api/mcp/` LOCAL_ONLY (راجع `docs/security/ROUTE_GUARD_TIERS.md`). تاريخيًا، لا يقبل هذا الاقتطاع سوى مفتاح `manage`/`admin` -scope API الكامل — واسع جدًا بالنسبة للمتصل الذي يحتاج فقط إلى التحدث MCP. يقوم `src/shared/constants/managementScopes.ts` الآن بتصدير `MCP_CONNECT_SCOPE = "mcp:connect"`: نطاق إضافي ضيق (نفس سابقة `SELF_USAGE_SCOPE`) يسمح ONLY بتجاوز `/api/mcp/` في `src/server/authz/policies/management.ts` — ولا يمنح أي وصول آخر إلى مسار الإدارة ويتم الاحتفاظ به عمدًا OUT من `MANAGEMENT_API_KEY_SCOPES`. لا يزال المفتاح الذي يحمل `manage`/`admin` يمرر عملية الاقتطاع دون تغيير؛ `mcp:connect` هو بديل ذو امتيازات أقل للمتصلين عن بعد عبر MCP فقط، ويتم التحقق منه عبر `hasMcpConnectOrManageScope()`.
 
 ### ربط نطاق HTTP لكل مفتاح (#7895)
 
-عبر HTTP/SSE، يقوم `open-sse/mcp-server/httpTransport.ts` الآن بحل `api_keys.scopes` الحقيقي للمتصل عبر `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ويمرره إلى MCP SDK's `transport.handleRequest(req, { authInfo })`، لذا فإن وصول `extra.authInfo.scopes` إلى كل استدعاء أداة يعكس النطاقات الخاصة بمفتاح Bearer. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` أعطى الأولوية بالفعل `authInfo` على `_meta` و `OMNIROUTE_MCP_SCOPES` env الاحتياطي — وهذا يملأ فقط المصدر الأول ذو الأولوية القصوى، والذي لم يتم تغذيته سابقًا على HTTP. عندما لا يتم حل أي مفتاح API (لا يوجد رأس، مفتاح غير صالح)، يبقى `authInfo` `undefined` وينتقل الحل إلى سلسلة `meta`/env الموجودة دون تغيير. ليس لدى stdio هوية لكل متصل (انظر `mcpCallerIdentity.ts`) ولا يتأثر بربط كل مفتاح — فهو يتخطى خطوة `_meta` (يتم تكريم `_meta` فقط داخل سياق مصادقة HTTP ، #15159) ويتم حله من مفتاح `OMNIROUTE_MCP_SCOPES` env وحده.
+عبر HTTP/SSE، يقوم `open-sse/mcp-server/httpTransport.ts` الآن بحل `api_keys.scopes` الحقيقي للمتصل عبر `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) ويمرره إلى MCP SDK's `transport.handleRequest(req, { authInfo })`، لذا فإن وصول `extra.authInfo.scopes` إلى كل استدعاء أداة يعكس النطاقات الخاصة بمفتاح Bearer. `scopeEnforcement.ts`'s `resolveCallerScopeContext()` أعطى الأولوية بالفعل `authInfo` على `_meta` و `OMNIROUTE_MCP_SCOPES` env الاحتياطي — وهذا يملأ فقط المصدر الأول ذو الأولوية القصوى، والذي لم يتم تغذيته سابقًا على HTTP. عندما لا يتم حل أي مفتاح API (لا يوجد رأس، مفتاح غير صالح)، يبقى `authInfo` `undefined` وتنتقل الدقة إلى سلسلة `meta`/env الموجودة دون تغيير. ليس لدى stdio هوية لكل متصل (انظر `mcpCallerIdentity.ts`) ولا يتأثر بربط كل مفتاح — فهو يتخطى خطوة `_meta` (يتم تكريم `_meta` فقط داخل سياق HTTP auth، #15159) ويتم حله من مفتاح `OMNIROUTE_MCP_SCOPES` env وحده.
 
-**يتم فرض التنفيذ على المتصلين HTTP/SSE ذوي النطاق الضيق بغض النظر عن `OMNIROUTE_MCP_ENFORCE_SCOPES`.** يعد تعيين `OMNIROUTE_MCP_ENFORCE_SCOPES` الافتراضي على `false` آمنًا فقط لتدفق المشغل الفردي local/stdio ، حيث لا توجد هوية لكل متصل يمكن النطاق ضدها. يقوم `open-sse/mcp-server/server.ts::withScopeEnforcement()` بتشغيل تطبيق النطاق لكل أداة بشكل غير مشروط (`shouldForceScopeEnforcement()` في `scopeEnforcement.ts`) عندما يقوم `resolveCallerScopeContext()` بحل `source === "authInfo"` (أي رأس تفويض HTTP حقيقي لكل مفتاح، HTTP/SSE-only) AND لا يحمل هذا المفتاح نطاق `manage`/`admin` الكامل. يؤدي هذا إلى إغلاق الفجوة حيث يمكن للمفتاح الذي يحمل ONLY ونطاق تجاوز `mcp:connect` الضيق — الموثق أعلاه على أنه لا يسمح بأي شيء سوى `/api/mcp/` LOCAL_ONLY carve-out — أن يستدعي كل أداة MCP بمجرد قيام المشغل بتمكين الوصول إلى remote/non-loopback MCP ، وذلك ببساطة لأن `OMNIROUTE_MCP_ENFORCE_SCOPES` يشحن `false` افتراضيًا. مفتاح `manage`/`admin` كامل على HTTP، وكل متصل stdio/local ، يحافظ على سلوك -gated `OMNIROUTE_MCP_ENFORCE_SCOPES` الحالي دون تغيير.
+**يتم فرض التنفيذ على المتصلين HTTP/SSE ذوي النطاق الضيق بغض النظر عن `OMNIROUTE_MCP_ENFORCE_SCOPES`.** يقوم `open-sse/mcp-server/server.ts::withScopeEnforcement()` بتشغيل تطبيق النطاق لكل أداة بشكل غير مشروط (`shouldForceScopeEnforcement()` في `scopeEnforcement.ts`) عندما يقوم `resolveCallerScopeContext()` بحل `source === "authInfo"` (أي رأس تفويض HTTP حقيقي لكل مفتاح، HTTP/SSE-only) AND لا يحمل هذا المفتاح نطاق `manage`/`admin` الكامل. يؤدي هذا إلى سد الفجوة حيث يمكن للمفتاح الذي يحمل ONLY نطاق تجاوز `mcp:connect` الضيق — الموثق أعلاه على أنه لا يسمح بأي شيء سوى `/api/mcp/` LOCAL_ONLY carve-out — أن يستدعي كل أداة MCP بمجرد قيام المشغل بتمكين الوصول إلى remote/non-loopback MCP ، وذلك ببساطة لأن `OMNIROUTE_MCP_ENFORCE_SCOPES` يشحن `false` افتراضيًا. يحتفظ مفتاح `manage`/`admin` فوق HTTP والمتصلين stdio وتدفقات HTTP بدون `authInfo` لكل مفتاح بسلوك العلم العام. لا يعفي Localhost المتصل HTTP ذو نطاقات المفاتيح الضيقة من الفحص الإلزامي.
 
 ---
 
 ## متغيرات البيئة
 
-| المتغير                                 | القيمة الافتراضية                       | الغرض                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| :-------------------------------------- | :-------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | عنوان URL الأساسي الذي يستخدمه خادم MCP عند استدعاء واجهات API الداخلية لـ OmniRoute                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `OMNIROUTE_API_KEY`                     | (فارغ)                                  | مفتاح API الذي يُمرَّر بصيغة `Authorization: Bearer` إلى استدعاءات API الداخلية                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (لا تفعّله سوى القيمة `"true"`) | عند تمكينه، يؤدي غياب النطاقات إلى رفض استدعاءات الأدوات وتسجيل `scope_denied:<reason>` في سجل التدقيق. ويُفرَض التطبيق أيضًا بغض النظر عن هذه العلامة على أي مستدعٍ عبر HTTP/SSE جرى تحديده من ترويسة Authorization خاصة بكل مفتاح (`source === "authInfo"`) ولا يمتلك نطاق `manage`/`admin` الكامل — مثل مفتاح لا يحمل سوى نطاق التجاوز المحدود `mcp:connect` — لذا فإن هذه القيمة الافتراضية آمنة فقط لتدفق محلي أحادي المشغّل عبر stdio، وليست آمنة مطلقًا للوصول البعيد من خارج عنوان الاسترجاع |
-| `OMNIROUTE_MCP_SCOPES`                  | (فارغ)                                  | قائمة سماح مفصولة بفواصل للنطاقات التي تُعدّ "متاحة" افتراضيًا (تُستخدم عندما لا يقدّم المستدعي نطاقاته الخاصة)                                                                                                                                                                                                                                                                                                                                                                                      |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (غير معيّن = مفعّل)                     | عند ضبطه على `0/false/off/no`، يعطّل ضغط أوصاف MCP في وقت التسجيل                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (غير معيّن = مفعّل)                     | اسم مستعار بديل للمفتاح نفسه المذكور أعلاه                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | المهلة الزمنية للإلغاء لعمليات قراءة الإدارة الداخلية (الصحة، والمرونة، والتركيبات، والحصة، والاستخدام)                                                                                                                                                                                                                                                                                                                                                                                              |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | المهلة الزمنية للإلغاء للانتقالات التي تنتظر موفّرًا (`route_request`، و`web_search`، و`web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `MCP_TOOL_DENY`                         | (غير معيّن = بلا تصفية)                 | أسماء أدوات مفصولة بفواصل لإسقاطها من `tools/list` (تقليل عدد الأدوات — انظر أدناه)                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `MCP_TOOL_ALLOW`                        | (غير معيّن = بلا تصفية)                 | أسماء الأدوات المفصولة بفواصل للاحتفاظ بها حصريًا (وضع قائمة السماح — انظر أدناه)                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `DATA_DIR`                              | `~/.omniroute`                          | يُكتب ملف نبضات القلب إلى `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| عامل                                    | تقصير                         | غاية                                                                                                                                                                                                                                           |
+| :-------------------------------------- | :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`      | قاعدة URL التي يستخدمها خادم MCP عند الاتصال OmniRoute الداخلي APIs                                                                                                                                                                            |
+| `OMNIROUTE_API_KEY`                     | (فارغ)                        | تتم إعادة توجيه مفتاح API كـ `Authorization: Bearer` إلى مكالمات API الداخلية                                                                                                                                                                  |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (فقط `"true"` يمكّنها) | تمكين عمليات التحقق من نطاق الأداة العالمية؛ سجل الرفض `scope_denied:<reason>`. يتم دائمًا فرض عمليات التحقق على المتصلين HTTP/SSE الذين يفتقر كل مفتاح `authInfo` إلى `manage`/`admin`، حتى عبر الاسترجاع. تستخدم التدفقات الأخرى هذه العلامة. |
+| `OMNIROUTE_MCP_SCOPES`                  | (فارغ)                        | القائمة المسموح بها مفصولة بفواصل للنطاقات التي تعتبر "متاحة" افتراضيًا (تُستخدم عندما لا يقدم المتصل نطاقاته الخاصة)                                                                                                                            |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (إلغاء ضبط = على)             | عند التعيين على `0/false/off/no`، يتم تعطيل ضغط وصف MCP في وقت التسجيل                                                                                                                                                                         |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (إلغاء ضبط = على)             | اسم مستعار بديل لنفس التبديل كما هو مذكور أعلاه                                                                                                                                                                                                |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                       | إحباط الميزانية للإدارة الداخلية يقرأ (الصحة، المرونة، المجموعات، الحصص، الاستخدام)                                                                                                                                                            |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                       | إحباط ميزانية القفزات التي تنتظر الموفر (`route_request`، `web_search`، `web_fetch`)                                                                                                                                                           |
+| `MCP_TOOL_DENY`                         | (إلغاء تعيين = بدون مرشح)     | أسماء الأدوات المفصولة بفواصل لإسقاطها من `tools/list` (تقليل أصل الأداة — انظر أدناه)                                                                                                                                                         |
+| `MCP_TOOL_ALLOW`                        | (إلغاء تعيين = بدون مرشح)     | أسماء الأدوات المفصولة بفواصل للاحتفاظ بها حصريًا (وضع القائمة المسموح بها — انظر أدناه)                                                                                                                                                        |
+| `DATA_DIR`                              | `~/.omniroute`                | تتم كتابة ملف نبضات القلب إلى `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                         |
 
 ---
 
@@ -431,11 +433,11 @@ OmniRoute من خلال نموذج الاتصال نفسه المستخدم لم
 
 يقلّص ضغط الأوصاف البيانات الوصفية لكل أداة؛ أما **تقليل عدد الأدوات** فيذهب خطوة أبعد عبر تقليل _عدد_ الأدوات المُعلَن عنها أصلًا. يؤدي الإعلان عن عدد أقل من الأدوات في بيان `tools/list` إلى خفض تكلفة الرموز لكل طلب التي يتحملها نموذج العميل مقابل فهرس الأدوات (ضغط «الطبقة 5»). التنفيذ عبارة عن عامل تصفية صرف وعديم الحالة في `open-sse/mcp-server/toolCardinality.ts` ‏(`reduceToolManifest`)، وهو مدمج في حلقة التسجيل داخل `createMcpServer()` ‏(`open-sse/mcp-server/server.ts`).
 
-**ميزة اختيارية، ومعطّلة افتراضيًا.** لا يعمل عامل التصفية إلا عند تعيين واحد على الأقل من متغيري البيئة؛ وعند عدم تعيين أي منهما، يُعلَن عن جميع الأدوات البالغ عددها 110 دون تغيير.
+**ميزة اختيارية، ومعطّلة افتراضيًا.** لا يعمل عامل التصفية إلا عند تعيين واحد على الأقل من متغيري البيئة؛ وعند عدم تعيين أي منهما، يُعلَن عن جميع الأدوات البالغ عددها 129 دون تغيير.
 
-| المتغير          | الوضع                                                                                       |
-| :--------------- | :------------------------------------------------------------------------------------------ |
-| `MCP_TOOL_DENY`  | قائمة حظر — أسماء أدوات مفصولة بفواصل تُحذف دائمًا من `tools/list`                          |
+| المتغير          | الوضع                                                                                      |
+| :--------------- | :----------------------------------------------------------------------------------------- |
+| `MCP_TOOL_DENY`  | قائمة حظر — أسماء أدوات مفصولة بفواصل تُحذف دائمًا من `tools/list`                           |
 | `MCP_TOOL_ALLOW` | قائمة سماح — أسماء أدوات مفصولة بفواصل؛ لا يبقى سوى هذه الأدوات، وتُحذف جميع الأدوات الأخرى |
 
 تأخذ `deny` الأولوية على `allow`. تكون الأسماء مفصولة بفواصل، وتُزال المسافات البيضاء المحيطة بها، وتُتجاهل الإدخالات الفارغة. أمثلة:
@@ -498,7 +500,7 @@ MCP_TOOL_ALLOW="omniroute_route_request,omniroute_check_quota" omniroute --mcp
 | `open-sse/mcp-server/audit.ts`                                           | تسجيل تدقيق استدعاءات الأدوات (`mcp_tool_audit`)                       |
 | `open-sse/mcp-server/runtimeHeartbeat.ts`                                | كاتب نبضات stdio (`mcp-heartbeat.json`)                                |
 | `open-sse/mcp-server/descriptionCompressor.ts`                           | ضغط الأوصاف لسجلات الأدوات / المطالبات / الموارد                       |
-| `open-sse/mcp-server/schemas/tools.ts`                                   | مخططات Zod + سجل الأدوات (`MCP_TOOLS`، 45 إدخالًا)                     |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | مخططات Zod + سجل الأدوات (`MCP_TOOLS`، 45 إدخالًا)                      |
 | `open-sse/mcp-server/tools/advancedTools.ts`                             | معالجات أدوات المرحلة 2 + ذاكرة التخزين المؤقت + 1proxy                |
 | `open-sse/mcp-server/tools/compressionTools.ts`                          | معالجات أدوات الضغط                                                    |
 | `open-sse/mcp-server/tools/memoryTools.ts`                               | تعريفات أدوات الذاكرة (3 أدوات)                                        |

@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Koukkutulos on korjaustiedosto, jolla on kiinteä skooppi. `stream` säilyttää aina arvon, jolla pyyntö hyväksyttiin, joten koukku ei voi vaihtaa puhelua suoratoiston ja ei-suoratoiston välillä. Koukku, joka muuttaa `model` tarkistetaan uudelleen API -avaimen mallisääntöjen mukaan: mallia, jota avain voi käyttää, sovelletaan, ja malli, jota avainta ei saa käyttää, estää pyynnön merkinnällä 403 `plugin_block` (lokirivi `plugin_body_patch_denied` tallentaa sen). Pyyntöä, jossa ei ole API -avainta tai avainta, jossa ei ole mallisääntöä, ei rajoiteta. Viestejä ja näytteenottokenttiä voidaan edelleen muuttaa.
+
 ### `addMetadata(metadata): PluginResult`
 
 Liitä metatiedot pyyntökontekstiin.
@@ -143,25 +145,35 @@ Tai ne voidaan määrittää yksinkertaisina totuusarvoina (oletusprioriteetti 1
 
 ## Lupajärjestelmä
 
-Pluginit ovat** ei hiekkalaatikolla** . Jokainen aktiivinen laajennus toimii erillisenä, tavallisena Node.js lapsiprosessina (`loadPlugin()` in `src/lib/plugins/loader.ts`) saman käyttöjärjestelmän käyttäjän alaisuudessa kuin OmniRoute ilman VM kontekstia eikä Node.js käyttöoikeuslippuja. Plugin koodi voi käyttää `node:fs`, `node:child_process`, `fetch` ja kaikkia muita Node.js API: se voi lukea ja kirjoittaa mitä tahansa tiedostoa, jonka OmniRoute -käyttäjä voi (mukaan lukien tietohakemisto), suorittaa ohjelmia ja päästä verkkoon.
+Oletuksena lisäosat ovat** ei hiekkalaatikolla** . Jokainen aktiivinen laajennus toimii erillisenä, tavallisena Node.js lapsiprosessina (`loadPlugin()` in `src/lib/plugins/loader.ts`) saman käyttöjärjestelmän käyttäjän alaisuudessa kuin OmniRoute ilman VM kontekstia eikä Node.js käyttöoikeuslippuja. Plugin koodi voi käyttää `node:fs`, `node:child_process`, `fetch` ja kaikkia muita Node.js API: se voi lukea ja kirjoittaa mitä tahansa tiedostoa, jonka OmniRoute -käyttäjä voi (mukaan lukien tietohakemisto), suorittaa ohjelmia ja päästä verkkoon.
 
-Manifestin `requires.permissions` hyväksyy `network`, `file-read`, `file-write`, `env` ja `exec`, mutta nykyään vain `env` vaikuttaa ajon aikana:
+Manifestin `requires.permissions` hyväksyy arvot `network`, `file-read`, `file-write`, `env` ja `exec`. Oletusasetuksissa vain `env` vaikuttaa ajon aikana.
 
-| Lupa                                         | Vaikutus tänään                                                                                                                                                                                                                          |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env`                                        | Plugin-prosessi vastaanottaa myös `PORT`, `HOSTNAME`, `TZ` ja `TMPDIR`. Ilman sitä se vastaanottaa vain `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ja `PLUGIN_NAME` (plus `SystemRoot` ja `windir` : Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Ei mitään. Ne ovat vain ilmoituksia: mitään ei estetä, kun ne puuttuvat.                                                                                                                                                                 |
+### Opt-in lupamalli (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Laajennuksen asentaminen on kuin minkä tahansa muun ohjelman asentaminen isäntään. Asenna vain laajennuksia, joiden lähteeseen luotat.
+`PLUGIN_PERMISSION_MODEL_ENABLED` -ominaisuuslippu (luokka `security`,** oletuksena pois päältä** ) aloittaa jokaisen liitännäisprosessin [Node.js käyttöoikeusmallilla](https://nodejs.org/api/permissions.html) (`--permission`, jokaisen tuetun Node.js rivin hyväksymä: 22.22 +, 24 ja 26). Liput on rakennettu manifestista `buildPermissionModelArgs()` :lla `src/lib/plugins/permissionModel.ts`:ssa. Lippu luetaan, kun laajennus aktivoidaan, joten se koskee muutoksen jälkeen aktivoituja laajennuksia; deaktivoi ja aktivoi käynnissä oleva laajennus ottaaksesi sen käyttöön.
 
-## Määritysskeema
+Plugin-tietohakemisto on `plugin-data/<plugin-name>` laajennuksen juuren vieressä (oletuksena `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Kun lippu on päällä, sen polku välitetään liitännälle muodossa `PLUGIN_DATA_DIR`.
 
-Määritä mukautettavat asetukset kohdassa `configSchema`:
+| Lupa         | Lippu pois päältä (oletus)                                                                                                                                                                                                               | Lippu päällä                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ei mitään)  | OmniRoute -käyttäjän täydet oikeudet.                                                                                                                                                                                                    | Tiedosto lukee vain laajennushakemiston sisällä. Ei tiedostojen kirjoitusta, ei aliprosesseja, ei työntekijäsäikeitä, ei alkuperäisiä lisäosia, ei WASI.                                                                                                       |
+| `env`        | Plugin-prosessi vastaanottaa myös `PORT`, `HOSTNAME`, `TZ` ja `TMPDIR`. Ilman sitä se vastaanottaa vain `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ja `PLUGIN_NAME` (plus `SystemRoot` ja `windir` : Windows). | Sama kuin lipun ollessa pois päältä.                                                                                                                                                                                                                           |
+| `file-read`  | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Myös laajennustietohakemistosta tulee luettava (se luodaan, jos puuttuu).                                                                                                                                                                                      |
+| `file-write` | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Plugin-tietohakemistosta tulee luettava ja kirjoitettava (`--allow-fs-write`). Mitään muuta ei voi kirjoittaa.                                                                                                                                                 |
+| `exec`       | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Lapsikäsittelyt ovat sallittuja (`--allow-child-process`). Node.js välittää lupaliput lapsi Node.js -prosesseille `NODE_OPTIONS` kautta, mutta mikä tahansa muu ohjelma toimii ilman rajoituksia, joten `exec` nostaa tehokkaasti tiedostojärjestelmän rajoja. |
+| `network`    | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Ei mitään. Node.js lupamalli ei rajoita lähtevää verkkoon pääsyä, joten `network` pysyy ilmoituksena eikä sitä koskaan pakoteta.                                                                                                                               |
+
+Lipun laittaminen katkaisee laajennukset, jotka lukevat tiedostoja oman hakemistonsa ulkopuolelta (esimerkiksi ylätason `node_modules` sta ratkaistua moduulia), kirjoittavat mihin tahansa muuhun kuin tietohakemistoonsa tai synnyttävät prosesseja ilmoittamatta `exec`. Vaikka liitännäinen lippu olisi, se säilyttää verkkoyhteyden ja toimii OmniRoute käyttäjänä, joten asenna vain laajennuksia, joiden lähteeseen luotat.
+
+## Konfigurointikaavio
+
+Määritä konfiguroitavat asetukset `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Ulkoisen API:n avain" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -171,9 +183,13 @@ Määritä mukautettavat asetukset kohdassa `configSchema`:
 
 Kenttätyypit: `string`, `number`, `boolean`, `select`
 
-Kentän valinnat: `default`, `min`, `max`, `enum`, `description`
+Kenttävaihtoehdot: `default`, `min`, `max`, `enum`, `description`
 
-Määritysarvot tallennetaan tietokantaan, ja ne ovat käytettävissä hallintapaneelin määrityssivulla.
+Asetusarvot säilyvät tietokannassa ja ovat käytettävissä kojelaudan asetussivun kautta.
+
+Levylle asennettu liitännäinen saa oman konfiguraationsa `ctx.config` :na jokaisessa koukussa: `configSchema` oletusarvot ohitetaan tallennetuilla arvoilla, jotka luetaan puhelun aikana. `onResponse` kutsutaan nimellä `(ctx, response)` ja `onError` nimellä `(ctx, error)`, ja `error` pelkistetään muotoon `{ name, message }`; molemmat arvot ovat saatavilla myös muodossa `ctx.response` ja `ctx.error`.
+
+Se, mitä `onRequest` kirjoittaa `ctx.metadata` hen, palautettu tai ei, näkyy saman asiakaspyynnön `onResponse` lle ja `onError`, mukaan lukien vikasietoyritys, joka ohittaa `onRequest`. Suoratoiston päättymistapahtuma ei sisällä metatietoja: korreloi se `requestId`:llä.
 
 ## Sisäänrakennetut tapahtumat
 

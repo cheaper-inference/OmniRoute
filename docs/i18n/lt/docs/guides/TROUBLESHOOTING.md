@@ -37,39 +37,41 @@ Dažnos „OmniRoute“ problemos ir jų sprendimai.
 
 ---
 
-### Užklausų dažnio ribojimas nemokamuose teikėjuose (429 / 400 / 401)
+### Nemokamų paslaugų teikėjų tarifų ribojimas (429 / 400 / 401)
 
-**Požymis**: Naudojant `model: "auto"` su nemokamais / autentifikavimo nereikalaujančiais teikėjais (auggie ir kt.), vietoje atsakymų protarpiais gaunate `HTTP 429`, `400` arba `401`. Pakartojus tą pačią užklausą po kelių akimirkų, ji sėkmingai įvykdoma, tačiau automatizavimas (cron užduotys, agentai, scenarijai) nutrūksta dėl pirmosios klaidos.
+**Simptomas** : Kai naudojate `model: "auto"` su free/no-auth teikėjais (auggie ir kt.), vietoj atsakymų su pertraukomis gaunate `HTTP 429`, `400` arba `401`. Užklausos sėkmingos, kai po kelių akimirkų bandoma iš naujo, tačiau automatizavimas (cron užduotys, agentai, scenarijai) nutrūksta po pirmosios nesėkmės.
 
-**Pagrindinė priežastis**: susideda trys nepriklausomi gedimo scenarijai:
+**Pagrindinė priežastis** : trys nepriklausomi gedimo režimai:
 
-1. **Teikėjo dažnio ribojimas (`429`)**: nemokami planai gali taikyti vieno laikotarpio kvotą. Lygiagrečių iškvietimų pliūpsnis ją išnaudoja, todėl kita užklausa atmetama, kol laikotarpis bus iš naujo nustatytas.
-2. **Sugedęs modelis peradresavimo režime (`400`/`401`)**: `auto/*` telkiniuose gali būti peradresavimo modelių, kurie kataloge registruoti, tačiau neturi galiojančių kredencialų (→ `401`). Automatinis maršrutizatorius bando tokį modelį, nesėkmingai baigia bandymą, o klaida perduodama toliau, kol suveikia atsarginis variantas.
-3. **Lygiagretumo sustiprėjimas (`429` esant apkrovai)**: kai keli agento / cron seansai vienu metu kreipiasi į `auto`, bendras užklausų dažnis viršija nemokamų teikėjų toleruojamą lygį, todėl teisėtos užklausos pažymimos kaip piktnaudžiavimas.
+1. **Teikėjo tarifo limitas (`429`)** : nemokamos pakopos gali taikyti lango kvotą. Lygiagrečių skambučių pliūpsnis jį išnaudoja, todėl kitas prašymas atmetamas, kol langas nenustatomas iš naujo.
+2. **Sugedęs modelis praėjime (`400`/`401`)** : `auto/*` telkiniuose gali būti perėjimo modelių, kurie yra užregistruoti kataloge, bet neturi tiesioginių kredencialų (→ `401`). Automatinis maršruto parinktuvas bando vieną, nepavyksta, o klaida išplinta prieš įsijungiant atsargai.
+3. **Lygiagretumo stiprinimas (`429` esant apkrovai)** : Kai keli agent/cron seansai vienu metu pasiekia `auto`, bendras užklausų rodiklis viršija tai, ką toleruoja nemokami paslaugų teikėjai, todėl teisėti skambučiai pažymimi kaip įžeidžiantys.
 
-**Patvirtintas sprendimas (bendruomenės pranešimas, 2026-08-10)**: sureguliuokite tris aplinkos kintamuosius, kad rotacija, lygiagretumas ir atsarginis veikimas suvaldytų nemokamo plano svyravimus, o ne dėl jų nutrūktų:
+**Patvirtintas pataisymas (pranešta bendruomenėje, 2026-08-10)** : sureguliuokite tris aplinkos kintamuosius taip, kad sukimasis, lygiagretumas ir atšaukimas absorbuotų laisvos pakopos kintamumą, o ne išnyktų:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # pereiti prie kito modelio / teikėjo įvykus 400/401 (praleidžiami sugedę peradresavimo modeliai)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # aiški intensyvių užklausų priėmimo riba (pagal numatytuosius nustatymus nenustatyta: užklausų skaičius neribojamas, žr. toliau pateiktą pastabą)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # pailginti riboto laukimo laiką, viršijantį lėtiems aukštesnio lygio teikėjams taikomą RATE_LIMIT_MAX_WAIT_MS numatytąją reikšmę
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-Nustatykite juos OmniRoute proceso aplinkoje (demone, pvz., per LaunchAgent plist arba `systemctl edit`), tada iš naujo paleiskite OmniRoute. Rotacijos vėliavėlė yra veiksmingiausia priemonė: ji paverčia kritinę klaidą skaidriu pakartotiniu bandymu su veikiančiu telkinio teikėju.
+Nustatykite juos OmniRoute proceso aplinkoje (demonas, pvz., per LaunchAgent plist arba `systemctl edit`), tada iš naujo paleiskite OmniRoute. Sukimo vėliavėlė yra vienintelė didžiausio sverto svirtis: ji sunkią nesėkmę paverčia skaidriu pakartotiniu bandymu prieš sveiką paslaugų teikėją telkinyje.
 
-**Pastaba**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` riboja vienu metu vykdomų intensyvių — ilgo konteksto — užklausų skaičių; ši riba yra priėmimo vartai, o ne teikėjo dažnio ribotuvas. **#503-fanout atnaujinimas:** šis kintamasis pagal numatytuosius nustatymus nebenurodomas (dabar jis taikomas tik aiškiai sukonfigūravus, kaip nurodyta pirmiau) — intensyvių užklausų priėmimas dabar kontroliuojamas automatiškai nustatomu baitų biudžetu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), kuris pats prisitaiko prie tikrosios pagrindinio kompiuterio atminties ribos, todėl naujai įdiegta sistema turėtų daug rečiau atmesti užklausas su `503 chat_admission_busy` ir šio kintamojo apskritai nereikalauti; aiškiai jį nustačius, jis vis tiek veikia tiksliai taip, kaip aprašyta. Aiškiai nustatytos baitų biudžeto reikšmės apribojamos iki 8 MiB–2 GiB. `413 body_exceeds_budget` nėra laikina klaida: padidinkite šį baitų biudžetą, sumažinkite `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` arba išsaugotą užklausos kūno limitą, arba padidinkite proceso atminties ribą. `inflight_bytes_budget` sukeltas atmetimas reiškia laikiną konkurenciją dėl išteklių ir išlieka tinkamas pakartoti. Atskirą kiekvieno teikėjo dažnio ribojimą (`open-sse/services/rateLimitManager.ts`) valdo `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ir `RATE_LIMIT_AUTO_ENABLE` — žr. `.env.example`.
+**Pastaba** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps kiek sunkiasvorių — ilgo konteksto — užklausų vykdoma vienu metu; riba yra įėjimo vartai, o ne teikėjo tarifo ribotuvas.**#503-fanout atnaujinimas:** šis kintamasis nebėra nustatytas pagal numatytuosius nustatymus (dabar jis susiejamas tik tada, kai yra aiškiai sukonfigūruotas, kaip nurodyta aukščiau), — sunkiasvorių priėmimas yra apribotas automatiškai išvestu baitų biudžetu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`), kuris keičiasi nuo tikrosios pagrindinio kompiuterio atminties lubų, todėl naujas diegimas turėtų matyti daug mažiau `503 chat_admission_busy` atmetimų visai nenustačius šio kintamo; Aiškus jo nustatymas čia vis tiek veikia tiksliai taip, kaip nurodyta dokumentuose. Aiškus baitų biudžetas nepaiso fiksavimo iki 8 MiB–2 GiB. `413 body_exceeds_budget` nėra trumpalaikis: padidinkite baitų biudžetą, sumažinkite `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` arba išsaugotos užklausos turinio limitą arba padidinkite proceso atminties ribas. Dėl `inflight_bytes_budget` stogo yra laikinas ginčas ir jį galima pakartotinai bandyti. Teikėjo tarifo ribojimas (`open-sse/services/rateLimitManager.ts`) atskirai reguliuojamas `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` ir `RATE_LIMIT_AUTO_ENABLE` — žr. `.env.example`.
 
-**Atnaujinimo pastaba: išsaugotas užklausos kūno limitas dabar taikomas ir pokalbiams.** Anksčiau skiltyje Settings > Advanced > Request Body Limit (`maxBodySizeMb`) išsaugotas limitas dabar taip pat taikomas `/v1/chat/completions` ir `/v1/responses`. Iki šio pakeitimo šie du maršrutai priimdavo iki 50 MB, nepaisant išsaugotos reikšmės, todėl įdiegta sistema, kurioje nustatytas mažesnis limitas, pradės atmesti pokalbių kūnus, viršijančius šį limitą. Jei limitas niekada nebuvo išsaugotas, išlieka numatytoji 50 MB reikšmė.
+**Atnaujinimo pastaba: išsaugotos užklausos turinio apribojimas dabar taip pat taikomas pokalbiams.** Anksčiau skiltyje „Nustatymai“ išsaugotas apribojimas > Advanced > Request Body Limit“ (`maxBodySizeMb`) dabar taip pat taikomas `/v1/chat/completions` ir `/v1/responses`. Prieš šį pakeitimą šie du maršrutai priimdavo iki 50 MB, kad ir kas buvo išsaugota, todėl diegimas su žemesne išsaugota riba pradeda atmesti pokalbių turinį virš jo. Įdiegimas, kuris niekada neišsaugojo limito, išlaiko numatytąjį 50 MB.
 
-Atmetimas yra HTTP `413`, kai `error.code` nustatytas į `PAYLOAD_TOO_LARGE`, o `error.type` — į `payload_too_large`. Pranešime nurodomas taikomas limitas: `Request body too large. Maximum allowed: 10 MB`, kai deklaruotas `Content-Length` jį viršija, arba `Request body too large for chat completions (max 10 MB).`, kai faktiškai perskaityti baitai jį viršija. Tai nėra tas pats, kas pirmiau aprašyta `413 body_exceeds_budget`, kuri kyla dėl atminties biudžeto ir kurios šis nustatymas nekeičia.
+Atmetimas yra HTTP `413` kai `error.code` nustatytas į `PAYLOAD_TOO_LARGE`, o `error.type` nustatytas į `payload_too_large`. Pranešime nurodoma galiojanti riba: `Request body too large. Maximum allowed: 10 MB` kai deklaruotas `Content-Length` viršija jį, arba `Request body too large for chat completions (max 10 MB).` kai faktiškai nuskaityti baitai yra. Tai nėra tas pats, kas aukščiau esantis `413 body_exceeds_budget`, kuris gaunamas iš atminties biudžeto ir jo nekeičia šis nustatymas.
 
-Norėdami padidinti limitą, išsaugokite didesnę reikšmę adresu `/dashboard/settings/advanced` arba siųskite `PATCH /api/settings` su `{"maxBodySizeMb": 50}`. Priimamos reikšmės nuo 1 iki 500 MB, pakeitimas pradedamas taikyti be pakartotinio paleidimo, o reikšmė 50 grąžina ankstesnį pokalbių limitą. Didesnį kūną vis dar gali sustabdyti dar du limitai: kai nustatytas `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, jis taip pat apriboja išsaugotą limitą, o Kubernetes įėjimo anotaciją `proxy-body-size` (`50m` pateiktuose manifestuose) reikia atskirai padidinti, jei dydis viršija 50 MB.
+Norėdami padidinti ribą, išsaugokite didesnę reikšmę ties `/dashboard/settings/advanced` arba išsiųskite `PATCH /api/settings` su `{"maxBodySizeMb": 50}`. Priimamos reikšmės nuo 1 iki 500 MB, ji taikoma be paleidimo iš naujo, o 50 atkuria ankstesnį pokalbių limitą. Dvi kitos ribos vis tiek gali sustabdyti didesnį turinį: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, kai nustatyta, taip pat apriboja išsaugotą ribą, o Kubernetes įėjimo anotacija `proxy-body-size` (`50m` išsiųstuose aprašuose) turi būti padidinta atskirai, jei tai viršija 50 MB.
 
-**Kaip patikrinti, ar tai suveikė**: greitai paeiliui paleiskite agentą / cron užduotį du kartus ir patvirtinkite, kad abu paleidimai sėkmingi. Prieš pataisymą antrasis paleidimas paprastai sukeldavo `429` / `401`. Po pataisymo klaidos, jei jų pasitaiko, skaidriai pakartojamos, o iškvietimas užbaigiamas. Taip pat galite vykdyti `curl /monitoring/health` ir stebėti teikėjų jungčių lauką `rateLimitedUntil` bei paveiktų teikėjų `circuitBreakers.providerBreakers[].state` — būsena yra viena iš `CLOSED`, `DEGRADED`, `OPEN` arba `HALF_OPEN` (žr. `src/shared/utils/circuitBreaker.ts`), o nuolat sutrikimus patiriantis teikėjas, prieš leidžiant patikros užklausai praeiti per atkūrimo laikotarpį, pereis iš `CLOSED → DEGRADED → OPEN` į `HALF_OPEN`.
+**Užklausos turinio ribos skaičiuoja faktiškai nuskaitytus baitus.** Kūnas, siunčiamas be `Content-Length` (gabalų), dabar atmetamas naudojant `413`, kai jis peržengia maršruto ribą `/v1/embeddings`, `/v1/messages/count_tokens` ir `/v1beta/models/*`.
 
-**Jei vis dar matote 429**: aktyvi to teikėjo paskyra iš tikrųjų išnaudojo savo _kvotą_ (ne tik dažnio limitą). OmniRoute skydelyje → Providers → Accounts pridėkite antrą to paties teikėjo paskyrą arba įtraukite kitą nemokamą teikėją (pvz., `routeway`, `auggie`). Rotacija padeda tik esant laikiniems dažnio / 400 / 401 sutrikimams; visiškai išnaudotai kvotai reikia antro kredencialo arba kito teikėjo.
+**Kaip patikrinti, ar veikia** : paleiskite savo agent/cron du kartus iš eilės ir patvirtinkite, kad abu pavyko. Prieš pataisymą, antrasis paleidimas paprastai pateikia `429`/`401`. Po pataisymo gedimai (jei tokių yra) skaidriai bandomi dar kartą ir skambutis baigiamas. Taip pat galite `curl /monitoring/health` ir žiūrėti `rateLimitedUntil` lauką tiekėjų jungtyse, o paveiktų teikėjų `circuitBreakers.providerBreakers[].state` — būsena yra viena iš `CLOSED`, `DEGRADED`, `OPEN` arba `HALF_OPEN` (žr. `src/shared/utils/circuitBreaker.ts`), o teikėjas, kuriam nuolat nepavyksta, apvers `CLOSED → DEGRADED → OPEN` prieš atstatymo langą (praleis `HALF_OPEN`).
 
-**Jei matote 403 su vaizdo modeliais (`auto/vision`, `bazaarlink/*`)**: prijungta paskyra neturi mokamo plano, kuriame įtrauktas vaizdas, arba API raktas neturi pakankamų teisių. Teikėjo skydelyje patikrinkite, ar rakto apimtis apima vaizdą / daugiarūšį režimą, arba prijunkite mokamo lygio paskyrą ir palikite ją kaip vaizdo modelių paskirties paskyrą.
+**Jei vis tiek matote 429** : to teikėjo aktyvi paskyra tikrai išnaudojo savo _kvotą_ (ne tik tarifą). Pridėkite antrą to paties teikėjo paskyrą OmniRoute prietaisų skydelyje → Providers → Accounts arba sumaišykite kitą nemokamą teikėją (pvz., `routeway`, `auggie`). Sukimas padeda tik su trumpalaikiu rate/400/401; sunkiai išnaudojant kvotą reikia antro kredencialo arba kito teikėjo.
+
+**Jei regėjimo modeliuose matote 403 (`auto/vision`, `bazaarlink/*`)** : prijungtoje paskyroje nėra mokamo plano, apimančio viziją, arba API raktas neturi pakankamai teisių. Teikėjo informacijos suvestinėje patikrinkite, ar rakto apimtis apima vision/multimodal, arba prijunkite mokamos pakopos paskyrą ir laikykite ją kaip regėjimo tikslą.
 
 ---
 
@@ -96,52 +98,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## Įspėjimas apie užblokuotus npm diegimo scenarijus (visuotinis diegimas)
+## npm diegimo scenarijai užblokuotas įspėjimas (visuotinis diegimas)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Vykdant `npm install -g omniroute`, naujesnės npm versijos (v11+ ir v12+) pagal numatytuosius nustatymus blokuoja paketų gyvavimo ciklo scenarijus ir pateikia įspėjimą apie diegimo scenarijus:
-
-```
-npm warn install-scripts 7 paketų diegimo scenarijai buvo užblokuoti, nes jie neįtraukti į allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Ar galima nepaisyti šio įspėjimo?
-
-**Iš dalies, tačiau nerekomenduojama vykdyti be scenarijų.** OmniRoute turi atsarginius sprendimus, leidžiančius tęsti darbą: jei savųjų `better-sqlite3` susiejimų nepavyksta įkelti iš autonominio rinkinio, programa naudoja alternatyvias tvarkykles, pvz., `node:sqlite` arba `sql.js` (žr. [SQLite vykdymo aplinkos parinkimas](../ops/SQLITE_RUNTIME.md)). Serveris vis tiek bus paleistas, tačiau naudojant WASM pagrįstus atsarginius sprendimus, pvz., `sql.js`, išjungiamas SQLite WAL (išankstinio įrašymo žurnalo) režimas ir padidėja atminties bei disko sinchronizavimo sąnaudos.
-
-### Kurie scenarijai iš tikrųjų būtini?
-
-Ne visi užblokuoti scenarijai yra būtini OmniRoute veikimui:
-
-- **Būtini (`omniroute`, `better-sqlite3`):** OmniRoute vykdoma iš autonominio Next.js programos rinkinio (`dist/`). Diegimo metu npm atsisiunčia arba sukompiliuoja pagrindinei sistemai pritaikytą savąją SQLite tvarkyklę aukščiausio lygio kataloge `node_modules/better-sqlite3/`. Tada OmniRoute scenarijus `postinstall` (`scripts/build/postinstall.mjs`) patikrina ir nukopijuoja šiuos konkrečiai sistemai pritaikytus dvejetainius failus į `dist/node_modules/`, kad autonominis serveris galėtų juos pasiekti. Jei `omniroute` scenarijus `postinstall` užblokuotas, šis kopijavimo veiksmas praleidžiamas.
-- **Pasirenkami / tranzityviniai (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Tai kompiliavimo pagalbinės priemonės, pakeitimų stebėjimo įrankiai arba sistemos raktinės priemonės. Leidus juos vykdyti, kompiliavimo įspėjimų nebelieka, tačiau jie nėra būtini pagrindinėms maršruto parinkimo funkcijoms.
-- **Neįtraukiamas (`onnxruntime-node`):** Tai pasirenkamoji vietinių DI įterpinių priklausomybė, kuri **nėra** būtina OmniRoute veikimui. Jos scenarijus `postinstall` iš NuGet atsisiunčia apie 300 MB CUDA išteklių; neįtraukite jos į leidžiamų elementų sąrašą, nebent aiškiai ketinate naudoti vietinį ONNX spartinimą palaikomoje aparatinėje įrangoje.
-
-### Rekomenduojamas sprendimas
-
-Kad visuotinio diegimo metu būtų leidžiami reikalingi diegimo scenarijai ir nebūtų rodomi įspėjimai, nurodykite `--allow-scripts`, skirtą OmniRoute ir jos savosioms priklausomybėms:
+Naujesnės npm versijos gali įspėti apie užblokuotus priklausomybės kabliukus. Įdiekite, kai įjungta papildoma platforma ir užblokuoti gyvavimo ciklo kabliukai.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Arba, jei norite tai visam laikui sukonfigūruoti visiems visuotiniams diegimams savo naudotojo paskyroje:
+`better-sqlite3.serverReady` diagnostikos išvestyje praneša, ar serveris gali įkelti `better-sqlite3` iš npm diegimo, atidaryti `:memory:` ir užpildyti užklausą. Paskelbtas paketas pašalina priklausomybes iš vartotojo `node_modules`. Atitinkamas wreq įrišimas pateikiamas kaip platforma, pasirenkama.
+
+### Esami kredencialai sistemos raktų grandinėje
+
+Jei jau naudojate raktų pakabuką CLI kredencialams, prieš naudodami šiuos kontekstus paruoškite įdiegtą `keytar@7.9.0` susiejimą:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### Patikrinkite diegimą
-
-Įdiegę paleiskite integruotą diagnostikos įrankį, kad įsitikintumėte, jog savieji susiejimai ir vykdymo aplinka veikia tinkamai:
+Ši aiškaus suderinamumo operacija gali gauti Keytar išankstinį kūrimą iš GitHub už npm paketo vientisumo patikrinimo ribų. Jei išankstinis kūrimas nepasiekiamas, klaviatūros kabliukas gali naudoti vietinę įrankių grandinę. npm 12 galite pasirinkti tik peržiūrėtą versiją visuotinio diegimo metu.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Pasirenkama ONNX CPU vykdymo laikas
+
+Į ONNX paketą įeina CPU dvejetainiai failai. On older npm releases with lifecycles enabled, the Linux x64 ONNX hook can attempt a CUDA download from NuGet. npm gali atsisakyti šios pasirenkamos priklausomybės grandinės, jei kabliukas sugenda. Reinstall with `--ignore-scripts --include=optional` to use the packaged CPU runtime. If you need to test with legacy lifecycles active, set the environment variable `ONNXRUNTIME_NODE_INSTALL=skip` before running npm.
+
+ONNX Runtime 1.30.0 turi CPU susiejimą, skirtą Linux glibc ir Windows x64 ir arm64, ir macOS su arm64. Intel macOS, Linux musl ir Android/Termux nepatenka į tą CPU dvejetainį rinkinį. LLMLingua suspaudimas nepavyksta atidaryti, jei jo pasirenkamas vykdymo laikas nepasiekiamas. Pagrindinis serveris ir wreq gali veikti nepriklausomai.
+
+### Iš šaltinio kasos
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Pagal numatytuosius nustatymus kasa blokuoja gyvavimo ciklo kabliukus. `setup:dev` paruošia peržiūrėtus kūrėjo įrankius, patvirtina vietines priklausomybes, sinchronizuoja `.env` su `.env.example` ir įdiegia Git kabliukus.
 
 ---
 
@@ -185,87 +182,49 @@ baziniame atvaizde jų nėra.
 
 ---
 
-## Klaidingi antivirusinės programos aptikimai
+## Antivirusiniai klaidingi teigiami rezultatai
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG perkelia `README.md` į karantiną dėl `MD:HttpRequest-inf[Susp]`
+### Avast/AVG karantinas `README.md` su `MD:HttpRequest-inf[Susp]`
 
-**Tai klaidingas aptikimas. Niekas neužkrėsta ir nereikia imtis jokių veiksmų.**
+**Tai klaidingas teigiamas rezultatas. Niekas nėra užkrėstas ir nereikia imtis jokių veiksmų.**
 
-Avast ir AVG naudoja euristinį tikrinimą, kuris pažymi paprastojo teksto / Markdown failus,
-turinčius daug į HTTP užklausas panašių nuorodų. OmniRoute `README.md` pateikiamas npm pakete
-(jis nurodytas `package.json` → `files`), todėl visuotinai diegiant patenka į
-`node_modules/omniroute/README.md` — jame yra apie 15 `http://localhost:20128/...` pavyzdžių
-(MCP HTTP/SSE galiniai taškai, A2A `.well-known` URL ir `curl` fragmentai). Tokio nuorodų
-tankio pakanka euristiniam tikrinimui suaktyvinti.
+Avast ir AVG vykdo euristiką, kuri pažymi plain-text/Markdown failus, kuriuose yra daug HTTP užklausą primenančių nuorodų. OmniRoute `README.md` pristatomas npm paketo viduje (jis nurodytas `package.json` → `files`), todėl jis patenka į `node_modules/omniroute/README.md` visuotiniame diegime — ir jame yra ~ 15 `http://localhost:20128/...` pavyzdžių ( MCP HTTP/SSE galutiniai taškai, A2A `.well-known` URL ir `curl` ). To nuorodos tankio pakanka euristikai išjungti.
 
-Jei tai prasidėjo tik neseniai: failo pobūdis nepasikeitė. README buvo papildytas galinių
-taškų lentele (pridėti MCP HTTP + SSE + A2A) ir daugiau `curl` pavyzdžių, todėl buvo
-viršyta ribinė vertė.
+Jei tai prasidėjo neseniai: failas nepasikeitė natūra. README padidino savo galinių taškų lentelę (buvo pridėta MCP HTTP + SSE + A2A ) ir daugiau `curl` pavyzdžių, dėl kurių jis viršijo slenkstį.
 
-Šis failas yra pasyvi dokumentacija, kurioje nėra jokio vykdomojo turinio. Galite saugiai
-atkurti jį iš karantino.
+Failas yra inertiška dokumentacija, kurioje nėra vykdomojo turinio. Galite saugiai atkurti jį iš karantino.
 
 **Ką daryti:**
 
-1. **Sustabdykite pranešimus** — antivirusinėje programoje išimčių sąraše nurodykite diegimo
-   katalogą (Avast: Settings → Exceptions), pridėdami visuotinį `node_modules` kelią ir (arba)
-   OmniRoute duomenų katalogą (`~/.omniroute/`).
-2. **Praneškite apie klaidingą aptikimą** — <https://www.avast.com/false-positive-file-form.php>,
-   pridėdami į karantiną perkeltą `README.md`. Tai visiems padedantis sprendimas, nes šiuo
-   atveju gamintojo euristinis tikrinimas pernelyg jautriai reaguoja į tekstinį failą.
+1. **Sustabdykite pranešimus** — neįtraukite diegimo katalogo į savo antivirusinę programą (Avast: Settings → Exceptions), pridėkite savo visuotinį `node_modules` kelią and/or the OmniRoute data dir (`~/.omniroute/`).
+2. **Praneškite apie klaidingą teigiamą rezultatą** — <https://www.avast.com/false-positive-file-form.php>, pridedant karantinuotą `README.md`. Tai yra pataisymas, kuris padeda visiems, nes tai yra pardavėjo euristinis perdėtas reagavimas į tekstinį failą.
 
-**Kodėl to „netaisome“ savo pusėje:** visuose pavyzdžiuose naudojamas `http://localhost`, o
-localhost negali naudoti `https` nesukeldamas nepatogumų dėl savarankiškai pasirašytų
-sertifikatų. Dokumentacijos iškraipymas siekiant išvengti vieno gamintojo euristinio
-tikrinimo pakenktų kiekvienam skaitytojui vien tam, kad būtų apeita skaitytuvo klaida.
+**Kodėl mes to „nepataisome“ savo pusėje:** visi pavyzdžiai yra `http://localhost`, o localhost negali būti `https` be savarankiškai pasirašyto sertifikato trinties. Sutvarkius dokumentus, siekiant išvengti vieno pardavėjo euristikos, kiekvienas skaitytojas pakenktų skaitytuvo klaidai.
 
 ### Kaspersky pažymi darbalaukio programą kaip `PDM:Trojan.Win32.Generic`
 
-**Tai klaidingas elgsenos euristikos aptikimas. Niekas neužkrėsta.** Kaspersky priešdėlis
-`PDM:` reiškia, kad verdiktą pateikė jos Proactive Defense Module (System Watcher), kuris
-vertina, ką diegimo programa _daro_, užuot lyginęs ją su žinomomis kenkėjiškomis programomis.
-Suveikus apsaugai, Kaspersky „atšaukia“ visą diegimą — ištrina failus, kuriuos jau buvo
-įrašiusi, — todėl programa tampa sugadinta arba dingsta.
+**Tai klaidingai teigiamas elgsenos euristikos rezultatas. Niekas nėra užkrėstas.** „Kaspersky“ `PDM:` priešdėlis reiškia, kad nuosprendį priima jo iniciatyvios gynybos modulis (sistemos stebėtojas), kuris sprendžia, ką diegimo programa _daro_, o ne suderina su žinoma kenkėjiška programa. Kai ji įsijungia, „Kaspersky“ „atšaukia“ visą diegimą — ištrindama failus, kuriuos jau parašė — todėl programa sugenda arba jos trūksta.
 
-Pažymimi failai yra standartinės deklaruotų atvirojo kodo priklausomybių, pateikiamų kartu
-su darbalaukio programa, dalys, pavyzdžiui:
+Failai, kuriuos ji pažymi, yra deklaruotų atvirojo kodo priklausomybių atsarginės dalys, susietos su darbalaukio programa, pavyzdžiui:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ir
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), naršyklės automatizavimo
-  biblioteka, naudojama programoje prisijungti prie paslaugų teikėjų ir naršykle
-  grindžiamiems pokalbiams.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — fiksuotos versijos vietinis `wreq-js` susiejimas, naudojamas naršyklės požymiais
-  identifikuojamam HTTP ryšiui su žiniatinklio slapukus naudojančiais paslaugų teikėjais
-  (`<arch>` yra `x64` arba `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` ir `workerProcessEntry.js` — [Playwright](https://playwright.dev), naršyklės automatizavimo biblioteka, naudojama programėlės teikėjo prisijungimui ir naršyklės palaikomam pokalbiui.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — prisegtas `wreq-js` savasis susiejimas, naudojamas žiniatinklio slapukų teikėjų naršyklės pirštų atspaudams HTTP (`<arch>` yra `x64` arba `arm64`).
 
-**Kodėl apsauga suveikia:** Windows diegimo programa **dar nepasirašyta kodu**, todėl
-nepasirašyta NSIS diegimo programa neturi jokios reputacijos, o elgsenos euristika veikia
-maksimaliu jautrumu. To, kartu su pateikiama vietine DLL biblioteka ir šimtais `.js` failų,
-įrašomų į `%LOCALAPPDATA%\Programs\OmniRoute` (įskaitant Next.js autonominio komponavimo
-paketų katalogus su maišos priesagomis), pakanka euristiniam tikrinimui suaktyvinti. Kodą
-planuojama pasirašyti; kol tai neįgyvendinta, naujose laidose problema gali pasikartoti.
+**Kodėl užsidega:** Windows montuotojas yra** dar nepasirašytas kodu** , todėl nepasirašytas NSIS diegimo programa neturi jokios reputacijos, o elgsenos euristika veikia esant maksimaliai agresijai. Kartu su susietu vietiniu DLL ir šimtais `.js` failų, parašytų `%LOCALAPPDATA%\Programs\OmniRoute` (įskaitant maišos priesaga paketų katalogus iš atskiros Next.js versijos), to pakanka, kad suveiktų euristika. Planuojamas kodo pasirašymas; kol jis nusileis, nauji leidimai gali tai pakartoti.
 
 **Ką daryti:**
 
-1. **Pirmiausia patikrinkite atsisiųstą failą** (taip atmetama failo modifikavimo galimybė).
-   Su kiekviena laida skelbiamas `latest.yml`, kurio laukas `sha512` (base64 formatu) apima
-   diegimo programą `OmniRoute.Setup.<version>.exe`. PowerShell lange, aplanke, kuriame yra
-   diegimo programa, vykdykite:
+1. **Pirmiausia patvirtinkite atsisiuntimą** (atmeta sugadintą failą). Kiekvienas leidimas skelbia `latest.yml`, kurio `sha512` laukas (base64) apima `OmniRoute.Setup.<version>.exe` diegimo programą. PowerShell iš aplanko, kuriame yra diegimo programa:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Išvestis turi sutapti su `latest.yml` → `sha512`. Jei nesutampa, ištrinkite failą ir
-   atsisiųskite jį iš naujo tik iš [GitHub laidų puslapio](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Atkurkite + pridėkite išimtį** — atkurkite iš karantino atšaukiant diegimą pašalintus
-   elementus ir pridėkite išimtį katalogui `%LOCALAPPDATA%\Programs\OmniRoute`
-   (Kaspersky → Settings → Threats and Exclusions), tada įdiekite iš naujo.
-3. **Praneškite apie klaidingą aptikimą** — <https://opentip.kaspersky.com/>. Naudotojų
-   pateiktos klaidingų aptikimų ataskaitos iš tiesų paspartina įtraukimą į leidžiamųjų sąrašą.
+   Išvestis turi atitikti `latest.yml` → `sha512`. Jei ne, ištrinkite failą ir iš naujo atsisiųskite tik iš [GitHub leidimų puslapio](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Atkurti + išskirti** — atkurkite atšauktus elementus iš karantino ir pridėkite `%LOCALAPPDATA%\Programs\OmniRoute` išskyrimą (Kaspersky → Settings → Threats and Exclusions), tada įdiekite iš naujo.
+3. **Praneškite apie klaidingą teigiamą rezultatą** — <https://opentip.kaspersky.com/>. Vartotojų pateiktos FP ataskaitos tikrai pagreitina įtraukimą į leidžiamus sąrašus.
 
 ---
 
@@ -273,84 +232,57 @@ planuojama pasirašyti; kol tai neįgyvendinta, naujose laidose problema gali pa
 
 <a name="nodejs-compatibility"></a>
 
-### Prisijungimo puslapis užstringa arba rodoma klaida „Module self-registration“
+### Prisijungimo puslapis užstringa arba rodoma klaida „Modulio saviregistracija“.
 
-**Priežastis:** naudojate Node.js versiją, kuri neatitinka OmniRoute patvirtinto minimalaus saugaus vykdymo aplinkos lygio. Dažniausiai naudojama senesnė Node 22 arba 24 pataisos versija, kuri yra senesnė už OmniRoute reikalaujamą saugos pataisų lygį.
+**Priežastis:** Naudojate Node.js versiją už OmniRoute patvirtintos saugios vykdymo trukmės ribos. Dažniausiai naudojamas senesnis 22 arba 24 mazgo pataisų lygis, kuris yra žemiau užtaisyto saugumo lygio, kurio reikalauja OmniRoute.
 
-**Požymiai:**
+**Simptomai:**
 
 - Prisijungimo puslapyje rodomas tuščias ekranas arba serverio klaida
-- Konsolėje rodoma `Error: Module did not self-register` arba panašios savųjų susiejimų klaidos
-- Jei vykdymo aplinka neatitinka palaikomos saugos politikos, prisijungimo puslapyje rodoma **oranžinė įspėjimo juosta** su jūsų Node versija
+- Konsolėje rodomos `Error: Module did not self-register` ar panašios savosios susiejimo klaidos
+- Prisijungimo puslapyje rodoma an** oranžinė įspėjamoji reklamjuostė** su jūsų mazgo versija, jei vykdymo laikas neatitinka palaikomos saugios politikos
 
-**Sprendimas:**
+**Pataisyti:**
 
-1. Įdiekite palaikomą Node.js LTS laidą (rekomenduojama: Node.js 24.x):
+1. Įdiekite palaikomą Node.js LTS leidimą (rekomenduojama: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Patikrinkite savo versiją: `node --version` turėtų rodyti `v24.0.0` arba naujesnę 24.x LTS šakos versiją
+2. Patvirtinkite savo versiją: `node --version` turėtų rodyti `v24.0.0` arba naujesnę 24.x LTS eilutėje
 3. Iš naujo įdiekite OmniRoute: `npm install -g omniroute`
-4. Paleiskite iš naujo: `omniroute`
+4. Paleisti iš naujo: `omniroute`
 
-> **Palaikomos saugios versijos:** `>=22.22.2 <23` arba `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) ir Node.js 26 yra visiškai palaikomos.
+> **Palaikomos saugios versijos:** `>=22.22.2 <23` arba `>=24.0.0 <27`. Node.js 24.x LTS (kriptonas) ir Node.js 26 yra visiškai palaikomi.
 
-### npm v11+: `better-sqlite3` neįdiegtas (modulis nerastas)
+### npm v11 +: `better-sqlite3` neįdiegtas (negaliu rasti modulio)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Priežastis:** npm v11 (platinama su Node.js 24+) pagal numatytuosius nustatymus blokuoja pasirenkamų
-priklausomybių diegimo scenarijus. Kadangi `better-sqlite3` yra nurodytas `optionalDependencies`
-ir jam būtinas savasis kompiliavimas (`node-gyp rebuild`), npm tyliai jį praleidžia.
+Pasirenkamo paketo gali trūkti, jei diegiant buvo praleistos pasirenkamos priklausomybės. Palaikomos platformos ir architektūros `better-sqlite3` pakete pateikiamas tinkamas išankstinis kūrimas.
 
-**Požymiai:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Paleidžiant serveris užstringa ir rodoma `Cannot find module 'better-sqlite3'`
-- `ls node_modules/better-sqlite3` rodo „No such file or directory“
-- `npm ls better-sqlite3` rodo `(empty)`
+Jei numatytas paketas yra įdiegtas ir jo užklausa nepavyksta, sustabdykite serverį ir paleiskite `omniroute runtime repair`. Tai paleidžia peržiūrėtą šaltinio versiją įdiegtame SQLite pakete ir patikrina susiejimą. Šaltinio versijai reikia rašymo prieigos prie šio paketo, C ++ įrankių grandinės ir Node.js antraštės. Prieš prašydami remonto, „Terux“ įdiekite vietinius kūrimo įrankius (`pkg install python clang make`).
 
-**Sprendimas:**
+OmniRoute gali grįžti prie kitų galimų SQLite tvarkyklių. Žr. [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) atsarginį užsakymą.
 
-1. Patvirtinkite diegimo scenarijus ir įdiekite iš naujo:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Arba rankiniu būdu įdiekite iš anksto sukompiliuotą paketą:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Patikrinkite, ar veikia: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / „slice is not valid mach-o file“
+### macOS: `dlopen` / "slice yra netinkamas mach-o failas"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Priežastis:** visuotinai įdiegus `npm install -g omniroute`, pakete esantis savasis `better-sqlite3` dvejetainis failas gali būti sukompiliuotas kitai architektūrai arba Node.js ABI nei naudojama vietoje. Tai dažnai pasitaiko macOS sistemose (tiek Apple Silicon, tiek Intel), kai iš anksto sukompiliuotas dvejetainis failas neatitinka jūsų aplinkos.
-
-**Požymiai:**
-
-- Paleidžiamas serveris iš karto nustoja veikti ir rodoma `dlopen` klaida
-- Klaidoje yra `slice is not valid mach-o file`
-- Visas pavyzdys:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Sprendimas — perkompiliuokite savo vietinei aplinkai (nereikia grįžti prie senesnės Node.js versijos):**
+Įrišimas iš kitos CPU architektūros gali nepavykti naudojant `slice is not valid mach-o file`. Diegdami ir aptarnaukite naudokite tą pačią Node.js architektūrą. Prieš diegdami iš naujo, „Apple Silicon“ patikrinkite `process.arch`.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Pastaba:** taip savasis susiejimas perkompiliuojamas jūsų vietinei Node.js versijai ir procesoriaus architektūrai, todėl pašalinama dvejetainių failų neatitiktis. Oficialiai palaikomas vykdymo aplinkos diapazonas yra **`>=22.22.2 <23` arba `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` faile `src/shared/utils/nodeRuntimeSupport.ts`, suderintas su `package.json` lauku `engines`). Node.js 24.x LTS (Krypton) ir Node.js 26 yra visiškai palaikomos naudojant `better-sqlite3` v12.x.
+Jei laukiamas SQLite paketas yra, o susiejimas vis tiek nepavyksta įvykdyti užklausos, įdiekite Xcode Command Line Tools ir paleiskite `omniroute runtime repair`.
 
 ---
 
@@ -874,10 +806,10 @@ Daugiau simptomų:
 
 ---
 
-## Vis dar nepavyksta?
+## Vis dar įstrigo?
 
-- **GitHub problemos**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Architektūra**: Vidinę informaciją žr. [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
-- **API žinynas**: Visų galinių taškų sąrašą žr. [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md)
-- **Būklės skydelis**: Norėdami realiuoju laiku peržiūrėti sistemos būseną, atverkite **Skydelis → Būklė**
-- **Vertimo priemonė**: Norėdami diagnozuoti formato problemas, naudokite **Skydelis → Vertimo priemonė**
+- **GitHub problemos** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Architektūra** : Vidinės informacijos ieškokite [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
+- **API nuoroda** : Žr. [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) apie visus galutinius taškus
+- **Sveikatos prietaisų skydelis** : Patikrinkite** Prietaisų skydelis → Health** sistemos būsenai realiuoju laiku
+- **Vertėjas** : Naudokite** Prietaisų skydelio → vertėjas** formato problemoms derinti

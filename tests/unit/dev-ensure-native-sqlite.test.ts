@@ -1,112 +1,58 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { ensureNativeSqlite } from "../../scripts/dev/ensure-native-sqlite.mjs";
 
-import {
-  ensureNativeSqlite,
-  isNativeAbiMismatch,
-} from "../../scripts/dev/ensure-native-sqlite.mjs";
+function fixture(t: TestContext, code?: string) {
+  const root = mkdtempSync(join(tmpdir(), "omni-sqlite-loader-"));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  if (code) {
+    const dir = join(root, "node_modules", "better-sqlite3");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "package.json"), '{"name":"better-sqlite3","version":"13.0.3"}');
+    writeFileSync(join(dir, "index.js"), code);
+  }
+  const warnings: string[] = [];
+  const logger = { warn: (message: string) => warnings.push(message) };
+  return { root, warnings, logger };
+}
 
-// A binary path that is guaranteed to exist so the existsSync() guard passes;
-// the injected probe controls the actual outcome.
-const EXISTING_PATH = process.execPath;
-const silentLogger = { warn() {}, error() {}, log() {} };
-
-// The exact message a Node 24 process produces against a Node 22 (ABI 127) binary.
-const ABI_ERROR =
-  "The module '/x/node_modules/better-sqlite3/build/Release/better_sqlite3.node' " +
-  "was compiled against a different Node.js version using NODE_MODULE_VERSION 127. " +
-  "This version of Node.js requires NODE_MODULE_VERSION 137.";
-
-test("isNativeAbiMismatch detects ABI / native-load errors", () => {
-  assert.equal(isNativeAbiMismatch(ABI_ERROR), true);
-  assert.equal(isNativeAbiMismatch("Module did not self-register"), true);
-  assert.equal(isNativeAbiMismatch("ERR_DLOPEN_FAILED: bad bits"), true);
-  assert.equal(isNativeAbiMismatch("Could not locate the bindings file"), true);
+test("a v13 loader can open and close an in-memory database without build/Release", (t) => {
+  const f = fixture(
+    t,
+    `
+    module.exports = class {
+      constructor(path) { require("node:assert/strict").equal(path, ":memory:"); }
+      close() { require("node:fs").writeFileSync(require("node:path").join(__dirname, "closed"), "yes"); }
+    };
+  `
+  );
+  assert.deepEqual(ensureNativeSqlite(f), { ok: true });
+  assert.equal(readFileSync(join(f.root, "node_modules/better-sqlite3/closed"), "utf8"), "yes");
+  assert.deepEqual(f.warnings, []);
 });
 
-test("isNativeAbiMismatch ignores unrelated errors", () => {
-  assert.equal(isNativeAbiMismatch("SQLITE_ERROR: no such table: foo"), false);
-  assert.equal(isNativeAbiMismatch("ENOENT: no such file"), false);
-  assert.equal(isNativeAbiMismatch(""), false);
-  assert.equal(isNativeAbiMismatch(null), false);
-  assert.equal(isNativeAbiMismatch(undefined), false);
+test("a loader failure is reported with a manual repair hint", (t) => {
+  const f = fixture(
+    t,
+    `
+    module.exports = class {
+      constructor() { throw new Error("fixture: node prebuild could not be loaded"); }
+    };
+  `
+  );
+  const result = ensureNativeSqlite(f);
+  assert.equal(result.ok, false);
+  assert.match(String(result.error), /node prebuild could not be loaded/);
+  assert.equal(f.warnings.length, 1);
+  assert.match(f.warnings[0], /better-sqlite3.*npm ci --ignore-scripts/s);
+  assert.match(f.warnings[0], /npm run build-release/);
 });
 
-test("ensureNativeSqlite: healthy binary does nothing (fast path)", () => {
-  let rebuilt = 0;
-  const res = ensureNativeSqlite({
-    logger: silentLogger,
-    binaryPath: EXISTING_PATH,
-    probe: () => {
-      /* loads fine */
-    },
-    rebuild: () => {
-      rebuilt++;
-      return true;
-    },
-  });
-  assert.deepEqual(res, { ok: true, rebuilt: false });
-  assert.equal(rebuilt, 0, "must not rebuild when the ABI already matches");
-});
-
-test("ensureNativeSqlite: ABI mismatch triggers exactly one rebuild", () => {
-  let rebuilt = 0;
-  const res = ensureNativeSqlite({
-    logger: silentLogger,
-    binaryPath: EXISTING_PATH,
-    probe: () => {
-      throw new Error(ABI_ERROR);
-    },
-    rebuild: () => {
-      rebuilt++;
-      return true;
-    },
-  });
-  assert.equal(res.ok, true);
-  assert.equal(res.rebuilt, true);
-  assert.equal(rebuilt, 1, "rebuild must run once on ABI mismatch");
-});
-
-test("ensureNativeSqlite: failed rebuild reports ok=false", () => {
-  const res = ensureNativeSqlite({
-    logger: silentLogger,
-    binaryPath: EXISTING_PATH,
-    probe: () => {
-      throw new Error(ABI_ERROR);
-    },
-    rebuild: () => false,
-  });
-  assert.equal(res.ok, false);
-  assert.equal(res.rebuilt, false);
-});
-
-test("ensureNativeSqlite: unrelated load error is NOT swallowed and does not rebuild", () => {
-  let rebuilt = 0;
-  const res = ensureNativeSqlite({
-    logger: silentLogger,
-    binaryPath: EXISTING_PATH,
-    probe: () => {
-      throw new Error("SQLITE_CANTOPEN: unable to open database file");
-    },
-    rebuild: () => {
-      rebuilt++;
-      return true;
-    },
-  });
-  assert.equal(res.ok, false);
-  assert.equal(res.rebuilt, false);
-  assert.ok(res.error instanceof Error);
-  assert.equal(rebuilt, 0, "must not rebuild for unrelated errors");
-});
-
-test("ensureNativeSqlite: missing binary is a no-op (pre-install)", () => {
-  const res = ensureNativeSqlite({
-    logger: silentLogger,
-    binaryPath: "/path/that/does/not/exist/better_sqlite3.node",
-    probe: () => {
-      throw new Error("should not be called");
-    },
-    rebuild: () => true,
-  });
-  assert.deepEqual(res, { ok: true, rebuilt: false });
+test("a missing package is reported before development bootstrap", (t) => {
+  const f = fixture(t);
+  assert.equal(ensureNativeSqlite(f).ok, false);
+  assert.match(f.warnings.join("\n"), /better-sqlite3.*npm ci --ignore-scripts/s);
 });

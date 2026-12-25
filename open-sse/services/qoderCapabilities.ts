@@ -4,6 +4,23 @@ type QoderCredentials = {
   refreshToken?: unknown;
 };
 
+export const QODER_IMAGE_PAT_REQUIRED =
+  "Qoder ImageGen requires a Qoder Personal Access Token (pt-...) connection";
+
+/** Cloud Agents accepts the connection's raw PAT, independent of the chat transport. */
+export function getQoderImagePat(credentials: QoderCredentials | null | undefined): string | null {
+  for (const token of [credentials?.apiKey, credentials?.accessToken]) {
+    if (typeof token !== "string") continue;
+    const value = token.trim();
+    if (value.length > 3 && value.startsWith("pt-")) return value;
+  }
+  return null;
+}
+
+export function canUseQoderImageCredentials(credentials: QoderCredentials): boolean {
+  return getQoderImagePat(credentials) !== null;
+}
+
 /** Match the executor's credential precedence, including the optional host PAT. */
 export function resolveQoderAuthToken(credentials: QoderCredentials): string {
   for (const key of ["apiKey", "accessToken", "refreshToken"] as const) {

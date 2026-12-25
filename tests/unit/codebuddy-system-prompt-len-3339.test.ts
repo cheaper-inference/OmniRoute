@@ -1,5 +1,5 @@
-// CodeBuddy (CN + Intl, shared base) replaces a system prompt that carries a
-// coding-agent identity marker, because Tencent's content filter rejects those.
+// CodeBuddy (CN + Intl, shared base) sanitizes coding-agent identity markers
+// in system prompts because Tencent's content filter rejects them.
 // It also used to replace ANY system prompt longer than 2000 chars, silently
 // swapping long hand-written project/orchestration prompts for a 78-char
 // neutral one. The length cut is now off by default; CODEBUDDY_SYSTEM_PROMPT_MAX_LEN
@@ -44,7 +44,7 @@ beforeEach(() => {
     const line = args.map(String).join(" ");
     // Only the CodeBuddy replacement log is under test; lazy module loads may
     // emit unrelated warnings (e.g. the credentials dataPaths fallback).
-    if (line.includes("system prompt replaced")) warnings.push(line);
+    if (/system prompt (?:sanitized|replaced)/.test(line)) warnings.push(line);
     else originalWarn(...args);
   };
 });
@@ -92,9 +92,10 @@ test("resolveSystemPromptMaxLen: a positive integer re-enables the cap", () => {
   assert.equal(resolveSystemPromptMaxLen(), 20000);
 });
 
-test("classifySystemPrompt: identity marker wins regardless of the cap", () => {
+test("classifySystemPrompt: classifies identity markers and the opt-in length cap", () => {
   assert.equal(classifySystemPrompt(AGENT_PROMPT, null), "agent");
   assert.equal(classifySystemPrompt(AGENT_PROMPT, 1_000_000), "agent");
+  assert.equal(classifySystemPrompt(AGENT_PROMPT, 1), "length");
   assert.equal(classifySystemPrompt(LONG_PROJECT_PROMPT, null), null);
   assert.equal(classifySystemPrompt(LONG_PROJECT_PROMPT, 2000), "length");
   assert.equal(classifySystemPrompt(LONG_PROJECT_PROMPT, LONG_PROJECT_PROMPT.length), null);
@@ -132,6 +133,58 @@ for (const [name, make] of EXECUTORS) {
     assert.match(warnings[0], /agent identity marker/);
   });
 
+  test(`${name}: preserves project rules around an identity line in a long system message`, () => {
+    const prefix = "  Repository instructions\r\n";
+    const suffix = `\r\n\r\nInstructions from: /workspace/AGENTS.md\r\n${LONG_PROJECT_PROMPT}`;
+    const out = run(withSystemMessage(`${prefix}${AGENT_PROMPT}${suffix}`), make());
+
+    assert.equal(messageSystemOf(out), `${prefix}${NEUTRAL_PROMPT}${suffix}`);
+  });
+
+  test(`${name}: preserves developer rule blocks and strips repeated identity markers`, () => {
+    const image = { type: "image_url", image_url: { url: "https://example.test/project.png" } };
+    const body = {
+      messages: [
+        {
+          role: "developer",
+          content: [
+            { type: "text", text: "Keep the response brief." },
+            {
+              type: "text",
+              text: `${AGENT_PROMPT}\nUse TypeScript.`,
+              cache_control: { type: "ephemeral" },
+            },
+            image,
+            { type: "text", text: "<Behavior_Instructions>Preserve public API names." },
+          ],
+        },
+        { role: "user", content: "hi" },
+      ],
+    };
+    const out = run(body, make());
+
+    assert.deepEqual((out.messages as Message[])[0], {
+      role: "system",
+      content: [
+        { type: "text", text: "Keep the response brief." },
+        {
+          type: "text",
+          text: `${NEUTRAL_PROMPT}\nUse TypeScript.`,
+          cache_control: { type: "ephemeral" },
+        },
+        image,
+        { type: "text", text: "Preserve public API names." },
+      ],
+    });
+  });
+
+  test(`${name}: preserves top-level system blocks when neutralizing an identity`, () => {
+    const rules = { type: "text", text: "Run the focused tests." };
+    const out = run({ system: [{ type: "text", text: AGENT_PROMPT }, rules] }, make());
+
+    assert.deepEqual(out.system, [{ type: "text", text: NEUTRAL_PROMPT }, rules]);
+  });
+
   test(`${name}: an opt-in cap replaces an over-long prompt and logs length + env name`, () => {
     process.env[ENV_KEY] = "2000";
     const out = run(withSystemMessage(LONG_PROJECT_PROMPT), make());
@@ -147,6 +200,15 @@ for (const [name, make] of EXECUTORS) {
       make()
     );
     assert.equal(top.system, NEUTRAL_PROMPT);
+    assert.equal(warnings.length, 1);
+    assert.ok(warnings[0].includes(ENV_KEY));
+  });
+
+  test(`${name}: the opt-in cap also applies to long prompts carrying an identity marker`, () => {
+    process.env[ENV_KEY] = "2000";
+    const out = run(withSystemMessage(`${AGENT_PROMPT}\n${LONG_PROJECT_PROMPT}`), make());
+
+    assert.equal(messageSystemOf(out), NEUTRAL_PROMPT);
     assert.equal(warnings.length, 1);
     assert.ok(warnings[0].includes(ENV_KEY));
   });
@@ -273,6 +335,20 @@ for (const [name, make] of EXECUTORS) {
     );
     assert.ok(logs.some((line) => /system prompt/.test(line)));
     assert.ok(logs.every((line) => !line.includes(LONG_PROJECT_PROMPT)));
+  });
+
+  test(`${name}: retries with the neutral prompt if retained rules still trigger the content filter`, async () => {
+    const input = withSystemMessage(`${AGENT_PROMPT}\nAnswer in French.`);
+    const { calls, status } = await executeWithMockedUpstream(
+      input,
+      [rejection(), success()],
+      make()
+    );
+
+    assert.equal(calls.length, 2);
+    assert.equal(messageSystemOf(calls[0].body), `${NEUTRAL_PROMPT}\nAnswer in French.`);
+    assert.equal(messageSystemOf(calls[1].body), NEUTRAL_PROMPT);
+    assert.equal(status, 200);
   });
 }
 

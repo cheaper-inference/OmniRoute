@@ -202,7 +202,7 @@ Dokokin tsarin tambarin lokaci (wanda `npm run check:migration-numbering` ya til
 - Tambarin lokaci shine ainihin UTC kwanan wata da lokaci, bai wuce `20261113000000` ba kuma bai wuce mintuna 10 ba nan gaba.
 - Bayanin shine ƙananan haruffan `snake_case` waɗanda ke farawa da harafi (`a-z`, `0-9`, `_` ɗaya tsakanin kalmomi), aƙalla haruffa 80.
 - Fayiloli biyu masu tambarin lokaci iri ɗaya kwafi ne.
-- Ka'idar rashin rata ta shafi tsohuwar jerin: kowace lamba daga `001` zuwa `241` dole ne ta kasance, sai dai sanann gibin `026`, `055` da `121`. Share `241` (ko kowane tsohon fayil) ya kasa gate. `001` da `241` ba za a taɓa ƙara su cikin jerin izinin `KNOWN_GAPS` ba. Fayilolin da aka yiwa alama ba su taɓa haifar da tazara ba.
+- Ka'idar rashin rata ta shafi tsohuwar jerin: kowane lamba daga `001` zuwa `241` dole ne ya wanzu, sai dai sanannun gibin `026`, `055` da `121`. Share `241` (ko kowane tsohon fayil) ya kasa gate. `001` da `241` ba za a taɓa ƙara su cikin jerin izinin `KNOWN_GAPS` ba. Fayilolin da aka yiwa alama ba su taɓa haifar da tazara ba.
 - Kowane shigarwa a cikin `src/lib/db/migrations/` dole ne ya zama fayil na yau da kullun tare da ingantaccen sunan `.sql` ƙarami. A directory, symlink, fayil `.SQL` ko `.sql.bak`, boye fayil ko wani suna tare da sarari ya kasa gate gate, saboda mai gudu zai tsallake shi shiru ko ya fadi a boot.
 
 **Aiwatar da oda.** Mai gudu yana tsara ta ƙimar lambobi na prefix, ba ta hanyar rubutu ba: tsoffin fayilolin `001`–`241` na farko, sannan fayilolin lokutan da aka buga a tsarin timestamp, sannan duk kundayen adireshi da aka yi rajista da `OMNIROUTE_EXTRA_MIGRATIONS_DIRS` (sifuna kamar `ee-001`). Hijira mai jiran gado shine kowane fayil wanda sigarsa baya cikin `_omniroute_migrations`, don haka ƙaura daga tsohon reshe wanda ke haɗuwa bayan sabon wanda har yanzu yana aiki akan bayanan da ake dasu.
@@ -217,7 +217,7 @@ Da zarar fayil ɗin ƙaura yana kan reshen saki ko `main`, ya riga ya gudana aka
 - **Kar a sake suna.** Sigar a cikin `_omniroute_migrations` ba za ta ƙara yin daidai da fayil ba, don haka duk bayanan da aka riga aka yi amfani da shi zai sake gudanar da shi. SQL mara ƙarfi sannan ya kwafi bayanai ko dakatar da boot ɗin.
 - **Kuna buƙatar tsari daban?** Ƙirƙiri sabon ƙaura tare da `npm run db:new-migration`.
 
-Sake suna yana da aminci ga fayil ɗin da ba a haɗa shi ba tukuna, wanda shine yanayin alamun ƙofar. Alamar saki ba ta canza kome ba a nan: kowane turawa zuwa reshen `release/v*` yana buga hoton Docker `:next` kuma yana aiki akan homolog, VPS installs da sync na Enterprise, don haka ƙaura ta haɗu ta gudana akan ainihin bayanan bayanai kafin kowane alamar `vX.Y.Z` ta wanzu. Ƙofar ta gaza kowane cire fayil ɗin tushe, mai alama ko a'a.
+Sake suna yana da aminci ga fayil ɗin da ba a haɗa shi ba tukuna, wanda shine yanayin alamun ƙofar. Alamar saki ba ta canza kome ba a nan: kowane turawa zuwa reshen `release/v*` yana buga hoton Docker `:next` kuma yana aiki akan homolog, VPS installs da sync na Enterprise, don haka ƙaura ta haɗu ta gudana akan ainihin bayanan bayanai kafin kowane alamar `vX.Y.Z` ta wanzu. Ƙofar ta gaza kowane cire fayil ɗin tushe, mai alamar ko a'a.
 
 - **Mayar da ƙaura mai hade.** `git revert` mai goge fayil din ya kasa gate. Ajiye fayil ɗin kuma gyara tsarinsa a cikin sabon ƙaura: `npm run db:new-migration -- <description>`, tare da `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS` da sauransu. Abubuwan haɓakawa da sabobin bayanan bayanai sannan su ƙare da tsari iri ɗaya.
 - **Wanda aka sake suna: shigarwar dacewa da abun ciki iri ɗaya.** Idan fayil ɗin da aka haɗa dole ne ya motsa (misali, fayilolin da aka haɗa biyu suna raba tambarin lokaci kuma mai gudu ya tsaya tare da karon sigar), sake suna na baya ba tare da taɓa SQL ba kuma ƙara `{ fromVersion, fromName, toVersion, toName }` zuwa `RENAMED_MIGRATION_COMPATIBILITY` a cikin `src/lib/db/migrationRunner/constants.ts`. Ma'ajin bayanai da suka yi amfani da tsohuwar sigar suna samun motsin layin `_omniroute_migrations` nasu maimakon sake gudanar da fayil ɗin. Ƙofar tana yin kashedi game da irin wannan sake suna kuma koyaushe tana gudanar da rajistan commutation akansa, ko wane sabon tambarin lokaci: sabobin shigarwa yana amfani da fayil ɗin a sabon matsayinsa, ingantaccen bayanan bayanai ba sa, don haka ɗauki sabon tambarin lokaci kusa da tsohon. Ƙofar ta kasa sake suna idan abun ciki ya canza (canjin tsari har yanzu yana cikin sabon ƙaura), ko kuma idan fayil ɗin manufa na shigarwa baya kan faifai.
@@ -259,7 +259,7 @@ Buƙatun ja da aka buɗe kafin sauyawa na iya har yanzu ɗaukar fayil na jeri ka
 
 ### Komawa zuwa Reshe Kafin Sauyawa
 
-Kada a taɓa ɗauka ko mayar da fayil ɗin `YYYYMMDDHHMMSS_` baya zuwa reshe wanda ya riga ya canza (misali tsohuwar reshen `release/v*` ). Mai gudu a wurin yana tsara sunayen fayil azaman rubutu, don haka fayil ɗin da aka rubuta lokaci zai gudana tsakanin `201_` da `202_` akan sabon ma'ajin bayanai, kuma tsohuwar ƙofar da ke wurin ba ta fahimtar prefixes mai lamba 14. A kan irin wannan reshe, rubuta canjin azaman fayil ɗin `NNN_` na gaba na reshe, idempotent, don haka babu-op lokacin da sigar zamani ta zo daga baya.
+Kada a taɓa ɗauka ko mayar da fayil ɗin `YYYYMMDDHHMMSS_` zuwa reshe wanda ya riga ya canza (misali wani tsohon reshen `release/v*` ). Mai gudu a wurin yana tsara sunayen fayil azaman rubutu, don haka fayil ɗin da aka rubuta lokaci zai gudana tsakanin `201_` da `202_` akan sabon ma'ajin bayanai, kuma tsohuwar ƙofar da ke wurin ba ta fahimtar prefixes mai lamba 14. A kan irin wannan reshe, rubuta canjin azaman fayil ɗin `NNN_` na gaba na reshe, idempotent, don haka babu-op lokacin da sigar zamani ta zo daga baya.
 
 ### Yadda Hijira ke Gudu
 
@@ -307,7 +307,7 @@ Yi amfani da `IF NOT EXISTS`, `IF EXISTS`, da `OR IGNORE` / `OR REPLACE` jumlar 
 1. **Ƙirƙiri fayil ɗin tare da janareta** : `npm run db:new-migration -- <description>` (misali `npm run db:new-migration -- add combo priority`). Yana rubuta `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` tare da lokacin UTC na yanzu da maɓallin sharhi, yana matsar gaba ɗaya daƙiƙa ɗaya idan an ɗauki wannan tambarin lokaci, kuma baya sake rubuta fayil ɗin. Kar a ɗauki lamba da hannu.
 2. **Yi amfani da aminci DDL** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Cika bayanai a hankali** : yi amfani da `UPDATE ... WHERE ...` don sarrafa layuka da ke akwai
-4. **Duba oda da suna** : `npm run test:migrations:fresh` (duk ƙaura akan rumbun adana bayanai) da `npm run check:migration-numbering`
+4. **Duba oda da suna** : `npm run test:migrations:fresh` (duk ƙaura akan rumbun adana bayanai) da `npm run check:migration-numbering`. Husky pre-commit ƙugiya yana gudanar da `check:migration-numbering` da kansa lokacin ƙaddamar da matakan fayil a ƙarƙashin `src/lib/db/migrations/`, don haka sunan da aka zaɓa da hannu ko mara kyau (misali `242_x.sql`) ya kasa aiwatarwa a cikin gida tare da kwafin CI iri ɗaya. Ƙungiya tana bincika sunaye, kwafi da daskararrun `001`– jerin `241` kawai; kwatancen tushen PR (cire, sake suna ko ƙaura ba tare da tsari ba) har yanzu yana gudana a cikin CI
 5. **Gwaji akan kwafi** : kar a taɓa gudanar da ƙaura marasa gwaji akan samarwa
 6. **Teburin da aka ƙirƙira daga lambar yana buƙatar ƙaura kuma** : idan ma'auni kuma ya ƙirƙiri tebur a kasala (`CREATE TABLE IF NOT EXISTS`, kiyaye shi azaman hanyar warkar da kai), ƙaura dole ne ya haifar da shi da DDL iri ɗaya. In ba haka ba, shigarwa mai tsabta da ingantaccen shigarwa suna ƙare tare da tsare-tsare daban-daban, dangane da ko hanyar lambar ta gudana. `tests/unit/db/lazy-table-migration-guard.test.ts` yana duba `src/` da `open-sse/` kuma ya kasa a kan malalacin `CREATE` ba tare da hijira ba (#20557). Misali: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Ɓoyayyen Bayani Yayin Adanawa
+## Rufewa a Huta
 
-Ana ɓoye muhimman fields (API keys, OAuth tokens, connection strings) yayin adanawa ta amfani da **AES-256-GCM**.
+Filaye masu hankali (maɓallan API, alamun OAuth, igiyoyin haɗin kai) ana ɓoye su a sauran ta amfani da**AES-256-GCM** .
 
-### Yadda Yake Aiki
+### Yadda Ake Aiki
 
 ```ts
-// src/lib/db/encryption.ts (an sauƙaƙa)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,34 +340,37 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Inda Ake Amfani da Shi
+### Inda Akayi Amfani da shi
 
-- `provider_connections.api_key` — ana ɓoye shi a matakin manhaja
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ana ɓoye su a matakin manhaja
-- Bayanai na `key_value` masu `namespace = "secrets"` — ana ɓoye su a matakin manhaja
-- `proxy_registry.auth` — ana ɓoye shi a matakin manhaja (idan yana nan)
+- `provider_connections.api_key` — rufaffiyar a matakin aikace-aikace
+- `provider_connections.access_token`, `refresh_token`, `id_token` — rufaffiyar a matakin aikace-aikace
+- shigarwar `key_value` tare da rufaffen `namespace = "secrets"` — a matakin aikace-aikace
+- `proxy_registry.password` — rufaffiyar a matakin aikace-aikace
+- `webhooks.secret` — rufaffiyar a matakin aikace-aikace (maɓallin sa hannun gidan yanar gizon an yi shi da shi)
 
-### Maɓallin Ɓoye Bayani
+Ana rufaffen kalmomin shiga na wakili da sirrin ƙugiya lokacin da aka ajiye su tare da saitin `STORAGE_ENCRYPTION_KEY`. Layukan da aka ajiye kafin a saita maɓalli ba a sake rubuta su a farawa: suna zama a bayyane har sai an sake gyara su kuma a sake adana su, kuma suna ci gaba da aiki a halin yanzu. Don ɓoye tsohuwar jere, buɗe wakili ko gidan yanar gizo a cikin dashboard kuma sake adana shi.
 
-Ana samar da maɓallin ɓoye bayanin daga **passphrase** (wanda ake saita ta env var ɗin `STORAGE_ENCRYPTION_KEY`) da kuma **salt** (wanda ake adanawa a cikin DB). Ana buƙatar dukansu biyu don warware ɓoyayyun bayanai.
+### Maɓallin ɓoyewa
+
+An samo maɓallin ɓoyewa daga a** kalmar wucewa** (sai ta hanyar `STORAGE_ENCRYPTION_KEY` env var) da kuma a** gishiri** (an adana a cikin DB). Dukansu ana buƙatar su yanke bayanan.
 
 ```bash
-# Samar da passphrase mai aminci
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# Saita a cikin .env
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Muhimmi ƙwarai**: Rasa maɓallin ɓoye bayanai yana nufin rasa damar shiga dukkan bayanan da aka ɓoye. **Yi ajiyar maɓallin dabam da database**.
+> **Mahimmanci** : Rasa maɓallin ɓoyewa yana nufin rasa damar yin amfani da duk bayanan da aka ɓoye.** Ajiye maɓalli daban daga bayanan bayanai** .
 
-### Abubuwan da BA A Ɓoye Ba
+### Menene rufaffen NOT
 
-Saboda dalilan ingantaccen aiki, ana adana abubuwa masu zuwa a matsayin plaintext:
+Don dalilai na aiki, ana adana abubuwan da ke gaba a cikin bayyananniyar rubutu:
 
-- Sunayen nuni na providers
-- Ma’anonin models (sun riga sun zama na jama’a)
-- Ka’idojin routing
+- Sunayen nunin mai bayarwa
+- Ma'anar samfuri (riga na jama'a)
+- Dokokin tafiyarwa
 - Bayanan amfani (babu PII)
 
 ---

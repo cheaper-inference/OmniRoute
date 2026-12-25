@@ -4,9 +4,7 @@
 
 ---
 
-Viimati uuendatud: 2026-06-28
-
-> Olek mõõdetud 2026-05-13: read 82,58%, laused 82,58%, funktsioonid 84,23%, harud 75,22%. Etapid 1–5 on lõpetatud. Praegu keskendutakse 6. etapile (>=85%) ja 7. etapile (>=90%).
+> Seis mõõdetuna 2026-05-13: read 82,58%, väljavõtted 82,58%, funktsioonid 84,23%, harud 75,22%. Faasid 1-5 on lõppenud. Praegu on fookus 6. faas (>= 85%) ja faas 7 (>= 90%).
 
 ## Baasjoon
 

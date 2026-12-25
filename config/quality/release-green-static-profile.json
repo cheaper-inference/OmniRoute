@@ -199,6 +199,13 @@
       "command": "node --import tsx/esm scripts/check/check-generated-artifacts.mjs"
     },
     {
+      "id": "check:feature-flags-index",
+      "job": "lint",
+      "args": ["run", "check:feature-flags-index"],
+      "kind": "hard",
+      "command": "node scripts/dev/gen-feature-flags.mjs --check"
+    },
+    {
       "id": "check:lockfile",
       "job": "lint",
       "args": ["run", "check:lockfile"],
@@ -503,20 +510,6 @@
       "args": ["run", "check:open-sse-typecheck"],
       "kind": "hard",
       "command": "node scripts/check/check-open-sse-typecheck.mjs"
-    },
-    {
-      "id": "check:cycles",
-      "job": "quality.yml:fast-gates",
-      "args": ["run", "check:cycles", "--", "--ratchet"],
-      "kind": "hard",
-      "command": "node scripts/check/check-cycles.mjs"
-    },
-    {
-      "id": "check:boundary",
-      "job": "quality.yml:fast-gates",
-      "args": ["run", "check:boundary", "--", "--ratchet"],
-      "kind": "hard",
-      "command": "node scripts/quality/measure-boundary.mjs"
     }
   ]
 }

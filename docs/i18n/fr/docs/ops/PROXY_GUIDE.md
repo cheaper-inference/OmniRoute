@@ -132,34 +132,34 @@ La première correspondance est retenue. Vous pouvez donc définir un proxy glob
 
 ---
 
-## Registre des proxys (CRUD)
+## Registre proxy (CRUD)
 
-Le registre des proxys est une table SQLite (`proxy_registry`) qui stocke tous vos proxys. Chaque proxy possède les champs suivants :
+Le registre proxy est une table SQLite (`proxy_registry`) qui stocke tous vos proxys. Chaque mandataire dispose de :
 
-| Champ      | Type   | Description                                             |
+| Champ      | Taper  | Description                                             |
 | ---------- | ------ | ------------------------------------------------------- |
 | `id`       | UUID   | Identifiant unique                                      |
-| `name`     | Chaîne | Libellé lisible par l’utilisateur                       |
-| `type`     | Chaîne | Protocole : `http`, `https`, `socks5`                   |
-| `host`     | Chaîne | Nom d’hôte ou adresse IP du proxy                       |
+| `name`     | Chaîne | Étiquette lisible par l'homme                           |
+| `type`     | Chaîne | Protocole : `http`, `https`, `socks5`                   |
+| `host`     | Chaîne | Nom d'hôte du proxy ou IP                               |
 | `port`     | Entier | Numéro de port                                          |
-| `username` | Chaîne | Nom d’utilisateur d’authentification (chiffré au repos) |
-| `password` | Chaîne | Mot de passe d’authentification (chiffré au repos)      |
-| `region`   | Chaîne | Libellé de la région géographique                       |
+| `username` | Chaîne | Nom d'utilisateur d'authentification (chiffré au repos) |
+| `password` | Chaîne | Mot de passe d'authentification (chiffré au repos)      |
+| `region`   | Chaîne | Étiquette de région géographique                        |
 | `notes`    | Chaîne | Notes en texte libre                                    |
 | `status`   | Chaîne | `active` ou `inactive`                                  |
 | `source`   | Chaîne | `manual` ou `oneproxy`                                  |
 
-### Création d’un proxy
+### Créer un proxy
 
-**Via le tableau de bord :**
+**Via le tableau de bord :**
 
-1. Accédez à **Paramètres → Proxy**
-2. Cliquez sur **Ajouter un proxy**
-3. Renseignez le type, l’hôte, le port et, facultativement, les identifiants d’authentification
-4. Enregistrez
+1. Aller à** Paramètres du proxy →**
+2. Cliquez** Ajouter un proxy**
+3. Remplissez le type, l'hôte, le port et les informations d'authentification facultatives
+4. Sauvegarder
 
-**Via l’API :**
+**Via API:**
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies \
@@ -175,7 +175,7 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-### Mise à jour d’un proxy
+### Mettre à jour un proxy
 
 ```bash
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
@@ -187,15 +187,19 @@ curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   }'
 ```
 
-> **Remarque :** Les identifiants sont conservés, sauf si vous envoyez explicitement des valeurs de remplacement non vides. L’envoi de chaînes vides pour `username`/`password` conservera les valeurs stockées.
+Pour HTTP, HTTPS et SOCKS5, omettez `username` et `password` pour conserver les informations d'identification stockées. Une chaîne vide explicite efface ce champ.
 
-### Suppression d’un proxy
+### Modifier un relais
+
+Pour Cloudflare, Vercel et Deno, remplacez l'hôte uniquement par un point de terminaison approuvé pour le même relais. OmniRoute envoie les informations d'identification de ce relais à l'hôte configuré. Les modifications ordinaires le préservent, y compris sa représentation cryptée. Le tableau de bord modifie les notes de l'opérateur séparément. Les notes vides ou nulles effacent uniquement ce texte. La limite de 1 000 caractères inclut toutes les métadonnées privées. Pour changer de backend, créez une entrée distincte.
+
+### Supprimer un proxy
 
 ```bash
-# Échoue si le proxy est attribué à un niveau quelconque
+# Fails if proxy is assigned to any scope
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid"
 
-# Force la suppression (supprime également les attributions)
+# Force delete (removes assignments too)
 curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&force=1"
 ```
 
@@ -205,28 +209,28 @@ curl -X DELETE "http://localhost:20128/api/v1/management/proxies?id=proxy-uuid&f
 curl "http://localhost:20128/api/v1/management/proxies?limit=50&offset=0"
 ```
 
-### Attribution de proxys aux niveaux
+### Affectation de proxys aux étendues
 
 ```bash
-# Attribuer au niveau global
+# Assign to global scope
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "global", "proxy": {"type":"http","host":"proxy.example.com","port":8080}}'
 
-# Attribuer à un fournisseur spécifique
+# Assign to a specific provider
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "provider", "id": "openai", "proxy": {"type":"socks5","host":"socks.example.com","port":1080}}'
 
-# Attribuer à une connexion/clé spécifique
+# Assign to a specific connection/key
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -H "Content-Type: application/json" \
   -d '{"level": "key", "id": "connection-uuid", "proxy": {"type":"http","host":"key-proxy.com","port":3128}}'
 ```
 
-### Résolution du proxy effectif
+### Résolution d'un proxy efficace
 
-Vérifiez quel proxy serait utilisé pour une connexion donnée :
+Vérifiez quel proxy serait utilisé pour une connexion donnée :
 
 ```bash
 curl "http://localhost:20128/api/settings/proxy?resolve=connection-uuid"
@@ -236,7 +240,7 @@ Renvoie le proxy résolu avec son niveau (`account`, `provider` ou `global`) et 
 
 ### Attribution groupée
 
-Attribuez un proxy à plusieurs fournisseurs ou connexions à la fois :
+Attribuez un proxy à plusieurs fournisseurs ou connexions à la fois :
 
 ```bash
 curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
@@ -248,172 +252,172 @@ curl -X POST http://localhost:20128/api/v1/management/proxies/bulk-assign \
   }'
 ```
 
-### Importation/Exportation
+### Import/Export
 
-Les proxys sont inclus dans le système de **sauvegarde/restauration**. Lorsque vous exportez votre configuration OmniRoute :
+Les procurations sont incluses dans le**Backup/Restore** système. Lorsque vous exportez votre configuration OmniRoute :
 
-1. Accédez à **Tableau de bord → Paramètres → Sauvegarde**
-2. Cliquez sur **Exporter** — le registre des proxys et les attributions sont inclus
-3. Pour effectuer une restauration, cliquez sur **Importer** et chargez le fichier de sauvegarde
+1. Aller à** Tableau de bord Paramètres → Sauvegarde →**
+2. Cliquez** Exporter** Le registre proxy — et les affectations sont inclus
+3. Pour restaurer, cliquez sur** Importer** et téléchargez le fichier de sauvegarde
 
-Le registre des proxys prend également en charge l’**upsert par host+port** — si vous importez un proxy qui existe déjà (mêmes hôte et port), il est mis à jour au lieu de créer un doublon.
+Le registre proxy prend également en charge** upsert par le port + de l'hôte** — si vous importez un proxy qui existe déjà (même hôte et même port), il se met à jour au lieu de créer un doublon.
 
-### Migration de l’ancien système
+### Migration héritée
 
-Si vous avez configuré des proxys dans une ancienne version (antérieure au registre), OmniRoute les migre automatiquement :
+Si vous avez configuré des proxys dans une ancienne version (pré-registre), OmniRoute les migre automatiquement :
 
 ```
-Ancien stockage key_value → proxy_registry + proxy_assignments
+Legacy key_value store → proxy_registry + proxy_assignments
 ```
 
-Cette opération s’effectue une seule fois, au premier démarrage après la mise à niveau. Utilisez `migrateLegacyProxyConfigToRegistry({ force: true })` pour la relancer.
+Cela se produit une fois au premier démarrage après la mise à niveau. Utilisez `migrateLegacyProxyConfigToRegistry({ force: true })` pour réexécuter.
 
 ---
 
-## Marché gratuit de proxies 1proxy
+## Marché de proxy gratuit 1proxy
 
-> 🆕 **Contribution de [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/diegosouzapw/OmniRoute/pull/1847) (Issue [#1788](https://github.com/diegosouzapw/OmniRoute/issues/1788))
+> 🆕** Contribué par [@oyi77](https://github.com/oyi77)** — PR [#1847](https://github.com/cheaper-inference/OmniRoute/pull/1847) (problème [#1788](https://github.com/cheaper-inference/OmniRoute/issues/1788) )
 
-OmniRoute s’intègre à la plateforme communautaire **[1proxy](https://1proxy-api.aitradepulse.com)** pour fournir un accès à **des centaines de proxies gratuits et validés** provenant du monde entier. Cette solution est idéale pour les utilisateurs qui ne disposent pas de leur propre infrastructure de proxies.
+OmniRoute s'intègre avec le** [1 proxy](https://1proxy-api.aitradepulse.com)** plateforme communautaire pour donner accès à** des centaines de proxys gratuits et validés** du monde entier. C'est parfait pour les utilisateurs qui ne disposent pas de leur propre infrastructure proxy.
 
-### Fonctionnement
+### Comment ça marche
 
 ```
-┌─────────────┐  Synchronisation  ┌─────────────────┐    Rotation     ┌─────────────┐
-│ API 1proxy  │ ────────────────▶ │  proxy_registry  │ ──────────────▶ │ Fournisseur │
-│  (externe)  │ jusqu’à 500       │  source=oneproxy │ par qualité     │     API     │
-└─────────────┘ proxies           └─────────────────┘                 └─────────────┘
+┌─────────────┐     Sync      ┌─────────────────┐    Rotate     ┌──────────┐
+│  1proxy API │ ────────────▶ │  proxy_registry  │ ────────────▶ │ Provider │
+│  (external) │   up to 500   │  source=oneproxy │  by quality   │   API    │
+└─────────────┘    proxies    └─────────────────┘               └──────────┘
 ```
 
-1. **Synchronisation** — OmniRoute récupère les proxies validés depuis l’API 1proxy
-2. **Stockage** — Les proxies sont enregistrés dans la même table `proxy_registry` avec `source = 'oneproxy'`
-3. **Filtrage** — Filtrez par protocole, pays et score de qualité
-4. **Rotation** — Sélectionnez le meilleur proxy à l’aide d’une stratégie basée sur la qualité, aléatoire ou séquentielle
-5. **Dégradation automatique** — Le score de qualité des proxies défaillants est réduit ; s’il passe sous le seuil, ils sont marqués comme inactifs
+1. **Synchroniser** — OmniRoute récupère les proxys validés du 1proxy API
+2. **Magasin** Les proxys — sont enregistrés dans la même table `proxy_registry` avec `source = 'oneproxy'`
+3. **Filtre** — Filtrer par protocole, pays, niveau de qualité
+4. **Tourner** — Choisissez le meilleur proxy en utilisant des stratégies de qualité, aléatoires ou séquentielles
+5. **Dégradation automatique** — Les proxys défaillants voient leur score de qualité réduit ; en dessous du seuil → marqué inactif
 
-### Synchronisation des proxies
+### Synchronisation des proxys
 
-**Via le tableau de bord :**
+**Via le tableau de bord :**
 
-1. Accédez à l’onglet **Settings → 1proxy**
-2. Cliquez sur **« Sync Now »**
-3. Consultez les statistiques : nombre total de proxies, nombre de proxies actifs, qualité moyenne et répartition par pays
+1. Aller à** Paramètres → 1proxy** languette
+2. Cliquez** "Synchroniser maintenant"**
+3. Afficher les statistiques : nombre total de proxys, nombre d'actifs, qualité moyenne, répartition par pays
 
-**Via l’API :**
+**Via API:**
 
 ```bash
-# Déclencher la synchronisation
+# Trigger sync
 curl -X POST http://localhost:20128/api/settings/oneproxy \
   -H "Content-Type: application/json" \
   -d '{}'
 
-# Réponse :
+# Response:
 # { "success": true, "added": 127, "updated": 45, "failed": 2, "total": 172 }
 ```
 
-### Filtrage des proxies
+### Filtrage des proxys
 
 ```bash
-# Filtrer par protocole
+# Filter by protocol
 curl "http://localhost:20128/api/settings/oneproxy?protocol=socks5"
 
-# Filtrer par pays
+# Filter by country
 curl "http://localhost:20128/api/settings/oneproxy?countryCode=US"
 
-# Filtrer par score de qualité minimal
+# Filter by minimum quality score
 curl "http://localhost:20128/api/settings/oneproxy?minQuality=80"
 
-# Combiner les filtres
+# Combine filters
 curl "http://localhost:20128/api/settings/oneproxy?protocol=http&countryCode=DE&minQuality=70"
 ```
 
-### Scores de qualité des proxies
+### Niveaux de qualité du proxy
 
-Chaque proxy 1proxy est accompagné de métadonnées :
+Chaque proxy 1proxy est livré avec des métadonnées :
 
-| Champ           | Description                                             |
-| --------------- | ------------------------------------------------------- |
-| `qualityScore`  | Note de 0 à 100 issue de la validation de 1proxy        |
-| `latencyMs`     | Latence réseau mesurée                                  |
-| `anonymity`     | `transparent`, `anonymous` ou `elite`                   |
-| `googleAccess`  | Indique si le proxy peut accéder aux services de Google |
-| `countryCode`   | Code pays ISO à deux lettres                            |
-| `lastValidated` | Horodatage de la dernière validation                    |
+| Champ           | Description                                          |
+| --------------- | ---------------------------------------------------- |
+| `qualityScore`  | Note de 0 à 100 à partir de la validation de 1 proxy |
+| `latencyMs`     | Latence réseau mesurée                               |
+| `anonymity`     | `transparent`, `anonymous` ou `elite`                |
+| `googleAccess`  | Si le proxy peut accéder aux services Google         |
+| `countryCode`   | Code pays ISO à deux lettres                         |
+| `lastValidated` | Horodatage de la dernière validation                 |
 
-Les scores de qualité sont ajustés dynamiquement :
+Les scores de qualité sont ajustés dynamiquement :
 
-- **Les requêtes ayant échoué** réduisent le score de 10 points
-- **Le score tombe à ≤10** → le proxy est marqué comme `inactive`
-- Les proxies inactifs sont exclus de la rotation
+- **Demandes ayant échoué** réduire le score de 10 points
+- **Le score tombe à ≤ 10** Le proxy → est marqué `inactive`
+- Les proxys inactifs sont exclus de la rotation
 
 ### Stratégies de rotation
 
 ```bash
-# Rotation par qualité (meilleur proxy en premier) — stratégie par défaut
+# Rotate by quality (best proxy first) — default
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -H "Content-Type: application/json" \
   -d '{"strategy": "quality"}'
 
-# Rotation aléatoire
+# Random rotation
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "random"}'
 
-# Rotation séquentielle (proxy validé le moins récemment en premier)
+# Sequential (least recently validated first)
 curl -X POST http://localhost:20128/api/settings/oneproxy/rotate \
   -d '{"strategy": "sequential"}'
 ```
 
-### Coupe-circuit
+### Disjoncteur
 
-La synchronisation avec 1proxy dispose d’un coupe-circuit intégré :
+Le 1proxy sync dispose d'un disjoncteur intégré :
 
-- Après **5 échecs de synchronisation consécutifs**, les tentatives de synchronisation suivantes sont bloquées
-- Réinitialisez-le avec : `resetOneproxyCircuitBreaker()` ou redémarrez le serveur
-- L’état de la synchronisation est disponible à l’adresse `GET /api/settings/oneproxy?action=status`
+- Après** 5 échecs de synchronisation consécutifs** , les tentatives de synchronisation ultérieures sont bloquées
+- Réinitialiser avec : `resetOneproxyCircuitBreaker()` ou redémarrer le serveur
+- Le statut de synchronisation est disponible sur `GET /api/settings/oneproxy?action=status`
 
-### Suppression des proxies 1proxy
+### Effacement des proxys 1proxy
 
 ```bash
-# Supprimer un seul proxy 1proxy
+# Delete a single 1proxy proxy
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?id=proxy-uuid"
 
-# Supprimer TOUS les proxies 1proxy (les proxies manuels ne sont pas affectés)
+# Clear ALL 1proxy proxies (manual proxies are untouched)
 curl -X DELETE "http://localhost:20128/api/settings/oneproxy?clearAll=1"
 ```
 
 ---
 
-## Antidétection et furtivité
+## Anti-détection et furtivité
 
-OmniRoute ne se contente pas d’acheminer le trafic via un proxy — il lui donne une apparence légitime :
+OmniRoute ne se contente pas d'acheminer le trafic via un proxy — il donne au trafic une apparence légitime :
 
-### Usurpation de l’empreinte TLS
+### Usurpation d'empreintes digitales TLS
 
-Utilise `wreq-js` pour générer des empreintes TLS similaires à celles des navigateurs, contournant ainsi les systèmes de détection des bots qui signalent les négociations TLS ne provenant pas d’un navigateur.
+Utilise `wreq-js` pour générer des empreintes digitales TLS de type navigateur, en contournant les systèmes de détection de robots qui signalent les poignées de main TLS non liées au navigateur.
 
-### Correspondance de l’empreinte CLI
+### Correspondance d'empreintes digitales CLI
 
-Le **bouton d’activation de l’empreinte CLI** (`Paramètres → Sécurité`) réorganise les en-têtes HTTP et les champs du corps JSON pour correspondre exactement à la signature des binaires CLI natifs (Claude Code, Codex, etc.). Cette fonctionnalité s’applique **en complément** du proxy :
+Le** Bascule d'empreinte digitale CLI** (`Settings → Security`) réorganise les en-têtes HTTP et les champs de corps JSON pour qu'ils correspondent à la signature exacte des binaires CLI natifs (Claude Code, Codex, etc.). Cela fonctionne** au sommet de** le mandataire :
 
 ```
-Votre IP (bloquée) → IP du proxy (États-Unis) → API du fournisseur
-                     + usurpation TLS
-                     + empreinte CLI
+Your IP (blocked) → Proxy IP (US) → Provider API
+                    + TLS spoof
+                    + CLI fingerprint
 ```
 
-Vous bénéficiez simultanément du **masquage de l’adresse IP** et de **l’authenticité des requêtes**.
+Vous obtenez les deux** masquage IP** et** demander l'authenticité** simultanément.
 
-### Préservation de l’adresse IP du proxy
+### Proxy IP Préservation
 
-Des badges à code couleur dans le tableau de bord indiquent le niveau de proxy actif :
+Des badges à code couleur dans le tableau de bord indiquent quel niveau de proxy est actif :
 
-| Badge | Niveau      | Signification                                          |
-| ----- | ----------- | ------------------------------------------------------ |
-| 🟢    | Global      | Tout le trafic transite par ce proxy                   |
-| 🟡    | Fournisseur | Seul le trafic de ce fournisseur transite par ce proxy |
-| 🔵    | Connexion   | Cette clé ou ce compte spécifique utilise ce proxy     |
+| Badge | Niveau      | Signification                              |
+| ----- | ----------- | ------------------------------------------ |
+| 🟢    | Mondial     | Tout le trafic passe par ce proxy          |
+| 🟡    | Fournisseur | Seul le trafic de ce fournisseur est proxy |
+| 🔵    | Connexion   | Ce key/account spécifique utilise ce proxy |
 
-Le badge affiche également l’adresse IP résolue du proxy à des fins de vérification.
+Le badge affiche également le proxy IP résolu pour vérification.
 
 ---
 
@@ -778,51 +782,28 @@ Utilisez `random`
 uniformément)
 ```
 
-## Exclusion automatique des pannes pour vos propres proxys
+## Exclusion automatique des échecs pour vos propres proxys
 
-Le pool de la marketplace 1proxy dégrade déjà automatiquement les proxys défaillants (voir
-[Scores de qualité des proxys](#proxy-quality-scores)). Pour les
-proxys que **vous** avez ajoutés au registre, le planificateur de vérification d’intégrité en arrière-plan
-(`src/lib/proxyHealth/scheduler.ts`) fournit le même comportement permettant
-« d’exclure automatiquement de la chaîne un membre hors service », sans rien supprimer :
+Le pool de place de marché 1proxy dégrade déjà automatiquement les proxys défaillants (voir [Proxy Quality Scores](#proxy-quality-scores) ). Pour les procurations** toi** ajouté au registre, le planificateur d'intégrité en arrière-plan (`src/lib/proxyHealth/scheduler.ts`) fournit le même comportement « exclure automatiquement un membre mort de la chaîne », sans rien supprimer :
 
 ```bash
-# .env — désactiver temporairement un proxy après 3 sondes consécutives en échec,
-# puis le réactiver automatiquement dès qu’il recommence à répondre aux sondes.
+# .env — soft-disable a proxy after 3 consecutive failed probes, re-enable it
+# automatically once it starts answering probes again.
 PROXY_AUTO_DISABLE=true
 PROXY_AUTO_REMOVE_AFTER=3
 ```
 
-Fonctionnement au sein d’une chaîne de plusieurs proxys :
+Comment il s'intègre dans une chaîne multi-proxy :
 
-1. Le planificateur sonde chaque proxy enregistré toutes les `PROXY_HEALTH_INTERVAL_MS`
-   (10 min par défaut ; 1 min au minimum).
-2. Après `PROXY_AUTO_REMOVE_AFTER` échecs **concluants** consécutifs (un véritable
-   échec de connexion — un délai d’attente dépassé ou une erreur 5xx provenant de la cible de la sonde ne compte jamais, voir
-   [Vérification de l’intégrité des proxys](#proxy-health-checking-v3816)), le `status` du proxy est
-   défini sur `dead`.
-3. `dead` fait partie des statuts exclus par le filtre des statuts actifs utilisé lors de la
-   résolution du pool/de la rotation. La rotation d’un périmètre (round-robin / aléatoire / persistante /
-   latence — voir [Arbre de décision de la stratégie de rotation](#rotation-strategy-decision-tree))
-   cesse donc immédiatement d’attribuer ce proxy aux nouvelles requêtes. Aucun autre proxy du
-   pool n’est affecté, et l’ensemble du pool ne bascule jamais silencieusement vers une connexion
-   directe — voir le mécanisme de protection à fermeture sécurisée du [Système de proxys à 4 niveaux](#4-level-proxy-system).
-4. Le planificateur continue de sonder les proxys `dead` selon le même intervalle. La prochaine
-   sonde réussie rétablit le `status` sur `active`, et le proxy réintègre la rotation —
-   aucun ajout manuel n’est nécessaire.
+1. Le planificateur sonde chaque proxy enregistré chaque `PROXY_HEALTH_INTERVAL_MS` (par défaut 10 min ; minimum 1 min).
+2. Après `PROXY_AUTO_REMOVE_AFTER` consécutif** concluant** échecs (un véritable échec de connexion — un délai d'attente ou le propre 5xx de la cible de la sonde ne compte jamais, voir [Proxy Health Checking](#proxy-health-checking-v3816) ), le `status` du proxy est défini sur `dead`.
+3. `dead` est l'un des statuts exclus par le filtre d'état actif utilisé par la résolution pool/rotation, donc la rotation d'une portée (round-robin / aléatoire / collant / latence / session — voir [Rotation Strategy Decision Tree](#rotation-strategy-decision-tree) ) arrête immédiatement de transmettre ce proxy aux nouvelles demandes. Aucun autre proxy du pool n'est affecté, et l'ensemble du pool ne revient jamais silencieusement à une connexion directe — voir la garde fermée en cas de panne [du système proxy à 4 niveaux](#4-level-proxy-system).
+4. Le planificateur continue de sonder les proxys `dead` sur le même intervalle. La prochaine sonde réussie ramène `status` à `active` et entre à nouveau dans la rotation — aucun nouvel ajout manuel n'est requis.
 
-Ce comportement est délibérément **optionnel et non destructif** : par défaut, le planificateur se contente de
-compter et de journaliser les échecs (voir la politique C dans `decision.ts`), et `PROXY_AUTO_DISABLE`
-ne supprime jamais aucune ligne — c’est le rôle de l’option distincte et plus agressive
-`PROXY_AUTO_REMOVE`. Si les deux sont définies sur `true`, `PROXY_AUTO_REMOVE`
-est prioritaire (il est inutile de désactiver temporairement un proxy sur le point d’être supprimé). Consultez
-la référence [Configuration de l’environnement](../reference/ENVIRONMENT.md) pour obtenir la liste complète
-des variables.
+C'est délibérément** opt-in et non destructif** : par défaut, le planificateur ne compte et n'enregistre que les échecs (voir la politique C dans `decision.ts`), et `PROXY_AUTO_DISABLE` ne supprime jamais une ligne — c'est à cela que sert l'indicateur `PROXY_AUTO_REMOVE` séparé et plus agressif. Si les deux sont définis sur `true`, `PROXY_AUTO_REMOVE` gagne (un proxy sur le point d'être supprimé n'a aucune utilité pour une désactivation logicielle entre les deux). Consultez la référence [Environment Config](../reference/ENVIRONMENT.md) pour la liste complète des variables.
 
 ---
 
-> 📖 **Documentation associée :**
+> 📖** Documentation associée :**
 >
-> - [Guide de l’utilisateur](../guides/USER_GUIDE.md) — Installation et configuration générales
-> - [Référence de l’API](../reference/API_REFERENCE.md) — Documentation complète de l’API
-> - [Configuration de l’environnement](../reference/ENVIRONMENT.md) — Toutes les variables d’environnement
+> - [Guide de l'utilisateur](../guides/USER_GUIDE.md) — Installation et configuration générales - [Référence API](../reference/API_REFERENCE.md) — Documentation complète API - [Configuration de l'environnement](../reference/ENVIRONMENT.md) — Toutes les variables d'environnement

@@ -122,6 +122,7 @@ const HEADER_DESCRIPTIONS: Partial<
   "analytics-compression": "analyticsCompressionDescription",
   // Costs sub-pages
   "costs-budget": "costsBudgetDescription",
+  "costs-budget-rules": "costsBudgetRulesDescription",
   "costs-pricing": "costsPricingDescription",
   // Logs sub-pages
   "logs-proxy": "logsProxyDescription",
@@ -299,7 +300,6 @@ export default function Header({ onOpenCommandPalette }: HeaderProps) {
             icon="search"
             onClick={onOpenCommandPalette}
             title={t("quickNavigationTitle")}
-            aria-label={t("openQuickNavigation")}
             className="hidden md:inline-flex"
           >
             <span className="text-xs">{t("quickNavigation")}</span>

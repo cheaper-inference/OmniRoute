@@ -4,9 +4,9 @@
 
 ---
 
-> **อยู่ที่ไหน: ทุกไดเร็กทอรีระดับบนสุดและไฟล์รูทที่ถูกติดตามโดยมีวัตถุประสงค์บรรทัดเดียว** อัปเดตล่าสุด: 13-11-2569 (OmniRoute v3.8.54)
+> **อยู่ที่ไหน: ทุกไดเร็กทอรีระดับบนสุดและไฟล์รูทที่ถูกติดตามโดยมีวัตถุประสงค์บรรทัดเดียว**
 >
-> ใช้แผนที่นี้เพื่อค้นหาเส้นทางรอบๆ โค้ดเบส จากนั้นไปตามลิงก์ไปยังเอกสารเฉพาะ จำนวนไฟล์ถูกวัดด้วย `git ls-files` ในวันที่ข้างต้น พวกเขาเปลี่ยนแปลงไปในเกือบทุกการเปิดตัว ดังนั้นให้ปฏิบัติต่อพวกเขาเป็นลำดับความสำคัญ
+> ใช้แผนที่นี้เพื่อค้นหาวิธีใช้โค้ดเบส จากนั้นไปตามลิงก์ไปยังเอกสารเฉพาะ จำนวนไฟล์มาจาก `git ls-files` และเปลี่ยนแปลงในเกือบทุกรุ่น ปฏิบัติต่อพวกเขาเป็นลำดับความสำคัญ
 
 ## ต้นไม้ระดับบนสุด
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-เส้นทางท้องถิ่น สร้าง หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
+เส้นทางท้องถิ่น ที่สร้างขึ้น หรือส่วนตัว (gitignor ทั้งหมด ไม่เคยคอมมิต ไม่ได้อธิบายเพิ่มเติม):
 
 ```
 node_modules/            # npm dependencies
@@ -225,6 +225,8 @@ src/
 
 เส้นทาง API เป็นไปตาม `Route → CORS → Zod validation → optional auth → policy → handler`; ดู [ARCHITECTURE.md](ARCHITECTURE.md) และ [API_REFERENCE.md](../reference/API_REFERENCE.md)
 
+หน้าจอเรดาร์จะมองเห็นได้ตามค่าเริ่มต้น การซิงค์ฟีดเริ่มต้นหลังจากได้รับความยินยอมจากหน้าจอ Radar หรือ Free Tiers ดู [การเปิดใช้งานเรดาร์](../frameworks/RADAR.md#flag-radar_enabled-default-off)
+
 ### ไลบรารีเซิร์ฟเวอร์`src/lib/` —
 
 โฟลเดอร์ย่อยประมาณ 90 โฟลเดอร์พร้อมโมดูลระดับบนสุดประมาณ 90 โมดูล กลุ่มหลัก:
@@ -234,7 +236,7 @@ src/
 | ฐานข้อมูล                      | `db/` โมดูลโดเมน —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                                 | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
 | การใช้งาน โควต้า และการใช้จ่าย | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
 | ผู้ให้บริการและรุ่น            | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth และข้อมูลประจำตัว        | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                 | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                              |
+| OAuth และข้อมูลรับรอง          | `oauth/` (ผู้ให้บริการ/, บริการ/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                 | `resolvePublicCred()` (เอกสารตัวดำเนินการ ไม่ให้บริการต่อสาธารณะ)                                                                              |
 | ความปลอดภัยและการกำกับดูแล     | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
 | คุณสมบัติตัวแทน                | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | ปลั๊กอินและบริการ              | `plugins/`, `services/` (ตัวติดตั้งและผู้ดูแลบริการแบบฝัง)                                                          | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
@@ -451,46 +453,46 @@ scripts/
 
 จุดเริ่มต้นที่ใช้บ่อย:
 
-| สคริปต์                                                             | วัตถุประสงค์                                                                             |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | นักวิ่ง `npm run dev` / `npm start`                                                      |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (บิลด์แบบสแตนด์อโลน Next.js )                                            |
-| `build/prepublish.ts`                                               | `npm run build:cli`: ประกอบ npm `dist/`                                                  |
-| `build/postinstall.mjs`                                             | ตะขอ npm `postinstall`                                                                   |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                             |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (สร้าง PROVIDER_REFERENCE.md ใหม่)                      |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (สร้าง `src/app/docs/lib/openapi.generated.ts`)                          |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (มิเรอร์เอกสาร)                                                       |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                |
-| `release/aggregate-changelog.mjs`                                   | พับแฟรกเมนต์ `changelog.d/` ให้เป็น `CHANGELOG.md`                                       |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ประตูความแม่นยำของเอกสาร)                               |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (บล็อกเส้นทางรูท `_*` ที่ติดตาม)                       |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (เฟืองเมตริกเทียบกับ `config/quality/`)                        |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                       |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                   |
-| `dev/new-worktree.sh`                                               | สร้างแผนผังการพัฒนาแบบแยกส่วน — ดู [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | ซิงค์ `packages/ui-kit/src` กับการส่งอัปสตรีมที่ปักหมุดไว้                               |
+| สคริปต์                                                             | วัตถุประสงค์                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | นักวิ่ง `npm run dev` / `npm start`                                                         |
+| `build/build-next-isolated.mjs`                                     | สร้าง Next.js หลังจากการตรวจสอบการพึ่งพาดั้งเดิมใน `npm run build` และ `npm run build:fast` |
+| `build/colocate-standalone.mjs`                                     | รวมผู้ปฏิบัติงานแบบสแตนด์อโลนหลังจากที่ Next.js ประสบความสำเร็จใน `npm run build`           |
+| `build/prepublish.ts`                                               | `npm run build:cli`: ประกอบ npm `dist/`                                                     |
+| `build/postinstall.mjs`                                             | ตะขอ npm `postinstall`                                                                      |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (สร้าง PROVIDER_REFERENCE.md ใหม่)                         |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (สร้าง `src/app/docs/lib/openapi.generated.ts`)                        |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (มิเรอร์เอกสาร)                                                          |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                   |
+| `release/aggregate-changelog.mjs`                                   | พับแฟรกเมนต์ `changelog.d/` ให้เป็น `CHANGELOG.md`                                          |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ประตูความแม่นยำของเอกสาร)                                  |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (บล็อกเส้นทางรูท `_*` ที่ติดตาม)                          |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (เฟืองเมตริกเทียบกับ `config/quality/`)                           |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                          |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                      |
+| `dev/new-worktree.sh`                                               | สร้างแผนผังการพัฒนาแบบแยกส่วน — ดู [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)    |
+| `dev/sync-ui-kit.sh`                                                | ซิงค์ `packages/ui-kit/src` กับการส่งอัปสตรีมที่ปักหมุดไว้                                  |
 
 สินค้าคงคลังและนโยบายเกต: [QUALITY_GATES.md](QUALITY_GATES.md)
 
 ## `config/` การกำหนดค่าเวอร์ชัน — และสถานะเกต
 
-| เส้นทาง                                  | วัตถุประสงค์                                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | สถานที่ที่รองรับ (แหล่งที่มาของจำนวนสถานที่) และสคีมา                                                          |
-| `payloadRules.json`                      | กฎเพย์โหลดอัปสตรีม (`open-sse/services/payloadRules.ts`)                                                       |
-| `cli-tools-manifest.json`                | รายการเครื่องมือ CLI ที่บูรณาการได้ (`bin/cli/cli-manifest.mjs`)                                               |
-| `alibaba-free-tier-allowlist.json`       | รายการที่อนุญาตของโมเดลระดับฟรีAlibaba                                                                         |
-| `ci/toolchain.json`                      | เวอร์ชันของ CI toolchain                                                                                       |
-| `quality/quality-baseline.json`          | เส้นฐานวงล้อหลายเมตริก (ความครอบคลุม คำเตือน การทำซ้ำ …)                                                       |
-| `quality/*-baseline.json`                | เส้นพื้นฐานที่หยุดนิ่งสำหรับแต่ละเกต (ความซับซ้อน การทำซ้ำ ขนาดไฟล์ ชิ้นการตรวจสอบการพิมพ์ การค้นพบการทดสอบ …) |
-| `quality/*-allowlist.json`               | รายการที่อนุญาตของ Gate (การขึ้นต่อกัน, ใบอนุญาต, การระบุแหล่งที่มา AI, การทดสอบพี่น้องที่ถูกลืม, …)           |
-| `quality/eslint-suppressions.json`       | การปราบปราม ESLint แบบแช่แข็งที่ใช้โดย `npm run lint`                                                          |
-| `quality/gate-manifest.json`             | รายการ Gate ตรวจสอบโดย `scripts/quality/gate-manifest.mjs`                                                     |
-| `quality/vitest-exclusions.json`         | กักกันสินค้าคงคลังสำหรับ `vitest.quarantine.config.ts`                                                         |
-| `quality/skill-templates/`               | เทมเพลต SKILL.md ที่ยอมรับได้ตรวจสอบโดย `scripts/quality/check-skill-contract.mjs`                             |
-| `quality/release-acceptance.schema.json` | สคีมาหลักฐานการยอมรับการเผยแพร่ — ดู [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)              |
-| `release/`                               | การกระทบยอดบันทึกการเปลี่ยนแปลงและรายการเนทิฟ wreq-js สินค้าคงคลังใบอนุญาต และประกาศ                           |
+| เส้นทาง                                  | วัตถุประสงค์                                                                                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | สถานที่ที่รองรับ (แหล่งที่มาของจำนวนสถานที่) และสคีมา                                                       |
+| `payloadRules.json`                      | กฎเพย์โหลดอัปสตรีม (`open-sse/services/payloadRules.ts`)                                                    |
+| `cli-tools-manifest.json`                | รายการเครื่องมือ CLI ที่บูรณาการได้ (`bin/cli/cli-manifest.mjs`)                                            |
+| `alibaba-free-tier-allowlist.json`       | รายการที่อนุญาตของโมเดลระดับฟรีAlibaba                                                                      |
+| `ci/toolchain.json`                      | เวอร์ชันของ CI toolchain                                                                                    |
+| `quality/quality-baseline.json`          | เส้นฐานวงล้อหลายเมตริก (ความครอบคลุม คำเตือน การทำซ้ำ …)                                                    |
+| `quality/*-baseline.json`                | เส้นพื้นฐานที่แช่แข็งสำหรับแต่ละเกต (ความซับซ้อน การทำซ้ำ ขนาดไฟล์ ชิ้นการตรวจสอบประเภท การค้นพบการทดสอบ …) |
+| `quality/*-allowlist.json`               | รายการที่อนุญาตของ Gate (การขึ้นต่อกัน, ใบอนุญาต, การระบุแหล่งที่มา AI, การทดสอบพี่น้องที่ถูกลืม, …)        |
+| `quality/eslint-suppressions.json`       | การปราบปราม ESLint แบบแช่แข็งที่ใช้โดย `npm run lint`                                                       |
+| `quality/gate-manifest.json`             | รายการ Gate ตรวจสอบโดย `scripts/quality/gate-manifest.mjs`                                                  |
+| `quality/vitest-exclusions.json`         | กักกันสินค้าคงคลังสำหรับ `vitest.quarantine.config.ts`                                                      |
+| `quality/release-acceptance.schema.json` | สคีมาหลักฐานการยอมรับการเผยแพร่ — ดู [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
+| `release/`                               | การกระทบยอดบันทึกการเปลี่ยนแปลงและรายการเนทิฟ wreq-js สินค้าคงคลังใบอนุญาต และประกาศ                        |
 
 ## ชิ้นส่วนบันทึกการเปลี่ยนแปลง `changelog.d/` —
 

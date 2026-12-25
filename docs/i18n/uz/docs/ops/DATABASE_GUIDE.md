@@ -217,7 +217,7 @@ Migratsiya fayli reliz bo'limida yoki `main` bo'lsa, u allaqachon homolog va ish
 - **Hech qachon nomini o'zgartirmang.** `_omniroute_migrations` versiyasi endi faylga mos kelmaydi, shuning uchun uni qo'llagan har bir ma'lumotlar bazasi uni qayta ishga tushiradi. Non-idempotent SQL keyin ma'lumotlarni takrorlaydi yoki yuklashni to'xtatadi.
 - **Boshqa sxema kerakmi?** `npm run db:new-migration` bilan yangi migratsiya yarating.
 
-Nomini o'zgartirish faqat hali birlashtirilmagan fayl uchun xavfsizdir, bu esa darvoza maslahatlarida ko'rsatilgan. Chiqarish yorlig'i bu erda hech narsani o'zgartirmaydi: `release/v*` filialiga har bir surish Docker `:next` tasvirini nashr etadi va homolog, VPS o'rnatish va Enterprise sinxronlashda ishlaydi, shuning uchun birlashtirilgan migratsiya har qanday `vX.Y.Z` tegi mavjud bo'lgunga qadar haqiqiy ma'lumotlar bazalarida amalga oshirildi. Darvoza asosiy faylni har bir o'chirishda muvaffaqiyatsiz bo'ladi, teglangan yoki yo'q.
+Nomini o'zgartirish faqat hali birlashtirilmagan fayl uchun xavfsizdir, bu esa darvoza maslahatlarida ko'rsatilgan. Chiqarish yorlig'i bu erda hech narsani o'zgartirmaydi: `release/v*` filialiga har bir surish Docker `:next` tasvirini nashr etadi va homolog, VPS o'rnatish va Enterprise sinxronlashda ishlaydi, shuning uchun birlashtirilgan migratsiya har qanday `vX.Y.Z` yorlig'i mavjud bo'lgunga qadar haqiqiy ma'lumotlar bazalarida amalga oshiriladi. Darvoza asosiy faylni har bir o'chirishda muvaffaqiyatsiz bo'ladi, teglangan yoki yo'q.
 
 - **Birlashtirilgan migratsiyani qaytarish.** Faylni o'chirib tashlaydigan `git revert` eshikni buzadi. Faylni saqlang va uning sxemasini yangi migratsiyada bekor qiling: `npm run db:new-migration -- <description>`, `DROP TABLE IF EXISTS`, `DROP INDEX IF EXISTS` va boshqalar bilan. Yangilangan va yangi ma'lumotlar bazalari bir xil sxema bilan tugaydi.
 - **Qabul qilingan nomni o'zgartirish: moslik yozuvi va bir xil tarkib.** Agar birlashtirilgan fayl harakatlanishi kerak bo'lsa (masalan, ikkita birlashtirilgan fayl vaqt tamg'asini taqsimlasa va chopuvchi versiya to'qnashuvi bilan to'xtasa), keyingisining nomini uning SQL tegmasdan o'zgartiring va `src/lib/db/migrationRunner/constants.ts` dagi `{ fromVersion, fromName, toVersion, toName }` ga `RENAMED_MIGRATION_COMPATIBILITY` qo'shing. Eski versiyani qo'llagan ma'lumotlar bazalari faylni qayta ishga tushirish o'rniga o'zlarining `_omniroute_migrations` qatoriga ko'chiriladi. Darvoza bunday nomni o'zgartirish haqida ogohlantiradi va har doim yangi vaqt tamg'asi qanday bo'lishidan qat'i nazar, almashtirish tekshiruvini o'tkazadi: yangi o'rnatishlar faylni yangi holatda qo'llaydi, yangilangan ma'lumotlar bazalari esa qo'llamaydi, shuning uchun eskisiga yaqin yangi vaqt tamg'asini tanlang. Kontent o'zgargan bo'lsa (sxema o'zgarishi hali ham yangi migratsiyada davom etadi) yoki yozuvning maqsadli fayli diskda bo'lmasa, darvoza nomini o'zgartira olmaydi.
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS proxy_registry (
 1. **Faylni generator bilan yarating** : `npm run db:new-migration -- <description>` (masalan, `npm run db:new-migration -- add combo priority`). U joriy UTC vaqti va sharh sarlavhasi bilan `src/lib/db/migrations/<YYYYMMDDHHMMSS>_<description>.sql` yozadi, agar vaqt tamg'asi olinsa, bir soniya oldinga siljiydi va hech qachon faylni qayta yozmaydi. Raqamni qo'lda tanlamang.
 2. **Xavfsiz DDL dan foydalaning** : `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN`
 3. **Ma'lumotlarni ehtiyotkorlik bilan to'ldiring** : mavjud qatorlarni boshqarish uchun `UPDATE ... WHERE ...` foydalaning
-4. **Buyurtma va nomlashni tekshiring** : `npm run test:migrations:fresh` (bo'sh ma'lumotlar bazasidagi barcha migratsiya) va `npm run check:migration-numbering`
+4. **Buyurtma va nomlashni tekshiring** : `npm run test:migrations:fresh` (bo'sh ma'lumotlar bazasidagi barcha migratsiya) va `npm run check:migration-numbering`. Husky pre-commit hook faylni `src/lib/db/migrations/` ostida bosqichma-bosqich ishga tushirganda, `check:migration-numbering` o'z-o'zidan ishlaydi, shuning uchun qo'lda tanlangan yoki noto'g'ri tuzilgan nom (masalan `242_x.sql`) xuddi shu CI xabari bilan mahalliy ravishda bajarilmaydi. Ilgak faqat nomlar, dublikatlar va muzlatilgan `001`–`241` seriyalarini tekshiradi; PR bazasi bilan taqqoslash (o'chirilgan, nomi o'zgartirilgan yoki tartibsiz migratsiya) hali ham CI da ishlaydi
 5. **Nusxada sinov** : ishlab chiqarishda hech qachon sinovdan o'tmagan migratsiyalarni amalga oshirmang
 6. **Koddan yaratilgan jadval ham ko'chirishni talab qiladi** : agar modul jadvalni dangasalik bilan yaratsa (`CREATE TABLE IF NOT EXISTS`, o'z-o'zini davolash yo'li sifatida saqlanadi), migratsiya uni bir xil DDL bilan yaratishi kerak. Aks holda, toza o'rnatish va yangilangan o'rnatish, ushbu kod yo'li ishlaganiga qarab, turli sxemalar bilan yakunlanadi. `tests/unit/db/lazy-table-migration-guard.test.ts` `src/` va `open-sse/` ni skanerlaydi va dangasa `CREATE` da migratsiyasiz ishlamay qoladi (#20557). Misol: `src/lib/db/migrations/20261118120853_compression_run_telemetry.sql`.
 
@@ -324,14 +324,14 @@ CREATE INDEX IF NOT EXISTS idx_combos_priority ON combos(priority);
 
 ---
 
-## Saqlangan maʼlumotlarni shifrlash
+## Dam olishda shifrlash
 
-Maxfiy maydonlar (API kalitlari, OAuth tokenlari, ulanish satrlari) saqlash vaqtida **AES-256-GCM** yordamida shifrlanadi.
+Nozik maydonlar (API kalitlari, OAuth tokenlari, ulanish satrlari) dam olish vaqtida shifrlangan.**AES-256-GCM** .
 
-### Bu qanday ishlaydi
+### U qanday ishlaydi
 
 ```ts
-// src/lib/db/encryption.ts (soddalashtirilgan)
+// src/lib/db/encryption.ts (simplified)
 const key = deriveKeyFromPassphrase(passphrase, salt);
 const iv = randomBytes(12);
 const cipher = createCipheriv("aes-256-gcm", key, iv);
@@ -340,35 +340,38 @@ const authTag = cipher.getAuthTag();
 return { encrypted, iv, authTag };
 ```
 
-### Qayerlarda ishlatiladi
+### Qaerda ishlatiladi
 
-- `provider_connections.api_key` — ilova darajasida shifrlanadi
-- `provider_connections.access_token`, `refresh_token`, `id_token` — ilova darajasida shifrlanadi
-- `namespace = "secrets"` boʻlgan `key_value` yozuvlari — ilova darajasida shifrlanadi
-- `proxy_registry.auth` — ilova darajasida shifrlanadi (agar mavjud boʻlsa)
+- `provider_connections.api_key` — dastur darajasida shifrlangan
+- `provider_connections.access_token`, `refresh_token`, `id_token` — dastur darajasida shifrlangan
+- ilova darajasida shifrlangan `namespace = "secrets"` — bilan `key_value` yozuvlari
+- `proxy_registry.password` — dastur darajasida shifrlangan
+- `webhooks.secret` — dastur darajasida shifrlangan (veb-huk imzosi yaratilgan kalit)
+
+Proksi parollar va vebhuk sirlari `STORAGE_ENCRYPTION_KEY` to'plami bilan saqlanganida shifrlanadi. Kalit o'rnatilishidan oldin saqlangan satrlar ishga tushirilganda qayta yozilmaydi: ular tahrir qilinmaguncha va qayta saqlanguncha ochiq matn bo'lib qoladi va shu vaqt ichida ishlashda davom etadi. Eski qatorni shifrlash uchun asboblar panelida proksi-server yoki veb-hukni oching va uni qayta saqlang.
 
 ### Shifrlash kaliti
 
-Shifrlash kaliti **maxfiy ibora** (`STORAGE_ENCRYPTION_KEY` muhit oʻzgaruvchisi orqali oʻrnatiladi) va **salt** (maʼlumotlar bazasida saqlanadi) asosida hosil qilinadi. Maʼlumotlarni shifrdan chiqarish uchun ikkalasi ham talab qilinadi.
+Shifrlash kaliti a dan olingan** parol iborasi** ( `STORAGE_ENCRYPTION_KEY` env var orqali o'rnatiladi) va a** tuz** ( DB da saqlanadi). Ikkalasi ham ma'lumotlarni shifrlash uchun talab qilinadi.
 
 ```bash
-# Xavfsiz maxfiy iborani yarating
+# Generate a secure passphrase
 openssl rand -hex 32
 
-# .env faylida o‘rnating
+# Set in .env
 STORAGE_ENCRYPTION_KEY=<your-key>
 ```
 
-> **Juda muhim**: Shifrlash kalitini yoʻqotish barcha shifrlangan maʼlumotlarga kirish imkoniyatini yoʻqotishni anglatadi. **Kalitning zaxira nusxasini maʼlumotlar bazasidan alohida saqlang**.
+> **Tanqidiy** : Shifrlash kalitini yo'qotish barcha shifrlangan ma'lumotlarga kirish huquqini yo'qotish demakdir.** Kalitni ma'lumotlar bazasidan alohida zaxiralang** .
 
-### Nimalar shifrlanmaydi
+### NOT shifrlangan nima
 
-Unumdorlik nuqtayi nazaridan quyidagilar oddiy matn koʻrinishida saqlanadi:
+Ishlash sabablari uchun quyidagilar ochiq matnda saqlanadi:
 
-- Provayderlarning koʻrsatiladigan nomlari
-- Model taʼriflari (allaqachon ochiq)
-- Marshrutlash qoidalari
-- Foydalanish qaydlari (shaxsni identifikatsiyalashga imkon beruvchi maʼlumotlarsiz)
+- Provayderning nomlari
+- Model ta'riflari (allaqachon ommaviy)
+- Marshrut qoidalari
+- Foydalanish yozuvlari ( PII yo'q)
 
 ---
 

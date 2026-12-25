@@ -4,18 +4,11 @@
 
 ---
 
-> **Versie:** v3.8.51
-> **Laatst bijgewerkt:** 2026-06-28
-> **Doelgroep:** Engineers die bijdragen aan OmniRoute of daarop integraties bouwen.
+> **Versie:** v3.8.51** Publiek:** Ingenieurs die bijdragen aan OmniRoute of er integraties bovenop bouwen.
 >
-> Lees voor architectuurdiagrammen op hoofdlijnen en de overwegingen achter elk subsysteem
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Raadpleeg voor diepgaande informatie over afzonderlijke subsystemen
-> (Auto Combo, MCP-server, A2A-server, Skills, Memory, Cloud Agents, Resilience,
-> Compression enz.) de bijbehorende bestanden in deze `docs/`-directory.
+> Voor architectuurdiagrammen op hoog niveau en de redenering achter elk subsysteem, lees [ARCHITECTURE.md](./ARCHITECTURE.md). Voor diepgaande informatie over individuele subsystemen (Auto Combo, MCP server, A2A server, vaardigheden, geheugen, cloudagenten, veerkracht, compressie, enz.) zie hun speciale bestanden in deze `docs/` directory.
 
-Dit bestand beschrijft **wat er momenteel in de repository aanwezig is**, zodat een nieuwe engineer
-door de structuur kan navigeren, de gelaagdheid van de runtime kan begrijpen en weet waar code moet
-worden toegevoegd zonder nieuwe modules te bedenken.
+Dit bestand beschrijft** wat er vandaag de dag in de repository staat** zodat een nieuwe ingenieur door de boom kan navigeren, de runtime-lagen kan begrijpen en weet waar hij code moet toevoegen zonder nieuwe modules te hoeven bedenken.
 
 ---
 
@@ -71,7 +64,7 @@ OmniRoute/
 
 ---
 
-## 3. `src/` — Next.js toepassing
+## 3. `src/` — Next.js -applicatie
 
 ```
 src/
@@ -256,7 +249,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ### 3.2 `src/lib/` — Kernbibliotheken
 
-Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, enz. via deze modules. De tabel groepeert de feitelijke mappen en opmerkelijke bestanden op het hoogste niveau.
+Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, etc. via deze modules. De tabel groepeert de feitelijke mappen en opmerkelijke bestanden op het hoogste niveau.
 
 | Module            | Doel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -289,7 +282,7 @@ Importeer altijd gegevens, synchronisatie, OAuth, vaardigheden, geheugen, enz. v
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `services/`       | Ingebed dienstenframework: `ServiceSupervisor.ts` (generieke supervisor van kinderprocessen met bedieningsvergrendeling, ringbuffer, gezondheidscontrole), `bootstrap.ts` (registratie op procesniveau en automatisch starten), `registry.ts` (tool → supervisorkaart), `apiKey.ts` (AES-256-GCM sleutelopslag), `modelSync.ts` (periodieke modelsynchronisatie), `ringBuffer.ts` (5 MB circulaire logbuffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Zie `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                |
 | `agentSkills/`    | Agentvaardighedencatalogus + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → schrijft `skills/{id}/SKILL.md`), `openapiParser.ts` (extraheert REST eindpunten uit OpenAPI specificatie), `cliRegistryParser.ts` (extraheert CLI subopdrachten uit bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Verbruikt door REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`) en A2A skill `list-capabilities`. Zie [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Vaardigheidskader: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Vaardigheidskader: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (schrijfbuffer)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloudsynchronisatie)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `system/`         | Helpers op systeemniveau                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (gedeelde identiteitshelper) en `index.ts` (register).
 
-> Let op: providers die hier niet worden vermeld, worden door `default.ts` bediend met behulp van de generieke OpenAI-compatibele uitvoerder. De volledige aanbiederscatalogus (394 aanbieders) bevindt zich in `src/shared/constants/providers.ts`.
+> Let op: providers die hier niet worden vermeld, worden door `default.ts` bediend met behulp van de generieke OpenAI-compatibele uitvoerder. De volledige aanbiederscatalogus (541 aanbieders) bevindt zich in `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Hoogtepunten (volledige lijst onder `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unieke gereedschappen** bedraad in `server.ts` (45 canoniek in `schemas/tools.ts` + -geheugen, vaardigheden, GitHub-vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus en compressiemodules — unie geteld door `countUniqueMcpTools`).
+- **Hulpmiddelen** wired in `server.ts`: de canonieke set in `schemas/tools.ts` plus de modules geheugen, vaardigheden, agent-vaardigheden, GitHub-vaardigheden, pool, gamification, plug-in, Notion, Obsidian, lokaal corpus, compressie en Rosebud. `countUniqueMcpTools` telt elke gereedschapsnaam één keer.
 - **3 transporten** : stdio, HTTP Streamable, SSE.
-- **33 reikwijdten** afgedwongen tijdens runtime — basislijst in `src/shared/constants/mcpScopes.ts`, volledige set is de unie van de scopes die door elke toolmodule zijn gedeclareerd.
+- **Bereik** afgedwongen tijdens runtime: de basislijst bevindt zich in `src/shared/constants/mcpScopes.ts` en de volledige set is de unie van de scopes die door elke toolmodule zijn gedeclareerd.
 - Controletabel: `mcp_tool_audit` (gevuld met `audit.ts`).
 - Bestanden: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus tests onder `__tests__/`.
 - Zie [MCP-SERVER.md](../frameworks/MCP-SERVER.md) voor de volledige gereedschapscatalogus.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Streamingprimitieven en providerhelpers: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts` `urlSanitize.ts` `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Streamingprimitieven en providerhelpers: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Veelgebruikte opdrachten:
 
 ## 8. `scripts/`
 
-Georganiseerd in 6 submappen op basis van doel.
+Doelgericht onderverdeeld in 6 submappen.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, plus de alleen-lezen-hulpprogramma's voor PR-bewaking
-  `ci-discriminate.sh` (deelt de handtekeningen van mislukte controles van een PR in als eigen / overgenomen /
-  onbekend ten opzichte van een referentie-PR of het base-red-issue) en `audit-worktree.sh`
-  (gewijzigde bestanden, beschermde onderdelen, verwijderde asserts, aantallen onderdrukkingen, achtergebleven
-  tijdelijke tsconfigs, PR-head versus lokale HEAD — voordat de PR van een worker wordt geaccepteerd).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus de alleen-lezen PR oppashulpen `ci-discriminate.sh` (sorteert de mislukte handtekeningen van een PR in eigen / geërfd / onbekend tegen een referentie PR of het basis-rode probleem) en `audit-worktree.sh` (vuile bestanden, beveiligde oppervlakken, verwijderde beweringen, onderdrukkingstellingen, overgebleven tmp tsconfigs, PR head versus lokale HEAD — voordat PR van een werknemer wordt geaccepteerd).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` markeert versies die expliciet zijn toegeschreven aan OmniRoute (3.6.x en eerder). De cheque negeert datums.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

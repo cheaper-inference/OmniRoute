@@ -4,18 +4,11 @@
 
 ---
 
-> **Versio:** v3.8.51
-> **Viimeksi päivitetty:** 2026-06-28
-> **Kohderyhmä:** Insinöörit, jotka osallistuvat OmniRouten kehittämiseen tai rakentavat integraatioita sen päälle.
+> **Versio:** v3.8.51** Yleisö:** Insinöörit, jotka osallistuvat OmniRoute tai rakentavat integraatioita sen päälle.
 >
-> Ylätason arkkitehtuurikaaviot ja kunkin alijärjestelmän taustalla olevat perustelut löytyvät tiedostosta
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Yksittäisten alijärjestelmien
-> (Auto Combo, MCP-palvelin, A2A-palvelin, Skills, Memory, Cloud Agents, Resilience,
-> Compression jne.) perusteelliset kuvaukset löytyvät niiden omista tiedostoista tässä `docs/`-hakemistossa.
+> Lue korkean tason arkkitehtuurikaaviot ja kunkin alijärjestelmän perustelut [ARCHITECTURE.md](./ARCHITECTURE.md). Yksittäisten alijärjestelmien (Auto Combo, MCP palvelin, A2A palvelin, Skills, Memory, Cloud Agents, Resilience, Compression jne.) syväsukellusta varten katso niiden omistetut tiedostot tässä `docs/` hakemistossa.
 
-Tämä tiedosto kuvaa **mitä repositoriossa on tällä hetkellä**, jotta uusi insinööri
-voi tutustua hakemistorakenteeseen, ymmärtää ajonaikaiset kerrokset ja tietää, minne koodia
-lisätään ilman uusien moduulien keksimistä.
+Tämä tiedosto kuvaa** mitä arkistossa nykyään on** jotta uusi insinööri voi navigoida puussa, ymmärtää ajonaikaisen kerrostuksen ja tietää, mihin koodia lisätään keksimättä uusia moduuleja.
 
 ---
 
@@ -276,7 +269,7 @@ Tuo aina tiedot, synkronointi, OAuth, taidot, muisti jne. näiden moduulien kaut
 | `env/`            | Env loading + itsetutkiskelu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `evals/`          | Eval runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `jobs/`           | Taustatyöt (`autoUpdate.ts`,…)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `jobs/`           | Taustatyöt (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `memory/`         | Pysyvä muisti: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `oauth/`          | OAuth/import -toimittajamoduulit (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth` `constants/oauth.ts` `grok-cli`, `kilocode`, `kimi-coding` `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, plus `zed`, `zed-hosted` `services/` `utils/`                                                                                                                                                                                                                                                                                                                                    |
@@ -289,7 +282,7 @@ Tuo aina tiedot, synkronointi, OAuth, taidot, muisti jne. näiden moduulien kaut
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `services/`       | Sulautetut palvelut: `ServiceSupervisor.ts` (yleinen lapsiprosessin valvoja, jossa on toimintolukko, rengaspuskuri, kunnontarkistus), `bootstrap.ts` (prosessitason rekisteröinti ja automaattinen käynnistys), `registry.ts` (työkalun → -valvojakartta), `apiKey.ts` (AES-256-GCM -avainsäilö), `ringBuffer.ts` `modelSync.ts` (5 MB ) anturi), `healthCheck.ts`, `types.ts`(HTTP -WebSocket ), `embedWsProxy.ts` `installers/{ninerouter,cliproxy}.ts` Katso `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                                                       |
 | `agentSkills/`    | Agent Skills -luettelon + -generaattori: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → kirjoittaa `skills/{id}/SKILL.md`), `openapiParser.ts` (poimii REST -päätepisteet OpenAPI -määrityksestä), `cliRegistryParser.ts` (poimii CLI -alikomentoja bin/cli-registry:stä), `schemas.ts`,ZodSkillCoverageSchemaAgentSkillSchema, ListQuerySchemaGenerateBodySchema, `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Kuluttavat REST reitit (`/api/agent-skills/*`), MCP työkalut (`omniroute_agent_skills_*`) ja A2A -taito `list-capabilities`. Katso [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Taitokehys: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `skills/`         | Taitokehys: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `spend/`          | `batchWriter.ts` (takakirjoituspuskuri)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `system/`         | Järjestelmätason auttajat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -321,7 +314,7 @@ Yksittäinen SQLite tietokanta (`getDbInstance()` in `core.ts`, WAL päiväkirja
 
 > Lähde: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domain-moduulit (jokainen omistaa yhden tai useamman taulukon): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts` `domainState.ts` `detailedLogs.ts` `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts` `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
+Domain-moduulit (kukin omistaa yhden tai useamman taulukon): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `creditBalance.ts` `core.ts` `databaseSettings.ts` `domainState.ts` `detailedLogs.ts` `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `reasoningCache.ts` `quotaSnapshots.ts` `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
 
 `migrations/` sisältää 168 versioitua `.sql` -tiedostoa (idempotenttia, transaktiota) ja `migrationRunner.ts` suorittaa sen käynnistyksen yhteydessä.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex` `devin-desktop` `claudeIdentity.ts` `nlpcloud` jaettu identiteettiapu) ja `index.ts` (rekisteri).
 
-> Huomautus: `default.ts` palvelee palveluntarjoajia, joita ei ole lueteltu tässä, käyttämällä yleistä OpenAI-yhteensopivaa suorittajaa. Täydellinen tarjoajaluettelo (394 tarjoajaa) sijaitsee `src/shared/constants/providers.ts` ssä.
+> Huomautus: `default.ts` palvelee palveluntarjoajia, joita ei ole lueteltu tässä, käyttämällä yleistä OpenAI-yhteensopivaa suorittajaa. Täydellinen tarjoajaluettelo (541 tarjoajaa) sijaitsee `src/shared/constants/providers.ts` ssä.
 
 ### 4.3 `open-sse/translator/`
 
@@ -448,7 +441,7 @@ Keskitetty käännös (OpenAI on keskus).
 
 ### 4.5 `open-sse/services/`
 
-Kohokohdat (koko luettelo kohdassa `open-sse/services/`):
+Kohokohdat (täydellinen luettelo kohdassa `open-sse/services/`):
 
 | Koskea              | Tiedostot                                                                                                                                                                                                                                                |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -468,9 +461,9 @@ Kohokohdat (koko luettelo kohdassa `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ainutlaatuista työkalua** langallinen `server.ts` ssa (45 kanonista `schemas/tools.ts` ssä + -muisti, taidot, GitHub-taidot, pooli, gamification, plugin, Notion, Obsidian, paikallinen korpus ja pakkausmoduulit — liitto laskettuna `countUniqueMcpTools`:llä).
+- **Työkalut** langallinen `server.ts`: `schemas/tools.ts` n kanoninen sarja sekä muisti, taidot, agenttitaidot, GitHub-taidot, pooli, pelillistäminen, laajennus, Notion, Obsidian, paikallinen korpus, pakkaus ja Rosebud-moduulit. `countUniqueMcpTools` laskee jokaisen työkalun nimen kerran.
 - **3 kuljetusta** : stdio, HTTP Streamable, SSE.
-- **33 kiikaritähtää** pakotettu ajon aikana — -perusluettelossa `src/shared/constants/mcpScopes.ts` ssä, täysi joukko on kunkin työkalumoduulin ilmoittamien laajuuksien liitto.
+- **Soveltamisalat** pakotetaan suorituksen aikana: perusluettelo on `src/shared/constants/mcpScopes.ts` ja koko joukko on kunkin työkalumoduulin ilmoittamien laajuuksien liitto.
 - Tarkastustaulukko: `mcp_tool_audit` (asuttama `audit.ts`).
 - Tiedostot: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testit alla `__tests__/`.
 - Katso täydellinen työkaluluettelo [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Suoratoistoprimitiivit ja palveluntarjoajan apuohjelmat: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts` `urlSanitize.ts` `usageTracking.ts` `progressTracker.ts` `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Suoratoistoprimitiivit ja palveluntarjoajan apuohjelmat: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts` `usageTracking.ts` `requestLogger.ts` `cors.ts` `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ Yleiset komennot:
 
 ## 8. `scripts/`
 
-Järjestetty käyttötarkoituksen mukaan kuuteen alikansioon.
+Järjestetty 6 alikansioon tarkoituksen mukaan.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` sekä vain luku -tilassa toimivat PR-valvonta-apuohjelmat
-  `ci-discriminate.sh` (luokittelee PR:n epäonnistuneiden tarkistusten tunnisteet omiin / perittyihin /
-  tuntemattomiin vertaamalla niitä viite-PR:ään tai avoimeen kantahaaran virheeseen) ja `audit-worktree.sh`
-  (muutetut tiedostot, suojatut alueet, poistetut assert-lauseet, ohitusten määrät, jäljelle jääneet
-  väliaikaiset tsconfig-tiedostot, PR:n HEAD verrattuna paikalliseen HEAD:iin — ennen työntekijän PR:n hyväksymistä).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus vain luku -muotoiset PR PR-avustajat ei-tarkista allekirjoitukset omiin `ci-discriminate.sh` perittyihin / tuntemattomiin viite PR tai base-red-ongelmaa vastaan) ja `audit-worktree.sh` (likaiset tiedostot, suojatut pinnat, poistetut väitteet, estomäärät, jäljelle jääneet tmp-tsconfigit, PR head vs paikallinen HEAD — ennen kuin työntekijän PR hyväksytään).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` merkitsee versiot, jotka on nimenomaisesti liitetty OmniRoute (3.6.x ja aikaisemmat). Sekki jättää päivämäärät huomiotta.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

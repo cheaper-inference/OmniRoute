@@ -4,9 +4,9 @@
 
 ---
 
-> **Cái gì tồn tại ở đâu: mọi thư mục cấp cao nhất và tệp gốc được theo dõi, với mục đích một dòng.** Cập nhật lần cuối: 2026-11-13 (OmniRoute v3.8.54)
+> **Cái gì tồn tại ở đâu: mọi thư mục cấp cao nhất và tệp gốc được theo dõi, với mục đích một dòng.**
 >
-> Sử dụng bản đồ này để tìm đường đi trong cơ sở mã, sau đó đi theo các liên kết đến các tài liệu chuyên dụng. Số lượng tập tin được đo bằng `git ls-files` vào ngày trên. Chúng thay đổi theo hầu hết mỗi lần phát hành, vì vậy hãy coi chúng như những cấp độ quan trọng.
+> Sử dụng bản đồ này để tìm đường đi trong cơ sở mã, sau đó đi theo các liên kết đến các tài liệu chuyên dụng. Số lượng tệp đến từ `git ls-files` và thay đổi theo hầu hết mọi bản phát hành. Hãy coi chúng như những mệnh lệnh quan trọng.
 
 ## Cây cấp cao nhất
 
@@ -220,10 +220,12 @@ src/
 | `app/(dashboard)/dashboard/`                                        | Một thư mục cho mỗi phần bảng điều khiển (nhà cung cấp, tổ hợp, nhật ký, mức sử dụng, chi phí, bộ đệm, nén, bộ nhớ, sân chơi, công cụ tìm kiếm, cài đặt, công cụ,…)                               |
 | `app/(dashboard)/home/`                                             | Màn hình chính và các tiện ích của nó                                                                                                                                                             |
 | `app/docs/`                                                         | Trình xem tài liệu hiển thị các phần Fumadocs được liệt kê trong `source.config.ts`                                                                                                               |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Bố cục gốc, mục nhập gốc (chuyển hướng), tệp kê khai PWA, CSS toàn cầu                                                                                                                            |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Bố cục gốc, mục gốc (chuyển hướng), tệp kê khai PWA, CSS toàn cầu                                                                                                                                 |
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Ranh giới lỗi và dự phòng                                                                                                                                                                         |
 
 các tuyến đường API theo `Route → CORS → Zod validation → optional auth → policy → handler`; xem [ARCHITECTURE.md](ARCHITECTURE.md) và [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Màn hình Radar được hiển thị theo mặc định. Đồng bộ hóa nguồn cấp dữ liệu bắt đầu sau khi có sự đồng ý từ màn hình Radar hoặc Bậc miễn phí. Xem Kích [hoạt Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### thư viện máy chủ `src/lib/` —
 
@@ -454,12 +456,13 @@ scripts/
 | Kịch bản                                                            | Mục đích                                                                                                |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (bản dựng độc lập Next.js )                                                             |
+| `build/build-next-isolated.mjs`                                     | Xây dựng Next.js sau khi kiểm tra phần phụ thuộc gốc trong `npm run build` và `npm run build:fast`      |
+| `build/colocate-standalone.mjs`                                     | Nhóm công nhân độc lập sau khi Next.js thành công trong `npm run build`                                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: tập hợp npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | `postinstall` npm                                                                                       |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                            |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (tái tạo PROVIDER_REFERENCE.md)                                        |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (tạo `src/app/docs/lib/openapi.generated.ts`)                                           |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (tạo `src/app/docs/lib/openapi.generated.ts`)                                      |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (tấm gương tài liệu)                                                                 |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                               |
 | `release/aggregate-changelog.mjs`                                   | Gấp các đoạn `changelog.d/` thành `CHANGELOG.md`                                                        |
@@ -475,22 +478,21 @@ Kiểm kê cổng và chính sách: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## cấu hình phiên bản `config/` — và trạng thái cổng
 
-| Con đường                                | Mục đích                                                                                                                     |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | Các ngôn ngữ được hỗ trợ (nguồn đếm ngôn ngữ) và lược đồ của chúng                                                           |
-| `payloadRules.json`                      | Quy tắc tải trọng ngược dòng (`open-sse/services/payloadRules.ts`)                                                           |
-| `cli-tools-manifest.json`                | Bản kê khai các công cụ CLI có thể tích hợp (`bin/cli/cli-manifest.mjs`)                                                     |
-| `alibaba-free-tier-allowlist.json`       | danh sách cho phép mô hình cấp miễn phí Alibaba                                                                              |
-| `ci/toolchain.json`                      | phiên bản chuỗi công cụ CI                                                                                                   |
-| `quality/quality-baseline.json`          | Đường cơ sở bánh cóc đa số liệu (phạm vi bảo hiểm, cảnh báo, trùng lặp, …)                                                   |
-| `quality/*-baseline.json`                | Đường cơ sở cố định cho các cổng riêng lẻ (độ phức tạp, trùng lặp, kích thước tệp, lát cắt đánh máy, khám phá thử nghiệm, …) |
-| `quality/*-allowlist.json`               | Danh sách cổng cho phép (phụ thuộc, giấy phép, phân bổ AI, bài kiểm tra anh chị em bị lãng quên, …)                          |
-| `quality/eslint-suppressions.json`       | Việc ngăn chặn ESLint đông lạnh được áp dụng bởi `npm run lint`                                                              |
-| `quality/gate-manifest.json`             | Bản kê khai cổng được kiểm tra bởi `scripts/quality/gate-manifest.mjs`                                                       |
-| `quality/vitest-exclusions.json`         | Kiểm dịch hàng tồn kho cho `vitest.quarantine.config.ts`                                                                     |
-| `quality/skill-templates/`               | Các mẫu SKILL.md chuẩn được kiểm tra bởi `scripts/quality/check-skill-contract.mjs`                                          |
-| `quality/release-acceptance.schema.json` | Lược đồ bằng chứng chấp nhận phát hành — xem [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                    |
-| `release/`                               | Đối chiếu nhật ký thay đổi và bảng kê khai gốc wreq-js, kiểm kê giấy phép và thông báo                                       |
+| Con đường                                | Mục đích                                                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | Các ngôn ngữ được hỗ trợ (nguồn đếm ngôn ngữ) và lược đồ của chúng                                                            |
+| `payloadRules.json`                      | Quy tắc tải trọng ngược dòng (`open-sse/services/payloadRules.ts`)                                                            |
+| `cli-tools-manifest.json`                | Bản kê khai các công cụ CLI có thể tích hợp (`bin/cli/cli-manifest.mjs`)                                                      |
+| `alibaba-free-tier-allowlist.json`       | danh sách cho phép mô hình cấp miễn phí Alibaba                                                                               |
+| `ci/toolchain.json`                      | phiên bản chuỗi công cụ CI                                                                                                    |
+| `quality/quality-baseline.json`          | Đường cơ sở bánh cóc đa số liệu (phạm vi bảo hiểm, cảnh báo, trùng lặp, …)                                                    |
+| `quality/*-baseline.json`                | Đường cơ sở cố định cho từng cổng riêng lẻ (độ phức tạp, trùng lặp, kích thước tệp, lát cắt đánh máy, khám phá thử nghiệm, …) |
+| `quality/*-allowlist.json`               | Danh sách cổng cho phép (phụ thuộc, giấy phép, phân bổ AI, bài kiểm tra anh chị em bị lãng quên, …)                           |
+| `quality/eslint-suppressions.json`       | Việc ngăn chặn ESLint đông lạnh được áp dụng bởi `npm run lint`                                                               |
+| `quality/gate-manifest.json`             | Bản kê khai cổng được kiểm tra bởi `scripts/quality/gate-manifest.mjs`                                                        |
+| `quality/vitest-exclusions.json`         | Kiểm dịch hàng tồn kho cho `vitest.quarantine.config.ts`                                                                      |
+| `quality/release-acceptance.schema.json` | Lược đồ bằng chứng chấp nhận phát hành — xem [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                     |
+| `release/`                               | Đối chiếu nhật ký thay đổi và bảng kê khai gốc wreq-js, kiểm kê giấy phép và thông báo                                        |
 
 ## các đoạn nhật ký thay đổi của `changelog.d/` —
 

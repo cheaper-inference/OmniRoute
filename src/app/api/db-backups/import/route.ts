@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import path from "path";
 import fs from "fs";
 import os from "os";
-import { getDbInstance, resetDbInstance, SQLITE_FILE } from "@/lib/db/core";
+import { swapDbFileForRestore, SQLITE_FILE } from "@/lib/db/core";
+import { waitForDbFileUsers } from "@/lib/db/dbFileUsers";
 import { openDatabaseAsync } from "@/lib/db/adapters/driverFactory";
 import type { SqliteAdapter } from "@/lib/db/adapters/types";
 import {
@@ -157,34 +158,29 @@ async function inspectCandidate(tmpPath: string): Promise<CandidateSummary | Res
 
 /** Swap the validated upload in for the live database and report what is now loaded. */
 async function replaceLiveDatabase(tmpPath: string, fileName: string): Promise<Response> {
+  // Wait for other readers before the snapshot, not only in the swap: requests are still served
+  // meanwhile, and what they write must be in it.
+  await waitForDbFileUsers();
+
   // Take the pre-import snapshot and wait for it to finish. It is mandatory (routine
   // backup switches and the hourly throttle do not apply), and a failure aborts the
   // import before any live data is touched.
   await backupDbFileAwaited("pre-import", { mandatory: true });
 
-  // Close and reset current DB connection
-  resetDbInstance();
-
-  // Remove main file and WAL sidecars
-  const sqliteFilesToReplace = [
-    SQLITE_FILE,
-    `${SQLITE_FILE}-wal`,
-    `${SQLITE_FILE}-shm`,
-    `${SQLITE_FILE}-journal`,
-  ];
-  // Delete with EBUSY/EPERM retry: after resetDbInstance() the OS may still
-  // hold the SQLite file handle for a moment (Windows mmap / antivirus), so a
-  // plain unlink races to EBUSY (#5406). Mirror the restore path's helper.
-  for (const filePath of sqliteFilesToReplace) {
-    if (!filePath) continue;
-    await unlinkFileWithRetry(filePath);
-  }
-
-  // Copy imported file over current DB
-  fs.copyFileSync(tmpPath, SQLITE_FILE!);
-
-  // Reopen and verify
-  getDbInstance();
+  await swapDbFileForRestore(async () => {
+    const sqliteFilesToReplace = [
+      SQLITE_FILE,
+      `${SQLITE_FILE}-wal`,
+      `${SQLITE_FILE}-shm`,
+      `${SQLITE_FILE}-journal`,
+    ];
+    // The OS may still hold a closed SQLite file handle on Windows (#5406).
+    for (const filePath of sqliteFilesToReplace) {
+      if (!filePath) continue;
+      await unlinkFileWithRetry(filePath);
+    }
+    fs.copyFileSync(tmpPath, SQLITE_FILE!);
+  });
   const { connCount, nodeCount, comboCount, keyCount } = countImportedRows();
 
   console.log(

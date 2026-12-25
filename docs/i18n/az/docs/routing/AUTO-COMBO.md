@@ -8,124 +8,137 @@
 
 > Adaptiv qiymətləndirmə + sıfır konfiqurasiyalı avtomatik marşrutlaşdırma ilə özünü idarə edən model zəncirləri
 
-## Sıfır konfiqurasiyalı avtomatik marşrutlaşdırma (`auto/` prefiksi)
+## Sıfır-Konfiqurasiyalı Avtomatik Marşrutlaşdırma (`auto/` prefiksi)
 
-> **YENİ:** Kombinasiya yaratmağa ehtiyac yoxdur. İstənilən klientdə birbaşa `auto/` prefiksindən istifadə edin.
+Heç bir combo yaratmaq tələb olunmur. Klientinizdə birbaşa `auto` və ya `auto/` variantından istifadə edin.
 
-### Sürətli nümunələr
+### Sürətli Nümunələr
 
-| Model ID-si    | Variant | Davranış                                                                                |
-| -------------- | ------- | --------------------------------------------------------------------------------------- |
-| `auto`         | default | Bütün qoşulmuş provayderlər, LKGP strategiyası, balanslaşdırılmış çəkilər               |
-| `auto/coding`  | coding  | Keyfiyyət prioritetli çəkilər, kod yaratmaq üçün uyğundur                               |
-| `auto/fast`    | fast    | Aşağı gecikmə əsasında çəkili seçim                                                     |
-| `auto/cheap`   | cheap   | Xərc baxımından optimallaşdırılmış marşrutlaşdırma (əvvəlcə ən aşağı xərc)              |
-| `auto/offline` | offline | Ən yüksək kvota əlçatanlığına malik provayderlərə üstünlük verir                        |
-| `auto/smart`   | smart   | Daha yaxşı model kəşfi üçün keyfiyyət prioriteti + daha yüksək araşdırma dərəcəsi (10%) |
-| `auto/lkgp`    | lkgp    | Açıq şəkildə LKGP (standart `auto` ilə eynidir)                                         |
-| `auto/chaos`   | chaos   | Paralel yayım, hər provayder üçün bir model (xəta inyeksiyası deyil)                    |
+| Model ID            | Davranış                                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Uyğun provayder modelləri, LKGP strategiyası və balanslaşdırılmış çəkilər                                                                                             |
+| `auto/coding`       | Kodlaşdırma tapşırıqları üçün keyfiyyətə üstünlük verən çəkilər                                                                                                       |
+| `auto/fast`         | Daha aşağı gecikməyə və sağlam provayderlərə üstünlük verir                                                                                                           |
+| `auto/cheap`        | Xərclərə qənaət edən çəkilər: kataloqda daha aşağı qiymətlərə üstünlük verir; LKGP yapışqanlığını qoruyur, ciddi şəkildə ən ucuzdan başlayan sıralama deyil           |
+| `auto/subscription` | Yalnız plana daxil edilmiş kvota, canlı şəkildə təsdiqlənir; boş hovuz HTTP 503 qaytarır, heç vaxt ödənişli ehtiyat variantdan istifadə etmir                         |
+| `auto/thrifty`      | abunəlik → açarsız → pulsuz → ucuz → premium, hər dəfə bir pillə; ödəniş tələb edə bilər                                                                              |
+| `auto/offline`      | Kvotanın əlçatanlığına və provayderin sağlamlığına üstünlük verir (`offline-friendly` paketi); oflayn inferens deyil — sorğular yenə də uzaq provayderlərə göndərilir |
+| `auto/smart`        | Keyfiyyətə üstünlük verən çəkilər və 10% kəşfiyyat dərəcəsi                                                                                                           |
+| `auto/lkgp`         | Açıq şəkildə LKGP, standart `auto` ilə eyni çəkilərlə                                                                                                                 |
+| `auto/chaos`        | Hər provayder üçün bir model olmaqla paralel panel, standart olaraq beşə qədər model; bir cavab qaytarır                                                              |
 
-### Kateqoriya × Səviyyə kompozisiyası (`auto/<category>:<tier>`)
+Çəki variantları LKGP yapışqanlığını qoruyur, buna görə `fast` və `cheap` hər sorğuda
+ən aşağı gecikmə və ya qiymətə zəmanət verməkdənsə, üstünlükləri ifadə edir. `auto/chaos`
+bir neçə yuxarı səviyyəli çağırış edir. `auto/thrifty` ödənişli tutumdan istifadə edə bilər;
+plan kvotasına qayıdış yalnız sıfırlanma vaxtından deyil, yenilənmiş uyğunluqdan və bağlantının
+soyuma müddətindən asılıdır. Bax:
+[Abunəlik-öncəli marşrutlaşdırma](./SUBSCRIPTION_LADDER.md).
 
-OpenRouter üslublu suffikslər **marşrutun hansı növdə olduğunu** (kateqoriya) **onun necə optimallaşdırılmasından** (səviyyə) ayırır, beləliklə onları sərbəst şəkildə birləşdirə bilərsiniz (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Kateqoriya × Səviyyə Kompozisiyası (`auto/<category>:<tier>`)
 
-- **Kateqoriyalar** (namizədlər hovuzunu imkanlara görə filtrləyir): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` görüntü imkanlı modelləri saxlayır; `reasoning` məntiqi əsaslandırma/düşünmə modellərini saxlayır.
-- **Səviyyələr** (qiymətləndirmə çəkilərini / hovuz filtrini seçir): `fast` (sürətli çatdırılma) · `cheap` (`floor` aliası, xərcə qənaət) · `reliable` (dövrə kəsicisinin sağlamlığı + gecikmə sabitliyi) · `free` / `pro` (`classifyTier` vasitəsilə hovuzu model səviyyəsinə görə filtrləyir — pulsuz səviyyə ilə premium arasında).
+OpenRouter üslublu şəkilçilər **marşrutun hansı növdə olduğunu** (kateqoriya) onu
+**necə optimallaşdırmaqdan** (səviyyə) ayırır, beləliklə onları sərbəst şəkildə birləşdirə
+bilərsiniz (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Nümunə                 | Nəticə                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | kodlaşdırma hovuzu, aşağı gecikmə çəkiləri                                             |
-| `auto/coding:cheap`    | kodlaşdırma hovuzu, xərc baxımından optimallaşdırılmış (`auto/coding:floor` aliasıdır) |
-| `auto/reasoning:pro`   | yalnız məntiqi əsaslandırma/düşünmə modelləri, premium səviyyə                         |
-| `auto/vision`          | görüntü imkanlı modellər (səviyyə yoxdur → balanslaşdırılmış çəkilər)                  |
-| `auto/multimodal:free` | multimodal imkanlı modellər, yalnız pulsuz səviyyə                                     |
+- **Kateqoriyalar**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` görmə qabiliyyətli modelləri saxlayır; `reasoning` əsaslandırma/düşünmə modellərini saxlayır. `coding` və `chat` əlavə qabiliyyət filtri tətbiq etmir. Çat olmayan kateqoriyalar istənilən səviyyə əvəzlənməsindən əvvəl keyfiyyətə üstünlük verən çəkiləri seçir.
+- **Səviyyələr** (qiymətləndirmə çəkilərini / hovuz filtrini seçin): `fast` (sürətli çatdırılma) · `cheap` (ləqəb `floor`, xərclərə qənaət) · `reliable` (avtomatik açarın sağlamlığı + gecikmənin sabitliyi) · `free` / `pro` (hovuzu `classifyTier` vasitəsilə model səviyyəsinə görə filtrləyir — pulsuz səviyyə və premium). `subscription` və `thrifty` bağlantı əsaslı [abunəlik pilləkənini](./SUBSCRIPTION_LADDER.md) tətbiq edir.
 
-İstənilən etibarlı `auto/<category>[:<tier>]` tələb əsasında həll olunur; seçilmiş bir alt çoxluq `/v1/models` daxilində və idarəetmə panelində elan edilir (`open-sse/services/autoCombo/builtinCatalog.ts` daxilində `AUTO_SUFFIX_VARIANTS`). Filtrləmə **uğursuzluqda açıqdır** — məhdudiyyət heç bir qoşulmuş modellə uyğun gəlməzsə, marşrutlaşdırmanın heç vaxt pozulmaması üçün tam hovuz istifadə olunur. Əsas qiymətləndirici (`combo.ts`) dəyişməz qalır; kateqoriya/səviyyə filtri `buildAutoCandidates` daxilində tətbiq edilir.
+| Nümunə                 | Nəticə                                                                |
+| ---------------------- | --------------------------------------------------------------------- |
+| `auto/coding:fast`     | uyğun hovuz, aşağı gecikmə çəkiləri                                   |
+| `auto/coding:cheap`    | uyğun hovuz, xərclərə qənaət edən çəkilər (ləqəb `auto/coding:floor`) |
+| `auto/reasoning:pro`   | yalnız əsaslandırma/düşünmə modelləri, premium səviyyə                |
+| `auto/vision`          | keyfiyyətə üstünlük verən çəkilərlə görmə qabiliyyətli modellər       |
+| `auto/multimodal:free` | yalnız multimodal qabiliyyətli modellər, pulsuz səviyyə               |
 
-> **Canlı model analitikası:** `ARENA_ELO_SYNC_ENABLED` bayrağı aktiv olduqda avtomatik marşrutlaşdırmanın uyğunluğu canlı **Arena ELO** reytinqləri + **models.dev** səviyyə məlumatları əsasında müəyyən edilir (əks halda statik uyğunluq xəritəsinə geri qayıdır).
+İstənilən düzgün `auto/<category>[:<tier>]` tələb əsasında həll edilir; seçilmiş alt dəst
+`/v1/models` və idarəetmə panelində elan olunur
+(`open-sse/services/autoCombo/builtinCatalog.ts` daxilində `AUTO_SUFFIX_VARIANTS`).
+Kateqoriya/səviyyə filtrlənməsi standart olaraq **uyğun nəticə olmadıqda bağlı qalır**:
+uyğun model tapılmadıqda virtual combo boş hovuza malik olur və çat
+həlledicisi HTTP 503 qaytarır (`src/sse/handlers/chatHelpers.ts`). Filtr
+`open-sse/services/autoCombo/virtualFactory.ts` daxilində `narrowPoolByCategoryTier`-dir.
+
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` filtrlə heç nə uyğun gəlmədikdə
+əvvəlki kateqoriya/səviyyə ehtiyat davranışını — tam hovuza keçidi — bərpa edir; bu,
+tələb olunan səviyyə və ya qabiliyyət məhdudiyyətini ləğv edə bilər. Model ailəsi filtrləri
+heç vaxt bu ehtiyat davranışdan istifadə etmir və yalnız abunəlik əsaslı marşrutlaşdırma
+hələ də plana daxil edilmiş, təsdiqlənmiş tutum tələb edir.
+
+> **Canlı model intellekti:** avtomatik marşrutlaşdırmanın uyğunluğu `ARENA_ELO_SYNC_ENABLED` bayrağı aktiv olduqda canlı **Arena ELO** reytinqləri + **models.dev** səviyyə məlumatları ilə müəyyən edilir (əks halda statik uyğunluq xəritəsindən istifadə olunur).
 
 **İstifadə qaydası:**
 
 ```bash
 # OpenAI formatını dəstəkləyən istənilən IDE və ya CLI aləti
-Baza URL-i: http://localhost:20128/v1
-API açarı:  <your-endpoint-key>
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Kodunuzda/konfiqurasiyanızda modeli belə təyin edin:
+# Kod/konfiqurasiyanızda modeli belə təyin edin:
 model: "auto"                 # balanslaşdırılmış standart
-model: "auto/coding"          # kodlaşdırma tapşırıqları üçün ən yaxşısı
-model: "auto/fast"            # mövcud olan ən sürətli
-model: "auto/cheap"           # hər token üzrə ən ucuz
+model: "auto/coding"          # kodlaşdırma tapşırığına uyğunluğa üstünlük ver
+model: "auto/fast"            # daha aşağı gecikməyə üstünlük ver
+model: "auto/cheap"           # kataloqda daha aşağı qiymətə üstünlük ver
 ```
 
-**Nə baş verir:**
+**Baş verənlər:**
 
 1. OmniRoute `src/sse/handlers/chat.ts` daxilində `auto/` prefiksini aşkarlayır
 2. Verilənlər bazasından bütün **aktiv provayder bağlantılarını** sorğulayır
-3. Etibarlı etimadnamələri (API açarı və ya OAuth tokeni) olanları filtrləyir
-4. Hər bağlantı üzrə modeli müəyyən edir (`connection.defaultModel` və ya provayderin ilk modeli)
-5. Yaddaşda **virtual kombinasiya** qurur (DB-də saxlanılmır)
-6. Seçilmiş variantın çəki profili + LKGP strategiyası ilə marşrutlaşdırır
+3. Etimadnamə, model görünürlüğü və uyğunluq filtrlərini tətbiq edir
+4. Mövcud modellərdən məntiqi provayder/model namizədləri yaradır, göndəriş üçün uyğun hesab icazə siyahılarını saxlayır
+5. Yaddaşda **virtual combo** yaradır (verilənlər bazasında saxlanmır)
+6. Seçilmiş variantın çəki profili + LKGP strategiyasından istifadə edərək marşrutlaşdırır
 
 **Əsas xüsusiyyətlər:**
 
-- ✅ **Həmişə aktiv:** Heç bir keçid, kombinasiya yaratma və ya konfiqurasiya tələb olunmur
-- ✅ **Dinamik:** Cari qoşulmuş provayderləri avtomatik əks etdirir
-- ✅ **Sessiya bağlılığı:** LKGP son uğurlu provayderin prioritetləşdirilməsini təmin edir
-- ✅ **Çoxhesablılığı nəzərə alır:** Hər provayder bağlantısı ayrıca namizədə çevrilir
-- ✅ **DB-yə yazı yoxdur:** Virtual kombinasiya yalnız sorğu müddətində mövcuddur, saxlanma üçün əlavə xərc sıfırdır
+- ✅ **Həmişə aktiv:** Heç bir keçid, combo yaradılması və ya konfiqurasiya tələb olunmur
+- ✅ **Dinamik:** Hazırda qoşulmuş provayderləri avtomatik əks etdirir
+- ✅ **Sessiya sabitliyi:** LKGP son uğurlu provayderə üstünlük verilməsini təmin edir
+- ✅ **Çoxhesablı dəstək:** Məntiqi provayder/model namizədləri uyğun hesabların icazə siyahılarını saxlayır
+- ✅ **Yadda saxlanmış combo tələb olunmur:** Virtual konfiqurasiya yaddaşda qalır; normal marşrutlaşdırma metrikləri və icra zamanı vəziyyəti yenə də saxlanıla bilər
 
-### Hər açar üzrə namizəd nəzarəti (#7819, Səviyyə 1+2)
+### Açar üzrə namizəd idarəsi (#7819, Səviyyə 1+2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` sonrasındakı suffiks və ya
-əsas kanal üçün literal `auto`) mövcud dayanıqlılıq oxumalarından istifadə edərək
-(heç vaxt xam kəsici `state` deyil), `auto/*` kanalının canlı əlçatanlıq məlumatları
-ilə zənginləşdirilmiş cari namizədlər hovuzunu sadalayan **yalnız oxuma** son nöqtəsidir:
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/`-dan sonrakı suffiks və ya
+əsas kanal üçün hərfi `auto`) **yalnız oxumaq üçün** endpoint-dir və
+`auto/*` kanalının cari namizəd hovuzunu canlı əlçatanlıq məlumatları ilə birlikdə siyahıya alır; bunun üçün mövcud dayanıqlılıq oxunuşlarından yenidən istifadə edir (xam breaker `state` məlumatından heç vaxt istifadə etmir):
 
-- provayder dövrə kəsicisi — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- bağlantının soyuma müddəti — həll edilmiş `provider_connections` sətrindəki
+- provayder circuit breaker-i — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- bağlantı cooldown-u — həll edilmiş `provider_connections` sətrindəki
   `rateLimitedUntil` / `testStatus`
 - model bloklanması — `isModelLocked(provider, connectionId, model)`
 
-Hər namizəd həmçinin bu API açarının `excluded` bayrağını daşıyır. İstisnalar
-hər API açarı üzrə saxlanılır (`auto_candidate_overrides` cədvəli, `128` miqrasiyası) —
-OmniRoute `users` cədvəli olmayan tək icarəçili sistemdir, buna görə də `apiKeyId`
-real çağırışçı identifikasiyasına ən yaxın seçimdir — və saf, vahid testlərlə sınaqdan
-keçirilmiş `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`)
-vasitəsilə `open-sse/services/autoCombo/virtualFactory.ts` daxilində namizəd hovuzunun
-dar keçid nöqtəsində tətbiq edilir. Filtr **uğursuzluqda açıqdır**: təyin edilməmiş
-apiKeyId/kanal və ya DB axtarış xətası hovuzu filtrsiz saxlayır; beləliklə, heç bir
-əvəzləmə konfiqurasiya etməmiş operator üçün marşrutlaşdırma bu funksiyadan əvvəlki
-vəziyyətlə bayt səviyyəsində tam eyni qalır.
+Hər bir namizəd həmçinin bu API açarının `excluded` bayrağını da daşıyır. İstisnalar hər bir API açarı üzrə saxlanılır (`auto_candidate_overrides` cədvəli, `128` miqrasiyası) — OmniRoute tək müştərilidir və `users` cədvəlinə malik deyil, buna görə `apiKeyId` real çağıran identikliyinə ən yaxın göstəricidir — və namizəd hovuzunun əsas keçid nöqtəsində
+`open-sse/services/autoCombo/virtualFactory.ts` daxilində təmiz, vahid testlərindən keçirilmiş
+`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) vasitəsilə tətbiq olunur.
+Filtr **təhlükəsiz açıq** rejimdə işləyir: təyin edilməmiş apiKeyId/channel və ya verilənlər bazası üzrə axtarış xətası hovuzu filtrlənməmiş saxlayır; beləliklə heç bir override konfiqurasiya etməmiş operator üçün marşrutlaşdırma bu funksiyadan əvvəlki ilə bayt səviyyəsində eyni qalır.
 
-**Sonrakı məsələyə təxirə salınıb:** namizəd üzrə çəkilər + açıq sıralama (Səviyyə 3
-— mövcud çəkili/prioritet strategiya yollarına daxil edilir) və hər `auto/*` kanalı üçün konkret
-`combo.ts` strategiyasının sabitlənməsi (Səviyyə 4). Tək tenantlı model nəzərə alınmaqla,
-əvəzləmələrin hər API açarı üzrə qalmalı, yoxsa qlobal olmalı olduğu barədə açıq sual üçün #7819 planına baxın.
+**Növbəti məsələyə təxirə salınıb:** namizəd üzrə çəkilər + açıq sıralama (Səviyyə 3 — mövcud çəkili/prioritet strategiyası yollarına ötürülür) və müəyyən `auto/*` kanalı üçün konkret `combo.ts` strategiyasının sabitlənməsi (Səviyyə 4). Tək müştərili model nəzərə alınmaqla override-ların API açarı üzrə qalmalı, yoxsa qlobal olmalı olduğu barədə açıq sual üçün #7819 planına baxın.
 
-**Pərdə arxasında:**
+**Arxa planda:**
 
 ```txt
-Sorğu: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts prefiksi aşkarlayır
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → aktiv bağlantılardan candidatePool
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (saxlanılan kombinasiyalarla eyni mühərrik)
+handleComboChat (same engine as persisted combos)
    ↓
-Avtomatik qiymətləndirmə hər sorğu üçün ən yaxşı provayderi/modeli seçir
+Auto-scoring selects best provider/model per request
 ```
 
-**İcra faylları:**
+**Tətbiq faylları:**
 
-| Fayl                                                      | Məqsəd                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiks analizatoru (`parseAutoPrefix`)                  |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Virtual `AutoComboConfig` obyektləri yaradır             |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provayder reyestrini imitasiya etmək üçün test mexanizmi |
-| `src/sse/handlers/chat.ts`                                | İnteqrasiya: auto prefiksi üzrə qısaqapanma              |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` sistem qeydi                     |
+| Fayl                                                      | Məqsəd                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefiks analizatoru (`parseAutoPrefix`)                |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Virtual `AutoComboConfig` obyektləri yaradır           |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provayder reyestrini imitasiya etmək üçün test qancası |
+| `src/sse/handlers/chat.ts`                                | İnteqrasiya: auto prefiksinin qısa dövrə keçidi        |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` sistem girişi                  |
 
 ## Saxlanmış Avtomatik kombinlər üçün hesab tərcihləri
 
@@ -148,55 +161,45 @@ Buraxılmış və ya boş xəritə mövcud marşrutu saxlayır. Tərcihlər deak
 
 Konfiqurasiya edilmiş üstünlüklər hesabdan xəbərdar olan Avto yolundan istifadə edir: bağlanmamış kontekst-keş, smart-pipeline, xaos və kölgə qısa yolları göndərilmir. Spekulyativ hedcinq bu sorğular üçün deaktiv edilib, ona görə də ehtiyat hesablar üstünlük verilən hesablarla yarışa bilməz. Digər kombinasiya strategiyaları bu parametri şərh etmir. Kombo-nun Avtomatikdən uzağa dəyişdirilməsi daha sonra geriyə keçid üçün yadda saxlanmış üstünlükləri saxlayır.
 
-## Real Model Id-si ilə Uyğun Gələn Combo Adları
+## Real Model Id ilə Uyğun Gələn Combo Adları
 
-`name` dəyəri prefikssiz model id-si ilə eyni olan combo (məsələn, `gpt-5.5`
-adlı combo) xəta deyil, **qəsdən yaradılmış və dəstəklənən nümunədir**: bu,
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940)-da sənədləşdirilmiş
-hər model id-si üzrə provayderə ehtiyat keçid mexanizmidir. Combo həlli
-prefikssiz model id-sinin həllindən əvvəl yoxlanıldığına görə
-(`src/sse/services/model.ts` faylındakı `getComboForModel()`), prefikssiz
-`gpt-5.5` id-si üçün sorğu birbaşa tək provayderə deyil, combo-nun hədəfləri
-(məsələn, `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) vasitəsilə
-yönləndirilir — bu, [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227)
-üçün yaradılmış combo-nun yenidən yazmadan əvvəl gəlməsi prioritetindən təkrar
-istifadə edir və `tests/unit/responses-combo-resolution-3227.test.ts` və
-`tests/unit/combo-name-codex-responses-rewrite.test.ts` vasitəsilə reqressiya
-testindən keçirilir.
+`name` dəyəri yalın model id-si ilə eyni olan combo (məsələn,
+`gpt-5.5` adlı combo) **qəsdən istifadə edilən, dəstəklənən nümunədir** və xəta deyil:
+bu, [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) bölməsində
+sənədləşdirilmiş model id-si üzrə provider ehtiyat keçid mexanizmidir. Combo
+həlli yalın model id-sinin həllindən əvvəl yoxlanıldığı üçün
+(`src/sse/services/model.ts` daxilindəki `getComboForModel()`), yalın
+`gpt-5.5` id-si üçün sorğu birbaşa tək provider-ə yönləndirilmək əvəzinə
+combo-nun hədəfləri vasitəsilə yönləndirilir (məsələn,
+`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) — bu, [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227)
+üçün yaradılmış combo-before-rewrite üstünlüyündən yenidən istifadə edir və
+`tests/unit/responses-combo-resolution-3227.test.ts` və
+`tests/unit/combo-name-codex-responses-rewrite.test.ts` tərəfindən
+reqressiya testləri ilə yoxlanılır.
 
-Real model id-sini kölgədə qoyan ada malik combo yaratmaq və ya combo-nun adını
-belə bir ada dəyişmək **heç vaxt rədd edilmir** — bunu etmək sənədləşdirilmiş
-iş axınını pozardı. Bunun əvəzinə (#8530), (yeni) ad real model id-si ilə
-toqquşduqda `POST /api/combos` və `PUT /api/combos/[id]` cavaba əməliyyatı
-bloklamayan `warning` sahəsi əlavə edir:
+Həqiqi model id-sini kölgələyən adla combo yaratmaq və ya onun adını dəyişmək
+**heç vaxt rədd edilmir** — belə etmək bu sənədləşdirilmiş iş axınını pozardı.
+Bunun əvəzinə (#8530), `POST /api/combos` və `PUT /api/combos/[id]` yeni ad
+həqiqi model id-si ilə toqquşduqda cavaba bloklamayan `warning` sahəsi əlavə edir:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-İşəsalma zamanı `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) həmçinin model id-sini kölgədə qoyan bütün
-mövcud combo-ları sadalayan birsətirlik `[STARTUP]` xəbərdarlığını jurnala
-yazır; beləliklə, bunu qəsdən deyil (#6940-da göstərildiyi kimi), təsadüfən
-edən operatorlar xəbərdar edilir. Aşkarlama köməkçisi
+Başlanğıc zamanı `scanComboModelNameCollisionsAtBoot()`
+(`src/instrumentation-node.ts`) mövcud combo-lardan model id-sini kölgələyən
+hər birini sadalayan birsətirlik `[STARTUP]` xəbərdarlığını da jurnala yazır;
+beləliklə, bunu qəsdən deyil, təsadüfən edən operatorlar (#6940-a əsasən) bundan
+xəbərdar ola bilərlər. Aşkarlama köməkçi funksiyası
 `src/lib/combos/modelNameCollision.ts` faylında yerləşir.
 
-## Müştəridən Fərdi Combo-nun Çağırılması
+## Klientdən fərdi kombonun çağırılması
 
-Yadda saxlanılan combo-lar (Settings → Combos) yalnız müştəri `model` sahəsində
-combo-nun **dəqiq adını** göndərdikdə istifadə olunur — combo adı üçün qeyri-dəqiq
-və ya qismən uyğunlaşdırma yoxdur və `auto/` prefiksi istifadə edilmir. Həll
-ardıcıllığı (`src/sse/services/model.ts` faylındakı `getComboForModel()`):
+Saxlanılmış kombolardan (Parametrlər → Kombolar) yalnız klient `model` sahəsində kombonun **dəqiq adını** göndərdikdə istifadə olunur — kombonun adı üzrə qeyri-dəqiq və ya qismən uyğunlaşdırma aparılmır və `auto/` prefiksi də istifadə edilmir. Uyğunlaşdırma ardıcıllığı (`getComboForModel()` in `src/sse/services/model.ts`):
 
-1. combo adı ilə dəqiq uyğunluq (`model: "my-combo"`),
+1. dəqiq kombo adı uyğunluğu (`model: "my-combo"`),
 2. `combo/<name>` prefiksi (`model: "combo/my-combo"`),
-3. model→combo qlob uyğunlaşdırmaları (`/api/model-combo-mappings`).
+3. model→kobo qlob uyğunlaşdırmaları (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -205,103 +208,107 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-İki geniş yayılmış yanlışlıq:
+İki geniş yayılmış yanlış yanaşma:
 
-- **`auto` sizin combo-larınızdan istifadə etmir.** `auto`/`auto/*` öz sıfır
-  konfiqurasiyalı namizəd hovuzunu yaradır və yalnız combo-nun adı sözün əsl
-  mənasında `auto` olduqda yadda saxlanılan combo-lara müraciət edir (tövsiyə
-  edilmir). Combo vasitəsilə yönləndirmək üçün `auto` deyil, onun dəqiq adını
-  göndərin.
-- **`openrouter/auto` real, ödənişli OpenRouter məhsuludur** ("Auto Best
-  Available"), OmniRoute aliası deyil. O, OpenRouter reyestrinin
-  (`open-sse/config/providers/registry/openrouter/index.ts`) yeganə statik model
-  qeydidir və ayrıca hesablanır. Onu `auto` hovuzlarından çıxarmaq üçün
-  Settings → Routing → Hide paid models seçimindən istifadə edin.
+- **`auto` sizin kombolarınızdan istifadə etmir.** `auto`/`auto/*` öz sıfır-konfiqurasiyalı namizəd hovuzunu yaradır və saxlanılmış kombolara yalnız kombonun adının hərfi mənada `auto` olduğu halda müraciət edir (tövsiyə edilmir). Sorğunu kombo vasitəsilə yönləndirmək üçün onun dəqiq adını göndərin — `auto` göndərməyin.
+- **`openrouter/auto` real ödənişli OpenRouter məhsuludur** ("Auto Best Available"), OmniRoute ləqəbi deyil. O, OpenRouter reyestrindəki (`open-sse/config/providers/registry/openrouter/index.ts`) yeganə statik model qeydidir və ayrıca ödəniş tutulur. Onu `auto` hovuzlarından çıxarmaq üçün Parametrlər → Yönləndirmə → Ödənişli modelləri gizlət seçin.
 
-Burada sənədləşdirilən ilkin anlaşılmazlıq üçün
-[#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) və
-[#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111)-ə baxın.
+Bu sənədləşdirmənin əsasını təşkil edən ilkin anlaşılmazlıq üçün [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) və [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) məsələlərinə baxın.
 
-## Necə işləyir (Davamlı Avtomatik Kombolar)
+## İş prinsipi (Yadda saxlanılan Auto-Combo-lar)
 
-Avtomatik Kombo Mühərrik a istifadə edərək hər sorğu üçün ən yaxşı provider/model dinamik olaraq seçir** 16 faktorlu qiymətləndirmə funksiyası** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` ilə müəyyən edilir). Defolt çəkilər `1.0` ilə cəmlənir; xüsusi çəkilər `normalizeScoringWeights()` tərəfindən yenidən normallaşdırılır. On altı — `cacheAffinity` və `resetWindowAffinity` — -dan ikisi standart çəkisi `0` daşıyır; `reliability` `DEFAULT_WEIGHTS` -də `0`, lakin ümumi paketlərdə `0.03` və `0.04` `reliability-first`-də daşıyır və `quality` `0.02` paketlərdə daşıyır (`0.03` -da `quality-first`): onlar hələ də hər bir namizəd üçün hesablanır və `cacheAffinity` qapıları keş-keş təkmilləşdirməni təklif edir, xaldan kənarda isə sadəcə olaraq səs vermir.
+Auto-Combo Engine **16 elan edilmiş amildən** istifadə edərək provayder/model namizədlərini dinamik şəkildə qiymətləndirir (`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` daxilində müəyyən edilir). Standart
+çəkilərin cəmi `1.0`-dır; fərdi çəkilər `normalizeScoringWeights()` tərəfindən yenidən normallaşdırılır. Üç amilin standart çəkisi sıfırdır: `cacheAffinity`, `resetWindowAffinity` və `reliability`.
+Rejim paketləri `reliability` amilinə `0.03`, `reliability-first` rejimində isə `0.04` çəki verir; `quality` standart olaraq və `quality-first` rejimində `0.03`, digər paketlərdə isə `0.02` çəki daşıyır.
+`cacheAffinity` həmçinin çəkili qiymətləndirmədən kənarda prompt-keş deduplikasiyasını idarə edir.
 
 ![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Mənbə: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) ( `npm run docs:render-diagrams` vasitəsilə bərpa edin). Fayl adı tarixidir; mənbə və göstərilən diaqram `DEFAULT_WEIGHTS`-də elan edilmiş 16 faktorun hamısını göstərir.
+> Mənbə: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (`npm run docs:render-diagrams` vasitəsilə yenidən yaradın). Fayl adı tarixidir; mənbə və render edilmiş diaqram `DEFAULT_WEIGHTS` daxilində elan edilmiş bütün 16 amili göstərir.
 
-| Amil                  | Defolt Çəki | Təsvir                                                                                                                                                                                                                                       |
-| :-------------------- | :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429      | Qalan kvota / tarif limiti hüdudları [0..1]                                                                                                                                                                                                  |
-| `health`              | 0.1605      | Elektron açardan sağlamlıq balı (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                                                     |
-| `costInv`             | 0.1429      | Tərs** qarışdırılır** xərc (60% giriş + 40% çıxış token qiyməti, normallaşdırılmış) — daha ucuz = yüksək xal                                                                                                                                 |
-| `latencyInv`          | 0.1143      | Tərs p95 gecikmə — daha sürətli = daha yüksək xal toplamaq üçün normallaşdırıldı                                                                                                                                                             |
-| `taskFit`             | 0.0762      | Tapşırıq tipli uyğunluq (kodlaşdırma, nəzərdən keçirmə, planlaşdırma, təhlil, sazlama, sənədlər)                                                                                                                                             |
-| `stability`           | 0.0476      | Cavab müddəti daha aşağı olan namizəd üçün gecikmə standart sapmasından fərqlilik əsaslı sabitlik —                                                                                                                                          |
-| `tierPriority`        | 0.0476      | Hesab səviyyəli prioritet — Ultra = 1.0, Pro = 0.67, Standard = 0.33, Pulsuz = 0.0                                                                                                                                                           |
-| `tierAffinity`        | 0.0476      | Namizədin səviyyəsi ilə manifest tərəfindən tövsiyə olunan səviyyə arasında yaxınlıq                                                                                                                                                         |
-| `specificityMatch`    | 0.0476      | Sorğu spesifikliyi (açıq göstəriş) və model səviyyəsi arasında uyğunluq                                                                                                                                                                      |
-| `contextAffinity`     | 0.0476      | Sorğunun kontekst pəncərəsi ehtiyacı ilə modelin kontekst pəncərəsi arasında yaxınlıq                                                                                                                                                        |
-| `sessionAvailability` | 0.0476      | OAuth sessiyası bu sessiya üçün namizəd bağlantısının mövcudluğu (`getOAuthSessionAvailability()`; qeyri-OAuth bağlantıları balı 1.0)                                                                                                        |
-| `connectionDensity`   | 0.0476      | Yükü eyni provayderin əlaqələri arasında yayır (anti-konsentrasiya)                                                                                                                                                                          |
-| `cacheAffinity`       | 0.00        | Bu sorğunun prompt-cache prefiksini (`open-sse/services/combo/promptCacheAffinity.ts`) artıq saxlayacaq ən çox ehtimal olunan əlaqə ilə görüş-hash yaxınlığı ; default olaraq qeyri-aktivdir (#8008)                                         |
-| `resetWindowAffinity` | 0.00        | Kvota sıfırlama pəncərəsi əlverişli olan bağlantılara meyl (defolt olaraq qeyri-aktivdir)                                                                                                                                                    |
-| `quality`             | 0.03        | Marşrutlaşdırma-hadisə keyfiyyətinin izləyicisindən rəylə idarə olunan çıxış keyfiyyət siqnalı; müşahidəsi olmayan namizədlər neytral 0,5 bal alırlar                                                                                        |
-| `reliability`         | 0.00        | Müşahidə edilmiş müvəffəqiyyət payı, `1 - failureRate`, 24 saatlıq istifadə tarixçəsindən on nümunəli mərtəbə arxasında (real vaxt göstəriciləri əks halda); heç bir müşahidəsi olmayan namizədlər 1.0 kimi oxunur. Defolt olaraq deaktivdir |
+| Amil                  | Standart çəki | Təsvir                                                                                                                                                                                                                                                                    |
+| :-------------------- | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quota`               | 0.1429        | Qalan kvota / sürət limiti ehtiyatı [0..1]                                                                                                                                                                                                                                |
+| `health`              | 0.1605        | Circuit breaker-dən alınan sağlamlıq göstəricisi (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                                    |
+| `costInv`             | 0.1429        | **Birləşdirilmiş** xərcin tərsi (60% giriş + 40% çıxış token qiyməti, normallaşdırılmış) — daha ucuz = daha yüksək göstərici                                                                                                                                              |
+| `latencyInv`          | 0.1143        | Hovuz üzrə normallaşdırılmış p95 gecikməsinin tərsi — daha sürətli = daha yüksək göstərici                                                                                                                                                                                |
+| `taskFit`             | 0.0762        | Tapşırıq növünə uyğunluq (kodlaşdırma, nəzərdən keçirmə, planlaşdırma, analiz, sazlama, sənədlər)                                                                                                                                                                         |
+| `stability`           | 0.0476        | Gecikmənin standart kənarlaşmasına əsaslanan variasiya üzrə sabitlik — cavab müddəti daha çox dəyişən namizəd daha aşağı nəticə alır                                                                                                                                      |
+| `tierPriority`        | 0.0476        | Hesab səviyyəsinin prioriteti — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                              |
+| `tierAffinity`        | 0.0476        | Namizədin səviyyəsi ilə manifestin tövsiyə etdiyi səviyyə arasındakı uyğunluq                                                                                                                                                                                             |
+| `specificityMatch`    | 0.0476        | Sorğunun spesifikliyi (manifest göstərişi) ilə model səviyyəsi arasındakı uyğunluq                                                                                                                                                                                        |
+| `contextAffinity`     | 0.0476        | Sorğunun kontekst pəncərəsi tələbi ilə modelin kontekst pəncərəsi arasındakı uyğunluq                                                                                                                                                                                     |
+| `sessionAvailability` | 0.0476        | Namizəd bağlantısının bu sessiya üçün OAuth sessiya əlçatanlığı (`getOAuthSessionAvailability()`; OAuth olmayan bağlantıların göstəricisi 1.0-dır)                                                                                                                        |
+| `connectionDensity`   | 0.0476        | Eyni provayderə aid bağlantılar arasında yükü bölüşdürür (konsentrasiyanın qarşısının alınması)                                                                                                                                                                           |
+| `cacheAffinity`       | 0.00          | Bu sorğunun prompt-keş prefiksini artıq saxlama ehtimalı ən yüksək olan bağlantıya doğru Rendezvous-hash uyğunluğu (`open-sse/services/combo/promptCacheAffinity.ts`); standart olaraq deaktivdir (#8008)                                                                 |
+| `resetWindowAffinity` | 0.00          | Kvota sıfırlama pəncərəsi əlverişli olan bağlantılara üstünlük verir (standart olaraq deaktivdir)                                                                                                                                                                         |
+| `quality`             | 0.03          | Marşrutlaşdırma hadisələrinin keyfiyyət izləyicisindən alınan əks əlaqəyə əsaslanan çıxış keyfiyyəti göstəricisi; müşahidəsi olmayan namizədlər neytral 0.5 alır                                                                                                          |
+| `reliability`         | 0.00          | 24 saatlıq istifadə tarixçəsindən, on nümunəlik minimum hədd tətbiq edilməklə, müşahidə olunan uğur payı, `1 - failureRate` (əks halda real vaxt göstəriciləri istifadə olunur); müşahidəsi olmayan namizədlərin göstəricisi 1.0 hesab edilir. Standart olaraq deaktivdir |
 
-Yaddaşdaxili `quality` izləyicisi (`open-sse/services/routing/quality.ts`) soyuq yenidən başladıqdan sonra boşdur, ona görə də hər bir namizəd ilk müşahidələr düşənə qədər neytral `0.5` bal toplayır.
+Yaddaşdaxili `quality` izləyicisi (`open-sse/services/routing/quality.ts`) soyuq yenidənbaşlatmadan
+sonra boş olur, buna görə ilk müşahidələr daxil olana qədər hər bir namizəd neytral
+`0.5` nəticə alır.
 
-> **Oxunmaz kvota (#15347).** Provayderin kvota alıcısı olduqda, lakin o, oxuna bilən heç nə qaytarmırsa (uğursuz gətirmə, çatışmayan etimadnamələr, yalnız mesajdan istifadə və ya təhlil edilə bilən `windows` və sonlu `percentUsed` olmayan, `percentUsed: null` daxil olmaqla səhv formalaşdırılmış snapshot), namizəd `quota` oxunda `0` bal verir və onun yekun balı `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` 5-ə bərabərdir `autoStrategy.ts`), əlaqə statusu cəzası ilə eyni yumşaq cəza nümunəsi. Uğursuz istifadə oxunması provayder deyil, telemetriya haqqında sübutdur, ona görə də o, təsdiqlənmiş 100%-used də daxil olmaqla, hər hansı real oxunuşdan ciddi şəkildə aşağıda yer alır, lakin heç vaxt sərt şəkildə bloklanmır və ya çıxarılmır. Başlığı olmayan provayder `unlimited: true` və balları tam kvota kimi bildirir; qeydiyyatdan keçmiş kvota alıcısı olmayan provayderin ümumiyyətlə telemetriya mənbəyi yoxdur və `100` defoltunu saxlayır.
+> **Oxunmayan kvota (#15347).** Provayderin kvota əldəedicisi olduğu, lakin onun oxuna bilən heç nə qaytarmadığı
+> (uğursuz əldəetmə, çatışmayan giriş məlumatları, yalnız mesajdan ibarət istifadə məlumatı və ya təhlil edilə bilən
+> `windows` olmadan və sonlu `percentUsed` dəyəri olmadan olan, o cümlədən `percentUsed: null` ehtiva edən
+> yanlış formatlı snapshot) halda namizəd `quota` oxunda `0` bal toplayır və onun yekun balı
+> `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`) ilə vurulur; bu, bağlantı statusu cəzası ilə
+> eyni yumşaq cəza nümunəsidir. Uğursuz istifadə oxunuşu provayder haqqında deyil, telemetriya haqqında sübutdur,
+> buna görə də o, təsdiqlənmiş 100% istifadə edilmiş oxunuş da daxil olmaqla, istənilən real oxunuşdan ciddi şəkildə
+> aşağı sıralanır, lakin heç vaxt sərt şəkildə bloklanmır və ya siyahıdan çıxarılmır. Limiti olmayan provayder
+> `unlimited: true` bildirir və tam kvota balı toplayır; qeydiyyatdan keçmiş kvota əldəedicisi olmayan provayderin
+> ümumiyyətlə telemetriya mənbəyi yoxdur və `100` standart dəyərini saxlayır.
 
-**Cəmi:** `DEFAULT_WEIGHTS`-də elan edildiyi kimi `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` ; istifadəçi tərəfindən konfiqurasiya edilmiş çəkilər hesablamadan əvvəl `normalizeScoringWeights()` tərəfindən paylanmaya yenidən normallaşdırılır.
+**Cəm:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` `DEFAULT_WEIGHTS` daxilində elan edildiyi kimi; istifadəçi tərəfindən konfiqurasiya edilmiş çəkilər qiymətləndirmədən əvvəl `normalizeScoringWeights()` vasitəsilə paylanmaya yenidən normallaşdırılır.
 
 ## Rejim Paketləri
 
-`open-sse/services/autoCombo/modePacks.ts` faylında əvvəlcədən təyin edilmiş 6 çəki profili var. Hər paket seçimi müəyyən bir məqsədə yönəltmək üçün standart çəkiləri tamamilə əvəz edir. Hər paketin cəmi artıq `1.0`-dır (dörd onluq mərtəbə ilə göstərildikdə `0.9999`), buna görə də paket aktiv olduqda `normalizeScoringWeights()` funksiyasının düzəldə biləcəyi əhəmiyyətli heç nə yoxdur — aşağıdakı dəyərlər, yuvarlaqlaşdırma nəzərə alınmaqla, qiymətləndiricinin tətbiq etdiyi dəyərlərdir.
+`open-sse/services/autoCombo/modePacks.ts`-da əvvəlcədən müəyyən edilmiş 6 çəki profili. Hər bir paket bir məqsədə doğru seçim etmək üçün standart çəkiləri birbaşa əvəz edir. Hər bir paket artıq `1.0` -ə cəmlənir (`0.9999` dörd onluqda çap olunur), buna görə də paket aktiv — `normalizeScoringWeights()` düzəltmək üçün heç bir mənası yoxdur.
 
-| Amil                  | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Amil                  | sürətli gəmi | xərclərə qənaət | keyfiyyət - birinci | oflayn-dostluq | etibarlılıq - ilk növbədə | xaos rejimi |
+| :-------------------- | :----------- | :-------------- | :------------------ | :------------- | :------------------------ | :---------- |
+| `quota`               | 0.1133       | 0.1133          | 0.0752              | **0.3324**     | 0.1133                    | 0.0376      |
+| `health`              | 0.2667       | 0.1810          | 0.1714              | 0.2667         | **0.3524**                | **0.4000**  |
+| `costInv`             | 0.0276       | **0.3324**      | 0.0276              | 0.0752         | 0.0181                    | 0.0140      |
+| `latencyInv`          | **0.3048**   | 0.0476          | 0.0476              | 0.0476         | 0.0476                    | 0.0186      |
+| `taskFit`             | 0.0952       | 0.0952          | **0.3524**          | 0.0000         | 0.0952                    | 0.1905      |
+| `stability`           | 0.0000       | 0.0476          | 0.1429              | 0.0952         | 0.1905                    | 0.1714      |
+| `tierPriority`        | 0.0376       | 0.0376          | 0.0276              | 0.0376         | 0.0276                    | 0.0040      |
+| `tierAffinity`        | 0.0000       | 0.0000          | 0.0000              | 0.0000         | 0.0000                    | 0.0000      |
+| `specificityMatch`    | 0.0000       | 0.0000          | 0.0000              | 0.0000         | 0.0000                    | 0.0000      |
+| `contextAffinity`     | 0.0095       | 0.0000          | 0.0000              | 0.0000         | 0.0000                    | 0.0186      |
+| `sessionAvailability` | 0.0476       | 0.0476          | 0.0476              | 0.0476         | 0.0476                    | 0.0476      |
+| `resetWindowAffinity` | 0.0000       | 0.0000          | 0.0000              | 0.0000         | 0.0000                    | 0.0000      |
+| `connectionDensity`   | 0.0476       | 0.0476          | 0.0476              | 0.0476         | 0.0476                    | 0.0476      |
+| `quality`             | 0.02         | 0.02            | **0.03**            | 0.02           | 0.02                      | 0.02        |
+| `reliability`         | 0.03         | 0.03            | 0.03                | 0.03           | **0.04**                  | 0.03        |
 
 Qeydlər:
 
-- **Paketlərə `quality` və `reliability` daxildir** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) və onlar çəki xəritəsini bütünlüklə əvəz edir (`weights = pack`, birləşdirmə deyil). `DEFAULT_WEIGHTS` daxilində `quality 0.03 / reliability 0` var; `balanced`/`default` seçildikdə bu standart dəyərlər saxlanılır, paket seçildikdə isə paketin yuxarıdakı dəyərlərindən istifadə olunur. Soyuq hovuzda (hələ heç bir müşahidə yoxdur, buna görə `quality 0.5` və `reliability 1` olur) bu iki amil adi paketdə `+0.04` (`0.03 + 0.01`), `quality-first` paketində `+0.045`, `reliability-first` paketində isə `+0.05` əlavə edir.
-- `tierAffinity`, `specificityMatch` və `resetWindowAffinity` hər paketdə açıq şəkildə `0` olaraq təyin edilib.
-- Hər paketin əsas vurğusu qısa şəkildə:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (aşağı gecikməli, sağlam bağlantılar)
-  - **cost-saver** → costInv 0.3324 (ən ucuz tokenlər üstün gəlir)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03 — bütün paketlər arasında ən yüksək göstərici (tapşırıq üçün ən yaxşı və ardıcıl model)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (sürət/xərcdən asılı olmayaraq maksimum ehtiyat)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04 — bütün paketlər arasında ən yüksək göstərici (ən az gözlənilməz hal)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (`auto/chaos` çəki paketinin panel üzvlərinə təyin etdiyi çəkilər; paralel şaxələnmə bu çəkiləri oxumur və bu, nasazlıq yeritmə profili deyil, baxın: [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Paketlərdə `quality` və `reliability` var** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) və çəki xəritəsini topdan dəyişdirin (`weights = pack`, birləşmə deyil). `DEFAULT_WEIGHTS` `quality 0.03 / reliability 0` daşıyır; `balanced`/`default` seçimi bu defoltları saxlayır, paketin seçilməsi paketin yuxarıdakı dəyərlərindən istifadə edir. Soyuq hovuzda (hələ müşahidələr yoxdur, belə ki, `quality 0.5` və `reliability 1`) bu iki amil ümumi paketə (`0.03 + 0.01`) `+0.04`, `quality-first` altına `+0.045` və `+0.05` altına `reliability-first` əlavə edir.
+- `tierAffinity`, `specificityMatch` və `resetWindowAffinity` hər paketdə açıq şəkildə `0` dir.
+- Hər bir paketin vurğulanması bir baxışda:
+  - **sürətli gəmi** → latencyInv 0,3048 + sağlamlıq 0,2667 (aşağı gecikmə, sağlam bağlantılar)
+  - **xərclərə qənaət** → costInv 0.3324 (ən ucuz token qazanır)
+  - **keyfiyyət - birinci** → taskFit 0,3524 + stabillik 0,1429 + keyfiyyət 0,03, istənilən paketin ən yüksəki (tapşırıq üçün ən yaxşı model, ardıcıl)
+  - **oflayn-dostluq** → kvota 0,3324 + sağlamlıq 0,2667 ( speed/cost dən asılı olmayaraq maksimum boşluq)
+  - **etibarlılıq - ilk növbədə** → sağlamlıq 0,3524 + sabitlik 0,1905 + etibarlılıq 0,04, istənilən paketin ən yüksəki (ən az sürpriz)
+  - **xaos rejimi** → sağlamlıq 0,4000 + taskFit 0,1905 ( `auto/chaos` çəki paketi öz panel üzvlərinə təyin edir; paralel fan-out bu çəkiləri oxumur və bu, nasazlıq profili deyil, [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) baxın)
 
-### Sorğu Üzrə İdarəetmə Vasitələri (başlıqlar) — #6023 / #6024 / #6025 / #3470
+### İstək Başlığına Nəzarətlər (başlıqlar) — #6023 / #6024 / #6025 / #3470
 
-`auto` kombosu saxlanılan konfiqurasiyanı dəyişdirmədən üç başlıq vasitəsilə **hər sorğu üzrə** yönləndirilə bilər. Bunlar yalnız `auto` strategiyasına və yalnız onları daşıyan sorğuya tətbiq olunur; başlıq olmadıqda kombonun saxlanılmış `modePack`/`budgetCap`/`budgetFallback` dəyərlərindən istifadə olunur.
+Bir `auto` kombisi idarə oluna bilər** istəyə görə** üç başlıq vasitəsilə, kombinin saxlanmış konfiqurasiyasını dəyişdirmədən. Bunlar yalnız `auto` strategiyasına və yalnız onları daşıyan sorğuya aiddir; başlıq olmadıqda kombinin saxlandığı `modePack`/`budgetCap`/`budgetFallback` istifadə olunur.
 
-| Başlıq                        | Qəbul edilən dəyərlər                                                                                                                                                                                    | Təsir                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | əvvəlcədən təyin edilmiş alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) və ya xam paket adı (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Bu sorğu üçün qiymətləndirmə çəkilərini əvəz edir. `balanced`/`default` standart çəkiləri məcburi tətbiq edir (paket olmadan). Naməlum dəyərlər nəzərə alınmır (konfiqurasiya qorunur).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `X-OmniRoute-Budget`          | müsbət ədəd (hər sorğu üçün maksimum USD)                                                                                                                                                                | Sərt xərc limiti: təxmini xərci bu limiti aşan namizədlər seçimdən əvvəl süzgəcdən keçirilir. **Bütün** namizədlər bu limiti aşdıqda baş verəcək davranış aşağıdakı `X-OmniRoute-Budget-Fallback` ilə idarə olunur.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (standart, aliaslar: `cheapest-viable`, `soft`) və ya `strict` (aliaslar: `block`, `hard`)                                                                                                    | `cheapest`: limiti hələ də aşmasına baxmayaraq, qlobal olaraq ən ucuz namizədə geri qayıdır (köhnə davranış). `strict`: seçim etməkdən imtina edir — səssizcə limiti aşan xərcə yol vermək əvəzinə, sorğu `HTTP 402` ilə dərhal uğursuz olur. Naməlum dəyərlər nəzərə alınmır.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Effort`          | `auto` (digər dəyərlər rezerv edilib)                                                                                                                                                                    | Adaptiv düşünmə büdcəsi: sorğuda heç bir formada əsaslandırma sahəsi (`reasoning_effort`, `reasoning`, `thinking`) olmadıqda, şlüz deterministik sorğu strukturu siqnallarına (son istifadəçi mesajının uzunluğu, son istifadəçi mesajınadək kontekst ölçüsü, əvvəlki alət nəticələri, alət dövrəsinin dərinliyi) əsasən `auto` dəyərini `low`/`medium`/`high` kimi müəyyən edir. Siqnallar cari addımla məhdudlaşır — son istifadəçi mesajından sonrakı hər şey nəzərə alınmır — buna görə də alət dövrəsindəki hər sorğu eyni səviyyədə müəyyən edilir (hər addım üçün vəziyyətsiz sabitləmə, sessiya vəziyyəti yoxdur, yuxarı axındakı prompt keşinin prefikslərini poza biləcək dövrə ortası yüksəltmə yoxdur). Klient tərəfindən açıq şəkildə göstərilən əsaslandırma sahəsi həmişə üstünlük təşkil edir. Yuxarı axın yönləndirilməsi OpenAI Chat Completions strukturuna (`targetFormat === FORMATS.OPENAI`) uyğun olan sorğularla məhdudlaşır — `reasoning_effort` OpenAI strukturlu sahədir, buna görə də başlıq Claude və ya Gemini-yə yönəldilmiş sorğuda heç bir təsir göstərmir (baxın: `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Başlıq                        | Qəbul edir                                                                                                                                                                                               | Effekt                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-OmniRoute-Mode`            | əvvəlcədən təyin edilmiş ləqəb (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) və ya xam paket adı (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Bu sorğu üçün xal çəkilərini ləğv edir. `balanced`/`default` standart çəkiləri məcbur edir (paket yoxdur). Naməlum dəyərlər nəzərə alınmır (konfiqurasiya qorunur).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Budget`          | müsbət rəqəm (bir sorğu üçün maksimum USD )                                                                                                                                                              | Sərt xərc tavanı: təxmini dəyəri onu aşan namizədlər seçimdən əvvəl süzülür. Nə vaxt olur** hər** namizəd onu aşarsa, aşağıda `X-OmniRoute-Budget-Fallback` tərəfindən idarə olunur.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (defolt, ləqəblər: `cheapest-viable`, `soft`) və ya `strict` (ləqəblər: `block`, `hard`)                                                                                                      | `cheapest`: hələ də həddi (miras davranışı) keçsə də, qlobal miqyasda ən ucuz namizədə qayıdır. `strict`: — seçməkdən imtina edir sorğu səssizcə həddən artıq xərcləmək əvəzinə `HTTP 402` ilə tez uğursuz olur. Naməlum dəyərlər nəzərə alınmır.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Effort`          | `auto` (digər dəyərlər qorunur)                                                                                                                                                                          | OpenAI Chat Completions hədəflərində şlüz son istifadəçi mesajından, kontekst uzunluğundan və cari dönüşdən əvvəlki alət nəticələrindən `auto` ni `low`, `medium` və ya `high` həll edir. Alət dövrəsində səyi sabit saxlamaq üçün son istifadəçi mesajından sonra baş verən hadisələrə məhəl qoymur. Açıq müştəri nəzarəti üstünlük təşkil edir. Yalnız boolean `exclude` olan `reasoning` obyekti görünməni idarə edir, buna görə də hər bir kombinasiya hədəfi hələ də öz səylərini tətbiq edə bilər. Şlüz `exclude` qoruyur və həmin obyekti qəbul edən hədəflərə `reasoning.effort` əlavə edir. Başlığın Claude və ya Gemini hədəflərinə heç bir təsiri yoxdur (bax `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Məsələn, `reasoning: {"exclude": true}` ilə `-medium` əsas və `-xhigh` ehtiyatı hər ikisi gizli əsaslandırma tələb edir, lakin müxtəlif səy səviyyələrindən istifadə edir. `reasoning: {"exclude": true, "effort": "low"}` göndərilməsi hər iki cəhddə `low` saxlayır. Təkcə görünmə bayrağı heç vaxt sorğunu uyğunlaşma səyinə çevirmir. |
 
 ```bash
-# Ən sürətli profili məcburi seçin, bu sorğunu $0.05 ilə məhdudlaşdırın və büdcəni aşmaq əvəzinə sərt şəkildə bloklayın
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -310,41 +317,68 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Müəyyənləşdirmə xalis funksiyadır (`open-sse/services/autoCombo/requestControls.ts`);
-müəyyən edilmiş dəyərlər mühərrikin mövcud `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` girişlərinə ötürülür. Kombinasiyada saxlanılan `config.budgetFallback` ("strict" |
-"cheapest") davamlı siyasəti təyin edir; başlıq isə onu tək bir sorğu üçün əvəz edir.
+Qətnamə təmiz funksiyadır (`open-sse/services/autoCombo/requestControls.ts`); həll edilmiş dəyərlər mühərrikin mövcud `config.modePack` / `config.budgetCap` / `config.budgetFallback` girişlərini qidalandırır. Kombonun saxlandığı `config.budgetFallback` ("sərt" | "ən ucuz") davamlı siyasəti təyin edir; başlıq bir sorğu üçün onu ləğv edir.
+
+Yumşaq büdcə üçün, marşrutlaşdırıcının strategiyasından asılı olmayaraq, ilkin seçim və təkrar cəhdlər üçün eyni uyğun modellər dəsti istifadə olunur. Ən azı bir model uyğun gəlirsə, uğursuz cəhd təxmini dəyəri tavanı aşan modellərə düşmür. İlkin namizədlərdən heç biri uyğun gəlmirsə, ilkin təkrar sınaq sırasında yalnız ən aşağı qiymətli model(lər) qalır. Əks halda uyğun olan eyni ailənin bərpası hələ də kombinasiyada qeyd edilməyən, lakin yalnız tavan daxilində məlum təxminlə (və ya yumşaq geriləmə tətbiq edildikdə ən aşağı qiymətləndirmədən yüksək olmayan) bacıdan istifadə edə bilər. Ciddi bir büdcə ilə, bərpa da tavan daxilində məlum smetaya malik olmalıdır.
 
 ## Bütün marşrutlaşdırma strategiyaları
 
 OmniRoute-nın kombo mühərriki dəstəkləyir** 22 marşrutlaşdırma strategiyası** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`-da elan edilmişdir). Auto Combo mühərrikinin özü `auto` strategiyası altında ifşa olunur; digərləri davamlı kombinasiyalar üçün mövcuddur.
 
-| Strategiya          | Təsvir                                                                                                                                                                                                                                                            |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Açıq prioritetli birinci hədəf sıralanan siyahı                                                                                                                                                                                                                   |
-| `weighted`          | Hədəf başına çəki ilə təsadüfi çəkilmiş                                                                                                                                                                                                                           |
-| `round-robin`       | Hədəflər arasında ardıcıllıqla keçin (toplanmış; aşağıya baxın)                                                                                                                                                                                                   |
-| `context-relay`     | Kontekstləri hədəflər arasında təhvil verin (uzun söhbətlər)                                                                                                                                                                                                      |
-| `fill-first`        | Növbəti keçidə keçməzdən əvvəl hər bir hədəfin kvotasını doldurun                                                                                                                                                                                                 |
-| `p2c`               | Power-of-2-choices təsadüfi yük balansı                                                                                                                                                                                                                           |
-| `random`            | Vahid təsadüfi seçim                                                                                                                                                                                                                                              |
-| `least-used`        | Ən aşağı cari yüklə hədəf seçin                                                                                                                                                                                                                                   |
-| `cost-optimized`    | Kataloq qiymətinə görə hər sorğu üçün $ minimuma endirin                                                                                                                                                                                                          |
-| `reset-aware` ⭐    | Kvota sıfırlama vaxtı ilə prioritetləşdirin — qısa sıfırlama pəncərələri daha yüksək yer tutur                                                                                                                                                                    |
-| `reset-window`      | Kvota pəncərəsi ən tez sıfırlanan hədəflərə üstünlük verin                                                                                                                                                                                                        |
-| `expiry-first`      | İstifadə olunmamış ilk — kvotası bitəcək hesabı xərcləyin, ən yaxın sıfırlama tarixi birinci keçir.                                                                                                                                                               |
-| `headroom`          | Ən çox qalan kvota başlığı olan hədəfi seçin                                                                                                                                                                                                                      |
-| `quota-weighted`    | Tükənmiş hesabları keçin, sonra qalanlar arasında uçuş zamanı yükə bölünmüş qalan kvotaya nisbətdə seçin; mövcud söhbətlər bağlanır                                                                                                                               |
-| `strict-random`     | Təkrarların təkrarlanması olmadan təsadüfi                                                                                                                                                                                                                        |
-| `auto`              | Avtomatik Combo hesabından istifadə edin (16 faktorlu) —** tövsiyə olunur**                                                                                                                                                                                       |
-| `lkgp`              | Son Bilinən-Yaxşı Yol (son uğurlu provayderə işarə edir, sonra qaydalara qayıdır)                                                                                                                                                                                 |
-| `context-optimized` | Cari kontekst ölçüsünə ən uyğun olan hədəfi seçin                                                                                                                                                                                                                 |
-| `cache-optimized`   | Hədəfləri operativ keş yaxınlığı — ilə yenidən sıralayın. Bu sorğunun keşlənmiş prefiksini artıq saxlamaq ehtimalı olan əlaqə əvvəlcə sınaqdan keçirilir (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                |
-| `fusion` 🧬         | Paralel olaraq modellər panelinə havalandırın, sonra hakim vasitəsilə bir cavabı sintez edin (aşağıya baxın)                                                                                                                                                      |
-| `pipeline`          | Hədəfləri ardıcıl olaraq işə salın, hər bir addımın çıxışını növbəti addımın girişinə birləşdirin; yalnız son cavab qaytarılır (#6396)                                                                                                                            |
-| `jev`               | İstifadəçi tərəfindən seçilən üstünlüklər siyahısı; TypeSafe Jev bu sorğu üçün hansı girişlərin işlədiyini etiraf edir. Qalib ilk olaraq, digər qəbul edilmiş hədəflər istifadəçi sırasını qoruyur. Jev əlçatmaz olduqda istifadəçi sifarişinə açıq olur (#15276) |
+| Strategiya          | Təsvir                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Açıq prioritetli birinci hədəf sıralanan siyahı                                                                                                                                                                                                                                                                                                                                                                       |
+| `weighted`          | Hədəf çəkiyə görə sorğu üçün proporsional təsadüfi tiraj; digər hədəflər ehtiyata çevrilir (aşağıya bax)                                                                                                                                                                                                                                                                                                              |
+| `round-robin`       | Hədəflər arasında ardıcıl olaraq, yapışqan qruplarda dövrələyin (standart olaraq hər hədəf üçün 3 uğur; aşağıya baxın)                                                                                                                                                                                                                                                                                                |
+| `context-relay`     | Prioritet sırası və söhbət başqa hesaba keçdikdə ötürmə xülasəsi                                                                                                                                                                                                                                                                                                                                                      |
+| `fill-first`        | Növbəti keçidə keçməzdən əvvəl hər bir hədəfin kvotasını doldurun                                                                                                                                                                                                                                                                                                                                                     |
+| `p2c`               | İki hədəfi seçin və daha sağlam, daha sürətli olana üstünlük verin                                                                                                                                                                                                                                                                                                                                                    |
+| `random`            | İstəyə görə təzə Fisher-Yates qarışdırma; ardıcıl sorğular eyni hədəfdə başlaya bilər                                                                                                                                                                                                                                                                                                                                 |
+| `least-used`        | Bu kombinasiyada ən az qeydə alınmış sorğu ilə hədəfi seçin (model + hesabı üzrə)                                                                                                                                                                                                                                                                                                                                     |
+| `cost-optimized`    | Əvvəlcə ən aşağı kataloqa giriş-token qiymətini sınayın; naməlum qiymətlər sonuncu olur (son sorğu dəyəri deyil)                                                                                                                                                                                                                                                                                                      |
+| `reset-aware` ⭐    | Qalan sessiya və həftəlik kvota üstəgəl təcili sıfırlama hesabını; yaxın bağlar fırlanır                                                                                                                                                                                                                                                                                                                              |
+| `reset-window`      | Kvota pəncərəsi ən tez sıfırlanan hədəflərə üstünlük verin                                                                                                                                                                                                                                                                                                                                                            |
+| `expiry-first`      | İstifadə olunmamış ilk — kvotası bitəcək hesabı xərcləyin. Ən yaxın sıfırlama tarixi birinci keçir.                                                                                                                                                                                                                                                                                                                   |
+| `headroom`          | Ən çox qalan kvota başlığı olan hədəfi seçin                                                                                                                                                                                                                                                                                                                                                                          |
+| `quota-weighted`    | Sorğuları kvota mövcudluğu və uçuş zamanı yüklə bölüşdürmək; sessiya yaxınlığını qoruyun                                                                                                                                                                                                                                                                                                                              |
+| `strict-random`     | Hər kombo üçün qarışdırılmış göyərtə: hər hədəf dəyişdirmədən əvvəl bir dəfə istifadə olunur; bir dövrün sonuncusu heç vaxt sonrakı dövrə başlamır                                                                                                                                                                                                                                                                    |
+| `auto`              | Avtomatik Combo hesabından istifadə edin (16 faktorlu) —** tövsiyə olunur**                                                                                                                                                                                                                                                                                                                                           |
+| `lkgp`              | Son Bilinən-Yaxşı Yol (son uğurlu provayderə işarə edir, sonra qaydalara qayıdır)                                                                                                                                                                                                                                                                                                                                     |
+| `context-optimized` | Əvvəlcə ən böyük məlum kontekst pəncərəsini sınayın (həll edilmiş model imkan məhdudiyyətləri)                                                                                                                                                                                                                                                                                                                        |
+| `cache-optimized`   | Tələb prefiksini keşdə (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) saxlayacaq uyğun bağlantıya üstünlük verin                                                                                                                                                                                                                                                                                           |
+| `fusion` 🧬         | Paralel olaraq modellər panelinə havalandırın, sonra hakim vasitəsilə bir cavabı sintez edin (aşağıya baxın)                                                                                                                                                                                                                                                                                                          |
+| `pipeline`          | Hədəfləri ardıcıl olaraq işə salın, hər bir addımın çıxışını növbəti addımın girişinə birləşdirin; yalnız son cavab qaytarılır (#6396)                                                                                                                                                                                                                                                                                |
+| `jev`               | İstifadəçi tərəfindən seçilən üstünlüklər siyahısı; TypeSafe Jev bu sorğu üçün hansı girişlərin işlədiyini etiraf edir. Əvvəlcə qalib, digər qəbul edilmiş hədəflər sifarişinizi qoruyur. Daxil olun və ödənişli: yalnız `COMBO_JEV_STRATEGY_ENABLED` aktiv olduqda çağırılır (defolt olaraq söndürülür); hər zəng api.typesafe.ai saytına məhdud bir hissə göndərir. Əlçatan olmadıqda sifarişinizə qayıdır (#15276) |
 
 ⭐ = v3.8.0-da yenilik · 🧬 = v3.8.36-da yeniliklər
+
+`jev` strategiyası yalnız `COMBO_JEV_STRATEGY_ENABLED` aktiv olduqda pullu TypeSafe zəngləri edir. Yalnız saxlanılan TypeSafe açarı onu aktivləşdirmir. Bayraq söndürüldükdə kombi operatorun əmrini həmin zəngi etmədən saxlayır (`open-sse/services/combo/jevAsk.ts`).
+
+### Prioritet sırası və tələb uyğunluğu
+
+`priority` komboda saxlanan sifarişlə başlayır. Bu, ilk konfiqurasiya edilmiş hədəfin hər sorğu üçün cəhd ediləcəyi vədi deyil, əsasdır.
+
+Məsələn, qısa sorğu saxlanmış sifarişi saxlaya bilər, uzun sorğu isə ilk olaraq daha aşağı səviyyəli modeli sınaya bilər. Sorğunun hədəfin məlum kontekst limitini keçdiyi təxmin edilirsə və bir neçə namizəd qalırsa, uyğunluq filtri uyğun görünən hədəfləri təşviq edə bilər. Qiymətləndirmə həm giriş, həm də tələb olunan çıxış büdcəsini əhatə edə bilər. Təqdim olunan hədəflər saxlanmış qaydada saxlanılır və kiçik ölçülü və ya naməlum kontekst pəncərəsi olan hədəflər də saxlanmış qaydada onları izləyir. Kiçik ölçülü və ya naməlum kontekst pəncərəsi özlüyündə çətin bir istisna deyil. Bir hal hələ də uyğun hədəfləri yenidən sıralayır: təxmin əl ilə kontekstdən üstün olan, lakin onun beş qatından çox olmadıqda, əvvəlcə saxlanmış əvəzləmə ilə uyğun hədəflər, sonra əl ilə dəyişdirmə hədəfi, sonra limiti yalnız kataloqdan gələn uyğun hədəflər gedir. Saxlanılan ləğvetmə avtomatik model kəşfindən, eləcə də operatorun redaktəsindən gələ bilər.
+
+Kombo seçimi `demoteZeroOutputHeadroom`, defolt olaraq söndürülür, tələb olunan çıxışa da sıranı dəyişməyə imkan verir. Bununla, sorğu əsaslandırma tələb etdikdə və əsaslandırma hədəfinin məlum çıxış tavanı `max_tokens` bərabər olduqda, məlum daha böyük tavanı olan sonrakı hədəflər ondan əvvəl sınaqdan keçirilir, çünki cavab başlamazdan əvvəl əsaslandırma bütün büdcədən istifadə edə bilər. Onu kombinin qabaqcıl parametrlərində yandırın ("Əvvəlcə daha çox çıxış otağı olan modelləri sınayın") və ya kombonun `config` də təyin edin. Qlobal kombo defoltları və provayder onu rədd edir.
+
+Seçim yalnız sıranı dəyişir. O, heç vaxt müştərinin `max_tokens` yüksəltmir, ona görə də öz-özünə eyni dəyəri daha böyük tavanla (`open-sse/services/reasoningTokenBuffer.ts`) hədəfə göndərir. Daha böyük tavan iki halda istifadə olunur:
+
+- OpenAI formatlı sorğu rəqəmsal düşünmə büdcəsi olan Claude formatlı hədəfə gedir. Tərcüməçi həmin büdcəni `max_tokens`, hədəfin tavanına (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`) qədər əlavə edir.
+- `OMNIROUTE_REASONING_MIN_BUDGET` tələb olunan dəyərdən yuxarı təyin edilir. OmniRoute sonra `max_tokens` həmin mərtəbəyə, hədəfin tavanına qədər qaldırır.
+
+Dörd şey dəyişikliyi məhdudlaşdırır:
+
+- Yalnız kvota tükəndikdə irəliləmək üçün təyin olunmuş hədəf öz yerini saxlayır və heç bir sonrakı hədəf ondan irəli getmir.
+- `weighted` kombinasiyasında addımı `0` çəkisi olan hədəf heç vaxt irəli getmir. Bu, bir geriləmə olaraq qalır.
+- Naməlum kontekst pəncərəsi olan hədəf heç vaxt uyğun olduğu məlum olanı keçmir.
+- `outputLimitAdvisory: true` saxlanan sifarişi saxlayır.
+
+Seçim `round-robin`, `jev`, `fusion` və `pipeline` kombinlərində heç bir təsiri yoxdur. O, həmçinin `nestedComboMode: "execute"` ilə iç içə kombo işlədən kombo girişlərini yenidən sıralamır; iç-içə qurulmuş kombo öz parametrini izləyir. `cost-optimized`, `least-used` və `random` kimi strategiyalarda operativ keş yaxınlığı daha sonra işləyir və hədəfləri yenidən sıralaya bilər.
+
+Ayrı-ayrılıqda, `evalRouting` aktiv edilərsə, uyğun olan son qiymətləndirmə nəticələri uyğunluq filtri işə düşməzdən əvvəl hədəfləri yenidən sıralaya bilər.
+
+Sıra dəyişikliyini araşdırarkən, faktiki sorğu üçün cəhd edilmiş hədəfləri saxlanmış siyahı ilə müqayisə edin. Qiymətləndirməyə əsaslanan marşrutlaşdırmanı, eləcə də hədəflərin kontekst pəncərələrini və ləğvetmələri yoxlayın. `Trying model N/M` jurnalı konfiqurasiya edilmiş yuvanı deyil, sorğunun cəhd sıralamasında mövqeyi verir. MCP aləti `omniroute_simulate_route` konfiqurasiya edilmiş siyahıdan ehtiyat ağac haqqında məlumat verir. O, sorğu orqanını deyil, xərclərin hesablanması üçün mö'cüzə təxminini qəbul edir və canlı sorğu uyğunluğu filtrini işlətmir. Qısa bir zond və ya simulyasiya buna görə də uzun sorğudan fərqli bir sıra göstərə bilər.
 
 ### `weighted` semantikası
 
@@ -361,7 +395,7 @@ Ciddi fırlanma üçün `round-robin` istifadə edin; `weighted` üzrə bərabə
 
 Ən azı iki modeli olan `pipeline` kombinatı `config.agenticOrchestration.enabled` ilə planner/executor marşrutlaşdırmasına qoşula bilər. Birinci hədəf planlaşdırma və yekun cavablara sahibdir; ikinci hədəf müştəri-doğma alət zənglərini yayır. OmniRoute sorğu protokolundan alət nəticələrinin davamını aşkarlayır, planlaşdırıcıdan başqa bir alət dövrəsinə ehtiyac olub-olmadığını soruşur və dinamik olaraq ya icraçı, ya da planlaşdırıcını müştərinin üzləşdiyi son addım edir.
 
-Könüllü `config.agenticOrchestration.contextCompaction` hər planlaşdırıcı və ya icraçı göndərişindən əvvəl ayrıca faydalı yük büdcəsi tətbiq edir. Bunu açıq şəkildə aktivləşdirin:
+Könüllü `config.agenticOrchestration.contextCompaction` hər planlaşdırıcı və ya icraçı göndərişindən əvvəl ayrıca faydalı yük büdcəsi tətbiq edir. Onu açıq şəkildə aktivləşdirin:
 
 ```json
 {
@@ -373,11 +407,11 @@ Könüllü `config.agenticOrchestration.contextCompaction` hər planlaşdırıc�
 }
 ```
 
-Bunlar operator tərəfindən seçilmiş seriallaşdırılmış JSON simvol büdcələridir, token kontekst pəncərələri və ya zəmanətli yuxarı axın limitləri deyil. Dəqiq model IDs standartı ləğv edir. Həddən yuxarı olan sıxlaşdırma eyni alət təriflərini silir, həzmlə böyük ölçülü alət sübutlarını kəsir və hədəf nisbətinə doğru köhnə tam tarix qruplarını silir. O system/developer təlimatlarını, ən son istifadəçi sorğusunu, paralel calls/results daxil olmaqla sonuncu alət dövrəsini və Gemini-nin aparıcı marşrutlaşdırma təlimatını saxlayır. Ən yüksək səviyyəli təlimatlar və alət parametrləri qorunur. Boşluq işarəsi silinmiş tarixçəni qeyd edir; bu semantik xülasə deyil, deterministik kəsmədir. Sabitlənmiş kontekst hələ də büdcəni aşırsa, modellə əlaqə saxlamazdan əvvəl sorğu 413 qaytarır. Sıxlaşdırma qeyri-aktiv olduqda və ya həddən aşağı olduqda sorğu dəyişməz olaraq keçir.
+Bunlar operator tərəfindən seçilən seriallaşdırılmış JSON simvol büdcələridir, token kontekst pəncərələri və ya zəmanətli yuxarı axın limitləri deyil. Dəqiq model IDs standartı ləğv edir. Həddən yuxarı olan sıxlaşdırma eyni alət təriflərini silir, həzmlə böyük ölçülü alət sübutlarını kəsir və hədəf nisbətinə doğru köhnə tam tarix qruplarını silir. O system/developer təlimatlarını, ən son istifadəçi sorğusunu, paralel calls/results daxil olmaqla sonuncu alət dövrəsini və Gemini-nin aparıcı marşrutlaşdırma təlimatını saxlayır. Ən yüksək səviyyəli təlimatlar və alət parametrləri qorunur. Boşluq işarəsi silinmiş tarixçəni qeyd edir; bu semantik xülasə deyil, deterministik kəsmədir. Sabitlənmiş kontekst hələ də büdcəni aşırsa, modellə əlaqə saxlamazdan əvvəl sorğu 413 qaytarır. Sıxlaşdırma qeyri-aktiv olduqda və ya həddən aşağı olduqda sorğu dəyişməz olaraq keçir.
 
 Alət-nəticə davamlarında, iki ardıcıl tamamlanmış tur eyni alət çağırışlarını dəyişməz nəticələrlə təkrar etdikdə və ya ardıcıl iki raundda hər bir açıq şəkildə qeyd olunan nəticə uğursuz olduqda OmniRoute icranı dayandırır. Dəyişən nəticələr təkrar zənglərə icazə verir (məsələn, sorğu). Mühafizəçi yeni istifadəçi tələbi ilə sıfırlanır, paralel zəngləri bir raundda qruplaşdırır və Anthropic, Söhbət Tamamlamaları, Cavablar və Gemini tarixçələrini dəstəkləyir. Planlaşdırıcı səbəbi alır və başqa bir alət turu tələb etsə belə, yekun cavabın sahibidir.
 
-İkinci hədəfdən sonra əlavə modellərə icraçı ehtiyat nüsxələri sifariş edilir. Uğursuz HTTP cavabı və ya nəqliyyat istisnası eyni planlaşdırıcı qərarını və yerli alətləri daşıyaraq növbəti icraçıya doğru irəliləyir, lakin həmin icraçının öz addımı tez və həll edilmiş əlaqədir. İlk uğurlu cavab SSE axını da daxil olmaqla dəyişməz olaraq qaytarılır; uğurlu yayımdan sonra uğursuzluqlar burada təkrar sınaqdan keçirilə bilməz. Bütün icraçılar uğursuz olarsa, sonuncu uğursuzluq qaytarılır. Müştəri göndərməni dayandırır.
+İkinci hədəfdən sonra əlavə modellərə icraçı ehtiyat nüsxələri sifariş edilir. Uğursuz HTTP cavabı və ya nəqliyyat istisnası eyni planlaşdırıcı qərarını və yerli alətləri daşıyaraq növbəti icraçıya doğru irəliləyir, lakin həmin icraçının öz addımı tez və həll edilmiş əlaqədir. İlk uğurlu cavab SSE axını da daxil olmaqla dəyişməz olaraq qaytarılır; uğurlu yayımdan sonra uğursuzluqlar burada təkrar sınana bilməz. Bütün icraçılar uğursuz olarsa, sonuncu uğursuzluq qaytarılır. Müştəri göndərməni dayandırır.
 
 ```json
 {
@@ -396,10 +430,54 @@ Alət-nəticə davamlarında, iki ardıcıl tamamlanmış tur eyni alət çağı
 Dairəvi sistem topludur, hər addım üçün bir sorğu deyil:
 
 - `stickyRoundRobinLimit` (kombo konfiqurasiya, sonra `comboStickyRoundRobinLimit`, sonra `settings.stickyRoundRobinLimit`, default** 3** ) fırlanmadan əvvəl o qədər ardıcıl uğur üçün eyni hədəfi saxlayır. Bir sorğunun fırlanması üçün kombinasiyanın ləğvini `1` olaraq təyin edin. Kombo redaktor effektiv dəyəri və onun hansı təbəqədən gəldiyini göstərir.
-- `connectionAwareExpansion` (kombo konfiqurasiya, sonra parametrlər, standart** yalan** ) rotasiyadan əvvəl hər bir provayder səviyyəli addımı hər hesab üçün hədəflərə genişləndirir. B qrupu strategiyaları (prioritet, çəkili, dairəvi sistem, təsadüfi, p2c, ən az istifadə edilən, xərc optimallaşdırılmış, lkgp, birinci doldurma, ciddi təsadüfi, kontekst üçün optimallaşdırılmış, keş-optimallaşdırılmış, kontekst-rele, qaynaşma, boru kəməri, jev) bu provayder səviyyəsində görünüşü olana qədər saxlayır. Combo redaktor miras / aktiv / söndürülür; inherit qlobal defoltdan istifadə edir (off).
+- `connectionAwareExpansion` (kombo konfiqurasiya, sonra parametrlər, standart** yalan** ) rotasiyadan əvvəl hər bir provayder səviyyəli addımı hər hesab üçün hədəflərə genişləndirir. B qrupu strategiyaları (prioritet, çəkili, round-robin, təsadüfi, p2c, ən az istifadə edilən, xərc optimallaşdırılmış, lkgp, birinci doldurma, ciddi-təsadüfi, kontekst üçün optimallaşdırılmış, keş-optimallaşdırılmış, kontekst-rele, qaynaşma, boru kəməri, jev) bu provayder səviyyəsində görünüşünü saxlayır. Combo redaktor miras / aktiv / söndürülür; inherit qlobal defoltdan istifadə edir (off).
 - Prompt-cache lokali marşrutlaşdırma (`promptCacheAffinityEnabled`, default** doğrudur** ) bağlanmış əlaqələri yenidən sıralayır ki, uyğun keş açarları bir hesabda qalsın. O, hər hesaba bərkidilmiş addımlar üzrə dairəvi və çəkili fırlanma üzərində üstünlük təşkil edir. Ciddi fırlanma lazımdırsa, onu Parametrlər → Combo defaults altında söndürün. Kombo başına heç bir əvəzetmə yoxdur.
 
-Bir modeldə çox hesablı fırlanma üçün üstünlük verin** bir dinamik hesab addımı** (boş `connectionId`, bütün hovuz) yapışqan limiti ilə `1`, üç bağlanmış `connectionId` s deyil. Saxlanmış addımlar və yaxınlıq RR sayğacı irəliləyərkən belə eyni hesaba düşür.
+Bir modeldə çox hesablı fırlanma üçün üstünlük verin** bir dinamik hesab addımı** (boş `connectionId`, bütün hovuz) yapışqan limiti ilə `1`, üç bərkidilmiş `connectionId` s deyil. Saxlanmış addımlar və yaxınlıq RR sayğacı irəliləyərkən belə eyni hesaba düşür.
+
+### Əsaslandırmanın dayandırılması (daxil olmaq)
+
+Varsayılan olaraq, kombinasiya ilk hadisənin əsaslandırma apardığı anda axın hədəfi təyin edir. Bir müddət düşünən və sonra kəsilən hədəf artıq axını həyata keçirib, ona görə də kombin təmiz şəkildə uğursuz ola bilməz. Dayanma onu tələb edən kombinlər üçün bu boşluğu bağlayır:
+
+- `COMBO_REASONING_HOLDBACK_ENABLED` funksiyasının bayrağına ehtiyac duyur (defolt** off** ) və kombinlərdə `retainReasoningBeforeAnswer: true`** sahibi** konfiqurasiya. Parametrlər → Combo defoltları bunu heç vaxt vermir.
+- Əhatə dairəsi: düz mətn tarixçəsi (alətlər, alət nəticələri və ya media yoxdur), bağlı sessiya və ya bərkidilmiş model və ardıcıl göndərmə (hedcinq yoxdur, qorunan prioritet hədəf yoxdur) olan axın, tək seçimli Çat Tamamlama sorğusu. Başqa hər şey bugünkü davranışı saxlayır. O, hər bir hədəfə görə ilk çıxış qapısının içərisində işləyir, ona görə də `0` yuxarı bir hədəfə görə fasiləyə ehtiyac var: vaxt aşımı söndürüldükdə geriləmə tətbiq edilmir (mülahizə həmişə olduğu kimi axır) və qaçışçı hədəfi adlandıran xəbərdarlığı qeyd edir.
+- Hədəf yalnız əsaslandırma, rol hadisələri və ya şərhlər göndərsə də, axın keçirilir. İlk cavab əlaməti, alət çağırışı, imtina, bitmə səbəbi və ya tanınmayan çərçivə bunu edir və hər bir bayt sifarişçiyə bir dəfə çatır. Ən çox** 64 KiB** tutulur və hədəfin qalan ilk çıxış büdcəsi hələ də qüvvədədir.
+- Əgər hədəf kəsilibsə, vaxt aşıbsa və ya əsaslandırma zamanı başlığı keçibsə, kombin növbəti hədəfə keçir. Eyni şey, növbə yalnız əsaslandırmadan sonra çıxış limitində (`finish_reason` `length` və ya xam `max_tokens`) bağlandıqda baş verir: bu hədəfdən heç bir şey müştəriyə çatmır və daha sonra heç bir hədəf cavab vermədikdə, kombin öz ümumiləşdirilmiş `502` xətasını qaytarır. Yalnız bir kəsik və ya vaxt aşımı qaralama buraxır; daşqın və çıxış limiti heç vaxt irəli getmir. Qaralama yalnız provayderi kombinasiyanın `reasoningCheckpointProviders` sadalanan, etimadnamə formalı sətirləri redaktə edilmiş aparıcı sistem mesajında etibarsız JSON datası kimi göstərilən hədəfə yönləndirilir. Siyahıda olmayan hədəf və ya alətləri çağıra bilən sorğu orijinal bədəni alır. İmzalanmış, şifrələnmiş və ya gizli əsaslandırma heç vaxt qaralamanın bir hissəsi deyil.
+- Qaralama yalnız sorğu üçün yaddaşda yaşayır. O, heç vaxt qeydiyyata alınmır və onu ötürən göndəriş qeydsiz sorğu kimi idarə olunur: heç bir zəng qeydi, boru kəmərinin tutulması və ya saxlanılan sorğunun faydalı yükü onu daşıyan orqanı saxlamır (istifadə sayğacları və nəticələr hələ də qeyd olunur).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Kəsilmiş yayımın davam etdirilməsi (daxil olun)
+
+Yuxarıdakı tutma əsaslandırma zamanı kəsməni idarə edir. Cavabın bir hissəsi müştəriyə çatdıqdan sonra kəsilmə fərqli bir vəziyyətdir: kombo onu növbəti hədəfdə davam etdirə bilər.
+
+- `COMBO_STREAM_CHECKPOINT_ENABLED` funksiyasının bayrağına ehtiyac duyur (defolt** off** ), `resumeStreamFromCheckpoint: true` kombinasiyasında** sahibi** konfiqurasiya və boş olmayan `reasoningCheckpointProviders`; sadalanan provayderin yalnız sonrakı hədəfi öz üzərinə götürə bilər. Bu `retainReasoningBeforeAnswer` lazım deyil.
+- Sahə saxlama ilə eynidir (axın, tək seçimli Söhbət Tamamlamaları, düz mətn tarixçəsi, bağlı sessiya və ya bərkidilmiş model, ardıcıl göndərmə).
+- Bir `maxGlobalAttempts` yuvasından istifadə edərək, normal qapılar tərəfindən qəbul edilən kəsik başına bir dəyişdirmə. O, çatdırılan mətndən dəqiq lövbəri əks etdirməlidir; müştəri bundan sonra yalnız aşağıdakıları alır. Uyğun lövbər olmadan və ya hər hansı bir uğursuzluq halında, müştəri öz prefiksini saxlayır və orijinal uğursuzluğu alır.
+
+Təfərrüatlar, məhdudiyyətlər və eyni hədəf davamı üzərində üstünlük: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusion Strategiyası
 
@@ -474,19 +552,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Sonra onu istənilən digər kombo kimi çağırın: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtual Auto-Combo Fabriki
+## Virtual Auto-Combo Factory
 
-Auto Combo mühərriki əvvəlcədən müəyyən edilmiş kombinasiyalar tələb etmir. Bunun əvəzinə, `open-sse/services/autoCombo/virtualFactory.ts` namizədləri dinamik şəkildə yaradır:
+Auto Combo mühərriki əvvəlcədən müəyyən edilmiş kombinələri tələb etmir. Bunun əvəzinə, `open-sse/services/autoCombo/virtualFactory.ts` namizədləri anında qurur:
 
-1. `getProviderConnections({ isActive: true })` çağırışı ilə bütün aktiv bağlantıları əldə edir
-2. Etibarlı giriş məlumatları olanları filtrləyir (API açarı və ya `hasUsableOAuthToken()` vasitəsilə müddəti bitməmiş OAuth tokeni)
-3. Model əlçatanlığını və qiymətləri müəyyən etmək üçün `getProviderRegistry()` ilə çarpaz yoxlama aparır
-4. Hər `(provider, model, connection)` korteji üçün bir `VirtualAutoComboCandidate` yaradır
-5. Yönləndirmə hədəfi kimi `connection.defaultModel` modelini (və ya reyestrdəki ilk modeli) seçir
-6. Hər namizədi 16 faktorlu `scorePool()` və variantın çəki paketi ilə qiymətləndirir
-7. Yaranmış yaddaşdaxili `AutoComboConfig` obyektini `handleComboChat()` üçün qaytarır — heç vaxt DB-də saxlanmır
+1. `getProviderConnections({ isActive: true })` çəkir (bütün aktiv bağlantılar)
+2. Etibarlı etimadnaməyə malik olanlar üçün filtrlər (API açarı və ya `hasUsableOAuthToken()` vasitəsilə vaxtı bitməmiş OAuth nişanı)
+3. Modelin mövcudluğu + qiymətləri üçün `getProviderRegistry()` ilə çarpaz istinadlar
+4. For each tuple `(provider, model, connection)`, builds a `VirtualAutoComboCandidate`
+5. Göndərmə hədəfi kimi `connection.defaultModel` (və ya reyestrin ilk modeli) seçir
+6. 16 faktorlu `scorePool()` və variantın çəki paketindən istifadə edərək hər bir namizədi qiymətləndirir
+7. `handleComboChat()` — üçün heç vaxt davam etməmiş DB üçün yaddaşdaxili `AutoComboConfig` nı qaytarır
 
-Bu o deməkdir ki, **`auto/*` aktiv edilmiş yeni provayder əlavə etmək namizəd hovuzunu avtomatik olaraq genişləndirir** — kombinasiyanı əl ilə redaktə etməyə ehtiyac yoxdur. Virtual kombinasiya hər sorğu üçün yenidən qurulur, buna görə yeni əlavə edilmiş və ya sağlamlığı yenicə bərpa olunmuş bağlantılar dərhal nəzərə alınır.
+Bu o deməkdir ki** `auto/*` aktivləşdirilmiş yeni provayderin əlavə edilməsi avtomatik olaraq namizəd hovuzunu genişləndirir** — əl ilə kombinasiyaya ehtiyac yoxdur. Virtual kombinasiya hər istəyə görə yenidən qurulur, ona görə də yeni əlavə edilmiş və ya yeni sağlam bağlantılar dərhal götürülür.
+
+Namizəd qurucusu deşifrə edilmiş sinxronlaşdırılmış və fərdi kataloq sıralarından yalnız cari SQLite dəyəri dəyişmədikdə yenidən istifadə edir. O, namizəd hovuzunu önbelleğe almır, ona görə də kataloq redaktələri və silinmələr növbəti quruluşda əks olunur.
 
 ## Özünübərpa
 
@@ -501,55 +581,47 @@ Sorğuların 5%-i (konfiqurasiya edilə bilər) araşdırma məqsədilə təsad�
 
 ## API
 
-**Xüsusi `POST /api/combos/auto` son nöqtəsi yoxdur** — Auto-Combo iki üsulla istifadə olunur:
+var** xüsusi `POST /api/combos/auto` son nöqtəsi yoxdur** — Auto-Combo iki şəkildə istehlak olunur:
 
-1. **Sıfır konfiqurasiya (tövsiyə olunur):** `model: "auto"` və ya `model: "auto/<variant>"` ilə istənilən söhbət tamamlama sorğusunu göndərin. Virtual fabrik kombinasiyanı hər sorğu üçün yaradır — saxlanma və API çağırışları tələb olunmur.
+1. **Sıfır konfiqurasiya (tövsiyə olunur):** `model: "auto"` və ya `model: "auto/<variant>"` ilə istənilən söhbətin tamamlanması sorğusu göndərin. Virtual fabrik — heç bir əzmkarlıq, API zənglərinə ehtiyac duymadan hər sorğu üçün kombin yaradır.
 
-2. **`strategy: "auto"` ilə saxlanılan kombinasiya:** `POST /api/combos` vasitəsilə adi kombinasiya yaradın və `strategy: "auto"` ilə yanaşı `config.auto.weights` / `config.auto.candidatePool` təyin edin. Eyni qiymətləndirmə mühərriki istifadə olunur; kombinasiya `combos` daxilində saxlanılır və ID vasitəsilə təkrar istifadə edilə bilər.
+2. **`strategy: "auto"` ilə davamlı kombinasiya:** `POST /api/combos` vasitəsilə adi bir kombin yaradın və `strategy: "auto"` plus `config.auto.weights` / `config.auto.candidatePool` təyin edin. Eyni hesablama mühərriki istifadə olunur; Combo `combos` -də saxlanılır və ID tərəfindən təkrar istifadə edilə bilər.
 
-Aşkarlama üçün `GET /api/combos/auto` hər variantı həll edilmiş namizəd hovuzu, həmçinin `context_length` / `max_output_tokens` ilə birlikdə siyahıya alır — bunlar namizəd hovuzundakı pəncərələr üzrə MAKSİMUM dəyərlərdir. Müştərilər (məsələn, opencode plagini) `0` əvəzinə bu dəyərləri elan etməlidir: sıfır kontekst opencode-un avtomatik sıxlaşdırmasını tamamilə deaktiv edir və sessiyaların şlüzün tarixçə təmizləməsi konteksti məhv edənədək böyüməsinə imkan verir. MAKSİMUM dəyəri elan etmək təhlükəsizdir, çünki auto-combo kontekstinin ilkin filtri ölçüsü həddən artıq böyük olan sorğuları geniş pəncərəli namizədlərə yönləndirir.
+Kəşf etmək üçün `GET /api/combos/auto` həll edilmiş namizəd hovuzu və `context_length` / `max_output_tokens` — namizəd hovuzunun pəncərələrində MAX ilə hər variantı siyahıya alır. Müştərilər (məsələn, opencode plagini) `0` əvəzinə bu dəyərləri reklam etməlidirlər: sıfır kontekst opencode-un avtomatik sıxılmasını tamamilə söndürərək, şlüz tarixinin təmizlənməsi konteksti məhv edənə qədər seansların böyüməsinə imkan verir. MAX reklam etmək təhlükəsizdir, çünki avtomatik birləşmə kontekstində əvvəlcədən filtr böyük ölçülü sorğuları böyük pəncərəli namizədlərə yönləndirir.
 
 ```bash
-# Sıfır konfiqurasiya ilə istifadə (kombinasiya yaradılmır)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Adi kombinasiyalar son nöqtəsi vasitəsilə saxlanılan avtomatik kombinasiya
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Avtomatik yönləndirici strategiyaları
+### Avtomatik marşrutlaşdırıcı strategiyaları
 
-Saxlanılan `strategy: "auto"` kombinasiyaları `config.routerStrategy` (və ya köhnə
-`config.auto.routerStrategy`) parametrini aşağıdakılardan birinə təyin edə bilər:
+Davamlı `strategy: "auto"` kombinləri `config.routerStrategy` (və ya köhnə `config.auto.routerStrategy`) parametrini aşağıdakılardan birinə təyin edə bilər:
 
-- `rules` — standart çəkili qiymətləndirmə
-- `score` — konfiqurasiya edilmiş ən yüksək çəkili xalı seçir. Tam bərabərlik zamanı konfiqurasiya edilmiş
-  namizəd sırası qorunur; mövcud `explorationRate` tam sıralanmış hovuzdan seçim edir.
+- `rules` — defolt çəkili bal
+- `score` — ən yüksək konfiqurasiya edilmiş ölçülmüş balı seçir. Dəqiq əlaqələr konfiqurasiya edilmiş namizəd sırasını qoruyur; tam reytinqli hovuzdan mövcud `explorationRate` nümunələri.
 - `cost` / `eco` — ən ucuz sağlam provayder
-- `latency` / `fast` — etibarlılıq cəriməsi ilə ən aşağı p95 gecikmə
-- `sla-aware` / `sla` — p95 gecikmə, xəta tezliyi və istəyə bağlı
-  xərc SLO-larına cavab verən namizədlərə üstünlük verir
-- `lkgp` — ilk olaraq son məlum yaxşı provayder
-- `nadir` — hovuzdakı hansı modelin sorğu üçün lazım olduğunu [Nadir](https://getnadir.com) qərar API-sindən
-  soruşur; qoşulma istəyə bağlıdır, nasazlıq zamanı `rules` strategiyasına açıq keçid edir
+- `latency` / `fast` — etibarlılıq cəzası ilə ən aşağı p95 gecikmə
+- `sla-aware` / `sla` — p95 gecikmə, xəta dərəcəsi və isteğe bağlı xərc SLOs tələblərinə cavab verən namizədlərə üstünlük verir
+- `lkgp` — son tanınmış yaxşı provayder ilk
+- `nadir` — [Nadirin](https://getnadir.com) qərarını soruşun API hovuzda hansı modelə ehtiyac var; daxil olun, `rules`-a açıq olun
+- `decision` — konfiqurasiya edilmiş qərar verəndən soruşun (TypeSafe System One, öz qərarınız URL və ya kombinin öz modellərindən biri) hovuzdakı hansı modelin sorğuya uyğun olduğunu; defolt-off `COMBO_DECISION_ROUTER_ENABLED` bayrağının arxasında, `rules`-də uğursuz
 
-### Yönləndirici strategiyalarının təfərrüatları
+### Router strategiyaları ətraflı
 
-Auto-combo mühərriki `config.routerStrategy` (və ya köhnə `config.auto.routerStrategy`)
-vasitəsilə dəyişdirə biləcəyiniz 7 qoşula bilən **RouterStrategy** reallaşdırması təqdim edir.
-Hər strategiya `RoutingContext` (tapşırıq növü, alət/görmə ipucları, token təxmini, istəyə bağlı SLA siyasəti, istəyə bağlı
-son məlum yaxşı provayder) əsasında namizəd hovuzundan bir provayder seçir.
+Avtomatik kombinə edilmiş mühərrik 7 ədəd qoşula bilən mühərriki ifşa edir**RouterStrategy** `config.routerStrategy` (və ya köhnə `config.auto.routerStrategy`) vasitəsilə dəyişdirə biləcəyiniz tətbiqlər. Hər bir strategiya `RoutingContext` (tapşırıq növü, tool/vision göstərişləri, token təxmini, isteğe bağlı SLA siyasəti, isteğe bağlı sonuncu tanınmış-yaxşı provayder) verilməklə, namizəd fondundan bir provayder seçir.
 
-#### 1. `rules` (standart) — 16 amilli çəkili qiymətləndirmə
+#### 1. `rules` (defolt) — 16 faktorlu ölçülmüş bal
 
-Mövcud qiymətləndirmə mühərrikini əhatə edir. `OPEN` dövrəqıran vəziyyətindəki
-namizədləri filtrləyir, sonra cari tapşırıq növü və `getTaskFitness()` ilə `scorePool()` funksiyasını işə salaraq
-ən yüksək xal toplamış provayderi seçir.
+Mövcud hesablama mühərrikini əhatə edir. `OPEN` elektrik kəsici namizədlərini süzgəcdən keçirir, sonra ən yüksək nəticə göstərən provayderi seçərək cari tapşırıq növü və `getTaskFitness()` ilə `scorePool()` işə salır.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -569,16 +641,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Nə zaman istifadə etməli**: Standart seçimdir. Bütün siqnallar arasında balanslaşdırılmış kompromis istədiyiniz zaman istifadə edin.
+**Nə vaxt istifadə etməli** : Defolt. Bütün siqnallar arasında balanslı bir ticarət etmək istədiyiniz zaman istifadə edin.
 
-**Alias**: `rules` (alias yoxdur)
+**ləqəb** : `rules` (ləqəb yoxdur)
 
 ---
 
 #### 2. `cost` / `eco` — ən ucuz sağlam provayder
 
-Namizəd hovuzunu `costPer1MTokens` üzrə (artan sıra ilə) çeşidləyir və ən ucuzunu seçir.
-Əvvəlcə `OPEN` vəziyyətindəki namizədləri filtrləyir.
+Namizəd fondunu `costPer1MTokens` (artan) üzrə çeşidləyir və ən ucuzunu seçir. Əvvəlcə `OPEN` namizədlərini süzür.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -593,16 +664,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Nə zaman istifadə etməli**: Xərcə həssas iş yükləri, paket emalı və ya fon tapşırıqları üçün.
+**Nə vaxt istifadə etməli** : Xərclərə həssas iş yükləri, toplu emal və ya arxa plan işləri.
 
-**Aliaslar**: `cost`, `eco`
+**ləqəblər** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — etibarlılıq cəriməsi ilə ən aşağı p95 gecikmə
+#### 3. etibarlılıq cəzası ilə `latency` / `fast` — ən aşağı p95 gecikmə
 
-`p95LatencyMs + (errorRate * 1000)` üzrə çeşidləyir. Xəta tezliyi cəriməsi,
-nominal gecikməsi aşağı olsa belə, etibarsız provayderlərin daha aşağı sıralanmasını təmin edir.
+`p95LatencyMs + (errorRate * 1000)` ilə çeşidləyin. Səhv dərəcəsi cəzası etibarsız provayderlərin nominal gecikmə müddəti aşağı olsa belə, aşağı sıralanmasını təmin edir.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -619,28 +689,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Nə zaman istifadə etməli**: Real vaxt söhbəti, avtomatik tamamlama və ya
-interaktiv kodlaşdırma köməkçiləri kimi gecikməyə həssas iş yükləri üçün.
+**Nə vaxt istifadə etməli** : Real vaxt söhbəti, avtomatik tamamlama və ya interaktiv kodlaşdırma köməkçiləri kimi gecikməyə həssas iş yükləri.
 
-**Aliaslar**: `latency`, `fast`
+**ləqəblər** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — gecikmə/xəta/xərc SLO uyğunluğu
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO uyğunluğu
 
-Hər namizədi konfiqurasiya edilmiş SLO siyasətinə nə dərəcədə cavab verdiyinə görə qiymətləndirir:
+Hər bir namizədi konfiqurasiya edilmiş SLO siyasətinə nə dərəcədə uyğun olduğuna görə qiymətləndirir:
 
-| Amil           | Çəki | Düstur                                                             |
-| -------------- | ---- | ------------------------------------------------------------------ |
-| Gecikmə balı   | 35%  | `threshold / max(value, ε)`                                        |
-| Xəta balı      | 35%  | `threshold / max(value, ε)`                                        |
-| Sağlamlıq balı | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)                  |
-| Xərc balı      | 10%  | `threshold / max(value, ε)` və ya tərs normallaşdırılmış           |
-| Sabitlik balı  | 5%   | gecikmənin standart kənarlaşmasının tərs normallaşdırılmış qiyməti |
+| Amil            | Çəki | Formula                                                 |
+| --------------- | ---- | ------------------------------------------------------- |
+| Gecikmə hesabı  | 35%  | `threshold / max(value, ε)`                             |
+| Xəta hesabı     | 35%  | `threshold / max(value, ε)`                             |
+| Sağlamlıq balı  | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)       |
+| Xərc hesabı     | 10%  | `threshold / max(value, ε)` və ya tərs normallaşdırılır |
+| Sabitlik hesabı | 5%   | tərs normallaşdırılmış gecikmə stddev                   |
 
-`hardConstraints: true` olduqda namizədlər ilk növbədə **pozuntu balına**
-(hər hansı SLO-nu nə qədər aşdıqlarına), sonra isə mürəkkəb bala görə sıralanır. Əks halda
-yalnız mürəkkəb bal istifadə olunur.
+Zaman `hardConstraints: true`, namizədlər ilk növbədə sıralanır** pozuntu balı** (hər hansı SLO nə qədər üstələyirlər), sonra kompozit hesabla. Əks təqdirdə, bu, yalnız birləşmiş hesabdır.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -649,12 +716,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... hər bir namizədi siyasətə əsasən qiymətləndirir: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA sahələri** (kombinasiya konfiqurasiyasında təyin edilir):
+**SLA sahələri** (kombo konfiqurasiyada quraşdırılmışdır):
 
 ```json
 {
@@ -669,17 +736,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Nə zaman istifadə etməli**: Ciddi gecikmə, xəta tezliyi və ya xərc büdcələri olan istehsal iş yükləri üçün.
+**Nə vaxt istifadə etməli** : Ciddi gecikmə, xəta dərəcəsi və ya xərc büdcələri ilə istehsal iş yükləri.
 
-**Alternativ adlar**: `sla-aware`, `sla`
+**ləqəblər** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — əvvəlcə son məlum yaxşı provayder
+#### 5. `lkgp` — son tanınmış yaxşı provayder ilk
 
-Əvvəlcə **son məlum yaxşı provayderi** (təyin edilibsə) sınayır, sonra isə
-`rules` strategiyasına keçir. Sessiyanın eyni provayderə bağlı qalması üçün faydalıdır — söhbətdəki
-sonrakı sorğuları eyni provayder emal edir.
+Çalışır** son tanınmış yaxşı provayder** (əgər təyin edilərsə), əvvəlcə `rules` strategiyasına qayıdır. Seansın yapışqanlığı üçün faydalıdır — eyni provayder söhbətdə sonrakı sorğuları idarə edir.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -700,27 +765,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Ehtiyat variant kimi rules strategiyasına keç
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Nə zaman istifadə etməli**: Sonrakı sorğuların eyni provayder tərəfindən emal edilməsini
-istədiyiniz çoxgedişli söhbətlərdə (məsələn, keşləmə, kontekst davamlılığı və ya qiymət uyğunluğu üçün).
+**Nə vaxt istifadə etməli** : Eyni provayderin təqib sorğularını idarə etməsini istədiyiniz çox növbəli söhbətlər (məsələn, keşləmə, kontekstin davamlılığı və ya qiymət uyğunluğu üçün).
 
-**Alternativ ad**: `lkgp` (alternativ adı yoxdur)
+**ləqəb** : `lkgp` (ləqəb yoxdur)
 
 ---
 
-#### 6. `nadir` — Nadir vasitəsilə sorğuya uyğun model seçimi
+#### 6. Nadir vasitəsilə `nadir` — operativ məlumatlı model seçimi
 
-Yuxarıdakı hər bir strategiya namizədləri öz telemetriyasına əsasən sıralayır; onların heç biri
-sorğunu oxumur. `nadir` son istifadəçi mesajını və hovuzdakı model identifikatorlarını
-[Nadir](https://getnadir.com) qərar API-sinə (`POST /v1/bucket`) göndərir və marşrutlaşdırmanı Nadir-in
-həmin siyahıdan seçdiyi modelə yönəldir (`simple` → tələblərə cavab verən ən ucuz model, `complex` → qabaqcıl
-model). Həmin modelə xidmət göstərən bağlantı yenə də `rules` tərəfindən seçilir, beləliklə kvota,
-sağlamlıq və xərc hansı hesabın istifadə ediləcəyini müəyyən etməyə davam edir.
+Yuxarıdakı hər bir strategiya namizədləri öz telemetriyası ilə sıralayır; onların heç biri sorğunu oxumur. `nadir` sonuncu istifadəçi növbəsini və hovuzun model idlərini [Nadirin](https://getnadir.com) qərarına göndərir API (`POST /v1/bucket`) və Nadirin həmin menyudan seçdiyi modelə marşrutlar (`simple` → ən ucuz bacarıqlı model, `complex` → sərhəd olan). Həmin modelə xidmət edən əlaqə hələ də `rules` tərəfindən seçilir, buna görə də kvota, sağlamlıq və xərc hansı hesaba qərar verməkdə davam edir.
 
 ```json
 {
@@ -736,34 +795,75 @@ sağlamlıq və xərc hansı hesabın istifadə ediləcəyini müəyyən etməy�
 }
 ```
 
-`OMNIROUTE_NADIR_API_KEY` və `OMNIROUTE_NADIR_BASE_URL` bu iki sətir üçün mühit dəyişəni
-ehtiyat variantlarıdır. `baseUrl` yalnız öz serverinizdə yerləşdirilən Nadir üçün lazımdır (sondakı `/v1` qəbul edilir).
-Açarsız çağırışlar Nadir-in anonim səviyyəsinə yönəldilir və bu səviyyə hər IP üzrə sürət məhdudiyyətinə malikdir. Açarla
-([açar yaradın](https://app.getnadir.com/dashboard/api-keys)) hər qərar
-Nadir idarəetmə panelinizdə qeydə alınır. Tam quraşdırma və yoxlama:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+`OMNIROUTE_NADIR_API_KEY` və `OMNIROUTE_NADIR_BASE_URL` iki sətir üçün env ehtiyatlarıdır. `baseUrl` yalnız özünü idarə edən Nadir üçün lazımdır (arxadan gələn `/v1` tolere edilir). Açarsız zənglər hər IP üçün tariflə məhdud olan Nadirin anonim səviyyəsinə düşür. Açarla ( [birini yaradın](https://app.getnadir.com/dashboard/api-keys) ) hər bir qərar Nadirin idarə panelinə daxil edilir və Nadir sorğusu kimi sayılır: ayda ilk 50 ödəniş pulsuzdur, sonra hər biri əvvəlcədən ödənilmiş balansdan hər sorğu üçün komissiya alır ( [cari qiymət](https://getnadir.com/pricing) ). Boş balansda Nadir HTTP 402 cavab verir, log sətir öz `balance_empty` səbəbini, kombo marşrut isə siz doldurana qədər `rules` ilə hərəkət edir. Tam quraşdırma və doğrulama: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-Sistem xaricinə göndərilənlər: son istifadəçi mesajının mətni (ilk 16 min simvol), namizəd
-model identifikatorları və `source: "omniroute"` kanal teqi. Sistem təlimatı, tarixçə, alətlər və ya
-başlıqlar göndərilmir.
+Qutunu tərk edənlər: son istifadəçi mesajının mətni (ilk 16k simvol), namizəd model identifikatorları və `source: "omniroute"` kanal etiketi. Sistem sorğusu, tarixçə, alətlər və ya başlıqlar yoxdur.
 
-Nasazlıq zamanı sistem işləməyə davam edir: vaxt aşımı (standart olaraq 2000 ms), 2xx olmayan cavab, əlçatmaz
-host, yanlış formatlı cavab və ya hovuzdan kənar seçim `rules`
-qərarına keçidlə nəticələnir və səbəbin əvvəlinə `NadirStrategy: fallback (…)` əlavə olunur. Uğursuz çağırışdan sonra
-strategiya 30 saniyə ərzində şəbəkəyə müraciət etmir, beləliklə fasilə zamanı hər sorğu üçün deyil,
-hər 30 saniyə üçün yalnız bir vaxt aşımı baş verir. Marşrutlaşdırma hadisələri yalnız seçimi həqiqətən Nadir etdikdə
-`strategy: "nadir"` bildirir.
+Uğursuzluq davranışı açıqdır: vaxt aşımı (defolt 2000 ms), non-2xx, əlçatmaz host, səhv formalaşdırılmış cavab və ya hovuzdan kənar seçim `rules` qərarını həll edir və səbəb `NadirStrategy: fallback (…)` prefiksi ilə verilir. Uğursuz zəngdən sonra strategiya şəbəkəni 30 saniyə ərzində atlayır, beləliklə, kəsilmə hər sorğu üçün bir deyil, 30 saniyədə bir fasiləyə başa gəlir; 401, 402 və ya 403 (pis açar və ya boş balans) sonra 5 dəqiqə gözləyir. Marşrutlaşdırma hadisələri yalnız Nadir həqiqətən seçim etdikdə `strategy: "nadir"` bildirir.
 
-**Nə zaman istifadə etməli**: Müxtəlif model səviyyələrini (kiçik, orta və qabaqcıl
-model) əhatə edən hovuzda qarışıq çətinlikli trafik üçün, həmişə qabaqcıl modeldən istifadənin xərcini azaltmaq istədiyiniz zaman.
+**Nə vaxt istifadə etməli** : model səviyyələrini əhatə edən hovuzda qarışıq çətinlikli trafik (kiçik, orta və sərhəd modeli), burada həmişə sərhəd kəsmək istədiyiniz xərcdir.
 
-**Alternativ ad**: `nadir` (alternativ adı yoxdur)
+**ləqəb** : `nadir` (ləqəb yoxdur)
 
 ---
 
-### Fərdi marşrutlaşdırma strategiyaları
+#### 7. `decision` — qoşula bilən qərar verən modeli seçir
 
-İctimai API vasitəsilə öz `RouterStrategy` implementasiyanızı qeydiyyatdan keçirə bilərsiniz:
+`decision` soruşur a** qərar verən** hovuzdakı hansı model sorğuya uyğun gəlir, sonra hovuzu həmin modelə daraldır və `rules` əlaqəni seçməyə imkan verir (kvota, sağlamlıq və xərc hələ də hesabı seçir). Yönləndirici düymələri `config` nin yuxarısında (iş panelində yazılanlar) və ya `config.auto.routerStrategy` yanında `config.auto.decision` oturduqda qərar verən kombinin qərar blokunda — `config.decision` təyin edilir:
+
+| `decider`     | Kim cavab verir                                                                                                      | Ehtiyaclar                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), standart model `jev-latest`                       | `typesafe` bağlantısı və ya env açarı        |
+| `http`        | `baseUrl`-da öz qərarınız: `wire: "systemone"` (`{baseUrl}/v1/systemone`) və ya `"openai-chat"` (chat tamamlamaları) | `baseUrl` + `model`; açar isteğe bağlıdır    |
+| `combo-model` | provayder modellərinizdən biri, qaynaşma hakimi kimi prosesdə çağırılır                                              | `model` kimi `provider/model` (kombo yoxdur) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Sahələr (saxlama zamanı ciddi sxemlə təsdiqlənir və sorğu zamanı yenidən):
+
+- `decider` — `systemone`, `http` və ya `combo-model`.
+- `model` — TypeSafe modeli, URL-də qərar modeli və ya birləşmiş model çağırışının `provider/model` (200 simvola qədər).
+- yalnız `baseUrl` — `http` : 500 simvola qədər `http(s)` URL, etimadnamə, sorğu və ya fraqment olmadan. Bu OmniRoute (döngü + `PORT`) işarə edən URL rədd edilir.
+- yalnız `wire` — `http` : `systemone` (standart) və ya `openai-chat`.
+- `connectionId` — açarı istifadə edilən saxlanılan əlaqə (yalnız zəng edən API açarının icazə verilən əlaqələri daxilində). Onsuz, `systemone` `typesafe` bağlantısını oxuyur və hər bir şəbəkə qərarçısı `OMNIROUTE_DECISION_API_KEY` ə qayıdır. `apiKey` sahəsi yoxdur: açar heç vaxt kombinasiyada saxlanmır.
+- `timeoutMs` — tam, 100–5000, standart 2000.
+- `minConfidence` — 0–1; aşağı inamlı cavab `rules` -ə qayıdır (etibarsızlığı bildirən qərar verən 0 kimi sayılır).
+- `descriptions` — 50-yə qədər giriş (300-ə qədər açar, 1000 simvola qədər mətn), model id və ya `provider/model` ilə açar; təyin edilməmiş qeydlər yaradılan qiymət dərəcəsi təsvirini əldə edir.
+
+**bayraq.** `COMBO_DECISION_ROUTER_ENABLED` (defolt `false`) hər qərar verənin qapısını açır. O, söndürüldükdə, `decision` kombo etimadnaməni oxumur, zəng etmir və `rules` ilə marşrutlar; log `fallback (disabled)` deyir. Yalnız saxlanılan açar onu heç vaxt açmır. Qərar bloku olmayan kombinlər ümumiyyətlə təsirlənmir.
+
+**Qutudan nə qalır.** Yalnız son istifadəçi mesajının mətni (8000 simvola qədər; chat/Claude `messages` və ya Cavablar `input`) və onların təsviri ilə model identifikatorlarının menyusu. Heç vaxt sistem sorğusu, Cavablar `instructions`, alətlər, tarixçə, başlıqlar və ya hesab məlumatları. Şəbəkə zəngləri təkrar cəhdlər, yönləndirmələr və 64 KB cavab həddi olmadan provayderin gedən mühafizəçisindən keçir. `combo-model` zəngi yayımlanmır, alətsizdir, `temperature: 0`, 256-token büdcəsi ilə; qərar qəbulu daxilində başlayan qərar qəbul edilməz.
+
+**Failure behavior** is fail-open: any failure resolves to the `rules` decision, and the reason reads `decision(<decider>): fallback (<reason>)`, with `<reason>` one of `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` or `no_user_text`. After a timeout, HTTP error or network error the endpoint is skipped for 30 s. A successful pick reads `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. No URL, key, prompt or upstream body reaches the log.
+
+Kombinə qurucu bu sahələri marşrutlaşdırıcı strategiyası `decision` olduqda, yer tutucular kimi yaradılan təsvirlərlə göstərir.** Test qərarı** saxlanmamış parametrlərlə (eyni bayraq) bir dəfə `POST /api/combos/decision-preview` çağıran düymə.
+
+**Nə vaxt istifadə etməli** : Nadir tərəfindən deyil, seçdiyiniz klassifikator tərəfindən hər sorğuya görə seçilmiş səviyyənin seçilməsini istədiyiniz qarışıq çətinlik trafiki.
+
+**ləqəb** : `decision` (ləqəb yoxdur)
+
+---
+
+### Fərdi marşrutlaşdırıcı strategiyaları
+
+Siz ictimai API vasitəsilə öz `RouterStrategy` tətbiqinizi qeydiyyatdan keçirə bilərsiniz:
 
 ```ts
 import {
@@ -776,7 +876,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Marşrutlaşdırma məntiqinizi burada yazın
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -791,7 +891,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Sonra onu istifadə edin:
+Sonra istifadə edin:
 
 ```json
 {
@@ -804,18 +904,19 @@ Sonra onu istifadə edin:
 
 ---
 
-### Marşrutlaşdırma strategiyasının seçilməsi üzrə bələdçi
+### Router strategiyasının seçilməsi təlimatı
 
-| İstifadə ssenarisi          | Strategiya  | Səbəb                                     |
-| --------------------------- | ----------- | ----------------------------------------- |
-| Balanslaşdırılmış iş yükü   | `rules`     | Standart — bütün amilləri nəzərə alır     |
-| Xərci minimuma endirmək     | `cost`      | Həmişə ən ucuzunu seçir                   |
-| Gecikməni minimuma endirmək | `latency`   | Ən sürətli etibarlı provayderi seçir      |
-| Sərt SLO-lar                | `sla-aware` | p95/xəta/xərc hədlərinə əsasən filtrləyir |
-| Çoxgedişli söhbət           | `lkgp`      | Sessiya sabitliyi                         |
-| Qarışıq mürəkkəblik         | `nadir`     | Hər sorğu üçün model səviyyəsini seçir    |
+| İstifadə işi               | Strategiya  | Səbəb                                  |
+| -------------------------- | ----------- | -------------------------------------- |
+| Balanslaşdırılmış iş yükü  | `rules`     | Standart — bütün amilləri nəzərə alır  |
+| Xərcləri minimuma endirmək | `cost`      | Həmişə ən ucuzunu seçir                |
+| Gecikməni minimuma endir   | `latency`   | Ən sürətli etibarlı provayderi seçir   |
+| Ciddi SLOs                 | `sla-aware` | p95/error/cost hədləri üzrə filtrlər   |
+| Çox növbəli söhbət         | `lkgp`      | Sessiyaya yapışqanlıq                  |
+| Qarışıq çətinlik           | `nadir`     | Hər sorğu üçün model səviyyəsini seçir |
+| Öz təsnifatçısı            | `decision`  | Qərar verəniniz modeli seçir           |
 
-SLA-nı nəzərə alan sahələr:
+SLA-dan xəbərdar olan sahələr:
 
 ```json
 {
@@ -834,13 +935,20 @@ SLA-nı nəzərə alan sahələr:
 
 30-dan çox model 6 tapşırıq növü (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`) üzrə qiymətləndirilib. Joker simvol nümunələrini dəstəkləyir (məsələn, `*-coder` → yüksək kodlaşdırma balı).
 
-## Avtomatik variantların xülasəsi
+## Auto Variants Recap
 
-Sadə `auto` (standart) və `autoPrefix.ts` faylında elan edilmiş 6 `AutoVariant` dəyəri daxil olmaqla, **7 çağırıla bilən model ID-si** var:
+`AutoVariant` in `autoPrefix.ts` **7 dəyər** (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`) elan edir. `parseAutoPrefix()` tərəfindən
+`variant: undefined` kimi emal olunan yalın `auto` və iki düz tier örtüyü
+`auto/subscription` və `auto/thrifty` (`builtinCatalog.ts` daxilindəki
+`FLAT_TIER_OVERLAY_IDS`) ilə birlikdə **10 düz model ID-si** mövcuddur:
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` özü 6 dəyəri sadalayır; 7-ci seçim «variantsız» — sadə `auto` — olub, `parseAutoPrefix()` tərəfindən `variant: undefined` kimi emal edilir.)
+Bunlardan əlavə, `auto/<category>[:<tier>]` kompozisiyaları, model ailəsi ID-ləri (məsələn,
+`auto/claude-opus`) və `builtinCatalog.ts` daxilindəki `auto/best-*` / `auto/pro-*` ləqəbləri
+də həll olunur.
 
 ## Səviyyələrin Auto-Combo-ya uyğunluğu
 
@@ -864,27 +972,35 @@ xərc-keyfiyyət nisbəti optimal deyilsə, **Tier 2** üstün gəlir. Səviyyə
 
 Səviyyə tərifləri və provayder təsnifatı üçün [`docs/guides/TIERS.md`](../guides/TIERS.md) sənədinə baxın.
 
-## Test və Əhatə
+## Testlər və əhatə
 
-### Deterministik marşrutlaşdırma-qərar matrisi (`npm run test:combo:matrix`)
+### Deterministik marşrutlaşdırma-qərarı matrisi (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` marşrutlaşdırmanı sübut edir** qərar** ictimai strategiyaların o, istehzalı yuxarı axını ilə real kombinasiya boru kəməri vasitəsilə başdan sona əhatə edir. Əhatəyə daxildir:
+`tests/integration/combo-matrix/*.test.ts` real combo pipeline vasitəsilə, mock edilmiş upstream ilə başdan-başa əhatə etdiyi ictimai strategiyaların marşrutlaşdırma **qərarını** sübut edir.
 
-- Bütün 21 `ROUTING_STRATEGY_VALUES` strategiyası (sifarişli, ölçülmüş, qiymət, kontekst, birləşmə, …).
-- `quota-share` (daxili) end-to-end: DRR ədalətlilik + saturation deprioritization real `selectQuotaShareTarget` seam (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
-- `context-relay` hər bir hədəf sayı üzrə universal ötürülmə əhatəsi.
+Əhatə dairəsinə daxildir:
 
-Bu paket `--test-concurrency=1` və `--test-force-exit` ilə CI (`test:integration` işi) ilə işləyir, ona görə də deterministikdir və canlı etimadnaməsini tələb etmir.
+- 22 ictimai `ROUTING_STRATEGY_VALUES` strategiyasından 18-i (ordered, weighted, cost, context,
+  fusion, …); `quota-weighted`, `cache-optimized`, `pipeline` və `jev` matris tərəfindən yoxlanılmır və
+  öz unit test-lərinə əsaslanır.
+- `quota-share` (daxili) başdan-başa: real `selectQuotaShareTarget` seam-i
+  (`registerQuotaFetcher` / `setLKGP` /
+  `__setHeadroomSaturationFetcherForTests`) vasitəsilə DRR ədalətliliyi + saturation prioritetinin azaldılması.
+- Bütün hədəf sayları üzrə `context-relay` universal-handoff əhatəsi.
 
-### Qapalı canlı tüstü (NOT in CI — real provayderlər)
+Bu suite CI-də (`test:integration` job) `--test-concurrency=1` və
+`--test-force-exit` seçimləri ilə işləyir; buna görə deterministikdir və canlı credential-lar tələb etmir.
 
-| Əmr                                    | Nə edir                                                                            |
-| :------------------------------------- | :--------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` ilə prosesdə real marşrutlaşdırma; canlı OmniRoute DB snapshots |
-| `npm run test:combo:live:vps`          | HTTP canlı OmniRoute serverinə qarşı zənglər ( `COMBO_LIVE_BASE_URL` təyin edin)   |
-| `npm run test:combo:live:vps:failover` | Eynilə, qəsdən uğursuzluq ssenariləri ilə                                          |
+### Nəzarətli canlı smoke testləri (CI-DƏ DEYİL — real provider-lər)
 
-Bu tüstü testləri real tel yolunu həyata keçirir (kombo → provayderi → tamamlanması). Onlar CI dən bilərəkdən xaric edilirlər, çünki onlar canlı etimadnamələr və VPS girişi tələb edir.
+| Əmr                                    | Nə edir                                                                                                           |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` ilə prosesdaxili real marşrutlaşdırmanı icra edir; canlı OmniRoute DB-nin snapshot-ını yaradır |
+| `npm run test:combo:live:vps`          | Canlı OmniRoute serverinə HTTP çağırışları edir (`COMBO_LIVE_BASE_URL` təyin edin)                                |
+| `npm run test:combo:live:vps:failover` | Eyni əməliyyatı qəsdən yaradılmış failover ssenariləri ilə həyata keçirir                                         |
+
+Bu smoke testləri real wire yolunu (combo → provider → completion) yoxlayır. Onlar
+canlı credential-lar və VPS girişi tələb etdiyinə görə qəsdən CI-dan çıxarılıb.
 
 ---
 

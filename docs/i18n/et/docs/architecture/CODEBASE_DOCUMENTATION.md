@@ -4,18 +4,11 @@
 
 ---
 
-> **Versioon:** v3.8.51
-> **Viimati uuendatud:** 2026-06-28
-> **Sihtrühm:** Insenerid, kes panustavad OmniRoute’i või loovad selle peale integratsioone.
+> **Versioon:** v3.8.51** Publik:** Insenerid, kes panustavad OmniRoute või ehitavad selle peale integratsioone.
 >
-> Kõrgtaseme arhitektuuriskeemide ja iga alamsüsteemi aluseks olevate põhjenduste kohta lugege
-> faili [ARCHITECTURE.md](./ARCHITECTURE.md). Üksikute alamsüsteemide
-> (Auto Combo, MCP-server, A2A-server, Skills, Memory, Cloud Agents, Resilience,
-> Compression jne) põhjalikuma käsitluse leiate nende eraldi failidest selles `docs/` kataloogis.
+> Kõrgetasemeliste arhitektuuriskeemide ja iga alamsüsteemi põhjenduste kohta lugege [ARCHITECTURE.md](./ARCHITECTURE.md). Üksikute alamsüsteemide (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression jne) sügavate sukeldumiste jaoks vaadake nende spetsiaalseid faile selles `docs/` kataloogis.
 
-See fail kirjeldab, **mis on hoidlas praegu olemas**, et uus insener
-saaks kataloogipuus orienteeruda, mõista käitusaegset kihistust ja teada, kuhu koodi lisada,
-ilma uusi mooduleid välja mõtlemata.
+See fail kirjeldab** mis on hoidlas täna olemas** et uus insener saaks puus navigeerida, mõista käitusaja kihilisust ja teada, kuhu koodi lisada ilma uusi mooduleid leiutamata.
 
 ---
 
@@ -116,7 +109,7 @@ Tipptasemel segmendid `src/app/` all:
 
 #### 3.1.1 `src/app/(dashboard)/dashboard/` — UI lehed
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits` `logs`, `memory` `BootstrapBanner.tsx` `onboarding`, `playground`, `providers`, `search-tools`, `system`, `settings`, `skills`, `translator` `usage` pluss juur `webhooks`, `page.tsx`, `HomePageClient.tsx`.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits`, `logs` `memory`, `onboarding`, `playground`, `providers`, `search-tools`, `system` `settings` `skills`, `translator`, `usage` `webhooks` pluss juur `page.tsx`, `HomePageClient.tsx`, `BootstrapBanner.tsx`.
 
 #### 3.1.2 `src/app/api/` — Tipptasemel API rühmad
 
@@ -289,7 +282,7 @@ Nende moodulite kaudu importige alati andmed, sünkroonimine, OAuth, oskused, m�
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | Manustatud teenuste raamistik: `ServiceSupervisor.ts` (üldine lapseprotsessi järelevalve koos toiminguluku, helinapuhvri, tervisekontrolliga), `bootstrap.ts` (protsessitaseme registreerimine ja automaatne käivitamine), `registry.ts` (tööriista → järelevaataja kaart), `apiKey.ts` (AES-256-GCM võtmehoidla), `ringBuffer.ts` (perioodiline mudeli sünkroonimine), `modelSync.ts` tsirkulatsiooni logi (5 MB WebSocket sond), `healthCheck.ts`, `embedWsProxy.ts` (HTTP puhverserver), `types.ts` `installers/{ninerouter,cliproxy}.ts` Vaata `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                        |
 | `agentSkills/`    | Agent Skills catalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → writes `skills/{id}/SKILL.md`), `openapiParser.ts` (extracts REST endpoints from OpenAPI spec), `cliRegistryParser.ts` (extracts CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Consumed by REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), and A2A skill `list-capabilities`. See [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Oskuste raamistik: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, pluss `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `skills/`         | Oskuste raamistik: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (tagakirjutamise puhver)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `sync/`           | `bundle.ts`, `tokens.ts` (pilvesünkroonimine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `system/`         | Süsteemitasemel abilised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -321,13 +314,13 @@ Singleton SQLite andmebaas (`getDbInstance()` in `core.ts`, WAL journaling).** �
 
 > Allikas: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domeenimoodulid (igaühel on üks või mitu tabelit): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts` `domainState.ts`, `files.ts` `encryption.ts` `evals.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts` `tierConfig.ts` `providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`, `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `readCache.ts`, `upstreamProxy.ts`, `versionManager.ts` `webhooks.ts`
+Domeenimoodulid (igaühele kuulub üks või mitu tabelit): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts` `reasoningCache.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
 `migrations/` sisaldab 168 versiooniga `.sql` faili (idempotentsed, tehingupõhised) ja `migrationRunner.ts` käivitab selle alglaadimisel.
 
 Üleviimiste ajal loodud tabelid (kokku 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `key_value`, `files`, `hourly_usage_summary`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `request_detail_logs` `quota_snapshots` `reasoning_cache` `registered_keys` `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `provider_key_limits`, `tier_config`, `upstream_proxy_config`, `usage_history` `webhooks` `version_manager` pluss FTS5 virtuaalsed mäluotsingu tabelid) `tier_assignments`
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history` `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `key_value` `files` `hourly_usage_summary`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `request_detail_logs` `registered_keys` `reasoning_cache` `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments` `provider_nodes` `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (pluss FTS5 virtuaalsed mäluotsingu tabelid).
 
 ### 3,3 `src/domain/` — domeenikiht
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -428,9 +421,9 @@ open-sse/
 
 170 tipptasemel täiturimoodulit (`*.ts` miinus `base.ts`, `index.ts` ja testid — loendus `npm run check:docs-counts` mõõdud). Iga täituriklass laiendab `BaseExecutor` (`base.ts`) otse või läbi `DefaultExecutor` või mõne teise täituri; ülejäänud moodulid on pakkujapõhised abilised (tööriistaskeemid, fetch/TTS adapterid, keerdkäitlejad). Täitjate hulka kuuluvad:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations` `qoder`, pluss `devin-desktop`(jagatud identiteedi abimees) ja `claudeIdentity.ts` (register) `index.ts`
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `vertex`, pluss `devin-desktop`(jagatud identiteedi abimees) ja `claudeIdentity.ts` (register) `index.ts`
 
-> Märkus: pakkujaid, mida siin pole loetletud, teenindab `default.ts`, kasutades üldist OpenAI-ga ühilduvat täiturit. Täielik pakkujate kataloog (394 pakkujat) asub `src/shared/constants/providers.ts`.
+> Märkus: pakkujaid, mida siin pole loetletud, teenindab `default.ts`, kasutades üldist OpenAI-ga ühilduvat täiturit. Täielik pakkujate kataloog (541 pakkujat) asub `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Tähtsündmused (täielik nimekiri `open-sse/services/` all):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ainulaadset tööriista** `server.ts` juhtmega (45 kanoonilist `schemas/tools.ts` + mälu, oskused, GitHubi oskused, bassein, gamifitseerimine, pistikprogramm, Notion, Obsidian, kohaliku korpuse ja tihendusmoodulite — liit loendatakse `countUniqueMcpTools`).
+- **Tööriistad** `server.ts` juhtmega: kanooniline komplekt `schemas/tools.ts` pluss mälu, oskused, agendioskused, GitHubi oskused, bassein, mängimine, pistikprogramm, Notion, Obsidian, kohalik korpus, tihendus ja Rosebudi moodulid. `countUniqueMcpTools` loeb iga tööriista nime üks kord.
 - **3 transporti** : stdio, HTTP voogedastus, SSE.
-- **33 ulatust** jõustatakse käitusajal — põhiloendis `src/shared/constants/mcpScopes.ts`, täiskomplekt on iga tööriistamooduli deklareeritud ulatuste liit.
+- **Ulatused** jõustatakse käitusajal: põhiloend on `src/shared/constants/mcpScopes.ts` ja täiskomplekt on iga tööriistamooduli deklareeritud ulatuste liit.
 - Audititabel: `mcp_tool_audit` (asustatud `audit.ts`).
 - Failid: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, pluss testid `__tests__/`.
 - Täieliku tööriistakataloogi leiate saidilt [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -481,7 +474,7 @@ Pakkujate registrid (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-Voogesituse primitiivid ja pakkuja abilised: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts` `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
+Voogesituse primitiivid ja pakkuja abilised: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts` `usageTracking.ts` `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -566,36 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Jaotatud otstarbe järgi kuude alamkausta.
+Eesmärgi järgi korraldatud 6 alamkausta.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, lisaks kirjutuskaitstud PR-ide järelevalve abiskriptid
-  `ci-discriminate.sh` (liigitab PR-i nurjunud kontrollide signatuurid võrdlus-PR-i või
-  baasharu vigade probleemi põhjal enda põhjustatud / päritud / tundmatuteks) ja `audit-worktree.sh`
-  (muudetud failid, kaitstud pinnad, eemaldatud kontrollavaldused, vaigistamiste arv,
-  allesjäänud ajutised tsconfig-failid, PR-i HEAD võrrelduna kohaliku HEAD-iga — enne
-  töötaja PR-i aktsepteerimist).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, pluss kirjutuskaitstud PR lapsehoidja abistajad `ci-discriminate.sh` qr s PR Ebaõnnestunud kontrolli allkirjad oma / päritud / tundmatutesse PR või baaspunase probleemi suhtes) ja `audit-worktree.sh` (määrdunud failid, kaitstud pinnad, eemaldatud väited, mahasurumise loendurid, järelejäänud tmp tsconfigs, PR head vs kohalik HEAD — enne kui töötaja PR aktsepteeritakse).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` märgistab versioonid, mis on otseselt omistatud OmniRoute (3.6.x ja varasemad). Tšekk ignoreerib kuupäevi.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

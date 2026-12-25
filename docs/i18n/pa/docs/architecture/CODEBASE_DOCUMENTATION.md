@@ -4,18 +4,11 @@
 
 ---
 
-> **ਵਰਜਨ:** v3.8.51
-> **ਆਖਰੀ ਵਾਰ ਅੱਪਡੇਟ ਕੀਤਾ:** 2026-06-28
-> **ਪਾਠਕ:** OmniRoute ਵਿੱਚ ਯੋਗਦਾਨ ਪਾਉਣ ਵਾਲੇ ਜਾਂ ਇਸ ਦੇ ਉੱਪਰ ਇੰਟੀਗ੍ਰੇਸ਼ਨ ਬਣਾਉਣ ਵਾਲੇ ਇੰਜੀਨੀਅਰ।
+> **ਸੰਸਕਰਣ:** v3.8.51** ਦਰਸ਼ਕ:** ਇਸ ਦੇ ਸਿਖਰ 'ਤੇ OmniRoute ਜਾਂ ਬਿਲਡਿੰਗ ਏਕੀਕਰਣ ਵਿੱਚ ਯੋਗਦਾਨ ਪਾਉਣ ਵਾਲੇ ਇੰਜੀਨੀਅਰ।
 >
-> ਉੱਚ-ਪੱਧਰੀ ਆਰਕੀਟੈਕਚਰ ਡਾਇਗ੍ਰਾਮਾਂ ਅਤੇ ਹਰੇਕ ਸਬਸਿਸਟਮ ਦੇ ਪਿੱਛੇ ਦੇ ਤਰਕ ਲਈ,
-> [ARCHITECTURE.md](./ARCHITECTURE.md) ਪੜ੍ਹੋ। ਵੱਖ-ਵੱਖ ਸਬਸਿਸਟਮਾਂ
-> (Auto Combo, MCP ਸਰਵਰ, A2A ਸਰਵਰ, Skills, Memory, Cloud Agents, Resilience,
-> Compression, ਆਦਿ) ਬਾਰੇ ਡੂੰਘੀ ਜਾਣਕਾਰੀ ਲਈ ਇਸ `docs/` ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਉਹਨਾਂ ਦੀਆਂ ਸਮਰਪਿਤ ਫ਼ਾਈਲਾਂ ਵੇਖੋ।
+> ਉੱਚ-ਪੱਧਰੀ ਆਰਕੀਟੈਕਚਰ ਚਿੱਤਰਾਂ ਅਤੇ ਹਰੇਕ ਸਬ-ਸਿਸਟਮ ਦੇ ਪਿੱਛੇ ਤਰਕ ਲਈ, [ARCHITECTURE.md](./ARCHITECTURE.md) ਪੜ੍ਹੋ। ਵਿਅਕਤੀਗਤ ਸਬ-ਸਿਸਟਮ (ਆਟੋ ਕੰਬੋ, MCP ਸਰਵਰ, A2A ਸਰਵਰ, ਹੁਨਰ, ਮੈਮੋਰੀ, ਕਲਾਉਡ ਏਜੰਟ, ਲਚਕੀਲੇਪਨ, ਕੰਪਰੈਸ਼ਨ, ਆਦਿ) 'ਤੇ ਡੂੰਘੀ ਗੋਤਾਖੋਰੀ ਲਈ ਇਸ `docs/` ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਉਹਨਾਂ ਦੀਆਂ ਸਮਰਪਿਤ ਫਾਈਲਾਂ ਦੇਖੋ।
 
-ਇਹ ਫ਼ਾਈਲ ਦੱਸਦੀ ਹੈ ਕਿ **ਅੱਜ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕੀ ਮੌਜੂਦ ਹੈ**, ਤਾਂ ਜੋ ਕੋਈ ਨਵਾਂ ਇੰਜੀਨੀਅਰ
-ਟ੍ਰੀ ਵਿੱਚ ਆਸਾਨੀ ਨਾਲ ਨੈਵੀਗੇਟ ਕਰ ਸਕੇ, ਰਨਟਾਈਮ ਲੇਅਰਿੰਗ ਨੂੰ ਸਮਝ ਸਕੇ, ਅਤੇ ਨਵੇਂ ਮੋਡੀਊਲ ਬਣਾਏ ਬਿਨਾਂ
-ਇਹ ਜਾਣ ਸਕੇ ਕਿ ਕੋਡ ਕਿੱਥੇ ਜੋੜਨਾ ਹੈ।
+ਇਹ ਫਾਈਲ ਦੱਸਦੀ ਹੈ** ਅੱਜ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕੀ ਮੌਜੂਦ ਹੈ** ਤਾਂ ਜੋ ਇੱਕ ਨਵਾਂ ਇੰਜੀਨੀਅਰ ਟ੍ਰੀ ਨੂੰ ਨੈਵੀਗੇਟ ਕਰ ਸਕੇ, ਰਨਟਾਈਮ ਲੇਅਰਿੰਗ ਨੂੰ ਸਮਝ ਸਕੇ, ਅਤੇ ਇਹ ਜਾਣ ਸਕੇ ਕਿ ਨਵੇਂ ਮੋਡੀਊਲ ਦੀ ਖੋਜ ਕੀਤੇ ਬਿਨਾਂ ਕੋਡ ਕਿੱਥੇ ਜੋੜਨਾ ਹੈ।
 
 ---
 
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `services/`       | ਏਮਬੇਡਡ ਸੇਵਾਵਾਂ ਫਰੇਮਵਰਕ: `ServiceSupervisor.ts` (ਆਪ੍ਰੇਸ਼ਨ ਲਾਕ, ਰਿੰਗ ਬਫਰ, ਹੈਲਥ ਚੈਕਰ ਦੇ ਨਾਲ ਆਮ ਚਾਈਲਡ-ਪ੍ਰੋਸੈਸ ਸੁਪਰਵਾਈਜ਼ਰ), `bootstrap.ts` (ਪ੍ਰਕਿਰਿਆ-ਪੱਧਰ ਦੀ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਅਤੇ ਆਟੋ-ਸਟਾਰਟ), `registry.ts` (ਟੂਲ → ਸੁਪਰਵਾਈਜ਼ਰ ਮੈਪ), `apiKey.ts` (AES-256-GCM ਕੀ ਸਟੋਰ), `modelSync.ts` (ਪੀਰੀਅਡਿਕ bzqzuff ਮਾਡਲ), `ringBuffer.ts` ( MB bzqzuff ਮਾਡਲ), `healthCheck.ts` (HTTP ਹੈਲਥ ਪੜਤਾਲ), `types.ts`, `embedWsProxy.ts` (WebSocket ਪ੍ਰੌਕਸੀ), `installers/{ninerouter,cliproxy}.ts`। `docs/frameworks/EMBEDDED-SERVICES.md` ਦੇਖੋ                                                                                                                                                         |
 | `agentSkills/`    | ਏਜੰਟ ਸਕਿੱਲ ਕੈਟਾਲਾਗ + ਜਨਰੇਟਰ: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` ਲਿਖਦਾ ਹੈ), `openapiParser.ts` ( OpenAPI ਸਪੇਕ ਤੋਂ REST ਅੰਤ ਬਿੰਦੂ ਕੱਢਦਾ ਹੈ), `cliRegistryParser.ts` ( bin/cli-registryZodCLI ਉਪ-ਕਮਾਂਡ ਕੱਢਦਾ ਹੈ , `schemas.ts` ), , AgentSkillSchema, ListQuerySchema), GenerateBodySchema(AgentSkill, SkillCoverageSchema, SkillCoverage, SkillMarkdownGeneratorReport `types.ts` REST ਰੂਟਸ (`/api/agent-skills/*`), MCP ਟੂਲਸ (`omniroute_agent_skills_*`), ਅਤੇ A2A ਹੁਨਰ `list-capabilities` ਦੁਆਰਾ ਖਪਤ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) ਦੇਖੋ. |
-| `skills/`         | ਹੁਨਰ ਫਰੇਮਵਰਕ: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, ਪਲੱਸ `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `skills/`         | ਹੁਨਰ ਫਰੇਮਵਰਕ: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `spend/`          | `batchWriter.ts` (ਰਾਈਟ-ਬੈਕ ਬਫਰ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `sync/`           | `bundle.ts`, `tokens.ts` (ਕਲਾਊਡ ਸਿੰਕ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `system/`         | ਸਿਸਟਮ-ਪੱਧਰ ਦੇ ਸਹਾਇਕ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -327,7 +320,7 @@ Route → CORS preflight → Zod body validation → optional auth
 
 ਮਾਈਗ੍ਰੇਸ਼ਨ (ਕੁੱਲ 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions` `memories` `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs` `model_combo_mappings` `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state` `upstream_proxy_config` `eval_cases` `sync_tokens` `eval_runs` `tier_config` `eval_suites` FTS5 `files` `request_detail_logs` `hourly_usage_summary`, `provider_connections` `routing_decisions` `provider_nodes` `semantic_cache` `proxy_assignments` `session_account_affinity` `proxy_logs` `skill_executions` `proxy_registry` `tier_assignments` `quota_snapshots` `webhooks` `reasoning_cache` `version_manager` `registered_keys` `mcp_tool_audit` `provider_key_limits` `key_value` `usage_history` `skills`
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions` `memories` `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs` `model_combo_mappings` `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains` `version_manager` `domain_lockout_state` `upstream_proxy_config` `eval_cases` `sync_tokens` `eval_runs` `tier_config` `eval_suites`, `files` `request_detail_logs` `hourly_usage_summary`, `provider_connections` FTS5 `provider_nodes` `semantic_cache` `proxy_assignments` `skills` `proxy_logs` `skill_executions` `proxy_registry` `tier_assignments` `quota_snapshots` `webhooks` `reasoning_cache` `routing_decisions` `registered_keys` `mcp_tool_audit` `provider_key_limits` `key_value` `usage_history` `session_account_affinity`
 
 ### 3.3 `src/domain/` — ਡੋਮੇਨ ਪਰਤ
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,13 +423,13 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, ਪਲੱਸ `claudeIdentity.ts` (ਸਾਂਝੀ ਪਛਾਣ ਸਹਾਇਕ) ਅਤੇ `index.ts` (ਰਜਿਸਟਰੀ) `devin-desktop`
 
-> ਨੋਟ: ਇੱਥੇ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ `default.ts` ਦੁਆਰਾ ਆਮ OpenAI- ਅਨੁਕੂਲ ਐਗਜ਼ੀਕਿਊਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੇਵਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਪੂਰਾ ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ (394 ਪ੍ਰਦਾਤਾ) `src/shared/constants/providers.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।
+> ਨੋਟ: ਇੱਥੇ ਸੂਚੀਬੱਧ ਪ੍ਰਦਾਤਾਵਾਂ ਨੂੰ `default.ts` ਦੁਆਰਾ ਆਮ OpenAI- ਅਨੁਕੂਲ ਐਗਜ਼ੀਕਿਊਟਰ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਸੇਵਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਪੂਰਾ ਪ੍ਰਦਾਤਾ ਕੈਟਾਲਾਗ (541 ਪ੍ਰਦਾਤਾ) `src/shared/constants/providers.ts` ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।
 
 ### 4.3 `open-sse/translator/`
 
 ਹੱਬ-ਐਂਡ-ਸਪੋਕ ਅਨੁਵਾਦ (OpenAI ਹੱਬ ਹੈ)।
 
-- **9 ਬੇਨਤੀ ਅਨੁਵਾਦਕਾਂ** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 ਅਨੁਵਾਦਕਾਂ ਦੀ ਬੇਨਤੀ ਕਰੋ** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
 - **9 ਜਵਾਬ ਅਨੁਵਾਦਕ** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **9 ਸਹਾਇਕ** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, ਪਲੱਸ ਸਹਾਇਕ ਟੈਸਟ।
 - **ਚਿੱਤਰ ਸਹਾਇਕ** (`translator/image/sizeMapper.ts`)
@@ -468,9 +461,9 @@ open-sse/
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ਵਿਲੱਖਣ ਸਾਧਨ** `server.ts` ਵਿੱਚ ਵਾਇਰਡ ( `schemas/tools.ts` + ਮੈਮੋਰੀ ਵਿੱਚ 45 ਕੈਨੋਨੀਕਲ, ਹੁਨਰ, GitHub-ਹੁਨਰ, ਪੂਲ, ਗੇਮੀਫਿਕੇਸ਼ਨ, ਪਲੱਗਇਨ, Notion, Obsidian, ਲੋਕਲ-ਕਾਰਪਸ ਅਤੇ ਕੰਪਰੈਸ਼ਨ ਮੋਡੀਊਲ — ਯੂਨੀਅਨ `countUniqueMcpTools` ਦੁਆਰਾ ਗਿਣਿਆ ਜਾਂਦਾ ਹੈ)।
+- **ਸੰਦ** `server.ts` ਵਿੱਚ ਵਾਇਰਡ: `schemas/tools.ts` ਵਿੱਚ ਕੈਨੋਨੀਕਲ ਸੈੱਟ ਪਲੱਸ ਮੈਮੋਰੀ, ਹੁਨਰ, ਏਜੰਟ-ਹੁਨਰ, GitHub-ਹੁਨਰ, ਪੂਲ, ਗੇਮੀਫਿਕੇਸ਼ਨ, ਪਲੱਗਇਨ, Notion, Obsidian, ਲੋਕਲ-ਕਾਰਪਸ, ਕੰਪਰੈਸ਼ਨ ਅਤੇ ਰੋਜ਼ਬਡ ਮੋਡੀਊਲ। `countUniqueMcpTools` ਹਰੇਕ ਟੂਲ ਨਾਮ ਨੂੰ ਇੱਕ ਵਾਰ ਗਿਣਦਾ ਹੈ।
 - **3 ਆਵਾਜਾਈ** : stdio, HTTP ਸਟ੍ਰੀਮ ਕਰਨ ਯੋਗ, SSE।
-- **33 ਸਕੋਪ** `src/shared/constants/mcpScopes.ts` ਵਿੱਚ ਰਨਟਾਈਮ — ਅਧਾਰ ਸੂਚੀ ਵਿੱਚ ਲਾਗੂ ਕੀਤਾ ਗਿਆ, ਪੂਰਾ ਸੈੱਟ ਹਰੇਕ ਟੂਲ ਮੋਡੀਊਲ ਦੁਆਰਾ ਘੋਸ਼ਿਤ ਕੀਤੇ ਗਏ ਸਕੋਪਾਂ ਦਾ ਸੰਘ ਹੈ।
+- **ਦਾਇਰੇ** ਰਨਟਾਈਮ 'ਤੇ ਲਾਗੂ ਕੀਤਾ ਗਿਆ: ਅਧਾਰ ਸੂਚੀ `src/shared/constants/mcpScopes.ts` ਵਿੱਚ ਹੈ, ਅਤੇ ਪੂਰਾ ਸੈੱਟ ਹਰੇਕ ਟੂਲ ਮੋਡੀਊਲ ਦੁਆਰਾ ਘੋਸ਼ਿਤ ਕੀਤੇ ਗਏ ਸਕੋਪਾਂ ਦਾ ਯੂਨੀਅਨ ਹੈ।
 - ਆਡਿਟ ਸਾਰਣੀ: `mcp_tool_audit` ( `audit.ts` ਦੁਆਰਾ ਆਬਾਦੀ)।
 - ਫਾਈਲਾਂ: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, ਪਲੱਸ `__tests__/` ਦੇ ਅਧੀਨ ਟੈਸਟ।
 - ਪੂਰੇ ਟੂਲ ਕੈਟਾਲਾਗ ਲਈ [MCP-SERVER.md](../frameworks/MCP-SERVER.md) ਦੇਖੋ।
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-ਸਟ੍ਰੀਮਿੰਗ ਮੁੱਢਲੇ ਅਤੇ ਪ੍ਰਦਾਤਾ ਸਹਾਇਕ: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts` `logger.ts` `error.ts` `requestLogger.ts`, `sleep.ts` `ollamaTransform.ts`
+ਸਟ੍ਰੀਮਿੰਗ ਮੁੱਢਲੇ ਅਤੇ ਪ੍ਰਦਾਤਾ ਸਹਾਇਕ: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `progressTracker.ts` `usageTracking.ts`, `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-ਉਦੇਸ਼ ਅਨੁਸਾਰ 6 ਸਬਫੋਲਡਰਾਂ ਵਿੱਚ ਵਿਵਸਥਿਤ।
+ਉਦੇਸ਼ ਦੁਆਰਾ 6 ਸਬਫੋਲਡਰਾਂ ਵਿੱਚ ਸੰਗਠਿਤ.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`।
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, ਨਾਲ ਹੀ ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ PR ਨਿਗਰਾਨੀ ਸਹਾਇਕ
-  `ci-discriminate.sh` (ਕਿਸੇ PR ਦੇ ਅਸਫਲ ਜਾਂਚ ਦਸਤਖਤਾਂ ਨੂੰ ਇੱਕ ਹਵਾਲਾ PR ਜਾਂ base-red ਮੁੱਦੇ ਦੇ ਮੁਕਾਬਲੇ ਆਪਣੇ / ਵਿਰਾਸਤ ਵਿੱਚ ਮਿਲੇ /
-  ਅਣਜਾਣ ਵਜੋਂ ਵਰਗੀਕ੍ਰਿਤ ਕਰਦਾ ਹੈ) ਅਤੇ `audit-worktree.sh`
-  (ਗੰਦੇ ਫ਼ਾਈਲਾਂ, ਸੁਰੱਖਿਅਤ ਸਤਹਾਂ, ਹਟਾਏ ਗਏ asserts, suppression ਗਿਣਤੀਆਂ, ਬਚੇ ਹੋਏ
-  ਅਸਥਾਈ tsconfigs, PR head ਬਨਾਮ ਸਥਾਨਕ HEAD — ਕਿਸੇ worker ਦਾ PR ਸਵੀਕਾਰ ਕੀਤੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ)।
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`।
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`।
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`।
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`।
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, ਪਲੱਸ ਸਿਰਫ਼ ਪੜ੍ਹਨ ਲਈ ਇੱਕ PR `ci-discriminate.sh` PR ਅਧਾਰ-ਲਾਲ ਮੁੱਦੇ ਦੇ ਵਿਰੁੱਧ ਆਪਣੇ / ਵਿਰਾਸਤ ਵਿੱਚ / ਅਣਜਾਣ ਵਿੱਚ PR ਦੀ ਅਸਫਲਤਾ ਦੀ ਜਾਂਚ ਕਰੋ) ਅਤੇ `audit-worktree.sh` (ਗੰਦੀਆਂ ਫਾਈਲਾਂ, ਸੁਰੱਖਿਅਤ ਸਤਹਾਂ, ਹਟਾਏ ਗਏ ਦਾਅਵੇ, ਦਮਨ ਦੀ ਗਿਣਤੀ, ਬਚੇ ਹੋਏ tmp tsconfigs, PR head vs local HEAD — ਇੱਕ ਕਰਮਚਾਰੀ ਦੇ PR ਸਵੀਕਾਰ ਕੀਤੇ ਜਾਣ ਤੋਂ ਪਹਿਲਾਂ)।
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` ਫਲੈਗ ਸੰਸਕਰਣ ਸਪੱਸ਼ਟ ਤੌਰ 'ਤੇ OmniRoute (3.6.x ਅਤੇ ਇਸ ਤੋਂ ਪਹਿਲਾਂ) ਨਾਲ ਸੰਬੰਧਿਤ ਹਨ। ਚੈੱਕ ਮਿਤੀਆਂ ਨੂੰ ਨਜ਼ਰਅੰਦਾਜ਼ ਕਰਦਾ ਹੈ।
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

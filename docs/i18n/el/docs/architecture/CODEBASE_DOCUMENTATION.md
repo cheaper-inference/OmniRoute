@@ -5,19 +5,15 @@
 ---
 
 > **Έκδοση:** v3.8.51
-> **Τελευταία ενημέρωση:** 2026-06-28
-> **Απευθύνεται σε:** Μηχανικούς που συνεισφέρουν στο OmniRoute ή αναπτύσσουν ενσωματώσεις πάνω σε αυτό.
+> **Απευθύνεται σε:** Μηχανικούς που συνεισφέρουν στο OmniRoute ή δημιουργούν ενσωματώσεις πάνω σε αυτό.
 >
 > Για διαγράμματα αρχιτεκτονικής υψηλού επιπέδου και το σκεπτικό πίσω από κάθε υποσύστημα, διαβάστε το
 > [ARCHITECTURE.md](./ARCHITECTURE.md). Για λεπτομερείς αναλύσεις μεμονωμένων υποσυστημάτων
-> (Auto Combo, διακομιστής MCP, διακομιστής A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression κ.λπ.), ανατρέξτε στα αντίστοιχα αρχεία τους σε αυτόν τον κατάλογο `docs/`.
+> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
+> Compression κ.λπ.), δείτε τα αντίστοιχα αρχεία στον κατάλογο `docs/`.
 
 Αυτό το αρχείο περιγράφει **τι υπάρχει σήμερα στο αποθετήριο**, ώστε ένας νέος μηχανικός
-να μπορεί να περιηγηθεί στη δομή καταλόγων, να κατανοήσει τη διαστρωμάτωση του περιβάλλοντος εκτέλεσης και να γνωρίζει πού να προσθέσει κώδικα
-χωρίς να επινοήσει νέες λειτουργικές μονάδες.
-
----
+να μπορεί να περιηγηθεί στη δενδρική δομή, να κατανοήσει τα επίπεδα του runtime και να γνωρίζει πού να προσθέσει κώδικα χωρίς να δημιουργεί νέα modules.
 
 ## 1. Τεχνολογική Στοίβα
 
@@ -302,7 +298,7 @@ v1/
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `services/`       | Πλαίσιο ενσωματωμένων υπηρεσιών: `ServiceSupervisor.ts` (γενικός επόπτης θυγατρικών διεργασιών με κλείδωμα λειτουργιών, κυκλικό buffer και έλεγχο εύρυθμης λειτουργίας), `bootstrap.ts` (καταχώριση σε επίπεδο διεργασίας και αυτόματη εκκίνηση), `registry.ts` (αντιστοίχιση εργαλείων → εποπτών), `apiKey.ts` (χώρος αποθήκευσης κλειδιών AES-256-GCM), `modelSync.ts` (περιοδικός συγχρονισμός μοντέλων), `ringBuffer.ts` (κυκλικό buffer αρχείων καταγραφής 5 MB), `healthCheck.ts` (έλεγχος εύρυθμης λειτουργίας HTTP), `types.ts`, `embedWsProxy.ts` (διακομιστής μεσολάβησης WebSocket), `installers/{ninerouter,cliproxy}.ts`. Δείτε το `docs/frameworks/EMBEDDED-SERVICES.md`                                            |
 | `agentSkills/`    | Κατάλογος και γεννήτρια δεξιοτήτων πρακτόρων: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → εγγράφει το `skills/{id}/SKILL.md`), `openapiParser.ts` (εξάγει REST endpoints από την προδιαγραφή OpenAPI), `cliRegistryParser.ts` (εξάγει υποεντολές CLI από το bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Χρησιμοποιείται από διαδρομές REST (`/api/agent-skills/*`), εργαλεία MCP (`omniroute_agent_skills_*`) και τη δεξιότητα A2A `list-capabilities`. Δείτε το [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, καθώς και το `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skills/`         | Πλαίσιο δεξιοτήτων: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `spend/`          | `batchWriter.ts` (buffer εγγραφής με καθυστερημένη εγγραφή)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Συγχρονισμός Cloud)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `system/`         | Βοηθητικά στοιχεία επιπέδου συστήματος                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -456,8 +452,8 @@ server/
 
 ## 4. `open-sse/` — Χώρος εργασίας μηχανής ροής
 
-Ξεχωριστός χώρος εργασίας npm που δημοσιεύεται ως `@omniroute/open-sse`. Αναλαμβάνει την
-επεξεργασία αιτημάτων, τους executors, τους μεταφραστές, τις υπηρεσίες, τον transformer και τον διακομιστή MCP.
+Ξεχωριστός χώρος εργασίας npm που δημοσιεύεται ως `@omniroute/open-sse`. Είναι υπεύθυνος για την
+επεξεργασία αιτημάτων, τους executors, τους translators, τις υπηρεσίες, τον transformer και τον διακομιστή MCP.
 
 ```
 open-sse/
@@ -472,111 +468,108 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Σκοπός                                                                                             |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Κύρια διοχέτευση συνομιλίας (cache, περιορισμός ρυθμού, δρομολόγηση combo, αποστολή στον executor) |
-| `responsesHandler.ts`   | Σημείο εισόδου του OpenAI Responses API                                                            |
-| `embeddings.ts`         | Ενσωματώσεις                                                                                       |
-| `imageGeneration.ts`    | Δημιουργία εικόνων                                                                                 |
-| `audioSpeech.ts`        | Μετατροπή κειμένου σε ομιλία                                                                       |
-| `audioTranscription.ts` | Μετατροπή ομιλίας σε κείμενο                                                                       |
-| `videoGeneration.ts`    | Δημιουργία βίντεο                                                                                  |
-| `musicGeneration.ts`    | Δημιουργία μουσικής                                                                                |
-| `rerank.ts`             | Επανακατάταξη                                                                                      |
-| `moderations.ts`        | Εποπτεία                                                                                           |
-| `search.ts`             | Αναζήτηση στον ιστό                                                                                |
-| `sseParser.ts`          | Αναλυτής συμβάντων SSE                                                                             |
-| `usageExtractor.ts`     | Εξαγωγή μετρήσεων token από ροές upstream                                                          |
-| `responseSanitizer.ts`  | Αφαίρεση θορύβου ειδικού για κάθε πάροχο                                                           |
-| `responseTranslator.ts` | Διασύνδεση μεταξύ της απόκρισης του παρόχου και του επιπέδου μετάφρασης                            |
+| Handler                 | Σκοπός                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Κύρια ροή συνομιλίας (cache, περιορισμός ρυθμού, δρομολόγηση συνδυασμών, dispatch executor) |
+| `responsesHandler.ts`   | Σημείο εισόδου OpenAI Responses API                                                         |
+| `embeddings.ts`         | Embeddings                                                                                  |
+| `imageGeneration.ts`    | Δημιουργία εικόνων                                                                          |
+| `audioSpeech.ts`        | Μετατροπή κειμένου σε ομιλία                                                                |
+| `audioTranscription.ts` | Μετατροπή ομιλίας σε κείμενο                                                                |
+| `videoGeneration.ts`    | Δημιουργία βίντεο                                                                           |
+| `musicGeneration.ts`    | Δημιουργία μουσικής                                                                         |
+| `rerank.ts`             | Επανακατάταξη                                                                               |
+| `moderations.ts`        | Εποπτεία                                                                                    |
+| `search.ts`             | Αναζήτηση στον ιστό                                                                         |
+| `sseParser.ts`          | Parser συμβάντων SSE                                                                        |
+| `usageExtractor.ts`     | Εξαγωγή του πλήθους token από upstream ροές                                                 |
+| `responseSanitizer.ts`  | Αφαίρεση θορύβου ειδικού για τον πάροχο                                                     |
+| `responseTranslator.ts` | Σύνδεση μεταξύ της απόκρισης του παρόχου και του επιπέδου translator                        |
 
 ### 4.2 `open-sse/executors/`
 
-170 λειτουργικές μονάδες executor ανώτατου επιπέδου (`*.ts` μείον `base.ts`, `index.ts` και tests — ο αριθμός
-μετριέται από το `npm run check:docs-counts`). Κάθε κλάση executor επεκτείνει το `BaseExecutor` (`base.ts`),
-άμεσα ή μέσω των `DefaultExecutor` ή κάποιου άλλου executor· οι υπόλοιπες μονάδες είναι βοηθητικές μονάδες ανά πάροχο
-(σχήματα εργαλείων, adapters fetch/TTS, handlers ιδιαιτεροτήτων). Οι executors περιλαμβάνουν:
+170 modules executor ανώτατου επιπέδου (`*.ts` μείον τα `base.ts`, `index.ts` και τα tests — το πλήθος
+μετράται από το `npm run check:docs-counts`). Κάθε κλάση executor επεκτείνει το `BaseExecutor` (`base.ts`),
+άμεσα ή μέσω του `DefaultExecutor` ή κάποιου άλλου executor· τα υπόλοιπα modules είναι βοηθητικά
+ανά πάροχο (σχήματα εργαλείων, adapters fetch/TTS, χειριστές ιδιαιτεροτήτων). Οι executors περιλαμβάνουν:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
 `pollinations`, `qoder`, `vertex`, `devin-desktop`, καθώς και τα `claudeIdentity.ts`
-(κοινόχρηστη βοηθητική μονάδα ταυτότητας) και `index.ts` (μητρώο).
+(κοινόχρηστο βοηθητικό ταυτότητας) και `index.ts` (μητρώο).
 
-> Σημείωση: οι πάροχοι που δεν αναφέρονται εδώ εξυπηρετούνται από το `default.ts` με χρήση του γενικού
-> executor που είναι συμβατός με το OpenAI. Ο πλήρης κατάλογος παρόχων (394 πάροχοι) βρίσκεται στο
+> Σημείωση: οι πάροχοι που δεν αναφέρονται εδώ εξυπηρετούνται από το `default.ts`, χρησιμοποιώντας τον γενικό
+> Εκτελεστής συμβατός με OpenAI. Ο πλήρης κατάλογος παρόχων (541 πάροχοι) ζει
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Μετάφραση τύπου hub-and-spoke (το OpenAI είναι το hub).
+Μετάφραση τύπου hub-and-spoke (το OpenAI είναι ο κόμβος).
 
-- **9 μεταφραστές αιτημάτων** (`translator/request/`):
+- **9 translators αιτημάτων** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
   `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
   `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 μεταφραστές αποκρίσεων** (`translator/response/`):
+- **9 translators αποκρίσεων** (`translator/response/`):
   `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`,
-  `openai-to-claude`.
-- **9 βοηθητικές μονάδες** (`translator/helpers/`):
+  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 helpers** (`translator/helpers/`):
   `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
   `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, καθώς και
-  tests βοηθητικών μονάδων.
-- **Βοηθητικές μονάδες εικόνων** (`translator/image/sizeMapper.ts`).
-- Ανώτατο επίπεδο: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+  tests των helpers.
+- **Helpers εικόνων** (`translator/image/sizeMapper.ts`).
+- Ανώτατου επιπέδου: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Μετατροπέας βασισμένος στο `TransformStream` για Responses API ↔ Chat
+- `responsesTransformer.ts` — Μετατροπέας βασισμένος σε `TransformStream` για Responses API ↔ Chat
   Completions (χρησιμοποιείται από το catch-all της διαδρομής `responses/`).
 
 ### 4.5 `open-sse/services/`
 
 Κύρια σημεία (η πλήρης λίστα βρίσκεται στο `open-sse/services/`):
 
-| Αφορά                 | Αρχεία                                                                                                                                                                                                                                                   |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Δρομολόγηση Combo     | `combo.ts` (22 στρατηγικές), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
-| Μηχανή Auto Combo     | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ανθεκτικότητα         | `accountFallback.ts` (περίοδος ψύξης + αποκλεισμός), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                               |
-| Ποσοστώσεις           | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Προσωρινή αποθήκευση  | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Ευφυΐα δρομολόγησης   | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Διαχείριση μοντέλων   | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Συμπίεση              | `compression/` — πλήρης διασύνδεση της μηχανής συμπίεσης                                                                                                                                                                                                 |
-| Διακριτικά + συνεδρία | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Επίπεδο / manifest    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / δίκτυο           | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Παρτίδες              | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Χρήση                 | `usage.ts`                                                                                                                                                                                                                                               |
+| Ανησυχία                     | Αρχεία                                                                                                                                                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Δρομολόγηση combo            | `combo.ts` (22 στρατηγικές), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
+| Μηχανή Auto Combo            | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Ανθεκτικότητα                | `accountFallback.ts` (περίοδος αναμονής + αποκλεισμός), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                            |
+| Ποσοστώσεις                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Προσωρινή αποθήκευση         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Ευφυΐα δρομολόγησης          | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Διαχείριση μοντέλων          | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Συμπίεση                     | `compression/` — πλήρης διασύνδεση της μηχανής συμπίεσης                                                                                                                                                                                                 |
+| Token + περίοδος λειτουργίας | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Επίπεδο / manifest           | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / δίκτυο                  | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Παρτίδες                     | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Χρήση                        | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 μοναδικά εργαλεία** συνδεδεμένα στο `server.ts` (45 κανονικά στο `schemas/tools.ts` +
-  μονάδες μνήμης, δεξιοτήτων, δεξιοτήτων GitHub, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus και compression — η ένωση υπολογίζεται από το `countUniqueMcpTools`).
-- **3 μεταφορές**: stdio, HTTP Streamable, SSE.
-- **33 πεδία εμβέλειας** που επιβάλλονται κατά τον χρόνο εκτέλεσης — η βασική λίστα βρίσκεται στο `src/shared/constants/mcpScopes.ts`, ενώ το πλήρες σύνολο είναι η ένωση των πεδίων εμβέλειας που δηλώνονται από κάθε μονάδα εργαλείων.
+- **Εργαλεία** ενσύρματο σε `server.ts`: το κανονικό σύνολο στο `schemas/tools.ts` συν τις μονάδες μνήμης, δεξιοτήτων, δεξιοτήτων πρακτόρων, δεξιοτήτων GitHub, πισίνας, παιχνιδιών, πρόσθετων, Notion, Obsidian, τοπικού σώματος, συμπίεσης και Rosebud. `countUniqueMcpTools` μετράει κάθε όνομα εργαλείου μία φορά.
+- **3 transports**: stdio, HTTP Streamable, SSE.
+- **Πεδίο εφαρμογής** επιβάλλεται κατά το χρόνο εκτέλεσης: η λίστα βάσης είναι σε `src/shared/constants/mcpScopes.ts` και το πλήρες σύνολο είναι η ένωση των πεδίων που δηλώνονται από κάθε λειτουργική μονάδα.
 - Πίνακας ελέγχου: `mcp_tool_audit` (συμπληρώνεται από το `audit.ts`).
 - Αρχεία: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  καθώς και δοκιμές στο `__tests__/`.
+  καθώς και δοκιμές στον κατάλογο `__tests__/`.
 - Δείτε το [MCP-SERVER.md](../frameworks/MCP-SERVER.md) για τον πλήρη κατάλογο εργαλείων.
 
 ### 4.7 `open-sse/config/`
 
 Μητρώα παρόχων (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), μητρώα μοντέλων ανά μορφότυπο (`audioRegistry.ts`,
+`providerHeaderProfiles.ts`), μητρώα μοντέλων ανά μορφή (`audioRegistry.ts`,
 `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
 `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-βοηθητικά ταυτοποίησης (`codexIdentity.ts`, `codexInstructions.ts`,
+βοηθητικά ταυτότητας (`codexIdentity.ts`, `codexInstructions.ts`,
 `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
 `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
 βοηθητικά διαπιστευτηρίων (`credentialLoader.ts`, `codexClient.ts`) και προσαρμογείς
@@ -586,7 +579,7 @@ cloud (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
 
 ### 4.8 `open-sse/utils/`
 
-Πρωτόγονα ροής και βοηθητικά προγράμματα παρόχων: `stream.ts`, `streamHandler.ts`,
+Πρωταρχικά στοιχεία ροής και βοηθητικές λειτουργίες παρόχων: `stream.ts`, `streamHandler.ts`,
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
@@ -679,7 +672,7 @@ bin/
 
 ## 8. `scripts/`
 
-Οργανωμένο σε 6 υποφακέλους ανά σκοπό.
+Οργανωμένα σε 6 υποφακέλους ανά σκοπό.
 
 - **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
   `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
@@ -691,16 +684,20 @@ bin/
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, καθώς και τα βοηθητικά εργαλεία μόνο για ανάγνωση για την παρακολούθηση των PR
-  `ci-discriminate.sh` (ταξινομεί τις υπογραφές των αποτυχημένων ελέγχων ενός PR σε δικές του / κληρονομημένες /
-  άγνωστες, σε σύγκριση με ένα PR αναφοράς ή το ζήτημα base-red) και `audit-worktree.sh`
-  (τροποποιημένα αρχεία, προστατευμένες επιφάνειες, αφαιρεμένα asserts, πλήθος καταστολών, εναπομείναντα
-  προσωρινά tsconfigs, κεφαλή PR έναντι τοπικού HEAD — πριν γίνει αποδεκτό το PR ενός worker).
+  `system-info.mjs`, καθώς και τα βοηθητικά εργαλεία παρακολούθησης PR μόνο για ανάγνωση
+  `ci-discriminate.sh` (ταξινομεί τις υπογραφές των αποτυχημένων ελέγχων ενός PR σε
+  δικές του / κληρονομημένες / άγνωστες σε σχέση με ένα PR αναφοράς ή το
+  base-red issue) και `audit-worktree.sh`
+  (αρχεία με μη αποθηκευμένες αλλαγές, προστατευμένες επιφάνειες, διαγραμμένα assert,
+  πλήθος καταστολών, προσωρινά tsconfigs που έχουν απομείνει, κεφαλή του PR έναντι του τοπικού HEAD —
+  πριν γίνει αποδεκτό το PR ενός worker).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  Το `check-deprecated-versions.mjs` επισημαίνει εκδόσεις που αποδίδονται ρητά στο OmniRoute (3.6.x και
+  παλαιότερες). Ο έλεγχος αγνοεί τις ημερομηνίες.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,

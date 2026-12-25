@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute nabízí **dva** způsoby použití OpenAI Codex:
+OmniRoute vystavuje** dva** způsoby použití OpenAI Codex:
 
-| Poskytovatel           | Jak komunikuje s OpenAI                                                                                                                                                                         | Omezení použití                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **`codex`**            | Předává váš OAuth token ChatGPT/OpenAI přímo rozhraní Responses API                                                                                                                             | **Ano** — oficiální relace není autorizována pro použití přes proxy/router |
-| **`codex-app-server`** | Ovládá **vlastní `codex app-server` nástroje Codex CLI** přes JSON-RPC/WebSocket; CLI spravuje a automaticky obnovuje svůj OAuth (`~/.codex/auth.json`) přesně jako interaktivní relace `codex` | **Ne** — OmniRoute nikdy nepředává token rozhraní API                      |
+| Poskytovatel           | Jak to mluví se OpenAI                                                                                                                                                       | Upozornění k použití                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | Přehraje váš token ChatGPT/OpenAI OAuth přímo do Responses API                                                                                                               | **Ano** — oficiální relace není povolena pro použití proxy/router |
+| **`codex-app-server`** | Pohání**Codex CLI vlastní `codex app-server`** přes JSON-RPC/WebSocket; CLI vlastní a samoobnovuje svůj OAuth (`~/.codex/auth.json`) přesně jako interaktivní relace `codex` | **Žádný** — OmniRoute nikdy nepřehraje token do API               |
 
-Protože `codex-app-server` nikdy nepředává token, nevztahuje se na něj
-omezení použití týkající se opakovaného přehrávání relace. Vyžaduje však
-**Codex CLI dostupné na nakonfigurované URL app-serveru** a toto CLI musí být
-**přihlášené**.
+Protože `codex-app-server` nikdy nepřehraje token, nenese upozornění na použití relace-replay. Vyžaduje to a**Codex CLI dosažitelný na nakonfigurovaném serveru aplikace URL** , a to CLI musí být** přihlášen** .
 
 ---
 
 ## 1. Architektura
 
 ```
-┌─ Aplikace OmniRoute ─────────────┐        ┌─ Sidecar codex-app-server ─────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token schopností)             │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  samostatně spravuje OpenAI OAuth   │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, automatická   │
-        │ sdílí (svazky compose)            │   obnova)                            │
-        ▼                                   └─────────────────────────────────────┘
-  codex-appserver-token   → token schopností WS (připojují jej oba)
-  codex-appserver-home    → ~/.codex (auth.json zapisovaný řídicím panelem,
-                             čtený procesem codex app-server v sidecaru)
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
+        ▼
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar naslouchá **pouze** v interní síti compose
-  (`ws://codex-app-server:1456`) a je chráněn tokenem schopností. **Nikdy** není
-  zpřístupněn hostiteli ani internetu.
-- Codex CLI je součástí obrazu `omniroute:base`, takže při spuštění sidecaru
-  není nutné instalovat codex na hostiteli ani na počítači uživatele.
+- Sajdkára poslouchá** pouze** na interní síti pro vytváření zpráv (`ws://codex-app-server:1456`) za tokenem schopností. To je** nikdy** zveřejněny na hostiteli nebo na internetu.
+- Postranní vozík používá `omniroute:cli-no-docker`, postavený z cíle `runner-cli-no-docker`, který zahrnuje Codex CLI.
 
 ## 2. Spuštění
 
@@ -53,36 +47,47 @@ svazku `codex-appserver-token`) a aplikace načte stejný token prostřednictví
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Žádné ruční nastavování tokenu není
 potřeba.
 
-## 3. Připojení a přihlášení
+## 3. Připojte se k přihlášení +
 
-1. V řídicím panelu přidejte připojení pro **OpenAI Codex (App-Server)**. Není
-   vyžadován žádný klíč API ani token (jde o poskytovatele bez ověřování —
-   ověřování vlastní sidecar).
-2. Pokud Codex CLI sidecaru **ještě není přihlášené**, kontrola stavu připojení
-   zobrazí _„spuštěno, ale nepřihlášeno“_ (nikoli červenou chybu ověřování).
-   Použijte **Přihlásit se pomocí ChatGPT**: tím se v prohlížeči spustí
-   standardní ověření Codex prostřednictvím device-OAuth a následně se pomocí
-   možnosti **Použít přihlašovací údaje** zapíše `~/.codex/auth.json` do
-   sdíleného svazku (jedno přihlášení slouží poskytovatelům `codex` i
-   `codex-app-server`).
-3. Po přihlášení se kontrola stavu zobrazí zeleně (ověřuje jak `/readyz`, **tak**
-   `account/read` — tedy že je služba spuštěná _a_ ověřená) a vše začne
-   fungovat.
+1. Na řídicím panelu přidejte připojení pro**OpenAI Codex (aplikační server)** . Není vyžadován žádný klíč nebo token API (je to poskytovatel bez ověření — vlastní auth postranní vozík).
+2. Pokud je Codex CLI postranního vozíku** ještě není přihlášen** , kontrola stavu připojení hlásí _"běží, ale nejste přihlášeni"_ (nejedná se o červenou chybu ověření). Použití** Přihlaste se pomocí ChatGPT** : toto spustí standardní Codex device-OAuth ve vašem prohlížeči a poté zapíše `~/.codex/auth.json` do sdíleného svazku přes** Použít autorizaci** (stejné přihlášení slouží jak poskytovatelům `codex`, tak `codex-app-server` ).
+3. Po přihlášení spusťte test připojení. Vyžaduje `/readyz`, aby vrátilo HTTP 200 a OmniRoute přenos WebSocket, aby byl dostupný. Testuje `account/read` a hlásí požadavek na přihlášení, pokud je známo, že CLI je odhlášen. Neprůkazná sonda účtu může stále nechat testovací zelenou.
 
-Řídicí panel nikdy nepřepíše funkční existující soubor `~/.codex/auth.json` —
-zapisuje pouze tehdy, když soubor chybí nebo je jeho token zastaralý (vždy se
-vytvoří záloha).
+Řídicí panel nikdy neruší zdravou existující `~/.codex/auth.json` — zapisuje pouze tehdy, když soubor chybí nebo je jeho token zastaralý (vždy se bere záloha).
+
+### Využití účtu a kreditů
+
+OTEVŘENO** Limity použití → poskytovatele** zobrazit okna používání přihlášeného účtu Codex App Server, zůstatek zaplaceného kreditu a kredity pro resetování, pokud je poskytuje Codex. To také funguje pro připojení Codex explicitně nakonfigurovaná pro použití transportu App Server. Přihlaste se k řídicímu panelu, poté vyberte a potvrďte vložený kredit ve výběru kreditu, abyste resetovali limity využití účtu App Server. Klienti API potřebují pověření pro správu, aby mohli vypisovat nebo splácet bankovní kredity. Verze nebo účty App Server, které vynechávají podrobnosti o resetování kreditu, mohou zobrazovat počet, aniž by nabízely reset.
+
+Potvrzený reset ve výchozím nastavení nevymaže místní kvótu OmniRoute pro připojení: cooldown běží až do konce. Zapněte příznak funkce `CODEX_APP_SERVER_RESET_RELEASES_COOLDOWN`, abyste jej vymazali, a zámek modelu Codex kvóty pro připojení, jakmile nové čtení ze stejného démona a účtu oznámí, že je opět povoleno běžné použití.
+
+### Trvalý režim
+
+Odešlete `persistent_mode: true` (nebo `reasoning.effort: "persistent"`) na `POST /v1/responses`, abyste nechali otočku běžet až 24 hodin. Na aplikačním serveru musí běžet Codex CLI 0.178.0 nebo novější, musí být přihlášen a uvádět `persistent` mezi podporované aktivity modelu. Jinak požadavek selže s chybovým kódem `persistent_*` před začátkem tahu.
+
+U požadavku bez streamování přidejte `background: true`, abyste získali zpět ID odpovědi, zatímco kolo běží. Použijte toto ID ke čtení stavu, zrušení odbočení nebo řízení. Viz [Pozadí a trvalé odpovědi](../reference/API_REFERENCE.md#background-and-persistent-responses).
 
 ## 4. Scénáře nasazení
 
-- **Provozovatel s již ověřeným Codex CLI** — připojte hostitelský adresář
-  `~/.codex` do sidecaru (`codex-appserver-home`) a krok přihlášení přeskočte.
-- **Veřejný uživatel bez lokálně nainstalovaného codexu** — na tom nezáleží:
-  sidecar obsahuje CLI. Uživatel se pouze ověří prostřednictvím řídicího panelu.
-- **OmniRoute přímo na serveru (bez sidecaru, codex na hostiteli)** — nastavte
-  `OMNIROUTE_CODEX_APPSERVER_WS` na svůj vlastní `codex app-server` a zajistěte,
-  aby byl codex na hostiteli přihlášený; pokud binární soubor chybí, zobrazí se
-  upozornění „codex není nainstalován“.
+- **Operátor s již ověřeným Codex CLI** — namontujte svůj hostitelský `~/.codex` do postranního vozíku (`codex-appserver-home`) a přeskočte krok přihlášení.
+- **Veřejný uživatel, žádný kodex nainstalován lokálně** — irelevantní: postranní vozík má CLI. Uživatel se ověřuje pouze prostřednictvím řídicího panelu.
+- **Bare-metal OmniRoute (žádný postranní vozík, hostitelský kodex)** — nasměrujte `OMNIROUTE_CODEX_APPSERVER_WS` na svůj vlastní `codex app-server` a ujistěte se, že je přihlášen hostitelský kodex; pokud binární soubor chybí, objeví se nápověda "kodex není nainstalován".
+
+### Obnovte, když selže novější model
+
+Nejprve identifikujte dopravu na dotčeném spojení. Lokální Codex CLI nakonfigurované k odesílání požadavků do OmniRoute je a** klienta** ; zkontrolujte jeho verzi na počítači, kde jej spouštíte. Poskytovatel `codex-app-server` (nebo připojení `codex` pomocí transportu app-server) místo toho používá CLI za nakonfigurovaným app-server URL. Zkontrolujte tento runtime, nikoli jiný `codex` na vaší pracovní stanici nebo v kontejneru aplikace OmniRoute. Prosté připojení `codex` pomocí HTTP nebo Responses WebSocket nepoužívá hostitele CLI pro upstream požadavky.
+
+- **Odeslaný postranní vozík Compose:** z adresáře Compose project zkontrolujte CLI nainstalovanou v postranním vozíku:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Váš vlastní aplikační server:** spustit `codex --version` na svém hostiteli pod stejným uživatelem a prostředím, které spouští službu. Pokud jeho příkaz spuštění používá explicitní cestu ke spustitelnému souboru, spusťte tento spustitelný soubor místo toho pomocí `--version`.
+
+Pokud potvrdíte, že runtime je zastaralé, aktualizujte jej pomocí stávající instalační metody. Dodávaný postranní vozík zdědí přesný pin `@openai/codex` z [Dockerfile](../../Dockerfile), takže přestavba stejného zdroje zachovává stejnou verzi CLI. Vytvořte postranní vozík znovu z kompatibilního obrázku, který již obsahuje novější CLI, nebo jej před jeho opětovným vytvořením znovu sestavte ze zdroje s novějším pinem. U hostitelské instalace restartujte službu app-server po aktualizaci spustitelného souboru. Znovu zkontrolujte verzi, otestujte stejné připojení OmniRoute a opakujte stejný model.
+
+Zelený test připojení potvrzuje připravenost, ne nutně přihlášení nebo modelový přístup. Pokud stejný model stále selže, ověřte, že je CLI přihlášen a že je model dostupný pro toto připojení a účet, než předpokládejte, že CLI je zastaralý.
 
 ## 5. Rezidenční / UDP odchozí připojení (volitelné pro provozovatele, není součástí distribuce)
 

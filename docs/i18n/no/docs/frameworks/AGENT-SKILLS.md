@@ -4,21 +4,20 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/agentSkills/` (katalog, generator, parsere) + katalogen `skills/` (SKILL.md-filer)
-> **Sist oppdatert:** 2026-08-02 — v3.8.50
+> **Kilde til sannhet:** `src/lib/agentSkills/` (katalog, generator, parsere) + `skills/` katalog (SKILL.md filer)
 
-Agentferdigheter er strukturerte SKILL.md-filer som lærer eksterne agenter, MCP-klienter og A2A-orkestratorer hvordan de bruker OmniRoutes REST-API og CLI. I motsetning til [Omni-ferdigheter](./SKILLS.md) (som er LLM-verktøydefinisjoner som kjøres inne i OmniRoute), er Agentferdigheter en _dokumentasjonskatalog_ — statisk markdown som kan mates direkte inn i agentkonteksten.
+Agentferdigheter er strukturerte SKILL.md filer som lærer eksterne agenter, MCP klienter og A2A orkestratorer hvordan de bruker OmniRouteREST API og CLI. I motsetning til [Omni Skills](./SKILLS.md) (som er LLM verktøydefinisjoner utført i OmniRoute), er Agent Skills en _dokumentasjonskatalog_ — statisk markdown som kan mates direkte inn i agentkontekst.
 
 ---
 
 ## Oversikt
 
-Katalogen inneholder **45 Agentferdigheter** (23 for REST-API + 21 for CLI + 1 konfigurasjonsarbeidsflyt). Hver ferdighet har:
+Katalogen inneholder** 45 Agentferdigheter** (23 REST API + 21 CLI + 1 konfigurasjonsarbeidsflyt). Hver ferdighet har:
 
-- En **kanonisk ID** (`omni-auth`, `cli-serve` osv.)
-- En **SKILL.md**-fil i `skills/{id}/SKILL.md` med YAML-frontmatter (`name`, `description`) + omfattende markdown-innhold
-- **REST-endepunkter** (API-ferdigheter) eller **CLI-underkommandoer** (CLI-ferdigheter) avledet fra OpenAPI-spesifikasjonen og CLI-registeret
-- En **rå GitHub-URL** for direkte henting: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- EN** kanonisk ID** (`omni-auth`, `cli-serve`, etc.)
+- EN**SKILL.md** fil i `skills/{id}/SKILL.md` med YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST -endepunkter** (API ferdigheter) eller**CLI underkommandoer** (CLI skills) avledet fra OpenAPI spec og CLI -registeret
+- EN**GitHub rå URL** for direkte henting: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,66 +143,66 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokolldetaljer.
 
 ---
 
-## Katalog — 45 ferdighets-ID-er
+## Katalog — 45 Skill IDs
 
-### API-ferdigheter (23)
+### API ferdigheter (23)
 
-| ID                     | Område          | Inngangspunkt                            |
-| :--------------------- | :-------------- | :--------------------------------------- |
-| `omni-auth`            | auth            | Autentisering + øktadministrasjon        |
-| `omni-providers`       | providers       | Administrasjon av leverandørtilkoblinger |
-| `omni-models`          | models          | Modellkatalog og funksjonalitet          |
-| `omni-combos-routing`  | combos-routing  | Kombinerte rutingsstrategier             |
-| `omni-api-keys`        | api-keys        | Administrasjon av API-nøkler             |
-| `omni-usage-logs`      | usage-logs      | Bruks- og kostnadslogger                 |
-| `omni-budget`          | budget          | Budsjettvern                             |
-| `omni-settings`        | settings        | Globale innstillinger                    |
-| `omni-proxies`         | proxies         | Administrasjon av proxy-pool             |
-| `omni-cache`           | cache           | Semantisk hurtigbuffer + ledetekstbuffer |
-| `omni-compression`     | compression     | Motorer for kontekstkomprimering         |
-| `omni-context-rtk`     | context-rtk     | RTK-komprimering                         |
-| `omni-resilience`      | resilience      | Automatsikringer + nedkjølingsperioder   |
-| `omni-cli-tools`       | cli-tools       | REST-proxy for CLI-verktøy               |
-| `omni-tunnels`         | tunnels         | Tunneladministrasjon                     |
-| `omni-sync-cloud`      | sync-cloud      | Skysynkronisering                        |
-| `omni-db-backups`      | db-backups      | Sikkerhetskopier av databasen            |
-| `omni-webhooks`        | webhooks        | Webhook-hendelsesfordeler                |
-| `omni-mcp`             | mcp             | MCP-server (110 verktøy, 3 transporter)  |
-| `omni-agents-a2a`      | agents-a2a      | A2A-agentprotokoll                       |
-| `omni-version-manager` | version-manager | Versjons- og oppdateringsadministrasjon  |
-| `omni-inference`       | inference       | Direkte inferens / fullføringer          |
+| ID                     | Område              | Inngangspunkt                           |
+| :--------------------- | :------------------ | :-------------------------------------- |
+| `omni-auth`            | auth                | Auth + session management               |
+| `omni-providers`       | tilbydere           | Administrasjon av leverandørforbindelse |
+| `omni-models`          | modeller            | Modellkatalog og muligheter             |
+| `omni-combos-routing`  | combos-ruting       | Kombinerte rutingstrategier             |
+| `omni-api-keys`        | api-nøkler          | API nøkkelstyring                       |
+| `omni-usage-logs`      | brukslogger         | Bruks- og kostnadslogger                |
+| `omni-budget`          | budsjett            | Budsjettvakter                          |
+| `omni-settings`        | innstillinger       | Globale innstillinger                   |
+| `omni-proxies`         | fullmakter          | Ledelse av fullmaktspool                |
+| `omni-cache`           | cache               | Semantisk + prompt cache                |
+| `omni-compression`     | kompresjon          | Kontekstkompresjonsmotorer              |
+| `omni-context-rtk`     | kontekst-rtk        | RTK komprimering                        |
+| `omni-resilience`      | motstandskraft      | Strømbrytere + nedkjøling               |
+| `omni-cli-tools`       | cli-verktøy         | CLI verktøy REST proxy                  |
+| `omni-tunnels`         | tunneler            | Tunnelforvaltning                       |
+| `omni-sync-cloud`      | sync-sky            | Skysynkronisering                       |
+| `omni-db-backups`      | db-sikkerhetskopier | Database sikkerhetskopier               |
+| `omni-webhooks`        | webhooks            | Webhook hendelsessender                 |
+| `omni-mcp`             | mcp                 | MCP server (110 verktøy, 3 transporter) |
+| `omni-agents-a2a`      | agents-a2a          | A2A agent protokoll                     |
+| `omni-version-manager` | versjonsbehandler   | Versjons- og oppdateringshåndtering     |
+| `omni-inference`       | slutning            | Direkte slutninger / fullføringer       |
 
-### CLI-ferdigheter (21)
+### CLI ferdigheter (21)
 
-| ID                    | Område             | Rotkommando for CLI     |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Område              | CLI kommandorot         |
+| :-------------------- | :------------------ | :---------------------- |
+| `cli-serve`           | cli-servere         | `omniroute serve`       |
+| `cli-health`          | kli-helse           | `omniroute health`      |
+| `cli-providers`       | cli-leverandører    | `omniroute providers`   |
+| `cli-keys`            | cli-taster          | `omniroute keys`        |
+| `cli-models`          | cli-modeller        | `omniroute models`      |
+| `cli-chat`            | kli-chat            | `omniroute chat`        |
+| `cli-routing`         | cli-ruting          | `omniroute combo`       |
+| `cli-resilience`      | kli-resiliens       | `omniroute resilience`  |
+| `cli-compression`     | cli-komprimering    | `omniroute compression` |
+| `cli-contexts`        | cli-kontekster      | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-kostnadsbruk    | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp             | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a             | `omniroute a2a`         |
+| `cli-tunnel`          | cli-tunnel          | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-backup-sync     | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-revisjon | `omniroute policy`      |
+| `cli-batches`         | cli-batcher         | `omniroute batches`     |
+| `cli-eval`            | cli-eval            | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-skills  | `omniroute plugin`      |
+| `cli-setup`           | cli-oppsett         | `omniroute setup`       |
+| `cli-skill-collector` | cli-oppsett         | `omniroute skills`      |
 
-### Konfigurasjonsarbeidsflyt (1)
+### Arbeidsflyt for konfigurasjon (1)
 
-| ID                 | Område           | Startpunkt                        |
-| :----------------- | :--------------- | :-------------------------------- |
-| `config-codex-cli` | config-codex-cli | Arbeidsflyt for Codex CLI-oppsett |
+| ID                 | Område           | Inngangspunkt                        |
+| :----------------- | :--------------- | :----------------------------------- |
+| `config-codex-cli` | config-codex-cli | Codex CLI -konfigurasjonsarbeidsflyt |
 
 ---
 
@@ -212,21 +211,19 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokolldetaljer.
 ### 1. Oppdagelse via REST
 
 ```bash
-# Hent hele katalogen
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Hent SKILL.md for kontekstinjeksjon
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Oppdagelse via MCP
 
 ```typescript
-// I en Claude Desktop-/Cursor-MCP-klient:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → matrise med AgentSkill, hver med rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Oppdagelse via A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table er en markdown-tabell med alle de 45 ferdighets-ID-ene + rawUrl-kolonner
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direkte henting av rådata fra GitHub (ingen server kreves)
+### 4. Direkte GitHub -råhenting (ingen server kreves)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Svaret fra generatoren er en `GeneratorReport`:
 
 ---
 
-## API for dekning
+## Dekning API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

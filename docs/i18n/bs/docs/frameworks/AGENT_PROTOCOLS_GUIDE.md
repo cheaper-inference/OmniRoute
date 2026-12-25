@@ -4,12 +4,9 @@
 
 ---
 
-# Vodič kroz protokole agenata
-
 > **Izvor:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Posljednje ažurirano:** 2026-06-28 — v3.8.40
 
-OmniRoute izlaže tri različite površine povezane s agentima. Na prvi pogled izgledaju slično, ali rješavaju različite probleme. Koristite ovu stranicu da odaberete pravu.
+OmniRoute otkriva tri različite površine vezane za agente. Na prvi pogled izgledaju slično, ali rješavaju različite probleme. Koristite ovu stranicu da odaberete pravu.
 
 ## TL;DR
 

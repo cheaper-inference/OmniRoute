@@ -4,25 +4,11 @@
 
 ---
 
-title: "Dokumentacja bazy kodu OmniRoute"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
-
-# Dokumentacja bazy kodu OmniRoute
-
-> **Wersja:** v3.8.0
-> **Ostatnia aktualizacja:** 2026-06-28
-> **Odbiorcy:** Inżynierowie współtworzący OmniRoute lub budujący na nim integracje.
+> **Wersja:** v3.8.51** Publiczność:** Inżynierowie współtworzący OmniRoute lub budujący na nim integracje.
 >
-> Diagramy architektury wysokiego poziomu i uzasadnienie każdego podsystemu znajdziesz w
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Szczegółowe opracowania poszczególnych podsystemów
-> (Auto Combo, serwer MCP, serwer A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression, itd.) są w dedykowanych plikach w tym katalogu `docs/`.
+> Aby zapoznać się z diagramami architektury wysokiego poziomu i uzasadnieniem każdego podsystemu, przeczytaj [ARCHITECTURE.md](./ARCHITECTURE.md). W przypadku głębokich nurkowań w poszczególnych podsystemach (Auto Combo, serwer MCP, serwer A2A, umiejętności, pamięć, agenci w chmurze, odporność, kompresja itp.) zobacz dedykowane pliki w tym katalogu `docs/`.
 
-Ten plik opisuje **to, co dziś jest w repozytorium**, żeby nowy inżynier
-mógł przejść drzewo katalogów, zrozumieć warstwy runtime i wiedzieć, gdzie dodać kod
-bez wymyślania nowych modułów.
+Ten plik opisuje** co istnieje dzisiaj w repozytorium** aby nowy inżynier mógł poruszać się po drzewie, rozumieć warstwy środowiska wykonawczego i wiedzieć, gdzie dodać kod bez konieczności wymyślania nowych modułów.
 
 ---
 
@@ -296,7 +282,7 @@ Zawsze importuj dane, synchronizację, OAuth, umiejętności, pamięć itp. za p
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `services/`       | Struktura usług wbudowanych: `ServiceSupervisor.ts` (ogólny nadzorca procesu potomnego z blokadą operacji, buforem pierścieniowym, modułem sprawdzania stanu), `bootstrap.ts` (rejestracja na poziomie procesu i automatyczne uruchamianie), `registry.ts` (mapa narzędzia → nadzorca), `apiKey.ts` (magazyn kluczy AES-256-GCM ), `modelSync.ts` (okresowa synchronizacja modelu), `ringBuffer.ts` (bufor dziennika cyklicznego 5 MB ), `healthCheck.ts` (sonda kondycji HTTP ), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. Zobacz `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                               |
 | `agentSkills/`    | Generator katalogu umiejętności agenta + : `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → zapisuje `skills/{id}/SKILL.md`), `openapiParser.ts` (wyodrębnia punkty końcowe REST ze specyfikacji OpenAPI ), `cliRegistryParser.ts` (wyodrębnia podpolecenia CLI z bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Używane przez trasy REST (`/api/agent-skills/*`), narzędzia MCP (`omniroute_agent_skills_*`) i umiejętności A2A `list-capabilities`. Zobacz [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Struktura umiejętności: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `skills/`         | Ramy umiejętności: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `spend/`          | `batchWriter.ts` (bufor zapisu z opóźnieniem)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `sync/`           | `bundle.ts`, `tokens.ts` (synchronizacja z chmurą)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `system/`         | Pomocnicy na poziomie systemu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -334,7 +320,7 @@ Moduły domeny (każdy posiada jedną lub więcej tabel): `apiKeys.ts`, `backup.
 
 Tabele utworzone podczas migracji (łącznie 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus wirtualne tablice FTS5 do przeszukiwania pamięci).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`, `key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `provider_nodes`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `reasoning_cache`, `registered_keys`, `request_detail_logs`, `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`, `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (plus wirtualne tabele FTS5 do przeszukiwania pamięci).
 
 ### 3.3 `src/domain/` — Warstwa domeny
 
@@ -408,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -437,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (pomocnik tożsamości współdzielonej) i `index.ts` (rejestr).
 
-> Uwaga: dostawcy niewymienieni tutaj są obsługiwani przez `default.ts` przy użyciu ogólnego modułu wykonującego kompatybilnego z OpenAI. Pełny katalog dostawców (394 dostawców) znajduje się w `src/shared/constants/providers.ts`.
+> Uwaga: dostawcy niewymienieni tutaj są obsługiwani przez `default.ts` przy użyciu ogólnego modułu wykonującego kompatybilnego z OpenAI. Pełny katalog dostawców (541 dostawców) znajduje się w `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -475,9 +461,9 @@ Najważniejsze informacje (pełna lista pod `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikalnych narzędzi** podłączonych do `server.ts` (45 kanonicznych w `schemas/tools.ts` pamięci +, umiejętności, umiejętności GitHub, pula, gamifikacja, wtyczka, Notion, Obsidian, moduły lokalnego korpusu i kompresji — union liczone przez `countUniqueMcpTools`).
+- **Narzędzia** podłączony do `server.ts`: zestaw kanoniczny w `schemas/tools.ts` plus pamięć, umiejętności, umiejętności agenta, umiejętności GitHub, pula, gamifikacja, wtyczka, Notion, Obsidian, moduły local-corpus, kompresja i Rosebud. `countUniqueMcpTools` zlicza każdą nazwę narzędzia raz.
 - **3 transporty** : stdio, HTTP Streamable, SSE.
-- **33 zakresy** wymuszana w czasie wykonywania — base list w `src/shared/constants/mcpScopes.ts`, pełny zestaw jest sumą zakresów zadeklarowanych przez każdy moduł narzędzia.
+- **Zakresy** wymuszane w czasie wykonywania: lista podstawowa znajduje się w `src/shared/constants/mcpScopes.ts`, a pełny zestaw to suma zakresów zadeklarowanych przez każdy moduł narzędzia.
 - Tabela audytu: `mcp_tool_audit` (wypełniona przez `audit.ts`).
 - Pliki: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testy pod `__tests__/`.
 - Pełny katalog narzędzi można znaleźć [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
@@ -573,35 +559,14 @@ Typowe polecenia:
 
 ## 8. `scripts/`
 
-Podzielony według przeznaczenia na 6 podfolderów.
+Podzielone według przeznaczenia na 6 podfolderów.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, a także pomocnicze narzędzia tylko do odczytu służące do nadzorowania PR-ów:
-  `ci-discriminate.sh` (klasyfikuje sygnatury nieudanych kontroli PR-a jako własne / odziedziczone /
-  nieznane, porównując je z referencyjnym PR-em lub zgłoszeniem dotyczącym błędów w gałęzi bazowej) oraz `audit-worktree.sh`
-  (zmodyfikowane pliki, chronione obszary, usunięte asercje, liczby wyciszeń, pozostawione
-  tymczasowe pliki tsconfig, HEAD PR-a względem lokalnego HEAD — zanim PR wykonawcy zostanie zaakceptowany).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus pomocnicy opieki nad dziećmi PR tylko do odczytu `ci-discriminate.sh` (sortuje podpisy PR w przypadku niepowodzenia kontroli na własne/odziedziczone/nieznane względem referencyjnego PR lub problem z base-red) i `audit-worktree.sh` (brudne pliki, chronione powierzchnie, usunięte potwierdzenia, liczniki tłumienia, resztki tmp tsconfigs, PR head vs lokalny HEAD — przed zaakceptowaniem PR pracownika).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` flaguje wersje wyraźnie przypisane do OmniRoute (3.6.x i starsze). W czeku ignoruje się daty.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

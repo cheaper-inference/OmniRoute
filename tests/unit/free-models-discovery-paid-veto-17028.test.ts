@@ -22,12 +22,15 @@ const models = await import("../../src/lib/db/models.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { buildModelSyncInternalHeaders } =
   await import("../../src/shared/services/modelSyncScheduler.ts");
-const { isFreeModel, isModelFreeBadge } = await import("../../src/shared/utils/freeModels.ts");
+const { isCatalogFreeModel, isFreeModel, isModelFreeBadge } =
+  await import("../../src/shared/utils/freeModels.ts");
 
-// Synthetic pricing on shipped Agnes identities tests evidence precedence, not actual tariffs.
-const paid = { id: "agnes-2.0-flash", pricing: { prompt: "1", completion: "2" } };
-const flaggedPaid = { id: "agnes-2.5-flash", isFree: true, free: false };
-const free = { id: "agnes-3.0-flash", pricing: { prompt: 0, completion: 0 } };
+const provider = "groq";
+const upstreamBaseUrl = "https://api.groq.com/openai/v1";
+// Synthetic prices on live free-catalog IDs exercise precedence over the static grant.
+const paid = { id: "openai/gpt-oss-120b", pricing: { prompt: "1", completion: "2" } };
+const flaggedPaid = { id: "openai/gpt-oss-20b", isFree: true, free: false };
+const free = { id: "openai/gpt-oss-safeguard-20b", pricing: { prompt: 0, completion: 0 } };
 const entries = [paid, flaggedPaid, free];
 type ModelRow = { id: string; pricing?: unknown; free?: unknown; isFree?: boolean };
 
@@ -42,21 +45,22 @@ test.after(async () => {
 test("#17028 named-provider normalization preserves a paid veto without projecting secrets", () => {
   const [result] = normalizeOpenAiLikeModelsResponse(
     { data: [{ ...paid, secret: "omit-fixture" }] },
-    "agnes"
+    provider
   );
   assert.equal("secret" in result, false);
-  assert.equal(isFreeModel("agnes", result), false);
+  assert.equal(isFreeModel(provider, result), false);
 });
 
 test("#17028 real discovery/cache/sync keep paid catalogued models out of free-only imports", async () => {
+  for (const { id } of entries) assert.equal(isCatalogFreeModel(provider, id), true, id);
   const row = await providers.createProviderConnection({
-    provider: "agnes",
+    provider,
     authType: "apikey",
     apiKey: "offline-fixture-only",
     isActive: true,
     testStatus: "active",
     providerSpecificData: {
-      baseUrl: "https://apihub.agnes-ai.com/v1",
+      baseUrl: upstreamBaseUrl,
       autoFetchModels: true,
       importFreeModelsOnly: true,
     },
@@ -66,7 +70,7 @@ test("#17028 real discovery/cache/sync keep paid catalogued models out of free-o
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.pathname.includes("__readiness_probe__")) return new Response("", { status: 404 });
-    if (url.origin === "https://apihub.agnes-ai.com" && url.pathname === "/v1/models") {
+    if (url.href === `${upstreamBaseUrl}/models`) {
       calls.upstream++;
       if (!upstreamAvailable) return new Response("offline fixture", { status: 503 });
       return Response.json({ data: entries });
@@ -82,7 +86,7 @@ test("#17028 real discovery/cache/sync keep paid catalogued models out of free-o
   };
   const url = `http://localhost/api/providers/${row.id}/models?excludeCustom=true`;
   // A legacy cache has already discarded the prices. Reading it cannot reconstruct them.
-  await models.replaceSyncedAvailableModelsForConnection("agnes", row.id, [
+  await models.replaceSyncedAvailableModelsForConnection(provider, row.id, [
     { id: paid.id, name: paid.id },
   ]);
   const legacy = await discovery.GET(new Request(url), { params: { id: row.id } });
@@ -110,7 +114,7 @@ test("#17028 real discovery/cache/sync keep paid catalogued models out of free-o
     { params: Promise.resolve({ id: row.id }) }
   );
   assert.equal(failedSync.status, 502);
-  const untouched = await models.getSyncedAvailableModelsForConnection("agnes", row.id);
+  const untouched = await models.getSyncedAvailableModelsForConnection(provider, row.id);
   assert.deepEqual(
     untouched.map((model) => model.id),
     [paid.id]
@@ -134,7 +138,7 @@ test("#17028 real discovery/cache/sync keep paid catalogued models out of free-o
   assert.equal(response.status, 200);
   assert.equal(calls.discovery, 2);
   assert.equal(calls.upstream, 4);
-  const persisted = await models.getSyncedAvailableModelsForConnection("agnes", row.id);
+  const persisted = await models.getSyncedAvailableModelsForConnection(provider, row.id);
   assert.deepEqual(
     persisted.map((m) => m.id),
     [free.id]
@@ -142,7 +146,7 @@ test("#17028 real discovery/cache/sync keep paid catalogued models out of free-o
   for (const entry of [paid, flaggedPaid]) {
     const cachedModel = body.models.find((m) => m.id === entry.id);
     assert.ok(cachedModel);
-    assert.equal(isFreeModel("agnes", cachedModel), false);
-    assert.equal(isModelFreeBadge("agnes", cachedModel), false);
+    assert.equal(isFreeModel(provider, cachedModel), false);
+    assert.equal(isModelFreeBadge(provider, cachedModel), false);
   }
 });

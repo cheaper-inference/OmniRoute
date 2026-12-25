@@ -77,8 +77,16 @@ describe("Textarea / Checkbox adapters", () => {
 
   it("Checkbox without label is just the control (custom layouts)", () => {
     const { container } = render(<Checkbox aria-label="pick" />);
-    expect(container.querySelector("label")).toBeNull();
-    expect(container.querySelector("input[type=checkbox]")).not.toBeNull();
+    const input = container.querySelector<HTMLInputElement>("input[type=checkbox]");
+    expect(input).not.toBeNull();
+    // Since kit 0.49 the bare control is itself the <label> of its hidden input (no labelled row
+    // around it), so a click on the visible box toggles the input.
+    const control = container.firstElementChild as HTMLLabelElement;
+    expect(control.matches("label.ci-checkbox__control")).toBe(true);
+    expect(control.htmlFor).toBe(input!.id);
+    expect(container.querySelectorAll("label")).toHaveLength(1);
+    fireEvent.click(control.querySelector(".ci-checkbox__box")!);
+    expect(input!.checked).toBe(true);
   });
 
   it("Checkbox forwards indeterminate to the kit's mixed state and clears it", () => {

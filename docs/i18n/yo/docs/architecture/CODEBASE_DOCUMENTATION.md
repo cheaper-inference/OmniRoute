@@ -4,18 +4,11 @@
 
 ---
 
-> **Ẹ̀yà:** v3.8.51
-> **Ìgbà ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28
-> **Àwọn olùkà:** Àwọn onímọ̀-ẹ̀rọ tí ń ṣàfikún sí OmniRoute tàbí tí ń kọ́ àwọn ìṣọ̀kan lórí rẹ̀.
+> **Ẹya:** v3.8.51** Olugbo:** Awọn onimọ-ẹrọ ti n ṣe idasi si OmniRoute tabi awọn iṣọpọ ile lori oke rẹ.
 >
-> Fún àwọn àwòrán atọ́ka ìṣètò ìmọ̀-ẹ̀rọ gbogbogbò àti ìrònú tó wà lẹ́yìn ẹ̀ka-iṣẹ́ kọ̀ọ̀kan, ka
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Fún àlàyé jíjinlẹ̀ nípa àwọn ẹ̀ka-iṣẹ́ kọ̀ọ̀kan
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ), wo àwọn fáìlì tí a yàn fún wọn nínú àkójọpọ̀ `docs/` yìí.
+> Fun awọn aworan atọka giga-giga ati ero lẹhin eto-ipilẹ kọọkan, ka [ARCHITECTURE.md](./ARCHITECTURE.md). Fun awọn besomi jinlẹ lori awọn eto abẹlẹ kọọkan (Auto Combo, olupin MCP, olupin A2A, Awọn ọgbọn, Iranti, Awọn Aṣoju Awọsanma, Resilience, Compression, ati bẹbẹ lọ) wo awọn faili iyasọtọ wọn ninu itọsọna `docs/` yii.
 
-Fáìlì yìí ṣàpèjúwe **ohun tó wà nínú ibi ìpamọ́ kóòdù náà lónìí** kí onímọ̀-ẹ̀rọ tuntun
-lè lọ káàkiri ìṣètò igi náà, lóye bí àwọn ìpele runtime ṣe tò, kí ó sì mọ ibi tí yóò ti ṣàfikún kóòdù
-láì dá àwọn module tuntun sílẹ̀.
+Faili yii ṣe apejuwe** ohun ti o wa ninu ibi ipamọ loni** ki a titun ẹlẹrọ le lilö kiri ni igi, ye awọn asiko isise layering, ki o si mọ ibi ti lati fi koodu lai a pilẹ titun modulu.
 
 ---
 
@@ -289,7 +282,7 @@ Route → CORS preflight → Zod body validation → optional auth
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `services/`       | Embedded services framework: `ServiceSupervisor.ts` (generic child-process supervisor with operation lock, ring buffer, health checker), `bootstrap.ts` (process-level registration and auto-start), `registry.ts` (tool → supervisor map), `apiKey.ts` (AES-256-GCM key store), `modelSync.ts` (periodic model sync), `ringBuffer.ts` (5 MB circular log buffer), `healthCheck.ts` (HTTP health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proxy), `installers/{ninerouter,cliproxy}.ts`. See `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                                                      |
 | `agentSkills/`    | Olupilẹṣẹ Awọn ogbon Aṣoju + olupilẹṣẹ: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → kọ `skills/{id}/SKILL.md`), `openapiParser.ts` (awọn iyọkuro REST awọn aaye ipari lati OpenAPI spec), `cliRegistryParser.ts` (awọn iyọkuro CLI GenerateBodySchema aṣẹ abẹlẹ lati bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema)AgentSkill `types.ts` SkillCoverage, SkillMarkdownGeneratorReport. Ti jẹun nipasẹ awọn ọna REST (`/api/agent-skills/*`), awọn irinṣẹ MCP (`omniroute_agent_skills_*`), ati ọgbọn A2A `list-capabilities`. Wo [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Ilana ogbon: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Ilana ogbon: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (kọ-lẹhin ifipamọ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Awọsanma Amuṣiṣẹpọ)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `system/`         | Awọn oluranlọwọ ipele eto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -327,7 +320,7 @@ Singleton SQLite database (`getDbInstance()` ni `core.ts`, WAL akọọlẹ).** 
 
 Awọn tabili ti a ṣẹda kọja awọn iṣiwa (lapapọ 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets` `provider_connections` `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases` `usage_history` `eval_runs` `upstream_proxy_config` `mcp_tool_audit` `sync_tokens` `eval_suites` `tier_config` `files`, `hourly_usage_summary` `request_detail_logs` `provider_key_limits` `semantic_cache` `provider_nodes` `tier_assignments` `proxy_assignments` `skill_executions` `proxy_logs` `skills` `quota_snapshots`, `reasoning_cache` `key_value` `session_account_affinity` `registered_keys` FTS5 `version_manager` `webhooks` `model_combo_mappings` `memories` `routing_decisions` `proxy_registry`.
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets` `provider_connections` `domain_circuit_breakers` `domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`, `eval_cases` `usage_history` `eval_runs` `upstream_proxy_config` `mcp_tool_audit` `sync_tokens` `eval_suites` `tier_config` `files` `tier_assignments` `hourly_usage_summary` `request_detail_logs` `provider_key_limits`, `provider_nodes` `skill_executions` `proxy_assignments` `session_account_affinity` `proxy_logs` `skills` `quota_snapshots` `reasoning_cache` `key_value` `semantic_cache` `registered_keys` FTS5 `version_manager` `webhooks` `model_combo_mappings` `memories` `routing_decisions` `proxy_registry`.
 
 ### 3.3 `src/domain/` — ase Layer
 
@@ -341,7 +334,7 @@ Awọn aaye eto imulo laaye jẹ `src/shared/utils/apiKeyPolicy.ts` ati `src/sse
 | `fallbackPolicy.ts`                        | Fallback igi ipinnu                        |
 | `costRules.ts`                             | Awọn ofin iṣiro iye owo                    |
 | `lockoutPolicy.ts`                         | Awọn ipinnu titiipa awoṣe                  |
-| `tagRouter.ts`                             | afisona-orisun                             |
+| `tagRouter.ts`                             | afisona orisun-Tag                         |
 | `comboResolver.ts`                         | Ni ipamọ konbo-aṣayan guide                |
 | `connectionModelRules.ts`                  | Fun-asopọ awoṣe Ajọ                        |
 | `modelAvailability.ts`                     | Ayẹwo wiwa awoṣe                           |
@@ -375,7 +368,7 @@ server/
 
 Pin si awọn iwe-itọnisọna ti o dojukọ:
 
-- `constants/` — `providers.ts` (Olupese ti a fọwọsi `colors.ts`), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` `config.ts` denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts` `sidebarVisibility.ts` `batch.ts`, `batchEndpoints.ts`, `bodySize.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
+- `constants/` — `providers.ts` (Olupese ti a fọwọsi `colors.ts`), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` `config.ts` denylist), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts` `sidebarVisibility.ts` `batchEndpoints.ts`, `bodySize.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
 - `validation/` — `schemas.ts` (~ 80 Zod schemas), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — àkọsílẹ API siwe sowo si npm.
 - `types/` — pín TS orisi.
@@ -384,7 +377,7 @@ Pin si awọn iwe-itọnisọna ti o dojukọ:
 
 ---
 
-## 4. `open-sse/` — śiśanwọle engine aaye iṣẹ
+## 4. `open-sse/` — śiśanwọle engine workspace
 
 Aaye iṣẹ npm lọtọ ti a tẹjade bi `@omniroute/open-sse`. Ni ṣiṣe ṣiṣe ibeere, awọn alaṣẹ, awọn onitumọ, awọn iṣẹ, oluyipada, ati olupin MCP.
 
@@ -401,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Akiyesi: Awọn olupese ti a ko ṣe akojọ si nibi ti wa ni iranṣẹ nipasẹ `default.ts` ni lilo oluṣe adaṣe ibaramu OpenAI jeneriki. Katalogi olupese ni kikun (awọn olupese 394) ngbe ni `src/shared/constants/providers.ts`.
+> Akiyesi: Awọn olupese ti a ko ṣe akojọ si nibi ti wa ni iranṣẹ nipasẹ `default.ts` ni lilo oluṣe adaṣe ibaramu OpenAI jeneriki. Katalogi olupese ni kikun (awọn olupese 541) ngbe ni `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
@@ -468,9 +461,9 @@ Awọn ifojusi (akojọ kikun labẹ `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 oto irinṣẹ** ti firanṣẹ ni `server.ts` (45 canonical ni `schemas/tools.ts` + iranti, ogbon, GitHub-ogbon, pool, gamification, itanna, Notion, Obsidian, agbegbe-korpus ati funmorawon modulu — union kà nipa `countUniqueMcpTools`).
+- **Awọn irinṣẹ** ti firanṣẹ ni `server.ts`: eto canonical ni `schemas/tools.ts` pẹlu iranti, awọn ọgbọn, awọn ọgbọn aṣoju, GitHub-ogbon, adagun-odo, gamification, itanna, Notion, Obsidian, agbegbe-corpus, funmorawon ati awọn modulu Rosebud. `countUniqueMcpTools` ka orukọ irinṣẹ kọọkan ni ẹẹkan.
 - **3 awọn gbigbe** : stdio, HTTP Streamable, SSE.
-- **33 dopin** fi agbara mu ni asiko asiko — akojọ ipilẹ ni `src/shared/constants/mcpScopes.ts`, ni kikun ṣeto ni awọn Euroopu ti awọn dopin kede nipa kọọkan ọpa module.
+- **Awọn aaye** ti fi agbara mu ni akoko asiko: atokọ ipilẹ wa ni `src/shared/constants/mcpScopes.ts`, ati pe eto kikun jẹ iṣọkan ti awọn iwọn ti a sọ nipasẹ module ọpa kọọkan.
 - Tabili iṣayẹwo: `mcp_tool_audit` (ti a gbejade nipasẹ `audit.ts`).
 - Awọn faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, pẹlu awọn idanwo labẹ `__tests__/`.
 - Wo [MCP-SERVER.md](../frameworks/MCP-SERVER.md) fun katalogi irinṣẹ ni kikun.
@@ -481,7 +474,7 @@ Provider registries (`providerRegistry.ts`, `providerModels.ts`, `providerHeader
 
 ### 4.8 `open-sse/utils/`
 
-`thinkTagParser.ts` alakoko ṣiṣanwọle `kieTask.ts` `usageTracking.ts` `cursorVersionDetector.ts` olupese: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts` `ollamaTransform.ts` `streamPayloadCollector.ts` `awsSigV4.ts` `streamReadiness.ts` `sleep.ts` `sseHeartbeat.ts` `tlsClient.ts` `proxyDispatcher.ts` `proxyFetch.ts` `cursorAgentProtobuf.ts` `cacheControlPolicy.ts` `networkProxy.ts` `requestLogger.ts` `comfyuiClient.ts` `progressTracker.ts` `bypassHandler.ts` `cors.ts` `aiSdkCompat.ts` `logger.ts` `urlSanitize.ts` `error.ts`
+`urlSanitize.ts` alakoko ṣiṣanwọle `cursorVersionDetector.ts` awọn `kieTask.ts` olupese `bypassHandler.ts` `stream.ts`, `streamHandler.ts` `requestLogger.ts` `streamHelpers.ts` `sleep.ts` `streamPayloadCollector.ts` `awsSigV4.ts` `streamReadiness.ts` `ollamaTransform.ts` `proxyFetch.ts` `proxyDispatcher.ts` `tlsClient.ts` `sseHeartbeat.ts` `cacheControlPolicy.ts` `cursorAgentProtobuf.ts` `networkProxy.ts` `comfyuiClient.ts` `progressTracker.ts` `aiSdkCompat.ts` `cors.ts` `thinkTagParser.ts` `logger.ts` `usageTracking.ts` `error.ts`
 
 ---
 
@@ -566,35 +559,14 @@ A ṣe àfihàn binary méjì nínú `package.json` → `bin`:
 
 ## 8. `scripts/`
 
-A ṣètò rẹ̀ sínú àwọn fódà kéékèèké mẹ́fà gẹ́gẹ́ bí ète wọn.
+Ṣeto sinu awọn folda kekere 6 nipasẹ idi.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, pẹ̀lú àwọn olùrànlọ́wọ́ àbójútó PR tí ó jẹ́ fún kíkà nìkan
-  `ci-discriminate.sh` (ń ṣètò àwọn àmì ìdánwò tí ó kùnà ti PR sí ti ara rẹ̀ / èyí tí ó jogún /
-  àìmọ̀ ní ìfiwéra pẹ̀lú PR àtọ́ka tàbí ọ̀ràn base-red) àti `audit-worktree.sh`
-  (àwọn fáìlì tí ó ní àyípadà, àwọn apá tí a dáàbò bò, àwọn assert tí a yọ, iye ìdínkù ìkìlọ̀, àwọn
-  tmp tsconfigs tí ó ṣẹ́ kù, orí PR ní ìfiwéra pẹ̀lú HEAD abẹ́lé — kí a tó gba PR òṣìṣẹ́ kan).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, pẹlu awọn oluranlọwọ PR olutọju ọmọ-ọwọ nikan `ci-discriminate.sh` (to iru aṣiṣe PR kan si ami aimọ / ṣayẹwo PR ti ara rẹ) Ọrọ ipilẹ-pupa) ati `audit-worktree.sh` (awọn faili idọti, awọn ipele ti o ni aabo, awọn imuduro yiyọ kuro, awọn iṣiro idinku, awọn tmp tsconfigs ajẹkù, ori PR vs HEAD — ṣaaju ki o to gba PR oṣiṣẹ).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. awọn ẹya awọn asia `check-deprecated-versions.mjs` ni gbangba ti a sọ si OmniRoute (3.6.x ati ṣaaju). Awọn ayẹwo foju awọn ọjọ.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

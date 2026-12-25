@@ -4,16 +4,11 @@
 
 ---
 
-> **Versiya:** v3.8.51
-> **Soʻnggi yangilanish:** 2026-06-28
-> **Auditoriya:** OmniRouteʼga hissa qoʻshayotgan yoki uning asosida integratsiyalar yaratayotgan muhandislar.
+> **Versiya:** v3.8.51** Tomoshabinlar:** Muhandislar OmniRoute hissa qo'shmoqda yoki uning ustiga integratsiyalarni qurish.
 >
-> Yuqori darajadagi arxitektura diagrammalari va har bir quyi tizim asosidagi mantiq bilan tanishish uchun
-> [ARCHITECTURE.md](./ARCHITECTURE.md) faylini oʻqing. Alohida quyi tizimlar
-> (Auto Combo, MCP serveri, A2A serveri, Skills, Memory, Cloud Agents, Resilience,
-> Compression va boshqalar) haqida batafsil maʼlumot olish uchun ushbu `docs/` katalogidagi ularga bagʻishlangan fayllarni koʻring.
+> Yuqori darajadagi arxitektura diagrammalari va har bir quyi tizimning asoslari uchun [ARCHITECTURE.md](./ARCHITECTURE.md) o'qing. Alohida quyi tizimlar (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression va boshqalar) bo'yicha chuqur sho'ng'ish uchun ushbu `docs/` katalogida ularning ajratilgan fayllarini ko'ring.
 
-Ushbu fayl yangi muhandis kataloglar tuzilmasida yoʻl topishi, bajarilish vaqtida qatlamlarning qanday tashkil etilganini tushunishi va yangi modullarni oʻylab topmasdan kodni qayerga qoʻshish kerakligini bilishi uchun **bugungi kunda repozitoriyda nimalar mavjudligini** tavsiflaydi.
+Ushbu fayl tasvirlangan** bugungi kunda omborda nima bor** Shunday qilib, yangi muhandis daraxt bo'ylab harakatlanishi, ish vaqti qatlamlarini tushunishi va yangi modullarni ixtiro qilmasdan kodni qaerga qo'shishni bilishi mumkin.
 
 ---
 
@@ -250,11 +245,11 @@ Route → CORS preflight → Zod body validation → optional auth
       → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` - Gemini uslubidagi mos sirt (bir xil `open-sse/handlers/` quvur liniyasiga aylanadigan yupqa o'ram).
+`v1beta/` - Gemini uslubidagi mos sirt (bir xil `open-sse/handlers/` quvur liniyasiga aylanadigan nozik o'ram).
 
 ### 3.2 `src/lib/` — Yadro kutubxonalari
 
-Ushbu modullar orqali har doim ma'lumotlar, sinxronlash, OAuth, mahorat, xotira va hokazolarni import qiling. Jadval haqiqiy kataloglarni va yuqori darajadagi muhim fayllarni guruhlaydi.
+Ushbu modullar orqali har doim ma'lumotlar, sinxronlash, OAuth, mahorat, xotira va hokazolarni import qiling. Jadvalda haqiqiy kataloglar va yuqori darajadagi muhim fayllar guruhlari joylashgan.
 
 | Modul             | Maqsad                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -287,7 +282,7 @@ Ushbu modullar orqali har doim ma'lumotlar, sinxronlash, OAuth, mahorat, xotira 
 | `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `services/`       | O‘rnatilgan xizmatlar tizimi: `ServiceSupervisor.ts` (operatsiya blokirovkasi, halqa buferi, sog‘liqni tekshirgich bilan umumiy bola jarayoni nazoratchisi), `bootstrap.ts` (jarayon darajasida ro‘yxatdan o‘tish va avtomatik ishga tushirish), `registry.ts` (asbob → nazoratchi xaritasi), `apiKey.ts` (AES-256-GCM kalitlar do‘koni), `modelSync.ts` (davriy model sinxronlash), `ringBuffer.ts` ( MB model sinxronlash), `healthCheck.ts` (log)HTTP Health probe), `types.ts`, `embedWsProxy.ts` (WebSocket proksi), `installers/{ninerouter,cliproxy}.ts`. Qarang: `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                          |
 | `agentSkills/`    | Agent Skills katalogi + generatori: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → `skills/{id}/SKILL.md` ni yozadi ), `openapiParser.ts` ( OpenAPI spec dan REST so‘nggi nuqtalarini chiqaradi), `cliRegistryParser.ts` ( bin/cli-registry dan CLI kichik buyruqlarini chiqaradi), `schemas.ts` (Zod, AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). REST marshrutlari (`/api/agent-skills/*`), MCP asboblari (`omniroute_agent_skills_*`) va A2A mahorati `list-capabilities` tomonidan iste'mol qilinadi. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) qarang. |
-| `skills/`         | Ko'nikmalar doirasi: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, plus `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `skills/`         | Ko'nikmalar doirasi: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `spend/`          | `batchWriter.ts` (orqaga yozish buferi)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `system/`         | Tizim darajasidagi yordamchilar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -373,7 +368,7 @@ server/
 
 Fokuslangan kichik kataloglarga bo'ling:
 
-- `constants/` — `providers.ts` (Zod tomonidan tasdiqlangan provayderlar katalogi), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (denylist), `mcpScopes.ts`, `batch.ts` `errorCodes.ts` `visionBridgeDefaults.ts` `publicApiRoutes.ts` `batchEndpoints.ts` `config.ts` `bodySize.ts` `colors.ts`, `appConfig.ts` `sidebarVisibility.ts`
+- `constants/` — `providers.ts` (Zod tomonidan tasdiqlangan provayderlar katalogi), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (denylist), `mcpScopes.ts`, `batch.ts` `errorCodes.ts` `visionBridgeDefaults.ts` `publicApiRoutes.ts` `batchEndpoints.ts`, `config.ts` `bodySize.ts` `colors.ts`, `appConfig.ts` `sidebarVisibility.ts`
 - `validation/` — `schemas.ts` (~ 80 Zod sxemalari), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
 - `contracts/` — ommaviy API shartnomalari npm ga yuboriladi.
 - `types/` — umumiy TS turlari.
@@ -399,7 +394,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -424,17 +419,17 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-170 ta yuqori darajadagi ijrochi modullari (`*.ts` minus `base.ts`, `index.ts` va testlar — `npm run check:docs-counts` o'lchovlari). Har bir bajaruvchi sinfi `BaseExecutor` (`base.ts`) ni bevosita yoki `DefaultExecutor` yoki boshqa bajaruvchi orqali kengaytiradi; qolgan modullar provayder uchun yordamchilardir (asbob sxemalari, fetch/TTS adapterlari, quik ishlov beruvchilar). Ijrochilarga quyidagilar kiradi:
+170 ta yuqori darajadagi ijrochi modullari (`*.ts` minus `base.ts`, `index.ts` va testlar — soni `npm run check:docs-counts` o'lchovlari). Har bir bajaruvchi sinfi `BaseExecutor` (`base.ts`) ni bevosita yoki `DefaultExecutor` yoki boshqa bajaruvchi orqali kengaytiradi; qolgan modullar provayder uchun yordamchilardir (asbob sxemalari, fetch/TTS adapterlari, quik ishlov beruvchilar). Ijrochilarga quyidagilar kiradi:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode` `petals` `perplexity-web`, `pollinations`, `qoder`, plus `devin-desktop`(birgalikda identifikatsiya yordamchisi) va `claudeIdentity.ts` (ro'yxatga olish kitobi) `index.ts`
 
-> Eslatma: bu yerda sanab o‘tilmagan provayderlarga `default.ts` umumiy OpenAI-mos ijrochi yordamida xizmat ko‘rsatadi. To'liq provayderlar katalogi (394 provayder) `src/shared/constants/providers.ts` da yashaydi.
+> Eslatma: bu yerda sanab o‘tilmagan provayderlarga `default.ts` umumiy OpenAI-mos ijrochi yordamida xizmat ko‘rsatadi. To'liq provayderlar katalogi (541 provayder) `src/shared/constants/providers.ts` da yashaydi.
 
 ### 4.3 `open-sse/translator/`
 
 Hub-and-spoke tarjimasi (OpenAI - bu markaz).
 
-- **9 ta tarjimon so‘rayapti** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 ta tarjimon so'rayapti** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
 - **9 ta javob tarjimonlari** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **9 yordamchi** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, plyus yordamchi testlar.
 - **Rasm yordamchilari** (`translator/image/sizeMapper.ts`).
@@ -466,9 +461,9 @@ Diqqatga sazovor joylar ( `open-sse/services/` ostida to'liq ro'yxat):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 ta noyob vositalar** `server.ts` simli ( `schemas/tools.ts` + xotirasida 45 ta kanonik, ko'nikmalar, GitHub-ko'nikmalar, hovuz, o'yinlashtirish, plagin, Notion, Obsidian, mahalliy korpus va siqish modullari — birlashmasi `countUniqueMcpTools` bilan hisoblanadi).
+- **Asboblar** simli `server.ts`: `schemas/tools.ts` -dagi kanonik to‘plam hamda xotira, ko‘nikmalar, agent-ko‘nikmalar, GitHub-ko‘nikmalar, hovuz, o‘yinlashtirish, plagin, Notion, Obsidian, mahalliy korpus, siqish va Rosebud modullari. `countUniqueMcpTools` har bir asbob nomini bir marta hisoblaydi.
 - **3 ta transport** : stdio, HTTP Streamable, SSE.
-- **33 ta maydon** `src/shared/constants/mcpScopes.ts` da ishlash vaqtida — asosiy roʻyxatida amalga oshiriladi, toʻliq toʻplam har bir asbob moduli tomonidan eʼlon qilingan qamrovlar birligidir.
+- **Qo'llash sohalari** ish vaqtida qo'llaniladi: asosiy ro'yxat `src/shared/constants/mcpScopes.ts` ichida va to'liq to'plam har bir vosita moduli tomonidan e'lon qilingan doiralarning birlashuvidir.
 - Audit jadvali: `mcp_tool_audit` ( `audit.ts` bilan to'ldirilgan).
 - Fayllar: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus `__tests__/` ostidagi testlar.
 - To'liq vositalar katalogi uchun [MCP-SERVER.md](../frameworks/MCP-SERVER.md) qarang.
@@ -479,7 +474,7 @@ Provayder registrlari (`providerRegistry.ts`, `providerModels.ts`, `providerHead
 
 ### 4.8 `open-sse/utils/`
 
-Streaming primitivlari va provayder yordamchilari: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, , `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts`, `cors.ts` `logger.ts` `error.ts` `requestLogger.ts`, `sleep.ts` `ollamaTransform.ts`
+Streaming primitivlari va provayder yordamchilari: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, , `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts` `progressTracker.ts` `usageTracking.ts` `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -564,37 +559,14 @@ Koʻp ishlatiladigan buyruqlar:
 
 ## 8. `scripts/`
 
-Maqsadiga ko‘ra 6 ta quyi jildga ajratilgan.
+Maqsadiga ko'ra 6 ta pastki jildga ajratilgan.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, shuningdek, PR’larni faqat o‘qish rejimida nazorat qilish yordamchilari:
-  `ci-discriminate.sh` (PR’dagi muvaffaqiyatsiz tekshiruv signaturalarini etalon PR yoki
-  asosiy tarmoqdagi xatolik muammosiga nisbatan o‘ziga tegishli / meros bo‘lib o‘tgan /
-  noma’lum toifalarga ajratadi) va `audit-worktree.sh`
-  (o‘zgartirilgan fayllar, himoyalangan qismlar, olib tashlangan assert’lar, bostirishlar
-  soni, qolib ketgan vaqtinchalik tsconfig’lar, PR’dagi head va mahalliy HEAD taqqoslanishi —
-  worker’ning PR’i qabul qilinishidan oldin).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, plus faqat o‘qishga mo‘ljallangan PR chaqaloqqa qarashli yordamchilar akkauntlari (signallari) mos yozuvlar `ci-discriminate.sh` yoki asosiy- PR masalaga qarshi PR / meros / noma'lum) va `audit-worktree.sh` (iflos fayllar, himoyalangan sirtlar, o'chirilgan tasdiqlar, bostirish hisoblari, qolgan tmp tsconfigs, PR head vs local HEAD — ishchi PR qabul qilinishidan oldin).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. OmniRoute (3.6.x va undan oldingi) ga aniq atalgan `check-deprecated-versions.mjs` flags versiyalari. Tekshiruv sanalarni e'tiborsiz qoldiradi.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

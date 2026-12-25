@@ -14,6 +14,12 @@ import { generateRequestId } from "@/shared/utils/requestId";
 import { saveCallLog } from "@/lib/usageDb";
 import { resolveProxyForConnection } from "@/lib/db/settings";
 import { runWithProxyContext } from "../utils/proxyFetch.ts";
+import {
+  CORTECS_RERANK_USD_HEADERS,
+  isCortecsRerankUrl,
+  markUnknownCortecsCost,
+  readCortecsRerankUsd,
+} from "../utils/cortecsRerankUsd.ts";
 import * as log from "@/sse/utils/logger";
 
 /** A document as the Cohere-compatible rerank API accepts it: a bare string or `{ text }`. */
@@ -123,6 +129,13 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
   };
 }
 
+// NVIDIA's rankings carry only index and logit: take the text from the caller's documents.
+function rankingDocumentText(options: RerankResponseOptions, ranking): string {
+  const doc = options.documents?.[ranking.index];
+  const text = typeof doc === "string" ? doc : doc?.text;
+  return text || ranking.text || "";
+}
+
 /**
  * Transform response from provider-specific formats back to Cohere format
  */
@@ -138,7 +151,7 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
       results: (data.rankings || []).map((r) => ({
         index: r.index,
         relevance_score: r.logit || r.score || 0,
-        ...(returnDocuments ? { document: { text: r.text || "" } } : {}),
+        ...(returnDocuments ? { document: { text: rankingDocumentText(options, r) } } : {}),
       })),
       meta: {
         api_version: { version: "2" },
@@ -212,6 +225,35 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
   return data;
 }
 
+function cortecsRerankFetchOptions(useUsd: boolean) {
+  return useUsd ? { redirect: "error" as const, headers: CORTECS_RERANK_USD_HEADERS } : {};
+}
+
+async function resolveRerankProxy(connectionId: string | null | undefined) {
+  if (!connectionId) return null;
+  try {
+    return await resolveProxyForConnection(connectionId);
+  } catch (err) {
+    log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
+    return null;
+  }
+}
+
+async function resolveRerankBilling(
+  useUsd: boolean,
+  data: Parameters<typeof readCortecsRerankUsd>[0],
+  provider: string,
+  model: string,
+  searchUnits: number
+) {
+  if (useUsd) {
+    const reported = readCortecsRerankUsd(data);
+    return { reported, costUsd: reported.costUsd ?? 0 };
+  }
+  const costUsd = await calculateModalCost("rerank", provider, model, { searchUnits });
+  return { reported: null, costUsd };
+}
+
 /**
  * Handle a rerank request
  *
@@ -225,8 +267,7 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
  * @param {string} [options.connectionId] - Connection ID for per-connection proxy resolution
  * @param {Object} [options.resolvedProvider] - Runtime provider config for dynamic endpoints
  * @param {string} [options.resolvedModel] - Model ID after removing a dynamic provider prefix
- * @param {function} [options.onPricedCall] - Receives `{ provider, model, costUsd }` after a
- *   successful priced call so the caller can charge the key's budget
+ * @param {function} [options.onPricedCall] - Records billing and usage after a successful call
  * @returns {Response}
  */
 /** @returns {Promise<unknown>} */
@@ -287,25 +328,22 @@ export async function handleRerank({
     providerConfig.format === "deepinfra"
       ? `${providerConfig.baseUrl}/${modelId}`
       : providerConfig.baseUrl;
+  const cortecsUsd = isCortecsRerankUrl(rerankUrl);
 
   // Resolve per-connection proxy so rerank honors the same proxy pinning as chat
   // and embeddings (#7350). Without this, rerank requests egress directly and fail
   // when the provider blocks certain IP ranges (e.g. Voyage AI from Russian IPs).
-  let proxyInfo: Awaited<ReturnType<typeof resolveProxyForConnection>> | null = null;
-  if (connectionId) {
-    try {
-      proxyInfo = await resolveProxyForConnection(connectionId);
-    } catch (err) {
-      log.error("RERANK", `Proxy resolution failed for connection ${connectionId}: ${err}`);
-    }
-  }
+  const proxyInfo = await resolveRerankProxy(connectionId);
 
+  const cortecsFetch = cortecsRerankFetchOptions(cortecsUsd);
   const doFetch = () =>
     fetch(rerankUrl, {
+      ...cortecsFetch,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...buildAuthHeader(providerConfig, token),
+        ...cortecsFetch.headers,
       },
       body: JSON.stringify(requestBody),
     });
@@ -346,11 +384,23 @@ export async function handleRerank({
     });
 
     const searchUnits = Number(result?.meta?.billed_units?.search_units) || 0;
-    const costUsd = await calculateModalCost("rerank", effectiveProviderId, modelId, {
-      searchUnits,
-    });
+    const requestId = generateRequestId();
+    const { reported, costUsd } = await resolveRerankBilling(
+      cortecsUsd,
+      data,
+      effectiveProviderId,
+      modelId,
+      searchUnits
+    );
     // The caller charges the priced call to the key's budget (injected: no open-sse → src edge).
-    onPricedCall?.({ provider: effectiveProviderId, model: modelId, costUsd });
+    await onPricedCall?.({
+      provider: effectiveProviderId,
+      model: modelId,
+      costUsd,
+      searchUnits,
+      reported,
+      requestId,
+    });
 
     saveCallLog({
       method: "POST",
@@ -360,7 +410,7 @@ export async function handleRerank({
       provider: effectiveProviderId,
       connectionId: connectionId || undefined,
       duration: Date.now() - startTime,
-      tokens: { prompt_tokens: 0, completion_tokens: 0 },
+      tokens: { prompt_tokens: 0, completion_tokens: 0, ...reported?.tokens },
       requestBody,
       responseBody: result,
       apiKeyId: apiKeyId || undefined,
@@ -375,8 +425,10 @@ export async function handleRerank({
       model: modelId,
       costUsd,
       latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
+      usage: reported?.tokens,
+      requestId,
     });
+    if (reported?.costUsd === null) markUnknownCortecsCost(headers);
     return new Response(JSON.stringify(result), { status: 200, headers });
   } catch (err) {
     saveCallLog({

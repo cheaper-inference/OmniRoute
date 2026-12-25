@@ -38,6 +38,7 @@ import {
   supportsReasoning,
   type GeminiThinkingLevel,
 } from "@/lib/modelCapabilities";
+import { acceptsThinkingDisabled } from "../config/thinkingDisabledProviders.ts";
 import {
   jsonLengthStrippingBase64DataUris,
   rawLengthStrippingBase64DataUris,
@@ -67,17 +68,31 @@ export const THINKING_LEVEL_MAP: Record<string, number> = {
 export type Gemini38ThinkingLevel = "low" | "medium" | "high";
 
 /**
- * Gemini 3.8 Flash and every major version >= 4 (Gemini 4 Argon, future 5/6/10) speak
- * thinkingLevel; major versions <= 3 only know the numeric thinkingBudget. Provider
- * prefixes (vertex/, zed-hosted/) are fine; gemma-4-* is not a gemini- id, so it never matches.
+ * Gemini Helium is exposed as both `gemini-helium` and `gemini-4-helium`. It
+ * speaks the five-value thinkingLevel enum and rejects the numeric
+ * `thinking_budget` with HTTP 400, so it must never take the legacy budget path.
+ * Provider prefixes (vertex/, antigravity/, zed-hosted/) are fine.
+ */
+const GEMINI_HELIUM_MODEL = /(?:^|\/)gemini-(?:4-)?helium(?:$|[-.])/i;
+
+/**
+ * Gemini 3.8 Flash, every major version >= 4 (Gemini 4 Argon, future 5/6/10) and
+ * Helium speak thinkingLevel; major versions <= 3 only know the numeric
+ * thinkingBudget. Provider prefixes (vertex/, zed-hosted/) are fine; gemma-4-* is
+ * not a gemini- id, so it never matches.
  */
 export function isGeminiThinkingLevelModel(model: string): boolean {
-  return /(?:^|[\/])gemini-(?:3\.8|[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model);
+  return (
+    GEMINI_HELIUM_MODEL.test(model) ||
+    /(?:^|[\/])gemini-(?:3\.8|[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model)
+  );
 }
 
-/** Gemini major version >= 4 — these reject the numeric thinkingBudget off-switch (#18910). */
+/** Gemini major version >= 4 and Helium — these reject the numeric thinkingBudget off-switch (#18910). */
 export function isGemini4PlusModel(model: string): boolean {
-  return /(?:^|[\/])gemini-(?:[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model);
+  return (
+    GEMINI_HELIUM_MODEL.test(model) || /(?:^|[\/])gemini-(?:[4-9]|[1-9]\d+)(?:$|[-.])/i.test(model)
+  );
 }
 
 /** @deprecated Pre-rename name of {@link isGeminiThinkingLevelModel}; kept for existing tests. */
@@ -141,6 +156,20 @@ export function gemini38ThinkingConfig(
 }
 
 type NativeGeminiThinking = { thinkingLevel: GeminiThinkingLevel; includeThoughts: boolean };
+type NativeGeminiThinkingConfig = Omit<NativeGeminiThinking, "includeThoughts"> &
+  Partial<Pick<NativeGeminiThinking, "includeThoughts">>;
+
+function nativeGeminiThinkingConfig(
+  model: string,
+  body: JsonRecord,
+  config: NativeGeminiThinking | null
+): NativeGeminiThinkingConfig | null {
+  // Preserve the legacy Gemini 4 tier translator's opt-out: omit the summary flag
+  // when a client declines it, while effort "none" explicitly sets it to false.
+  return config?.includeThoughts && isGemini4PlusModel(model) && clientDeclinedThoughts(body)
+    ? { thinkingLevel: config.thinkingLevel }
+    : config;
+}
 
 const NATIVE_GEMINI_EFFORT_LEVELS: ReadonlyMap<string, GeminiThinkingLevel> = new Map<
   string,
@@ -204,8 +233,9 @@ function nativeGeminiDefault(
   supported: readonly GeminiThinkingLevel[],
   configured: GeminiThinkingLevel | undefined
 ): NativeGeminiThinking | null {
-  const thinkingLevel = configured && supported.includes(configured) ? configured : supported[0];
-  return thinkingLevel ? { thinkingLevel, includeThoughts: true } : null;
+  return configured && supported.includes(configured)
+    ? { thinkingLevel: configured, includeThoughts: true }
+    : null;
 }
 
 // Same lookup order as extractExplicitThinkingLevel in openai-to-gemini.ts.
@@ -229,6 +259,7 @@ function explicitNativeGeminiLevel(
 }
 
 function nativeGeminiRequestControls(
+  model: string,
   body: JsonRecord,
   supported: readonly GeminiThinkingLevel[],
   defaultLevel: GeminiThinkingLevel | undefined
@@ -241,16 +272,16 @@ function nativeGeminiRequestControls(
   if (enabledBudget) return enabledBudget;
 
   const fromEffort = nativeGeminiEffort(
-    body.reasoning_effort ?? toRecord(body.reasoning).effort,
+    body.reasoning_effort ??
+      toRecord(body.reasoning).effort ??
+      (isGemini4PlusModel(model) ? toRecord(body.output_config).effort : undefined),
     supported
   );
   if (fromEffort) return fromEffort;
 
   if (body.thinking === false || thinking.type === "disabled") {
-    const thinkingLevel = supported.includes("minimal") ? "minimal" : defaultLevel;
-    return thinkingLevel && supported.includes(thinkingLevel)
-      ? { thinkingLevel, includeThoughts: false }
-      : null;
+    const thinkingLevel = supported.includes("minimal") ? "minimal" : supported[0];
+    return thinkingLevel ? { thinkingLevel, includeThoughts: false } : null;
   }
 
   const fromBudget = nativeGeminiBudget(thinking.budget_tokens ?? thinking.budgetTokens, supported);
@@ -265,41 +296,48 @@ function nativeGeminiRequestControls(
 export function resolveNativeGeminiThinking(
   model: string,
   body: JsonRecord
-): NativeGeminiThinking | null {
-  const supported = nativeGeminiLevels(model);
+): NativeGeminiThinkingConfig | null {
+  const { levels: supported, defaultLevel } = getNativeGeminiThinkingSpec(model);
   if (supported.length === 0) return null;
   const explicit = explicitNativeGeminiLevel(body, supported);
-  if (explicit) return { thinkingLevel: explicit, includeThoughts: true };
-  return nativeGeminiRequestControls(
+  return nativeGeminiThinkingConfig(
+    model,
     body,
-    supported,
-    getNativeGeminiThinkingSpec(model).defaultLevel
+    explicit
+      ? { thinkingLevel: explicit, includeThoughts: true }
+      : nativeGeminiRequestControls(model, body, supported, defaultLevel)
   );
 }
 
 /**
  * Claude-format counterpart of resolveNativeGeminiThinking. Keeps that path's contract:
- * budget_tokens beats output_config.effort, and without a positive control nothing is
- * resolved, so budget 0 stays the dynamic-thinking sentinel (#6813) and a request with no
- * knob stays on the upstream default.
+ * budget_tokens beats output_config.effort, and budget 0 stays the dynamic-thinking
+ * sentinel (#6813). With no control, only a fixed-tier id supplies a default level.
  */
 export function resolveClaudeNativeGeminiThinking(
   model: string,
   body: JsonRecord
-): NativeGeminiThinking | null {
-  const supported = nativeGeminiLevels(model);
+): NativeGeminiThinkingConfig | null {
+  const { levels: supported, fixedTier } = getNativeGeminiThinkingSpec(model);
   if (supported.length === 0) return null;
   const explicit = explicitNativeGeminiLevel(body, supported);
-  if (explicit) return { thinkingLevel: explicit, includeThoughts: true };
-
-  const thinking = toRecord(body.thinking);
-  if (thinking.type === "enabled" && typeof thinking.budget_tokens === "number") {
-    return thinking.budget_tokens > 0
-      ? nativeGeminiBudget(thinking.budget_tokens, supported)
-      : null;
-  }
-  const fromEffort = nativeGeminiEffort(toRecord(body.output_config).effort, supported);
-  return fromEffort?.includeThoughts ? fromEffort : null;
+  const resolve = (): NativeGeminiThinking | null => {
+    if (explicit) return { thinkingLevel: explicit, includeThoughts: true };
+    const thinking = toRecord(body.thinking);
+    if (thinking.type === "enabled" && typeof thinking.budget_tokens === "number") {
+      return thinking.budget_tokens > 0
+        ? nativeGeminiBudget(thinking.budget_tokens, supported)
+        : null;
+    }
+    const fromEffort = nativeGeminiEffort(toRecord(body.output_config).effort, supported);
+    if (fromEffort && (fromEffort.includeThoughts || isGemini4PlusModel(model))) return fromEffort;
+    if (fixedTier && (body.thinking === false || thinking.type === "disabled")) {
+      const thinkingLevel = supported.includes("minimal") ? "minimal" : supported[0];
+      return thinkingLevel ? { thinkingLevel, includeThoughts: false } : null;
+    }
+    return nativeGeminiDefault(supported, fixedTier);
+  };
+  return nativeGeminiThinkingConfig(model, body, resolve());
 }
 
 // Default config (passthrough = backward compatible)
@@ -484,12 +522,16 @@ function normalizeUnlessNativeGeminiLevel(
  * @param {object} body - Request body (supported formats)
  * @param {object} [config] - Override config (defaults to stored config)
  * @param {string} [nativeGeminiModel] - Model id when the target reads a native Gemini level
+ * @param {string} [routedProvider] - Provider the request is routed to ("" when unknown)
+ * @param {boolean} [claudeToClaude] - Claude-format body sent to a Claude-format target
  * @returns {object} Modified body
  */
 export function applyThinkingBudget(
   body: unknown,
   config: Partial<ThinkingBudgetConfig> | null = null,
-  nativeGeminiModel?: string
+  nativeGeminiModel?: string,
+  routedProvider?: string,
+  claudeToClaude = false
 ) {
   const cfg = config || getConfig();
   if (!body || typeof body !== "object") return body;
@@ -510,7 +552,7 @@ export function applyThinkingBudget(
 
   switch (cfg.mode) {
     case ThinkingMode.AUTO:
-      return stripThinkingConfig(processed);
+      return stripForAutoMode(processed, routedProvider, claudeToClaude);
 
     case ThinkingMode.PASSTHROUGH:
       return processed;
@@ -524,6 +566,66 @@ export function applyThinkingBudget(
     default:
       return processed;
   }
+}
+
+/**
+ * Explicit thinking opt-outs that AUTO mode must keep.
+ */
+const THINKING_OPT_OUT_EFFORTS = new Set(["none", "off"]);
+
+/**
+ * #19862: AUTO keeps the opt-out only for a routed provider in config/thinkingDisabledProviders.ts.
+ * translateRequest always names the route ("" when it has none), so every other provider gets the
+ * plain strip, as before. A call that names no route keeps the opt-out.
+ */
+function stripForAutoMode(
+  processed: unknown,
+  routedProvider: string | undefined,
+  claudeToClaude: boolean
+) {
+  const stripped = stripThinkingConfig(processed);
+  if (routedProvider !== undefined && !acceptsThinkingDisabled(routedProvider)) return stripped;
+  return preserveThinkingOptOut(processed, stripped, claudeToClaude, routedProvider !== undefined);
+}
+
+/**
+ * AUTO mode exists to stop clients from forcing reasoning budgets; it must not turn an
+ * explicit opt-out into "provider default". A thinks-by-default upstream (e.g. Claude Haiku
+ * 5.5 on the OAuth lane) left with no thinking field keeps thinking, so stripping
+ * `thinking:{type:"disabled"}` / `reasoning_effort:"none"` silently re-enables reasoning
+ * (no-think/ alias and explicit disables both became no-ops). Re-attach only the opt-out.
+ * A Claude-to-Claude body is not translated, and a Messages body has no reasoning_effort:
+ * there the effort opt-out goes out as `thinking: {type: "disabled"}`, the form the Chat route
+ * gets from openai-to-claude (normalizeThinkingForModel() drops it for a model that rejects it).
+ * Any other body gets the effort back as none when a provider in the list is routed: none is the
+ * value services/deepseekThinking.ts reads as thinking off, and the Responses lane sends no
+ * reasoning summary for it. A call that names no route keeps the client's value.
+ */
+function preserveThinkingOptOut(
+  original: unknown,
+  stripped: unknown,
+  claudeToClaude: boolean,
+  routed: boolean
+) {
+  const src = toRecord(original);
+  const thinking = toRecord(src.thinking);
+  const effort = effortOptOut(src);
+  if (thinking.type !== "disabled" && !effort) return stripped;
+  const result: JsonRecord = { ...toRecord(stripped) };
+  if (thinking.type === "disabled" || (effort && claudeToClaude)) {
+    result.thinking = { type: "disabled" };
+  }
+  if (effort && !claudeToClaude) result.reasoning_effort = routed ? "none" : effort;
+  return result;
+}
+
+/** The none or off effort of `reasoning_effort`, or else of the Responses `reasoning.effort`. */
+function effortOptOut(src: JsonRecord): string {
+  const effort =
+    typeof src.reasoning_effort === "string" ? src.reasoning_effort.trim().toLowerCase() : "";
+  if (THINKING_OPT_OUT_EFFORTS.has(effort)) return effort;
+  const reasoningEffort = getStringField(toRecord(src.reasoning), "effort").trim().toLowerCase();
+  return THINKING_OPT_OUT_EFFORTS.has(reasoningEffort) ? reasoningEffort : "";
 }
 
 /**

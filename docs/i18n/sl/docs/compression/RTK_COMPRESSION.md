@@ -158,6 +158,67 @@ obravnava natančne ponovitve, združevanje pa »enako obliko z majhnimi razlika
 JSON `rtkConfig`, shranjenega v tabeli `key_value` (glejte razdelek Konfiguracija zgoraj), zato se nastavitev
 ohrani tudi po ponovnih zagonih.
 
+## Structural Renderers (opt-in)
+
+Rezultat orodja je mogoče povzeti po obliki, namesto da bi ga izrezali filtri. To je privzeto izklopljeno in potrebuje vse: zastavico funkcije `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` (glejte [Zastavice funkcij](../reference/FEATURE_FLAGS.md) ), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` in zahtevo, katere pravilnik stiskanja dovoljuje RTK (zahteva `safe` nikoli ne zažene RTK, zato nikoli ne doseže te poti). Ko je kateri koli od njih izklopljen, je izhod bajtno enak podedovanemu cevovodu. Zastavica se prebere enkrat na zahtevo na vstopni točki stiskanja in potuje z zahtevo do ključa za pomnjenje in do delavca stiskanja; ni ga mogoče nastaviti iz `stepConfig`.
+
+Prvi format je poenoten `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`). Hrani vsako glavo datoteke, pomembne metapodatke (ustvarjene, izbrisane, preimenovane, kopirane in spremenjene datoteke), vsako glavo delčka in vsako spremenjeno vrstico, doda štetje `# +N -M` na datoteko, izračunano iz celotnega vnosa, in izpusti ID-je blob-ov in nespremenjen kontekst. Dispatch živi v `engines/rtk/renderers/structural.ts`:
+
+- Zažene se na izvirnem izhodu pred kakršnim koli filtrom, odstranitvijo kopij ali obrezovanjem. Sprejet povzetek gre naravnost v računovodstvo žetonov in zadrževanje surovega izhoda.
+- Format izvira iz koreliranega ukaza lupine (`git diff` / `git show`), če obstaja, drugače pa iz podpisa diff v prvi vrstici. Orodja brez lupine, besedilo pomočnika in bloki kode niso nikoli preusmerjeni sem, z eno izjemo: izvorno orodje `Grep` (glejte »Iskanje ujemanj« spodaj), izbrano po imenu orodja; v telesu odgovorov je samo primeren `local_shell_call_output`. Anthropic `tool_result` bloki z oznako `is_error: true` ali z `cache_control` se vrnejo nedotaknjeni, kot prej.
+- Vrnjena je prepoznana razlika, ki je ni mogoče zvesto povzeti** nespremenjeno** : kombinirane (spojne) razlike, označevalci konfliktov, binarni odseki (`Binary files … differ`, `GIT binary patch`), kosi, katerih deklarirano število vrstic se ne ujema, izhod razlike med besedami (`--word-diff`, `--color-words` ali kos brez spremenjene vrstice), okrnjeni odseki ali končno besedilo. Enako velja, kadar povzetek presega `maxLinesPerResult` / `maxCharsPerResult` (po skaliranju intenzivnosti `effectiveMaxLines`, ki nikoli ne gre pod eno vrstico, tako da je `maxLinesPerResult` `0` enovrstični proračun tukaj natanko tako kot na podedovani poti) ali ni manjši v žetonih.
+- Zgornja meja analize: vnos več kot 512 KiB, 8.192 vrstic ali 16 KiB (UTF-8 bajtov) v eni vrstici preskoči razčlenjevalnik in uporabi podedovani RTK; pravilo `rtk:structural:over-budget` je zabeleženo, tako da je mogoče izmeriti incidenco.
+- Projekt ali globalni filter, ki se ujema z ukazom, katerim koli izrecno omogočenim filtrom ali ujemajoči se filter, ki je izrecno onemogočen, ohranja podedovano pot. Seznam dovoljenih `rtkConfig.renderers` se ujema z imenom formata (`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, ime izvajalca za izhod testa in spodnji formati seznamov).
+
+### Seznami datotek
+
+`engines/rtk/renderers/fileListing.ts` povzema sezname imenikov in datotek. Vsako ime in pot se ohrani; izpuščeni so samo stolpci, ki ne vsebujejo informacij o poti. Imena seznama dovoljenih v oklepajih.
+
+| Vir (ime `rtkConfig.renderers` )                      | Prepoznal                                                                                                                                                              | Povzetek                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls -l` (`shell-ls`)                                  | povezan ukaz s kratko gručo možnosti, ki vsebuje `l`                                                                                                                   | vrstica `total`, nato `mode size name` na vnos (simbolične povezave ohranijo `name -> target`). Število povezav in datumi so opuščeni; identičen owner/group v vsaki vrstici postane ena vrstica `owner:group`, sicer ostane na vnos.                                      |
+| `find` (`shell-find`)                                 | korelirani ukaz                                                                                                                                                        | Poti, razvrščene po imeniku kot `dir/ (N)` in imena z zamiki N, po vrstnem redu prvega pojava. Imenik z manj kot 3 vnosi ohrani svoje celotne poti.                                                                                                                        |
+| `tree` (`shell-tree`)                                 | povezan ukaz ali (brez ukaza) korenska vrstica, konektor v 2. vrstici in noga, katere število se ujema                                                                 | Dva presledka na raven namesto risanih znakov (postavitve Unicode, ASCII in neprekinjeni presledek), `/` za imenikom, ki ima podrejene elemente, noga je ohranjena dobesedno.                                                                                              |
+| Izvorni `Glob` in seznami imenikov (`native-listing`) | ime orodja `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` ali `dir` (katera koli črka) | Ena pot na vrstico, po želji za glavo `Found N files`, katere število se mora ujemati. Združeno kot za `find`, vendar se niz poti konča, ko se imenik spremeni, ker je vrstni red rezultata Glob pomemben. Ovojnice sporočila `tool_result` / orodje se nikoli ne dotakne. |
+
+Seznam je vrnjen** nespremenjeno** ko katera koli vrstica ni klasificirana: diagnostika (`find: …: Permission denied`, `ls: cannot open …`), opomba o obrezovanju, iskalna ujemanja (`path:12:text`), napačno število `Found N` ali drevesne noge, mešane končnice CRLF/LF (samoten CR je lahko del imena) ali možnost, ki spremeni postavitev (`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). seznami CRLF so prebrani in povzeti z LF. `ls` brez `-l`, cev v vse razen `head`/`tail`/`sort`/`uniq`/`cat` in rezultat `find` ali `ls` brez koreliranega ukaza ostanejo na podedovani poti. Brez shranjevanja v žetonih ali nad omejitvami vrstic RTK in znakov se ohrani tudi izvirnik.
+
+### Iskalna ujemanja (`rg`, `grep`, `ag`, domači `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, format `shell-grep`) povzema rezultat iskanja vsebinskega načina, kjer je vsaka vrstica `path:line:text` (`rg -n`, `grep -rn`). Za posamezno datoteko v vrstnem redu prvega ogleda hrani pot, skupno število ujemanj, prvih pet ujemanj dobesedno (vključno s številko vrstice) in štetje `(+N omitted)` ; enovrstična glava `N matches in M files` odpre povzetek. Ukaz je prepoznan iz koreliranega klica ukazne lupine (`rg`, `grep`, `ag`) in izhod se mora prav tako odpreti kot seznam ujemanja, sicer se zažene podedovana pot. Za `rg` in `grep` mora ukaz zahtevati tudi številke vrstic (`-n`, `--line-number`, `--vimgrep`; zadnji od `-n` / `-N` / `--no-line-number` zmaga): brez njih je številska predpona vsebina datoteke, ne lokacija, zato se izhod vrne nespremenjen.
+
+Izvorno orodje `Grep` je usmerjeno z imenom orodja (neobčutljivo na velike in male črke) skozi `NATIVE_TOOL_ROUTES` v `structural.ts`, ker RTK nikoli ne izvaja lupinskih filtrov na orodjih brez lupine. Izhod vsebinskega načina je povzet na enak način; neobvezna glava `Found N matches` in noga `[Showing results with pagination = …]` sta ohranjeni dobesedno, tako da ovojnica preživi. izhodi `files_with_matches`, count in "no matches" se ne odprejo kot seznam ujemanja in ostanejo na podedovani poti.
+
+Upodabljalnik potrdi celoten seznam in zavrne prvo vrstico, ki ne ustreza: kontekstna vrstica (`path-12-text`) ali ločilo `--`, obvestilo `Binary file … matches`, napaka I/O kot je `rg: … No such file or directory`, prazna vrstica, neštevilsko polje vrstice ali pot z dvoumnim dvopičjem (pot pogona Windows ). Seznam, ki se začne veljaven in konča z neznano vrstico, se torej vrne v celoti, nikoli z delnim štetjem.
+
+### Status Git (`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, oblika `git-status`) sprejema samo besedilno obliko v1: neobvezno vrstico `## branch`, nato vnose `XY path`. Ohranja dobesedno vrstico veje in razdeli vnose na `staged`, `unstaged`, `unmerged`, `untracked` in `ignored`, vsakega s svojo skupno vrednostjo. Datoteka, spremenjena na obeh oseh (`MM`), se prikaže pod obema s črko vsake osi; preimenuje in kopira obe strani (`R old.ts -> new.ts`). Uprizorjeni, neuprizorjeni in nezdruženi vnosi so navedeni v celoti; nesledene in prezrte datoteke so razvrščene po imeniku s skupno vsoto in njihovimi prvimi tremi imeni. Poti v narekovajih (imena s presledki ali posebni bajti) so navedene kot zapisane, nikoli ponovno združene.
+
+Ukaz mora zahtevati ta format (`--porcelain`, `--porcelain=v1`, `-s`, `--short`); človeku berljiv `git status` ostane na podedovani poti. izhod `-z` (ločeno NUL ), porcelan v2, barvne kode, neznane statusne črke, preimenovanje brez obeh strani, vrstica `##` za prvo ali katero koli stransko vrstico so vrnjeni v celoti: `-z` in v2 sta prepoznana samo iz ukaza, tako da nikoli ne dosežeta skrajšanega filtra.
+
+### Izhod preskusnega programa (Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`) povzema testno vožnjo, ki je dokazljivo uspela. Format je poimenovan s koreliranim ukazom (`vitest`, `jest`, `pytest`, tudi za `npx`, `pnpm exec`, `yarn`, `python -m` in `uv run`); paketni skript, kot je `npm test` usmerja le, ko izhod sam identificira izvajalca. Brez ukaza se nič ne ugiba. Imena seznama dovoljenih `rtkConfig.renderers` so `test-vitest`, `test-jest` in `test-pytest`, sprejeti povzetek pa je označen `rtk-render:test-summary`.
+
+- **Ohranjeno:** tekačeve lastne skupne vrednosti (Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` in zadnja vrstica `N passed, M skipped in Xs` ), za enovrstično opombo s številom izpuščenih vrstic napredka. Prenos vrstic na datoteko, na test in napredek s pikami je opuščen.
+- **Klasifikacija je stroga.** Izhod se prebere z odstranjenimi kodami ANSI (povzetek jih ne vsebuje), vsaka neprazna vrstica pa mora biti tista, ki jo tekač natisne za mimogrede. Štetje tekmovalca se mora ujemati med seboj (deklarirane skupne vrednosti so enake izidom) in s črtami napredka (pike pytest in vrstice `PASSED` proti končnim štetjem, vrstice Vitest in Jest na datoteko glede na število datotek in zbirk), prisoten pa mora biti tudi končni povzetek. `failed: 0` / `0 failed` je sprejet; kakršno koli neuspešno število ali število napak nad ničlo ni. Zaščita pred okvarami `renderTestGreen` (`hasFailureSignal`) teče preko ohranjenih linij.
+- **Vse ostalo se vrne v celoti** , ki ni predan podedovanim filtrom: napaka, razlika v posnetku ali sled sklada, blok konzole ali `stdout |`, opozorila pytest, tabele pokritosti, manjkajoči ali okrnjeni povzetek, podrobni naslovi Jest, izhod v načinu xdist ali v načinu opazovanja, kode za ponovno risanje terminala (premikanje kazalca, brisanje črte), mešani format tekača ali štetja, ki se ne ujemajo.
+- Vnos prek zgornje meje analize še vedno uporablja podedovano RTK (testni ukaz nad zgornjo mejo beleži `rtk:structural:over-budget`).
+
+**Ponavljajoči se dnevniki** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, ime zapisa `docker-logs`). Oblika izvira samo iz koreliranega ukaza. Upodabljalnik strne niz vrstic `>= 3`, ki so bajtno enake, zaporedne in rutinske (ravni `TRACE`, `DEBUG`, `INFO`, `NOTICE`, z neobvezno predpono za sestavljanje in časovnim žigom) v prvo vrstico plus `[N repetições omitidas]`, kjer je `N` število izpuščenih vrstic. Šteje zagone z istim pomočnikom, ki ga uporablja starejši deduplikator (`identicalRunLength`), katerega rezultat je nespremenjen. Vse ostalo je kopirano dobesedno in po vrstnem redu: diagnostične ravni (`WARN`, `ERROR`, `FATAL`, ...), tudi če se ponavljajo, rutinske vrstice, ki omenjajo besedo napake iz besednjaka resnosti v skupni rabi ali nosijo rezultat (`started`, `finished`, `listening`, ...), nadaljevalne vrstice (okvirji sklada, koristni tovori, prazne vrstice) in rutinski zapis, ki ima v lasti nadaljevalne vrstice. Dva izbruha, ločena s katero koli drugo črto, se štejeta ločeno. Vnos, ki že vsebuje vrstico v obliki oznake za izpust, je dvoumen in je vrnjen nespremenjen, tako kot vsako besedilo brez zagona za strnitev.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`) stisne en zamaknjen dokument JSON. Preveri celotno besedilo z `JSON.parse` in nato odstrani le prazen prostor med žetoni (presledek, tabulator, CR, LF) z linearnim skeniranjem, ki upošteva nize, tako da rezultat ni ponovna serializacija: vrstni red ključev, podvojeni ključi, številski leksemi (`9007199254740993`, `1.50`, `1E+400`) in ubežni nizi prihajajo bajt za bajtom, ko so vstopili, in presledki znotraj nizi se hranijo.
+
+- Usmerjanje: korelirani ukaz mora biti `jq`, `cat <file>.json` ali `aws` brez zastavice `--output` ali `--output json` (vsak drug `--output` ostane na podedovani poti). Besedilo se mora začeti z `{` ali `[`. Klic brez ukaza ni nikoli preusmerjen na JSON. Seznam dovoljenih `rtkConfig.renderers` se ujema `json-output` za `jq`/`cat` in `aws` za `aws`, enaka imena, ki jih uporablja stari detektor.
+- Vrne se že kompakten JSON ali dokument brez presledkov, ki bi jih bilo treba odstraniti** nespremenjeno** . Ni načina vzorčenja ali izpuščanja.
+- Besedilo, ki ni točno en veljaven dokument (odrezano, končna vejica, več povezanih dokumentov, končne besede), se vrne nespremenjeno.
+- Strnjen dokument, ki ne ustreza `maxCharsPerResult` se vrne nespremenjen, tako kot pri kateri koli drugi obliki.
+- Vnos nad zgornjo mejo analize (512 KiB, 8192 vrstic, 16 KiB v eni vrstici) gre v stari RTK ne da bi bil priklican razčlenjevalnik (`rtk:structural:over-budget`).
+- Ko je strukturna pot vklopljena, klic, usmerjen v JSON ne doseže več podedovanega upodabljalnika `structured-table` : matrika objektov JSON je stisnjena z vsako vrstico in stolpcem ali pa ostane nedotaknjena, namesto da bi bila izrezana v tabelo. Upodabljalnik tabel je nespremenjen in še vedno služi vsem drugim primerom (izključena zastavica, vnos prekomernega proračuna, drugačen ukaz).
+
 ## Odstranjevanje komentarjev iz kode (`stripCodeComments` / `preserveDocstrings`)
 
 Ko je omogočen `rtkConfig.applyToCodeBlocks`, lahko RTK odstrani tudi komentarje iz ograjenih kodnih blokov:
@@ -352,61 +413,71 @@ node --import tsx/esm --test \
 
 ---
 
-## Ravni intenzivnosti (v3.8.16+)
+## Stopnje intenzivnosti (v3.8.16 +)
 
-RTK podpira **3 ravni intenzivnosti**, ki predstavljajo kompromis med **agresivnostjo kompresije** in **varnostjo**. Raven se nastavi prek `config.intensity` v konfiguraciji pogona.
+RTK podpira** 3 stopnje intenzivnosti** ki menjavajo med** agresivnost stiskanja** in** varnost** . Raven je nastavljena prek `config.intensity` v konfiguraciji motorja.
 
 ### 3 ravni
 
-| Raven                 | Prag odreza        | Prihranek žetonov | Tveganje   | Najboljše za                      |
-| --------------------- | ------------------ | ----------------- | ---------- | --------------------------------- |
-| `minimal`             | 24 vrstic na odsek | ~20-40%           | Zelo nizko | Produkcija s kritičnim kontekstom |
-| `standard` (privzeto) | 24 vrstic na odsek | ~50-70%           | Nizko      | Vsakodnevne seje kodiranja        |
-| `aggressive`          | 16 vrstic na odsek | ~70-90%           | Srednje    | Dolge seje, največji prihranki    |
+| Raven                 | Proračun vrstice (`maxLinesPerResult` x) | Glava/rep ohranjena | Žetonsko varčevanje | Tveganje   | Najboljše za                      |
+| --------------------- | ---------------------------------------- | ------------------- | ------------------- | ---------- | --------------------------------- |
+| `minimal`             | x1,5 (180 vrstic pri privzetih 120)      | 24 / 24             | ~20-40%             | Zelo nizko | Produkcija s kritičnim kontekstom |
+| `standard` (privzeto) | x1 (120 vrstic)                          | 24 / 24             | ~50-70%             | Nizka      | Dnevne seje kodiranja             |
+| `aggressive`          | x0,5 (60 vrstic)                         | 16 / 16             | ~70-90%             | Srednje    | Dolge seje, največji prihranki    |
 
-### Kje poteka odrez
+Intenzivnost le stopnjuje**line/char proračun** . To ni varnostno stikalo: vsaka stopnja filtra deluje na vseh ravneh, zato `minimal` še vedno izpusti vrstice, ki se ujemajo z `dropPatterns` filtra, in še vedno uporablja svoj `includePatterns`.
 
-Prag odreza vpliva na `lineFilter.ts`:
+### Kje pride do okrnitve
+
+Proračun je izračunan v `open-sse/services/compression/engines/rtk/index.ts:573` (`effectiveMaxLines`), prilagojen na `maxLinesPerResult` / `maxCharsPerResult` na klicnem mestu (`index.ts:369-374`) in uveljavljen z `smartTruncate()` (`engines/rtk/smartTruncate.ts`):
 
 ```ts
-// Iz open-sse/services/compression/engines/rtk/index.ts:329-330
-config.intensity === "aggressive" ? 16 : 24,
-config.intensity === "aggressive" ? 16 : 24,
+// index.ts:372-374
+maxLines: effectiveMaxLines(config.maxLinesPerResult, config.intensity),
+maxChars: config.maxCharsPerResult,
+preserveHead: config.intensity === "aggressive" ? 16 : 24,
 ```
 
-Ohranjena sta tako **začetek** kot **konec** vsakega odseka; vmesna vsebina se opusti, ko se odrez sproži.
+Oba** glavo** in** rep** vsakega odseka so ohranjeni; srednja vsebina je opuščena, ko se začne obrezovanje. Vrstice resnosti in vrstice, ki se ujemajo `preserve.*Patterns` filtra, ostanejo zunaj teh rezin, oznaka `[rtk:truncated N lines]` pa se ponovno prešteje po prehodu char, tako da se številka v besedilu vedno ujema s tem, kar manjka.
 
-### Kaj ostane in kaj je odrezano
+### Kaj ostane v primerjavi s tem, kar se odreže
 
-| Vsebina                                | minimal      | standard     | aggressive   |
-| -------------------------------------- | ------------ | ------------ | ------------ |
-| Napake / sledi sklada                  | ✅ ohranjeno | ✅ ohranjeno | ✅ ohranjeno |
-| Spodleteli testi                       | ✅ ohranjeno | ✅ ohranjeno | ✅ ohranjeno |
-| Napake gradnje                         | ✅ ohranjeno | ✅ ohranjeno | ✅ ohranjeno |
-| Uspešni testi (podrobno)               | ✅ ohranjeno | 🟡 strnjeno  | 🟡 strnjeno  |
-| Rutinski izpis (informativni dnevniki) | 🟡 strnjeno  | 🟡 strnjeno  | ❌ opuščeno  |
-| Vrstice napredka                       | 🟡 strnjeno  | ❌ opuščeno  | ❌ opuščeno  |
-| Pasica / ASCII umetnost                | 🟡 strnjeno  | ❌ opuščeno  | ❌ opuščeno  |
+| Vsebina                                 | minimalno    | standard     | agresiven    |
+| --------------------------------------- | ------------ | ------------ | ------------ |
+| Napake / sledi sklada                   | ✅ ohranjena | ✅ ohranjena | ✅ ohranjena |
+| Neuspehi testov                         | ✅ ohranjena | ✅ ohranjena | ✅ ohranjena |
+| Gradbene napake                         | ✅ ohranjena | ✅ ohranjena | ✅ ohranjena |
+| Preizkus uspešno (besedno)              | ✅ ohranjena | 🟡 propadel  | 🟡 propadel  |
+| Rutinski izhod (informacijski dnevniki) | 🟡 propadel  | 🟡 propadel  | ❌ je padla  |
+| Vrstice napredka                        | 🟡 propadel  | ❌ je padla  | ❌ je padla  |
+| Pasica / ASCII art                      | 🟡 propadel  | ❌ je padla  | ❌ je padla  |
+
+### Garancije linijskih stopenj
+
+- **Vrstice rezultatov preživijo.** Izhodna statusna vrstica (`exit code 0` / `exit code 1`), statusni žeton z velikimi črkami, kot so tisti, ki jih skripti natisnejo pri uspešnem preverjanju, in lastni označevalci `[rtk:...]` / `[dedup:...]` / `[ccr:...]` / `[COMPRESSED:...]` cevovoda so izvzeti iz `dropPatterns`, vedno jih hrani `includePatterns` in se nikoli ne strnejo (`severityVocabulary.ts:isOutcomeLine`, klicano iz `lineFilter.ts`). Podrobne vrstice za preizkus (vrstica za preizkus, ki se konča z `ok`, ali vrstica `PASS`, ki poimenuje testno datoteko) je še vedno mogoče spustiti: temu so namenjeni vključeni seznami jest/cargo.
+- **Filter lahko izbriše vrstice le, ko je njegov ukaz potrjen.** Izbira filtra se prav tako vrne k lastnemu `match.patterns` filtra in en zadetek vsebine je zaupanje `0.25`. Stopnje brisanja vrstic (`includePatterns` / `dropPatterns` / `collapsePatterns`) zato zahtevajo zaupanje detektorja `>= 0.5` ali lasten vzorec `commands` filtra, ki se ujema z zaznanim ukazom (`index.ts:258`, `filterLoader.ts:filterMatchesCommand`). Pri šibkejših dokazih filter še vedno prispeva svoje vzorce preserve/priority, samo ne more ničesar izbrisati.
+- **Rezultati več datotek so izločeni za vsako datoteko.** Rezultat orodja, ki združuje več datotek (`--- path ---`, `=== path ===`, `<file path=...>`), je razdeljen na segmente in vsak obdrži svojo glavo ter del lastne vsebine, vsak s svojim lastnim številom padcev (`smartTruncate.ts:splitFileSegments`). Manj kot dve glavi pomenita, da ni razdelitve, zato se branje ene datoteke nikoli ne preoblikuje.
+- **Branje brez lupine ni omejeno na en zadetek detektorja vsebine.** Za orodja v slogu `read`/`glob`/`grep` klasifikacija potrebuje dva usklajena vzorca vsebine, preden se uporabi generična omejitev line/char (`index.ts:isDocumentLikeRead`).
 
 ### Izbira prave intenzivnosti
 
 ```
-                  Je izguba konteksta katastrofalna?
+                  Is losing context catastrophic?
                   │
       ┌───────────┼───────────┐
       │           │           │
-    DA           NE          NE VEM
+    YES          NO          NOT SURE
       │           │           │
       ▼           │           │
    minimal        │           │
       │           │           │
       │           ▼           ▼
-      │      Kako kritična   Poskusite najprej
-      │      je prepustnost? `standard` (deluje
-      │           │          v 80 % primerov)
+      │      How critical    Try `standard` first
+      │      is throughput?  (works for 80% of
+      │           │          cases)
       │      ┌────┴────┐
       │      │         │
-      │     NIZKA     VISOKA
+      │     LOW       HIGH
       │      │         │
       │      ▼         ▼
       │   standard   aggressive
@@ -414,9 +485,9 @@ Ohranjena sta tako **začetek** kot **konec** vsakega odseka; vmesna vsebina se 
       └──────┴─────────┘
 ```
 
-### Nastavitev intenzivnosti
+### Konfiguracija intenzivnosti
 
-**Za posamezno kombinacijo** (v konfiguraciji kombinacije):
+**Za kombinacijo** (v kombinirani konfiguraciji):
 
 ```json
 {
@@ -429,11 +500,9 @@ Ohranjena sta tako **začetek** kot **konec** vsakega odseka; vmesna vsebina se 
 }
 ```
 
-**Programsko**:
+**Programsko** :
 
-`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je
-`CompressionEngine` in nima metode `updateConfig`. Konfiguracijo pogona
-namesto tega posodobite prek pomožne funkcije registra:
+`rtkEngine` (`@omniroute/open-sse/services/compression/engines/rtk`) je `CompressionEngine` in nima metode `updateConfig`. Namesto tega posodobite konfiguracijo motorja prek pomočnika registra:
 
 ```ts
 import { updateEngineConfig } from "@omniroute/open-sse/services/compression/engines/registry";
@@ -443,7 +512,7 @@ updateEngineConfig("rtk", { intensity: "aggressive" });
 
 ### Preverjanje učinka
 
-Uporabite **Verify Gate** (glejte spodaj), da preverite, ali je vaš filter varen pri izbrani intenzivnosti:
+Uporabite** Preveri vrata** (glejte spodaj), da potrdite, da je vaš filter varen pri izbrani intenzivnosti:
 
 ```ts
 import { runRtkFilterTests } from "omniroute/compression/engines/rtk/verify";
@@ -456,63 +525,63 @@ if (!result.passed) {
 
 ---
 
-## Razvoj filtrov po meri (v3.8.16+)
+## Razvoj filtra po meri (v3.8.16 +)
 
-Imenik `engines/rtk/filters/` vsebuje **več kot 49 vgrajenih datotek filtrov JSON**. Dodate lahko lastne filtre za stiskanje izhoda orodij po meri, ki jih privzeti filtri ne pokrivajo.
+Imenik `engines/rtk/filters/` vsebuje** 49 datotek z vgrajenim filtrom JSON +** . Dodate lahko svoje, da stisnete izhod iz orodij po meri, ki jih privzete vrednosti ne pokrivajo.
 
 ### Shema filtra (Zod)
 
 ```ts
 {
-  "id": "string",                      // Obvezno. Identifikator filtra (kebab-case, npr. "python-traceback")
-  "label": "string",                   // Obvezno. Človeku berljivo ime filtra
-  "description": "string",             // Izbirno (privzeto: ""). Kratek opis delovanja filtra
+  "id": "string",                      // Required. Filter identifier (kebab-case, e.g., "python-traceback")
+  "label": "string",                   // Required. Human-readable filter name
+  "description": "string",             // Optional (default: ""). Short description of what filter does
   "category": "git|test|build|shell|docker|package|infra|cloud|generic",
-  "priority": number,                  // Izbirno (0–100, privzeto: 50). Vrstni red izvajanja (višje = prej)
+  "priority": number,                  // Optional (0-100, default: 50). Execution order (higher = first)
   "match": {
-    "commands": ["string"],            // Imena ukazov za ujemanje (npr. "python", "pytest")
-    "patterns": ["string"],            // Vzorci regularnih izrazov za ujemanje z izhodom
-    "outputTypes": ["string"]          // Zaznani razredi izhoda (npr. "test-failure")
+    "commands": ["string"],            // Command names to match (e.g., "python", "pytest")
+    "patterns": ["string"],            // Regex patterns to match output
+    "outputTypes": ["string"]          // Detected output classes (e.g., "test-failure")
   },
   "rules": {
-    "stripAnsi": boolean,              // Izbirno (privzeto: false). Odstrani barvne kode ANSI
-    "replace": [                       // Pravila iskanja in zamenjave (privzeto: [])
+    "stripAnsi": boolean,              // Optional (default: false). Strip ANSI color codes
+    "replace": [                       // Find-and-replace rules (default: [])
       { "pattern": "regex", "replacement": "..." }
     ],
-    "matchOutput": [                   // Ob ujemanju vzorca predčasno zaključi obdelavo (privzeto: [])
+    "matchOutput": [                   // Short-circuit on pattern match (default: [])
       {
         "pattern": "regex",
         "message": "short summary",
-        "unless": "regex"              // Preskoči, če se ta vzorec ujema
+        "unless": "regex"              // Skip if this pattern matches
       }
     ],
-    "includePatterns": ["string"],     // Vrstice, ki naj se ohranijo (vzorci regularnih izrazov, privzeto: [])
-    "dropPatterns": ["string"],        // Vrstice, ki naj se odstranijo (vzorci regularnih izrazov, privzeto: [])
-    "collapsePatterns": ["string"],    // Vrstice, ki naj se združijo v eno pojavitev (privzeto: [])
-    "deduplicate": boolean,            // Izbirno (privzeto: false). Odstrani podvojene vrstice
-    "truncateLineAt": number,          // Izbirno (privzeto: 0). Skrajša vrstice na največje število znakov
-    "maxLines": number,                // Izbirno (privzeto: 0). Stroga omejitev skupnega števila vrstic
-    "headLines": number,               // Izbirno (privzeto: 20). Ohrani prvih N vrstic ujemajočega se izhoda
-    "tailLines": number,               // Izbirno (privzeto: 20). Ohrani zadnjih N vrstic ujemajočega se izhoda
-    "onEmpty": "string",               // Izbirno (privzeto: ""). Nadomestno sporočilo, če so filtrirane vse vrstice
-    "filterStderr": boolean            // Izbirno (privzeto: false). Filtrira tudi izhod stderr
+    "includePatterns": ["string"],     // Lines to keep (regex patterns, default: [])
+    "dropPatterns": ["string"],        // Lines to drop (regex patterns, default: [])
+    "collapsePatterns": ["string"],    // Lines to collapse to single occurrence (default: [])
+    "deduplicate": boolean,            // Optional (default: false). Remove duplicate lines
+    "truncateLineAt": number,          // Optional (default: 0). Truncate lines to max chars
+    "maxLines": number,                // Optional (default: 0). Hard cap on total lines
+    "headLines": number,               // Optional (default: 20). Keep first N lines of matched output
+    "tailLines": number,               // Optional (default: 20). Keep last N lines of matched output
+    "onEmpty": "string",               // Optional (default: ""). Fallback message if all lines filtered
+    "filterStderr": boolean            // Optional (default: false). Also filter stderr output
   },
   "preserve": {
-    "errorPatterns": ["string"],       // Vzorci, ki morajo biti vedno ohranjeni (privzeto: [])
-    "summaryPatterns": ["string"]      // Vzorci za končno vrstico povzetka (privzeto: [])
+    "errorPatterns": ["string"],       // Patterns that must always be preserved (default: [])
+    "summaryPatterns": ["string"]      // Patterns for final summary line (default: [])
   },
-  "tests": [                           // Vdelani preizkusi za preverjanje (privzeto: [])
+  "tests": [                           // Inline tests for verification (default: [])
     {
-      "name": "string",               // Obvezno. Ime preizkusa
-      "input": "sample output",        // Obvezno. Vzorčno vhodno besedilo
-      "expected": "expected output",   // Obvezno. Pričakovani stisnjeni izhod
-      "command": "optional command"    // Izbirno. Kontekst ukaza
+      "name": "string",               // Required. Test name
+      "input": "sample output",        // Required. Sample input text
+      "expected": "expected output",   // Required. Expected compressed output
+      "command": "optional command"    // Optional. Command context
     }
   ]
 }
 ```
 
-### Primer: filter povratnih sledi Python
+### Primer: Python Traceback Filter
 
 ```json
 {
@@ -557,72 +626,72 @@ Imenik `engines/rtk/filters/` vsebuje **več kot 49 vgrajenih datotek filtrov JS
 
 ### Nalaganje filtrov po meri
 
-Datoteko shranite na eno od prepoznanih mest:
+Postavite datoteko na prepoznano mesto:
 
 ```
-~/.omniroute/rtk/filters/my-filter.json     # Na ravni uporabnika
-<project>/.rtk/filters/my-filter.json      # Na ravni projekta
+~/.omniroute/rtk/filters/my-filter.json     # User-level
+<project>/.rtk/filters/my-filter.json      # Project-level
 ```
 
-Filtri se ob zagonu samodejno naložijo prek funkcije `loadRtkFilters()` v `open-sse/services/compression/engines/rtk/filterLoader.ts`. Nalagalnik poišče filtre na naslednjih mestih:
+Filtri se samodejno naložijo ob zagonu prek `loadRtkFilters()` v `open-sse/services/compression/engines/rtk/filterLoader.ts`. Nalagalnik odkrije filtre iz:
 
-- Vgrajeni katalog: `open-sse/services/compression/engines/rtk/filters/`
+- Vgrajen katalog: `open-sse/services/compression/engines/rtk/filters/`
 - Uporabniški imenik: `~/.omniroute/rtk/filters/`
-- Projektni imenik: `<project>/.rtk/filters/`
+- Imenik projektov: `<project>/.rtk/filters/`
 
 Za programsko nalaganje filtrov:
 
 ```ts
 import { loadRtkFilters } from "@omniroute/open-sse/services/compression/engines/rtk/filterLoader";
 
-// Možnosti: customFiltersEnabled (nalaganje uporabniških/projektnih filtrov, privzeto omogočeno),
+// Options: customFiltersEnabled (load user/project filters, default on),
 // trustProjectFilters, refresh.
 const filters = loadRtkFilters({ customFiltersEnabled: true });
 ```
 
-### Preverjanje veljavnosti
+### Validacija
 
-Veljavnost filtrov se ob nalaganju preveri glede na shemo Zod. Filter z nepravilno strukturo se ne bo naložil, napaka pa bo zabeležena v dnevnik:
+Filtri so ob nalaganju preverjeni glede na shemo Zod. Filter s slabo strukturo se ne bo uspel naložiti in bo zabeležil napako:
 
 ```
-RTK_FILTER_LOADER: preverjanje veljavnosti filtra "my-filter" ni uspelo:
-  - rules.replace.0.pattern: Neveljaven regularni izraz
-  - match.commands: ne sme biti prazno
+RTK_FILTER_LOADER: filter "my-filter" failed validation:
+  - rules.replace.0.pattern: Invalid regex
+  - match.commands: must not be empty
 ```
 
-Za preverjanje vseh nameščenih filtrov pokličite `runRtkFilterTests()`, ki je izvožena iz `open-sse/services/compression/engines/rtk/verify.ts`.
+Za potrditev vseh nameščenih filtrov pokličite `runRtkFilterTests()`, ki je izvožen iz `open-sse/services/compression/engines/rtk/verify.ts`.
 
 ### Najboljše prakse
 
 1. **Vedno vključite `tests[]`** — dokazujejo, da vaš filter deluje, in preprečujejo regresije
-2. **Za kratkostične pogoje uporabite `matchOutput`** — če ena sama vrstica pove vse, zamenjajte celoten blok
-3. **Dajte prednost `keep` pred `strip`** — eksplicitna pravila »vedno ohrani« so varnejša od pravil »vedno odstrani«
-4. **Testirajte pri vseh 3 stopnjah intenzivnosti** — `minimal` ne sme povzročiti nobenih sprememb, `aggressive` pa mora še vedno ohraniti napake
-5. **Uporabite polje `unless`** — kratkostične pogoje zaščitite s pravilom »ne sproži, če je prisoten X«
+2. **Uporabite `matchOutput` za kratke stike** — če ena sama vrstica pripoveduje zgodbo, zamenjajte celoten blok
+3. **Raje `keep` kot `strip`** — izrecna pravila "vedno ohrani" so varnejša od "vedno odstrani"
+4. **Preizkusite vse 3 stopnje intenzivnosti** — `minimal` samo razširi proračun vrstice, tako da je filter, ki izbriše preveč, tam enako viden; `aggressive` bi moral še vedno ohranjati napake
+5. **Uporabite polje `unless`** — varuje kratke stike z "ne sproži, če je prisoten X"
 
 ---
 
-## Obnovitev neobdelanega izhoda in preveritveni prehod
+## Obnovitev surovega izhoda in vrata za preverjanje
 
-Ko RTK agresivno stisne izhod, lahko **obnovite izvirno besedilo** za odpravljanje napak, revizijo ali ponovno predvajanje.
+Ko RTK agresivno stisne izhod, lahko** obnovi izvirno besedilo** za odpravljanje napak, revizijo ali ponovno predvajanje.
 
-### Kako deluje obnovitev neobdelanega izhoda
+### Kako deluje obnovitev surovega izpisa
 
 ```
-Izvirni izhod (10K žetonov)
+Original output (10K tokens)
         │
         ▼
-Stiskanje RTK (z rawOutput.enabled=true)
+RTK compress (with rawOutput.enabled=true)
         │
-        ├─▶ Stisnjen izhod (2K žetonov)  ──▶ v LLM
+        ├─▶ Compressed output (2K tokens)  ──▶ to LLM
         │
-        └─▶ Izvirni izhod (10K žetonov)  ──▶ shranjen v zbirki podatkov
-                                                  (povezan prek request_id)
+        └─▶ Original output (10K tokens)   ──▶ stored in DB
+                                                  (linked by request_id)
 ```
 
-### Omogočanje shranjevanja neobdelanega izhoda
+### Omogočanje shrambe neobdelanega izhoda
 
-**Za posamezno zahtevo** (v kombinirani konfiguraciji):
+**Na zahtevo** (v kombinirani konfiguraciji):
 
 ```json
 {
@@ -631,43 +700,42 @@ Stiskanje RTK (z rawOutput.enabled=true)
     "intensity": "aggressive",
     "rawOutput": {
       "enabled": true,
-      "maxBytes": 1048576 // Omejitev 1 MB
+      "maxBytes": 1048576 // 1MB cap
     }
   }
 }
 ```
 
-**Privzeto**: `rawOutput.enabled: false` (prihrani prostor za shranjevanje).
+**Privzeto** : `rawOutput.enabled: false` (prihrani prostor za shranjevanje).
 
-### Stroški shranjevanja
+### Stroški skladiščenja
 
-| Na zahtevo                | Omejitev 1 MB | Omejitev 10 MB |
-| ------------------------- | ------------- | -------------- |
-| Povprečen stisnjen izhod  | ~5KB          | ~5KB           |
-| Shranjen neobdelani izhod | ~50-500KB     | ~500KB-5MB     |
-| Pri 1000 zahtevah/dan     | 50-500MB/dan  | 500MB-5GB/dan  |
+| Na zahtevo                   | 1MB pokrovček | 10 MB kapa    |
+| ---------------------------- | ------------- | ------------- |
+| Povprečni stisnjeni izhod    | ~ 5KB         | ~ 5KB         |
+| Neobdelani izhod je shranjen | ~ 50-500KB    | ~ 500KB-5MB   |
+| S 1000 requests/day          | 50-500MB/day  | 500MB-5GB/day |
 
-> **Priporočilo**: Neobdelani izhod omogočite samo za **seje odpravljanja napak** ali **vzorčene revizije**, ne pa ves čas.
+> **Priporočilo** : Omogoči samo neobdelane izpise za** seje za odpravljanje napak** oz** vzorčno revidiranje** , ni vedno vklopljen.
 
 ### Obnovitev izvirnika
 
 ```ts
 import { readRtkRawOutput } from "omniroute/compression/engines/rtk/rawOutput";
 
-const raw = readRtkRawOutput(pointerId); // pointerId iz statistike stiskanja
+const raw = readRtkRawOutput(pointerId); // pointerId from compression stats
 if (raw) {
   console.log("Original output:", raw);
 }
 ```
 
-`pointerId` se po stiskanju vrne v `CompressionStats.rtkRawOutputPointers[]`.
-Za podpis funkcije glejte `open-sse/services/compression/engines/rtk/rawOutput.ts:102`.
+`pointerId` se po stiskanju vrne v `CompressionStats.rtkRawOutputPointers[]`. Glej `open-sse/services/compression/engines/rtk/rawOutput.ts:102` za podpis funkcije.
 
-### Preveritveni prehod
+### Vrata za preverjanje
 
-**Preverjanje filtrov RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) preveri vse filtre glede na njihove `tests[]` in zagotovi pravilno delovanje pri vseh 3 ravneh intenzivnosti.
+The** Preverjanje filtra RTK** (`open-sse/services/compression/engines/rtk/verify.ts`) preveri vse filtre glede na njihov `tests[]` in zagotovi, da je vedenje pravilno na vseh 3 stopnjah intenzivnosti.
 
-Za izvedbo preverjanja **pokličite `runRtkFilterTests()`**:
+**Pokliči `runRtkFilterTests()`** za izvedbo preverjanja:
 
 ```ts
 import { runRtkFilterTests } from "open-sse/services/compression/engines/rtk/verify";
@@ -687,26 +755,26 @@ if (!result.passed) {
 }
 ```
 
-**Kaj preverja**:
+**Kaj potrjuje** :
 
-1. Vsak filter se naloži in uspešno prestane preverjanje sheme
-2. Vsak vnos v `tests[]` ustvari pričakovani izhod
-3. Intenzivnost `minimal` ne izvede sprememb (ohrani izvirnik in uporabi samo strukturne filtre)
-4. Intenzivnost `aggressive` ohrani napake, neuspešne teste in sledi sklada
+1. Vsak filter naloži in opravi preverjanje sheme
+2. Vsak vnos `tests[]` ustvari pričakovan rezultat
+3. Intenzivnost `minimal` razširi proračun vrstice (x1,5), vendar še vedno uporablja vsako stopnjo filtra
+4. `aggressive` intensity ohranja napake, neuspele preizkuse in sledi skladov
 5. Stisnjen izhod ni nikoli večji od izvirnega vhoda
 
-- Izvor: `open-sse/services/compression/engines/rtk/` (63 datotek, ~70KB)
+- Vir: `open-sse/services/compression/engines/rtk/` (moduli motorja plus `filters/`)
 
-- **Pred združitvijo spremembe filtra** — vedno zagotovite, da so testi uspešni
-- **Po nadgradnji mehanizma RTK** — shema se je morda spremenila
-- **Občasno med spremljanjem** — ščiti pred odstopanjem preskusnih podatkov
-- **Pri dodajanju nove družine orodij/ukazov** — dokazuje, da novi filter deluje
+- **Pred združitvijo spremenite filter** — vedno zagotovi uspešnost testov
+- **Po nadgradnji motorja RTK** shema — se je morda spremenila
+- **Občasno v nadzoru** — ščiti pred zanašanjem v preskusnih napravah
+- **Pri dodajanju nove družine tool/command** — dokazuje, da novi filter deluje
 
 ---
 
-## Glejte tudi
+## Glej tudi
 
-- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Celovit pregled cevovoda stiskanja
-- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Register mehanizmov in vgrajeni mehanizmi
-- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Mehanizmi po meri, jezikovni paketi in zloženi cevovodi
-- Izvorna koda: `open-sse/services/compression/engines/rtk/` (63 datotek, ~70 KB)
+- [COMPRESSION_GUIDE.md](./COMPRESSION_GUIDE.md) — Celoten pregled cevovoda za stiskanje
+- [COMPRESSION_ENGINES.md](./COMPRESSION_ENGINES.md) — Register motorjev in vgrajeni motorji
+- [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md) — Motorji po meri, jezikovni paketi, zloženi cevovodi
+- Vir: `open-sse/services/compression/engines/rtk/` (moduli motorja plus `filters/`)

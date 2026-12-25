@@ -47,188 +47,120 @@ OmniRoute delegiert diese Entscheidung niemals: Der Adapter legt die Modellbesch
 restriktivsten Umfang des Pakets fest, sodass Host-Umgebungseinstellungen die Zulassungsliste nur einschränken, aber niemals
 über die von OmniRoute gemessenen Belege hinaus erweitern können.
 
-## Engine-Registry
+## Motorregister
 
-Die Registry befindet sich in `open-sse/services/compression/engines/registry.ts`. Engines stellen einen gemeinsamen
-Vertrag bereit:
+Das Register befindet sich in `open-sse/services/compression/engines/registry.ts`. Engines legen einen gemeinsamen Vertrag offen:
 
 - `id`: stabile Engine-ID wie `caveman` oder `rtk`
-- `apply(text, config)`: älterer Ausführungspfad, der von gestapelten Pipelines verwendet wird
-- `compress(input, config)`: primärer Ausführungspfad, der Text und Statistiken zurückgibt
-- `getConfigSchema()`: gibt die JSON-Schema-ähnliche Struktur der gültigen Konfiguration zurück
+- `apply(text, config)`: Legacy-Ausführungspfad, der von gestapelten Pipelines verwendet wird
+- `compress(input, config)`: Primärer Ausführungspfad, der Text- + Statistiken zurückgibt
+- `getConfigSchema()`: Gibt die JSON-Schema-ähnliche Form einer gültigen Konfiguration zurück
 - `validateConfig(config)`: gibt `{ valid, errors[] }` zurück
 
-Die Registrierung verwendet `registerCompressionEngine(engine)` (oder `registerEngine` für fortgeschrittene Fälle),
-wodurch vor der Annahme `assertValidEngine()` und `validateConfig(defaultConfig)` aufgerufen werden.
-Verwende `unregisterCompressionEngine(id)`, um eine Engine zur Laufzeit zu entfernen.
+Bei der Registrierung wird `registerCompressionEngine(engine)` (oder `registerEngine` für fortgeschrittene Fälle) verwendet, das vor der Annahme `assertValidEngine()` und `validateConfig(defaultConfig)` aufruft. Verwenden Sie `unregisterCompressionEngine(id)`, um eine Engine zur Laufzeit zu entfernen.
 
-`strategySelector.ts` registriert die integrierten Engines, bevor die Komprimierung ausgeführt wird. Dadurch können Vorschau,
-Laufzeitkomprimierung, gestapelter Modus, Tests und zukünftige Engines denselben Ausführungspfad verwenden.
+`strategySelector.ts` registriert die integrierten Engines, bevor die Komprimierung ausgeführt wird. Dadurch können Vorschau, Laufzeitkomprimierung, Stapelmodus, Tests und zukünftige Engines denselben Ausführungspfad verwenden.
 
-### Komprimierung von MCP-Beschreibungen (verwandt)
+### MCP -Beschreibungskomprimierung (verwandt)
 
-Eine separate Registry komprimiert die Beschreibungsmetadaten von MCP-Tools auf Registry-Ebene — siehe
-`open-sse/mcp-server/descriptionCompressor.ts` und [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Sie verwendet
-Caveman-Regeln wieder, arbeitet jedoch mit Tool-Metadaten und nicht mit Anfrage-Payloads.
+Eine separate Registrierung komprimiert die Metadaten MCP Tools auf Registrierungsebene — siehe `open-sse/mcp-server/descriptionCompressor.ts` und [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Es verwendet Caveman-Regeln wieder, arbeitet jedoch mit Tool-Metadaten und nicht mit Anforderungsnutzdaten.
 
-### Zusätzliche integrierte Engines
+### Zusätzliche Einbaumotoren
 
-Neben Caveman, RTK und LLMLingua-2 enthält die Registry mehrere spezialisierte verlustfreie /
-strukturelle Engines (verwendet von gestapelten Pipelines, dem Playground und Tests):
+Neben Caveman, RTK und LLMLingua-2 liefert die Registry mehrere spezialisierte verlustfreie/strukturelle Engines (die von gestapelten Pipelines, dem Spielplatz und Tests verwendet werden):
 
-| Engine        | ID              | Funktionsweise                                                                                                                                                                                       |
-| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): Ersetzt große zusammenhängende Textblöcke durch inhaltsadressierte Referenzen, sodass wiederholte/große Blöcke einmal gesendet und anschließend referenziert werden. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): Verlustfreie tabellarische Kompaktierung homogener JSON-Array-Payloads in eine spaltenorientierte Form `[N rows]`.                                                           |
-| ionizer       | `ionizer`       | Zeilen-Sampling am Anfang, in der Mitte und am Ende für sehr große homogene Blöcke, wobei der ausgelassene Mittelteil als inhaltsadressierte CCR-Referenz gespeichert wird.                          |
-| session-dedup | `session-dedup` | Inhaltsadressierte turnübergreifende Deduplizierung (von TokenMizer inspiriert): Blendet Text aus, der bereits in früheren Turns derselben Sitzung vorkam.                                           |
+| Motor            | Ausweis          | Was es bewirkt                                                                                                                                                                                                                                                            |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR              | `ccr`            | Content-Compress-Retrieve (H4): Ersetzt große zusammenhängende Textblöcke durch inhaltsadressierte Referenzen, sodass repeated/large Blöcke einmal gesendet und anschließend referenziert werden.                                                                         |
+| Kopffreiheit     | `headroom`       | SmartCrusher (H3 + N5): verlustfreie tabellarische Komprimierung homogener JSON-Array-Nutzlasten in eine spaltenförmige `[N rows]` Form.                                                                                                                                  |
+| Ionisator        | `ionizer`        | Head/middle/tail -Zeilenabtastung für sehr große homogene Blöcke, wobei die eliminierte Mitte als inhaltsadressierte CCR -Referenz gespeichert wird.                                                                                                                      |
+| Sitzungs-dedup   | `session-dedup`  | Inhaltsadressierte Cross-Turn-Deduplizierung (TokenMizer-inspiriert): Eliminiert Text, der bereits in früheren Runden derselben Sitzung gesehen wurde.                                                                                                                    |
+| Leselebenszyklus | `read-lifecycle` | Opt-in, standardmäßig deaktiviert. Reduziert ein Lese-Tool-Ergebnis zu einem kurzen Stub, sobald ein streng späteres Read/Write denselben Pfad berührt. Verlustbehaftet und semantisch: Es schreibt eine Nachricht neu, die bereits in einem früheren Zug gesendet wurde. |
 
-**CCR-Retrieve-Protokollanweisung (#8033):** Wenn CCR zum ersten Mal ≥1 Block in einer
-Anfrage ersetzt, stellt die Engine eine einzelne, idempotente `system`-Nachricht voran (beginnend mit dem
-Sentinel `[CCR protocol]`), die dem Aufrufer den Vertrag zwischen Marker und Tool erklärt: was ein
-Marker `[CCR retrieve hash=<24hex> chars=N]` bedeutet, dass der Hash unverändert kopiert werden muss
-(alle 24 Hexadezimalzeichen — falsch kopierte Hashes sind die wahrscheinliche Ursache für
-Fehler vom Typ „Block nicht gefunden“), und dass ein Marker `[dedup:ref sha=...]` „im Verlauf
-nachsehen“ und nicht „das Tool aufrufen“ bedeutet. Der Hinweis wird **nur eingefügt, wenn die
-angekündigten `tools[]` des Aufrufers belegen, dass dieser `omniroute_ccr_retrieve` tatsächlich
-erreichen kann** (`callerSupportsCcrRetrieve()` in
-`open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — ein einfacher
-OpenAI-kompatibler Aufrufer ohne dieses Tool erhält niemals die Anweisung, etwas aufzurufen,
-das er nicht erreichen kann. Die Idempotenz wird gewährleistet, indem der Nachrichtenverlauf
-vor dem Einfügen nach dem Sentinel durchsucht wird, sodass sich der Hinweis bei Anfragen über
-mehrere Turns hinweg (die vorherige Nachrichten erneut übermitteln) nicht einmal pro Turn
-anhäuft.
+**CCR Retrie-Protocol-Anweisung (#8033):** Wenn CCR zum ersten Mal ≥ 1 Block in einer Anfrage ersetzt, stellt die Engine eine einzelne, idempotente `system` -Nachricht voran (vorangestellt mit dem `[CCR protocol]` Sentinel), die dem Aufrufer die Markierung → Tool Contract“ beibringt: Was eine `[CCR retrieve hash=<24hex> chars=N]` Markierung bedeutet, dass der Hash wörtlich kopiert werden muss (alle 24 Hex-Zeichen, — falsch kopierte Hashes sind die wahrscheinliche Ursache für „Block nicht gefunden“-Fehler) und dass eine `[dedup:ref sha=...]` -Markierung „Schau zurück“ bedeutet Verlauf“, nicht „Werkzeug aufrufen“. Die Note wird eingespritzt** Nur wenn der vom Anrufer angekündigte `tools[]` beweist, dass er `omniroute_ccr_retrieve` tatsächlich erreichen kann** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — Ein einfacher OpenAI-kompatibler Aufrufer ohne dieses Tool erhält niemals eine Anweisung, etwas aufzurufen, das er nicht erreichen kann. Idempotenz wird erzwungen, indem der Nachrichtenverlauf vor dem Injizieren nach dem Sentinel durchsucht wird, sodass Multi-Turn-Anfragen (die frühere Nachrichten wiedergeben) die Notiz nicht einmal pro Runde stapeln.
 
-## Caveman
+### Relevanz
+
+Die `compressToolResults` Schritteinstellung ist standardmäßig deaktiviert. Dieses verlustbehaftete Opt-In vergleicht Ergebnisse von Nur-Text- OpenAI -Chats und Anthropic Tools mit mindestens 1.000 Zeichen mit der letzten Benutzerrunde mit Text. Es sorgt dafür, dass die als Fehler markierten Ergebnisse und die Ausgabe, die wie der Quellcode aussieht, intakt bleiben. Leerzeilen, Markdown-Überschriften, Inline-Code, eingezäunte Codeblöcke und Zeilen mit Zahlen, Pfaden, URLs, Fehlerpräfixen, Stapelrahmen oder `key=value` Paaren bleiben außerhalb des Zeichenbudgets erhalten.
+
+## Höhlenmensch
 
 Der Caveman-Modus konzentriert sich auf die semantische Verdichtung normaler Prosa:
 
-- bewahrt Codeblöcke, URLs, JSON, Pfade und strukturierte Daten
-- entfernt Füllwörter, Relativierungen, wiederholten Kontext und weitschweifige Verknüpfungsformulierungen
-- unterstützt sprachspezifische Dateiregelpakete in `open-sse/services/compression/rules/`
-- bleibt über die bisherigen Modi `standard`, `aggressive` und `ultra` verfügbar
+- bewahrt umzäunte Codeblöcke, URLs, JSON, Pfade und strukturierte Daten; Nicht abgegrenzter mehrzeiliger Code ist nur dann geschützt, wenn die überwiegende Mehrheit seiner Zeilen wie Code aussieht (`caveman.ts:241`).
+- Entfernt Füllwörter, Absicherungen, wiederholten Kontext und ausführliche konnektive Formulierungen
+- unterstützt sprachbasierte Dateiregelpakete in `open-sse/services/compression/rules/`
+- bleibt über die alten Modi `standard`, `aggressive` und `ultra` verfügbar
 
-Die entsprechende Dashboard-Oberfläche befindet sich unter `Dashboard -> Context & Cache -> Caveman`.
+Die Oberfläche des Armaturenbretts ist `Dashboard -> Context & Cache -> Caveman`.
 
-Das Caveman-Upstream-Projekt berichtet von `~75%` weniger Ausgabetokens, durchschnittlichen Einsparungen
-von `65%` bei der Ausgabe in Benchmarks mit einer Spanne von `22-87%` sowie von einem Tool mit `~46%`
-Eingabekompression. OmniRoute verwendet bei der Dokumentation kombinierter Einsparungen für Prompts und
-Kontext den eingabeseitigen Caveman-Wert; der Caveman-Ausgabemodus bleibt eine separate Funktion zur
-Steuerung des Antwortverhaltens.
+Caveman Upstream meldet `~75%` weniger Ausgabetoken, `65%` durchschnittliche Ausgabeeinsparungen in Benchmarks mit einem `22-87%` Bereich und ein `~46%` -Eingabekomprimierungstool. OmniRoute verwendet die eingangsseitige Zahl von Caveman, wenn es gestapelte prompt/context Einsparungen dokumentiert; Der Caveman-Ausgabemodus bleibt eine separate Antwortverhaltensfunktion.
 
 ## RTK
 
-Der RTK-Modus konzentriert sich auf die Ausgabe von Befehlen und Tools:
+RTK Modus konzentriert sich auf die Befehls- und Toolausgabe:
 
-- erkennt Ausgabeklassen wie `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest,
-  Cargo-/Go-Tests, TypeScript-/Vite-/Webpack-Builds, ESLint, npm-Audits/-Installationen, Docker-Protokolle,
-  Shell-`find`/`grep`, Stacktraces und generische Protokolle
-- wendet 49 JSON-Filter aus `open-sse/services/compression/engines/rtk/filters/` an
-- unterstützt die deklarative Pipeline im RTK-Stil: Entfernen von ANSI-Sequenzen, Ersetzen, Kurzschluss
-  bei übereinstimmender Ausgabe, Entfernen/Beibehalten von Zeilen, Kürzung einzelner Zeilen,
-  Head-/Tail-/Maximalzeilen-Kürzung und Fallback bei leerer Ausgabe
-- unterstützt vertrauensabhängige Projektfilter in `.rtk/filters.json` und globale Filter in
-  `DATA_DIR/rtk/filters.json`
-- entfernt ANSI-Sequenzen, Fortschrittsrauschen, wiederholte Zeilen und wenig hilfreichen Standardtext
-- bewahrt relevante Fehler, Warnungen, Zusammenfassungen, geänderte Dateien und abschließenden Kontext
-- kann optional geschwärzte Rohausgaben für Wiederherstellung und Debugging über authentifizierte
-  Verwaltungsrouten aufbewahren
+- Erkennt Ausgabeklassen wie `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go -Tests, TypeScript/Vite/Webpack Builds, ESLint, npm audit/installs, Docker Protokolle, Shell `find`/`grep`, Stack-Traces und generische Protokolle
+- wendet die integrierten JSON -Filter von `open-sse/services/compression/engines/rtk/filters/` an (führen Sie `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` für die Zählung aus)
+- unterstützt die deklarative Pipeline im RTK-Stil: ANSI -Stripping, Ersetzen, Match-Output-Kurzschluss, strip/keep Zeilen, zeilenweise Kürzung, head/tail/max-line -Kürzung und On-Empty-Fallback
+- unterstützt vertrauenswürdige Projektfilter in `.rtk/filters.json` und globale Filter in `DATA_DIR/rtk/filters.json`
+- Entfernt ANSI -Sequenzen, Fortschrittsgeräusche, wiederholte Zeilen und nicht hilfreiche Boilerplates
+- Behält umsetzbare Fehler, Warnungen, Zusammenfassungen, geänderte Dateien und den Endkontext bei
+- Behält die Laufergebniszeilen (`VET_OK`, `exit code 0`, `SUCCESS`, seine eigenen `[rtk:...]` Marker) über die Zeilenstufen hinweg bei: Bisher waren nur Diagnosen `error`/`fail` Stil geschützt, sodass eine Einschlussliste, die mit einer `warning:` Zeile übereinstimmte, den einzigen Beweis dafür löschte, dass der Lauf bestanden wurde
+- führt die Zeilenlöschphasen eines Filters (`includePatterns` / `dropPatterns` / `collapsePatterns`) nur dann aus, wenn der Befehl bestätigt wurde (Detektorkonfidenz `>= 0.5` oder das eigene Befehlsmuster des Filters übereinstimmte), da die Filterauswahl auch auf Inhalts-Regexes zurückgreift und ein Inhaltstreffer Konfidenz `0.25` ist: `cat README.md` kam als die beiden `* bullet` Zeilen zurück, die mit dem `git-branch` Filter übereinstimmten
+- Eliminiert ein Tool-Ergebnis, das mehrere Dateien pro Datei (`--- path ---`, `=== path ===`, `<file path=...>`) verkettet, sodass Dateien in der Mitte ihren Header und Inhalt behalten, anstatt hinter einem ganzen Blob head/tail Schnitt zu verschwinden
+- kann optional die geschwärzte Rohausgabe für recovery/debugging über authentifizierte Verwaltungsrouten beibehalten
 
-Die entsprechende Dashboard-Oberfläche befindet sich unter `Dashboard -> Context & Cache -> RTK`.
+Die Oberfläche des Armaturenbretts ist `Dashboard -> Context & Cache -> RTK`.
 
-Betriebsdetails zu benutzerdefinierten Filtern, Vertrauen, Verifizierung und Wiederherstellung von
-Rohausgaben finden Sie in [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Betriebsdetails für benutzerdefinierte Filter, Vertrauen, Überprüfung und Wiederherstellung der Rohausgabe live in [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-Das RTK-Upstream-Projekt berichtet von Einsparungen von `60-90%` bei der Komprimierung von Befehlsausgaben.
-Das Beispiel in der README zeigt eine 30-minütige Claude-Code-Sitzung, die von `~118,000` Tokens auf
-`~23,900` reduziert wird, was einer Einsparung von `79.7%` entspricht.
+RTK Upstream meldet `60-90%` Einsparungen für die Befehlsausgabekomprimierung. Das README Beispiel zeigt eine 30-minütige Claude -Code-Sitzung, die von `~118,000` Tokens zu `~23,900` oder `79.7%` Speicherung führt.
 
-## LLMLingua-2 (Semantische Bereinigung)
+## LLMLingua-2 (Semantische Beschneidung)
 
-Der LLMLingua-2-Modus führt eine **semantische Token-Bereinigung** von Prosa mithilfe eines kleinen
-ONNX-Token-Klassifikators durch und ergänzt damit die regelbasierten Caveman- und RTK-Engines:
+LLMLingua-2 Modus wird ausgeführt** semantisches Token-Beschneiden** über Prosa unter Verwendung eines kleinen ONNX Token-Klassifikators, der die regelbasierten Caveman- und RTK Engines ergänzt:
 
-- komprimiert ausschließlich Prosa in Nicht-Systemnachrichten; mit Begrenzungszeichen versehene
-  Codeblöcke und andere geschützte Konstrukte werden niemals verändert
-- führt das Backend `@atjsh/llmlingua-2` (ONNX über `@huggingface/transformers`) in einem
-  Worker-Thread aus, sodass die Modellinferenz niemals die Ereignisschleife der Anfrage blockiert
-- ist **kombinierbar** (`stackPriority` 35): In einer kombinierten Pipeline wird es nach den
-  strukturellen Engines (CCR, session-dedup, headroom, Caveman), aber vor `ultra` ausgeführt, da
-  die semantische Bereinigung bei bereits strukturell komprimiertem Text am effektivsten ist — z. B.
-  `rtk -> caveman -> llmlingua`
-- **bleibt bei jedem Fehler funktionsfähig** (fehlende optionale Abhängigkeiten, Start des Workers,
-  Laden des Modells, Inferenz oder Zeitüberschreitung) → der ursprüngliche Text wird unverändert
-  zurückgegeben, niemals ein Fehler
+- komprimiert Prosa nur in Nicht-Systemnachrichten; Umzäunte Codeblöcke und andere erhaltene Konstrukte werden niemals verändert
+- führt das `@atjsh/llmlingua-2` Backend (ONNX über `@huggingface/transformers`) in einem Arbeitsthread aus, sodass die Modellinferenz niemals die Anforderungsereignisschleife blockiert
+- Ist** stapelbar** (`stackPriority` 35): In einer gestapelten Pipeline wird es nach den Struktur-Engines (CCR, session-dedup, headroom, Caveman) aber vor `ultra` ausgeführt, da die semantische Bereinigung bei bereits strukturell komprimiertem Text — B. `rtk -> caveman -> llmlingua` am effektivsten ist
+- **fail-opens wird bei jedem Fehler geöffnet** (fehlende optionale Deps, Worker-Spawn, Modellladung, Inferenz oder Zeitüberschreitung) → Der Originaltext wird unverändert zurückgegeben, niemals ein Fehler
 
-Speicherort der Engine: `open-sse/services/compression/engines/llmlingua/`. Die entsprechende
-Dashboard-Oberfläche befindet sich unter `Dashboard -> Context & Cache -> LLMLingua`.
+Motorstandort: `open-sse/services/compression/engines/llmlingua/`. Die Dashboard-Oberfläche ist `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modelle
 
-Das Standardmodell ist **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-schnell). Ein genaueres **BERT-base**-Modell (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ist über das Feld `model` der Engine-Konfiguration verfügbar. `@huggingface/transformers`
-lädt das ausgewählte Modell beim ersten Aufruf verzögert vom HuggingFace Hub nach
-`${DATA_DIR}/models/llmlingua` herunter (`modelStore.ts`); durch Überschreiben der Konfiguration
-`modelPath` kann stattdessen eine lokale Kopie verwendet werden (Offline-/Air-Gap-Installationen).
+Das Standardmodell ist**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, schnell). Eine höhere Genauigkeit** BERT-Basis** Das Modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ist über das Engine-Konfigurationsfeld `model` verfügbar. `@huggingface/transformers` lädt das ausgewählte Modell beim ersten Aufruf träge vom HuggingFace Hub in `${DATA_DIR}/models/llmlingua` herunter (`modelStore.ts`); Eine `modelPath` -Konfigurationsüberschreibung verweist stattdessen auf eine lokale Kopie (Offline-/Air-Gapped-Installationen).
 
-### Optionale Abhängigkeiten und bedarfsgesteuerte Installation
+### Optionale Abhängigkeiten und On-Demand-Installation
 
-Der entfernbare LLMLingua-Runtime-Peer-Stack ist **optional**. Zwei Pakete sind in
-`package.json` als `optionalDependencies` deklariert und werden beim Produktions-Build
-**extern** gehalten (`scripts/build/prepublish.ts` bündelt sie nicht):
+Der beschneidbare LLMLingua -Laufzeit-Peer-Stack ist** optional** . Zwei Pakete werden in `package.json` als `optionalDependencies` deklariert und behalten** extern** durch den Produktions-Build (`scripts/build/prepublish.ts` bündelt sie nicht):
 
-| Paket                | Version (fixiert) | Hinweise                                         |
-| -------------------- | ----------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`           | Einstiegspaket; deklariert die anderen als Peers |
-| `js-tiktoken`        | `^1.0.20`         | Tokenizer                                        |
+| Paket                | Version (Pin) | Notizen                                               |
+| -------------------- | ------------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Eintrittspaket; erklärt die anderen zu Gleichaltrigen |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                             |
 
-`@huggingface/transformers` ist auf `^4.2.0` festgelegt (wird mit dem lokalen Embedding-Pfad
-geteilt und auch in das eigenständige Bundle aufgenommen); `@atjsh/llmlingua-2@2.0.5` verwendet
-es als Peer mit `"^3.5.2 || ^4.0.0"`, sodass sowohl Transformers.js v3 als auch v4 unterstützt
-werden. Seit 2.0.4 benötigt `@atjsh/llmlingua-2` nicht mehr `@tensorflow/tfjs`, wodurch der größte
-einzelne Bestandteil (TensorFlow.js) aus dem SLM-Stack entfernt wurde. Nur die beiden oben genannten
-Pakete sind entfernbare SLM-Peers. Ein reguläres `npm install` (Entwicklung) installiert den optionalen
-Stack automatisch, sofern optionale Abhängigkeiten nicht ausgelassen werden.
+`@huggingface/transformers` ist an `^4.2.0` angeheftet (gemeinsam mit dem lokalen Einbettungspfad geteilt und auch im eigenständigen Bundle nachverfolgt); `@atjsh/llmlingua-2@2.0.5` verbindet es mit `"^3.5.2 || ^4.0.0"`, daher werden sowohl Transformers.js v3 als auch v4 unterstützt. Seit 2.0.4 benötigt `@atjsh/llmlingua-2` kein `@tensorflow/tfjs` mehr, wodurch der größte einzelne Mitwirkende (TensorFlow.js) aus dem SLM Stapel entfernt wurde. Nur die beiden oben genannten Pakete sind beschneidbare SLM Peers. Ein Standard `npm install` (dev) installiert den optionalen Stack automatisch, sofern optionale Abhängigkeiten nicht weggelassen werden.
 
-**Warum bedarfsgesteuert:** Das auf npm veröffentlichte Paket, das eigenständige Bundle und das
-Docker-Image werden **ohne** diese Abhängigkeiten ausgeliefert, um schlank zu bleiben. Wenn sie fehlen,
-schlägt die Abhängigkeitsprüfung des Workers (eine Auflösungsprüfung für `@atjsh/llmlingua-2` in
-`worker.ts`) fehl, und die Engine **bleibt stillschweigend funktionsfähig** — die Auswahl von LLMLingua
-führt zu keiner Änderung (der Text wird unverändert zurückgegeben und es wird kein Fehler protokolliert).
-Um es in einer bereinigten Umgebung zu aktivieren, installieren Sie den optionalen Stack:
+**Warum auf Abruf:** Das von npm veröffentlichte Paket, das eigenständige Bundle und das Docker Image werden ausgeliefert** ohne** Diese Deps, um schlank zu bleiben. Wenn sie fehlen, schlägt das Abhängigkeitsgatter des Workers (eine `@atjsh/llmlingua-2` Auflösungsprüfung in `worker.ts`) fehl und die Engine** fail-öffnet sich lautlos** — LLMLingua auswählt, wird zu einem No-Op (Text wird unverändert zurückgegeben, kein Fehler protokolliert). Um es in einer bereinigten Umgebung zu aktivieren, installieren Sie den optionalen Stack:
 
 ```bash
-# auf die in package.json unter optionalDependencies deklarierten Versionen festlegen
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Durch die Entfernung von `@tensorflow/tfjs` (2.0.4+) entfällt der zuvor dominierende Beitrag von
-~800 MB — der verbleibende Speicherbedarf besteht aus den Laufzeitumgebungen von transformers.js und
-onnxruntime-node sowie dem TinyBERT-Modell (~57 MB), das bei der ersten Verwendung heruntergeladen
-wird (nicht über npm).
+Die `@tensorflow/tfjs` Entfernung (2.0.4 +) eliminiert den zuvor dominanten ~ 800 MB Mitwirkenden ZQE — Der verbleibende Platzbedarf besteht aus den Laufzeiten von transformers.js + OnnxRuntime-Node sowie dem TinyBERT Modell (~ 57 MB), das bei der ersten Verwendung heruntergeladen wurde (nicht über NPM).
 
-Je Umgebung:
+Pro Umgebung:
 
-- **Entwicklung / `npm install`** — wird automatisch installiert, sofern nicht `--omit=optional`
-  (oder `--no-optional`) übergeben wurde. Keine Aktion erforderlich.
-- **Globales npm (`npm i -g omniroute`) / eigenständig** — führen Sie den obigen Installationsbefehl im
-  Verzeichnis des installierten Pakets aus oder installieren Sie es erneut, ohne optionale Abhängigkeiten auszulassen.
-- **Docker** — fügen Sie den Installationsbefehl in einer abgeleiteten Image-Schicht hinzu; das veröffentlichte Image
-  ist bewusst schlank gehalten.
-- **VPS (PM2)** — installieren Sie die Abhängigkeiten in `node_modules` der Anwendung und starten Sie anschließend den Prozess neu, damit der
-  Worker den Prüfmechanismus erneut testet.
-- **Unverarbeitetes Next-Standalone (`npm run build` → `.build/next/standalone/server.js`)** — der
-  Standalone-Trace enthält WEDER den Worker NOCH die optionalen Abhängigkeiten, sodass die Engine unbemerkt
-  im Fail-Open-Modus arbeitet. `scripts/build/colocate-standalone.mjs` fügt beides erneut hinzu (Worker-esbuild +
-  Abschluss der optionalen Abhängigkeiten im Standalone-Verzeichnis); das Skript wird nach jedem Build automatisch über den
-  npm-Hook `postbuild` ausgeführt. Idempotent und fehlertolerant, wenn Abhängigkeiten fehlen.
+- **Dev / `npm install`** — wird automatisch installiert, sofern Sie nicht `--omit=optional` (oder `--no-optional`) übergeben haben. Es sind keine Maßnahmen erforderlich.
+- **Globales npm (`npm i -g omniroute`) / eigenständig** — Führen Sie den Installationsbefehl oben im installierten Paketverzeichnis aus oder installieren Sie ihn erneut, ohne optionale Deps wegzulassen.
+- **Docker** — fügt den Installationsbefehl in einer abgeleiteten Image-Ebene hinzu; Das veröffentlichte Bild ist von Natur aus schlank.
+- **VPS (PM2)** Installieren Sie — im `node_modules` der App und starten Sie dann den Prozess neu, damit der Worker das Gate erneut prüft.
+- **Next.js eigenständig (`npm run build` → `.build/next/standalone/server.js`)** . Der Befehl prüft native Abhängigkeiten, erstellt Next.js und führt dann `scripts/build/colocate-standalone.mjs` aus, nachdem der Build erfolgreich war. Das Colocation-Skript bündelt den Worker mit esbuild und kopiert seine optionalen Abhängigkeiten in den Standalone-Baum, da sie im Next.js -Trace weggelassen werden. Colocation ist idempotent und die Engine schlägt fehl, wenn ihre Abhängigkeiten fehlen.
 
-**Überprüfen, ob die Funktion aktiv ist:** Wenn LLMLingua ausgewählt ist, wird echter Fließtext tatsächlich gekürzt (die Engine
-arbeitet nicht mehr im Fail-Open-Modus), und die erste Anfrage löst den Download des Modells nach
-`${DATA_DIR}/models/llmlingua` aus. Der Prüfmechanismus testet absichtlich nur `@atjsh/llmlingua-2` —
-die anderen Peers sind ausschließlich ESM-basiert, und `require.resolve` löst bei ihnen selbst dann einen Fehler aus, wenn sie vorhanden sind — daher
-arbeitet der Worker weiterhin im Fail-Open-Modus, wenn zum Zeitpunkt von `import()` tatsächlich ein Peer fehlt.
+**Überprüfen Sie, ob es aktiv ist:** Wenn LLMLingua ausgewählt ist, schrumpft Real Prosa tatsächlich (die Engine stoppt das Fail-Opening), und die erste Anfrage löst den Modell-Download in `${DATA_DIR}/models/llmlingua` aus. Das Gate prüft absichtlich nur `@atjsh/llmlingua-2` — die anderen Peers sind nur ESM und `require.resolve` wirft auf sie, selbst wenn — vorhanden ist, sodass der Worker immer noch Fail-Opens durchführt, wenn zum `import()` Zeitpunkt tatsächlich ein Peer fehlt.
 
 ## Gestapelte Pipelines
 

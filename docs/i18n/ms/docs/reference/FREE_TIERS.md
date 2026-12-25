@@ -4,10 +4,9 @@
 
 ---
 
-> **Untuk Pengguna**: Mencari panduan ringkas? Lihat [Panduan Peringkat Percuma](../getting-started/FREE-TIERS-GUIDE.md) untuk arahan langkah demi langkah bagi mendapatkan AI percuma.
+> **Untuk Pengguna** : Mencari panduan mudah? Lihat [Panduan Peringkat Percuma](../getting-started/FREE-TIERS-GUIDE.md) untuk arahan langkah demi langkah tentang mendapatkan AI percuma .
 
-> **Kali terakhir diselidik:** 2026-06-17 — penyelidikan web bagi setiap penyedia (dokumentasi rasmi + berita 7 hari terakhir, semakan 50 ejen dengan pengesahan adversarial) yang mengemas kini setiap kuota peringkat percuma + ToS. **Audit semula separa pada 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — lihat nota bertarikh di bawah).
-> **Sumber rujukan utama (katalog):** `open-sse/config/freeModelCatalog.ts` (belanjawan bagi setiap MODEL, dinyahduplikasi mengikut kumpulan). Angka belanjawan token di bawah diperoleh daripada penyelidikan web secara langsung dan merupakan suatu **anggaran** — lihat [Metodologi & kaveat](#methodology--caveats).
+> **Terakhir diaudit:** 2026-11-23. Setiap baris dengan kuota, setiap tawaran bersara dan setiap pintu kad dibuka semula terhadap halaman penyedia sendiri pada hari itu (`config/quality/free-catalog-evidence.json`). Lulus lebih awal: penyelidikan setiap penyedia 2026-06-17 dan audit semula separa 2026-09-02.** Sumber kebenaran (katalog):** `open-sse/config/freeModelCatalog.ts` (belanjawan per-MODEL, dikosongkan). Nombor belanjawan token di bawah datang daripada penyelidikan web langsung dan merupakan** penghampiran** — lihat [Metodologi & kaveat](#methodology--caveats).
 
 ## TL;DR — berapa banyak inferens percuma yang sebenarnya agregat OmniRoute ?
 
@@ -15,22 +14,23 @@ Angka ini menerangkan akaun pihak ketiga yang berasingan dan syarat kelayakan me
 
 **Disemak 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) menawarkan kredit promosi $5 sekali sahaja yang memerlukan kaedah pembayaran, tamat tempoh selepas 30 hari. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) menerbitkan had kadar project/model/tier ; ia kekal di luar tajuk bulanan yang dikira.
 
-| Metrik                                              | Token / bulan     | Maknanya                                                                                                                                                                                                                                                                             |
-| --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Pemberian berulang yang didokumenkan (tetap)**    | **~ 1.62B**       | Peringkat bebas** kolam** (katalog setiap model), setiap kumpulan kongsi dikira** sekali** . Sumber langsung di belakang `/api/free-tier/summary` dan halaman Belanjawan Peringkat Percuma papan pemuka.** Gunakan nombor ini.**                                                     |
-| **+ bulan pertama dengan kredit pendaftaran**       | **~ 2.22B**       | Kredit pendaftaran sekali + yang stabil (Z.AI 20M, DeepSeek 5M, …), ditolak setiap akaun.** Bulan pertama sahaja** — tidak berulang.                                                                                                                                                 |
-| **+ percuma selama-lamanya, tiada had diterbitkan** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — akses berulang sebenar, rate/concurrency-limited,** tiada topi token untuk dikira** . Disenaraikan, tidak pernah dijumlahkan (mengiranya pada `RPM×24/7` ialah inflasi yang kita tolak).      |
-| **rangsangan buka kunci deposit +**                 | **+~ 24M**        | Satu kali** $10** tambah nilai OpenRouter menaikkan kumpulan percumanya daripada 50 → 1000 req/day. Dilaporkan secara berasingan supaya ia tidak sekali-kali meningkatkan jumlah tetap.                                                                                              |
-| **+ di sebalik pemeriksaan identiti serantau**      | **+~ 6M**         | `modelscope` (Alibaba Cloud binding + tanah besar-China pengesahan nama sebenar). Kuota berulang sebenar, terdedah sebagai `gatedRecurringTokens` / `gatedProviders` dan pada papan pemuka. Tidak pernah disimpulkan ke dalam tajuk: +~ 6M di belakang pengesahan identiti serantau. |
-| Siling teori (semua had kadar, 24/7)                | ~ 10B             | Jumlah setiap had kadar pembekal diekstrapolasi kepada penggunaan tanpa henti.** Bukan jaminan** — jangan tajuk ini.                                                                                                                                                                 |
+| Metrik                                              | Token / bulan     | Maknanya                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pemberian berulang yang didokumenkan (tetap)**    | **~ 135M**        | Peringkat bebas** kolam** (katalog setiap model), setiap kumpulan kongsi dikira** sekali** . Sumber langsung di belakang `/api/free-tier/summary` dan halaman Belanjawan Peringkat Percuma papan pemuka.** Gunakan nombor ini.**                                                      |
+| **+ bulan pertama dengan kredit pendaftaran**       | **~ 266M**        | Kredit pendaftaran sekali + mantap, dipotong setiap akaun.** Bulan pertama sahaja** — tidak berulang.** Hari ini ia sama dengan angka tetap:** tiada kredit pendaftaran dalam katalog mempunyai jumlah token awam, jadi tiada satu pun ditambahkan.                                   |
+| **+ percuma selama-lamanya, tiada had diterbitkan** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — akses berulang sebenar, rate/concurrency-limited,** tiada topi token untuk dikira** . Disenaraikan, tidak pernah dijumlahkan (mengiranya pada `RPM×24/7` ialah inflasi yang kita tolak).       |
+| **rangsangan buka kunci deposit +**                 | **+~ 24M**        | Satu kali** $10** tambah nilai OpenRouter menaikkan kumpulan percumanya daripada 50 → 1000 req/day. Dilaporkan secara berasingan supaya ia tidak sekali-kali meningkatkan jumlah tetap.                                                                                               |
+| **+ di sebalik pemeriksaan identiti serantau**      | **+~ 12M**        | `modelscope` (Alibaba Cloud binding + tanah besar-China pengesahan nama sebenar). Kuota berulang sebenar, terdedah sebagai `gatedRecurringTokens` / `gatedProviders` dan pada papan pemuka. Tidak pernah disimpulkan ke dalam tajuk: +~ 12M di belakang pengesahan identiti serantau. |
 
-**Tajuk jujur:** _Agregat OmniRoute**~ 1.62B mendokumenkan token percuma setiap bulan** (sehingga ~ 2.22B pada bulan pertama anda dengan kredit pendaftaran) merentas 34 kumpulan peringkat percuma — serta ekor panjang pembekal tanpa had — dan RTK + Caveman (penjimatan token 15–95%) yang panjang secara kekal._
+**Tajuk jujur:** _Katalog OmniRoute**~ 135J token percuma** sebulan yang sebenarnya boleh anda gunakan, daripada 34 kumpulan dengan kuota yang diterbitkan, serta ekor panjang penyedia tanpa had tanpa had secara kekal. RTK + pemampatan Caveman (15–95% penjimatan token) memanjangkan lagi._
 
-> **Mengapa ini menurun daripada ~ 1.94B sebelumnya.** Muat semula 2026-06-17 ialah pembetulan kejujuran, bukan kerugian: `gemini` kini dikosongkan (telah dinaikkan dengan mengira setiap varian Flash secara berasingan, 462M → 60M), `cloudflare-ai` diperbetulkan kepada 10k-Neurons/day sebenar (122M → 30M), `doubao` diklasifikasikan semula sebagai penandatanganan semula masa penutupan dan (tidak diklasifikasikan semula sebagai satu masa penutupan `chutes`/`phind`/`kluster` dihentikan). Sebahagiannya diimbangi oleh `llm7` ( 5M/day → 150M yang betul) dan pembekal percuma baharu (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+> _Nota sejarah. Angka di bawah menerangkan katalog pada masa itu; mereka bukan nombor hari ini._
 >
-> **Dibetulkan lagi kepada ~ 1.37B dalam v3.8.42:** `longcat` telah diklasifikasikan semula daripada geran berulang 150M/mo kepada kredit pendaftaran 10 juta sekali selepas pratonton percumanya tamat. Peraturan kejujuran yang sama — tiada pembekal telah digugurkan secara tidak sengaja.
+> **Mengapa ini menurun daripada 1.94 bilion sebelumnya.** Muat semula 2026-06-17 ialah pembetulan kejujuran, bukan kerugian: `gemini` kini telah dikumpulkan (telah dinaikkan dengan mengira setiap varian Flash secara berasingan, 462M → 60M), `cloudflare-ai` diperbetulkan kepada 10k-Neurons/day sebenarnya (122M → 30M), `doubao` diklasifikasikan semula sebagai pendaftaran semula dan (bukan masa tutup semula)`chutes`/`phind`/`kluster` dihentikan). Sebahagiannya diimbangi oleh `llm7` ( 5M/day → 150M yang betul) dan pembekal percuma baharu (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Dikemas kini pada 2026-08-26 selepas bersara Felo Web:** Felo Web dikecualikan manakala provenance/licensing terbitan GPLnya kekal pada HOLD; sumber itu melaporkan 38 kunci pool pada masa itu. Kiraan kolam adalah hidup dan berpagar CI (`check:docs-counts` gagal binaan jika nombor di atas hanyut daripada `computeFreeModelTotals()`).
+> **Diperbetulkan lagi kepada 1.37 bilion dalam v3.8.42:** `longcat` telah diklasifikasikan semula daripada geran berulang 150M/mo kepada kredit pendaftaran 10 juta sekali selepas pratonton percumanya tamat. Peraturan kejujuran yang sama — tiada pembekal telah digugurkan secara tidak sengaja.
+>
+> **Dikemas kini pada 2026-08-26 selepas bersara Felo Web:** Felo Web dikecualikan manakala provenance/licensing terbitan GPLnya kekal pada HOLD; sumber itu melaporkan 38 kunci pool pada masa itu.
 >
 > **Diaudit semula pada 2026-09-02 terhadap halaman penyedia sendiri** (sumber: komen `// evidence:` di sebelah setiap entri yang diaudit semula dalam `open-sse/config/freeModelCatalog.data.ts`): `gemini` dan `ollama-cloud` tidak lagi menerbitkan angka token (Google mengeluarkan jadual percuma setiap model pada 23-12-2025; Pelan Percuma Ollama ialah "kredit penggunaan permulaan") dan kini disenaraikan sebagai** tidak bertutup** , tidak pernah dijumlahkan (− 80M); `groq` ialah lima** setiap model** Had 200K-TPD (6M setiap satu, + 15M) dengan tiga IDs bersara digugurkan; `nara` ialah satu baldi 7M/day (+ 60M, 210M). 1B `mistral` hanya kelihatan dalam konsol akaun — lihat _Kelas bukti_ di bawah Metodologi.
 >
@@ -38,26 +38,115 @@ Angka ini menerangkan akaun pihak ketiga yang berasingan dan syarat kelayakan me
 >
 > **Dibetulkan pada 2026-09-03 (#11773):** `cerebras` telah diklasifikasikan semula daripada geran berulang 30M/mo (percubaan tokens/day 1M tanpa kad lama) kepada kredit pendaftaran $5 sekali yang memerlukan kaedah pembayaran. Peraturan kejujuran yang sama seperti LongCat.
 >
-> **Plus xKiro (2026-09-03):** kolam `xkiro-free` baharu (150M/mo) menambah kunci kolam berulang ke-35. Felo Web kekal dikecualikan manakala provenance/licensing terbitan GPL kekal pada HOLD. Sumber itu kini melaporkan** 34 kekunci kolam berulang** dan**~ 1.62B mantap** — nombor langsung, berpagar CI (`check:docs-counts` gagal binaan jika ini hanyut dari `computeFreeModelTotals()`).
+> **Plus xKiro (2026-09-03):** kolam `xkiro-free` baharu (150M/mo) menambah kunci kolam berulang ke-35. Felo Web kekal dikecualikan manakala provenance/licensing terbitan GPL kekal pada HOLD. Pada masa itu sumber melaporkan 34 kunci kumpulan dan 1.62 bilion token sebulan (tetap).
 
-Terbesar** didokumenkan** penyumbang: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (lima topi setiap model), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` dikecualikan — pemberian 10M LongCat-2.0nya ialah kredit pendaftaran berpagar KYC sekali sahaja, bukan belanjawan bulanan berulang.)
+Terbesar** didokumenkan** penyumbang kepada angka sebenar hari ini: `groq` 24M (4 topi setiap model), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` tidak lagi dikira: model percuma yang disenaraikan telah dihentikan daripada katalog. `longcat` tidak lagi dikira sama ada: tawaran LongCat-2.0nya ditandakan dihentikan.
 
-> ⚠️ Siling teori (~ 10B) dinaikkan oleh penyedia had kadar sahaja dengan** tiada had token diterbitkan** (`tencent`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`) yang angkanya ialah `RPM/TPM × 24/7 × 30d` — maksimum teoritikal tiada akaun tunggal akan kekal. Mereka adalah** dikecualikan** daripada nombor yang boleh dipertahankan (ditunjukkan dalam baris "bebas kekal, tiada topi" sebaliknya). Ini adalah inflasi yang sama yang menjadikan tuntutan berbilion-bilion pesaing tidak boleh dipercayai.
+## Pembetulan, November 2026
+
+Sehingga keluaran ini, halaman ini dan README berkata 1.62 bilion token percuma sebulan. Itu salah. Empat kolam membawa 93% daripadanya, dan keempat-empatnya telah berubah di penyedia sementara katalog kami kekal sama. Angka sebenar hari ini ialah ~ 135M token percuma sebulan. Jadual meletakkan apa yang berubah pada setiap pembekal bersebelahan dengan kesilapan yang kami lakukan.
+
+| Perkara yang berubah pada pembekal (tarikh, sumber)                                                                                    | Apa yang kami salah (apa, sejak bila)                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Mistral: mod percuma tidak lagi termasuk akses API (docs.mistral.ai, baca pada 2026-11-18)                                             | Kami terus mengira 1 bilion token sebulan daripada bacaan konsol 2026-09-02 dan tidak pernah menyemaknya lagi |
+| Nara: pelan Percuma tidak menyenaraikan model ( `router.bynara.id/api/plans` pembekal, baca pada 2026-11-18)                           | Kami mengira 210 juta token sebulan                                                                           |
+| xKiro: 500K token sehari setiap akaun (xkiro.com, baca pada 2026-11-18)                                                                | 30 model IDs yang tidak lagi wujud kekal dalam katalog                                                        |
+| LLM7: halaman had telah hilang dan tiada halaman rasmi menerbitkan kuota percuma (2026-11-23)                                          | Kami mengira 150 juta token sebulan tanpa bukti bertarikh                                                     |
+| Groq: satu model dalam kumpulan percuma telah bersara (2026-09-14)                                                                     | Kolam itu mengekalkan saiz lamanya                                                                            |
+| AgentRouter: penyedia menyenaraikan kredit daftar masuk $25 setiap hari dan $50 lagi untuk pendaftaran jemputan (baca pada 23-11-2026) | Kami menyenaraikan kredit pendaftaran $200                                                                    |
+| Predibase: produk tamat                                                                                                                | Kami masih mengira kredit pendaftarannya pada bulan pertama                                                   |
+| (tiada)                                                                                                                                | 16 pembekal mengekalkan bendera tawaran percuma selepas tawaran mereka tamat                                  |
+| (tiada)                                                                                                                                | README menjanjikan audit semula setiap dua minggu. Yang terakhir sebelum ini ialah pada 2026-09-02            |
+| (tiada)                                                                                                                                | Semakan dokumen membenarkan hanyut 0.05B dan tidak dapat membaca angka dalam jutaan                           |
+
+Menjumlahkan satu kuota setiap baris meningkatkan mana-mana katalog, termasuk kami. README menandakan angka jumlah baris dengan asterisk dan menerangkan kedua-dua angka dalam nota kakinya.
+
+## Apa yang penting
+
+Satu baris dikira dalam angka percuma apabila semua ini berlaku:
+
+- Kuota berulang dan diterbitkan pada halaman penyedia sendiri, dengan bukti bertarikh di sebelah baris dalam katalog.
+- Satu akaun bagi setiap pembekal. Tiada apa-apa yang memerlukan pembayaran, kad, deposit atau semakan pengenalan (KYC). Kuota yang memerlukan nombor telefon, Telegram atau Discord untuk mendaftar disenaraikan secara berasingan, sebagai "dengan pendaftaran sosial", tidak pernah dalam angka sebenar.
+- Tiada pembekal membenderakan `tos: "avoid"`, dan hanya API rasmi pembekal .
+- Kredit pendaftaran sekali dikira hanya dalam angka bulan pertama, dan hanya apabila tiada kad diminta. Deposit sekali yang meningkatkan kuota adalah rangsangan yang berasingan. Promosi tidak pernah dikira dalam angka sebenar.
+- Penyedia carian, suara dan media tidak dikira mengikut jenis akses dan di luar setiap angka token. Mereka mendapat kiraan mereka sendiri, dalam unit mereka sendiri (hasil, aksara, imej), pada halaman ini apabila pengiraan semula menambahkannya; itu tidak pernah ditambah antara satu sama lain atau bertukar menjadi token.
+
+Maksud setiap kiraan awam:
+
+- **Pembekal dengan akses percuma** (78 hari ini: 75 dengan kunci API, 1 tanpa kunci, 2 melalui akaun alat): penyedia dengan sekurang-kurangnya satu baris katalog yang memberikan akses percuma, mengikut cara anda mencapainya.
+- **Baris katalog dengan akses percuma** (214 hari ini): satu baris bagi setiap pembekal dan model.
+- **Kumpulan dengan kuota yang diterbitkan** (12 hari ini): kuota yang dikongsi di belakang angka sebenar, setiap satu dikira sekali.
+- **Model percuma yang berbeza** (185 hari ini): baris yang dikumpulkan mengikut model ID.
+- **Ditandakan dengan tawaran percuma** (140 + hari ini): setiap penyedia yang entri pendaftarannya membawa `hasFree`, termasuk carian, suara dan penyedia media, percubaan dan kredit pendaftaran.
+
+Setiap kiraan dikatalogkan, tidak diuji setiap panggilan: ia menyatakan perkara yang disenaraikan katalog, bukannya setiap laluan menjawab sekarang.
+
+## Bagaimana kita mengira
+
+Tiga angka datang daripada katalog yang sama, diaudit pada 2026-11-23:
+
+- **Angka sebenar, ~ 135M token percuma sebulan.** Setiap kuota dikongsi dikira sekali, jadi lima model di belakang satu elaun harian adalah satu elaun. Inilah yang sebenarnya boleh digunakan oleh satu akaun di setiap pembekal. Kredit pendaftaran tidak menambah apa-apa padanya hari ini.
+- **Angka besar, ~ 11.8B menjumlahkan baris demi baris** , tawaran tamat disertakan. Ini adalah cara pengiraan katalog lain. Hampir kesemuanya adalah sejarah: 94.2% daripada tawaran yang tidak lagi wujud. README menandakan angka ini dengan asterisk. Nota kakinya memberikan label jumlah baris, angka sebenar dan pautan ke bahagian ini.
+- **Katalog langsung, ~ 680M dijumlahkan setiap baris langsung** : jumlah baris demi baris yang sama tanpa tawaran tamat.
+
+Kaedah baris demi baris (`row-sum-v1`) mengikut empat peraturan:
+
+1. Setiap baris yang disenaraikan ditambah sebagaimana adanya, tanpa menggabungkan baris yang berkongsi satu kumpulan.
+2. Hanya kuota yang diterbitkan dalam token ditambah. Kuota yang diterbitkan dalam permintaan, kredit atau neuron dikira sebagai sifar (`FREE_QUOTA_UNIT` dalam `open-sse/config/freeModelCatalog.ts`).
+3. Kredit pendaftaran, peningkatan deposit dan baris dimatikan (`enabled: false`) ditinggalkan.
+4. Angka besar menambah lejar tawaran tamat (`open-sse/config/freeModelCatalog.retired.data.ts`) pada kuota terakhir setiap baris yang disenaraikan. Hanya baris yang dihentikan sejak `RETIRED_LEDGER_SINCE` memasukinya dan setiap baris terkeluar 12 bulan selepas ia tamat.
+
+Jika cara pengiraan baris demi baris berhenti menjadi perkara biasa, atau penyelenggara memutuskan sedemikian, angka besar meninggalkan setiap halaman dan hanya angka sebenar yang kekal.
+
+## Dialih keluar / tiada peringkat percuma
+
+Penyedia yang tawaran percumanya tamat atau tidak dapat disahkan. Mereka kekal dalam pendaftaran dengan `hasFree: false` (atau bersara daripada katalog percuma) dan tidak pernah mengira dalam mana-mana angka percuma. Ini bukan senarai pembekal yang dialih keluar daripada OmniRoute atas permintaan (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Pembekal                 | Sejak      | kenapa                                                                                    | Sumber                                   |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `logfare`                | 2026-12-17 | Syarikat ditutup (tapak dan API gelap); pembekal dialih keluar sepenuhnya                 | logfare.ai                               |
+| `mistral`                | 2026-11-23 | Mod percuma tidak lagi termasuk akses API                                                 | docs.mistral.ai (had penggunaan)         |
+| `nara`                   | 2026-11-23 | Pelan percuma tidak menyenaraikan model                                                   | `router.bynara.id/api/plans`             |
+| `llm7`                   | 2026-11-23 | Tiada halaman rasmi menerbitkan kuota percuma                                             | tapak pembekal                           |
+| `navy`                   | 2026-11-23 | Tiada kuota percuma boleh disahkan pada halaman rasmi                                     | api.tentera laut                         |
+| `bluesminds`             | 2026-11-23 | Penggunaan memerlukan kredit yang dibeli daripada pembekal                                | `api.bluesminds.com/api/status`          |
+| `arcee-ai`               | 2026-11-23 | Harga berbayar sahaja                                                                     | docs.arcee.ai (harga)                    |
+| `huggingface`            | 2026-11-23 | Akaun percuma mesti membeli kredit atau naik taraf kepada PRO                             | huggingface.co (harga Penyedia Inferens) |
+| `huggingchat`            | 2026-11-23 | Inferens Memeluk Wajah memerlukan kredit atau PRO yang dibeli                             | huggingface.co (harga Penyedia Inferens) |
+| `ainative`               | 2026-11-23 | Pelan Hobbyist dibayar selepas percubaan 3 hari                                           | halaman harga pembekal                   |
+| `stepfun`                | 2026-11-23 | Harga bayar setiap guna sahaja                                                            | halaman harga pembekal                   |
+| `predibase`              | 2026-11-23 | Produk dihentikan                                                                         | predibase.com                            |
+| `poolside`               | 2026-10-31 | Inferens langsung ditutup                                                                 | platform.poolside.ai                     |
+| `amazon-q`               | 2026-05-15 | Tiada pendaftaran Peringkat Percuma baharu                                                | halaman pembekal                         |
+| `chat-oripe`             | 2026-11-23 | Hos API menjawab HTTP 530                                                                 | API                                      |
+| `naga-ai`                | 2026-11-23 | Pendua penyedia Naga.ac                                                                   | api.naga.ac                              |
+| `dxnt`                   | 2026-11-23 | Bonus pendaftaran wujud, tetapi tiada model yang menerimanya                              | dxnt.com                                 |
+| `ollama-cloud`           | 2026-11-09 | Model awan dibayar setiap token atau dilindungi oleh pelan berbayar                       | ollama.com (#19334)                      |
+| `chutes`                 | 2026-03    | Peringkat percuma tamat                                                                   | halaman pembekal                         |
+| `phind`                  | 2026-01    | Syarikat ditutup                                                                          | halaman pembekal                         |
+| `kluster`                | 2026-06-09 | Matahari terbenam (dipindahkan ke MITO)                                                   | halaman pembekal                         |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo percuma dibatalkan; Promosi Nemotron tamat pada 2026-06 (disahkan semula 2026-06-18) | halaman pembekal                         |
+| `aimlapi`                | 2026-06-18 | Peringkat percuma dijeda                                                                  | halaman pembekal                         |
+| `yi`                     | 2026-06-18 | Yi-Light telah bersara, bayar semasa anda pergi                                           | halaman pembekal                         |
+| `featherless-ai`         | 2026-06    | Tiada peringkat percuma semasa                                                            | halaman pembekal                         |
+| `chipotle`               | 2026-09-15 | Widget sembang di belakangnya menjawab 404 pada setiap laluan (#13131, #4037)             | amelia.chipotle.com                      |
+
+`iflytek` / `sparkdesk` kekal disenaraikan dengan nota peringatan ToS: Spark Lite adalah percuma, tetapi ToS mengehadkan penggunaan proksi dan geganti.
 
 ---
 
-## Penyegaran 2026-06-17 — apa yang berubah sejak 2026-06-05
+## 17-06-2026 muat semula — perkara yang berubah sejak 05-06-2026
 
-Satu pusingan penyelidikan web 50 ejen (dokumen rasmi + berita 7 hari terakhir, disahkan secara adversarial) telah menyegarkan keseluruhan katalog. Sorotan:
+Pas penyelidikan web 50 ejen (berita + last-7-days dokumen rasmi, disahkan secara berlawanan) menyegarkan keseluruhan katalog. Sorotan:
 
-- **Dibuang / tiada peringkat percuma (2026):** `chutes` (peringkat percuma tamat 2026-03), `phind` (syarikat ditutup 2026-01), `kluster` (ditamatkan 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (MiMo percuma ditarik balik 2026-05-24, promosi Nemotron tamat 2026-06 — disahkan semula 2026-06-18), `aimlapi` (peringkat percuma dihentikan sementara — disahkan semula 2026-06-18), `yi` (Yi-Light ditamatkan, bayar mengikut penggunaan — disahkan semula 2026-06-18), `featherless-ai` (tiada peringkat percuma buat masa ini), `chipotle` ("Pepper AI" Chipotle — widget sembang Amelia `amelia.chipotle.com` hasil kejuruteraian songsang yang dihubungi oleh penyedia kini memulangkan 404 pada setiap laluan, termasuk root; backend ditamatkan/dialihkan, disahkan 2026-09-15 — dibuang sepenuhnya daripada katalog, #13131/#4037). `iflytek` / `sparkdesk` kekal disenaraikan tetapi membawa nota peringatan ToS (Spark Lite adalah percuma; ToS menyekat penggunaan proksi/relay).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` ditutup 2026-06-01 dan `2.5 Pro` meninggalkan peringkat percuma (2026-04); peringkat percuma kini **keluarga Flash sahaja** (2.5/3/3.1/3.5 Flash + Gemma). Katalog kini **mengumpulkan** keluarga Flash (angka sebelum ini melambung kerana setiap varian dikira berasingan: 462M → 60M).
-- **Nombor yang diperbetulkan:** `cloudflare-ai` 122M → **30M** (10k Neuron/hari sebenar), `doubao` diklasifikasikan semula sebagai kredit pendaftaran sekali sahaja (bukan berulang), `llm7` 4M → **150M** (5M token/hari yang didokumentasikan), endpoint "-Free" `together` ditamatkan → kredit pendaftaran $25 turut dibuang (memerlukan pembelian minimum $5, tiada percubaan percuma), `longcat` Preview tamat + model Flash ditamatkan → **LongCat-2.0** sahaja, diklasifikasikan semula sebagai kredit pendaftaran sekali sahaja **10M** token (tertakluk pada KYC, bukan berulang).
-- **Inferens langsung Poolside berakhir (disahkan 2026-10-20):** [platform rasmi](https://platform.poolside.ai/) mengumumkan penutupan pada **2026-10-31** dan mengarahkan pengguna untuk memuat turun modelnya daripada Hugging Face untuk dihoskan sendiri. Penyedia `poolside` langsung membawa amaran ini. Katalog percuma yang disusun secara manual tidak mempunyai entri Poolside langsung; entri yang bernama Poolside adalah kepunyaan `kilo-gateway`. Pengumuman ini tidak memastikan ketersediaan model yang disajikan oleh Kilo, Cline, NVIDIA atau gateway lain, jadi penyenaraian tersebut tidak ditamatkan atas dasar itu.
-- **Penyedia percuma baharu ditemui:** ⭐ **Kilo Code** (`kilo-gateway` — set "Auto Free" yang berputar: keluarga NVIDIA Nemotron 3, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 10 model pengekodan percuma yang berputar, disegarkan 2026-10-20), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash percuma secara kekal + bonus pendaftaran 20M), dan `arcee-ai` Trinity Large Preview.
-- **Peringkat jujur baharu** (lihat Metodologi): kategori _percuma-kekal-tetapi-tanpa-had_ (akses berulang sebenar, tiada had token untuk dikira) dan _lonjakan-buka-kunci-deposit_ (OpenRouter $10 → +24M/bulan), kedua-duanya ditampilkan **secara berasingan** supaya tidak pernah melambungkan angka utama.
+- **Dialih keluar / tiada peringkat percuma:** berpindah ke [bahagian sendiri](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` ditutup 2026-06-01 dan `2.5 Pro` meninggalkan peringkat percuma (2026-04); peringkat percuma kini** Flash-famili sahaja** (2.5/3/3.1/3.5 Flash + Gemma). Katalog sekarang** kolam** keluarga Flash (telah dinaikkan dengan mengira setiap varian secara berasingan: 462M → 60M).
+- **Nombor yang diperbetulkan:** `cloudflare-ai` 122M →** 30J** ( 10k-Neurons/day sebenar), `doubao` diklasifikasikan semula sebagai kredit pendaftaran sekali (tidak berulang), `llm7` 4M →** 150J** ( tokens/day 5J didokumenkan ), titik akhir `together` "-Percuma" dihentikan → kredit pendaftaran $25 turut dialih keluar (memerlukan pembelian minimum $5, tiada percubaan percuma), `longcat` Pratonton tamat + Model Flash bersara →**LongCat-2.0** sahaja, diklasifikasikan semula sebagai sekali sahaja** 10J** kredit pendaftaran -token (berpagar KYC, tidak berulang).
+- **Inferens langsung tepi kolam berakhir (disahkan 2026-10-20):** [platform rasmi](https://platform.poolside.ai/) mengumumkan penutupan pada** 31-10-2026** dan mengarahkan pengguna untuk memuat turun modelnya daripada Hugging Face untuk pengehosan sendiri. Pembekal `poolside` langsung membawa amaran ini. Katalog percuma pilihan tangan tidak mempunyai entri Poolside langsung; entri bernama Poolside milik `kilo-gateway`. Pengumuman ini tidak menetapkan ketersediaan model yang disediakan oleh Kilo, Cline, NVIDIA atau gerbang lain, jadi penyenaraian tersebut tidak dihentikan atas dasar itu.
+- **Penyedia percuma baharu ditemui:** ⭐** Kod Kilo** (`kilo-gateway` — berputar set "Auto Free": NVIDIA Nemotron 3 family, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 berputar model pengekodan percuma, dimuat semula 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash percuma selama-lamanya bonus pendaftaran 20M + ), dan `arcee-ai` Trinity Large Preview.
+- **Tahap baru yang jujur** (lihat Metodologi): kategori _permanently-free-but-uncapped_ (akses berulang sebenar, tiada had token untuk dikira) dan _deposit-unlock boost_ (OpenRouter $10 → +24M/mo), kedua-duanya muncul** secara berasingan** jadi mereka tidak pernah mengembang tajuk berita.
 
-> Jadual per-penyedia terperinci di bawah ialah **snapshot 2026-06-05**; perubahan di atas menggantikannya. Sumber langsung dan kanonik ialah katalog per-model `open-sse/config/freeModelCatalog.ts`.
+> Jadual terperinci setiap pembekal di bawah ialah** 2026-06-05 petikan** ; delta di atas menggantikannya. Sumber langsung dan berkanun ialah katalog setiap model `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
@@ -100,8 +189,8 @@ Pengiraan boleh bertambah baik apabila suapan tersedia. Penentuan kekal berdasar
 
 ## Metodologi & kaveat
 
-- Nombor adalah** anggaran sempadan atas** daripada setiap had peringkat bebas yang didokumenkan oleh setiap pembekal setakat** 17-06-2026** , dikumpulkan oleh penyelidikan web. Peringkat percuma berubah sentiasa — sahkan semula sebelum bergantung pada angka.
-- **Apa entri sebenarnya menjamin.** Tiada entri yang membawa penilaian keyakinan setiap baris, dan API tidak menyajikan satu pun — menganggap setiap angka di atas sebagai anggaran kualiti yang sama dan tidak dinyatakan. Dua fakta adalah berbeza, kerana ia disusun mengikut tangan dan bukannya disimpulkan: 44 entri membawa hentian keras yang didokumenkan secara bebas (39 daripadanya baris xKiro, yang kesemuanya berkongsi satu elaun harian), dan 22 entri membawa pendedahan latihan segera. `hardStopGuaranteed` ditetapkan hanya apabila syarat penyedia sendiri mengatakan bahawa melebihi elaun percuma menolak permintaan dan bukannya secara senyap mula mengebil anda, dengan sumber dalam ulasan di sebelah entri; ia tidak pernah lalai kepada `true`, dan entri yang tiada siapa yang telah disahkan kekal tidak ditetapkan. Jadi bendera henti-henti yang hilang bermaksud "tidak ditubuhkan", bukan "diketahui untuk mengebilkan anda".** mod STRICT** (pengawal laluan `freeAccessPolicy=strict` ikut serta) hanya mempercayai entri yang membawa bendera; setiap peringkat percuma yang lain dikecualikan sebagai `no-hard-stop` (lihat `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Apabila pengawal menapis kolam, log kelihatan pengendali melaporkan kedua-dua kiraan pengecualian dan bahagian `no-hard-stop`.
+- Nombor adalah** anggaran sempadan atas** daripada setiap had peringkat percuma yang didokumenkan oleh setiap pembekal, terakhir diperiksa** 23-11-2026** untuk setiap baris dengan kuota. Peringkat percuma berubah sentiasa — sahkan semula sebelum bergantung pada angka.
+- **Apa yang dijanjikan oleh entri sebenarnya.** Tiada entri yang membawa penilaian keyakinan setiap baris, dan API tidak menyajikan satu pun — menganggap setiap angka di atas sebagai anggaran kualiti yang sama dan tidak dinyatakan. Dua fakta adalah berbeza, kerana ia disusun mengikut tangan dan bukannya disimpulkan: 89 entri membawa hentian keras yang didokumenkan secara bebas (39 daripadanya baris xKiro, yang kesemuanya berkongsi satu elaun harian), dan 67 entri membawa pendedahan latihan segera. `hardStopGuaranteed` ditetapkan hanya apabila syarat penyedia sendiri mengatakan bahawa melebihi elaun percuma menolak permintaan dan bukannya secara senyap mula mengebil anda, dengan sumber dalam ulasan di sebelah entri; ia tidak pernah lalai kepada `true`, dan entri yang tiada siapa yang telah disahkan kekal tidak ditetapkan. Jadi bendera henti-henti yang hilang bermaksud "tidak ditubuhkan", bukan "diketahui untuk mengebilkan anda".** mod STRICT** (pengawal laluan `freeAccessPolicy=strict` ikut serta) hanya mempercayai entri yang membawa bendera; setiap peringkat percuma yang lain dikecualikan sebagai `no-hard-stop` (lihat `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Apabila pengawal menapis kolam, log kelihatan pengendali melaporkan kedua-dua kiraan pengecualian dan bahagian `no-hard-stop`.
 - `estMonthlyFreeTokens` = token bulanan berulang sahaja.** Kredit pendaftaran sekali tidak berulang** dan dikira sebagai 0. Peringkat yang dihentikan juga adalah 0.
 - Token cap harian → `monthly = daily × 30`. Hanya RPD yang didokumenkan → `RPD × ~800 output tokens × 30`. Hanya RPM/TPM (tiada had harian) →** tidak bertutup** (lihat di bawah).
 - **Akses percuma, tetapi tiada had token yang diterbitkan** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ini adalah rate/concurrency-limited. Kami mengklasifikasikannya `recurring-uncapped` dan** jangan sekali-kali menjumlahkannya** — mendarab `RPM × 24/7 × 30d` akan menghasilkan siling fantasi (inflasi yang kita tolak). NVIDIAAPI adalah kegunaan percubaan sahaja; lihat kaveat ToS di bawah.
@@ -111,15 +200,15 @@ Pengiraan boleh bertambah baik apabila suapan tersedia. Penentuan kekal berdasar
 
 ---
 
-## Mengapa angka kami lebih kecil daripada angka pengagregat lain
+## Mengapa bilangan kami lebih kecil daripada agregator lain
 
-Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah label bagi setiap model. Angka kami sengaja tidak dikira sedemikian:
+Kebanyakan angka "token percuma setiap bulan" dalam ruang ini ialah jumlah label setiap model. Kami tidak, dengan sengaja:
 
-- **Setiap kumpulan dikongsi dikira sekali sahaja.** Pelan percuma Mistral menyediakan satu kuota 1B/bulan bagi setiap organisasi; menyenaraikannya di bawah lima model tidak menjadikannya 5B. Jika dijumlahkan mengikut model, katalog kami sendiri akan menunjukkan **~7.4B** (dikira semula pada 2026-09-03; angka ini tidak dikawal oleh CI — ukur semula setiap kali katalog berubah) — tajuk utama menyatakan **~1.47B** kerana itulah jumlah yang sebenarnya boleh digunakan oleh satu akaun daripada setiap penyedia.
-- **Had harian ditukarkan, kadar tidak.** Had token/hari yang didokumenkan menjadi `× 30`; had permintaan/hari yang didokumenkan menjadi `RPD × ~800 tokens × 30`; penyedia yang hanya menerbitkan permintaan-per-minit **tidak mempunyai** angka bulanan dan disenaraikan sebagai _tanpa had_, serta tidak pernah dijumlahkan. Mendarabkan had kadar dengan penggunaan 24/7 ialah penggelembungan angka yang kami enggan lakukan.
-- **Kuota yang memerlukan semakan identiti serantau ditunjukkan secara berasingan** (`+~6M behind regional identity verification`), kerana kebanyakan pembaca tidak boleh menggunakannya.
-- **Kredit pendaftaran hanya untuk bulan pertama** dan dilaporkan sebagai angka kedua, tanpa dicampurkan ke dalam angka berterusan.
-- **Angka ini dikuatkuasakan oleh CI.** `npm run check:docs-counts` mengira semula jumlah daripada katalog dan menggagalkan binaan apabila fail ini, README atau kad belanjawan menyimpang daripada jumlah tersebut.
+- **Setiap kolam kongsi dikira sekali.** Lima model di belakang satu elaun adalah satu elaun, bukan lima. Bacaan baris demi baris katalog yang sama, dan sebab kami mencetaknya, adalah pada [Cara kami mengira](#how-we-count).
+- **Had harian ditukar, kadar tidak.** Tudung tokens/day yang didokumenkan menjadi `× 30`; had requests/day yang didokumenkan menjadi `RPD × ~800 tokens × 30`; pembekal yang hanya menerbitkan permintaan-per-minit mempunyai** tidak** angka bulanan dan disenaraikan sebagai _tidak dihadkan_, tidak pernah dijumlahkan. Mendarabkan had kadar dengan 24/7 ialah inflasi yang kita tolak.
+- **Kuota di sebalik semakan identiti serantau ditunjukkan secara berasingan** (+~ 12M di belakang pengesahan identiti serantau), kerana kebanyakan pembaca tidak boleh menggunakannya.
+- **Kredit pendaftaran adalah bulan pertama sahaja** dan dilaporkan sebagai angka kedua, tidak pernah digabungkan ke dalam nombor tetap.
+- **Perkara yang dilakukan oleh semakan dokumen.** `npm run check:docs-counts` (mod keluaran) mengira semula angka sebenar, angka bulan pertama dan dua jumlah baris demi baris daripada katalog dan gagal apabila README, halaman ini atau Panduan Tahap Percuma mencetak nilai yang berbeza atau mencetak angka besar tanpa labelnya dan yang sebenar. Kad belanjawan dilukis semula daripada fakta yang sama semasa dikeluarkan.
 
 ---
 
@@ -228,74 +317,98 @@ Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah lab
 
 ---
 
-## Peringkat percuma setiap penyedia (Bytez/Nous diperiksa 2026-10-15; baris diaudit semula 2026-09-02; lain-lain 2026-06-17)
+## Peringkat percuma setiap pembekal (katalog diaudit 2026-12-16)
 
-> Dijana semula daripada katalog setiap model (`open-sse/config/freeModelCatalog.ts`), dititipkan. Diisih mengikut tokens/mo. `uncapped*` = berterusan berulang secara kekal tetapi tiada had token yang diterbitkan (rate/concurrency-limited) akses sebenar —,** bukan** disimpulkan ke dalam tajuk. `—` = kredit sahaja / tanpa kunci / tidak boleh diukur dengan token.
+> Dijana daripada katalog setiap model (`open-sse/config/freeModelCatalog.data.ts`) oleh muat semula terbitan. Untuk menukar baris, tukar katalog; suntingan di sini ditimpa. Baris dengan jumlah token bulanan awam didahulukan, jumlah tertinggi didahulukan. Kemudian datang tawaran tidak terhad dengan kredit bulan pertama tertinggi, tawaran berulang tanpa jumlah bulanan awam oleh penyedia ID, tawaran kredit berulang oleh penyedia ID, kredit pendaftaran mengikut kredit bulan pertama tertinggi dan tawaran tanpa kunci oleh pembekal ID. Jumlah yang sama dipesan oleh pembekal ID, dengan kredit yang hilang terakhir. `uncapped*` bermaksud akses percuma berulang tanpa had token yang diterbitkan dan tidak menyumbangkan token bulanan kepada jumlah awam. `not counted` bermakna tawaran berulang tidak mempunyai kuota bulanan awam positif dalam katalog. `not counted` diikuti dengan (`avoid`) menandakan kuota berulang yang dikecualikan oleh keputusan ToS mereka. `behind a … check` bermakna setiap rekod percuma untuk pembekal berpagar, dengan pintu pertama yang berkenaan ditunjukkan. `—` bermakna katalog tidak mempunyai jumlah token awam untuk sel tersebut. Pembekal yang tawarannya tamat berada dalam [peringkat Dialih keluar / tiada peringkat percuma](#removed--no-free-tier).
 
-| Pembekal         | Jenis percuma      | Mantap tokens/mo | Kredit bulan pertama | ToS             | model |
-| ---------------- | ------------------ | ---------------- | -------------------- | --------------- | ----- |
-| `mistral`        | berulang           | ~ 1.00B          | —                    | berhati-hati    | 5     |
-| `nara`           | berulang           | ~ 210M           | —                    | berhati-hati    | 8     |
-| `llm7`           | berulang           | ~ 150M           | —                    | berhati-hati    | 4     |
-| `xkiro`          | berulang           | ~ 150M           | —                    | berhati-hati    | 39    |
-| `longcat`        | sekali sahaja      | —                | 10J                  | berhati-hati    | 1     |
-| `cerebras`       | sekali sahaja      | —                | kredit $5            | berhati-hati    | 2     |
-| `cloudflare-ai`  | berulang           | ~ 30M            | —                    | berhati-hati    | 9     |
-| `groq`           | berulang           | ~ 30M            | —                    | berhati-hati    | 5     |
-| `api-airforce`   | berulang           | ~ 24M            | —                    | berhati-hati    | 7     |
-| `bluesminds`     | berulang           | ~ 7M             | —                    | samar-samar     | 22    |
-| `sambanova`      | berulang           | ~ 6M             | —                    | berhati-hati    | 5     |
-| `arcee-ai`       | berulang           | ~ 5M             | —                    | berhati-hati    | 1     |
-| `bazaarlink`     | berulang           | ~ 4M             | —                    | berhati-hati    | 32    |
-| `openrouter`     | berulang           | ~ 1M             | —                    | berhati-hati    | 1     |
-| `cohere`         | berulang           | ~ 800K           | —                    | berhati-hati    | 6     |
-| `huggingchat`    | berulang           | ~ 500K           | —                    | berhati-hati    | 4     |
-| `morph`          | berulang           | ~ 400K           | —                    | ok              | 2     |
-| `huggingface`    | berulang           | ~ 200K           | —                    | berhati-hati    | 6     |
-| `kiro`           | berulang           | ~ 25K            | —                    | elakkan         | 12    |
-| `glm-cn`         | tidak bertutup     | tidak bertutup\* | ~ 20M                | ok              | 4     |
-| `baidu`          | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 1     |
-| `gemini`         | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 4     |
-| `kilo-gateway`   | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 7     |
-| `opencode-zen`   | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 10    |
-| `tencent`        | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 1     |
-| `vertex`         | kredit pendaftaran | —                | ~ 300M               | berhati-hati    | 10    |
-| `agentrouter`    | kredit pendaftaran | —                | ~ 200M               | berhati-hati    | 4     |
-| `predibase`      | kredit pendaftaran | —                | ~ 25M                | berhati-hati    | 1     |
-| `doubao`         | kredit pendaftaran | —                | ~ 15M                | samar-samar     | 1     |
-| `ai21`           | kredit pendaftaran | —                | ~ 10M                | elakkan         | 2     |
-| `deepseek`       | kredit pendaftaran | —                | ~ 5M                 | ok              | 2     |
-| `hyperbolic`     | kredit pendaftaran | —                | ~ 5M                 | ok              | 8     |
-| `nscale`         | kredit pendaftaran | —                | ~ 5M                 | berhati-hati    | 6     |
-| `bytez`          | kredit (rec.)      | —                | tidak diketahui      | samar-samar     | 1     |
-| `deepinfra`      | kredit pendaftaran | —                | ~ 1M                 | berhati-hati    | 22    |
-| `fireworks`      | kredit pendaftaran | —                | ~ 1M                 | elakkan         | 10    |
-| `nebius`         | kredit pendaftaran | —                | ~ 1M                 | berhati-hati    | 1     |
-| `qoder`          | kredit pendaftaran | —                | ~ 1M                 | berhati-hati    | 14    |
-| `scaleway`       | kredit pendaftaran | —                | ~ 1M                 | ok              | 6     |
-| `novita`         | kredit pendaftaran | —                | ~ 500K               | berhati-hati    | 1     |
-| `agy`            | tanpa kunci        | —                | —                    | elakkan         | 16    |
-| `baichuan`       | tanpa kunci        | —                | —                    | samar-samar     | 1     |
-| `blackbox`       | tanpa kunci        | —                | —                    | elakkan         | 6     |
-| `coze`           | tanpa kunci        | —                | —                    | elakkan         | 1     |
-| `duckduckgo-web` | tanpa kunci        | —                | —                    | elakkan         | 6     |
-| `freemodel-dev`  | tanpa kunci        | —                | —                    | tidak diketahui | 4     |
-| `friendliai`     | tanpa kunci        | —                | —                    | elakkan         | 2     |
-| `iflytek`        | tanpa kunci        | —                | —                    | elakkan         | 1     |
-| `inference-net`  | tanpa kunci        | —                | —                    | berhati-hati    | 3     |
-| `liquid`         | tanpa kunci        | —                | —                    | tidak diketahui | 1     |
-| `monsterapi`     | tanpa kunci        | —                | —                    | samar-samar     | 1     |
-| `muse-spark-web` | tanpa kunci        | —                | —                    | elakkan         | 3     |
-| `nlpcloud`       | tanpa kunci        | —                | —                    | elakkan         | 1     |
-| `nvidia`         | tidak bertutup     | tidak bertutup\* | —                    | berhati-hati    | 3     |
-| `pollinations`   | tanpa kunci        | —                | —                    | berhati-hati    | 31    |
-| `publicai`       | tanpa kunci        | —                | —                    | berhati-hati    | 3     |
-| `reka`           | tanpa kunci        | —                | —                    | berhati-hati    | 2     |
-| `sensenova`      | tanpa kunci        | —                | —                    | berhati-hati    | 1     |
-| `sparkdesk`      | tanpa kunci        | —                | —                    | berhati-hati    | 1     |
-| `stepfun`        | tanpa kunci        | —                | —                    | ok              | 1     |
-| `t3-web`         | tanpa kunci        | —                | —                    | elakkan         | 23    |
-| `uncloseai`      | tanpa kunci        | —                | —                    | berhati-hati    | 3     |
+| Pembekal         | Jenis percuma      | tokens/mo sebenar                        | Kredit bulan pertama | ToS             | model |
+| ---------------- | ------------------ | ---------------------------------------- | -------------------- | --------------- | ----- |
+| `groq`           | berulang           | ~ 24M (4 penutup setiap model)           | —                    | berhati-hati    | 4     |
+| `cloudflare-ai`  | berulang           | ~ 23M                                    | —                    | berhati-hati    | 6     |
+| `dreamprompting` | berulang           | ~ 15M                                    | —                    | berhati-hati    | 1     |
+| `xkiro`          | berulang           | ~ 15M                                    | —                    | berhati-hati    | 38    |
+| `plugsky`        | berulang           | ~ 7.5M                                   | —                    | berhati-hati    | 2     |
+| `zylo-api`       | berulang           | ~ 6M                                     | —                    | berhati-hati    | 10    |
+| `requesty`       | berulang           | ~ 4.8M                                   | —                    | berhati-hati    | 5     |
+| `routeway`       | berulang           | ~ 4.8M                                   | —                    | berhati-hati    | 7     |
+| `gitlawb`        | berulang           | ~ 3.6M                                   | —                    | ok              | 1     |
+| `onomeo`         | berulang           | ~ 3.5M                                   | —                    | berhati-hati    | 6     |
+| `jamaibase`      | berulang           | ~ 3M                                     | —                    | samar-samar     | 1     |
+| `meldport`       | berulang           | ~ 3M                                     | —                    | berhati-hati    | 6     |
+| `dgrid`          | berulang           | ~ 2.4M                                   | —                    | berhati-hati    | 1     |
+| `naga-ac`        | berulang           | ~ 2.4M                                   | —                    | berhati-hati    | 13    |
+| `bee-heossi`     | berulang           | ~ 2M                                     | —                    | berhati-hati    | 1     |
+| `lucidity`       | berulang           | ~ 1.9M                                   | —                    | berhati-hati    | 8     |
+| `synap`          | berulang           | ~ 1.5M                                   | —                    | berhati-hati    | 1     |
+| `bazaarlink`     | berulang           | ~ 1.4M                                   | —                    | berhati-hati    | 1     |
+| `hanzo`          | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 1     |
+| `inferbase`      | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 1     |
+| `kenari`         | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 15    |
+| `kiosapi`        | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 3     |
+| `meganova-ai`    | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 8     |
+| `openrouter`     | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 10    |
+| `septor`         | berulang           | ~ 1.2M                                   | —                    | berhati-hati    | 47    |
+| `cohere`         | berulang           | ~ 800K                                   | —                    | berhati-hati    | 6     |
+| `free-ai`        | berulang           | ~ 800K                                   | —                    | ok              | 10    |
+| `sambanova`      | berulang           | ~ 480K                                   | —                    | berhati-hati    | 2     |
+| `morph`          | berulang           | ~ 160K                                   | —                    | ok              | 2     |
+| `rewind`         | berulang           | ~ 150K                                   | —                    | berhati-hati    | 1     |
+| `miapi`          | berulang           | ~ 80K                                    | —                    | berhati-hati    | 1     |
+| `agy`            | tidak bertutup     | tidak bertutup\*                         | —                    | elakkan         | 4     |
+| `aihubmix`       | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 1     |
+| `anyapi`         | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 3     |
+| `bigmodel`       | tidak bertutup     | di sebalik pemeriksaan telefon           | —                    | berhati-hati    | 6     |
+| `empiriolabs`    | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 3     |
+| `gemini`         | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 7     |
+| `gizmo`          | tidak bertutup     | di sebalik pemeriksaan wilayah           | —                    | berhati-hati    | 6     |
+| `iflytek`        | tidak bertutup     | tidak bertutup\*                         | —                    | elakkan         | 1     |
+| `infron`         | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 1     |
+| `kilo-gateway`   | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 4     |
+| `kilocode`       | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 12    |
+| `llm-kiwi`       | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 1     |
+| `merkium`        | tidak bertutup     | tidak bertutup\*                         | —                    | ok              | 7     |
+| `mixlayer`       | tidak bertutup     | tidak bertutup\*                         | —                    | ok              | 1     |
+| `nlpcloud`       | tidak bertutup     | tidak bertutup\*                         | —                    | elakkan         | 1     |
+| `nvidia`         | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 7     |
+| `opper`          | tidak bertutup     | tidak bertutup\*                         | —                    | ok              | 4     |
+| `sealion`        | tidak bertutup     | tidak bertutup\*                         | —                    | ok              | 5     |
+| `siliconflow-cn` | tidak bertutup     | di sebalik cek KYC                       | —                    | berhati-hati    | 2     |
+| `sparkdesk`      | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 1     |
+| `tokenharbor`    | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 2     |
+| `typhoon`        | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 1     |
+| `zai`            | tidak bertutup     | tidak bertutup\*                         | —                    | berhati-hati    | 3     |
+| `zro`            | tidak bertutup     | tidak bertutup\*                         | —                    | ok              | 1     |
+| `aion`           | berulang           | di sebalik pemeriksaan kad               | —                    | ok              | 6     |
+| `gigachat`       | berulang           | di sebalik pemeriksaan telefon           | —                    | berhati-hati    | 2     |
+| `gonka-broker`   | berulang           | di sebalik pemeriksaan telefon           | —                    | ok              | 3     |
+| `kiro`           | berulang           | tidak dikira (`avoid`)                   | —                    | elakkan         | 7     |
+| `modelscope`     | berulang           | di sebalik pemeriksaan identiti serantau | —                    | berhati-hati    | 2     |
+| `nabh-cloud`     | berulang           | tidak dikira                             | —                    | berhati-hati    | 1     |
+| `nara`           | berulang           | di sebalik cek Telegram                  | —                    | berhati-hati    | 1     |
+| `navy`           | berulang           | di sebalik cek Discord                   | —                    | berhati-hati    | 5     |
+| `t3-web`         | berulang           | tidak dikira (`avoid`)                   | —                    | elakkan         | 23    |
+| `bytez`          | kredit (rec.)      | —                                        | —                    | samar-samar     | 1     |
+| `dahl`           | kredit pendaftaran | —                                        | 100J                 | berhati-hati    | 3     |
+| `regolo`         | kredit pendaftaran | —                                        | 30J                  | ok              | 1     |
+| `gonkarouter`    | kredit pendaftaran | —                                        | 1M                   | berhati-hati    | 3     |
+| `agentrouter`    | kredit pendaftaran | —                                        | —                    | berhati-hati    | 1     |
+| `ai21`           | kredit pendaftaran | —                                        | —                    | elakkan         | 2     |
+| `alibaba`        | kredit pendaftaran | —                                        | —                    | berhati-hati    | 2     |
+| `alibaba-cn`     | kredit pendaftaran | —                                        | —                    | berhati-hati    | 3     |
+| `byteplus`       | kredit pendaftaran | —                                        | —                    | berhati-hati    | 14    |
+| `cerebras`       | kredit pendaftaran | —                                        | —                    | berhati-hati    | 1     |
+| `crazyrouter`    | kredit pendaftaran | —                                        | —                    | berhati-hati    | 1     |
+| `doubao`         | kredit pendaftaran | —                                        | —                    | samar-samar     | 3     |
+| `freemodel-dev`  | kredit pendaftaran | —                                        | —                    | tidak diketahui | 4     |
+| `monsterapi`     | kredit pendaftaran | —                                        | —                    | samar-samar     | 1     |
+| `publicai`       | kredit pendaftaran | —                                        | —                    | berhati-hati    | 2     |
+| `qoder`          | kredit pendaftaran | —                                        | —                    | berhati-hati    | 1     |
+| `scaleway`       | kredit pendaftaran | —                                        | —                    | ok              | 3     |
+| `sensenova`      | kredit pendaftaran | —                                        | —                    | berhati-hati    | 1     |
+| `vertex`         | kredit pendaftaran | —                                        | —                    | berhati-hati    | 5     |
+| `aihorde`        | tanpa kunci        | —                                        | —                    | ok              | 2     |
+| `duckduckgo-web` | tanpa kunci        | —                                        | —                    | elakkan         | 6     |
+| `muse-spark-web` | tanpa kunci        | —                                        | —                    | elakkan         | 3     |
 
 ---
 
@@ -317,7 +430,7 @@ Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah lab
 - **`blackbox`** — freeNote yang dihantar kami mendakwa "sembang asas tanpa had serta Minimax-M2.5." Pada hakikatnya, permintaan ejen Minimax-M2.5 tanpa had ialah ciri pelan berbayar (Pro +), bukan sebahagian daripada peringkat percuma. Peringkat percuma mempunyai…
 - **`bluesminds`** — freeNote kami yang dihantar ialah "(tiada)" — tetapi BluesMinds mempunyai peringkat percuma yang didokumenkan: 500 kredit pi, 20 RPM, 300 RPD, pelan percuma kekal. Katalog secara ketara mengecilkan tawaran.
 - **`brave-search`** — Nota katalog "(tiada)" mencadangkan tiada peringkat percuma dijejaki, tetapi sebenarnya terdapat 5,000 queries/month peringkat percuma (tiada kad) sehingga 12 Februari 2026, yang telah digantikan dengan $5/month…
-- **`byteplus`** — Katalog kami menghantar "(tiada)" tetapi BytePlus ModelArk mempunyai peringkat percuma: kredit percubaan sekali sebanyak 500k token setiap model LLM untuk akaun baharu. Katalog tidak melaporkan perkara ini.
+- **`byteplus`** — Katalog kami menghantar "(tiada)" tetapi BytePlus ModelArk mempunyai peringkat percuma: kredit percubaan sekali sebanyak 500k token setiap model LLM untuk akaun baharu. Katalog kurang melaporkan perkara ini.
 - **`cerebras`** — Percubaan tokens/day 1M tanpa kad telah hilang. cerebras.ai/pricing langsung (2026-09-03) ialah kredit pendaftaran $5 sekali, kaedah pembayaran diperlukan, sah 30 hari. Diklasifikasikan semula sebagai `one-time-initial` (berbentuk LongCat); turun dari `LEGACY_FREE_PROVIDERS` dan bajet berulang.
 - **`chutes`** — freeNote yang dihantar menyatakan "Tier percuma tersedia" tetapi mulai 15 Mac 2026, peringkat percuma telah dihentikan secara rasmi. Nota katalog sudah lapuk dan harus dikemas kini untuk mencerminkan bahawa tiada r…
 - **`coze`** — Nota yang dihantar "Platform ejen ByteDance percuma" adalah tepat dari segi arah tetapi mengetepikan bahawa peringkat percuma kini dihadkan dengan ketat kredit (10 credits/day ≈ 5–100 mesej bergantung pada model), kekangan…
@@ -330,11 +443,11 @@ Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah lab
 - **`featherless-ai`** — freeNote yang dihantar kami menyatakan "Tier percuma tersedia" tetapi tiada tier percuma umum. Satu-satunya akses percuma adalah melalui program invitation/application-based Builder Series, yang bukan standard percuma…
 - **`firecrawl`** — Katalog kami menghantar freeNote "(tiada)", membayangkan tiada peringkat percuma. Sebenarnya Firecrawl mempunyai rancangan percuma berulang yang didokumenkan dengan 1,000 credits/month — kemasukan katalog adalah salah.
 - **`freemodel-dev`** — freeNote yang dihantar kami ialah "(tiada)" — ini berkemungkinan pemegang tempat bermakna pembekal belum dikatalogkan. Sebenarnya pembekal mempunyai tawaran kredit percubaan sekali $300. Walau bagaimanapun, ini adalah ao…
-- **`friendliai`** — freeNote yang dihantar ("Tingkat percuma untuk inferens tanpa pelayan") adalah sebahagiannya tepat tetapi mengelirukan. Terdapat akses percuma melalui Tier 0 dan model yang ditetapkan secara percuma, tetapi had kadar tidak ditentukan dan ada…
+- **`friendliai`** — freeNote yang dihantar ("Tingkat percuma untuk inferens tanpa pelayan") adalah sebahagiannya tepat tetapi mengelirukan. Terdapat akses percuma melalui Tahap 0 dan model yang ditetapkan secara percuma, tetapi had kadar tidak ditentukan dan ada…
 - **`gemini`** — freeNote yang dihantar menyatakan "1,500 req/day untuk Gemini 2.5 Flash" — ini adalah tepat sebelum Disember 2025. Google mengurangkan had peringkat bebas sebanyak 50-80% pada Disember 2025, mengurangkan Gemini 2.5 Flash daripada 1,500 R…
 - **`gitlawb`** — freeNote yang dihantar "Tier percuma tersedia" adalah basi. Akses MiMo percuma asal telah dialih keluar pada Mei 2026; satu-satunya pilihan "percuma" yang tinggal ialah model promosi sementara (Nemotron 3 U…
 - **`gitlawb-gmi`** — Tahap percuma — yang masih tepat masih wujud tetapi kini dikecilkan kepada satu model (Nemotron 3 Ultra) selepas akses percuma MiMo telah dibatalkan pada akhir Mei 2026. Nota yang dihantar "Tier percuma tersedia" di bawah…
-- **`groq`** — freeNote "30 RPM / 14.4K RPD" yang dihantar adalah tepat hanya untuk llama-3.1-8b-segera. Kebanyakan model lain (termasuk llama-3.3-70b-versatile) mempunyai had RPD 1K yang jauh lebih rendah. Nota itu mengetepikan model khusus…** Selesai 2026-09-02:** `freeNote` kini berbunyi "Pelan percuma: had setiap model (200K tokens/day setiap model sembang; lihat console.groq.com/docs/rate-limits untuk RPM/RPD) — tiada kaedah pembayaran dalam fail." dan katalog itu membawa lima penutup 6M setiap model (llama-3.3-70b-serbaguna bersara daripada peringkat percuma pada 2026-08-16) — lihat [nota audit semula 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`groq`** — freeNote "30 RPM / 14.4K RPD" yang dihantar adalah tepat hanya untuk llama-3.1-8b-segera. Kebanyakan model lain (termasuk llama-3.3-70b-serbaguna) mempunyai had RPD 1K yang jauh lebih rendah. Nota itu mengetepikan model khusus…** Selesai 2026-09-02:** `freeNote` kini berbunyi "Pelan percuma: had setiap model (200K tokens/day setiap model sembang; lihat console.groq.com/docs/rate-limits untuk RPM/RPD) — tiada kaedah pembayaran dalam fail." dan katalog itu membawa lima penutup 6M setiap model (llama-3.3-70b-serbaguna bersara daripada peringkat percuma pada 2026-08-16) — lihat [nota audit semula 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
 - **`huggingchat`** — freeNote yang dihantar ("Sembang LLM percuma — tiada langganan diperlukan. Had kadar dikenakan.") adalah separa tepat tetapi mengecilkan sekatan dengan ketara. Peringkat percuma kini beroperasi pada $0.10/…
 - **`huggingface`** — Diketatkan dengan ketara. freeNote yang dihantar ("Inferens Percuma API untuk beribu-ribu model") menyiratkan akses percuma unlimited/generous, tetapi setakat mid-2025 peringkat percuma dihadkan pada $0.10/month berulang…
 - **`hyperbolic`** — freeNote kami yang dihantar menyatakan "kredit percubaan $1-5 semasa mendaftar" — bahagian kredit percubaan $1 adalah tepat, tetapi angka "$5" merujuk kepada deposit minimum yang diperlukan untuk membuka kunci sewa GPU (bukan kredit percuma g…
@@ -343,6 +456,7 @@ Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah lab
 - **`jina-reader`** — freeNote kami yang dihantar ialah "(tiada)", yang tidak betul. Jina Reader telah mempunyai peringkat percuma yang didokumenkan secara terbuka sejak dilancarkan: akses tanpa kunci pada 20 RPM serta geran token sekali 10 juta dengan kunci API percuma. …
 - **`kiro`** Katalog — dihantar freeNote "(tiada)" — tetapi Kiro mempunyai peringkat percuma yang didokumenkan dan kekal sebanyak 50 credits/month. Peringkat percuma wujud sejak pelancaran awam Kiro(harga diformalkan ~ Oktober 2025). Ini adalah…
 - **`llm7`** — Had kadar telah meningkat daripada freeNote yang dihantar (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Tuntutan "tiada pendaftaran diperlukan" kini sudah lapuk — token percuma daripada token.llm7.io kini diperlukan (tho…
+- **`logfare`** — Logfare ditutup pada 17 Disember 2026: halaman utamanya menyatakan "Logfare telah ditutup" dan bahawa "pada 17 Disember 2026 tapak dan API menjadi gelap", dan `GET /v1/models` kini mengembalikan satu model batu nisan `logfare/shut-down`. Pembekal telah** dikeluarkan sepenuhnya** daripada katalog (pendaftaran, kemasukan kunci API, set penemuan dan katalog model percuma); awalannya kekal dalam `RUNTIME_RETIRED_PROVIDER_IDS` sebagai batu nisan jadi pin lapuk gagal ditutup dan bukannya kembali kepada kombo dengan akhiran atau kepada nod tersuai gantian — yang sepadan dengan duluan penyingkiran perkhidmatan mati (`phind`). Ini bukan alih keluar operator, jadi tiada kemasukan `REMOVED_PROVIDERS.md`.
 - **`longcat`** — preview/beta awam tamat dan model Flash telah dihentikan; hanya tinggal GA `LongCat-2.0`. Peringkat percuma ialah a** geran 10M-token sekali** dibuka kunci selepas pendaftaran akaun +** pengesahan KYC** — ia berlaku** bukan** set semula setiap hari atau bulanan. Di luar geran, ia adalah bayar-semasa-pergi.
 - **`mistral`** — freeNote yang dihantar ("Peringkat Percubaan Percuma: akses terhad kadar kepada semua model") adalah betul dari segi arah tetapi bersahaja. Realiti semasa menambah had terdokumentasi khusus: 2 RPM, 500K TPM, 1B token/…
 - **`monsterapi`** — freeNote yang dihantar menyatakan "Kredit percuma untuk inferens GPU terpencar" yang sebahagiannya tepat — terdapat kredit percubaan satu kali semasa pendaftaran. Walau bagaimanapun, peringkat percuma berulang mempunyai 0 credits/month…
@@ -350,7 +464,7 @@ Kebanyakan angka "token percuma sebulan" dalam bidang ini ialah hasil tambah lab
 - **`muse-spark-web`** — freeNote yang dihantar ("Percuma dengan log masuk — Platform Meta AI dengan model Llama ") secara amnya tepat mengenai keperluan log masuk dan akses model Llama. Tiada pengetatan tahap bebas dikesan; ia r…
 - **`nlpcloud`** — freeNote yang dihantar menyatakan "Kredit percubaan untuk akaun baharu," yang membayangkan percubaan sekali sahaja. Pada hakikatnya, peringkat percuma NLP Cloud ialah pelan percuma bulanan berulang (10,000 requests/month), bukan kredit percubaan…
 - **`nomic`** — freeNote kami yang dihantar berkata "Percuma Nomic Embed API" tanpa kelayakan, membayangkan akses percuma yang berterusan. Realiti ialah kredit percubaan 1M-token sekali sahaja — selepas belanjawan token itu digunakan, subs berbayar…
-- **`nous-research`** — Disemak Semula 2026-10-15: [pelan Nous Portal Free](https://portal.nousresearch.com/) menawarkan model percuma dengan kredit bulanan $0, tetapi tidak mewujudkan akses percuma untuk Hermes-4-405B atau Hermes-4-70B. Kedua-dua penyertaan yang tidak disahkan dikecualikan daripada katalog percuma yang dihantar. Ini tidak membuktikan bahawa Nous tidak mempunyai model percuma.
+- **`nous-research`** — Disemak Semula 2026-10-15: [pelan Nous Portal Free](https://portal.nousresearch.com/) menawarkan model percuma dengan kredit bulanan $0, tetapi tidak mewujudkan akses percuma untuk Hermes-4-405B atau Hermes-4-70B. Kedua-dua penyertaan yang tidak disahkan dikecualikan daripada katalog percuma yang dihantar. Ini tidak membuktikan bahawa Nous tidak mempunyai model percuma. Memandangkan #19562 import percuma sahaja membaca senarai model langsung Nous dengan cara yang sama seperti SiliconFlow's (#17028): model yang id langsungnya berakhir dengan `:free` diimport sebagai percuma dan bendera berbayar eksplisit atau harga positif dalam entri yang sama memvetonya. Hermes-4 adalah percuma hanya jika senarai model Nous sendiri menandakannya begitu.
 - **`nvidia`** — Dua titik tamat katalog bebas aktif (Gemma 4 31B dan Nemotron 3.5 Super VL) diklasifikasikan sebagai `recurring-uncapped`: [NVIDIAFAQ](https://docs.api.nvidia.com/nim/docs/product) memberi ahli Program Pembangun akses API percuma untuk prototaip, dan halaman model mereka mengiklankan titik akhir percuma. Akaun dan kunci API diperlukan. [Notis had kadar katalog](https://build.nvidia.com/search) menerbitkan sehingga 40 RPM dan 10,000 requests/day, tertakluk kepada model dan pendikit lalu lintas; ia tidak menerbitkan elaun token berangka. Jumlah token/credit sifar bermakna akses tidak diukur, bukan daya pemprosesan tanpa had atau jaminan pengebilan. Sekatan penggunaan percubaan kekal (`tos: caution`); terma percubaan boleh membenarkan kredit. Baris legasi `openai/gpt-oss-120b` yang telah bersara dikendalikan secara berasingan dalam [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) dan dikecualikan daripada dua model aktif di atas.
 - **`ollama-cloud`** — Diaudit semula 2026-11-09 (#19334): Ollama menamatkan peringkat percumanya dan mengalihkan semua model awan kepada bayar semasa anda pergi setiap token (https://ollama.com/pricing). Dialih keluar daripada katalog peringkat percuma.
 - **`openrouter`** — RPD diperketatkan daripada 200 kepada 50 untuk akaun sifar kredit (RPM tidak berubah pada 20). Nota katalog adalah tepat pada RPM tetapi melebihkan RPD sebanyak 4x untuk peringkat garis dasar tanpa kredit.** Penjejakan masa jalan (#6842)** : ini bukan lagi sekadar nota statik — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` untuk setiap kekunci kredit cap/remaining/reset dan daily/weekly/monthly USD belanja, dan `open-sse/services/openrouterFreeWindow.ts` secara setempat menjejaki `:free` -model 50-atau-1000-sehari + 20 RPM tetingkap yang diterangkan di atas (diperbetulkan daripada pengepala `X-RateLimit-*` in29 →.) pada permukaan 4d.

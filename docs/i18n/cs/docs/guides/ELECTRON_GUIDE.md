@@ -4,9 +4,9 @@
 
 ---
 
-> **Zdroj pravdy:** pracovní prostor `electron/`** Poslední aktualizace:** 2026-06-28 — v3.8.40
+> **Zdroj pravdy:** pracovní prostor `electron/`
 
-OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS / Linux) postavenou na**Electron 41** +** elektron-builder 26.10** . Desktopová aplikace vytvoří samostatný server Next.js jako podřízený proces, ukáže na něj `BrowserWindow` a přidá systémovou lištu, automatickou aktualizaci, most IPC a tajný bootstrap s nulovou konfigurací.
+OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS / Linux) postavenou na**Electron 45** +** elektron-builder 26.18** . Desktopová aplikace vytvoří samostatný server Next.js jako podřízený proces, ukáže na něj `BrowserWindow` a přidá systémovou lištu, automatickou aktualizaci, most IPC a tajný bootstrap s nulovou konfigurací.
 
 ## Architektura
 
@@ -35,11 +35,11 @@ Potvrzeno od `electron/package.json`:
 
 | Balík              | Verze                                                     |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Verze aplikace     | `3.8.0`                                                   |
+| `electron`         | `^45.8.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Verze aplikace     | `3.8.56`                                                  |
 | ID aplikace        | `online.omniroute.desktop`                                |
 | Název produktu     | `OmniRoute`                                               |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Typy na straně vykreslovače žijí v `electron/types.d.ts`.
+`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Typy na straně vykreslovacího modulu žijí v `electron/types.d.ts`.
 
 ## IPC most (`preload.js`)
 
@@ -149,6 +149,16 @@ Nejdůležitější:
 - `before-quit` čeká až 5 s na elegantní SIGTERM (kontrolní bod WAL ), poté odešle SIGKILL.
 - Přepínač portů v zásobníku (`20128`, `3000`, `8080`) zastaví a restartuje server a poté znovu načte BrowserWindow.
 
+### Další bezplatný port (přihlášení)
+
+Ve výchozím nastavení se vestavěný server zeptá na port `20128` a tam se zastaví. Se `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (příznak funkce vyžadující restart, ve výchozím nastavení vypnuto) zaneprázdněný `20128` nutí aplikaci zkusit `20129` na `20133`, jeden po druhém, a použít ten první, který dokáže navázat.
+
+- **Kde se čte vlajka.** Hlavním procesem Electron je CommonJS a spouští server dříve, než existuje jakákoli databáze nebo řídicí panel, takže čte příznak ze svého prostředí: prostředí procesu, `<DATA_DIR>/.env` nebo `<DATA_DIR>/server.env`. Přepsání příznaku na řídicím panelu není přečteno hlavním procesem; nastavte proměnnou prostředí a restartujte aplikaci. Zabalená aplikace nemá žádnou závislost na zod, takže hodnota příznaku a události IPC jsou ověřeny ručně v `electron/lib/localServerStartup.js` (přísný typ, rozsah portů, ohraničený kód, odpovídající token).
+- **Počítá se pouze potvrzená vazba.** Server wrapper (`server-ws.mjs`) hlásí `listening` nebo chybu naslouchání do shellu přes soukromý kanál IPC, označený tokenem pro každý pokus, že shell prochází prostředím (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell se přesune na další port pouze po `EADDRINUSE` hlášeném aktivním potomkem a ukončením tohoto potomka. Jiný program, který odpovídá `200` na `20128` nikdy nic neautorizuje: okno URL, tray, `port-changed`, `server-status`, `get-app-info` a serverové `PORT`/`OMNIROUTE_PORT` sledují port, který aktivní dítě potvrdil (a prošel kontrolou stavu).
+- **Rozsah.** Místní grafický režim pouze s výchozím portem. Jednoportové spouštění udržují explicitní `PORT` nebo `OMNIROUTE_PORT`, rozdělené `API_PORT`/`DASHBOARD_PORT`, vzdálený server, dev režim a headless režim. Restartuje se a přepínač portů zásobníku nadále používá potvrzený port a nikdy znovu nevyhledává. Neexistuje žádná nouzová možnost náhodného portu.
+- **Když je každý přístav zaneprázdněn** (nebo vazba selže z jiného důvodu, jako je `EACCES`) aplikace zobrazí chybové pole a místo otevření okna se ukončí.
+- **Starší balíčky.** Bundle, jehož `server-ws.mjs` nehlásí svou vazbu (starší sestavení nebo holé `server.js`), nemůže potvrdit port, takže vyhledávání zůstane vypnuté a spuštění je starší.
+
 ## Tajný bootstrap s nulovou konfigurací
 
 Při prvním spuštění hlavní proces automaticky generuje a přetrvává chybějící tajemství:
@@ -198,10 +208,10 @@ Nastavit přes `session.defaultSession.webRequest.onHeadersReceived`. Pozoruhodn
 
 ## Automatická aktualizace
 
-Používá `electron-updater` s poskytovatelem GitHub (`diegosouzapw/OmniRoute`).
+Používá `electron-updater` s poskytovatelem GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Události předávané do vykreslovače prostřednictvím `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (se `percent`), `downloaded`, `error`
+- Události předávané vykreslovacímu modulu prostřednictvím `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (se `percent`), `downloaded`, `error`
 - `installUpdate()` zabije server a poté zavolá `autoUpdater.quitAndInstall()`
 - Přeskočeno v režimu pro vývojáře (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ Používá `electron-updater` s poskytovatelem GitHub (`diegosouzapw/OmniRoute`)
 1. `npm run build` → Next.js samostatně v `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → se přestaví do `.next/electron-standalone` a přepíše absolutní cesty uvnitř `server.js` + `required-server-files.json` takže svazek je přemístitelný.
 3. `electron-builder` balíčky `main.js`, `preload.js`, `node_modules` a `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instalujte s vypnutými skripty životního cyklu
+
+Spusťte `npm ci --ignore-scripts` v `electron/`. Soubor zámku plochy nemá žádné schválené instalační háčky. Pracovní postup vydání používá stejnou kořenovou instalaci bez skriptů pro sdílenou samostatnou a záložní verzi pro každého běžce, poté před zabalením hydratuje volitelné platformy.
+
+`prepare:bundle` vyžaduje připravený balíček `better-sqlite3` a prebuild Node-API pro hostitele. Pro křížové balení nastavte `ELECTRON_TARGET_PLATFORM` a `ELECTRON_TARGET_ARCHS`, aby odpovídaly cílům instalačního programu. Vydání Linux používá `linux` a `x64,arm64` ke kontrole obou prebuild glibc.
 
 ### Stavte cíle
 
@@ -220,6 +236,44 @@ Používá `electron-updater` s poskytovatelem GitHub (`diegosouzapw/OmniRoute`)
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, umožňuje uživateli vybrat instalační adresář, vytváří zástupce na ploše a v nabídce Start.
+
+### edice Microsoft Store
+
+Postavte x64 MSIX na Windows. Po rezervaci aplikace v Centru partnerů zkopírujte název identity balíčku, rozlišovací název vydavatele a zobrazovaný název vydavatele z údajů o identitě aplikace. S nainstalovanými závislostmi root a Electron spusťte tyto příkazy z kořenového adresáře úložiště v PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Sestavení obchodu vytvoří samostatný balíček a zapíše `.msix` do `.build/electron-store/`. Obchod podepíše předložený balíček, když nebyl dodán žádný podpisový certifikát. Po změně ikony aplikace pomocí `node scripts/build/generate-appx-tiles.mjs` obnovte obrázky dlaždic.
+
+Balíčky obchodu povolují tuto edici automaticky. Chcete-li uplatnit omezení Store v běžném sestavení desktopu, nastavte před spuštěním `OMNIROUTE_STORE_EDITION=1` nebo `true` v prostředí hlavního procesu Electron. Hlavní proces nastaví vydání pro svůj vestavěný server. Použijte `.env` nebo `server.env` pro tento příznak pouze při spuštění serveru samostatně.
+
+Verze Store deaktivuje automatické spouštění plochy, ovládání MITM a zachycování provozu, spravovaný cloudflared tunel (binární stahování a spouštění) a instalační program Tailscale. ngrok a klient Tailscale, který je již nainstalován, zůstávají k dispozici. Blokuje všechny požadavky na obslužné rutiny vestavěných služeb pod `/api/services`, přeskočí automatické spouštění vestavěných služeb a označí jejich uložené modely za nedostupné. Blokuje také mutace pod `/api/local` (spouštěče místních služeb), `/api/vnc-session` a `/api/system/version`.
+
+Verze Store blokuje instalace pluginů z tržiště prostřednictvím `POST /api/plugins/marketplace/install` a blokuje vyhledávání aktualizací CLIProxyAPI na `/api/version-manager/check-update` pro každou metodu HTTP, kterou zpracovávají zásady správy, včetně `GET`. Nainstalované pluginy a pluginy z místních složek zůstávají dostupné. Místní stavové údaje pro cloudflared a AgentBridge zůstávají dostupné. Vestavěné dovednosti `eval_code` a `execute_command` odmítají požadavky před spuštěním kontejneru sandbox.
+
+Pokud je ovládací prvek deaktivován, na řídicím panelu se zobrazí „Není k dispozici ve verzi Microsoft Store“. místo toho, aby akce selhala. Upozornění se objeví na kartě Antigravity MITM, v tunelu Cloudflare a instalačních akcích Tailscale, na stránkách Agent Bridge, Traffic Inspector a vestavěných služeb a na karanténě dovedností.
+
+Obchod Microsoft poskytuje aktualizace aplikací. Řídicí panel přeskočí vyhledávání vydání a skryje svůj aktualizační banner a odkaz ke stažení. [Zásady obchodu Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+Řídicí panel také skrývá karty partnerů na domovské stránce (Kimi, Cheaper Inference a OmniCopilot) a přednastavené kódování Kimi na stránce Kombinace.
+
+V edici Store vyžaduje automatické vyhledávání verzí pro kód Claude, GitHub Copilot CLI a Codex CLI aktivní připojení k odpovídajícímu poskytovateli. Statistiky poskytovatele OpenRouter se obnovují na vyžádání a zahřívání spouštěcího katalogu modelu přeskočí živé obnovení AI Horde. Selektor jazyka řídicího panelu a dokumentace používají sbalené příznaky a detekce globální předpony npm deaktivuje oznamovatel aktualizací npm.
+
+#### Vytvoření souboru .msix
+
+Jakmile je pracovní postup ve výchozí větvi úložiště, otevřete** Akce → Sestavit Microsoft Store MSIX → Spustit pracovní postup** . Zkopírujte hodnoty z vaší aplikace** Produktový management → Produktová identita** stránku v Centru pro partnery.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Po úspěšném běhu stáhněte `omniroute-store-msix` z** Artefakty** . Obsahuje nepodepsaný x64 `.msix` a je uchováván po dobu tří dnů.
 
 ## Balená sestavení pro testování kouře
 
@@ -273,7 +327,7 @@ Artefakty přistávají v `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Vydání jsou publikována do GitHub Releases (`diegosouzapw/OmniRoute`), kde také `electron-updater` kontroluje nové verze.
+Vydání jsou publikována do GitHub Releases (`cheaper-inference/OmniRoute`), kde také `electron-updater` kontroluje nové verze.
 
 ## Odstraňování problémů
 

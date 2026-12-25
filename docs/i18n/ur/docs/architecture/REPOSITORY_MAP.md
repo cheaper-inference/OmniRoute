@@ -4,9 +4,9 @@
 
 ---
 
-> **کیا رہتا ہے جہاں: ہر ٹریک شدہ ٹاپ لیول ڈائرکٹری اور روٹ فائل، ایک لائن کے مقصد کے ساتھ۔** آخری اپ ڈیٹ: 13-11-2026 (OmniRoute v3.8.54)
+> **کیا رہتا ہے جہاں: ہر ٹریک شدہ ٹاپ لیول ڈائرکٹری اور روٹ فائل، ایک لائن کے مقصد کے ساتھ۔**
 >
-> کوڈبیس کے ارد گرد اپنا راستہ تلاش کرنے کے لیے اس نقشے کا استعمال کریں، پھر سرشار دستاویزات کے لنکس پر عمل کریں۔ فائل کی گنتی اوپر کی تاریخ پر `git ls-files` سے ناپی گئی۔ وہ تقریباً ہر ریلیز کے ساتھ بدل جاتے ہیں، اس لیے ان کے ساتھ شدت کے احکامات کے طور پر برتاؤ کریں۔
+> کوڈبیس کے ارد گرد اپنا راستہ تلاش کرنے کے لیے اس نقشے کا استعمال کریں، پھر سرشار دستاویزات کے لنکس پر عمل کریں۔ فائلوں کی تعداد `git ls-files` سے آتی ہے اور تقریباً ہر ریلیز کے ساتھ بدل جاتی ہے۔ ان کے ساتھ شدت کے احکامات کے طور پر سلوک کریں۔
 
 ## اونچے درجے کا درخت
 
@@ -225,26 +225,28 @@ src/
 
 API راستے `Route → CORS → Zod validation → optional auth → policy → handler` کی پیروی کرتے ہیں؛ [ARCHITECTURE.md](ARCHITECTURE.md) اور [API_REFERENCE دیکھیں .md](../reference/API_REFERENCE.md).
 
+ریڈار اسکرینیں بطور ڈیفالٹ نظر آتی ہیں۔ ریڈار یا فری ٹائر اسکرین سے رضامندی کے بعد فیڈ کی مطابقت پذیری شروع ہوتی ہے۔ [ریڈار ایکٹیویشن](../frameworks/RADAR.md#flag-radar_enabled-default-off) دیکھیں۔
+
 ### `src/lib/` — سرور لائبریریاں
 
 تقریباً 90 ذیلی فولڈرز کے علاوہ تقریباً 90 اعلیٰ سطح کے ماڈیولز۔ اہم گروپس:
 
-| علاقہ                   | فولڈرز / فائلیں۔                                                                                                    | گہرا غوطہ لگانا                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| ڈیٹا بیس                | `db/` — ڈومین ماڈیولز، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
-| استعمال، کوٹہ اور خرچ   | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
-| فراہم کنندگان اور ماڈلز | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
-| OAuth اور اسناد         | `oauth/` (providers/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (آپریٹر دستاویز، عوامی طور پر پیش نہیں کیا جاتا ہے)                                                                      |
-| سیفٹی اور گورننس        | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
-| ایجنٹ کی خصوصیات        | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
-| پلگ ان اور خدمات        | `plugins/`، `services/` (ایمبیڈڈ سروس انسٹالرز اور سپروائزر)                                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
-| روٹنگ اور لچک           | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| پراکسی اور نیٹ ورکنگ    | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, سرنگ کے ماڈیولز                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
-| ملازمتیں اور شیڈولنگ    | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
-| مشاہدہ اور برآمد        | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
-| CLI اور IDE انضمام      | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
-| سیاق و سباق کے ذرائع    | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
-| دیگر خصوصیات            | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
+| علاقہ                  | فولڈرز / فائلیں۔                                                                                                    | گہرا غوطہ لگانا                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| ڈیٹا بیس               | `db/` — ڈومین ماڈیولز، `migrations/`، `adapters/`، `repositories/`، `migrationRunner/`                              | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| استعمال، کوٹہ اور خرچ  | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| فراہم کنندگان اور ماڈل | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth اور اسناد        | `oauth/` (providers/, services/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (آپریٹر دستاویز، عوامی طور پر پیش نہیں کیا جاتا ہے)                                                                      |
+| سیفٹی اور گورننس       | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| ایجنٹ کی خصوصیات       | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| پلگ ان اور خدمات       | `plugins/`، `services/` (ایمبیڈڈ سروس انسٹالرز اور سپروائزر)                                                        | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| روٹنگ اور لچک          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| پراکسی اور نیٹ ورکنگ   | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, سرنگ کے ماڈیولز                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| ملازمتیں اور شیڈولنگ   | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| مشاہدہ اور برآمد       | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| CLI اور IDE انضمام     | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| سیاق و سباق کے ذرائع   | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| دیگر خصوصیات           | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
 جاننے کے قابل اعلی سطحی ماڈیول:
 
@@ -413,7 +415,7 @@ open-sse/
 
 ## `scripts/` — تعمیر، دروازے اور ٹولنگ
 
-تقریباً 435 ٹریک شدہ فائلیں۔ `AGENTS.md` کی طرف سے اجازت دی گئی ذیلی فولڈرز میں سے ایک میں نئے اسکرپٹس جاتے ہیں؛ ون آف کوڈ `scripts/ad-hoc/` میں جاتا ہے۔
+تقریباً 435 ٹریک شدہ فائلیں۔ `AGENTS.md` کی طرف سے اجازت دی گئی ذیلی فولڈرز میں سے ایک میں نئے اسکرپٹس جاتے ہیں۔ ون آف کوڈ `scripts/ad-hoc/` میں جاتا ہے۔
 
 ```
 scripts/
@@ -454,12 +456,13 @@ scripts/
 | اسکرپٹ                                                              | مقصد                                                                                               |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` رنر                                                                    |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js اسٹینڈ اسٹون بلڈ)                                                         |
+| `build/build-next-isolated.mjs`                                     | `npm run build` اور `npm run build:fast` میں مقامی انحصار کی جانچ کے بعد Next.js بناتا ہے۔         |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` میں کامیاب ہونے کے بعد اسٹینڈ اکیلے کارکنوں کو بنڈل کرتا ہے۔               |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` جمع کرتا ہے۔                                                      |
 | `build/postinstall.mjs`                                             | npm `postinstall` ہک                                                                               |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                       |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md کو دوبارہ تخلیق کرتا ہے)                  |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` پیدا کرتا ہے)                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` پیدا کرتا ہے)                       |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (دستاویزات کے آئینہ)                                                            |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                          |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` ٹکڑوں کو `CHANGELOG.md` میں جوڑتا ہے۔                                               |
@@ -475,22 +478,21 @@ scripts/
 
 ## `config/` — ورژن شدہ کنفیگریشن اور گیٹ اسٹیٹ
 
-| راستہ                                    | مقصد                                                                                                |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `i18n.json` / `i18n-schema.json`         | تعاون یافتہ لوکیلز (مقامی گنتی کا ذریعہ) اور ان کا سکیما                                            |
-| `payloadRules.json`                      | اپ اسٹریم پے لوڈ کے قواعد (`open-sse/services/payloadRules.ts`)                                     |
-| `cli-tools-manifest.json`                | انٹیگریبل CLI ٹولز کا مینی فیسٹ (`bin/cli/cli-manifest.mjs`)                                        |
-| `alibaba-free-tier-allowlist.json`       | Alibaba فری ٹائر ماڈل کی اجازت کی فہرست                                                             |
-| `ci/toolchain.json`                      | CI ٹول چین ورژن                                                                                     |
-| `quality/quality-baseline.json`          | ملٹی میٹرک ریچیٹ بیس لائن (کوریج، انتباہات، نقل، …)                                                 |
-| `quality/*-baseline.json`                | انفرادی دروازوں کے لیے منجمد بیس لائنز (پیچیدگی، نقل، فائل کا سائز، ٹائپ چیک سلائس، ٹیسٹ دریافت، …) |
-| `quality/*-allowlist.json`               | گیٹ کی اجازت دینے والی فہرستیں (انحصار، لائسنس، AI انتساب، بھولے ہوئے بھائی کے ٹیسٹ، …)             |
-| `quality/eslint-suppressions.json`       | منجمد ESLint دبانے کا اطلاق `npm run lint` کے ذریعے کیا جاتا ہے۔                                    |
-| `quality/gate-manifest.json`             | گیٹ مینی فیسٹ کو `scripts/quality/gate-manifest.mjs` نے چیک کیا۔                                    |
-| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` کے لیے قرنطینہ انوینٹری                                               |
-| `quality/skill-templates/`               | کیننیکل SKILL.md ٹیمپلیٹس کو `scripts/quality/check-skill-contract.mjs` کے ذریعے چیک کیا گیا۔       |
-| `quality/release-acceptance.schema.json` | رہائی قبولیت کا ثبوت سکیما — دیکھیں [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)    |
-| `release/`                               | چینج لاگ مفاہمت اور wreq-js مقامی مینی فیسٹ، لائسنس انوینٹری اور نوٹس                               |
+| راستہ                                    | مقصد                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | تعاون یافتہ لوکیلز (مقامی گنتی کا ذریعہ) اور ان کا سکیما                                             |
+| `payloadRules.json`                      | اپ اسٹریم پے لوڈ کے قواعد (`open-sse/services/payloadRules.ts`)                                      |
+| `cli-tools-manifest.json`                | انٹیگریبل CLI ٹولز کا مینی فیسٹ (`bin/cli/cli-manifest.mjs`)                                         |
+| `alibaba-free-tier-allowlist.json`       | Alibaba فری ٹائر ماڈل کی اجازت کی فہرست                                                              |
+| `ci/toolchain.json`                      | CI ٹول چین ورژن                                                                                      |
+| `quality/quality-baseline.json`          | ملٹی میٹرک ریچیٹ بیس لائن (کوریج، انتباہات، نقل، …)                                                  |
+| `quality/*-baseline.json`                | انفرادی دروازوں کے لیے منجمد بیس لائنز (پیچیدگی، نقل، فائل کا سائز، ٹائپ چیک سلائسس، ٹیسٹ دریافت، …) |
+| `quality/*-allowlist.json`               | گیٹ کی اجازت دینے والی فہرستیں (انحصار، لائسنس، AI انتساب، بھولے ہوئے بھائی کے ٹیسٹ، …)              |
+| `quality/eslint-suppressions.json`       | منجمد ESLint دبانے کا اطلاق `npm run lint` کے ذریعے کیا جاتا ہے۔                                     |
+| `quality/gate-manifest.json`             | گیٹ مینی فیسٹ کو `scripts/quality/gate-manifest.mjs` نے چیک کیا۔                                     |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` کے لیے قرنطینہ انوینٹری                                                |
+| `quality/release-acceptance.schema.json` | رہائی قبولیت کا ثبوت سکیما — دیکھیں [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)     |
+| `release/`                               | چینج لاگ مفاہمت اور wreq-js مقامی مینی فیسٹ، لائسنس انوینٹری اور نوٹس                                |
 
 ## `changelog.d/` — چینج لاگ کے ٹکڑے
 

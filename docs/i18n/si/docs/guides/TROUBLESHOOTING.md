@@ -33,43 +33,45 @@ OmniRoute සඳහා පොදු ගැටලු සහ විසඳුම්
 
 ---
 
-## සවිස්තරාත්මක දෝෂ නිරාකරණය
+## සවිස්තරාත්මක දෝශ නිරාකරණය
 
 ---
 
-### නොමිලේ සපයන්නන් මත අනුපාත සීමා කිරීම (429 / 400 / 401)
+### නොමිලේ සපයන්නන් මත ගාස්තු සීමා කිරීම (429 / 400 / 401)
 
-**ලක්ෂණය**: නොමිලේ/සත්යාපනයකින් තොර සපයන්නන් (auggie ආදිය) සමඟ `model: "auto"` භාවිත කරන විට, පිළිතුරු වෙනුවට අතරින් පතර `HTTP 429`, `400`, හෝ `401` ලැබේ. මොහොතකට පසුව එම prompt එකම නැවත උත්සාහ කළ විට ඉල්ලීම් සාර්ථක වේ, නමුත් ස්වයංක්රීයකරණය (cron jobs, agents, scripts) පළමු අසාර්ථකත්වයේදී බිඳ වැටේ.
+**රෝග ලක්ෂණය** : free/no-auth සපයන්නන් (auggie, ආදිය) සමඟ `model: "auto"` භාවිතා කරන විට, ඔබට පිළිතුරු වෙනුවට `HTTP 429`, `400`, හෝ `401` ලැබේ. එම ක්ෂණික මොහොතකට පසුව නැවත උත්සාහ කරන විට ඉල්ලීම් සාර්ථක වේ, නමුත් ස්වයංක්‍රීයකරණය (cron jobs, agents, scripts) පළමු අසාර්ථකත්වය මත බිඳ වැටේ.
 
-**මූලික හේතුව**: ස්වාධීන අසාර්ථකතා ආකාර තුනක් එකට එකතු වේ:
+**නිදන්ගත හේතුව** : ස්වාධීන අසාර්ථක මාදිලි තුනක් ගොඩගැසී ඇත:
 
-1. **සපයන්නාගේ අනුපාත සීමාව (`429`)**: නොමිලේ මට්ටම් මඟින් එක් කාල කවුළුවකට quota එකක් පැනවිය හැක. සමාන්තර ඇමතුම් රාශියක් එය අවසන් කළ විට, කවුළුව යළි සකසන තෙක් ඊළඟ ඉල්ලීම ප්රතික්ෂේප වේ.
-2. **passthrough හි බිඳුණු model එක (`400`/`401`)**: `auto/*` pools තුළ catalog එකේ ලියාපදිංචි කර ඇති නමුත් සජීවී credentials නොමැති passthrough models ඇතුළත් විය හැක (→ `401`). auto-router එකක් උත්සාහ කර අසාර්ථක වන අතර, fallback ක්රියාත්මක වීමට පෙර දෝෂය ඉහළට පැතිරේ.
-3. **සමගාමීත්වය වැඩිවීම (`429` under load)**: agent/cron sessions කිහිපයක් එකවර `auto` වෙත පැමිණෙන විට, සමස්ත ඉල්ලීම් අනුපාතය නොමිලේ සපයන්නන්ට දරාගත හැකි මට්ටම ඉක්මවා යන අතර, නීත්යානුකූල ඇමතුම් අපයෝජන ලෙස සලකුණු වේ.
+1. **සපයන්නාගේ අනුපාත-සීමාව (`429`)** : නිදහස් ස්ථරවලට එක් කවුළුවකට කෝටාවක් බලාත්මක කළ හැක. සමාන්තර ඇමතුම් පිපිරීමක් එය අවසන් කරයි, එබැවින් කවුළුව යළි පිහිටුවන තෙක් ඊළඟ ඉල්ලීම ප්‍රතික්ෂේප කරනු ලැබේ.
+2. **බිඳී ගිය ආකෘතිය (`400`/`401`)** : `auto/*` සංචිතවලට නාමාවලියෙහි ලියාපදිංචි වී ඇති නමුත් සජීවී අක්තපත්‍ර නොමැති (→ `401`) ගමන් මාර්ග ඇතුළත් කළ හැක. ස්වයංක්‍රීය රවුටරය එකක් උත්සාහ කරයි, අසාර්ථක වේ, සහ පසුබැසීමට පෙර දෝෂය ප්‍රචාරණය වේ.
+3. **සමකාලීන විස්තාරණය (`429` බර යටතේ)** : බහුවිධ agent/cron සැසි එකවර `auto` වෙත පහර දුන් විට, සමස්ථ ඉල්ලීම් අනුපාතය නොමිලේ සපයන්නන් ඉවසා සිටින ප්‍රමාණය ඉක්මවයි, එබැවින් නීත්‍යානුකූල ඇමතුම් අපවාදාත්මක ලෙස සලකුණු වේ.
 
-**සත්යාපිත විසඳුම (ප්රජාව විසින් වාර්තා කරන ලද, 2026-08-10)**: rotation, concurrency සහ fallback මඟින් නොමිලේ මට්ටමේ වෙනස්වන තත්ත්වයන් දරාගන්නා ලෙසත් ඒවා මත නතර නොවන ලෙසත් environment variables තුනක් සකසන්න:
+**සත්‍යාපිත නිවැරදි කිරීම (ප්‍රජා-වාර්තා කරන ලද, 2026-08-10)** : පරිසර විචල්‍ය තුනක් සුසර කරන්න එවිට භ්‍රමණය, සමගාමීත්වය සහ පසුබැසීම මත මිය යනවා වෙනුවට නිදහස්-ස්ථර චක්‍රය අවශෝෂණය කරයි:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # 400/401 මත වෙනත් model/provider එකකට මාරු වන්න (බිඳුණු passthrough models මඟ හරියි)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # පැහැදිලි heavyweight ඇතුළත් කිරීමේ උපරිම සීමාව (පෙරනිමියෙන් unset: ඉල්ලීම්-ගණන් සීමාවක් නැත, පහත සටහන බලන්න)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # මන්දගාමී upstreams සඳහා RATE_LIMIT_MAX_WAIT_MS පෙරනිමිය ඉක්මවා bounded wait එක වැඩි කරන්න
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-මේවා OmniRoute process environment එක තුළ (daemon එකේ, උදාහරණයක් ලෙස LaunchAgent plist හෝ `systemctl edit` හරහා) සකසා, පසුව OmniRoute නැවත ආරම්භ කරන්න. Rotation flag එකෙන් වැඩිම බලපෑමක් ඇති කරන්නේ එයයි: එය දැඩි අසාර්ථකත්වයක් pool එකේ සෞඛ්ය සම්පන්න provider එකකට පාරදෘශ්ය ලෙස නැවත උත්සාහ කිරීමක් බවට පත් කරයි.
+මේවා OmniRoute ක්‍රියාවලි පරිසරය තුළ සකසන්න (ඩීමන්, උදා: LaunchAgent plist හෝ `systemctl edit` හරහා), ඉන්පසු OmniRoute නැවත ආරම්භ කරන්න. භ්‍රමණ ධජය යනු තනි ඉහළම උත්තෝලන ලීවරයයි: එය දැඩි අසාර්ථකත්වයක් තටාකයේ නිරෝගී සැපයුම්කරුවෙකුට එරෙහිව විනිවිද පෙනෙන නැවත උත්සාහයක් බවට පරිවර්තනය කරයි.
 
-**සටහන**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` එකවර ක්රියාත්මක වන heavyweight — දිගු-context — ඉල්ලීම් ගණන සීමා කරයි; මෙම සීමාව admission gate එකක් මිස provider rate limiter එකක් නොවේ. **#503-fanout update:** මෙම var එක දැන් පෙරනිමියෙන් සකසා නොමැත (ඉහත පරිදි පැහැදිලිව වින්යාස කළ විට පමණක් දැන් සීමා කරයි) — ඒ වෙනුවට heavyweight admission එක host හි සැබෑ memory ceiling එකෙන් ස්වයංක්රීයව ගණනය වන byte budget එකකින් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) පාලනය වේ. එබැවින් මෙම var එක කිසිසේත් සකස් නොකරන නව deployment එකක `503 chat_admission_busy` ප්රතික්ෂේප කිරීම් සැලකිය යුතු ලෙස අඩු විය යුතුය; මෙහි එය පැහැදිලිව සකස් කිරීම තවමත් ලේඛනගත ආකාරයටම ක්රියා කරයි. පැහැදිලි byte-budget overrides 8 MiB–2 GiB අතරට සීමා වේ. `413 body_exceeds_budget` තාවකාලික නොවේ: එම byte budget එක වැඩි කරන්න, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` හෝ සුරැකි request body limit එක අඩු කරන්න, නැතහොත් process memory ceiling එක වැඩි කරන්න. `inflight_bytes_budget` shed එක තාවකාලික තරඟකාරීත්වයක් වන අතර නැවත උත්සාහ කළ හැක. එක් එක් provider සඳහා වන rate limiting (`open-sse/services/rateLimitManager.ts`) වෙන වෙනම `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, සහ `RATE_LIMIT_AUTO_ENABLE` මඟින් පාලනය වේ — `.env.example` බලන්න.
+**සටහන** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps හෙවිවේට් — දිගු සන්දර්භය — ඉල්ලීම් කීයක් එකවර ක්‍රියාත්මක වේද; බැඳී ඇත්තේ ඇතුල්වීමේ දොරටුවක් මිස සපයන්නාගේ අනුපාත සීමා කිරීමක් නොවේ.**#503-fanout යාවත්කාලීන කිරීම:** මෙම var තවදුරටත් පෙරනිමියෙන් සකසා නැත (එය දැන් බැඳී ඇත්තේ ඉහත පරිදි පැහැදිලිව වින්‍යාස කර ඇති විට පමණි) — හෙවිවේට් ප්‍රවේශය ඒ වෙනුවට ස්වයංක්‍රීයව ව්‍යුත්පන්න කරන ලද බයිට් අයවැයක් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) මඟින් ධාරකයේ සැබෑ මතක සිවිලිමෙන් පරිමාණය කර ඇත, එබැවින් නැවුම් යෙදවීමකදී මෙය සකසන්නේ නැතිව `503 chat_admission_busy` var ප්‍රතික්ෂේප කිරීම ඉතා අඩුවෙන් දැකිය යුතුය; පැහැදිලිවම එය මෙහි සැකසීම තවමත් ලේඛනගත කර ඇති ආකාරයටම ක්‍රියා කරයි. පැහැදිලි බයිට්-අයවැය 8 MiB–2 GiB දක්වා කලම්ප අභිබවා යයි. `413 body_exceeds_budget` යනු තාවකාලික නොවේ: එම බයිට් අයවැය වැඩි කිරීම, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` අඩු කිරීම හෝ සුරැකි ඉල්ලීම් ශරීර සීමාව හෝ ක්‍රියාවලි මතක සීමාව වැඩි කිරීම. `inflight_bytes_budget` මඩුවක් තාවකාලික මතභේදයක් වන අතර එය නැවත උත්සාහ කළ හැකිය. එක් සැපයුම්කරුගේ අනුපාත සීමා කිරීම (`open-sse/services/rateLimitManager.ts`) `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` සහ `RATE_LIMIT_AUTO_ENABLE` — මගින් වෙන වෙනම පාලනය වේ `.env.example` බලන්න.
 
-**යාවත්කාලීන සටහන: සුරැකි request body limit එකක් දැන් chat සඳහාද අදාළ වේ.** Settings > Advanced > Request Body Limit (`maxBodySizeMb`) යටතේ කලින් සුරැකි limit එකක් දැන් `/v1/chat/completions` සහ `/v1/responses` වෙතද අදාළ වේ. මෙම වෙනසට පෙර, සුරැකී තිබූ අගය කුමක් වුවත් එම routes දෙක 50 MB දක්වා පිළිගත් බැවින්, අඩු සුරැකි limit එකක් සහිත install එකක් එම සීමාවට වඩා වැඩි chat bodies ප්රතික්ෂේප කිරීමට පටන් ගනී. කිසිවිටෙක limit එකක් සුරැකී නොමැති install එකක් 50 MB පෙරනිමිය තබා ගනී.
+**උත්ශ්‍රේණි සටහන: සුරැකි ඉල්ලීම් සීමාවක් දැන් කතාබස් සඳහා ද අදාළ වේ.** සැකසීම් > උසස් > ඉල්ලීම් ශරීර සීමාව (`maxBodySizeMb`) යටතේ කලින් සුරකින ලද සීමාවක් දැන් `/v1/chat/completions` සහ `/v1/responses` සඳහාද අදාළ වේ. මෙම වෙනස් කිරීමට පෙර එම මාර්ග දෙක 50 MB දක්වා සුරැකී ඇති ඕනෑම දෙයක් පිළිගනු ලැබේ, එබැවින් අඩු සුරැකුම් සීමාවක් සහිත ස්ථාපනයක් ඊට ඉහළින් ඇති කතාබස් ප්‍රතික්ෂේප කිරීම ආරම්භ කරයි. කිසිදා සීමාවක් ඉතිරි නොකළ ස්ථාපනයක් 50 MB පෙරනිමිය තබා ගනී.
 
-ප්රතික්ෂේප කිරීම HTTP `413` එකක් වන අතර `error.code` `PAYLOAD_TOO_LARGE` ලෙසත් `error.type` `payload_too_large` ලෙසත් සකසා ඇත. බලපැවැත්වෙන සීමාව message එකේ සඳහන් වේ: ප්රකාශිත `Content-Length` එය ඉක්මවා ගිය විට `Request body too large. Maximum allowed: 10 MB`, හෝ ඇත්ත වශයෙන් කියවන ලද bytes ප්රමාණය එය ඉක්මවා ගිය විට `Request body too large for chat completions (max 10 MB).` මෙය ඉහත සඳහන් `413 body_exceeds_budget` සමඟ එකම දෙයක් නොවේ; එය memory budget එකෙන් පැමිණෙන අතර මෙම setting එකෙන් වෙනස් නොවේ.
+ප්‍රතික්ෂේප කිරීම HTTP `413` වන අතර `error.code` `PAYLOAD_TOO_LARGE` ලෙසත් `error.type` `payload_too_large` ලෙසත් සකසා ඇත. පණිවිඩය බලගතු සීමාව නම් කරයි: ප්‍රකාශිත `Content-Length` එය අවසන් වූ විට `Request body too large. Maximum allowed: 10 MB`, හෝ බයිට් ඇත්ත වශයෙන්ම කියවන විට `Request body too large for chat completions (max 10 MB).`. මෙය ඉහත `413 body_exceeds_budget` ට සමාන නොවේ, එය මතක අයවැයෙන් ලැබෙන අතර මෙම සිටුවමෙන් වෙනස් නොවේ.
 
-සීමාව වැඩි කිරීමට, `/dashboard/settings/advanced` හි වැඩි අගයක් සුරකින්න, නැතහොත් `PATCH /api/settings` සමඟ `{"maxBodySizeMb": 50}` යවන්න. 1 සිට 500 MB දක්වා අගයන් පිළිගනු ලැබේ, එය restart එකකින් තොරව ක්රියාත්මක වන අතර, 50 මඟින් පෙර chat limit එක ප්රතිස්ථාපනය කරයි. වෙනත් සීමා දෙකක් තවමත් විශාල body එකක් නවතා දැමිය හැක: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` සකසා තිබේ නම් එයද සුරැකි limit එක සීමා කරයි, සහ Kubernetes ingress annotation `proxy-body-size` (ship කරන ලද manifests තුළ `50m`) 50 MB ඉක්මවන ඕනෑම දෙයක් සඳහා වෙනම වැඩි කළ යුතුය.
+සීමාව ඉහළ නැංවීමට, `/dashboard/settings/advanced` හි ඉහළ අගයක් සුරකින්න, නැතහොත් `{"maxBodySizeMb": 50}` සමඟ `PATCH /api/settings` යවන්න. 1 සිට 500 MB දක්වා අගයන් පිළිගනු ලැබේ, එය නැවත ආරම්භ කිරීමකින් තොරව අදාළ වන අතර 50 පෙර කතාබස් සීමාව ප්‍රතිස්ථාපනය කරයි. තවත් සීමාවන් දෙකකට තවමත් විශාල ශරීරයක් නැවැත්විය හැකිය: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, සැකසූ විට, සුරැකි සීමාවක් ද සීමා කරයි, සහ Kubernetes ඇතුළත් කිරීමේ විවරණ `proxy-body-size` (නැව්ගත කරන ලද ප්‍රකාශනවල `50m` ) 50 MB ට වැඩි ඕනෑම දෙයක් සඳහා වෙන වෙනම ඉහළ නැංවිය යුතුය.
 
-**එය ක්රියා කළ බව සත්යාපනය කරන ආකාරය**: ඔබේ agent/cron එක ඉක්මනින් අනුක්රමයෙන් දෙවරක් ධාවනය කර දෙකම සාර්ථක වන බව තහවුරු කරන්න. විසඳුමට පෙර, දෙවන ධාවනය සාමාන්යයෙන් `429`/`401` විසි කරයි. විසඳුමෙන් පසු, තිබේ නම් අසාර්ථකතා පාරදෘශ්ය ලෙස නැවත උත්සාහ කර ඇමතුම සම්පූර්ණ වේ. ඔබට `curl /monitoring/health` ද ධාවනය කර, provider connections හි `rateLimitedUntil` field එක සහ බලපෑමට ලක් වූ providers සඳහා `circuitBreakers.providerBreakers[].state` නිරීක්ෂණය කළ හැක — state එක `CLOSED`, `DEGRADED`, `OPEN`, හෝ `HALF_OPEN` වලින් එකකි (`src/shared/utils/circuitBreaker.ts` බලන්න). අඛණ්ඩව අසාර්ථක වන provider එකක්, reset window එකක් probe එකක් හරහා යාමට ඉඩ දීමට පෙර (`HALF_OPEN`), `CLOSED → DEGRADED → OPEN` ලෙස මාරු වේ.
+**ඉල්ලීම් ශරීර සීමාවන් ඇත්ත වශයෙන්ම කියවන බයිට් ගණන් කරයි.** `Content-Length` (කුඩු කළ) නොමැතිව යවන ලද සිරුරක් දැන් `/v1/embeddings`, `/v1/messages/count_tokens` සහ `/v1beta/models/*` මත මාර්ග සීමාව පසු කළ පසු `413` සමඟ ප්‍රතික්ෂේප කරනු ලැබේ.
 
-**තවමත් 429 පෙනේ නම්**: එම provider සඳහා සක්රීය account එක සැබෑවටම එහි _quota_ අවසන් කර ඇත (හුදෙක් rate එක නොවේ). OmniRoute dashboard → Providers → Accounts තුළ එම provider සඳහා දෙවන account එකක් එක් කරන්න, නැතහොත් වෙනත් නොමිලේ provider එකක් (උදා. `routeway`, `auggie`) එක් කරන්න. Rotation උපකාරී වන්නේ තාවකාලික rate/400/401 තත්ත්වයන් සඳහා පමණි; දැඩි quota අවසන් වීමකට දෙවන credential එකක් හෝ වෙනත් provider එකක් අවශ්ය වේ.
+**එය ක්‍රියාත්මක වූ බව තහවුරු කරගන්නා ආකාරය** : ඔබේ agent/cron දෙවරක් ඉක්මන් අනුප්‍රාප්තියකින් ධාවනය කර දෙකම සාර්ථක බව තහවුරු කරන්න. නිවැරදි කිරීමට පෙර, දෙවන ධාවනය සාමාන්‍යයෙන් `429`/`401` විසි කරයි. නිවැරදි කිරීමෙන් පසුව, අසාර්ථක වීම් (ඇත්නම්) පාරදෘශ්‍ය ලෙස නැවත උත්සාහ කර ඇමතුම සම්පූර්ණ වේ. ඔබට `curl /monitoring/health` සහ සැපයුම්කරු සම්බන්ධතා මත `rateLimitedUntil` ක්ෂේත්‍රය නැරඹිය හැකි අතර බලපෑමට ලක් වූ සපයන්නන් සඳහා වන `circuitBreakers.providerBreakers[].state` — රාජ්‍යය `CLOSED`, `DEGRADED`, `OPEN`, හෝ `HALF_OPEN` වලින් එකකි ( `src/shared/utils/circuitBreaker.ts` බලන්න), සහ අසාර්ථක වෙමින් පවතින සැපයුම්කරුවෙකු නැවත සැකසීමේ කවුළුව හරහා `CLOSED → DEGRADED → OPEN` පෙරළනු ඇත (`HALF_OPEN` කිරීමට ඉඩ දෙන්න).
 
-**Vision models (`auto/vision`, `bazaarlink/*`) මත 403 පෙනේ නම්**: සම්බන්ධ කර ඇති account එකට vision ඇතුළත් paid plan එකක් නොමැති විය හැක, නැතහොත් API key එකට ප්රමාණවත් permissions නොමැති විය හැක. provider dashboard තුළ key scope එකට vision/multimodal ඇතුළත් දැයි සත්යාපනය කරන්න, නැතහොත් paid tier account එකක් සම්බන්ධ කර එය vision target එක ලෙස තබා ගන්න.
+**ඔබ තවමත් 429 දකිනවා නම්** : එම සැපයුම්කරු සඳහා සක්‍රිය ගිණුම එහි _quota_ (අනුපාතය පමණක් නොව) අව්‍යාජ ලෙස අවසන් වී ඇත. OmniRoute උපකරණ පුවරුව → සපයන්නන්ගේ → ගිණුම් තුළ එකම සැපයුම්කරු සඳහා දෙවන ගිණුමක් එක් කරන්න, නැතහොත් වෙනත් නොමිලේ සපයන්නෙකු සමඟ මිශ්‍ර කරන්න (උදා `routeway`, `auggie`). භ්රමණය තාවකාලික rate/400/401 සඳහා පමණක් උපකාර කරයි; දැඩි කෝටාව අවසන් වීම සඳහා දෙවන අක්තපත්‍ර හෝ වෙනත් සැපයුම්කරුවෙකු අවශ්‍ය වේ.
+
+**ඔබ දර්ශන මාදිලිවල 403 දකින්නේ නම් (`auto/vision`, `bazaarlink/*`)** : සම්බන්ධිත ගිණුමේ දැක්ම ඇතුළත් ගෙවුම් සැලැස්මක් නොමැත, නැතහොත් API යතුරට ප්‍රමාණවත් අවසර නොමැත. ප්‍රධාන විෂය පථයට vision/multimodal ඇතුළත් බව සපයන්නාගේ උපකරණ පුවරුවේ තහවුරු කරන්න, නැතහොත් ගෙවන ලද ස්ථර ගිණුමක් සම්බන්ධ කර එය දැක්ම ඉලක්කය ලෙස තබා ගන්න.
 
 ---
 
@@ -96,52 +98,47 @@ npm install -g omniroute --legacy-peer-deps
 
 ---
 
-## npm install-scripts අවහිර කිරීමේ අනතුරු ඇඟවීම (ගෝලීය ස්ථාපනය)
+## npm ස්ථාපනය-ස්ක්‍රිප්ට් අවහිර කළ අනතුරු ඇඟවීම (ගෝලීය ස්ථාපනය)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-`npm install -g omniroute` ධාවනය කරන විට, නව npm අනුවාද (v11+ සහ v12+) පෙරනිමියෙන් පැකේජ ජීවන චක්ර ස්ක්රිප්ට් අවහිර කර install-scripts අනතුරු ඇඟවීමක් පෙන්වයි:
-
-```
-npm warn install-scripts allowScripts මඟින් ආවරණය නොවන නිසා පැකේජ 7ක ස්ථාපන ස්ක්රිප්ට් අවහිර කර ඇත:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### මෙම අනතුරු ඇඟවීම නොසලකා හැරිය හැකිද?
-
-**අර්ධ වශයෙන් හැකි නමුත්, ස්ක්රිප්ට් නොමැතිව ධාවනය කිරීම නිර්දේශ නොකෙරේ.** OmniRoute සතුව දෝෂයකදී විකල්පයකට සුමටව මාරු වීමේ හැකියාව ඇත: ස්වාධීන බණ්ඩලයෙන් ස්වදේශීය `better-sqlite3` බැඳීම් පූරණය කළ නොහැකි නම්, යෙදුම `node:sqlite` හෝ `sql.js` වැනි විකල්ප ධාවක වෙත මාරු වේ ([SQLite ධාවනකාල විසඳුම](../ops/SQLITE_RUNTIME.md) බලන්න). සේවාදායකය එසේ වුවද ආරම්භ වන නමුත්, `sql.js` වැනි WASM විකල්ප මත ධාවනය කිරීමෙන් SQLite WAL (Write-Ahead Logging) ප්රකාරය අක්රිය වන අතර මතක සහ තැටි සමමුහුර්ත කිරීමේ අතිරේක වියදම වැඩි වේ.
-
-### සැබවින්ම අවශ්ය වන්නේ කුමන ස්ක්රිප්ට්ද?
-
-අවහිර කරන ලද සියලුම ස්ක්රිප්ට් OmniRoute ධාවනය කිරීමට අත්යවශ්ය නොවේ:
-
-- **අත්යවශ්ය (`omniroute`, `better-sqlite3`):** OmniRoute ධාවනය වන්නේ Next.js ස්වාධීන යෙදුම් බණ්ඩලයකින් (`dist/`) ය. ස්ථාපනය අතරතුර, npm ඉහළ මට්ටමේ `node_modules/better-sqlite3/` තුළ සත්කාරක පද්ධතියට විශේෂිත ස්වදේශීය SQLite ධාවකය බාගත කිරීම හෝ සම්පාදනය කිරීම සිදු කරයි. අනතුරුව OmniRoute හි `postinstall` ස්ක්රිප්ට් එක (`scripts/build/postinstall.mjs`) මෙම සත්කාරක පද්ධතියට විශේෂිත ද්විමය ගොනු සත්යාපනය කර, ස්වාධීන සේවාදායකයට ඒවා වෙත ප්රවේශ විය හැකි වන පරිදි `dist/node_modules/` වෙත පිටපත් කරයි. `omniroute` හි postinstall ස්ක්රිප්ට් එක අවහිර කර ඇත්නම්, මෙම පිටපත් කිරීමේ පියවර මඟ හැරේ.
-- **විකල්ප/පරායත්ත (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** මේවා ගොඩනැගීමේ සහායක, නිරීක්ෂණ මෙවලම් හෝ පද්ධති යතුරු දාම උපයෝගිතා වේ. ඒවාට ඉඩ දීමෙන් ගොඩනැගීමේ අනතුරු ඇඟවීම් වළක්වන නමුත්, මූලික මාර්ගගත කිරීමේ ක්රියාකාරීත්වය සඳහා ඒවා අවශ්ය නොවේ.
-- **බැහැර කළ (`onnxruntime-node`):** දේශීය AI embeddings සඳහා වන විකල්ප පරායත්තතාවක් වන අතර OmniRoute ධාවනය කිරීමට එය **අවශ්ය නොවේ**. එහි postinstall ස්ක්රිප්ට් එක NuGet වෙතින් ~300MBක CUDA සම්පත් බාගත කරයි; සහාය දක්වන දෘඩාංග මත දේශීය ONNX ත්වරණය භාවිත කිරීමට ඔබ පැහැදිලිවම අදහස් කරන්නේ නම් මිස එය අවසර ලැයිස්තුවට ඇතුළත් නොකරන්න.
-
-### නිර්දේශිත විසඳුම
-
-ගෝලීය ස්ථාපනයකදී අවශ්ය ස්ථාපන ස්ක්රිප්ට්වලට ඉඩ දී අනතුරු ඇඟවීම් නිහඬ කිරීමට, OmniRoute සහ එහි ස්වදේශීය පරායත්තතා සඳහා `--allow-scripts` යොදන්න:
+නව npm අනුවාදවලට අවහිර කළ පරායත්ත කොකු ගැන අනතුරු ඇඟවිය හැක. වේදිකා විකල්ප සබල කර ජීවන චක්‍ර කොකු අවහිර කර ස්ථාපනය කරන්න.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-විකල්පයක් ලෙස, ඔබගේ පරිශීලක ගිණුමේ සියලුම ගෝලීය ස්ථාපන සඳහා මෙය ස්ථිරව වින්යාස කිරීමට:
+`better-sqlite3.serverReady` රෝග විනිශ්චය ප්‍රතිදානය තුළ සේවාදායකයට npm ස්ථාපනයෙන් `better-sqlite3` පූරණය කළ හැකිද, `:memory:` විවෘත කර විමසුමක් සම්පූර්ණ කළ හැකිද යන්න වාර්තා කරයි. ප්‍රකාශිත පැකේජය පාරිභෝගිකයාගේ `node_modules` වෙතින් පරායත්තතා විසඳයි. ගැලපෙන wreq බන්ධනය වේදිකා විකල්පයක් ලෙස පැමිණේ.
+
+### පද්ධති යතුරු දාමය තුළ පවතින අක්තපත්‍ර
+
+ඔබ දැනටමත් CLI අක්තපත්‍ර සඳහා keychain භාවිතා කරන්නේ නම්, එම සන්දර්භ භාවිතා කිරීමට පෙර ස්ථාපිත `keytar@7.9.0` බන්ධනය සකස් කරන්න:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### ඔබගේ ස්ථාපනය සත්යාපනය කරන්න
-
-ස්ථාපනයෙන් පසුව, ස්වදේශීය බැඳීම් සහ ධාවනකාල පරිසරය නිසි තත්ත්වයේ පවතින බව සහතික කිරීමට අන්තර්ගත රෝග විනිශ්චය මෙවලම ධාවනය කරන්න:
+මෙම පැහැදිලි අනුකූලතා මෙහෙයුමට npm හි පැකේජ-අඛණ්ඩතා පරීක්‍ෂාවෙන් පිටත GitHub වෙතින් කීටරයේ පූර්ව ගොඩනැගීම ලබා ගත හැක. පූර්ව ගොඩනැගීම නොමැති නම්, යතුරු පුවරුවට දේශීය මෙවලම් දාමයක් භාවිතා කළ හැක. npm 12 මත, ඔබට ගෝලීය ස්ථාපනයකදී සමාලෝචනය කළ අනුවාදය පමණක් තෝරා ගත හැක.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### විකල්ප ONNX CPU ධාවන කාලය
+
+ONNX පැකේජයට එහි CPU ද්විමය ඇතුළත් වේ. ජීවන චක්‍ර සක්‍රීය කර ඇති පැරණි npm නිකුතු වලදී, Linux x64 ONNX කොක්කෙන් NuGet වෙතින් CUDA බාගත කිරීමට උත්සාහ කළ හැක. කොක්කය අසමත් වුවහොත් npm හට එම විකල්ප පරායත්ත දාමය අතහැරිය හැක. ඇසුරුම් කළ CPU ධාවන කාලය භාවිතා කිරීමට `--ignore-scripts --include=optional` සමඟ නැවත ස්ථාපනය කරන්න. ඔබට පැරණි ජීවන චක්‍ර සක්‍රියව පරීක්ෂා කිරීමට අවශ්‍ය නම්, npm ධාවනය කිරීමට පෙර පරිසර විචල්‍ය `ONNXRUNTIME_NODE_INSTALL=skip` සකසන්න.
+
+ONNX ධාවන කාලය 1.30.0 x64 සහ arm64 මත Linux glibc සහ Windows සඳහා CPU බන්ධන ඇත, සහ arm64 මත macOS. Intel macOS, Linux musl, සහ Android/Termux එම CPU ද්විමය කට්ටලයෙන් පිටත ඇත. LLMLingua සම්පීඩනය එහි විකල්ප ධාවන කාලය නොමැති නම් විවෘත කිරීමට අසමත් වේ. මූලික සේවාදායකය සහ wreq ස්වාධීනව ක්රියා කළ හැකිය.
+
+### මූලාශ්‍ර පිරික්සුමකින්
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+පිටවීම පෙරනිමියෙන් ජීවන චක්‍ර කොකු අවහිර කරයි. `setup:dev` විසින් සමාලෝචනය කරන ලද dev මෙවලම් සකස් කරයි, ස්වදේශීය පරායත්තතා වලංගු කරයි, `.env.example` වෙතින් `.env` සමමුහුර්ත කරයි, සහ Git කොකු ස්ථාපනය කරයි.
 
 ---
 
@@ -178,88 +175,49 @@ npx playwright install chromium
 
 ---
 
-## ප්රතිවෛරස ව්යාජ ධනාත්මක හඳුනාගැනීම්
+## Antivirus False Positives
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG විසින් `README.md`, `MD:HttpRequest-inf[Susp]` ලෙස නිරෝධායනය කිරීම
+### Avast/AVG නිරෝධායන `README.md` සමග `MD:HttpRequest-inf[Susp]`
 
-**මෙය ව්යාජ ධනාත්මක හඳුනාගැනීමකි. කිසිවක් ආසාදනය වී නොමැති අතර, කිසිදු ක්රියාමාර්ගයක් අවශ්ය නොවේ.**
+**මෙය වැරදි ධනාත්මක කරුණකි. කිසිවක් ආසාදනය වී නැත, කිසිදු ක්රියාමාර්ගයක් අවශ්ය නොවේ.**
 
-HTTP ඉල්ලීම් මෙන් පෙනෙන සබැඳි බොහොමයක් අඩංගු සාමාන්ය පෙළ/Markdown ගොනු සලකුණු කරන
-හියුරිස්ටික් ක්රමයක් Avast සහ AVG ධාවනය කරයි. OmniRoute හි `README.md`, npm පැකේජය
-තුළම බෙදාහැරේ (එය `package.json` → `files` යටතේ ලැයිස්තුගත කර ඇත), එබැවින් ගෝලීය
-ස්ථාපනයකදී එය `node_modules/omniroute/README.md` වෙත පැමිණේ — තවද එහි
-`http://localhost:20128/...` උදාහරණ ~15ක් පමණ ඇත (MCP HTTP/SSE අන්ත ලක්ෂ්ය, A2A
-`.well-known` URL එක සහ `curl` කොටස්). එම සබැඳි ඝනත්වය හියුරිස්ටික් ක්රමය සක්රිය
-කිරීමට ප්රමාණවත් වේ.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-මෙය මෑතකදී පමණක් ආරම්භ වූයේ නම්: ගොනුවේ ස්වභාවය වෙනස් වී නැත. README හි
-අන්ත ලක්ෂ්ය වගුව පුළුල් වී ඇත (MCP HTTP + SSE + A2A එක් කරන ලදී) සහ තවත් `curl`
-උදාහරණ එක් වූ අතර, එමඟින් එය සීමාව ඉක්මවා ගියේය.
+මෙය මෑතකදී ආරම්භ වූවා නම්: ගොනුව යම් ආකාරයකට වෙනස් නොවීය. README එහි අවසන් ලක්ෂ්‍ය වගුව වර්ධනය විය (MCP HTTP + SSE + A2A එකතු කරන ලදී) සහ තවත් `curl` උදාහරණ, එය එළිපත්ත ඉක්මවා ගියේය.
 
-මෙම ගොනුව ක්රියාත්මක කළ හැකි අන්තර්ගතයක් කිසිසේත් නොමැති අක්රිය ප්රලේඛනයකි. ඔබට එය
-නිරෝධායනයෙන් ආරක්ෂිතව ප්රතිසාධනය කළ හැක.
+ගොනුව ශුන්‍ය ක්‍රියාත්මක කළ හැකි අන්තර්ගතයක් සහිත නිෂ්ක්‍රීය ලියකියවිලි වේ. නිරෝධායනයෙන් ඔබට එය ආරක්ෂිතව නැවත ලබා ගත හැකිය.
 
-**කළ යුතු දේ:**
+**කුමක් කරන්න ද:**
 
-1. **දැනුම්දීම් නවත්වන්න** — ඔබේ ප්රතිවෛරස මෘදුකාංගය තුළ ස්ථාපන නාමාවලිය බැහැර කරන්න
-   (Avast: Settings → Exceptions), ඔබේ ගෝලීය `node_modules` මාර්ගය සහ/හෝ
-   OmniRoute දත්ත නාමාවලිය (`~/.omniroute/`) එක් කරන්න.
-2. **ව්යාජ ධනාත්මක හඳුනාගැනීම වාර්තා කරන්න** — <https://www.avast.com/false-positive-file-form.php>,
-   නිරෝධායනය කළ `README.md` අමුණන්න. පෙළ ගොනුවකට සැපයුම්කරුගේ හියුරිස්ටික් ක්රමය
-   අධික ලෙස ප්රතිචාර දැක්වීම නිසා, සැමට උපකාර වන නිවැරදි කිරීම මෙයයි.
+1. **දැනුම්දීම් නවත්වන්න** — ඔබගේ ප්‍රති-වයිරසයේ ස්ථාපන නාමාවලිය බැහැර කරන්න (Avast: Settings → ව්‍යතිරේක), ඔබගේ ගෝලීය `node_modules` මාර්ගය and/or OmniRoute දත්ත dir (`~/.omniroute/`) එකතු කිරීම.
+2. **වැරදි ධනාත්මක බව වාර්තා කරන්න** — <https://www.avast.com/false-positive-file-form.php>, නිරෝධායන `README.md` අනුයුක්ත කිරීම. පෙළ ගොනුවකට වෙළෙන්දාගේ අධි ප්‍රතික්‍රියා නිසා මෙය සැමට උපකාර වන නිවැරදි කිරීමකි.
 
-**අපගේ පාර්ශ්වයෙන් මෙය "නිවැරදි" නොකරන්නේ ඇයි:** සියලු උදාහරණ `http://localhost` වන අතර,
-ස්වයං-අත්සන් කළ සහතික නිසා ඇති වන අපහසුතා නොමැතිව localhost සඳහා `https` භාවිත කළ නොහැක.
-එක් සැපයුම්කරුවෙකුගේ හියුරිස්ටික් ක්රමය මඟහැරීමට ප්රලේඛනය විකෘති කිරීම, ස්කෑනර් දෝෂයක්
-තෘප්තිමත් කිරීම සඳහා සෑම පාඨකයෙකුටම අහිතකර වනු ඇත.
+**ඇයි අපි මෙය අපේ පැත්තෙන් "නිවැරදි" නොකරන්නේ:** උදාහරණ සියල්ල `http://localhost` වන අතර, ස්වයං-අත්සන් සහිත-සහතික ඝර්ෂණයකින් තොරව localhost `https` විය නොහැක. එක් වෙළෙන්දෙකුගේ හූරිස්ටික් මගහැරීම සඳහා ලේඛන මැන්ග් කිරීම ස්කෑනර් දෝෂයක් තෘප්තිමත් කිරීමට සෑම පාඨකයෙකුටම හානියක් වනු ඇත.
 
-### Kaspersky විසින් Desktop යෙදුම `PDM:Trojan.Win32.Generic` ලෙස සලකුණු කිරීම
+### Kaspersky ඩෙස්ක්ටොප් යෙදුම `PDM:Trojan.Win32.Generic` ලෙස සලකුණු කරයි
 
-**මෙය හැසිරීම්-පාදක හියුරිස්ටික් ක්රමයකින් ලැබුණු ව්යාජ ධනාත්මක හඳුනාගැනීමකි. කිසිවක් ආසාදනය වී නොමැත.**
-Kaspersky හි `PDM:` උපසර්ගය යනු, දන්නා අනිෂ්ට මෘදුකාංග සමඟ ගළපා බැලීම වෙනුවට
-ස්ථාපකය _කරන දේ_ විනිශ්චය කරන එහි Proactive Defense Module (System Watcher) වෙතින්
-තීරණය ලැබෙන බවයි. එය සක්රිය වූ විට, Kaspersky විසින් සම්පූර්ණ ස්ථාපනයම "ආපසු හරවයි" —
-දැනටමත් ලියා තිබූ ගොනු මකා දමයි — එබැවින් අවසානයේ යෙදුම බිඳී හෝ අතුරුදහන් වී තිබේ.
+**මෙය හැසිරීම් හියුරිස්ටික් වෙතින් වැරදි ධනාත්මක වේ. කිසිවක් ආසාදනය වී නැත.** Kaspersky's `PDM:` උපසර්ගය යන්නෙන් අදහස් වන්නේ තීන්දුව පැමිණෙන්නේ එහි Proactive Defense Module (System Watcher) වෙතින් වන අතර, එය දන්නා අනිෂ්ට මෘදුකාංග සමඟ ගැලපීමට වඩා ස්ථාපකය _ කරන දේ විනිශ්චය කරයි. එය දැල්වෙන විට, Kaspersky විසින් සම්පූර්ණ ස්ථාපන — "ආපසු පෙරළයි" එය දැනටමත් — ලෙස ලියා තිබූ ගොනු මකා දැමීම නිසා යෙදුම කැඩී හෝ අතුරුදහන් වේ.
 
-එය සලකුණු කරන ගොනු, Desktop යෙදුම සමඟ එකට ඇතුළත් කර ඇති ප්රකාශිත විවෘත-මූලාශ්ර
-පරායත්තතාවල සම්මත කොටස් වේ, උදාහරණයක් ලෙස:
+එය සලකුණු කරන ලිපිගොනු ඩෙස්ක්ටොප් යෙදුම සමඟ එකතු කර ඇති ප්‍රකාශිත, විවෘත මූලාශ්‍ර පරායත්ත කොටස්වල කොටස් වේ, උදාහරණයක් ලෙස:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` සහ
-  `workerProcessEntry.js` — යෙදුම තුළ සැපයුම්කරු වෙත පුරනය වීම සහ බ්රවුසරය මත පදනම් වූ
-  සංවාද සඳහා භාවිත කරන බ්රවුසර ස්වයංක්රීයකරණ පුස්තකාලය වන [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — වෙබ්-කුකී සැපයුම්කරුවන් සඳහා බ්රවුසර ඇඟිලි සලකුණු කළ HTTP වෙනුවෙන් භාවිත කරන,
-  ස්ථාවර කළ `wreq-js` ස්වදේශීය binding එක (`<arch>` යනු `x64` හෝ `arm64` වේ).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` සහ `workerProcessEntry.js` — [Playwright](https://playwright.dev), යෙදුම-තුළ සපයන්නා ඇතුළුවීම සහ බ්‍රවුසරයේ පිටුබලය සහිත කතාබස් සඳහා භාවිතා කරන බ්‍රවුසර-ස්වයංක්‍රීය පුස්තකාලය.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — වෙබ් කුකී සපයන්නන් (`<arch>` යනු `x64` හෝ `arm64`) බ්‍රවුසරයේ ඇඟිලි සලකුණු HTTP සඳහා භාවිතා කරන පින් කළ `wreq-js` ස්වදේශීය බන්ධනයයි.
 
-**එය සක්රිය වන්නේ ඇයි:** Windows ස්ථාපකය **තවමත් කේත-අත්සන් කර නැත**, එබැවින් අත්සන්
-නොකළ NSIS ස්ථාපකයකට කිසිදු කීර්තිනාමයක් නොමැති අතර හැසිරීම්-පාදක හියුරිස්ටික් ක්රම
-උපරිම ආක්රමණශීලී මට්ටමින් ක්රියාත්මක වේ. එකට ඇතුළත් කළ ස්වදේශීය DLL එකක් සහ
-`%LOCALAPPDATA%\Programs\OmniRoute` යටතේ ලියන `.js` ගොනු සිය ගණනක් (Next.js ස්වාධීන
-ගොඩනැගීමෙන් ලැබෙන hash-අනුයුක්ත පැකේජ නාමාවලි ඇතුළුව) සමඟ එක් වූ විට, එය හියුරිස්ටික්
-ක්රමය සක්රිය කිරීමට ප්රමාණවත් වේ. කේත අත්සන් කිරීම සැලසුම් කර ඇත; එය ක්රියාත්මක වන
-තෙක්, නව නිකුතු සමඟ මෙය නැවත සිදු විය හැක.
+**එය ගිනි ගන්නේ ඇයි:** Windows ස්ථාපකය වේ** තවමත් කේතය අත්සන් කර නැත** , එබැවින් අත්සන් නොකළ NSIS ස්ථාපකයකට ශුන්‍ය කීර්තියක් ඇති අතර හැසිරීම් හියුරිස්ටික්ස් උපරිම ආක්‍රමණශීලීව ක්‍රියාත්මක වේ. බණ්ඩල් කරන ලද ස්වදේශීය DLL සහ `%LOCALAPPDATA%\Programs\OmniRoute` යටතේ ලියා ඇති `.js` ගොනු සිය ගණනක් සමඟ ඒකාබද්ධව ( Next.js ස්වාධීන ගොඩනැගීමෙන් හැෂ්-උච්චාරණය කළ පැකේජ නාමාවලි ඇතුළුව), එය හූරිස්ටික් ට්‍රිප් කිරීමට ප්‍රමාණවත් වේ. කේතය අත්සන් කිරීම සැලසුම් කර ඇත; එය ගොඩබසින තුරු, නව නිකුතු මෙය නැවත නැවතත් කළ හැක.
 
-**කළ යුතු දේ:**
+**කුමක් කරන්න ද:**
 
-1. **පළමුව ඔබේ බාගැනීම සත්යාපනය කරන්න** (විකෘති කළ ගොනුවක් වීමේ හැකියාව ඉවත් කරයි).
-   සෑම නිකුතුවක්ම `latest.yml` පළ කරන අතර, එහි `sha512` ක්ෂේත්රය (base64)
-   `OmniRoute.Setup.<version>.exe` ස්ථාපකය ආවරණය කරයි. PowerShell තුළ, ස්ථාපකය
-   අඩංගු ෆෝල්ඩරයෙන්:
+1. **ඔබගේ බාගත කිරීම පළමුව තහවුරු කරන්න** (විකෘති ගොනුවක් පාලනය කරයි). සෑම නිකුතුවක්ම `latest.yml` ප්‍රකාශනය කරයි, එහි `sha512` ක්ෂේත්‍රය (base64) `OmniRoute.Setup.<version>.exe` ස්ථාපකය ආවරණය කරයි. PowerShell හි, ස්ථාපකය අඩංගු ෆෝල්ඩරයෙන්:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   ප්රතිදානය `latest.yml` → `sha512` සමඟ ගැළපිය යුතුය. එය නොගැළපේ නම්, ගොනුව මකා
-   [GitHub නිකුතු පිටුවෙන්](https://github.com/diegosouzapw/OmniRoute/releases) පමණක්
-   නැවත බාගන්න.
-2. **ප්රතිසාධනය කර බැහැර කරන්න** — ආපසු හරවන ලද අයිතම නිරෝධායනයෙන් ප්රතිසාධනය කර
-   `%LOCALAPPDATA%\Programs\OmniRoute` සඳහා බැහැර කිරීමක් එක් කරන්න (Kaspersky → Settings → Threats and Exclusions),
-   ඉන්පසු නැවත ස්ථාපනය කරන්න.
-3. **ව්යාජ ධනාත්මක හඳුනාගැනීම වාර්තා කරන්න** — <https://opentip.kaspersky.com/>. පරිශීලකයන්
-   ඉදිරිපත් කරන FP වාර්තා සැබවින්ම අවසර ලැයිස්තුවට එක් කිරීම වේගවත් කරයි.
+   ප්‍රතිදානය `latest.yml` → `sha512` ට අනුරූප විය යුතුය. එය එසේ නොවේ නම්, ගොනුව මකා දමා [GitHub නිකුතු පිටුවෙන්](https://github.com/cheaper-inference/OmniRoute/releases) පමණක් නැවත බාගන්න.
+2. **+ හැර ප්‍රතිසාධනය කරන්න** — නිරෝධායනයෙන් පෙරළන ලද අයිතම ප්‍රතිසාධනය කර `%LOCALAPPDATA%\Programs\OmniRoute` සඳහා බැහැර කිරීමක් එක් කරන්න (Kaspersky → සැකසීම් → තර්ජන සහ බැහැර කිරීම්), ඉන්පසු නැවත ස්ථාපනය කරන්න.
+3. **වැරදි ධනාත්මක බව වාර්තා කරන්න** — <https://opentip.kaspersky.com/> පරිශීලක-ඉදිරිපත් කළ FP වාර්තා සත්‍ය වශයෙන්ම අවසර ලැයිස්තුගත කිරීම වේගවත් කරයි.
 
 ---
 
@@ -267,84 +225,57 @@ Kaspersky හි `PDM:` උපසර්ගය යනු, දන්නා අන�
 
 <a name="nodejs-compatibility"></a>
 
-### පිවිසුම් පිටුව බිඳ වැටීම හෝ "Module self-registration" දෝෂයක් පෙන්වීම
+### පිවිසුම් පිටුව බිඳ වැටීම හෝ "මොඩියුල ස්වයං-ලියාපදිංචිය" දෝෂය පෙන්වයි
 
-**හේතුව:** ඔබ ධාවනය කරන්නේ OmniRoute විසින් අනුමත කළ ආරක්ෂිත ධාවන පරිසරයේ අවම සීමාවෙන් පිටත Node.js අනුවාදයකි. වඩාත් පොදු අවස්ථාව වන්නේ OmniRoute හට අවශ්ය යාවත්කාලීන කළ ආරක්ෂිත අවම සීමාවට වඩා පහළ පැරණි Node 22 හෝ 24 පැච් මට්ටමක් ධාවනය කිරීමයි.
+**හේතුව:** ඔබ OmniRoute හි අනුමත ආරක්ෂිත ධාවන කාල තට්ටුවෙන් පිටත Node.js අනුවාදයක් ධාවනය කරයි. වඩාත් සුලභ අවස්ථාව වන්නේ පැච් කරන ලද ආරක්ෂිත තට්ටුව OmniRoute ට වඩා පහළින් වැටෙන පැරණි නෝඩ් 22 හෝ 24 පැච් මට්ටමක් ධාවනය කිරීමයි.
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
 - පිවිසුම් පිටුව හිස් තිරයක් හෝ සේවාදායක දෝෂයක් පෙන්වයි
-- කොන්සෝලය `Error: Module did not self-register` හෝ සමාන ස්වදේශීය බැඳීම් දෝෂ පෙන්වයි
-- ධාවන පරිසරය සහාය දක්වන ආරක්ෂක ප්රතිපත්තියෙන් පිටත නම්, පිවිසුම් පිටුව ඔබගේ Node අනුවාදය සහිත **තැඹිලි පැහැති අනතුරු ඇඟවීමේ බැනරයක්** පෙන්වයි
+- කොන්සෝලය `Error: Module did not self-register` හෝ සමාන දේශීය බන්ධන දෝෂ පෙන්වයි
+- පිවිසුම් පිටුව පෙන්වයි** තැඹිලි අනතුරු ඇඟවීමේ බැනරය** ධාවන කාලය සහය දක්වන ආරක්‍ෂිත ප්‍රතිපත්තියෙන් පිටත නම් ඔබගේ Node අනුවාදය සමඟ
 
-**විසඳුම:**
+**නිවැරදි කරන්න:**
 
 1. සහාය දක්වන Node.js LTS නිකුතුවක් ස්ථාපනය කරන්න (නිර්දේශිත: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. ඔබගේ අනුවාදය සත්යාපනය කරන්න: `node --version` මඟින් 24.x LTS පෙළෙහි `v24.0.0` හෝ ඊට නව අනුවාදයක් පෙන්විය යුතුය
-3. OmniRoute නැවත ස්ථාපනය කරන්න: `npm install -g omniroute`
+2. ඔබගේ අනුවාදය සත්‍යාපනය කරන්න: `node --version` 24.x LTS රේඛාවේ `v24.0.0` හෝ නව ඒවා පෙන්විය යුතුය
+3. OmniRoute නැවත ස්ථාපනය කරන්න : `npm install -g omniroute`
 4. නැවත ආරම්භ කරන්න: `omniroute`
 
-> **සහාය දක්වන ආරක්ෂිත අනුවාද:** `>=22.22.2 <23` හෝ `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) සහ Node.js 26 සඳහා පූර්ණ සහාය ඇත.
+> **සහාය දක්වන ආරක්ෂිත අනුවාද:** `>=22.22.2 <23` හෝ `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) සහ Node.js 26 සම්පූර්ණයෙන්ම සහය දක්වයි.
 
-### npm v11+: `better-sqlite3` ස්ථාපනය වී නොමැත (මොඩියුලය සොයාගත නොහැක)
+### npm v11 +: `better-sqlite3` ස්ථාපනය කර නැත (මොඩියුලය සොයා ගත නොහැක)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**හේතුව:** npm v11 (Node.js 24+ සමඟ සපයනු ලබන) පෙරනිමියෙන් වෛකල්පිත
-පරායත්තතා සඳහා ස්ථාපන ස්ක්රිප්ට් අවහිර කරයි. `better-sqlite3` යන්න `optionalDependencies`
-තුළ ලැයිස්තුගත කර ඇති අතර ස්වදේශීය සම්පාදනය (`node-gyp rebuild`) අවශ්ය වන බැවින්, npm එය නිහඬව මඟ හරියි.
+ස්ථාපනය මඟින් විකල්ප පරායත්තතා ඉවත් කර ඇත්නම් විකල්ප පැකේජය අතුරුදහන් විය හැක. සහය දක්වන වේදිකාව සහ ගෘහ නිර්මාණ ශිල්පය සඳහා භාවිතා කළ හැකි පූර්ව ගොඩනැගීමක් `better-sqlite3` පැකේජය තුළ පැමිණේ.
 
-**ලක්ෂණ:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- සේවාදායකය ආරම්භයේදී `Cannot find module 'better-sqlite3'` සමඟ බිඳ වැටෙයි
-- `ls node_modules/better-sqlite3` මඟින් "No such file or directory" පෙන්වයි
-- `npm ls better-sqlite3` මඟින් `(empty)` පෙන්වයි
+අපේක්ෂිත පැකේජය ස්ථාපනය කර ඇති අතර එහි දේශීය විමසුම අසාර්ථක වුවහොත්, සේවාදායකය නවතා `omniroute runtime repair` ධාවනය කරන්න. මෙය ස්ථාපිත SQLite පැකේජය තුළ සමාලෝචනය කරන ලද මූලාශ්‍ර ගොඩනැගීම ධාවනය කරන අතර එහි ප්‍රතිඵලය වන බන්ධනය පරීක්ෂා කරයි. මූලාශ්‍ර ගොඩනැගීමකට එම පැකේජයට ලිවීමේ ප්‍රවේශය, C ++ මෙවලම් දාමයක් සහ Node.js ශීර්ෂයන් අවශ්‍ය වේ. Termux හි, අලුත්වැඩියා කිරීමට ඉල්ලීමට පෙර දේශීය ගොඩනැගීමේ මෙවලම් (`pkg install python clang make`) ස්ථාපනය කරන්න.
 
-**විසඳුම:**
+OmniRoute හට පවතින අනෙකුත් SQLite ධාවක වෙත ආපසු යා හැක. පසුබැසීමේ අනුපිළිවෙල සඳහා [SQLite ධාවන කාල විභේදනය](../ops/SQLITE_RUNTIME.md) බලන්න.
 
-1. ස්ථාපන ස්ක්රිප්ට් අනුමත කර නැවත ස්ථාපනය කරන්න:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. නැතහොත් පෙර-සම්පාදිත පැකේජය අතින් ස්ථාපනය කරන්න:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. එය ක්රියා කරන බව සත්යාපනය කරන්න: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice වලංගු නොවන mach-o ගොනුව"
 
 <a name="macos-native-module-rebuild"></a>
 
-**හේතුව:** ගෝලීය `npm install -g omniroute` ක්රියාත්මක කිරීමෙන් පසු, පැකේජය තුළ ඇති `better-sqlite3` ස්වදේශීය ද්විමය ගොනුව, දේශීයව ධාවනය වන ගෘහනිර්මාණයට හෝ Node.js ABI එකට වඩා වෙනස් එකක් සඳහා සම්පාදනය වී තිබිය හැක. පෙර-සම්පාදිත ද්විමය ගොනුව ඔබගේ පරිසරයට නොගැළපෙන විට මෙය macOS මත (Apple Silicon සහ Intel යන දෙකෙහිම) බහුලව සිදුවේ.
-
-**ලක්ෂණ:**
-
-- සේවාදායකය ආරම්භ වූ වහාම `dlopen` දෝෂයක් සමඟ අසාර්ථක වෙයි
-- දෝෂයේ `slice is not valid mach-o file` අඩංගු වේ
-- සම්පූර්ණ උදාහරණය:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**විසඳුම — ඔබගේ දේශීය පරිසරය සඳහා නැවත සම්පාදනය කරන්න (Node.js පහළ අනුවාදයකට මාරු කිරීම අවශ්ය නොවේ):**
+වෙනස් CPU ගෘහ නිර්මාණ ශිල්පයකින් බැඳීමක් `slice is not valid mach-o file` සමඟ අසාර්ථක විය හැක. ස්ථාපනය සහ සේවය සඳහා එකම Node.js ගෘහ නිර්මාණ ශිල්පය භාවිතා කරන්න. Apple Silicon මත, නැවත ස්ථාපනය කිරීමට පෙර `process.arch` පරීක්ෂා කරන්න.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **සටහන:** මෙය ඔබගේ දේශීය Node.js අනුවාදයට සහ CPU ගෘහනිර්මාණයට එරෙහිව ස්වදේශීය බැඳීම නැවත සම්පාදනය කරමින් ද්විමය නොගැළපීම විසඳයි. නිල වශයෙන් සහාය දක්වන ධාවන පරිසර පරාසය **`>=22.22.2 <23` හෝ `>=24.0.0 <27`** වේ (`src/shared/utils/nodeRuntimeSupport.ts` හි `SUPPORTED_NODE_RANGE`, `package.json` හි `engines` ක්ෂේත්රය සමඟ පෙළගස්වා ඇත). `better-sqlite3` v12.x සමඟ Node.js 24.x LTS (Krypton) සහ Node.js 26 සඳහා පූර්ණ සහාය ඇත.
+අපේක්ෂිත SQLite පැකේජය තිබේ නම් සහ බන්ධනය තවමත් එහි විමසුම අසාර්ථක වන්නේ නම්, Xcode Command Line මෙවලම් ස්ථාපනය කර `omniroute runtime repair` ධාවනය කරන්න.
 
 ---
 
@@ -870,10 +801,10 @@ omniroute serve --ready-timeout 180000
 
 ---
 
-## තවමත් සිරවී සිටිනවාද?
+## තවමත් හිරවෙලාද?
 
-- **GitHub ගැටලු**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **ගෘහනිර්මාණය**: අභ්යන්තර විස්තර සඳහා [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) බලන්න
-- **API යොමුව**: සියලුම අන්ත ලක්ෂ්ය සඳහා [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) බලන්න
-- **සෞඛ්ය උපකරණ පුවරුව**: තත්ය කාලීන පද්ධති තත්ත්වය සඳහා **Dashboard → Health** පරීක්ෂා කරන්න
-- **පරිවර්තකය**: ආකෘති ගැටලු නිදොස් කිරීමට **Dashboard → Translator** භාවිත කරන්න
+- **GitHub ගැටළු** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **ගෘහ නිර්මාණ ශිල්පය** : අභ්යන්තර විස්තර සඳහා [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) බලන්න
+- **API යොමුව** : සියලුම අන්ත ලක්ෂ්‍ය සඳහා [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) බලන්න
+- **සෞඛ්‍ය උපකරණ පුවරුව** : පරීක්ෂා කරන්න** උපකරණ පුවරුව → Health** තත්‍ය කාලීන පද්ධති තත්ත්වය සඳහා
+- **පරිවර්තකයා** : භාවිතා කරන්න** උපකරණ පුවරුව → පරිවර්තකය** ආකෘති ගැටළු නිදොස් කිරීමට

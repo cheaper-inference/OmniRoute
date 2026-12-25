@@ -6,11 +6,16 @@ import {
 import { getRegistryEntry } from "../config/providerRegistry.ts";
 import { getHeader, normalizeHeaders } from "../utils/headers.ts";
 import { getRegisteredProviderEffortBaseModelId } from "../utils/registeredEffortVariants.ts";
+import {
+  getComboFamilyBudget,
+  isFamilyRecoveryWithinBudget,
+} from "./combo/familyRecoveryBudget.ts";
 import { parseModel, splitSyncedEffortSuffix } from "./model.ts";
 import {
   getContextFamilyFallback,
   getEligibleModelFamily,
   getNextEligibleFamilyFallback,
+  hasEffortTierFamilies,
 } from "./modelFamilyFallback.ts";
 
 export const CROSS_VERSION_FALLBACK_HEADER = "x-omniroute-allow-cross-version-fallback";
@@ -22,25 +27,44 @@ type RequestFamilyPolicy = {
   sameVersionOnly?: boolean;
 };
 
-/** Only registry-backed effort/mode aliases collapse; snapshots and versions stay distinct. */
+/**
+ * Only registry-backed effort/mode aliases collapse; snapshots and versions stay distinct. An
+ * effort suffix counts when its base is a registered id. For the providers that serve models
+ * only at effort tiers (`hasEffortTierFamilies`) it also counts when the provider registers at
+ * least two tiers of that base, since such a model has no registered bare id.
+ */
 export function isSameModelVersion(current: string, candidate: string, provider: string): boolean {
+  const efforts = [...STANDARD_REASONING_EFFORTS, ...EXTENDED_REASONING_EFFORTS];
   const registered = new Set(
     getRegistryEntry(provider)?.models.map((model) => model.id.replace(/\./g, "-")) ?? []
   );
+  const servedOnlyAtTiers = (base: string) =>
+    hasEffortTierFamilies(provider) &&
+    efforts.filter((effort) => registered.has(`${base}-${effort}`)).length >= 2;
   const version = (model: string) => {
     const modelId = parseModel(model).model || model;
     const declaredBase = getRegisteredProviderEffortBaseModelId(provider, modelId);
     if (declaredBase) return declaredBase.replace(/\./g, "-");
     const bare = modelId.replace(/\./g, "-");
-    const effort = splitSyncedEffortSuffix(bare, [
-      ...STANDARD_REASONING_EFFORTS,
-      ...EXTENDED_REASONING_EFFORTS,
-    ]);
-    if (effort.effort && registered.has(effort.baseModel)) return effort.baseModel;
+    const effort = splitSyncedEffortSuffix(bare, efforts);
+    if (
+      effort.effort &&
+      (registered.has(effort.baseModel) || servedOnlyAtTiers(effort.baseModel))
+    ) {
+      return effort.baseModel;
+    }
     const modeBase = bare.replace(/-(thinking|tiered)$/, "");
     return registered.has(modeBase) ? modeBase : bare;
   };
   return version(current) === version(candidate);
+}
+
+async function loadFamilyFallbackAuthorization(policy: RequestFamilyPolicy) {
+  if (!policy.hasApiKeyMetadata && !policy.headers) return null;
+  const request = new Request("http://localhost/api/v1/chat/completions", {
+    headers: normalizeHeaders(policy.headers),
+  });
+  return resolveModelFallbackAuthorization(request, !!policy.hasApiKeyMetadata);
 }
 
 export async function getRequestModelFamily(
@@ -56,15 +80,15 @@ export async function getRequestModelFamily(
   const candidates = getEligibleModelFamily(current, provider, connectionId)
     .slice(1)
     .filter((candidate) => allowCrossVersion || isSameModelVersion(current, candidate, provider));
-  if (!policy.hasApiKeyMetadata && !policy.headers) return [current, ...candidates];
-  const request = new Request("http://localhost/api/v1/chat/completions", {
-    headers: normalizeHeaders(policy.headers),
-  });
-  const isAllowed = await resolveModelFallbackAuthorization(request, !!policy.hasApiKeyMetadata);
+  const budget = getComboFamilyBudget();
+  const isAllowed = await loadFamilyFallbackAuthorization(policy);
+  if (!isAllowed && !budget) return [current, ...candidates];
   const permitted: string[] = [];
   for (const candidate of candidates) {
     const qualified = candidate.includes("/") ? candidate : `${provider}/${candidate}`;
-    if (await isAllowed(qualified)) permitted.push(candidate);
+    if (isAllowed && !(await isAllowed(qualified))) continue;
+    if (budget && !(await isFamilyRecoveryWithinBudget(provider, candidate, budget))) continue;
+    permitted.push(candidate);
   }
   return [current, ...permitted];
 }

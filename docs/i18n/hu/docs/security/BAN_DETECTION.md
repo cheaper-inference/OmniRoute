@@ -24,7 +24,7 @@ felhasználó 403-as ághoz.
 
 ## Beépített kulcsszavak
 
-Ez a 7 részkarakterlánc mindig érvényes (kis- és nagybetűktől függetlenül), az egyéni listáktól függetlenül:
+Ez a 7 részkarakterlánc mindig érvényes (a kis- és nagybetűk megkülönböztetése nélkül), az egyéni listától függetlenül:
 
 ```
 account_deactivated
@@ -36,76 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Ez a lista a szolgáltatók tiltási szövegezésének változásával együtt fejlődik. A hiteles
-> példány az `ACCOUNT_DEACTIVATED_SIGNALS` az `open-sse/services/accountFallback.ts`
-> fájlban; a fenti blokkot pillanatfelvételként kezelje.
+> Ez a lista úgy alakul, ahogy a szolgáltatók módosítják a tiltó szöveget. A mérvadó példány a `ACCOUNT_DEACTIVATED_SIGNALS` a `open-sse/services/accountFallback.ts`; kezelje a fenti blokkot pillanatképként.
 
-### Nem tiltás: operátori beavatkozással megoldható ellenőrzési felszólítások
+### Nem tiltás: a kezelő által kezdeményezhető ellenőrzési felszólítások
 
-A `verify your account to continue` **korábban szerepelt** a fenti listában. Ez nem tiltási
-jelzés, és most az `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` része, amely helyreállítható
-`PROJECT_ROUTE_ERROR` hibaként osztályozza, ahelyett hogy véglegesen lezárná a kapcsolatot.
+`verify your account to continue`** szokott lenni** a fenti listában. Ez nem tiltó jel, és most `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`-ben él, amely a kapcsolat terminálozása helyett a helyreállítható `PROJECT_ROUTE_ERROR` nek minősül.
 
-A Google Cloud Code / Antigravity ezt `403 VALIDATION_REQUIRED` formában adja vissza. Ez
-**átmeneti, és egészséges, teljes kvótával rendelkező fiókoknál is előfordul** — egy élő
-telepítésen mérve (2026-09-25, `proxy_logs`): egy Antigravity-kapcsolat 10 percen belül 33
-ilyen 403-as választ adott vissza, és `active` állapotban maradt, miközben egy másik kapcsolat,
-amely mind a 17 időablakban kvótájának 100 %-ával rendelkezett, egy **egyetlen** ilyen válasz
-miatt véglegesen tiltásra került. Az egyetlen különbség az volt, hogy éppen melyik próbálkozást
-szolgálta ki a rendszer.
+Google Cloud Code/ Antigravity `403 VALIDATION_REQUIRED` néven adja vissza. Ez az** tranziens, és az egészséges, teljes kvótával rendelkező számlákon indul el** — éles telepítésen mérve (2026-09-25, `proxy_logs`): az egyik Antigravity kapcsolat 33-at adott vissza ebből a 403-ból 10 percen belül, és `active` maradt, míg egy testvérkapcsolatot, amely mind a 17 ablakon a kvótájának 100%-át birtokolta, véglegesen kitiltotta egy** egyetlen** egy. Az egyetlen különbség az volt, hogy melyik kísérletet sikerült kiszolgálni.
 
-A megkülönböztetés azért fontos, mert egy terminális egyezés `permanent: true` értékű (1 éves
-várakozási idő, nincs automatikus helyreállítás), míg az operátor böngészőben tudja elvégezni
-az ellenőrzési felszólításban kért műveletet. Ha a kifejezés a tiltási listában marad, azzal a
-helyreállítható cloud-code 403-as ága is elérhetetlenné válik a `classifyProviderError`
-függvényben ennél a szövegezésnél, mivel az `accountDeactivated` kiértékelése történik meg
-először — így a Gemini Code Assist számára a
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) és a
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) változtatásban hozzáadott
-projektútvonal-helyreállítás soha nem tudott lefutni.
+A megkülönböztetés azért fontos, mert a terminál egyezése `permanent: true` (1 éves lehűlés, soha nem tér vissza automatikusan), míg a kezelő törli az ellenőrző promptot a böngészőben. A tiltólistán tartása a `classifyProviderError` -ben lévő helyreállítható felhő-kód 403 ágat is elérhetetlenné tette ehhez a megfogalmazáshoz, mivel `accountDeactivated` kiértékelése először —, így a Gemini Code Assist-hez hozzáadott projektútvonal-helyreállítás [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) ben és [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) soha nem futhatott le.
 
-A három kapcsolódó, **különálló** jelzéstábla _nem_ része a tiltási kulcsszavak észlelésének:
+Három szomszédos,** különálló** a jeltáblázatok _nem_ részei a tiltott kulcsszóészlelésnek:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — elfogyott számlázási egyenleg/kvóta (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminális `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **nem terminális**; a token frissítésével helyreállítható.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **nem terminális**; az operátornak újra kell
-  ellenőriznie a fiókot a felsőbb szolgáltatónál. Az `open-sse/services/errorClassifier.ts`
-  fájlban található (a másik kettő az `accountFallback.ts` fájlban). Lásd a fenti szakaszt.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota kimerült (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminál `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** nem terminál** ; egy token frissítés helyreállhat.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** nem terminál** ; az üzemeltetőnek újra igazolnia kell a fiókot az áramlás előtt. `open-sse/services/errorClassifier.ts` -ben él (a másik kettő `accountFallback.ts` ben). Lásd a fenti részt.
 
-Megjegyzés: az olyan gyakori átmeneti kifejezéseket, mint a **`rate limit`** / `429`, a
-sebességkorlátozási / kapcsolat-várakoztatási útvonal kezeli, és ezek **nem** tiltási jelzések.
+Megjegyzés: gyakori átmeneti kifejezések, mint pl**`rate limit`** / `429` a sebességkorlátozás / kapcsolat-lehűlési útvonal kezeli, és vannak** nem** tiltó jelzések.
 
 ## Észlelési folyamat
 
 ```
-felsőbb szintű szolgáltató hibaválasza
-  → törzs karakterlánccá alakítása + kisbetűssé alakítása
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [karakterláncrészlet-egyezés]
-  → van egyezés?
-      → kapcsolat testStatus = "banned"      (végleges — 1 éves várakozási idő, nincs automatikus helyreállítás)
-      → ha az `autoDisableBannedAccounts` beállítás be van kapcsolva, és az `autoDisableBannedScope`
-        tartalmazza ezt a kapcsolatot (`all`, vagy OAuth/cookie/munkamenet esetén `subscription`)
-        → az isActive értéke is false lesz. Az előre fizetett API-kulcsok aktívak maradnak, amikor a hatókör
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → a kapcsolat kimarad a fiókkiválasztásból (kombinált QUOTA_BLOCKING állapotok)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Az egyezéskeresés egy **kis- és nagybetűktől független karakterláncrészlet-keresés** a válasz **törzsében**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- A végleges `banned` állapotba helyezés tiltási jelzést tartalmazó törzs esetén **bármely
-  HTTP-állapotnál** megtörténik (a `markAccountUnavailable` → `checkFallbackError` útvonalon keresztül). A
-  szűkebb **`deactivated`** címkét (`isActive=false`, ha a kapcsolathoz nem tartoznak
-  tartalék API-kulcsok) a `chatCore.ts` beágyazott útvonala írja **HTTP 401 / 403**
-  esetén (besorolás: `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Fontos, hogy a
-  `markAccountUnavailable()` útvonal egy _másik_ végleges állapotot —
-  **`expired`** — ír ugyanahhoz az `ACCOUNT_DEACTIVATED` jelzéshez (a
-  `resolveTerminalConnectionStatus` útján), így ugyanaz a letiltás `deactivated` vagy
-  `expired` állapotként is megjelenhet attól függően, hogy melyik útvonal kezelte a választ. (A
-  régebbi kódmegjegyzés szerint „amikor egy 401-es válasz törzse tartalmazza ezeket a karakterláncokat” — ez
-  szűkebben fogalmaz a jelenlegi működésnél.)
-- A `banned` kapcsolat mindenhol ki van zárva a kiválasztásból, ahol a végleges állapotokat
-  kiszűrik (`isTerminalConnectionStatus`, kombinált `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- A mérkőzés a** kis- és nagybetűk közötti részkarakterlánc** keress rá a válaszra** test** (`isAccountDeactivated`, `accountFallback.ts`).
+- Az állandó `banned` terminál bármely HTTP státusznál egy tiltott jelzésű testre tüzel** kivéve 408, 429 és 5xx** (egy tranziens állapot, amely csak egy tiltó kifejezést idéz, nem tiltás), via `markAccountUnavailable` → `checkFallbackError`. A szűkebb**`deactivated`** címke (`isActive=false` ha a kapcsolatnak nincs tartalék API kulcsa) a soron belüli `chatCore.ts` elérési út írja be**HTTP 401/403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` útján osztályozva). Vegye figyelembe, hogy a `markAccountUnavailable()` elérési útja _eltérő_ terminálállapotot ír —**`expired`** — ugyanarra a `ACCOUNT_DEACTIVATED` jelre ( `resolveTerminalConnectionStatus`-n keresztül), így ugyanaz a ban megjelenhet `deactivated` vagy `expired` néven, attól függően, hogy melyik útvonal kezelte a választ. (A régebbi kód megjegyzése azt mondja, hogy "ha egy 401-es törzs tartalmazza ezeket a karakterláncokat" — ami alábecsüli a jelenlegi viselkedést.)
+- A `banned` kapcsolat mindenhol ki van zárva a kiválasztásból, ahol a terminálállapotok szűrve vannak (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Hatókör — mely szolgáltatók kerülnek ellenőrzésre
 

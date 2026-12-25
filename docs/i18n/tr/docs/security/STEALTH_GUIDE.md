@@ -4,11 +4,9 @@
 
 ---
 
-> **Doğruluk kaynağı:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Son güncelleme:** 2026-09-02 — v3.8.51
-> **Hedef kitle:** Sağlayıcıya özgü gizlilik entegrasyonlarının bakımını yapan mühendisler.
+> **Gerçeğin kaynağı:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Kitle:** Sağlayıcıya özel gizli entegrasyonları sürdüren mühendisler.
 
-OmniRoute, uç noktaları resmî olmayan istemcilerin aktif olarak parmak izini çıkaran sağlayıcılarla (TLS JA3/JA4, başlık sıralaması, JSON gövde yapısı, bütünlük belirteçleri) entegre olur. Bu sayfa, OmniRoute'un sunduğu gizlilik yüzeylerini ve bunların nerede uygulandığını açıklar.
+OmniRoute kenarları aktif olarak resmi olmayan istemcilerin parmak izini alan sağlayıcılarla (TLS JA3/JA4, başlık sıralaması, JSON gövde şekli, bütünlük belirteçleri) bütünleşir. Bu sayfa OmniRoute açığa çıkardığı gizli yüzeyleri ve bunların nerede uygulandığını belgelemektedir.
 
 ## Yasal ve Etik Bildirim
 
@@ -83,65 +81,68 @@ parmak izi değişikliklerini açıkça yetkilendirilmiş canlı bir hesapla do�
 
 ---
 
-## Claude Code Gizlilik Paketi
+## Claude Kodu Gizli Paketi
 
-`cliCompatMode` açık olduğunda OmniRoute, giden Claude isteklerini `claude-cli` trafiğinden ayırt edilemeyecek şekilde yeniden biçimlendirir. Üç modül birlikte çalışır:
+`cliCompatMode` açık olduğunda OmniRoute, giden Claude isteklerini `claude-cli` trafiğinden ayırt edilemeyecek şekilde yeniden şekillendirir. Üç modül işbirliği yapıyor:
 
 ### `claudeCodeFingerprint.ts`
 
-Faturalandırma başlığına gömülen 3 karakterli `cc_version` parmak izini hesaplar:
+Faturalandırma başlığına gömülü 3 karakterli `cc_version` parmak izini hesaplar:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (sabit kodlanmıştır; resmî istemciyle eşleşir)
-- Girdiler: İlk kullanıcı mesajı metninin 4, 7 ve 20. indekslerindeki karakterler + sürüm dizesi
+- `FINGERPRINT_SALT = "59cf53e54c78"` (sabit kodlanmış; resmi müşteriyle eşleşir)
+- Girişler: ilk kullanıcı mesajı metni + sürüm dizesinin 4, 7, 20 dizinindeki karakterler
 - Çıktı: 3 karakterli onaltılık önek
 
-### `claudeCodeCCH.ts` (İstemci İçerik Karması)
+### `claudeCodeCCH.ts` (İstemci İçeriği Karması)
 
-Resmî Claude Code CLI'ın Bun/Zig aracılığıyla hesapladığı sunucu taraflı bütünlük denetimidir. OmniRoute bunu `xxhash-wasm` ile yeniden uygular:
+Sunucu tarafı bütünlüğü, Bun/Zig. OmniRoute ile `xxhash-wasm` yeniden uygulamaları aracılığıyla CLI hesapladığı resmi Claude Kodunu kontrol eder:
 
-1. Gövdeyi `cch=00000;` yer tutucusuyla serileştirin
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Sıfırlarla doldurulmuş, 5 karakterli küçük harfli onaltılık değer
-4. `cch=00000;` ifadesini hesaplanan belirteçle değiştirin
+1. Gövdeyi `cch=00000;` yer tutucuyla serileştirin
+2. Karma görünümünü iki düz metin değişimiyle şu sırayla oluşturun (`hashView()`):
+   - `/"model":"[^"]*"/g` her eşleşmesi `"model":""` — olur, eşleşme ilk `"` durur, dolayısıyla kaçışlı alıntıya (`"model":"a\"b"`) sahip bir değer, müşterinin yaptığı gibi yalnızca bu alıntıya kadar boşaltılır.
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` her eşleşmesi kaldırılır — yalnızca sayısal değerler, herhangi bir derinlikte
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Sıfır dolgulu 5 karakterli küçük harfli altıgen
+5. `cch=00000;` hesaplanan jetonla değiştirin
 
 Sabitler:
 
-- Başlangıç değeri: `0x6e52736ac806831e`
+- Tohum: `0x4d659218e32a3268` ( Claude Code 2.1.252 ve 2.1.322'nin geri döngü yakalamalarıyla eşleşir)
 - Desen: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Üst sistem filtrelerinin bunları grep ile aramasını engellemek için "hassas" istemci adlarının ilk karakterinden sonra bir Unicode **sıfır genişlikli birleştirici** (`U+200D`) ekler. Varsayılan sözcük listesi:
+Unicode ekler** sıfır genişlikli marangoz** (`U+200D`) "hassas" istemci adlarının ilk karakterinden sonra kullanılır, böylece yukarı akış filtreleri bunları göremez. Varsayılan kelime listesi:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Şunlara uygulanır: `system` blokları, tüm `messages[].content` alanları ve `tools[].description` / `tools[].function.description`. Operatör tarafından `setSensitiveWords()` aracılığıyla geçersiz kılınabilir.
+Uygulandığı yerler: `system` blokları, tüm `messages[].content` ve `tools[].description` / `tools[].function.description`. `setSensitiveWords()` aracılığıyla operatör tarafından geçersiz kılınabilir.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` sağlayıcıları
 
-Yalnızca "gerçek Claude Code" trafiğini kabul eden üçüncü taraf Anthropic aktarıcıları için:
+Yalnızca "gerçek Claude Kodu" trafiğini kabul eden üçüncü taraf Anthropic geçişleri için:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Varsayılan olarak `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Bağlantı başına "Redaksiyonlu düşünme betasını etkinleştir" seçeneği, bir CC Compatible üst sistemi özellikle redaksiyonlu düşünme akışları gerektirdiğinde `redact-thinking-2026-02-12` ekler
-- Bağlantı başına "Özetlenmiş düşünme gösterimini etkinleştir" seçeneği, `providerSpecificData.requestDefaults.summarizeThinking` değerini saklar ve henüz bir gösterim modu ayarlanmamış CC Compatible düşünme isteklerine `display: "summarized"` ekler
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- varsayılan olarak `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- Bağlantı başına "Redaksiyon düşünme beta'yı etkinleştir" düğmesi, CC Uyumlu bir yukarı akış özellikle düzeltilmiş düşünme akışları gerektirdiğinde `redact-thinking-2026-02-12` ekler
+- Bağlantı başına "Özetlenmiş düşünme ekranını etkinleştir" geçişi `providerSpecificData.requestDefaults.summarizeThinking` depolar ve CC `display: "summarized"` ekler Halihazırda bir görüntüleme modu ayarlamamış uyumlu düşünme istekleri
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x ailesi)
 - Varsayılan yol: `/v1/messages?beta=true`
 
 Aynı paketteki kardeş modüller:
 
-- `claudeCodeConstraints.ts` — sıcaklık + önbellek denetimi kuralları
+- `claudeCodeConstraints.ts` — sıcaklık + önbellek kontrolü kuralları
 - `claudeCodeToolRemapper.ts` — araç adı yeniden eşleme
-- `claudeCodeExtraRemap.ts` — ek yük normalleştirme
+- `claudeCodeExtraRemap.ts` — ekstra yük normalizasyonu
 
 ---
 
@@ -162,7 +163,7 @@ Yukarı yöndeki yaptırım açık**Google tarafı** OmniRoute önleyebileceği 
 **Bu neden kötüye kullanım tespitini yalnızca ücretsiz kullanıma göre daha agresif bir şekilde ortaya koyuyor:**
 
 - Tek bir Google hesabındaki sürekli otomatik harcama, ücretsiz seviye kota ve durdurmalardan farklı şekilde işaretlenir.
-- Kredi aşımlarının oran tavanı yoktur, dolayısıyla yanlış yapılandırılmış bir istemci birkaç yüz USD dakikalar içinde tüketebilir ve API anahtarı yeniden satışı veya bot trafiği gibi görünebilir.
+- Kredi aşımlarının herhangi bir oran tavanı yoktur, bu nedenle yanlış yapılandırılmış bir istemci birkaç yüz USD dakikalar içinde tüketebilir ve API anahtarı yeniden satışı veya bot trafiği gibi görünebilir.
 - Birden fazla OmniRoute kullanıcısının aynı harici IP paralel olarak fazla kredi alması sinyali güçlendirir.
 
 **Önerilen duruş:**
@@ -171,7 +172,7 @@ Yukarı yöndeki yaptırım açık**Google tarafı** OmniRoute önleyebileceği 
 2. **Auto-Combo aracılığıyla yükü sağlayıcılara dağıtın** (`model: "auto"` veya `kr/glm/etc` -combo) tek bir Antigravity hesabını doyurmak yerine.
 3. **Bağlantı başına RPM sınırlarını ayarlayın** Antigravity sağlayıcısının düzenleme sayfasında (Kontrol Paneli → Sağlayıcıları → Antigravity → bağlantı → hız sınırı). 30-60 RPM, sürekli kullanım için savunulabilir bir üst sınırdır.
 4. **Kararlı, operatör kontrollü yukarı akış ağı kullanın** ve bir hesabı ilgisiz kullanıcılar veya iş yükleri arasında paylaşmaktan kaçının.
-5. **Yasaklanmışsa** : `support.google.com` → " Workspace/Account erişimini geri yükle" aracılığıyla itirazda bulunun ve `quota_exceeded` / `service disabled` yanıt gövdesinin tam olarak gönderildiği Google gönderin. Restorasyon garanti edilmez.
+5. **Yasaklanmışsa** : `quota_exceeded` / `service disabled` yanıt gövdesinin tam olarak gönderildiği Google ile `support.google.com` → " Workspace/Account erişimini geri yükle" aracılığıyla itirazda bulunun. Restorasyon garanti edilmez.
 
 Ortam referansı, her kredi modunun hesap ve harcama sonuçlarını belgelemektedir.
 
@@ -201,7 +202,31 @@ Temas noktaları:
 
 - `open-sse/executors/antigravity.ts` — reads `process.env.ANTIGRAVITY_CREDITS`
 - `src/lib/oauth/providers/antigravity.ts` — kimlik bilgileri sıhhi tesisat
-- Orijinal olay raporu: Tartışma [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- Orijinal olay raporu: Tartışma [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` profili için isteğe bağlı Go TLS sepeti
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` özellik bayrağı (varsayılan `false`), `antigravity` ve `agy` sağlayıcılarının `cli` istemci profilinin giden HTTP isteklerini küçük bir Go yardımcısı aracılığıyla gönderir; böylece TLS anlaşması ve HTTP/1.1 çerçeveleme, Antigravity CLI kendisi için olduğu gibi Go'nun standart kitaplığından gelir. Diğer müşteri profilleri ve diğer sağlayıcılar bunu asla kullanmaz. İsteğe bağlı bir aktarım olarak #21477 olarak gönderilir (destek incelemesi: #22565) ve yukarıdaki hesap riski notlarını değiştirmez.
+
+**Desteklenen ortamlar**
+
+- Yardımcı, x64 veya arm64'te Linux, macOS veya Windows olduğunda derleme ana bilgisayarının platformu için Go 1.22 veya daha yeni bir sürümle `open-sse/native/antigravity-go-tls/` oluşturulmuş ayrı bir ikili dosyadır. `npm run build` `go` PATH olduğunda bunu oluşturur ve onu bağımsız pakete kopyalar; Go olmadan derleme `Antigravity Go TLS sidecar skipped` kaydeder ve devam eder. Kaynak kontrolünde `npm run build:native:antigravity-go-tls` onu yerinde oluşturur.
+- Başlangıçta OmniRoute, uygulama kökü altında `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows üzerinde `antigravity-go-tls.exe` ) arar: `next.config.mjs` proje kökü kümesi veya bağımsız yapıdaki `server.js` dizini.
+- `Dockerfile` deposundan oluşturulan görseller yardımcıyı içermez çünkü oluşturma aşamasında Go araç zinciri yoktur. Orada bayrağın hiçbir etkisi yok.
+
+**Bilinen sınırlamalar**
+
+- Yardımcı yalnızca sunucu önyüklendiğinde başlar, bu nedenle bayrağın açılmasının yeniden başlatılması gerekir.
+- İkili dosya eksikse, 5 saniye içinde hazır raporu vermezse veya daha sonra çıkarsa istekler standart `fetch` yolunu kullanır. OmniRoute sunucu yeniden başlatılana kadar yardımcıyı yeniden başlatmaz.
+- Bir istek aynı zamanda bir aktarma proxy'sinden veya şeması `http`, `https`, `socks5` veya `socks5h` olmayan bir proxy'den geçtiğinde, gövdesi bir akış veya `FormData` olduğunda veya özel bir dağıtıcıya veya DNS sabitlemeye ihtiyaç duyduğunda standart `fetch` yolunu kullanır.
+- Bir istek, yardımcıya hiç ulaşmadığında veya yardımcı, yukarı yönde hiçbir şeyin gönderilmediğini gösteren bir hata bildirdiğinde standart `fetch` yoluna geri döner: bağlantı reddedildi, ana bilgisayar bulunamadı, reddedilen bir TLS sertifikası, kullanılamaz bir proxy ayarı veya okuyamadığı istek meta verileri. Arayanın iptal ettiği bir istek, giden koruma tarafından engellenen bir hedef ve isteğin yeniden yönlendirilmesi bunun yerine başarısızlığa izin vermez. Zaman aşımları da dahil olmak üzere diğer hatalardan sonra yalnızca `GET`, `HEAD` ve `OPTIONS` istekleri yeniden denenir; chat `POST` gibi diğer istekler iki kez gönderilmek yerine başarısız olur.
+- Yardımcı yalnızca OS atadığı bir bağlantı noktasındaki `127.0.0.1` dinler ve yalnızca başlangıçta OmniRoute geçişlerini kendisine taşıyan istekleri kabul eder.
+
+Temas noktaları:
+
+- Yardımcıyı kullanmayı talep eden `open-sse/utils/antigravityGoFetch.ts` — ve geri dönüş kuralları
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ikili arama ve başlatma
+- `scripts/build/build-antigravity-go-tls.mjs` — isteğe bağlı yapı
 
 ---
 
@@ -274,14 +299,16 @@ Tüm MITM uç noktaları yönetim kimlik doğrulaması (`requireCliToolsAuth`) g
 
 | Değişken            | Varsayılan                                    |
 | ------------------- | --------------------------------------------- |
-| `CLAUDE_USER_AGENT` | `claude-cli/2.1.280 (external, cli)`          |
-| `CODEX_USER_AGENT`  | `codex-cli/0.155.0 (Windows 10.0.26200; x64)` |
-| `GITHUB_USER_AGENT` | `GitHubCopilotChat/0.54.0`                    |
-| `KIRO_USER_AGENT`   | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`             |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(ayarlanmadı; aşağıdaki nota bakın)_         |
 | `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
-| `CURSOR_USER_AGENT` | `Cursor/3.4`                                  |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Dinamik arama aracılığıyla `open-sse/executors/base.ts::buildHeaders()` tarafından tüketilir.** Sağlayıcılar yeni CLI sürümlerini yayınladığında bunları artırın** — eski UA dizeleri, eski istemciler olarak reddedilmeye başlar.
+Dinamik arama yoluyla `open-sse/executors/base.ts::buildHeaders()` tarafından tüketilir.** Sağlayıcılar yeni CLI sürümlerini yayınladığında bunları artırın** — eski UA dizeleri, eski istemciler olarak reddedilmeye başlar.
+
+Kiro kimliğini `open-sse/shared/kiroIdentity.ts` oluşturur (`KiroIDE-<version>-<machineId>`, hesap tanımlayıcının machineId karma değeri) ve `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` yalnızca pinden daha yeni bir Kiro IDE sürümünü adlandırdığında uygular. Kiro versiyonundaki zemin tümseğini takip etmek için bunun yerine `KIRO_IDE_VERSION` ayarlayın.
 
 ## CLI Uyumluluk Modu Anahtarları (`.env.example` bölüm 13)
 

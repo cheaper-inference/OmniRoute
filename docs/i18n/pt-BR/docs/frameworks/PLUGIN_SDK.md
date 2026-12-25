@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Um resultado de gancho é um patch com escopo fixo. `stream` sempre mantém o valor com o qual a solicitação foi admitida, portanto, um gancho não pode alternar uma chamada entre streaming e não streaming. Um gancho que altera `model` é verificado novamente em relação às regras do modelo da chave API : um modelo que a chave pode usar é aplicado e um modelo que a chave não pode usar bloqueia a solicitação com o rotulado 403 `plugin_block` (a linha de log `plugin_body_patch_denied` o registra). Uma solicitação sem chave API ou uma chave sem regra de modelo não é restrita. Mensagens e campos de amostragem ainda podem ser alterados.
+
 ### `addMetadata(metadata): PluginResult`
 
 Anexe metadados ao contexto da solicitação.
@@ -143,25 +145,35 @@ Ou como valores booleanos simples (prioridade padrão 100):
 
 ## Sistema de permissão
 
-Plug-ins são** não em sandbox** . Cada plug-in ativo é executado como um processo filho Node.js comum e separado (`loadPlugin()` em `src/lib/plugins/loader.ts`) sob o mesmo usuário do sistema operacional que OmniRoute, sem contexto VM e sem sinalizadores de permissão Node.js. O código do plug-in pode usar `node:fs`, `node:child_process`, `fetch` e todos os outros Node.js API: ele pode ler e gravar qualquer arquivo que o usuário OmniRoute puder (incluindo o diretório de dados), executar programas e acessar a rede.
+Por padrão, os plug-ins são** não em sandbox** . Cada plug-in ativo é executado como um processo filho Node.js comum e separado (`loadPlugin()` em `src/lib/plugins/loader.ts`) sob o mesmo usuário do sistema operacional que OmniRoute, sem contexto VM e sem sinalizadores de permissão Node.js. O código do plug-in pode usar `node:fs`, `node:child_process`, `fetch` e todos os outros Node.js API: ele pode ler e gravar qualquer arquivo que o usuário OmniRoute puder (incluindo o diretório de dados), executar programas e acessar a rede.
 
-O `requires.permissions` do manifesto aceita `network`, `file-read`, `file-write`, `env` e `exec`, mas hoje apenas `env` tem efeito em tempo de execução:
+O `requires.permissions` do manifesto aceita `network`, `file-read`, `file-write`, `env` e `exec`. Com as configurações padrão, apenas `env` tem efeito em tempo de execução.
 
-| Permissão                                    | Efeito hoje                                                                                                                                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `env`                                        | O processo do plugin também recebe `PORT`, `HOSTNAME`, `TZ` e `TMPDIR`. Sem ele, recebe apenas `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` e `PLUGIN_NAME` (mais `SystemRoot` e `windir` em Windows). |
-| `network`, `file-read`, `file-write`, `exec` | Nenhum. São apenas declarações: nada é bloqueado quando faltam.                                                                                                                                                                |
+### Modelo de permissão de aceitação (`PLUGIN_PERMISSION_MODEL_ENABLED`)
 
-Instalar um plugin é como instalar qualquer outro programa no host. Instale apenas plug-ins cuja fonte você confia.
+O sinalizador de recurso `PLUGIN_PERMISSION_MODEL_ENABLED` (categoria `security`,** desativado por padrão** ) inicia cada processo de plugin com o [modelo de permissão Node.js](https://nodejs.org/api/permissions.html) (`--permission`, aceito por todas as linhas Node.js suportadas: 22.22 +, 24 e 26). Os sinalizadores são construídos a partir do manifesto por `buildPermissionModelArgs()` em `src/lib/plugins/permissionModel.ts`. A flag é lida quando um plugin é ativado, portanto se aplica a plugins ativados após a alteração; desative e ative um plugin em execução para aplicá-lo.
 
-## Esquema de Configuração
+O diretório de dados do plugin é `plugin-data/<plugin-name>` próximo à raiz do plugin (`~/.omniroute/plugin-data/<plugin-name>` por padrão, `getPluginDataDir()`). Com a flag ativada, seu caminho é passado para o plugin como `PLUGIN_DATA_DIR`.
 
-Defina as configurações ajustáveis em `configSchema`:
+| Permissão    | Sinalizador desativado (padrão)                                                                                                                                                                                                | Bandeira ativada                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (nenhum)     | Privilégios totais do usuário OmniRoute.                                                                                                                                                                                       | O arquivo é lido apenas dentro do diretório do plugin. Nenhuma gravação de arquivo, nenhum processo filho, nenhum thread de trabalho, nenhum complemento nativo, nenhum WASI.                                                                                                                 |
+| `env`        | O processo do plugin também recebe `PORT`, `HOSTNAME`, `TZ` e `TMPDIR`. Sem ele, recebe apenas `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` e `PLUGIN_NAME` (mais `SystemRoot` e `windir` em Windows). | O mesmo que com a bandeira desligada.                                                                                                                                                                                                                                                         |
+| `file-read`  | Nenhum (apenas declaração).                                                                                                                                                                                                    | O diretório de dados do plugin também se torna legível (é criado se estiver faltando).                                                                                                                                                                                                        |
+| `file-write` | Nenhum (apenas declaração).                                                                                                                                                                                                    | O diretório de dados do plugin torna-se legível e gravável (`--allow-fs-write`). Nada mais é gravável.                                                                                                                                                                                        |
+| `exec`       | Nenhum (apenas declaração).                                                                                                                                                                                                    | Processos filhos são permitidos (`--allow-child-process`). Node.js passa os sinalizadores de permissão para processos filhos Node.js por meio de `NODE_OPTIONS`, mas qualquer outro programa é executado sem restrições, então `exec` efetivamente aumenta os limites do sistema de arquivos. |
+| `network`    | Nenhum (apenas declaração).                                                                                                                                                                                                    | Nenhum. O modelo de permissão Node.js não restringe o acesso de saída à rede, portanto `network` permanece uma declaração e nunca é aplicado.                                                                                                                                                 |
+
+Ativar o sinalizador interrompe plug-ins que leem arquivos fora de seu próprio diretório (por exemplo, um módulo resolvido a partir de um pai `node_modules`), escrevem em qualquer lugar, exceto seu diretório de dados, ou geram processos sem declarar `exec`. Mesmo com a flag no plugin mantém o acesso à rede e roda como usuário OmniRoute, portanto instale apenas plugins cuja fonte você confia.
+
+## Esquema de configuração
+
+Defina configurações configuráveis em `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Chave da API externa" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -173,7 +185,11 @@ Tipos de campo: `string`, `number`, `boolean`, `select`
 
 Opções de campo: `default`, `min`, `max`, `enum`, `description`
 
-Os valores de configuração são persistidos no banco de dados e podem ser acessados pela página de configuração do painel.
+Os valores de configuração são mantidos no banco de dados e acessíveis por meio da página de configuração do painel.
+
+Um plugin instalado em disco recebe sua própria configuração como `ctx.config` em cada gancho: os padrões `configSchema` substituídos pelos valores salvos, lidos no momento da chamada. `onResponse` é chamado de `(ctx, response)` e `onError` de `(ctx, error)`, com `error` reduzido a `{ name, message }`; ambos os valores também estão disponíveis como `ctx.response` e `ctx.error`.
+
+O que `onRequest` grava em `ctx.metadata`, retornado ou não, é visível para `onResponse` e `onError` da mesma solicitação do cliente, incluindo uma tentativa de failover que ignora `onRequest`. O evento de conclusão de fluxo não carrega metadados: correlacione-os por `requestId`.
 
 ## Eventos Integrados
 

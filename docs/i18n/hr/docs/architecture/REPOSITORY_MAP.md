@@ -4,9 +4,9 @@
 
 ---
 
-> **Što živi gdje: svaki praćeni direktorij najviše razine i korijenska datoteka, sa svrhom u jednom retku.** Zadnje ažuriranje: 2026-11-13 (OmniRoute v3.8.54)
+> **Što živi gdje: svaki praćeni direktorij najviše razine i korijenska datoteka, sa svrhom u jednom retku.**
 >
-> Upotrijebite ovu kartu kako biste se snašli u bazi kodova, a zatim slijedite veze do namjenskih dokumenata. Broj datoteka mjeren je pomoću `git ls-files` na gornji datum. Mijenjaju se s gotovo svakim izdanjem, pa ih tretirajte kao redove veličina.
+> Upotrijebite ovu kartu kako biste se snašli u bazi kodova, a zatim slijedite veze do namjenskih dokumenata. Brojevi datoteka dolaze iz `git ls-files` i mijenjaju se s gotovo svakim izdanjem. Tretirajte ih kao redove veličina.
 
 ## Drvo najviše razine
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Granice grešaka i rezerve                                                                                                                                                                              |
 
 API rute slijede `Route → CORS → Zod validation → optional auth → policy → handler`; vidi [ARCHITECTURE.md](ARCHITECTURE.md) i [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Radarski zasloni vidljivi su prema zadanim postavkama. Sinkronizacija feedova počinje nakon pristanka sa zaslona Radar ili Free Tiers. Vidi [Aktivacija radara](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — knjižnice poslužitelja
 
@@ -454,12 +456,13 @@ scripts/
 | Skripta                                                             | Svrha                                                                                               |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` trkač                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js samostalna verzija)                                                        |
+| `build/build-next-isolated.mjs`                                     | Gradi Next.js nakon izvorne provjere ovisnosti u `npm run build` i `npm run build:fast`             |
+| `build/colocate-standalone.mjs`                                     | Grupira samostalne radnike nakon što Next.js uspije u `npm run build`                               |
 | `build/prepublish.ts`                                               | `npm run build:cli`: sastavlja npm `dist/`                                                          |
 | `build/postinstall.mjs`                                             | npm `postinstall` kuka                                                                              |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                        |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerira PROVIDER_REFERENCE.md)                                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generira `src/app/docs/lib/openapi.generated.ts`)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generira `src/app/docs/lib/openapi.generated.ts`)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (docs ogledala)                                                                  |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                           |
 | `release/aggregate-changelog.mjs`                                   | Savija `changelog.d/` fragmente u `CHANGELOG.md`                                                    |
@@ -488,7 +491,6 @@ Inventar vrata i pravila: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Zamrznuta ESLint potiskivanja koja primjenjuje `npm run lint`                                                                                |
 | `quality/gate-manifest.json`             | Manifest vrata provjerio `scripts/quality/gate-manifest.mjs`                                                                                 |
 | `quality/vitest-exclusions.json`         | Inventar karantene za `vitest.quarantine.config.ts`                                                                                          |
-| `quality/skill-templates/`               | Kanonske SKILL.md predloške provjerio `scripts/quality/check-skill-contract.mjs`                                                             |
 | `quality/release-acceptance.schema.json` | Shema dokaza o puštanju u promet — vidi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                         |
 | `release/`                               | Usklađivanja dnevnika promjena i izvorni manifest wreq-js, inventar licenci i obavijesti                                                     |
 
